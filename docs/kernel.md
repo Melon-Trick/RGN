@@ -14966,3 +14966,39 @@ leurs coûts et durées existants ; cela ne borne pas le RSS de l'hôte.
 
 Ce contrat natif ne transporte pas encore les deux nouvelles couches en C/Java.
 [Décision, alternatives et trois sources](architecture.md#native-repair-layers).
+
+<a id="repair-layer-transport"></a>
+## Choix de réparation par couche C — T172 P40b.2b.2
+
+AssembleWithRepairLayers reçoit séparément les clés statiques existantes et
+RgnNavigationRepairLayers. Ce dernier donne common/profile, chacun avec clé,
+ressources et révision, plus un maximumKeyBytes agrégé. Les deux déclarations
+sont transmises au builder natif ; le transport ne choisit pas le gagnant.
+Le commun peut coexister avec options.repair/composition.repair historiques ;
+deux déclarations de profil concurrentes sont invalides. Les anciens appels
+forwardent null vers le même helper ; aucun ancien layout ABI 11 ne change.
+
+ResolveSectionsWithStrategies prend la clé statique et un
+RgnNavigationRepairOverride distinct. L'override remplace le bloc entier clé/
+scratch/changedStates, sous le bit externe Incremental ; STRATEGY seul ne le
+permet pas. NavigationRequest fournit l'unique repairRevision. Le bloc legacy
+incremental concurrent est invalide. Les bits, la présence d'une réparation
+parent et les révisions sont vérifiés avant lecture de la nouvelle clé.
+L'absence hérite et aucun de ces choix ne renouvelle une autorité de mouvement.
+
+InspectRepairChoice renvoie NavigationProfile::repairProvenance : origine externe
+et révision de la déclaration choisie, distinctes des origines techniques du
+snapshot repair. Une absence est Unsupported avec output vidé. Les clés/DTO sont
+empruntés seulement jusqu'au retour de la résolution ; les profils publiés
+possèdent leurs données et conservent les mêmes grants externes.
+
+Pour K nouveaux caractères et deux rôles, la conversion est O(K) en travail et
+copies standard, sous le cap wire agrégé ; la composition capture ensuite ses
+propres clés sous le PMR existant. Les compteurs PMR n'incluent pas ces chaînes
+standard de conversion, contrôles/refcounts ni mémoire hôte/VM. Le cap de
+résolution de composition reste explicite ; le chemin sans composition reçoit
+le cap public des réparations, sans déduire une limite de caractères non admis.
+L'inspection est O(1), sans copie de clé ou propriétaire supplémentaire.
+
+Ces entrées C ne qualifient pas encore les nouveaux stubs FFM ou leur façade
+Java incrémentale. [Décision et trois sources](architecture.md#repair-layer-transport).

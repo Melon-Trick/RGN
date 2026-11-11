@@ -5986,3 +5986,52 @@ ou clé supplémentaire. Les snapshots conservent leurs tables immuables partag�
 Le helper privé routeKey, devenu un relais à branche morte, est supprimé ; les
 setters utilisent directement la capture de clé commune. Le transport C par
 couche et sa façade Java restent ouverts. [Contrat](kernel.md#native-repair-layers).
+
+<a id="repair-layer-transport"></a>
+## Transport des choix de réparation — T172 P40b.2b.2
+
+RgnNavigationRepairLayers porte deux RgnNavigationRepairSelection empruntées,
+common/profile, et maximumKeyBytes, plafond agrégé des caractères des nouvelles
+clés. Toutes sont bornées/chargées avant copie. En composition les caps setup et
+maximumStrategyKeyBytes restent aussi applicables. Sans composition, le cap
+public des nouvelles réparations fournit la borne de résolution manquante de
+ce rôle ; chaque autre section garde son propre contrôle de conversion. Aucune
+allocation non bornée ou inférence d'un cap depuis des caractères non validés.
+AssembleWithRepairLayers complète AssembleWithSearchKeys via le même helper ;
+chaque sélection rejoint son setter natif. Les anciens appels passent null.
+Le commun peut coexister avec un profil historique ; deux déclarations de profil
+concurrentes sont invalides, y compris valeurs égales. Le record vide hérite.
+
+RgnNavigationRepairOverride porte clé/scratch/changedStates, sans seconde révision :
+NavigationRequest.repairRevision reste l'unique révision de publication requête.
+ResolveSectionsWithStrategies reçoit séparément la clé statique et cet override.
+Le bit externe rgnProfileRequestIncremental autorise le bloc repair entier,
+comme l'ancien bloc enum incremental ; STRATEGY ne l'autorise pas. Les deux
+choix peuvent être présents ensemble. Vérifier bits puis ambiguïté avec le
+bloc legacy, présence d'un repair parent et révisions avant lecture de la clé.
+Le cap existant maximumStrategyKeyBytes borne sa conversion/résolution.
+
+InspectRepairChoice renvoie la nouvelle provenance native (origin + révision de
+la déclaration), distincte des anciennes origines de sections. Une provenance
+absente renvoie Unsupported avec output vidé, jamais une origine déduite.
+Aucun callback/grant/registre dans ces valeurs et aucune autorité remplacée.
+Les coûts des chaînes de caractères standard de conversion sont bornés par les
+caps wire, mais restent distincts des compteurs PMR de setup/publication.
+
+Alternatives écartées : changer un layout, sélectionner le gagnant dans C,
+réutiliser la clé statique pour repair, ajouter une révision de requête ambiguë,
+ou donner automatiquement le droit externe par les permissions internes.
+Trois travaux indépendants ont été relus le 11 novembre :
+[Core Guidelines I.1/R.1/R.3](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i1-make-interfaces-explicit),
+[Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+et [conception ROS 2 des paramètres](https://design.ros2.org/articles/ros_parameters.html) : ils motivent contrats typés,
+ABI/lifetimes et groupes atomiques ; ces layouts/caps/bits sont nos déductions
+fondées aussi sur l'audit du code RGN, pas des prescriptions de ces sources.
+
+Sans composition, la résolution prend au moins le cap public de ces nouvelles
+réparations ; les autres clés restent prévalidées par leurs descripteurs d'origine.
+En composition, maximumStrategyKeyBytes n'est jamais augmenté par cette option.
+Les snapshots publiés sont construits par les mêmes owners natifs et gardent les
+permissions externes du profil C. Les fixtures testent trois clés/factories
+réelles sur les providers existants, sans copier les calculs de recherche.
+[Contrat](kernel.md#repair-layer-transport).

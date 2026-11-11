@@ -170,7 +170,8 @@ RgnStatus resolveProfileRequest(const RgnNavigationProfile* parent,
                                 RgnNavigationSectionReport* sectionReport = nullptr,
                                 const RgnSteeringChoice* choice = nullptr,
                                 bool useFollowingProgram = false,
-                                const RgnSearchKey* strategy = nullptr) {
+                                const RgnSearchKey* strategy = nullptr,
+                                const RgnNavigationRepairOverride* repairChoice = nullptr) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!profile || !report)
@@ -190,9 +191,13 @@ RgnStatus resolveProfileRequest(const RgnNavigationProfile* parent,
     if (sections) {
         // The root's repair derivation needs native strategy/incremental grants.
         // Only explicit EXTERNAL bits authorize user-supplied sections.
-        if (requestedSections(*sections, choice, strategy) & ~parent->allowedRequestSections)
+        const auto present = requestedSections(*sections, choice, strategy)
+                             | (repairChoice ? rgnProfileRequestIncremental : 0);
+        if (present & ~parent->allowedRequestSections)
             return finish(rgnRefused);
-        if (sections->incremental && !parent->value.repair)
+        if (repairChoice && sections->incremental)
+            return finish(rgnInvalid);
+        if ((sections->incremental || repairChoice) && !parent->value.repair)
             return finish(rgnUnsupported);
     }
     const auto repairRevision = request->repairRevision.identity || request->repairRevision.revision
@@ -246,7 +251,19 @@ RgnStatus resolveProfileRequest(const RgnNavigationProfile* parent,
         std::optional<NavigationRepairRequest> repairRequest;
         if (repairRevision) {
             repairRequest = NavigationRepairRequest{*repairRevision, {}};
-            if (sections && sections->incremental) {
+            if (repairChoice) {
+                std::string_view key;
+                if (const auto code =
+                        profileKey({repairChoice->strategy.data, repairChoice->strategy.bytes},
+                                   limits->maximumStrategyKeyBytes,
+                                   key);
+                    code != rgnReady)
+                    return finishWork(code);
+                if (!work.consume(1) || !work.consume(key.size()))
+                    return finishWork(rgnWorkLimit);
+                repairRequest->settings = NavigationRepairOverride{
+                    key, {repairChoice->maximumScratchBytes, repairChoice->maximumChangedStates}};
+            } else if (sections && sections->incremental) {
                 const auto& value = *sections->incremental;
                 repairRequest->settings =
                     NavigationRepairOverride{incrementalStrategyKey(value.strategy),
@@ -394,6 +411,30 @@ RgnStatus rgnNavigationProfileResolveSectionsWithSearchKey(const RgnNavigationPr
                                                            const RgnSearchKey* strategy,
                                                            RgnNavigationProfile** profile,
                                                            RgnNavigationSectionReport* report) {
+    return rgnNavigationProfileResolveSectionsWithStrategies(parent,
+                                                             navigation,
+                                                             sections,
+                                                             movements,
+                                                             limits,
+                                                             choice,
+                                                             useFollowingProgram,
+                                                             strategy,
+                                                             nullptr,
+                                                             profile,
+                                                             report);
+}
+RgnStatus
+rgnNavigationProfileResolveSectionsWithStrategies(const RgnNavigationProfile* parent,
+                                                  const RgnNavigationRequest* navigation,
+                                                  const RgnNavigationSections* sections,
+                                                  const RgnMovementRequest* movements,
+                                                  const RgnNavigationSectionLimits* limits,
+                                                  const RgnSteeringChoice* choice,
+                                                  uint32_t useFollowingProgram,
+                                                  const RgnSearchKey* strategy,
+                                                  const RgnNavigationRepairOverride* repairChoice,
+                                                  RgnNavigationProfile** profile,
+                                                  RgnNavigationSectionReport* report) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!profile || !report)
@@ -418,5 +459,6 @@ RgnStatus rgnNavigationProfileResolveSectionsWithSearchKey(const RgnNavigationPr
                                  report,
                                  choice,
                                  useFollowingProgram != 0,
-                                 strategy);
+                                 strategy,
+                                 repairChoice);
 }

@@ -23,6 +23,7 @@ static void check(int valid, int line) {
 #define REQUIRE(value) check((value), __LINE__)
 static RgnTestSearchFactory* selectedFactory;
 static RgnTestIncrementalFactory* selectedRepair;
+static int selectedRepairLayer = -1;
 static unsigned selectedRole;
 static uint32_t keyPermission = rgnProfileRequestStrategy;
 static const RgnSearchKey selectedSearch = {"test.native", 11};
@@ -224,7 +225,41 @@ profileSetup(int flying, int unknownRepair, const RgnOrientedFollowingOptions* o
     const RgnNavigationRepairSettings repair = {{202, 1}, rgnLpaStar, 0, 1 << 20, 128};
     RgnNavigationProfile* result = NULL;
     uint64_t work = 0;
-    if (selectedFactory && !unknownRepair && !orientation) {
+    if (selectedRepairLayer >= 0 && !unknownRepair && !orientation) {
+        const RgnNamedProfileMove entry = {.entry = move};
+        const RgnNavigationSections empty = {0};
+        const RgnNavigationProfileSections common = {&empty, 128, 0, 0};
+        const RgnNavigationProfileOptions options = {
+            .allowedRequestSections = rgnProfileRequestIncremental | rgnProfileRequestStrategy};
+        const RgnNavigationProfileComposition composition = {.common = {190, 1},
+                                                             .effective = {200, 2},
+                                                             .capture = {8192, 8, 8, 8, 8, 65536},
+                                                             .setup = {128, 8, 65536},
+                                                             .maximumStrategyKeyBytes = 128};
+        const RgnNavigationProfileAssembly assembly = {.input = &input,
+                                                       .catalogue = &entry,
+                                                       .catalogueCount = 1,
+                                                       .selection = &move.key,
+                                                       .selectionCount = 1,
+                                                       .options = &options,
+                                                       .common = selectedFactory ? &common : NULL,
+                                                       .composition = &composition};
+        const RgnNavigationProfileSearchKeys keys = {selectedFactory ? &selectedSearch : NULL,
+                                                     NULL};
+        RgnNavigationCompositionReport report;
+        REQUIRE(
+            rgnTestRepairLayersAssemble(
+                &assembly, NULL, NULL, &keys, selectedRepairLayer, 1 << 20, 128, &result, &report)
+                == rgnReady
+            && result);
+        RgnNavigationRepairProvenance choice;
+        REQUIRE(rgnNavigationProfileInspectRepairChoice(result, &choice) == rgnReady
+                && choice.origin == (uint32_t)selectedRepairLayer
+                && choice.revision.identity
+                       == (selectedRepairLayer == 0   ? 202
+                           : selectedRepairLayer == 1 ? 203
+                                                      : 301));
+    } else if (selectedFactory && !unknownRepair && !orientation) {
         const RgnNamedProfileMove entry = {.entry = move};
         const RgnNavigationSections empty = {0};
         const RgnNavigationProfileSections layer = {&empty, 128, 0, 0};
@@ -1271,6 +1306,22 @@ static void incrementalCases(const char* category) {
 }
 int main(int argc, char** argv) {
     REQUIRE(argc == 2);
+    if (!strcmp(argv[1], "repair-layers")) {
+        selectedFactory = rgnTestSearchCreate();
+        selectedRepair = rgnTestIncrementalCreate(rgnLpaStar);
+        REQUIRE(selectedFactory && selectedRepair);
+        for (selectedRepairLayer = 0; selectedRepairLayer < 3; ++selectedRepairLayer) {
+            journeys();
+            epochs();
+            incrementalPublication();
+        }
+        const RgnTestIncrementalCounts counts = rgnTestIncrementalCounts(selectedRepair);
+        REQUIRE(counts.common >= 2 && counts.profile >= 2 && counts.request >= 2
+                && counts.created == counts.destroyed);
+        REQUIRE(rgnTestIncrementalDestroy(selectedRepair) == rgnReady);
+        REQUIRE(rgnTestSearchDestroy(selectedFactory) == rgnReady);
+        return 0;
+    }
     if (!strncmp(argv[1], "incremental-", 12)) {
         incrementalCases(argv[1] + 12);
         return 0;

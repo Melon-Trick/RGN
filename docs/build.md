@@ -5422,7 +5422,7 @@ les écarts avancés de registres et de propriétaires encore constatés.
 | Déclarations, samples, séquences, catalogue `movement/` | Déclarations, `HostMovementModel`, séquences, catalogue du `NavigationProfile` | [Modèle hôte retenu](#host-movement-model-binding), [capacités cubiques et reciblage](#host-movement-capabilities-binding), sélection explicite et surcharges typées | Le catalogue est possédé par le profil ; aucun owner Java de catalogue autonome, ni export général d'un objet `MovementModel` C++ opaque |
 | `navigation/configuration.h` | Profils et surcharges typées ; `NavigationProfile`, `NavigationRequest`, `MovementRequest`, `NavigationSections` | Trois domaines, [T168](#java-request-configuration), [T169](#java-movement-request), [T170 Java](#java-request-sections) | Onze sections transportées sous permissions/provenance ; [phases locales depuis profil qualifiées](#profile-local-steering-java), distinctes de l'évitement du suivi ; catalogue autonome et plugins restent ouverts |
 | Recherche statique `planning/search*` | `SearchStrategy`, `SearchSpace`, `SearchQuery`, `SearchRegistry`, factories/délégation et clés des sections | [Registre capturé](#captured-java-search-registry), [délégation](#java-search-delegation), [commune/profil/requête](#java-search-layers) ; parcours physiques trois domaines | Extension exposée par le contrat borné de factories ; pas d'export automatique d'un objet C++ opaque ni d'algorithme Java recopié. Les autres familles de registres gardent leurs écarts |
-| Réparation `planning/incremental_search.h` | Sessions, repair/reanchor/publication ; `NavigationSession`, `GroundSession`, `MixedSession` ; [service C direct](#incremental-query-transport) | `.openSession(...)`, [profil réparable](#incremental-navigation-profile), [mixte](#java-mixed-revisable-profile) ; graphe/batch/session C sous quotas | Le [registre/factories C direct](#incremental-registry-transport) est qualifié ; sélection du registre et clés de réparation dans les chaînes, stubs et façade Java personnalisée restent ouverts ; remesh sans mapping exige un redémarrage |
+| Réparation `planning/incremental_search.h` | Sessions, repair/reanchor/publication ; `NavigationSession`, `GroundSession`, `MixedSession` ; [service C direct](#incremental-query-transport) | `.openSession(...)`, [profil réparable](#incremental-navigation-profile), [mixte](#java-mixed-revisable-profile) ; graphe/batch/session C sous quotas | Le [registre/factories C direct](#incremental-registry-transport), sa capture et ses [clés par couche C](#repair-layer-transport) sont qualifiés jusqu'aux commandes/reçus et réparations physiques ; stubs et façade Java personnalisée restent ouverts ; remesh sans mapping exige un redémarrage |
 | `motion/smoothing.h` | Options, passes, callback ; `PlanSmoothing`, `SmoothingPass` | Profil et appels directs plans/sessions ; [contrôle initial](#shared-native-navigation-profile) | Un callback de passe n'expose pas tout le registre C++ ; validation physique native conservée. Spline cubique naturelle C² [qualifiée en C++](kernel.md#natural-cubic-smoothing) et [C/Java, ABI 4](#natural-cubic-binding), avec réglages/profils et essais physiques ; aucune extension de modèle C++ opaque n'est créée par ce binding |
 | Steering et conditions `motion/steering.h` et familles | Programme possédé, `SteeringGuard.all/any/not`, recettes, registre et services spécialisés | [Programme natif](#owned-steering-program), [choix de profil Java](#java-profile-steering-choice), [regard du suivi](#guide-program-facing), [calculs](#java-steering-registry), [suivi personnalisés](#java-following-registry) et services T151–T166 | Les opérateurs composent les gardes d'observations ; les familles spécialisées gardent leurs entrées directes et ne sont pas toutes sélectionnables comme axes d'une recette. L'injection du registre personnalisé dans les [phases locales Java](#java-registered-steering-phases) est qualifiée dans son lot |
 | `planning/destination_field.h` | Handle C Ground/Volume ; `DestinationField` | Entrée Java directe ; [T167](#java-shared-destination-field) | Sources avancées, compteurs fins et insertion dans une chaîne restent partiels ; aucune arrivée/admission implicite |
@@ -12443,3 +12443,66 @@ pas. Aucun nouveau résultat de production/échelle ou performance n'est déduit
 Le backlog reste **17/22** et P40/T172 restent ouverts.
 [Contrat](kernel.md#native-repair-layers),
 [décision et trois sources](architecture.md#native-repair-layers).
+
+<a id="repair-layer-transport"></a>
+## Réparation par couche C qualifiée — T172 P40b.2b.2
+
+Le 11 novembre 2026, Windows et Linux passent chacun **38 contrats natifs et
+12 invocations JVM**, soit **100 exécutions ciblées** sur les sources finalisées.
+Les cinq cibles ciblées sont reconstruites contre le nouveau kernel ; le contrôle
+final de dépendances ne trouve plus d'objet à construire dans les deux arbres.
+Aucune copie SDK ni campagne globale n'est produite.
+
+~~~text
+rgn_java_repair_layers_contract
+rgn_java_navigation_context_contract
+rgn_java_source_composition_contract
+rgn_java_section_request_contract
+rgn_java_incremental_registry_contract
+
+^rgn[.]java-(repair-layers-.*|context-(repair-layers|incremental-.*|registry-.*|values|ownership|journeys|resources|epochs)|composition-(repair-layers|incremental-.*|journeys|ownership|repair|registry)|incremental-registry-.*|section-request-.*)$
+~~~
+
+Les cinq nouvelles catégories du contrat vérifient :
+
+- composition : commun/profil/héritage/requête, choix statique simultané distinct,
+  origines natives et révisions de déclaration. Le chemin sans composition
+  utilise aussi le builder natif ; le binding ne choisit pas le gagnant.
+- contracts : bit Incremental vérifié avant lecture d'une adresse de clé
+  volontairement invalide, STRATEGY seul insuffisant, doublon legacy rejeté avant
+  décodage, révision ancienne refusée, commun nouveau avec profil historique admis.
+- resources : plafond agrégé de 23 octets, caps setup/résolution, travail exact
+  original puis un de moins en assemblage et requête. Aucune publication sur refus.
+- ownership : longues clés possédées après mutation/destruction des DTO,
+  inspection confinée, résultat dérivé survivant au parent.
+- publication : commun invalide même surchargé, réparation absente explicitement
+  Unsupported avec output vidé, impossibilité d'en créer une par requête.
+
+Les deux contrats de parcours réutilisent les drivers Ground/Volume/mixte et
+les trois clés test.common/test.profile/test.request, chacune déléguant réellement
+à LPA*/D* Lite/D*. Pour chacun des rôles, ils exercent préparation, commandes,
+reçus et arrivées, révisions périmées et refus sur collision sans admission ni
+commande. Le parcours mixte de réparation produit un nouveau chemin sous reçu
+inconnu, refuse de remplacer l'autorité engagée, puis règle le reçu et l'arrêt.
+Les compteurs confirment l'appel des trois factories, leur mutation et le
+retirement de tous les états ; aucun calcul de recherche n'est recopié en test.
+
+Les 31 régressions natives directes couvrent capture, registre incrémental,
+clés statiques et requêtes de sections historiques. Les douze invocations JVM
+utilisent cinq SearchLayerContract, cinq NavigationContextContract initiaux et
+SourceCompositionContract journeys/ownership, avec les classes existantes sur
+la nouvelle bibliothèque. Elles qualifient les anciennes ABI et consommateurs,
+pas de nouveaux stubs incrémentaux. Le scope précède les tests dans
+tools/test/DEVELOPMENT.md. Windows CTest part d'un PATH système seul.
+
+clang-format **22.1.8** write/check passe sur 507 fichiers RGN. L'audit naming
+ciblé couvre six unités, **huit fichiers C/C++, zéro diagnostic et zéro fichier
+non parsé** ; 499 fichiers restent hors qualification. L'édition utilisateur de
+steering est conservée. Aucun profil/cache runtime ou dépendance distante ajouté.
+
+P40b est qualifié dans ses lots C : sessions directes, factories/délégation,
+capture et choix par couche. Les nouveaux stubs FFM et la façade Java complète
+restent requis dans P40/T172 ; aucune qualification globale du SDK, de l'échelle
+multi-agent ou du RSS n'en est déduite. Le backlog reste **17/22**.
+[Contrat](kernel.md#repair-layer-transport),
+[décisions et trois sources](architecture.md#repair-layer-transport).

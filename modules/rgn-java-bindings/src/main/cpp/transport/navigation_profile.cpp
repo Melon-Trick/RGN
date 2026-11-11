@@ -88,7 +88,37 @@ struct ProfilePolicies {
     uint32_t followingProgramLayers{};
     const RgnSearchKey* commonSearch{};
     const RgnSearchKey* profileSearch{};
+    const RgnNavigationRepairLayers* repairs{};
 };
+struct RepairChoices {
+    std::optional<NavigationRepairSettings> common, profile;
+};
+RgnStatus
+readRepairChoices(const RgnNavigationRepairLayers* input, RepairChoices& output, WorkBudget& work) {
+    if (!input)
+        return rgnReady;
+    auto remaining = input->maximumKeyBytes;
+    // Two fixed roles, K total characters: O(K) charged standard copies under
+    // the aggregate wire cap. Native setup PMR/capture and controls are separate.
+    const auto read = [&](const RgnNavigationRepairSelection* row,
+                          std::optional<NavigationRepairSettings>& target) {
+        if (!row)
+            return RgnStatus{rgnReady};
+        std::string_view key;
+        if (const auto status = profileKey(row->strategy, remaining, key); status != rgnReady)
+            return status;
+        if (!work.consume(1) || !work.consume(key.size()))
+            return RgnStatus{rgnWorkLimit};
+        remaining -= key.size();
+        target = NavigationRepairSettings{std::string(key),
+                                          {row->maximumScratchBytes, row->maximumChangedStates},
+                                          revision(row->revision)};
+        return RgnStatus{rgnReady};
+    };
+    if (const auto status = read(input->common, output.common); status != rgnReady)
+        return status;
+    return read(input->profile, output.profile);
+}
 static_assert(static_cast<uint32_t>(NavigationRoutingDomains::ground) == rgnRoutingGround);
 static_assert(static_cast<uint32_t>(NavigationRoutingDomains::volume) == rgnRoutingVolume);
 static_assert(static_cast<uint32_t>(NavigationRoutingDomains::groundAndVolume) == rgnRoutingBoth);
@@ -104,7 +134,8 @@ RgnStatus composeProfile(const NavigationConfigurationBuilder& source,
                          std::pmr::memory_resource& durable,
                          RgnNavigationCompositionReport& report,
                          const NavigationOverrides* additions,
-                         std::optional<NavigationRoutingDomains> domains) {
+                         std::optional<NavigationRoutingDomains> domains,
+                         const RepairChoices& repairs) {
     const auto& capture = input.capture;
     auto captured = source.capture({capture.maximumKeyBytes,
                                     capture.maximumPasses,
@@ -159,7 +190,13 @@ RgnStatus composeProfile(const NavigationConfigurationBuilder& source,
         builder.routing().search(
             key, {selected.maximumStates, selected.maximumQueueEntries, selected.maximumBytes});
     }
-    if (input.repair) {
+    if (repairs.common)
+        builder.routing().commonRepair(
+            repairs.common->strategy, repairs.common->resources, repairs.common->revision);
+    if (repairs.profile) {
+        builder.routing().repair(
+            repairs.profile->strategy, repairs.profile->resources, repairs.profile->revision);
+    } else if (input.repair) {
         const auto& selected = *input.repair;
         std::string_view key;
         if (const auto status = profileKey(selected.strategy, input.setup.maximumKeyBytes, key);
@@ -284,6 +321,10 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
         && (repair->reserved || repairStrategy.empty() || !repair->revision.identity
             || !repair->revision.revision || revision(repair->revision) == revision(input.profile)))
         return rgnInvalid;
+    RepairChoices repairChoices;
+    if (const auto status = readRepairChoices(policies.repairs, repairChoices, work);
+        status != rgnReady)
+        return status;
     // C catalogue entries, S selected keys, T transfers, M hosted rows:
     // O(C + S + T + M) conversion work and O(C + S) scratch. Walk both
     // ordered tables once. Share hosted models and borrow keys and durations
@@ -529,20 +570,23 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
         else if (following)
             followingBytes = std::min(followingBytes, following->maximumConfigurationBytes);
     }
+    if (!composition && policies.repairs && (repairChoices.common || repairChoices.profile))
+        maximumKeyBytes = std::max(maximumKeyBytes, std::size_t{policies.repairs->maximumKeyBytes});
     const NavigationResolutionLimits resolution{
         maximumKeyBytes, limits, followingCandidates, followingBytes};
+    const bool hasRepair = repair || (composition && composition->repair) || repairChoices.common
+                           || repairChoices.profile;
     auto builder =
         NavigationConfigurationBuilder()
             .common(values, composition ? revision(composition->common) : profileRevision)
             .requestPolicy(
-                {.strategy = repair != nullptr || (composition && composition->repair)
-                             || (allowedRequestSections & rgnProfileRequestStrategy),
+                {.strategy = hasRepair || (allowedRequestSections & rgnProfileRequestStrategy),
                  .search = (allowedRequestSections & rgnProfileRequestSearch) != 0,
                  .checks = (allowedRequestSections & rgnProfileRequestChecks) != 0,
                  .sequence = (allowedRequestSections & rgnProfileRequestSequence) != 0,
                  .execution = (allowedRequestSections & rgnProfileRequestExecution) != 0,
                  .path = (allowedRequestSections & rgnProfileRequestPath) != 0,
-                 .incremental = repair != nullptr || (composition && composition->repair),
+                 .incremental = hasRepair,
                  .steering = (allowedRequestSections & rgnProfileRequestSteering) != 0,
                  .smoothing = (allowedRequestSections & rgnProfileRequestSmoothing) != 0,
                  .following = (allowedRequestSections & rgnProfileRequestFollowing) != 0,
@@ -567,7 +611,8 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
                               memory,
                               *compositionReport,
                               additionalSections ? &additions : nullptr,
-                              policies.profile);
+                              policies.profile,
+                              repairChoices);
     auto resolved = builder.resolve(profileRevision, resolution, work, memory);
     if (!resolved.configuration)
         return resolved.status == ConfigurationStatus::movement
@@ -575,7 +620,11 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
                    : configurationStatus(resolved.status);
     NavigationProfileBuilder profileBuilder;
     profileBuilder.configuration(std::move(*resolved.configuration));
-    if (repair)
+    if (repairChoices.common)
+        profileBuilder.commonRepair(*repairChoices.common);
+    if (repairChoices.profile)
+        profileBuilder.repair(*repairChoices.profile);
+    else if (repair)
         profileBuilder.repair({std::string(repairStrategy),
                                {repair->searchScratchBytes, repair->changedStates},
                                revision(repair->revision)});
@@ -932,6 +981,17 @@ rgnNavigationProfileAssembleWithSearchKeys(const RgnNavigationProfileAssembly* a
                                            const RgnNavigationProfileSearchKeys* searchKeys,
                                            RgnNavigationProfile** profile,
                                            RgnNavigationCompositionReport* report) {
+    return rgnNavigationProfileAssembleWithRepairLayers(
+        assembly, extensions, inputPolicies, searchKeys, nullptr, profile, report);
+}
+RgnStatus
+rgnNavigationProfileAssembleWithRepairLayers(const RgnNavigationProfileAssembly* assembly,
+                                             const RgnProfileMovementExtensions* extensions,
+                                             const RgnNavigationProfilePolicies* inputPolicies,
+                                             const RgnNavigationProfileSearchKeys* searchKeys,
+                                             const RgnNavigationRepairLayers* repairs,
+                                             RgnNavigationProfile** profile,
+                                             RgnNavigationCompositionReport* report) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!report) {
@@ -980,6 +1040,8 @@ rgnNavigationProfileAssembleWithSearchKeys(const RgnNavigationProfileAssembly* a
                 && (!searchKeys->profile
                     || (options->configuration && options->configuration->values))))
         && !(options->repair && composition && composition->repair)
+        && !(repairs && repairs->profile
+             && (options->repair || (composition && composition->repair)))
         && (composition
             || (!assembly->common && !assembly->commonChoice && !assembly->additions
                 && !assembly->compositionChoice))
@@ -998,7 +1060,8 @@ rgnNavigationProfileAssembleWithSearchKeys(const RgnNavigationProfileAssembly* a
             : std::nullopt,
         layers,
         searchKeys ? searchKeys->common : nullptr,
-        searchKeys ? searchKeys->profile : nullptr};
+        searchKeys ? searchKeys->profile : nullptr,
+        repairs};
     const auto status = createProfile(
         valid ? assembly->input : nullptr,
         assembly->catalogue,
@@ -1040,5 +1103,23 @@ RgnStatus rgnNavigationProfileRoutingDomains(const RgnNavigationProfile* profile
     if (!domains)
         return rgnInvalid;
     *domains = static_cast<uint32_t>(profile->value.configuration.values().routingDomains);
+    return rgnReady;
+}
+
+RgnStatus rgnNavigationProfileInspectRepairChoice(const RgnNavigationProfile* profile,
+                                                  RgnNavigationRepairProvenance* output) {
+    if (CallGuard::busy())
+        return rgnReentrant;
+    if (!output)
+        return rgnInvalid;
+    *output = {};
+    if (const auto status = access(profile); status != rgnReady)
+        return status;
+    const auto& provenance = profile->value.repairProvenance;
+    if (!provenance)
+        return rgnUnsupported;
+    *output = {{provenance->revision.identity, provenance->revision.revision},
+               static_cast<uint32_t>(provenance->origin),
+               0};
     return rgnReady;
 }

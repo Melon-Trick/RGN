@@ -4769,6 +4769,48 @@ rgnNavigationContextCompositionWithRegistries(const RgnNavigationRegistries*,
                                               RgnNavigationContext**,
                                               RgnNavigationContextReport*);
 
+/* Additive repair roles. Keys/records are borrowed through assembly only.
+ * maximumKeyBytes bounds ALL new repair key characters together; native setup
+ * and resolution quotas still apply. Duplicate profile declarations are invalid. */
+typedef struct RgnNavigationRepairLayers {
+    const RgnNavigationRepairSelection *common, *profile;
+    uint64_t maximumKeyBytes;
+} RgnNavigationRepairLayers;
+typedef struct RgnNavigationRepairOverride {
+    RgnSearchKey strategy;
+    uint64_t maximumScratchBytes, maximumChangedStates;
+} RgnNavigationRepairOverride;
+typedef struct RgnNavigationRepairProvenance {
+    RgnRevision revision;
+    uint32_t origin, reserved;
+} RgnNavigationRepairProvenance;
+RGN_JAVA_API RgnStatus
+rgnNavigationProfileAssembleWithRepairLayers(const RgnNavigationProfileAssembly*,
+                                             const RgnProfileMovementExtensions*,
+                                             const RgnNavigationProfilePolicies*,
+                                             const RgnNavigationProfileSearchKeys*,
+                                             const RgnNavigationRepairLayers*,
+                                             RgnNavigationProfile**,
+                                             RgnNavigationCompositionReport*);
+/* Static and repair choices are independent. Repair needs the external
+ * Incremental section grant; STRATEGY alone never authorizes it. A duplicate
+ * legacy incremental section is invalid. navigation supplies repairRevision. */
+RGN_JAVA_API RgnStatus
+rgnNavigationProfileResolveSectionsWithStrategies(const RgnNavigationProfile*,
+                                                  const RgnNavigationRequest*,
+                                                  const RgnNavigationSections*,
+                                                  const RgnMovementRequest*,
+                                                  const RgnNavigationSectionLimits*,
+                                                  const RgnSteeringChoice*,
+                                                  uint32_t useFollowingProgram,
+                                                  const RgnSearchKey* strategy,
+                                                  const RgnNavigationRepairOverride*,
+                                                  RgnNavigationProfile**,
+                                                  RgnNavigationSectionReport*);
+/* O(1) borrowed profile inspection. Unsupported/cleared if lineage is absent. */
+RGN_JAVA_API RgnStatus rgnNavigationProfileInspectRepairChoice(const RgnNavigationProfile*,
+                                                               RgnNavigationRepairProvenance*);
+
 #ifdef __cplusplus
 }
 #endif

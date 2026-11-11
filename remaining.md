@@ -178,7 +178,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   Son [raccord aux contextes C](docs/build.md#captured-incremental-registry)
   qualifie commandes/reçus Ground/Volume/mixte et réparation sous autorité engagée.
   Le [socle natif par couche](docs/build.md#native-repair-layers) est qualifié.
-  Restent son transport C, la façade Java personnalisée,
+  Le [transport C par couche](docs/build.md#repair-layer-transport) est aussi qualifié
+  jusqu'aux commandes/reçus et réparations physiques. Restent la génération FFM et
+  la façade Java personnalisée,
   le catalogue Java autonome et les sources/mesures avancées relevées dans l'audit. Ces écarts gardent le point bindings ouvert.
   Le [registre de steering possédé côté C](docs/build.md#c-steering-registry)
   accepte désormais les calculs et validations hôtes et les utilise dans

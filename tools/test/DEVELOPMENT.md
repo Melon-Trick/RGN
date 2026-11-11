@@ -1,5 +1,20 @@
 # Validation pendant la conception de la refonte
 
+Pour P40b.2b.2 (transport des couches), construire rgn_java_repair_layers_contract,
+rgn_java_navigation_context_contract, rgn_java_source_composition_contract,
+rgn_java_section_request_contract et rgn_java_incremental_registry_contract.
+Cibler cinq java-repair-layers-*, context-repair-layers et composition-repair-layers.
+Régressions directes : les 26 contrats du scope capture P40b.2 et les cinq
+section-request-* : 38 contrats natifs par OS. Puis cinq SearchLayerContract,
+cinq NavigationContextContract initiaux et SourceCompositionContract journeys/ownership
+sur chaque nouvelle bibliothèque (classes existantes, anciennes ABI) : 50 exécutions
+par OS. Trois clés/factories distinctes : priorité/provenance, permissions avant
+lecture, ambiguïtés, caps agrégés/exacts, ownership et publication atomique.
+Parcours Ground/Volume/mixte jusqu'aux commandes/reçus et réparation engagée pour
+chacun des trois rôles ; aucune façade Java incrémentale nouvelle déduite de ce lot.
+Windows/Linux, mêmes arbres ; formatter write/check puis naming par compdb des
+seuls fichiers touchés. Aucun nouveau paquet SDK/campagne/profil/cache implicite.
+
 Pour P40b.2b.1 (socle natif), construire seulement rgn.navigation-profile-contracts.
 Cibler les cinq navigation-profile-repair-layers-{values,contracts,resources,lifetime,consumers}
 et les dix-sept catégories principales navigation-profile-* existantes (sans
