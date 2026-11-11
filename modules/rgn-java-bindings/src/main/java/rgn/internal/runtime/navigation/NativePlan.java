@@ -88,8 +88,8 @@ public final class NativePlan implements NavigationPlan {
             if (handle.equals(MemorySegment.NULL)) {
                 throw new LinkageError("RGN returned no plan handle");
             }
-            var plan =
-                new NativePlan(handle, lifetime, callback, reportBuffer, report, retainedInputs, search);
+            var plan = new NativePlan(handle, lifetime, callback, reportBuffer, report,
+                                      retainedInputs, search);
             transferred = true;
             return plan;
         } finally {
@@ -114,6 +114,8 @@ public final class NativePlan implements NavigationPlan {
     private final MemorySegment phaseBuffer;
     private final Thread owner = Thread.currentThread();
     private Report report;
+    private Throwable preparationFailure;
+    private Status preparationFailureStatus;
     private Arena executionArena;
     private boolean busy;
     // Borrowed setup owner, retained strongly until native destruction succeeds.
@@ -154,9 +156,19 @@ public final class NativePlan implements NavigationPlan {
             var code = NativeStatus.decode(
                 RgnNative.rgnPlanAdvance(handle, maximumExpansions, reportBuffer));
             report = PlanWire.readReport(code, reportBuffer);
-            if (callbacks.failure() != null) {
-                throw new PlanningException(report, callbacks.failure());
+            var failure = callbacks.failure();
+            // O(1) first terminal-cause pin per plan, with no shared last-error map.
+            // Other requests may reset the transient parent; this failed query keeps
+            // its cause only for its terminal status. Host Throwable storage is separate.
+            if (preparationFailure == null && failure != null && code != Status.READY &&
+                code != Status.PLANNING) {
+                preparationFailure = failure;
+                preparationFailureStatus = code;
             }
+            if (preparationFailureStatus == code)
+                failure = preparationFailure;
+            if (failure != null)
+                throw new PlanningException(report, failure);
             return report;
         } finally {
             leaveNative();
@@ -284,9 +296,7 @@ public final class NativePlan implements NavigationPlan {
         }, ignored -> true);
     }
 
-    public Optional<PathFollowing.Guide> followingGuide() {
-        return FollowingWire.guide(this);
-    }
+    public Optional<PathFollowing.Guide> followingGuide() { return FollowingWire.guide(this); }
 
     public PathFollowing.Admission follow(PathFollowing.Request request) {
         Objects.requireNonNull(request);
@@ -389,13 +399,14 @@ public final class NativePlan implements NavigationPlan {
         // Acquire before resetting errors: a refused cross-plan reentry must
         // not erase the cause of the call already using this shared registry.
         // VM guard allocation and native/host calculation costs are separate.
-        var search = registries == null ? null
-            : registries.borrow();
+        var search = registries == null ? null : registries.borrow();
         NativeSteeringRegistry.Borrow registry;
         try {
-            registry = followingRegistry == null ? null : NativeSteeringRegistry.borrow(followingRegistry);
+            registry =
+                followingRegistry == null ? null : NativeSteeringRegistry.borrow(followingRegistry);
         } catch (RuntimeException | Error failure) {
-            if (search != null) search.close();
+            if (search != null)
+                search.close();
             throw failure;
         }
         if (registry != null)
@@ -428,17 +439,11 @@ public final class NativePlan implements NavigationPlan {
                                            : followingRegistryCall.callbackFailure();
     }
 
-    MemorySegment handle() {
-        return handle;
-    }
+    MemorySegment handle() { return handle; }
 
-    Arena lifetime() {
-        return lifetime;
-    }
+    Arena lifetime() { return lifetime; }
 
-    HostCallbacks callbacks() {
-        return callbacks;
-    }
+    HostCallbacks callbacks() { return callbacks; }
 
     static NativePlan require(NavigationPlan plan) {
         if (!(plan instanceof NativePlan nativePlan))

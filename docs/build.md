@@ -5419,7 +5419,7 @@ les écarts avancés de registres et de propriétaires encore constatés.
 | --- | --- | --- | --- |
 | `SteeringRecipeBuilder`, `SteeringProgramBuilder`, `SteeringRecipe.bind` | Owners C opaques ; `SteeringRecipe`, `SteeringProgram`, gardes et acquisition choisie | [Choix possédé par le profil](#java-profile-steering-choice), [suivi conditionnel](#conditional-guide-following-binding), [source retenue](#guide-program-host-binding), [regard](#guide-program-facing), [registre Java](#java-steering-registry) et [suivi personnalisé](#java-following-registry) | Préférences, recettes, programmes, suivi et [phases locales personnalisées](#java-registered-steering-phases) exposés ; voir les lignes dédiées aux autres familles de registres |
 | `support/work_budget.h`, `quota_resource.h` | Quotas numériques typés des inputs et rapports | Limites explicites par profil/demande, contrats ressources des lots | Pas d'injection d'un allocateur PMR Java ; les mesures excluent VM/allocateur/hôte |
-| Géométrie `world/` Ground/Volume/repères | `NavigationContext`, `NavigationSourceComposition`, requêtes et géométrie régionale | [Capture générale possédée](#captured-source-composition-binding), ports/transferts multiples et sampler par corps | [Audit fonctionnel P43b](#geometry-source-parity) : partage dans le contexte prouvé ; [source physique C et profil sans sélection](#host-physical-source-transport), puis [protocole FFM/layouts](#host-physical-source-ffm) et [terminal Java du profil](#java-source-profile) qualifiés ; façade publique Java de source encore absente ; lectures/injection/réutilisation inter-contextes restent à exposer |
+| Géométrie `world/` Ground/Volume/repères | `NavigationContext`, `NavigationSourceComposition`, requêtes et géométrie régionale | [Capture générale possédée](#captured-source-composition-binding), ports/transferts multiples et sampler par corps | [Audit fonctionnel P43b](#geometry-source-parity) : partage dans le contexte prouvé ; [source physique C et profil sans sélection](#host-physical-source-transport), puis [protocole FFM/layouts](#host-physical-source-ffm) et [terminal Java du profil](#java-source-profile) qualifiés ; [source physique Java et parcours statiques/réparables](#host-physical-source-java) raccordés ; lectures/injection/réutilisation inter-contextes restent à exposer |
 | Déclarations, samples, séquences, catalogue `movement/` | Déclarations, `HostMovementModel`, séquences, `MovementCatalogue` et sélection fluide du profil | [Modèle hôte retenu](#host-movement-model-binding), [capacités cubiques et reciblage](#host-movement-capabilities-binding), sélection explicite et surcharges typées | [Catalogue autonome partagé](#java-movement-catalogue), versions/copies/quotas et profils consommateurs qualifiés ; pas d'export arbitraire d'un objet `MovementModel` C++ opaque |
 | `navigation/configuration.h` | Profils et surcharges typées ; `NavigationProfile`, `NavigationRequest`, `MovementRequest`, `NavigationSections` | Trois domaines, [T168](#java-request-configuration), [T169](#java-movement-request), [T170 Java](#java-request-sections) | Onze sections transportées sous permissions/provenance ; [phases locales depuis profil qualifiées](#profile-local-steering-java), distinctes de l'évitement du suivi ; [catalogue partagé](#java-movement-catalogue) qualifié ; parité exhaustive des extensions publiques à auditer |
 | Recherche statique `planning/search*` | `SearchStrategy`, `SearchSpace`, `SearchQuery`, `SearchRegistry`, factories/délégation et clés des sections | [Registre capturé](#captured-java-search-registry), [délégation](#java-search-delegation), [commune/profil/requête](#java-search-layers) ; parcours physiques trois domaines | Extension exposée par le contrat borné de factories ; pas d'export automatique d'un objet C++ opaque ni d'algorithme Java recopié. Les autres familles de registres gardent leurs écarts |
@@ -13377,3 +13377,64 @@ de son autorité ; le consommateur ne lui invente pas un second cycle de fermetu
 La requête réparable fournit ses deux révisions requises, sans relâcher le résolveur.
 [Contrat](kernel.md#java-source-profile),
 [décisions et sources](architecture.md#java-source-profile).
+
+
+<a id="host-physical-source-java"></a>
+## Façade publique de source physique Java — T172 P43b2b2
+
+MovementSource et NavigationContext.source consomment les exports et propriétaires
+existants, ABI 11 inchangée. Aucun input C/FFM ni algorithme C++ n'est modifié.
+Le scope est fixé dans tools/test/DEVELOPMENT.md avant tests. Cinq catégories :
+
+- Composition : A*/Dijkstra, source minimale statique, catalogue/profil originaux
+  fermés après capture, modèles triés et durée proposée hors presets, registres
+  statique/réparation capturés, préparation et effets/reçus observés.
+- Contrats : état/modèle/action invalides ou absents, physique bloquée, exhaustion
+  finie/incomplète, dérive de source, capabilities incrémentales manquantes,
+  profil concurrent refusé avant callbacks, sink réentrant refusé et latch,
+  exceptions de calcul et révision, diagnostic persistant/isolé entre demandes.
+- Ressources : capture work/payload/input/wire exacts puis moins un ; staging de
+  callback exact puis moins un ; refus work/scratch/staging ignorés restant
+  effectifs ; travail de planning mesuré exact puis moins un. Complément final :
+  frontière du scratch natif de séquence, calibration uniquement au test.
+- Ownership : thread, close de contexte/demande/modèle refusé conservant les
+  ressources, racine de topologie retenue après GC, stubs encore fonctionnels,
+  token/sink/vues scratch expirés, arrivée observée et autorité libérée.
+- Publication : séquence préparée indépendante de la topologie ultérieure,
+  LPA*/D* Lite réparant le même passage bloqué puis rouvert, IDs zéro/bit haut et
+  action opaque copiés, snapshot et live séparés, publication et admission
+  explicites, puis commandes/reçus observés jusqu'à l'arrivée.
+
+Les 26 tâches JVM ciblées passent sous Windows et Linux, soit **52 validations** :
+5 nouvelles catégories et 21 régressions directes par OS. Runs terminés avec
+BUILD SUCCESSFUL, Windows 18 s / Linux 4 min 17 s, compilation incluse ; ces durées
+ne mesurent pas la vitesse du kernel. Les deux compléments Contracts/Resources
+passent aussi sur chaque OS (Windows 14 s, Linux 2 min 56 s, compilation incluse),
+sans élargir la campagne. Identité source étrangère : STALE avant callbacks ;
+tag Ground : UNSUPPORTED avant callbacks. Scratch natif de séquence minimal
+mesuré pour cette trace : **1 208 octets sur chaque OS**, cap exact accepté,
+1 207 refusé MEMORY_LIMIT. La calibration inclut les blocs PMR et ne constitue
+ni un budget par défaut ni une mesure RSS ; aucun retry n'est ajouté au produit.
+Les régressions sont : cinq SourceProfile, trois MovementSourceFfm, NativeAbi
+(dont bibliothèque incompatible refusée), NavigationContext{Journeys,Ownership,
+Resources}, SourceComposition{Ownership,HostJourney}, MovementCatalogueOwnership,
+SearchQuery{Resources,Ownership}, IncrementalQuery{Resources,Ownership},
+SearchContextContracts et IncrementalContextPublication.
+
+Commandes : gradlew :rgn-java-bindings:testMovementSource{Composition,Contracts,Resources,Ownership,Publication}Java
+puis les noms exacts des régressions du scope, en développant les noms de tâches.
+JDK 25 locaux, --offline --console=plain, exclusions explicites
+-x :rgn-java-bindings:buildNative -x :rgn-java-bindings:generateFfm ; sous WSL,
+--project-cache-dir build/gradle/root/cache. Bibliothèques, probes et générations
+précédemment qualifiés sont réutilisés ; aucun package, SDK, arbre natif ou
+archive brute ajouté. Neuf Java formatés avec 22.1.8 : tokens conservés et
+idempotence. Aucun C/C++ changé : nommage/format C++ hors scope.
+
+Le test de deux demandes a reproduit la perte d'une cause après remise à zéro
+du sink partagé. La conservation locale du premier diagnostic terminal corrige
+ce cas sans conserver l'erreur sur une demande indépendante. Les assertions
+natives et les quotas restent inchangés. Pas de campagne Kernel/Studio/Paper.
+Le lot ne clôt pas U25 ni le backlog global 17/22 : lectures/injection/partage
+GroundMesh/Volume, rotations cardinales et contrôles planaires restent ouverts.
+[Contrat](kernel.md#host-physical-source-java),
+[décisions et trois sources](architecture.md#host-physical-source-java).

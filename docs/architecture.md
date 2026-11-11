@@ -6857,3 +6857,56 @@ frontière ; le contrat de navigation vient des propriétaires C++/C approuvés.
 Ce portage ne démontre pas encore NavigationContext.source public ni les
 callbacks/diagnostics Java de cette future façade.
 [Contrat](kernel.md#java-source-profile), [validation](build.md#java-source-profile).
+
+
+<a id="host-physical-source-java"></a>
+## Façade Java de source physique — T172 P43b2b2
+
+U03/U20 conservent la topologie physique et les mouvements chez l'hôte ; U19/U25
+exigent un seul produit natif et ses bindings. MovementSource décrit les états
+canoniques, transitions et recherches d'action. Ses DTO réutilisent State,
+HostMovementModel.Request, SearchSpace.Context et Availability. Les IDs/actions
+restent des longs opaques, sans conversion en indice Java. Seul model désigne
+l'indice du catalogue immuable trié, conformément au contrat C approuvé.
+
+NavigationContext.Source groupe callbacks, catalogue, bornes et quota explicite
+de staging. Les trois variantes source réutilisent NativeNavigationContext.create
+et les deux owners de registres. SourceSetup retire son record d'entrée après
+capture ; seul son diagnostic de révision persiste via HostCallbacks. Le C garde
+le catalogue/modèles partagés. Il n'y a ni copie de catalogue, ni répertoire ou
+historique Java de modèles. Les HostMovementModel restent caller-owned : les
+instances et leurs callbacks doivent rester vivants/ouverts jusqu'à la retraite
+des dépendants. Une fermeture refusée conserve l'arena du modèle.
+
+Le codec physique spécialise le scope SearchCallback existant : mêmes crédits,
+scratch, expiry et latch de staging. Pour E offres, encodage/visites O(E), un seul
+slot de transition réutilisé par callback, mémoire de transport temporaire O(1).
+Le tableau de callbacks est copié par le C ; ses stubs et sa révision sont dans
+l'arena du contexte. Le wire compte aussi les octets de cette révision retenue.
+Ces coûts excluent modèles/host, contrôles JDK, objets VM et travail natif. Les
+presets de génération du catalogue ne filtrent pas une proposition de l'hôte.
+
+Les capacités presence/incoming absentes répondent UNSUPPORTED. Exhaustion READY
+par défaut reprend la déclaration native de problème fini complet ; un hôte
+incomplet doit la surcharger. Une exception de révision renvoie zéro, que le C
+rejette INVALID et latch ; son premier Throwable persiste sans nouvel upcall.
+Les erreurs de calcul passent par le sink transitoire. Un témoin à deux demandes
+a exposé la perte d'une cause terminale après remise à zéro par une autre demande :
+NativePlan garde désormais son premier Throwable terminal et son statut, O(1),
+sans stack copiée ni historique global. La seconde demande reste indépendante.
+
+Alternatives écartées : conserver toutes les lambdas Setup (retenant des triangles
+consommés synchroniquement), recopier crédits/scratch, déduire une capacité d'un
+null, ou convertir la source en Ground/Volume. La composition existante suffit.
+Les algorithmes restent C++ ; aucune autorité ni résolution concurrente n'est ajoutée.
+
+Trois sources primaires indépendantes reconsultées le 11 novembre :
+[Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+(signatures, stubs, arenas et confinement des exceptions),
+[Rustonomicon FFI](https://doc.rust-lang.org/nomicon/ffi.html#asynchronous-callbacks)
+(thread synchrone/lifetimes et unwind),
+[CPython ctypes](https://docs.python.org/3/library/ctypes.html#callback-functions)
+(racines de callbacks conservées pendant leur usage par C).
+Ces sources étayent la frontière, les contrats de navigation viennent du C++/C.
+[API et limites](kernel.md#host-physical-source-java),
+[validation ciblée](build.md#host-physical-source-java).

@@ -531,6 +531,7 @@ sourceSets.main {
 val contractSources = listOf("rgn/GroundContract.java", "rgn/GroundParityContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
     "rgn/MovementCatalogueFfmContract.java",
     "rgn/MovementSourceFfmContract.java",
+    "rgn/MovementSourceContract.java",
     "rgn/SourceProfileContract.java",
     "rgn/MovementCatalogueContract.java",
     "rgn/DestinationTableContract.java",
@@ -684,6 +685,10 @@ val movementSourceFfmContracts = listOf("composition", "resources", "ownership")
     bindingTest("testMovementSourceFfm${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.MovementSourceFfmContract", category = category)
 }
+val movementSourceContracts = listOf("composition", "contracts", "resources", "ownership", "publication").map { category ->
+    bindingTest("testMovementSource${category.replaceFirstChar { it.uppercase() }}Java",
+        "rgn.MovementSourceContract", category = category)
+}
 val sourceProfileContracts = listOf("composition", "contracts", "resources", "ownership", "publication").map { category ->
     bindingTest("testSourceProfile${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.SourceProfileContract", category = category)
@@ -832,6 +837,7 @@ bindingTest("testBindingPackage", "rgn.BindingPackageContract", packaged = true)
 tasks.named("check") {
     dependsOn(movementCatalogueFfmContracts)
     dependsOn(movementSourceFfmContracts)
+    dependsOn(movementSourceContracts)
     dependsOn(sourceProfileContracts)
     dependsOn(movementCatalogueContracts)
     dependsOn(destinationTableContracts)

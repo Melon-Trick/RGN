@@ -15520,7 +15520,7 @@ headers publics world et les propriétaires de navigation à leur transport et
 | CardinalRotation et RigidRotation | MixedRequest.Frame, RegionalGeometry.Rotation, source_composition.cpp | Les quaternions et bornes de round-trip atteignent RigidRotation natif. L'entrée quaternion construit une matrice : elle n'est pas une exposition des 24 permutations signées exactes CardinalRotation. Pas d'opération Java directe rotate/unrotate ; ne pas déclarer leur parité sur la seule présence d'un quaternion |
 | selectPlanarControls | PlanarControls.select et rgnSelectPlanarControls | Quantification native disponible ; le résultat C/Java omet frame.forward/right et regroupe invalidView/invalidInput/invalidSettings dans INVALID. READY/neutral restent distingués par READY/ABSENT. Écart de diagnostics/résultat, pas absence du service |
 | NavigationSourceComposition | Domaines optionnels, GroundSamplingProvider par corps, variantes Volume, ports/transferts typés, modèles hôtes, limites | Même composition native, pas de moteur Java. SourceCompositionContract couvre journeys/ownership/resources/frames/domains/repair/chain ; ses preuves ne couvrent pas une source physique arbitraire |
-| NavigationBuilder::source(MovementSource&, ...) et surcharge partagée | Aucune déclaration source physique dans navigation.h ni NavigationContext.source Java au socle audité | Manque concret U25 : fournir state/expand/describe avec modèles et demandes physiques, puis retrouver ces propositions à la préparation. SearchSpace et RevisableSearchGraph exposent des coûts/arcs, pas ce contrat physique. Premier raccord à réaliser |
+| NavigationBuilder::source(MovementSource&, ...) et surcharge partagée | RgnMovementSourceCallbacks/rgnNavigationContextSource et NavigationContext.source/MovementSource | Écart initial corrigé par le [transport C](#host-physical-source-transport), les [layouts FFM](#host-physical-source-ffm), le [profil sans sélection](#java-source-profile) et la [façade physique Java](#host-physical-source-java). Ce contrat physique conserve modèles/demandes/validations, distinct du graphe de coûts SearchSpace |
 | NavigationContext::capture, AgentPlanRequest | NativeNavigationContext, NativeAgentPlanRequest et navigation_context.cpp | Capture possédée, snapshots de profil partagés, mondes live/planning distincts. Les surcharges empruntées C++ ne sont pas reproduites comme pointeurs Java ; le contrat possédé évite leur lifetime dangereux, sans prouver les opérations d'injection absentes ci-dessus |
 
 Lecture de propriété : context.cpp refuse une capture des providers/registres
@@ -15537,14 +15537,13 @@ La source avancée C++ conserve ses modèles/voisins ; navigation.cpp refuse
 avant callbacks une sélection de mouvements résolue qui prétendrait la
 reconfigurer. Son extension Java doit conserver ce refus et les validations
 physiques, plutôt que convertir artificiellement la source en Ground/Volume.
-Autre dépendance confirmée : le resolve de navigation_profile.cpp appelle
-movements(...) pour chaque profil C/Java, et createProfile exige la sélection.
-Il manque donc aussi le mode explicite de profil sans sélection résolue que
-permet le C++ ; ajouter le callback source seul ne suffirait pas. La correction
-doit exposer cette absence réelle, sans effacer les mouvements d'un profil.
-Le raccord prioritaire est décrit dans objectif.md ; les écarts de requêtes
-sur géométrie, rotations exactes, contrôles et partage entre contextes restent
-explicitement ouverts dans remaining.md, sans nouvelle liste de tickets.
+Au socle audité, le resolve C/Java imposait encore movements(...) et la sélection.
+Les nouveaux terminaux [C](#host-physical-source-transport) et
+[Java](#java-source-profile) exposent désormais l'absence explicite de sélection,
+sans retirer les mouvements d'un profil. La [façade de source physique Java](#host-physical-source-java)
+complète le raccord. Les écarts de requêtes sur géométrie, rotations exactes,
+contrôles et partage entre contextes restent explicitement ouverts dans
+remaining.md, sans nouvelle liste de tickets.
 
 [Décisions et sources](architecture.md#geometry-source-parity),
 [preuves existantes et portée de l'audit](build.md#geometry-source-parity).
@@ -15600,9 +15599,10 @@ Le contexte conserve les descripteurs, mais l'hôte C conserve userdata/stubs
 jusqu'à la destruction acceptée des dépendants. Le catalogue original peut
 être fermé après capture ; les modèles natifs restent partagés. Les modèles
 hôtes gardent leur règle de lifetime de callbacks. Une fermeture refusée ne
-doit libérer aucune de ces données. La future façade Java devra retenir une
-part indépendante de catalogue et ses stubs avec le contexte ; elle n'est pas
-encore exposée par ce lot C.
+doit libérer aucune de ces données. Le C capture déjà la part indépendante de
+catalogue ; la [façade Java suivante](#host-physical-source-java) retient les stubs
+de source dans l'arena du contexte, sans handle de catalogue supplémentaire.
+Les modèles hôtes restent caller-owned selon leur contrat de callbacks.
 
 [Décisions et sources](architecture.md#host-physical-source-transport),
 [tests et portée](build.md#host-physical-source-transport).
@@ -15627,14 +15627,15 @@ API publique de source ou un modèle de mouvement dans le produit.
 Un callback de révision qui traite une exception Java renvoie une sentinelle,
 rejetée par le C comme INVALID ; la fixture conserve la cause. Un callback de
 calcul qui possède un code de transport renvoie CALLBACK_FAILURE. Aucun unwind
-Java ne traverse C. La future façade devra conserver la cause après les resets
-d'erreurs transitoires, notamment lorsque le défaut de métadonnées natif reste
-latched et que le callback n'est plus rappelé.
+Java ne traverse C. Le [raccord public suivant](#host-physical-source-java)
+conserve cette cause après les resets d'erreurs transitoires, notamment lorsque
+le défaut natif reste latched et que le callback n'est plus rappelé.
 
 La qualification de ce protocole seul ne livre pas NavigationContext.source.
 Le [terminal public de profil sans sélection](#java-source-profile) est raccordé
-dans le lot suivant. La façade publique de source, ses arenas/diagnostics et ses
-parcours Java réparables restent ouverts. Le compteur global demeure 17/22.
+dans le lot suivant ; la [façade physique Java](#host-physical-source-java)
+raccorde ensuite ses arenas/diagnostics et les parcours réparables. Le compteur
+global demeure 17/22.
 [Décisions et sources](architecture.md#host-physical-source-ffm),
 [vingt validations JVM et exclusions](build.md#host-physical-source-ffm).
 
@@ -15659,8 +15660,54 @@ physique se transfère à l'autorité existante et finit par des reçus observé
 
 Le consommateur SourceProfileContract utilise la source physique FFM générique :
 IDs zéro/bit haut, action opaque, modèle trié et durée fournie par l'hôte. Il
-ne fournit pas une façade publique de callbacks de source. NavigationContext.source,
-ses diagnostics persistants et les parcours Java réparables restent P43b2b ;
-T172 et le compteur global 17/22 restent ouverts.
+ne fournit pas une façade publique de callbacks de source.
+La [façade physique Java](#host-physical-source-java) complète ensuite le contexte,
+ses diagnostics et les parcours réparables. T172 et le compteur global 17/22
+restent ouverts.
 [Décisions/sources](architecture.md#java-source-profile),
 [contrôles ciblés](build.md#java-source-profile).
+
+
+<a id="host-physical-source-java"></a>
+## Source physique hôte par les bindings Java
+
+MovementSource fournit revision/state/expand/describe et, pour la réparation,
+presence/incoming. Les états sont canoniques (position, vitesse, support et état
+hôte) ; describe reproduit la transition offerte sous la même révision.
+Transition contient from/target/action/model et HostMovementModel.Request.
+model est l'indice du répertoire trié de MovementCatalogue, consultable par ses
+lectures existantes ; ce n'est ni un ID de modèle ni une sélection de profil.
+Le validateur physique et les capacités du modèle restent appliqués nativement.
+
+```java
+var setup = new NavigationContext.Source(topology, models, initialId, terminalId,
+    new MovementSource.Limits(callbackStagingBytes));
+var context = NavigationContext.source(setup, contextLimits, searchRegistry, repairRegistry);
+```
+
+Un registre null choisit l'implémentation intégrée dans ce rôle. Le profil commun
+se termine par resolveForSource ; la demande garde usingProfile/in/planning/
+from/goal/open/openSession. Le contexte partage le catalogue natif et retient
+les stubs ; le catalogue original et le profil peuvent fermer après capture.
+Les modèles hôtes demeurent caller-owned et vivants/ouverts jusqu'à la retraite
+des dépendants. Un close refusé ne détruit aucun stub. Les appels sont synchrones,
+confinés au thread propriétaire et non réentrants ; sink, contexte de callback
+et vues du scratch expirent au retour. Crédits, scratch natif et staging Java
+sont des quotas distincts, sans retries ni ajustement implicite.
+
+presence/incoming par défaut sont UNSUPPORTED. L'exhaustion par défaut READY
+promet un problème fini complet : les hôtes incomplets doivent annoncer leur
+état réel pour éviter un faux NoPath. Le profil sélectionné ordinaire ne peut
+pas reconfigurer cette source ; les tags Ground/Volume ne sont pas inventés.
+La révision source d'une session est celle de l'hôte. Réparation de planning et
+publication du monde courant restent explicites et séparées. Une séquence
+statique préparée possède ses modèles et ne réinterroge plus la topologie.
+
+Une exception de révision devient INVALID avec sa cause persistante ; une
+exception de calcul devient CALLBACK_FAILURE avec sa cause. Les erreurs
+transitoires ne contaminent pas une autre demande. Le plan terminal conserve
+son premier diagnostic après les resets faits par une autre demande.
+Ce raccord ne qualifie pas les opérations GroundMesh/Volume manquantes,
+les rotations cardinales exactes ni le résultat complet des contrôles planaires.
+[Décisions et sources](architecture.md#host-physical-source-java),
+[tests et exclusions](build.md#host-physical-source-java).

@@ -8,128 +8,90 @@ ne ferme aucune obligation globale non démontrée.
 
 ## Tâche courante — T172 — Composition fluide native et parité Java
 
-### Action courante — P43b2b — Façade Java de source physique
+### Action courante — P43c — Résultat complet des contrôles planaires C/Java
 
 #### Contexte et résultat requis
 
-U03/U20 laissent mouvements, topologie physique et requêtes à l'hôte. U04/U07
-imposent profils explicites, partage borné et lifetimes contrôlés. U19/U25
-imposent la composition C++ puis ses bindings réels, sans moteur Java parallèle.
-Le [transport C](docs/kernel.md#host-physical-source-transport) et le
-[protocole FFM/layouts](docs/kernel.md#host-physical-source-ffm) sont disponibles,
-commits 69873498a et ba31905d8 poussés ; preuves archivées dans docs/build.md.
-Le [terminal public de profil source](docs/kernel.md#java-source-profile) est
-raccordé au résolveur existant. Il ne livre pas une façade publique MovementSource.
-Résultat requis : exposer celle-ci sur les mêmes propriétaires, puis qualifier
-le chemin Java jusqu'aux commandes/reçus statiques et réparables. T172, l'objectif complet et backlog **17/22** restent ouverts.
+U23 demande les actions directionnelles relatives au regard de l'agent ; U25
+exige les contrats natifs complets dans les bindings. L'[audit de parité](docs/kernel.md#geometry-source-parity)
+identifie encore un écart précis : PlanarControlSelection contient status,
+axes et frame.forward/right ; rgnSelectPlanarControls ne transporte que les axes
+et regroupe invalidView/invalidInput/invalidSettings en INVALID. PlanarControls
+Java reprend cette perte. Les résultats READY et neutral sont déjà distincts.
 
-Contrainte de stockage réaffirmée : les [caches locaux inutilisés](docs/build.md#local-build-retention)
-sont retirés. Les bibliothèques, objets, outils et probes actifs restent disponibles.
-Ne pas reconstruire en bloc les exécutables Kernel/Studio hors scope en reprenant
-ce lot Java ; construire seulement les cibles réellement nécessaires.
+Le [raccord des sources physiques Java](docs/kernel.md#host-physical-source-java)
+est disponible et documenté ; le présent lot porte sur les contrôles planaires.
+Résultat requis : exposer la sélection native complète et ses diagnostics, puis
+qualifier ses consommateurs actuels sans recalcul de repère ou sélection en Java.
+Le noyau reste propriétaire du calcul ; aucune modification d'algorithme n'est
+présumée nécessaire. T172, U25 et le backlog global **17/22** restent ouverts.
+Les lectures/injections et partages GroundMesh/Volume ainsi que les rotations
+cardinales exactes restent au backlog ; ce résultat ne les clôt pas.
 
-#### Contrat et décisions à appliquer
+#### Faits lus et contraintes de composition
 
-1. Définir la surface Java de source physique dans une famille dédiée :
-   revision/state/expand/describe requis, présence/entrants/completeness
-   optionnels, états canoniques et transitions complètes avec from/target/
-   action/index de modèle et HostMovementModel.Request existant. Pas de graphe
-   de coûts seul ou de mouvements nommés du kernel. Les indices suivent le
-   répertoire trié du catalogue immuable sous cette version. Les IDs opaques
-   conservent leurs 64 bits, dont zéro et bit haut ; pas de conversion en int.
-2. Réutiliser les services de token SourceScope et les codecs Java de travail/
-   scratch après lecture de SearchCallback, SearchSourceCallbacks, SearchWire
-   et des familles voisines. Un adapter d'émission physique est nécessaire ;
-   ne pas recopier le protocole de crédits, expiry ou erreurs. Si une extraction
-   ou visibilité interne est nécessaire, conserver les mêmes contrats et
-   régresser ses consommateurs directs, sans nouveau framework. Les quotas
-   de staging par callback sont publics et explicites, distincts du work/
-   scratch natif et des allocations VM/hôte ; pas de réglage caché.
-3. Raccorder NavigationContext.source(...) à NativeNavigationContext.create,
-   HostCallbacks et aux owners de registres existants. Le C capture déjà les
-   modèles/catalogue immuables et les descripteurs ; inspecter borrow/share du
-   catalogue avant d'ajouter une rétention Java. La fermeture de l'original
-   après capture doit fonctionner, sans copier le catalogue ni créer un arbre
-   d'ancêtres/répertoire Java parallèle de modèles. Les HostMovementModel restent
-   caller-owned et suivent leur contrat de stubs : fermeture native refusée
-   tant qu'ils sont utilisés, arena conservé. Documenter et tester les racines
-   Java réellement nécessaires plutôt que supposer qu'un handle supplémentaire
-   garantit le lifetime. Les callbacks de source sont retenus avec le contexte.
-4. Consommer resolveForSource du builder commun, déjà raccordé au terminal C.
-   Préserver son absence réelle de catalogue/sélection et son refus des données
-   de mouvements concurrentes, y compris vides. Les contextes ne choisissent
-   pas implicitement ce mode. Réutiliser assembly/options/sections/recherche/
-   réparation natifs ; les anciens terminaux restent sélectionnés explicitement.
-5. Garder owner-thread/non réentrant, close refusé sans libération de stubs,
-   callbacks synchrones et causes hôtes préservées. Le callback de révision FFM
-   renvoie une valeur sans RgnStatus : une exception Java traitée produit zéro,
-   refusé INVALID par le C, avec cause Java. Le callback d'état peut retourner
-   CALLBACK_FAILURE. Préserver la différence réelle de statut ; aucune exception
-   d'upcall ne traverse C et aucun retour zéro ne vaut succès.
-6. Examiner précisément les resets de HostCallbacks et les diagnostics des
-   plans/requêtes existants. Le défaut natif de métadonnées reste latched dans
-   la source, sans nouvel upcall : sa cause doit survivre à un nouvel appel
-   sur ce contexte défectueux. Une erreur transitoire d'un calcul ne doit pas
-   devenir la cause périmée d'un plan indépendant. Réutiliser les failure fences
-   actuelles en tenant compte du lifetime contexte versus query ; ne pas ajouter
-   de registre global ni attribuer toutes les erreurs à la dernière source.
-7. revisions.source d'une session est la révision réelle du callback hôte.
-   Les snapshots de planning restent immuables jusqu'à retraite ; les batches
-   de réparation et la publication du monde courant sont séparés. La séquence
-   statique préparée possède ses modèles, sans réinterroger la topologie retirée.
-   Conserver les admissions et l'unique autorité existantes. Les tags Ground/
-   Volume ne sont pas inventés sur une source avancée ; capabilities absentes
-   restent unsupported. Pas de retry, renewal de grant ou succès factice.
+- Kernel : modules/rgn-kernel/include/rgn/world/planar_controls.h définit
+  PlanarControlStatus (ready, neutral, invalidView, invalidInput, invalidSettings),
+  PlanarControlAxes, PlanarControlFrame et PlanarControlSelection.
+- Transport : modules/rgn-java-bindings/src/main/cpp/transport/planar_controls.cpp
+  appelle selectPlanarControls une fois, réduit le résultat à RgnStatus/axes.
+  navigation.h définit le format existant ; pas de détail ni frame transporté.
+- Façade : rgn.motion.controls.PlanarControls.Selection n'expose que Status et
+  deux axes. Les setters/paramètres publics doivent rester la source des seuils.
+- Consommateurs repérés : BindingRuntimeContract, ground_contract.c,
+  platform-test/minecraft/client/src/PlayerInputPort.java,
+  client/test/PlayerInputContract.java et client/fabric/ConnectedClient.java.
+  Ils sont actifs ; examiner builds/CI/docs avant de modifier un point d'entrée.
 
-Les signatures exactes découlent de la lecture des interfaces/owners existants.
-Les décisions sont déléguées : documenter toute précision avant implémentation,
-sans nouvelle demande de validation d'architecture. Les mêmes contrats C++
-gouvernent les façades ; corriger une contrainte de frontend qui les rétrécit.
-Les ressources PMR, contrôles fixes et VM/hôte restent séparées des payloads.
+#### Décisions, alternatives et limites
 
-Alternatives exclues : un deuxième moteur Java, adapter artificiellement en
-Ground/Volume, des modèles temporaires non retenus, effacer une sélection pour
-ouvrir la source, ou un nouveau handle par type C++ sans capacité démontrée.
-Ce lot ne ferme pas les lectures/injections géométriques, rotations exactes et
-contrôles planaires recensés dans l'audit ; ne pas les effacer de remaining.md.
+1. Réutiliser l'unique calcul C++ et transporter ses valeurs. Le statut de
+   transport et le statut détaillé de sélection sont deux responsabilités
+   distinctes ; des enums décrivent ces ensembles fermés, pas un catalogue de
+   chaînes. Ne pas inférer l'erreur depuis des vecteurs nuls ou recopier la
+   sélection/normalisation en Java.
+2. Avant code, lire formats/layouts, tests et consommateurs complets et choisir
+   explicitement la transition d'API/ABI : résultat additif avec projection de
+   l'appel existant sur le même calcul, ou migration coordonnée/versionnée si
+   nécessaire. Ne pas agrandir silencieusement un struct consommé par un ancien
+   binaire, modifier des valeurs existantes, inventer un wrapper mort ou laisser
+   deux calculs concurrents. Rendre le choix, ses limites et les preuves explicites
+   ici avant implémentation ; cette décision technique est déléguée.
+3. Encoder tailles/alignements/offsets avec les probes C et la génération existante,
+   vérifier les bornes de buffers d'arguments jextract (cap actuel 65536), traiter
+   les entrées/résultats invalides sans sorties partiellement réussies. Réutiliser
+   GeometryWire/NativeStatus et les propriétaires actuels ; pas de nouveau framework.
 
-Trois sources indépendantes reconsultées le 11 novembre pour la frontière :
+Sources primaires indépendantes consultées le 11 novembre pour cette frontière :
 [Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
-(signatures, layouts, arenas et exceptions d'upcall),
-[Rustonomicon FFI](https://doc.rust-lang.org/nomicon/ffi.html#asynchronous-callbacks)
-(thread des callbacks synchrones et unwind),
-[CPython ctypes](https://docs.python.org/3/library/ctypes.html#callback-functions)
-(rétention des callbacks utilisés par C). Oracle Arena appartient au même travail
-et n'est pas une quatrième source indépendante. Déductions, alternatives et
-limites RGN : docs/architecture.md#host-physical-source-transport et
-#host-physical-source-ffm. Reconsulter les pratiques spécifiques d'un choix nouveau.
+(layouts, signatures et ABI de plateforme),
+[Microsoft, export de DLL](https://learn.microsoft.com/en-us/cpp/build/exporting-from-a-dll?view=msvc-170)
+(points d'entrée réellement exportés),
+[GCC, conventions de génération](https://gcc.gnu.org/onlinedocs/gcc/Code-Gen-Options.html)
+(représentation d'enums/structs et incompatibilités de conventions).
+Elles étayent le protocole binaire, pas un nouvel algorithme de contrôle.
+Le comportement de référence est le résultat du kernel existant.
 
-#### Validation et fin
+#### Validation, stockage et fin
 
-Fixer le scope avant tests dans tools/test/DEVELOPMENT.md. Cinq catégories Java :
-composition physique statique/réparable ; contrats/causes ; ressources/staging ;
-ownership/thread/réentrance/GC ; révisions/réparation/publication et receipts.
-Réutiliser fixtures génériques et owners de suivi/exécution. Vérifier source
-à IDs/actions non contigus et bit haut, catalogue/profil originaux fermés,
-modèles hôtes retenus et close refusé, absence de callback après retraite,
-profil à sélection vide refusé avant callbacks, crédits/scratch exacts et
-moins un, optionalité et défaut de métadonnées persistant avec cause originale.
+Fixer les noms/scopes précis dans tools/test/DEVELOPMENT.md avant tests. Trois à
+cinq catégories significatives : sélection/repères, neutral et diagnostics précis,
+frontière C/layouts/erreurs de protocole, consommation Java et actions du client
+hors serveur. Vérifier repères différents, directions/diagonales, cas dégénérés,
+seuils publics, frames retournés et contrat des anciennes projections conservées.
+Régresser uniquement les consommateurs changés ; pas de campagne complète.
+Pas de modification de l'adaptateur host pour masquer un résultat natif manquant.
 
-Régressions directes ABI/protocole FFM, puis consommateurs de codecs/profils/
-contextes/catalogue effectivement changés. Pas de campagne globale, Studio/Paper,
-nouveau package/arbre/SDK ou rapports implicites. Les deux générations/probes
-actuels correspondent à ba31905d8 (arguments 63 743/63 712, cap 65 536 conservé).
-Ne pas reconstruire/régénérer sans changement de leurs inputs ; les façades ne
-justifient pas un nouveau moteur natif. JDK 25 locaux ; cache WSL existant
---project-cache-dir build/gradle/root/cache. Formatter C++ 22.1.8 write/check et
-nommage ciblé avec non parsés explicites si C/C++ change. Java possédé : format
-idempotent/tokens conservés, commentaires/littéraux inchangés. UTF-8 explicite
-sous Windows. Préserver steering.txt, foxglove et FlameGraph.
+Réutiliser les deux arbres natifs et les objets/libs actuels. Si le C change,
+construire explicitement le binding/probe/tests nécessaires ; ne pas invoquer
+un buildNative global qui recréerait les exécutables Kernel/Studio retirés.
+Pas de nouveau package/SDK/arbre, archive brute ou téléchargement de sources.
+Formatter C++ 22.1.8 write/check et nommage ciblé avec fichiers non parsés
+explicites si C/C++ change ; Java formaté, idempotent et tokens conservés.
+Préserver steering.txt, foxglove, FlameGraph, références et licences.
 
-À la fin : archiver contexte/décisions/preuves/limites dans docs/, mettre à jour
-la matrice et le backlog sans fermeture globale non prouvée, commit/push puis
-remplacer tout ce bloc. Prochaine action : préciser MovementSource et son raccord
-NavigationContext.source à partir des owners lus. Réutiliser le scope SearchCallback
-pour les crédits/scratch/expiry ; distinguer le défaut de métadonnées persistant
-et les erreurs transitoires dans HostCallbacks. Fixer le scope puis implémenter
-la façade et ses cinq catégories, sans nouveau résolveur ou rétention de tableaux.
+À la fin : archiver contexte, choix, preuves et limites dans docs/, actualiser
+la matrice et remaining sans fermeture globale non prouvée, commit/push puis
+remplacer tout ce bloc par la prochaine action réelle. Prochaine action : lire
+le calcul, ses formats C/probes/génération, les consommateurs et leurs tâches
+ciblées ; fixer la transition et le scope puis implémenter le résultat complet.

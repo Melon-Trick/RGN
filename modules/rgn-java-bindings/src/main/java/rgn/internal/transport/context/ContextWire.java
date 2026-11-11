@@ -33,13 +33,19 @@ public final class ContextWire {
             this.allocator = allocator;
             this.maximum = maximum;
         }
-        public long used() {
-            return used;
+        public long used() { return used; }
+        private void require(long bytes) {
+            if (bytes < 0 || bytes > maximum - used)
+                throw BindingFailures.inputLimit();
+        }
+        /** Account descriptors retained in the context arena rather than this temporary arena. */
+        public void charge(long bytes) {
+            require(bytes);
+            used += bytes;
         }
         @Override
         public MemorySegment allocate(long bytes, long alignment) {
-            if (bytes < 0 || bytes > maximum - used)
-                throw BindingFailures.inputLimit();
+            require(bytes);
             var value = allocator.allocate(bytes, alignment);
             used += bytes;
             return value;

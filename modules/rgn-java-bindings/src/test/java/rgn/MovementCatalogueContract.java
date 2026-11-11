@@ -269,7 +269,7 @@ public final class MovementCatalogueContract {
                     "one less native/wire quota " + index);
         }
     }
-    private static HostMovementModel unsupported() {
+    static HostMovementModel unsupported() {
         return HostMovementModel.create(
             new Revision(9, 1), false, 65536, new HostMovementModel.Callbacks() {
                 public HostMovementModel.Result<HostMovementModel.Program> predict(

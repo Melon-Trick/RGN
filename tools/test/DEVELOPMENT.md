@@ -4891,3 +4891,49 @@ régressions ci-dessus. Limites exactes work/conversion/wire et moins un vérifi
 aucune génération C/FFM ni reconstruction native. Six Java formatés avec 22.1.8,
 idempotents/tokens conservés. Pas de C/C++ changé : nommage/format C++ hors scope.
 [Preuves, commandes et limites](../../docs/build.md#java-source-profile).
+
+
+### T172 P43b2b2 — façade publique de source physique Java
+
+Scope avant tests : cinq catégories MovementSource{Composition,Contracts,
+Resources,Ownership,Publication}Java. Source physique générique, A*/Dijkstra et
+LPA*/D* Lite, IDs zéro/bit haut/actions opaques, catalogue/profil fermés après
+capture, état/transition physique, commandes/reçus observés. Contrats : absence
+état/action, modèle invalide, refus physique et capacités manquantes, callbacks
+et exceptions, révision invalide persistante avec cause, indépendance des erreurs
+transitoires. Ressources : wire/setup et callback staging explicites, crédits,
+scratch, limites exactes/moins un, résultat de refus non effacé. Ownership :
+thread, réentrance, close refusé conservant stubs, GC/expiry et modèles hôtes.
+Publication : graphe réparable bloqué/rouvert, source réelle, monde snapshot
+séparé du monde courant et admission observée, séquence statique autonome.
+
+Régressions directes : catégories du terminal SourceProfile, trois SourceFfm,
+NativeAbi, NavigationContext/SourceComposition et consommateurs directs statiques/
+incrémentaux du scope SearchCallback selon les noms Gradle existants. Aucun test
+Kernel/Studio hors scope, build natif ou génération FFM sans input C modifié.
+Pas de nouveau package, arbre de build, SDK ou archive brute. Réutiliser les
+libs/probes/stubs ; cache Gradle WSL distinct déjà présent.
+
+Noms exacts des régressions retenues (21 par OS, plus 5 nouvelles catégories) :
+les cinq SourceProfile ; les trois MovementSourceFfm ; NativeAbi ;
+NavigationContext{Journeys,Ownership,Resources} ; SourceComposition{Ownership,
+HostJourney} ; MovementCatalogueOwnership ; SearchQuery{Resources,Ownership} ;
+IncrementalQuery{Resources,Ownership} ; SearchContextContracts ;
+IncrementalContextPublication. Le fence terminal de NativePlan a un témoin à
+deux demandes dans MovementSourceContracts : échec expand, autre demande réussie,
+nouvel advance du plan terminal avec la cause originale. Scope total 26/OS.
+
+Complément avant rerun des catégories Contracts/Resources seulement : identité de
+source étrangère refusée STALE avant callbacks, tag Ground non inventé, mesure
+au test du plus petit grant explicite sequenceScratchBytes pour la même trace
+physique puis cap exact/moins un. Cette calibration inclut les blocs PMR ; elle
+n'introduit aucune adaptation/répétition de budget dans le produit.
+
+Résultat : 52 tâches JVM distinctes passent, 26 par OS (5 nouvelles catégories,
+21 régressions). Les compléments des deux catégories Contracts/Resources passent
+également sur chaque OS. Scratch de séquence minimum mesuré : 1208 octets,
+1207 refuse MEMORY_LIMIT sur les deux plateformes, blocs PMR inclus. Cette
+frontière ne devient pas un réglage produit. Neuf Java idempotents/tokens
+conservés, formatter 22.1.8 ; zéro input C/FFM modifié, aucun build natif ni
+nouveau package/SDK/arbre. Nommage/format C++ hors scope (pas de C/C++ changé).
+[Commandes, preuves et limites](../../docs/build.md#host-physical-source-java).

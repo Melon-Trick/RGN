@@ -69,10 +69,11 @@ dans les contextes. Le [raccord source physique C](docs/build.md#host-physical-s
 et le profil explicite sans sélection sont qualifiés, ainsi que le
 [protocole FFM et ses layouts](docs/build.md#host-physical-source-ffm).
 Le [terminal public Java du profil source](docs/build.md#java-source-profile)
-est qualifié jusqu'aux reçus statiques. La façade publique Java de source et
-ses parcours statiques/réparables restent à réaliser. Lectures/injections GroundMesh/Volume, réutilisation
-entre contextes, rotations cardinales exactes et résultat complet des contrôles
-planaires restent ouverts. Aucun point U25 global n’est fermé par ce lot C.
+est qualifié jusqu'aux reçus statiques. La
+[façade publique Java de source](docs/build.md#host-physical-source-java) raccorde
+les callbacks physiques, leurs diagnostics et les parcours statiques/réparables.
+Lectures/injections GroundMesh/Volume, réutilisation entre contextes, rotations cardinales exactes et résultat complet des contrôles
+planaires restent ouverts. Aucun point U25 global n’est fermé par ces raccords.
 
 État du 11 novembre 2026. Référence : [cahier des charges](cahier_des_charges.md).
 Les anciens compteurs 128/222 et 95 actions ne décrivent plus le périmètre.

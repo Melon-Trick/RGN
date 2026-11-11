@@ -11,6 +11,9 @@ import rgn.internal.ffm.RgnRevision;
 import rgn.internal.ffm.RgnTriangle;
 import rgn.internal.ffm.RgnVolumeVariant;
 import rgn.internal.runtime.search.NavigationRegistryBindings;
+import rgn.internal.runtime.movement.catalogue.NativeMovementCatalogue;
+import rgn.internal.transport.source.MovementSourceWire;
+import rgn.navigation.context.NavigationContext.Source;
 import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.context.ContextWire;
@@ -54,16 +57,17 @@ public final class NativeNavigationContext implements NavigationContext {
     private interface Setup {
         int create(Payload wire, Arena lifetime, HostCallbacks callbacks, MemorySegment output,
                    MemorySegment report, MemorySegment search);
+        default HostCallbacks callbacks() { return new HostCallbacks(); }
     }
-    private static NativeNavigationContext create(Limits limits, SearchRegistry search, IncrementalRegistry repair, Setup setup) {
+    private static NativeNavigationContext create(Limits limits, SearchRegistry search,
+                                                  IncrementalRegistry repair, Setup setup) {
         Objects.requireNonNull(limits);
         var lifetime = Arena.ofConfined();
-        var callbacks = new HostCallbacks();
+        var callbacks = setup.callbacks();
         var handle = MemorySegment.NULL;
         boolean transferred = false;
         var bindings = new NavigationRegistryBindings(search, repair);
-        try (var selected = bindings.borrow();
-             var call = Arena.ofConfined()) {
+        try (var selected = bindings.borrow(); var call = Arena.ofConfined()) {
             var wire = new Payload(call, limits.maximumWireBytes());
             try {
                 var output = wire.allocate(ADDRESS);
@@ -86,7 +90,8 @@ public final class NativeNavigationContext implements NavigationContext {
                     throw new CreationException(report, callbacks.failure());
                 if (handle.equals(MemorySegment.NULL))
                     throw new LinkageError("Missing native context");
-                var context = new NativeNavigationContext(handle, lifetime, callbacks, report, bindings);
+                var context =
+                    new NativeNavigationContext(handle, lifetime, callbacks, report, bindings);
                 transferred = true;
                 return context;
             } catch (PlanningException failed) {
@@ -106,68 +111,110 @@ public final class NativeNavigationContext implements NavigationContext {
         return ground(setup, sampler, limits, null, null);
     }
     public static NavigationContext ground(Ground setup, Sampler sampler, Limits limits,
-                                            SearchRegistry search) {
+                                           SearchRegistry search) {
         return ground(setup, sampler, limits, search, null);
     }
     public static NavigationContext ground(Ground setup, Sampler sampler, Limits limits,
-                                            SearchRegistry search, IncrementalRegistry repair) {
+                                           SearchRegistry search, IncrementalRegistry repair) {
         Objects.requireNonNull(setup);
         Objects.requireNonNull(sampler);
-        return create(limits, search, repair, (wire, lifetime, callbacks, output, report, registry) -> {
-            var geometry = ContextWire.ground(wire, setup);
-            var source = ContextWire.groundSource(wire, setup);
-            var triangles = ContextWire.triangles(wire, setup);
-            var caps = ContextWire.limits(wire, limits);
-            var sample = GroundHostWire.sampler(sampler, lifetime, callbacks);
-            return RgnNative.rgnNavigationContextGroundWithRegistries(
-                registry, geometry, source, triangles, triangles.byteSize() / RgnTriangle.sizeof(),
-                sample, MemorySegment.NULL, caps, output, report);
-        });
+        return create(limits, search, repair,
+                      (wire, lifetime, callbacks, output, report, registry) -> {
+                          var geometry = ContextWire.ground(wire, setup);
+                          var source = ContextWire.groundSource(wire, setup);
+                          var triangles = ContextWire.triangles(wire, setup);
+                          var caps = ContextWire.limits(wire, limits);
+                          var sample = GroundHostWire.sampler(sampler, lifetime, callbacks);
+                          return RgnNative.rgnNavigationContextGroundWithRegistries(
+                              registry, geometry, source, triangles,
+                              triangles.byteSize() / RgnTriangle.sizeof(), sample,
+                              MemorySegment.NULL, caps, output, report);
+                      });
     }
     public static NavigationContext volume(Volume setup, Classifier classifier, Limits limits) {
         return volume(setup, classifier, limits, null, null);
     }
     public static NavigationContext volume(Volume setup, Classifier classifier, Limits limits,
-                                            SearchRegistry search) {
+                                           SearchRegistry search) {
         return volume(setup, classifier, limits, search, null);
     }
     public static NavigationContext volume(Volume setup, Classifier classifier, Limits limits,
-                                            SearchRegistry search, IncrementalRegistry repair) {
+                                           SearchRegistry search, IncrementalRegistry repair) {
         Objects.requireNonNull(setup);
         Objects.requireNonNull(classifier);
-        return create(limits, search, repair, (wire, lifetime, callbacks, output, report, registry) -> {
-            var revision = RgnRevision.allocate(wire);
-            GeometryWire.write(revision, setup.revision());
-            var geometry = ContextWire.volume(wire, setup);
-            var variants = ContextWire.variants(wire, setup);
-            var caps = ContextWire.limits(wire, limits);
-            // This stub is consumed synchronously; its temporary scope closes at return.
-            try (var classifyScope = Arena.ofConfined()) {
-                var classify = VolumeHostWire.classifier(classifyScope, callbacks, classifier);
-                return RgnNative.rgnNavigationContextVolumeWithRegistries(
-                    registry, revision, geometry, variants, variants.byteSize() / RgnVolumeVariant.sizeof(),
-                    classify, MemorySegment.NULL, caps, output, report);
-            }
-        });
+        return create(
+            limits, search, repair, (wire, lifetime, callbacks, output, report, registry) -> {
+                var revision = RgnRevision.allocate(wire);
+                GeometryWire.write(revision, setup.revision());
+                var geometry = ContextWire.volume(wire, setup);
+                var variants = ContextWire.variants(wire, setup);
+                var caps = ContextWire.limits(wire, limits);
+                // This stub is consumed synchronously; its temporary scope closes at return.
+                try (var classifyScope = Arena.ofConfined()) {
+                    var classify = VolumeHostWire.classifier(classifyScope, callbacks, classifier);
+                    return RgnNative.rgnNavigationContextVolumeWithRegistries(
+                        registry, revision, geometry, variants,
+                        variants.byteSize() / RgnVolumeVariant.sizeof(), classify,
+                        MemorySegment.NULL, caps, output, report);
+                }
+            });
     }
     public static NavigationContext composition(NavigationSourceComposition setup, Limits limits) {
         return composition(setup, limits, null, null);
     }
     public static NavigationContext composition(NavigationSourceComposition setup, Limits limits,
-                                                 SearchRegistry search) {
+                                                SearchRegistry search) {
         return composition(setup, limits, search, null);
     }
     public static NavigationContext composition(NavigationSourceComposition setup, Limits limits,
-                                                 SearchRegistry search, IncrementalRegistry repair) {
+                                                SearchRegistry search, IncrementalRegistry repair) {
         Objects.requireNonNull(setup);
-        return create(limits, search, repair, (wire, lifetime, callbacks, output, report, registry) -> {
-            try (var call = Arena.ofConfined()) {
-                var input = SourceCompositionWire.write(wire, lifetime, call, callbacks, setup,
-                                                         limits.maximumWireBytes());
-                return RgnNative.rgnNavigationContextCompositionWithRegistries(
-                    registry, input, ContextWire.limits(wire, limits), output, report);
+        return create(
+            limits, search, repair, (wire, lifetime, callbacks, output, report, registry) -> {
+                try (var call = Arena.ofConfined()) {
+                    var input = SourceCompositionWire.write(wire, lifetime, call, callbacks, setup,
+                                                            limits.maximumWireBytes());
+                    return RgnNative.rgnNavigationContextCompositionWithRegistries(
+                        registry, input, ContextWire.limits(wire, limits), output, report);
+                }
+            });
+    }
+    public static NavigationContext source(Source setup, Limits limits, SearchRegistry search,
+                                           IncrementalRegistry repair) {
+        return create(limits, search, repair,
+                      new SourceSetup(Objects.requireNonNull(setup), limits));
+    }
+    /** O(1) diagnostic root. Never retain ordinary geometry setup lambdas/tables.
+     * Models remain native-shared and their Java callback owners remain caller-owned. */
+    private static final class SourceSetup implements Setup {
+        private Source input;
+        private Throwable metadataFailure;
+        private final Limits limits;
+        SourceSetup(Source input, Limits limits) {
+            this.input = input;
+            this.limits = limits;
+        }
+        private void metadataFailed(Throwable error) {
+            if (metadataFailure == null)
+                metadataFailure = error;
+        }
+        @Override
+        public HostCallbacks callbacks() {
+            return new HostCallbacks(null, () -> metadataFailure);
+        }
+        @Override
+        public int create(Payload wire, Arena lifetime, HostCallbacks callbacks,
+                          MemorySegment output, MemorySegment report, MemorySegment registries) {
+            var setup = input;
+            input = null;
+            try (var models = NativeMovementCatalogue.borrow(setup.models())) {
+                var adapter = new MovementSourceWire(setup.topology(), lifetime, wire, callbacks,
+                                                     this::metadataFailed, setup.callbacks());
+                return RgnNative.rgnNavigationContextSource(
+                    adapter.binding(), models.handle(), setup.initial(), setup.terminal(),
+                    registries, ContextWire.limits(wire, limits), output, report);
             }
-        });
+        }
     }
     @Override
     public Report report() {
@@ -204,9 +251,7 @@ public final class NativeNavigationContext implements NavigationContext {
     NavigationRegistryBindings.Call borrowRegistries() {
         return registries.isEmpty() ? null : registries.newQuery().borrow();
     }
-    HostCallbacks callbacks() {
-        return callbacks;
-    }
+    HostCallbacks callbacks() { return callbacks; }
     private void requireOwner() {
         if (Thread.currentThread() != owner)
             throw new WrongThreadException("RGN context belongs to another thread");
