@@ -5392,3 +5392,64 @@ pour éviter de relancer tout GroundContract comme régression de SearchWire.
 Registre/factory publics, rétention dans les contextes et parcours physiques
 personnalisés restent ouverts. [Contrat](kernel.md#public-static-query),
 [qualification](build.md#public-static-query).
+
+<a id="public-static-registry"></a>
+## Registre et factories statiques Java — T172 P39.4b.2a
+
+U05/U25 demandent les extensions des mêmes propriétaires natifs. SearchRegistry
+possède le registre C et les arenas de stubs ; SearchAlgorithm décrit factory,
+State et snapshots. La variante sélectionnée réutilise NativeSearchQuery,
+ses inputs/source/staging/grant et conserve le registre et son diagnostic.
+create/advance copient un snapshot dans le cache C ; read n'appelle pas Java.
+copy remplit le staging C par un sink séquentiel borné, puis garde la validation
+et la publication atomique natives. Aucun solveur intégré n'est recopié en Java.
+
+Chaque définition possède sa HashMap d'états, sous un compteur de slots VM
+partagé par le registre. Un bloc du workspace fournit l'identité opaque ; ses
+clés stockées restent immuables. Une sonde de lookup réutilisée évite la boxe
+d'une adresse à chaque avance/copie/retirement. Callbacks sérialisés et garde
+native interdisent la réentrée ; aucun état n'est global. Q états donnent O(Q)
+racines, lookup moyen O(1), pire O(Q), hors VM/hôte/allocateur. Croissance à la
+demande et relâchement de la table vide ; pas de préallocation au maximumStates.
+Le compteur borne le nombre d'états Java, pas leurs octets ni les queries intégrés.
+
+Slot, racines et lease sont préparés avant publication du userdata C. La
+factory est appelée ensuite, puis son State est installé avant report. Refus
+ou exception après publication laisse C déclencher destroy une fois. Avant
+publication, le bridge retire lui-même le slot et son éventuelle entrée.
+State.close s'exécute avant fermeture de la lease des alias workspace, puis
+C libère le pool. Le retirement de la lease précède la maintenance de table,
+pour ne pas laisser un segment vivant sur du stockage C déjà libéré.
+
+SearchCallback/SearchWire sont partagés. Le contexte parent est suspendu
+pendant la vue de source ; le consommateur obtient un Workspace sans récursion
+de source. Slots techniques et budget wire sont partagés avec le parent. Pas
+d'arena systématique par voisin : un consommateur demandant du scratch crée
+seulement alors sa propre arena, nécessaire à l'expiration avant retour C.
+Le workspace garde la lease de query. Context et sink expirent au retour ;
+les refus ignorés de wire ou de ressources natives ne deviennent pas succès.
+
+Les causes sont propres à leur query. Destroy void contient toute exception
+VM, la conserve et incrémente un compteur Java séparé de retirementFailures C++.
+Aucune nouvelle destruction après échec. Les causes restent inspectables après
+fermeture. Capacité du tableau de stubs réservée avant inscription C ; fermeture
+native réussie avant libération des stubs. Les queries gardent les racines
+jusqu'après les downcalls, avec fences de reachability. Le premier test de close
+réentrant a révélé un précontrôle Java de slots qui masquait Reentrant par
+AuthorityUnresolved : il est retiré, C garde l'ordre réentrance/thread/rétention.
+
+Alternatives rejetées : états/registre globaux, table préallouée, rapport VM
+dans le cache noexcept, segments sans lease, destruction/retry automatique,
+ou second owner de query. Sources indépendantes relues avant code :
+[Oracle Arena 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html)
+et [Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+pour scopes/stubs/upcalls (un seul écosystème),
+[Core Guidelines R.1](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r1-manage-resources-automatically-using-resource-handles-and-raii)
+pour retirement par scope (analogie C++), et
+[OMPL Planner](https://ompl.kavrakilab.org/classompl_1_1base_1_1Planner.html)
+pour problème/état/terminaison distincts. Les headers/tests RGN imposent le
+contrat effectif. Aucun gain CPU ni quota heap/RSS complet revendiqué.
+
+Cette unité porte l'entrée directe. La sélection par les contextes/profils,
+leurs racines Java et leurs parcours physiques personnalisés restent requis.
+[Contrat](kernel.md#public-static-registry), [preuves](build.md#public-static-registry).

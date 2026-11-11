@@ -22,6 +22,7 @@ import rgn.support.Status;
 
 /** Search value conversion only; explicit closed codes, never Java enum ordinals. */
 public final class SearchWire {
+    private static final SearchSpace.Availability[] SOURCE_AVAILABILITY = SearchSpace.Availability.values();
     private SearchWire() {}
 
     public static int strategy(SearchStrategy value) {
@@ -130,6 +131,30 @@ public final class SearchWire {
         if (code == RgnNative.rgnSearchCallbackFailure()) return SearchQuery.Phase.CALLBACK_FAILURE;
         if (code == RgnNative.rgnSearchNumericRange()) return SearchQuery.Phase.NUMERIC_RANGE;
         throw new LinkageError("Unknown native search phase: " + code);
+    }
+    public static int phase(SearchQuery.Phase phase) {
+        return switch (phase) {
+            case IN_PROGRESS -> RgnNative.rgnSearchInProgress();
+            case FOUND -> RgnNative.rgnSearchFound();
+            case NO_PATH -> RgnNative.rgnSearchNoPath();
+            case WORK_LIMIT -> RgnNative.rgnSearchWorkLimit();
+            case MEMORY_LIMIT -> RgnNative.rgnSearchMemoryLimit();
+            case STATE_LIMIT -> RgnNative.rgnSearchStateLimit();
+            case FRONTIER_LIMIT -> RgnNative.rgnSearchFrontierLimit();
+            case MISSING_DATA -> RgnNative.rgnSearchMissingData();
+            case STALE -> RgnNative.rgnSearchStale();
+            case UNSUPPORTED -> RgnNative.rgnSearchUnsupported();
+            case INVALID_SOURCE -> RgnNative.rgnSearchInvalidSource();
+            case CANCELLED -> RgnNative.rgnSearchCancelled();
+            case ALLOCATION_FAILURE -> RgnNative.rgnSearchAllocationFailure();
+            case CALLBACK_FAILURE -> RgnNative.rgnSearchCallbackFailure();
+            case NUMERIC_RANGE -> RgnNative.rgnSearchNumericRange();
+        };
+    }
+    public static SearchSpace.Availability availability(int code) {
+        for (var value : SOURCE_AVAILABILITY)
+            if (availability(value) == code) return value;
+        throw new LinkageError("Unknown native source availability: " + code);
     }
     public static SearchQuery.Report report(Status status, MemorySegment output, long bytes, Throwable failure) {
         var value = RgnSearchReport.statistics(output);

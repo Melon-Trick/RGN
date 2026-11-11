@@ -1,5 +1,13 @@
 # Validation pendant la conception de la refonte
 
+Pour P39.4b.2a, compiler Java et cibler SearchRegistryContract : composition,
+contracts, resources, ownership et publication. Vérifier les états isolés,
+snapshots cached, workspace/consumer/scratch, refus ignorés, create partiel,
+destruction unique et causes de query/retirement distinctes. Régressions :
+SearchQueryContract et SearchFfmContract (cinq catégories chacun). Bibliothèques
+natives existantes, JDK/jextract locaux hors ligne, Windows/Linux. Ce lot direct
+ne clôt pas le raccord aux contextes/profils et ses parcours physiques.
+
 Pour P39.4b.1, compiler Java et cibler SearchQueryContract : search, contracts,
 resources, ownership et publication. Vérifier la source publique et les vrais
 A*/Dijkstra natifs, états/refus distincts, callbacks et scratch expirés, crédit

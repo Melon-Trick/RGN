@@ -5,6 +5,7 @@ import java.lang.WrongThreadException;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
+import java.lang.ref.Reference;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -16,6 +17,7 @@ import rgn.internal.ffm.RgnSearchPathStep;
 import rgn.internal.ffm.RgnSearchReport;
 import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.search.SearchSourceWire;
+import rgn.internal.transport.search.SearchAlgorithmWire.Diagnostic;
 import rgn.internal.transport.search.SearchWire;
 import rgn.navigation.search.SearchQuery;
 import rgn.navigation.search.SearchSpace;
@@ -27,6 +29,8 @@ public final class NativeSearchQuery implements SearchQuery {
     private final Arena lifetime;
     private final Request request;
     private SearchSourceWire source;
+    private NativeSearchRegistry registry;
+    private Diagnostic diagnostic;
     private Throwable closedFailure;
     private MemorySegment handle = MemorySegment.NULL;
     private Report latest;
@@ -36,8 +40,12 @@ public final class NativeSearchQuery implements SearchQuery {
         this.lifetime = lifetime;
     }
     public static Build open(SearchSpace host, Request request) {
+        return open(host, request, null);
+    }
+    static Build open(SearchSpace host, Request request, NativeSearchRegistry.Borrow selected) {
         var lifetime = Arena.ofConfined();
         var result = new NativeSearchQuery(request, lifetime);
+        if (selected != null) { result.registry = selected.root(); result.diagnostic = selected.diagnostic(); }
         boolean transferred = false;
         try (var arena = Arena.ofConfined()) {
             var wire = new SearchWire.Payload(arena, request.transport().maximumWireBytes());
@@ -55,7 +63,8 @@ public final class NativeSearchQuery implements SearchQuery {
                 RgnSearchOpenInput.maximumOutputBytes(input, request.maximumOutputBytes());
                 Status status;
                 try {
-                    status = NativeStatus.decode(RgnNative.rgnSearchOpen(input, address, output));
+                    status = NativeStatus.decode(selected == null ? RgnNative.rgnSearchOpen(input, address, output)
+                        : RgnNative.rgnSearchOpenWithRegistry(selected.handle(), input, address, output));
                 } finally {
                     result.handle = address.get(ValueLayout.ADDRESS, 0);
                 }
@@ -80,7 +89,10 @@ public final class NativeSearchQuery implements SearchQuery {
             }
         }
     }
-    private Throwable failure() { return source == null ? closedFailure : source.failure(); }
+    private Throwable failure() {
+        if (source != null && source.failure() != null) return source.failure();
+        return diagnostic == null ? closedFailure : diagnostic.failure();
+    }
     private Report refusal(Status status, long bytes) {
         return SearchWire.refusal(status, latest, bytes, failure());
     }
@@ -107,7 +119,7 @@ public final class NativeSearchQuery implements SearchQuery {
             } catch (SearchException refusal) {
                 return refusal(refusal.status(), wire.used());
             }
-        } finally { busy = false; }
+        } finally { Reference.reachabilityFence(this); busy = false; }
     }
     @Override public Report read() { return operate(output -> RgnNative.rgnSearchQueryRead(handle, output)); }
     @Override public Report advance(long maximumExpansions) {
@@ -155,7 +167,7 @@ public final class NativeSearchQuery implements SearchQuery {
             } catch (SearchException refusal) {
                 return new Copy(refusal(refusal.status(), wire.used()), required, List.of());
             }
-        } finally { busy = false; }
+        } finally { Reference.reachabilityFence(this); busy = false; }
     }
     @Override public Optional<Throwable> callbackFailure() {
         requireOwner();
@@ -166,6 +178,8 @@ public final class NativeSearchQuery implements SearchQuery {
         if (handle.address() == 0) return;
         if (busy) throw new SearchException(Status.REENTRANT);
         busy = true;
+        var registryRoot = registry;
+        var sourceRoot = source;
         try {
             var status = NativeStatus.decode(RgnNative.rgnSearchQueryDestroy(handle));
             if (status != Status.READY) throw new SearchException(status);
@@ -173,6 +187,12 @@ public final class NativeSearchQuery implements SearchQuery {
             closedFailure = failure();
             lifetime.close();
             source = null;
-        } finally { busy = false; }
+            registry = null;
+            diagnostic = null;
+        } finally {
+            Reference.reachabilityFence(registryRoot);
+            Reference.reachabilityFence(sourceRoot);
+            busy = false;
+        }
     }
 }

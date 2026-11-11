@@ -14547,3 +14547,37 @@ La recherche d'un graphe fourni par Java n'est pas une admission physique.
 Registre/factory typés et sélection dans les chaînes contextes/profils restent
 ouverts. [Décisions et limites](architecture.md#public-static-query),
 [preuves ciblées](build.md#public-static-query).
+
+<a id="public-static-registry"></a>
+## Factories statiques publiques en Java — T172 P39.4b.2a
+
+SearchRegistry.create(limits), add(key, algorithm), inspect et open(source,
+request) exposent le registre C réel. Les modes intégrés et les extensions
+utilisent le même SearchQuery. Le registre garde stubs et états sous quotas
+distincts : définitions/clés/travail natifs, wire/bytes visités et slots VM.
+Les queries intégrés ne consomment aucun slot Java. Une clé absente refuse,
+aucune entrée existante n'est remplacée, aucun grant n'est renouvelé.
+
+SearchAlgorithm.create reçoit Input et Context et transfère un State isolé.
+Son report initial et chaque advance fournissent un Snapshot validé/caché
+nativement. Les vues evaluate/expand/exhaustion empruntent la vraie source ;
+les consommateurs ont un Workspace propre sans vues récursives. Leurs contexts
+et scratch expirent au retour, leurs allocations workspace à la fin de State.close.
+Le contexte extérieur est suspendu pendant ces appels. State.copy écrit les
+étapes dans le PathSink attendu, sans publication partielle vers le caller.
+
+Refus/exception après publication partielle garde le slot jusqu'au destroy C.
+Un State retourné est fermé une seule fois, même si son report échoue. Les
+exceptions VM sont contenues et les causes de queries sont isolées. Une
+exception de close void incrémente javaRetirementFailures et conserve sa cause,
+distinctement du compteur C++ ; elle n'est pas rejouée. retirementFailure et
+SearchQuery.callbackFailure restent inspectables après fermeture réussie.
+Close refusé conserve stubs/états. Le natif garde l'ordre des refus de réentrance,
+confinement et rétention, même pour une query intégrée sans slot Java.
+
+Limites : ce lot qualifie le protocole direct. Le témoin d'extension ne sait
+traiter qu'un arc vers un but et refuse un graphe général. Les solveurs natifs
+restent qualifiés séparément. Les contextes/profils et leurs parcours physiques
+personnalisés restent ouverts ; ce registre ne clôt ni T172 ni les bindings.
+[Choix et sources](architecture.md#public-static-registry),
+[qualification ciblée](build.md#public-static-registry).

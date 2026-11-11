@@ -14,15 +14,20 @@ import rgn.navigation.search.SearchSpace;
 import rgn.support.Status;
 
 /** Synchronous native context, with one arena and reusable slots per callback, not per edge. */
-final class SearchCallback implements SearchSpace.Context, SearchSpace.Sink, AutoCloseable {
+class SearchCallback implements SearchSpace.Context, SearchSpace.Sink, AutoCloseable {
     private final Thread owner = Thread.currentThread();
-    private final Arena arena = Arena.ofConfined();
+    private final Arena arena;
     private final SearchWire.Payload wire;
     private final long token;
     private final MemorySegment remaining, allocation;
     private MemorySegment transition;
+    private final boolean borrowed;
+    private Arena scratch;
+    private boolean closed, paused;
     SearchCallback(long token, long maximumBytes) {
         this.token = token;
+        arena = Arena.ofConfined();
+        borrowed = false;
         wire = new SearchWire.Payload(arena, maximumBytes);
         try {
             remaining = wire.allocate(ValueLayout.JAVA_LONG);
@@ -32,10 +37,28 @@ final class SearchCallback implements SearchSpace.Context, SearchSpace.Sink, Aut
             throw error;
         }
     }
-    private void active() {
-        if (Thread.currentThread() != owner) throw new WrongThreadException("Search callback belongs to another thread");
-        if (!arena.scope().isAlive()) throw new IllegalStateException("Search callback has ended");
+    SearchCallback(SearchCallback parent, long token) {
+        this.token = token;
+        arena = parent.arena;
+        wire = parent.wire;
+        remaining = parent.remaining;
+        allocation = parent.allocation;
+        borrowed = true;
+        wire.charge(ValueLayout.JAVA_LONG.byteSize() + ValueLayout.ADDRESS.byteSize());
     }
+    protected final void active() {
+        if (Thread.currentThread() != owner) throw new WrongThreadException("Search callback belongs to another thread");
+        if (closed || !arena.scope().isAlive()) throw new IllegalStateException("Search callback has ended");
+        if (paused) {
+            wire.refuse(Status.INVALID);
+            throw new SearchException(Status.INVALID);
+        }
+    }
+    protected final long token() { return token; }
+    protected final MemorySegment allocationSlot() { return allocation; }
+    protected final SearchWire.Payload payload() { return wire; }
+    final void pause() { active(); paused = true; }
+    final void resume() { paused = false; }
     MemorySegment view(MemorySegment pointer, long bytes) {
         active();
         wire.charge(bytes);
@@ -63,7 +86,8 @@ final class SearchCallback implements SearchSpace.Context, SearchSpace.Sink, Aut
             throw new IllegalArgumentException("Invalid scratch size/alignment");
         var status = NativeStatus.decode(RgnNative.rgnSearchScratchAllocate(token, bytes, alignment, allocation));
         if (status != Status.READY) throw new SearchException(status);
-        return allocation.get(ValueLayout.ADDRESS, 0).reinterpret(bytes, arena, null);
+        if (borrowed && scratch == null) scratch = Arena.ofConfined();
+        return allocation.get(ValueLayout.ADDRESS, 0).reinterpret(bytes, borrowed ? scratch : arena, null);
     }
     @Override public boolean offer(SearchSpace.Transition value) {
         active();
@@ -81,5 +105,11 @@ final class SearchCallback implements SearchSpace.Context, SearchSpace.Sink, Aut
         if (status != Status.READY) throw new SearchException(status);
         return true;
     }
-    @Override public void close() { arena.close(); }
+    @Override public void close() {
+        if (closed) return;
+        closed = true;
+        if (borrowed) {
+            if (scratch != null) scratch.close();
+        } else arena.close();
+    }
 }

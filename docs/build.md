@@ -11966,3 +11966,55 @@ Les caps de wire/étapes ne mesurent pas les objets VM, stubs, metadata externes
 ou le RSS. Aucun nouveau package ni gain CPU global n'est qualifié. Le backlog
 reste **17/22**. [Contrat](kernel.md#public-static-query),
 [décisions, alternatives et sources](architecture.md#public-static-query).
+
+<a id="public-static-registry"></a>
+## Qualification du registre/factories Java directs — T172 P39.4b.2a
+
+Le 11 novembre 2026, **15 invocations JVM ciblées passent par OS** :
+SearchRegistryContract composition/contracts/resources/ownership/publication
+(cinq), SearchQueryContract (cinq) et SearchFfmContract (cinq). Compilation
+main/bindingContract hors ligne, JDK/jextract 25 locaux, bibliothèques natives
+et arbres existants. Windows passe avec un PATH limité à Windows/System32.
+Aucune reconstruction C++, nouvelle copie SDK, campagne Studio/navigation ou
+qualification de package global. Les cinq tâches testSearchRegistry*Java
+sont enregistrées dans check.
+
+Le témoin d'extension est volontairement limité à un arc vers un but ; il
+refuse un graphe plus général. Ce n'est pas une réimplémentation Java de
+Dijkstra/A*. Les compteurs prouvent create/report/advance/copy/cancel/destroy
+réels ; read et l'avance terminale gardent le cache natif. IDs/actions/coûts,
+chemin possédé et modes intégrés dans le même registre sont vérifiés. Un mode
+intégré utilise zéro slot Java mais conserve le registre C jusqu'à sa fermeture.
+
+Slot VM plein refuse avant host create et n'évince pas l'état vivant. Cap de
+callback insuffisant avant publication libère son slot. Wire de setup nul,
+clé absente, inscription dupliquée et cap d'entrées gardent leurs refus.
+Crédits, workspace et wire ignorés par la factory ne deviennent pas succès.
+Les refus/throws de create, report et advance gardent le diagnostic natif ;
+les State retournés sont détruits exactement une fois. Un create qui lève
+avant de retourner un State ne ferme pas un objet hôte jamais transféré, mais
+retire son slot et sa lease à la destruction native du userdata partiel.
+
+Close retenu, callback réentrant et mauvais thread conservent les owners.
+Le contexte parent suspendu refuse l'accès depuis le consommateur. Context,
+PathSink et scratch consommateur expirent au retour ; workspace parent et
+consommateur survivent jusqu'au retirement puis refusent l'accès Java. Le
+workspace reste lisible pendant State.close. Les deux queries gardent des
+causes isolées. Une exception de destroy void est contenue, comptée une fois
+côté Java, avec compteur C++ inchangé ; query et registre conservent sa cause
+après close. Annulation normale ou levée restent terminales. Copie tronquée
+ou staging nul ne publient aucun chemin partiel.
+
+Échec corrigé : un précontrôle Java des slots masquait Reentrant par
+AuthorityUnresolved au close depuis le callback. C reprend l'autorité sur
+l'ordre de refus. Les quinze exécutions finales de chaque OS portent ce
+correctif. Imports/package vérifiés : pas de nom Java qualifié dans les
+méthodes. Aucune source C/C++ modifiée ; aucun audit de format/nommage C++
+global n'est déduit. VM, FFM, hôte et metadata externes restent hors compteurs
+de mémoire native ; aucun gain CPU mesuré n'est annoncé.
+
+Limites : entrée directe. La rétention Java dans les contextes, les clés par
+couche et les parcours physiques personnalisés Ground/Volume/mixte restent
+à qualifier. Le backlog reste **17/22** et P39.4b.2/T172 demeurent ouverts.
+[Contrat](kernel.md#public-static-registry),
+[architecture et sources](architecture.md#public-static-registry).
