@@ -12,6 +12,7 @@ namespace rgn_java::search_wire {
 class SearchDelegation;
 RgnStatus queryStatus(rgn::SearchStatus) noexcept;
 void writeReport(const rgn::SearchReport&, RgnSearchReport&) noexcept;
+RgnSearchStatistics statistics(const rgn::SearchStatistics&) noexcept;
 rgn::SearchSourceStatus sourceCode(uint32_t) noexcept;
 rgn::SearchSourceStatus callbackCode(RgnStatus) noexcept;
 // One scoped bridge for host sources and algorithm source views. Scratch is

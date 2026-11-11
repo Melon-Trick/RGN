@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "plan.h"
 #include "search_query.h"
+#include "revisable_graph.h"
 #include "incremental_registry.h"
 #include <rgn/planning/incremental_search.h>
 #include <rgn/support/quota_resource.h>
@@ -31,97 +32,7 @@ static_assert(static_cast<uint32_t>(SearchChangeStatus::allocationFailure)
               == rgnSearchChangesAllocationFailure);
 static_assert(static_cast<uint32_t>(SearchChangeStatus::resourceFailure)
               == rgnSearchChangesResourceFailure);
-class Graph final : public RevisableSearchGraph {
-public:
-    explicit Graph(RgnRevisableGraph callbacks) : callbacks_(callbacks) {}
-    SourceRevision revision() const noexcept override {
-        try {
-            auto value = callbacks_.revision(callbacks_.user);
-            if (!value.identity || !value.revision)
-                failure_ = SearchStatus::invalidSource;
-            return rgn_java::revision(value);
-        } catch (...) {
-            failure_ = SearchStatus::callbackFailure;
-            return {};
-        }
-    }
-    SearchSourceStatus exhaustionStatus() const noexcept override {
-        try {
-            return sourceCode(callbacks_.exhaustion(callbacks_.user));
-        } catch (...) {
-            failure_ = SearchStatus::callbackFailure;
-            return SearchSourceStatus::callbackFailure;
-        }
-    }
-    SearchPresence presence(SearchState state, WorkContext& context) const override {
-        SourceScope scope(context);
-        if (!scope.token)
-            return {scope.failure, false};
-        RgnSearchPresence result{rgnSearchSourceInvalid, 0};
-        try {
-            auto code = callbackCode(
-                callbacks_.presence(callbacks_.user, scope.token, state.value, &result));
-            if (code == SearchSourceStatus::ready)
-                code =
-                    result.present <= 1 ? sourceCode(result.status) : SearchSourceStatus::invalid;
-            return {scope.status(code), result.present != 0};
-        } catch (const std::bad_alloc&) {
-            return {SearchSourceStatus::allocationFailure, false};
-        } catch (...) {
-            return {SearchSourceStatus::callbackFailure, false};
-        }
-    }
-    SearchSourceStatus arcs(SearchState state,
-                            SearchAdjacency adjacency,
-                            SearchArcSink& sink,
-                            WorkContext& context) const override {
-        SourceScope scope(context);
-        scope.arcSink = &sink;
-        if (!scope.token)
-            return scope.failure;
-        uint32_t result = rgnSearchSourceInvalid;
-        try {
-            auto code = callbackCode(callbacks_.arcs(
-                callbacks_.user,
-                scope.token,
-                state.value,
-                adjacency == SearchAdjacency::outgoing ? rgnSearchOutgoing : rgnSearchIncoming,
-                &result));
-            return scope.status(code == SearchSourceStatus::ready ? sourceCode(result) : code);
-        } catch (const std::bad_alloc&) {
-            return SearchSourceStatus::allocationFailure;
-        } catch (...) {
-            return SearchSourceStatus::callbackFailure;
-        }
-    }
-    SearchBound estimate(SearchState from, SearchState to, WorkContext& context) const override {
-        SourceScope scope(context);
-        if (!scope.token)
-            return {scope.failure, 0};
-        RgnSearchBound result{rgnSearchSourceInvalid, 0, 0};
-        try {
-            auto code = callbackCode(
-                callbacks_.estimate(callbacks_.user, scope.token, from.value, to.value, &result));
-            if (code == SearchSourceStatus::ready)
-                code = !result.reserved ? sourceCode(result.status) : SearchSourceStatus::invalid;
-            return {scope.status(code), result.value};
-        } catch (const std::bad_alloc&) {
-            return {SearchSourceStatus::allocationFailure, 0};
-        } catch (...) {
-            return {SearchSourceStatus::callbackFailure, 0};
-        }
-    }
-    std::optional<SearchStatus> failure() const noexcept {
-        return failure_;
-    }
-
-private:
-    RgnRevisableGraph callbacks_;
-    mutable std::optional<SearchStatus> failure_;
-};
-bool valid(const RgnRevisableGraph& graph) noexcept {
-    return graph.revision && graph.presence && graph.arcs && graph.estimate && graph.exhaustion;
-}
+using Graph = CallbackGraph;
 IncrementalSearchRequest request(const RgnIncrementalRequest& input) noexcept {
     return {{input.initial}, {input.terminal}, rgn_java::revision(input.revision)};
 }
@@ -322,7 +233,7 @@ RgnStatus openIncremental(const RgnIncrementalOpenInput* input,
     *handle = nullptr;
     *output = {};
     output->search.status = rgnSearchInvalidSource;
-    if (!input || !valid(input->graph) || !input->strategy.data || !input->strategy.bytes
+    if (!input || !validGraph(input->graph) || !input->strategy.data || !input->strategy.bytes
         || input->strategy.bytes > input->maximumKeyBytes
         || input->strategy.bytes > std::numeric_limits<std::size_t>::max())
         return rgnInvalid;
@@ -442,7 +353,7 @@ RgnStatus mutate(RgnIncrementalQuery* owner,
                  unsigned operation) {
     if (auto code = access(owner); code != rgnReady)
         return code;
-    if (!output || !input || (operation == 0 && (!graph || !valid(*graph))))
+    if (!output || !input || (operation == 0 && (!graph || !validGraph(*graph))))
         return rgnInvalid;
     if (operation == 0) {
         if (auto code = access(changes); code != rgnReady)

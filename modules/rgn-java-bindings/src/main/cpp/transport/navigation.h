@@ -4946,6 +4946,30 @@ rgnNavigationProfileAssembleWithCatalogue(const RgnNavigationProfileAssembly*,
 RGN_JAVA_API RgnStatus rgnNavigationProfileInspectMovements(const RgnNavigationProfile*,
                                                             RgnMovementConfigurationReport*);
 
+/* Generic immutable destination table. The graph/callbacks borrow through build
+ * only; published tables retain no graph, world or execution authority.
+ * Counters are build-attempt requested payloads, excluding allocator/host/VM
+ * metadata. Share/lookup/destroy use the existing destination-field handle. */
+typedef struct RgnDestinationTableInput {
+    RgnRevisableGraph graph;
+    uint64_t destination;
+    RgnSearchLimits limits;
+    uint64_t work;
+} RgnDestinationTableInput;
+typedef struct RgnDestinationTableReport {
+    RgnRevision graph;
+    uint64_t destination, work, states;
+    RgnSearchStatistics traversal;
+    uint64_t residentBytes, peakBytes, quotaControlBytes, ownerBytes;
+    RgnStatus status;
+    uint32_t problem;
+} RgnDestinationTableReport;
+RGN_JAVA_API RgnStatus rgnDestinationTableBuild(const RgnDestinationTableInput*,
+                                                RgnDestinationField**,
+                                                RgnDestinationTableReport*);
+RGN_JAVA_API RgnStatus rgnDestinationTableInspect(const RgnDestinationField*,
+                                                  RgnDestinationTableReport*);
+
 #ifdef __cplusplus
 }
 #endif

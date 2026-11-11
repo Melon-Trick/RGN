@@ -26,11 +26,15 @@ import rgn.support.Status;
 
 /** Search value conversion only; explicit closed codes, never Java enum ordinals. */
 public final class SearchWire {
-    private static final SearchSpace.Availability[] SOURCE_AVAILABILITY = SearchSpace.Availability.values();
+    private static final SearchSpace.Availability[] SOURCE_AVAILABILITY =
+        SearchSpace.Availability.values();
     private SearchWire() {}
     public static SearchQuery.Step step(MemorySegment value) {
-        return new SearchQuery.Step(RgnSearchPathStep.state(value), RgnSearchPathStep.hasAction(value) == 0
-            ? OptionalLong.empty() : OptionalLong.of(RgnSearchPathStep.action(value)), RgnSearchPathStep.cost(value));
+        return new SearchQuery.Step(RgnSearchPathStep.state(value),
+                                    RgnSearchPathStep.hasAction(value) == 0
+                                        ? OptionalLong.empty()
+                                        : OptionalLong.of(RgnSearchPathStep.action(value)),
+                                    RgnSearchPathStep.cost(value));
     }
 
     public static int strategy(SearchStrategy value) {
@@ -61,7 +65,8 @@ public final class SearchWire {
         public long used() { return used; }
         public Status failure() { return failure; }
         public void refuse(Status status) {
-            if (failure == null) failure = status;
+            if (failure == null)
+                failure = status;
         }
         public void charge(long bytes) {
             if (bytes < 0 || bytes > maximum - used) {
@@ -70,7 +75,8 @@ public final class SearchWire {
             }
             used += bytes;
         }
-        @Override public MemorySegment allocate(long bytes, long alignment) {
+        @Override
+        public MemorySegment allocate(long bytes, long alignment) {
             charge(bytes);
             return allocator.allocate(bytes, alignment);
         }
@@ -96,8 +102,9 @@ public final class SearchWire {
             var memory = allocate(bytes, 1);
             var encoder = StandardCharsets.UTF_8.newEncoder();
             var buffer = memory.asByteBuffer();
-            if (!encoder.encode(CharBuffer.wrap(value), buffer, true).isUnderflow()
-                || !encoder.flush(buffer).isUnderflow()) throw new SearchException(Status.INVALID);
+            if (!encoder.encode(CharBuffer.wrap(value), buffer, true).isUnderflow() ||
+                !encoder.flush(buffer).isUnderflow())
+                throw new SearchException(Status.INVALID);
             RgnSearchKey.data(output, memory);
             RgnSearchKey.bytes(output, bytes);
         }
@@ -123,21 +130,36 @@ public final class SearchWire {
         };
     }
     public static SearchQuery.Phase phase(int code) {
-        if (code == RgnNative.rgnSearchInProgress()) return SearchQuery.Phase.IN_PROGRESS;
-        if (code == RgnNative.rgnSearchFound()) return SearchQuery.Phase.FOUND;
-        if (code == RgnNative.rgnSearchNoPath()) return SearchQuery.Phase.NO_PATH;
-        if (code == RgnNative.rgnSearchWorkLimit()) return SearchQuery.Phase.WORK_LIMIT;
-        if (code == RgnNative.rgnSearchMemoryLimit()) return SearchQuery.Phase.MEMORY_LIMIT;
-        if (code == RgnNative.rgnSearchStateLimit()) return SearchQuery.Phase.STATE_LIMIT;
-        if (code == RgnNative.rgnSearchFrontierLimit()) return SearchQuery.Phase.FRONTIER_LIMIT;
-        if (code == RgnNative.rgnSearchMissingData()) return SearchQuery.Phase.MISSING_DATA;
-        if (code == RgnNative.rgnSearchStale()) return SearchQuery.Phase.STALE;
-        if (code == RgnNative.rgnSearchUnsupported()) return SearchQuery.Phase.UNSUPPORTED;
-        if (code == RgnNative.rgnSearchInvalidSource()) return SearchQuery.Phase.INVALID_SOURCE;
-        if (code == RgnNative.rgnSearchCancelled()) return SearchQuery.Phase.CANCELLED;
-        if (code == RgnNative.rgnSearchAllocationFailure()) return SearchQuery.Phase.ALLOCATION_FAILURE;
-        if (code == RgnNative.rgnSearchCallbackFailure()) return SearchQuery.Phase.CALLBACK_FAILURE;
-        if (code == RgnNative.rgnSearchNumericRange()) return SearchQuery.Phase.NUMERIC_RANGE;
+        if (code == RgnNative.rgnSearchInProgress())
+            return SearchQuery.Phase.IN_PROGRESS;
+        if (code == RgnNative.rgnSearchFound())
+            return SearchQuery.Phase.FOUND;
+        if (code == RgnNative.rgnSearchNoPath())
+            return SearchQuery.Phase.NO_PATH;
+        if (code == RgnNative.rgnSearchWorkLimit())
+            return SearchQuery.Phase.WORK_LIMIT;
+        if (code == RgnNative.rgnSearchMemoryLimit())
+            return SearchQuery.Phase.MEMORY_LIMIT;
+        if (code == RgnNative.rgnSearchStateLimit())
+            return SearchQuery.Phase.STATE_LIMIT;
+        if (code == RgnNative.rgnSearchFrontierLimit())
+            return SearchQuery.Phase.FRONTIER_LIMIT;
+        if (code == RgnNative.rgnSearchMissingData())
+            return SearchQuery.Phase.MISSING_DATA;
+        if (code == RgnNative.rgnSearchStale())
+            return SearchQuery.Phase.STALE;
+        if (code == RgnNative.rgnSearchUnsupported())
+            return SearchQuery.Phase.UNSUPPORTED;
+        if (code == RgnNative.rgnSearchInvalidSource())
+            return SearchQuery.Phase.INVALID_SOURCE;
+        if (code == RgnNative.rgnSearchCancelled())
+            return SearchQuery.Phase.CANCELLED;
+        if (code == RgnNative.rgnSearchAllocationFailure())
+            return SearchQuery.Phase.ALLOCATION_FAILURE;
+        if (code == RgnNative.rgnSearchCallbackFailure())
+            return SearchQuery.Phase.CALLBACK_FAILURE;
+        if (code == RgnNative.rgnSearchNumericRange())
+            return SearchQuery.Phase.NUMERIC_RANGE;
         throw new LinkageError("Unknown native search phase: " + code);
     }
     public static int phase(SearchQuery.Phase phase) {
@@ -161,25 +183,39 @@ public final class SearchWire {
     }
     public static SearchSpace.Availability availability(int code) {
         for (var value : SOURCE_AVAILABILITY)
-            if (availability(value) == code) return value;
+            if (availability(value) == code)
+                return value;
         throw new LinkageError("Unknown native source availability: " + code);
     }
-    public static SearchQuery.Report report(Status status, MemorySegment output, long bytes, Throwable failure) {
+    public static SearchQuery.Report report(Status status, MemorySegment output, long bytes,
+                                            Throwable failure) {
         var value = RgnSearchReport.statistics(output);
-        var stats = new SearchQuery.Statistics(RgnSearchStatistics.work(value), RgnSearchStatistics.sourceCalls(value),
-            RgnSearchStatistics.expansions(value), RgnSearchStatistics.generated(value), RgnSearchStatistics.staleEntries(value),
-            RgnSearchStatistics.states(value), RgnSearchStatistics.queued(value), RgnSearchStatistics.residentBytes(value),
-            RgnSearchStatistics.peakBytes(value), RgnSearchStatistics.controlBytes(value));
-        return new SearchQuery.Report(status, GeometryWire.revision(RgnSearchReport.revision(output)),
-            phase(RgnSearchReport.status(output)), RgnSearchReport.pathSize(output), RgnSearchReport.cost(output), stats,
-            RgnSearchReport.outputPeakBytes(output), RgnSearchReport.transportControlBytes(output), bytes, Optional.ofNullable(failure));
+        var stats = statistics(value);
+        return new SearchQuery.Report(
+            status, GeometryWire.revision(RgnSearchReport.revision(output)),
+            phase(RgnSearchReport.status(output)), RgnSearchReport.pathSize(output),
+            RgnSearchReport.cost(output), stats, RgnSearchReport.outputPeakBytes(output),
+            RgnSearchReport.transportControlBytes(output), bytes, Optional.ofNullable(failure));
     }
-    public static SearchQuery.Report refusal(Status status, SearchQuery.Report previous, long bytes, Throwable failure) {
+    public static SearchQuery.Statistics statistics(MemorySegment value) {
+        return new SearchQuery.Statistics(
+            RgnSearchStatistics.work(value), RgnSearchStatistics.sourceCalls(value),
+            RgnSearchStatistics.expansions(value), RgnSearchStatistics.generated(value),
+            RgnSearchStatistics.staleEntries(value), RgnSearchStatistics.states(value),
+            RgnSearchStatistics.queued(value), RgnSearchStatistics.residentBytes(value),
+            RgnSearchStatistics.peakBytes(value), RgnSearchStatistics.controlBytes(value));
+    }
+    public static SearchQuery.Report refusal(Status status, SearchQuery.Report previous, long bytes,
+                                             Throwable failure) {
         if (previous == null)
-            return new SearchQuery.Report(status, new Revision(0, 0), SearchQuery.Phase.INVALID_SOURCE, 0, 0,
-                new SearchQuery.Statistics(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), 0, 0, bytes, Optional.ofNullable(failure));
-        return new SearchQuery.Report(status, previous.revision(), previous.phase(), previous.pathSize(), previous.cost(),
-            previous.statistics(), previous.outputPeakBytes(), previous.transportControlBytes(), bytes, Optional.ofNullable(failure));
+            return new SearchQuery.Report(status, new Revision(0, 0),
+                                          SearchQuery.Phase.INVALID_SOURCE, 0, 0,
+                                          new SearchQuery.Statistics(0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+                                          0, 0, bytes, Optional.ofNullable(failure));
+        return new SearchQuery.Report(status, previous.revision(), previous.phase(),
+                                      previous.pathSize(), previous.cost(), previous.statistics(),
+                                      previous.outputPeakBytes(), previous.transportControlBytes(),
+                                      bytes, Optional.ofNullable(failure));
     }
     public static void snapshot(MemorySegment output, SearchAlgorithm.Snapshot value) {
         GeometryWire.write(RgnSearchReport.revision(output), value.revision());
@@ -193,7 +229,8 @@ public final class SearchWire {
     }
     public static SearchAlgorithm.Snapshot readSnapshot(MemorySegment report) {
         var stats = RgnSearchReport.statistics(report);
-        return new SearchAlgorithm.Snapshot(GeometryWire.revision(RgnSearchReport.revision(report)),
+        return new SearchAlgorithm.Snapshot(
+            GeometryWire.revision(RgnSearchReport.revision(report)),
             SearchWire.phase(RgnSearchReport.status(report)), RgnSearchReport.pathSize(report),
             RgnSearchReport.cost(report), RgnSearchStatistics.states(stats),
             RgnSearchStatistics.queued(stats), RgnSearchStatistics.staleEntries(stats));
@@ -210,4 +247,5 @@ public final class SearchWire {
             case NUMERIC_RANGE -> SearchSpace.Availability.NUMERIC_RANGE;
             default -> SearchSpace.Availability.INVALID;
         };
-    }}
+    }
+}

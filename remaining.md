@@ -60,6 +60,10 @@ sont qualifiés dans leur lot, ainsi que les
 [façade publique du catalogue](docs/build.md#java-movement-catalogue) est qualifiée
 avec sélection fluide et consommateurs physiques. La parité globale reste à
 auditer ; le compteur global reste **17/22**.
+L'audit a raccordé la [table de destination générique](docs/build.md#generic-destination-table)
+et ses statistiques complètes ; ses alias ne retiennent pas le graphe. Les
+champs physiques partagent le même protocole de lifetime. Les autres lignes de
+parité restent à vérifier ; aucun point global n'est fermé par ce lot.
 
 État du 11 novembre 2026. Référence : [cahier des charges](cahier_des_charges.md).
 Les anciens compteurs 128/222 et 95 actions ne décrivent plus le périmètre.

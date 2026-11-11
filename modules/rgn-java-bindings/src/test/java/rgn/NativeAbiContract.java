@@ -22,6 +22,8 @@ import rgn.internal.ffm.RgnMovementCatalogueReport;
 import rgn.internal.ffm.RgnMovementCatalogueEntry;
 import rgn.internal.ffm.RgnMovementProfileOverride;
 import rgn.internal.ffm.RgnMovementCatalogueUse;
+import rgn.internal.ffm.RgnDestinationTableInput;
+import rgn.internal.ffm.RgnDestinationTableReport;
 import rgn.internal.ffm.RgnVelocityInterval;
 import rgn.internal.ffm.RgnProfileGravityTransfer;
 import rgn.internal.ffm.RgnPhase;
@@ -135,7 +137,9 @@ public final class NativeAbiContract {
                           "RgnMovementCatalogueReport",
                           "RgnMovementCatalogueEntry",
                           "RgnMovementProfileOverride",
-                          "RgnMovementCatalogueUse"};
+                          "RgnMovementCatalogueUse",
+                          "RgnDestinationTableInput",
+                          "RgnDestinationTableReport"};
         if (lines.length != names.length + 1)
             throw new AssertionError("Unexpected C layout records: " + output);
         long[] actual = Arrays.stream(lines[0].split("\\s+")).mapToLong(Long::parseLong).toArray();
@@ -286,7 +290,11 @@ public final class NativeAbiContract {
              RgnMovementProfileOverride.layout().byteAlignment(),
              RgnMovementProfileOverride.definition$offset()},
             {RgnMovementCatalogueUse.sizeof(), RgnMovementCatalogueUse.layout().byteAlignment(),
-             RgnMovementCatalogueUse.maximumSelectedDurations$offset()}};
+             RgnMovementCatalogueUse.maximumSelectedDurations$offset()},
+            {RgnDestinationTableInput.sizeof(), RgnDestinationTableInput.layout().byteAlignment(),
+             RgnDestinationTableInput.work$offset()},
+            {RgnDestinationTableReport.sizeof(), RgnDestinationTableReport.layout().byteAlignment(),
+             RgnDestinationTableReport.problem$offset()}};
         for (int index = 0; index < names.length; ++index) {
             String[] fields = lines[index + 1].split("\\s+");
             if (fields.length != 4 || !fields[0].equals(names[index]))

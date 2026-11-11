@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "plan.h"
 #include "steering_wire.h"
+#include "revisable_graph.h"
 #include <rgn/motion/steering_field.h>
 #include <rgn/support/quota_resource.h>
 
@@ -18,7 +19,28 @@ struct DestinationOwner {
     std::shared_ptr<MovementSource> source;
     std::optional<MovementSearchGraph> graph;
     std::optional<DestinationField> field;
+    RgnDestinationTableReport table{};
 };
+
+void tableStatistics(DestinationOwner& owner,
+                     uint64_t destination,
+                     const DestinationFieldBuild& built) {
+    const auto& value = built.statistics;
+    owner.table = {};
+    owner.table.destination = destination;
+    owner.table.status = search_wire::queryStatus(built.status);
+    owner.table.problem = static_cast<uint32_t>(built.status);
+    owner.table.traversal = search_wire::statistics(value.traversal);
+    owner.table.work = value.work;
+    owner.table.states = value.states;
+    owner.table.residentBytes = value.residentBytes;
+    owner.table.peakBytes = value.peakBytes;
+    owner.table.quotaControlBytes = value.quotaControlBytes;
+    if (built.field) {
+        const auto revision = built.field->revision();
+        owner.table.graph = {revision.identity, revision.revision};
+    }
+}
 
 bool validRevision(RgnRevision value) noexcept {
     return value.identity && value.revision;
@@ -62,6 +84,7 @@ RgnStatus finish(DestinationOwner& owner,
                               {input.searchStates, input.queueEntries, input.searchBytes},
                               work,
                               upstream);
+    tableStatistics(owner, output.destination, built);
     output.states = built.statistics.states;
     output.tableBytes = built.statistics.residentBytes;
     output.tablePeakBytes = built.statistics.peakBytes;
@@ -89,11 +112,9 @@ RgnStatus access(const RgnDestinationField* handle) noexcept {
     return handle->owner->thread == std::this_thread::get_id() ? rgnReady : rgnWrongThread;
 }
 
-template <class Build>
-RgnStatus create(uint64_t credits,
-                 RgnDestinationField** handle,
-                 RgnDestinationFieldReport* output,
-                 Build&& build) noexcept {
+template <class Report, class Build>
+RgnStatus
+create(uint64_t credits, RgnDestinationField** handle, Report* output, Build&& build) noexcept {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!handle || !output)
@@ -111,9 +132,11 @@ RgnStatus create(uint64_t credits,
         // Include the one retained native callback adapter as well as the
         // initial handle. Extra aliases own another handle each; VM stubs,
         // model allocations and shared_ptr control blocks remain separate.
-        output->ownerBytes =
-            sizeof(DestinationOwner) + sizeof(HostWorld) + sizeof(RgnDestinationField);
+        output->ownerBytes = sizeof(DestinationOwner) + sizeof(RgnDestinationField);
         status = build(*owner, work, *output);
+        if (owner->world)
+            output->ownerBytes += sizeof(HostWorld);
+        owner->table.ownerBytes = output->ownerBytes;
         if (status == rgnReady)
             *handle = new RgnDestinationField{std::move(owner)};
     } catch (const std::bad_alloc&) {
@@ -274,6 +297,8 @@ extern "C" RgnStatus rgnDestinationFieldVolume(const RgnVolumeInput* input,
 }
 extern "C" RgnStatus rgnDestinationFieldShare(const RgnDestinationField* handle,
                                               RgnDestinationField** output) {
+    if (CallGuard::busy())
+        return rgnReentrant;
     if (!output)
         return rgnInvalid;
     *output = nullptr;
@@ -296,11 +321,68 @@ extern "C" RgnStatus rgnDestinationFieldDestroy(RgnDestinationField* handle) {
     return rgnReady;
 }
 
+RgnStatus rgnDestinationTableBuild(const RgnDestinationTableInput* input,
+                                   RgnDestinationField** handle,
+                                   RgnDestinationTableReport* output) {
+    const auto status = create(input ? input->work : 0,
+                               handle,
+                               output,
+                               [input](DestinationOwner& owner,
+                                       WorkBudget& work,
+                                       RgnDestinationTableReport& report) -> RgnStatus {
+                                   report.problem = rgnSearchInvalidSource;
+                                   if (!input || !search_wire::validGraph(input->graph))
+                                       return rgnInvalid;
+                                   report.destination = input->destination;
+                                   search_wire::CallbackGraph graph(input->graph);
+                                   // Graph is borrowed for this one synchronous traversal. The native
+                                   // result owns its compact table; no graph/callback/source is pinned.
+                                   auto built =
+                                       buildDestinationField(graph,
+                                                             {input->destination},
+                                                             {input->limits.maximumStates,
+                                                              input->limits.maximumQueuedEntries,
+                                                              input->limits.maximumBytes},
+                                                             work,
+                                                             *std::pmr::new_delete_resource());
+                                   if (graph.failure()) {
+                                       built.status = *graph.failure();
+                                       built.field.reset();
+                                   }
+                                   tableStatistics(owner, input->destination, built);
+                                   const auto control = report.ownerBytes;
+                                   report = owner.table;
+                                   report.ownerBytes = control;
+                                   if (built.field)
+                                       owner.field = std::move(*built.field);
+                                   return search_wire::queryStatus(built.status);
+                               });
+    if (output && status != rgnReentrant)
+        output->status = status;
+    return status;
+}
+
+RgnStatus rgnDestinationTableInspect(const RgnDestinationField* handle,
+                                     RgnDestinationTableReport* output) {
+    if (CallGuard::busy())
+        return rgnReentrant;
+    if (!output)
+        return rgnInvalid;
+    *output = {};
+    if (const auto status = access(handle); status != rgnReady)
+        return output->status = status;
+    // Fixed build statistics: O(1) time/stack, no callback or new payload.
+    *output = handle->owner->table;
+    return rgnReady;
+}
+
 extern "C" RgnStatus rgnDestinationFieldLookup(const RgnDestinationField* handle,
                                                uint64_t from,
                                                RgnRevision expected,
                                                uint64_t credits,
                                                RgnDestinationLookupReport* output) {
+    if (CallGuard::busy())
+        return rgnReentrant;
     if (!output)
         return rgnInvalid;
     *output = {};
@@ -322,11 +404,15 @@ extern "C" RgnStatus rgnDestinationFieldState(const RgnDestinationField* handle,
                                               uint64_t credits,
                                               uint64_t scratchBytes,
                                               RgnDestinationStateReport* output) {
+    if (CallGuard::busy())
+        return rgnReentrant;
     if (!output)
         return rgnInvalid;
     *output = {};
     if (const auto status = access(handle); status != rgnReady)
         return status;
+    if (!handle->owner->source)
+        return rgnUnsupported;
     const CallGuard guard;
     WorkBudget work(credits);
     QuotaResource scratch(scratchBytes, *std::pmr::new_delete_resource());
@@ -361,11 +447,15 @@ extern "C" RgnStatus rgnDestinationFieldFollow(const RgnDestinationField* handle
                                                uint64_t scratchBytes,
                                                RgnSteeringSampleReport* output) {
     using namespace steering_wire;
+    if (CallGuard::busy())
+        return rgnReentrant;
     if (!output)
         return rgnInvalid;
     *output = {};
     if (const auto status = access(handle); status != rgnReady)
         return status;
+    if (!handle->owner->source || !handle->owner->graph)
+        return rgnUnsupported;
     if (!location || !current || !valid(location->body) || !valid(current->body))
         return rgnInvalid;
     const CallGuard guard;

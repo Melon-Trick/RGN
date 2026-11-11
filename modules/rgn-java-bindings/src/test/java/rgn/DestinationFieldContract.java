@@ -35,7 +35,7 @@ import rgn.movement.MovementPhase;
 import rgn.movement.MovementValidator.Validation;
 import rgn.movement.Observation;
 import rgn.movement.State;
-import rgn.navigation.field.DestinationField.ReadLimits;
+import rgn.navigation.field.DestinationTable.ReadLimits;
 import rgn.navigation.field.DestinationField.Revisions;
 import rgn.navigation.field.DestinationField;
 import rgn.navigation.ground.GroundHost.Sample;
@@ -76,7 +76,8 @@ public final class DestinationFieldContract {
             ++samples;
             if (available == 0)
                 return new Sample(Status.WORK_LIMIT, null, 0);
-            return new Sample(sampling,
+            return new Sample(
+                sampling,
                 new State(new Vec3(point.x(), .5, point.z()), ZERO, OptionalLong.of(1), 0), 1);
         }
 
@@ -85,9 +86,9 @@ public final class DestinationFieldContract {
             ++classifications;
             if (available == 0)
                 return new Classification(Status.WORK_LIMIT, null, 0);
-            var region = bounds.maximum().y() <= 8 ? Region.FREE
-                : bounds.minimum().y() >= 8        ? Region.BLOCKED
-                                                   : Region.MIXED;
+            var region = bounds.maximum().y() <= 8   ? Region.FREE
+                         : bounds.minimum().y() >= 8 ? Region.BLOCKED
+                                                     : Region.MIXED;
             return new Classification(Status.READY, region, 1);
         }
 
@@ -101,23 +102,23 @@ public final class DestinationFieldContract {
             if (validation != Status.READY)
                 return new Validation(validation, 1);
             return new Validation(phase.terminal().position().x() < phase.initial().position().x()
-                    ? Status.COLLISION
-                    : Status.READY,
-                1);
+                                      ? Status.COLLISION
+                                      : Status.READY,
+                                  1);
         }
     }
 
     private static CubicMovement zeroCost(CubicMovement move, double distance) {
         return new CubicMovement(move.model(), move.speed(), move.acceleration(), move.range(),
-            move.maximumDuration(), distance, move.duration(), 0, 0, move.priority(), move.metric(),
-            move.contact(), move.endpoints());
+                                 move.maximumDuration(), distance, move.duration(), 0, 0,
+                                 move.priority(), move.metric(), move.contact(), move.endpoints());
     }
 
     private static GroundRequest ground(long work) {
         var base = GroundContract.request(12, 1024, work);
-        return new GroundRequest(base.world(), base.request(), base.body(), base.mesh(),
-            base.gravity(), base.start(), base.goal(),
-            new ArrayList<>(List.of(zeroCost(base.moves().getFirst(), 3))),
+        return new GroundRequest(
+            base.world(), base.request(), base.body(), base.mesh(), base.gravity(), base.start(),
+            base.goal(), new ArrayList<>(List.of(zeroCost(base.moves().getFirst(), 3))),
             new GroundRequest.Settings(base.settings().strategy(), 3, 1, 1e-6, 1e-6, 1e-6, .125),
             base.limits());
     }
@@ -125,10 +126,11 @@ public final class DestinationFieldContract {
     private static VolumeRequest volume() {
         var base = VolumeContract.fixture(1024, 1 << 20, VolumeContract.GOAL);
         var move = base.moves().getFirst();
-        return new VolumeRequest(base.world(), base.request(), base.body(), base.domain(),
-            base.gravity(), base.start(), base.goal(), base.variants(),
-            new ArrayList<>(List.of(new VolumeRequest.Move(
-                zeroCost(move.movement(), 9), move.maximumControlAcceleration()))),
+        return new VolumeRequest(
+            base.world(), base.request(), base.body(), base.domain(), base.gravity(), base.start(),
+            base.goal(), base.variants(),
+            new ArrayList<>(List.of(new VolumeRequest.Move(zeroCost(move.movement(), 9),
+                                                           move.maximumControlAcceleration()))),
             base.settings(), base.limits());
     }
 
@@ -145,21 +147,21 @@ public final class DestinationFieldContract {
 
     private static Vec3 velocity(Drive drive) {
         require(drive.target() instanceof Velocity, "a typed velocity drive crosses FFM");
-        return ((Velocity) drive.target()).velocity();
+        return ((Velocity)drive.target()).velocity();
     }
 
     private static void route(boolean volume) {
         var host = new Host();
         var built = build(volume, host);
-        require(built.status() == Status.READY && built.callbackFailure().isEmpty()
-                && built.wireBytes() <= BUILD_WIRE,
-            "complete physical field built through Java");
+        require(built.status() == Status.READY && built.callbackFailure().isEmpty() &&
+                    built.wireBytes() <= BUILD_WIRE,
+                "complete physical field built through Java");
         try (var field = built.field().orElseThrow()) {
             var report = field.report();
-            require(report.revisions().equals(REVISIONS) && report.states() == (volume ? 6 : 39)
-                    && report.table().residentBytes() > 0 && report.source().residentBytes() > 0
-                    && report.table().peakBytes() >= report.table().residentBytes(),
-                "separate owners and revisions match the C cases");
+            require(report.revisions().equals(REVISIONS) && report.states() == (volume ? 6 : 39) &&
+                        report.table().residentBytes() > 0 && report.source().residentBytes() > 0 &&
+                        report.table().peakBytes() >= report.table().residentBytes(),
+                    "separate owners and revisions match the C cases");
             long state = report.initial();
             int steps = 0;
             // These IDs belong only to the declared source/version/fixtures;
@@ -169,10 +171,10 @@ public final class DestinationFieldContract {
             while (state != report.destination()) {
                 var decision = field.lookup(state, REVISIONS.graph(), READ);
                 require(decision.status() == Status.READY && decision.work() > 0,
-                    "dated original decision found");
+                        "dated original decision found");
                 var step = decision.step().orElseThrow();
                 require(steps < expected.length && step.target() == expected[steps++],
-                    "directed zero-cost decisions match the native C trace");
+                        "directed zero-cost decisions match the native C trace");
                 var from = field.state(state, READ).state().orElseThrow();
                 var to = field.state(step.target(), READ).state().orElseThrow();
                 double x = to.position().x() - from.position().x(),
@@ -182,28 +184,28 @@ public final class DestinationFieldContract {
                 for (long body : new long[] {42, 44}) {
                     var current = observed(from, body);
                     var preference = field.follow(state, current, current, .75, READ);
-                    require(preference.status() == Status.READY && preference.issue() == Issue.NONE
-                            && preference.work() > 0
-                            && preference.wireBytes() <= READ.maximumWireBytes(),
-                        "independent compatible readers obtain native preferences");
+                    require(preference.status() == Status.READY &&
+                                preference.issue() == Issue.NONE && preference.work() > 0 &&
+                                preference.wireBytes() <= READ.maximumWireBytes(),
+                            "independent compatible readers obtain native preferences");
                     var value = velocity(preference.target().orElseThrow());
-                    require(length > 0 && Math.abs(value.x() - .75 * x / length) < 1e-10
-                            && Math.abs(value.y() - .75 * y / length) < 1e-10
-                            && Math.abs(value.z() - .75 * z / length) < 1e-10,
-                        "preference follows original action displacement");
+                    require(length > 0 && Math.abs(value.x() - .75 * x / length) < 1e-10 &&
+                                Math.abs(value.y() - .75 * y / length) < 1e-10 &&
+                                Math.abs(value.z() - .75 * z / length) < 1e-10,
+                            "preference follows original action displacement");
                 }
                 state = step.target();
             }
             require(steps == expected.length && host.validations == validations,
-                "readers preserve the shared build without validating or actuating a body");
+                    "readers preserve the shared build without validating or actuating a body");
             require(field.lookup(state, REVISIONS.graph(), READ).step().isEmpty(),
-                "root has no outgoing decision");
+                    "root has no outgoing decision");
             var root = observed(field.state(state, READ).state().orElseThrow(), 42);
             require(velocity(field.follow(state, root, root, .75, READ).target().orElseThrow())
                         .equals(ZERO),
-                "root returns zero velocity without claiming arrival");
-            System.out.println("PASS Java field " + (volume ? "Volume" : "Ground")
-                + " states=" + report.states() + " table=" + report.table().residentBytes());
+                    "root returns zero velocity without claiming arrival");
+            System.out.println("PASS Java field " + (volume ? "Volume" : "Ground") + " states=" +
+                               report.states() + " table=" + report.table().residentBytes());
         }
     }
 
@@ -224,10 +226,10 @@ public final class DestinationFieldContract {
                 int validations = host.validations;
                 var current =
                     observed(shared.state(report.initial(), READ).state().orElseThrow(), 42);
-                require(shared.follow(report.initial(), current, current, 1, READ).status()
-                            == Status.READY
-                        && host.validations == validations,
-                    "source survives construction handle");
+                require(shared.follow(report.initial(), current, current, 1, READ).status() ==
+                                Status.READY &&
+                            host.validations == validations,
+                        "source survives construction handle");
                 var wrongThread = new AtomicReference<Throwable>();
                 var thread = new Thread(() -> {
                     try {
@@ -239,7 +241,7 @@ public final class DestinationFieldContract {
                 thread.start();
                 thread.join();
                 require(wrongThread.get() instanceof WrongThreadException,
-                    "shared lifetime stays owner-thread");
+                        "shared lifetime stays owner-thread");
                 var other = new Host();
                 other.hook = () -> {
                     try {
@@ -247,15 +249,15 @@ public final class DestinationFieldContract {
                         throw new AssertionError("close during a native callback succeeded");
                     } catch (IllegalStateException expected) {
                         require(shared.report().equals(report),
-                            "reentrant close preserves the shared handle");
+                                "reentrant close preserves the shared handle");
                     }
                 };
                 try (var nested = build(volume, other).field().orElseThrow()) {
                     require(nested.report().states() > 1, "outer build survives refused reentry");
                 }
-                require(shared.lookup(report.initial(), REVISIONS.graph(), READ).status()
-                        == Status.READY,
-                    "reentry and thread refusals preserve the live field");
+                require(shared.lookup(report.initial(), REVISIONS.graph(), READ).status() ==
+                            Status.READY,
+                        "reentry and thread refusals preserve the live field");
             } finally {
                 first.close();
             }
@@ -269,115 +271,116 @@ public final class DestinationFieldContract {
             var host = new Host();
             try (var field = build(volume, host).field().orElseThrow()) {
                 var report = field.report();
-                require(field.lookup(report.initial(), new Revision(802, 2), READ).status()
-                        == Status.STALE,
-                    "different graph revision refused");
+                require(field.lookup(report.initial(), new Revision(802, 2), READ).status() ==
+                            Status.STALE,
+                        "different graph revision refused");
                 var absent = field.lookup(-1, REVISIONS.graph(), READ);
                 require(absent.status() == Status.NO_PATH && absent.step().isEmpty(),
-                    "missing route differs from root");
+                        "missing route differs from root");
                 var current =
                     observed(field.state(report.initial(), READ).state().orElseThrow(), 42);
                 var old = new Observed(new Observation(42, current.body().source(), 2, 2,
-                                           current.body().state(), Optional.empty()),
-                    current.epoch());
-                require(
-                    field.follow(report.initial(), old, current, 1, READ).status() == Status.STALE,
-                    "location from another observation refused");
-                var changed = new Observed(new Observation(42, new Revision(1, 2), 1, 2,
-                                               current.body().state(), Optional.empty()),
-                    current.epoch());
-                require(field.follow(report.initial(), changed, changed, 1, READ).status()
-                        == Status.STALE,
-                    "new world refuses an old physical field");
+                                                       current.body().state(), Optional.empty()),
+                                       current.epoch());
+                require(field.follow(report.initial(), old, current, 1, READ).status() ==
+                            Status.STALE,
+                        "location from another observation refused");
+                var changed =
+                    new Observed(new Observation(42, new Revision(1, 2), 1, 2,
+                                                 current.body().state(), Optional.empty()),
+                                 current.epoch());
+                require(field.follow(report.initial(), changed, changed, 1, READ).status() ==
+                            Status.STALE,
+                        "new world refuses an old physical field");
                 var missing = field.follow(-1, current, current, 1, READ);
-                require(missing.status() == Status.MISSING_DATA
-                        && missing.issue() == Issue.MISSING_FIELD_SAMPLE
-                        && missing.target().isEmpty(),
-                    "typed missing coverage reaches Java");
+                require(missing.status() == Status.MISSING_DATA &&
+                            missing.issue() == Issue.MISSING_FIELD_SAMPLE &&
+                            missing.target().isEmpty(),
+                        "typed missing coverage reaches Java");
                 var noWork = new ReadLimits(READ.maximumWireBytes(), READ.scratchBytes(), 0);
-                require(field.lookup(report.initial(), REVISIONS.graph(), noWork).status()
-                            == Status.WORK_LIMIT
-                        && field.follow(report.initial(), current, current, 1, noWork).status()
-                            == Status.WORK_LIMIT,
-                    "each reader uses its own work grant");
+                require(field.lookup(report.initial(), REVISIONS.graph(), noWork).status() ==
+                                Status.WORK_LIMIT &&
+                            field.follow(report.initial(), current, current, 1, noWork).status() ==
+                                Status.WORK_LIMIT,
+                        "each reader uses its own work grant");
                 var noWire = new ReadLimits(0, READ.scratchBytes(), READ.work());
-                require(field.lookup(report.initial(), REVISIONS.graph(), noWire).status()
-                            == Status.MEMORY_LIMIT
-                        && field.state(report.initial(), noWire).status() == Status.MEMORY_LIMIT
-                        && field.follow(report.initial(), current, current, 1, noWire).status()
-                            == Status.MEMORY_LIMIT,
-                    "readers bound FFM conversion before native work");
-                require(field.follow(report.initial(), current, current, 1, READ).status()
-                        == Status.READY,
-                    "one reader's refusal preserves shared storage");
+                require(field.lookup(report.initial(), REVISIONS.graph(), noWire).status() ==
+                                Status.MEMORY_LIMIT &&
+                            field.state(report.initial(), noWire).status() == Status.MEMORY_LIMIT &&
+                            field.follow(report.initial(), current, current, 1, noWire).status() ==
+                                Status.MEMORY_LIMIT,
+                        "readers bound FFM conversion before native work");
+                require(field.follow(report.initial(), current, current, 1, READ).status() ==
+                            Status.READY,
+                        "one reader's refusal preserves shared storage");
             }
             host.validation = Status.MISSING_DATA;
             var missing = build(volume, host);
             require(missing.status() == Status.MISSING_DATA && missing.field().isEmpty(),
-                "incomplete source publishes no field");
+                    "incomplete source publishes no field");
             host.validation = Status.COLLISION;
             var disconnected = build(volume, host);
             require(disconnected.status() == Status.READY,
-                "complete disconnected graph retains its root");
+                    "complete disconnected graph retains its root");
             try (var field = disconnected.field().orElseThrow()) {
-                require(field.lookup(field.report().initial(), REVISIONS.graph(), READ).status()
-                        == Status.NO_PATH,
-                    "physical arc refusal remains disconnected");
+                require(field.lookup(field.report().initial(), REVISIONS.graph(), READ).status() ==
+                            Status.NO_PATH,
+                        "physical arc refusal remains disconnected");
             }
             var marker = new IllegalStateException("field host query failed");
             host.validation = Status.READY;
-            host.hook = () -> {
-                throw marker;
-            };
+            host.hook = () -> { throw marker; };
             var failed = build(volume, host);
-            require(failed.status() == Status.CALLBACK_FAILURE && failed.field().isEmpty()
-                    && failed.callbackFailure().orElseThrow() == marker,
-                "callback cause crosses a failed build");
+            require(failed.status() == Status.CALLBACK_FAILURE && failed.field().isEmpty() &&
+                        failed.callbackFailure().orElseThrow() == marker,
+                    "callback cause crosses a failed build");
         }
         var host = new Host();
         var noWire = DestinationField.ground(ground(4_000_000), REVISIONS, host, 0);
-        require(noWire.status() == Status.MEMORY_LIMIT && noWire.report().isEmpty()
-                && host.samples == 0 && host.validations == 0,
-            "build wire preflight before callbacks");
+        require(noWire.status() == Status.MEMORY_LIMIT && noWire.report().isEmpty() &&
+                    host.samples == 0 && host.validations == 0,
+                "build wire preflight before callbacks");
         var noWork = DestinationField.ground(ground(0), REVISIONS, host, BUILD_WIRE);
         require(noWork.status() == Status.WORK_LIMIT && noWork.report().isEmpty(),
-            "known work deficit before conversion");
+                "known work deficit before conversion");
         var base = ground(4_000_000);
         var limits = new GroundRequest.Limits(4_000_000, 1024, 1 << 24, 1 << 22, 1 << 20, 1024,
-            1 << 22, 1024, 2048, 1, 1 << 20, 1 << 18, 64, 1 << 20, 1 << 20, 1 << 18, 4);
+                                              1 << 22, 1024, 2048, 1, 1 << 20, 1 << 18, 64, 1 << 20,
+                                              1 << 20, 1 << 18, 4);
         var bounded = new GroundRequest(base.world(), base.request(), base.body(), base.mesh(),
-            base.gravity(), base.start(), base.goal(), base.moves(), base.settings(), limits);
+                                        base.gravity(), base.start(), base.goal(), base.moves(),
+                                        base.settings(), limits);
         var refused = DestinationField.ground(bounded, REVISIONS, host, BUILD_WIRE);
-        require(refused.status() == Status.MEMORY_LIMIT && refused.field().isEmpty()
-                && refused.report().orElseThrow().work() > 0,
-            "native search quota is transported independently");
+        require(refused.status() == Status.MEMORY_LIMIT && refused.field().isEmpty() &&
+                    refused.report().orElseThrow().work() > 0,
+                "native search quota is transported independently");
         System.out.println("PASS Java field revisions, missing data, failure causes and quotas");
     }
 
     private static void stationaryAction() {
         var base = volume();
-        var goal = new State(
-            base.start().position(), ZERO, base.start().support(), base.start().hostState());
+        var goal = new State(base.start().position(), ZERO, base.start().support(),
+                             base.start().hostState());
         var request = new VolumeRequest(base.world(), base.request(), base.body(), base.domain(),
-            base.gravity(), base.start(), goal, base.variants(), base.moves(), base.settings(),
-            base.limits());
+                                        base.gravity(), base.start(), goal, base.variants(),
+                                        base.moves(), base.settings(), base.limits());
         var versions = new Revisions(new Revision(801, 2), new Revision(802, 2));
         var built = DestinationField.volume(request, versions, new Host(), BUILD_WIRE);
         require(built.status() == Status.READY,
-            "same-position different-velocity anchors build a field");
+                "same-position different-velocity anchors build a field");
         try (var field = built.field().orElseThrow()) {
             var report = field.report();
-            require(report.initial() != report.destination()
-                    && field.lookup(report.initial(), versions.graph(), READ).step().isPresent(),
-                "distinct full-state anchors retain an original action");
+            require(report.initial() != report.destination() &&
+                        field.lookup(report.initial(), versions.graph(), READ).step().isPresent(),
+                    "distinct full-state anchors retain an original action");
             var sampled = observed(field.state(report.initial(), READ).state().orElseThrow(), 42);
             var current = new Observed(
                 sampled.body(), new GuideEpoch(sampled.epoch().steering(), versions.graph()));
             var preference = field.follow(report.initial(), current, current, 1, READ);
-            require(preference.status() == Status.REFUSED
-                    && preference.issue() == Issue.UNDEFINED_DIRECTION
-                    && preference.target().isEmpty(),
-                "stationary action never becomes a fake zero arrival");
+            require(preference.status() == Status.REFUSED &&
+                        preference.issue() == Issue.UNDEFINED_DIRECTION &&
+                        preference.target().isEmpty(),
+                    "stationary action never becomes a fake zero arrival");
         }
     }
 
@@ -399,27 +402,28 @@ public final class DestinationFieldContract {
             var velocity = input.velocity().orElseThrow();
             var p = state.position();
             var end = new Vec3(p.x() + velocity.x() * input.duration(),
-                p.y() + velocity.y() * input.duration(), p.z() + velocity.z() * input.duration());
-            return new Endpoint(
-                Status.READY, new State(end, velocity, state.support(), state.hostState()), 1);
+                               p.y() + velocity.y() * input.duration(),
+                               p.z() + velocity.z() * input.duration());
+            return new Endpoint(Status.READY,
+                                new State(end, velocity, state.support(), state.hostState()), 1);
         }
 
         @Override
-        public Proof validate(
-            Locomotion input, MovementPhase phase, Trajectory trajectory, long available) {
+        public Proof validate(Locomotion input, MovementPhase phase, Trajectory trajectory,
+                              long available) {
             ++checks;
             if (available == 0)
-                return new Proof(
-                    Status.WORK_LIMIT, input.observed().source(), Coverage.WHOLE_MOVEMENT, 0);
+                return new Proof(Status.WORK_LIMIT, input.observed().source(),
+                                 Coverage.WHOLE_MOVEMENT, 0);
             var queried = trajectory.bounds(0, phase.duration());
             require(queried.status() == Status.READY,
-                "current body can inspect the whole physical sweep");
+                    "current body can inspect the whole physical sweep");
             var bounds = queried.value().orElseThrow();
-            boolean collision = bounds.minimum().x() - .125 <= obstacleX
-                && bounds.maximum().x() + .125 >= obstacleX
-                && bounds.maximum().y() + top >= obstacleY;
+            boolean collision = bounds.minimum().x() - .125 <= obstacleX &&
+                                bounds.maximum().x() + .125 >= obstacleX &&
+                                bounds.maximum().y() + top >= obstacleY;
             return new Proof(collision ? Status.COLLISION : Status.READY, input.observed().source(),
-                Coverage.WHOLE_MOVEMENT, 1);
+                             Coverage.WHOLE_MOVEMENT, 1);
         }
     }
 
@@ -438,29 +442,29 @@ public final class DestinationFieldContract {
                         null, null, drive, OptionalDouble.empty(), null, null, null, null,
                         new CompositionSettings(OptionalDouble.empty(), OptionalDouble.empty()));
                     var settings = new Steering.Settings(12, 100, 0, 1, OptionalDouble.empty(),
-                        null, null, OptionalDouble.empty(), null);
+                                                         null, null, OptionalDouble.empty(), null);
                     var model = volume ? volume().moves().getFirst().movement()
                                        : ground(4_000_000).moves().getFirst();
-                    var request =
-                        new Request(new World(current.body().source(), FRAME, new Vec3(0, -10, 0)),
-                            body, new Revision(806, 1), new Revision(805, 1), current.body(), 2,
-                            settings, new Steering.Limits(2, 64, 16384, 4096, 0, 100000),
-                            new PhysicalLimits(1e-6, 1e-6, 1e-6, .125, 1 << 18, 1 << 18, 1 << 18),
-                            new CubicModel(
-                                model, volume ? OptionalDouble.of(100) : OptionalDouble.empty()),
-                            composition);
+                    var request = new Request(
+                        new World(current.body().source(), FRAME, new Vec3(0, -10, 0)), body,
+                        new Revision(806, 1), new Revision(805, 1), current.body(), 2, settings,
+                        new Steering.Limits(2, 64, 16384, 4096, 0, 100000),
+                        new PhysicalLimits(1e-6, 1e-6, 1e-6, .125, 1 << 18, 1 << 18, 1 << 18),
+                        new CubicModel(model,
+                                       volume ? OptionalDouble.of(100) : OptionalDouble.empty()),
+                        composition);
                     var physics = new CurrentBody(body == 42 ? .5 : 1, initial.position());
                     var prepared = steering.preparePhase(request, physics);
                     require(physics.checks == 1, "each body receives its own physical validation");
                     if (body == 42) {
-                        require(prepared.diagnostics().status() == Status.READY
-                                && prepared.phase().isPresent(),
-                            "compatible short body is admitted by existing execution");
+                        require(prepared.diagnostics().status() == Status.READY &&
+                                    prepared.phase().isPresent(),
+                                "compatible short body is admitted by existing execution");
                         prepared.phase().orElseThrow().close();
                     } else {
-                        require(prepared.diagnostics().status() == Status.COLLISION
-                                && prepared.phase().isEmpty(),
-                            "field preference never admits the taller body's collision");
+                        require(prepared.diagnostics().status() == Status.COLLISION &&
+                                    prepared.phase().isEmpty(),
+                                "field preference never admits the taller body's collision");
                     }
                 }
             }

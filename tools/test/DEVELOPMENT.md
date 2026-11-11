@@ -1,5 +1,15 @@
 # Validation pendant la conception de la refonte
 
+Pour P43a : cinq destination-table-{composition,contracts,resources,ownership,
+publication} C/C++ ; régressions directes : cinq incremental-query-* (adaptateur
+partagé), cinq search-query-* (codec de statistiques) et cinq destination-field-*
+(builders physiques et propriétaire commun). Windows/Linux, builds existants.
+Le kernel n'est pas modifié ; aucun nouveau test d'algorithme global n'est demandé.
+Ensuite cinq DestinationTableContract Java mêmes catégories, DestinationFieldContract
+physique et NativeAbiContract, puis IncrementalQueryContract resources et
+SearchQueryContract resources pour les codecs partagés : neuf JVM par OS.
+Fixer toute extension nécessaire de scope avant ses tests. Pas de campagne complète.
+
 Pour P42b2 : cinq MovementCatalogueContract {composition,contracts,resources,
 ownership,publication} Java par OS, dans les arbres existants. Versions et copie
 bornée, descriptions complètes, sélection vide/patches, caps exacts et moins un,

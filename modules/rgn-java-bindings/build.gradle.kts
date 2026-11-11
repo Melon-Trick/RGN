@@ -491,6 +491,10 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnMovementCatalogueReport", "RgnMovementCatalogueEntry",
             "RgnMovementProfileOverride", "RgnMovementCatalogueUse"))
             arguments.addAll(listOf("--include-struct", name, "--include-typedef", name))
+        for (name in listOf("rgnDestinationTableBuild", "rgnDestinationTableInspect"))
+            arguments.addAll(listOf("--include-function", name))
+        for (name in listOf("RgnDestinationTableInput", "RgnDestinationTableReport"))
+            arguments.addAll(listOf("--include-struct", name, "--include-typedef", name))
         arguments.add(header.asFile.absolutePath)
         // One bounded file per platform, overwritten on each opted-in generation.
         // A argument units: O(A) encoding/file bytes. The Java launcher expands it;
@@ -519,6 +523,7 @@ sourceSets.main {
 val contractSources = listOf("rgn/GroundContract.java", "rgn/GroundParityContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
     "rgn/MovementCatalogueFfmContract.java",
     "rgn/MovementCatalogueContract.java",
+    "rgn/DestinationTableContract.java",
     "rgn/SmoothingRegistryContract.java", "rgn/RepairLayerContract.java", "rgn/IncrementalContextContract.java", "rgn/IncrementalRegistryContract.java", "rgn/IncrementalQueryContract.java", "rgn/IncrementalFfmContract.java", "rgn/SearchFfmContract.java", "rgn/SearchQueryContract.java", "rgn/SearchRegistryContract.java", "rgn/SearchContextContract.java", "rgn/SearchDelegationContract.java", "rgn/SearchLayerContract.java",
     "rgn/VolumeParityContract.java", "rgn/MixedParityContract.java", "rgn/ParityTrace.java", "rgn/SessionParity.java",
     "rgn/SampledSearchContract.java", "rgn/NaturalCubicContract.java", "rgn/NativeAbiContract.java", "rgn/BindingRuntimeContract.java", "rgn/SteeringRegistryFfmContract.java", "rgn/SteeringRegistryContract.java", "rgn/FollowingRegistryContract.java", "rgn/SteeringPhaseRegistryContract.java", "rgn/NavigationContextContract.java", "rgn/SourceCompositionContract.java", "rgn/StopRestartContract.java", "rgn/ProfileCommonContract.java", "rgn/OrientedContextContract.java",
@@ -669,6 +674,10 @@ val movementCatalogueContracts = listOf("composition", "contracts", "resources",
     bindingTest("testMovementCatalogue${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.MovementCatalogueContract", category = category)
 }
+val destinationTableContracts = listOf("composition", "contracts", "resources", "ownership", "publication").map { category ->
+    bindingTest("testDestinationTable${category.replaceFirstChar { it.uppercase() }}Java",
+        "rgn.DestinationTableContract", category = category)
+}
 val incrementalQueryContracts = listOf("search", "contracts", "resources", "ownership", "publication").map { category ->
     bindingTest("testIncrementalQuery${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.IncrementalQueryContract", category = category)
@@ -805,6 +814,7 @@ bindingTest("testBindingPackage", "rgn.BindingPackageContract", packaged = true)
 tasks.named("check") {
     dependsOn(movementCatalogueFfmContracts)
     dependsOn(movementCatalogueContracts)
+    dependsOn(destinationTableContracts)
     dependsOn(smoothingRegistryContracts, repairLayerContracts, searchFfmContracts, incrementalFfmContracts, incrementalQueryContracts, incrementalRegistryContracts, incrementalContextContracts, searchQueryContracts, searchRegistryContracts, searchContextContracts, searchDelegationContracts, searchLayerContracts, testSampledSearchJava)
     dependsOn(steeringRegistryFfmContracts, steeringRegistryContracts, followingRegistryContracts, steeringPhaseRegistryContracts)
     dependsOn(sourceCompositionContracts, contextContracts, profileRecoveryContracts, stopRestartContracts, profileCommonContracts, orientedContextContracts, testNativeAbiJava)

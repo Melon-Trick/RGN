@@ -18,47 +18,32 @@ import rgn.support.Status;
  * Load the native library with GroundPlanner or VolumePlanner before building a field.
  * Host snapshot data and sampling/profile semantics remain immutable through the last close.
  */
-public interface DestinationField extends AutoCloseable {
+public interface DestinationField extends DestinationTable {
     public record Revisions(Revision source, Revision graph) {}
 
-    /** Native requested payloads and control sizes; allocator overhead is separate. */
-    public record Memory(long residentBytes, long peakBytes, long controlBytes) {}
-
     /** States counts entries reaching the root, rather than the entire canonical domain. */
-    public record Report(Revisions revisions, Revision world, long initial, long destination,
-        long work, long states, Memory table, Memory source, Memory geometry, long ownerBytes) {}
+    public record
+        Report(Revisions revisions, Revision world, long initial, long destination, long work,
+               long states, Memory table, Memory source, Memory geometry, long ownerBytes) {}
 
     /** An absent report means Java refused before entering the native builder. */
     public record Build(Status status, Optional<DestinationField> field, Optional<Report> report,
-        long wireBytes, Optional<Throwable> callbackFailure) {}
+                        long wireBytes, Optional<Throwable> callbackFailure) {}
 
-    public record ReadLimits(long maximumWireBytes, long scratchBytes, long work) {
-        public ReadLimits {
-            if (maximumWireBytes < 0 || scratchBytes < 0 || work < 0) {
-                throw new IllegalArgumentException("Field read limits must be nonnegative");
-            }
-        }
-    }
-
-    public record Step(long target, long action) {}
-
-    /** READY with no step identifies the destination; NO_PATH identifies missing coverage. */
-    public record Lookup(Status status, Optional<Step> step, long work, long wireBytes) {}
-
-    public record StateResult(
-        Status status, Optional<State> state, long work, long scratchPeakBytes, long wireBytes) {}
+    public record StateResult(Status status, Optional<State> state, long work,
+                              long scratchPeakBytes, long wireBytes) {}
 
     /** Existing Ground geometry/movement/check/search quotas apply; execution settings are unused.
      * maximumWireBytes bounds flat input records and arrays, excluding the fixed VM upcall stubs.
      */
-    public static Build ground(
-        GroundRequest request, Revisions revisions, GroundHost host, long maximumWireBytes) {
+    public static Build ground(GroundRequest request, Revisions revisions, GroundHost host,
+                               long maximumWireBytes) {
         return NativeDestinationField.ground(request, revisions, host, maximumWireBytes);
     }
 
     /** The Volume classifier is borrowed during construction; its validator remains owned. */
-    public static Build volume(
-        VolumeRequest request, Revisions revisions, VolumeHost host, long maximumWireBytes) {
+    public static Build volume(VolumeRequest request, Revisions revisions, VolumeHost host,
+                               long maximumWireBytes) {
         return NativeDestinationField.volume(request, revisions, host, maximumWireBytes);
     }
 
@@ -77,8 +62,8 @@ public interface DestinationField extends AutoCloseable {
      * The root's zero velocity leaves arrival detection to the execution authority.
      * A stationary non-root action is refused because it has no translation direction.
      */
-    public Outcome<Drive> follow(
-        long state, Observed location, Observed current, double speed, ReadLimits limits);
+    public Outcome<Drive> follow(long state, Observed location, Observed current, double speed,
+                                 ReadLimits limits);
 
     public void close();
 }

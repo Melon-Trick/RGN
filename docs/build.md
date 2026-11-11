@@ -5397,7 +5397,8 @@ T167 est terminée dans ce périmètre ; la qualification globale reste ouverte.
 
 Audit initial du 9 novembre 2026, sur les déclarations et consommateurs du
 commit `2fd4951fa`, réconcilié le 11 novembre par T172 P37c5 sur le socle
-`9eff595b7`. Les déclarations C++/C/Java et leurs consommateurs sont relus. Les preuves
+`9eff595b7`. Les lignes de registres/catalogue/champ sont ensuite actualisées
+par leurs lots P40–P43a ; les autres limites restent à revérifier. Les preuves
 citées sont celles des lots concernés : cet inventaire ne les rejoue pas et
 ne qualifie pas une parité exhaustive. Le C
 ci-dessous est le transport `src/main/cpp/transport/navigation.h` du module
@@ -5425,7 +5426,7 @@ les écarts avancés de registres et de propriétaires encore constatés.
 | Réparation `planning/incremental_search.h` | Sessions, repair/reanchor/publication ; `NavigationSession`, `GroundSession`, `MixedSession` ; [service C direct](#incremental-query-transport) | `.openSession(...)`, [profil réparable](#incremental-navigation-profile), [mixte](#java-mixed-revisable-profile) ; graphe/batch/session C sous quotas | Le [registre/factories C direct](#incremental-registry-transport), sa capture et ses [clés par couche C](#repair-layer-transport) sont qualifiés jusqu'aux commandes/reçus et réparations physiques ; [protocole FFM](#incremental-search-ffm) et [session Java directe](#public-incremental-query) qualifiés ; [registre custom Java](#public-incremental-registry) qualifié ; [capture Java](#captured-java-incremental-registry) qualifiée ; [couches Java qualifiées](#java-repair-layers) ; remesh sans mapping exige un redémarrage |
 | `motion/smoothing.h` | Options, passes, callback ; `PlanSmoothing`, `SmoothingPass` | Profil et appels directs plans/sessions ; [contrôle initial](#shared-native-navigation-profile) | [Registre Java et paramètres de passe](#java-smoothing-registry) qualifiés avec ordre/doublons, callbacks multiples et plans/sessions ; validation physique native conservée. Spline cubique naturelle C² [qualifiée en C++](kernel.md#natural-cubic-smoothing) et [C/Java, ABI 4](#natural-cubic-binding), avec réglages/profils et essais physiques ; aucune extension de modèle C++ opaque n'est créée par ce binding |
 | Steering et conditions `motion/steering.h` et familles | Programme possédé, `SteeringGuard.all/any/not`, recettes, registre et services spécialisés | [Programme natif](#owned-steering-program), [choix de profil Java](#java-profile-steering-choice), [regard du suivi](#guide-program-facing), [calculs](#java-steering-registry), [suivi personnalisés](#java-following-registry) et services T151–T166 | Les opérateurs composent les gardes d'observations ; les familles spécialisées gardent leurs entrées directes et ne sont pas toutes sélectionnables comme axes d'une recette. L'injection du registre personnalisé dans les [phases locales Java](#java-registered-steering-phases) est qualifiée dans son lot |
-| `planning/destination_field.h` | Handle C Ground/Volume ; `DestinationField` | Entrée Java directe ; [T167](#java-shared-destination-field) | Sources avancées, compteurs fins et insertion dans une chaîne restent partiels ; aucune arrivée/admission implicite |
+| `planning/destination_field.h` | Handle C commun ; `DestinationTable` sur graphe et `DestinationField` physique | [Table générique et compteurs complets](#generic-destination-table), [champs Ground/Volume physiques](#java-shared-destination-field) | Entrées directes qualifiées ; une table abstraite ne fournit ni état physique ni admission. Pas de lecture parallèle qualifiée par ce binding owner-thread |
 | Suivi/réalisation `navigation/path_following.h`, `steering_execution.h` | `AgentPlanRequest`, `NavigationPlan`, `NavigationSession`, suivi/reprise et phases locales | [Sous-chaîne suivi/reprise](#profile-following-recovery-bindings), [arrêt/redémarrage](#owned-stop-restart-binding), [mondes orientés](#java-oriented-context-worlds) et [regard conditionnel](#guide-program-facing) | Le profil porte des décisions de reprise typées. Les preuves, observations et admissions restent explicites ; aucune politique de reprise arbitraire Java ni renouvellement automatique de l'autorité |
 | Évitement/coordination `motion/avoidance.h`, `coordination.h`, permis/replay | Snapshots/phases/groupes/reçus ; `AvoidanceSnapshot`, `PhaseCoordination`, `GroupStart`, `GroupStop`, `PermitProtection` | Appels Java directs ; [anneau coordonné](#coordinated-formation-binding) | Pas de chaîne globale multi-agent ; les parcours ne prouvent pas l'exposition de chaque service ORCA/registre bas niveau |
 | Longue distance `planning/regional_*`, `navigation/regional_route.h` | `RegionalRoute`, `RegionalWorld`, `RegionalGeometry`, `RegionalRefinement` | Entrées Java directes et contrats régionaux documentés ici | Ces propriétaires restent distincts de `AgentPlanRequest` et du contexte local ; un trajet régional demande leur composition explicite. Chargement et identités restent hôtes |
@@ -5434,9 +5435,10 @@ Les profils utilisent `NavigationProfile.profile(...)`, puis les sous-chaînes
 de famille. `NavigationContext` capture les sources et produit les demandes
 `agent(...).usingProfile(...).in(...).from(...).goal(...)`. Le terminal ouvre
 un plan ou une session. Les services Java directs du tableau constituent
-le chemin actuel pour les capacités avancées. Les extensions de registres,
-le catalogue autonome et certaines sources/mesures avancées restent des
-écarts du point bindings de `remaining.md`.
+le chemin actuel pour les capacités avancées. Les lots récents de recherche,
+smoothing et catalogue sont liés dans la matrice ; le champ générique est
+[raccordé](#generic-destination-table). Certaines sources/propriétaires avancés
+restent à vérifier dans l'audit du point bindings de `remaining.md`.
 
 T168–T170 raccordent les sections et mouvements au même résolveur des trois
 domaines. Le [dernier raccord T170](#profile-local-steering-java) qualifie aussi
@@ -13094,3 +13096,76 @@ de nouvelles géométries arbitraires, de coordination générale ou de borne
 heap/RSS par ces contrôles. Compteur global maintenu à 17/22.
 [Usage](kernel.md#java-movement-catalogue),
 [décisions, sources et limitations](architecture.md#java-movement-catalogue).
+
+
+<a id="generic-destination-table"></a>
+## Qualification des tables de destination génériques — T172 P43a
+
+Le 11 novembre : **58 contrôles ciblés distincts réussis, 29 par OS**
+Windows/Linux x64 : vingt C/C++, neuf JVM. L'audit a relevé le manque de build
+sur RevisableSearchGraph et de compteurs complets, puis raccordé le service C++
+existant. Aucun algorithme du kernel n'est modifié ou recopié.
+
+Cinq destination-table-{composition,contracts,resources,ownership,publication} :
+
+- graphe dirigé, actions originales, cycle de coût nul et racine distincte de
+  l'absence de couverture, traversal inspecté et refus des opérations physiques ;
+- graphe incomplet, arcs invalides, exceptions/métadonnées fautives, table périmée
+  et aucune publication partielle ;
+- états/frontière/payload/work exacts puis un de moins, budget de lookup séparé ;
+- tokens expirés, réentrée avec sorties inchangées, destruction/partage refusés
+  pendant callbacks, mauvais thread et propriétaire préservé ;
+- source C++ détruite, handle initial fermé, alias et statistiques toujours
+  consultables sans rappeler les callbacks.
+
+Quinze régressions natives par OS : cinq incremental-query-* pour l'adaptateur
+extrait, cinq search-query-* pour le codec de statistiques commun et cinq
+destination-field-* pour les constructeurs physiques, lifetime et quotas.
+
+```text
+ctest --test-dir build/gradle/products/rgn-java-bindings/native/<OS> --output-on-failure -R '^rgn\.java-(destination-table-|destination-field-|incremental-query-|search-query-)'
+```
+
+Neuf JVM par OS : cinq testDestinationTable{Composition,Contracts,Resources,
+Ownership,Publication}Java, testDestinationFieldJava, testNativeAbiJava,
+testIncrementalQueryResourcesJava et testSearchQueryResourcesJava. Les nouvelles
+catégories exercent notamment zéro, un ID supérieur à 32 bits, un ID/action
+uint64 de bit haut actif, source périmée/incomplète, cause originale, wire/callback
+et quotas natifs, référence de callback expirée, refus de peer pendant un build,
+alias autonome après fermeture des arenas/handle initial et absence de graphe
+appelé après publication. La table abstraite ne prétend pas exécuter un corps.
+
+Le contrat physique T167 reste passant : Ground **39 états/table 1000 octets**,
+Volume **6 états/table 208 octets**, partage, callbacks, versions/quotas et
+préférences jusqu'à l'admission du corps actuel. Cette qualification conserve
+les hypothèses de ses fixtures ; elle ne valide pas de nouvelles géométries,
+un nouveau multi-agent ou une admission à partir d'un simple ID de graphe.
+
+Deux fonctions et deux records additifs dans l'unique RgnNative par OS, anciens
+layouts/ABI 11 inchangés. Le probe C et NativeAbiContract comparent les nouvelles
+tailles/alignements/offsets ainsi que les anciens layouts. Jextract 25 local,
+arguments **63 098 octets Windows**, **63 067 Linux**, cap **65 536** conservé.
+Générations et compilations hors ligne dans les sorties existantes, aucun SDK
+copié ou build tree créé. Le callback C a reçu son type de retour RgnStatus
+explicite après le premier diagnostic de compilation ; aucune garde de sécurité
+n'a été relâchée pour satisfaire le banc.
+
+Les JVM excluent buildNative après les constructions ciblées terminées et
+generateFfm après génération réussie ; Linux réutilise
+--project-cache-dir build/gradle/root/cache. Les nouveaux tests font partie de
+check ; son graphe de tâches est vérifié sans lancer la campagne générale.
+
+clang-format **22.1.8** write/check, **514 sources C/C++**, aucun écart final.
+Naming par les bases Linux existantes : cinq unités et leurs trois headers,
+**8 fichiers modifiés couverts, zéro diagnostic, aucun non parsé**, 506 autres
+hors scope. Les neuf Java modifiés sont formatés LLVM 4/100, commentaires et
+littéraux conservés, garde de tokens/idempotence. Les imports des records communs
+ont été migrés ; les anciennes classes imbriquées Memory/ReadLimits/Step/Lookup
+ne figurent plus dans les sorties compilées des deux OS. Steering utilisateur
+inchangé/hors commit ; aucun nouvel algorithme, profil implicite ou rapport runtime.
+
+Ce lot corrige cette ligne de la matrice U25, sans clore T172 ou le backlog
+global **17/22**. Pas de mesure de gain CPU/heap, de lecture concurrente qualifiée,
+de campagne Studio/Paper ou de parité exhaustive déduite de ces contrôles.
+[Contrat](kernel.md#generic-destination-table),
+[décisions et sources](architecture.md#generic-destination-table).

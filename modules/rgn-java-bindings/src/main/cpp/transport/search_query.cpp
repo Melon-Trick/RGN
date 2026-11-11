@@ -42,23 +42,25 @@ static_assert(static_cast<uint32_t>(SearchSourceStatus::callbackFailure)
               == rgnSearchSourceCallbackFailure);
 static_assert(static_cast<uint32_t>(SearchSourceStatus::numericRange)
               == rgnSearchSourceNumericRange);
+RgnSearchStatistics statistics(const SearchStatistics& value) noexcept {
+    return {value.work,
+            value.sourceCalls,
+            value.expansions,
+            value.generated,
+            value.staleEntries,
+            value.states,
+            value.queued,
+            value.residentBytes,
+            value.peakBytes,
+            value.controlBytes};
+}
 void writeReport(const SearchReport& value, RgnSearchReport& output) noexcept {
-    const auto& s = value.statistics;
     output = {{value.revision.identity, value.revision.revision},
               static_cast<uint32_t>(value.status),
               0,
               value.pathSize,
               value.cost,
-              {s.work,
-               s.sourceCalls,
-               s.expansions,
-               s.generated,
-               s.staleEntries,
-               s.states,
-               s.queued,
-               s.residentBytes,
-               s.peakBytes,
-               s.controlBytes},
+              statistics(value.statistics),
               0,
               0};
 }

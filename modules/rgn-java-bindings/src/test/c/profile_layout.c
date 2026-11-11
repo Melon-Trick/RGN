@@ -75,6 +75,8 @@ int main(void) {
     COMPOSITION_LAYOUT(RgnMovementCatalogueEntry, transfer);
     COMPOSITION_LAYOUT(RgnMovementProfileOverride, definition);
     COMPOSITION_LAYOUT(RgnMovementCatalogueUse, maximumSelectedDurations);
+    COMPOSITION_LAYOUT(RgnDestinationTableInput, work);
+    COMPOSITION_LAYOUT(RgnDestinationTableReport, problem);
 #undef COMPOSITION_LAYOUT
     return 0;
 }

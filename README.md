@@ -43,6 +43,9 @@ ses parcours mixtes statiques/réparables sont qualifiés. Ses
 la [façade publique du catalogue](docs/build.md#java-movement-catalogue) raccorde
 maintenant `movements(catalogue.select(...))` aux mêmes profils et parcours
 Ground/Volume/mixte, avec versions et quotas explicites.
+La [table de destination générique](docs/build.md#generic-destination-table)
+expose le même champ C++ sur un graphe révisable hôte, sans retenir ses callbacks,
+avec ses compteurs complets ; les champs physiques Ground/Volume partagent son propriétaire.
 Le [service SearchQuery/SearchSpace C](docs/kernel.md#static-search-query-transport)
 expose aussi les recherches natives par tranches et leur copie bornée.
 Le [registre C personnalisé](docs/build.md#static-search-registry-transport)

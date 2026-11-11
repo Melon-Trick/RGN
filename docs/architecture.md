@@ -6598,3 +6598,70 @@ et [Arena](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lan
 prescription universelle de ces trois travaux.
 [Usage et limites](kernel.md#java-movement-catalogue),
 [preuves ciblées](build.md#java-movement-catalogue).
+
+
+<a id="generic-destination-table"></a>
+## Table de destination générique et champ physique — T172 P43a
+
+L'audit U19/U25 a constaté un écart réel : destination_field.h construit une
+table depuis tout RevisableSearchGraph, indépendante du graphe après publication,
+avec statistiques de traversal complètes. La façade T167 ne construisait que
+Ground/Volume et omettait ces compteurs. L'inventaire initial de 62 headers
+publics ne certifie pas leur parité ; cette unité corrige cette seule famille.
+
+Le solveur C++ est inchangé. Le transport partage maintenant CallbackGraph,
+extrait de incremental_query.cpp avec son SourceScope, ses tokens et ses refus.
+Pas de deuxième adaptateur de graphe ou de reverse Dijkstra. build/inspect
+additifs utilisent l'unique RgnDestinationField et deux records nouveaux,
+RgnDestinationTableInput/Report ; les anciens layouts et ABI 11 restent identiques.
+RgnSearchStatistics et son codec sont communs aux rapports de recherche/table.
+
+Le graphe et ses callbacks sont empruntés pendant le build synchrone uniquement.
+Le résultat natif possède sa table compacte sous l'amont new_delete_resource de
+durée de vie processus, sans graphe, géométrie, source physique ou autorité.
+Les callbacks Java passent par IncrementalGraphWire dans une arena temporaire,
+fermée avant retour du résultat. Un graphe incomplet/périmé/invalide ou un quota
+épuisé ne publie aucune table. Les arcs entrants gardent leur orientation et leur
+action originales ; ce ne sont pas des programmes physiques inversés.
+
+DestinationTable expose build, lookup, share et statistiques ; DestinationField
+l'étend avec source physique/state/follow. NativeDestinationTable porte l'unique
+lifetime/share/read/close Java, extrait du propriétaire physique existant.
+NativeDestinationField est sa spécialisation ; sa création d'alias polymorphe
+conserve le rôle physique et les callbacks jusqu'au dernier alias. La table
+générique n'a aucun callback de graphe dans ce lifetime. Les appels C state/follow
+sans source refusent Unsupported ; aucun état/world/body n'est inventé depuis
+un identifiant. Les refus de réentrée précèdent l'écriture des outputs.
+
+Les records Memory/ReadLimits/Step/Lookup passent dans le contrat commun et les
+imports des consommateurs compilés sont migrés, sans alias vide ni protocole
+dupliqué. C'est une migration de sources Java de la refonte, pas une promesse
+de compatibilité binaire avec un ancien JAR. Les anciennes classes imbriquées
+ne restent pas dans les sorties compilées Windows/Linux.
+
+Input borne états/frontière/bytes du parcours et de la sortie ensemble, work,
+wire et octets visités des callbacks. Lookup reçoit son grant séparé. Les
+statistiques natives sont celles de la tentative : traversal conserve son propre
+snapshot de recherche, pas une mémoire de recherche toujours résidente après
+build. La table rapporte son payload et contrôle ; ownerBytes indique le contrôle
+C fixe, distinct des alias supplémentaires, des stubs et metadata VM/allocateur.
+Les compteurs ne bornent pas heap/RSS ou toutes les versions détenues. Les
+constructeurs physiques gardent leurs quotas source/géométrie existants.
+
+Les lectures/statistiques et la création d'alias n'ont qu'un nombre fixe de
+records wire et contrôles locaux O(1). Le lookup natif garde sa recherche
+O(log V) chargée pour V entrées, sans appel au graphe ou allocation par agent.
+Aucun gain CPU/heap n'est revendiqué pour ce raccord ; les calculs du champ
+et leurs hypothèses restent ceux du service C++ déjà qualifié.
+
+Alternatives rejetées : algorithme/adaptateur recopié, deuxième table C, graphe
+ou stubs retenus après build, préférence physique factice, PMR local, anciens
+layouts modifiés, deux propriétaires Java concurrents ou budgets renouvelés.
+Sources primaires relues avant code :
+[Core Guidelines R.1/I.1](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r1-manage-resources-automatically-using-resource-handles-and-raii),
+[Oracle Linker/upcallStub](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html),
+[draft ISO memory_resource](https://eel.is/c++draft/mem.res).
+Ces trois travaux motivent interfaces/ownership/lifetimes ; les signatures et
+quotas sont nos déductions du contrat RGN, pas une prescription universelle.
+[Usage](kernel.md#generic-destination-table),
+[preuves et limites](build.md#generic-destination-table).

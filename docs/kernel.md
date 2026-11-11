@@ -15455,3 +15455,51 @@ un interprète arbitraire, toutes géométries, un nouveau multi-agent, Studio/P
 ou toute la parité C++. Le compteur global reste 17/22 et T172 demeure ouvert.
 [Décisions/sources](architecture.md#java-movement-catalogue),
 [validation et exclusions](build.md#java-movement-catalogue).
+
+
+<a id="generic-destination-table"></a>
+## Table de destination indépendante du provider — T172 P43a
+
+DestinationTable.build(graph, input) expose le buildDestinationField C++ existant
+sur un RevisableSearchGraph Java : identités stables, arcs dirigés originaux,
+coûts finis/non négatifs, y compris nuls, et métadonnées de complétude cohérentes.
+Il ne recopie pas le solveur en Java. La construction est synchrone ; ses stubs
+de graphe expirent avant le retour. Le résultat partagé conserve seulement la
+table et ses statistiques, sous les quotas explicites du build.
+
+```java
+var built = DestinationTable.build(graph,
+    new DestinationTable.Input(destinationId, searchLimits, buildWork,
+                               maximumWireBytes, maximumCallbackBytes));
+try (var table = built.table().orElseThrow(); var shared = table.share()) {
+    var next = shared.lookup(stateId, expectedGraphRevision, readLimits);
+    var statistics = shared.statistics(maximumInspectionWireBytes);
+}
+```
+
+Les valeurs viennent de l'hôte. Les IDs/actions conservent leurs 64 bits, sans
+ordinal dense ni conversion de position. READY sans step désigne la racine ;
+NO_PATH signifie absence de couverture dans cette table complète. Un graphe
+incomplet ou une limite atteinte ne publie pas de table partielle. Une autre
+révision attendue refuse le lookup ; pas de réparation ou retry implicite.
+
+Statistics expose graph/destination, work, états, tous les SearchQuery.Statistics
+du parcours, mémoire de table et contrôle fixe. Traversal décrit la construction,
+pas une recherche encore retenue. Inspection et lookup ont leurs caps/grants
+distincts ; metadata VM/allocateur, alias supplémentaires et stockage hôte ne
+sont pas un plafond heap/RSS déduit du payload natif.
+
+DestinationField étend ce même contrat avec state/follow et son Report physique.
+Les types communs Memory/ReadLimits/Step/Lookup sont désormais dans DestinationTable.
+Les builders Ground/Volume et leurs callbacks restent disponibles ; leurs alias
+gardent leur source physique jusqu'à la dernière fermeture. Une table abstraite
+n'expose pas ce rôle physique ; le C refuse ces opérations sans source. Un ID
+et une action ne valent pas validation du corps, admission ou arrivée observée.
+
+Les deux façades partagent un seul protocole de lifetime Java et le même handle
+C. Le pont de graphe est aussi celui des sessions incrémentales ; aucune nouvelle
+famille d'algorithmes ou autorité d'exécution n'est créée. L'entrée directe suffit
+à ce contrat avancé U25 ; aucun raccord automatique à un profil incompatible.
+Les autres lignes de l'audit de parité restent ouvertes.
+[Décisions et sources](architecture.md#generic-destination-table),
+[qualification ciblée](build.md#generic-destination-table).
