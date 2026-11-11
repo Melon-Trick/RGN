@@ -15,116 +15,95 @@ les vrais bindings Java : corps/mouvements, routing/réparation, smoothing,
 steering/gardes/axes, évitement/reprise, limites et agent/monde/but. U03/U20
 laissent les mouvements et requêtes physiques chez l'hôte. U04/U07 gardent
 les couches communes/par profil et les quotas publics. Le backlog **17/22**
-et le produit complet restent la cible.
+et le produit complet restent la cible. Le DSL existe en C++ ; les bindings
+ne constituent pas un second moteur ni une copie des algorithmes.
 
 Consommer les propriétaires existants : [profil fluide natif](docs/kernel.md#native-profile-following-chain),
-[capture et requête](docs/kernel.md#native-navigation-context) et
+[capture et requête](docs/kernel.md#native-navigation-context),
 [composition générale C/Java](docs/kernel.md#captured-source-composition-binding).
-Le transport ABI 11 expose les sources Ground/Volume, ports/transferts, profils
-et corps. Le même catalogue natif compose les mouvements déclaratifs et
-les modèles hôtes. Le DSL existe en C++ ; la façade Java ne constitue pas
-un second moteur et ne doit pas contenir une copie des algorithmes natifs.
+Le raccord incrémental Java dispose de son [audit de périmètre P40c](docs/kernel.md#java-incremental-parity-audit) ;
+les [couches et leur provenance](docs/build.md#java-repair-layers) sont archivées,
+commit ca65c289e poussé. Le grand DSL et les obligations globales restent ouverts.
 
-### Action courante — P40c — Bindings Java incrémentaux complets
+### Action courante — P41 — Registre de smoothing extensible C/Java
 
-#### Contexte et résultat requis
+#### Contexte et écart constaté
 
-U05/U07/U19/U25 demandent le même contrôle dans les chaînes C++ et Java, avec
-calcul natif, stratégies enregistrables et budgets publics. La [capture Java du
-registre incrémental](docs/build.md#captured-java-incremental-registry), commit
-92ec5cb8f, atteint maintenant préparation, commandes/reçus/arrivée et réparations
-sous autorité engagée. Son contexte, ses limites et 46 validations ciblées sont
-archivés dans docs/. Le choix de profil par clé est déjà utilisable ; les couches
-common/request et la provenance externe Java restent à raccorder. P40/T172,
-le grand DSL et le backlog **17/22** restent ouverts ; le C++ reste l'autorité.
+U05/U19/U25 exigent les mêmes services enregistrables et composables que le natif.
+L'audit du code courant constate :
 
-#### Sous-lot courant P40c.5 — réparation par couche et provenance Java
+- modules/rgn-kernel/include/rgn/motion/smoothing.h expose déjà SmoothingRegistry,
+  add(key, function), prepare et SmoothingPass. NavigationPlan/NavigationSession
+  natifs prennent ce registre au terminal smooth. Les calculs et validations
+  physiques appartiennent à ce service.
+- ProfileSmoothing.then(String) peut déjà publier des clés natives ordonnées,
+  doublons conservés. Ce choix ne crée pas l'implémentation correspondante.
+- Le C expose les opérations de pass et un callback HOST par appel, avec
+  rgnPlanSmoothWithHost/rgnSessionSmoothWithHost. Il n'expose pas un registre
+  nommé de plusieurs stratégies. PlanSmoothing.Settings Java sélectionne des
+  enums ; NavigationPlan/NavigationSession acceptent un seul SmoothingPass.Strategy.
+- Le callback existant n'est donc pas une parité complète du registre C++.
+  Le réutiliser, sans le présenter comme une famille déjà terminée.
 
-U04/U05/U07/U19/U25 imposent commun/profil/requête, paramètres publics et parité
-des bindings. Les trois entrées C sont déjà présentes et générées :
-rgnNavigationProfileAssembleWithRepairLayers,
-rgnNavigationProfileResolveSectionsWithStrategies et
-rgnNavigationProfileInspectRepairChoice. Leur [contrat qualifié](docs/kernel.md#repair-layer-transport)
-fixe priorité, droits, révisions et limites. La façade Java doit les consommer,
-pas recalculer leur politique. Ce lot vise à terminer ce raccord P40c, sans
-annoncer la fin automatique de T172 ou des obligations globales.
+#### Prochaine unité — P41a, audit et raccord natif du registre
 
-#### Propriétaires constatés et décisions avant code
+Auditer smoothing.cpp, transport/plan_smoothing et SmoothingPassHandle/NativeSmoothing,
+les terminaux de plans/sessions et leurs tests avant de fixer les signatures.
+Retrouver les vrais fichiers par rg ; ne pas inventer un nouvel owner parallèle.
+Relever les capacités publiques de pass, leurs différences éventuelles avec le
+natif, les clés builtin/host et les chemins qui lisent une configuration résolue.
 
-1. NativeProfileBuilder possède le RepairSettings historique (enum), et
-   ProfileRouting.repair(String, ressources, revision) sélectionne déjà une clé
-   de profil via le même owner de composition. NavigationAlgorithmKey possède
-   les conversions enum/clés ; le réutiliser sans nouveau catalogue dupliqué.
-   Exposer une sélection typée common/profile avec clé, ressources et révision,
-   et un setter commun distinct dans les builders existants. Conserver les
-   anciennes signatures en les faisant rejoindre le même assemblage. Auditer
-   les conflits legacy/composition avant modification ; ne pas choisir le
-   gagnant en Java ou ignorer une déclaration commune surchargée invalide.
-2. NavigationSections possède incremental (enum/ressources) et strategyKey
-   statique. Ajouter le choix de réparation extensible comme bloc atomique
-   distinct : clé/scratch/changedStates. La révision vient de l'unique
-   NavigationRequest.repairRevision ; pas de deuxième révision ambiguë. Le bit
-   externe INCREMENTAL, pas STRATEGY, autorise ce bloc. Vérifier les permissions
-   avant scan/encodage de clé comme pour le choix statique existant. Refuser
-   deux formes concurrentes incremental legacy / nouvelle sélection.
-3. NativeNavigationProfile.forSections et NavigationSectionsWire doivent utiliser
-   ResolveSectionsWithStrategies pour les choix statique et repair, en gardant
-   les mêmes limites cumulatives wire et natives. Les anciens overloads n'ajoutent
-   pas une seconde résolution. Une requête ne crée pas une réparation absente,
-   ne relâche pas de contrainte physique et ne renouvelle aucune autorité/grant.
-4. Exposer la provenance externe par un record de valeur (origine et révision
-   choisie), distinct des origines internes de sections du snapshot repair.
-   Réutiliser NavigationRequest.Origin. InspectRepairChoice est sa seule source :
-   absence/Unsupported reste inconnue, aucune origine devinée depuis une enum
-   ou la présence d'un snapshot technique. Valeurs possédées, sans nouveau handle.
-5. Garder les rôles public/wire/ownership dans leurs familles. Auditer
-   NativeProfileBuilder, ProfileCompositionWire, NavigationProfileWire,
-   NativeNavigationProfile, NavigationSectionsWire et les rapports existants.
-   Les deux clés common/profile passent les caps agrégés publics, y compris la
-   déclaration commune surchargée. Pas de cap implicitement augmenté pour faire
-   tenir le portage ni de tri/partage propriétaire Java concurrent du résolveur.
+Décisions de direction dans le périmètre autorisé :
 
-Alternatives rejetées : mélanger repair et clé de recherche statique, choisir la
-priorité dans les setters Java, utiliser un enum fermé pour les extensions,
-modifier les anciens layouts C, ignorer un commun invalide, réutiliser STRATEGY
-pour autoriser la réparation, ou présenter une origine interne comme provenance
-externe. Les caps logiques n'incluent ni heap/RSS/metadata FFM ni allocations hôtes.
-Les formes publiques exactes doivent rester cohérentes avec les propriétaires
-audités ci-dessus ; préciser ici tout ajustement technique avant sa modification.
+1. L'autorité reste le SmoothingRegistry C++ et ses essais physiquement préparés.
+   Le transport convertit/retient, sans nouvel algorithme ou validation Java.
+2. Composer des clés extensibles et plusieurs callbacks distincts dans l'ordre
+   sélectionné. Préserver doublons, limites cumulées, entrées historiques et
+   frontières protégées. Pas de mapping silencieux de toute clé vers HOST.
+3. Réutiliser le token SmoothingPass et les mécanismes de garde existants.
+   Rendre explicites owner/thread/lifetime/reentrancy et erreurs de callbacks.
+   Aucun callback/handle conservé après retirement, grant renouvelé ou résultat
+   partiellement publié après échec.
+4. Les nouvelles capacités doivent être bornées par des quotas publics : clés,
+   enregistrements, mémoire/work de conversion et callbacks. Ne pas copier un
+   framework entier des recherches ; partager uniquement les mécanismes techniques
+   réellement communs. Support n'accueille pas les algorithmes de smoothing.
+5. Le contrat C++ smooth prend un registre par opération ; examiner ce chemin
+   avant d'ajouter une capture au contexte. Une extension de capture doit avoir
+   un besoin de propriété établi, pas suivre mécaniquement le schéma des solveurs.
 
-Sources primaires relues le 11 novembre, au moins trois travaux indépendants :
-[Core Guidelines I.1/R.1/R.3](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i1-make-interfaces-explicit)
-(contrats/ownership),
+Alternatives à comparer après audit : registre possédé réutilisable contre
+collection temporaire par appel ; sélection explicite par clés contre adaptation
+des enums existants ; état de callback par enregistrement contre singleton HOST.
+Documenter les signatures, refus, coût/mémoire et limitations exacts ici avant
+implémentation, puis dans docs/ après qualification. Ne pas ajouter un builder
+qui promet des passes non exécutables ou un registre purement Java.
+
+Sources primaires à relire pour ce nouveau contrat (travaux indépendants) :
 [Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
-(ABI/records/lifetimes),
-[Koenig/Likhachev D* Lite](https://idm-lab.org/bib/abstracts/papers/aaai02b.pdf)
-(état et révisions incrémentales distinctes de l'exécution).
-Les DTO, priorités et permissions exacts viennent du contrat natif RGN, pas des
-articles. Reconsulter une source primaire adaptée si l'audit révèle un nouveau
-choix ; aucun besoin d'approbation étape par étape dans le périmètre délégué.
+(ABI/upcalls/lifetimes),
+[Core Guidelines I.1/R.1/R.3](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i1-make-interfaces-explicit)
+(ownership/contrats),
+[ROS 2 Parameter design](https://design.ros2.org/articles/ros_parameters.html)
+(groupes cohérents et rejet par le propriétaire), complétés par les sources
+primaires des courbes si leur validation/calcul doit évoluer. La politique RGN
+vient de nos contrats, pas d'une prescription supposée de ces sources.
 
-#### Validation attendue et prochaine action
+#### Validation et fin de l'unité
 
-Auditer les propriétaires, fixer les détails de signatures, puis implémenter le
-raccord commun/profil/requête et l'inspection de provenance. Inscrire le scope
-effectif dans tools/test/DEVELOPMENT.md avant tests. Cinq catégories du nouveau
-RepairLayerContract : composition, contracts, resources, ownership, publication.
-Vérifier priorité/provenance, commun invalide même surchargé, grants/key bytes
-exacts, permissions avant encodage, requêtes héritées, absence inconnue et refus
-atomiques. Les clés common/profile/request doivent invoquer trois factories
-réelles déléguées aux solveurs natifs, avec commandes/reçus Ground/Volume/mixte
-et réparation engagée conservant l'autorité. Réutiliser les fixtures physiques
-qualifiées ; les hypothèses Ground/Volume inchangées restent explicites, sans
-inventer une plage dense d'IDs ou un test de remesh.
+Fixer le scope effectif dans tools/test/DEVELOPMENT.md avant tests. Trois à cinq
+catégories significatives : composition réelle de clés builtin/personnalisées,
+contrats physiques et refus atomiques, ressources exactes, ownership/callbacks,
+publication de plans/sessions et exécution. Réutiliser les fixtures qualifiées,
+avec Ground/Volume/mixte quand les terminaux modifiés les touchent ; ne pas
+rejouer toute la campagne. Choisir les régressions d'après les owners modifiés.
+Pas de copie SDK, nouveau build tree, téléchargement ou rapport runtime implicite.
 
-Régressions directes à préciser selon les owners effectivement modifiés : les
-cinq IncrementalContextContract, cinq SearchLayerContract et les contrats de
-sections/assemblage commun/profil existants. Vérifier leurs vrais entrypoints
-avant d'annoncer le compte ; pas de campagne globale. Compiler hors ligne les
-mêmes classes/FFM/bibliothèques Windows/Linux ; aucun rebuild C++ sans changement
-natif, nouveau SDK, téléchargement ou sortie runtime implicite.
+Si du C++ change, formater avec l'outil épinglé et vérifier le naming dans les
+bases existantes sur les seules unités modifiées, en signalant les non parsées.
+Conserver la preuve mesurée avant toute affirmation d'optimisation ; pas de
+profil global pour une modification de DTO sans changement de calcul.
 
-Après qualification, archiver contexte/décisions/preuves/limites dans docs/,
-commiter/pousser l'unité puis auditer P40c contre son périmètre entier avant de
-choisir la suite de T172. Ne pas fermer P40c sur les seules valeurs de provenance,
-ni le backlog global sur une campagne ciblée. L'objectif Codex reste actif.
+Archiver contexte/décisions/sources/validation dans docs/, commit/push de l'unité,
+puis remplacer ce bloc par la prochaine unité restante. Ne fermer ni P41 sur
+les seuls stubs, ni T172 ou l'objectif global sur une qualification ciblée.
