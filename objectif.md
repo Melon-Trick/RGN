@@ -51,31 +51,42 @@ possèdent pas de callbacks et ProfileRouting.search accepte déjà une clé.
 Les causes de query et retirement sont distinctes ; aucune cause globale du
 registre ne doit contaminer une autre recherche.
 
-Écart de composabilité confirmé : SearchRegistry::create C++ accepte les mêmes
-SearchSpace/WorkBudget/ressource et permet un décorateur de solveur existant.
-SearchAlgorithm.Context Java expose source/scratch/workspace, mais ne permet
-pas encore cette délégation native. SearchQuery.open depuis un upcall public
-est correctement refusé par CallGuard. Les trajets qualifiés du dernier lot
-emploient les solveurs intégrés dans le registre sélectionné ; les factories
-Java de ce lot vérifient sélection, refus et ownership, pas une recherche générale.
-Ne pas présenter ces preuves comme la fermeture de cette action.
+Le [service C de délégation](docs/kernel.md#native-search-delegation) compose
+maintenant les mêmes SearchRegistry/SearchSpace/WorkBudget/ressources PMR,
+y compris les factories personnalisées imbriquées. SearchDelegation est un
+composant privé d'AlgorithmQuery, sans owner public concurrent ; tokens et IDs
+bornent les accès. Nombre/profondeur/clé, partition états/file, bytes/crédits
+communs et tranche transmise aux initialisations sont explicites. La copie
+ne crée ni n'avance de recherche. [Décisions/sources](docs/architecture.md#native-search-delegation)
+et [15 tests C ciblés par OS](docs/build.md#native-search-delegation) sont archivés.
+
+L'écart Java demeure : SearchAlgorithm.Context expose source/scratch/workspace,
+mais pas encore ce service ; les nouveaux stubs ne sont pas générés. Le downcall
+public SearchQuery.open depuis un upcall reste à juste titre refusé par CallGuard.
+Le raccord aux chaînes physiques personnalisées et les clés par couche restent
+requis. Aucun témoin à un arc ni parcours avec mode intégré seul ne ferme cette
+action. Le produit complet, T172 et le backlog **17/22** restent la cible.
 
 #### Prochaine action concrète
 
-1. Concevoir puis implémenter la délégation d'une factory vers un solveur natif
-   existant, sans nouveau budget, copie de graphe, solveur Java ni relâchement de
-   CallGuard. Partir de SearchRegistry/SearchQuery, SourceScope et AlgorithmQuery :
-   préciser propriétaire des queries déléguées, source/work/ressource partagés,
-   caps des enfants et agrégats, tokens et récursion, snapshots/copie atomique,
-   annulation, erreurs et retirement avant libération du workspace parent.
-   Comparer les mécanismes existants, documenter alternatives/limites et trois
-   sources indépendantes avant code. Une restriction aux stratégies intégrées
-   ne doit pas être masquée comme une parité totale des factories C++.
-2. Exposer ce service dans les stubs FFM générés et SearchAlgorithm.Context.
-   Réutiliser le contrat natif et les owners/diagnostics actuels. Une factory
-   Java doit pouvoir composer le vrai solveur C++ dans les contextes capturés,
-   plutôt que fournir un témoin à un arc ou copier un ranking en Java. Contrôler
-   explicitement les durées des vues et états quand le parent est retiré.
+1. Générer les six nouveaux exports C et RgnSearchDelegationLimits dans les
+   stubs FFM existants, vérifier signatures/tailles sur Windows/Linux avec
+   jextract/JDK locaux et ABI 11. Exposer une création Java explicite sous les
+   trois limites natives, sans changer le sens de SearchRegistry.create existant
+   (délégation désactivée). Les slots Java restent distincts du nombre d'enfants
+   natifs et des bytes/work. Aucun second solveur, budget ou registre implicite.
+2. Définir et implémenter le contrat de délégation de SearchAlgorithm.Context
+   depuis ces services. Partir des owners/Diagnostic/Entry/lease et de
+   SearchCallback.pause/resume existants ; documenter alternatives/limites et
+   trois sources indépendantes avant code, sans nouvelle approbation d'architecture.
+   Point à traiter : l'enfant est possédé par C jusqu'au retirement du parent,
+   alors que State.cancel/close sont sans contexte/token. Évaluer une vue
+   empruntée distincte de State, avec snapshots possédés et méthodes nécessitant
+   le Context actif du même Entry ; ne pas inventer un free ni rendre un ancien
+   token vivant. La factory Java doit composer le vrai solveur C++ dans les
+   contextes capturés, pas un témoin à un arc ou un ranking Java recopié.
+   Read/advance/copy/cancel, héritage de tranche, erreurs latched, cap wire,
+   publication atomique, fermeture/refus et aliases expirés restent à qualifier.
 3. Exposer les clés commune/profil/requête via les entrées C existantes
    AssembleWithSearchKeys/ResolveSectionsWithSearchKey et le résolveur canonique.
    Garder ProfileRouting.search, choix de réparation, snapshots/origines/permissions.
