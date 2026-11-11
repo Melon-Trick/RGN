@@ -518,6 +518,7 @@ sourceSets.main {
 }
 val contractSources = listOf("rgn/GroundContract.java", "rgn/GroundParityContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
     "rgn/MovementCatalogueFfmContract.java",
+    "rgn/MovementCatalogueContract.java",
     "rgn/SmoothingRegistryContract.java", "rgn/RepairLayerContract.java", "rgn/IncrementalContextContract.java", "rgn/IncrementalRegistryContract.java", "rgn/IncrementalQueryContract.java", "rgn/IncrementalFfmContract.java", "rgn/SearchFfmContract.java", "rgn/SearchQueryContract.java", "rgn/SearchRegistryContract.java", "rgn/SearchContextContract.java", "rgn/SearchDelegationContract.java", "rgn/SearchLayerContract.java",
     "rgn/VolumeParityContract.java", "rgn/MixedParityContract.java", "rgn/ParityTrace.java", "rgn/SessionParity.java",
     "rgn/SampledSearchContract.java", "rgn/NaturalCubicContract.java", "rgn/NativeAbiContract.java", "rgn/BindingRuntimeContract.java", "rgn/SteeringRegistryFfmContract.java", "rgn/SteeringRegistryContract.java", "rgn/FollowingRegistryContract.java", "rgn/SteeringPhaseRegistryContract.java", "rgn/NavigationContextContract.java", "rgn/SourceCompositionContract.java", "rgn/StopRestartContract.java", "rgn/ProfileCommonContract.java", "rgn/OrientedContextContract.java",
@@ -664,6 +665,10 @@ val movementCatalogueFfmContracts = listOf("composition", "contracts", "resource
     bindingTest("testMovementCatalogueFfm${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.MovementCatalogueFfmContract", category = category)
 }
+val movementCatalogueContracts = listOf("composition", "contracts", "resources", "ownership", "publication").map { category ->
+    bindingTest("testMovementCatalogue${category.replaceFirstChar { it.uppercase() }}Java",
+        "rgn.MovementCatalogueContract", category = category)
+}
 val incrementalQueryContracts = listOf("search", "contracts", "resources", "ownership", "publication").map { category ->
     bindingTest("testIncrementalQuery${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.IncrementalQueryContract", category = category)
@@ -799,6 +804,7 @@ bindingTest("testDestinationFieldPackage", "rgn.DestinationFieldContract", packa
 bindingTest("testBindingPackage", "rgn.BindingPackageContract", packaged = true)
 tasks.named("check") {
     dependsOn(movementCatalogueFfmContracts)
+    dependsOn(movementCatalogueContracts)
     dependsOn(smoothingRegistryContracts, repairLayerContracts, searchFfmContracts, incrementalFfmContracts, incrementalQueryContracts, incrementalRegistryContracts, incrementalContextContracts, searchQueryContracts, searchRegistryContracts, searchContextContracts, searchDelegationContracts, searchLayerContracts, testSampledSearchJava)
     dependsOn(steeringRegistryFfmContracts, steeringRegistryContracts, followingRegistryContracts, steeringPhaseRegistryContracts)
     dependsOn(sourceCompositionContracts, contextContracts, profileRecoveryContracts, stopRestartContracts, profileCommonContracts, orientedContextContracts, testNativeAbiJava)

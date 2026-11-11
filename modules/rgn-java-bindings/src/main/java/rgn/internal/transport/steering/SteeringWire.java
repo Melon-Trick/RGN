@@ -106,9 +106,7 @@ public final class SteeringWire implements SegmentAllocator {
     private long used;
     private final boolean recipeKeys;
 
-    public SteeringWire(SegmentAllocator arena, Limits limits) {
-        this(arena, limits, false);
-    }
+    public SteeringWire(SegmentAllocator arena, Limits limits) { this(arena, limits, false); }
 
     public SteeringWire(SegmentAllocator arena, Limits limits, boolean recipeKeys) {
         this(arena, limits.maximumWireBytes(), limits.maximumKeyBytes(), recipeKeys);
@@ -126,8 +124,13 @@ public final class SteeringWire implements SegmentAllocator {
         this.maximumKeyBytes = maximumKeyBytes;
     }
 
-    public long used() {
-        return used;
+    public long used() { return used; }
+    /** Charge copied value payload without allocating an unused native buffer.
+     * Java object headers/boxing and allocator metadata remain separate. */
+    public void chargeCopy(long bytes) {
+        if (bytes < 0 || bytes > maximumWireBytes - used)
+            throw new Failure(Status.MEMORY_LIMIT, Issue.NONE);
+        used += bytes;
     }
 
     @Override
@@ -774,9 +777,7 @@ public final class SteeringWire implements SegmentAllocator {
     }
 
     /** O(1) inverse of the same owned ABI catalogue, never an assumed enum ordinal. */
-    public static int issue(Issue issue) {
-        return issueCodes[issue.ordinal()];
-    }
+    public static int issue(Issue issue) { return issueCodes[issue.ordinal()]; }
 
     public static ExtendedReport readExtended(Status status, MemorySegment output, long wireBytes) {
         return new ExtendedReport(

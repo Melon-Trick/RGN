@@ -40,7 +40,9 @@ Le [catalogue de mouvements possédé C](docs/build.md#movement-catalogue-transp
 versionne et partage le catalogue C++ existant avec sélection explicite par profil ;
 ses parcours mixtes statiques/réparables sont qualifiés. Ses
 [stubs Java et layouts C/FFM](docs/build.md#movement-catalogue-ffm) sont qualifiés ;
-la façade publique du catalogue reste en cours.
+la [façade publique du catalogue](docs/build.md#java-movement-catalogue) raccorde
+maintenant `movements(catalogue.select(...))` aux mêmes profils et parcours
+Ground/Volume/mixte, avec versions et quotas explicites.
 Le [service SearchQuery/SearchSpace C](docs/kernel.md#static-search-query-transport)
 expose aussi les recherches natives par tranches et leur copie bornée.
 Le [registre C personnalisé](docs/build.md#static-search-registry-transport)

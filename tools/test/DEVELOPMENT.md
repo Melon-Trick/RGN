@@ -1,5 +1,18 @@
 # Validation pendant la conception de la refonte
 
+Pour P42b2 : cinq MovementCatalogueContract {composition,contracts,resources,
+ownership,publication} Java par OS, dans les arbres existants. Versions et copie
+bornée, descriptions complètes, sélection vide/patches, caps exacts et moins un,
+fermeture catalogue/sélection avant terminal, builder abandonné/remplacé/échoué,
+thread/réentrance et modèles hôtes refusant close jusqu'aux derniers dépendants.
+Publication exerce Ground/Volume/mixte × plan statique/session réparable avec
+commandes/reçus/arrivée via les intégrateurs existants. Régressions directes :
+MovementRequestContract, SectionRequestContract, ProfileRequestContract,
+ProfileCompositionContract, VolumeContract et SourceCompositionContract chain.
+Pas de génération FFM, rebuild natif ou campagne globale sans modification de
+leurs inputs ; les stubs/produits actuels sont qualifiés dans P42a/P42b1.
+Format Java possédé, tokens/idempotence ; aucun changement C++ n'est prévu.
+
 Pour P42b, commencer par la génération FFM et la compilation main/bindingContract
 dans les arbres existants, cap jextract inchangé. Etendre le probe profile_layout
 aux neuf nouveaux records du catalogue ; testNativeAbiJava sur Windows/Linux

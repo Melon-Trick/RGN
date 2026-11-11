@@ -5,6 +5,7 @@ import java.lang.foreign.Arena;
 import java.lang.foreign.SegmentAllocator;
 import java.lang.foreign.MemorySegment;
 import java.util.Optional;
+import java.util.List;
 import rgn.internal.ffm.RgnMovementConfigurationReport;
 import rgn.internal.ffm.RgnMovementGeneration;
 import rgn.internal.ffm.RgnMovementObjective;
@@ -38,13 +39,11 @@ public final class MovementRequestWire {
         RgnMovementRequestPolicy.generation(value, policy.generation() ? 1 : 0);
         return value;
     }
-    public static MemorySegment request(
-        SteeringWire wire, MovementRequest input, MovementRequest.Limits limits) {
+    public static MemorySegment request(SteeringWire wire, MovementRequest input,
+                                        MovementRequest.Limits limits) {
         var nativeLimits = limits.navigation();
-        if (input.overrides().size() > nativeLimits.movements()
-            || input.selection()
-                .map(value -> value.size() > nativeLimits.movements())
-                .orElse(false))
+        if (input.overrides().size() > nativeLimits.movements() ||
+            input.selection().map(value -> value.size() > nativeLimits.movements()).orElse(false))
             throw BindingFailures.inputLimit();
         var value = RgnMovementRequest.allocate(wire);
         if (input.selection().isPresent()) {
@@ -63,34 +62,51 @@ public final class MovementRequestWire {
         for (int i = 0; i < input.overrides().size(); ++i) {
             var patch = input.overrides().get(i);
             var target = RgnMovementOverride.asSlice(patches, i);
-            wire.writeProfileKey(RgnMovementOverride.key(target), patch.key());
-            if (patch.objective().isPresent()) {
-                var objective = patch.objective().orElseThrow();
-                var fields = RgnMovementObjective.allocate(wire);
-                GeometryWire.write(RgnMovementObjective.model(fields), objective.model());
-                RgnMovementObjective.costPerSecond(fields, objective.costPerSecond());
-                RgnMovementObjective.fixedCost(fields, objective.fixedCost());
-                RgnMovementObjective.priority(fields, objective.priority());
-                RgnMovementOverride.objective(target, fields);
-            }
-            if (patch.generation().isPresent()) {
-                var generation = patch.generation().orElseThrow();
-                if (generation.durations().size() > nativeLimits.durations() - durations)
-                    throw BindingFailures.inputLimit();
-                durations += generation.durations().size();
-                var fields = RgnMovementGeneration.allocate(wire);
-                var values = wire.allocate(JAVA_DOUBLE, generation.durations().size());
-                for (int j = 0; j < generation.durations().size(); ++j)
-                    values.setAtIndex(JAVA_DOUBLE, j, generation.durations().get(j));
-                RgnMovementGeneration.maximumDistance(fields, generation.maximumDistance());
-                RgnMovementGeneration.durations(fields, values);
-                RgnMovementGeneration.durationCount(fields, generation.durations().size());
-                RgnMovementOverride.generation(target, fields);
-            }
+            durations += writeOverride(wire, target, patch, nativeLimits.durations() - durations);
         }
         RgnMovementRequest.overrides(value, patches);
         RgnMovementRequest.overrideCount(value, input.overrides().size());
         return value;
+    }
+    /** Data-only shared codec; profile setup and requests retain distinct native permissions. */
+    public static long writeOverride(SteeringWire wire, MemorySegment target,
+                                     MovementRequest.Patch patch, long maximumDurations) {
+        wire.writeProfileKey(RgnMovementOverride.key(target), patch.key());
+        if (patch.objective().isPresent()) {
+            var objective = patch.objective().orElseThrow();
+            var fields = RgnMovementObjective.allocate(wire);
+            GeometryWire.write(RgnMovementObjective.model(fields), objective.model());
+            RgnMovementObjective.costPerSecond(fields, objective.costPerSecond());
+            RgnMovementObjective.fixedCost(fields, objective.fixedCost());
+            RgnMovementObjective.priority(fields, objective.priority());
+            RgnMovementOverride.objective(target, fields);
+        }
+        if (patch.generation().isPresent()) {
+            var generation = patch.generation().orElseThrow();
+            var fields = generation(wire, generation.maximumDistance(), generation.durations(),
+                                    maximumDurations);
+            RgnMovementOverride.generation(target, fields);
+        }
+        return patch.generation().map(value -> (long)value.durations().size()).orElse(0L);
+    }
+    public static MemorySegment generation(SteeringWire wire, double distance,
+                                           List<Double> durations, long maximumDurations) {
+        if (durations.size() > maximumDurations)
+            throw BindingFailures.inputLimit();
+        var fields = RgnMovementGeneration.allocate(wire);
+        writeGeneration(wire, fields, distance, durations, maximumDurations);
+        return fields;
+    }
+    public static void writeGeneration(SteeringWire wire, MemorySegment fields, double distance,
+                                       List<Double> durations, long maximumDurations) {
+        if (durations.size() > maximumDurations)
+            throw BindingFailures.inputLimit();
+        var values = wire.allocate(JAVA_DOUBLE, durations.size());
+        for (int index = 0; index < durations.size(); ++index)
+            values.setAtIndex(JAVA_DOUBLE, index, durations.get(index));
+        RgnMovementGeneration.maximumDistance(fields, distance);
+        RgnMovementGeneration.durations(fields, values);
+        RgnMovementGeneration.durationCount(fields, durations.size());
     }
     public static MemorySegment limits(Arena call, MovementRequest.Limits input) {
         var value = RgnMovementResolutionLimits.allocate(call);
@@ -104,7 +120,8 @@ public final class MovementRequestWire {
         var navigation = RgnMovementRequestReport.navigation(value);
         var status = NativeStatus.decode(RgnNavigationRequestReport.status(navigation));
         boolean ready = status == Status.READY;
-        return new Report(status, RgnNavigationRequestReport.work(navigation),
+        return new Report(
+            status, RgnNavigationRequestReport.work(navigation),
             issue(RgnMovementRequestReport.movementIssue(value)),
             ready ? Optional.of(NavigationRequestWire.report(navigation)) : Optional.empty(),
             ready ? Optional.of(configuration(RgnMovementRequestReport.configuration(value)))
@@ -116,7 +133,7 @@ public final class MovementRequestWire {
             RgnMovementRequestReport.tablesResidentBytes(value),
             RgnMovementRequestReport.tablesPeakBytes(value));
     }
-    private static Configuration configuration(MemorySegment value) {
+    public static Configuration configuration(MemorySegment value) {
         return new Configuration(
             GeometryWire.revision(RgnMovementConfigurationReport.effective(value)),
             GeometryWire.revision(RgnMovementConfigurationReport.catalogue(value)),

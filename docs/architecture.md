@@ -6524,3 +6524,77 @@ draft ISO C++, trois travaux indépendants relus avant ce raccord. La façade
 publique avec sélection et détention des callbacks reste P42b2.
 [Contrat](kernel.md#movement-catalogue-ffm),
 [preuves](build.md#movement-catalogue-ffm).
+
+
+<a id="java-movement-catalogue"></a>
+## Catalogue public Java et sélection de profil — T172 P42b2
+
+U04/U07/U19/U25 demandent disponibilité commune, sélection explicite, versions
+partagées et même contrôle depuis Java. MovementCatalogue est regroupé dans
+rgn.movement.catalogue ; NativeMovementCatalogue/NativeMovementSelection gèrent
+les handles, MovementCatalogueWire les valeurs. Les algorithmes et règles T13
+restent dans les propriétaires C++ existants. La façade n'a ni répertoire Java
+de modèles, ni résolveur, ni registre concurrent.
+
+Les records Description et Definition (Declared/Hosted avec révision explicite)
+séparent physique et Generation multi-durée. La description couvre les champs
+natifs, dont accélération de contrôle facultative, pose et transfert sous gravité.
+EntryInfo est un snapshot possédé ; un modèle externe y est identifié comme tel,
+sans fabriquer un nouvel owner à partir d'un pointeur. Le programme déclaratif
+reste le segment cubique natif ; les modèles hôtes sont son extension réelle.
+Patch réutilise MovementRequest.Patch et ajoute seulement la définition de setup.
+Le codec objectif/génération est commun ; les permissions restent natives.
+
+create/derive/share/inspect/entry/find rejoignent les fonctions C qualifiées.
+Build/Read ont des résultats optionnels, Report distingue refus de conversion
+sans statistiques et tentative native avec statistiques. Les révisions ne sont
+pas rendues artificiellement monotones. Une capacité de clé insuffisante renvoie
+MemoryLimit ; syntaxe invalide et permission refusée gardent leurs diagnostics.
+Le profil peut inspecter directement sa MovementRequest.Configuration racine.
+
+select(limits, keys...) ou select(keys, patches, limits) acquiert une part native
+indépendante et copie les données sous caps. movements(selection) acquiert sa
+propre part ; fermer le catalogue ou la sélection caller avant resolve n'invalide
+pas ce setup. Le builder libère cette part à remplacement, abandon, échec ou
+terminal. Le profil publié retient les seules entrées sélectionnées. La sélection
+vide active zéro mouvement ; ajouter au disponible ne change aucun ancien profil.
+L'assemblage unique WithCatalogue consomme cette part ; les anciennes listes
+passent encore par ce même assemblage, sans conversion exécutée de liste pour
+le chemin catalogue possédé.
+
+Les modèles hôtes restent caller-owned, à fermer après leurs dépendants. Les
+arenas confinées des stubs ont une durée de vie manuelle ; le GC ne les ferme
+pas. Le destroy natif refuse tant qu'un catalogue/profil/programme retient le
+modèle et ce refus conserve ses stubs. Aucun Cleaner inter-thread, répertoire
+Java d'ancêtres ou récupération automatique fictive. Les emprunts empêchent
+fermeture/réentrée ; un refus ne remplace ni handle ni callback actif.
+
+Limits sépare version native, conversion, work et wire ; InspectionLimits borne
+clés/durées/copie, SelectionLimits borne chaque liste de clés/patches, chaque clé,
+les durées des patches et les durées sélectionnées au terminal. Son cap wire
+s'applique à chaque opération de setup/share. Les caps du catalogue portent sur
+le disponible total, ceux du profil sur sa sélection. Le payload wire ne compte
+pas les headers/boxing Java, metadata d'allocateur ou padding d'arena ; ce n'est
+ni heap/RSS, ni un plafond agrégé de versions. Les records caller possèdent leurs
+listes avant le build ; ces allocations de données d'entrée sont distinctes.
+
+Pour N références, un préflight O(1) des records wire minimum précède la capture
+O(N). Les lignes écrivent Generation directement dans leurs champs inline, sans
+N records temporaires inutiles. Une lecture de K octets de clé et D durées coûte
+O(K+D), valeurs copiées O(K+D) ; les durées sont chargées avant leurs références
+Java, sans allouer un buffer natif vide de sens pour compter ces octets. Aucun
+gain CPU/heap mesuré n'est revendiqué par ces réductions structurelles.
+
+Alternatives rejetées : déplacement implicite du caller vers le builder, copie
+du catalogue par profil, physique/génération confondues, snapshots empruntés,
+définition dans une requête non fiable ou augmentation cachée des caps.
+Sources primaires indépendantes relues avant code :
+[Core Guidelines I.1/R.1/R.3](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i1-make-interfaces-explicit),
+Oracle [Linker/upcallStub](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+et [Arena](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html)
+(un travail), et le draft ISO C++
+[shared_ptr](https://eel.is/c++draft/util.smartptr.shared)/[memory_resource](https://eel.is/c++draft/mem.res)
+(un travail). Les types, quotas et choix RGN sont nos déductions, pas une
+prescription universelle de ces trois travaux.
+[Usage et limites](kernel.md#java-movement-catalogue),
+[preuves ciblées](build.md#java-movement-catalogue).

@@ -15399,3 +15399,59 @@ Java ou un nouveau trajet physique. Ces travaux restent P42b2 ; le grand DSL,
 T172 et le compteur global 17/22 restent ouverts.
 [Décisions/sources](architecture.md#movement-catalogue-ffm),
 [preuves et limites](build.md#movement-catalogue-ffm).
+
+
+<a id="java-movement-catalogue"></a>
+## Catalogue partagé dans la chaîne Java — T172 P42b2
+
+MovementCatalogue.create(revision, entries, limits) construit le catalogue C++.
+Chaque Entry contient une clé hôte, Declared(revision, description) ou
+Hosted(revision, model), puis Generation(distance, durations). derive ajoute ou
+remplace atomiquement des entrées sous une nouvelle version ; share conserve
+le répertoire natif en O(1), avec un nouveau handle fixe.
+
+```java
+try (var available = MovementCatalogue.create(version, entries, catalogueLimits)
+                         .catalogue().orElseThrow();
+     var selected = available.select(selectionLimits, "surface", "transfer");
+     var builder = NavigationProfile.profile(profileSettings)) {
+    builder.movements(selected)
+        .routing(SearchStrategy.A_STAR)
+        .execution(preparation)
+        .limits(executionLimits);
+    selected.close();
+    available.close();
+    try (var profile = builder.resolve(version)) {
+        var information = profile.movementConfiguration();
+        // Use this profile in the existing native-backed agent/world/goal chain.
+    }
+}
+```
+
+Les quotas/paramètres viennent ici de l'hôte. Le builder capture sa propre part
+au setter ; il ne consomme pas celle du caller. Les profils publiés retiennent
+leur seule sélection. Une liste vide active zéro mouvement. Les sous-chaînes
+routing/smoothing/steering/following/execution existantes continuent de composer
+les mêmes services C++, dont les contrats définissent le DSL avant Java.
+
+La variante select(keys, patches, limits) expose les surcharges de setup natives.
+Les patches réutilisent les blocs objectif/génération de MovementRequest.Patch,
+avec une Definition facultative réservée au setup. Aucun modèle supplémentaire
+ne peut être accordé par une requête non fiable. Les descriptions transportent
+tous les champs du segment cubique actuel ; les modèles hôtes restent l'extension
+et demeurent caller-owned jusqu'à fermeture après tous leurs dépendants.
+
+inspect lit les statistiques de tentative native ; entry/find copient clé,
+révision, génération et description complète, y compris le transfert dont le
+pointeur C est local au record de sortie. Les EntryInfo peuvent survivre aux
+handles sans pointeur ou arena empruntée. Les lectures et constructions ont
+leurs caps wire/copie explicites, distincts du payload natif, du scratch et du
+work. La syntaxe de clé invalide, un manque de capacité et une permission refusée
+ne sont pas confondus.
+
+Les tests du lot relient ces owners aux parcours Ground/Volume/mixte statiques
+et réparables, avec modèles déclaratifs et transfert hôte. Ils ne qualifient pas
+un interprète arbitraire, toutes géométries, un nouveau multi-agent, Studio/Paper
+ou toute la parité C++. Le compteur global reste 17/22 et T172 demeure ouvert.
+[Décisions/sources](architecture.md#java-movement-catalogue),
+[validation et exclusions](build.md#java-movement-catalogue).

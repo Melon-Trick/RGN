@@ -46,7 +46,8 @@ public final class MovementWire {
     }
 
     public static MovementPhase phase(MemorySegment value) {
-        return new MovementPhase(GeometryWire.state(RgnPhase.initial(value)),
+        return new MovementPhase(
+            GeometryWire.state(RgnPhase.initial(value)),
             GeometryWire.state(RgnPhase.terminal(value)),
             GeometryWire.revision(RgnPhase.model(value)), RgnPhase.duration(value),
             RgnPhase.cost(value), contact(RgnPhase.contact(value)),
@@ -67,11 +68,12 @@ public final class MovementWire {
 
     public static Observation observation(MemorySegment value) {
         var owner = RgnObservation.hasOwner(value) == 0
-            ? Optional.<Revision>empty()
-            : Optional.of(GeometryWire.revision(RgnObservation.owner(value)));
+                        ? Optional.<Revision>empty()
+                        : Optional.of(GeometryWire.revision(RgnObservation.owner(value)));
         return new Observation(RgnObservation.body(value),
-            GeometryWire.revision(RgnObservation.source(value)), RgnObservation.version(value),
-            RgnObservation.time(value), GeometryWire.state(RgnObservation.state(value)), owner);
+                               GeometryWire.revision(RgnObservation.source(value)),
+                               RgnObservation.version(value), RgnObservation.time(value),
+                               GeometryWire.state(RgnObservation.state(value)), owner);
     }
     public static void write(MemorySegment output, CubicMovement value) {
         GeometryWire.write(RgnMove.model(output), value.model());
@@ -88,8 +90,8 @@ public final class MovementWire {
         RgnMove.contact(output, MovementWire.contact(value.contact()));
         RgnMove.endpoints(output, endpoints(value.endpoints()));
     }
-    public static void write(
-        MemorySegment output, SampledMovement value, long firstStep, long stepCount) {
+    public static void write(MemorySegment output, SampledMovement value, long firstStep,
+                             long stepCount) {
         GeometryWire.write(RgnSampledMove.model(output), value.model());
         GeometryWire.write(RgnSampledMove.initial(output), value.initial());
         RgnSampledMove.firstStep(output, firstStep);
@@ -116,6 +118,22 @@ public final class MovementWire {
             case REQUIRED -> RgnNative.rgnSupportRequired();
             case FORBIDDEN -> RgnNative.rgnSupportForbidden();
         };
+    }
+    public static MovementMetric metric(int code) {
+        if (code == RgnNative.rgnSpatial())
+            return MovementMetric.SPATIAL;
+        if (code == RgnNative.rgnGravityPlane())
+            return MovementMetric.GRAVITY_PLANE;
+        throw new LinkageError("Unknown RGN movement metric " + code);
+    }
+    public static EndpointSupport endpoints(int code) {
+        if (code == RgnNative.rgnSupportAny())
+            return EndpointSupport.ANY;
+        if (code == RgnNative.rgnSupportRequired())
+            return EndpointSupport.REQUIRED;
+        if (code == RgnNative.rgnSupportForbidden())
+            return EndpointSupport.FORBIDDEN;
+        throw new LinkageError("Unknown RGN endpoint support " + code);
     }
 
     // M immutable declarations take O(M) writes and O(1) local state, excluding

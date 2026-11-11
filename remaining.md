@@ -56,8 +56,10 @@ dans son lot natif ; sa [façade Java et les réglages de passe](docs/build.md#j
 sont maintenant qualifiés, sans fermeture de T172.
 Le [catalogue autonome C et les profils consommateurs](docs/build.md#movement-catalogue-transport)
 sont qualifiés dans leur lot, ainsi que les
-[stubs Java et layouts](docs/build.md#movement-catalogue-ffm). La façade publique
-du catalogue reste à réaliser. Le compteur global reste **17/22**.
+[stubs Java et layouts](docs/build.md#movement-catalogue-ffm). La
+[façade publique du catalogue](docs/build.md#java-movement-catalogue) est qualifiée
+avec sélection fluide et consommateurs physiques. La parité globale reste à
+auditer ; le compteur global reste **17/22**.
 
 État du 11 novembre 2026. Référence : [cahier des charges](cahier_des_charges.md).
 Les anciens compteurs 128/222 et 95 actions ne décrivent plus le périmètre.
@@ -205,6 +207,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   qualifiés dans leurs lots. Les [recherches](docs/kernel.md#java-incremental-parity-audit)
   et le [smoothing C/Java](docs/kernel.md#java-smoothing-registry) disposent de leurs
   registres ; la parité globale des bindings reste ouverte.
+  Le [catalogue partagé Java](docs/build.md#java-movement-catalogue) expose
+  versions/snapshots, sélection fluide, surcharges et détention native dans les
+  profils. Ses parcours physiques et les anciennes listes sont qualifiés dans
+  leur lot, sans annoncer toute la parité publique C++.
   Le [suivi fluent natif](docs/build.md#native-profile-following-chain)
   possède ses clés/poids/axes et le cap existant de raccord de guide. La
   [politique native de reprise](docs/build.md#native-recovery-policy) distingue

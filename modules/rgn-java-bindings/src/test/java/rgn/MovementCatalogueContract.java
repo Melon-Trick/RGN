@@ -1,0 +1,480 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+package rgn;
+
+import java.nio.file.Path;
+import java.util.List;
+import java.util.ArrayList;
+import java.util.Optional;
+import java.util.OptionalDouble;
+import java.util.OptionalLong;
+import java.util.concurrent.atomic.AtomicReference;
+import rgn.internal.ffm.RgnMovementCatalogueEntry;
+import rgn.internal.ffm.RgnMovementCatalogueReport;
+import rgn.internal.ffm.RgnMovementCatalogueUse;
+import rgn.internal.ffm.RgnSteeringKey;
+import rgn.geometry.Vec3;
+import rgn.geometry.Bounds;
+import rgn.movement.Contact;
+import rgn.movement.EndpointSupport;
+import rgn.movement.GravityTransfer;
+import rgn.movement.GravityTransfer.Interval;
+import rgn.movement.HostMovementModel;
+import rgn.movement.MovementMetric;
+import rgn.movement.catalogue.MovementCatalogue;
+import rgn.movement.catalogue.MovementCatalogue.CatalogueException;
+import rgn.movement.catalogue.MovementCatalogue.Declared;
+import rgn.movement.catalogue.MovementCatalogue.Description;
+import rgn.movement.catalogue.MovementCatalogue.Entry;
+import rgn.movement.catalogue.MovementCatalogue.Generation;
+import rgn.movement.catalogue.MovementCatalogue.Hosted;
+import rgn.movement.catalogue.MovementCatalogue.InspectionLimits;
+import rgn.movement.catalogue.MovementCatalogue.Limits;
+import rgn.movement.catalogue.MovementCatalogue.Patch;
+import rgn.movement.catalogue.MovementCatalogue.Selection;
+import rgn.movement.catalogue.MovementCatalogue.SelectionLimits;
+import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.configuration.MovementRequest;
+import rgn.navigation.configuration.NavigationRequest;
+import rgn.navigation.context.AgentPlanRequest;
+import rgn.navigation.context.AgentPlanRequest.SessionRevisions;
+import rgn.navigation.context.NavigationContext;
+import rgn.navigation.profile.NavigationProfile;
+import rgn.navigation.search.IncrementalStrategy;
+import rgn.support.Revision;
+import rgn.support.Status;
+
+/** Public catalogue ownership and real physical consumers of the native resolved selection. */
+public final class MovementCatalogueContract {
+    private static final long work = 10000000;
+    private static final Revision version = new Revision(201, 1);
+    private static final Limits limits = new Limits(8, 256, 32, 65536, 65536, work, 65536);
+    private static final InspectionLimits inspection = new InspectionLimits(256, 32, 65536);
+    private static final SelectionLimits selectionLimits = new SelectionLimits(8, 256, 32, 65536);
+    private MovementCatalogueContract() {}
+    private static void require(boolean value, String reason) {
+        if (!value)
+            throw new AssertionError(reason);
+    }
+    private static void refuses(Status expected, Runnable action) {
+        try {
+            action.run();
+            throw new AssertionError("Expected " + expected);
+        } catch (CatalogueException error) {
+            require(error.status() == expected, "catalogue refusal " + error.status());
+        } catch (PlanningException error) {
+            require(error.report().status() == expected, "planning refusal " + error.report());
+        }
+    }
+    private static Description description(boolean flying) {
+        return new Description(100, 100, 100, 10, 1, 0, 0, MovementMetric.SPATIAL,
+                               flying ? Contact.ENDPOINT_SUPPORT : Contact.CONTINUOUS_SUPPORT,
+                               flying ? EndpointSupport.FORBIDDEN : EndpointSupport.REQUIRED,
+                               OptionalDouble.of(100), false, Optional.empty());
+    }
+    private static Entry entry(String key, long model, long revision) {
+        return new Entry(key, new Declared(new Revision(model, revision), description(false)),
+                         new Generation(100, List.of(1.0, 2.0)));
+    }
+    private static MovementCatalogue catalogue(List<Entry> entries) {
+        var result = MovementCatalogue.create(version, entries, limits);
+        require(result.report().status() == Status.READY && result.catalogue().isPresent(),
+                "native create " + result.report());
+        return result.catalogue().orElseThrow();
+    }
+    private static NavigationProfile.Builder builder() {
+        return ProfileCompositionContract.builder(ProfileCompositionContract.settings());
+    }
+    private static NavigationProfile profile(Selection selected) {
+        try (var builder = builder()) {
+            return builder.movements(selected).resolve(version);
+        }
+    }
+    private static void composition() {
+        MovementCatalogue.EntryInfo copied;
+        try (var base = catalogue(List.of(entry("main", 3, 1)))) {
+            var before = base.find("main", inspection);
+            require(
+                before.status() == Status.READY &&
+                    before.entry().orElseThrow().generation().durations().equals(List.of(1.0, 2.0)),
+                "multi-duration public snapshot");
+            copied = before.entry().orElseThrow();
+            try (var next = base.derive(new Revision(201, 2), List.of(entry("extra", 4, 1)),
+                                        List.of(), limits)
+                                .catalogue()
+                                .orElseThrow()) {
+                require(next.inspect(65536).statistics().orElseThrow().sharedEntries() == 1,
+                        "native version sharing");
+                try (var selected = base.select(selectionLimits, "main");
+                     var root = profile(selected)) {
+                    require(root.movementConfiguration().selected() == 1 &&
+                                root.movementConfiguration().sharedEntries() == 1,
+                            "root native selection");
+                    require(next.inspect(65536).statistics().orElseThrow().entries() == 2 &&
+                                root.movementConfiguration().selected() == 1,
+                            "available additions never activate old profiles");
+                }
+                try (var replaced = next.derive(new Revision(201, 3), List.of(),
+                                                List.of(entry("main", 3, 2)), limits)
+                                        .catalogue()
+                                        .orElseThrow()) {
+                    require(replaced.find("main", inspection)
+                                .entry()
+                                .orElseThrow()
+                                .model()
+                                .equals(new Revision(3, 2)),
+                            "replacement revision");
+                    base.close();
+                    require(replaced.entry(1, inspection).status() == Status.READY,
+                            "derived directory independent of base");
+                }
+            }
+        }
+        require(copied.generation().durations().equals(List.of(1.0, 2.0)),
+                "copied snapshot outlives native owners");
+        var transfer = new GravityTransfer(new Interval(0, 10), new Interval(-10, 0),
+                                           new Interval(0, 10), new Interval(-10, 0));
+        var rich = new Description(100, 100, 100, 10, 2, 3, 4, MovementMetric.GRAVITY_PLANE,
+                                   Contact.TAKEOFF_AND_LANDING, EndpointSupport.REQUIRED,
+                                   OptionalDouble.empty(), true, Optional.of(transfer));
+        MovementCatalogue.EntryInfo snapshot;
+        try (var source =
+                 catalogue(List.of(new Entry("rich", new Declared(new Revision(8, 1), rich),
+                                             new Generation(20, List.of(2.0)))))) {
+            snapshot = source.find("rich", inspection).entry().orElseThrow();
+        }
+        require(snapshot.description().orElseThrow().equals(rich),
+                "complete physical metadata copied, including local transfer pointer");
+        try (var source = catalogue(List.of(entry("main", 3, 1)));
+             var none = source.select(selectionLimits); var disabled = profile(none)) {
+            require(disabled.movementConfiguration().selected() == 0, "empty selection means none");
+        }
+    }
+    private static void contracts() {
+        var duplicate = MovementCatalogue.create(
+            version, List.of(entry("main", 3, 1), entry("main", 3, 1)), limits);
+        require(duplicate.catalogue().isEmpty() &&
+                    duplicate.report().issue() == MovementRequest.Issue.DUPLICATE_KEY,
+                "native duplicate refusal");
+        try (var source = catalogue(List.of(entry("main", 3, 1)))) {
+            require(source.find("walk", inspection).status() == Status.ABSENT,
+                    "no inferred behavior names");
+            require(source.derive(new Revision(201, 2), List.of(), List.of(entry("missing", 4, 1)),
+                                  limits)
+                            .report()
+                            .issue() == MovementRequest.Issue.UNKNOWN_KEY,
+                    "unknown replacement");
+            require(source.derive(version, List.of(entry("extra", 4, 1)), List.of(), limits)
+                            .report()
+                            .issue() == MovementRequest.Issue.REVISION_CONFLICT,
+                    "catalogue version collision");
+            try (var selected = source.select(selectionLimits, "missing")) {
+                refuses(Status.INVALID, () -> {
+                    try (var ignored = profile(selected)) {
+                    }
+                });
+            }
+            var objective = new MovementRequest.Objective(new Revision(3, 2), 2, 5, 7);
+            var patch = new Patch(
+                new MovementRequest.Patch("main", Optional.of(objective), Optional.empty()),
+                Optional.empty());
+            try (var selected = source.select(List.of("main"), List.of(patch), selectionLimits);
+                 var root = profile(selected)) {
+                require(root.movementConfiguration().changedEntries() == 1,
+                        "trusted objective patch in native resolver");
+                var query = new NavigationRequest(new Revision(300, 1), Optional.empty(),
+                                                  Optional.empty(), OptionalLong.empty());
+                var caps = new NavigationRequest.Limits(work, 65536, 8, 256, 32, 65536);
+                var changed = new MovementRequest(Optional.of(List.of("unavailable")), List.of());
+                refuses(Status.REFUSED, () -> {
+                    try (var ignored = root.forRequest(
+                             query, changed,
+                             new MovementRequest.Limits(caps, 65536, 65536, 65536))) {
+                    }
+                });
+            }
+            var definition = new Declared(new Revision(3, 3), description(true));
+            patch = new Patch(new MovementRequest.Patch("main", Optional.empty(), Optional.empty()),
+                              Optional.of(definition));
+            try (var selected = source.select(List.of("main"), List.of(patch), selectionLimits);
+                 var root = profile(selected)) {
+                require(root.movementConfiguration().changedEntries() == 1,
+                        "trusted definition patch distinct from request permissions");
+            }
+            try (var selected = source.select(selectionLimits, "main"); var builder = builder()) {
+                builder.movements(selected);
+                refuses(Status.STALE, () -> {
+                    try (var ignored = builder.resolve(new Revision(201, 9))) {
+                    }
+                });
+            }
+        }
+    }
+    private static void resources() {
+        var entries = List.of(entry("main", 3, 1));
+        var measured = MovementCatalogue.create(version, entries, limits);
+        var report = measured.report();
+        measured.catalogue().orElseThrow().close();
+        var stats = report.statistics().orElseThrow();
+        var exact = new Limits(1, 4, 2, stats.peakBytes(), stats.conversionPeakBytes(),
+                               stats.work(), report.wireBytes());
+        try (var source =
+                 MovementCatalogue.create(version, entries, exact).catalogue().orElseThrow()) {
+            var read = source.entry(0, inspection);
+            var readExact = new InspectionLimits(4, 2, read.wireBytes());
+            require(source.entry(0, readExact).status() == Status.READY,
+                    "exact copied snapshot quota");
+            require(source.entry(0, new InspectionLimits(4, 2, read.wireBytes() - 1)).status() ==
+                        Status.MEMORY_LIMIT,
+                    "one less copied payload no result");
+            require(source.entry(0, new InspectionLimits(4, 1, 65536)).entry().isEmpty(),
+                    "duration preflight before Java references");
+            require(source.inspect(RgnMovementCatalogueReport.sizeof()).status() == Status.READY &&
+                        source.inspect(RgnMovementCatalogueReport.sizeof() - 1).status() ==
+                            Status.MEMORY_LIMIT,
+                    "fixed inspect wire bound");
+            refuses(Status.MEMORY_LIMIT, () -> source.share(7));
+            refuses(Status.MEMORY_LIMIT,
+                    () -> source.select(new SelectionLimits(1, 4, 2, 1), "main"));
+            long selectionWire = RgnMovementCatalogueUse.sizeof() + RgnSteeringKey.sizeof() + 4;
+            try (var selected =
+                     source.select(new SelectionLimits(1, 4, 2, selectionWire), "main")) {
+                require(selected.keys().equals(List.of("main")), "exact selection wire");
+            }
+            refuses(Status.MEMORY_LIMIT,
+                    () -> source.select(new SelectionLimits(1, 4, 2, selectionWire - 1), "main"));
+            try (var selected = source.select(new SelectionLimits(1, 4, 1, 65536), "main")) {
+                refuses(Status.MEMORY_LIMIT, () -> {
+                    try (var ignored = profile(selected)) {
+                    }
+                });
+            }
+            require(source.find("main", new InspectionLimits(3, 2, 65536)).status() ==
+                        Status.MEMORY_LIMIT,
+                    "lookup key capacity is not key syntax");
+            require(source.entry(0, new InspectionLimits(4, 2, RgnMovementCatalogueEntry.sizeof()))
+                        .entry()
+                        .isEmpty(),
+                    "no partial copy");
+        }
+        for (int index = 0; index < 7; ++index) {
+            var shortLimit = new Limits(index == 0 ? 0 : 1, index == 1 ? 3 : 4, index == 2 ? 1 : 2,
+                                        stats.peakBytes() - (index == 3 ? 1 : 0),
+                                        stats.conversionPeakBytes() - (index == 4 ? 1 : 0),
+                                        stats.work() - (index == 5 ? 1 : 0),
+                                        report.wireBytes() - (index == 6 ? 1 : 0));
+            var refused = MovementCatalogue.create(version, entries, shortLimit);
+            require(refused.catalogue().isEmpty() &&
+                        refused.report().status() ==
+                            (index == 5 ? Status.WORK_LIMIT : Status.MEMORY_LIMIT),
+                    "one less native/wire quota " + index);
+        }
+    }
+    private static HostMovementModel unsupported() {
+        return HostMovementModel.create(
+            new Revision(9, 1), false, 65536, new HostMovementModel.Callbacks() {
+                public HostMovementModel.Result<HostMovementModel.Program> predict(
+                    HostMovementModel.Request request, Vec3 gravity, long available) {
+                    return new HostMovementModel.Result<>(Status.UNSUPPORTED, null, 0);
+                }
+                public HostMovementModel.Result<HostMovementModel.Sample> sample(
+                    HostMovementModel.Candidate candidate, double elapsed, long available) {
+                    return new HostMovementModel.Result<>(Status.UNSUPPORTED, null, 0);
+                }
+                public HostMovementModel.Result<Bounds> bounds(
+                    HostMovementModel.Candidate candidate, double begin, double end,
+                    long available) {
+                    return new HostMovementModel.Result<>(Status.UNSUPPORTED, null, 0);
+                }
+            });
+    }
+    private static void ownership() throws Exception {
+        try (var model = unsupported()) {
+            var hosted = new Entry("hosted", new Hosted(new Revision(9, 1), model),
+                                   new Generation(100, List.of(2.0)));
+            try (var source = catalogue(List.of(entry("main", 3, 1), hosted))) {
+                refuses(Status.AUTHORITY_UNRESOLVED, model::close);
+                var selected = source.select(selectionLimits, "main");
+                try (var builder = builder()) {
+                    builder.movements(selected);
+                    selected.close();
+                    source.close();
+                    refuses(Status.AUTHORITY_UNRESOLVED, model::close);
+                    try (var root = builder.resolve(version)) {
+                        model.close();
+                        require(
+                            root.movementConfiguration().selected() == 1,
+                            "builder releases whole directory, profile retains selected entry only");
+                    }
+                }
+            }
+        }
+        for (int mode = 0; mode < 3; ++mode) {
+            try (var model = unsupported()) {
+                var hosted = new Entry("hosted", new Hosted(new Revision(9, 1), model),
+                                       new Generation(100, List.of(2.0)));
+                try (var source = catalogue(List.of(hosted));
+                     var selected = source.select(selectionLimits, "hosted");
+                     var builder = builder()) {
+                    builder.movements(selected);
+                    source.close();
+                    selected.close();
+                    if (mode == 0)
+                        builder.close();
+                    if (mode == 1)
+                        builder.movements(
+                            List.of(new NavigationProfile.NamedMove(
+                                "surface", ProfileRequestContract.FIXTURE.moves().getFirst(),
+                                OptionalDouble.empty())),
+                            List.of("surface"));
+                    if (mode == 2)
+                        refuses(Status.STALE, () -> {
+                            try (var ignored = builder.resolve(new Revision(201, 8))) {
+                            }
+                        });
+                    model.close();
+                }
+            }
+        }
+        try (var source = catalogue(List.of(entry("main", 3, 1))); var share = source.share(8)) {
+            var failure = new AtomicReference<Throwable>();
+            var thread = new Thread(() -> {
+                try {
+                    share.close();
+                } catch (Throwable error) {
+                    failure.set(error);
+                }
+            });
+            thread.start();
+            thread.join();
+            require(failure.get() instanceof CatalogueException error &&
+                        error.status() == Status.WRONG_THREAD,
+                    "wrong-thread close preserves live handle");
+            var snapshot = source.find("main", inspection).entry().orElseThrow();
+            source.close();
+            System.gc();
+            require(share.find("main", inspection).status() == Status.READY,
+                    "independent share after close/GC");
+            require(snapshot.generation().durations().equals(List.of(1.0, 2.0)),
+                    "copied values remain immutable after native retirement");
+        }
+    }
+    private static List<Entry> physicalEntries(IncrementalContextContract.Mode mode,
+                                               HostMovementModel hosted) {
+        if (mode != IncrementalContextContract.Mode.MIXED)
+            return List.of(
+                new Entry("host.custom",
+                          new Declared(new Revision(3, 1),
+                                       description(mode == IncrementalContextContract.Mode.VOLUME)),
+                          new Generation(100, List.of(2.0))));
+        var entries = new ArrayList<Entry>();
+        var keys = List.of("surface", "space", "transfer");
+        for (int index = 0; index < 3; ++index) {
+            if (index == 2 && hosted != null) {
+                entries.add(new Entry(keys.get(index), new Hosted(new Revision(4, 2), hosted),
+                                      new Generation(0, List.of(2.0))));
+                continue;
+            }
+            var description =
+                new Description(40, 100, 20, 2, 1, 0, 0, MovementMetric.SPATIAL,
+                                index == 0 ? Contact.CONTINUOUS_SUPPORT : Contact.ENDPOINT_SUPPORT,
+                                index == 0   ? EndpointSupport.REQUIRED
+                                : index == 1 ? EndpointSupport.FORBIDDEN
+                                             : EndpointSupport.ANY,
+                                OptionalDouble.of(100), false, Optional.empty());
+            entries.add(new Entry(keys.get(index),
+                                  new Declared(new Revision(index == 0   ? 3
+                                                            : index == 1 ? 5
+                                                                         : 4,
+                                                            1),
+                                               description),
+                                  new Generation(index == 0   ? 3
+                                                 : index == 1 ? 12
+                                                              : 0,
+                                                 List.of(2.0))));
+        }
+        return List.copyOf(entries);
+    }
+    private static NavigationProfile physicalProfile(IncrementalContextContract.Mode mode,
+                                                     Selection selected) {
+        if (mode == IncrementalContextContract.Mode.MIXED)
+            return SourceCompositionContract.profile(42, Optional.empty(), null,
+                                                     builder -> builder.movements(selected), null);
+        try (var builder = NavigationContextContract.profileBuilder(
+                 mode == IncrementalContextContract.Mode.VOLUME,
+                 NavigationContextContract.chainSettings(work, 65536, 3, 65536))) {
+            builder.movements(selected).repair(new NavigationProfile.RepairSettings(
+                new Revision(202, 1), IncrementalStrategy.D_STAR_LITE, 1 << 20, 128));
+            return builder.resolve(version);
+        }
+    }
+    private static void drive(IncrementalContextContract.Mode mode, HostMovementModel hosted) {
+        var keys = mode == IncrementalContextContract.Mode.MIXED
+                       ? List.of("surface", "space", "transfer")
+                       : List.of("host.custom");
+        try (var source = catalogue(physicalEntries(mode, hosted));
+             var selected = source.select(keys, List.of(), selectionLimits);
+             var profile = physicalProfile(mode, selected);
+             var fixture = new IncrementalContextContract.Fixture(mode, null, null)) {
+            source.close();
+            selected.close();
+            for (boolean repairing : new boolean[] {false, true}) {
+                try (var request = fixture.context.agent(42, new AgentPlanRequest.Limits(4096))) {
+                    request.usingProfile(profile)
+                        .in(fixture.world(fixture.current()))
+                        .from(fixture.initial())
+                        .goal(fixture.terminal());
+                    if (repairing) {
+                        request.planning(fixture.world(fixture.current()));
+                        try (var session = request.openSession(
+                                 new SessionRevisions(new Revision(23, 1), new Revision(24, 1),
+                                                      new Revision(22, 1)),
+                                 work)) {
+                            NavigationContextContract.ready(session);
+                            require(session.admit(new Revision(45, 2), work).committed(),
+                                    "catalogue session admission " + mode);
+                            fixture.drive(session.execution());
+                        }
+                    } else {
+                        try (var plan = request.open(new Revision(22, 1), work)) {
+                            NavigationContextContract.ready(plan);
+                            fixture.drive(plan.admit(new Revision(45, 1)));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    private static void publication() {
+        for (var mode : IncrementalContextContract.Mode.values())
+            drive(mode, null);
+        var callbacks =
+            new SourceCompositionContract.TransferModel(SourceCompositionContract.HostFailure.NONE);
+        try (var model = HostMovementModel.create(new Revision(4, 2), false, 4096, callbacks);
+             var watcher =
+                 catalogue(List.of(new Entry("hosted", new Hosted(new Revision(4, 2), model),
+                                             new Generation(0, List.of(2.0)))))) {
+            callbacks.duringPrediction = () -> {
+                refuses(Status.REENTRANT, model::close);
+                refuses(Status.REENTRANT, watcher::close);
+                refuses(Status.REENTRANT, () -> watcher.share(8));
+            };
+            System.gc();
+            drive(IncrementalContextContract.Mode.MIXED, model);
+            require(callbacks.predictions > 0 && callbacks.samples > 0 &&
+                        callbacks.enclosures > 0 && watcher.inspect(65536).status() == Status.READY,
+                    "host callbacks and owners survive refused close/share and GC");
+        }
+    }
+    public static void main(String[] args) throws Exception {
+        NavigationContext.load(Path.of(args[0]));
+        switch (args[1]) {
+        case "composition" -> composition();
+        case "contracts" -> contracts();
+        case "resources" -> resources();
+        case "ownership" -> ownership();
+        case "publication" -> publication();
+        default -> throw new IllegalArgumentException(args[1]);
+        }
+        System.out.println("PASS public movement catalogue " + args[1]);
+    }
+}

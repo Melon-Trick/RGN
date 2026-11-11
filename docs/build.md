@@ -5416,14 +5416,14 @@ les écarts avancés de registres et de propriétaires encore constatés.
 
 | Propriétaire C++ | Transport / façade Java | Composition et preuve disponible | Limite constatée |
 | --- | --- | --- | --- |
-| `SteeringRecipeBuilder`, `SteeringProgramBuilder`, `SteeringRecipe.bind` | Owners C opaques ; `SteeringRecipe`, `SteeringProgram`, gardes et acquisition choisie | [Choix possédé par le profil](#java-profile-steering-choice), [suivi conditionnel](#conditional-guide-following-binding), [source retenue](#guide-program-host-binding), [regard](#guide-program-facing), [registre Java](#java-steering-registry) et [suivi personnalisé](#java-following-registry) | Préférences, recettes, programmes, suivi et [phases locales personnalisées](#java-registered-steering-phases) exposés ; autres familles de registres encore ouvertes |
+| `SteeringRecipeBuilder`, `SteeringProgramBuilder`, `SteeringRecipe.bind` | Owners C opaques ; `SteeringRecipe`, `SteeringProgram`, gardes et acquisition choisie | [Choix possédé par le profil](#java-profile-steering-choice), [suivi conditionnel](#conditional-guide-following-binding), [source retenue](#guide-program-host-binding), [regard](#guide-program-facing), [registre Java](#java-steering-registry) et [suivi personnalisé](#java-following-registry) | Préférences, recettes, programmes, suivi et [phases locales personnalisées](#java-registered-steering-phases) exposés ; voir les lignes dédiées aux autres familles de registres |
 | `support/work_budget.h`, `quota_resource.h` | Quotas numériques typés des inputs et rapports | Limites explicites par profil/demande, contrats ressources des lots | Pas d'injection d'un allocateur PMR Java ; les mesures excluent VM/allocateur/hôte |
 | Géométrie `world/` Ground/Volume/repères | `NavigationContext`, `NavigationSourceComposition`, requêtes et géométrie régionale | [Capture générale possédée](#captured-source-composition-binding), ports/transferts multiples et sampler par corps | Les contextes partagent leur géométrie ; les ressources natives individuelles et chaque source C++ opaque n'ont pas toutes un handle Java autonome |
-| Déclarations, samples, séquences, catalogue `movement/` | Déclarations, `HostMovementModel`, séquences, catalogue du `NavigationProfile` | [Modèle hôte retenu](#host-movement-model-binding), [capacités cubiques et reciblage](#host-movement-capabilities-binding), sélection explicite et surcharges typées | Le catalogue est possédé par le profil ; aucun owner Java de catalogue autonome, ni export général d'un objet `MovementModel` C++ opaque |
-| `navigation/configuration.h` | Profils et surcharges typées ; `NavigationProfile`, `NavigationRequest`, `MovementRequest`, `NavigationSections` | Trois domaines, [T168](#java-request-configuration), [T169](#java-movement-request), [T170 Java](#java-request-sections) | Onze sections transportées sous permissions/provenance ; [phases locales depuis profil qualifiées](#profile-local-steering-java), distinctes de l'évitement du suivi ; catalogue autonome et plugins restent ouverts |
+| Déclarations, samples, séquences, catalogue `movement/` | Déclarations, `HostMovementModel`, séquences, `MovementCatalogue` et sélection fluide du profil | [Modèle hôte retenu](#host-movement-model-binding), [capacités cubiques et reciblage](#host-movement-capabilities-binding), sélection explicite et surcharges typées | [Catalogue autonome partagé](#java-movement-catalogue), versions/copies/quotas et profils consommateurs qualifiés ; pas d'export arbitraire d'un objet `MovementModel` C++ opaque |
+| `navigation/configuration.h` | Profils et surcharges typées ; `NavigationProfile`, `NavigationRequest`, `MovementRequest`, `NavigationSections` | Trois domaines, [T168](#java-request-configuration), [T169](#java-movement-request), [T170 Java](#java-request-sections) | Onze sections transportées sous permissions/provenance ; [phases locales depuis profil qualifiées](#profile-local-steering-java), distinctes de l'évitement du suivi ; [catalogue partagé](#java-movement-catalogue) qualifié ; parité exhaustive des extensions publiques à auditer |
 | Recherche statique `planning/search*` | `SearchStrategy`, `SearchSpace`, `SearchQuery`, `SearchRegistry`, factories/délégation et clés des sections | [Registre capturé](#captured-java-search-registry), [délégation](#java-search-delegation), [commune/profil/requête](#java-search-layers) ; parcours physiques trois domaines | Extension exposée par le contrat borné de factories ; pas d'export automatique d'un objet C++ opaque ni d'algorithme Java recopié. Les autres familles de registres gardent leurs écarts |
-| Réparation `planning/incremental_search.h` | Sessions, repair/reanchor/publication ; `NavigationSession`, `GroundSession`, `MixedSession` ; [service C direct](#incremental-query-transport) | `.openSession(...)`, [profil réparable](#incremental-navigation-profile), [mixte](#java-mixed-revisable-profile) ; graphe/batch/session C sous quotas | Le [registre/factories C direct](#incremental-registry-transport), sa capture et ses [clés par couche C](#repair-layer-transport) sont qualifiés jusqu'aux commandes/reçus et réparations physiques ; [protocole FFM](#incremental-search-ffm) et [session Java directe](#public-incremental-query) qualifiés ; [registre custom Java](#public-incremental-registry) qualifié ; [capture Java](#captured-java-incremental-registry) qualifiée ; couches Java ouvertes ; remesh sans mapping exige un redémarrage |
-| `motion/smoothing.h` | Options, passes, callback ; `PlanSmoothing`, `SmoothingPass` | Profil et appels directs plans/sessions ; [contrôle initial](#shared-native-navigation-profile) | Un callback de passe n'expose pas tout le registre C++ ; validation physique native conservée. Spline cubique naturelle C² [qualifiée en C++](kernel.md#natural-cubic-smoothing) et [C/Java, ABI 4](#natural-cubic-binding), avec réglages/profils et essais physiques ; aucune extension de modèle C++ opaque n'est créée par ce binding |
+| Réparation `planning/incremental_search.h` | Sessions, repair/reanchor/publication ; `NavigationSession`, `GroundSession`, `MixedSession` ; [service C direct](#incremental-query-transport) | `.openSession(...)`, [profil réparable](#incremental-navigation-profile), [mixte](#java-mixed-revisable-profile) ; graphe/batch/session C sous quotas | Le [registre/factories C direct](#incremental-registry-transport), sa capture et ses [clés par couche C](#repair-layer-transport) sont qualifiés jusqu'aux commandes/reçus et réparations physiques ; [protocole FFM](#incremental-search-ffm) et [session Java directe](#public-incremental-query) qualifiés ; [registre custom Java](#public-incremental-registry) qualifié ; [capture Java](#captured-java-incremental-registry) qualifiée ; [couches Java qualifiées](#java-repair-layers) ; remesh sans mapping exige un redémarrage |
+| `motion/smoothing.h` | Options, passes, callback ; `PlanSmoothing`, `SmoothingPass` | Profil et appels directs plans/sessions ; [contrôle initial](#shared-native-navigation-profile) | [Registre Java et paramètres de passe](#java-smoothing-registry) qualifiés avec ordre/doublons, callbacks multiples et plans/sessions ; validation physique native conservée. Spline cubique naturelle C² [qualifiée en C++](kernel.md#natural-cubic-smoothing) et [C/Java, ABI 4](#natural-cubic-binding), avec réglages/profils et essais physiques ; aucune extension de modèle C++ opaque n'est créée par ce binding |
 | Steering et conditions `motion/steering.h` et familles | Programme possédé, `SteeringGuard.all/any/not`, recettes, registre et services spécialisés | [Programme natif](#owned-steering-program), [choix de profil Java](#java-profile-steering-choice), [regard du suivi](#guide-program-facing), [calculs](#java-steering-registry), [suivi personnalisés](#java-following-registry) et services T151–T166 | Les opérateurs composent les gardes d'observations ; les familles spécialisées gardent leurs entrées directes et ne sont pas toutes sélectionnables comme axes d'une recette. L'injection du registre personnalisé dans les [phases locales Java](#java-registered-steering-phases) est qualifiée dans son lot |
 | `planning/destination_field.h` | Handle C Ground/Volume ; `DestinationField` | Entrée Java directe ; [T167](#java-shared-destination-field) | Sources avancées, compteurs fins et insertion dans une chaîne restent partiels ; aucune arrivée/admission implicite |
 | Suivi/réalisation `navigation/path_following.h`, `steering_execution.h` | `AgentPlanRequest`, `NavigationPlan`, `NavigationSession`, suivi/reprise et phases locales | [Sous-chaîne suivi/reprise](#profile-following-recovery-bindings), [arrêt/redémarrage](#owned-stop-restart-binding), [mondes orientés](#java-oriented-context-worlds) et [regard conditionnel](#guide-program-facing) | Le profil porte des décisions de reprise typées. Les preuves, observations et admissions restent explicites ; aucune politique de reprise arbitraire Java ni renouvellement automatique de l'autorité |
@@ -13030,3 +13030,67 @@ P42b2. Aucune qualification d'un nouveau trajet physique, du DSL entier ou d'une
 borne heap/RSS ne résulte de ces stubs. Le backlog reste 17/22.
 [Contrat](kernel.md#movement-catalogue-ffm),
 [décisions/sources](architecture.md#movement-catalogue-ffm).
+
+
+<a id="java-movement-catalogue"></a>
+## Qualification de la façade publique du catalogue — T172 P42b2
+
+Le 11 novembre : **22 entrées ciblées distinctes réussies, onze par OS**
+Windows/Linux x64. Compilation Java main/bindingContract contre les produits
+natifs et stubs P42a/P42b1 déjà qualifiés, sans modification de leurs inputs.
+Pas de génération FFM, rebuild natif, nouveau SDK/build tree ou campagne globale.
+
+Cinq testMovementCatalogue{Composition,Contracts,Resources,Ownership,Publication}Java :
+
+- composition : générations multi-durée, versions/ajouts/remplacements, partage
+  natif inspecté, fermeture de la base, snapshot complet de transfert/pose après
+  fermeture et sélection vide ; ajout au disponible sans activation d'ancien profil ;
+- contracts : doublons, remplacements inconnus, collision de version et catalogue
+  périmé, aucun comportement implicite par nom, objectif puis définition de setup
+  sous résolveur natif, refus de sélection par requête non autorisée ;
+- resources : limites exactes puis un de moins pour entrées/clés/durées/native
+  payload/conversion/work/wire, lecture copiée et sélection wire exactes puis
+  insuffisantes, cap explicite de durées sélectionnées, aucun résultat partiel ;
+- ownership : catalogue/sélection caller fermés avant resolve, abandon/remplacement/
+  échec de terminal du builder, modèle hôte protégé puis libéré, profil retenant
+  seulement sa sélection, mauvais thread, partage et copie après fermeture/GC ;
+- publication : Ground/Volume/mixte × plan statique/session réparable, admissions,
+  commandes/reçus et arrivée avec les intégrateurs des fixtures existantes. Un
+  transfert hôte mixte exécute réellement predict/sample/bounds après GC et après
+  refus de fermeture/partage imbriqués ; les owners restent inspectables ensuite.
+
+Les modèles de lifetime seuls retournent Unsupported et ne prouvent pas une
+exécution. Le transfert hôte de publication réutilise le TransferModel réel du
+banc SourceComposition ; ses deux déclarations deviennent accessibles au même
+package de tests. Aucun nouveau modèle physique ou ID dense Ground n'est inventé.
+Le catalogue et la sélection caller sont fermés avant les ouvertures physiques.
+
+Six régressions directes par OS : testMovementRequestJava, testSectionRequestJava,
+testProfileRequestJava, testProfileCompositionJava, testVolumeJava et
+testSourceCompositionChainJava. Elles exercent les anciennes listes, le lecteur
+de patches factorisé et l'assemblage canonique unique, dont réparations et arrêt
+observé Volume. Les valeurs du banc de profil restent work=223, nativePeak=6582,
+wire=1398 sur les deux OS. Aucune amélioration CPU/heap générale n'en est déduite.
+
+JDK 25 locaux, --offline ; exclusions explicites de buildNative/generateFfm après
+qualification des mêmes produits/stubs. Linux utilise le cache WSL existant
+--project-cache-dir build/gradle/root/cache. Le premier passage a corrigé un
+diagnostic de capacité de clé et l'attente REFUSED du banc de permissions,
+sans changer les gardes natives. Les seules catégories touchées ont été rejouées
+avant les onze contrôles finaux de chaque OS.
+
+Format clang-format **22.1.8** en mode Java LLVM 4/100, commentaires/littéraux et
+ordre d'imports préservés, tokens conservés et idempotence vérifiés sur les
+**12 fichiers Java modifiés**, puis compilation du résultat formaté. Un premier
+essai a refusé le reflow des commentaires avant d'écrire le fichier concerné ;
+le mode final le désactive. Aucun C/C++ modifié : naming et formatter C++ sans
+objet pour ce lot. Les cinq nouvelles tâches rejoignent check, vérifié par
+dry-run sans exécuter sa campagne entière. L'édition steering est inchangée et
+hors commit ; aucun fichier source devenu inutile n'est laissé en parallèle.
+
+P42 qualifie ce catalogue et ses consommateurs C/Java ; il ne ferme ni T172 ni
+la parité de toute la surface publique C++. Pas de qualification Studio/Paper,
+de nouvelles géométries arbitraires, de coordination générale ou de borne
+heap/RSS par ces contrôles. Compteur global maintenu à 17/22.
+[Usage](kernel.md#java-movement-catalogue),
+[décisions, sources et limitations](architecture.md#java-movement-catalogue).

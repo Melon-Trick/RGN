@@ -18,6 +18,8 @@ import rgn.motion.steering.SteeringChoice;
 import rgn.internal.transport.steering.NativeSteeringChoice;
 import java.lang.foreign.ValueLayout;
 import rgn.movement.preparation.PreparationSettings;
+import rgn.internal.runtime.movement.catalogue.NativeMovementSelection;
+import rgn.movement.catalogue.MovementCatalogue;
 import rgn.navigation.configuration.MovementRequest;
 import rgn.navigation.configuration.NavigationRequest;
 import rgn.navigation.configuration.NavigationSections;
@@ -42,6 +44,7 @@ import rgn.support.Revision;
 final class NativeProfileBuilder implements NavigationProfile.Builder {
     List<CatalogueMove> catalogue;
     List<String> selection;
+    NativeMovementSelection movementSelection;
     SearchStrategy strategy;
     PreparationSettings execution;
     Limits limits;
@@ -92,11 +95,12 @@ final class NativeProfileBuilder implements NavigationProfile.Builder {
         return List.copyOf(result);
     }
     @Override
-    public NativeProfileBuilder movements(List<? extends CatalogueMove> available, List<String> selected) {
+    public NativeProfileBuilder movements(List<? extends CatalogueMove> available,
+                                          List<String> selected) {
         return change(() -> {
-            List<CatalogueMove> entries = composition == null
-                              ? List.copyOf(available)
-                              : capture(available, composition.settings.setup().entries());
+            List<CatalogueMove> entries =
+                composition == null ? List.copyOf(available)
+                                    : capture(available, composition.settings.setup().entries());
             var keys =
                 composition == null
                     ? List.copyOf(selected)
@@ -110,8 +114,39 @@ final class NativeProfileBuilder implements NavigationProfile.Builder {
                 for (var key : keys)
                     SteeringWire.keyBytes(key, cap);
             }
+            releaseMovementSelection();
             catalogue = entries;
             selection = keys;
+        });
+    }
+    @Override
+    public NativeProfileBuilder movements(MovementCatalogue.Selection selected) {
+        return change(() -> {
+            var captured = NativeMovementSelection.copy(selected);
+            boolean retained = false;
+            try {
+                var keys = captured.keys();
+                var patches = captured.patches();
+                if (composition != null) {
+                    long maximum = Math.min(composition.settings.setup().entries(),
+                                            composition.settings.capture().maximumMovementItems());
+                    if (keys.size() > maximum || patches.size() > maximum)
+                        throw BindingFailures.inputLimit();
+                    long cap = composition.settings.setup().keyBytes();
+                    for (var key : keys)
+                        SteeringWire.keyBytes(key, cap);
+                    for (var patch : patches)
+                        SteeringWire.keyBytes(patch.values().key(), cap);
+                }
+                releaseMovementSelection();
+                movementSelection = captured;
+                catalogue = null;
+                selection = keys;
+                retained = true;
+            } finally {
+                if (!retained)
+                    captured.close();
+            }
         });
     }
     @Override
@@ -197,9 +232,7 @@ final class NativeProfileBuilder implements NavigationProfile.Builder {
             configurationLimits = caps;
         });
     }
-    SteeringChoice choice() {
-        return composition == null ? capturedChoice : composition.choice();
-    }
+    SteeringChoice choice() { return composition == null ? capturedChoice : composition.choice(); }
     @Override
     public NativeProfileBuilder common(NavigationSections value, ConfigurationLimits limits) {
         requireComposition();
@@ -220,8 +253,9 @@ final class NativeProfileBuilder implements NavigationProfile.Builder {
     public NativeProfileBuilder repair(RepairSelection value) {
         return change(() -> {
             Objects.requireNonNull(value);
-            var next = new Selection(NavigationAlgorithmKey.of(value.key()), value.searchScratchBytes(),
-                                     value.changedStates(), value.revision());
+            var next =
+                new Selection(NavigationAlgorithmKey.of(value.key()), value.searchScratchBytes(),
+                              value.changedStates(), value.revision());
             accountKey(profileRepair, next);
             profileRepair = next;
         });
@@ -230,8 +264,9 @@ final class NativeProfileBuilder implements NavigationProfile.Builder {
     public NativeProfileBuilder commonRepair(RepairSelection value) {
         return change(() -> {
             Objects.requireNonNull(value);
-            var next = new Selection(NavigationAlgorithmKey.of(value.key()), value.searchScratchBytes(),
-                                     value.changedStates(), value.revision());
+            var next =
+                new Selection(NavigationAlgorithmKey.of(value.key()), value.searchScratchBytes(),
+                              value.changedStates(), value.revision());
             accountKey(commonRepair, next);
             commonRepair = next;
         });
@@ -240,8 +275,9 @@ final class NativeProfileBuilder implements NavigationProfile.Builder {
     public NativeProfileBuilder commonRepair(RepairSettings value) {
         return change(() -> {
             Objects.requireNonNull(value);
-            var next = new Selection(NavigationAlgorithmKey.of(value.strategy()), value.searchScratchBytes(),
-                                     value.changedStates(), value.revision());
+            var next =
+                new Selection(NavigationAlgorithmKey.of(value.strategy()),
+                              value.searchScratchBytes(), value.changedStates(), value.revision());
             accountKey(commonRepair, next);
             commonRepair = next;
         });
@@ -266,7 +302,8 @@ final class NativeProfileBuilder implements NavigationProfile.Builder {
         return change(() -> movementRequestPolicy = Objects.requireNonNull(value));
     }
     private void requireInputs() {
-        if (catalogue == null || strategy == null || execution == null || limits == null)
+        if ((catalogue == null && movementSelection == null) || strategy == null ||
+            execution == null || limits == null)
             throw new IllegalStateException(
                 "Profile requires common movements, routing, execution and limits");
     }
@@ -384,6 +421,7 @@ final class NativeProfileBuilder implements NavigationProfile.Builder {
         }
     }
     void clearData() {
+        releaseMovementSelection();
         closed = true;
         catalogue = null;
         selection = null;
@@ -398,5 +436,11 @@ final class NativeProfileBuilder implements NavigationProfile.Builder {
         configurationLimits = null;
         sectionRequestPolicy = null;
         movementRequestPolicy = null;
+    }
+    private void releaseMovementSelection() {
+        if (movementSelection != null) {
+            movementSelection.close();
+            movementSelection = null;
+        }
     }
 }

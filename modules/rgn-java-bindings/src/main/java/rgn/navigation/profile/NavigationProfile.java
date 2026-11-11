@@ -21,6 +21,7 @@ import rgn.movement.AnchorValidator;
 import rgn.movement.CubicMovement;
 import rgn.movement.GravityTransfer;
 import rgn.movement.HostMovementModel;
+import rgn.movement.catalogue.MovementCatalogue;
 import rgn.movement.MovementValidator;
 import rgn.movement.preparation.PreparationSettings;
 import rgn.navigation.NavigationPlan.Report;
@@ -137,7 +138,8 @@ public interface NavigationProfile extends AutoCloseable {
     }
 
     /** Extensible atomic repair declaration; the native resolver owns precedence. */
-    record RepairSelection(String key, long searchScratchBytes, long changedStates, Revision revision) {
+    record RepairSelection(String key, long searchScratchBytes, long changedStates,
+                           Revision revision) {
         public RepairSelection {
             Objects.requireNonNull(key);
             Objects.requireNonNull(revision);
@@ -160,9 +162,7 @@ public interface NavigationProfile extends AutoCloseable {
         }
     }
 
-    static Builder profile() {
-        return NativeNavigationProfile.builder();
-    }
+    static Builder profile() { return NativeNavigationProfile.builder(); }
 
     /** Native composed mode: explicit common settings, then profile subchains.
      * Close if abandoned; the first terminal releases its setup acquisitions. */
@@ -172,6 +172,8 @@ public interface NavigationProfile extends AutoCloseable {
 
     interface Builder extends AutoCloseable {
         public Builder movements(List<? extends CatalogueMove> available, List<String> selected);
+        /** Captures an independent native share. Caller may close its selection after this call. */
+        public Builder movements(MovementCatalogue.Selection selected);
 
         public Builder routing(SearchStrategy value);
         /** Profile selection; routing(value) above configures the common layer. */
@@ -223,6 +225,8 @@ public interface NavigationProfile extends AutoCloseable {
 
     /** Present only for a profile created by the native composition terminal. */
     public Optional<ProfileComposition.Report> compositionReport();
+    /** Fixed-size native snapshot inspection; does not derive a request or copy movement tables. */
+    public MovementRequest.Configuration movementConfiguration();
     /** Effective provider permission. The captured context supplies available providers. */
     public Set<Domain> routingDomains();
     /** Empty when the native profile has no known repair declaration. */
