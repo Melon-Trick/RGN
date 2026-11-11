@@ -36,6 +36,9 @@ Le [registre de smoothing C](docs/build.md#smoothing-registry-transport)
 compose maintenant plusieurs passes nommées avec le service natif, sous quotas,
 sur plans et sessions. Sa [façade Java et l'inspection des réglages](docs/build.md#java-smoothing-registry)
 sont qualifiées jusqu'aux commandes/reçus Ground/Volume/mixte dans leur lot.
+Le [catalogue de mouvements possédé C](docs/build.md#movement-catalogue-transport)
+versionne et partage le catalogue C++ existant avec sélection explicite par profil ;
+ses parcours mixtes statiques/réparables sont qualifiés. Sa façade Java reste en cours.
 Le [service SearchQuery/SearchSpace C](docs/kernel.md#static-search-query-transport)
 expose aussi les recherches natives par tranches et leur copie bornée.
 Le [registre C personnalisé](docs/build.md#static-search-registry-transport)

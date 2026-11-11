@@ -6433,3 +6433,60 @@ Sources primaires indépendantes relues avant code le 11 novembre :
 sont nos déductions du code ; aucun nouvel algorithme de smoothing de ces travaux
 n'est importé. [Contrat](kernel.md#java-smoothing-registry),
 [preuves ciblées](build.md#java-smoothing-registry).
+
+
+<a id="movement-catalogue-transport"></a>
+## Catalogue de mouvements possédé dans le transport — T172 P42a
+
+U04/U07/U19/U25 exigent une disponibilité commune immuable, une sélection
+explicite par profil et le même contrôle depuis les bindings. Le catalogue C++
+et le résolveur T13 existent déjà ; les anciennes listes C reconstruisaient un
+catalogue pendant chaque setup. P42a expose leur propriétaire réel, sans ajouter
+un résolveur, une sémantique de mouvement ou un moteur Java.
+
+Create reçoit base facultative, ajouts/remplacements, révision et caps publics
+entrées/clés/durées/payload/conversion/work. Une ligne contient une description
+native complète ou un modèle hôte exclusifs, avec génération multi-durée.
+readMovementDefinition adapte les champs vers le constructeur natif existant ;
+les clés ne désignent aucun comportement réservé. Les règles de révision restent
+celles du catalogue, sans monotonie supplémentaire. Les profils conservent leurs
+propres exigences de provenance et refusent un catalogue différent.
+
+Le PMR amont est new_delete_resource, de durée de vie processus. Les allocateurs
+natifs retiennent leurs contrôles de quota jusqu'à la dernière référence, y
+compris faible. Share copie le catalogue en O(1) et alloue seulement un handle
+fixe ; une version dérivée partage les entrées inchangées sans chaîne de
+répertoires ancêtres. Le profil retient sa sélection, pas tout le disponible.
+Un modèle hôte retenu empêche son destroy, protégeant les futurs stubs Java.
+Les opérations et la récupération sont confinées au thread propriétaire.
+
+AssembleWithCatalogue rejoint l'unique assemblage de profils. Les anciennes
+listes restent compatibles et leurs conversions ne sont pas exécutées pour un
+catalogue possédé. L'appel refuse deux catalogues concurrents. Le nombre de
+durées sélectionnées a son cap explicite ; il n'est pas déduit du nombre
+d'entrées. Les surcharges profil peuvent remplacer une définition au setup ;
+les surcharges de requête gardent leurs permissions plus restreintes. Le lecteur
+objectif/génération est partagé entre ces chemins. InspectMovements lit le
+snapshot racine directement : dériver une requête produit des compteurs de
+partage hérités et ne mesure pas les allocations originales de son parent.
+
+Les lectures C empruntent clés/durées au handle ; transfer pointe dans le record
+de sortie lui-même, à rebasing explicite si celui-ci est copié. Les rapports
+distinguent travail natif/total, peak de conversion, payload natif et handle fixe.
+Ils décrivent le build tenté, même si l'allocation finale du handle échoue.
+Les plafonds par nouvelle version excluent payload hérité/hôte et metadata
+d'allocateur ; ils ne bornent ni toutes les versions simultanées ni heap/RSS.
+
+Alternatives rejetées : copie du catalogue par profil, PMR local, rétention des
+ancêtres, résolution Java, inférence de comportement par clé, quota de durées
+implicite ou extension des droits de requête. Sources primaires indépendantes
+relues avant code et lors de l'audit :
+[Core Guidelines I.1/R.1/R.3](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i1-make-interfaces-explicit)
+(interfaces/ownership),
+[Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+(ABI/lifetimes) et le draft ISO C++
+[memory_resource](https://eel.is/c++draft/mem.res)/[shared_ptr](https://eel.is/c++draft/util.smartptr.shared)
+(un seul travail indépendant pour ces deux sections). Les choix de quotas et
+la sélection sont ceux de RGN, pas une prescription de ces sources.
+[Contrat](kernel.md#movement-catalogue-transport),
+[preuves et limites](build.md#movement-catalogue-transport).

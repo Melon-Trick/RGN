@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "navigation_profile.h"
 #include "host_movement.h"
+#include "movement_catalogue.h"
 #include "steering_program.h"
 #include <algorithm>
 #include <rgn/navigation/profile.h>
@@ -89,6 +90,8 @@ struct ProfilePolicies {
     const RgnSearchKey* commonSearch{};
     const RgnSearchKey* profileSearch{};
     const RgnNavigationRepairLayers* repairs{};
+    const MovementCatalogue* catalogue{};
+    const RgnMovementCatalogueUse* catalogueUse{};
 };
 struct RepairChoices {
     std::optional<NavigationRepairSettings> common, profile;
@@ -384,10 +387,21 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
     }
 
     auto& memory = *std::pmr::new_delete_resource();
-    MovementCatalogueLimits limits{
-        input.movementEntries, input.movementKeyBytes, input.movementEntries, input.catalogueBytes};
-    auto available = MovementCatalogueBuilder().entries(entries).build(
-        revision(input.catalogue), limits, work, memory);
+    MovementCatalogueLimits limits{input.movementEntries,
+                                   input.movementKeyBytes,
+                                   policies.catalogueUse
+                                       ? policies.catalogueUse->maximumSelectedDurations
+                                       : input.movementEntries,
+                                   input.catalogueBytes};
+    MovementCatalogueBuild available{MovementCatalogueStatus::ready, {}, {}};
+    if (policies.catalogue) {
+        if (policies.catalogue->revision() != revision(input.catalogue))
+            return rgnStale;
+        available.catalogue = *policies.catalogue;
+    } else {
+        available = MovementCatalogueBuilder().entries(entries).build(
+            revision(input.catalogue), limits, work, memory);
+    }
     if (!available.catalogue) {
         if (compositionReport)
             compositionReport->movementIssue = movementIssue(available.status);
@@ -576,6 +590,31 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
         maximumKeyBytes, limits, followingCandidates, followingBytes};
     const bool hasRepair = repair || (composition && composition->repair) || repairChoices.common
                            || repairChoices.profile;
+    std::pmr::vector<MovementOverride> overrides(&scratch);
+    if (policies.catalogueUse) {
+        const auto& use = *policies.catalogueUse;
+        if (!work.consume(use.overrideCount))
+            return rgnWorkLimit;
+        overrides.resize(use.overrideCount);
+        std::size_t durations{};
+        for (std::size_t index = 0; index < overrides.size(); ++index) {
+            const auto& source = use.overrides[index];
+            if (const auto status = readMovementOverrideValue(source.values,
+                                                              input.movementKeyBytes,
+                                                              use.maximumSelectedDurations,
+                                                              overrides[index],
+                                                              durations);
+                status != rgnReady)
+                return status;
+            if (source.definition) {
+                MovementDefinitionOverride value{};
+                if (const auto status = readMovementDefinition(*source.definition, value);
+                    status != rgnReady)
+                    return status;
+                overrides[index].definition = std::move(value);
+            }
+        }
+    }
     auto builder =
         NavigationConfigurationBuilder()
             .common(values, composition ? revision(composition->common) : profileRevision)
@@ -593,7 +632,7 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
                  .steeringAvoidance =
                      (allowedRequestSections & rgnProfileRequestSteeringAvoidance) != 0,
                  .steeringChoice = (allowedRequestSections & rgnProfileRequestSteeringRecipe) != 0})
-            .movements(*available.catalogue, keys, profileRevision)
+            .movements(*available.catalogue, keys, profileRevision, overrides)
             .movementRequestPolicy(movementPolicy);
     if (!composition && policies.profile)
         profileValues.routingDomains = policies.profile;
@@ -663,12 +702,17 @@ RgnStatus createProfile(const RgnNavigationProfileInput* input,
     *profile = nullptr;
     *workUsed = 0;
     if (!input || input->reserved || !input->profile.identity || !input->profile.revision
-        || !input->catalogue.identity || !input->catalogue.revision || !catalogue || !selection
-        || !catalogueCount || !selectionCount)
+        || !input->catalogue.identity || !input->catalogue.revision
+        || (!policies.catalogue && (!catalogue || !catalogueCount || !selectionCount))
+        || (selectionCount && !selection))
         return rgnInvalid;
     if (catalogueCount > input->movementEntries || selectionCount > input->movementEntries
         || catalogueCount > PTRDIFF_MAX / sizeof(Entry)
         || selectionCount > PTRDIFF_MAX / sizeof(RgnSteeringKey))
+        return rgnMemoryLimit;
+    if (policies.catalogueUse
+        && (policies.catalogueUse->overrideCount > input->movementEntries
+            || policies.catalogueUse->overrideCount > PTRDIFF_MAX / sizeof(MovementOverride)))
         return rgnMemoryLimit;
     if (transfers.size_bytes() > input->inputBytes
         || models.size_bytes() > input->inputBytes - transfers.size_bytes())
@@ -992,6 +1036,18 @@ rgnNavigationProfileAssembleWithRepairLayers(const RgnNavigationProfileAssembly*
                                              const RgnNavigationRepairLayers* repairs,
                                              RgnNavigationProfile** profile,
                                              RgnNavigationCompositionReport* report) {
+    return rgnNavigationProfileAssembleWithCatalogue(
+        assembly, extensions, inputPolicies, searchKeys, repairs, nullptr, profile, report);
+}
+RgnStatus
+rgnNavigationProfileAssembleWithCatalogue(const RgnNavigationProfileAssembly* assembly,
+                                          const RgnProfileMovementExtensions* extensions,
+                                          const RgnNavigationProfilePolicies* inputPolicies,
+                                          const RgnNavigationProfileSearchKeys* searchKeys,
+                                          const RgnNavigationRepairLayers* repairs,
+                                          const RgnMovementCatalogueUse* availability,
+                                          RgnNavigationProfile** profile,
+                                          RgnNavigationCompositionReport* report) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!report) {
@@ -1025,6 +1081,19 @@ rgnNavigationProfileAssembleWithRepairLayers(const RgnNavigationProfileAssembly*
         if (profile)
             *profile = nullptr;
         return report->status = rgnMemoryLimit;
+    }
+    if (availability) {
+        const auto invalid = [&](RgnStatus status) {
+            if (profile)
+                *profile = nullptr;
+            return report->status = status;
+        };
+        if (!availability->catalogue || assembly->catalogue || assembly->catalogueCount
+            || rows.transferCount || rows.modelCount
+            || (availability->overrideCount && !availability->overrides))
+            return invalid(rgnInvalid);
+        if (const auto status = access(availability->catalogue); status != rgnReady)
+            return invalid(status);
     }
     const auto* options = assembly->options;
     const auto* policy = assembly->policy;
@@ -1061,7 +1130,9 @@ rgnNavigationProfileAssembleWithRepairLayers(const RgnNavigationProfileAssembly*
         layers,
         searchKeys ? searchKeys->common : nullptr,
         searchKeys ? searchKeys->profile : nullptr,
-        repairs};
+        repairs,
+        availability ? &availability->catalogue->value : nullptr,
+        availability};
     const auto status = createProfile(
         valid ? assembly->input : nullptr,
         assembly->catalogue,

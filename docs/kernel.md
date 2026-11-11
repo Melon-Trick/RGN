@@ -15332,3 +15332,46 @@ valeurs physiques transportées, pas un pointeur C++ de modèle ou un allocateur
 C++ manipulable par Java ; toute proposition garde la validation native.
 [Décisions/sources](architecture.md#java-smoothing-registry),
 [preuves et limites](build.md#java-smoothing-registry).
+
+
+<a id="movement-catalogue-transport"></a>
+## Catalogue C partagé et consommation par profils — T172 P42a
+
+RgnMovementCatalogue possède le MovementCatalogue C++ : create/share/inspect,
+entry/find et destroy. Create versionne une base avec ajouts/remplacements
+atomiques ; les doublons, clés inconnues et collisions de révisions sont refusés
+par le service natif. Les clés et durées sont possédées après construction.
+Share partage le répertoire en O(1), une version partage ses entrées inchangées,
+et la fermeture du handle de base ne les invalide pas.
+
+Chaque définition est soit la description physique native, soit un modèle hôte
+immuable. La description expose limites, coût/priorité, metric/contact/endpoints,
+accélération de contrôle facultative, poseFromWorld et transfert sous gravité.
+Le programme déclaratif natif courant reste un segment cubique sous gravité
+uniforme ; ce transport n'annonce pas un interprète arbitraire de phases. Les
+extensions passent par les vrais modèles hôtes existants. Leur génération peut
+proposer plusieurs durées pour une même définition, sans nom réservé.
+
+AssembleWithCatalogue consomme ce propriétaire, la sélection explicite et les
+surcharges de setup, dans l'assemblage de profils existant. La sélection vide
+active zéro mouvement. Ajouter une entrée disponible ne modifie aucun profil
+déjà publié. Les remplacements de définition au setup restent distincts des
+permissions objectif/génération des requêtes. Les profils retiennent les seules
+entrées sélectionnées et survivent à la fermeture du catalogue. Un modèle non
+sélectionné peut être libéré quand son catalogue disparaît.
+
+InspectMovements retourne le RgnMovementConfigurationReport du profil racine,
+avec compteurs/provenances exacts. Les caps de construction du catalogue et
+de résolution du profil restent distincts ; maximumSelectedDurations est fourni
+explicitement, même pour une entrée multi-durée. Les vues entry/find empruntent
+le handle, sauf le pointeur transfer qui vise le record de sortie lui-même.
+Confinement de thread et refus de réentrée restent ceux du transport.
+
+Les cinq catégories dédiées qualifient versions, contrats, quotas, détention et
+publication ; le corpus mixte qualifie aussi les parcours statiques/réparables
+avec catalogue fermé après setup. Ces tests ne qualifient pas de nouveaux
+modèles hôtes exécutables ou toute la physique de transfert. FFM et façade Java
+du catalogue restent P42b ; les anciennes listes Java ne constituent pas encore
+la parité du catalogue autonome. T172 et le backlog global restent ouverts.
+[Décisions/sources](architecture.md#movement-catalogue-transport),
+[preuves ciblées](build.md#movement-catalogue-transport).

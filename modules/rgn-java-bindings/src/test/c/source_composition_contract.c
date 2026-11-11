@@ -51,6 +51,7 @@ static const RgnVolumeVariant variant = {{0, 0, 0}, 0};
 static const RgnSteeringKey surface = {"surface", 7}, space = {"space", 5},
                             transfer = {"transfer", 8};
 static const RgnNavigationContextLimits contextLimits = {16, 16, 16, 1 << 20, CREDITS, 65536};
+static int sharedCatalogue;
 static RgnTestSearchFactory* selectedFactory;
 static RgnTestIncrementalFactory* selectedRepair;
 static int selectedRepairLayer = -1;
@@ -267,6 +268,51 @@ static RgnStatus assembleProfileWithRouting(int alternate,
                                                    .selection = keys,
                                                    .selectionCount = 3,
                                                    .options = &options};
+    if (sharedCatalogue) {
+        RgnMovementCatalogueRow rows[3] = {0};
+        RgnMovementDescription descriptions[3] = {0};
+        REQUIRE(!extensions || (!extensions->transferCount && !extensions->modelCount));
+        for (unsigned index = 0; index < 3; ++index) {
+            const RgnMove* move = &moves[index].entry.movement;
+            descriptions[index] = (RgnMovementDescription){
+                .maximumSpeed = move->speed,
+                .maximumAcceleration = move->acceleration,
+                .maximumRange = move->range,
+                .maximumDuration = move->maximumDuration,
+                .costPerSecond = move->costPerSecond,
+                .fixedCost = move->fixedCost,
+                .maximumControlAcceleration = moves[index].entry.maximumControlAcceleration,
+                .priority = move->priority,
+                .metric = move->metric,
+                .contact = move->contact,
+                .endpoints = move->endpoints,
+                .hasMaximumControlAcceleration = 1};
+            rows[index] = (RgnMovementCatalogueRow){keys[index],
+                                                    {move->model, &descriptions[index], NULL},
+                                                    {move->generationDistance, &move->duration, 1}};
+        }
+        const RgnMovementCatalogueInput source = {.entries = rows,
+                                                  .entryCount = 3,
+                                                  .revision = {201, 1},
+                                                  .maximumEntries = 3,
+                                                  .maximumKeyBytes = 64,
+                                                  .maximumDurations = 3,
+                                                  .maximumBytes = 8192,
+                                                  .conversionBytes = 8192,
+                                                  .work = CREDITS};
+        RgnMovementCatalogue* catalogue = NULL;
+        RgnMovementCatalogueReport built;
+        REQUIRE(rgnMovementCatalogueCreate(&source, &catalogue, &built) == rgnReady);
+        RgnNavigationProfileAssembly owned = assembly;
+        owned.catalogue = NULL;
+        owned.catalogueCount = 0;
+        const RgnMovementCatalogueUse use = {catalogue, NULL, 0, 3};
+        const RgnNavigationProfilePolicies policies = {commonDomains, profileDomains, 0, 0};
+        const RgnStatus status = rgnNavigationProfileAssembleWithCatalogue(
+            &owned, NULL, &policies, NULL, NULL, &use, result, report);
+        REQUIRE(rgnMovementCatalogueDestroy(catalogue) == rgnReady);
+        return status;
+    }
     if (selectedRepair) {
         const RgnNavigationRepairSelection repair = {{"test.repair", 11}, {202, 1}, 1 << 24, 1024};
         const RgnNavigationProfileOptions options = {
@@ -988,6 +1034,13 @@ int main(int argc, char** argv) {
             REQUIRE(rgnTestIncrementalDestroy(selectedRepair) == rgnReady);
             selectedRepair = NULL;
         }
+        return 0;
+    }
+    if (!strcmp(argv[1], "catalogue")) {
+        sharedCatalogue = 1;
+        journeys();
+        repair();
+        printf("composition owned catalogue: passed\n");
         return 0;
     }
     if (!strcmp(argv[1], "registry")) {

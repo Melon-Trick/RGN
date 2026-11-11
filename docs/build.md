@@ -12921,3 +12921,62 @@ mémoire annoncé pour ce lot de transport. Les caps logiques excluent metadata
 VM/FFM/allocateur et payloads hôtes ; aucune borne heap/RSS ne s'en déduit.
 [Contrat et audit](kernel.md#java-smoothing-registry),
 [décisions et sources](architecture.md#java-smoothing-registry).
+
+
+<a id="movement-catalogue-transport"></a>
+## Qualification du catalogue possédé C — T172 P42a
+
+Le 11 novembre : **40 contrôles ciblés réussis, 20 par OS** Windows/Linux x64.
+DLL/SO et six exécutables reconstruits dans les arbres CMake existants ; aucun
+nouveau build tree, SDK copié, téléchargement ou génération FFM/Java.
+
+Cinq movement-catalogue-* :
+
+- composition : durées copiées, ajouts et remplacement versionnés, identité des
+  clés/durées héritées, fermeture de la base, inspection complète avec pose et
+  transfert sous gravité ;
+- contracts : doublons, clé inconnue, versions incompatibles, durées absentes ou
+  NaN, aucune inférence de comportement par nom, provenance catalogue/profil ;
+- resources : six caps exacts puis un de moins (entrées/clés/durées/payload/
+  conversion/work), refus sans handle ; sélection d'une entrée à deux durées
+  sous cap explicite insuffisant puis suffisant ;
+- ownership : share, fermeture de la base, mauvais thread, modèle hôte retenu par
+  catalogue et libérable après fermeture lorsqu'un profil ne le sélectionne pas ;
+- publication : sélection partagée, surcharge atomique objectif puis définition
+  physique, sélection vide, inspection racine et profils valides après fermeture
+  du catalogue. Le modèle hôte de cette catégorie ownership retourne Unsupported :
+  il teste la détention, pas une nouvelle qualification physique hôte.
+
+Quinze régressions directes par OS : cinq repair-layers-*, cinq
+smoothing-registry-*, volume-contract, mixed-contract et
+composition-{journeys,repair,catalogue}. Le dernier utilise le catalogue possédé
+pour les trois mouvements déclarés de la fixture mixte puis ferme son handle
+après setup. Il exécute les parcours statiques et réparables existants, admissions,
+commandes/reçus et changements observés. Il ne convertit pas les tests négatifs
+des anciennes tables d'extensions en une autre représentation.
+
+Commandes CTest, dans les arbres
+build/gradle/products/rgn-java-bindings/native/{Windows,Linux} :
+
+```text
+ctest --test-dir <arbre> --output-on-failure -R '^rgn\.java-(movement-catalogue-|repair-layers-|smoothing-registry-|volume-contract$|mixed-contract$)'
+ctest --test-dir <arbre> --output-on-failure -R '^rgn\.java-composition-(journeys|repair|catalogue)$'
+```
+
+Les 17 puis 3 entrées passent sur chaque OS. Les deux défauts initiaux du banc
+ont été corrigés sans modifier la physique : TakeoffAndLanding exige un appui
+final ; un enfant de requête rapporte le partage hérité, pas l'allocation racine.
+InspectMovements permet maintenant cette lecture directe.
+
+clang-format **22.1.8**, 512 sources RGN, aucun écart après application. Naming
+scopé via les bases Linux existantes : cinq unités C/C++ et leurs deux headers,
+**7 fichiers modifiés couverts, zéro diagnostic, aucun non parsé**, 505 autres
+hors scope. Ce n'est pas un parsing des branches Windows ni un audit global.
+Le dernier ajout au header ne documente que la durée de vie des vues existantes.
+
+La physique riche est inspectée, sans nouvelle qualification de son exécution
+arbitraire. Les plafonds sont par nouvelle version/scratch, pas un plafond agrégé
+heap/RSS. Aucun gain CPU/mémoire n'est annoncé. Les stubs et la façade fluide Java
+du catalogue restent P42b ; T172 et les cinq obligations globales restent ouverts.
+[Contrat](kernel.md#movement-catalogue-transport),
+[décisions et sources](architecture.md#movement-catalogue-transport).

@@ -1,5 +1,15 @@
 # Validation pendant la conception de la refonte
 
+Pour P42a, construire le transport et movement_catalogue_contract dans les arbres
+existants. Cinq catégories {composition,contracts,resources,ownership,publication}
+par OS, plus les profils consommateurs directs selon les branches effectivement
+modifiées. Ajouter un parcours SourceComposition sous catalogue possédé si ce
+constructeur est raccordé. Régressions : cinq repair-layers-*, cinq smoothing-registry-*,
+volume-contract/mixed-contract et composition-{journeys,repair,catalogue}.
+Pas de campagne générale ou génération Java dans ce lot C. Format épinglé et
+naming sur les seules unités modifiées, non parsées explicites.
+
+
 Pour P41b, générer FFM et compiler Java main/bindingContract avec les outils locaux,
 arbres existants et cap jextract inchangé. Cinq SmoothingRegistryContract
 {composition,contracts,resources,ownership,publication}, puis NaturalCubicContract,

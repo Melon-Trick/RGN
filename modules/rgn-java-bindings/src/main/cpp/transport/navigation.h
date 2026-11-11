@@ -4852,6 +4852,100 @@ rgnNavigationProfileResolveSectionsWithStrategies(const RgnNavigationProfile*,
 RGN_JAVA_API RgnStatus rgnNavigationProfileInspectRepairChoice(const RgnNavigationProfile*,
                                                                RgnNavigationRepairProvenance*);
 
+/* Immutable movement availability. Native PMR quotas bound NEW version payload;
+ * conversionBytes bounds temporary descriptors. Shared inherited/host storage,
+ * the fixed C handle and allocator metadata are separate, never a heap/RSS cap.
+ * Inputs borrow through create. Inspected key/duration views borrow the handle.
+ * All operations/reclamation are owner-thread and synchronous. */
+typedef struct RgnMovementCatalogue RgnMovementCatalogue;
+typedef struct RgnMovementTransfer {
+    RgnVelocityInterval departureVelocity, arrivalVelocity, initialChange, terminalChange;
+} RgnMovementTransfer;
+typedef struct RgnMovementDescription {
+    double maximumSpeed, maximumAcceleration, maximumRange, maximumDuration;
+    double costPerSecond, fixedCost, maximumControlAcceleration;
+    int32_t priority;
+    uint32_t metric, contact, endpoints, hasMaximumControlAcceleration, poseFromWorld;
+    const RgnMovementTransfer* transfer;
+} RgnMovementDescription;
+typedef struct RgnMovementDefinition {
+    RgnRevision model;
+    const RgnMovementDescription* description;
+    const RgnHostMovementModel* hosted;
+} RgnMovementDefinition;
+typedef struct RgnMovementCatalogueRow {
+    RgnSteeringKey key;
+    RgnMovementDefinition definition;
+    RgnMovementGeneration generation;
+} RgnMovementCatalogueRow;
+typedef struct RgnMovementCatalogueInput {
+    const RgnMovementCatalogue* base;
+    const RgnMovementCatalogueRow *entries, *replacements;
+    uint64_t entryCount, replacementCount;
+    RgnRevision revision;
+    uint64_t maximumEntries, maximumKeyBytes, maximumDurations, maximumBytes, conversionBytes, work;
+} RgnMovementCatalogueInput;
+typedef struct RgnMovementCatalogueReport {
+    RgnRevision revision;
+    uint64_t entries, keyBytes, durations, sharedEntries, externalModels;
+    uint64_t residentBytes, peakBytes, quotaControlBytes, nativeWork, work, conversionPeakBytes,
+        handleBytes;
+    RgnStatus status;
+    uint32_t movementIssue;
+} RgnMovementCatalogueReport;
+typedef struct RgnMovementCatalogueEntry {
+    RgnSteeringKey key;
+    RgnRevision model;
+    RgnMovementGeneration generation;
+    uint32_t externalModel, reserved;
+    RgnMovementDescription description;
+    RgnMovementTransfer transfer;
+} RgnMovementCatalogueEntry;
+/* Entry/Find clear output before access. key/durations borrow the catalogue;
+ * description.transfer, when present, points into that SAME output record.
+ * Copying the record does not rebase this pointer. Report allocation counters
+ * describe the native build attempt, including a failed handle publication. */
+typedef struct RgnMovementProfileOverride {
+    RgnMovementOverride values;
+    const RgnMovementDefinition* definition;
+} RgnMovementProfileOverride;
+typedef struct RgnMovementCatalogueUse {
+    const RgnMovementCatalogue* catalogue;
+    const RgnMovementProfileOverride* overrides;
+    uint64_t overrideCount, maximumSelectedDurations;
+} RgnMovementCatalogueUse;
+RGN_JAVA_API RgnStatus rgnMovementCatalogueCreate(const RgnMovementCatalogueInput*,
+                                                  RgnMovementCatalogue**,
+                                                  RgnMovementCatalogueReport*);
+RGN_JAVA_API RgnStatus rgnMovementCatalogueShare(const RgnMovementCatalogue*,
+                                                 RgnMovementCatalogue**);
+RGN_JAVA_API RgnStatus rgnMovementCatalogueInspect(const RgnMovementCatalogue*,
+                                                   RgnMovementCatalogueReport*);
+RGN_JAVA_API RgnStatus rgnMovementCatalogueEntry(const RgnMovementCatalogue*,
+                                                 uint64_t index,
+                                                 RgnMovementCatalogueEntry*);
+RGN_JAVA_API RgnStatus rgnMovementCatalogueFind(const RgnMovementCatalogue*,
+                                                RgnSteeringKey,
+                                                uint64_t maximumKeyBytes,
+                                                RgnMovementCatalogueEntry*);
+RGN_JAVA_API RgnStatus rgnMovementCatalogueDestroy(RgnMovementCatalogue*);
+/* Existing catalogue/extension lists must be absent with owned availability.
+ * input.catalogue must match its revision. Selection is explicit, including empty.
+ * Profile definition overrides are trusted setup, never request permissions. */
+RGN_JAVA_API RgnStatus
+rgnNavigationProfileAssembleWithCatalogue(const RgnNavigationProfileAssembly*,
+                                          const RgnProfileMovementExtensions*,
+                                          const RgnNavigationProfilePolicies*,
+                                          const RgnNavigationProfileSearchKeys*,
+                                          const RgnNavigationRepairLayers*,
+                                          const RgnMovementCatalogueUse*,
+                                          RgnNavigationProfile**,
+                                          RgnNavigationCompositionReport*);
+
+/* Root snapshot statistics/provenance, without deriving a request snapshot. */
+RGN_JAVA_API RgnStatus rgnNavigationProfileInspectMovements(const RgnNavigationProfile*,
+                                                            RgnMovementConfigurationReport*);
+
 #ifdef __cplusplus
 }
 #endif

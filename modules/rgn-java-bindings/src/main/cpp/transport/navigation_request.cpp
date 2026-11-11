@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "navigation_profile.h"
+#include "movement_catalogue.h"
 #include <rgn/support/quota_resource.h>
 
 using namespace rgn;
@@ -36,6 +37,36 @@ uint32_t rgn_java::movementIssue(MovementCatalogueStatus issue) noexcept {
     }
     return rgnMovementIssueInvalid;
 }
+RgnStatus rgn_java::readMovementOverrideValue(const RgnMovementOverride& source,
+                                              uint64_t maximumKeyBytes,
+                                              uint64_t maximumDurations,
+                                              MovementOverride& target,
+                                              std::size_t& durations) noexcept {
+    const auto status = profileKey(source.key, maximumKeyBytes, target.key);
+    if (status != rgnReady)
+        return status;
+    if (source.objective) {
+        const auto& objective = *source.objective;
+        if (objective.reserved)
+            return rgnInvalid;
+        target.objective = MovementObjectiveOverride{
+            {objective.costPerSecond, objective.fixedCost, objective.priority},
+            revision(objective.model)};
+    }
+    if (source.generation) {
+        const auto& generation = *source.generation;
+        if (generation.durationCount && !generation.durations)
+            return rgnInvalid;
+        if (generation.durationCount > maximumDurations - durations
+            || generation.durationCount > PTRDIFF_MAX / sizeof(double))
+            return rgnMemoryLimit;
+        durations += generation.durationCount;
+        target.generation = MovementGeneration{generation.maximumDistance,
+                                               {generation.durations, generation.durationCount}};
+    }
+    return rgnReady;
+}
+
 namespace {
 RgnRevision wireRevision(SourceRevision value) noexcept {
     return {value.identity, value.revision};
@@ -93,30 +124,13 @@ struct RequestValues {
         overrides.resize(input.overrideCount);
         std::size_t durations{};
         for (std::size_t i = 0; i < overrides.size(); ++i) {
-            const auto& source = input.overrides[i];
-            auto& target = overrides[i];
-            const auto status = profileKey(source.key, limits.movementKeyBytes, target.key);
+            const auto status = readMovementOverrideValue(input.overrides[i],
+                                                          limits.movementKeyBytes,
+                                                          limits.movementDurations,
+                                                          overrides[i],
+                                                          durations);
             if (status != rgnReady)
                 return status;
-            if (source.objective) {
-                const auto& objective = *source.objective;
-                if (objective.reserved)
-                    return rgnInvalid;
-                target.objective = MovementObjectiveOverride{
-                    {objective.costPerSecond, objective.fixedCost, objective.priority},
-                    revision(objective.model)};
-            }
-            if (source.generation) {
-                const auto& generation = *source.generation;
-                if (generation.durationCount && !generation.durations)
-                    return rgnInvalid;
-                if (generation.durationCount > limits.movementDurations - durations
-                    || generation.durationCount > PTRDIFF_MAX / sizeof(double))
-                    return rgnMemoryLimit;
-                durations += generation.durationCount;
-                target.generation = MovementGeneration{
-                    generation.maximumDistance, {generation.durations, generation.durationCount}};
-            }
         }
         return rgnReady;
     }
@@ -461,4 +475,17 @@ rgnNavigationProfileResolveSectionsWithStrategies(const RgnNavigationProfile* pa
                                  useFollowingProgram != 0,
                                  strategy,
                                  repairChoice);
+}
+
+RgnStatus rgnNavigationProfileInspectMovements(const RgnNavigationProfile* profile,
+                                               RgnMovementConfigurationReport* output) {
+    if (CallGuard::busy())
+        return rgnReentrant;
+    if (!output)
+        return rgnInvalid;
+    *output = {};
+    if (const auto status = access(profile); status != rgnReady)
+        return status;
+    *output = movementInfo(profile->value.configuration);
+    return rgnReady;
 }

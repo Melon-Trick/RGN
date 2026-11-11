@@ -54,6 +54,9 @@ incrémental dans ce périmètre. Le grand DSL reste ouvert ; compteur **17/22**
 Le [registre de smoothing C](docs/build.md#smoothing-registry-transport) est qualifié
 dans son lot natif ; sa [façade Java et les réglages de passe](docs/build.md#java-smoothing-registry)
 sont maintenant qualifiés, sans fermeture de T172.
+Le [catalogue autonome C et les profils consommateurs](docs/build.md#movement-catalogue-transport)
+sont qualifiés dans leur lot ; la génération et la façade Java du catalogue
+restent à réaliser. Le compteur global reste **17/22**.
 
 État du 11 novembre 2026. Référence : [cahier des charges](cahier_des_charges.md).
 Les anciens compteurs 128/222 et 95 actions ne décrivent plus le périmètre.
