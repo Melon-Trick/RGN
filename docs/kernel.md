@@ -15375,3 +15375,27 @@ du catalogue restent P42b ; les anciennes listes Java ne constituent pas encore
 la parité du catalogue autonome. T172 et le backlog global restent ouverts.
 [Décisions/sources](architecture.md#movement-catalogue-transport),
 [preuves ciblées](build.md#movement-catalogue-transport).
+
+
+<a id="movement-catalogue-ffm"></a>
+## Catalogue natif dans les stubs Java générés — T172 P42b1
+
+RgnNative expose les huit fonctions C du catalogue et de l'assemblage/inspection
+des profils. Les neuf layouts générés conservent les pointeurs et les types C,
+y compris la clé passée par valeur, les générations multi-durée et les
+surcharges typées. La génération ne transforme pas le catalogue en liste Java.
+
+Le banc FFM construit un catalogue depuis une arena temporaire puis inspecte
+ses valeurs après fermeture de celle-ci. Il dérive et partage le catalogue,
+contrôle l'identité des payloads hérités, les refus atomiques, les bornes natives
+exactes puis insuffisantes et le mauvais thread. Un profil consomme le même
+catalogue avec surcharge objectif, conserve sa sélection après fermeture du
+catalogue et est inspecté directement. Les appels sont réels, sans imitation
+Java de la résolution native.
+
+Ce raccord qualifie le protocole généré, pas encore une façade publique
+MovementCatalogue, catalogue.select(...), les lifetimes complets des callbacks
+Java ou un nouveau trajet physique. Ces travaux restent P42b2 ; le grand DSL,
+T172 et le compteur global 17/22 restent ouverts.
+[Décisions/sources](architecture.md#movement-catalogue-ffm),
+[preuves et limites](build.md#movement-catalogue-ffm).

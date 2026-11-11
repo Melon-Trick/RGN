@@ -6490,3 +6490,37 @@ relues avant code et lors de l'audit :
 la sélection sont ceux de RGN, pas une prescription de ces sources.
 [Contrat](kernel.md#movement-catalogue-transport),
 [preuves et limites](build.md#movement-catalogue-transport).
+
+
+<a id="movement-catalogue-ffm"></a>
+## Protocole FFM du catalogue — T172 P42b1
+
+U19/U25 demandent le même propriétaire C++ depuis Java. Les neuf records et huit
+fonctions P42a sont ajoutés à la whitelist de l'unique RgnNative généré par OS.
+Les listes complètes sont celles de navigation.h ; aucune nouvelle structure de
+catalogue Java, table de résolution ou signature FFM manuscrite. L'ancien ABI 11
+et ses records ne changent pas.
+
+Le probe C profile_layout ajoute taille, alignement et offset représentatif des
+neuf records. NativeAbiContract les compare aux layouts générés, puis vérifie
+le refus d'une bibliothèque incompatible. MovementCatalogueFfmContract appelle
+les huit fonctions réellement : clé passée par valeur, pointeurs imbriqués,
+génération multi-durée, transfert dans le record de sortie, partage, quotas et
+publication d'un profil avec surcharge. Le transport reste le propriétaire de
+ses refus ; ce banc ne remplace ni l'API publique ni la physique d'exécution.
+
+Le fichier d'arguments jextract reste sous son cap de 65 536 octets : 62 812 sur
+Windows, 62 781 sur Linux. Aucun découpage concurrent de RgnNative, téléchargement
+ou augmentation de quota. La source du banc est inscrite explicitement dans
+bindingContract, hors des tests généraux. Linux utilise le cache de projet WSL
+existant pour ne pas partager le cache Windows ; un échec I/O du mauvais cache
+n'est pas traité comme un échec de l'algorithme.
+
+Alternatives rejetées : handles/fonctions Java écrits à la main, présence d'un
+stub prise pour une preuve de signature, simple succès de compilation, cap
+jextract augmenté ou nouveau build tree. Sources et raisons restent celles du
+[contrat C](#movement-catalogue-transport) : Core Guidelines, Oracle Linker et
+draft ISO C++, trois travaux indépendants relus avant ce raccord. La façade
+publique avec sélection et détention des callbacks reste P42b2.
+[Contrat](kernel.md#movement-catalogue-ffm),
+[preuves](build.md#movement-catalogue-ffm).

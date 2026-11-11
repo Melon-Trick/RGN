@@ -1,5 +1,14 @@
 # Validation pendant la conception de la refonte
 
+Pour P42b, commencer par la génération FFM et la compilation main/bindingContract
+dans les arbres existants, cap jextract inchangé. Etendre le probe profile_layout
+aux neuf nouveaux records du catalogue ; testNativeAbiJava sur Windows/Linux
+vérifie tailles/alignment/offsets et refus ABI incompatible. Ajouter les appels
+générés réels de catalogue avant d'annoncer leur qualification : composition,
+contrats, ressources, ownership et publication. Aucun passage de stubs ne
+qualifie une façade publique ou une nouvelle physique. Scope des consommateurs
+Java à préciser avant leurs tests, selon les owners réellement modifiés.
+
 Pour P42a, construire le transport et movement_catalogue_contract dans les arbres
 existants. Cinq catégories {composition,contracts,resources,ownership,publication}
 par OS, plus les profils consommateurs directs selon les branches effectivement

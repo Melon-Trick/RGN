@@ -38,7 +38,9 @@ sur plans et sessions. Sa [façade Java et l'inspection des réglages](docs/buil
 sont qualifiées jusqu'aux commandes/reçus Ground/Volume/mixte dans leur lot.
 Le [catalogue de mouvements possédé C](docs/build.md#movement-catalogue-transport)
 versionne et partage le catalogue C++ existant avec sélection explicite par profil ;
-ses parcours mixtes statiques/réparables sont qualifiés. Sa façade Java reste en cours.
+ses parcours mixtes statiques/réparables sont qualifiés. Ses
+[stubs Java et layouts C/FFM](docs/build.md#movement-catalogue-ffm) sont qualifiés ;
+la façade publique du catalogue reste en cours.
 Le [service SearchQuery/SearchSpace C](docs/kernel.md#static-search-query-transport)
 expose aussi les recherches natives par tranches et leur copie bornée.
 Le [registre C personnalisé](docs/build.md#static-search-registry-transport)

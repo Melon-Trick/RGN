@@ -12980,3 +12980,53 @@ heap/RSS. Aucun gain CPU/mémoire n'est annoncé. Les stubs et la façade fluide
 du catalogue restent P42b ; T172 et les cinq obligations globales restent ouverts.
 [Contrat](kernel.md#movement-catalogue-transport),
 [décisions et sources](architecture.md#movement-catalogue-transport).
+
+
+<a id="movement-catalogue-ffm"></a>
+## Qualification du protocole FFM catalogue — T172 P42b1
+
+Le 11 novembre : **12 contrôles distincts réussis, six par OS** Windows/Linux
+x64. Génération jextract 25, compilation main/bindingContract et probe C dans les
+arbres existants. Les huit nouvelles fonctions et neuf records sont présents
+dans le même RgnNative généré. Fichiers d'arguments : **62 812 octets Windows**,
+**62 781 Linux**, cap conservé **65 536**. Aucun téléchargement, copie SDK,
+nouveau build tree ou nouvelle campagne physique.
+
+testNativeAbiJava compare taille, alignement et offset représentatif des neuf
+nouveaux records et des anciens records déjà couverts, puis refuse une
+bibliothèque d'ABI incompatible avant navigation. Les anciens layouts et ABI 11
+ne changent pas. Le probe rgn_java_profile_layout est compilé seul pour ce lot.
+
+Cinq testMovementCatalogueFfm{Composition,Contracts,Resources,Ownership,Publication}Java :
+
+- composition : description avec gravité/pose/transfert, arena d'entrée fermée,
+  clés/durées réellement partagées, deux durées et handle de base retiré ;
+- contracts : définition exclusive absente, doublon atomique et diagnostic natif,
+  signatures des entrées profil et outputs nuls refusés ;
+- resources : six limites natives exactes puis un de moins, aucun handle publié ;
+- ownership : share/inspect/destroy réels, mauvais thread avec sortie nettoyée,
+  index absent et survie après fermeture du handle source ;
+- publication : consommation du catalogue par l'assemblage natif, surcharge
+  objectif typée, catalogue fermé et inspection du profil racine encore valide.
+
+Exécution : JDK 25 local, tâches ci-dessus et testNativeAbiJava, --offline ;
+-x :rgn-java-bindings:buildNative après validation des produits concernés,
+-x :rgn-java-bindings:generateFfm seulement après génération réussie. Linux
+réutilise --project-cache-dir build/gradle/root/cache. Le premier appel Linux au
+cache Windows a échoué I/O avant compilation ; il n'a pas été relancé dans ce
+cache. Le banc a été ajouté à la liste bindingContract et son setup a reçu le
+record options requis. Les deux catégories Windows touchées ont été revalidées ;
+ces corrections de banc ne changent ni le kernel ni ses gardes.
+
+Les cinq tâches sont dépendances de check, vérifié par dry-run ; check complet
+n'a pas été exécuté. Pinned clang-format 22.1.8 write/check : 512 sources C/C++,
+aucun écart. Naming du seul probe C modifié via la base Linux existante : **un
+fichier couvert, zéro diagnostic, aucun non parsé**, 511 hors scope. Les deux
+contrats Java sont formatés LLVM 4/100, tokens conservés/idempotence vérifiés et
+types qualifiés limités aux imports. Steering utilisateur inchangé/hors commit.
+
+La façade publique et les lifetimes de callbacks Java du catalogue restent
+P42b2. Aucune qualification d'un nouveau trajet physique, du DSL entier ou d'une
+borne heap/RSS ne résulte de ces stubs. Le backlog reste 17/22.
+[Contrat](kernel.md#movement-catalogue-ffm),
+[décisions/sources](architecture.md#movement-catalogue-ffm).

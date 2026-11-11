@@ -66,6 +66,15 @@ int main(void) {
     COMPOSITION_LAYOUT(RgnHostMovementDefinition, retarget);
     COMPOSITION_LAYOUT(RgnProfileHostMovement, duration);
     COMPOSITION_LAYOUT(RgnProfileMovementExtensions, modelCount);
+    COMPOSITION_LAYOUT(RgnMovementTransfer, terminalChange);
+    COMPOSITION_LAYOUT(RgnMovementDescription, transfer);
+    COMPOSITION_LAYOUT(RgnMovementDefinition, hosted);
+    COMPOSITION_LAYOUT(RgnMovementCatalogueRow, generation);
+    COMPOSITION_LAYOUT(RgnMovementCatalogueInput, work);
+    COMPOSITION_LAYOUT(RgnMovementCatalogueReport, movementIssue);
+    COMPOSITION_LAYOUT(RgnMovementCatalogueEntry, transfer);
+    COMPOSITION_LAYOUT(RgnMovementProfileOverride, definition);
+    COMPOSITION_LAYOUT(RgnMovementCatalogueUse, maximumSelectedDurations);
 #undef COMPOSITION_LAYOUT
     return 0;
 }

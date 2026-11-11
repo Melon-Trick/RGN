@@ -13,6 +13,15 @@ import rgn.internal.ffm.RgnHostMovementSample;
 import rgn.internal.ffm.RgnHostMovementDefinition;
 import rgn.internal.ffm.RgnProfileHostMovement;
 import rgn.internal.ffm.RgnProfileMovementExtensions;
+import rgn.internal.ffm.RgnMovementTransfer;
+import rgn.internal.ffm.RgnMovementDescription;
+import rgn.internal.ffm.RgnMovementDefinition;
+import rgn.internal.ffm.RgnMovementCatalogueRow;
+import rgn.internal.ffm.RgnMovementCatalogueInput;
+import rgn.internal.ffm.RgnMovementCatalogueReport;
+import rgn.internal.ffm.RgnMovementCatalogueEntry;
+import rgn.internal.ffm.RgnMovementProfileOverride;
+import rgn.internal.ffm.RgnMovementCatalogueUse;
 import rgn.internal.ffm.RgnVelocityInterval;
 import rgn.internal.ffm.RgnProfileGravityTransfer;
 import rgn.internal.ffm.RgnPhase;
@@ -117,7 +126,16 @@ public final class NativeAbiContract {
                           "RgnHostMovementCubicReference",
                           "RgnHostMovementDefinition",
                           "RgnProfileHostMovement",
-                          "RgnProfileMovementExtensions"};
+                          "RgnProfileMovementExtensions",
+                          "RgnMovementTransfer",
+                          "RgnMovementDescription",
+                          "RgnMovementDefinition",
+                          "RgnMovementCatalogueRow",
+                          "RgnMovementCatalogueInput",
+                          "RgnMovementCatalogueReport",
+                          "RgnMovementCatalogueEntry",
+                          "RgnMovementProfileOverride",
+                          "RgnMovementCatalogueUse"};
         if (lines.length != names.length + 1)
             throw new AssertionError("Unexpected C layout records: " + output);
         long[] actual = Arrays.stream(lines[0].split("\\s+")).mapToLong(Long::parseLong).toArray();
@@ -204,27 +222,32 @@ public final class NativeAbiContract {
              RgnNavigationVolumeDomain.user$offset()},
             {RgnNavigationSourcePort.sizeof(), RgnNavigationSourcePort.layout().byteAlignment(),
              RgnNavigationSourcePort.state$offset()},
-            {RgnNavigationSourceTransfer.sizeof(), RgnNavigationSourceTransfer.layout().byteAlignment(),
+            {RgnNavigationSourceTransfer.sizeof(),
+             RgnNavigationSourceTransfer.layout().byteAlignment(),
              RgnNavigationSourceTransfer.duration$offset()},
-            {RgnNavigationSourceCompositionLimits.sizeof(), RgnNavigationSourceCompositionLimits.layout().byteAlignment(),
+            {RgnNavigationSourceCompositionLimits.sizeof(),
+             RgnNavigationSourceCompositionLimits.layout().byteAlignment(),
              RgnNavigationSourceCompositionLimits.maximumScratchBytes$offset()},
-            {RgnNavigationSourceComposition.sizeof(), RgnNavigationSourceComposition.layout().byteAlignment(),
+            {RgnNavigationSourceComposition.sizeof(),
+             RgnNavigationSourceComposition.layout().byteAlignment(),
              RgnNavigationSourceComposition.limits$offset()},
-            {RgnNavigationSourceCompositionReport.sizeof(), RgnNavigationSourceCompositionReport.layout().byteAlignment(),
+            {RgnNavigationSourceCompositionReport.sizeof(),
+             RgnNavigationSourceCompositionReport.layout().byteAlignment(),
              RgnNavigationSourceCompositionReport.status$offset()},
-            {RgnSessionSourcePortsReport.sizeof(), RgnSessionSourcePortsReport.layout().byteAlignment(),
+            {RgnSessionSourcePortsReport.sizeof(),
+             RgnSessionSourcePortsReport.layout().byteAlignment(),
              RgnSessionSourcePortsReport.status$offset()},
             {RgnVelocityInterval.sizeof(), RgnVelocityInterval.layout().byteAlignment(),
              RgnVelocityInterval.maximum$offset()},
             {RgnProfileGravityTransfer.sizeof(), RgnProfileGravityTransfer.layout().byteAlignment(),
              RgnProfileGravityTransfer.terminalChange$offset()},
-            {RgnPhase.sizeof(), RgnPhase.layout().byteAlignment(),
-             RgnPhase.extension$offset()},
+            {RgnPhase.sizeof(), RgnPhase.layout().byteAlignment(), RgnPhase.extension$offset()},
             {RgnSmoothingPhase.sizeof(), RgnSmoothingPhase.layout().byteAlignment(),
              RgnSmoothingPhase.begin$offset()},
             {RgnExecutionCommand.sizeof(), RgnExecutionCommand.layout().byteAlignment(),
              RgnExecutionCommand.execution$offset()},
-            {RgnExecutionProposalDetails.sizeof(), RgnExecutionProposalDetails.layout().byteAlignment(),
+            {RgnExecutionProposalDetails.sizeof(),
+             RgnExecutionProposalDetails.layout().byteAlignment(),
              RgnExecutionProposalDetails.coordination$offset()},
             {RgnHostMovementRequest.sizeof(), RgnHostMovementRequest.layout().byteAlignment(),
              RgnHostMovementRequest.duration$offset()},
@@ -234,14 +257,36 @@ public final class NativeAbiContract {
              RgnHostMovementCandidate.priority$offset()},
             {RgnHostMovementSample.sizeof(), RgnHostMovementSample.layout().byteAlignment(),
              RgnHostMovementSample.hasContact$offset()},
-            {RgnHostMovementCubicReference.sizeof(), RgnHostMovementCubicReference.layout().byteAlignment(),
+            {RgnHostMovementCubicReference.sizeof(),
+             RgnHostMovementCubicReference.layout().byteAlignment(),
              RgnHostMovementCubicReference.controls$offset()},
             {RgnHostMovementDefinition.sizeof(), RgnHostMovementDefinition.layout().byteAlignment(),
              RgnHostMovementDefinition.retarget$offset()},
             {RgnProfileHostMovement.sizeof(), RgnProfileHostMovement.layout().byteAlignment(),
              RgnProfileHostMovement.duration$offset()},
-            {RgnProfileMovementExtensions.sizeof(), RgnProfileMovementExtensions.layout().byteAlignment(),
-             RgnProfileMovementExtensions.modelCount$offset()}};
+            {RgnProfileMovementExtensions.sizeof(),
+             RgnProfileMovementExtensions.layout().byteAlignment(),
+             RgnProfileMovementExtensions.modelCount$offset()},
+            {RgnMovementTransfer.sizeof(), RgnMovementTransfer.layout().byteAlignment(),
+             RgnMovementTransfer.terminalChange$offset()},
+            {RgnMovementDescription.sizeof(), RgnMovementDescription.layout().byteAlignment(),
+             RgnMovementDescription.transfer$offset()},
+            {RgnMovementDefinition.sizeof(), RgnMovementDefinition.layout().byteAlignment(),
+             RgnMovementDefinition.hosted$offset()},
+            {RgnMovementCatalogueRow.sizeof(), RgnMovementCatalogueRow.layout().byteAlignment(),
+             RgnMovementCatalogueRow.generation$offset()},
+            {RgnMovementCatalogueInput.sizeof(), RgnMovementCatalogueInput.layout().byteAlignment(),
+             RgnMovementCatalogueInput.work$offset()},
+            {RgnMovementCatalogueReport.sizeof(),
+             RgnMovementCatalogueReport.layout().byteAlignment(),
+             RgnMovementCatalogueReport.movementIssue$offset()},
+            {RgnMovementCatalogueEntry.sizeof(), RgnMovementCatalogueEntry.layout().byteAlignment(),
+             RgnMovementCatalogueEntry.transfer$offset()},
+            {RgnMovementProfileOverride.sizeof(),
+             RgnMovementProfileOverride.layout().byteAlignment(),
+             RgnMovementProfileOverride.definition$offset()},
+            {RgnMovementCatalogueUse.sizeof(), RgnMovementCatalogueUse.layout().byteAlignment(),
+             RgnMovementCatalogueUse.maximumSelectedDurations$offset()}};
         for (int index = 0; index < names.length; ++index) {
             String[] fields = lines[index + 1].split("\\s+");
             if (fields.length != 4 || !fields[0].equals(names[index]))
