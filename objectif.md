@@ -25,104 +25,101 @@ Le raccord incrémental Java dispose de son [audit de périmètre P40c](docs/ker
 les [couches et leur provenance](docs/build.md#java-repair-layers) sont archivées,
 commit ca65c289e poussé. Le grand DSL et les obligations globales restent ouverts.
 
-### Action courante — P41 — Registre de smoothing extensible C/Java
+### Action courante — P42 — Catalogue de mouvements partagé dans les bindings
 
 #### Contexte et résultat requis
 
-U05/U19/U25 demandent des stratégies nommées et composables, définies d'abord
-par le C++. Le [registre C réutilisable](docs/kernel.md#smoothing-registry-transport)
-rejoint maintenant le SmoothingRegistry natif, ses tokens et ses essais physiques.
-Ses [24 contrôles ciblés et limites](docs/build.md#smoothing-registry-transport)
-sont archivés ; commit 8ec8d57ab poussé. Le grand DSL et le backlog **17/22**
-restent ouverts ; ce raccord natif seul n'est pas la façade Java.
+U04 impose un catalogue commun disponible, puis une sélection explicite par
+profil. U07/U19/U25 demandent partage borné, versions immuables, chaînes natives
+et même contrôle depuis Java. Le [registre de smoothing C/Java et ses réglages](docs/kernel.md#java-smoothing-registry)
+sont archivés avec leur audit et [34 validations ciblées](docs/build.md#java-smoothing-registry),
+commit c0ebec531 poussé. La parité globale des bindings et le backlog **17/22**
+restent ouverts ; le prochain écart constaté est le catalogue autonome.
 
-#### Unité courante — P41b, réglages de passe et bindings Java
+#### Unité courante — P42a, audit et raccord C du catalogue existant
 
-L'audit précédent du code courant constate :
+Constats du code courant, à approfondir avant signatures/code :
 
-- navigation.h expose RgnSmoothingRegistryInput/Report, create/add/inspect/destroy
-  et PlanSmoothWithRegistry/SessionSmoothWithRegistry ; les anciens layouts ABI 11
-  et callback HOST sont conservés.
-- build.gradle.kts sélectionne explicitement les fonctions/records jextract.
-  Les six entrées et deux nouveaux records ne sont pas encore sélectionnés.
-  Conserver le même RgnNative, le plafond d'arguments 65 536, les distributions
-  existantes et les mêmes destinations ; ne pas augmenter le cap implicitement.
-- SmoothingWire.callback réutilise RgnSmoothingCallback et SmoothingPassHandle,
-  avec CallbackStatus pour les exceptions. Le propriétaire Java actuel des plans/
-  sessions doit rester unique ; retrouver les vrais fichiers par rg avant édition.
-- SmoothingPassHandle fournit inspect/phase/keep/shortcut/reshape contraint, garde
-  thread/arena et borne les transferts de knots par le scratch natif déclaré.
-  Il doit rester la capacité commune aux callbacks HOST et enregistrés.
-- SmoothingPassInfo expose seulement état/cursor/work/scratch/reshape. Le natif
-  SmoothingPass.settings donne aussi la sélection ordonnée, maximumAttempts/Span/
-  Models/FixedJunctions/OutputBytes/Passes et les paramètres gradient/natural.
-  maximumConfigurationBytes est une limite de conversion du transport, pas un
-  champ de SmoothingSettings natif : ne pas inventer sa valeur dans l'inspection.
+- modules/rgn-kernel/include/rgn/movement/movement_catalogue.h expose déjà
+  MovementCatalogue (revision/find/entries/statistics) et MovementCatalogueBuilder
+  (base/entries/replace/build). Le résultat possède clés/durations/modèles, partage
+  les entrées inchangées sans retenir le répertoire de base. Les limites bornent
+  nouvelles entrées/clés/durations/bytes et le PMR doit survivre aux références.
+- MovementCatalogueInput combine clé, révision de modèle, description native OU
+  modèle hôte possédé, et génération (distance/durations). Ne pas réduire cette
+  surface aux prototypes CubicMovement ou à un nom de comportement.
+- NavigationConfigurationBuilder.movements consomme déjà le catalogue et une
+  sélection. Le contrat T13 de surcharges atomiques, coûts/permissions séparés,
+  versions immuables et partage sous quotas est approuvé et ne doit pas être
+  redessiné. Vérifier aussi les sélections/profils et leurs propriétaires natifs.
+- navigation.h n'expose pas de propriétaire RgnMovementCatalogue autonome.
+  NavigationProfile.Builder.movements Java transmet une liste plate par profil.
+  navigation_profile.cpp convertit C entrées et S clés dans le scratch de setup,
+  puis crée son catalogue avant résolution. Il ne faut pas créer une seconde
+  implémentation de catalogue pour ajouter le binding.
 
-#### Décisions de direction et prochaine action
+Résultat visé de P42 : créer/versionner/inspecter un catalogue natif possédé,
+sélectionner explicitement des mouvements et consommer cette même source dans
+les profils C/Java avec les contrats de partage/permissions déjà natifs.
+Ajouter un mouvement au disponible ne doit activer aucun profil implicitement.
+Le DSL attendu catalogue.select(...) doit être une composition réelle du service,
+pas un filtre Java ou un builder contenant des algorithmes/plans concurrents.
 
-Relire les sources primaires, puis fixer les signatures exactes ici avant code.
-Dans le périmètre délégué :
+#### Audit et décisions avant implémentation
 
-1. Compléter la lecture de configuration d'une passe par une extension C additive,
-   sous token emprunté : paramètres scalaires et choix ordonné à clés extensibles.
-   Réutiliser les codecs/records de valeur existants quand leurs unités et présence
-   correspondent, sans réinterpréter une enum fermée comme registre complet.
-   Borner toute copie variable (clés/nombre de passes) et conserver les erreurs/
-   durée de vie. Ne pas renvoyer un réglage de transport comme une valeur native.
-2. Générer les stubs complets Windows/Linux dans le module existant. Ne pas
-   écrire de downcalls concurrents manuels ou dupliquer les DTO générés.
-3. Ajouter une façade SmoothingRegistry publique dans motion/smoothing, son
-   propriétaire runtime dans sa famille et les seules conversions dans transport.
-   Réutiliser l'interface SmoothingPass.Strategy et le gestionnaire de pass existant,
-   pas un deuxième moteur de smoothing ou un owner parallèle de plan/session.
-4. Le registre natif est emprunté pendant smooth, pas capturé au contexte. Les
-   callbacks/stubs/user Java sont retenus jusqu'au destroy natif réussi. Refus de
-   close/add imbriqué ou mauvais thread ne ferme aucune arena. Les exceptions
-   restent attribuées à l'opération/au plan, pas à un diagnostic global partagé.
-5. Exposer le terminal natif à NavigationPlan et NavigationSession sans retirer
-   les overloads HOST existants ; éviter une surcharge de même arité ambiguë pour
-   null. Les clés viennent du profil fluide C++/Java existant. Ordre et doublons,
-   grant partagé, capacités physiques et publication atomique restent natifs.
-6. Quotas publics : ceux de setup du registre et ceux du pass pour les transferts.
-   Le compteur logique du registre garde ses exclusions documentées, sans promesse
-   heap/RSS. Aucun réglage, retry, allocation de sortie ou croissance de grant caché.
+1. Lire movement_catalogue.h/.cpp, les profils et les règles de surcharge,
+   NavigationConfigurationBuilder::movements, catalogue_tests/profile_tests,
+   navigation_profile.cpp/NavigationProfileWire et NativeProfileBuilder.
+   Relever les écarts réels des descriptions génériques, génération multi-durée,
+   modèles hébergés, limites, statistiques, révisions et contrats de sélection.
+2. Proposer les records/handles C additifs minimaux qui possèdent le catalogue
+   C++ existant, son PMR et les modèles/callbacks nécessaires. Fixer ici avant
+   code qui retient chaque référence, sous quel budget et jusqu'à quel destroy.
+   Aucun nouveau module, propriétaire de mouvement ou moteur de résolution.
+3. Comparer emprunt pendant setup et partage du catalogue publié dans les
+   profils. Choisir d'après les lifetimes natifs, sans recopier ses données
+   ni multiplier les owners pour simuler la détention. Préserver les contraintes
+   owner-thread/PMR, y compris références faibles et callback models externes.
+4. Les nouvelles versions doivent partager les entrées inchangées et refuser
+   doublons/remplacements inconnus/révisions incompatibles atomiquement.
+   Quotas/grants restent publics, comptages nouveaux/hérités distincts et
+   pas de retry ou croissance cachée. Les plafonds PMR et bytes logiques ne
+   doivent pas être confondus avec heap/RSS ou allocations hôtes.
+5. Raccorder le catalogue au constructeur canonique de profils existant, sans
+   dupliquer les branches de résolution ou normaliser des clés hôtes. Les
+   anciennes listes restent un adaptateur vers ce service ; retirer toute
+   conversion devenue inutile avec ses registrations/tests/docs.
+6. P42a vise le socle C réel et ses consommateurs physiques ; génération FFM
+   et façade fluide Java suivent dans P42b. Ne pas déclarer la parité globale
+   ou P42 terminée sur les seuls handles C/stubs.
 
-Comparer avant de fixer les détails : inspection scalaire + clé indexée contre
-snapshot variable, partage du gestionnaire de pass existant contre callbacks ad hoc,
-terminal nommé distinct contre surcharge ambiguë. Le registre possédé réutilisable,
-l'emprunt synchrone et les gardes C ont déjà leur [justification](docs/architecture.md#smoothing-registry-transport).
-Ne pas les rouvrir sans problème concret découvert dans les sources.
-
-Sources primaires indépendantes à relire pour les détails nouveaux :
-[Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
-(ABI, upcalls et lifetimes),
+Relire au moins trois sources primaires indépendantes avant chaque choix nouveau,
+avec alternatives/limitations et distinction exigences utilisateur/propositions :
 [Core Guidelines I.1/R.1/R.3](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i1-make-interfaces-explicit)
-(contrats et ownership),
+(contrats/ownership),
+[Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+(ABI et callbacks),
 [ROS 2 Parameter design](https://design.ros2.org/articles/ros_parameters.html)
-(lecture cohérente et rejet par leur propriétaire). Les signatures et compteurs
-RGN viennent du code audité ; ces sources ne prescrivent pas notre API.
+(groupes cohérents et validation par le propriétaire), complétées par la
+spécification primaire des memory_resource/shared_ptr pour le partage PMR si
+nécessaire. Les DTO et priorités exactes viennent des contrats RGN existants.
+L'autorisation de décider l'architecture dans ce produit reste acquise.
 
 #### Validation et fin de l'unité
 
 Fixer le scope effectif dans tools/test/DEVELOPMENT.md avant tests. Cinq catégories
-significatives : composition de callbacks builtin/personnalisés et paramètres,
-contrats physiques/refus atomiques, ressources exactes, ownership/callbacks,
-publication de plans/sessions puis commandes/reçus. Réutiliser les fixtures
-qualifiées Ground/Volume/mixte quand les terminaux modifiés les touchent ; aucun
-ordinal dense Ground inventé et aucune physique Minecraft annoncée hors serveur.
+significatives : versions/sélections/partage, contrats et refus atomiques,
+ressources exactes, ownership/callbacks/PMR et publication/effets physiques sous
+profils. Réutiliser les fixtures existantes Ground/Volume/mixte selon les entrées
+touchées et leurs hypothèses ; ne pas inventer des IDs ou une physique universelle.
+Choisir les régressions d'après les propriétaires modifiés, pas une campagne globale.
 
-Régressions limitées aux gestionnaires de pass, codecs et owners modifiés.
-Le socle P41a donne les cinq CTests du registre et les deux contrats Volume/mixte
-si du code C++ de passe change ; ne pas rejouer toutes les recherches incrémentales.
-Les arbres, JDK, jextract, bibliothèques et classes existants sont réutilisés.
-Pas de nouveau build tree/SDK/caches de rapports ou téléchargement implicite.
-
-Si du C++ change, format épinglé et naming sur les unités modifiées via les bases
-existantes ; signaler les fichiers non parsés. Ne pas annoncer de performance
-sans mesure comparable ; pas de profil global pour du transport sans changement
-de calcul. Préserver docs/edgn/steering.txt et test/integrations/foxglove.
+Construire dans les arbres CMake existants, format épinglé puis naming des seules
+unités modifiées via les bases existantes, en signalant les non parsées. Aucun
+nouveau build tree/SDK ou téléchargement implicite. Commenter toute optimisation
+avec tailles, temps/mémoire, garanties/exclusions ; conserver des mesures comparables
+avant de revendiquer un gain. Préserver FlameGraph, steering.txt et foxglove.
 
 Archiver décisions/sources/limites/preuves dans docs/, commit/push de l'unité,
-puis remplacer ce bloc par la suivante. Ne fermer P41 qu'après audit de sa parité
-entière ; ni T172 ni l'objectif global ne se ferment sur cette tranche.
+puis remplacer ce bloc par la suivante. L'objectif reste la refonte entière ;
+ni T172 ni les obligations globales ne se ferment sur cette tranche.
