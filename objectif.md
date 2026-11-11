@@ -24,138 +24,89 @@ Le transport ABI 11 expose les sources Ground/Volume, ports/transferts, profils
 et corps. Le même catalogue natif compose les mouvements déclaratifs et
 les modèles hôtes.
 
-### Action courante — P39.2 — factories du registre statique C
+### Action courante — P39.3 — registre statique dans les contextes et profils C
 
 #### Contexte et résultat visé
 
-U05/U25 demandent des solveurs enregistrables complets, définis en C++ puis
-exposés par les vrais bindings. Le [socle SearchQuery/SearchSpace C](docs/kernel.md#static-search-query-transport)
-est disponible avec [ses preuves bornées](docs/build.md#static-search-query-transport).
-Il transporte sources, avances, annulation, résultats et crédits natifs ;
-il ne fournit encore que le registre intégré. Le backlog reste **17/22**.
+U05/U25 demandent que les stratégies enregistrées rejoignent les grands
+chaînages natifs et leurs bindings. Le [registre C de factories](docs/kernel.md#static-search-registry-transport)
+possède un vrai SearchRegistry et fournit [son cycle de requête qualifié](docs/build.md#static-search-registry-transport).
+L'API directe rgnSearchOpenWithRegistry ne suffit pas à composer une navigation.
+Le backlog reste **17/22**, sans fermeture du point global bindings.
 
-Le noyau conserve SearchRegistry::add(SearchFactory) et SearchQuery. Une
-factory crée un owner d'algorithme qui peut vivre après son registre ; elle
-transfère/partage donc tout contexte retenu. Le C++ NavigationContext capture
-les registres possédés. C et Java choisissent encore les modes intégrés dans
-les profils/contextes. Le [tableau de parité](docs/build.md#binding-contract-coverage)
-garde ce raccord et celui de la réparation incrémentale explicitement ouverts.
+État constaté : captureNavigationContext (navigation_context.cpp) remplace
+encore les registres par les deux ensembles intégrés avant capture. Ce helper
+est partagé par Ground, Volume et source_composition.cpp. Le builder C++
+accepte déjà les registries possédés. navigation_profile.cpp et
+navigation_sections.cpp convertissent encore les choix de recherche par
+strategyKey(uint32_t). Le profil natif porte pourtant une clé possédée.
+Le raccord doit donc conserver les mêmes services, pas créer un moteur C.
 
 #### Prochaine action concrète
 
-1. Lire le socle search_query.cpp et ses SourceScope/Source, puis les
-   factories et consommateurs natifs. Établir comment un callback de
-   factory obtient un emprunt du SearchSpace natif et comment la requête
-   créée conserve son état, workspace et stubs. Le simple transport d'un
-   graphe fourni par C ne constitue pas encore cet emprunt inverse.
-2. Documenter avant code un protocole complet de factory/query : création,
-   advances, annulation, rapport conservé, copie atomique et destruction.
-   Revoir les sources primaires ci-dessous et compléter si le choix les
-   dépasse. Comparer vtable de query, plugin C++ binaire et callback de
-   score ; ce dernier ne couvre pas le contrat demandé. Définir précisément
-   les callbacks de source et leurs jetons, sans exposition de pointeurs
-   C++ opaques au Java ni copie complète du graphe.
-3. Implémenter le registre C possédé sur SearchRegistry et ce protocole,
-   avec setup borné, clés immuables et refus de remplacement. Ajouter une
-   ouverture explicite avec registre au même owner RgnSearchQuery ; les
-   appels historiques restent intégrés. La rétention des factories et
-   requêtes doit empêcher de détruire des stubs encore appelables. Aucun
-   registre ambiant, deuxième owner d'algorithme ou résultat synthétique.
-4. Qualifier trois à cinq catégories C sur Windows/Linux : factory réellement
-   appelée sur la source native, avances/copie et refus, durée de vie et
-   réentrance/confinement, crédits/workspace/staging, invalidité/révisions.
-   Une extension de test peut déclarer une capacité restreinte ; elle ne
-   prouve ni l'optimalité de toutes les extensions ni la réalisation physique.
-   Conserver les deux solveurs intégrés et leurs refus exacts.
-5. Réutiliser les arbres et scopes de tools/test/DEVELOPMENT.md ; définir le
-   nouveau scope avant les validations. Formatter et auditer les unités
-   modifiées, archiver contexte/choix/preuves dans docs/, commiter et pousser
-   les unités cohérentes. Remplacer cette action après sa qualification.
+1. Lire les trois consommateurs de capture, les inputs de profil/sections
+   et le résolveur de configuration. Établir les durées du registre dans
+   contexte, requête et plan, ainsi que le chemin réel des permissions,
+   révisions, caps de clé et surcharges. Le profil reste des données :
+   il ne doit pas retenir des callbacks d'algorithme.
+2. Définir avant code les entrées additives minimales pour choisir le
+   registre lors de capture et une clé extensible dans le profil/routing.
+   Réutiliser shareRegistry et NavigationBuilder::search(shared_ptr), le
+   helper commun et les owners existants. Comparer paramètre de création,
+   clone/reconfiguration de contexte et matrice de wrappers ; documenter
+   choix, alternatives, limites et au moins trois sources indépendantes.
+   Aucun choix de signature publique n'est encore arrêté pour cette action.
+3. Implémenter le raccord aux mêmes providers et au résolveur. Les anciens
+   records/symboles restent intégrés ; une clé inconnue n'est jamais un
+   fallback. La sélection d'un algorithme ne donne aucun droit de changer
+   le corps, ses mouvements, les coûts ou les quotas. Le contexte partagé
+   garde ses callbacks jusqu'à la dernière utilisation native, sans copie
+   du graphe par agent ni registre global.
+4. Qualifier trois à cinq catégories C sur les parcours physiques existants
+   Ground/Volume et leur composition : contexte/profil réel, callbacks
+   réellement appelés, propriétés/permis/révisions, ressources et ownership,
+   refus avant admission/publication. Aller jusqu'aux commandes et reçus
+   lorsque le parcours est admis. Un graphe jouet à un saut ne prouve pas
+   ce raccord général. Ne pas contourner les validations avec une extension
+   de test ou laisser un rapport Found autoriser un mouvement à lui seul.
+5. Définir le scope dans tools/test/DEVELOPMENT.md avant les validations,
+   construire uniquement les cibles concernées dans les arbres existants
+   Windows/Linux, formatter puis auditer les unités modifiées. Archiver
+   contexte, décisions, preuves et limites dans docs/, commiter/pousser
+   les unités cohérentes, puis remplacer entièrement cette action.
 
-#### Décision P39.2.1 — protocole de factory, avant code
+#### Contraintes et continuité
 
-Retenir une définition C create/advance/copy/cancel/destroy. create et
-advance publient leur snapshot de rapport : même une initialisation qui
-prépare déjà des états ou une solution reste visible, sans appel VM depuis
-report() noexcept. Les compteurs de source/travail/mémoire sont natifs ;
-le compteur interne staleEntries est fourni cumulativement par l'extension.
- Chaque create
-publie un userdata de requête distinct ; le wrapper implémente le SearchQuery
-natif, conserve son rapport sans callback depuis report() noexcept et détruit
-son état avant son workspace. Un état partiellement publié par create est
-détruit même sur refus/exception. Ready d'ouverture
-signifie owner publié, pas solution trouvée : le rapport peut porter un refus
-terminal de create. destroy est nonthrowing ; une violation est contenue et
-comptée par retirementFailures du registre, sans rejouer la destruction. Un registre C garde ses callbacks vivants
-et refuse de fermer tant qu'un consommateur les retient. Le contrat C++ de
-factory conserve sa liberté de partager/transférer son contexte.
+L'ABI reste explicite ; ne pas agrandir un ancien record en place sous le
+même numéro. Les nouvelles clés sont des valeurs extensibles, pas des enums
+par algorithme. Le propriétaire de configuration copie les clés sous ses caps
+et le registre les résout à la consommation. Les fonctions ne sont pas des
+données de profil. Les snapshots, les IDs, les révisions et les grants de
+recherche/admission restent ceux des propriétaires existants.
 
-La requête C déjà exposée reçoit un overload explicite avec registre. Les
-fonctions d'algorithme accèdent au SearchSpace natif par jetons temporaires :
-evaluate, expand vers un consommateur de transitions, exhaustion. Les scopes
-existants de crédits/scratch sont partagés ; un consommateur de transition
-reçoit son propre jeton sans accès récursif à la source. Pas de copie du
-graphe. Le jeton d'algorithme et son scratch ferment immédiatement au retour
-du callback, avant toute validation native qui pourrait rappeler des
-métadonnées hôtes. La vérification du but reçoit un emprunt interne distinct.
-Exhaustion protège aussi la source contre une entrée récursive. Un scope d'avance limite les expansions demandées par la tranche.
+Le rapport d'une extension respecte la source et l'objectif exact du noyau.
+Le transport ne prouve pas son optimalité ; les modèles/candidats et la
+validation physique restent obligatoires. Une source partielle ne prouve
+pas NoPath et une révision modifiée ne permet pas une continuation implicite.
+Le registre conserve des stubs vivants ; fermeture/réentrance/confinement ne
+peuvent être assouplis pour faire passer une démo.
 
-Un workspace monotone par requête est borné par SearchLimits.maximumBytes,
-partagé avec scratch et staging de copie du wrapper. Les allocations du
-workspace restent valides jusqu'à destroy ; le scratch expire au callback.
-Les contrôleurs fixes et allocations VM/hôtes restent explicitement hors
-payload, sans borne agrégée revendiquée. Les refus ignorés sont latched.
-Le wrapper compte ses opérations/source et vérifie statuts, révision, bornes
-états/file, résultat fini, forme du chemin et but terminal. Cela ne prouve ni
-l'optimalité ni chaque arc d'une extension arbitraire ; les contrats de
-source/coûts et l'admission physique native restent obligatoires.
+Après ce raccord, la génération FFM et la façade Java doivent encore exposer
+le même registre et ses choix dans les chaînes. La réparation incrémentale
+personnalisée, le smoothing et le catalogue autonome gardent leurs écarts dans
+remaining.md. Ne pas les considérer comme clos par cette seule action C.
 
-Adapter un callback est O(1), hors génération du jeton sous contention et
-calcul hôte. Énumérer D transitions coûte O(D) avec stockage externe au
-wrapper, sans table de voisins retenue. Copier P étapes est O(P) temps et
-O(P) staging borné, plus la vérification du but et l'algorithme hôte.
-Setup N factories/K octets de clés : O(N+K) stockage standard hors payload ;
-lookup hash moyen O(K), pire O(N*K). Aucun gain mesuré annoncé.
+#### Sources initiales à relire et compléter
 
-Alternatives : plugin C++ binaire (ABI compiler/VM non transportable),
-callback de score (pas un solveur), rapport VM appelé depuis noexcept
-(frontière d'exception fragile), registre global (sélection implicite),
-mémoire opaque supposée gratuite (quota mensonger). Les trois sources ci-dessous
-ont été relues avant ce choix : OMPL pour l'owner de solveur et sa terminaison,
-Boost pour les rôles source/heuristique/visiteur, Linker pour l'ABI, la durée
-des stubs et les exceptions. Aucune ne prouve la sûreté de l'adaptateur.
-
-#### Limites et continuité obligatoires
-
-Ce lot n'achève pas U25 : le registre doit ensuite être sélectionnable dans
-les contextes/profils et exposé à Java avec les mêmes propriétaires. La
-réparation demande son propre contrat de session sur graphes immuables et
-change sets partagés ; ne pas la simuler par une recherche statique relancée.
-Le smoothing et le catalogue autonome gardent leurs écarts dans remaining.md.
-
-Les mouvements restent déclarés par l'hôte. Les algorithmes intégrés ne sont
-pas recopiés en Java. Les validations géométriques/physiques et l'admission
-restent dans leurs propriétaires natifs, même quand le chemin provient d'une
-extension. Un rapport de recherche n'est pas une autorisation de mouvement.
-
-Une erreur callback/limite ignorée reste terminale pour la recherche concernée.
-L'original de crédit n'est pas renouvelé par avance ou copie. Les coûts,
-IDs/actions, statuts et révisions restent les mêmes que ceux du noyau. Préciser
-les allocations natives comptées et les coûts VM/hôtes hors comptes, sans
-revendiquer une borne agrégée ou du temps mural pour un callback coopératif.
-
-#### Sources initiales et choix restant à formaliser
-
-Architecture déléguée, pas de nouvelle porte d'approbation. Aucun format de
-factory C n'est encore arrêté ; les lectures suivantes contraignent le choix :
+Architecture déléguée : aucune nouvelle demande d'approbation par étape.
+Ces références contraignent le choix ; elles ne prouvent pas l'implémentation :
 
 - [OMPL Planner](https://ompl.kavrakilab.org/classompl_1_1base_1_1Planner.html) :
-  état de solveur et cycle de vie distincts du problème ; modèle continu,
-  ne prouve pas nos IDs discrets ni notre objectif exact.
+  propriétaire de solveur distinct du problème et de sa terminaison ;
+  ses graphes continus ne prouvent pas nos IDs/coûts discrets.
 - [Boost Graph A*](https://www.boost.org/latest/libs/graph/doc/html/graph/algorithms/shortest_paths/astar_search.html) :
-  source/graphe, heuristique et visiteurs sont des rôles différents ; aucune
-  dépendance ni reprise de source envisagée pour cet adaptateur.
+  graphe/heuristique/visiteurs distincts ; aucune dépendance de production.
 - [Oracle Java 25 Linker](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html) :
-  correspondance ABI, confinement et durée des upcalls ; exceptions contenues.
-- [Koenig, Likhachev et Furcy, LPA*](https://idm-lab.org/bib/abstracts/Koen04a.html) :
-  réutilisation de l'état à travers les changements, distincte de la statique.
+  ABI, confinement, durées des stubs et exceptions à contenir.
+- [Google AIP-180](https://google.aip.dev/180) : compatibilités source,
+  transport et sémantique ; analogie à borner, car ses exemples sont réseau.
