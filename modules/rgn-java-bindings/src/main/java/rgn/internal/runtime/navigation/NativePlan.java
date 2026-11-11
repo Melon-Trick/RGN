@@ -157,22 +157,33 @@ public final class NativePlan implements NavigationPlan {
                 RgnNative.rgnPlanAdvance(handle, maximumExpansions, reportBuffer));
             report = PlanWire.readReport(code, reportBuffer);
             var failure = callbacks.failure();
-            // O(1) first terminal-cause pin per plan, with no shared last-error map.
-            // Other requests may reset the transient parent; this failed query keeps
-            // its cause only for its terminal status. Host Throwable storage is separate.
-            if (preparationFailure == null && failure != null && code != Status.READY &&
-                code != Status.PLANNING) {
-                preparationFailure = failure;
-                preparationFailureStatus = code;
-            }
-            if (preparationFailureStatus == code)
-                failure = preparationFailure;
+            failure = rememberPreparationFailure(code, failure);
             if (failure != null)
                 throw new PlanningException(report, failure);
             return report;
         } finally {
             leaveNative();
         }
+    }
+
+    private Throwable rememberPreparationFailure(Status code, Throwable failure) {
+        // O(1) first terminal cause per preparation episode, without a shared map
+        // or copied stack. Other requests may reset the transient parent; host
+        // Throwable storage and native calculations remain separate.
+        if (preparationFailure == null && failure != null && code != Status.READY &&
+            code != Status.PLANNING) {
+            preparationFailure = failure;
+            preparationFailureStatus = code;
+        }
+        return preparationFailureStatus == code ? preparationFailure : failure;
+    }
+    /** Only after native commit: an explicit episode retires its predecessor's fault.
+     * Pin a failure already returned by this new episode, without resetting any grant. */
+    void adoptPreparationEpisode(Report next, Throwable failure) {
+        report = Objects.requireNonNull(next);
+        preparationFailure = null;
+        preparationFailureStatus = null;
+        rememberPreparationFailure(next.status(), failure);
     }
 
     /** Cancel preparation before admission, leaving this handle open for inspection. */

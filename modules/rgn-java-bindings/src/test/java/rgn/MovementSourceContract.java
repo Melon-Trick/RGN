@@ -61,7 +61,7 @@ public final class MovementSourceContract {
         boolean empty, invalidState, missingState, missingAction, blocked, drift, workFailure,
             scratchFailure;
         boolean swallowStaging, reemit, reentered;
-        Throwable revisionError, stateError, expandError;
+        Throwable revisionError, stateError, expandError, describeError;
         Availability completeness = Availability.READY;
         Context saved;
         Sink savedSink;
@@ -128,6 +128,8 @@ public final class MovementSourceContract {
         public Lookup describe(long action, Context context) {
             ++calls;
             saved = context;
+            if (describeError != null)
+                throw (RuntimeException)describeError;
             return new Lookup(Availability.READY, action == ACTION && !missingAction
                                                       ? Optional.of(transition())
                                                       : Optional.empty());
@@ -632,7 +634,73 @@ public final class MovementSourceContract {
             }
         }
     }
+    private static void episodeDiagnostics() {
+        var host = new Host();
+        var later = new IllegalArgumentException("later repair episode marker");
+        try (var context = context(host, 8192, LIMITS);
+             var request =
+                 request(context, host, SearchStrategy.A_STAR, IncrementalStrategy.LPA_STAR);
+             var session =
+                 request.openSession(new AgentPlanRequest.SessionRevisions(
+                                         SOURCE, new Revision(24, 1), new Revision(30, 1)),
+                                     WORK)) {
+            host.describeError = MARKER;
+            try {
+                ready(session);
+                throw new AssertionError("initial describe fault");
+            } catch (PlanningException error) {
+                require(error.report().status() == Status.CALLBACK_FAILURE &&
+                            error.getCause() == MARKER,
+                        "first episode cause");
+            }
+            var refused = session.repair(
+                new NavigationSession.Change(SOURCE, new Revision(24, 1), new Revision(24, 2),
+                                             new Revision(30, 2), new Revision(0, 0), WORK, 65536),
+                new long[] {0, GOAL}, host.validator(false));
+            require(!refused.committed() && refused.status() == Status.INVALID,
+                    "invalid snapshot refuses before native episode commit");
+            try {
+                session.advance(4);
+                throw new AssertionError("refused repair erased the first fault");
+            } catch (PlanningException error) {
+                require(error.getCause() == MARKER, "refusal preserves prior cause");
+            }
+            host.describeError = later;
+            var repair = session.repair(
+                new NavigationSession.Change(SOURCE, new Revision(24, 1), new Revision(24, 2),
+                                             new Revision(30, 2), new Revision(7, 2), WORK, 65536),
+                new long[] {0, GOAL}, host.validator(false));
+            require(repair.committed(),
+                    "physical failed assembly accepts an explicit new episode: " + repair);
+            require(session.publishWorld(new Revision(7, 2)) == Status.READY,
+                    "publish current episode world explicitly");
+            try {
+                for (int step = 0; step < 16; ++step)
+                    session.advance(4);
+                throw new AssertionError("later describe fault: " + session.report());
+            } catch (PlanningException error) {
+                require(error.report().status() == Status.CALLBACK_FAILURE &&
+                            error.getCause() == later,
+                        "committed repair must not reuse an earlier episode's cause: " +
+                            error.getCause());
+            }
+            host.describeError = null;
+            var recovered = session.repair(
+                new NavigationSession.Change(SOURCE, new Revision(24, 2), new Revision(24, 3),
+                                             new Revision(30, 3), new Revision(7, 3), WORK, 65536),
+                new long[] {0, GOAL}, host.validator(false));
+            require(recovered.committed() && recovered.callbackFailure().isEmpty(),
+                    "healthy episode has no stale cause");
+            require(session.publishWorld(new Revision(7, 3)) == Status.READY,
+                    "publish healthy world explicitly");
+            require(ready(session).status() == Status.READY &&
+                        session.admit(new Revision(70, 1), WORK).committed(),
+                    "healthy explicit repair admits");
+            drive(session.execution(), new Revision(7, 3));
+        }
+    }
     private static void publication() {
+        episodeDiagnostics();
         var host = new Host();
         try (var context = context(host, 8192, LIMITS);
              var request = request(context, host, SearchStrategy.A_STAR, null);

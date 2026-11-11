@@ -13438,3 +13438,33 @@ Le lot ne clôt pas U25 ni le backlog global 17/22 : lectures/injection/partage
 GroundMesh/Volume, rotations cardinales et contrôles planaires restent ouverts.
 [Contrat](kernel.md#host-physical-source-java),
 [décisions et trois sources](architecture.md#host-physical-source-java).
+
+
+<a id="episode-planning-diagnostics"></a>
+## Cause terminale par épisode explicitement commis — T172 P43b2b3
+
+Le contrôle supplémentaire de MovementSourcePublication reproduit deux erreurs
+describe successives séparées par une réparation commise et une publication
+live explicite : le second advance exposait le premier Throwable. Une première
+version du témoin omettait la publication live et rencontrait STALE ; celle-ci
+reste obligatoire, aucun contrôle natif n'est affaibli pour provoquer le défaut.
+Le témoin correct reproduit la cause périmée, puis passe avec l'adoption du
+rapport/diagnostic de la préparation lors du commit natif.
+
+Trois scénarios du témoin : snapshot invalide refusé avant commit avec première
+cause conservée ; nouveau défaut après commit avec nouvelle cause ; réparation
+saine sans cause périmée, admission puis effets/reçus observés jusqu'à l'arrivée.
+Les sources gardent aussi leurs contrôles entre demandes indépendantes.
+
+Windows et Linux : **16 tâches JVM ciblées passent**, huit par OS, BUILD
+SUCCESSFUL en 7 s / 3 min 18 s, compilation incluse. Scope : MovementSource{Contracts,Ownership,
+Publication}, IncrementalContext{Ownership,Publication}, NavigationContextEpochs,
+StopRestartEpochs et SourceCompositionRepair. Pas de campagne générale : ces
+consommateurs couvrent les transitions directes du central repairResult.
+
+JDK 25 locaux/offline ; mêmes exclusions buildNative/generateFfm et cache WSL
+build/gradle/root/cache que le [lot de façade](#host-physical-source-java).
+Quatre Java formatés avec 22.1.8, idempotence/tokens conservés. Aucun input C/FFM,
+build natif, package, arbre, SDK ou archive brute nouveau. Le correctif ne
+réinitialise pas les grants, ne publie pas le monde et ne relance pas le solveur.
+[Décision et trois sources](architecture.md#episode-planning-diagnostics).

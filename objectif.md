@@ -20,7 +20,8 @@ et regroupe invalidView/invalidInput/invalidSettings en INVALID. PlanarControls
 Java reprend cette perte. Les résultats READY et neutral sont déjà distincts.
 
 Le [raccord des sources physiques Java](docs/kernel.md#host-physical-source-java)
-est disponible et documenté ; le présent lot porte sur les contrôles planaires.
+et le [diagnostic par épisode](docs/build.md#episode-planning-diagnostics)
+sont disponibles et documentés ; le présent lot porte sur les contrôles planaires.
 Résultat requis : exposer la sélection native complète et ses diagnostics, puis
 qualifier ses consommateurs actuels sans recalcul de repère ou sélection en Java.
 Le noyau reste propriétaire du calcul ; aucune modification d'algorithme n'est

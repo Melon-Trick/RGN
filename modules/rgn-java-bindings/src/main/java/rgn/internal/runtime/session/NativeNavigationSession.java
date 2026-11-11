@@ -101,13 +101,14 @@ public class NativeNavigationSession implements NavigationSession {
         NavigationPlan owner = null;
         boolean transferred = false;
         try {
-            owner = NativePlan.open(
-                true, retainedInputs, callbacks, search, (call, lifetime, callback, handle, report) -> {
-                    var output = RgnSessionReport.allocate(call);
-                    int status = open.open(call, lifetime, snapshot, callback, handle, output);
-                    report.copyFrom(RgnSessionReport.plan(output));
-                    return status;
-                });
+            owner = NativePlan.open(true, retainedInputs, callbacks, search,
+                                    (call, lifetime, callback, handle, report) -> {
+                                        var output = RgnSessionReport.allocate(call);
+                                        int status = open.open(call, lifetime, snapshot, callback,
+                                                               handle, output);
+                                        report.copyFrom(RgnSessionReport.plan(output));
+                                        return status;
+                                    });
             var result = factory.create(owner, snapshot, changedStates);
             transferred = true;
             return result;
@@ -169,9 +170,7 @@ public class NativeNavigationSession implements NavigationSession {
         }
     }
 
-    public Optional<MovementPhase> phase(long index) {
-        return plan.phase(index);
-    }
+    public Optional<MovementPhase> phase(long index) { return plan.phase(index); }
 
     public Optional<SmoothingRevision> smoothingRevision() {
         try (var access = PlanAccess.read(plan); var call = Arena.ofConfined()) {
@@ -203,8 +202,10 @@ public class NativeNavigationSession implements NavigationSession {
                                         Objects.requireNonNull(strategy));
     }
 
-    public PlanSmoothing.Report smoothWithRegistry(long episode, PlanSmoothing.Input input, SmoothingRegistry registry) {
-        return PlanAccess.smoothEpisodeWithRegistry(plan, input, OptionalLong.of(episode), Objects.requireNonNull(registry));
+    public PlanSmoothing.Report smoothWithRegistry(long episode, PlanSmoothing.Input input,
+                                                   SmoothingRegistry registry) {
+        return PlanAccess.smoothEpisodeWithRegistry(plan, input, OptionalLong.of(episode),
+                                                    Objects.requireNonNull(registry));
     }
 
     /** Publish the revision already observed by the live validator. */
@@ -383,11 +384,14 @@ public class NativeNavigationSession implements NavigationSession {
     private Repair repairResult(PlanAccess.Borrow access, int code, MemorySegment output) {
         var status = NativeStatus.decode(code);
         checkAccess(status);
+        boolean committed = RgnRepairReport.committed(output) != 0;
+        var session = SessionWire.report(RgnRepairReport.session(output));
+        var failure = access.callbackFailure();
+        if (committed)
+            access.adoptPreparationEpisode(session.plan(), failure);
         return new Repair(status, SessionWire.disposition(RgnRepairReport.disposition(output)),
-                          RgnRepairReport.committed(output) != 0,
-                          RgnRepairReport.updateWork(output),
-                          SessionWire.report(RgnRepairReport.session(output)),
-                          Optional.ofNullable(access.callbackFailure()));
+                          committed, RgnRepairReport.updateWork(output), session,
+                          Optional.ofNullable(failure));
     }
 
     public Admission admit(Revision identity, long maximumWork) {
@@ -417,9 +421,7 @@ public class NativeNavigationSession implements NavigationSession {
         }
     }
 
-    public Optional<PathFollowing.Guide> followingGuide() {
-        return FollowingWire.guide(plan);
-    }
+    public Optional<PathFollowing.Guide> followingGuide() { return FollowingWire.guide(plan); }
 
     public PathFollowing.Admission follow(PathFollowing.Request request) {
         Objects.requireNonNull(request);

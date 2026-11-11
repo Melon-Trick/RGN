@@ -16,9 +16,7 @@ import rgn.navigation.execution.MovementExecution;
 public final class PlanAccess {
     private PlanAccess() {}
 
-    public static void checkOpen(NavigationPlan plan) {
-        NativePlan.require(plan).requireOpen();
-    }
+    public static void checkOpen(NavigationPlan plan) { NativePlan.require(plan).requireOpen(); }
     public static Borrow borrow(NavigationPlan plan) {
         return new Borrow(NativePlan.require(plan), true);
     }
@@ -42,8 +40,10 @@ public final class PlanAccess {
         return NativePlan.require(plan).smooth(input, episode, strategy);
     }
 
-    public static PlanSmoothing.Report smoothEpisodeWithRegistry(NavigationPlan plan, PlanSmoothing.Input input,
-                                                                  OptionalLong episode, SmoothingRegistry registry) {
+    public static PlanSmoothing.Report smoothEpisodeWithRegistry(NavigationPlan plan,
+                                                                 PlanSmoothing.Input input,
+                                                                 OptionalLong episode,
+                                                                 SmoothingRegistry registry) {
         return NativePlan.require(plan).smoothWithRegistry(input, episode, registry);
     }
 
@@ -74,27 +74,24 @@ public final class PlanAccess {
             return plan;
         }
 
-        public MemorySegment handle() {
-            return active().handle();
+        public MemorySegment handle() { return active().handle(); }
+        public Arena lifetime() { return active().lifetime(); }
+        public HostCallbacks callbacks() { return active().callbacks(); }
+        /** Call only after a native repair/reanchor reports a committed new episode. */
+        public void adoptPreparationEpisode(NavigationPlan.Report report, Throwable failure) {
+            if (!exclusive)
+                throw new IllegalStateException(
+                    "Preparation adoption requires exclusive plan access");
+            active().adoptPreparationEpisode(report, failure);
         }
-        public Arena lifetime() {
-            return active().lifetime();
-        }
-        public HostCallbacks callbacks() {
-            return active().callbacks();
-        }
-        public Throwable callbackFailure() {
-            return active().callbackFailure();
-        }
+        public Throwable callbackFailure() { return active().callbackFailure(); }
         public PathFollowing.Admission follow(MovementExecution execution,
                                               PathFollowing.Request request) {
             return active().admitFollowing(execution, request);
         }
 
         /** Only after committed native admission without a following policy. */
-        public void retireFollowing() {
-            active().adoptFollowing(null, null);
-        }
+        public void retireFollowing() { active().adoptFollowing(null, null); }
 
         @Override
         public void close() {

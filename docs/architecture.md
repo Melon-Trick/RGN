@@ -6910,3 +6910,34 @@ Trois sources primaires indépendantes reconsultées le 11 novembre :
 Ces sources étayent la frontière, les contrats de navigation viennent du C++/C.
 [API et limites](kernel.md#host-physical-source-java),
 [validation ciblée](build.md#host-physical-source-java).
+
+
+<a id="episode-planning-diagnostics"></a>
+## Diagnostic d'une préparation et de son épisode — T172 P43b2b3
+
+Le témoin physique a montré une limite du premier fence local : après recherche
+trouvée et échec describe, le kernel permet une réparation explicite. Le nouveau
+planning peut échouer avec une autre cause sous le même statut CALLBACK_FAILURE.
+Un Throwable conservé pour toute la vie du handle masquait alors cette cause.
+
+Le central repairResult de NativeNavigationSession adopte désormais le rapport
+et le diagnostic via PlanAccess exclusif seulement si le C rapporte committed.
+Ce chemin sert repair, reanchor et reanchorFromStop. NativePlan retire la cause
+de l'ancien épisode, puis conserve le premier défaut terminal de la préparation
+courante, y compris celui déjà retourné par une adoption commise. Un refus avant
+commit garde la préparation et sa cause. Les causes de métadonnées persistantes
+du contexte, l'autorité, les budgets et la publication live restent indépendants.
+
+Adoption et mémorisation : O(1) temps/état, réutilisation des rapports/Throwable
+existants, aucune table par épisode ou copie de stack. Stockage VM/Throwable
+hôte et calcul natif exclus. Effacer à chaque tentative perdrait l'ancien défaut
+sur refus ; effacer à chaque advance reproduirait la perte entre demandes.
+L'événement de commit du propriétaire natif est la frontière de durée de vie.
+
+Trois sources primaires de frontière reconsultées dans ce lot :
+[Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html),
+[Rustonomicon FFI](https://doc.rust-lang.org/nomicon/ffi.html#asynchronous-callbacks),
+[CPython ctypes](https://docs.python.org/3/library/ctypes.html#callback-functions).
+Elles étayent lifetimes et confinement FFI ; la notion d'épisode/commit vient du
+contrat C++/RgnRepairReport existant. Aucun algorithme ou protocole C ne change.
+[Preuves et scope](build.md#episode-planning-diagnostics).

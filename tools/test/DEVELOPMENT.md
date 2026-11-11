@@ -4937,3 +4937,26 @@ frontière ne devient pas un réglage produit. Neuf Java idempotents/tokens
 conservés, formatter 22.1.8 ; zéro input C/FFM modifié, aucun build natif ni
 nouveau package/SDK/arbre. Nommage/format C++ hors scope (pas de C/C++ changé).
 [Commandes, preuves et limites](../../docs/build.md#host-physical-source-java).
+
+
+### T172 — audit du fence de diagnostic entre épisodes
+
+Avant modification du fence : étendre seulement MovementSourcePublication avec
+une erreur describe après recherche trouvée, réparation explicitement commise,
+puis autre erreur describe. Vérifier si le premier Throwable terminal est réutilisé
+à tort dans le nouvel épisode de la même session. Rerun de cette seule catégorie
+sur Windows pour établir le comportement ; toute correction devra rester bornée
+aux transitions d'épisode réellement commises, puis régresser les consommateurs
+directs de ces transitions. Ne pas élargir à une campagne globale.
+
+Scope correctif avant tests : MovementSource{Contracts,Ownership,Publication},
+IncrementalContext{Ownership,Publication}, NavigationContextEpochs,
+StopRestartEpochs, SourceCompositionRepair : huit tâches par OS. Le diagnostic
+est adopté seulement avec committed=true, pour repair et les deux reanchor via
+le central repairResult. Pas de modification C/FFM ou d'algorithme natif.
+
+Résultat du correctif : 16 tâches ciblées passent (huit/OS), dont les trois
+scénarios avant/après commit et arrivée observée. Windows 7 s, Linux 3 min 18 s
+compilation incluse ; aucune prétention de benchmark. Quatre Java formatés
+22.1.8, idempotents/tokens conservés. Aucun input C/FFM/build natif, package ou
+arbre ajouté. [Preuves et limites](../../docs/build.md#episode-planning-diagnostics).

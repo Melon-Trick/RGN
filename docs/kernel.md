@@ -15706,7 +15706,11 @@ statique préparée possède ses modèles et ne réinterroge plus la topologie.
 Une exception de révision devient INVALID avec sa cause persistante ; une
 exception de calcul devient CALLBACK_FAILURE avec sa cause. Les erreurs
 transitoires ne contaminent pas une autre demande. Le plan terminal conserve
-son premier diagnostic après les resets faits par une autre demande.
+son premier diagnostic après les resets faits par une autre demande. Une
+[adoption native commise](build.md#episode-planning-diagnostics) ouvre la durée
+de vie du nouvel épisode et retire l'ancien défaut ; un refus avant commit
+conserve la préparation précédente. Les trois transitions de réparation utilisent
+le même propriétaire, sans nouveau grant implicite ou autorité.
 Ce raccord ne qualifie pas les opérations GroundMesh/Volume manquantes,
 les rotations cardinales exactes ni le résultat complet des contrôles planaires.
 [Décisions et sources](architecture.md#host-physical-source-java),
