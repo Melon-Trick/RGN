@@ -4811,8 +4811,9 @@ pour R modes intégrés. Les calculs de l'hôte et la physique gardent
 leurs coûts et contrats distincts. Le lot ne revendique pas de gain
 de performance mesuré.
 
-La façade Java personnalisée et l'injection dans toutes les phases
-locales restent à raccorder. Les [preuves C et régressions Java](build.md#c-steering-registry)
+La [façade Java personnalisée](#java-steering-registry) et les
+[phases locales](#java-registered-steering-phases) sont raccordées
+et qualifiées séparément de cette fondation. Les [preuves C et régressions Java](build.md#c-steering-registry)
 qualifient cette fondation. [Contrat et entrées](kernel.md#c-steering-registry).
 
 <a id="steering-registry-ffm"></a>
@@ -4916,7 +4917,8 @@ Il appartient au même écosystème que la documentation Oracle et ne
 compte pas comme une quatrième source indépendante.
 
 L'[injection dans le suivi](#java-following-registry) est maintenant raccordée.
-Les phases physiques locales restent à faire. Le résultat de composition est une préférence,
+Les [phases physiques locales](#java-registered-steering-phases) sont
+raccordées séparément. Le résultat de composition reste une préférence,
 sans publication de mouvement. [Contrat](kernel.md#java-steering-registry),
 [preuves ciblées](build.md#java-steering-registry).
 
@@ -4981,7 +4983,8 @@ Sources indépendantes relues avant l'implémentation :
 Le partage Java est séquentiel sur le thread propriétaire, sans promesse
 d'appels concurrents depuis plusieurs threads. Les mêmes fonctions C++
 et l'unique autorité native produisent les commandes et valident les
-reçus. Les phases physiques locales restent un raccord distinct à faire.
+reçus. Les [phases physiques locales](#java-registered-steering-phases)
+sont qualifiées dans un raccord distinct.
 [Contrat](kernel.md#java-following-registry), [preuves](build.md#java-following-registry).
 
 

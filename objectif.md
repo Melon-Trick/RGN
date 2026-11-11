@@ -24,136 +24,78 @@ Le transport ABI 11 expose les sources Ground/Volume, ports/transferts, profils
 et corps. Le même catalogue natif compose les mouvements déclaratifs et
 les modèles hôtes.
 
-### Action courante — P38b.3b — registre explicite dans les phases locales C/Java
+### Action courante — P39 — extensions des registres de recherche C/Java
 
 #### Contexte et résultat visé
 
-U25 exige que les extensions natives restent substituables dans toutes
-les compositions physiques. Le [registre typé Java](docs/kernel.md#java-steering-registry)
-et son [raccord au suivi admis](docs/kernel.md#java-following-registry)
-utilisent déjà les fonctions et l'autorité C++ existantes. Les
-[preuves ciblées](docs/build.md#java-following-registry) distinguent
-préférences, admission, commandes et reçus. Le backlog global reste 17/22.
+U05 et U25 imposent les stratégies enregistrables et les vrais bindings des
+services natifs ; un enum Java de modes intégrés ne couvre pas ce contrat.
+Le [tableau de couverture](docs/build.md#binding-contract-coverage) garde
+cet écart ouvert. Le backlog reste **17/22** ; ne pas le réduire aux seuls
+parcours déjà qualifiés. Les résultats du registre de steering sont archivés
+avec leurs preuves dans [docs/](docs/build.md#java-registered-steering-phases).
 
-Le dernier écart du lot de registre concerne les phases locales de
-SteeringPhase : le transport `steering_phase.cpp` choisit encore
-`builtInSteeringRegistry()` dans ses deux helpers communs, à la
-préparation et à la continuation. Les wrappers de profils, recettes
-et programmes convergent vers ces helpers. La façade Java possède déjà
-son owner NativeSteeringPhase, ses hosts et sa boucle physique : les
-réutiliser sans nouveau runner ni protocole d'exécution parallèle.
+État constaté avant choix : SearchRegistry::add retient une SearchFactory
+qui crée un SearchQuery possédant son état. SearchSpace fournit evaluate,
+expand et une énumération complète via SearchTransitionSink ; WorkContext
+porte les crédits et ressources. IncrementalSearchRegistry crée une session
+possédée sur des graphes immuables et révisables, avec updates, réancrage,
+rapports et copie. Ce sont deux contrats différents, à composer sans les
+confondre avec un callback de score ou une simple heuristique.
+
+Le transport navigation_context.cpp construit encore ses registres intégrés
+aux lignes de setup ; navigation.cpp possède aussi un SearchRegistry local.
+Java SearchStrategy et IncrementalStrategy restent des ensembles fermés.
+Le noyau possède déjà des contextes capturés et des owners de requêtes :
+réutiliser leurs durées de vie au lieu d'ajouter un moteur ou runner Java.
 
 #### Prochaine action concrète
 
-1. Lire `steering_phase.cpp`, `steering_phase_host.h`, le builder C++
-   de steering et `NativeSteeringPhase`. Établir si les fonctions du
-   registre sont seulement empruntées au calcul ou retenues après la
-   préparation. Documenter la durée nécessaire avant les signatures.
-   Ne pas réutiliser automatiquement la rétention longue du suivi :
-   une phase préparée peut ne conserver que des valeurs et son modèle.
-2. Choisir des entrées C additives minimales couvrant préparation et
-   continuation, y compris recette/programme/profil, avec le registre
-   explicite. Paramétrer les mêmes helpers à la place des deux choix
-   intégrés ; les anciennes signatures gardent leur comportement.
-   Éviter une matrice de nouveaux wrappers par mode ou algorithme.
-   Documenter rationale, alternatives, limites et trois sources
-   indépendantes pertinentes avant l'implémentation de ce contrat.
-3. Raccorder ces entrées à jextract, puis aux requêtes/terminaux Java
-   de phase existants. Réutiliser NativeSteeringRegistry.Borrow,
-   SteeringAlgorithmWire, les snapshots, crédits/scratch natifs et
-   les sinks de callbacks existants. Les causes sont propres à l'appel.
-   Ne pas rendre le registre ambiant ou le capturer dans une recette.
-4. Qualifier trois à cinq catégories ciblées Windows/Linux : phase
-   directe, recette/programme de profil, continuation jusqu'aux commandes
-   et reçus ; garde de fermeture selon la détention réellement prouvée ;
-   erreurs, réentrance/confinement, epochs et quotas ignorés. Conserver
-   refus physiques, budgets d'origine et autorité engagée. Aucun faux
-   succès ni renouvellement implicite pour obtenir une continuation.
-5. Reconstruire les cibles réellement sélectionnées, notamment
-   `rgn_java_steering_program_phase_contract` pour le filtre des phases.
-   Utiliser les scopes de tools/test/DEVELOPMENT.md et les arbres/outils
-   locaux. Pas de campagne globale. Formater le C++ possédé avec l'outil
-   épinglé puis analyser le nommage des unités modifiées avec les bases
-   de compilation existantes, en signalant les fichiers non analysés.
-   Archiver preuves et limites dans docs/, commiter et pousser les unités
-   cohérentes avant de remplacer ce bloc par la tâche suivante.
+1. Inventorier les créations et consommations des registres statiques et
+   incrémentaux dans kernel, transport, contextes, profils et sessions.
+   Lire SearchQuery/SearchSpace et les graphes revisables, la mémoire,
+   les annulations et les copies avant de proposer un format C.
+   Identifier les types d'état que l'extension doit posséder ; distinguer
+   la durée du registre de celle d'une requête/session déjà créée.
+2. Relire au moins trois sources primaires indépendantes pertinentes
+   sur interfaces de solveurs, callbacks FFI et mises à jour incrémentales.
+   Documenter dans ce fichier le contrat retenu, alternatives, limites,
+   compatibilités et complexités avant code. Les trois références de base
+   ci-dessous ne remplacent pas l'étude du contrat de recherche.
+3. Exposer de vraies extensions substituables du registre C++ dans le
+   transport et les chaînes existantes, puis leur façade Java typée.
+   Un choix par clé doit rejoindre les mêmes providers et validations
+   physiques. Pas de copie d'un algorithme intégré en Java, de second
+   résolveur, d'unique callback de score présenté comme un solveur complet,
+   de registre global ou de contournement d'admission.
+4. Qualifier trois à cinq catégories du composant modifié et ses seules
+   régressions directes sur Windows/Linux : création/recherche réelle,
+   révisions/énumération complète, propriétaires/confinement/réentrance,
+   crédits/mémoire, résultats et refus physiques. Les sessions gardent
+   leurs snapshots, IDs et grants ; aucun remesh sans correspondance
+   ne devient une réparation implicite. Consommer les arbres existants.
+5. Mettre à jour tools/test/DEVELOPMENT.md avec le scope exact avant les
+   validations ; formatter et auditer les unités C++ modifiées avec les
+   bases existantes. Archiver les preuves dans docs/, commiter/pousser
+   les unités cohérentes, puis remplacer cette action sans journal clos.
 
-#### Contraintes et références
+#### Contraintes et sources initiales
 
-Décision P38b.3b.2, avant façade Java : les quatre valeurs Request,
-ProfileRequest, NextPhase et ProfileNextPhase portent une sélection
-Optional<SteeringRegistry>, absente par défaut, et usingRegistry produit
-une copie. Les anciens constructeurs délèguent au choix intégré ; les
-transformations withIntent/withResponses conservent le choix explicite.
-Les terminaux existants de recette/programme/profil restent les mêmes.
-Le registre est emprunté pour l'opération complète et ses décodages,
-puis libéré ; ni la phase ni la recette ne retiennent ses stubs.
-Chaque continuation choisit son registre à nouveau. Un registre fermé
-explicitement sélectionné reste une erreur, sans repli intégré.
+Architecture déléguée : pas de nouvelle demande d'approbation par étape.
+Les données de mouvements restent chez l'hôte. Les sources de géométrie,
+les programmes, la résolution de configuration et l'autorité observée
+restent les mêmes propriétaires. Une factory doit transférer ou partager
+ce que son query garde après la destruction du registre. La fermeture
+ne peut supprimer des stubs encore appelables. Une exception ne traverse
+jamais la frontière FFI ; les causes restent propres à l'opération.
 
-Alternatives : surcharges de tous les terminaux (matrice répétée),
-registre stocké sur la phase (durée inutile et choix implicite), wrapper
-récursif autour de l'intent (mélange politique/observations). La valeur
-optionnelle reprend le contrat du suivi Java, sans nouvelle autorité.
-Limite de compatibilité : les anciens appels de constructeurs restent
-disponibles, mais l'arité des record patterns change. RGN n'est pas une
-release SDK stable ; documenter cette limite. Adapter un choix est O(1),
-hors encodage des données, VM, calculs et physique. Les trois références
-ci-dessous ont été relues : RAII pour la portée, Linker pour la durée
-des stubs et la capture des exceptions, AIP-180 pour distinguer
-compatibilités source, transport et sémantique. AIP-180 traite surtout
-des APIs réseau ; son application aux records Java est une analogie,
-pas une preuve de compatibilité binaire.
+Aucun choix de représentation du futur registre C n'est encore arrêté.
+Les références ci-dessous donnent des contraintes, pas une implémentation
+ou une preuve de sûreté des solveurs :
 
-Décision P38b.3b.1, avant code : `NavigationBuilder::buildSteeringExecution`
-et `continueSteeringExecution` utilisent le registre uniquement dans
-`prepareSteeringPhase`. L'exécution conserve modèle/candidat/monde et
-valeurs de configuration, pas les fonctions du registre. Emprunter donc
-le handle pendant chaque appel complet ; aucune détention longue comme
-dans le suivi. Une fermeture après préparation ne retire pas le modèle
-physique ; une continuation choisit son registre explicitement.
-
-Ajouter un record C de sélection de phase : registre, recette/programme
-optionnels, composition/sélection/gardes ou source à la demande, réponses
-fixes optionnelles. Quatre entrées additives couvrent préparer/continuer,
-seul/sous profil. Elles empruntent les handles et délèguent aux deux
-helpers partagés existants, paramétrés par la référence au registre.
-La source d'observation moderne est retenue ; pas d'ajout du vieux tableau
-de callbacks au nouveau record. Les anciens symboles restent intégrés.
-
-Refuser les combinaisons incohérentes, pas les ignorer : exactement un
-intent ; recette seulement avec composition ; programme explicite
-seulement à l'ouverture autonome avec source ; aucun remplacement du
-programme ou des réponses physiques en continuation/sous profil.
-Les réponses non-programme sont limitées au spring déjà accepté.
-Les profils/continuations gardent leurs choix possédés et leurs quotas.
-
-Alternatives : matrice de wrappers par type de recette/mode (surface
-répétée), registre ambiant (sélection cachée), capture persistante dans
-la phase (dépendance inutile), mélange de deux inputs physiques dans
-une seule entrée C (préconditions moins lisibles). Le record et son
-adaptation sont O(1) ; conversion de clés, calcul, host/VM et physique
-restent séparés, sans gain mesuré annoncé. ABI 11 ne change pas ses
-records/signatures précédents. La génération de ce nouveau layout est
-locale, puis sa façade Java sera qualifiée sur les appels réels.
-
-Les trois travaux ci-dessous ont été relus pour cette décision : RAII
-justifie la portée, Linker la correspondance ABI/durée des stubs, AIP-180
-les ajouts sans changer les anciennes entrées. Ils ne prouvent ni les
-comptes mémoire ni la sûreté des transitions : tests ciblés requis.
-
-Le noyau conserve les calculs, validations d'axes et régulations. Java
-fournit ses extensions hôtes et adapte les valeurs ; aucune copie d'un
-mode intégré. Une sélection explicite fermée reste une erreur. Les
-entrées historiques restent intégrées et l'ABI C demeure explicite.
-Les allocations VM/hôtes gardent leur périmètre distinct. Les fonctions
-ne doivent jamais survivre aux stubs qui les servent, ni être retenues
-sans nécessité par un nouveau propriétaire.
-
-L'architecture est déléguée : aucune approbation par étape pour ce
-raccord convenu. Les trois travaux ci-dessous motivent la possession,
-les contraintes FFM et les évolutions compatibles ; ils ne prouvent pas
-l'implémentation. Compléter les sources si une décision dépasse ce cadre.
-[C++ Core Guidelines, interfaces et RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r1-manage-resources-automatically-using-resource-handles-and-raii),
-[Java 25 Linker, ABI et durée de vie des upcalls](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html),
-[Google AIP-180, compatibilités de contrat](https://google.aip.dev/180).
+- [Core Guidelines, interfaces et RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r1-manage-resources-automatically-using-resource-handles-and-raii) :
+  portée et possession des ressources, distinctes de leur simple accès.
+- [Java 25 Linker](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html) :
+  ABI, durées des upcalls, confinement et exceptions à contenir.
+- [Google AIP-180](https://google.aip.dev/180) : compatibilités source,
+  transport et sémantique ; analogie à borner, car ses exemples sont réseau.

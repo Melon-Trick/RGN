@@ -11509,7 +11509,9 @@ directement pour éviter le `buildNative` plus large de ces tâches.
 La sélection couvre tous les nouveaux symboles, mais ce lot ne prétend
 pas exercer chaque combinaison de métadonnées du callback ni le programme
 personnalisé et sa rétention dans le suivi depuis une façade Java publique.
-Cette façade et les phases locales avec registre restent ouverts.
+La [façade](#java-steering-registry) et les
+[phases locales avec registre](#java-registered-steering-phases) sont
+qualifiées par leurs lots ultérieurs.
 [Décision, alternatives et sources](architecture.md#steering-registry-ffm).
 
 <a id="java-steering-registry"></a>
@@ -11561,9 +11563,10 @@ laisse C imposer la capacité native cumulative ; le résultat est bien
 connus restent visibles sur un refus avant entrée dans le noyau.
 
 Ce lot qualifie des préférences personnalisées, y compris les programmes.
-Il ne qualifie pas encore leur rétention dans le suivi Java ni leur
-injection dans les phases physiques locales. Les régressions de suivi
-intégré ne ferment pas ces écarts. Aucun gain de performance ni borne
+Leur [rétention dans le suivi Java](#java-following-registry) et leur
+[injection dans les phases physiques locales](#java-registered-steering-phases)
+sont qualifiées dans les lots suivants ; les régressions de suivi intégré
+de ce lot de préférences ne suffisaient pas à les prouver. Aucun gain de performance ni borne
 de mémoire VM totale n'est revendiqué. [Décision et limites](architecture.md#java-steering-registry),
 [contrat et usage](kernel.md#java-steering-registry).
 
@@ -11621,8 +11624,9 @@ restent conservés. Un registre fermé n'est jamais ignoré pour poursuivre
 une exécution : l'admission sans suivi retire explicitement sa racine.
 
 Le résultat prouve le raccord au suivi avec ses commandes et reçus.
-Les registres des phases locales `SteeringPhase` restent ouverts, comme
-les autres obligations du backlog global **17/22**. Aucun gain de débit,
+Les [registres des phases locales SteeringPhase](#java-registered-steering-phases)
+sont qualifiés séparément. Les autres obligations du backlog global
+**17/22** restent ouvertes. Aucun gain de débit,
 RSS total ou campagne Studio complète n'est déduit de ce lot.
 [Décisions et sources](architecture.md#java-following-registry),
 [contrat](kernel.md#java-following-registry).
@@ -11690,7 +11694,8 @@ supérieure à ce plafond. Les comptes natifs ne représentent pas la mémoire V
 Les anciennes recettes/programmes gardent leurs budgets mesurés.
 
 Les cinq tâches testSteeringPhaseRegistry{Realization,Validity,Callbacks,Resources,Continuation}Java
-sont enregistrées dans check et réutilisent bindingTest. Les JVM ont été lancées
+sont enregistrées dans check et réutilisent bindingTest ; leur dry-run ciblé
+passe sans exécuter les dépendances natives plus larges. Les JVM ont été lancées
 directement contre chaque bibliothèque construite, pour éviter une campagne
 native globale. Les trois fichiers Java sont formatés avec clang-format
 22.1.8, style Java explicite ; contenu hors espaces préservé et idempotence.

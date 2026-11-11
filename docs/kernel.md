@@ -14200,8 +14200,9 @@ ABI 11 reste explicite. Ce lot fournit le transport C et un trajet
 Ground dont les commandes et reçus sont réellement exercés par l'hôte
 de test. La [génération FFM et les upcalls Java](build.md#steering-registry-ffm)
 sont maintenant qualifiés dans leur périmètre, comme les
-[préférences de la façade typée Java](#java-steering-registry). Le raccord
-au suivi Java et les phases locales avec registre personnalisé restent ouverts.
+[préférences de la façade typée Java](#java-steering-registry). Le [suivi Java](#java-following-registry) et les
+[phases locales avec registre personnalisé](#java-registered-steering-phases)
+sont ensuite qualifiés dans leurs lots distincts.
 [Décisions et limites](architecture.md#c-steering-registry),
 [qualification ciblée](build.md#c-steering-registry).
 
@@ -14258,8 +14259,8 @@ externe non déclaré gardent leur périmètre explicite.
 La fermeture est explicite, idempotente et sur le thread créateur. Un
 refus C conserve les stubs. Les préférences personnalisées Java sont
 disponibles, ainsi que leur [injection dans le suivi admis](#java-following-registry).
-Les phases physiques locales restent ouvertes. Une préférence n'est pas une commande
-exécutable. [Décisions](architecture.md#java-steering-registry) et
+Les [phases physiques locales](#java-registered-steering-phases) sont
+qualifiées séparément. Une préférence seule n'est pas une commande exécutable. [Décisions](architecture.md#java-steering-registry) et
 [qualification ciblée](build.md#java-steering-registry).
 
 <a id="java-following-registry"></a>
@@ -14303,8 +14304,8 @@ réparable où le nouveau calcul et la nouvelle source sont appelés.
 Les étapes d'admission, proposition, application et reçus restent
 explicites ; aucune seconde autorité Java n'est ajoutée.
 
-Le raccord des registres aux phases locales de `SteeringPhase` reste
-ouvert, ainsi que les autres écarts du backlog global. [Décisions](architecture.md#java-following-registry),
+Le raccord aux [phases locales de SteeringPhase](#java-registered-steering-phases)
+est qualifié séparément ; les autres écarts du backlog global restent ouverts. [Décisions](architecture.md#java-following-registry),
 [qualification et limites](build.md#java-following-registry).
 
 

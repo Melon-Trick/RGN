@@ -153,7 +153,7 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   rejoignent la même autorité et la validation physique en C++ et Java.
   Le [tableau de couverture réconcilié](docs/build.md#binding-contract-coverage)
   et l'[usage des chaînes natives](docs/kernel.md#native-dsl-usage) décrivent
-  les entrées actuelles. Restent notamment les registres personnalisés,
+  les entrées actuelles. Restent notamment les registres de recherche/réparation personnalisés,
   le catalogue Java autonome et les sources/mesures avancées explicitement
   relevées dans l'audit. Ces écarts gardent le point bindings ouvert.
   Le [registre de steering possédé côté C](docs/build.md#c-steering-registry)
