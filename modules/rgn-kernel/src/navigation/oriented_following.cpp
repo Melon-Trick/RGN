@@ -7,15 +7,17 @@
 namespace rgn::navigation_detail {
 bool validOrientedFollowing(const PathFollowingSettings& settings,
                             std::span<const double> weights,
-                            const PathSteeringAxes& axes) noexcept {
+                            const PathSteeringAxes& axes,
+                            bool usesProgram) noexcept {
     const bool hasTangent = !axes.tangential.empty();
     const bool validSelection =
-        settings.strategy.empty()
+        settings.strategy.empty() && !usesProgram
             ? settings.lookAheadDistance == 0 && !settings.maximumLookAheadPhases && weights.empty()
                   && !settings.avoidance && std::isfinite(settings.maximumPhaseCost)
                   && settings.maximumPhaseCost >= 0
-            : validPathFollowingSettings(settings) && !weights.empty() && axes.radial.empty()
-                  && !hasTangent && axes.facingTarget == PathFacingTarget::independent;
+            : validPathFollowingSettings(settings, usesProgram) && !weights.empty()
+                  && axes.radial.empty() && !hasTangent
+                  && axes.facingTarget == PathFacingTarget::independent;
     return validSelection && !settings.maximumRecoveryPhases && !axes.facing.empty()
            && hasTangent == axes.tangentNormal.has_value()
            && (axes.facingTarget == PathFacingTarget::translation

@@ -5,7 +5,8 @@
 namespace rgn::navigation_detail {
 bool validOrientedFollowing(const PathFollowingSettings&,
                             std::span<const double> weights,
-                            const PathSteeringAxes&) noexcept;
+                            const PathSteeringAxes&,
+                            bool usesProgram = false) noexcept;
 MovementStatus validateFollowingAxes(const PathSteeringAxes&,
                                      const SteeringRegistry&,
                                      std::size_t maximumKeyBytes,

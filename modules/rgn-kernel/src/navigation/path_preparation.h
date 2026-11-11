@@ -99,7 +99,8 @@ inline void smoothingFailure(NavigationSmoothing& result, NavigationProblem prob
 }
 inline bool requiresFollowingPolicy(const NavigationSettings& settings) noexcept {
     return settings.following
-           && (settings.following->oriented || settings.following->selection.avoidance);
+           && (settings.following->oriented || settings.following->selection.avoidance
+               || settings.following->useSteeringProgram);
 }
 inline PathFollowingBuild prepareFollowing(const NavigationConfiguration& configuration,
                                            const MovementSequence& sequence,
@@ -116,6 +117,14 @@ inline PathFollowingBuild prepareFollowing(const NavigationConfiguration& config
         .weights(settings.following->weights)
         .permissions(input.permissions)
         .checks(settings.checks);
+    if (settings.following->useSteeringProgram) {
+        const auto* program = settings.steeringChoice
+                                  ? std::get_if<SteeringProgram>(&*settings.steeringChoice)
+                                  : nullptr;
+        if (!program)
+            return {MovementStatus::invalidSettings, {}, {}};
+        builder.program(*program);
+    }
     if (settings.following->oriented) {
         // One capability lookup per adoption, against the same world the
         // execution will use. The planning snapshot never supplies callbacks.

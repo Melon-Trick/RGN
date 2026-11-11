@@ -735,7 +735,8 @@ struct OwnerFixture : Fixture {
                           std::optional<PathAvoidanceSettings> avoidance = {},
                           bool worldPose = false,
                           bool capturedContext = false,
-                          std::optional<bool> ground = {})
+                          std::optional<bool> ground = {},
+                          bool conditional = false)
         : Fixture(ground.value_or(!persistent),
                   facing == FacingCase::independentCollision
                       || facing == FacingCase::adaptiveCollision,
@@ -804,6 +805,23 @@ struct OwnerFixture : Fixture {
         if (adaptive) {
             auto& following = *overrides.following;
             following.selection.strategy = steeringAlgorithms::seek;
+            if (conditional) {
+                const auto guards = SteeringGuardBuilder({1, 1, 1, 4096}, work, memory)
+                                        .test({SteeringSupportCondition::present, {}})
+                                        .build();
+                const auto recipe = SteeringRecipeBuilder({128, 4096}, work, memory)
+                                        .linear(steeringAlgorithms::seek)
+                                        .build(*registry);
+                require(guards.guards && recipe.recipe, "position-only translation recipe");
+                const auto program = SteeringProgramBuilder(*guards.guards, {2, 4096}, work, memory)
+                                         .when(*recipe.recipe)
+                                         .otherwise(*recipe.recipe)
+                                         .build();
+                require(program.program.has_value(), "owned translation program");
+                overrides.steeringChoice = *program.program;
+                following.selection.strategy.clear();
+                following.useSteeringProgram = true;
+            }
             following.selection.lookAheadDistance = .25;
             following.selection.maximumLookAheadPhases = 1;
             following.selection.maximumCandidates = weights.size();
@@ -1184,8 +1202,17 @@ AvoidancePopulation avoidancePopulation(OwnerFixture& f,
 
 constexpr PathAvoidanceSettings facingAvoidance{frame, 0, 2, 5};
 
-void adaptiveAvoidance(bool persistent, bool planar = false) {
-    OwnerFixture f(persistent, true, 8192, FacingCase::adaptive, {}, facingAvoidance);
+void adaptiveAvoidance(bool persistent, bool planar = false, bool conditional = false) {
+    OwnerFixture f(persistent,
+                   true,
+                   8192,
+                   FacingCase::adaptive,
+                   {},
+                   facingAvoidance,
+                   false,
+                   false,
+                   {},
+                   conditional);
     OwnerFixture alone(persistent, true, 8192, FacingCase::adaptive);
     for (auto* route : {&f, &alone}) {
         auto& host = route->host;
@@ -1617,7 +1644,10 @@ int main(int argc, char** argv) {
             adaptiveAvoidanceRefusals();
         else if (category == "adaptive-avoidance-planar")
             adaptiveAvoidance(false, true);
-        else if (category == "adaptive-avoidance-permits") {
+        else if (category == "conditional-avoidance") {
+            adaptiveAvoidance(false, true, true);
+            adaptiveAvoidance(true, false, true);
+        } else if (category == "adaptive-avoidance-permits") {
             adaptiveAvoidancePermit(true);
             adaptiveAvoidancePermit(false);
         } else

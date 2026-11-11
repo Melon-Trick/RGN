@@ -240,7 +240,7 @@ if(BUILD_TESTING)
     add_executable(rgn.path-following-contracts tests/path_following_tests.cpp)
     target_link_libraries(rgn.path-following-contracts PRIVATE RGN::Kernel)
     target_include_directories(rgn.path-following-contracts PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../rgn-studio/src")
-    foreach(category selection physics authority resources integration recovery recovery-window recovery-refusals)
+    foreach(category selection physics authority resources integration recovery recovery-window recovery-refusals program-journey program-refusals)
         add_test(NAME "rgn.path-following-${category}" COMMAND rgn.path-following-contracts "${category}")
         set_tests_properties("rgn.path-following-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
@@ -374,7 +374,7 @@ if(BUILD_TESTING)
             independent-plan independent-session independent-observations independent-collision independent-limits
             adaptive-facing-plan adaptive-facing-session adaptive-facing-refusals
             adaptive-avoidance-plan adaptive-avoidance-session adaptive-avoidance-refusals
-            adaptive-avoidance-permits adaptive-avoidance-planar)
+            adaptive-avoidance-permits adaptive-avoidance-planar conditional-avoidance)
         add_test(NAME "rgn.oriented-following-${category}" COMMAND rgn.oriented-following-contracts "${category}")
         set_tests_properties("rgn.oriented-following-${category}" PROPERTIES TIMEOUT 30)
     endforeach()

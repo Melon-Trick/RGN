@@ -304,7 +304,8 @@ NavigationConfigurationBuilder::Draft NavigationConfigurationBuilder::resolveNav
             const auto& s = value->selection;
             if (value->oriented) {
                 const auto& axes = *value->oriented;
-                requireFollowing(navigation_detail::validOrientedFollowing(s, value->weights, axes),
+                requireFollowing(navigation_detail::validOrientedFollowing(
+                                     s, value->weights, axes, value->useSteeringProgram),
                                  ConfigurationStatus::invalidSettings);
                 requireFollowing(limits->maximumFollowingCandidates && s.maximumCandidates,
                                  ConfigurationStatus::collectionLimit);
@@ -313,12 +314,13 @@ NavigationConfigurationBuilder::Draft NavigationConfigurationBuilder::resolveNav
                                      ConfigurationStatus::keyLimit);
                     charge(key.size());
                 }
-                if (s.strategy.empty())
+                if (s.strategy.empty() && !value->useSteeringProgram)
                     return;
             }
             requireFollowing(s.strategy.size() <= maximum && s.strategy.size() <= s.maximumKeyBytes,
                              ConfigurationStatus::keyLimit);
-            requireFollowing(validPathFollowingSettings(s), ConfigurationStatus::invalidSettings);
+            requireFollowing(validPathFollowingSettings(s, value->useSteeringProgram),
+                             ConfigurationStatus::invalidSettings);
             requireFollowing(value->weights.size() <= limits->maximumFollowingCandidates
                                  && value->weights.size() <= s.maximumCandidates,
                              ConfigurationStatus::collectionLimit);
@@ -360,6 +362,10 @@ NavigationConfigurationBuilder::Draft NavigationConfigurationBuilder::resolveNav
             return {ConfigurationStatus::invalidSettings, {}};
         if (values.following && values.following->oriented && !values.steering->facing)
             return {ConfigurationStatus::invalidSettings, {}};
+        if (values.following && values.following->useSteeringProgram
+            && (!values.steeringChoice
+                || !std::holds_alternative<SteeringProgram>(*values.steeringChoice)))
+            return {ConfigurationStatus::invalidSettings, {}};
         auto& durable = upstream ? *upstream : *std::pmr::new_delete_resource();
         auto state = std::allocate_shared<NavigationConfiguration::State>(
             std::pmr::polymorphic_allocator<NavigationConfiguration::State>(&durable),
@@ -376,7 +382,9 @@ NavigationConfigurationBuilder::Draft NavigationConfigurationBuilder::resolveNav
             auto& statistics = result.followingStatistics;
             auto& following = *result.values.following;
             statistics.candidates =
-                following.selection.strategy.empty() ? 1 : following.weights.size();
+                following.selection.strategy.empty() && !following.useSteeringProgram
+                    ? 1
+                    : following.weights.size();
             if (base_ && base_->data_->following && (!profile_ || !profile_->following)
                 && (!request_ || !request_->following)) {
                 // Validating K inherited weights/key bytes remains O(K); adoption is one

@@ -1358,7 +1358,7 @@ struct NativeSetup {
                     .program(*program)
                     .end()
                     .following({"", 1, 100, 4, 4, 16, 8, 128, 65536}, 65536)
-                    .linear(steeringAlgorithms::seek)
+                    .useSteeringProgram()
                     .weights(weights)
                     .guideRecovery(4)
                     .end()
@@ -2162,6 +2162,8 @@ void nativeChain() {
             return report;
         };
         const auto initial = settle();
+        require(!session.admit({81, 1}, execution).committed && session.prepared(),
+                "raw admission cannot bypass the selected following program");
         if (!disturb) {
             auto snapshot = std::make_shared<Host>(setup.world->origin, true);
             snapshot->version.revision = 2;

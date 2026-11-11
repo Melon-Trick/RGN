@@ -39,18 +39,32 @@ using navigation_detail::movementStatus;
 using navigation_detail::avoidanceFailure;
 using navigation_detail::PhaseAvoidance;
 
+class GuideObservation final : public SteeringObservationSource {
+public:
+    explicit GuideObservation(Vec3 point) noexcept : point_(point) {}
+
+    SteeringRecipeBinding
+    acquire(std::size_t, const SteeringRecipe& recipe, WorkBudget& work) override {
+        return recipe.bind(SteeringComposition{.target = {point_}}, work);
+    }
+
+private:
+    Vec3 point_;
+};
+
 class Following final : public PathFollowingPolicy {
 public:
     Following(std::shared_ptr<const SteeringRegistry> registry,
               const PathFollowingSettings& s,
+              std::optional<SteeringProgram> program,
               PathFollowingPermissions p,
               SteeringSettings steering,
               MovementChecks checks,
               MovementWorld& world,
               SourceRevision revision,
               std::pmr::memory_resource& memory)
-        : registry_(std::move(registry)), key_(s.strategy, &memory), steering_(steering),
-          distance_(s.lookAheadDistance), cost_(s.maximumPhaseCost),
+        : registry_(std::move(registry)), key_(s.strategy, &memory), program_(std::move(program)),
+          steering_(steering), distance_(s.lookAheadDistance), cost_(s.maximumPhaseCost),
           scan_(s.maximumLookAheadPhases), scratch_(s.maximumScratchBytes),
           recovery_(s.maximumRecoveryPhases), checks_(checks), world_(world), revision_(revision),
           input_(p.input), source_(world.revision()), permission_(p.revision),
@@ -203,7 +217,7 @@ public:
             };
             if (!avoidance_)
                 require(!c.avoidance, MovementStatus::unsupported);
-            const bool adaptive = !key_.empty();
+            const bool adaptive = !key_.empty() || program_.has_value();
             const bool poseEditable =
                 oriented_ && c.adjustableSteeringPose && (!adaptive || c.adjustableVelocity)
                 && detail::editableSteeringPose(phases, c.phase) && editable(c.phase);
@@ -268,7 +282,27 @@ public:
                     std::pmr::pool_options options;
                     options.max_blocks_per_chunk = 1;
                     std::pmr::unsynchronized_pool_resource pool(options, &memory);
-                    const std::array<SteeringTerm, 1> terms{{{key_, point, 1}}};
+                    std::string_view strategy = key_;
+                    if (program_) {
+                        // N guard nodes: O(N) charged selection and one O(1)
+                        // guide observation/binding. No per-choice allocation
+                        // or branch table copy. Strategy/physics work is separate.
+                        GuideObservation source(point);
+                        const auto bound = program_->bind(
+                            SteeringProgramQuery{program_->statistics().choices, source},
+                            c.observation.state,
+                            context.work);
+                        out.statistics.selectedBranch = bound.branch;
+                        health();
+                        require(bound.status == SteeringStatus::ready,
+                                movementStatus(bound.status));
+                        require(bound.composition.has_value(), MovementStatus::invalidInput);
+                        const auto selected = bound.composition->view().linear;
+                        require(selected.has_value(), MovementStatus::invalidInput);
+                        // The policy also owns the selected recipe via program_.
+                        strategy = *selected;
+                    }
+                    const std::array<SteeringTerm, 1> terms{{{strategy, point, 1}}};
                     const auto preferred = registry_->evaluate(terms,
                                                                c.observation.state,
                                                                current.candidate.request().duration,
@@ -495,6 +529,7 @@ public:
     }
     std::shared_ptr<const SteeringRegistry> registry_;
     std::pmr::string key_;
+    std::optional<SteeringProgram> program_;
     SteeringSettings steering_;
     double distance_, cost_;
     std::size_t scan_, scratch_, recovery_;
@@ -510,7 +545,10 @@ public:
 };
 }
 bool validPathFollowingSettings(const PathFollowingSettings& s) noexcept {
-    return !s.strategy.empty() && nonnegative(s.lookAheadDistance)
+    return validPathFollowingSettings(s, false);
+}
+bool validPathFollowingSettings(const PathFollowingSettings& s, bool usesProgram) noexcept {
+    return s.strategy.empty() == usesProgram && nonnegative(s.lookAheadDistance)
            && nonnegative(s.maximumPhaseCost)
            && (!s.avoidance
                || (!s.maximumRecoveryPhases
@@ -545,6 +583,13 @@ PathFollowingBuilder& PathFollowingBuilder::settings(const PathFollowingSettings
         fault_ = true;
     else
         settings_ = &v;
+    return *this;
+}
+PathFollowingBuilder& PathFollowingBuilder::program(const SteeringProgram& v) noexcept {
+    if (busy_)
+        fault_ = true;
+    else
+        program_ = v;
     return *this;
 }
 PathFollowingBuilder& PathFollowingBuilder::permissions(PathFollowingPermissions v) noexcept {
@@ -622,11 +667,13 @@ PathFollowingBuild PathFollowingBuilder::build(const MovementSequence& guide,
                 MovementStatus::invalidSettings);
         const auto& s = *settings_;
         const auto& p = *permissions_;
-        const bool adaptive = !s.strategy.empty();
+        const bool usesProgram = program_.has_value();
+        const bool adaptive = !s.strategy.empty() || usesProgram;
         const auto validSelection =
-            orientedWorld_ ? orientedWorld_ == &world && steeringSettings_->facing
-                                 && navigation_detail::validOrientedFollowing(s, weights_, axes_)
-                           : validPathFollowingSettings(s);
+            orientedWorld_
+                ? orientedWorld_ == &world && steeringSettings_->facing
+                      && navigation_detail::validOrientedFollowing(s, weights_, axes_, usesProgram)
+                : validPathFollowingSettings(s, usesProgram);
         require(validSelection && validSteeringSettings(*steeringSettings_)
                     && nonnegative(checks_->positionTolerance)
                     && nonnegative(checks_->velocityTolerance),
@@ -646,9 +693,31 @@ PathFollowingBuild PathFollowingBuilder::build(const MovementSequence& guide,
             require(status == MovementStatus::ready, status);
         }
         if (adaptive) {
-            require(work.consume(s.strategy.size()), MovementStatus::workLimit);
-            if (!steering_->contains(s.strategy, SteeringAxis::linear))
-                throw Failure{MovementStatus::unsupported};
+            if (usesProgram) {
+                const auto count = program_->statistics().choices;
+                require(count != 0, MovementStatus::invalidSettings);
+                // C recipes and B key bytes: O(C+B) grant, O(1) local
+                // storage, excluding ordered registry lookup comparisons.
+                // Lookups use the execution registry; the policy
+                // shares the program without copying its keys or branches.
+                for (std::size_t i = 0; i < count; ++i) {
+                    charge();
+                    const auto recipe = program_->choice(i);
+                    require(recipe.has_value(), MovementStatus::invalidInput);
+                    const auto axes = recipe->axes();
+                    require(axes.linear && !axes.radial && !axes.tangential && !axes.facing
+                                && !axes.normal && !axes.drive && !axes.normalVelocity,
+                            MovementStatus::unsupported);
+                    require(axes.linear->size() <= s.maximumKeyBytes, MovementStatus::phaseLimit);
+                    require(work.consume(axes.linear->size()), MovementStatus::workLimit);
+                    require(steering_->contains(*axes.linear, SteeringAxis::linear),
+                            MovementStatus::unsupported);
+                }
+            } else {
+                require(work.consume(s.strategy.size()), MovementStatus::workLimit);
+                require(steering_->contains(s.strategy, SteeringAxis::linear),
+                        MovementStatus::unsupported);
+            }
             const auto status = validatePathFollowingWeights(weights_, work);
             require(status == MovementStatus::ready, status);
         }
@@ -657,6 +726,7 @@ PathFollowingBuild PathFollowingBuilder::build(const MovementSequence& guide,
         policy = std::allocate_shared<Following>(detail::SharedResourceAllocator<Following>(memory),
                                                  steering_,
                                                  s,
+                                                 program_,
                                                  p,
                                                  *steeringSettings_,
                                                  *checks_,

@@ -1,5 +1,11 @@
 # Validation pendant la conception de la refonte
 
+Pour P37c2a, sélectionner `rgn.path-following-*`,
+`rgn.navigation-source-chain`, le suivi orienté et les contrats directs
+d’évitement et de composition de profil. Vérifier la sélection par état
+observé pendant l’exécution, les jonctions fixes, l’absence de cible
+mobile implicite et les refus d’admission. Arbres Windows/Linux existants.
+
 Pour P37c1, sélectionner `rgn.navigation-source-*` et les catégories
 `chain`, `journeys`, `repair`, `frames` et `domains` de
 `SourceCompositionContract`. Le parcours mixte combine le profil fluent,

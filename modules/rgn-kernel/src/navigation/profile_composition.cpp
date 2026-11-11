@@ -376,10 +376,21 @@ void NavigationProfileBuilder::selectFollowingStrategy(std::string_view key) noe
     if (!enterComposition())
         return;
     CompositionScope scope{*this};
-    if (!composition_->following || composition_->following->linearSpecified)
+    if (!composition_->following || composition_->following->linearSpecified
+        || composition_->following->settings.useSteeringProgram)
         compositionStatus_ = ConfigurationStatus::invalidSettings;
     else if (compositionKey(composition_->following->strategy, key))
         composition_->following->linearSpecified = true;
+}
+void NavigationProfileBuilder::selectFollowingProgram() noexcept {
+    if (!enterComposition())
+        return;
+    CompositionScope scope{*this};
+    if (!composition_->following || composition_->following->linearSpecified
+        || composition_->following->settings.useSteeringProgram)
+        compositionStatus_ = ConfigurationStatus::invalidSettings;
+    else if (chargeComposition())
+        composition_->following->settings.useSteeringProgram = true;
 }
 void NavigationProfileBuilder::selectFollowingWeights(std::span<const double> weights) noexcept {
     if (!enterComposition())
@@ -440,6 +451,11 @@ void NavigationProfileBuilder::selectGuideRecovery(std::size_t maximumPhases) no
 NavigationProfileBuilder::Following
 NavigationProfileBuilder::Following::linear(std::string_view key) noexcept {
     owner_.selectFollowingStrategy(key);
+    return *this;
+}
+NavigationProfileBuilder::Following
+NavigationProfileBuilder::Following::useSteeringProgram() noexcept {
+    owner_.selectFollowingProgram();
     return *this;
 }
 NavigationProfileBuilder::Following

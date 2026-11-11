@@ -119,6 +119,7 @@ public:
     class Following {
     public:
         Following linear(std::string_view) noexcept;
+        Following useSteeringProgram() noexcept;
         Following weights(std::span<const double>) noexcept;
         Following axes(PathSteeringAxes) noexcept;
         // Existing guide bridge cap only, not a global replan policy.
@@ -193,6 +194,7 @@ private:
     bool compositionKey(std::pmr::string&, std::string_view, bool allowEmpty = false) noexcept;
     bool routeKey(bool incremental, std::string_view) noexcept;
     void selectFollowingStrategy(std::string_view) noexcept;
+    void selectFollowingProgram() noexcept;
     void selectRecovery(NavigationRecoverySettings) noexcept;
     void selectFollowingWeights(std::span<const double>) noexcept;
     void selectFollowingAxes(PathSteeringAxes) noexcept;

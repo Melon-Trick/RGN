@@ -28,6 +28,7 @@ struct NavigationFollowingSettings {
     std::span<const double> weights;
     std::size_t maximumPolicyBytes;
     std::optional<PathSteeringAxes> oriented{};
+    bool useSteeringProgram{};
 };
 struct NavigationSettings {
     std::string strategy;

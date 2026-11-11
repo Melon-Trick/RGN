@@ -358,6 +358,87 @@ void selection() {
                 "following consumes configured registry strategy, no algorithm branch by key");
     }
 }
+SteeringProgram guideProgram(Fixture& f, std::string_view primary, std::string_view fallback) {
+    const auto guards = SteeringGuardBuilder({1, 1, 1, 4096}, f.setup, f.memory)
+                            .test({SteeringSupportCondition::any, .5})
+                            .build();
+    const auto first =
+        SteeringRecipeBuilder({128, 4096}, f.setup, f.memory).linear(primary).build(*f.registry);
+    const auto last =
+        SteeringRecipeBuilder({128, 4096}, f.setup, f.memory).linear(fallback).build(*f.registry);
+    require(guards.guards && first.recipe && last.recipe, "owned guide recipes");
+    auto program = SteeringProgramBuilder(*guards.guards, {2, 4096}, f.setup, f.memory)
+                       .when(*first.recipe)
+                       .otherwise(*last.recipe)
+                       .build();
+    require(program.program.has_value(), "owned guide program");
+    return std::move(*program.program);
+}
+
+void programJourney() {
+    Fixture f;
+    f.settings.strategy.clear();
+    auto guide = f.guide();
+    std::array<std::size_t, 2> choices{};
+    for (std::size_t i = 0; i < choices.size(); ++i) {
+        require(f.registry->add(i == 0 ? "host.low-speed" : "host.high-speed",
+                                [&, i](const auto& input, const auto&, auto&) {
+                                    ++choices[i];
+                                    return SteeringVelocity{
+                                        SteeringStatus::ready,
+                                        (input.target - input.observed.position).unit()};
+                                }),
+                "host supplies a substitutable linear mode");
+    }
+    const auto build = [&] {
+        auto program = guideProgram(f, "host.low-speed", "host.high-speed");
+        return f.builder(*guide).program(program).build(
+            *guide, f.world, {95, 1}, 65536, f.setup, f.memory);
+    }();
+    require(build.status == MovementStatus::ready && build.policy, "program admission");
+    WorkBudget work(credits);
+    const auto preference = f.evaluate(*build.policy, *guide, work);
+    require(preference.statistics.selectedBranch == 0 && choices[0] == 1 && choices[1] == 0,
+            "only the matching branch runs for a resting body");
+    choices = {};
+    auto execution = f.execution(std::move(guide), build.policy, work);
+    f.finish(execution);
+    require(choices[0] > 0 && choices[1] > 0,
+            "the same execution switches branches on a later observation");
+}
+
+void programRefusals() {
+    Fixture f;
+    auto guide = f.guide();
+    const auto program =
+        guideProgram(f, steeringAlgorithms::matchVelocity, steeringAlgorithms::seek);
+    auto builder = f.builder(*guide).program(program);
+    require(builder.build(*guide, f.world, {95, 1}, 65536, f.setup, f.memory).status
+                == MovementStatus::invalidSettings,
+            "a fixed key and a program are mutually exclusive");
+    f.settings.strategy.clear();
+    WorkBudget empty(0);
+    require(builder.build(*guide, f.world, {95, 1}, 65536, empty, f.memory).status
+                == MovementStatus::workLimit,
+            "program admission is charged");
+    const auto admitted = builder.build(*guide, f.world, {95, 1}, 65536, f.setup, f.memory);
+    require(admitted.policy && admitted.status == MovementStatus::ready,
+            "position guide admission");
+    WorkBudget work(credits);
+    const auto refused = f.evaluate(*admitted.policy, *guide, work);
+    require(refused.target.endpoint.status == MovementStatus::unsupported
+                && refused.statistics.selectedBranch == 0 && !refused.preference,
+            "missing target motion refuses the selected recipe without trying the fallback");
+
+    f.fixed = {1};
+    const auto fenced = f.builder(*guide).program(program).build(
+        *guide, f.world, {95, 1}, 65536, f.setup, f.memory);
+    require(fenced.policy && fenced.status == MovementStatus::ready, "fenced program admission");
+    const auto retained = f.evaluate(*fenced.policy, *guide, work);
+    require(retained.target.endpoint.status == MovementStatus::ready
+                && !retained.statistics.selectedBranch && !retained.preference,
+            "a fixed junction does not evaluate a steering branch");
+}
 struct Metrics {
     std::uint64_t navigation{}, physics{}, steps{};
     std::size_t peak{};
@@ -883,6 +964,10 @@ int main(int argc, char** argv) {
         const std::string_view category = argv[1];
         if (category == "selection")
             selection();
+        else if (category == "program-journey")
+            programJourney();
+        else if (category == "program-refusals")
+            programRefusals();
         else if (category == "physics")
             physics();
         else if (category == "authority")

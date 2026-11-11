@@ -2,6 +2,7 @@
 #pragma once
 #include <rgn/navigation/execution.h>
 #include <rgn/motion/steering.h>
+#include <rgn/motion/steering_program.h>
 #include <rgn/motion/avoidance.h>
 
 namespace rgn {
@@ -18,6 +19,7 @@ struct PathFollowingSettings {
     std::size_t maximumRecoveryPhases{};
 };
 bool validPathFollowingSettings(const PathFollowingSettings&) noexcept;
+bool validPathFollowingSettings(const PathFollowingSettings&, bool usesProgram) noexcept;
 MovementStatus validatePathFollowingWeights(std::span<const double>, WorkBudget&) noexcept;
 struct PathFollowingPermissions {
     SourceRevision revision, input;
@@ -63,6 +65,7 @@ struct PathFollowingStatistics {
     std::uint64_t work{};
     std::size_t scannedPhases{}, attempts{}, peakBytes{};
     std::optional<double> selectedWeight;
+    std::optional<std::size_t> selectedBranch;
 };
 struct PathFollowingEvaluation {
     MovementPhaseTarget target;
@@ -103,12 +106,14 @@ public:
     PathFollowingBuilder& steering(std::shared_ptr<const SteeringRegistry>,
                                    SteeringSettings) noexcept;
     PathFollowingBuilder& settings(const PathFollowingSettings&) noexcept;
+    // Replaces the fixed linear strategy. Shares the immutable program;
+    // guide look-ahead supplies the selected linear recipe's target.
+    PathFollowingBuilder& program(const SteeringProgram&) noexcept;
     PathFollowingBuilder& permissions(PathFollowingPermissions) noexcept;
     PathFollowingBuilder& weights(std::span<const double>) noexcept;
     PathFollowingBuilder& checks(MovementChecks) noexcept;
-    // A single guided composition, with the same model/fence permissions.
-    // Linear strategy, look-ahead, weights and avoidance are unset in this
-    // mode. Axes are copied at build and the typed world is borrowed.
+    // Standalone oriented composition or independent facing alongside
+    // adaptive translation. Axes are copied and the typed world is borrowed.
     PathFollowingBuilder& oriented(SteeringFollowingWorld&, PathSteeringAxes) noexcept;
     PathFollowingBuild build(const MovementSequence&,
                              MovementWorld&,
@@ -120,6 +125,7 @@ public:
 private:
     std::shared_ptr<const SteeringRegistry> steering_;
     const PathFollowingSettings* settings_{};
+    std::optional<SteeringProgram> program_;
     std::optional<PathFollowingPermissions> permissions_;
     std::span<const double> weights_;
     std::optional<MovementChecks> checks_;
