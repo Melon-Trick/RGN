@@ -30,86 +30,101 @@ un second moteur et ne doit pas contenir une copie des algorithmes natifs.
 #### Contexte et résultat requis
 
 U05/U07/U19/U25 demandent le même contrôle dans les chaînes C++ et Java, avec
-calcul natif, stratégies enregistrables et budgets publics. Le [registre Java
-incrémental direct](docs/build.md#public-incremental-registry), commit e5d8430c5,
-complète maintenant la source/batch/query publics et la factory/délégation native.
-Les décisions, sources et 90 validations ciblées sont archivées dans docs/.
-Les captures et clés par couche Java restent à raccorder. P40/T172, le grand DSL
-et le backlog **17/22** restent ouverts ; le noyau C++ reste la source du DSL.
+calcul natif, stratégies enregistrables et budgets publics. La [capture Java du
+registre incrémental](docs/build.md#captured-java-incremental-registry), commit
+92ec5cb8f, atteint maintenant préparation, commandes/reçus/arrivée et réparations
+sous autorité engagée. Son contexte, ses limites et 46 validations ciblées sont
+archivés dans docs/. Le choix de profil par clé est déjà utilisable ; les couches
+common/request et la provenance externe Java restent à raccorder. P40/T172,
+le grand DSL et le backlog **17/22** restent ouverts ; le C++ reste l'autorité.
 
-#### Sous-lot courant P40c.4 — capture du registre et parcours Java physiques
+#### Sous-lot courant P40c.5 — réparation par couche et provenance Java
 
-Consommer NavigationContext/NativeNavigationContext, NativePlan et
-NativeNavigationSession, sans second runner ni nouvelle autorité. Le C et FFM
-possèdent déjà RgnNavigationRegistries et les trois WithRegistries pour Ground,
-Volume et composition générale ; les captures C ont été qualifiées jusqu'aux
-commandes/reçus. Leur seule génération ne prouve pas ce raccord Java.
-L'audit confirme que ProfileRouting.repair(String, scratchBytes, changedStates,
-Revision) existe déjà : l'employer pour le vrai choix custom du profil.
-Les couches common/request et leur provenance Java restent le sous-lot suivant.
+U04/U05/U07/U19/U25 imposent commun/profil/requête, paramètres publics et parité
+des bindings. Les trois entrées C sont déjà présentes et générées :
+rgnNavigationProfileAssembleWithRepairLayers,
+rgnNavigationProfileResolveSectionsWithStrategies et
+rgnNavigationProfileInspectRepairChoice. Leur [contrat qualifié](docs/kernel.md#repair-layer-transport)
+fixe priorité, droits, révisions et limites. La façade Java doit les consommer,
+pas recalculer leur politique. Ce lot vise à terminer ce raccord P40c, sans
+annoncer la fin automatique de T172 ou des obligations globales.
 
-Décisions et limites avant code, dans le périmètre délégué :
+#### Propriétaires constatés et décisions avant code
 
-1. Capturer les deux racines statique et incrémentale distinctes dans les owners
-   existants. Chaque racine absente sélectionne explicitement le registre intégré.
-   Étendre les entrées existantes avec un paramètre de réparation distinct, en
-   conservant les anciens overloads qui forwardent au même helper. Éviter une
-   surcharge de même arité rendant les anciens appels null ambigus. Aucun nouveau
-   moteur/provider/registre global ou owner concurrent de requête/exécution.
-2. Pendant setup, construire le record généré RgnNavigationRegistries sous le cap
-   wire existant ; les handles sont empruntés par les Borrow typés existants.
-   Retenir les deux objets Java après capture native. La fermeture d'une racine
-   retenue refuse et conserve stubs/arenas ; ne pas émuler des refcounts Java ou
-   dupliquer le protocole NativeRegistryOwner.
-3. Plans/sessions dérivés conservent ces pins jusqu'à leur destruction native,
-   y compris après fermeture du contexte racine. Encadrer les opérations qui
-   peuvent rappeler une factory par les emprunts appropriés. Auditer le diagnostic
-   par plan/session existant et conserver la première cause effective sans fuite
-   vers un pair ; ne pas laisser le diagnostic de setup recevoir les erreurs live.
-4. Raccorder les ouvertures statiques/réparables Ground/Volume/mixte au même
-   code existant. Le profil fixe sa clé de réparation ; le transport ne choisit
-   pas un autre backend. Une mutation engagée ne remplace pas l'autorité ni ne
-   renouvelle un grant/admission. Les refus sur clé, thread, cap, révision ou
-   géométrie ne publient ni plan admis ni commande factice.
-5. Les wrappers restent adaptation/ownership, sans graph builder, calcul de
-   mouvement ou copie des solveurs en Java. Les nouvelles racines sont des
-   callbacks partagés, pas des graphes copiés par agent. Réutiliser les quotas
-   wire/capture/états/output existants et expliciter les metadata VM hors caps.
+1. NativeProfileBuilder possède le RepairSettings historique (enum), et
+   ProfileRouting.repair(String, ressources, revision) sélectionne déjà une clé
+   de profil via le même owner de composition. NavigationAlgorithmKey possède
+   les conversions enum/clés ; le réutiliser sans nouveau catalogue dupliqué.
+   Exposer une sélection typée common/profile avec clé, ressources et révision,
+   et un setter commun distinct dans les builders existants. Conserver les
+   anciennes signatures en les faisant rejoindre le même assemblage. Auditer
+   les conflits legacy/composition avant modification ; ne pas choisir le
+   gagnant en Java ou ignorer une déclaration commune surchargée invalide.
+2. NavigationSections possède incremental (enum/ressources) et strategyKey
+   statique. Ajouter le choix de réparation extensible comme bloc atomique
+   distinct : clé/scratch/changedStates. La révision vient de l'unique
+   NavigationRequest.repairRevision ; pas de deuxième révision ambiguë. Le bit
+   externe INCREMENTAL, pas STRATEGY, autorise ce bloc. Vérifier les permissions
+   avant scan/encodage de clé comme pour le choix statique existant. Refuser
+   deux formes concurrentes incremental legacy / nouvelle sélection.
+3. NativeNavigationProfile.forSections et NavigationSectionsWire doivent utiliser
+   ResolveSectionsWithStrategies pour les choix statique et repair, en gardant
+   les mêmes limites cumulatives wire et natives. Les anciens overloads n'ajoutent
+   pas une seconde résolution. Une requête ne crée pas une réparation absente,
+   ne relâche pas de contrainte physique et ne renouvelle aucune autorité/grant.
+4. Exposer la provenance externe par un record de valeur (origine et révision
+   choisie), distinct des origines internes de sections du snapshot repair.
+   Réutiliser NavigationRequest.Origin. InspectRepairChoice est sa seule source :
+   absence/Unsupported reste inconnue, aucune origine devinée depuis une enum
+   ou la présence d'un snapshot technique. Valeurs possédées, sans nouveau handle.
+5. Garder les rôles public/wire/ownership dans leurs familles. Auditer
+   NativeProfileBuilder, ProfileCompositionWire, NavigationProfileWire,
+   NativeNavigationProfile, NavigationSectionsWire et les rapports existants.
+   Les deux clés common/profile passent les caps agrégés publics, y compris la
+   déclaration commune surchargée. Pas de cap implicitement augmenté pour faire
+   tenir le portage ni de tri/partage propriétaire Java concurrent du résolveur.
 
-Alternatives rejetées : garder un registre dans une variable globale, chercher
-un singleton selon le backend du profil, recopier la factory dans chaque plan,
-fermer ses arenas après close refusé, n'exercer qu'une navigation intégrée, ou
-mettre un nouveau builder de graphe dans le transport. Une nouvelle capture
-n'est ni certificat physique ni admission. Les limites de factory custom restent
-celles documentées : contrats/quotas natifs, garanties algorithmiques à sa charge.
+Alternatives rejetées : mélanger repair et clé de recherche statique, choisir la
+priorité dans les setters Java, utiliser un enum fermé pour les extensions,
+modifier les anciens layouts C, ignorer un commun invalide, réutiliser STRATEGY
+pour autoriser la réparation, ou présenter une origine interne comme provenance
+externe. Les caps logiques n'incluent ni heap/RSS/metadata FFM ni allocations hôtes.
+Les formes publiques exactes doivent rester cohérentes avec les propriétaires
+audités ci-dessus ; préciser ici tout ajustement technique avant sa modification.
 
-Sources primaires déjà relues le 11 novembre, au moins trois travaux indépendants :
-[Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
-(ABI, upcalls et lifetimes),
+Sources primaires relues le 11 novembre, au moins trois travaux indépendants :
 [Core Guidelines I.1/R.1/R.3](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i1-make-interfaces-explicit)
-(ownership et interfaces),
+(contrats/ownership),
+[Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+(ABI/records/lifetimes),
 [Koenig/Likhachev D* Lite](https://idm-lab.org/bib/abstracts/papers/aaai02b.pdf)
-(état révisable distinct des observations/exécution).
-Les pins, DTO et scopes exacts sont nos déductions du code RGN et de ces sources,
-pas des garanties apportées par les articles à nos bridges.
+(état et révisions incrémentales distinctes de l'exécution).
+Les DTO, priorités et permissions exacts viennent du contrat natif RGN, pas des
+articles. Reconsulter une source primaire adaptée si l'audit révèle un nouveau
+choix ; aucun besoin d'approbation étape par étape dans le périmètre délégué.
 
 #### Validation attendue et prochaine action
 
-Auditer NativeNavigationContext.create/borrowSearch et NativePlan/NativeNavigationSession
-avant extension. Inscrire le scope effectif dans tools/test/DEVELOPMENT.md.
-Cinq catégories ciblées de capture incrémentale Java : journeys, contracts,
-resources, ownership, publication. Elles doivent exercer factories réellement
-appelées et mutées, commandes/reçus/arrivée Ground/Volume/mixte, réparation sous
-autorité engagée, fermeture de racines retenues, paire indépendante et refus
-atomiques. Les trois backends sont atteints par délégation native, pas recopiés.
-Régressions directes : les cinq IncrementalRegistryContract, cinq SearchContextContract,
-cinq NavigationContextContract initiaux et SourceCompositionContract journeys/
-ownership/repair selon les owners réellement modifiés. Préciser les comptes
-avant exécution ; pas de campagne globale.
+Auditer les propriétaires, fixer les détails de signatures, puis implémenter le
+raccord commun/profil/requête et l'inspection de provenance. Inscrire le scope
+effectif dans tools/test/DEVELOPMENT.md avant tests. Cinq catégories du nouveau
+RepairLayerContract : composition, contracts, resources, ownership, publication.
+Vérifier priorité/provenance, commun invalide même surchargé, grants/key bytes
+exacts, permissions avant encodage, requêtes héritées, absence inconnue et refus
+atomiques. Les clés common/profile/request doivent invoquer trois factories
+réelles déléguées aux solveurs natifs, avec commandes/reçus Ground/Volume/mixte
+et réparation engagée conservant l'autorité. Réutiliser les fixtures physiques
+qualifiées ; les hypothèses Ground/Volume inchangées restent explicites, sans
+inventer une plage dense d'IDs ou un test de remesh.
 
-Compiler Java/contrats hors ligne avec les mêmes arbres/outils/FFM et bibliothèques.
-Pas de rebuild natif sans changement C++, nouveau SDK, profil ou cache implicite.
-Après qualification, archiver choix/preuves/limites dans docs/, commiter/pousser
-l'unité puis remplacer ce sous-lot. Le raccord public common/profile/request et
-sa provenance de réparation, avec nouveaux parcours par rôle, reste requis pour
-clore P40c ; cette capture seule ne ferme ni cette action ni T172/backlog.
+Régressions directes à préciser selon les owners effectivement modifiés : les
+cinq IncrementalContextContract, cinq SearchLayerContract et les contrats de
+sections/assemblage commun/profil existants. Vérifier leurs vrais entrypoints
+avant d'annoncer le compte ; pas de campagne globale. Compiler hors ligne les
+mêmes classes/FFM/bibliothèques Windows/Linux ; aucun rebuild C++ sans changement
+natif, nouveau SDK, téléchargement ou sortie runtime implicite.
+
+Après qualification, archiver contexte/décisions/preuves/limites dans docs/,
+commiter/pousser l'unité puis auditer P40c contre son périmètre entier avant de
+choisir la suite de T172. Ne pas fermer P40c sur les seules valeurs de provenance,
+ni le backlog global sur une campagne ciblée. L'objectif Codex reste actif.
