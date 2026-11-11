@@ -24,6 +24,9 @@ compose aussi les réglages, la recette et l'évitement dans ce même profil, av
 Son [transport C borné](docs/build.md#native-profile-composition-transport) et sa
 [façade Java de profils](docs/build.md#java-profile-subchains) sont disponibles.
 Le grand chaînage complet reste en cours ; ses contrats viennent du C++.
+Le [service SearchQuery/SearchSpace C](docs/kernel.md#static-search-query-transport)
+expose aussi les recherches natives par tranches et leur copie bornée. Son
+registre personnalisé et sa façade Java restent à raccorder.
 Le [registre de steering personnalisé C](docs/build.md#c-steering-registry)
 utilise les callbacks hôtes dans les compositions et le suivi admis.
 Les [préférences personnalisées Java](docs/kernel.md#java-steering-registry)
