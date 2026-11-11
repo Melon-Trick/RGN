@@ -13299,3 +13299,36 @@ Pas de gain de performance, lecture concurrente, campagne Studio/Paper ou produi
 complet déduit de ces essais ; T172 et compteur global **17/22** restent ouverts.
 [Contrat](kernel.md#host-physical-source-ffm),
 [décisions et sources](architecture.md#host-physical-source-ffm).
+
+<a id="local-build-retention"></a>
+## Rétention des builds locaux — 11 novembre 2026
+
+À la demande de l'utilisateur, retrait des sorties inutilisées sans nouveau
+build ni campagne de tests : **26 812 838 441 octets** retirés du contenu de build.
+Inventaire logique avant/après : **30 861 882 700 → 4 049 044 259 octets**,
+soit **30,9 → 4,0 Go** (28,742 → 3,771 Gio). Les tailles de fichiers ne sont
+pas une mesure des blocs NTFS ou une limite automatique du produit.
+
+Retirés : anciennes archives cumulatives de validation d'octobre et leurs
+copies compactées, ancien storage-final, anciens arbres Windows/editor et
+Linux/editor-headless (CMake racine et moteur retirés), ancien module rgn-java,
+ancienne archive rgn-validation-20261003 et **185 exécutables de tests**
+Kernel/Studio actuellement hors scope. Ces derniers se relient de nouveau
+par cible à partir des objets conservés ; ne pas reconstruire tous les tests
+pour une modification de façade Java. L'inventaire temporaire est lui aussi retiré.
+
+Conservés et vérifiés : DLL/SO du binding courant, probes ABI des deux OS,
+archives rgn_kernel, objets et bases de compilation Linux utilisés par le
+contrôle de nommage, Studio principal Windows/Linux, outils jextract locaux,
+générations/classes Java, références et sauvegardes IDE. Les entrées utiles de
+profilage/Studio, sources, licences, Git et worktrees sont préservés.
+
+Avant retrait : chemins canoniques vérifiés sous build, absence de worktree/Git
+dans les cibles, vérification des quatre liens Linux internes de l'ancien SDK,
+absence de processus utilisant les exécutables visés. Suppression via chemins
+littéraux PowerShell. Contrôle final de présence des dix artefacts requis et
+du steering utilisateur inchangé. Aucun fichier source ou produit SDK n'est
+qualifié par ce nettoyage ; les preuves fonctionnelles précédentes restent
+celles de leurs lots. La [règle de rétention](developpement.md#stockage-des-validations)
+s'applique aux prochains travaux ; les sorties brutes ne deviennent pas des
+archives par défaut. Le lot de façade Java et l'objectif complet restent actifs.

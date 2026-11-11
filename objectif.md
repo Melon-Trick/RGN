@@ -23,6 +23,11 @@ fluent de profil sans sélection. Résultat requis : les implémenter sur ces
 mêmes propriétaires, puis qualifier le chemin Java jusqu'aux commandes/reçus
 statiques et réparables. T172, l'objectif complet et backlog **17/22** restent ouverts.
 
+Contrainte de stockage réaffirmée : les [caches locaux inutilisés](docs/build.md#local-build-retention)
+sont retirés. Les bibliothèques, objets, outils et probes actifs restent disponibles.
+Ne pas reconstruire en bloc les exécutables Kernel/Studio hors scope en reprenant
+ce lot Java ; construire seulement les cibles réellement nécessaires.
+
 #### Contrat et décisions à appliquer
 
 1. Définir la surface Java de source physique dans une famille dédiée :

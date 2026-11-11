@@ -34,6 +34,22 @@ son bloc dans `objectif.md` par la prochaine tâche. Ce fichier ne devient ni
 un journal ni une liste de tâches closes. Regrouper les réalisations par sujet,
 sans nouveau Markdown par essai. Git conserve les versions précédentes.
 
+## Stockage des validations
+
+L'utilisateur demande le 11 novembre de supprimer les caches devenus inutiles :
+la conservation des preuves ne justifie pas une accumulation sur son PC.
+Conserver les conclusions et commandes dans docs/Git, avec les entrées utiles
+de profilage et de Studio. Pas d'archives cumulatives de rapports bruts ni de
+copies SDK par tentative. Une conservation volumineuse demande un besoin réel,
+une destination possédée et une limite de taille/rétention explicite.
+
+Les binaires de tests hors scope peuvent être retirés ; leurs objets de
+compilation, bibliothèques et outils locaux restent réutilisables. Avant CTest,
+construire les seules cibles nécessaires. Une modification Java seule ne
+justifie pas de régénérer tous les exécutables Kernel/Studio. Garder les
+références, sources, licences, worktrees et sauvegardes utilisateur.
+[Nettoyage local et artefacts conservés](build.md#local-build-retention).
+
 ## Tests du noyau sous Windows
 
 Après configuration de l'arbre natif, CTest transmet aux tests du

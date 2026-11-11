@@ -146,6 +146,10 @@ supersede all previous single-agent retirement and architecture mandates.
   copy on every retry. Verify canonical paths before recursive deletion.
   Opted-in writers need owned locations, size/retention limits and explicit
   disk-full failures.
+  Do not accumulate raw validation archives or repeated SDK snapshots as proof.
+  Keep only test executables needed by the active scope; retain reusable objects,
+  libraries and local tools. Relink selected targets when needed, without
+  recreating every retired test binary as a side effect of a Java-only change.
 - Before removing an entry point, inspect builds, CI, scripts, documentation
   and tests. Remove obsolete registrations together; mark retained reference
   consumers explicitly. Do not leave launchers silently running stale binaries.
