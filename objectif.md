@@ -22,75 +22,76 @@ Consommer les propriétaires existants : [profil fluide natif](docs/kernel.md#na
 [composition générale C/Java](docs/kernel.md#captured-source-composition-binding).
 Le transport ABI 11 expose les sources Ground/Volume, ports/transferts, profils
 et corps. Le même catalogue natif compose les mouvements déclaratifs et
-les modèles hôtes.
+les modèles hôtes. Le DSL existe en C++ ; la façade Java ne constitue pas
+un second moteur et ne doit pas contenir une copie des algorithmes natifs.
 
 ### Action courante — P39.4b.2 — registre et factories Java dans les chaînes
 
 #### Contexte et résultat visé
 
 U05/U25 imposent les stratégies extensibles dans les mêmes chaînes natives et
-Java. La [source/query publique](docs/kernel.md#public-static-query) expose
-les solveurs intégrés et leurs contrôles, avec [douze invocations ciblées par OS](docs/build.md#public-static-query).
-Le [protocole FFM](docs/kernel.md#static-search-ffm) et le
-[raccord C capturé/par couche](docs/kernel.md#navigation-search-registry) existent.
-Le [registre/factories Java direct](docs/kernel.md#public-static-registry) est
-maintenant qualifié dans son [lot ciblé de quinze invocations par OS](docs/build.md#public-static-registry).
-Il ne ferme pas la rétention dans les contextes ni les parcours physiques
-personnalisés. T172, le point bindings et l'objectif global restent ouverts,
-backlog **17/22**. Ne pas réduire cette action à un registre direct sans chaînes.
+Java. La [source/query publique](docs/kernel.md#public-static-query), le
+[protocole FFM](docs/kernel.md#static-search-ffm), le
+[raccord C capturé/par couche](docs/kernel.md#navigation-search-registry) et le
+[registre/factories Java direct](docs/kernel.md#public-static-registry) existent.
+Le [raccord Java capturé](docs/kernel.md#captured-java-search-registry) conserve
+maintenant registre/stubs et diagnostic propre au plan dans les trois créateurs.
+Ses décisions et alternatives sont archivées dans
+[docs/architecture.md](docs/architecture.md#captured-java-search-registry), ses
+[19 validations ciblées par OS](docs/build.md#captured-java-search-registry) dans
+leur propriétaire. Ce lot ne ferme pas les parcours physiques personnalisés,
+les clés par couche, T172 ou le backlog **17/22**.
 
-État courant : NativeSearchRegistry possède stubs et quota partagé de slots VM ;
-SearchAlgorithmWire adapte les états et leurs leases, avec diagnostic par query
-et compteur Java de retirement distinct du compteur C++. NativeSearchQuery
-reste l'unique owner direct et retient le registre. SearchCallback partage les
-slots techniques/budget du consommateur, suspend le parent et n'ouvre une arena
-scratch consommateur que si nécessaire. Le close C conserve la priorité de
-réentrance avant la rétention. Les décisions de ce lot sont archivées dans
-[docs/architecture.md](docs/architecture.md#public-static-registry), sans journal
-d'unités terminées dans cette action.
+NativeNavigationContext possède une racine SearchRegistry jusqu'au destroy C
+réussi. NativeAgentPlanRequest emprunte le registre à open/openSession et transmet
+un HostCallbacks propre au plan. NativePlan retient racine et Diagnostic et
+réutilise ce diagnostic pour ses opérations natives, avec rollback d'emprunt si
+le registre de suivi refuse. La session utilise ce même plan. Les profils ne
+possèdent pas de callbacks et ProfileRouting.search accepte déjà une clé.
+Les causes de query et retirement sont distinctes ; aucune cause globale du
+registre ne doit contaminer une autre recherche.
 
-NativeNavigationContext n'a toujours pas de sélection/racine Java du registre.
-NativeAgentPlanRequest.open/openSession transmettent leurs HostCallbacks à
-NativePlan/NativeNavigationSession ; ces owners retiennent déjà la demande.
-Le Borrow du registre active un Diagnostic pendant create, mais son raccord
-à un plan de contexte doit encore isoler et conserver ses causes. Ne pas
-relier les erreurs de plusieurs queries au dernier échec global du registre.
-ProfileRouting.search accepte déjà une clé extensible : conserver ce chemin.
+Écart de composabilité confirmé : SearchRegistry::create C++ accepte les mêmes
+SearchSpace/WorkBudget/ressource et permet un décorateur de solveur existant.
+SearchAlgorithm.Context Java expose source/scratch/workspace, mais ne permet
+pas encore cette délégation native. SearchQuery.open depuis un upcall public
+est correctement refusé par CallGuard. Les trajets qualifiés du dernier lot
+emploient les solveurs intégrés dans le registre sélectionné ; les factories
+Java de ce lot vérifient sélection, refus et ownership, pas une recherche générale.
+Ne pas présenter ces preuves comme la fermeture de cette action.
 
 #### Prochaine action concrète
 
-1. Auditer les créations Ground/Volume/Composition, les demandes et owners de
-   plan/session, ainsi que leurs callbacks et fermetures. Définir avant code
-   la racine Java du registre capturé et le diagnostic propre à chaque plan.
-   Réutiliser les owners/Borrow existants ; documenter décision, alternatives,
-   limites et trois sources indépendantes, sans approbation par étape.
-2. Vérifier aussi la composition d'un solveur natif depuis une factory. En C++,
-   une SearchFactory peut appeler SearchRegistry::create sur les mêmes source,
-   work et ressource ; le bridge Java ne possède aujourd'hui que des vues de
-   source. SearchQuery.open depuis l'upcall est correctement refusé par la garde.
-   Évaluer ce possible écart de composabilité avant d'écrire un solveur Java
-   de test : ne pas affaiblir CallGuard, ajouter une exception par fixture ou
-   prétendre qu'un témoin à un arc prouve la navigation générale. Si une API
-   interne manque, comparer les mécanismes existants et sourcer le raccord.
-3. Raccorder la sélection au même registre dans Ground/Volume/Composition,
-   avec rétention forte tant que contexte/demande/plan conserve ses alias C++.
-   Les stubs ne ferment qu'après destruction native du dernier consommateur.
-   Les causes de query et retirement restent distinctes et inspectables ; les
-   erreurs d'un ancien plan ne deviennent pas celles du suivant.
-4. Exposer les clés commune/profil/requête dans le résolveur existant. Garder
-   ProfileRouting.search, choix de réparation, snapshots/origines/permissions.
-   Les profils restent des valeurs, jamais des propriétaires de callbacks.
-   Une clé inconnue n'a aucun fallback et Found ne donne aucune autorité.
-5. Qualifier trois à cinq catégories : composition réelle, validité/refus,
+1. Concevoir puis implémenter la délégation d'une factory vers un solveur natif
+   existant, sans nouveau budget, copie de graphe, solveur Java ni relâchement de
+   CallGuard. Partir de SearchRegistry/SearchQuery, SourceScope et AlgorithmQuery :
+   préciser propriétaire des queries déléguées, source/work/ressource partagés,
+   caps des enfants et agrégats, tokens et récursion, snapshots/copie atomique,
+   annulation, erreurs et retirement avant libération du workspace parent.
+   Comparer les mécanismes existants, documenter alternatives/limites et trois
+   sources indépendantes avant code. Une restriction aux stratégies intégrées
+   ne doit pas être masquée comme une parité totale des factories C++.
+2. Exposer ce service dans les stubs FFM générés et SearchAlgorithm.Context.
+   Réutiliser le contrat natif et les owners/diagnostics actuels. Une factory
+   Java doit pouvoir composer le vrai solveur C++ dans les contextes capturés,
+   plutôt que fournir un témoin à un arc ou copier un ranking en Java. Contrôler
+   explicitement les durées des vues et états quand le parent est retiré.
+3. Exposer les clés commune/profil/requête via les entrées C existantes
+   AssembleWithSearchKeys/ResolveSectionsWithSearchKey et le résolveur canonique.
+   Garder ProfileRouting.search, choix de réparation, snapshots/origines/permissions.
+   Une clé absente n'a aucun fallback, une requête sans permission STRATEGY refuse,
+   Found ne donne aucune autorité. Les profils restent des valeurs.
+4. Qualifier trois à cinq catégories : composition réelle, validité/refus,
    quotas/crédits, ownership/confinement/callbacks et publication. Les parcours
-   Ground/Volume/mixte admis doivent atteindre commandes et reçus via le driver
-   physique existant. Réutiliser les solveurs C++, ne pas recopier un algo Java
-   pour remplir la fixture ou réduire ce lot à des graphes jouets.
-6. Fixer le scope dans tools/test/DEVELOPMENT.md avant validation. Outils,
+   Ground/Volume/mixte avec factory personnalisée doivent atteindre commandes et
+   reçus via le driver physique existant. Conserver aussi les refus de physique
+   et les usages du solveur intégré ; ne pas réduire ce lot aux graphes jouets.
+5. Fixer le scope dans tools/test/DEVELOPMENT.md avant validation. Outils,
    arbres et bibliothèques existants, compilation hors ligne, tests ciblés
-   Windows/Linux. Archiver dans docs/, commiter/pousser les unités cohérentes.
-   Cette action ne se ferme qu'avec le raccord et les preuves demandés ; le
-   registre direct seul ne suffit pas. L'objectif global demeure actif.
+   Windows/Linux. Pour les changements C++ : format épinglé et audit de nommage
+   des unités touchées, fichiers non parsés signalés. Archiver dans docs/,
+   commiter/pousser les unités cohérentes. Cette action ne se ferme qu'avec
+   tous ses raccords et preuves ; l'objectif global demeure actif.
 
 #### Contraintes et continuité
 
@@ -100,10 +101,15 @@ physique. Les caps de wire, snapshots visités et états VM ne sont ni les créd
 natifs ni le RSS complet. Scratch, workspace et sorties ont des durées/quota
 séparés. Les refus ignorés restent latched, aucun retry ni grant implicite.
 
+SearchRegistry::create peut rendre une query dont le snapshot est déjà en échec.
+Le plan initial planning le propage à advance : les tests doivent observer ce
+cycle et libérer les handles, sans déplacer la création pour forcer un refus à
+open. Acquérir les emprunts avant de réinitialiser les erreurs de callbacks.
+
 Réparation personnalisée, smoothing extensible et catalogue autonome gardent
 leurs écarts propres dans remaining.md. L'action n'annonce ni ces capacités
-ni tout le DSL fini. Les choix du raccord capturé restent à documenter avant
-code ; partir des owners et durées réelles plutôt que multiplier les wrappers.
+ni tout le DSL fini. Aucun nouveau propriétaire concurrent des plans/sessions.
+L'édition utilisateur docs/edgn/steering.txt reste hors modifications et index.
 
 #### Sources initiales à relire et compléter
 
