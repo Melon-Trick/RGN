@@ -4579,3 +4579,25 @@ par décision. Une seule recette lie le point. Les coûts du registre,
 de la physique et des callbacks s’ajoutent. Les fenêtres régionales
 refusent les politiques de suivi obligatoires selon leur contrat actuel.
 [Contrat](kernel.md#conditional-guide-following).
+
+<a id="conditional-guide-following-binding"></a>
+## T172 P37c2b — transport du choix de suivi
+
+Le C reçoit le choix par couche dans l’assemblage et par une valeur
+explicite dans la demande. Le décodeur applique le même champ natif.
+La capture conserve cette valeur avec les réglages, les axes et les
+poids. Le résolveur vérifie les permissions, puis exige que le choix
+de steering effectif soit un programme. L’inspection lit la valeur
+dans le snapshot demandé.
+
+Les nouveaux symboles ABI 11 gardent les dispositions allouées par
+les anciens clients. Étendre ces structures imposerait une lecture
+au-delà d’une ancienne allocation. Encoder le choix dans une clé
+sentinelle mélangerait le mode de sélection avec le registre. Le
+transport ne reconstruit ni les gardes ni les recettes. Il transmet
+des valeurs scalaires en O(1) temps et stockage, hors conversion et
+résolution existantes.
+[Linux, nouvelle entrée compatible](https://kernel.org/doc/html/v6.9/driver-api/ioctl.html),
+[Microsoft, ABI x64](https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention?view=msvc-170),
+[Oracle, descripteurs FFM](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/package-summary.html).
+[Validation](build.md#conditional-guide-following-binding).

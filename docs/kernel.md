@@ -13981,4 +13981,7 @@ adapté avant leur admission.
 
 Le suivi conditionnel explicite exige l’admission `follow`.
 Le C++ expose l’indice de branche dans les statistiques de l’évaluation
-du suivi. [Décisions](architecture.md#conditional-guide-following).
+du suivi. Java sélectionne le même programme via
+`following(...).useSteeringProgram()` et lit le choix effectif
+dans les rapports de sections. [Décisions](architecture.md#conditional-guide-following)
+et [contrats C/Java](build.md#conditional-guide-following-binding).

@@ -11185,3 +11185,33 @@ clang-format 22.1.8 contrôle les 487 fichiers. clang-tidy analyse les
 consommatrice de `path_preparation.h`. Le reste de l’arbre était hors
 du périmètre de nommage.
 [Contrat](kernel.md#conditional-guide-following) et [décisions](architecture.md#conditional-guide-following).
+
+<a id="conditional-guide-following-binding"></a>
+## Suivi conditionnel via C et Java
+
+T172 P37c2b ajoute les entrées ABI 11 d’assemblage et de demande
+avec politique de suivi, ainsi que l’inspection de la sélection.
+Le contrat C exerce les couches commune, profil et composition.
+Il libère les handles sources, relit les deux snapshots, résout
+une demande autorisée et refuse la coexistence d’une clé fixe et
+du programme. Le nouveau cas de couche commune a vérifié le portage
+du choix scalaire par la capture native.
+
+Le contrat Java `chain` sélectionne le programme via le builder,
+lit la valeur effective des deux snapshots d’une demande et exerce
+le trajet mixte jusqu’aux reçus. Il vérifie le refus de l’admission
+directe. Le parcours perturbé conserve le freinage observé.
+
+Windows et Linux ont chacun passé 11 contrats CTest
+`rgn.java-(profile-steering-program|section-request)-*` et six
+invocations JVM. Celles-ci couvrent `SourceCompositionContract`
+chain, domains et repair, `SectionRequestContract`,
+`SteeringProgramPhaseContract` et `NativeAbiContract`. Les bindings
+FFM ont été régénérés hors ligne avec jextract local. Le formatage
+contrôle les 487 fichiers. Les sept fichiers C/C++ modifiés ont été
+analysés sans diagnostic de nommage. Les 480 autres étaient hors
+de ce périmètre.
+
+Les recettes à plusieurs axes demandent encore un contrat
+d’observations de suivi. Backlog global **17/22**.
+[Décisions](architecture.md#conditional-guide-following-binding).

@@ -6,6 +6,12 @@ d’évitement et de composition de profil. Vérifier la sélection par état
 observé pendant l’exécution, les jonctions fixes, l’absence de cible
 mobile implicite et les refus d’admission. Arbres Windows/Linux existants.
 
+Pour P37c2b, cibler `rgn.java-profile-steering-program-*`,
+`rgn.java-section-request-*`, `SourceCompositionContract chain`,
+`SectionRequestContract` et `SteeringProgramPhaseContract`.
+Vérifier les trois couches d’assemblage, les demandes, l’inspection
+native et l’autorité au reçu sur Windows/Linux, avec jextract local.
+
 Pour P37c1, sélectionner `rgn.navigation-source-*` et les catégories
 `chain`, `journeys`, `repair`, `frames` et `domains` de
 `SourceCompositionContract`. Le parcours mixte combine le profil fluent,

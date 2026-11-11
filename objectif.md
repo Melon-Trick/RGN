@@ -77,31 +77,23 @@ Windows et Linux. Les choix d’API nouveaux suivent la revue sourcée
 prévue ci-dessus. Archiver l’exemple compilé et les preuves avant
 de faire évoluer le lot suivant.
 
-##### P37c2b — transport du suivi conditionnel
+##### P37c3 — observations hôte des recettes de suivi
 
-Le [suivi natif qualifié](docs/build.md#conditional-guide-following)
-choisit une recette linéaire du programme du profil au sein de la
-même autorité. Le transport expose ce choix depuis les trois couches
-d'assemblage et depuis les demandes sous permission de suivi. Java
-expose `following(...).useSteeringProgram()` et restitue l'état
-effectif des deux snapshots. Le parcours complet doit démontrer
-la réparation, la publication et les reçus depuis ce chaînage Java.
+Le [suivi conditionnel C++ et Java](docs/build.md#conditional-guide-following-binding)
+dispose de l'état observé et du point de visée du guide pour chaque
+recette linéaire. L'orientation indépendante a sa propre observation.
+Les autres recettes peuvent demander une cible mobile, un plan, une
+prédiction ou une consigne d'axe. Les déclarer utilisables dans le
+suivi exige de les relier à des observations réelles et au même
+admissionnaire physique.
 
-Pour le transport, les records d'entrée ABI 11 sont alloués par
-l'appelant. Les agrandir rendrait la lecture dangereuse pour les
-anciens appelants. Ajouter des entrées avec une sélection explicite
-par couche de suivi, conserver les anciens symboles comme wrappers
-sans sélection, et lire la valeur effective dans le profil natif.
-Un nom de stratégie sentinelle réutiliserait le champ avec une autre
-sémantique et entrerait en conflit avec le registre. Les permissions
-de la section de suivi restent vérifiées dans le résolveur commun.
-Les anciennes allocations et dispositions demeurent compatibles.
-[Linux, extension par une nouvelle entrée](https://kernel.org/doc/html/v6.9/driver-api/ioctl.html),
-[Microsoft, disposition et passage des agrégats](https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention?view=msvc-170),
-[Oracle, descripteurs FFM et dispositions](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/package-summary.html).
-
-Valider sur Windows/Linux les couches, les permissions et l'inspection
-du profil C, les contrats directs de section, puis le trajet Java avec
-l'admission conditionnelle et le refus de l'admission directe. Après
-qualification, auditer l'acquisition d'observations hôte pour les
-recettes de suivi à plusieurs axes et les écarts restants du DSL.
+Prochaine action concrète. Confronter les observations du guide, de
+`SteeringFollowingWorld` et de `SteeringObservationSource` aux
+recettes du registre. Relever pour chaque axe les champs disponibles,
+leur repère, leur époque et leur provenance, puis comparer les voies
+de réutilisation des deux contrats existants. Préserver l'acquisition
+de la seule branche choisie, les fenêtres du guide, la projection
+d'évitement et le reçu sous la même autorité. Documenter la décision
+et ses alternatives avec trois sources primaires indépendantes avant
+d'étendre le contrat. Exercer les axes, les observations absentes
+ou périmées, les quotas et la parité C++/Java sur un hôte générique.
