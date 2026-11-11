@@ -6779,3 +6779,45 @@ Trois sources indépendantes relues pour le contrat avant implémentation :
 la composition par catalogue/contexte découle de l'audit des propriétaires RGN.
 [Contrat d'utilisation](kernel.md#host-physical-source-transport),
 [qualification et exclusions](build.md#host-physical-source-transport).
+
+<a id="host-physical-source-ffm"></a>
+## Protocole FFM de la source physique — T172 P43b2a
+
+Contexte U19/U25 : le contrat C de P43b1 possède déjà la source physique et le
+profil sans sélection. La façade Java ne peut se fonder sur des layouts écrits
+à la main ou sur la seule présence des noms de fonctions. Ce lot génère depuis
+le même en-tête et vérifie réellement le passage C/JVM, avant la façade publique.
+
+Décisions : trois exports sélectionnés (AssembleForSource, ContextSource, Emit),
+quatre records et trois typedefs de callbacks nouveaux. Les typedefs de
+métadonnées et présence déjà exposés restent les mêmes. Le probe C compare
+sizeof/alignement et tous les offsets des quatre records. Le lecteur JVM exige
+la longueur exacte prévue pour chaque ligne ; les anciens records gardent leur
+contrôle strict, sans rendre libre le nombre de champs. ABI 11 inchangé.
+
+Les fixtures JVM possèdent leurs arenas jusqu'à la destruction native acceptée
+des dépendants. Elles interposent un catch dans chaque upcall, plutôt que laisser
+une exception traverser le retour C. Cas important : revision renvoie une valeur
+par l'ABI, sans code de transport. Une exception Java traitée par ce callback
+fournit une sentinelle zéro, rejetée INVALID par la source, et sa cause reste
+dans la fixture Java. Le callback state dispose d'un RgnStatus et renvoie
+CALLBACK_FAILURE. Cette différence doit rester visible dans les diagnostics de
+la future façade ; aucun retour zéro n'est déclaré source cohérente.
+
+Alternatives : recopier des tailles numériques masquerait les ABI ; sonder des
+pointeurs nuls ne testerait pas les callbacks ou les modèles ; restaurer un vieux
+binding de monde pour le test créerait un chemin concurrent au BindWorld actuel.
+Le test consomme donc le catalogue public existant et le binding de monde complet,
+puis les nouveaux exports réels. Aucun code de production C/C++ ou algorithme
+Java n'est ajouté dans ce lot. Les stubs générés restent dans build, pas dans Git.
+
+Sources primaires indépendantes reconsultées le 11 novembre :
+[Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+(exactitude des signatures/layouts, arenas et exceptions d'upcall),
+[Rustonomicon FFI](https://doc.rust-lang.org/nomicon/ffi.html#asynchronous-callbacks)
+(callbacks synchrones sur leur thread et unwind),
+[CPython ctypes](https://docs.python.org/3/library/ctypes.html#callback-functions)
+(rétention des références de callbacks utilisés par C).
+Elles motivent la discipline de frontière, pas un vocabulaire de navigation ou
+une dépendance supplémentaire. La composition par les propriétaires RGN reste
+celle de P43b1. [Résultats et limites](build.md#host-physical-source-ffm).

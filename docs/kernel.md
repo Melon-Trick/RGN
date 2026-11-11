@@ -15606,3 +15606,34 @@ encore exposée par ce lot C.
 
 [Décisions et sources](architecture.md#host-physical-source-transport),
 [tests et portée](build.md#host-physical-source-transport).
+
+<a id="host-physical-source-ffm"></a>
+## Source physique : génération FFM qualifiée
+
+T172 P43b2a génère les trois exports du [contrat C](#host-physical-source-transport),
+RgnMovementNodeResult, RgnMovementTransition, RgnMovementLookup et
+RgnMovementSourceCallbacks, avec les trois types de fonctions state/expand/
+describe. Les métadonnées et callbacks optionnels conservent leurs signatures
+communes. Les tailles, alignements et tous les offsets des quatre records sont
+comparés au probe C réel sur les deux plateformes.
+
+Le consommateur MovementSourceFfmContract appelle ces stubs, utilise le catalogue
+natif public, ferme ses handles de catalogue/profil initiaux puis obtient un
+plan physique avec états/actions à bit haut, modèle sélectionné et durée de
+proposition. Il exerce flags invalides, dérive de source, ressources, exceptions
+capturées, thread/réentrance, GC et tokens expirés. Il ne définit pas une nouvelle
+API publique de source ou un modèle de mouvement dans le produit.
+
+Un callback de révision qui traite une exception Java renvoie une sentinelle,
+rejetée par le C comme INVALID ; la fixture conserve la cause. Un callback de
+calcul qui possède un code de transport renvoie CALLBACK_FAILURE. Aucun unwind
+Java ne traverse C. La future façade devra conserver la cause après les resets
+d'erreurs transitoires, notamment lorsque le défaut de métadonnées natif reste
+latched et que le callback n'est plus rappelé.
+
+La qualification de ce protocole ne livre pas encore NavigationContext.source
+ni le terminal public Java du profil sans sélection. Le raccord de leurs owners,
+arenas et diagnostics, puis les parcours de session/exécution observée restent
+l'action suivante. Le compteur global demeure 17/22.
+[Décisions et sources](architecture.md#host-physical-source-ffm),
+[vingt validations JVM et exclusions](build.md#host-physical-source-ffm).

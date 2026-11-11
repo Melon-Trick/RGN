@@ -5419,7 +5419,7 @@ les écarts avancés de registres et de propriétaires encore constatés.
 | --- | --- | --- | --- |
 | `SteeringRecipeBuilder`, `SteeringProgramBuilder`, `SteeringRecipe.bind` | Owners C opaques ; `SteeringRecipe`, `SteeringProgram`, gardes et acquisition choisie | [Choix possédé par le profil](#java-profile-steering-choice), [suivi conditionnel](#conditional-guide-following-binding), [source retenue](#guide-program-host-binding), [regard](#guide-program-facing), [registre Java](#java-steering-registry) et [suivi personnalisé](#java-following-registry) | Préférences, recettes, programmes, suivi et [phases locales personnalisées](#java-registered-steering-phases) exposés ; voir les lignes dédiées aux autres familles de registres |
 | `support/work_budget.h`, `quota_resource.h` | Quotas numériques typés des inputs et rapports | Limites explicites par profil/demande, contrats ressources des lots | Pas d'injection d'un allocateur PMR Java ; les mesures excluent VM/allocateur/hôte |
-| Géométrie `world/` Ground/Volume/repères | `NavigationContext`, `NavigationSourceComposition`, requêtes et géométrie régionale | [Capture générale possédée](#captured-source-composition-binding), ports/transferts multiples et sampler par corps | [Audit fonctionnel P43b](#geometry-source-parity) : partage dans le contexte prouvé ; [source physique C et profil sans sélection](#host-physical-source-transport) qualifiés, stubs/façade Java encore absents ; lectures/injection/réutilisation inter-contextes restent à exposer |
+| Géométrie `world/` Ground/Volume/repères | `NavigationContext`, `NavigationSourceComposition`, requêtes et géométrie régionale | [Capture générale possédée](#captured-source-composition-binding), ports/transferts multiples et sampler par corps | [Audit fonctionnel P43b](#geometry-source-parity) : partage dans le contexte prouvé ; [source physique C et profil sans sélection](#host-physical-source-transport), puis [protocole FFM/layouts](#host-physical-source-ffm) qualifiés ; façade publique Java encore absente ; lectures/injection/réutilisation inter-contextes restent à exposer |
 | Déclarations, samples, séquences, catalogue `movement/` | Déclarations, `HostMovementModel`, séquences, `MovementCatalogue` et sélection fluide du profil | [Modèle hôte retenu](#host-movement-model-binding), [capacités cubiques et reciblage](#host-movement-capabilities-binding), sélection explicite et surcharges typées | [Catalogue autonome partagé](#java-movement-catalogue), versions/copies/quotas et profils consommateurs qualifiés ; pas d'export arbitraire d'un objet `MovementModel` C++ opaque |
 | `navigation/configuration.h` | Profils et surcharges typées ; `NavigationProfile`, `NavigationRequest`, `MovementRequest`, `NavigationSections` | Trois domaines, [T168](#java-request-configuration), [T169](#java-movement-request), [T170 Java](#java-request-sections) | Onze sections transportées sous permissions/provenance ; [phases locales depuis profil qualifiées](#profile-local-steering-java), distinctes de l'évitement du suivi ; [catalogue partagé](#java-movement-catalogue) qualifié ; parité exhaustive des extensions publiques à auditer |
 | Recherche statique `planning/search*` | `SearchStrategy`, `SearchSpace`, `SearchQuery`, `SearchRegistry`, factories/délégation et clés des sections | [Registre capturé](#captured-java-search-registry), [délégation](#java-search-delegation), [commune/profil/requête](#java-search-layers) ; parcours physiques trois domaines | Extension exposée par le contrat borné de factories ; pas d'export automatique d'un objet C++ opaque ni d'algorithme Java recopié. Les autres familles de registres gardent leurs écarts |
@@ -13246,3 +13246,56 @@ layouts conservés ; stubs/layouts des quatre nouveaux records et façade Java
 restent à réaliser. Le point bindings, T172 et compteur **17/22** restent ouverts.
 [Contrat](kernel.md#host-physical-source-transport),
 [décisions et trois sources](architecture.md#host-physical-source-transport).
+
+<a id="host-physical-source-ffm"></a>
+## Source physique : FFM et layouts — T172 P43b2a
+
+Le 11 novembre 2026 : **20 tâches JVM ciblées passent**, dix par OS Windows
+MinGW x64 / Linux GCC x64, avec JDK/jextract 25 locaux. Les stubs proviennent du
+navigation.h actuel ; quatre nouveaux records, leurs trois callbacks et les
+trois exports sont sélectionnés. Fichiers d'arguments : **63 743 octets Windows,
+63 712 Linux**, maximum existant **65 536** conservé. Sept classes de types
+nouvelles sont présentes dans chaque génération ; aucun stub n'est versionné.
+
+Trois catégories testMovementSourceFfm{Composition,Resources,Ownership}Java :
+
+- Composition : capture de source et profil sans sélection par les exports,
+  callbacks state/expand/describe et Emit, IDs/actions conservant le bit haut,
+  état/corps/requête et modèle dans le répertoire trié, préparation physique,
+  durée de proposition distincte du catalogue. Fermeture des handles initiaux,
+  descripteur remplacé après copie, flags/indices invalides et dérive refusés.
+- Ressources : crédits/scratch épuisés ignorés par l'hôte restent refusés,
+  cap de descripteur moins un sans publication/callback, exceptions d'état et
+  de métadonnées traitées dans l'upcall avec cause Java conservée. La révision
+  sans code de transport fournit zéro puis le C refuse INVALID ; le callback
+  d'état renvoie CALLBACK_FAILURE. Aucune exception ne traverse l'ABI.
+- Propriété : fermeture refusée avec dépendants, callbacks vivants après GC,
+  réentrance refusée, thread propriétaire, retrait dans l'ordre puis tokens
+  d'émission/crédits expirés. Pas d'appel sur un pointeur opaque déjà libéré.
+
+Sept contrôles existants par OS : testNativeAbiJava (ABI incompatible refusé,
+anciens layouts conservés et TOUS offsets des quatre nouveaux records), cinq
+testMovementCatalogueFfm{Composition,Contracts,Resources,Ownership,Publication}Java,
+et testDestinationTableCompositionJava. Les trois tâches nouvelles sont aussi
+raccordées à check ; check entier n'est pas exécuté.
+
+Commandes : :rgn-java-bindings:generateFfm avec -Prgn.jextract pointant au runtime
+local de chaque OS ; compilation de la seule cible C rgn_java_profile_layout.
+Puis les dix tâches ci-dessus --offline --console=plain, en excluant buildNative
+(production C inchangée et DLL/SO de 69873498a qualifiés). Après génération pour
+les mêmes inputs, generateFfm peut également être exclu. Cache WSL existant
+--project-cache-dir build/gradle/root/cache ; aucun autre arbre/SDK/package créé.
+
+Style : python tools/format_cpp.py --write puis --check, clang-format 22.1.8,
+516 fichiers sans écart. Nommage du probe C : **1/1 chemin parsé**, zéro diagnostic,
+unparsed [], 515 chemins hors scope, base Linux existante. Deux Java possédés
+formatés avec conservation des tokens et idempotence ; générés non formatés.
+
+Limites : consommateur FFM brut, statique sur deux états et un modèle déclaré.
+Pas de façade publique source/profil, de session incrémentale JVM de cette source,
+de commande/reçu observé dans ce lot, ni de qualification générale de physique.
+Les [parcours C](#host-physical-source-transport) restent une preuve distincte.
+Pas de gain de performance, lecture concurrente, campagne Studio/Paper ou produit
+complet déduit de ces essais ; T172 et compteur global **17/22** restent ouverts.
+[Contrat](kernel.md#host-physical-source-ffm),
+[décisions et sources](architecture.md#host-physical-source-ffm).

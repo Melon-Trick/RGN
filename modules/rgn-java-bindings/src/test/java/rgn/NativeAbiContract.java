@@ -24,6 +24,10 @@ import rgn.internal.ffm.RgnMovementProfileOverride;
 import rgn.internal.ffm.RgnMovementCatalogueUse;
 import rgn.internal.ffm.RgnDestinationTableInput;
 import rgn.internal.ffm.RgnDestinationTableReport;
+import rgn.internal.ffm.RgnMovementNodeResult;
+import rgn.internal.ffm.RgnMovementTransition;
+import rgn.internal.ffm.RgnMovementLookup;
+import rgn.internal.ffm.RgnMovementSourceCallbacks;
 import rgn.internal.ffm.RgnVelocityInterval;
 import rgn.internal.ffm.RgnProfileGravityTransfer;
 import rgn.internal.ffm.RgnPhase;
@@ -139,7 +143,11 @@ public final class NativeAbiContract {
                           "RgnMovementProfileOverride",
                           "RgnMovementCatalogueUse",
                           "RgnDestinationTableInput",
-                          "RgnDestinationTableReport"};
+                          "RgnDestinationTableReport",
+                          "RgnMovementNodeResult",
+                          "RgnMovementTransition",
+                          "RgnMovementLookup",
+                          "RgnMovementSourceCallbacks"};
         if (lines.length != names.length + 1)
             throw new AssertionError("Unexpected C layout records: " + output);
         long[] actual = Arrays.stream(lines[0].split("\\s+")).mapToLong(Long::parseLong).toArray();
@@ -294,10 +302,28 @@ public final class NativeAbiContract {
             {RgnDestinationTableInput.sizeof(), RgnDestinationTableInput.layout().byteAlignment(),
              RgnDestinationTableInput.work$offset()},
             {RgnDestinationTableReport.sizeof(), RgnDestinationTableReport.layout().byteAlignment(),
-             RgnDestinationTableReport.problem$offset()}};
+             RgnDestinationTableReport.problem$offset()},
+            {RgnMovementNodeResult.sizeof(), RgnMovementNodeResult.layout().byteAlignment(),
+             RgnMovementNodeResult.status$offset(), RgnMovementNodeResult.hasState$offset(),
+             RgnMovementNodeResult.state$offset()},
+            {RgnMovementTransition.sizeof(), RgnMovementTransition.layout().byteAlignment(),
+             RgnMovementTransition.from$offset(), RgnMovementTransition.target$offset(),
+             RgnMovementTransition.action$offset(), RgnMovementTransition.model$offset(),
+             RgnMovementTransition.request$offset()},
+            {RgnMovementLookup.sizeof(), RgnMovementLookup.layout().byteAlignment(),
+             RgnMovementLookup.status$offset(), RgnMovementLookup.hasTransition$offset(),
+             RgnMovementLookup.transition$offset()},
+            {RgnMovementSourceCallbacks.sizeof(),
+             RgnMovementSourceCallbacks.layout().byteAlignment(),
+             RgnMovementSourceCallbacks.user$offset(), RgnMovementSourceCallbacks.revision$offset(),
+             RgnMovementSourceCallbacks.state$offset(), RgnMovementSourceCallbacks.expand$offset(),
+             RgnMovementSourceCallbacks.describe$offset(),
+             RgnMovementSourceCallbacks.presence$offset(),
+             RgnMovementSourceCallbacks.incoming$offset(),
+             RgnMovementSourceCallbacks.exhaustion$offset()}};
         for (int index = 0; index < names.length; ++index) {
             String[] fields = lines[index + 1].split("\\s+");
-            if (fields.length != 4 || !fields[0].equals(names[index]))
+            if (fields.length != composition[index].length + 1 || !fields[0].equals(names[index]))
                 throw new AssertionError("Unexpected composition layout: " + lines[index + 1]);
             long[] row =
                 Arrays.stream(fields, 1, fields.length).mapToLong(Long::parseLong).toArray();

@@ -77,6 +77,37 @@ int main(void) {
     COMPOSITION_LAYOUT(RgnMovementCatalogueUse, maximumSelectedDurations);
     COMPOSITION_LAYOUT(RgnDestinationTableInput, work);
     COMPOSITION_LAYOUT(RgnDestinationTableReport, problem);
+    printf("RgnMovementNodeResult %zu %zu %zu %zu %zu\n",
+           sizeof(RgnMovementNodeResult),
+           _Alignof(RgnMovementNodeResult),
+           offsetof(RgnMovementNodeResult, status),
+           offsetof(RgnMovementNodeResult, hasState),
+           offsetof(RgnMovementNodeResult, state));
+    printf("RgnMovementTransition %zu %zu %zu %zu %zu %zu %zu\n",
+           sizeof(RgnMovementTransition),
+           _Alignof(RgnMovementTransition),
+           offsetof(RgnMovementTransition, from),
+           offsetof(RgnMovementTransition, target),
+           offsetof(RgnMovementTransition, action),
+           offsetof(RgnMovementTransition, model),
+           offsetof(RgnMovementTransition, request));
+    printf("RgnMovementLookup %zu %zu %zu %zu %zu\n",
+           sizeof(RgnMovementLookup),
+           _Alignof(RgnMovementLookup),
+           offsetof(RgnMovementLookup, status),
+           offsetof(RgnMovementLookup, hasTransition),
+           offsetof(RgnMovementLookup, transition));
+    printf("RgnMovementSourceCallbacks %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu\n",
+           sizeof(RgnMovementSourceCallbacks),
+           _Alignof(RgnMovementSourceCallbacks),
+           offsetof(RgnMovementSourceCallbacks, user),
+           offsetof(RgnMovementSourceCallbacks, revision),
+           offsetof(RgnMovementSourceCallbacks, state),
+           offsetof(RgnMovementSourceCallbacks, expand),
+           offsetof(RgnMovementSourceCallbacks, describe),
+           offsetof(RgnMovementSourceCallbacks, presence),
+           offsetof(RgnMovementSourceCallbacks, incoming),
+           offsetof(RgnMovementSourceCallbacks, exhaustion));
 #undef COMPOSITION_LAYOUT
     return 0;
 }

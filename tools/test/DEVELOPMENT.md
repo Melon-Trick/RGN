@@ -4843,3 +4843,30 @@ parsés (3 TUs + 1 header), zéro diagnostic, unparsed [], 512 hors périmètre.
 [Résultats, commande et exclusions](../../docs/build.md#host-physical-source-transport).
 Les nouveaux stubs/layouts et la façade Java restent l'étape suivante ; aucune
 qualification globale ou campagne supplémentaire n'est déduite de ce passage.
+
+
+### T172 P43b2a — protocole FFM des sources physiques
+
+Scope avant tests : trois catégories JVM movement-source-ffm-{composition,
+resources,ownership}. Appels réels aux nouveaux exports : profil sans sélection,
+contexte avec callbacks state/expand/describe, émission du modèle partagé,
+planning sur IDs/actions 64 bits, flags et cadres copiés, crédits/scratch,
+réentrance/thread et retraite des stubs après dépendants. Ajouter testNativeAbiJava
+avec sizeof/alignement et TOUS offsets des quatre nouveaux records ; conserver
+les assertions existantes, la limite de sortie du probe et ABI 11.
+
+Régressions directes de génération : cinq MovementCatalogueFfm et
+DestinationTableCompositionJava (graphe/callbacks partagés). Deux OS x64, JDK et
+jextract 25 locaux, cap de fichier d'arguments 65 536 inchangé. Construire la
+seule cible native profile_layout dans les arbres actuels ; DLL/SO de 69873498a
+réutilisés, car aucun code de production C n'est modifié. Ne qualifier ni
+façade publique ni parcours complets d'exécution par ce lot de protocole seul.
+
+
+P43b2a qualifié : **20 tâches JVM**, dix/OS. Trois nouvelles catégories, ABI et
+six régressions de génération prévues passent Windows/Linux. Tous les offsets
+des quatre records comparés ; buffers d'arguments 63 743/63 712 octets sous
+65 536 inchangé. C/C++ format 516 sans écart, probe nommé 1/1 parsé, zéro diagnostic,
+unparsed [], 515 hors scope. Deux Java idempotents/tokens conservés. Générés non
+formatés ; aucune nouvelle API publique de source qualifiée par ce protocole.
+[Commandes, résultats et limites](../../docs/build.md#host-physical-source-ffm).

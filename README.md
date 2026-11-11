@@ -48,7 +48,9 @@ expose le même champ C++ sur un graphe révisable hôte, sans retenir ses callb
 avec ses compteurs complets ; les champs physiques Ground/Volume partagent son propriétaire.
 Le [raccord de source physique hôte C](docs/build.md#host-physical-source-transport)
 expose aussi MovementSource par le contexte partagé, avec profil sans sélection
-concurrente et parcours statiques/réparables ; sa façade Java reste à réaliser.
+concurrente et parcours statiques/réparables ; son
+[protocole FFM/layouts](docs/build.md#host-physical-source-ffm) est qualifié,
+mais sa façade publique Java reste à réaliser.
 Le [service SearchQuery/SearchSpace C](docs/kernel.md#static-search-query-transport)
 expose aussi les recherches natives par tranches et leur copie bornée.
 Le [registre C personnalisé](docs/build.md#static-search-registry-transport)

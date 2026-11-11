@@ -98,6 +98,17 @@ Trois sources indépendantes du contrat à reconsulter pour les détails FFM :
 sont archivées dans docs/architecture.md#host-physical-source-transport ; les
 sources ne sont pas présentées comme une prescription du vocabulaire RGN.
 
+#### Étape de génération P43b2a
+
+Le protocole est qualifié séparément avant la façade : le probe compare tous
+les offsets des quatre nouveaux records, avec le même contrôle strict pour
+chaque ancien record (longueur attendue propre à sa ligne, pas un nombre libre).
+Trois catégories JVM appellent réellement profil/contexte/émission/callbacks
+et search ; une sonde d'exports à pointeurs nuls ne constitue pas la preuve.
+Leurs erreurs et lifetimes sont testés dans leur contrat FFM brut. Les hôtes
+et mouvements sont des fixtures de test, sans nouveau service de production.
+La façade et son test physique complet restent l'action après cette étape.
+
 #### Validation et fin
 
 Inscrire le scope avant tests dans tools/test/DEVELOPMENT.md. Cinq catégories
