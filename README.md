@@ -43,8 +43,9 @@ conserve les propriétaires, quotas et tranches de cette composition.
 Le [service incrémental C](docs/build.md#incremental-query-transport) expose aussi
 les vraies sessions révisables et leurs batches partagés. Son [registre/factories
 C personnalisé](docs/build.md#incremental-registry-transport) compose maintenant
-les solveurs natifs sous les mêmes grants ; capture, profils et façade Java
-restent à raccorder.
+les solveurs natifs sous les mêmes grants. Son [raccord aux contextes C](docs/build.md#captured-incremental-registry)
+atteint les commandes/reçus Ground/Volume/mixte et la réparation sous autorité
+engagée. Les clés de réparation par couche et la façade Java restent à raccorder.
 Le [registre de steering personnalisé C](docs/build.md#c-steering-registry)
 utilise les callbacks hôtes dans les compositions et le suivi admis.
 Les [préférences personnalisées Java](docs/kernel.md#java-steering-registry)

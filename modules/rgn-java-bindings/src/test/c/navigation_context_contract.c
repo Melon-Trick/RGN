@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "navigation.h"
 #include "search_factory_fixture.h"
+#include "incremental_factory_fixture.h"
 #include "oriented_following_contract.h"
 #include <math.h>
 #include <stdio.h>
@@ -21,6 +22,7 @@ static void check(int valid, int line) {
 }
 #define REQUIRE(value) check((value), __LINE__)
 static RgnTestSearchFactory* selectedFactory;
+static RgnTestIncrementalFactory* selectedRepair;
 static unsigned selectedRole;
 static uint32_t keyPermission = rgnProfileRequestStrategy;
 static const RgnSearchKey selectedSearch = {"test.native", 11};
@@ -126,6 +128,31 @@ static RgnStatus create(int flying,
                         const RgnNavigationContextLimits* caps,
                         RgnNavigationContext** context,
                         RgnNavigationContextReport* report) {
+    if (selectedRepair) {
+        const RgnNavigationRegistries registries = {
+            selectedFactory ? rgnTestSearchRegistry(selectedFactory) : NULL,
+            rgnTestIncrementalRegistry(selectedRepair)};
+        return flying ? rgnNavigationContextVolumeWithRegistries(&registries,
+                                                                 &worldRevision,
+                                                                 &volume,
+                                                                 &variant,
+                                                                 1,
+                                                                 classify,
+                                                                 host,
+                                                                 caps,
+                                                                 context,
+                                                                 report)
+                      : rgnNavigationContextGroundWithRegistries(&registries,
+                                                                 &ground,
+                                                                 &groundSource,
+                                                                 triangles,
+                                                                 2,
+                                                                 sample,
+                                                                 host,
+                                                                 caps,
+                                                                 context,
+                                                                 report);
+    }
     if (selectedFactory) {
         RgnSearchRegistry* registry = rgnTestSearchRegistry(selectedFactory);
         return flying ? rgnNavigationContextVolumeWithSearchRegistry(registry,
@@ -201,7 +228,7 @@ profileSetup(int flying, int unknownRepair, const RgnOrientedFollowingOptions* o
         const RgnNamedProfileMove entry = {.entry = move};
         const RgnNavigationSections empty = {0};
         const RgnNavigationProfileSections layer = {&empty, 128, 0, 0};
-        const RgnNavigationProfileOptions options = {.repair = &repair,
+        const RgnNavigationProfileOptions options = {.repair = selectedRepair ? NULL : &repair,
                                                      .configuration =
                                                          selectedRole == 1 ? &layer : NULL,
                                                      .allowedRequestSections = keyPermission};
@@ -209,13 +236,16 @@ profileSetup(int flying, int unknownRepair, const RgnOrientedFollowingOptions* o
                                                      input.searchStates,
                                                      input.queueEntries,
                                                      input.searchBytes};
-        const RgnNavigationProfileComposition composition = {.common = {190, 1},
-                                                             .effective = {200, 2},
-                                                             .capture = {8192, 8, 8, 8, 8, 65536},
-                                                             .setup = {4096, 8, 65536},
-                                                             .maximumStrategyKeyBytes = 128,
-                                                             .search = selectedRole == 2 ? &search
-                                                                                         : NULL};
+        const RgnNavigationRepairSelection selectedIncremental = {
+            {"test.repair", 11}, {202, 1}, 1 << 20, 128};
+        const RgnNavigationProfileComposition composition = {
+            .common = {190, 1},
+            .effective = {200, 2},
+            .capture = {8192, 8, 8, 8, 8, 65536},
+            .setup = {4096, 8, 65536},
+            .maximumStrategyKeyBytes = 128,
+            .search = selectedRole == 2 ? &search : NULL,
+            .repair = selectedRepair ? &selectedIncremental : NULL};
         const RgnNavigationProfileAssembly assembly = {.input = &input,
                                                        .catalogue = &entry,
                                                        .catalogueCount = 1,
@@ -237,10 +267,13 @@ profileSetup(int flying, int unknownRepair, const RgnOrientedFollowingOptions* o
                 && !memcmp(info.strategy.data, selectedSearch.data, selectedSearch.bytes));
         REQUIRE((info.origins.profile & rgnProfileRequestStrategy)
                 == (selectedRole ? rgnProfileRequestStrategy : 0));
-    } else if (unknownRepair) {
+    } else if (unknownRepair || (selectedRepair && !orientation)) {
         const RgnNamedProfileMove entry = {.entry = move};
         const RgnNavigationRepairSelection selected = {
-            {"host.missing", 12}, {202, 1}, 1 << 20, 128};
+            {unknownRepair ? "host.missing" : "test.repair", unknownRepair ? 12 : 11},
+            {202, 1},
+            1 << 20,
+            128};
         const RgnNavigationProfileComposition composition = {.common = {190, 1},
                                                              .effective = {200, 2},
                                                              .capture = {8192, 4, 4, 4, 4, 65536},
@@ -383,6 +416,8 @@ static void ownership(void) {
     REQUIRE(create(0, &host, &limits, &context, &setup) == rgnReady);
     if (selectedFactory)
         REQUIRE(rgnTestSearchDestroy(selectedFactory) == rgnAuthorityUnresolved);
+    if (selectedRepair)
+        REQUIRE(rgnTestIncrementalCloseRegistry(selectedRepair) == rgnAuthorityUnresolved);
     RgnAgentRequest* request = agent(context, &host, 0, 0);
 #ifdef _WIN32
     HANDLE thread = CreateThread(NULL, 0, wrongThread, request, 0, NULL);
@@ -488,6 +523,9 @@ static void journeys(void) {
                         == rgnPlanning);
                 report = readySession(plan, report);
                 REQUIRE(report.source.identity == 23 && report.graph.identity == 24);
+                if (selectedRepair)
+                    REQUIRE(rgnTestIncrementalCloseRegistry(selectedRepair)
+                            == rgnAuthorityUnresolved);
             } else {
                 RgnPlanReport report;
                 REQUIRE(rgnAgentRequestOpen(request, &requestRevision, CREDITS, &plan, &report)
@@ -1095,8 +1133,148 @@ static void registeredCases(const char* category) {
     REQUIRE(rgnTestSearchDestroy(selectedFactory) == rgnReady);
     selectedFactory = NULL;
 }
+#ifdef _WIN32
+static DWORD WINAPI wrongRegistryThread(LPVOID unused) {
+#else
+static void* wrongRegistryThread(void* unused) {
+#endif
+    (void)unused;
+    const RgnNavigationRegistries registries = {NULL, rgnTestIncrementalRegistry(selectedRepair)};
+    RgnNavigationContext* context = (RgnNavigationContext*)(uintptr_t)1;
+    RgnNavigationContextReport report;
+    REQUIRE(rgnNavigationContextGroundWithRegistries(
+                &registries, NULL, NULL, NULL, 0, NULL, NULL, NULL, &context, &report)
+                == rgnWrongThread
+            && !context && report.status == rgnWrongThread && !report.work);
+    return 0;
+}
+static void incrementalBudget(void) {
+    for (int flying = 0; flying < 2; ++flying) {
+        Host host = {0};
+        RgnNavigationContext* context;
+        RgnNavigationContextReport setup;
+        REQUIRE(create(flying, &host, &limits, &context, &setup) == rgnReady);
+        RgnAgentRequest* request = agent(context, &host, flying, 1);
+        uint64_t exact = 0;
+        for (unsigned mode = 0; mode < 3; ++mode) {
+            RgnPlan* plan = NULL;
+            RgnSessionReport report;
+            RgnStatus status = rgnAgentRequestOpenSession(request,
+                                                          &revisions,
+                                                          &requestRevision,
+                                                          mode ? exact - (mode == 2) : CREDITS,
+                                                          &plan,
+                                                          &report);
+            for (unsigned i = 0; i < 10000 && status == rgnPlanning; ++i)
+                status = advanceSession(plan, &report);
+            if (!mode)
+                exact = report.plan.work;
+            REQUIRE(mode < 2 ? status == rgnReady : status == rgnWorkLimit);
+            if (plan)
+                REQUIRE(rgnPlanDestroy(plan) == rgnReady);
+        }
+        REQUIRE(rgnAgentRequestDestroy(request) == rgnReady
+                && rgnNavigationContextDestroy(context) == rgnReady);
+    }
+}
+static void incrementalPublication(void) {
+    for (int flying = 0; flying < 2; ++flying) {
+        Host host = {.validation = rgnCollision};
+        RgnNavigationContext* context;
+        RgnNavigationContextReport setup;
+        REQUIRE(create(flying, &host, &limits, &context, &setup) == rgnReady);
+        RgnAgentRequest* request = agent(context, &host, flying, 1);
+        RgnPlan* plan = NULL;
+        RgnSessionReport report;
+        RgnStatus status = rgnAgentRequestOpenSession(
+            request, &revisions, &requestRevision, CREDITS, &plan, &report);
+        for (unsigned i = 0; i < 10000 && status == rgnPlanning; ++i)
+            status = advanceSession(plan, &report);
+        REQUIRE(status == rgnNoPath && plan && host.validations);
+        const RgnRevision grant = {45, 1};
+        RgnSessionAdmissionReport admission;
+        REQUIRE(rgnSessionAdmit(plan, &grant, CREDITS, &admission) != rgnReady
+                && !admission.committed);
+        const RgnObservation observed = {
+            .source = worldRevision, .state = initial(flying), .body = 42, .version = 1};
+        RgnExecutionCommand command = {0};
+        RgnExecutionReport execution;
+        REQUIRE(rgnExecutionPropose(plan, &observed, .125, &command, &execution) != rgnReady
+                && !command.sequence);
+        REQUIRE(rgnPlanDestroy(plan) == rgnReady && rgnAgentRequestDestroy(request) == rgnReady
+                && rgnNavigationContextDestroy(context) == rgnReady);
+    }
+}
+static void incrementalCases(const char* category) {
+    const uint32_t strategies[] = {rgnLpaStar, rgnDStarLite, rgnDStar};
+    for (unsigned backend = 0; backend < 3; ++backend) {
+        selectedRepair = rgnTestIncrementalCreate(strategies[backend]);
+        REQUIRE(selectedRepair != NULL);
+        if (!strcmp(category, "journeys")) {
+            selectedFactory = rgnTestSearchCreate();
+            REQUIRE(selectedFactory != NULL);
+            journeys();
+            const RgnTestSearchCounts staticCounts = rgnTestSearchCounts(selectedFactory);
+            REQUIRE(staticCounts.created >= 2 && staticCounts.created == staticCounts.destroyed);
+            REQUIRE(rgnTestSearchDestroy(selectedFactory) == rgnReady);
+            selectedFactory = NULL;
+            const RgnTestIncrementalCounts counts = rgnTestIncrementalCounts(selectedRepair);
+            REQUIRE(counts.created >= 2 && counts.advanced && counts.copied >= 2);
+        } else if (!strcmp(category, "ownership")) {
+            ownership();
+#ifdef _WIN32
+            HANDLE thread = CreateThread(NULL, 0, wrongRegistryThread, NULL, 0, NULL);
+            REQUIRE(thread && WaitForSingleObject(thread, INFINITE) == WAIT_OBJECT_0);
+            CloseHandle(thread);
+#else
+            pthread_t thread;
+            REQUIRE(pthread_create(&thread, NULL, wrongRegistryThread, NULL) == 0
+                    && pthread_join(thread, NULL) == 0);
+#endif
+        } else if (!strcmp(category, "contracts")) {
+            const RgnNavigationRegistries integrated = {0};
+            Host host = {0};
+            RgnNavigationContext* context;
+            RgnNavigationContextReport created;
+            REQUIRE(rgnNavigationContextGroundWithRegistries(&integrated,
+                                                             &ground,
+                                                             &groundSource,
+                                                             triangles,
+                                                             2,
+                                                             sample,
+                                                             &host,
+                                                             &limits,
+                                                             &context,
+                                                             &created)
+                        == rgnReady
+                    && context);
+            REQUIRE(rgnNavigationContextDestroy(context) == rgnReady);
+            epochs();
+            RgnNavigationContext* invalid = (RgnNavigationContext*)(uintptr_t)1;
+            RgnNavigationContextReport report;
+            REQUIRE(
+                rgnNavigationContextCompositionWithRegistries(NULL, NULL, NULL, &invalid, &report)
+                    == rgnInvalid
+                && !invalid && report.status == rgnInvalid && !report.work);
+        } else if (!strcmp(category, "resources")) {
+            resources();
+            incrementalBudget();
+        } else if (!strcmp(category, "publication")) {
+            incrementalPublication();
+        } else
+            REQUIRE(0);
+        const RgnTestIncrementalCounts counts = rgnTestIncrementalCounts(selectedRepair);
+        REQUIRE(counts.created == counts.destroyed);
+        REQUIRE(rgnTestIncrementalDestroy(selectedRepair) == rgnReady);
+        selectedRepair = NULL;
+    }
+}
 int main(int argc, char** argv) {
     REQUIRE(argc == 2);
+    if (!strncmp(argv[1], "incremental-", 12)) {
+        incrementalCases(argv[1] + 12);
+        return 0;
+    }
     if (!strncmp(argv[1], "registry-", 9)) {
         registeredCases(argv[1] + 9);
         return 0;

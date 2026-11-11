@@ -4735,6 +4735,40 @@ RGN_JAVA_API RgnStatus rgnIncrementalDelegateCopy(uint64_t,
 RGN_JAVA_API RgnStatus rgnIncrementalDelegateRelease(uint64_t, uint64_t id);
 RGN_JAVA_API RgnStatus rgnIncrementalDelegateCancel(uint64_t, uint64_t id, RgnIncrementalReport*);
 
+/* Borrowed during capture. Null fields explicitly select the integrated
+ * registries. A nonnull descriptor and live, owning-thread handles are required.
+ * Captured contexts and their plans retain the selected native registries. */
+typedef struct RgnNavigationRegistries {
+    const RgnSearchRegistry* search;
+    const RgnIncrementalRegistry* repair;
+} RgnNavigationRegistries;
+RGN_JAVA_API RgnStatus rgnNavigationContextGroundWithRegistries(const RgnNavigationRegistries*,
+                                                                const RgnGroundGeometryInput*,
+                                                                const RgnGroundProfileSource*,
+                                                                const RgnTriangle*,
+                                                                uint64_t triangleCount,
+                                                                RgnGroundSample,
+                                                                void*,
+                                                                const RgnNavigationContextLimits*,
+                                                                RgnNavigationContext**,
+                                                                RgnNavigationContextReport*);
+RGN_JAVA_API RgnStatus rgnNavigationContextVolumeWithRegistries(const RgnNavigationRegistries*,
+                                                                const RgnRevision*,
+                                                                const RgnVolumeRegionInput*,
+                                                                const RgnVolumeVariant*,
+                                                                uint64_t variantCount,
+                                                                RgnVolumeClassify,
+                                                                void*,
+                                                                const RgnNavigationContextLimits*,
+                                                                RgnNavigationContext**,
+                                                                RgnNavigationContextReport*);
+RGN_JAVA_API RgnStatus
+rgnNavigationContextCompositionWithRegistries(const RgnNavigationRegistries*,
+                                              const RgnNavigationSourceComposition*,
+                                              const RgnNavigationContextLimits*,
+                                              RgnNavigationContext**,
+                                              RgnNavigationContextReport*);
+
 #ifdef __cplusplus
 }
 #endif

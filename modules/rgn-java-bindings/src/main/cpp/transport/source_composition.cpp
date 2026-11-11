@@ -334,7 +334,8 @@ RgnStatus compositionContext(const RgnNavigationSourceComposition* input,
                              const RgnNavigationContextLimits* limits,
                              RgnNavigationContext** output,
                              RgnNavigationContextReport* report,
-                             std::shared_ptr<const SearchRegistry> search) {
+                             std::shared_ptr<const SearchRegistry> search,
+                             std::shared_ptr<const IncrementalSearchRegistry> repair = {}) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!output || !report)
@@ -388,7 +389,8 @@ RgnStatus compositionContext(const RgnNavigationSourceComposition* input,
                                           output,
                                           *report,
                                           input->ground ? sizeof(BodySamplers) : 0,
-                                          std::move(search));
+                                          std::move(search),
+                                          std::move(repair));
     } catch (Failure failure) {
         status = failure.status;
     } catch (const std::bad_alloc&) {
@@ -420,6 +422,22 @@ rgnNavigationContextCompositionWithSearchRegistry(const RgnSearchRegistry* regis
     if (const auto status = search_wire::shareRegistry(registry, selected); status != rgnReady)
         return refuseContext(status, output, report);
     return compositionContext(input, limits, output, report, std::move(selected));
+}
+
+RgnStatus rgnNavigationContextCompositionWithRegistries(const RgnNavigationRegistries* registries,
+                                                        const RgnNavigationSourceComposition* input,
+                                                        const RgnNavigationContextLimits* limits,
+                                                        RgnNavigationContext** output,
+                                                        RgnNavigationContextReport* report) {
+    if (CallGuard::busy())
+        return rgnReentrant;
+    if (!output || !report)
+        return rgnInvalid;
+    SelectedNavigationRegistries selected;
+    if (const auto status = selectNavigationRegistries(registries, selected); status != rgnReady)
+        return refuseContext(status, output, report);
+    return compositionContext(
+        input, limits, output, report, std::move(selected.search), std::move(selected.repair));
 }
 
 RgnStatus rgnPlanSourceComposition(const RgnPlan* plan,

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "navigation.h"
 #include "search_factory_fixture.h"
+#include "incremental_factory_fixture.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -51,10 +52,17 @@ static const RgnSteeringKey surface = {"surface", 7}, space = {"space", 5},
                             transfer = {"transfer", 8};
 static const RgnNavigationContextLimits contextLimits = {16, 16, 16, 1 << 20, CREDITS, 65536};
 static RgnTestSearchFactory* selectedFactory;
+static RgnTestIncrementalFactory* selectedRepair;
 static RgnStatus captureComposition(const RgnNavigationSourceComposition* input,
                                     const RgnNavigationContextLimits* limits,
                                     RgnNavigationContext** output,
                                     RgnNavigationContextReport* report) {
+    if (selectedRepair) {
+        const RgnNavigationRegistries registries = {NULL,
+                                                    rgnTestIncrementalRegistry(selectedRepair)};
+        return rgnNavigationContextCompositionWithRegistries(
+            &registries, input, limits, output, report);
+    }
     return selectedFactory
                ? rgnNavigationContextCompositionWithSearchRegistry(
                      rgnTestSearchRegistry(selectedFactory), input, limits, output, report)
@@ -258,6 +266,21 @@ static RgnStatus assembleProfileWithRouting(int alternate,
                                                    .selection = keys,
                                                    .selectionCount = 3,
                                                    .options = &options};
+    if (selectedRepair) {
+        const RgnNavigationRepairSelection repair = {{"test.repair", 11}, {202, 1}, 1 << 24, 1024};
+        const RgnNavigationProfileOptions options = {0};
+        const RgnNavigationProfileComposition composition = {.common = {190, 1},
+                                                             .effective = {200, alternate ? 4 : 3},
+                                                             .capture = {8192, 8, 8, 8, 16, 65536},
+                                                             .setup = {4096, 8, 65536},
+                                                             .maximumStrategyKeyBytes = 128,
+                                                             .repair = &repair};
+        RgnNavigationProfileAssembly selected = assembly;
+        selected.options = &options;
+        selected.composition = &composition;
+        return rgnNavigationProfileAssembleWithMovementModels(
+            &selected, extensions, result, report);
+    }
     if (selectedFactory) {
         const RgnSearchKey key = {"test.native", 11};
         const RgnNavigationProfileSearchKeys keys = {&key, NULL};
@@ -920,6 +943,27 @@ static void repair(void) {
 }
 int main(int argc, char** argv) {
     REQUIRE(argc == 2);
+    if (!strncmp(argv[1], "incremental-", 12)) {
+        const uint32_t strategies[] = {rgnLpaStar, rgnDStarLite, rgnDStar};
+        for (unsigned backend = 0; backend < 3; ++backend) {
+            selectedRepair = rgnTestIncrementalCreate(strategies[backend]);
+            REQUIRE(selectedRepair != NULL);
+            if (!strcmp(argv[1] + 12, "journeys"))
+                journeys();
+            else if (!strcmp(argv[1] + 12, "repair"))
+                repair();
+            else
+                REQUIRE(0);
+            const RgnTestIncrementalCounts counts = rgnTestIncrementalCounts(selectedRepair);
+            REQUIRE(counts.created && counts.advanced && counts.copied
+                    && counts.created == counts.destroyed);
+            if (!strcmp(argv[1] + 12, "repair"))
+                REQUIRE(counts.mutated);
+            REQUIRE(rgnTestIncrementalDestroy(selectedRepair) == rgnReady);
+            selectedRepair = NULL;
+        }
+        return 0;
+    }
     if (!strcmp(argv[1], "registry")) {
         selectedFactory = rgnTestSearchCreate();
         REQUIRE(selectedFactory != NULL);

@@ -5893,3 +5893,39 @@ IncrementalSearchReport est partagé entre service et délégation. Aucun de
 ces contrats privés n'est un second moteur ou un nouveau catalogue de valeurs.
 [Contrat](kernel.md#incremental-registry-transport),
 [preuves et limites](build.md#incremental-registry-transport).
+
+<a id="captured-incremental-registry"></a>
+## Sélection des registres de navigation — T172 P40b.2, capture
+
+U05/U07/U25 exigent la même composition extensible dans le builder natif et
+ses bindings. RgnNavigationRegistries sélectionne indépendamment search et
+repair pour les captures Ground/Volume/composition. Un descripteur absent est
+invalide ; chaque champ nul choisit explicitement les intégrés. Les handles
+présents sont vérifiés sur leur thread avant la géométrie. Les anciens créateurs
+et layouts ABI 11 restent inchangés. Les nouvelles entrées rejoignent les mêmes
+helpers et le même NavigationBuilder::search/repair, pas une seconde navigation.
+
+Les shared_ptr aliasés retiennent les registres canoniques et leurs callbacks
+pour le contexte, ses requêtes et ses plans. Le protocole existant refuse de
+fermer le handle tant que cet emprunt existe : le pointeur userdata C n'est pas
+une propriété dont on pourrait inventer la durée de vie. Après destruction des
+derniers consommateurs, le handle peut être fermé. Les contrôles de partage
+restent distincts des quotas de payload, sans copie par agent. Les profils
+restent des valeurs sans callback et la réparation conserve la même autorité.
+
+Alternatives écartées : handle brut retenu, réouverture du service incrémental
+direct avec budget indépendant, restauration de l'ancien moteur, copie de
+registre par agent, ou fermeture anticipée qui supposerait l'hôte encore vivant.
+La sélection d'un registre n'autorise aucune clé absente et ne prouve pas à elle
+seule l'optimalité d'une extension ni la faisabilité d'un mouvement.
+
+Trois travaux indépendants relus le 11 novembre motivent ces déductions :
+[Core Guidelines R.1/R.3](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r1-manage-resources-automatically-using-resource-handles-and-raii)
+(propriété/emprunts),
+[Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+(ABI et durée des upcalls),
+[Koenig/Likhachev D* Lite](https://idm-lab.org/bib/abstracts/papers/aaai02b.pdf)
+(état révisable, changements orientés, hypothèses de recherche).
+Aucune de ces sources ne spécifie notre ABI ou ne prouve notre implémentation.
+Les clés de réparation par couche et la façade Java restent le travail P40b.2
+suivant. [Contrat](kernel.md#captured-incremental-registry).

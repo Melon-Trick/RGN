@@ -12340,3 +12340,61 @@ clés de réparation et parcours physiques personnalisés restent ouverts dans
 P40/T172 ; le compteur global reste **17/22**.
 [Contrat](kernel.md#incremental-registry-transport),
 [architecture et sources](architecture.md#incremental-registry-transport).
+
+<a id="captured-incremental-registry"></a>
+## Registre incrémental dans la navigation capturée — T172 P40b.2, capture
+
+Le 11 novembre 2026, après formatage et reconstruction finale, Windows et Linux
+passent chacun **26 contrats natifs et sept invocations JVM**, soit **66 exécutions
+ciblées**. Les trois cibles sont construites dans leurs arbres existants ; le
+contrôle final de dépendances retourne « no work to do » sur les deux OS.
+
+~~~text
+rgn_java_navigation_context_contract
+rgn_java_source_composition_contract
+rgn_java_incremental_registry_contract
+
+^rgn[.]java-(context-(incremental-.*|registry-.*|values|ownership|journeys|resources|epochs)|composition-(incremental-.*|journeys|ownership|repair|registry)|incremental-registry-.*)$
+~~~
+
+Les sept nouveaux contrats parcourent les trois vrais backends LPA*/D* Lite/D*.
+La fixture transporte seulement leurs IDs/rapports et les callbacks, sans calcul
+de recherche, source factice ou budget indépendant :
+
+- journeys : Ground/Volume avec registres statique et incrémental sélectionnés
+  simultanément, puis parcours mixte de deux corps jusqu'aux commandes/reçus
+  et à l'arrivée. Les compteurs confirment les créations, advances et copies des
+  vraies factories ; leurs états sont tous détruits.
+- contracts : descripteur absent refusé avant travail, descripteur vide explicite
+  accepté, clé absente sans fallback, révisions planning/courant incompatibles.
+- resources : seuils de capture et crédit exact de session, puis un crédit de
+  moins refusé. Le registre ne renouvelle aucun grant ou cap par délégation.
+- ownership : fermeture du registre refusée pendant capture/session, confinement
+  des requêtes et de la sélection, réentrée bloquée, retirement unique.
+- publication : collision vers NoPath, admission refusée sans commit et aucune
+  commande publiée. Le parcours mixte de réparation valide en plus un nouveau
+  chemin pendant un reçu inconnu, refuse le remplacement de l'autorité engagée,
+  puis règle le reçu et l'interruption avant sa libération.
+
+Les 19 régressions C directes couvrent les contextes antérieurs, leur registre
+statique, la composition et le protocole du registre incrémental direct. Les
+sept invocations JVM utilisent NavigationContextContract values/ownership/
+journeys/resources/epochs et SourceCompositionContract journeys/ownership,
+classes existantes sur la bibliothèque reconstruite. Elles qualifient les
+consommateurs de l'ancienne ABI, pas une nouvelle façade Java incrémentale.
+Le scope est dans tools/test/DEVELOPMENT.md. CTest Windows part d'un PATH système
+seul ; son environnement de test fournit le runtime du compilateur.
+
+clang-format **22.1.8** write/check passe sur 506 fichiers RGN. L'audit naming
+ciblé couvre cinq unités et leurs headers, **huit fichiers C/C++, zéro diagnostic,
+zéro fichier non parsé** ; 498 fichiers restent hors qualification. Aucun nouveau
+SDK/tree, campagne, capture ou cache runtime n'est créé.
+
+La composition expose déjà une clé de réparation ouverte. Les clés par couche
+commune/profil/requête et la façade Java du registre restent ouvertes. Les
+mutations C testées possèdent un candidat explicite par épisode : la réutilisation
+de la même adresse de WorkBudget entre épisodes par un appelant C++ n'est pas
+qualifiée par ces seuls parcours. Aucun résultat de production, nouvelle échelle
+multi-agent ou performance générale n'est déduit ; le backlog reste **17/22**.
+[Contrat](kernel.md#captured-incremental-registry),
+[décision et trois sources](architecture.md#captured-incremental-registry).

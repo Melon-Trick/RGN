@@ -1,5 +1,19 @@
 # Validation pendant la conception de la refonte
 
+Pour P40b.2 (capture), construire rgn_java_navigation_context_contract et
+rgn_java_source_composition_contract, puis les sept context-incremental-* et
+composition-incremental-{journeys,repair}. Régressions directes : cinq context-*
+initiaux, cinq context-registry-*, composition-{journeys,ownership,repair,registry},
+et les cinq incremental-registry-* (cible existante). Windows/Linux, mêmes arbres.
+Qualifier les trois vrais backends, commandes/reçus, mutation en mouvement sous
+grant explicite (candidat possédé C), refus de fermeture de registre, thread, clés absentes et budgets
+exacts. Publication exerce le refus sur collision sans admission ni commande. Format épinglé et naming des
+fichiers C/C++ touchés, avec les bases de compilation existantes.
+Puis les cinq NavigationContextContract initiaux et SourceCompositionContract
+journeys/ownership sur chaque bibliothèque reconstruite, classes existantes
+et ancienne ABI inchangée : 26 contrats natifs + sept invocations JVM par OS.
+Les clés de réparation commune/profil/requête et la façade Java restent ouverts.
+
 Pour P40b.1, construire rgn_java_incremental_registry_contract,
 rgn_java_incremental_query_contract et rgn_java_search_query_contract.
 Cibler cinq rgn.java-incremental-registry-{composition,contracts,resources,ownership,publication},

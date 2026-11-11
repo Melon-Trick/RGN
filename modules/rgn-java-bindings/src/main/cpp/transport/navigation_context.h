@@ -17,13 +17,21 @@ inline std::optional<rgn::NavigationSourceDomain> sourceDomain(uint32_t value) n
 rgn::GroundBuildResult buildContextGroundGeometry(const RgnGroundGeometryInput&,
                                                   std::span<const RgnTriangle>,
                                                   rgn::WorkBudget&);
-RgnStatus captureNavigationContext(rgn::NavigationBuilder&,
-                                   const RgnNavigationContextLimits&,
-                                   rgn::WorkBudget&,
-                                   RgnNavigationContext**,
-                                   RgnNavigationContextReport&,
-                                   std::size_t extraControlBytes = 0,
-                                   std::shared_ptr<const rgn::SearchRegistry> search = {});
+RgnStatus
+captureNavigationContext(rgn::NavigationBuilder&,
+                         const RgnNavigationContextLimits&,
+                         rgn::WorkBudget&,
+                         RgnNavigationContext**,
+                         RgnNavigationContextReport&,
+                         std::size_t extraControlBytes = 0,
+                         std::shared_ptr<const rgn::SearchRegistry> search = {},
+                         std::shared_ptr<const rgn::IncrementalSearchRegistry> repair = {});
+struct SelectedNavigationRegistries {
+    std::shared_ptr<const rgn::SearchRegistry> search;
+    std::shared_ptr<const rgn::IncrementalSearchRegistry> repair;
+};
+RgnStatus selectNavigationRegistries(const RgnNavigationRegistries*,
+                                     SelectedNavigationRegistries&) noexcept;
 inline RgnStatus refuseContext(RgnStatus status,
                                RgnNavigationContext** output,
                                RgnNavigationContextReport* report) noexcept {

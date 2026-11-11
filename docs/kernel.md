@@ -14902,3 +14902,31 @@ Ce lot qualifie le service C direct : capture, clés de réparation des profils,
 stubs/façade Java et parcours physiques personnalisés restent à raccorder.
 [Choix/alternatives et trois sources](architecture.md#incremental-registry-transport),
 [qualification ciblée](build.md#incremental-registry-transport).
+
+<a id="captured-incremental-registry"></a>
+## Registres sélectionnés dans les contextes C — T172 P40b.2, capture
+
+GroundWithRegistries, VolumeWithRegistries et CompositionWithRegistries
+reçoivent RgnNavigationRegistries. Le descripteur emprunté doit être présent ;
+search/repair nuls signifient explicitement intégré. Un handle présent doit
+être vivant sur son thread. Le contexte retient les deux registres natifs
+canoniques via le builder existant. Destroy du registre reste AuthorityUnresolved
+tant que ce contexte ou ses descendants le retiennent. Userdata/callbacks hôtes
+restent vivants jusqu'à leur retirement ; aucune ownership C++ de l'hôte n'est
+inventée. Les anciens créateurs et records gardent leur ABI et leur comportement.
+
+Le profil composé peut déjà désigner une factory incrémentale par sa clé ouverte
+RgnNavigationRepairSelection. La session utilise alors cette factory sur la vraie
+source révisable et ses grants. Les vues/copies déléguées conservent le même graphe,
+les quotas PMR et la publication existante. Le code de test ne fait que transporter
+un ID enfant vers les vrais LPA*/D* Lite/D*, sans calcul de recherche recopié.
+Le registre statique choisi reste utilisable simultanément dans la même capture.
+
+La sélection ajoute O(1) temps/propriétaires partagés, sans copie du graphe,
+provider ou registre par agent ; les coûts de géométrie et de capture préexistants
+restent séparés. Les tailles standard/refcounts, userdata/VM et callbacks ne
+constituent pas un RSS plafonné. Les sessions C possèdent actuellement un nouveau
+grant candidat explicite par mutation ; ces parcours ne qualifient pas un appelant
+C++ réutilisant une adresse de WorkBudget entre épisodes. Les clés de réparation
+commune/profil/requête et la nouvelle surface Java restent ouvertes.
+[Décision et sources](architecture.md#captured-incremental-registry).
