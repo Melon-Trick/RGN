@@ -13333,6 +13333,28 @@ celles de leurs lots. La [règle de rétention](developpement.md#stockage-des-va
 s'applique aux prochains travaux ; les sorties brutes ne deviennent pas des
 archives par défaut. Le lot de façade Java et l'objectif complet restent actifs.
 
+### Complément — 12 novembre 2026
+
+À la nouvelle demande de stockage de l'utilisateur : retrait de **56 exécutables
+de tests C du binding hors du scope rotations courant**, soit **135 505 411 octets**.
+Mesure logique de build avant/après : **4 050 812 293 → 3 915 306 882 octets**
+(4,05 → 3,92 Go). Pas de build, téléchargement, nouvelle archive ou campagne.
+
+Contrôles avant suppression : fichiers ordinaires PE/ELF sous les deux répertoires
+natifs canoniques du binding, aucun lien, aucun processus de test actif sous
+Windows/Linux ; seul le daemon Gradle Linux reste présent. Retrait de fichiers
+précis via chemins littéraux PowerShell. Objets, bibliothèques DLL/SO/import/static,
+outils, générations, sources et preuves de profilage conservés. Les probes ABI
+et exécutables mixtes, parité mixte, composition de sources et régions du scope
+restent disponibles ; ils devront être reconstruits pour la nouvelle ABI avant
+utilisation. Les tests retirés restent relinkables par cible.
+
+Le contrôle automatique a refusé le retrait additionnel des dossiers package/libs,
+au motif qu'ils peuvent contenir des artefacts réutilisables. Ils sont conservés ;
+aucun contournement. Les références et sauvegardes restent également conservées.
+Vérification après retrait des artefacts requis et de la modification utilisateur
+steering.txt inchangée. Ce nettoyage ne qualifie pas les rotations encore en cours.
+
 
 <a id="java-source-profile"></a>
 ## Profil source public Java — T172 P43b2b1
