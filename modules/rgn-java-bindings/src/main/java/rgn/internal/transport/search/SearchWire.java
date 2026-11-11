@@ -6,14 +6,18 @@ import java.lang.foreign.SegmentAllocator;
 import java.nio.CharBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.Optional;
+import java.util.OptionalLong;
 import rgn.internal.ffm.RgnSearchKey;
 import rgn.internal.ffm.RgnSearchLimits;
 import rgn.internal.ffm.RgnSearchReport;
+import rgn.internal.ffm.RgnSearchPathStep;
 import rgn.internal.ffm.RgnSearchStatistics;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.transport.GeometryWire;
 import rgn.navigation.search.IncrementalStrategy;
 import rgn.navigation.search.SearchQuery;
+import rgn.navigation.search.SearchAlgorithm;
+import rgn.internal.transport.NativeStatus;
 import rgn.navigation.search.SearchQuery.SearchException;
 import rgn.navigation.search.SearchSpace;
 import rgn.navigation.search.SearchStrategy;
@@ -24,6 +28,10 @@ import rgn.support.Status;
 public final class SearchWire {
     private static final SearchSpace.Availability[] SOURCE_AVAILABILITY = SearchSpace.Availability.values();
     private SearchWire() {}
+    public static SearchQuery.Step step(MemorySegment value) {
+        return new SearchQuery.Step(RgnSearchPathStep.state(value), RgnSearchPathStep.hasAction(value) == 0
+            ? OptionalLong.empty() : OptionalLong.of(RgnSearchPathStep.action(value)), RgnSearchPathStep.cost(value));
+    }
 
     public static int strategy(SearchStrategy value) {
         return switch (value) {
@@ -173,4 +181,33 @@ public final class SearchWire {
         return new SearchQuery.Report(status, previous.revision(), previous.phase(), previous.pathSize(), previous.cost(),
             previous.statistics(), previous.outputPeakBytes(), previous.transportControlBytes(), bytes, Optional.ofNullable(failure));
     }
-}
+    public static void snapshot(MemorySegment output, SearchAlgorithm.Snapshot value) {
+        GeometryWire.write(RgnSearchReport.revision(output), value.revision());
+        RgnSearchReport.status(output, SearchWire.phase(value.phase()));
+        RgnSearchReport.pathSize(output, value.pathSize());
+        RgnSearchReport.cost(output, value.cost());
+        var stats = RgnSearchReport.statistics(output);
+        RgnSearchStatistics.states(stats, value.states());
+        RgnSearchStatistics.queued(stats, value.queued());
+        RgnSearchStatistics.staleEntries(stats, value.staleEntries());
+    }
+    public static SearchAlgorithm.Snapshot readSnapshot(MemorySegment report) {
+        var stats = RgnSearchReport.statistics(report);
+        return new SearchAlgorithm.Snapshot(GeometryWire.revision(RgnSearchReport.revision(report)),
+            SearchWire.phase(RgnSearchReport.status(report)), RgnSearchReport.pathSize(report),
+            RgnSearchReport.cost(report), RgnSearchStatistics.states(stats),
+            RgnSearchStatistics.queued(stats), RgnSearchStatistics.staleEntries(stats));
+    }
+    public static SearchSpace.Availability unavailable(int code) {
+        return switch (NativeStatus.decode(code)) {
+            case MISSING_DATA -> SearchSpace.Availability.MISSING_DATA;
+            case UNSUPPORTED -> SearchSpace.Availability.UNSUPPORTED;
+            case WORK_LIMIT -> SearchSpace.Availability.WORK_LIMIT;
+            case MEMORY_LIMIT -> SearchSpace.Availability.MEMORY_LIMIT;
+            case STALE -> SearchSpace.Availability.STALE;
+            case ALLOCATION_FAILURE -> SearchSpace.Availability.ALLOCATION_FAILURE;
+            case CALLBACK_FAILURE -> SearchSpace.Availability.CALLBACK_FAILURE;
+            case NUMERIC_RANGE -> SearchSpace.Availability.NUMERIC_RANGE;
+            default -> SearchSpace.Availability.INVALID;
+        };
+    }}

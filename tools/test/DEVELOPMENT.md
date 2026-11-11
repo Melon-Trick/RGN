@@ -1,5 +1,18 @@
 # Validation pendant la conception de la refonte
 
+Pour P40c.3, compiler main/bindingContract Java hors ligne avec FFM et bibliothèques
+existants. Cinq IncrementalRegistryContract {composition,contracts,resources,
+ownership,publication}, puis cinq de chaque IncrementalQueryContract,
+IncrementalFfmContract, SearchRegistryContract, SearchDelegationContract,
+SearchContextContract et SearchQueryContract : 35 JVM par OS. Le partage des owners
+et callbacks justifie ces régressions directes. La correction du workspace
+consumer reconstruit rgn_java_incremental_registry_contract et
+rgn_java_incremental_query_contract, puis les cinq incremental-registry-* et
+cinq incremental-query-* par OS ; format épinglé et naming des deux unités C++. Vrais trois solveurs délégués,
+mutations/capacités, nesting, refus de fermeture, slots/leases, grants exacts et
+copies atomiques. Aucun rebuild C++ sans changement natif, campagne globale,
+téléchargement ou copie SDK. La capture incrémentale Java reste ensuite à faire.
+
 Pour P40c.2, compiler Java main/bindingContract hors ligne, FFM existant, puis
 cinq IncrementalQueryContract {search,contracts,resources,ownership,publication}.
 Régressions directes : cinq IncrementalFfmContract, cinq SearchQueryContract et

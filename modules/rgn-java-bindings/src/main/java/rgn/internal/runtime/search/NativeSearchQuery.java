@@ -17,7 +17,7 @@ import rgn.internal.ffm.RgnSearchPathStep;
 import rgn.internal.ffm.RgnSearchReport;
 import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.search.SearchSourceWire;
-import rgn.internal.transport.search.SearchAlgorithmWire.Diagnostic;
+import rgn.internal.transport.search.SearchCallbackState.Diagnostic;
 import rgn.internal.transport.search.SearchWire;
 import rgn.navigation.search.SearchQuery;
 import rgn.navigation.search.SearchSpace;

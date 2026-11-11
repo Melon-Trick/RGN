@@ -16,6 +16,22 @@ import rgn.support.Status;
 /** Incremental-only value conversion; shared search snapshots remain in SearchWire. */
 public final class IncrementalWire {
     private IncrementalWire() {}
+    public static IncrementalQuery.Request request(MemorySegment value) {
+        return new IncrementalQuery.Request(RgnIncrementalRequest.initial(value), RgnIncrementalRequest.terminal(value),
+            GeometryWire.revision(RgnIncrementalRequest.revision(value)));
+    }
+    public static IncrementalQuery.Limits limits(MemorySegment value) {
+        return new IncrementalQuery.Limits(RgnIncrementalLimits.maximumStates(value), RgnIncrementalLimits.maximumQueuedEntries(value),
+            RgnIncrementalLimits.maximumRetainedBytes(value), RgnIncrementalLimits.maximumScratchBytes(value),
+            RgnIncrementalLimits.maximumChangedStates(value));
+    }
+    public static int disposition(IncrementalQuery.Disposition value) {
+        return switch (value) {
+            case ACCEPTED -> RgnNative.rgnIncrementalAccepted(); case BUSY -> RgnNative.rgnIncrementalBusy();
+            case TERMINAL -> RgnNative.rgnIncrementalTerminal(); case INVALID_UPDATE -> RgnNative.rgnIncrementalInvalidUpdate();
+            case REQUIRES_RESTART -> RgnNative.rgnIncrementalRequiresRestart(); case REFUSED -> RgnNative.rgnIncrementalRefused();
+        };
+    }
     public static void request(MemorySegment out, IncrementalQuery.Request value) {
         RgnIncrementalRequest.initial(out, value.initial()); RgnIncrementalRequest.terminal(out, value.terminal());
         GeometryWire.write(RgnIncrementalRequest.revision(out), value.revision());

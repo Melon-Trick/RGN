@@ -22,6 +22,7 @@ import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.search.IncrementalGraphWire;
 import rgn.internal.transport.search.IncrementalWire;
 import rgn.internal.transport.search.SearchWire;
+import rgn.internal.transport.search.SearchCallbackState.Diagnostic;
 import rgn.navigation.search.IncrementalQuery;
 import rgn.navigation.search.RevisableSearchGraph;
 import rgn.navigation.search.SearchChanges;
@@ -36,11 +37,17 @@ public final class NativeIncrementalQuery implements IncrementalQuery {
     private MemorySegment handle = MemorySegment.NULL;
     private IncrementalGraphWire source, uncertain;
     private Throwable firstFailure;
+    private NativeIncrementalRegistry registry;
+    private Diagnostic diagnostic;
     private Report latest;
     private boolean busy, poisoned;
     private NativeIncrementalQuery(Open input) { this.input = input; }
     public static Build open(RevisableSearchGraph graph, Open input) {
+        return open(graph, input, null);
+    }
+    static Build open(RevisableSearchGraph graph, Open input, NativeIncrementalRegistry.Borrow selected) {
         var result = new NativeIncrementalQuery(input);
+        if (selected != null) { result.registry = selected.root(); result.diagnostic = selected.diagnostic(); }
         var lifetime = Arena.ofConfined();
         boolean transferred = false;
         try (var arena = Arena.ofConfined()) {
@@ -58,7 +65,8 @@ public final class NativeIncrementalQuery implements IncrementalQuery {
                 RgnIncrementalOpenInput.maximumKeyBytes(value, input.maximumKeyBytes());
                 RgnIncrementalOpenInput.maximumOutputBytes(value, input.maximumOutputBytes());
                 Status status;
-                try { status = NativeStatus.decode(RgnNative.rgnIncrementalOpen(value, address, out)); }
+                try { status = NativeStatus.decode(selected == null ? RgnNative.rgnIncrementalOpen(value, address, out)
+                    : RgnNative.rgnIncrementalOpenWithRegistry(selected.handle(), value, address, out)); }
                 finally { result.handle = address.get(ValueLayout.ADDRESS, 0); }
                 result.latest = status == Status.REENTRANT ? result.refusal(status, wire.used())
                     : IncrementalWire.report(status, out, wire.used(), result.failure());
@@ -80,6 +88,7 @@ public final class NativeIncrementalQuery implements IncrementalQuery {
     private Throwable failure() {
         if (firstFailure == null && source != null) firstFailure = source.failure();
         if (firstFailure == null && uncertain != null) firstFailure = uncertain.failure();
+        if (firstFailure == null && diagnostic != null) firstFailure = diagnostic.failure();
         return firstFailure;
     }
     private Report refusal(Status status, long bytes) { return IncrementalWire.refusal(status, latest, bytes, failure()); }
@@ -98,7 +107,7 @@ public final class NativeIncrementalQuery implements IncrementalQuery {
         enter();
         try (var arena = Arena.ofConfined()) {
             var wire = new SearchWire.Payload(arena, input.transport().maximumWireBytes());
-            try {
+            try (var selected = registry == null ? null : NativeIncrementalRegistry.borrow(registry, diagnostic)) {
                 var out = RgnIncrementalReport.allocate(wire);
                 var status = NativeStatus.decode(operation.call(out));
                 if (status == Status.REENTRANT) return refusal(status, wire.used());
@@ -132,7 +141,8 @@ public final class NativeIncrementalQuery implements IncrementalQuery {
         boolean entered = false;
         try (var arena = Arena.ofConfined()) {
             var wire = new SearchWire.Payload(arena, input.transport().maximumWireBytes());
-            try (var batch = changes == null ? null : NativeSearchChanges.borrow(changes)) {
+            try (var selected = registry == null ? null : NativeIncrementalRegistry.borrow(registry, diagnostic);
+                 var batch = changes == null ? null : NativeSearchChanges.borrow(changes)) {
                 var out = RgnIncrementalUpdateReport.allocate(wire);
                 var value = RgnIncrementalRequest.allocate(wire);
                 IncrementalWire.request(value, request);
@@ -186,7 +196,7 @@ public final class NativeIncrementalQuery implements IncrementalQuery {
         long required = 0;
         try (var arena = Arena.ofConfined()) {
             var wire = new SearchWire.Payload(arena, input.transport().maximumWireBytes());
-            try {
+            try (var selected = registry == null ? null : NativeIncrementalRegistry.borrow(registry, diagnostic)) {
                 var out = RgnIncrementalReport.allocate(wire);
                 var status = NativeStatus.decode(RgnNative.rgnIncrementalRead(handle, out));
                 if (status != Status.READY) return new Copy(refusal(status, wire.used()), 0, List.of());
@@ -224,13 +234,14 @@ public final class NativeIncrementalQuery implements IncrementalQuery {
         if (handle.address() == 0) return;
         if (busy) throw new SearchException(Status.REENTRANT);
         busy = true;
-        try {
+        try (var selected = registry == null ? null : NativeIncrementalRegistry.borrow(registry, diagnostic)) {
             var status = NativeStatus.decode(RgnNative.rgnIncrementalDestroy(handle));
             if (status != Status.READY) throw new SearchException(status);
             handle = MemorySegment.NULL;
             failure();
             source.close(); source = null;
             if (uncertain != null) { uncertain.close(); uncertain = null; }
+            registry = null; diagnostic = null;
         } finally { Reference.reachabilityFence(this); busy = false; }
     }
 }

@@ -6165,3 +6165,58 @@ et [Koenig/Likhachev D* Lite](https://idm-lab.org/bib/abstracts/papers/aaai02b.p
 relues le 11 novembre, motivent cohérence des contrats, frontière de callbacks
 et état révisable. L'annulation exacte RGN résulte du code/contrat, pas d'une
 prescription de ces travaux. [Preuves](build.md#incremental-cancel-publication).
+
+<a id="public-incremental-registry"></a>
+## Factory incrémentale Java complète — T172 P40c.3
+
+U05/U07/U19/U25 demandent l'extensibilité native et sa parité Java. Le 11 novembre,
+IncrementalRegistry et IncrementalAlgorithm exposent create/advance/mutate/copy/
+cancel/close, capacités explicites moving-start/refresh et délégation native
+create/read/advance/mutate/copy/cancel/release. Le query owner direct reste
+NativeIncrementalQuery ; aucune copie Java des trois solveurs ni open enfant à
+grant indépendant. Les nouvelles signatures consomment les records communs de
+limites/rapport de registre, workspace/path sink et snapshot de recherche.
+
+L'audit extrait deux mécanismes partagés : SearchCallbackState pour les slots,
+entrées typées AutoCloseable, adresses, leases, diagnostic et sink ;
+NativeRegistryOwner pour setup, quotas, stubs, reports, confinement et fermeture.
+Les registres concrets gardent leurs hooks C et leur Borrow typé ; les adapters
+statiques/incrémentaux gardent leurs calculs de source/mutation distincts. Aucun
+cast de State incompatible, framework de solveur ou protocole de fermeture copié.
+Les anciennes classes imbriquées remplacées sont retirées, y compris des sorties
+compilées vérifiées Windows/Linux. Les imports de diagnostic des plans changent
+de propriétaire technique, sans nouveau chemin de capture.
+
+Chaque session retient le registre et son diagnostic, active le même diagnostic
+pendant ses opérations et conserve ses callbacks jusqu'au retirement natif.
+Le registre encore retenu refuse close en gardant ses arenas. Un état retourné
+est retiré une fois, même si report échoue ; les erreurs d'upcall/retirement sont
+contenues, séparées et comptées. Le host doit fournir un état distinct par
+session et respecter ses propres garanties algorithmiques ; le bridge ne prouve
+pas l'optimalité d'une factory arbitraire.
+
+Workspace persiste jusqu'au retirement, scratch/vue/context/consumer expirent à
+leur retour. Le parent est suspendu pendant le consumer ; les aliases enfants
+n'acceptent que le contexte vivant de leur parent. L'identité de graphe, les
+changed IDs et les tranches passent par les services natifs, sans batch/graph
+copié à chaque callback. La délégation reste occupée pendant toute émission du
+path sink. Un enfant ayant adopté ne peut être annulé par un refus contradictoire
+Java : le natif impose alors un épisode adopté en échec terminal.
+
+Alternatives rejetées : dupliquer les owners, exposer seulement un enum/create,
+recalculer les solveurs en Java, créer un grant enfant, inférer les capacités
+par clé, caster un State statique ou libérer des stubs après close refusé. Les
+caps logiques excluent heap/RSS, metadata FFM/VM, objets et temps hôtes. Les
+correctifs [workspace consumer](#incremental-consumer-workspace) et
+[cancel après publication](#incremental-cancel-publication) restent des unités
+natives distinctes ; les attentes Java ne sont pas réduites pour les contourner.
+
+Sources primaires relues avant code le 11 novembre :
+[Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html),
+[Core Guidelines I.1/R.1/R.3](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i1-make-interfaces-explicit),
+[Koenig/Likhachev D* Lite](https://idm-lab.org/bib/abstracts/papers/aaai02b.pdf).
+Elles motivent frontière de callbacks, ownership et état révisable. Le découpage,
+les DTO et les quotas RGN sont nos déductions du code et des contrats, pas des
+garanties de ces articles. Le registre direct ne qualifie pas encore sa capture
+Java, ses couches ni de nouveaux parcours physiques.
+[Contrat](kernel.md#public-incremental-registry), [preuves](build.md#public-incremental-registry).

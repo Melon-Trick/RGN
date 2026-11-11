@@ -5,7 +5,6 @@ import java.lang.WrongThreadException;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
-import java.util.HashMap;
 import java.util.Objects;
 import java.util.OptionalLong;
 import java.util.function.Supplier;
@@ -22,9 +21,14 @@ import rgn.internal.ffm.RgnSearchLimits;
 import rgn.internal.ffm.RgnSearchKey;
 import rgn.internal.ffm.RgnSearchPathStep;
 import rgn.internal.ffm.RgnSearchReport;
-import rgn.internal.ffm.RgnSearchStatistics;
 import rgn.internal.ffm.RgnSearchTransition;
 import rgn.internal.ffm.RgnSearchTransitionConsumer;
+import rgn.internal.transport.search.SearchCallbackState.Diagnostic;
+import rgn.internal.transport.search.SearchCallbackState.Slots;
+import rgn.internal.transport.search.SearchCallbackState.Entry;
+import rgn.internal.transport.search.SearchCallbackState.Table;
+import rgn.internal.transport.search.SearchCallbackState.Workspace;
+import rgn.internal.transport.search.SearchCallbackState.Output;
 import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.NativeStatus;
 import rgn.navigation.search.SearchAlgorithm;
@@ -35,61 +39,14 @@ import rgn.support.Status;
 
 /** Per-definition state/stub adapter. State slots share a registry quota, never a global table. */
 public final class SearchAlgorithmWire {
-    public static final class Diagnostic {
-        private Throwable failure;
-        public Throwable failure() { return failure; }
-        public void failed(Throwable error) { if (failure == null) failure = error; }
-    }
-    public static final class Slots {
-        private final int maximum;
-        private int live;
-        private long retirements;
-        private Throwable retirementFailure;
-        public Slots(int maximum) { this.maximum = maximum; }
-        public int live() { return live; }
-        public long retirements() { return retirements; }
-        public Throwable retirementFailure() { return retirementFailure; }
-        private void reserve() {
-            if (live == maximum) throw new SearchException(Status.MEMORY_LIMIT);
-            ++live;
-        }
-        private void retired(Throwable error) {
-            if (retirements != Long.MAX_VALUE) ++retirements;
-            if (retirementFailure == null) retirementFailure = error;
-        }
-    }
-    private final class Entry {
-        final Thread owner = Thread.currentThread();
-        final Arena lease = Arena.ofConfined();
-        final Diagnostic diagnostic;
-        SearchAlgorithm.State state;
-        Entry(Diagnostic diagnostic) { this.diagnostic = diagnostic; }
-        void retire() {
-            try { if (state != null) state.close(); }
-            catch (Throwable error) { diagnostic.failed(error); slots.retired(error); }
-            finally { state = null; try { lease.close(); } finally { --slots.live; } }
-        }
-    }
-    private static final class Address {
-        long value;
-        Address(long value) { this.value = value; }
-        @Override public int hashCode() { return Long.hashCode(value); }
-        @Override public boolean equals(Object other) { return other instanceof Address key && key.value == value; }
-    }
     private final SearchAlgorithm factory;
-    private final Slots slots;
     private final long maximumCallbackBytes;
     private final Supplier<Diagnostic> diagnostics;
-    private HashMap<Address, Entry> entries;
-    // One mutable lookup probe; stored keys never mutate. Callbacks are serialized
-    // and public reentry is refused. Q slots: O(Q) retained keys, average O(1)
-    // lookup/worst O(Q), with no per-advance/copy/cancel/destroy key boxing.
-    // VM/FFM/host allocations are excluded from this technical lookup bound.
-    private final Address lookup = new Address(0);
+    private final Table<SearchAlgorithm.State> entries;
     public SearchAlgorithmWire(SearchAlgorithm factory, Slots slots, long maximumCallbackBytes,
                                Supplier<Diagnostic> diagnostics) {
         this.factory = factory;
-        this.slots = slots;
+        entries = new Table<>(slots);
         this.maximumCallbackBytes = maximumCallbackBytes;
         this.diagnostics = diagnostics;
     }
@@ -100,7 +57,7 @@ public final class SearchAlgorithmWire {
         RgnSearchAlgorithmDefinition.advance(output, RgnSearchAdvanceAlgorithm.allocate(
             (state, token, maximum, report) -> invoke(state, token, context -> {
                 var result = Objects.requireNonNull(context.entry.state.advance(context, maximum));
-                snapshot(context.view(report, RgnSearchReport.sizeof()), result);
+                SearchWire.snapshot(context.view(report, RgnSearchReport.sizeof()), result);
                 return RgnNative.rgnReady();
             }), stubs));
         RgnSearchAlgorithmDefinition.copy(output, RgnSearchCopyAlgorithm.allocate(
@@ -113,9 +70,9 @@ public final class SearchAlgorithmWire {
                 return NativeStatus.encode(code);
             }), stubs));
         RgnSearchAlgorithmDefinition.cancel(output, RgnSearchCancelAlgorithm.allocate(pointer -> {
-            Entry entry = null;
+            Entry<SearchAlgorithm.State> entry = null;
             try {
-                entry = find(pointer);
+                entry = entries.find(pointer);
                 if (entry == null) return RgnNative.rgnInvalid();
                 return NativeStatus.encode(Objects.requireNonNull(entry.state.cancel()));
             }
@@ -123,37 +80,17 @@ public final class SearchAlgorithmWire {
             catch (Throwable error) { if (entry != null) entry.diagnostic.failed(error); return RgnNative.rgnCallbackFailure(); }
         }, stubs));
         RgnSearchAlgorithmDefinition.destroy(output, RgnSearchDestroyAlgorithm.allocate(pointer -> {
-            // C invokes once while workspace is still alive. Retire the lease
-            // before map maintenance; even a VM allocation failure during map
-            // maintenance cannot leave a live segment over released C storage.
-            Entry entry = null;
-            try {
-                entry = find(pointer);
-                try { if (entry != null) entry.retire(); }
-                finally {
-                    lookup.value = pointer.address();
-                    if (entries != null) {
-                        entries.remove(lookup);
-                        if (entries.isEmpty()) entries = null;
-                    }
-                }
-            } catch (Throwable error) {
-                slots.retired(error);
-                if (entry != null) entry.diagnostic.failed(error);
-            }
+            entries.destroy(pointer);
         }, stubs));
         return output;
     }
     private int create(long token, MemorySegment inputPointer, MemorySegment statePointer, MemorySegment reportPointer) {
         Diagnostic diagnostic = null;
-        Entry entry = null;
-        Address key = null;
-        boolean reserved = false, published = false;
+        Entry<SearchAlgorithm.State> entry = null;
+        boolean published = false;
         try {
             diagnostic = diagnostics.get();
-            slots.reserve();
-            reserved = true;
-            entry = new Entry(diagnostic);
+            entry = entries.reserve(diagnostic);
             try (var context = new Context(entry, token)) {
                 var input = context.view(inputPointer, RgnSearchFactoryInput.sizeof());
                 var address = context.view(statePointer, ValueLayout.ADDRESS.byteSize());
@@ -163,15 +100,11 @@ public final class SearchAlgorithmWire {
                     RgnSearchFactoryInput.initial(input), new SearchQuery.Limits(RgnSearchLimits.maximumStates(limits),
                         RgnSearchLimits.maximumQueuedEntries(limits), RgnSearchLimits.maximumBytes(limits)));
                 var cell = context.workspace(ValueLayout.ADDRESS.byteSize(), ValueLayout.ADDRESS.byteAlignment());
-                // Q live slots: O(Q) VM references, average O(1) map operations,
-                // worst O(Q), excluding VM/host/allocator costs. No max-sized table.
-                if (entries == null) entries = new HashMap<>();
-                key = new Address(cell.address());
-                entries.put(key, entry);
+                entries.publish(entry, cell);
                 address.set(ValueLayout.ADDRESS, 0, cell);
                 published = true;
                 entry.state = Objects.requireNonNull(factory.create(value, context));
-                snapshot(report, Objects.requireNonNull(entry.state.report()));
+                SearchWire.snapshot(report, Objects.requireNonNull(entry.state.report()));
                 return context.finish(RgnNative.rgnReady());
             }
         } catch (SearchException refusal) {
@@ -180,27 +113,14 @@ public final class SearchAlgorithmWire {
             if (diagnostic != null) diagnostic.failed(error);
             return RgnNative.rgnCallbackFailure();
         } finally {
-            if (!published && reserved) {
-                try {
-                    if (entry != null) entry.retire();
-                    else --slots.live;
-                } catch (Throwable error) { if (diagnostic != null) diagnostic.failed(error); }
-                if (key != null && entries != null) {
-                    try { entries.remove(key); if (entries.isEmpty()) entries = null; }
-                    catch (Throwable error) { if (diagnostic != null) diagnostic.failed(error); }
-                }
-            }
+            if (!published && entry != null) entries.retire(entry);
         }
     }
     @FunctionalInterface private interface Operation { int call(Context context); }
-    private Entry find(MemorySegment pointer) {
-        lookup.value = pointer.address();
-        return entries == null ? null : entries.get(lookup);
-    }
     private int invoke(MemorySegment pointer, long token, Operation operation) {
-        Entry entry = null;
+        Entry<SearchAlgorithm.State> entry = null;
         try {
-            entry = find(pointer);
+            entry = entries.find(pointer);
             if (entry == null || entry.state == null) return RgnNative.rgnInvalid();
             try (var context = new Context(entry, token)) {
                 return context.finish(operation.call(context));
@@ -212,34 +132,11 @@ public final class SearchAlgorithmWire {
             return RgnNative.rgnCallbackFailure();
         }
     }
-    private static void snapshot(MemorySegment output, SearchAlgorithm.Snapshot value) {
-        GeometryWire.write(RgnSearchReport.revision(output), value.revision());
-        RgnSearchReport.status(output, SearchWire.phase(value.phase()));
-        RgnSearchReport.pathSize(output, value.pathSize());
-        RgnSearchReport.cost(output, value.cost());
-        var stats = RgnSearchReport.statistics(output);
-        RgnSearchStatistics.states(stats, value.states());
-        RgnSearchStatistics.queued(stats, value.queued());
-        RgnSearchStatistics.staleEntries(stats, value.staleEntries());
-    }
-    private class Workspace extends SearchCallback implements SearchAlgorithm.Workspace {
-        final Entry entry;
-        Workspace(Entry entry, long token) { super(token, maximumCallbackBytes); this.entry = entry; }
-        Workspace(Workspace parent, long token) { super(parent, token); entry = parent.entry; }
-        @Override public MemorySegment workspace(long bytes, long alignment) {
-            active();
-            if (bytes <= 0 || alignment <= 0 || (alignment & (alignment - 1)) != 0)
-                throw new IllegalArgumentException("Invalid workspace size/alignment");
-            var status = NativeStatus.decode(RgnNative.rgnSearchWorkspaceAllocate(token(), bytes, alignment, allocationSlot()));
-            if (status != Status.READY) throw new SearchException(status);
-            return allocationSlot().get(ValueLayout.ADDRESS, 0).reinterpret(bytes, entry.lease, null);
-        }
-    }
-    private final class Context extends Workspace implements SearchAlgorithm.Context {
+    private final class Context extends Workspace<SearchAlgorithm.State> implements SearchAlgorithm.Context {
         private MemorySegment evaluation, sourceStatus;
         private MemorySegment delegateReport, delegateId, delegateCount, delegateLimits, delegatePath;
         private boolean delegating;
-        Context(Entry entry, long token) { super(entry, token); }
+        Context(Entry<SearchAlgorithm.State> entry, long token) { super(entry, token, maximumCallbackBytes); }
         private SearchException refused(Status status) {
             payload().refuse(status);
             return new SearchException(status);
@@ -294,7 +191,7 @@ public final class SearchAlgorithmWire {
                 try { code = RgnNative.rgnSearchDelegateCreate(token(), name, delegateLimits, id, report); }
                 finally { resume(); }
                 ready(code);
-                return new Delegated(entry, id.get(ValueLayout.JAVA_LONG, 0), readSnapshot(report));
+                return new Delegated(entry, id.get(ValueLayout.JAVA_LONG, 0), SearchWire.readSnapshot(report));
             } catch (SearchException failure) {
                 payload().refuse(failure.status());
                 throw failure;
@@ -310,7 +207,7 @@ public final class SearchAlgorithmWire {
             finally { resume(); }
             int source = RgnSearchEvaluation.status(evaluation);
             var availability = code != RgnNative.rgnReady() && source == RgnNative.rgnSearchSourceInvalid()
-                ? unavailable(code) : SearchWire.availability(source);
+                ? SearchWire.unavailable(code) : SearchWire.availability(source);
             return new SearchSpace.Evaluation(availability, RgnSearchEvaluation.goal(evaluation) != 0,
                 RgnSearchEvaluation.heuristic(evaluation));
         }
@@ -326,7 +223,7 @@ public final class SearchAlgorithmWire {
             pause();
             try { code = RgnNative.rgnSearchSourceExhaustion(token(), output); }
             finally { resume(); }
-            return code == RgnNative.rgnReady() ? SearchWire.availability(output.get(ValueLayout.JAVA_INT, 0)) : unavailable(code);
+            return code == RgnNative.rgnReady() ? SearchWire.availability(output.get(ValueLayout.JAVA_INT, 0)) : SearchWire.unavailable(code);
         }
         @Override public SearchSpace.Availability expand(long state, SearchAlgorithm.Consumer consumer) {
             active();
@@ -334,7 +231,7 @@ public final class SearchAlgorithmWire {
             var output = statusSlot();
             try (var stubs = Arena.ofConfined()) {
                 var callback = RgnSearchTransitionConsumer.allocate((user, token, pointer) -> {
-                    try (var context = new Workspace(this, token)) {
+                    try (var context = new Workspace<SearchAlgorithm.State>(this, token)) {
                         var edge = context.view(pointer, RgnSearchTransition.sizeof());
                         var value = new SearchSpace.Transition(RgnSearchTransition.target(edge), RgnSearchTransition.action(edge),
                             RgnSearchTransition.cost(edge), RgnSearchTransition.priority(edge));
@@ -346,23 +243,16 @@ public final class SearchAlgorithmWire {
                 pause();
                 try { code = RgnNative.rgnSearchSourceExpand(token(), state, callback, MemorySegment.NULL, output); }
                 finally { resume(); }
-                return code == RgnNative.rgnReady() ? SearchWire.availability(output.get(ValueLayout.JAVA_INT, 0)) : unavailable(code);
+                return code == RgnNative.rgnReady() ? SearchWire.availability(output.get(ValueLayout.JAVA_INT, 0)) : SearchWire.unavailable(code);
             }
         }
     }
-    private static SearchAlgorithm.Snapshot readSnapshot(MemorySegment report) {
-        var stats = RgnSearchReport.statistics(report);
-        return new SearchAlgorithm.Snapshot(GeometryWire.revision(RgnSearchReport.revision(report)),
-            SearchWire.phase(RgnSearchReport.status(report)), RgnSearchReport.pathSize(report),
-            RgnSearchReport.cost(report), RgnSearchStatistics.states(stats),
-            RgnSearchStatistics.queued(stats), RgnSearchStatistics.staleEntries(stats));
-    }
     /** Borrowed ID/value only: no native owner, arena or ended callback retained. */
     private static final class Delegated implements SearchAlgorithm.Delegate {
-        private final Entry entry;
+        private final Entry<SearchAlgorithm.State> entry;
         private final long id;
         private SearchAlgorithm.Snapshot latest;
-        Delegated(Entry entry, long id, SearchAlgorithm.Snapshot latest) {
+        Delegated(Entry<SearchAlgorithm.State> entry, long id, SearchAlgorithm.Snapshot latest) {
             this.entry = entry; this.id = id; this.latest = latest;
         }
         private void owner() {
@@ -392,7 +282,7 @@ public final class SearchAlgorithmWire {
                 };
             } finally { context.resume(); }
             context.ready(code);
-            latest = readSnapshot(report);
+            latest = SearchWire.readSnapshot(report);
             return latest;
         }
         private SearchAlgorithm.Snapshot run(SearchAlgorithm.Context input, Operation operation, long maximum) {
@@ -422,7 +312,7 @@ public final class SearchAlgorithmWire {
                 try { code = RgnNative.rgnSearchDelegateCopyPath(context.token(), id, path, snapshot.pathSize(), count, report); }
                 finally { context.resume(); }
                 if (code != RgnNative.rgnReady() && code != RgnNative.rgnRefused()) context.ready(code);
-                latest = readSnapshot(report);
+                latest = SearchWire.readSnapshot(report);
                 if (code == RgnNative.rgnRefused()) return Status.REFUSED;
                 if (count.get(ValueLayout.JAVA_LONG, 0) != snapshot.pathSize()) throw context.refused(Status.INVALID);
                 // P steps: O(P) native wire staging and DTO construction; O(1)
@@ -444,37 +334,5 @@ public final class SearchAlgorithmWire {
             } finally { context.delegating = false; }
         }
     }
-    private static SearchSpace.Availability unavailable(int code) {
-        return switch (NativeStatus.decode(code)) {
-            case MISSING_DATA -> SearchSpace.Availability.MISSING_DATA;
-            case UNSUPPORTED -> SearchSpace.Availability.UNSUPPORTED;
-            case WORK_LIMIT -> SearchSpace.Availability.WORK_LIMIT;
-            case MEMORY_LIMIT -> SearchSpace.Availability.MEMORY_LIMIT;
-            case STALE -> SearchSpace.Availability.STALE;
-            case ALLOCATION_FAILURE -> SearchSpace.Availability.ALLOCATION_FAILURE;
-            case CALLBACK_FAILURE -> SearchSpace.Availability.CALLBACK_FAILURE;
-            case NUMERIC_RANGE -> SearchSpace.Availability.NUMERIC_RANGE;
-            default -> SearchSpace.Availability.INVALID;
-        };
-    }
-    private static final class Output implements SearchAlgorithm.PathSink {
-        private final SearchCallback context;
-        private final MemorySegment output;
-        private final long count;
-        private long written;
-        Output(SearchCallback context, MemorySegment output, long count) {
-            this.context = context; this.output = output; this.count = count;
-        }
-        @Override public long expectedSize() { context.active(); return count; }
-        @Override public boolean offer(SearchQuery.Step value) {
-            context.active();
-            if (written == count) { context.payload().refuse(Status.INVALID); return false; }
-            var step = RgnSearchPathStep.asSlice(output, written++);
-            RgnSearchPathStep.state(step, value.state());
-            RgnSearchPathStep.hasAction(step, value.action().isPresent() ? 1 : 0);
-            RgnSearchPathStep.action(step, value.action().orElse(0));
-            RgnSearchPathStep.cost(step, value.cost());
-            return true;
-        }
-    }
+
 }

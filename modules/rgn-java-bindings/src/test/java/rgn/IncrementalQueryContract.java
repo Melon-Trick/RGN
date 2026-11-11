@@ -22,7 +22,7 @@ public final class IncrementalQueryContract {
     private IncrementalQueryContract() {}
     private static void require(boolean value, String reason) { if (!value) throw new AssertionError(reason); }
     private enum Fault { NONE, THROW, WORK, SCRATCH, MISSING, WIRE }
-    private static final class Graph implements RevisableSearchGraph {
+    static final class Graph implements RevisableSearchGraph {
         long version;
         final boolean blocked;
         Fault fault = Fault.NONE;
@@ -72,19 +72,19 @@ public final class IncrementalQueryContract {
             return SearchSpace.Availability.READY;
         }
     }
-    private static IncrementalQuery.Request request(long initial, long version) {
+    static IncrementalQuery.Request request(long initial, long version) {
         return new IncrementalQuery.Request(initial, 3, new Revision(501, version));
     }
-    private static IncrementalQuery.Open input(String key, long work, long wire, long callback, int path, long output) {
+    static IncrementalQuery.Open input(String key, long work, long wire, long callback, int path, long output) {
         return new IncrementalQuery.Open(key, request(0, 1), new IncrementalQuery.Limits(64, 256, 1 << 20, 65536, 64),
             work, 128, output, new SearchQuery.TransportLimits(wire, callback, path));
     }
-    private static IncrementalQuery.Open input(String key) { return input(key, 100000, 16384, 4096, 128, 65536); }
-    private static SearchChanges.Build changes(long from, long to, long... states) {
+    static IncrementalQuery.Open input(String key) { return input(key, 100000, 16384, 4096, 128, 65536); }
+    static SearchChanges.Build changes(long from, long to, long... states) {
         return SearchChanges.create(new Revision(71, from), new Revision(71, to), states,
             new SearchChanges.Limits(64, 512, 65536, 100000, 8192));
     }
-    private static IncrementalQuery.Report run(IncrementalQuery query) {
+    static IncrementalQuery.Report run(IncrementalQuery query) {
         var result = query.read();
         for (int i = 0; i < 128 && result.search().phase() == SearchQuery.Phase.IN_PROGRESS; ++i) result = query.advance(1);
         require(result.search().phase() != SearchQuery.Phase.IN_PROGRESS, "bounded fixture finishes");

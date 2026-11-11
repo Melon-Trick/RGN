@@ -45,7 +45,8 @@ Le [service C](docs/build.md#native-search-delegation) conserve les mêmes owner
 ressources et limites, y compris dans les chaînes de factories personnalisées.
 Le [protocole FFM incrémental généré](docs/build.md#incremental-search-ffm) est
 qualifié, ainsi que la [façade directe graphe/batch/session](docs/build.md#public-incremental-query).
-Le registre custom, les captures et choix par couche Java restent ouverts. Le compteur global reste **17/22**.
+Le [registre incrémental Java direct](docs/build.md#public-incremental-registry) est
+qualifié ; les captures et choix par couche Java restent ouverts. Le compteur global reste **17/22**.
 
 État du 11 novembre 2026. Référence : [cahier des charges](cahier_des_charges.md).
 Les anciens compteurs 128/222 et 95 actions ne décrivent plus le périmètre.

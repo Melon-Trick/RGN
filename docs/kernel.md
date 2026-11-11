@@ -15098,3 +15098,48 @@ l'erreur éventuelle reste dans le snapshot de session. Statut d'opération et
 phase de recherche ne sont donc pas interchangeables.
 [Décision/sources](architecture.md#incremental-cancel-publication),
 [qualification](build.md#incremental-cancel-publication).
+
+<a id="public-incremental-registry"></a>
+## Registre/factories incrémentales Java publics — T172 P40c.3
+
+IncrementalRegistry.create reçoit les Limits et DelegationLimits existants, tous
+explicites. add reçoit clé, Capabilities et factory complète ; les clés restent
+extensibles, les capacités sont des booléens fermés. Les callbacks State
+report/advance/mutate/copy/cancel/close sont confinés et nonréentrants. Le host
+retourne un état distinct par session. Ses snapshots fournissent requête,
+phase/path/coût, états/queued/stale cumulés et compteurs propres steps/expansions/
+pending ; ces trois derniers excluent les enfants. Les autres compteurs sont
+natifs. Les garanties de recherche/heuristique d'une factory restent sa charge,
+sans certification d'optimalité par le transport.
+
+Context fournit présence, borne entre deux IDs, arcs orientés, changedState,
+remainingSteps et workspace/scratch/travail existants. Les consumers reçoivent
+seulement un Workspace emprunté, pas un contexte de recherche récursive. Leur
+parent est suspendu. Les accès expirés, étrangers ou d'un autre parent refusent ;
+une tentative ignorée reste latched. Les leases workspace vivent jusqu'au
+retirement de l'état, même quand un consumer les alloue.
+
+Delegate conserve un ID natif emprunté et un dernier rapport possédé. read,
+advance, mutate, copy, cancel et release exigent un contexte actif du même parent.
+La mutation utilise le candidat et le grant de ce callback ; aucune requête
+indépendante. Le cap d'enfants compte les créations, pas seulement les vivants ;
+release n'achète aucun nouveau quota. Copy met en scène tout le chemin avant
+émission au sink et reste occupé jusqu'à sa fin, sans admission physique.
+
+LPA*/D* Lite/D* réels restent sélectionnés derrière ces factories. Une déclaration
+sans moving-start/refresh refuse avant leur appel même si son enfant sait le
+faire. Une mutation enfant adoptée suivie d'un refus parent devient un échec
+terminal adopté ; aucun rollback ou retry Java n'est inventé. Cancel retire
+aussi une publication Found/NoPath, sans regrant, et son callback n'est pas répété.
+
+Les sources et stubs du registre sont retenus par le même NativeIncrementalQuery.
+Close du registre retenu refuse sans invalider les callbacks. La première erreur
+par session reste consultable après close ; le registre expose séparément les
+échecs de retirement Java/natifs. La copie publique rend un chemin complet
+immuable ou une liste vide après refus, y compris sur résultat custom malformé.
+
+Cette surface directe ne qualifie pas encore la capture dans NavigationContext,
+les clés common/profile/request Java ni leurs commandes/reçus physiques. Aucun
+nouveau mouvement hôte ou solveur Java n'est livré.
+[Décision/sources](architecture.md#public-incremental-registry),
+[qualification](build.md#public-incremental-registry).

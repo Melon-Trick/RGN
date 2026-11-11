@@ -23,7 +23,7 @@ import rgn.internal.transport.following.FollowingWire;
 import rgn.internal.transport.following.FollowingProgramWire;
 import rgn.internal.runtime.steering.NativeSteeringRegistry;
 import rgn.internal.runtime.search.NativeSearchRegistry;
-import rgn.internal.transport.search.SearchAlgorithmWire.Diagnostic;
+import rgn.internal.transport.search.SearchCallbackState.Diagnostic;
 import rgn.navigation.search.SearchRegistry;
 import rgn.motion.steering.SteeringRegistry;
 import rgn.internal.transport.navigation.HostCallbacks;
