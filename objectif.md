@@ -8,7 +8,7 @@ ne ferme aucune obligation globale non démontrée.
 
 ## Tâche courante — T172 — Composition fluide native et parité Java
 
-### Action courante — P43b2b — Façade Java de source physique et profil hôte
+### Action courante — P43b2b — Façade Java de source physique
 
 #### Contexte et résultat requis
 
@@ -18,10 +18,10 @@ imposent la composition C++ puis ses bindings réels, sans moteur Java parallèl
 Le [transport C](docs/kernel.md#host-physical-source-transport) et le
 [protocole FFM/layouts](docs/kernel.md#host-physical-source-ffm) sont disponibles,
 commits 69873498a et ba31905d8 poussés ; preuves archivées dans docs/build.md.
-Ces contrôles n'exposent pas une façade publique MovementSource ou le terminal
-fluent de profil sans sélection. Résultat requis : les implémenter sur ces
-mêmes propriétaires, puis qualifier le chemin Java jusqu'aux commandes/reçus
-statiques et réparables. T172, l'objectif complet et backlog **17/22** restent ouverts.
+Le [terminal public de profil source](docs/kernel.md#java-source-profile) est
+raccordé au résolveur existant. Il ne livre pas une façade publique MovementSource.
+Résultat requis : exposer celle-ci sur les mêmes propriétaires, puis qualifier
+le chemin Java jusqu'aux commandes/reçus statiques et réparables. T172, l'objectif complet et backlog **17/22** restent ouverts.
 
 Contrainte de stockage réaffirmée : les [caches locaux inutilisés](docs/build.md#local-build-retention)
 sont retirés. Les bibliothèques, objets, outils et probes actifs restent disponibles.
@@ -55,13 +55,11 @@ ce lot Java ; construire seulement les cibles réellement nécessaires.
    tant qu'ils sont utilisés, arena conservé. Documenter et tester les racines
    Java réellement nécessaires plutôt que supposer qu'un handle supplémentaire
    garantit le lifetime. Les callbacks de source sont retenus avec le contexte.
-4. Ajouter un terminal explicite au builder commun de profil (resolveForSource
-   si compatible avec ses variantes existantes). Réutiliser assembly/options/
-   sections/recherche/réparation natifs. Aucune sélection résolue, y compris vide.
-   Refuser toute donnée de mouvements concurrente ; distinguer absence de setter
-   et sélection explicitement vide. Ne pas supprimer de données d'un profil ni
-   déduire ce mode de son contexte. Lire les captures et leur retraite avant
-   modification ; les anciens terminaux conservent leur comportement.
+4. Consommer resolveForSource du builder commun, déjà raccordé au terminal C.
+   Préserver son absence réelle de catalogue/sélection et son refus des données
+   de mouvements concurrentes, y compris vides. Les contextes ne choisissent
+   pas implicitement ce mode. Réutiliser assembly/options/sections/recherche/
+   réparation natifs ; les anciens terminaux restent sélectionnés explicitement.
 5. Garder owner-thread/non réentrant, close refusé sans libération de stubs,
    callbacks synchrones et causes hôtes préservées. Le callback de révision FFM
    renvoie une valeur sans RgnStatus : une exception Java traitée produit zéro,
@@ -130,6 +128,8 @@ sous Windows. Préserver steering.txt, foxglove et FlameGraph.
 
 À la fin : archiver contexte/décisions/preuves/limites dans docs/, mettre à jour
 la matrice et le backlog sans fermeture globale non prouvée, commit/push puis
-remplacer tout ce bloc. Prochaine action : lire le builder de profil, ses
-terminaux/captures et les codecs de callbacks/diagnostics, préciser les signatures
-et le lifetime avant d'ajouter la façade et les cinq catégories.
+remplacer tout ce bloc. Prochaine action : préciser MovementSource et son raccord
+NavigationContext.source à partir des owners lus. Réutiliser le scope SearchCallback
+pour les crédits/scratch/expiry ; distinguer le défaut de métadonnées persistant
+et les erreurs transitoires dans HostCallbacks. Fixer le scope puis implémenter
+la façade et ses cinq catégories, sans nouveau résolveur ou rétention de tableaux.

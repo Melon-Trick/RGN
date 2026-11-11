@@ -15631,9 +15631,36 @@ Java ne traverse C. La future façade devra conserver la cause après les resets
 d'erreurs transitoires, notamment lorsque le défaut de métadonnées natif reste
 latched et que le callback n'est plus rappelé.
 
-La qualification de ce protocole ne livre pas encore NavigationContext.source
-ni le terminal public Java du profil sans sélection. Le raccord de leurs owners,
-arenas et diagnostics, puis les parcours de session/exécution observée restent
-l'action suivante. Le compteur global demeure 17/22.
+La qualification de ce protocole seul ne livre pas NavigationContext.source.
+Le [terminal public de profil sans sélection](#java-source-profile) est raccordé
+dans le lot suivant. La façade publique de source, ses arenas/diagnostics et ses
+parcours Java réparables restent ouverts. Le compteur global demeure 17/22.
 [Décisions et sources](architecture.md#host-physical-source-ffm),
 [vingt validations JVM et exclusions](build.md#host-physical-source-ffm).
+
+
+<a id="java-source-profile"></a>
+## Terminal de profil Java pour source hôte
+
+NavigationProfile.Builder expose resolveForSource(profile, setup) pour le
+builder simple et resolveForSource() pour le composé. Ce dernier reprend les
+révisions et grants de sa factory. Le profil n'a aucune sélection de mouvements ;
+le contexte physique fournit les modèles via son catalogue immuable. Déclarer
+une sélection, même vide, refuse avant assembly ; autoriser les surcharges de
+mouvements refuse au niveau natif. Les terminaux resolve existants restent
+sélectionnés explicitement et n'infèrent jamais ce mode.
+
+Le même assemblage transporte routage, sections, permissions et réparation.
+La provenance et les limites des requêtes dérivées restent natives. Si un profil
+est réparable, sa requête doit fournir la révision de son snapshot de réparation
+comme dans les profils existants. La demande capture le profil, qui peut ensuite
+être fermé ; aucune autorité n'est recréée par cette fermeture. Une préparation
+physique se transfère à l'autorité existante et finit par des reçus observés.
+
+Le consommateur SourceProfileContract utilise la source physique FFM générique :
+IDs zéro/bit haut, action opaque, modèle trié et durée fournie par l'hôte. Il
+ne fournit pas une façade publique de callbacks de source. NavigationContext.source,
+ses diagnostics persistants et les parcours Java réparables restent P43b2b ;
+T172 et le compteur global 17/22 restent ouverts.
+[Décisions/sources](architecture.md#java-source-profile),
+[contrôles ciblés](build.md#java-source-profile).

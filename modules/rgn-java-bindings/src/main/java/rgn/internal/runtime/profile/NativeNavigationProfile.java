@@ -170,7 +170,10 @@ public final class NativeNavigationProfile implements NavigationProfile {
     }
 
     static NavigationProfile resolve(NativeProfileBuilder builder, Revision profile,
-                                     Revision catalogueRevision, SetupLimits setup) {
+                                     Revision catalogueRevision, SetupLimits setup,
+                                     boolean sourceManaged) {
+        if (!sourceManaged)
+            Objects.requireNonNull(catalogueRevision);
         var configuration = builder.configuration;
         try (var choiceAccess = NativeSteeringChoice.borrowOptional(builder.choice());
              var steeringAccess = NativeSteeringChoice.borrowOptional(
@@ -183,7 +186,7 @@ public final class NativeNavigationProfile implements NavigationProfile {
             var legacyCatalogue =
                 builder.catalogue == null ? List.<CatalogueMove>of() : builder.catalogue;
             int entryCount = legacyCatalogue.size();
-            int selectedCount = builder.selection.size();
+            int selectedCount = builder.selection == null ? 0 : builder.selection.size();
             if (entryCount > setup.entries() || selectedCount > setup.entries())
                 throw BindingFailures.inputLimit();
             var composition = builder.composition;
@@ -193,10 +196,12 @@ public final class NativeNavigationProfile implements NavigationProfile {
                 Long.MAX_VALUE);
             SegmentAllocator allocator = composition == null ? call : wire;
             boolean oriented = builder.orientation != null;
-            var entries = catalogueAccess == null
+            var entries = !sourceManaged && catalogueAccess == null
                               ? RgnNamedProfileMove.allocateArray(entryCount, wire)
                               : MemorySegment.NULL;
-            var keys = RgnSteeringKey.allocateArray(selectedCount, wire);
+            // Absence is part of the native source-profile contract, including zero rows.
+            var keys = sourceManaged ? MemorySegment.NULL
+                                     : RgnSteeringKey.allocateArray(selectedCount, wire);
             // C catalogue rows, T transfers and M hosted models take O(C + T + M)
             // conversion work and O(T + M) extra wire bytes. The ordered tables
             // and handles are borrowed only through native assembly.
@@ -391,9 +396,12 @@ public final class NativeNavigationProfile implements NavigationProfile {
             var availability = catalogueAccess == null
                                    ? MemorySegment.NULL
                                    : builder.movementSelection.write(wire, catalogueAccess);
-            code = RgnNative.rgnNavigationProfileAssembleWithCatalogue(
-                assembly, extensions, policies, searchKeys, repairs, availability, result,
-                nativeReport);
+            code = sourceManaged
+                       ? RgnNative.rgnNavigationProfileAssembleForSource(
+                             assembly, policies, searchKeys, repairs, result, nativeReport)
+                       : RgnNative.rgnNavigationProfileAssembleWithCatalogue(
+                             assembly, extensions, policies, searchKeys, repairs, availability,
+                             result, nativeReport);
             var handle = result.get(ADDRESS, 0);
             try {
                 var status = NativeStatus.decode(code);

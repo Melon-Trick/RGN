@@ -4870,3 +4870,24 @@ des quatre records comparés ; buffers d'arguments 63 743/63 712 octets sous
 unparsed [], 515 hors scope. Deux Java idempotents/tokens conservés. Générés non
 formatés ; aucune nouvelle API publique de source qualifiée par ce protocole.
 [Commandes, résultats et limites](../../docs/build.md#host-physical-source-ffm).
+
+### T172 P43b2b1 — profil public pour source hôte
+
+Scope avant tests : cinq tâches SourceProfile{Composition,Contracts,Resources,
+Ownership,Publication}Java. Builder simple/composé et sous-chaînes, absence de
+sélection (distincte du vide), permissions, révisions et réparation déclarée,
+caps de setup/wire et moins un, retirement des acquisitions et thread/réentrance,
+profil capturé après fermeture, chemin/préparation/exécution observée sur la
+source générique FFM existante. Pas de NavigationContext.source public encore.
+
+Régressions directes : ProfileCompositionJava, ProfileRequestJava,
+MovementCatalogue{Composition,Resources,Ownership}Java, les trois MovementSourceFfm
+et NativeAbiJava. Réutiliser produits, stubs et probes actuels avec exclusions
+buildNative/generateFfm puisqu'aucun input C/FFM n'est modifié. Aucun binaire de
+test Kernel/Studio retiré n'est recréé, ni nouveau package/arbre ou rapport brut.
+
+Résultat : 28 tâches JVM passent (14 par OS), cinq nouvelles catégories et neuf
+régressions ci-dessus. Limites exactes work/conversion/wire et moins un vérifiées ;
+aucune génération C/FFM ni reconstruction native. Six Java formatés avec 22.1.8,
+idempotents/tokens conservés. Pas de C/C++ changé : nommage/format C++ hors scope.
+[Preuves, commandes et limites](../../docs/build.md#java-source-profile).

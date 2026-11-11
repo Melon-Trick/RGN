@@ -23,6 +23,9 @@ compose aussi les réglages, la recette et l'évitement dans ce même profil, av
 [sa façade Java](docs/build.md#fluent-profile-sections-binding).
 Son [transport C borné](docs/build.md#native-profile-composition-transport) et sa
 [façade Java de profils](docs/build.md#java-profile-subchains) sont disponibles.
+Le [terminal Java pour source physique hôte](docs/build.md#java-source-profile)
+compose désormais un profil sans sélection ; la façade publique Java du contexte
+physique reste en cours.
 Le [choix de réparation par couche natif](docs/kernel.md#native-repair-layers)
 compose commun/profil/requête avec une provenance distincte du snapshot interne ;
 son [transport C](docs/build.md#repair-layer-transport) est qualifié jusqu'aux

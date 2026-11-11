@@ -20,11 +20,14 @@ public final class NavigationProfileWire {
     private NavigationProfileWire() {}
 
     public static MemorySegment settings(SegmentAllocator call, Revision profile,
-        Revision catalogue, SearchStrategy strategy, PreparationSettings settings, Limits limits,
-        SetupLimits setup) {
+                                         Revision catalogue, SearchStrategy strategy,
+                                         PreparationSettings settings, Limits limits,
+                                         SetupLimits setup) {
         var output = RgnNavigationProfileInput.allocate(call);
         GeometryWire.write(RgnNavigationProfileInput.profile(output), profile);
-        GeometryWire.write(RgnNavigationProfileInput.catalogue(output), catalogue);
+        // Internal null denotes the explicit source-managed terminal, never an empty selection.
+        if (catalogue != null)
+            GeometryWire.write(RgnNavigationProfileInput.catalogue(output), catalogue);
         RgnNavigationProfileInput.strategy(output, SearchWire.strategy(strategy));
         RgnNavigationProfileInput.positionError(output, settings.positionError());
         RgnNavigationProfileInput.velocityError(output, settings.velocityError());

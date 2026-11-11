@@ -301,26 +301,37 @@ final class NativeProfileBuilder implements NavigationProfile.Builder {
     public NativeProfileBuilder movementRequestPolicy(MovementRequest.Policy value) {
         return change(() -> movementRequestPolicy = Objects.requireNonNull(value));
     }
-    private void requireInputs() {
-        if ((catalogue == null && movementSelection == null) || strategy == null ||
-            execution == null || limits == null)
+    private void requireInputs(boolean sourceManaged) {
+        if (sourceManaged && (catalogue != null || movementSelection != null || selection != null))
+            throw new IllegalStateException("Source profiles cannot declare a movement selection");
+        if ((!sourceManaged && catalogue == null && movementSelection == null) ||
+            strategy == null || execution == null || limits == null)
             throw new IllegalStateException(
                 "Profile requires common movements, routing, execution and limits");
     }
     @Override
     public NavigationProfile resolve(Revision profile, Revision catalogueRevision,
                                      SetupLimits setup) {
+        return resolve(profile, catalogueRevision, setup, false);
+    }
+    @Override
+    public NavigationProfile resolveForSource(Revision profile, SetupLimits setup) {
+        return resolve(profile, null, setup, true);
+    }
+    private NavigationProfile resolve(Revision profile, Revision catalogueRevision,
+                                      SetupLimits setup, boolean sourceManaged) {
         if (composition != null)
-            return composed(profile, catalogueRevision, setup);
+            return composed(profile, catalogueRevision, setup, sourceManaged);
         if (closed)
             throw new IllegalStateException("Profile builder is closed");
         requireOwner();
-        requireInputs();
+        requireInputs(sourceManaged);
         closed = true;
         NavigationProfile result = null;
         Throwable primary = null;
         try {
-            result = NativeNavigationProfile.resolve(this, profile, catalogueRevision, setup);
+            result = NativeNavigationProfile.resolve(this, profile, catalogueRevision, setup,
+                                                     sourceManaged);
             return result;
         } catch (RuntimeException | Error failure) {
             primary = failure;
@@ -344,10 +355,16 @@ final class NativeProfileBuilder implements NavigationProfile.Builder {
     public NavigationProfile resolve(Revision catalogueRevision) {
         requireComposition();
         return composed(composition.settings.revisions().profile(), catalogueRevision,
-                        composition.settings.setup());
+                        composition.settings.setup(), false);
+    }
+    @Override
+    public NavigationProfile resolveForSource() {
+        requireComposition();
+        return composed(composition.settings.revisions().profile(), null,
+                        composition.settings.setup(), true);
     }
     private NavigationProfile composed(Revision profile, Revision catalogueRevision,
-                                       SetupLimits setup) {
+                                       SetupLimits setup, boolean sourceManaged) {
         composition.beginResolve();
         NavigationProfile result = null;
         Throwable primary = null;
@@ -356,8 +373,9 @@ final class NativeProfileBuilder implements NavigationProfile.Builder {
                 !Objects.equals(setup, composition.settings.setup()))
                 throw new IllegalArgumentException(
                     "Composition revisions and grants cannot be replaced");
-            requireInputs();
-            result = NativeNavigationProfile.resolve(this, profile, catalogueRevision, setup);
+            requireInputs(sourceManaged);
+            result = NativeNavigationProfile.resolve(this, profile, catalogueRevision, setup,
+                                                     sourceManaged);
             composition.checkFault();
             return result;
         } catch (RuntimeException | Error failure) {

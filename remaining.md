@@ -67,8 +67,10 @@ parité restent à vérifier ; aucun point global n'est fermé par ce lot.
 L’[audit géométrie/source](docs/kernel.md#geometry-source-parity) confirme le partage
 dans les contextes. Le [raccord source physique C](docs/build.md#host-physical-source-transport)
 et le profil explicite sans sélection sont qualifiés, ainsi que le
-[protocole FFM et ses layouts](docs/build.md#host-physical-source-ffm). La façade
-publique Java et ses parcours physiques restent à réaliser. Lectures/injections GroundMesh/Volume, réutilisation
+[protocole FFM et ses layouts](docs/build.md#host-physical-source-ffm).
+Le [terminal public Java du profil source](docs/build.md#java-source-profile)
+est qualifié jusqu'aux reçus statiques. La façade publique Java de source et
+ses parcours statiques/réparables restent à réaliser. Lectures/injections GroundMesh/Volume, réutilisation
 entre contextes, rotations cardinales exactes et résultat complet des contrôles
 planaires restent ouverts. Aucun point U25 global n’est fermé par ce lot C.
 

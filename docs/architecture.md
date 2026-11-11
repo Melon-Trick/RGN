@@ -6821,3 +6821,39 @@ Sources primaires indépendantes reconsultées le 11 novembre :
 Elles motivent la discipline de frontière, pas un vocabulaire de navigation ou
 une dépendance supplémentaire. La composition par les propriétaires RGN reste
 celle de P43b1. [Résultats et limites](build.md#host-physical-source-ffm).
+
+
+<a id="java-source-profile"></a>
+## Profil Java pour source physique — T172 P43b2b1
+
+U03/U20 conservent mouvements et topologie chez l'hôte ; U19/U25 demandent le
+même chaînage natif et ses bindings. Le terminal public resolveForSource utilise
+le builder et le résolveur Java/C existants, en sélectionnant explicitement
+rgnNavigationProfileAssembleForSource. Le profil simple reçoit révision/grants ;
+le composé conserve ceux de sa factory. Les captures, sections, choix de
+steering, réparation et retraite suivent les propriétaires actuels.
+
+Le mode source n'est pas déduit d'un tableau vide : catalogue, sélection et
+révision de catalogue sont absents du wire ; tout setter de mouvements,
+y compris vide, refuse. Les permissions de modification de mouvements sont
+refusées par le résolveur natif. Les anciennes résolutions gardent leur
+sélection requise. Alternative écartée : un autre builder/résolveur, ou retirer
+silencieusement les mouvements d'un profil pour le faire accepter au contexte.
+
+La fixture physique FFM est partagée avec le consommateur du terminal public,
+sans second générateur de transitions. Un accès emprunté au profil suffit à
+capturer la demande native ; il ne transfère pas le handle. Le plan Java et
+l'autorité existants pilotent ensuite des effets/reçus observés. Aucun modèle,
+algorithme, stub C ni ABI nouveau n'est nécessaire. Coût supplémentaire du
+choix de terminal : O(1) temps/état, hors encodage des sections, résolution
+native, stubs et mémoire VM déjà comptés selon leurs contrats.
+
+Sources primaires indépendantes reconsultées le 11 novembre :
+[Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html),
+[Rustonomicon FFI](https://doc.rust-lang.org/nomicon/ffi.html#asynchronous-callbacks),
+[CPython ctypes](https://docs.python.org/3/library/ctypes.html#callback-functions).
+Elles étayent signatures exactes, lifetime, thread et absence d'unwind à la
+frontière ; le contrat de navigation vient des propriétaires C++/C approuvés.
+Ce portage ne démontre pas encore NavigationContext.source public ni les
+callbacks/diagnostics Java de cette future façade.
+[Contrat](kernel.md#java-source-profile), [validation](build.md#java-source-profile).

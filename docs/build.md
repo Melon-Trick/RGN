@@ -5419,7 +5419,7 @@ les écarts avancés de registres et de propriétaires encore constatés.
 | --- | --- | --- | --- |
 | `SteeringRecipeBuilder`, `SteeringProgramBuilder`, `SteeringRecipe.bind` | Owners C opaques ; `SteeringRecipe`, `SteeringProgram`, gardes et acquisition choisie | [Choix possédé par le profil](#java-profile-steering-choice), [suivi conditionnel](#conditional-guide-following-binding), [source retenue](#guide-program-host-binding), [regard](#guide-program-facing), [registre Java](#java-steering-registry) et [suivi personnalisé](#java-following-registry) | Préférences, recettes, programmes, suivi et [phases locales personnalisées](#java-registered-steering-phases) exposés ; voir les lignes dédiées aux autres familles de registres |
 | `support/work_budget.h`, `quota_resource.h` | Quotas numériques typés des inputs et rapports | Limites explicites par profil/demande, contrats ressources des lots | Pas d'injection d'un allocateur PMR Java ; les mesures excluent VM/allocateur/hôte |
-| Géométrie `world/` Ground/Volume/repères | `NavigationContext`, `NavigationSourceComposition`, requêtes et géométrie régionale | [Capture générale possédée](#captured-source-composition-binding), ports/transferts multiples et sampler par corps | [Audit fonctionnel P43b](#geometry-source-parity) : partage dans le contexte prouvé ; [source physique C et profil sans sélection](#host-physical-source-transport), puis [protocole FFM/layouts](#host-physical-source-ffm) qualifiés ; façade publique Java encore absente ; lectures/injection/réutilisation inter-contextes restent à exposer |
+| Géométrie `world/` Ground/Volume/repères | `NavigationContext`, `NavigationSourceComposition`, requêtes et géométrie régionale | [Capture générale possédée](#captured-source-composition-binding), ports/transferts multiples et sampler par corps | [Audit fonctionnel P43b](#geometry-source-parity) : partage dans le contexte prouvé ; [source physique C et profil sans sélection](#host-physical-source-transport), puis [protocole FFM/layouts](#host-physical-source-ffm) et [terminal Java du profil](#java-source-profile) qualifiés ; façade publique Java de source encore absente ; lectures/injection/réutilisation inter-contextes restent à exposer |
 | Déclarations, samples, séquences, catalogue `movement/` | Déclarations, `HostMovementModel`, séquences, `MovementCatalogue` et sélection fluide du profil | [Modèle hôte retenu](#host-movement-model-binding), [capacités cubiques et reciblage](#host-movement-capabilities-binding), sélection explicite et surcharges typées | [Catalogue autonome partagé](#java-movement-catalogue), versions/copies/quotas et profils consommateurs qualifiés ; pas d'export arbitraire d'un objet `MovementModel` C++ opaque |
 | `navigation/configuration.h` | Profils et surcharges typées ; `NavigationProfile`, `NavigationRequest`, `MovementRequest`, `NavigationSections` | Trois domaines, [T168](#java-request-configuration), [T169](#java-movement-request), [T170 Java](#java-request-sections) | Onze sections transportées sous permissions/provenance ; [phases locales depuis profil qualifiées](#profile-local-steering-java), distinctes de l'évitement du suivi ; [catalogue partagé](#java-movement-catalogue) qualifié ; parité exhaustive des extensions publiques à auditer |
 | Recherche statique `planning/search*` | `SearchStrategy`, `SearchSpace`, `SearchQuery`, `SearchRegistry`, factories/délégation et clés des sections | [Registre capturé](#captured-java-search-registry), [délégation](#java-search-delegation), [commune/profil/requête](#java-search-layers) ; parcours physiques trois domaines | Extension exposée par le contrat borné de factories ; pas d'export automatique d'un objet C++ opaque ni d'algorithme Java recopié. Les autres familles de registres gardent leurs écarts |
@@ -13332,3 +13332,48 @@ qualifié par ce nettoyage ; les preuves fonctionnelles précédentes restent
 celles de leurs lots. La [règle de rétention](developpement.md#stockage-des-validations)
 s'applique aux prochains travaux ; les sorties brutes ne deviennent pas des
 archives par défaut. Le lot de façade Java et l'objectif complet restent actifs.
+
+
+<a id="java-source-profile"></a>
+## Profil source public Java — T172 P43b2b1
+
+Le terminal source du builder existant compose un profil sans sélection,
+sans ajout au C/FFM ni génération d'un autre moteur. SourceProfileContract
+réutilise la fixture physique MovementSourceFfmContract et les owners publics
+de plan/exécution. Cinq catégories :
+
+- composition simple/composée, A*/Dijkstra, modèle trié et durée explicite,
+  IDs zéro/bit haut et action opaque ;
+- contrats : anciens terminaux sans mouvements refusés, sélection explicitement
+  vide refusée (table et sélection native capturée), permissions de mouvements
+  refusées, révision de factory protégée ;
+- ressources : mesure réelle work/conversion/wire, mêmes grants exacts puis
+  chaque cap moins un, échec atomique et distinction avant/après appel natif ;
+- ownership : thread propriétaire, builder consommé, profil/catalogue fermés
+  après capture et refus d'assembly réentrante depuis la validation physique ;
+- publication : provenance de réparation et requête, préparation statique,
+  commandes appliquées par l'hôte, reçus observés et arrivée avec autorité libre.
+
+Windows et Linux : **28 tâches JVM ciblées passent**, 14 par OS (5 nouvelles
+catégories et 9 régressions). Runs terminés avec BUILD SUCCESSFUL, 14 s sous
+Windows et 4 min 27 s sous Linux, compilations incluses ; ces temps ne sont
+pas un benchmark du kernel.
+Les neuf régressions directes sont ProfileCompositionJava, ProfileRequestJava,
+MovementCatalogue{Composition,Resources,Ownership}Java, les trois MovementSourceFfm
+et NativeAbiJava (dont bibliothèque incompatible refusée).
+
+Commande dans l'arbre existant : gradlew :rgn-java-bindings:testSourceProfile{Composition,Contracts,Resources,Ownership,Publication}Java,
+puis les neuf régressions ci-dessus, en développant les noms de tâches. Les deux
+runs excluent :rgn-java-bindings:buildNative et :rgn-java-bindings:generateFfm ;
+aucun input C/FFM n'est modifié. JDK 25 locaux, offline ; sous WSL ajouter
+--project-cache-dir build/gradle/root/cache. Aucun package, copie SDK ou rapport
+brut ajouté ; les anciens exécutables Kernel/Studio retirés ne sont pas recréés.
+Six Java possédés formatés avec 22.1.8, idempotents et tokens conservés.
+
+Ce lot ne qualifie pas NavigationContext.source public, les callbacks de sa
+façade, ni l'exécution réparable via cette façade. Il garde les contrôles natifs
+existants et ne relance pas Studio/Paper ou une campagne globale. Le plan demeure propriétaire
+de son autorité ; le consommateur ne lui invente pas un second cycle de fermeture.
+La requête réparable fournit ses deux révisions requises, sans relâcher le résolveur.
+[Contrat](kernel.md#java-source-profile),
+[décisions et sources](architecture.md#java-source-profile).

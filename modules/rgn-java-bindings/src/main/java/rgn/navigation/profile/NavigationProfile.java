@@ -220,6 +220,11 @@ public interface NavigationProfile extends AutoCloseable {
                                          SetupLimits setup);
         /** Uses revisions and grants supplied to the composed factory. */
         public NavigationProfile resolve(Revision catalogueRevision);
+        /** Resolve a profile for a host physical source. No movement selection may be staged,
+         * including an explicitly empty selection. The source context supplies its own models. */
+        public NavigationProfile resolveForSource(Revision profile, SetupLimits setup);
+        /** Uses the composed factory's revisions and grants, without a movement selection. */
+        public NavigationProfile resolveForSource();
         @Override public void close();
     }
 

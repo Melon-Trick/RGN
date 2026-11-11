@@ -531,6 +531,7 @@ sourceSets.main {
 val contractSources = listOf("rgn/GroundContract.java", "rgn/GroundParityContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
     "rgn/MovementCatalogueFfmContract.java",
     "rgn/MovementSourceFfmContract.java",
+    "rgn/SourceProfileContract.java",
     "rgn/MovementCatalogueContract.java",
     "rgn/DestinationTableContract.java",
     "rgn/SmoothingRegistryContract.java", "rgn/RepairLayerContract.java", "rgn/IncrementalContextContract.java", "rgn/IncrementalRegistryContract.java", "rgn/IncrementalQueryContract.java", "rgn/IncrementalFfmContract.java", "rgn/SearchFfmContract.java", "rgn/SearchQueryContract.java", "rgn/SearchRegistryContract.java", "rgn/SearchContextContract.java", "rgn/SearchDelegationContract.java", "rgn/SearchLayerContract.java",
@@ -683,6 +684,10 @@ val movementSourceFfmContracts = listOf("composition", "resources", "ownership")
     bindingTest("testMovementSourceFfm${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.MovementSourceFfmContract", category = category)
 }
+val sourceProfileContracts = listOf("composition", "contracts", "resources", "ownership", "publication").map { category ->
+    bindingTest("testSourceProfile${category.replaceFirstChar { it.uppercase() }}Java",
+        "rgn.SourceProfileContract", category = category)
+}
 val movementCatalogueContracts = listOf("composition", "contracts", "resources", "ownership", "publication").map { category ->
     bindingTest("testMovementCatalogue${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.MovementCatalogueContract", category = category)
@@ -827,6 +832,7 @@ bindingTest("testBindingPackage", "rgn.BindingPackageContract", packaged = true)
 tasks.named("check") {
     dependsOn(movementCatalogueFfmContracts)
     dependsOn(movementSourceFfmContracts)
+    dependsOn(sourceProfileContracts)
     dependsOn(movementCatalogueContracts)
     dependsOn(destinationTableContracts)
     dependsOn(smoothingRegistryContracts, repairLayerContracts, searchFfmContracts, incrementalFfmContracts, incrementalQueryContracts, incrementalRegistryContracts, incrementalContextContracts, searchQueryContracts, searchRegistryContracts, searchContextContracts, searchDelegationContracts, searchLayerContracts, testSampledSearchJava)

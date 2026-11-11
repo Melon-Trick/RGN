@@ -51,16 +51,16 @@ import static java.lang.foreign.ValueLayout.JAVA_INT;
 public final class MovementSourceFfmContract {
     private static final long WORK = 10_000_000;
     private static final long GOAL = Long.MIN_VALUE + 7, ACTION = Long.MIN_VALUE + 91;
-    private static final State INITIAL =
+    static final State INITIAL =
         new State(new Vec3(0, 0, 0), new Vec3(0, 0, 0), OptionalLong.empty(), 9);
-    private static final State TERMINAL =
+    static final State TERMINAL =
         new State(new Vec3(2, 0, 0), new Vec3(0, 0, 0), OptionalLong.empty(), 9);
     private MovementSourceFfmContract() {}
     private static void require(boolean value, String text) {
         if (!value)
             throw new AssertionError(text);
     }
-    private static MovementCatalogue catalogue() {
+    static MovementCatalogue catalogue() {
         var physical = new MovementCatalogue.Description(
             100, 100, 100, 10, 1, 0, 0, MovementMetric.SPATIAL, Contact.ENDPOINT_SUPPORT,
             EndpointSupport.FORBIDDEN, OptionalDouble.of(100), false, Optional.empty());
@@ -81,7 +81,7 @@ public final class MovementSourceFfmContract {
         GeometryWire.write(result, new Revision(identity, version));
         return result;
     }
-    private static final class Source implements AutoCloseable {
+    static final class Source implements AutoCloseable {
         final Arena lifetime = Arena.ofConfined();
         final MemorySegment callbacks = RgnMovementSourceCallbacks.allocate(lifetime);
         final MemorySegment epoch = revision(lifetime, 22, 1);
@@ -90,6 +90,7 @@ public final class MovementSourceFfmContract {
         MemorySegment context = MemorySegment.NULL, profile = MemorySegment.NULL;
         MemorySegment request = MemorySegment.NULL, plan = MemorySegment.NULL;
         Throwable failure;
+        Runnable duringValidation;
         long sourceVersion = 1, stateCalls, describes, validations, lastToken;
         boolean badFlags, badModel, throwState, throwMetadata, workFailure, scratchFailure, reenter,
             drift;
@@ -257,12 +258,14 @@ public final class MovementSourceFfmContract {
                             0,
                     "source profile has no resolved movement catalogue");
         }
-        void agent() {
+        void agent() { agentWithProfile(profile); }
+        void agentWithProfile(MemorySegment borrowedProfile) {
             require(RgnNative.rgnNavigationContextAgent(context, 42, address) ==
                         RgnNative.rgnReady(),
                     "request from source context");
             request = address.get(ADDRESS, 0);
-            require(RgnNative.rgnAgentRequestUsingProfile(request, profile) == RgnNative.rgnReady(),
+            require(RgnNative.rgnAgentRequestUsingProfile(request, borrowedProfile) ==
+                        RgnNative.rgnReady(),
                     "snapshot source profile");
             var world = RgnAgentWorldInput.allocate(lifetime);
             GeometryWire.write(RgnAgentWorldInput.revision(world), new Revision(7, 1));
@@ -270,6 +273,8 @@ public final class MovementSourceFfmContract {
                 world, RgnValidatePhase.allocate((user, body, phase, bounds, available, used) -> {
                     try {
                         ++validations;
+                        if (duringValidation != null)
+                            duringValidation.run();
                         var value = phase.reinterpret(RgnPhase.sizeof());
                         require(body == 42 && RgnRevision.identity(RgnPhase.model(value)) == 4,
                                 "sorted model reaches physical validator");
