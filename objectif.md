@@ -31,109 +31,79 @@ un second moteur et ne doit pas contenir une copie des algorithmes natifs.
 
 U05/U07/U19/U25 demandent le même contrôle dans les chaînes C++ et Java, avec
 calcul natif, stratégies enregistrables et budgets publics. Le [transport C par
-couche](docs/kernel.md#repair-layer-transport), commit 1e42117bd, complète les
-services C de graphe/batch/session, factories/délégation et capture. Les décisions,
-alternatives, sources et preuves de ces dépendances sont archivées dans docs/.
-Il ne suffit plus d'exposer l'enum Java IncrementalStrategy : porter le contrat
-complet et l'employer dans les profils/captures/parcours physiques.
+couche](docs/kernel.md#repair-layer-transport) complète les services C de graphe,
+batch, session, factory/délégation et capture. Le [protocole FFM généré](docs/build.md#incremental-search-ffm),
+commit f5fb289bb, est qualifié ; son détail et ses preuves sont archivés dans docs/.
+Le registre public, les captures et choix par couche Java restent à exposer.
 P40/T172, le grand DSL et le backlog **17/22** restent ouverts.
 
-#### État constaté et propriétaires canoniques
+#### Sous-lot courant P40c.2 — graphe, batch et session Java publique
 
-- transport/navigation.h possède les records/entrées incrémentaux, les vues
-  graphe/changements et la délégation bornée, puis WithRegistries,
-  AssembleWithRepairLayers, ResolveSectionsWithStrategies et InspectRepairChoice.
-  Les records ABI 11 historiques sont inchangés ; les nouvelles entrées sont
-  additives. Le C++ reste l'autorité pour choix, calculs, quotas et publication.
-- Le registre C conserve les upcalls et refuse sa fermeture tant qu'un contexte/
-  plan/session le retient. Les profils sont des valeurs sans registre. Les
-  changements natifs sont immuables partagés ; les sessions isolent leurs grants.
-  Les graphes et userdata hôtes gardent leurs obligations de durée de vie.
-- modules/rgn-java-bindings/build.gradle.kts définit generateFfm et ses sélections
-  jextract, sorties bornées et maximumArgumentBytes (64 KiB par défaut).
-  Les nouveaux types/fonctions ne sont pas encore générés/exposés en Java.
-- rgn.navigation.search possède les interfaces/classes de recherche statique,
-  IncrementalStrategy et ProfileRouting. rgn.internal.transport.search et
-  rgn.internal.runtime.search séparent wire et ownership. HostCallbacks et
-  SearchCallback/SearchAlgorithmWire portent déjà confinement, erreurs et vues.
-  Auditer ces services avant de les étendre ; ne pas dupliquer leurs protocoles.
-- NavigationProfile/ProfileComposition et leurs Native* consomment la même
-  résolution native. Le statique personnalisé et sa délégation/capture Java sont
-  qualifiés ; leurs contrats sont des régressions directes, pas des algorithmes
-  à recopier dans la nouvelle façade.
+Exposer dans rgn.navigation.search les contrats RevisableSearchGraph,
+SearchChanges et IncrementalQuery. Réutiliser Availability/Context/Phase/Step/
+Statistics/TransportLimits existants plutôt qu'un second vocabulaire. Les
+records incrémentaux ajoutent requête initial/terminal/révision, limites de
+scratch/changedStates, graph revision, épisode, travail total/grant, pending,
+capacités et dispositions de mutation. Aucun nouveau solveur Java.
 
-#### Frontières et décisions à établir avant code
+Décisions avant code, dans le périmètre délégué :
 
-1. Générer uniquement les déclarations FFM nécessaires depuis le header C unique,
-   sans écrire à la main des layouts/descripteurs concurrents. Auditer la taille
-   réelle des arguments Windows. Si nécessaire, organiser les sélections/outils
-   existants plutôt qu'augmenter un plafond pour masquer le problème. JDK/jextract
-   locaux, hors ligne ; sorties uniquement dans les arbres Gradle existants.
-2. Exposer graphe révisable, batch partagé, vraie session et factory incrémentale
-   complète (create/advance/mutate/copy/cancel/destroy), snapshots possédés,
-   diagnostics par session/retirement et vues/token empruntés. La délégation Java
-   doit appeler les vrais LPA*/D* Lite/D* sous les mêmes grants, workspace et
-   tranches ; aucune réouverture indépendante ni calcul natif copié en Java.
-3. Conserver les rôles dans leurs familles Java, interface publique distincte du
-   wire et de l'ownership natif. Pas de nouveau fourre-tout à la racine ni de
-   fichier par alias de preset. Les noms qualifiés de types sont dans les imports ;
-   un type imbriqué peut utiliser son owner importé. Le DSL reste défini en C++.
-4. Raccorder le registre aux captures existantes, puis les choix commun/profil/
-   requête et leur provenance externe. Ne pas choisir le gagnant en Java : le
-   builder natif tranche. Le bit externe Incremental reste distinct de STRATEGY
-   et des droits internes. Aucun grant/autorité renouvelé en reconfigurant.
-5. Définir explicitement confinement, pins et fermeture : garder les upcalls/arenas
-   jusqu'au retirement natif effectif, empêcher réentrée et réutilisation d'une
-   vue expirée, contenir les exceptions sans les laisser traverser FFM. Préserver
-   IDs zéro/identités/révisions et les capacités réelles des trois backends.
+1. Le graphe fournit présence, arcs entrants/sortants gardant leur orientation
+   d'origine et estimation pour deux IDs. Métadonnées révision/exhaustion et
+   callbacks suivent les mêmes contrats que SearchSpace. Mutualiser leur
+   confinement, cause d'erreur, encodage de révision et contexte scratch/travail
+   existants ; garder les calculs de source et l'adaptation wire distincts.
+2. SearchChanges possède un batch natif immutable partagé, créé depuis les IDs
+   sous caps explicites (input count/bytes, retained bytes, work et wire). Les
+   tris/déduplications sont natifs ; les refus ne publient aucun handle. Son
+   accès/close reste confiné. Les updates natifs partagent/consomment le batch ;
+   l'appelant peut fermer son handle après retour, pas pendant l'appel.
+3. IncrementalQuery possède un handle et retient le graphe courant et ses stubs.
+   update prépare une nouvelle arena/source, n'échange l'owner qu'après adoption
+   native et libère sinon le candidat. Avant entrée, une erreur de conversion
+   conserve les anciens compteurs/phase. Si l'appel natif lève après entrée,
+   conserver les deux sources incertaines jusqu'à destruction ; aucun retry.
+   Les mutations exigent révision et nouveau grant explicites. LPA* refuse
+   moving-start ; aucun restart/replan/grant implicite pour masquer ce refus.
+4. Lire et copier des valeurs possédées sous les mêmes caps wire/path/output.
+   Réutiliser les conversions SearchWire ; copier la liste de résultats seulement
+   après succès complet. Un refus conserve les sorties publiques vides. Les
+   exceptions restent contenues dans chaque upcall et consultables après close.
+5. Séparer interface publique, wire et ownership dans les familles existantes.
+   La requête intégrée précède le raccord custom ; préparer ses owners pour le
+   registre sans dupliquer le protocole statique ni ajouter de façade factice.
+   Le lot suivant raccordera factory complète/délégation, capture puis clés
+   commun/profil/requête et parcours physiques. Aucun de ces besoins n'est clos
+   par les seuls graphes/sessions intégrés.
 
-Documenter ici les contrats retenus, alternatives, limites et au moins trois
-sources indépendantes pertinentes avant leurs modifications. Pas de nouvelle
-approbation d'architecture pour ces choix dans le périmètre délégué.
+Alternatives écartées : copier les algorithmes en Java, réutiliser SearchSpace
+sans arcs entrants ni révision de graphe, trier/copier chaque batch par session,
+réouvrir une requête au changement de monde, fermer les stubs d'un graphe encore
+retenu, ou exposer MemorySegment comme handle public. Les caps logiques ne
+promettent pas de borne RSS/heap ni de délai de callback hôte. IDs/actions gardent
+leurs bits uint64 ; longueurs/grants utilisent les longs Java non négatifs.
 
-Sources primaires initiales déjà consultées :
+Sources primaires relues le 11 novembre (au moins trois travaux indépendants) :
 [Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
-(ABI, upcalls et confinement ; Arena/MemorySegment restent le même écosystème),
+(ABI/upcalls et exceptions),
 [Core Guidelines I.1/R.1/R.3](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i1-make-interfaces-explicit)
 (contrats/ownership),
 [Koenig/Likhachev D* Lite](https://idm-lab.org/bib/abstracts/papers/aaai02b.pdf)
-(état révisable et changements orientés, pas une spécification FFM).
-Les [décisions C](docs/architecture.md#incremental-registry-transport) et
-[par couches](docs/architecture.md#repair-layer-transport) fixent les contraintes ;
-compléter les sources adaptées au générateur et aux interfaces avant ce choix.
-Les choix RGN restent des déductions, pas des garanties apportées par ces sources.
+(identités de graphe, état révisable et moving-start),
+[guide OpenJDK jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md)
+(déclarations depuis header ; même écosystème qu'Oracle).
+Les DTO/caps/lifetimes exacts sont nos déductions du code C et de ces sources,
+pas des garanties apportées par un article à notre transport.
 
-#### Prochaine action et critères de fin
+#### Validation attendue et prochaine action
 
-1. Auditer la sélection jextract, les classes publiques/wire/runtime de recherche
-   et les captures/profils ; tracer chaque fonction C vers sa façade nécessaire.
-   Écrire le contrat et le scope, puis générer/compiler FFM sans nouvelle campagne
-   native lorsque seuls les stubs/Java changent.
-2. Qualifier le protocole généré et la façade sur Windows/Linux : vraies recherches
-   et réparations, zéros/révisions/capacités, ressources originales exactes et
-   insuffisantes, lifetimes/GC/confinement/réentrée et publication atomique.
-   Trois à cinq catégories utiles par lot, pas des assertions dupliquées.
-3. Qualifier ensuite les mêmes factories personnalisées et clés par couche dans
-   les captures/profils, jusqu'aux commandes/reçus et mutations Ground/Volume/mixte.
-   Une inscription inutilisée ou une recherche intégrée seule ne suffit pas.
-   Garder les refus physiques et l'autorité engagée lors des réparations.
-4. Tester seulement ces composants et leurs régressions directes, selon le scope
-   inscrit avant validation dans tools/test/DEVELOPMENT.md. Réutiliser bibliothèques,
-   classes et arbres pertinents ; ne pas répéter les campagnes déjà qualifiées
-   sans modification/échec/risque non résolu. Si C++ change : formatter write/check
-   épinglé et naming ciblé via compdb, fichiers non parsés signalés.
-5. Archiver les résultats dans docs/, commit/push segmentés puis remplacer le bloc
-   courant. P40 ne ferme pas le DSL entier : poursuivre ensuite les autres écarts
-   T172 et les cinq obligations globales sans réduire le périmètre du produit.
-
-#### Contraintes et continuité
-
-C++ autoritatif, runtime indépendant du Studio/profilage/hôte ; aucun algorithme
-ou moteur parallèle Java. Distinguer work/grantWork, PMR/scratch, wire et VM/hôte/
-allocateur ; aucun RSS plafonné déduit des bytes logiques. Les mutations C ont
-un candidat possédé explicite par épisode. Cela ne qualifie pas un appelant C++
-qui garde la même adresse de WorkBudget entre épisodes ; conserver cette limite
-visible sans ajouter une API artificielle ou un nouveau grant pour un test vert.
-Pas de retry/fallback/quota implicite, SDK copié par essai ou cache/profil runtime.
-L'édition utilisateur docs/edgn/steering.txt reste hors modifications et index.
-L'objectif complet reste actif.
+Implémenter le graphe/batch/session intégrés en auditant SearchCallback,
+SearchSourceWire, SearchWire et NativeSearchQuery avant extension. Compiler
+Java main/bindingContract hors ligne avec les outils et sorties FFM existants.
+Cinq catégories publiques ciblées : search, contracts, resources, ownership,
+publication. Régressions directes : cinq IncrementalFfmContract, cinq
+SearchQueryContract et cinq SearchFfmContract après mutualisation des callbacks.
+Windows/Linux, mêmes arbres/bibliothèques ; pas de rebuild natif sans changement
+C++, campagne globale, téléchargement ni copie de package. Inscrire le scope
+dans tools/test/DEVELOPMENT.md avant les tests. Documenter résultats/limites dans
+docs/, commiter l'unité puis remplacer ce sous-lot par le raccord custom suivant.
