@@ -21,6 +21,8 @@ import rgn.internal.transport.MovementWire;
 import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.following.FollowingWire;
 import rgn.internal.transport.following.FollowingProgramWire;
+import rgn.internal.runtime.steering.NativeSteeringRegistry;
+import rgn.motion.steering.SteeringRegistry;
 import rgn.internal.transport.navigation.HostCallbacks;
 import rgn.internal.transport.navigation.PlanWire;
 import rgn.internal.transport.smoothing.SmoothingWire;
@@ -94,6 +96,8 @@ public final class NativePlan implements NavigationPlan {
     private final Arena lifetime;
     private final HostCallbacks callbacks;
     private FollowingProgramWire followingProgram;
+    private SteeringRegistry followingRegistry;
+    private NativeSteeringRegistry.Borrow followingRegistryCall;
     private final MemorySegment reportBuffer;
     private final MemorySegment phaseBuffer;
     private final Thread owner = Thread.currentThread();
@@ -248,18 +252,21 @@ public final class NativePlan implements NavigationPlan {
 
     public PathFollowing.Admission follow(PathFollowing.Request request) {
         Objects.requireNonNull(request);
-        return installExecution(execution -> admitFollowing(execution, request),
-                                PathFollowing.Admission::committed);
+        return installExecution(
+            execution -> admitFollowing(execution, request), PathFollowing.Admission::committed);
     }
 
     PathFollowing.Admission admitFollowing(MovementExecution execution,
-                                            PathFollowing.Request request) {
-        return FollowingWire.admit(handle, callbacks, execution, request, candidate -> {
-            var previous = followingProgram;
-            followingProgram = candidate;
-            if (previous != null)
-                previous.close();
-        });
+                                           PathFollowing.Request request) {
+        return FollowingWire.admit(handle, callbacks, execution, request, followingRegistryCall,
+                                   this::adoptFollowing);
+    }
+    void adoptFollowing(FollowingProgramWire candidate, SteeringRegistry registry) {
+        var previous = followingProgram;
+        followingProgram = candidate;
+        followingRegistry = registry;
+        if (previous != null)
+            previous.close();
     }
 
     private <T> T installExecution(Function<NativeExecution, T> initialize,
@@ -314,10 +321,7 @@ public final class NativePlan implements NavigationPlan {
             if (executionArena != null) {
                 executionArena.close();
             }
-            if (followingProgram != null) {
-                followingProgram.close();
-                followingProgram = null;
-            }
+            adoptFollowing(null, null);
             lifetime.close();
             retainedInputs = null;
         } finally {
@@ -340,17 +344,32 @@ public final class NativePlan implements NavigationPlan {
 
     void enterNative() {
         requireOpen();
+        // O(1) scoped reference, without per-agent maps or copied registries.
+        // Acquire before resetting errors: a refused cross-plan reentry must
+        // not erase the cause of the call already using this shared registry.
+        // VM guard allocation and native/host calculation costs are separate.
+        var registry =
+            followingRegistry == null ? null : NativeSteeringRegistry.borrow(followingRegistry);
+        if (registry != null)
+            registry.clearFailure();
+        followingRegistryCall = registry;
         callbacks.clearFailure();
         busy = true;
     }
 
     void leaveNative() {
+        if (followingRegistryCall != null) {
+            followingRegistryCall.close();
+            followingRegistryCall = null;
+        }
         Reference.reachabilityFence(retainedInputs);
         busy = false;
     }
 
     Throwable callbackFailure() {
-        return callbacks.failure();
+        return callbacks.failure() != null ? callbacks.failure()
+        : followingRegistryCall == null    ? null
+                                           : followingRegistryCall.callbackFailure();
     }
 
     MemorySegment handle() {

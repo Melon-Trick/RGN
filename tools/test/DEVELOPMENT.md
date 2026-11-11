@@ -1,5 +1,20 @@
 # Validation pendant la conception de la refonte
 
+Pour P38b.3a, cibler `FollowingRegistryContract` journeys, admission,
+callbacks, resources et ownership. Vérifier les huit trajets
+Ground/Volume × plan/session × préférence/programme, les callbacks
+réellement appelés, les commandes/reçus, la rétention/refus/remplacement
+et le retrait lors d'une admission sans suivi autorisée. Le déplacement
+du départ utilise D* Lite ; LPA* doit conserver son refus explicite.
+Un suffixe terminal protégé conserve son mouvement ; le lot exige aussi
+un suffixe où le nouveau calcul est réellement appelé. Régressions :
+les cinq catégories de `SteeringRegistryContract`,
+`FollowingOwnersContract` (inclut FollowingContract et OrientedFollowingContract),
+`NavigationContextContract programSource`
+et `OrientedContextContract program-facing`. Compilation et JVM ciblées
+sur les deux OS, arbres et jextract existants. Aucune reconstruction
+native ni campagne globale nécessaire pour ce seul raccord Java.
+
 Pour la façade de registre P38b.2, cibler les cinq catégories de
 `SteeringRegistryContract` : composition, metadata, contracts, resources,
 ownership. Elles exercent recettes/programmes personnalisés, acquisition

@@ -386,14 +386,20 @@ public class NativeNavigationSession implements NavigationSession {
                 var revision = RgnRevision.allocate(call);
                 GeometryWire.write(revision, identity);
                 var output = RgnSessionAdmissionReport.allocate(call);
-                var status = NativeStatus.decode(
-                    RgnNative.rgnSessionAdmit(access.handle(), revision, maximumWork, output));
+                int code =
+                    RgnNative.rgnSessionAdmit(access.handle(), revision, maximumWork, output);
+                // Publish callback retirement before any Java report decoding:
+                // C has replaced the prior policy even if decoding then throws.
+                boolean committed = RgnSessionAdmissionReport.committed(output) != 0;
+                if (committed)
+                    access.retireFollowing();
+                var status = NativeStatus.decode(code);
                 var report = RgnSessionAdmissionReport.hasExecution(output) != 0
                                  ? Optional.of(NativeExecution.readNativeReport(
                                        execution, RgnSessionAdmissionReport.execution(output)))
                                  : Optional.<MovementExecution.Report>empty();
-                return new Admission(status, RgnSessionAdmissionReport.committed(output) != 0,
-                                     report, Optional.ofNullable(access.callbackFailure()));
+                return new Admission(status, committed, report,
+                                     Optional.ofNullable(access.callbackFailure()));
             }
         }
     }

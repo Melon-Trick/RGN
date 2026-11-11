@@ -308,10 +308,22 @@ public final class NativeSteeringRegistry implements SteeringRegistry {
             registry.busy = true;
         }
         public MemorySegment handle() {
+            return active().handle;
+        }
+        private NativeSteeringRegistry active() {
             if (registry == null)
                 throw new IllegalStateException("Steering registry borrow has ended");
             registry.requireOpen();
-            return registry.handle;
+            return registry;
+        }
+        public boolean isFor(SteeringRegistry candidate) {
+            return active() == candidate;
+        }
+        public void clearFailure() {
+            active().callbackFailure = null;
+        }
+        public Throwable callbackFailure() {
+            return active().callbackFailure;
         }
         @Override
         public void close() {

@@ -36,7 +36,8 @@ public final class PlanAccess {
     }
 
     public static PlanSmoothing.Report smoothEpisode(NavigationPlan plan, PlanSmoothing.Input input,
-        OptionalLong episode, SmoothingPass.Strategy strategy) {
+                                                     OptionalLong episode,
+                                                     SmoothingPass.Strategy strategy) {
         return NativePlan.require(plan).smooth(input, episode, strategy);
     }
 
@@ -80,8 +81,13 @@ public final class PlanAccess {
             return active().callbackFailure();
         }
         public PathFollowing.Admission follow(MovementExecution execution,
-                                               PathFollowing.Request request) {
+                                              PathFollowing.Request request) {
             return active().admitFollowing(execution, request);
+        }
+
+        /** Only after committed native admission without a following policy. */
+        public void retireFollowing() {
+            active().adoptFollowing(null, null);
         }
 
         @Override
