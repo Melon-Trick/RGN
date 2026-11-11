@@ -14930,3 +14930,39 @@ grant candidat explicite par mutation ; ces parcours ne qualifient pas un appela
 C++ réutilisant une adresse de WorkBudget entre épisodes. Les clés de réparation
 commune/profil/requête et la nouvelle surface Java restent ouvertes.
 [Décision et sources](architecture.md#captured-incremental-registry).
+
+<a id="native-repair-layers"></a>
+## Choix de réparation commun/profil/requête — C++ T172 P40b.2b.1
+
+NavigationProfileBuilder expose commonRepair et repair, également disponibles
+dans routing(). Une déclaration possède clé, ressources et révision. Le profil
+surcharge le commun ; l'override de NavigationProfile::request surcharge ce choix
+pour une demande. L'absence hérite et les zéros gardent leur sens littéral.
+Le builder valide aussi le commun surchargé. La recherche statique reste distincte.
+Le choix ne donne aucun droit supplémentaire : la dérivation utilise toujours le
+NavigationConfigurationBuilder existant et ses permissions strategy/incremental.
+
+~~~cpp
+builder.routing()
+    .commonRepair(commonKey, commonResources, commonRepairRevision)
+    .repair(profileKey, profileResources, profileRepairRevision)
+    .end();
+~~~
+
+Le snapshot repair garde ses origines techniques historiques. La nouvelle
+NavigationProfile::repairProvenance décrit séparément le choix externe : origin
+common/profile/request et révision de sa déclaration. Une demande héritée garde
+l'ancienne provenance du choix tout en publiant une nouvelle révision effective
+repair ; un override explicite prend l'origine request et sa révision repair.
+Un profil agrégé manuellement sans provenance reste inconnu sur ce point ; la
+requête héritée n'en invente pas. Le profil publié ne retient ni builder ni grant.
+
+Les deux clés de setup passent par le même compteur agrégé et le PMR de composition
+que search/smoothing, y compris le commun surchargé. Copies/adaptation sont O(K)
+pour K caractères fournis ; la prévalidation du commun est scalaire et réserve
+Kc crédits. Le nouveau payload de provenance est O(1), sans autre clé ou propriétaire.
+Les tables, configurations, contrôles, capacités standard et upstreams gardent
+leurs coûts et durées existants ; cela ne borne pas le RSS de l'hôte.
+
+Ce contrat natif ne transporte pas encore les deux nouvelles couches en C/Java.
+[Décision, alternatives et trois sources](architecture.md#native-repair-layers).

@@ -13,6 +13,7 @@
 
 namespace rgn_tests {
 void profileFluent(std::string_view);
+void profileRepairLayers(std::string_view);
 void profileFollowing(std::string_view);
 }
 
@@ -785,7 +786,9 @@ int main(int argc, char** argv) {
         }
         require(argc == 2, "one native profile category");
         const std::string_view category(argv[1]);
-        if (category.starts_with("following-"))
+        if (category.starts_with("repair-layers-"))
+            rgn_tests::profileRepairLayers(category.substr(14));
+        else if (category.starts_with("following-"))
             rgn_tests::profileFollowing(category.substr(10));
         else if (category.starts_with("fluent-"))
             rgn_tests::profileFluent(category.substr(7));

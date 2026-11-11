@@ -31,6 +31,12 @@ struct NavigationProfileMemory {
     std::size_t movementResidentBytes{}, movementPeakBytes{};
     std::size_t followingResidentBytes{}, followingPeakBytes{};
 };
+// External selection lineage; distinct from the internal request used to derive
+// the repair snapshot. Revision identifies the chosen repair declaration.
+struct NavigationRepairProvenance {
+    ConfigurationOrigin origin;
+    SourceRevision revision;
+};
 struct NavigationProfileBuild;
 // Pure, transferable configuration values. No active body, observation, query,
 // registry or execution authority. Each configuration retains its own revision.
@@ -39,6 +45,8 @@ struct NavigationProfile {
     NavigationConfiguration configuration;
     // The snapshot itself shares its state; no second wrapper/control owner.
     std::optional<NavigationConfiguration> repair;
+    // Absent for manually assembled legacy values with unknown selection lineage.
+    std::optional<NavigationRepairProvenance> repairProvenance{};
     // Pure preflight of source lineage, presence and freshness of revisions.
     // This is not permission, geometry or movement admission.
     [[nodiscard]] bool validRequestRevisions(SourceRevision,
@@ -86,6 +94,8 @@ public:
     public:
         Routing domains(NavigationRoutingDomains) noexcept;
         Routing search(std::string_view, SearchLimits) noexcept;
+        Routing
+            commonRepair(std::string_view, NavigationIncrementalResources, SourceRevision) noexcept;
         Routing repair(std::string_view, NavigationIncrementalResources, SourceRevision) noexcept;
         NavigationProfileBuilder& end() const noexcept;
 
@@ -156,6 +166,9 @@ public:
     NavigationProfileBuilder(const NavigationProfileBuilder&) = delete;
     NavigationProfileBuilder& operator=(const NavigationProfileBuilder&) = delete;
     NavigationProfileBuilder& configuration(NavigationConfiguration) noexcept;
+    // Whole declarations: profile overrides common; absence inherits. Both are
+    // validated even when one is overridden. These do not grant request rights.
+    NavigationProfileBuilder& commonRepair(NavigationRepairSettings) noexcept;
     NavigationProfileBuilder& repair(NavigationRepairSettings) noexcept;
     Routing routing() & noexcept;
     Routing routing() && = delete;
@@ -185,14 +198,13 @@ private:
     struct CompositionScope;
     struct CompositionPreparation {
         NavigationConfigurationResult resolved;
-        std::optional<NavigationRepairSettings> repair;
+        std::optional<NavigationRepairSettings> repair, commonRepair;
     };
     bool enterComposition() noexcept;
     void leaveComposition() noexcept;
     bool chargeComposition(std::size_t = 1) noexcept;
     void compositionAllocationFailure() noexcept;
     bool compositionKey(std::pmr::string&, std::string_view, bool allowEmpty = false) noexcept;
-    bool routeKey(bool incremental, std::string_view) noexcept;
     void selectFollowingStrategy(std::string_view) noexcept;
     void selectFollowingProgram() noexcept;
     void selectRecovery(NavigationRecoverySettings) noexcept;
@@ -201,7 +213,11 @@ private:
     void selectGuideRecovery(std::size_t) noexcept;
     void selectSearch(std::string_view, SearchLimits) noexcept;
     void selectDomains(NavigationRoutingDomains) noexcept;
-    void selectRepair(std::string_view, NavigationIncrementalResources, SourceRevision) noexcept;
+    NavigationProfileBuilder& setRepair(NavigationRepairSettings, bool common) noexcept;
+    void selectRepair(std::string_view,
+                      NavigationIncrementalResources,
+                      SourceRevision,
+                      bool common = false) noexcept;
     void appendSmoothing(std::string_view) noexcept;
     void selectSteeringChoice(const SteeringChoice&) noexcept;
     void selectSteeringAvoidance(AvoidancePhaseSettings) noexcept;
@@ -209,7 +225,7 @@ private:
                                               WorkBudget&,
                                               std::pmr::memory_resource&) const noexcept;
     std::optional<NavigationConfiguration> configuration_;
-    std::optional<NavigationRepairSettings> repair_;
+    std::optional<NavigationRepairSettings> repair_, commonRepair_;
     std::optional<NavigationConfigurationInput> input_;
     SourceRevision profileRevision_{}, effectiveRevision_{};
     NavigationCompositionLimits compositionLimits_{};

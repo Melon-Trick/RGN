@@ -24,12 +24,12 @@ struct FollowingComposition {
 };
 struct ProfileComposition {
     explicit ProfileComposition(std::pmr::memory_resource& memory)
-        : search(&memory), repair(&memory), passes(&memory) {}
-    std::pmr::string search, repair;
+        : search(&memory), repair(&memory), commonRepair(&memory), passes(&memory) {}
+    std::pmr::string search, repair, commonRepair;
     std::optional<SearchLimits> searchLimits;
     std::optional<NavigationRoutingDomains> routingDomains;
-    std::optional<NavigationIncrementalResources> repairLimits;
-    SourceRevision repairRevision{};
+    std::optional<NavigationIncrementalResources> repairLimits, commonRepairLimits;
+    SourceRevision repairRevision{}, commonRepairRevision{};
     std::optional<SmoothingSettings> smoothing;
     std::optional<SteeringSettings> steering;
     std::optional<MovementExecutionSettings> execution;
@@ -148,9 +148,6 @@ bool NavigationProfileBuilder::compositionKey(std::pmr::string& key,
     }
     return false;
 }
-bool NavigationProfileBuilder::routeKey(bool incremental, std::string_view value) noexcept {
-    return compositionKey(incremental ? composition_->repair : composition_->search, value);
-}
 void NavigationProfileBuilder::selectDomains(NavigationRoutingDomains domains) noexcept {
     if (!enterComposition())
         return;
@@ -164,18 +161,19 @@ void NavigationProfileBuilder::selectSearch(std::string_view key, SearchLimits l
     if (!enterComposition())
         return;
     CompositionScope scope{*this};
-    if (routeKey(false, key))
+    if (compositionKey(composition_->search, key))
         composition_->searchLimits = limits;
 }
 void NavigationProfileBuilder::selectRepair(std::string_view key,
                                             NavigationIncrementalResources limits,
-                                            SourceRevision revision) noexcept {
+                                            SourceRevision revision,
+                                            bool common) noexcept {
     if (!enterComposition())
         return;
     CompositionScope scope{*this};
-    if (routeKey(true, key)) {
-        composition_->repairLimits = limits;
-        composition_->repairRevision = revision;
+    if (compositionKey(common ? composition_->commonRepair : composition_->repair, key)) {
+        (common ? composition_->commonRepairLimits : composition_->repairLimits) = limits;
+        (common ? composition_->commonRepairRevision : composition_->repairRevision) = revision;
     }
 }
 NavigationProfileBuilder::Routing NavigationProfileBuilder::routing() & noexcept {
@@ -189,6 +187,11 @@ NavigationProfileBuilder::Routing::domains(NavigationRoutingDomains value) noexc
 NavigationProfileBuilder::Routing
 NavigationProfileBuilder::Routing::search(std::string_view key, SearchLimits limits) noexcept {
     owner_.selectSearch(key, limits);
+    return *this;
+}
+NavigationProfileBuilder::Routing NavigationProfileBuilder::Routing::commonRepair(
+    std::string_view key, NavigationIncrementalResources limits, SourceRevision revision) noexcept {
+    owner_.selectRepair(key, limits, revision, true);
     return *this;
 }
 NavigationProfileBuilder::Routing NavigationProfileBuilder::Routing::repair(
@@ -558,9 +561,14 @@ NavigationProfileBuilder::prepareComposition(NavigationResolutionLimits limits,
             repair = NavigationRepairSettings{copied(composition_->repair),
                                               *composition_->repairLimits,
                                               composition_->repairRevision};
+        std::optional<NavigationRepairSettings> commonRepair;
+        if (composition_->commonRepairLimits)
+            commonRepair = NavigationRepairSettings{copied(composition_->commonRepair),
+                                                    *composition_->commonRepairLimits,
+                                                    composition_->commonRepairRevision};
         auto result = input_->resolveProfile(
             std::move(changes), profileRevision_, effectiveRevision_, limits, work, memory);
-        return {std::move(result), std::move(repair)};
+        return {std::move(result), std::move(repair), std::move(commonRepair)};
     } catch (ConfigurationStatus status) {
         return failed(status);
     } catch (const std::bad_alloc&) {

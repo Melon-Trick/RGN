@@ -1195,3 +1195,264 @@ void profileFollowing(std::string_view category) {
                 category.data());
 }
 }
+
+namespace {
+NavigationProfile
+repairRoot(WorkBudget& work, std::pmr::memory_resource& memory, bool profile = true) {
+    NavigationProfileBuilder builder(
+        input(work, memory), {2, 1}, {3, 1}, composeLimits, work, memory);
+    builder.routing().commonRepair("host.common", {65536, 128}, {5, 1});
+    if (profile)
+        builder.routing().repair("host.profile", {65536, 128}, {6, 1});
+    auto root = builder.build(limits, work, memory);
+    require(bool(root.profile), "layered repair root");
+    return std::move(*root.profile);
+}
+void repairValues() {
+    rgn_tests::TrackingResource memory;
+    WorkBudget work{credits};
+    const NavigationOverrides empty;
+    for (bool selected : {false, true}) {
+        auto root = repairRoot(work, memory, selected);
+        const auto expected = selected ? ConfigurationOrigin::profile : ConfigurationOrigin::common;
+        require(root.repairProvenance && root.repairProvenance->origin == expected
+                    && root.repairProvenance->revision == SourceRevision{selected ? 6U : 5U, 1}
+                    && root.configuration.values().strategy == searchAlgorithms::aStar
+                    && root.repair->values().strategy == (selected ? "host.profile" : "host.common")
+                    && root.repair->origins().strategy == ConfigurationOrigin::request,
+                "external selection lineage is distinct from internal snapshot derivation");
+        auto inherited = root.request(
+            {empty, {7, 1}, NavigationRepairRequest{{8, 1}, {}}}, limits, work, memory);
+        require(inherited.profile && inherited.profile->repairProvenance->origin == expected
+                    && inherited.profile->repairProvenance->revision
+                           == root.repairProvenance->revision
+                    && inherited.profile->repair->provenance().effective == SourceRevision{8, 1},
+                "request publication inherits selection lineage, not its old publication revision");
+        auto chosen = root.request(
+            {empty,
+             {7, 1},
+             NavigationRepairRequest{{8, 1}, NavigationRepairOverride{"host.request", {0, 0}}}},
+            limits,
+            work,
+            memory);
+        require(chosen.profile
+                    && chosen.profile->repairProvenance->origin == ConfigurationOrigin::request
+                    && chosen.profile->repairProvenance->revision == SourceRevision{8, 1}
+                    && chosen.profile->repair->values().strategy == "host.request"
+                    && chosen.profile->configuration.values().strategy == searchAlgorithms::aStar
+                    && chosen.profile->repair->values().incremental->maximumScratchBytes == 0
+                    && chosen.profile->repair->values().incremental->maximumChangedStates == 0,
+                "explicit whole request choice keeps literal zero resources and ordinary search");
+    }
+    NavigationProfileBuilder legacy;
+    auto source = NavigationConfigurationBuilder()
+                      .common(settings(), {1, 1})
+                      .requestPolicy(allowed)
+                      .resolve({3, 1}, limits, work, memory);
+    auto root = legacy.configuration(*source.configuration)
+                    .commonRepair({"host.common", {0, 0}, {5, 1}})
+                    .repair({"host.profile", {1, 2}, {6, 1}})
+                    .build(limits, work, memory);
+    require(root.profile && root.profile->repairProvenance->origin == ConfigurationOrigin::profile
+                && root.profile->repair->values().strategy == "host.profile",
+            "legacy and fluent builders resolve the same two roles");
+}
+void repairContracts() {
+    rgn_tests::TrackingResource memory;
+    WorkBudget work{credits};
+    for (unsigned invalid = 0; invalid < 4; ++invalid) {
+        NavigationProfileBuilder builder(
+            input(work, memory), {2, 1}, {3, 1}, composeLimits, work, memory);
+        builder.routing().commonRepair(invalid == 0 ? "" : "common",
+                                       {0, 0},
+                                       invalid == 1   ? SourceRevision{}
+                                       : invalid == 2 ? SourceRevision{3, 1}
+                                                      : SourceRevision{5, 1});
+        builder.routing().repair(
+            "profile", {0, 0}, invalid == 3 ? SourceRevision{} : SourceRevision{6, 1});
+        const auto refused = builder.build(limits, work, memory);
+        require(refused.status == ConfigurationStatus::invalidSettings && !refused.profile,
+                "invalid supplied declaration is not hidden by an overriding selection");
+    }
+    NavigationProfileBuilder denied(
+        input(work, memory, {}), {2, 1}, {3, 1}, composeLimits, work, memory);
+    denied.routing().commonRepair("common", {0, 0}, {5, 1});
+    require(denied.build(limits, work, memory).status == ConfigurationStatus::forbiddenOverride,
+            "common repair never grants the internal strategy/incremental permissions");
+    auto root = repairRoot(work, memory);
+    const NavigationOverrides empty;
+    auto refused =
+        root.request({empty,
+                      {7, 1},
+                      NavigationRepairRequest{{6, 1}, NavigationRepairOverride{"request", {0, 0}}}},
+                     limits,
+                     work,
+                     memory);
+    require(!refused.profile && refused.status == ConfigurationStatus::invalidSettings
+                && root.repairProvenance->origin == ConfigurationOrigin::profile,
+            "bad request revisions publish no value and leave the root lineage intact");
+    NavigationProfile manual{root.configuration, root.repair};
+    auto inherited =
+        manual.request({empty, {7, 1}, NavigationRepairRequest{{8, 1}, {}}}, limits, work, memory);
+    require(inherited.profile && !inherited.profile->repairProvenance,
+            "manual legacy values never acquire invented external lineage");
+}
+void repairResources() {
+    rgn_tests::TrackingResource memory;
+    WorkBudget capture{credits};
+    auto source = input(capture, memory);
+    const auto run = [&](NavigationCompositionLimits cap,
+                         uint64_t setupCredits,
+                         uint64_t runtimeCredits,
+                         NavigationResolutionLimits out = limits) {
+        WorkBudget setup{setupCredits}, runtime{runtimeCredits};
+        NavigationProfileBuilder builder(source, {2, 1}, {3, 1}, cap, setup, memory);
+        builder.routing()
+            .commonRepair("host.common", {0, 0}, {5, 1})
+            .repair("host.profile", {0, 0}, {6, 1});
+        auto result = builder.build(out, runtime, memory);
+        return std::tuple{std::move(result), builder.compositionStatistics(), runtime.used()};
+    };
+    auto [baseline, stats, spent] = run(composeLimits, credits, credits);
+    require(baseline.profile && stats.keyBytes == 23, "all supplied repair key bytes are counted");
+    auto cap = composeLimits;
+    cap.maximumKeyBytes = stats.keyBytes;
+    cap.maximumBytes = stats.peakBytes;
+    auto [exact, ignored, work] = run(cap, stats.work, spent);
+    require(bool(exact.profile), "original exact setup/work/byte grants pass");
+    for (unsigned fault = 0; fault < 4; ++fault) {
+        auto smaller = cap;
+        auto setup = stats.work, runtime = spent;
+        if (fault == 0)
+            --smaller.maximumKeyBytes;
+        if (fault == 1)
+            --smaller.maximumBytes;
+        if (fault == 2)
+            --setup;
+        if (fault == 3)
+            --runtime;
+        auto [failed, measured, used] = run(smaller, setup, runtime);
+        require(!failed.profile
+                    && (failed.status == ConfigurationStatus::keyLimit
+                        || failed.status == ConfigurationStatus::memoryLimit
+                        || failed.status == ConfigurationStatus::workLimit),
+                "one less original resource refuses without publication");
+    }
+    NavigationProfileBuilder legacy;
+    auto common = settings();
+    auto ordinary = NavigationConfigurationBuilder()
+                        .common(common, {1, 1})
+                        .requestPolicy(allowed)
+                        .resolve({3, 1}, limits, capture, memory);
+    legacy.configuration(*ordinary.configuration)
+        .commonRepair({std::string(64, 'c'), {0, 0}, {5, 1}})
+        .repair({"profile", {0, 0}, {6, 1}});
+    auto small = limits;
+    small.maximumStrategyKeyLength = 63;
+    require(legacy.build(small, capture, memory).status == ConfigurationStatus::keyLimit,
+            "overridden common key still respects the resolution cap");
+}
+void repairLifetime() {
+    rgn_tests::TrackingResource memory;
+    WorkBudget work{credits};
+    std::optional<NavigationProfile> retained;
+    {
+        auto source = input(work, memory);
+        NavigationProfileBuilder builder(source, {2, 1}, {3, 1}, composeLimits, work, memory);
+        std::string common(100, 'c'), profile(100, 'p');
+        builder.routing()
+            .commonRepair(common, {65536, 128}, {5, 1})
+            .repair(profile, {65536, 128}, {6, 1});
+        common.assign(100, 'x');
+        profile.assign(100, 'x');
+        auto built = builder.build(limits, work, memory);
+        require(bool(built.profile), "long owned repair keys built");
+        retained = *built.profile;
+    }
+    require(retained && retained->repair->values().strategy == std::string(100, 'p')
+                && retained->repairProvenance->origin == ConfigurationOrigin::profile
+                && retained->repairProvenance->revision == SourceRevision{6, 1},
+            "published choice survives input, builder, result and original key destruction");
+    auto copy = std::move(*retained);
+    retained.reset();
+    require(copy.repair->values().strategy == std::string(100, 'p'),
+            "copy and move keep the immutable choice and its lineage");
+}
+void repairConsumers() {
+    rgn_tests::GroundScene scene;
+    rgn_tests::TrackingResource memory;
+    WorkBudget work{credits};
+    auto mesh = std::shared_ptr<GroundMesh>(std::move(scene.mesh));
+    auto host = std::make_shared<rgn_tests::GroundSceneHost>(scene.host);
+    auto builtins = std::make_shared<const IncrementalSearchRegistry>();
+    auto registry = std::make_shared<IncrementalSearchRegistry>();
+    std::array<unsigned, 3> invoked{};
+    const std::array<std::string_view, 3> keys{"host.common", "host.profile", "host.request"};
+    const std::array<std::string_view, 3> algorithms{
+        searchAlgorithms::lpaStar, searchAlgorithms::dStarLite, searchAlgorithms::dStar};
+    for (std::size_t i = 0; i < keys.size(); ++i)
+        require(
+            registry->add(
+                std::string(keys[i]),
+                [&, i, builtins](auto graph, auto request, auto cap, auto& grant, auto& upstream) {
+                    ++invoked[i];
+                    return std::move(
+                        builtins
+                            ->create(algorithms[i], std::move(graph), request, cap, grant, upstream)
+                            .session);
+                }),
+            "real native registry factory");
+    for (unsigned role = 0; role < 3; ++role) {
+        auto root = repairRoot(work, memory, role != 0);
+        if (role == 2) {
+            const NavigationOverrides empty;
+            auto request = root.request(
+                {empty,
+                 {7, 1},
+                 NavigationRepairRequest{{8, 1}, NavigationRepairOverride{keys[2], {65536, 128}}}},
+                limits,
+                work,
+                memory);
+            require(bool(request.profile), "request repair profile selected");
+            root = std::move(*request.profile);
+        }
+        auto planned = NavigationBuilder()
+                           .body({1}, host)
+                           .planning(host)
+                           .configuration(*root.repair)
+                           .search(registry)
+                           .movements(scene.choices)
+                           .ground(mesh, host, {.75, 1}, {1000, 1 << 22})
+                           .buildSession({{1, 0, 0}, {}, MovementSupport{1}, 0},
+                                         {{7, 0, 0}, {}, MovementSupport{2}, 0},
+                                         {{20, role + 1}, {21, role + 1}, {22, role + 1}},
+                                         work,
+                                         memory);
+        require(bool(planned.session), "layer selected on the real Ground provider");
+        for (unsigned step = 0;
+             step < 10000 && planned.session->report().phase == NavigationSessionPhase::planning;
+             ++step)
+            planned.session->advance(64);
+        require(planned.session->prepared() && invoked[role] == 1,
+                "chosen layer invokes its actual backend and prepares physical movement");
+    }
+    require(invoked == std::array<unsigned, 3>{1, 1, 1},
+            "no implicit fallback or unused selected key");
+}
+}
+namespace rgn_tests {
+void profileRepairLayers(std::string_view category) {
+    if (category == "values")
+        repairValues();
+    else if (category == "contracts")
+        repairContracts();
+    else if (category == "resources")
+        repairResources();
+    else if (category == "lifetime")
+        repairLifetime();
+    else if (category == "consumers")
+        repairConsumers();
+    else
+        require(false, "unknown repair layer category");
+}
+}

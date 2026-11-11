@@ -119,8 +119,13 @@ NavigationProfile::request(const NavigationProfileRequest& input,
                 return {ConfigurationStatus::memoryLimit, {}};
             incremental = std::move(next.configuration);
         }
+        auto provenance = repairProvenance;
+        if (input.repair && input.repair->settings)
+            provenance =
+                NavigationRepairProvenance{ConfigurationOrigin::request, input.repair->revision};
         return {ConfigurationStatus::ready,
-                NavigationProfile{std::move(*ordinary.configuration), std::move(incremental)},
+                NavigationProfile{
+                    std::move(*ordinary.configuration), std::move(incremental), provenance},
                 MovementCatalogueStatus::ready,
                 totals};
     } catch (const std::bad_alloc&) {
@@ -147,6 +152,14 @@ NavigationProfileBuilder::configuration(NavigationConfiguration value) noexcept 
 }
 NavigationProfileBuilder&
 NavigationProfileBuilder::repair(NavigationRepairSettings value) noexcept {
+    return setRepair(std::move(value), false);
+}
+NavigationProfileBuilder&
+NavigationProfileBuilder::commonRepair(NavigationRepairSettings value) noexcept {
+    return setRepair(std::move(value), true);
+}
+NavigationProfileBuilder& NavigationProfileBuilder::setRepair(NavigationRepairSettings value,
+                                                              bool common) noexcept {
     static_assert(std::is_nothrow_move_assignable_v<decltype(repair_)>);
     if (busy_) {
         fault_ = true;
@@ -156,7 +169,7 @@ NavigationProfileBuilder::repair(NavigationRepairSettings value) noexcept {
         compositionStatus_ = ConfigurationStatus::invalidSettings;
         return *this;
     }
-    repair_ = std::move(value);
+    (common ? commonRepair_ : repair_) = std::move(value);
     return *this;
 }
 NavigationProfileBuild
@@ -172,6 +185,7 @@ NavigationProfileBuilder::build(NavigationResolutionLimits limits,
     fault_ = false;
     const auto* configuration = configuration_ ? &*configuration_ : nullptr;
     const auto* repair = repair_ ? &*repair_ : nullptr;
+    const auto* commonRepair = commonRepair_ ? &*commonRepair_ : nullptr;
     std::optional<CompositionPreparation> preparation;
     if (input_) {
         if (compositionSealed_)
@@ -181,7 +195,7 @@ NavigationProfileBuilder::build(NavigationResolutionLimits limits,
     if (compositionStatus_ != ConfigurationStatus::ready)
         return {compositionStatus_, {}};
     if (input_) {
-        if (configuration_ || repair_)
+        if (configuration_ || repair_ || commonRepair_)
             return {ConfigurationStatus::invalidSettings, {}};
         if (!compositionWork_ || compositionWork_->exhausted())
             return {ConfigurationStatus::workLimit, {}};
@@ -192,6 +206,7 @@ NavigationProfileBuilder::build(NavigationResolutionLimits limits,
             return {preparation->resolved.status, {}, preparation->resolved.movementIssue};
         configuration = &*preparation->resolved.configuration;
         repair = preparation->repair ? &*preparation->repair : nullptr;
+        commonRepair = preparation->commonRepair ? &*preparation->commonRepair : nullptr;
     }
     if (!configuration || !valid(configuration->provenance().effective)
         || configuration->provenance().request
@@ -202,6 +217,22 @@ NavigationProfileBuilder::build(NavigationResolutionLimits limits,
         return {ConfigurationStatus::invalidSettings, {}};
     if (!work.consume(1))
         return {ConfigurationStatus::workLimit, {}};
+    // Two fixed repair roles. The common declaration is checked even when a
+    // profile replaces it: O(Kc) charged examination, O(1) temporary memory.
+    // Existing composition capture/selected snapshot copying and allocations
+    // retain their own costs; no registry lookup or physical validation here.
+    if (commonRepair) {
+        if (commonRepair->strategy.size() > limits.maximumStrategyKeyLength)
+            return {ConfigurationStatus::keyLimit, {}};
+        if (!work.consume(commonRepair->strategy.size()))
+            return {ConfigurationStatus::workLimit, {}};
+        if (commonRepair->strategy.empty() || !valid(commonRepair->revision)
+            || commonRepair->revision == configuration->provenance().effective)
+            return {ConfigurationStatus::invalidSettings, {}};
+    }
+    const auto origin = repair ? ConfigurationOrigin::profile : ConfigurationOrigin::common;
+    if (!repair)
+        repair = commonRepair;
     try {
         // M inherited movements, F following units, S standard settings:
         // O(M+F+S) repair and O(S) new standard values, O(1) shared handles.
@@ -261,7 +292,11 @@ NavigationProfileBuilder::build(NavigationResolutionLimits limits,
         if (fault_)
             return {ConfigurationStatus::invalidSettings, {}};
         return {ConfigurationStatus::ready,
-                NavigationProfile{*configuration, std::move(incremental)},
+                NavigationProfile{
+                    *configuration,
+                    std::move(incremental),
+                    repair ? std::optional{NavigationRepairProvenance{origin, repair->revision}}
+                           : std::nullopt},
                 MovementCatalogueStatus::ready,
                 totals};
     } catch (const std::bad_alloc&) {

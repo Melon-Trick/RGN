@@ -12398,3 +12398,48 @@ qualifiée par ces seuls parcours. Aucun résultat de production, nouvelle éche
 multi-agent ou performance générale n'est déduit ; le backlog reste **17/22**.
 [Contrat](kernel.md#captured-incremental-registry),
 [décision et trois sources](architecture.md#captured-incremental-registry).
+
+<a id="native-repair-layers"></a>
+## Réparation par couche native — T172 P40b.2b.1
+
+Le 11 novembre 2026, la cible rgn.navigation-profile-contracts est reconstruite
+sur Windows/Linux dans ses arbres existants. Les **22 contrats ciblés par OS**
+passent, soit **44 exécutions natives** : les cinq nouvelles catégories repair-layers
+et les dix-sept régressions principales du propriétaire de profil. Le scope a été
+écrit dans tools/test/DEVELOPMENT.md avant validation ; aucun autre binaire de tests
+ni campagne générale n'est construit/exécuté.
+
+~~~text
+^rgn[.]navigation-profile-(repair-layers-.*|fluent-(composition|lifetime|permissions|resources|consumers)|composition|ownership|permissions|resources|request-(resolution|permissions|lifetime|resources)|storage-(sharing|builder|projection|resources))$
+~~~
+
+Les cinq catégories nouvelles qualifient :
+
+- values : priorité commun/profil/requête, conservation du choix hérité malgré
+  une nouvelle révision de publication, provenance externe distincte de la
+  dérivation interne, recherche statique conservée, ressources zéro littérales.
+- contracts : commun invalide même surchargé, révision sélectionnée invalide,
+  refus sans permission et refus de requête sans modifier le profil source.
+  Un agrégat manuel sans provenance ne reçoit pas une origine inventée.
+- resources : compte agrégé de 23 caractères de clé, setup/travail/bytes exacts
+  puis un de moins, et cap de résolution du commun surchargé. Aucun quota ajouté.
+- lifetime : longues clés possédées après modification et destruction des DTO,
+  du builder et du résultat original ; copies/moves du profil.
+- consumers : les trois couches choisissent trois factories distinctes qui
+  invoquent réellement LPA*/D* Lite/D* sur le provider Ground et le validateur
+  physique existants, jusqu'au chemin de mouvement préparé. Pas de calcul natif
+  recopié, de fallback ou de clé stockée mais inutilisée.
+
+clang-format **22.1.8** write/check passe sur 506 fichiers RGN. Naming ciblé :
+quatre unités, **cinq fichiers C++, zéro diagnostic et zéro fichier non parsé** ;
+501 fichiers restent hors qualification. L'édition utilisateur de steering est
+préservée. Aucun nouvel arbre SDK, rapport/profil implicite ou dépendance distante.
+
+Ce lot modifie des valeurs/builder C++ : les dépendants C++ doivent être
+recompilés contre ce socle. Aucun record C ABI 11 n'est modifié et aucune nouvelle
+façade C/Java n'est qualifiée ici. Les parcours de commandes/reçus C par couche
+Ground/Volume/mixte restent requis ; les preuves C antérieures ne les remplacent
+pas. Aucun nouveau résultat de production/échelle ou performance n'est déduit.
+Le backlog reste **17/22** et P40/T172 restent ouverts.
+[Contrat](kernel.md#native-repair-layers),
+[décision et trois sources](architecture.md#native-repair-layers).

@@ -1,5 +1,15 @@
 # Validation pendant la conception de la refonte
 
+Pour P40b.2b.1 (socle natif), construire seulement rgn.navigation-profile-contracts.
+Cibler les cinq navigation-profile-repair-layers-{values,contracts,resources,lifetime,consumers}
+et les dix-sept catégories principales navigation-profile-* existantes (sans
+following-*, déjà distinctes). Windows/Linux, mêmes arbres ; formatter write/check
+et naming des fichiers touchés avec les compdb existantes. Vérifier priorité,
+provenance externe et snapshot interne distincts, validations des déclarations
+surchargées, refus sans publication, budgets/keys exacts, propriété et vraie
+préparation Ground par les trois factories natives. Ce sous-lot ne clôt pas le
+transport par couche ni ses commandes/reçus C Ground/Volume/mixte ou sa façade Java.
+
 Pour P40b.2 (capture), construire rgn_java_navigation_context_contract et
 rgn_java_source_composition_contract, puis les sept context-incremental-* et
 composition-incremental-{journeys,repair}. Régressions directes : cinq context-*

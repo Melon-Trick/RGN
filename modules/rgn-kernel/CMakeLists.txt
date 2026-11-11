@@ -515,6 +515,11 @@ if(BUILD_TESTING)
             COMMAND rgn.navigation-profile-contracts "${category}")
         set_tests_properties("rgn.navigation-profile-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
+    foreach(category values contracts resources lifetime consumers)
+        add_test(NAME "rgn.navigation-profile-repair-layers-${category}"
+            COMMAND rgn.navigation-profile-contracts "repair-layers-${category}")
+        set_tests_properties("rgn.navigation-profile-repair-layers-${category}" PROPERTIES TIMEOUT 30)
+    endforeach()
     foreach(category values ownership validity resources)
         add_test(NAME "rgn.navigation-profile-following-${category}"
             COMMAND rgn.navigation-profile-contracts "following-${category}")

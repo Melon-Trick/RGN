@@ -5929,3 +5929,60 @@ Trois travaux indépendants relus le 11 novembre motivent ces déductions :
 Aucune de ces sources ne spécifie notre ABI ou ne prouve notre implémentation.
 Les clés de réparation par couche et la façade Java restent le travail P40b.2
 suivant. [Contrat](kernel.md#captured-incremental-registry).
+
+<a id="native-repair-layers"></a>
+## Choix de réparation par couche en C++ — T172 P40b.2b.1
+
+Compléter NavigationProfileBuilder, propriétaire existant des deux snapshots :
+commonRepair choisit une déclaration commune, repair la surcharge de profil.
+Routing expose les deux rôles ; leurs clés sont possédées/copied sous les mêmes
+quotas de composition, agrégées avec search/smoothing. Absence hérite ; la
+remise d'une déclaration remplace tout clé/ressources/révision. Chaque déclaration
+fournie est validée, même si elle sera surchargée. Le choix profil prime le commun,
+puis NavigationProfile::request applique son override existant sous les mêmes
+permissions. Aucune sélection ne change la recherche statique.
+
+Ajouter NavigationRepairProvenance (origin + revision de la déclaration choisie)
+au profil publié. Il décrit le choix externe, pas le request technique employé
+pour dériver repair par NavigationConfigurationBuilder. Une requête héritée
+conserve cette provenance ; un override explicite devient request à sa propre
+révision repair. Un profil agrégé manuellement sans cette information garde
+une provenance absente : ne pas inventer une origine. Aucun nouveau propriétaire
+de recherche, registre ou copie de clé n'est ajouté dans cette métadonnée.
+
+Le build conserve la dérivation existante, les deux quotas de tables et les
+permissions strategy/incremental. Les champs d'origine historiques du snapshot
+restent inchangés ; le transport additif exposera ensuite cette nouvelle donnée.
+La priorité est calculée seulement par le builder natif, pas dans le binding.
+La validation du commun surchargé contrôle clé/révision avant publication et
+charge son examen ; zéros de ressources restent littéraux. Le fluent capture
+et charge aussi les clés surchargées dans le PMR de setup existant.
+
+Alternatives : ajouter une deuxième politique repair à chaque NavigationSettings
+et propager cette copie dans tous les consommateurs/captures, ou construire un
+nouveau résolveur de couches. Le propriétaire ProfileBuilder possède déjà ces
+choix et leur request : l'étendre garde une responsabilité cohésive et évite les
+deux chemins concurrents. La provenance est séparée car réécrire les origines
+internes serait trompeur. Les sources ci-dessous motivent ces déductions locales,
+sans prescrire les noms de notre API ni la physique de navigation.
+
+Trois sources indépendantes relues le 11 novembre :
+[Spring Boot, external configuration](https://docs.spring.io/spring-boot/reference/features/external-config.html)
+(priorité explicite des couches, sans reprendre son chargement de fichiers),
+[ROS 2, Parameter API design](https://design.ros2.org/articles/ros_parameters.html)
+(document de conception : validation/refus et groupes atomiques, pas une preuve
+que tous ces détails sont implémentés dans ROS),
+[Core Guidelines I.1/R.1/R.3](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i1-make-interfaces-explicit)
+(contrats précis et ownership). Ces choix n'introduisent ni configuration runtime
+mutable, ni event bus, IO ou dépendance à ces frameworks.
+
+Valider ce socle natif avant son transport : cinq catégories valeurs/priorités,
+contrats/permissions, ressources, lifetime et vrais solveurs/réparation. Les
+parcours C Ground/Volume/mixte par couche restent requis ensuite : les tests
+natifs de ce sous-lot ne les annoncent pas terminés.
+
+La sélection ajoute une métadonnée O(1) par valeur de profil, sans propriétaire
+ou clé supplémentaire. Les snapshots conservent leurs tables immuables partagées.
+Le helper privé routeKey, devenu un relais à branche morte, est supprimé ; les
+setters utilisent directement la capture de clé commune. Le transport C par
+couche et sa façade Java restent ouverts. [Contrat](kernel.md#native-repair-layers).

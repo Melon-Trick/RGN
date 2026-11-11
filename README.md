@@ -23,7 +23,10 @@ compose aussi les réglages, la recette et l'évitement dans ce même profil, av
 [sa façade Java](docs/build.md#fluent-profile-sections-binding).
 Son [transport C borné](docs/build.md#native-profile-composition-transport) et sa
 [façade Java de profils](docs/build.md#java-profile-subchains) sont disponibles.
-Le grand chaînage complet reste en cours ; ses contrats viennent du C++.
+Le [choix de réparation par couche natif](docs/kernel.md#native-repair-layers)
+compose commun/profil/requête avec une provenance distincte du snapshot interne ;
+son transport C/Java reste à réaliser. Le grand chaînage complet reste en cours ;
+ses contrats viennent du C++.
 Le [service SearchQuery/SearchSpace C](docs/kernel.md#static-search-query-transport)
 expose aussi les recherches natives par tranches et leur copie bornée.
 Le [registre C personnalisé](docs/build.md#static-search-registry-transport)
