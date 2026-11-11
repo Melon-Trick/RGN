@@ -13946,7 +13946,39 @@ décision de replanification, puis un freinage avant la libération du
 corps. Le [contrat Java](../modules/rgn-java-bindings/src/test/java/rgn/SourceCompositionContract.java)
 exerce les mêmes opérations publiques via FFM.
 
-Le programme conditionnel de la même configuration choisit une recette
-sur l’état observé. La préférence native et la préparation locale Java
-vérifient ce choix séparément. Le suivi du guide utilise encore sa
-sélection linéaire propre. [Validation](build.md#mixed-fluent-chain).
+P37c1 a exercé le programme conditionnel par la préférence native et
+la préparation locale Java. Le témoin natif utilise désormais aussi
+le programme pendant le suivi, via le choix explicite décrit ci-dessous.
+[Validation initiale](build.md#mixed-fluent-chain).
+
+<a id="conditional-guide-following"></a>
+### Programme de steering pendant le suivi du guide
+
+```cpp
+profileBuilder.steering(steeringSettings).program(program).end()
+    .following(followingSettings, maximumPolicyBytes)
+    .useSteeringProgram()
+    .weights(candidateWeights)
+    .end();
+```
+
+La sélection dans `following` utilise le programme effectif du profil.
+L’admission contrôle toutes les recettes et le registre de suivi. Un
+choix contient une seule base linéaire. À une jonction éditable, les
+gardes sélectionnent une recette sur l’état observé et le guide
+fournit son point de visée. Les jonctions protégées conservent leur
+comportement. La préférence entre ensuite dans les essais de vitesse,
+l’évitement éventuel et la préparation physique habituels. La
+session conserve l’unique autorité et les mêmes reçus.
+
+Une recette qui requiert une cible mobile peut être enregistrée.
+Si elle est sélectionnée, le validateur du registre refuse les données
+manquantes. Le suivi conserve cette erreur sans essayer une autre
+branche. Les axes indépendants peuvent fournir l’orientation à
+partir de leurs propres observations. Les modes qui requièrent
+d’autres axes dans la recette doivent recevoir un contrat d’observation
+adapté avant leur admission.
+
+Le suivi conditionnel explicite exige l’admission `follow`.
+Le C++ expose l’indice de branche dans les statistiques de l’évaluation
+du suivi. [Décisions](architecture.md#conditional-guide-following).

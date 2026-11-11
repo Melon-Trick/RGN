@@ -4551,3 +4551,31 @@ linéaire ou des axes orientés. Les passes de lissage sont contrôlées
 par le nombre de passes et la publication sous autorisation. La
 qualité géométrique comparative relève des contrats des algorithmes.
 [Parcours](kernel.md#mixed-fluent-chain) et [preuves](build.md#mixed-fluent-chain).
+
+<a id="conditional-guide-following"></a>
+## T172 P37c2a — translation conditionnelle du guide natif
+
+Le choix explicite du programme dans le bloc de suivi réutilise la
+sélection de steering résolue du profil. Une clé fixe simultanée ou
+une recette locale unique à la place du programme serait ambiguë et
+est refusée. La séparation du contrôleur de suivi et du plan est
+comparable à celle du [contrat Nav2](https://docs.nav2.org/jazzy/tutorials/plugin_tutorials/writing_new_controller_plugin/writing_new_controller_plugin/).
+
+Le point visé par le guide et l’état observé suffisent aux recettes de
+translation compatibles. L’orientation indépendante conserve sa
+source hôte. Une phase locale concurrente créerait une deuxième
+autorité, alors que le choix ne change que la préférence au sein du
+suivi. Cette frontière suit la séparation entre steering et locomotion
+chez [Reynolds](https://www.red3d.com/cwr/papers/1999/gdc99steer.html).
+La préférence choisie précède la projection d’évitement et les essais
+physiques. Une préférence recalculée après projection risquerait
+d’annuler une contrainte de la solution [ORCA](https://github.com/snape/RVO2/blob/main/README.md).
+
+Avec C recettes et B caractères de clés, l’admission facture O(C+B)
+travail, en plus des comparaisons du registre ordonné. Le stockage
+propre est O(1) au-delà de celui du suivi existant. Les N nœuds du
+programme sont évalués en O(N) travail et O(1) stockage temporaire
+par décision. Une seule recette lie le point. Les coûts du registre,
+de la physique et des callbacks s’ajoutent. Les fenêtres régionales
+refusent les politiques de suivi obligatoires selon leur contrat actuel.
+[Contrat](kernel.md#conditional-guide-following).

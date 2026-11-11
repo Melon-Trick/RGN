@@ -11157,3 +11157,31 @@ Le test contrôle la publication et les deux passes de lissage.
 Le steering conditionnel est exercé via les consommateurs locaux.
 La sélection du suivi reste indépendante. Backlog global **17/22**.
 [Contrat](kernel.md#mixed-fluent-chain) et [décisions](architecture.md#mixed-fluent-chain).
+
+<a id="conditional-guide-following"></a>
+## Suivi conditionnel natif
+
+T172 P37c2a ajoute quatre catégories au parcours P37c.
+
+- `rgn.path-following-program-journey` vérifie la sélection de deux
+  recettes distinctes par la vitesse observée pendant une même
+  exécution et l’arrivée après intégration des commandes.
+- `rgn.path-following-program-refusals` vérifie l’exclusion clé et
+  programme, le budget, le refus d’une cible mobile absente et
+  l’absence de sélection à une jonction fixe.
+- `rgn.oriented-following-conditional-avoidance` vérifie la projection
+  avec un voisin et la rotation vers une cible indépendante. Le plan
+  Ground et la session Volume partagent le chemin d’admission.
+- `rgn.navigation-source-chain` exerce le choix fluent dans la
+  session mixte, le refus d’admission directe, la réparation et la
+  publication du guide, jusqu’à l’arrivée ou l’arrêt observé.
+
+Les recettes de translation reçoivent le point du guide. L’exposition
+de la sélection et des diagnostics via C et Java suit le contrat natif.
+Les 32 contrats ciblés de suivi, d’évitement, de composition et du
+parcours mixte passent sur chaque plateforme, Windows et Linux.
+clang-format 22.1.8 contrôle les 487 fichiers. clang-tidy analyse les
+12 sources et headers modifiés sans diagnostic, avec l’unité
+consommatrice de `path_preparation.h`. Le reste de l’arbre était hors
+du périmètre de nommage.
+[Contrat](kernel.md#conditional-guide-following) et [décisions](architecture.md#conditional-guide-following).

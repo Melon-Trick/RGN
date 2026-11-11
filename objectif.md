@@ -77,37 +77,31 @@ Windows et Linux. Les choix d’API nouveaux suivent la revue sourcée
 prévue ci-dessus. Archiver l’exemple compilé et les preuves avant
 de faire évoluer le lot suivant.
 
-##### P37c2 — steering conditionnel pendant le suivi
+##### P37c2b — transport du suivi conditionnel
 
-Le [parcours compilé](docs/kernel.md#mixed-fluent-chain) a montré la
-frontière à raccorder. Le steering local lit le programme possédé du
-profil. Le suivi possède sa clé linéaire ou ses axes, et transforme sa
-préférence en raccord physique sous l'autorité de la session.
+Le [suivi natif qualifié](docs/build.md#conditional-guide-following)
+choisit une recette linéaire du programme du profil au sein de la
+même autorité. Le transport expose ce choix depuis les trois couches
+d'assemblage et depuis les demandes sous permission de suivi. Java
+expose `following(...).useSteeringProgram()` et restitue l'état
+effectif des deux snapshots. Le parcours complet doit démontrer
+la réparation, la publication et les reçus depuis ce chaînage Java.
 
-- Donner au suivi un choix explicite du programme du profil. Résoudre
-  les recettes admissibles et leurs besoins d'observation avec les
-  propriétaires existants. Une recette non réalisable à partir du
-  guide et des capacités de l'hôte doit produire un refus précis.
-  Un remplacement automatique de la clé ou des axes rendrait les
-  profils existants ambigus. La sélection de contrôleur explicite et
-  la consommation du plan sont des frontières comparables dans
-  [Nav2](https://docs.nav2.org/jazzy/tutorials/plugin_tutorials/writing_new_controller_plugin/writing_new_controller_plugin/).
-- Évaluer les gardes sur l'état courant à un point de décision déjà
-  autorisé du suivi. La recette choisie propose une préférence qui
-  traverse l'évitement, les essais bornés et les validations physiques
-  actuelles. Préserver les jonctions fixes, les horizons et l'unique
-  autorité. Démarrer une phase locale concurrente dupliquerait la
-  propriété des effets. La séparation entre préférence et locomotion
-  suit [Reynolds](https://www.red3d.com/cwr/papers/1999/gdc99steer.html).
-  L'ordre préférence puis projection évite d'annuler la contrainte
-  de sécurité par un recalcul de préférence après
-  [ORCA](https://github.com/snape/RVO2/blob/main/README.md).
+Pour le transport, les records d'entrée ABI 11 sont alloués par
+l'appelant. Les agrandir rendrait la lecture dangereuse pour les
+anciens appelants. Ajouter des entrées avec une sélection explicite
+par couche de suivi, conserver les anciens symboles comme wrappers
+sans sélection, et lire la valeur effective dans le profil natif.
+Un nom de stratégie sentinelle réutiliserait le champ avec une autre
+sémantique et entrerait en conflit avec le registre. Les permissions
+de la section de suivi restent vérifiées dans le résolveur commun.
+Les anciennes allocations et dispositions demeurent compatibles.
+[Linux, extension par une nouvelle entrée](https://kernel.org/doc/html/v6.9/driver-api/ioctl.html),
+[Microsoft, disposition et passage des agrégats](https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention?view=msvc-170),
+[Oracle, descripteurs FFM et dispositions](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/package-summary.html).
 
-Prochaine action concrète. Auditer `prepareFollowing`, les entrées
-réellement disponibles au calcul de préférence linéaire et orientée,
-et les besoins des recettes du registre. Documenter le contrat précis
-d'admission, de diagnostics et de coûts avant de changer les types
-publics. Exercer les deux choix pendant le vrai suivi, les combinaisons
-prises en charge avec les axes et l'évitement, les refus et la durée
-de vie des grants. Porter le contrat C++ en C et Java et qualifier les
-régressions ciblées Windows/Linux.
+Valider sur Windows/Linux les couches, les permissions et l'inspection
+du profil C, les contrats directs de section, puis le trajet Java avec
+l'admission conditionnelle et le refus de l'admission directe. Après
+qualification, auditer l'acquisition d'observations hôte pour les
+recettes de suivi à plusieurs axes et les écarts restants du DSL.

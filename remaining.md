@@ -133,7 +133,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   enveloppes. Leurs [capacités avancées](docs/build.md#host-movement-capabilities-binding)
   sont exposées. Le [parcours fluide mixte](docs/build.md#mixed-fluent-chain)
   relie la composition du profil à l’arrivée ou à l’arrêt observé sur C++ et Java.
-  Le raccord du programme conditionnel au suivi de guide reste ouvert.
+  Le [suivi conditionnel natif](docs/build.md#conditional-guide-following)
+  sélectionne la translation sous la même autorité. Le transport et la
+  qualification C/Java de ce raccord sont en cours.
   Le [suivi fluent natif](docs/build.md#native-profile-following-chain)
   possède ses clés/poids/axes et le cap existant de raccord de guide. La
   [politique native de reprise](docs/build.md#native-recovery-policy) distingue
