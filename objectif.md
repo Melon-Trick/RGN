@@ -24,89 +24,80 @@ Le transport ABI 11 expose les sources Ground/Volume, ports/transferts, profils
 et corps. Le même catalogue natif compose les mouvements déclaratifs et
 les modèles hôtes.
 
-### Action courante — P39.3 — registre statique dans les contextes et profils C
+### Action courante — P39.4 — recherche statique extensible FFM et Java
 
 #### Contexte et résultat visé
 
-U05/U25 demandent que les stratégies enregistrées rejoignent les grands
-chaînages natifs et leurs bindings. Le [registre C de factories](docs/kernel.md#static-search-registry-transport)
-possède un vrai SearchRegistry et fournit [son cycle de requête qualifié](docs/build.md#static-search-registry-transport).
-L'API directe rgnSearchOpenWithRegistry ne suffit pas à composer une navigation.
-Le backlog reste **17/22**, sans fermeture du point global bindings.
+U05/U25 demandent que la recherche extensible native soit utilisable dans les
+chaînes Java avec le même contrôle. Le [raccord C capturé et par couche](docs/kernel.md#navigation-search-registry)
+est qualifié dans son [lot ciblé Windows/Linux](docs/build.md#navigation-search-registry).
+Il ne clôt ni le point bindings ni T172 ; le backlog reste **17/22**.
 
-État constaté : captureNavigationContext (navigation_context.cpp) remplace
-encore les registres par les deux ensembles intégrés avant capture. Ce helper
-est partagé par Ground, Volume et source_composition.cpp. Le builder C++
-accepte déjà les registries possédés. navigation_profile.cpp et
-navigation_sections.cpp convertissent encore les choix de recherche par
-strategyKey(uint32_t). Le profil natif porte pourtant une clé possédée.
-Le raccord doit donc conserver les mêmes services, pas créer un moteur C.
+Audit initial : build.gradle.kts sélectionne explicitement les fonctions,
+records et typedefs jextract. Il n'expose pas encore les nouvelles familles
+RgnSearch*. Java SearchStrategy reste le choix fermé des modes intégrés.
+ProfileRouting.search(String, Search) accepte déjà une clé extensible, à
+conserver. SearchWire traduit les enums ; il ne doit pas devenir un solveur.
+NativeNavigationContext ne retient pas encore de registre statique choisi.
+NativeSteeringRegistry fournit un exemple de stubs possédés et de refus de
+fermeture, pas un protocole à dupliquer : la recherche a un vrai query state,
+un cycle de destruction et un rapport natif conservé.
 
 #### Prochaine action concrète
 
-1. Lire les trois consommateurs de capture, les inputs de profil/sections
-   et le résolveur de configuration. Établir les durées du registre dans
-   contexte, requête et plan, ainsi que le chemin réel des permissions,
-   révisions, caps de clé et surcharges. Le profil reste des données :
-   il ne doit pas retenir des callbacks d'algorithme.
-2. Définir avant code les entrées additives minimales pour choisir le
-   registre lors de capture et une clé extensible dans le profil/routing.
-   Réutiliser shareRegistry et NavigationBuilder::search(shared_ptr), le
-   helper commun et les owners existants. Comparer paramètre de création,
-   clone/reconfiguration de contexte et matrice de wrappers ; documenter
-   choix, alternatives, limites et au moins trois sources indépendantes.
-   Aucun choix de signature publique n'est encore arrêté pour cette action.
-3. Implémenter le raccord aux mêmes providers et au résolveur. Les anciens
-   records/symboles restent intégrés ; une clé inconnue n'est jamais un
-   fallback. La sélection d'un algorithme ne donne aucun droit de changer
-   le corps, ses mouvements, les coûts ou les quotas. Le contexte partagé
-   garde ses callbacks jusqu'à la dernière utilisation native, sans copie
-   du graphe par agent ni registre global.
-4. Qualifier trois à cinq catégories C sur les parcours physiques existants
-   Ground/Volume et leur composition : contexte/profil réel, callbacks
-   réellement appelés, propriétés/permis/révisions, ressources et ownership,
-   refus avant admission/publication. Aller jusqu'aux commandes et reçus
-   lorsque le parcours est admis. Un graphe jouet à un saut ne prouve pas
-   ce raccord général. Ne pas contourner les validations avec une extension
-   de test ou laisser un rapport Found autoriser un mouvement à lui seul.
-5. Définir le scope dans tools/test/DEVELOPMENT.md avant les validations,
-   construire uniquement les cibles concernées dans les arbres existants
-   Windows/Linux, formatter puis auditer les unités modifiées. Archiver
-   contexte, décisions, preuves et limites dans docs/, commiter/pousser
-   les unités cohérentes, puis remplacer entièrement cette action.
+1. Auditer la sélection jextract, les propriétaires de requêtes/contextes/profils
+   et leurs fermetures. Relire les sources primaires et définir avant code la
+   génération complète du socle SearchSpace/SearchQuery/Registry, les contrats
+   typés de source, rapports, chemins et factory stateful, et leur organisation
+   sous navigation/search, transport/search et runtime/search. Réutiliser les
+   mécanismes de crédits, callbacks et mémoire déjà présents.
+2. Documenter décisions, alternatives, limites et trois sources indépendantes
+   pertinentes dans cette action. Aucun nouveau moteur, enum par extension,
+   tableau global de query states ou lookup manuel de symboles ne doit remplacer
+   les owners natifs et les stubs générés. Les fonctions/valeurs Java restent des
+   adaptations ; ne pas réimplémenter A*/Dijkstra pour remplir un test.
+3. Exposer le cycle réel create/advance/copy/cancel/destroy, le rapport conservé,
+   les vues synchrones de source, le scratch et le workspace bornés. Le jeton
+   n'est valide que dans son callback, même avant une validation de métadonnées.
+   Contenir les exceptions VM et garder leur diagnostic après la fermeture
+   native ; un refus de close ne libère pas les stubs encore utilisés. Documenter
+   distinctement les quotas natifs, bytes de transport et objets VM/hôtes.
+4. Raccorder le même registre aux créateurs Ground/Volume/Composition et les clés
+   aux couches commune/profil/requête. Conserver ProfileRouting.search, les
+   snapshots, permissions et la branche réparation. Une recherche Found ne donne
+   aucune autorité ; les parcours admis doivent aller aux commandes et reçus
+   physiques. Une clé inconnue n'entraîne ni fallback ni augmentation de budget.
+5. Qualifier trois à cinq catégories : calcul réel et composition, validité et
+   refus, quotas/crédits, ownership/confinement/callbacks, publication atomique.
+   Commencer par le protocole FFM généré puis la façade publique et les parcours
+   Ground/Volume/mixte ; ne pas présenter le premier socle comme le grand DSL
+   complet. Les fixtures consomment les produits existants et les services natifs.
+6. Fixer le scope dans tools/test/DEVELOPMENT.md avant validation. Génération et
+   compilation hors ligne avec jextract/JDK 25 existants, sur les deux OS ; ne
+   reconstruire que les composants changés et leurs régressions directes. Archiver
+   dans docs/, commiter/pousser les unités cohérentes, puis remplacer l'action.
 
 #### Contraintes et continuité
 
-L'ABI reste explicite ; ne pas agrandir un ancien record en place sous le
-même numéro. Les nouvelles clés sont des valeurs extensibles, pas des enums
-par algorithme. Le propriétaire de configuration copie les clés sous ses caps
-et le registre les résout à la consommation. Les fonctions ne sont pas des
-données de profil. Les snapshots, les IDs, les révisions et les grants de
-recherche/admission restent ceux des propriétaires existants.
+ABI 11 additive : les anciens layouts restent inchangés. Le C++ reste la source
+des contrats et algorithmes. Les registries sont détenus par les consommateurs,
+pas les profils de données. Réparation personnalisée, smoothing extensible et
+catalogue autonome gardent leurs écarts dans remaining.md ; cette action ne
+les transforme pas en fonctionnalités déjà exposées.
 
-Le rapport d'une extension respecte la source et l'objectif exact du noyau.
-Le transport ne prouve pas son optimalité ; les modèles/candidats et la
-validation physique restent obligatoires. Une source partielle ne prouve
-pas NoPath et une révision modifiée ne permet pas une continuation implicite.
-Le registre conserve des stubs vivants ; fermeture/réentrance/confinement ne
-peuvent être assouplis pour faire passer une démo.
-
-Après ce raccord, la génération FFM et la façade Java doivent encore exposer
-le même registre et ses choix dans les chaînes. La réparation incrémentale
-personnalisée, le smoothing et le catalogue autonome gardent leurs écarts dans
-remaining.md. Ne pas les considérer comme clos par cette seule action C.
+Aucune nouvelle décision d'architecture de cette action n'est encore arrêtée.
+Les choix sont délégués : ne pas demander une validation par étape. Le but est
+la parité utile dans les grands chaînages, avec chaque unité vérifiée et publiée,
+pas une façade réduite qui masque les capacités natives.
 
 #### Sources initiales à relire et compléter
 
-Architecture déléguée : aucune nouvelle demande d'approbation par étape.
-Ces références contraignent le choix ; elles ne prouvent pas l'implémentation :
-
-- [OMPL Planner](https://ompl.kavrakilab.org/classompl_1_1base_1_1Planner.html) :
-  propriétaire de solveur distinct du problème et de sa terminaison ;
-  ses graphes continus ne prouvent pas nos IDs/coûts discrets.
-- [Boost Graph A*](https://www.boost.org/latest/libs/graph/doc/html/graph/algorithms/shortest_paths/astar_search.html) :
-  graphe/heuristique/visiteurs distincts ; aucune dépendance de production.
 - [Oracle Java 25 Linker](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html) :
-  ABI, confinement, durées des stubs et exceptions à contenir.
-- [Google AIP-180](https://google.aip.dev/180) : compatibilités source,
-  transport et sémantique ; analogie à borner, car ses exemples sont réseau.
+  ABI, callbacks, confinement, durée des stubs et exceptions à contenir.
+- [OpenJDK jextract](https://github.com/openjdk/jextract) : génération depuis le
+  header C ; outil de développement local, aucune dépendance runtime GitHub.
+- [OMPL Planner](https://ompl.kavrakilab.org/classompl_1_1base_1_1Planner.html) :
+  objet solveur distinct du problème et de la terminaison ; ses graphes continus
+  ne prouvent pas nos coûts discrets.
+- [Boost Graph A*](https://www.boost.org/latest/libs/graph/doc/html/graph/algorithms/shortest_paths/astar_search.html) :
+  graphe/heuristique/visiteur séparés ; pas de code d'algorithme Java à recopier.

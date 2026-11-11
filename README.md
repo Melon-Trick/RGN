@@ -27,8 +27,9 @@ Le grand chaînage complet reste en cours ; ses contrats viennent du C++.
 Le [service SearchQuery/SearchSpace C](docs/kernel.md#static-search-query-transport)
 expose aussi les recherches natives par tranches et leur copie bornée.
 Le [registre C personnalisé](docs/build.md#static-search-registry-transport)
-compose désormais des factories complètes ; son raccord aux contextes/profils
-et sa façade Java restent ouverts.
+compose des factories complètes. Son [raccord aux contextes/profils C](docs/build.md#navigation-search-registry)
+est qualifié jusqu'aux commandes et reçus Ground/Volume/mixte ; sa façade Java
+reste ouverte.
 Le [registre de steering personnalisé C](docs/build.md#c-steering-registry)
 utilise les callbacks hôtes dans les compositions et le suivi admis.
 Les [préférences personnalisées Java](docs/kernel.md#java-steering-registry)
