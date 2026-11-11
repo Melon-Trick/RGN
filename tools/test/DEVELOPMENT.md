@@ -1,5 +1,16 @@
 # Validation pendant la conception de la refonte
 
+Pour P40b.1, construire rgn_java_incremental_registry_contract,
+rgn_java_incremental_query_contract et rgn_java_search_query_contract.
+Cibler cinq rgn.java-incremental-registry-{composition,contracts,resources,ownership,publication},
+les cinq rgn.java-incremental-query-* et les quinze rgn.java-search-{query,registry,delegation}-*.
+Windows/Linux : 25 contrats natifs par OS ; puis les cinq SearchFfmContract
+JVM sur chaque bibliothèque reconstruite (30 exécutions ciblées par OS).
+Qualifier vraies factories/délégation vers LPA*/D* Lite/D*, imbrication,
+changements/grants cohérents et contradictoires, caps, vues et copie atomique.
+Pas de capture/Java incrémental annoncé. Arbres existants, format épinglé,
+audit naming ciblé des fichiers touchés avec les compdb existantes.
+
 Pour P40a, construire rgn_java_incremental_query_contract et la cible de
 régression directe rgn_java_search_query_contract, dans les arbres existants.
 Cibler les cinq rgn.java-incremental-query-{search,validity,resources,ownership,publication}

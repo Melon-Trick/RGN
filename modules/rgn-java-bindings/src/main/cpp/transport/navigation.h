@@ -4624,6 +4624,117 @@ RGN_JAVA_API RgnStatus rgnIncrementalDestroy(RgnIncrementalQuery*);
  * Refusal must stop enumeration; ignored refusal cannot authorize success. */
 RGN_JAVA_API RgnStatus rgnSearchArcEmit(uint64_t token, const RgnSearchArc*);
 
+/* Factory/userdata survive the registry and its retained sessions. Partial
+ * create state is destroyed once. Mutate Ready+Refused promises unchanged host
+ * state; exceptions/malformed results/ignored service failures after entry are
+ * an accepted terminal episode, never an invented rollback of opaque state.
+ * Extensible incremental factories. Snapshots reuse RgnSearchReport; only
+ * revision/status/path/cost/states/queued/staleEntries are supplied by a host.
+ * Own step/pop counts are cumulative within an episode, excluding delegates;
+ * own pending IDs are bounded by its batch. The bridge owns other counters,
+ * reports aggregate pending IDs, and validates steps against the shared slice. */
+typedef struct RgnIncrementalRegistry RgnIncrementalRegistry;
+enum {
+    rgnIncrementalMovingStart = 1,
+    rgnIncrementalCanRefresh = 2
+};
+enum {
+    rgnIncrementalUpdateOperation = 0,
+    rgnIncrementalReanchorOperation = 1,
+    rgnIncrementalRefreshOperation = 2
+};
+typedef struct RgnIncrementalFactoryInput {
+    RgnRevision graph;
+    RgnIncrementalRequest request;
+    RgnIncrementalLimits limits;
+} RgnIncrementalFactoryInput;
+typedef struct RgnIncrementalMutationInput {
+    uint32_t operation, reserved;
+    RgnRevision graph;
+    RgnIncrementalRequest request;
+    uint64_t changedStates;
+} RgnIncrementalMutationInput;
+typedef struct RgnIncrementalAlgorithmSnapshot {
+    RgnSearchReport search;
+    uint64_t ownSteps, ownExpansions, ownPendingChangedStates;
+} RgnIncrementalAlgorithmSnapshot;
+typedef struct RgnIncrementalAlgorithmUpdate {
+    uint32_t status, problem;
+    RgnIncrementalAlgorithmSnapshot snapshot;
+} RgnIncrementalAlgorithmUpdate;
+typedef RgnStatus (*RgnIncrementalCreateAlgorithm)(
+    void*, uint64_t, const RgnIncrementalFactoryInput*, void**, RgnIncrementalAlgorithmSnapshot*);
+typedef RgnStatus (*RgnIncrementalAdvanceAlgorithm)(void*,
+                                                    uint64_t,
+                                                    uint64_t,
+                                                    RgnIncrementalAlgorithmSnapshot*);
+typedef RgnStatus (*RgnIncrementalMutateAlgorithm)(void*,
+                                                   uint64_t,
+                                                   const RgnIncrementalMutationInput*,
+                                                   RgnIncrementalAlgorithmUpdate*);
+typedef struct RgnIncrementalAlgorithmDefinition {
+    void* user;
+    RgnIncrementalCreateAlgorithm create;
+    RgnIncrementalAdvanceAlgorithm advance;
+    RgnIncrementalMutateAlgorithm mutate;
+    RgnSearchCopyAlgorithm copy;
+    RgnSearchCancelAlgorithm cancel;
+    RgnSearchCancelAlgorithm destroy;
+    uint32_t capabilities, reserved;
+} RgnIncrementalAlgorithmDefinition;
+/* Registration and delegation use the existing explicit resource records. */
+RGN_JAVA_API RgnStatus rgnIncrementalRegistryCreate(const RgnSearchRegistryInput*,
+                                                    const RgnSearchDelegationLimits*,
+                                                    RgnIncrementalRegistry**,
+                                                    RgnSearchRegistryReport*);
+RGN_JAVA_API RgnStatus rgnIncrementalRegistryAdd(RgnIncrementalRegistry*,
+                                                 RgnSearchKey,
+                                                 const RgnIncrementalAlgorithmDefinition*,
+                                                 RgnSearchRegistryReport*);
+RGN_JAVA_API RgnStatus rgnIncrementalRegistryInspect(const RgnIncrementalRegistry*,
+                                                     RgnSearchRegistryReport*);
+RGN_JAVA_API RgnStatus rgnIncrementalRegistryDestroy(RgnIncrementalRegistry*);
+RGN_JAVA_API RgnStatus rgnIncrementalOpenWithRegistry(const RgnIncrementalRegistry*,
+                                                      const RgnIncrementalOpenInput*,
+                                                      RgnIncrementalQuery**,
+                                                      RgnIncrementalReport*);
+typedef RgnStatus (*RgnSearchArcConsumer)(void*, uint64_t token, const RgnSearchArc*);
+/* Views borrow this callback; work/scratch/workspace reuse rgnSearch* services. */
+RGN_JAVA_API RgnStatus rgnIncrementalGraphPresence(uint64_t, uint64_t state, RgnSearchPresence*);
+RGN_JAVA_API RgnStatus rgnIncrementalGraphEstimate(uint64_t,
+                                                   uint64_t from,
+                                                   uint64_t to,
+                                                   RgnSearchBound*);
+RGN_JAVA_API RgnStatus rgnIncrementalGraphArcs(uint64_t,
+                                               uint64_t state,
+                                               uint32_t adjacency,
+                                               RgnSearchArcConsumer,
+                                               void*,
+                                               uint32_t* sourceStatus);
+RGN_JAVA_API RgnStatus rgnIncrementalChangedState(uint64_t, uint64_t index, uint64_t* state);
+RGN_JAVA_API RgnStatus rgnIncrementalRemainingSteps(uint64_t, uint64_t*);
+/* IDs are local opaque aliases, never independently owned handles. Requested
+ * slices are reserved before child advance. Mutation uses this callback's
+ * candidate inputs/grant; all retained children must adopt on parent commit. */
+RGN_JAVA_API RgnStatus rgnIncrementalDelegateCreate(
+    uint64_t, RgnSearchKey, const RgnIncrementalLimits*, uint64_t* id, RgnIncrementalReport*);
+RGN_JAVA_API RgnStatus rgnIncrementalDelegateRead(uint64_t, uint64_t id, RgnIncrementalReport*);
+RGN_JAVA_API RgnStatus rgnIncrementalDelegateAdvance(uint64_t,
+                                                     uint64_t id,
+                                                     uint64_t steps,
+                                                     RgnIncrementalReport*);
+RGN_JAVA_API RgnStatus rgnIncrementalDelegateMutate(uint64_t,
+                                                    uint64_t id,
+                                                    RgnIncrementalUpdateReport*);
+RGN_JAVA_API RgnStatus rgnIncrementalDelegateCopy(uint64_t,
+                                                  uint64_t id,
+                                                  RgnSearchPathStep*,
+                                                  uint64_t capacity,
+                                                  uint64_t* count,
+                                                  RgnIncrementalReport*);
+RGN_JAVA_API RgnStatus rgnIncrementalDelegateRelease(uint64_t, uint64_t id);
+RGN_JAVA_API RgnStatus rgnIncrementalDelegateCancel(uint64_t, uint64_t id, RgnIncrementalReport*);
+
 #ifdef __cplusplus
 }
 #endif

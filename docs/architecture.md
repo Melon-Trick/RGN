@@ -5780,3 +5780,116 @@ Le service ne fournit pas encore d'inscription de factory incrémentale C,
 de délégation ni de façade Java de cette nouvelle surface.
 [Contrat](kernel.md#incremental-query-transport),
 [preuves ciblées](build.md#incremental-query-transport).
+
+<a id="incremental-registry-transport"></a>
+## Factories incrémentales et délégation C — T172 P40b.1
+
+U05/U07/U25 demandent les mêmes extensions incrémentales en C++ et dans les
+bindings, avec vrai calcul natif et ressources explicites. Le service P40a
+expose déjà les sessions intégrées. Ce lot compose son registre C++ au moyen
+d'un adaptateur de callbacks, sans autre plan/session ni algorithme dupliqué.
+
+Exposer un registre C qui compose IncrementalSearchRegistry, puis des factories
+create/advance/mutate/copy/cancel/destroy. report est un snapshot natif cached,
+comme le statique ; mutate distingue update/reanchor/refresh et capacités de
+start mobile/refresh. Les vues synchrones graphe/batch empruntent SourceScope,
+work/scratch/workspace existants ; aucun pointeur natif n'est exporté à Java.
+Enregistrement/clé/travail du registre, créations cumulées/profondeur/clé des
+enfants et limites d'états/file/bytes sont publics. Aucun algo recopié.
+
+Les enfants ont des IDs opaques locaux, une liste bornée dans le PMR parent,
+et le même graph/request/grant. Leurs réservations d'états/file se partitionnent
+dans le plafond parent ; tout leur payload/scratch passe par le quota parent.
+Le callback a aussi son scratch borné distinct. Les tailles de contrôles et le
+stockage VM/hôte restent séparés. La somme des tranches DEMANDÉES aux enfants
+est réservée avant appel et bornée par la tranche parent, y compris création
+imbriquée. Réserver la demande plutôt que reconstruire les pas depuis expansions
+évite d'oublier dirty/anchor/stale ; cela peut sous-utiliser une tranche finie,
+sans renouvellement ni compte optimiste. Les arcs restent orientés à l'origine.
+
+Une mutation externe est prévalidée avant callback : état/revisions/ancres,
+compatibilité du domaine, batch complet borné et grant explicite. L'état opaque
+hôte doit respecter son refus atomique. Si un enfant existant adopte le candidat
+ou est détruit, l'opération devient irréversible : un parent qui refuse ensuite
+est adopté en échec terminal CallbackFailure, pas annoncé comme rollback. Sur
+acceptation, retirer les enfants encore liés à l'ancien grant avant retour ;
+sur refus réversible, retirer ceux créés sous le candidat. Sur contradiction,
+retirer les enfants incompatibles et publier l'épisode terminal : aucun enfant
+ne doit emprunter un grant que le propriétaire C++ peut légitimement détruire.
+Cette règle n'ajoute aucun grant et s'applique aux imbrications. Une exception,
+un résultat mal formé ou un refus de service ignoré après entrée dans mutate
+ne prouvent pas un rollback de l'état opaque : ils adoptent l'épisode terminal.
+Un refus normal explicite Ready + Refused garde la garantie forte promise par
+le callback. Les enfants portent aussi un numéro d'épisode local, car un
+appelant C++ peut réutiliser le même WorkBudget cumulatif : une adresse ne
+prouve pas l'adoption. Le snapshot déclare les pas/pops propres cumulatifs par épisode (hors enfants)
+et les IDs de batch encore propres en attente. Le pont vérifie les deltas de pas
+contre le reste de tranche, additionne les pops propres aux mesures des enfants
+et agrège les pending IDs sans overflow. Cela garde visibles les algorithmes
+hôtes sans copier leurs calculs ni compter deux fois leurs enfants.
+Les contextes d'advance gardent leur tranche locale ;
+seuls les constructeurs imbriqués héritent directement de la tranche active. Les callbacks
+ne peuvent muter/créer/avancer des enfants depuis copy, ni réentrer leur source.
+
+Copie sous staging PMR borné, validation forme/ancres/coûts et publication
+atomique ; ce contrôle ne prouve pas l'optimalité d'une extension ni la physique.
+Le registre garde les callbacks jusqu'au retirement ; la session retient son
+registre sans cycle (capture faible des factories). Erreurs terminales/cancel et
+retirement sont contenus et comptés, sans retry, causes globales ou réouverture.
+
+Alternatives écartées : rouvrir le service C dans la factory (nouveau budget),
+laisser vivre un enfant sur l'ancien grant (dangling), garder indéfiniment une
+histoire de grants, déduire les pas uniquement des expansions, ne proposer qu'un
+alias vers un solveur, ou limiter structurellement chaque parent à un seul enfant.
+Les listes/IDs et les règles d'adoption restent un mécanisme privé de l'adaptateur,
+pas une nouvelle architecture de plan/session ou de coordination multi-agent.
+
+Sources primaires relues le 11 novembre, trois travaux indépendants :
+[Core Guidelines R.1/I.1](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r1-manage-resources-automatically-using-resource-handles-and-raii)
+(propriété et contrats, pas une transaction RGN déjà prouvée),
+[Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+(upcalls/lifetime/exceptions, un seul écosystème),
+[Koenig/Likhachev D* Lite](https://idm-lab.org/bib/abstracts/papers/aaai02b.pdf)
+(maintien des informations entre recherches, prédécesseurs/successeurs ; pas
+notre protocole de grants). Les choix de quotas, réservation de tranche et
+commit terminal sont nos déductions à qualifier. La page Boost d'exception
+safety a échoué d'accès et ne sert pas de source validée.
+
+DelegateRelease est une opération du propriétaire actif, pas un handle de
+session libre : elle retire un enfant, libère ses réservations et invalide son
+ID. Une destruction sous l'ancien épisode pendant mutate rend ce changement
+irréversible. Le compteur de créations cumulées n'est jamais remboursé. Les
+IDs proviennent du même générateur process-wide de tokens, sans collision
+entre parents ou réutilisation après destruction. L'upcall de destruction est
+appelé une fois, y compris après create partiel ; les erreurs sont contenues,
+comptées et font échouer une libération explicite, sans retry.
+
+Les compteurs propres déclarés par une extension sont des obligations de son
+implémentation, pas des mesures de CPU : deltas monotones, pops <= pas,
+pas <= tranche restante et travail réellement consommé dans le callback,
+pending propres <= batch. Les sourceCalls/generated/work sont mesurés par le
+pont ; les pops des enfants viennent de leurs rapports natifs. Le pending
+agrégé compte les travaux encore portés par les propriétaires, pas la
+cardinalité dédupliquée du batch commun. Les additions sont vérifiées.
+
+Réserver les tranches demandées reste conservateur ; une tranche inutilisée
+par un enfant n'est pas rendue implicitement au parent. Seuls les constructeurs
+imbriqués héritent directement du reste actif. advance/copy/mutate ont leur
+propre contexte de tranche, empêchant une double réservation lors d'un advance
+appelé depuis un constructeur. L'identité d'épisode distingue l'adoption même
+quand le C++ utilise un WorkBudget cumulatif à adresse stable ; le service C
+P40a continue de posséder un nouveau candidat explicite par mutation.
+
+La mémoire retenue du parent porte aussi les enfants et leurs temporaires ;
+le scratch propre du callback est séparé. Les contrôles standard/refcounts,
+stack, userdata et VM ne sont pas un RSS plafonné. Le fournisseur respecte
+les IDs sémantiques, les bornes et la complétude ; la forme d'un chemin ne
+prouve ni l'optimalité d'une extension ni sa faisabilité physique. Le depth
+cap est logique ; les callbacks restent soumis aux ressources de leur hôte.
+
+Les fixtures graphe/session/batch sont partagées dans le support des deux
+contrats de test ; aucun calcul de recherche n'y est réimplémenté. Le writer
+IncrementalSearchReport est partagé entre service et délégation. Aucun de
+ces contrats privés n'est un second moteur ou un nouveau catalogue de valeurs.
+[Contrat](kernel.md#incremental-registry-transport),
+[preuves et limites](build.md#incremental-registry-transport).

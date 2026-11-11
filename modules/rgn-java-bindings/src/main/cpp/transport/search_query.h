@@ -5,6 +5,9 @@
 #include <rgn/planning/search_graph.h>
 #include <memory_resource>
 
+namespace rgn_java::incremental_wire {
+struct CallbackContext;
+}
 namespace rgn_java::search_wire {
 class SearchDelegation;
 RgnStatus queryStatus(rgn::SearchStatus) noexcept;
@@ -25,6 +28,7 @@ struct SourceScope {
     std::pmr::memory_resource* workspace{};
     // Private AlgorithmQuery component; absent on source/consumer callbacks.
     SearchDelegation* delegation{};
+    incremental_wire::CallbackContext* incremental{};
     uint64_t sourceCalls{}, expansions{}, generated{}, maximumExpansions{UINT64_MAX};
     std::pmr::monotonic_buffer_resource scratch;
     SourceScope(rgn::WorkContext&,

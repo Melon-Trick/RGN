@@ -14842,3 +14842,63 @@ Cette surface C ne qualifie ni de nouvelles factories, ni les bindings Java
 incrémentaux personnalisés, ni les parcours physiques de ces extensions.
 [Décisions/alternatives et trois sources](architecture.md#incremental-query-transport),
 [qualification](build.md#incremental-query-transport).
+
+<a id="incremental-registry-transport"></a>
+## Registre incrémental et factories C — T172 P40b.1
+
+RgnIncrementalRegistry possède le même IncrementalSearchRegistry C++ :
+Create/Add/Inspect/Destroy, puis rgnIncrementalOpenWithRegistry. Les anciens
+records/entrées ABI 11 restent inchangés. Une inscription ne remplace jamais
+un mode intégré ni une clé déjà existante ; clés et travail de setup sont
+bornés, et le registre reste retenu tant qu'une session l'utilise.
+
+RgnIncrementalAlgorithmDefinition fournit create/advance/mutate/copy/cancel/
+destroy ; les rapports lus sont des snapshots natifs cached. mutate distingue
+update/reanchor/refresh et les capacités de start mobile/refresh. L'extension
+fournit la forme du résultat et ses compteurs propres via
+RgnIncrementalAlgorithmSnapshot ; elle ne fournit pas un pointeur de graphe
+ou de budget brut. Les limites et ancres viennent du constructeur canonique.
+
+Les vues rgnIncrementalGraphPresence/Estimate/Arcs et ChangedState empruntent
+un callback. Les arcs entrants conservent from/target d'origine ; le consumer
+a son token de work/scratch synchrone. Les allocations de workspace passent
+par rgnSearchWorkspaceAllocate ; aucun algorithme n'est copié dans le binding.
+Callbacks/userdata vivent jusqu'au retirement de toutes les sessions retenues.
+
+DelegateCreate/Read/Advance/Mutate/Copy/Cancel/Release composent plusieurs
+solveurs intégrés ou factories du même registre, avec mêmes graphe/request/
+grant et quota PMR parent. États/file se partitionnent et les créations,
+profondeur et clés ont leurs caps. RemainingSteps rend la tranche disponible ;
+la somme des tranches demandées aux enfants et des pas propres déclarés doit
+tenir dans celle du parent. Les pas sales, ancres et réinsertions ne sont pas
+inférés seulement des expansions. Pas de nouveau budget ou retry par enfant.
+
+Sur mutation, les survivants portent tous le nouvel épisode avant que
+l'ancien grant puisse disparaître. Un refus Ready+Refused conserve l'état
+opaque selon la garantie du fournisseur ; un enfant déjà adopté/détruit ou
+une exception après entrée rend un rollback non démontré. Le pont adopte alors
+un épisode terminal en échec. Accepted ne signifie donc pas Found : lire
+current.search.status avant de préparer ou admettre un mouvement.
+Les erreurs n'autorisent jamais une nouvelle physique, publication partielle
+ou renouvellement de l'exécution. Les IDs des enfants sont opaques et locaux
+au propriétaire ; les tokens expirent au retour et les réentrées sont refusées.
+
+Release retire immédiatement un enfant devenu inutile, sans rembourser ses
+créations. Une factory peut explicitement remplacer LPA* par D* Lite sous le
+grant candidat, puis employer le vrai reanchor de ce backend. Copy ne peut
+créer/avancer/muter/retirer un enfant ; staging et validation de forme/ancres/
+coûts précèdent l'écriture du chemin. Une extension reste responsable de sa
+validité algorithmique ; les consommateurs physiques doivent garder leurs
+validations natives habituelles.
+
+Pour Q enfants : lookup/libération O(Q), comptes/report O(1) grâce aux caches,
+mémoire de contrôles O(Q). Leurs calculs, destructeurs, callbacks et allocateur
+sont des coûts séparés. Pour P pas, copie/staging O(P) sous caps explicites.
+Pour K bytes de clé et N inscriptions, lookup moyen O(K), pire O(N*K) ; clés
+et travail sont chargés, stockage utilisateur/VM/stack et coût d'allocateur
+restent distincts. Ces bornes ne promettent ni temps mural ni RSS total.
+
+Ce lot qualifie le service C direct : capture, clés de réparation des profils,
+stubs/façade Java et parcours physiques personnalisés restent à raccorder.
+[Choix/alternatives et trois sources](architecture.md#incremental-registry-transport),
+[qualification ciblée](build.md#incremental-registry-transport).

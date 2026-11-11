@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "plan.h"
 #include "search_query.h"
+#include "incremental_registry.h"
 #include <rgn/planning/incremental_search.h>
 #include <rgn/support/quota_resource.h>
 #include <limits>
@@ -145,6 +146,7 @@ struct RgnIncrementalQuery {
     std::shared_ptr<Graph> graph;
     rgn::QuotaResource outputMemory;
     std::optional<rgn::SearchStatus> failure;
+    std::shared_ptr<const rgn::IncrementalSearchRegistry> registry;
     // Session retires first, before every grant/graph/upstream it may borrow.
     std::unique_ptr<rgn::IncrementalSearchSession> session;
     explicit RgnIncrementalQuery(const RgnIncrementalOpenInput& input)
@@ -152,6 +154,16 @@ struct RgnIncrementalQuery {
           graph(std::make_shared<Graph>(input.graph)),
           outputMemory(input.maximumOutputBytes, *std::pmr::new_delete_resource()) {}
 };
+void rgn_java::incremental_wire::writeReport(const rgn::IncrementalSearchReport& value,
+                                             RgnIncrementalReport& output) noexcept {
+    output = {};
+    rgn_java::search_wire::writeReport(value.search, output.search);
+    output.graph = {value.graph.identity, value.graph.revision};
+    output.episode = value.episode;
+    output.totalWork = value.totalWork;
+    output.peakScratchBytes = value.peakScratchBytes;
+    output.pendingChangedStates = value.pendingChangedStates;
+}
 namespace {
 IncrementalSearchReport report(const RgnIncrementalQuery& owner,
                                RgnIncrementalReport& output) noexcept {
@@ -160,18 +172,12 @@ IncrementalSearchReport report(const RgnIncrementalQuery& owner,
         value.search.status = *owner.failure;
     if (auto failure = owner.graph->failure())
         value.search.status = *failure;
-    output = {};
-    writeReport(value.search, output.search);
+    incremental_wire::writeReport(value, output);
     output.search.outputPeakBytes = owner.outputMemory.peak();
     output.search.transportControlBytes =
         sizeof(RgnIncrementalQuery) + sizeof(Graph) + sizeof(WorkBudget);
     if (owner.uncertainWork)
         output.search.transportControlBytes += sizeof(WorkBudget);
-    output.graph = {value.graph.identity, value.graph.revision};
-    output.episode = value.episode;
-    output.totalWork = value.totalWork;
-    output.peakScratchBytes = value.peakScratchBytes;
-    output.pendingChangedStates = value.pendingChangedStates;
     output.grantWork = owner.work->used();
     return value;
 }
@@ -304,9 +310,11 @@ extern "C" RgnStatus rgnSearchChangesDestroy(RgnSearchChanges* owner) {
     delete owner;
     return rgnReady;
 }
-extern "C" RgnStatus rgnIncrementalOpen(const RgnIncrementalOpenInput* input,
-                                        RgnIncrementalQuery** handle,
-                                        RgnIncrementalReport* output) {
+namespace {
+RgnStatus openIncremental(const RgnIncrementalOpenInput* input,
+                          RgnIncrementalQuery** handle,
+                          RgnIncrementalReport* output,
+                          std::shared_ptr<const IncrementalSearchRegistry> selected = {}) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!handle || !output)
@@ -328,7 +336,11 @@ extern "C" RgnStatus rgnIncrementalOpen(const RgnIncrementalOpenInput* input,
             return rgnWorkLimit;
         }
         const std::string key(input->strategy.data, input->strategy.bytes);
-        const IncrementalSearchRegistry registry;
+        owner->registry = std::move(selected);
+        std::optional<IncrementalSearchRegistry> integrated;
+        if (!owner->registry)
+            integrated.emplace();
+        const auto& registry = owner->registry ? *owner->registry : *integrated;
         auto made = registry.create(key,
                                     owner->graph,
                                     request(input->request),
@@ -370,6 +382,29 @@ extern "C" RgnStatus rgnIncrementalOpen(const RgnIncrementalOpenInput* input,
         output->search.status = rgnSearchCallbackFailure;
         return rgnCallbackFailure;
     }
+}
+}
+extern "C" RgnStatus rgnIncrementalOpen(const RgnIncrementalOpenInput* input,
+                                        RgnIncrementalQuery** handle,
+                                        RgnIncrementalReport* output) {
+    return openIncremental(input, handle, output);
+}
+extern "C" RgnStatus rgnIncrementalOpenWithRegistry(const RgnIncrementalRegistry* registry,
+                                                    const RgnIncrementalOpenInput* input,
+                                                    RgnIncrementalQuery** handle,
+                                                    RgnIncrementalReport* output) {
+    if (CallGuard::busy())
+        return rgnReentrant;
+    if (!handle || !output)
+        return rgnInvalid;
+    *handle = nullptr;
+    *output = {};
+    output->search.status = rgnSearchInvalidSource;
+    std::shared_ptr<const IncrementalSearchRegistry> selected;
+    if (auto status = rgn_java::incremental_wire::shareRegistry(registry, selected);
+        status != rgnReady)
+        return status;
+    return openIncremental(input, handle, output, std::move(selected));
 }
 extern "C" RgnStatus rgnIncrementalRead(const RgnIncrementalQuery* owner,
                                         RgnIncrementalReport* output) {
