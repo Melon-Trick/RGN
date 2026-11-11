@@ -27,8 +27,9 @@ Les [ports multiples Volume natifs](docs/build.md#native-volume-ports) sont
 qualifiés dans leur lot propre (52 contrôles ciblés par OS) ; les raccords communs
 sont décrits ci-dessus.
 Le [socle de requête statique C](docs/build.md#static-search-query-transport)
-transporte les objets natifs et leurs quotas. Les factories personnalisées,
-leur raccord aux chaînes et la façade Java restent ouverts.
+transporte les objets natifs et leurs quotas. Les [factories C personnalisées](docs/build.md#static-search-registry-transport)
+sont exposées en direct ; leur raccord aux chaînes et la façade Java restent
+ouverts.
 Le compteur global reste **17/22**.
 
 État du 11 novembre 2026. Référence : [cahier des charges](cahier_des_charges.md).

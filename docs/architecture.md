@@ -5114,8 +5114,9 @@ mesuré annoncé. La copie conserve le grant initial, sans retry ni croissance.
 Alternatives écartées : callback de score assimilé à un solveur complet,
 A* Java dupliqué, graphe copié par requête, second runner de navigation,
 vtable de factory avant d'avoir un résultat/source transportables. La
-fondation n'expose pas encore les factories personnalisées, leurs sources
-natives empruntées ou la façade Java : ces raccords restent des obligations.
+fondation n'exposait pas les factories personnalisées ni leurs sources
+natives empruntées : elles sont raccordées dans le [lot suivant](#static-search-registry-transport).
+La façade Java reste une obligation ouverte.
 
 Quatre sources indépendantes relues avant code :
 
@@ -5132,3 +5133,77 @@ Quatre sources indépendantes relues avant code :
 
 [Entrées et limites](kernel.md#static-search-query-transport),
 [qualification](build.md#static-search-query-transport).
+
+
+<a id="static-search-registry-transport"></a>
+## Factories de recherche complètes en C — T172 P39.2
+
+U05/U25 imposent de substituer un solveur complet dans le même SearchRegistry,
+pas de renommer une heuristique en factory. Le registre C possède le registre
+natif, ses clés immuables, un grant de setup et la durée de vie de ses callbacks.
+Un SearchFactory natif produit AlgorithmQuery, adaptateur de SearchQuery :
+create, advance, copy, cancel et destroy sont des opérations distinctes.
+Aucun A*/Dijkstra ni graphe n'est recopié dans le transport.
+
+create/advance fournissent des snapshots de rapport. report() noexcept lit
+uniquement le cache natif, sans upcall VM. Les états déjà préparés ou une
+solution réellement calculée pendant create sont visibles. Ready depuis
+OpenWithRegistry signifie owner publié, pas forcément recherche réussie :
+le rapport peut aussi porter un refus terminal de create. Un userdata partiel
+nonnull est détruit même après exception/refus. Chaque requête possède son
+contexte ; les fonctions sont copiées et leurs racines restent retenues.
+
+Le même owner RgnSearchQuery ouvre les modes intégrés ou une clé personnalisée
+par rgnSearchOpenWithRegistry. Une référence partagée au registre couvre son
+usage et les requêtes d'extension comptent leur propre détention. La fermeture
+C refuse AuthorityUnresolved tant qu'un consommateur reste vivant. Aucun
+registre ambiant. Une factory C++ native peut toujours transférer/partager ce
+qu'elle garde ; le transport C protège les stubs jusqu'à leur dernière utilisation.
+
+Les helpers evaluate/expand/exhaustion empruntent le SearchSpace natif par jeton.
+Les scopes de crédits/scratch du socle direct sont partagés. Le consommateur
+reçoit un jeton distinct, sans source récursive, avec accès au même workspace.
+Pas de table de voisins ni copie du graphe. Une avance ne peut pas dépasser
+sa tranche d'expansions. Source/refus/révision et erreurs ignorées restent latched.
+Un payload refusé n'est pas relu comme une heuristique valide.
+Le jeton d'algorithme et son scratch sont retirés au retour du callback,
+avant les vérifications natives susceptibles de rappeler des métadonnées hôtes.
+Le contrôle du but utilise un emprunt interne distinct ; exhaustion protège
+également la source contre une entrée récursive.
+
+Le workspace monotone est propre à la requête et borné par maximumBytes ; le
+scratch local et le staging du wrapper partagent ce plafond. Ses blocs vivent
+jusqu'après destroy ; réutiliser les allocations, sans free individuel ni
+renouvellement. Le staging du propriétaire C conserve son cap de sortie distinct.
+Les contrôleurs fixes, entrées de registre, metadata d'allocateur et VM/hôte
+restent des périmètres séparés. Les tailles de contrôleurs publiées ne sont pas
+un RSS total. Le compteur interne staleEntries est fourni cumulativement par
+l'extension ; travail, source, expansions, émissions et mémoire sont natifs.
+
+Métadonnées O(1), hors contention de génération du jeton et coûts hôtes.
+Énumérer D voisins : O(D) temps, aucun stockage de voisins dans l'adaptateur.
+Copier P étapes : O(P) temps et staging borné O(P), plus copie hôte et évaluation
+du but. N factories/K octets de clés : O(N+K) stockage standard, lookup hash
+moyen O(K), pire O((N+R)*K) pour R modes intégrés fixes. Aucun gain mesuré annoncé.
+Le wrapper vérifie statuts, révision, bornes états/file, coût fini, forme du
+chemin et but terminal ; il ne prouve pas l'optimalité ni chaque arc arbitraire.
+La source/coûts restent un contrat et l'admission physique native reste obligatoire.
+
+destroy est nonthrowing. Une violation C++ est contenue et incrémente
+retirementFailures, lisible avant fermeture du registre, sans rejouer une
+destruction déjà partielle. Le binding VM devra contenir aussi ses exceptions
+et garder sa cause après publication de la fermeture native.
+
+Alternatives écartées : plugin C++ binaire lié au compilateur, callback de score
+incomplet, rapport VM dans noexcept, mémoire opaque supposée gratuite, graphe
+copié ou registre global. Trois sources indépendantes relues avant code :
+[OMPL Planner](https://ompl.kavrakilab.org/classompl_1_1base_1_1Planner.html)
+pour objet/problème et terminaison,
+[Boost Graph A*](https://www.boost.org/latest/libs/graph/doc/html/graph/algorithms/shortest_paths/astar_search.html)
+pour les rôles source/heuristique/visiteur,
+[Oracle Java 25 Linker](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+pour ABI, exceptions et durée des upcalls. Ces sources ne prouvent pas notre
+protocole ; à la revue, le [draft C++ monotonic_buffer_resource](https://eel.is/c++draft/mem.res.monotonic.buffer)
+confirme la libération groupée et l'absence de free individuel. Aucun code repris.
+[Contrat](kernel.md#static-search-registry-transport),
+[preuves et limites](build.md#static-search-registry-transport).

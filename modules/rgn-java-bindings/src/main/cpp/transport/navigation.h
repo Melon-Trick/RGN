@@ -4338,6 +4338,72 @@ RGN_JAVA_API RgnStatus rgnSearchScratchAllocate(uint64_t token,
                                                 uint64_t alignment,
                                                 void**);
 
+/* Full static solver extensions. Create/advance fill cached query reports;
+ * source/work/memory counters are native, staleEntries is host cumulative.
+ * Ready from OpenWithRegistry publishes an owner: inspect its report for a
+ * create result/refusal. Partial nonnull create userdata is always destroyed.
+ * destroy must not throw; violations increment registry.retirementFailures.
+ * Userdata/stubs stay alive through every
+ * created query; closing a retained registry refuses rather than freeing them. */
+typedef struct RgnSearchRegistry RgnSearchRegistry;
+typedef struct RgnSearchRegistryInput {
+    uint64_t maximumStrategies, maximumKeyBytes, work;
+} RgnSearchRegistryInput;
+typedef struct RgnSearchRegistryReport {
+    uint64_t strategies, keyBytes, work, handleBytes, retirementFailures;
+} RgnSearchRegistryReport;
+typedef struct RgnSearchFactoryInput {
+    RgnRevision revision;
+    uint64_t initial;
+    RgnSearchLimits limits;
+} RgnSearchFactoryInput;
+typedef RgnStatus (*RgnSearchCreateAlgorithm)(
+    void*, uint64_t token, const RgnSearchFactoryInput*, void** query, RgnSearchReport*);
+typedef RgnStatus (*RgnSearchAdvanceAlgorithm)(void* query,
+                                               uint64_t token,
+                                               uint64_t maximumExpansions,
+                                               RgnSearchReport*);
+typedef RgnStatus (*RgnSearchCopyAlgorithm)(void* query,
+                                            uint64_t token,
+                                            RgnSearchPathStep*,
+                                            uint64_t count);
+typedef RgnStatus (*RgnSearchCancelAlgorithm)(void* query);
+typedef void (*RgnSearchDestroyAlgorithm)(void* query);
+typedef struct RgnSearchAlgorithmDefinition {
+    void* user;
+    RgnSearchCreateAlgorithm create;
+    RgnSearchAdvanceAlgorithm advance;
+    RgnSearchCopyAlgorithm copy;
+    RgnSearchCancelAlgorithm cancel;
+    RgnSearchDestroyAlgorithm destroy;
+} RgnSearchAlgorithmDefinition;
+RGN_JAVA_API RgnStatus rgnSearchRegistryCreate(const RgnSearchRegistryInput*,
+                                               RgnSearchRegistry**,
+                                               RgnSearchRegistryReport*);
+RGN_JAVA_API RgnStatus rgnSearchRegistryAdd(RgnSearchRegistry*,
+                                            RgnSearchKey,
+                                            const RgnSearchAlgorithmDefinition*,
+                                            RgnSearchRegistryReport*);
+RGN_JAVA_API RgnStatus rgnSearchRegistryInspect(const RgnSearchRegistry*, RgnSearchRegistryReport*);
+RGN_JAVA_API RgnStatus rgnSearchRegistryDestroy(RgnSearchRegistry*);
+RGN_JAVA_API RgnStatus rgnSearchOpenWithRegistry(const RgnSearchRegistry*,
+                                                 const RgnSearchOpenInput*,
+                                                 RgnSearchQuery**,
+                                                 RgnSearchReport*);
+typedef RgnStatus (*RgnSearchTransitionConsumer)(void*, uint64_t token, const RgnSearchTransition*);
+RGN_JAVA_API RgnStatus rgnSearchSourceEvaluate(uint64_t token,
+                                               uint64_t state,
+                                               RgnSearchEvaluation*);
+RGN_JAVA_API RgnStatus rgnSearchSourceExpand(
+    uint64_t token, uint64_t state, RgnSearchTransitionConsumer, void*, uint32_t* sourceStatus);
+RGN_JAVA_API RgnStatus rgnSearchSourceExhaustion(uint64_t token, uint32_t* sourceStatus);
+/* Unlike callback scratch, these bytes survive until algorithm destruction.
+ * Monotone workspace: reuse blocks; no individual frees and no quota renewal. */
+RGN_JAVA_API RgnStatus rgnSearchWorkspaceAllocate(uint64_t token,
+                                                  uint64_t bytes,
+                                                  uint64_t alignment,
+                                                  void**);
+
 #ifdef __cplusplus
 }
 #endif

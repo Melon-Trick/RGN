@@ -14396,7 +14396,48 @@ la révision de recherche. La copie elle-même recontrôle cette révision.
 
 Réentrance et mauvais thread sont refusés avant callbacks et sorties ; les
 exceptions sont contenues. Aucune autorité de mouvement n'est créée par ce
-service de recherche générique. Cette fondation ne qualifie pas les factories
-personnalisées, les sessions incrémentales C/Java ou une trajectoire physique.
+service de recherche générique. Cette fondation ne qualifie pas à elle seule les extensions ; les
+[factories C personnalisées](#static-search-registry-transport) sont raccordées
+séparément. Sessions incrémentales personnalisées C/Java et qualification
+physique restent des obligations distinctes.
 [Décisions et sources](architecture.md#static-search-query-transport),
 [preuves](build.md#static-search-query-transport).
+
+
+<a id="static-search-registry-transport"></a>
+## Registre C des solveurs statiques — T172 P39.2
+
+rgnSearchRegistryCreate/Add/Inspect/Destroy composent le SearchRegistry natif.
+Les caps de stratégies et de clés concernent les entrées personnalisées ; les
+deux modes intégrés restent présents. La clé d'une entrée existante ne peut
+être remplacée. Le grant de setup est cumulatif, sans retry automatique.
+
+RgnSearchAlgorithmDefinition porte create/advance/copy/cancel/destroy.
+create et advance remplissent un RgnSearchReport conservé nativement ; la
+lecture du rapport ne rappelle pas l'extension. create publie son userdata et
+peut produire immédiatement une solution ou un refus terminal. L'ouverture
+Ready signifie propriétaire publié : inspecter le rapport avant d'utiliser un
+chemin. Un état partiellement publié est détruit exactement une fois.
+
+rgnSearchOpenWithRegistry utilise le même RgnSearchQuery que le socle direct.
+Une clé absente est refusée, pas rabattue sur un mode intégré. Le registre
+refuse de fermer pendant un callback, depuis un autre thread ou tant qu'il
+est retenu. Le propriétaire ferme ses requêtes avant leurs callbacks/stubs.
+
+Dans un callback d'algorithme, rgnSearchSourceEvaluate, SourceExpand et
+SourceExhaustion empruntent la vraie source native. SourceExpand transmet ses
+voisins à un consommateur synchrone doté de son propre token. Celui-ci peut
+consommer/allouer, mais pas réentrer la source. rgnSearchWorkspaceAllocate
+publie un bloc natif valide jusqu'à la destruction de l'algorithme, à la
+différence du scratch limité au callback. Les refus ignorés restent effectifs.
+Le token ferme dès le retour du callback, avant les validations natives ;
+une vérification du but ne prolonge pas ce prêt.
+
+Le wrapper garde les crédits initiaux, la révision et les plafonds du query.
+Sa copie est atomique et vérifie forme, coûts publiés et but terminal ; les
+arcs, l'objectif exact et l'optimalité restent des obligations de l'extension.
+Aucune autorité de mouvement n'est créée. destroy ne doit pas lever ; ses
+violations C++ sont comptées dans retirementFailures sans nouveau callback.
+Le raccord aux profils/contextes et la façade Java restent à implémenter.
+[Décisions](architecture.md#static-search-registry-transport),
+[qualification bornée](build.md#static-search-registry-transport).

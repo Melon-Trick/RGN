@@ -1,5 +1,17 @@
 # Validation pendant la conception de la refonte
 
+Pour P39.2, reconstruire rgn_java_search_query_contract et cibler les cinq
+rgn.java-search-registry-{search,validity,resources,ownership,publication}
+ainsi que les cinq rgn.java-search-query-* existants. Vérifier le vrai cycle
+create/advance/copy/cancel/destroy, les vues de source natives, les refus
+ignorés, la tranche d'expansion, la publication atomique, le nettoyage de
+create partiel et la rétention des stubs via le registre. L'extension de test
+est limitée aux étoiles à un saut ; elle refuse les autres graphes.
+Rejouer le consommateur C rgn.java-steering-phase-contract (header étendu)
+et les dix rgn.search-* / rgn.dijkstra-* du scope P39.1. Windows/Linux,
+arbres et budgets existants ; pas de campagne Studio/navigation/JVM globale.
+Le raccord aux contextes/profils et la façade Java restent des lots distincts.
+
 Pour P39.1, construire rgn_java_search_query_contract et cibler les cinq
 rgn.java-search-query-{search,validity,resources,ownership,publication}.
 Le socle transporte SearchQuery/SearchSpace réels : A*/Dijkstra, source

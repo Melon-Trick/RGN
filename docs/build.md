@@ -11739,9 +11739,57 @@ Les comptes de workspace incluent le scratch natif du callback. Staging,
 contrôleurs fixes, graphes hôtes, VM et metadata d'allocateur ont leurs scopes
 séparés. Aucun nouveau build tree, copie SDK, profil ou rapport runtime.
 
-Limites : registre intégré uniquement dans rgnSearchOpen. L'enregistrement
-de factories, son raccord à la chaîne capturée et la façade Java restent à
-implémenter ; aucune preuve physique, coordination ou parité globale n'est
-déduite de ces graphes. Le backlog reste **17/22**.
+Limites : registre intégré uniquement dans rgnSearchOpen. L'[entrée avec
+factories](#static-search-registry-transport) est qualifiée séparément ; son
+raccord à la chaîne capturée et la façade Java restent à implémenter. Aucune
+preuve physique, coordination ou parité globale n'est déduite de ces graphes. Le backlog reste **17/22**.
 [Contrat](kernel.md#static-search-query-transport),
 [choix sourcés](architecture.md#static-search-query-transport).
+
+
+<a id="static-search-registry-transport"></a>
+## Qualification des factories statiques C — T172 P39.2
+
+Le 11 novembre 2026, arbres Windows/MinGW et Linux existants : **21 tests
+ciblés passent par OS**. Cinq nouveaux rgn.java-search-registry-* (search,
+validity, resources, ownership, publication), cinq du socle query, le
+consommateur C du header rgn.java-steering-phase-contract et dix régressions
+rgn.search-* / rgn.dijkstra-* (paths, identities, resources, invalidation,
+composition). Cibles concernées reconstruites avant CTest, aucune campagne
+générale de navigation, Studio ou JVM.
+
+L'extension de test résout seulement des étoiles à un saut depuis une racine
+non-but, avec au plus deux voisins tous buts. Elle choisit le coût minimal
+et refuse Unsupported si un voisin exige une recherche plus profonde. Ce
+n'est pas une réimplémentation de Dijkstra ni une qualification d'un solveur
+général. Sur cette même source, modes intégrés et extension publient les
+mêmes IDs/actions/coûts ; leurs compteurs prouvent l'appel réel de la factory.
+
+Le cycle create/advance/copy/cancel/destroy est exercé, dont snapshot initial
+de l'état et vraie solution calculée pendant create sans nouvel appel depuis
+report ou advance terminal. Vérifications : deux query states indépendants,
+fermeture retenue, mauvais thread et tokens expirés avant validation native ;
+les métadonnées exhaustion ne peuvent ni prolonger l'ancien jeton ni réentrer
+la source pendant le callback. Nettoyage unique du
+userdata partiel après exception ; destruction nonthrowing violée enregistrée
+sans retry. Rapports malformés, dépassement de tranche, mémoire/crédits ignorés
+et staging invalide ne deviennent ni chemin publié ni succès de recherche.
+
+Les tests préservent MissingData avec payload numérique inapplicable,
+refusent la provenance invalide avant la factory et n'acceptent pas NoPath sur
+exhaustion partielle. Les refus de la copie personnalisée laissent la mémoire
+du demandeur intacte. Les tests du socle direct gardent révisions, budgets,
+annulation, copies atomiques et refus distincts d'états/file/workspace.
+
+Format épinglé 22.1.8 : 494 fichiers possédés, aucun à formater après write/check.
+Audit des trois unités et de leurs deux headers : cinq fichiers couverts,
+zéro non analysé, zéro diagnostic ; 489 autres fichiers hors audit. Les
+allocations workspace/scratch/staging sont natives et bornées ; les objets
+VM/hôtes, metadata et coûts externes restent séparés. Pas de nouveau build
+tree, copie SDK ou sortie runtime implicite ; aucun gain de performance annoncé.
+
+Limites : API C directe, sans registre encore sélectionnable par les profils
+ou contextes de navigation. Ni façade FFM typée Java, ni réparation incrémentale
+personnalisée, ni preuve physique/coordination ne sont qualifiées par ce lot.
+Backlog global inchangé **17/22**. [Contrat](kernel.md#static-search-registry-transport),
+[décisions et sources](architecture.md#static-search-registry-transport).

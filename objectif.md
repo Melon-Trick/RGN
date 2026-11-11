@@ -72,6 +72,59 @@ garde ce raccord et celui de la réparation incrémentale explicitement ouverts.
    modifiées, archiver contexte/choix/preuves dans docs/, commiter et pousser
    les unités cohérentes. Remplacer cette action après sa qualification.
 
+#### Décision P39.2.1 — protocole de factory, avant code
+
+Retenir une définition C create/advance/copy/cancel/destroy. create et
+advance publient leur snapshot de rapport : même une initialisation qui
+prépare déjà des états ou une solution reste visible, sans appel VM depuis
+report() noexcept. Les compteurs de source/travail/mémoire sont natifs ;
+le compteur interne staleEntries est fourni cumulativement par l'extension.
+ Chaque create
+publie un userdata de requête distinct ; le wrapper implémente le SearchQuery
+natif, conserve son rapport sans callback depuis report() noexcept et détruit
+son état avant son workspace. Un état partiellement publié par create est
+détruit même sur refus/exception. Ready d'ouverture
+signifie owner publié, pas solution trouvée : le rapport peut porter un refus
+terminal de create. destroy est nonthrowing ; une violation est contenue et
+comptée par retirementFailures du registre, sans rejouer la destruction. Un registre C garde ses callbacks vivants
+et refuse de fermer tant qu'un consommateur les retient. Le contrat C++ de
+factory conserve sa liberté de partager/transférer son contexte.
+
+La requête C déjà exposée reçoit un overload explicite avec registre. Les
+fonctions d'algorithme accèdent au SearchSpace natif par jetons temporaires :
+evaluate, expand vers un consommateur de transitions, exhaustion. Les scopes
+existants de crédits/scratch sont partagés ; un consommateur de transition
+reçoit son propre jeton sans accès récursif à la source. Pas de copie du
+graphe. Le jeton d'algorithme et son scratch ferment immédiatement au retour
+du callback, avant toute validation native qui pourrait rappeler des
+métadonnées hôtes. La vérification du but reçoit un emprunt interne distinct.
+Exhaustion protège aussi la source contre une entrée récursive. Un scope d'avance limite les expansions demandées par la tranche.
+
+Un workspace monotone par requête est borné par SearchLimits.maximumBytes,
+partagé avec scratch et staging de copie du wrapper. Les allocations du
+workspace restent valides jusqu'à destroy ; le scratch expire au callback.
+Les contrôleurs fixes et allocations VM/hôtes restent explicitement hors
+payload, sans borne agrégée revendiquée. Les refus ignorés sont latched.
+Le wrapper compte ses opérations/source et vérifie statuts, révision, bornes
+états/file, résultat fini, forme du chemin et but terminal. Cela ne prouve ni
+l'optimalité ni chaque arc d'une extension arbitraire ; les contrats de
+source/coûts et l'admission physique native restent obligatoires.
+
+Adapter un callback est O(1), hors génération du jeton sous contention et
+calcul hôte. Énumérer D transitions coûte O(D) avec stockage externe au
+wrapper, sans table de voisins retenue. Copier P étapes est O(P) temps et
+O(P) staging borné, plus la vérification du but et l'algorithme hôte.
+Setup N factories/K octets de clés : O(N+K) stockage standard hors payload ;
+lookup hash moyen O(K), pire O(N*K). Aucun gain mesuré annoncé.
+
+Alternatives : plugin C++ binaire (ABI compiler/VM non transportable),
+callback de score (pas un solveur), rapport VM appelé depuis noexcept
+(frontière d'exception fragile), registre global (sélection implicite),
+mémoire opaque supposée gratuite (quota mensonger). Les trois sources ci-dessous
+ont été relues avant ce choix : OMPL pour l'owner de solveur et sa terminaison,
+Boost pour les rôles source/heuristique/visiteur, Linker pour l'ABI, la durée
+des stubs et les exceptions. Aucune ne prouve la sûreté de l'adaptateur.
+
 #### Limites et continuité obligatoires
 
 Ce lot n'achève pas U25 : le registre doit ensuite être sélectionnable dans

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "plan.h"
+#include "search_query.h"
 #include "borrow_token.h"
 #include <rgn/planning/search_registry.h>
 #include <rgn/support/quota_resource.h>
@@ -9,7 +10,7 @@
 #include <string>
 #include <vector>
 
-namespace {
+namespace rgn_java::search_wire {
 using namespace rgn;
 using namespace rgn_java;
 static_assert(static_cast<uint32_t>(SearchStatus::inProgress) == rgnSearchInProgress);
@@ -78,36 +79,39 @@ SearchSourceStatus callbackCode(RgnStatus code) noexcept {
             return SearchSourceStatus::invalid;
     }
 }
-struct SourceScope;
 thread_local SourceScope* activeSource{};
-struct SourceScope {
-    WorkContext& context;
-    SearchTransitionSink* sink;
-    const uint64_t token{borrowToken()};
-    SourceScope* previous{activeSource};
-    SearchSourceStatus failure{SearchSourceStatus::ready};
-    bool stopped{};
-    std::pmr::monotonic_buffer_resource scratch;
-    SourceScope(WorkContext& value, SearchTransitionSink* output = nullptr)
-        : context(value), sink(output), scratch(&value.memory) {
-        activeSource = this;
-        if (!token)
-            failure = SearchSourceStatus::numericRange;
-    }
-    ~SourceScope() {
-        activeSource = previous;
-    }
-    SourceScope(const SourceScope&) = delete;
-    SourceScope& operator=(const SourceScope&) = delete;
-    SearchSourceStatus status(SearchSourceStatus result) const noexcept {
-        if (context.work.exhausted())
-            return SearchSourceStatus::workLimit;
-        return failure == SearchSourceStatus::ready ? result : failure;
-    }
-};
-SourceScope* sourceScope(uint64_t token) noexcept {
-    return token && activeSource && activeSource->token == token ? activeSource : nullptr;
+SourceScope::SourceScope(WorkContext& value,
+                         SearchTransitionSink* output,
+                         SearchSpace* input,
+                         std::pmr::memory_resource* retained)
+    : context(value), sink(output), token(borrowToken()), previous(activeSource), source(input),
+      workspace(retained), scratch(&value.memory) {
+    activeSource = this;
+    if (!token)
+        failure = SearchSourceStatus::numericRange;
 }
+SourceScope::~SourceScope() {
+    activeSource = previous;
+}
+void SourceScope::endCallback() noexcept {
+    callbackActive = false;
+    scratch.release();
+}
+SearchSourceStatus SourceScope::status(SearchSourceStatus result) const noexcept {
+    if (context.work.exhausted())
+        return SearchSourceStatus::workLimit;
+    return failure == SearchSourceStatus::ready ? result : failure;
+}
+SourceScope* sourceScope(uint64_t token) noexcept {
+    return token && activeSource && activeSource->token == token && activeSource->callbackActive
+               ? activeSource
+               : nullptr;
+}
+}
+namespace {
+using namespace rgn;
+using namespace rgn_java;
+using namespace rgn_java::search_wire;
 class Source final : public SearchSpace {
 public:
     explicit Source(RgnSearchSpace callbacks) : callbacks_(callbacks) {}
@@ -176,6 +180,7 @@ struct RgnSearchQuery {
     rgn::WorkBudget work;
     Source source;
     rgn::QuotaResource outputMemory;
+    std::shared_ptr<const rgn::SearchRegistry> registry;
     std::unique_ptr<rgn::SearchQuery> query;
     std::optional<rgn::SearchStatus> failure;
     explicit RgnSearchQuery(const RgnSearchOpenInput& input)
@@ -217,8 +222,11 @@ SearchReport report(const RgnSearchQuery& owner, RgnSearchReport& output) noexce
     return value;
 }
 }
-extern "C" RgnStatus
-rgnSearchOpen(const RgnSearchOpenInput* input, RgnSearchQuery** handle, RgnSearchReport* output) {
+namespace {
+RgnStatus openQuery(const RgnSearchOpenInput* input,
+                    RgnSearchQuery** handle,
+                    RgnSearchReport* output,
+                    std::shared_ptr<const SearchRegistry> selected = {}) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!handle || !output)
@@ -243,7 +251,11 @@ rgnSearchOpen(const RgnSearchOpenInput* input, RgnSearchQuery** handle, RgnSearc
         }
         output->statistics.work = owner->work.used();
         const std::string key(input->strategy.data, input->strategy.bytes);
-        const SearchRegistry registry;
+        owner->registry = std::move(selected);
+        std::optional<SearchRegistry> integrated;
+        if (!owner->registry)
+            integrated.emplace();
+        const auto& registry = owner->registry ? *owner->registry : *integrated;
         auto created = registry.create(key,
                                        owner->source,
                                        {input->initial},
@@ -282,6 +294,27 @@ rgnSearchOpen(const RgnSearchOpenInput* input, RgnSearchQuery** handle, RgnSearc
         output->status = rgnSearchCallbackFailure;
         return rgnCallbackFailure;
     }
+}
+}
+extern "C" RgnStatus
+rgnSearchOpen(const RgnSearchOpenInput* input, RgnSearchQuery** handle, RgnSearchReport* output) {
+    return openQuery(input, handle, output);
+}
+extern "C" RgnStatus rgnSearchOpenWithRegistry(const RgnSearchRegistry* registry,
+                                               const RgnSearchOpenInput* input,
+                                               RgnSearchQuery** handle,
+                                               RgnSearchReport* output) {
+    if (CallGuard::busy())
+        return rgnReentrant;
+    if (!handle || !output)
+        return rgnInvalid;
+    *handle = nullptr;
+    *output = {};
+    output->status = rgnSearchInvalidSource;
+    std::shared_ptr<const SearchRegistry> selected;
+    if (const auto status = shareRegistry(registry, selected); status != rgnReady)
+        return status;
+    return openQuery(input, handle, output, std::move(selected));
 }
 extern "C" RgnStatus rgnSearchQueryRead(const RgnSearchQuery* owner, RgnSearchReport* output) {
     if (const auto status = accessQuery(owner); status != rgnReady)
@@ -343,7 +376,9 @@ extern "C" RgnStatus rgnSearchQueryCopyPath(RgnSearchQuery* owner,
         std::pmr::vector<SearchPathStep> path(&owner->outputMemory);
         path.resize(current.pathSize);
         const auto copied = owner->query->copyPath(path);
-        (void)report(*owner, *diagnostics);
+        current = report(*owner, *diagnostics);
+        if (copied != SearchCopyStatus::copied && current.status != SearchStatus::found)
+            return queryStatus(current.status);
         if (const auto failure = owner->source.metadataFailure())
             return wire(*failure);
         if (copied != SearchCopyStatus::copied) {
