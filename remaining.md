@@ -31,8 +31,10 @@ transporte les objets natifs et leurs quotas. Les [factories C personnalisées](
 sont exposées en direct. Leur [raccord aux contextes et profils C](docs/build.md#navigation-search-registry)
 est qualifié avec commandes/reçus Ground/Volume/mixte et clés par couche.
 Le [protocole FFM généré](docs/build.md#static-search-ffm) est qualifié sur les
-deux OS. La façade Java publique de ces factories et sa sélection dans les
-chaînes restent ouvertes.
+deux OS. La [source/requête Java publique](docs/build.md#public-static-query)
+expose les solveurs intégrés, callbacks et quotas dans son lot ciblé.
+La façade Java publique des factories et sa sélection dans les chaînes
+restent ouvertes.
 Le compteur global reste **17/22**.
 
 État du 11 novembre 2026. Référence : [cahier des charges](cahier_des_charges.md).
