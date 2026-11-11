@@ -1,5 +1,18 @@
 # Validation pendant la conception de la refonte
 
+Pour P37c4, cibler `rgn.oriented-following-program-facing*`, les contrats
+`adaptive-*`, `conditional-avoidance` et les régressions directes
+`rgn.path-following-*`. Vérifier la branche choisie, la pose observée,
+les jonctions protégées et les refus avant publication.
+Ajouter `rgn.java-(profile-steering-program|section-request|context)-*`
+pour les consommateurs C du profil et du contexte. Côté JVM, cibler
+`OrientedContextContract` program-facing, values, journeys et epochs,
+`NavigationContextContract programSource` et `NativeAbiContract`.
+Les quatre parcours Ground/Volume plan/session utilisent le même profil
+et les callbacks de pose existants. Vérifier le refus sur pose périmée,
+les services live/snapshot absents et l'arrivée par reçus. Réutiliser
+les arbres Windows/Linux.
+
 Pour P37c3b, cibler `NavigationContextContract programSource` et
 `chain-journeys`, `SourceCompositionContract chain`,
 `SteeringProgramPhaseContract` et `NativeAbiContract`. Cibler les contrats

@@ -14,13 +14,16 @@ modèle sont conservées. La [surface générale à ports/contexte C/Java](docs/
 est qualifiée dans ses cinq catégories ciblées, avec sampler par corps et
 plusieurs états. Les [modèles hôtes C/Java](docs/build.md#host-movement-model-binding)
 sont qualifiés dans les profils et les parcours mixtes. Leur [référence cubique et reciblage](docs/build.md#host-movement-capabilities-binding)
-sont également qualifiés dans le lot Volume ciblé. Le grand DSL reste en cours.
+sont également qualifiés dans le lot Volume ciblé. Le
+[regard conditionnel du suivi natif et Java](docs/build.md#guide-program-facing)
+est qualifié avec les branches sans translation ou sans regard, les jonctions
+protégées, les refus de pose et l'évitement planaire/spatial. Le grand DSL reste en cours.
 Les [ports multiples Volume natifs](docs/build.md#native-volume-ports) sont
 qualifiés dans leur lot propre (52 contrôles ciblés par OS) ; les raccords communs
 sont décrits ci-dessus.
 Le compteur global reste **17/22**.
 
-État du 10 novembre 2026. Référence : [cahier des charges](cahier_des_charges.md).
+État du 11 novembre 2026. Référence : [cahier des charges](cahier_des_charges.md).
 Les anciens compteurs 128/222 et 95 actions ne décrivent plus le périmètre.
 Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
 

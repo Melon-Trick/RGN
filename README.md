@@ -80,6 +80,8 @@ Son [raccord aux phases physiques Java](docs/build.md#java-steering-program-phas
 est qualifié : intent typé, acquisition choisie, même autorité et arrêt observé.
 L'[acquisition native à la demande](docs/kernel.md#steering-observation-acquisition)
 fournit seulement les observations de la branche choisie, dans le même profil.
+Le [regard conditionnel du suivi C++ et Java](docs/build.md#guide-program-facing)
+compose ces observations avec la pose physique, les jonctions protégées et ORCA.
 
 
 [Studio](docs/studio.md#volume-studio) utilise ces services pour des parcours

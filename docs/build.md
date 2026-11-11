@@ -11267,3 +11267,74 @@ et `NativeAbiContract`. Jextract local a régénéré FFM hors ligne.
 Le formatage contrôle 487 fichiers. Les quatre fichiers C/C++
 modifiés sont analysés sans diagnostic de nommage.
 [Décisions](architecture.md#guide-program-host-binding).
+
+<a id="guide-program-facing"></a>
+## Regard conditionnel du suivi natif et Java
+
+T172 P37c4 qualifie les recettes angulaires du programme de profil.
+Les vérifications utilisent les arbres natifs existants et les mêmes
+classes FFM sous ABI 11. Le 11 novembre 2026, Windows et Linux passent
+chacun 25 contrats du noyau, 16 contrats C et six invocations JVM,
+soit **94 exécutions ciblées** sur les deux systèmes.
+
+- Le noyau fait varier la branche selon la vitesse réellement observée
+  pendant un trajet. Il exerce une recette translation/regard, une
+  recette de vitesse angulaire seule et une branche de translation seule,
+  en plan Ground et session Volume. Le dernier raccord protégé ne fait
+  aucune acquisition et restitue la pose finale canonique par les reçus.
+- L'évitement planaire et spatial projette la vitesse avant la pose.
+  Un pair réduit effectivement sa composante vers l'avant et le regard
+  reste soumis au balayage orienté, sous la même autorité.
+- Les refus couvrent le service live absent, le quota de politique nul,
+  la pose datée périmée et le repère modifié pendant l'acquisition.
+  Une consigne de regard incompatible avec le retour final dépasse
+  l'accélération autorisée. Le refus conserve l'autorité et l'arrêt
+  confirmé la libère sans appliquer la commande refusée.
+- Java parcourt Ground et Volume, chacun en plan et session. Le profil
+  possède le programme après fermeture de son handle initial. Le support
+  observé sélectionne les recettes translation/regard ou regard seul.
+  Les données de pose passent par la source de programme et le résolveur
+  existants, sans seconde acquisition par le service de regard fixe.
+- Le profil C/Java accepte la pose fournie par le monde sans regard fixe.
+  Les services live et snapshot manquants restent refusés à l'ouverture
+  ou à la préparation. La pose périmée empêche la résolution et la
+  publication d'une commande. Les régressions d'autorité, de quotas,
+  de snapshots et de durée de vie restent couvertes dans le lot ciblé.
+
+Périmètre du noyau, via CTest `--output-on-failure` dans chaque arbre
+`build/gradle/products/rgn-kernel/native/<OS>`.
+
+```text
+^rgn[.](oriented-following-(program-facing|adaptive-|conditional-)|path-following-)
+```
+
+Périmètre C dans `build/gradle/products/rgn-java-bindings/native/<OS>`.
+
+```text
+^rgn[.]java-(profile-steering-program-|section-request-|context-)
+```
+
+Périmètre JVM après compilation des classes modifiées avec Java 25.
+
+```text
+OrientedContextContract program-facing
+OrientedContextContract values
+OrientedContextContract journeys
+OrientedContextContract epochs
+NavigationContextContract programSource
+NativeAbiContract
+```
+
+Le contrat supplémentaire est enregistré sous
+`:rgn-java-bindings:testOrientedContextProgramFacingJava` et inclus dans
+`check`. Son enregistrement et ses dépendances sont vérifiés par Gradle
+hors ligne en `--dry-run`. Les exécutions JVM ci-dessus sont directes.
+Les champs ABI sont inchangés et aucun nouveau passage jextract n'est
+nécessaire. clang-format 22.1.8 contrôle 487 fichiers. L'analyse de nommage
+couvre les quatre fichiers C++ modifiés sans diagnostic ni fichier non
+analysé, avec 483 fichiers hors de ce périmètre.
+
+Ces contrats qualifient le raccord du regard conditionnel. L'audit du
+grand chaînage U25 et le backlog global **17/22** restent ouverts.
+[Décisions et limites](architecture.md#guide-program-facing),
+[contrat natif et façade Java](kernel.md#guide-program-facing).

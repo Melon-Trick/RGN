@@ -4660,3 +4660,56 @@ et stockage. Les crédits de l’hôte et les octets des clés et du
 payload sélectionné sont facturés séparément. Le chemin d’admission
 sans source conserve son symbole et ses dispositions ABI.
 [Contrats](build.md#guide-program-host-binding).
+
+<a id="guide-program-facing"></a>
+## Regard conditionnel dans le suivi fluent
+
+T172 P37c4 applique U19/U25 au regard sélectionné par une recette du
+profil. Le programme possédé choisit la branche et acquiert ses données
+via `PathSteeringProgramSource`. L'admission inspecte toutes les recettes
+et vérifie le service de pose live, ses limites et son repère si une
+branche possède un axe angulaire. Le regard indépendant du suivi et le
+regard du programme sont deux choix exclusifs pour ce même propriétaire.
+
+Le registre calcule ensemble les préférences linéaire et angulaire de
+la branche. Le suivi copie l'observation de pose liée dans sa preuve
+existante, projette la vitesse sous les contraintes d'évitement, puis
+appelle le résolveur et le validateur de pose existants. Ce raccord
+découle de la séparation steering/locomotion de Reynolds. Relire la pose
+après la liaison remplacerait l'observation qualifiée de la recette.
+Une phase de regard autonome ajouterait une autre autorité de mouvement.
+[Reynolds, steering et locomotion](https://www.red3d.com/cwr/papers/1999/gdc99steer.html).
+
+Le repère et l'instant de l'observation angulaire doivent correspondre
+à ceux de l'agent et de la source admise. Le repère de pose est relu aux
+frontières physiques. Ce contrôle applique la cohérence des repères
+datés décrite par tf2. Les services de pose et la source du programme
+restent possédés selon les contrats d'admission existants.
+[ROS 2, tf2 et repères datés](https://github.com/ros2/ros2_documentation/blob/rolling/source/ROS-Framework/interfaces/About-Tf2/About-Tf2.rst).
+
+ORCA contraint la translation avant la résolution de pose. La vitesse
+retournée doit conserver cette contrainte et le plafond terminal. La
+préférence angulaire et les trajectoires du corps passent ensuite par
+les preuves physiques du mouvement réellement préparé.
+[van den Berg et al., ORCA](https://gamma.cs.unc.edu/ORCA/).
+
+Une recette sans translation conserve la vitesse terminale du guide.
+Une recette sans regard conserve sa pose terminale, sous validation
+orientée. Les jonctions protégées conservent leur pose canonique et
+n'acquièrent aucune branche. Une rotation incompatible avec la jonction
+finale peut être refusée et conduire à l'arrêt observé. Le raccord
+n'ajoute pas de pont de reprise aux politiques orientées.
+
+`poseFromWorld` décrit une capacité du modèle indépendamment du choix
+de regard. Les préconditions C/Java qui imposaient une politique de
+regard fixe à sa création sont retirées. Le profil peut ainsi porter
+le programme conditionnel. L'ouverture et la préparation vérifient
+toujours les services du monde live et du snapshot réellement fournis.
+Les champs ABI 11 et les callbacks d'observation existants suffisent.
+
+Pour C recettes et B octets de clés, l'inspection facture O(C+B)
+crédits et conserve O(1) valeurs locales, hors comparaisons du registre.
+La copie de pose ajoute O(1) données à la liaison existante. Les essais
+de poids, le calcul des stratégies et la physique conservent leurs
+quotas et coûts propres. Ce lot ne mesure pas de gain de performance.
+[Contrat](kernel.md#guide-program-facing).

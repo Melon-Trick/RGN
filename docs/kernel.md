@@ -14008,3 +14008,37 @@ la demande de suivi. Le callback reçoit la requête et la portée
 d’acquisition de la branche, puis retourne les observations et leur
 époque. [Décisions](architecture.md#guide-program-host-observations)
 et [contrats C/Java](build.md#guide-program-host-binding).
+
+<a id="guide-program-facing"></a>
+## Recettes de regard pendant le suivi
+
+T172 P37c4 raccorde l'axe angulaire des recettes au suivi admis.
+Le profil choisit `steering().program(...)` puis
+`following().useSteeringProgram()`. L'admission transmet la source
+d'observations via `NavigationFollowingInput.programSource`. Le monde
+live fournit les services de pose et de validation de
+`SteeringFollowingWorld`. Le programme possède ses branches et ses clés.
+
+Chaque phase éditable lie une seule recette puis compose ses axes dans
+le registre. La pose observée, son époque et sa préférence angulaire
+rejoignent la preuve orientée existante. Aucune seconde acquisition de
+pose n'est nécessaire. Le résolveur préserve position et support du
+guide et la vitesse projetée. Le validateur contrôle le mouvement
+complet avant la commande sous l'unique autorité déjà engagée.
+
+Une branche peut sélectionner seulement le regard ou seulement la
+translation. La première garde la vitesse du guide, la seconde sa
+pose terminale. Une jonction protégée ne sélectionne aucune branche.
+Son raccord de pose conserve la preuve physique. Une accélération de
+retour excessive refuse la commande et conserve l'autorité jusqu'à
+l'arrêt confirmé. Les observations périmées et les changements de
+repère sont refusés avant la résolution de locomotion.
+
+Java compose les mêmes choix via les sections du profil et
+`PathFollowing.ProgramSource`. Les observations passent dans le
+transport existant, y compris les cibles de vitesse angulaire. Le
+catalogue C/Java accepte `poseFromWorld` sans politique de regard fixe.
+La capacité de pose du monde reste vérifiée à l'ouverture et à la
+préparation. Le transport conserve ABI 11.
+
+[Décisions, alternatives et limites](architecture.md#guide-program-facing).

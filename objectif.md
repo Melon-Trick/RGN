@@ -77,20 +77,35 @@ Windows et Linux. Les choix d’API nouveaux suivent la revue sourcée
 prévue ci-dessus. Archiver l’exemple compilé et les preuves avant
 de faire évoluer le lot suivant.
 
-##### P37c4 — orientation choisie par le programme de suivi
+##### P37c5 — audit de livraison du grand chaînage C++ et Java
 
-La [source d’observations C++/C/Java](docs/build.md#guide-program-host-binding)
-alimente les recettes de translation. Le suivi orienté sait déjà
-résoudre une pose à partir de préférences linéaire et angulaire et
-valider son mouvement. Le regard sélectionné dans une recette du
-programme doit rejoindre cette préparation et le même propriétaire.
+U25 demande une composition native utilisable des profils, demandes et
+sessions. Les sous-chaînes et le [regard conditionnel du suivi](docs/build.md#guide-program-facing)
+ont leurs preuves ciblées. Vérifier maintenant l'exemple complet depuis
+les points d'entrée ordinaires avant de déclarer le grand DSL qualifié.
+Le backlog global reste 17/22 et les autres exigences restent applicables.
 
-Prochaine action concrète. Auditer les contraintes de
-`OrientedFollowing::prefer`, la provenance de l'observation de pose
-dans la recette liée et les frontières qui autorisent une modification
-de pose. Comparer le raccord au résolveur de pose et à la preuve
-existants avec les autres compositions possibles. Documenter le choix,
-les alternatives et les limites avec trois sources primaires avant
-de modifier le contrat. Qualifier un trajet natif et Java qui choisit
-des recettes de regard différentes, la validation de l'époque,
-les jonctions protégées et la composition avec l'évitement.
+Prochaine action concrète. Confronter l'exemple utilisateur et U19–U25
+aux consommateurs `joined_movement_tests.cpp::nativeChain`,
+`SourceCompositionContract chain` et `OrientedContextContract program-facing`.
+Construire une correspondance précise entre vocabulaire natif, façade Java,
+propriétaires et terminaux. Vérifier corps, mouvements explicitement choisis,
+domaines, recherche/réparation, smoothing composé, steering conditionnel,
+évitement, suivi/reprise, quotas et commandes observées. Distinguer les
+réglages de profil des données live et des permissions d'admission.
+
+Relever les entrées avancées qui demandent encore une invocation directe
+et les capacités manquantes. Corriger les écarts qui empêchent réellement
+la composition convenue par les propriétaires existants. Pour chaque
+nouveau choix de contrat, documenter raisons, alternatives, limites et
+trois sources primaires indépendantes avant l'implémentation. Les
+[décisions du raccord de regard](docs/architecture.md#guide-program-facing)
+restent applicables et ne demandent aucune nouvelle approbation.
+
+La validation vise trois à cinq catégories de comportement couvrant les
+trajets composés, les refus, les ressources et les durées de vie sur
+Windows et Linux, en ciblant seulement les composants modifiés et leurs
+régressions directes. Une capacité avancée déjà disponible par une entrée
+Java directe doit être documentée. Une capacité absente reste explicite
+au backlog. Archiver l'exemple compilé, la correspondance et les preuves
+dans docs/ avant de clore ce lot et de choisir la tâche suivante.
