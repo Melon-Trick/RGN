@@ -11215,3 +11215,29 @@ de ce périmètre.
 Les recettes à plusieurs axes demandent encore un contrat
 d’observations de suivi. Backlog global **17/22**.
 [Décisions](architecture.md#conditional-guide-following-binding).
+
+<a id="guide-program-host-observations"></a>
+## Observations hôte du suivi conditionnel natif
+
+T172 P37c3a exerce quatre cas dans le noyau C++.
+
+- Le trajet compose une préférence radiale et tangentielle avec
+  une cible observée, puis change de recette selon la vitesse
+  reçue. L’hôte confirme la vitesse de la jonction et l’arrivée.
+- Les refus couvrent la donnée absente, le repère ou la version
+  incohérents, le quota consommé et la révocation de l’époque.
+  La jonction fixe n’acquiert aucune branche.
+- La révocation après l’évaluation de préférence est détectée
+  par la validation physique avant publication de la commande.
+- L’admission du plan et de la session compose une source de
+  translation avec l’orientation indépendante et l’évitement.
+  La projection et la résolution gardent le plafond terminal.
+
+Windows et Linux ont chacun passé 28 exécutions ciblées du
+suivi, de l’évitement et du trajet mixte. Sous Linux, le cas de
+révocation a aussi été lancé directement dans le binaire du contrat.
+clang-format 22.1.8 a contrôlé les 487 fichiers. Les six fichiers
+C++ modifiés ont été analysés sans diagnostic de nommage.
+
+[Contrat](kernel.md#guide-program-host-observations) et
+[décisions](architecture.md#guide-program-host-observations).

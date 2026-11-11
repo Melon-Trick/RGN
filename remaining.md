@@ -137,7 +137,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   sélectionne la translation sous la même autorité. Le
   [transport C/Java](docs/build.md#conditional-guide-following-binding)
   exerce ce choix depuis le profil, la demande et le trajet mixte.
-  Les besoins d’observation des recettes de suivi à plusieurs axes restent à auditer.
+  Les [observations hôte de translation](docs/build.md#guide-program-host-observations)
+  alimentent la recette sélectionnée dans le suivi C++. Le portage C/Java
+  et les recettes de regard sélectionnées par programme restent ouverts.
   Le [suivi fluent natif](docs/build.md#native-profile-following-chain)
   possède ses clés/poids/axes et le cap existant de raccord de guide. La
   [politique native de reprise](docs/build.md#native-recovery-policy) distingue

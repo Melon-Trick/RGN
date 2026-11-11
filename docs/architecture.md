@@ -4601,3 +4601,33 @@ résolution existantes.
 [Microsoft, ABI x64](https://learn.microsoft.com/en-us/cpp/build/x64-calling-convention?view=msvc-170),
 [Oracle, descripteurs FFM](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/package-summary.html).
 [Validation](build.md#conditional-guide-following-binding).
+
+<a id="guide-program-host-observations"></a>
+## T172 P37c3a — acquisition de la recette de translation
+
+Le guide donne un point et une durée. L’état du corps vient du reçu
+et de l’observation courante. Le monde orienté donne la pose, la
+cible de regard et, le cas échéant, la prédiction du corps. Une
+source de recette admise par l’hôte apporte les données typées
+manquantes après la sélection de la branche. Cette frontière est
+comparable au contrôleur recevant plan et état dans
+[Nav2](https://ros-navigation.github.io/mkdocs.nav2.org/rolling/tutorials/plugin_tutorials/writing_new_controller_plugin/writing_new_controller_plugin/).
+
+Attribuer un mouvement à un point du guide fabriquerait une
+observation. Interroger tous les axes avant la sélection mêlerait
+les durées de vie de la pose et de la translation et consommerait
+du travail pour les branches inactives. Chaque requête porte son
+repère et son temps, comme les entrées qualifiées des requêtes
+[tf2](https://index.ros.org/p/tf2/). Le résultat est une préférence
+soumise à l’évitement et à la préparation du mouvement, selon la
+frontière steering et locomotion de
+[Reynolds](https://www.red3d.com/cwr/papers/1999/gdc99steer.html).
+
+Le noyau partage un propriétaire de source et conserve O(1) données
+de liaison par décision. Une traversée des gardes et une acquisition
+s’ajoutent au suivi, avec le même grant et le même scratch.
+Le travail du registre et de l’hôte est distinct. Les contrôles de
+repère aux frontières de décision et de publication utilisent O(1)
+métadonnées. Le plafond terminal est contrôlé après projection et
+après résolution de pose. Le profil ne renouvelle aucun grant.
+[Contrat](kernel.md#guide-program-host-observations).

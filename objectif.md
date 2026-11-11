@@ -77,23 +77,23 @@ Windows et Linux. Les choix d’API nouveaux suivent la revue sourcée
 prévue ci-dessus. Archiver l’exemple compilé et les preuves avant
 de faire évoluer le lot suivant.
 
-##### P37c3 — observations hôte des recettes de suivi
+##### P37c3b — transport des observations hôte de translation
 
-Le [suivi conditionnel C++ et Java](docs/build.md#conditional-guide-following-binding)
-dispose de l'état observé et du point de visée du guide pour chaque
-recette linéaire. L'orientation indépendante a sa propre observation.
-Les autres recettes peuvent demander une cible mobile, un plan, une
-prédiction ou une consigne d'axe. Les déclarer utilisables dans le
-suivi exige de les relier à des observations réelles et au même
-admissionnaire physique.
+Le [contrat natif qualifié](docs/build.md#guide-program-host-observations)
+acquiert les observations de la seule branche de translation choisie.
+Le C et Java doivent donner au plan ou à la session la même capacité
+via l'admission de suivi. La source est réutilisée aux jonctions
+suivantes et le résultat de chaque appel reste local à l'évaluation.
+Le portage doit conserver les refus de révision, les quotas et le
+plafond physique.
 
-Prochaine action concrète. Confronter les observations du guide, de
-`SteeringFollowingWorld` et de `SteeringObservationSource` aux
-recettes du registre. Relever pour chaque axe les champs disponibles,
-leur repère, leur époque et leur provenance, puis comparer les voies
-de réutilisation des deux contrats existants. Préserver l'acquisition
-de la seule branche choisie, les fenêtres du guide, la projection
-d'évitement et le reçu sous la même autorité. Documenter la décision
-et ses alternatives avec trois sources primaires indépendantes avant
-d'étendre le contrat. Exercer les axes, les observations absentes
-ou périmées, les quotas et la parité C++/Java sur un hôte générique.
+Prochaine action concrète. Comparer la source ponctuelle du programme
+de steering aux callbacks déjà retenus par les owners de navigation.
+La mémoire de `FollowingWire.admit` est limitée à l'appel d'admission.
+Le callback et son contexte doivent rester valides pendant le suivi
+engagé. Définir leur transfert à l'admission réussie et leur
+libération après refus, remplacement et fermeture, en s'appuyant sur
+les owners existants. Documenter le choix et les alternatives avec
+trois sources indépendantes. Réutiliser le décodage des observations
+et le grant natif. Qualifier la parité C/Java sur Windows et Linux,
+puis traiter les recettes de regard choisies par le programme.

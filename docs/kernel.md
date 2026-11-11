@@ -13963,8 +13963,9 @@ profileBuilder.steering(steeringSettings).program(program).end()
 ```
 
 La sélection dans `following` utilise le programme effectif du profil.
-L’admission contrôle toutes les recettes et le registre de suivi. Un
-choix contient une seule base linéaire. À une jonction éditable, les
+L’admission contrôle toutes les recettes et le registre de suivi.
+Avec le seul point du guide, un choix contient une base linéaire.
+À une jonction éditable, les
 gardes sélectionnent une recette sur l’état observé et le guide
 fournit son point de visée. Les jonctions protégées conservent leur
 comportement. La préférence entre ensuite dans les essais de vitesse,
@@ -13975,9 +13976,7 @@ Une recette qui requiert une cible mobile peut être enregistrée.
 Si elle est sélectionnée, le validateur du registre refuse les données
 manquantes. Le suivi conserve cette erreur sans essayer une autre
 branche. Les axes indépendants peuvent fournir l’orientation à
-partir de leurs propres observations. Les modes qui requièrent
-d’autres axes dans la recette doivent recevoir un contrat d’observation
-adapté avant leur admission.
+partir de leurs propres observations.
 
 Le suivi conditionnel explicite exige l’admission `follow`.
 Le C++ expose l’indice de branche dans les statistiques de l’évaluation
@@ -13985,3 +13984,23 @@ du suivi. Java sélectionne le même programme via
 `following(...).useSteeringProgram()` et lit le choix effectif
 dans les rapports de sections. [Décisions](architecture.md#conditional-guide-following)
 et [contrats C/Java](build.md#conditional-guide-following-binding).
+
+<a id="guide-program-host-observations"></a>
+### Observations hôte de la recette de suivi
+
+L’admission C++ accepte une `PathSteeringProgramSource` partagée dans
+`NavigationFollowingInput::programSource`. Aux jonctions éditables,
+elle reçoit la branche sélectionnée, l’état du corps, le repère et
+le temps, la durée de la phase et le point de visée borné du guide.
+Elle lie la recette fournie et rend une observation portant le même
+corps, la même source, la même version et la même époque. Le programme
+refuse un binding qui appartient à une autre recette. Le registre
+valide les données de cible, de plan et de consigne.
+
+Le programme peut composer les axes de translation. La pose
+indépendante utilise le monde orienté déjà admis. Une limite de
+vitesse terminale guide la projection et est certifiée sur les
+vitesses candidates et résolues. Le repère est recontrôlé pendant
+la validation physique qui précède la commande. Les recettes de
+regard et le mouvement passif restent hors de ce contrat de translation.
+[Décisions](architecture.md#guide-program-host-observations).
