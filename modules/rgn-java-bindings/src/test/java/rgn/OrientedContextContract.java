@@ -15,7 +15,13 @@ import rgn.internal.ffm.RgnSnapshotPoseHost;
 import rgn.motion.following.OrientedFollowing;
 import rgn.motion.following.OrientedFollowing.Binding;
 import rgn.motion.following.OrientedFollowing.PoseSample;
+import rgn.motion.following.PathFollowing;
+import rgn.motion.following.ProfileFollowing;
 import rgn.motion.following.PathFollowing.Admission;
+import rgn.motion.steering.Steering;
+import rgn.motion.steering.SteeringGuard;
+import rgn.motion.steering.SteeringProgram;
+import rgn.motion.steering.SteeringRecipe;
 import rgn.motion.steering.SteeringPhase.Endpoint;
 import rgn.motion.steering.SteeringPhase.Locomotion;
 import rgn.motion.steering.SteeringPhase.Proof;
@@ -40,6 +46,8 @@ import rgn.navigation.execution.MovementExecution.Issue;
 import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.navigation.execution.MovementExecution.Receipt;
 import rgn.navigation.profile.NavigationProfile;
+import rgn.navigation.profile.ProfileComposition;
+import rgn.navigation.configuration.NavigationSections;
 import rgn.navigation.search.IncrementalStrategy;
 import rgn.navigation.session.NavigationSession;
 import rgn.support.Revision;
@@ -73,13 +81,20 @@ public final class OrientedContextContract {
         }
     }
     private static final class Live implements OrientedFollowing.Host {
-        final OrientedFollowingContract.Host base =
-            new OrientedFollowingContract.Host(false, false, false);
+        final OrientedFollowingContract.Host base;
+        int observations;
         RuntimeException observeError, poseError;
         Runnable onObserve;
         boolean stale;
+        Live() {
+            base = new OrientedFollowingContract.Host(false, false, false);
+        }
+        Live(NavigationContextContract.Host geometry) {
+            base = new OrientedFollowingContract.Host(geometry);
+        }
         @Override
         public OrientedFollowing.Observed observe(Observation body, long available) {
+            ++observations;
             if (onObserve != null) {
                 var action = onObserve;
                 onObserve = null;
@@ -127,27 +142,47 @@ public final class OrientedContextContract {
                                   1);
         }
     }
-    private static NavigationProfile profile(boolean flying) {
+    private static NavigationProfile profile(boolean flying, SteeringProgram program) {
         var model = new CubicMovement(
             new Revision(3, 1), 100, 100, 100, 10, 3.25, 2, 1, 0, 0, MovementMetric.SPATIAL,
             flying ? Contact.ENDPOINT_SUPPORT : Contact.CONTINUOUS_SUPPORT,
             flying ? EndpointSupport.FORBIDDEN : EndpointSupport.REQUIRED);
-        try (var builder = profileBuilder(flying, null)) {
+        var composition = program == null ? null : new ProfileComposition.Settings(
+            new ProfileComposition.Revisions(new Revision(190, 1), new Revision(200, 1),
+                                             new Revision(200, 2)),
+            new NavigationProfile.SetupLimits(WORK, 262144, 1, 64, 8192, 8192),
+            new ProfileComposition.CaptureLimits(8192, 16, 32, 32, 64, 65536),
+            new ProfileComposition.StagingLimits(4096, 8, 65536, 1), 128, 65536, 1, 65536);
+        try (var builder = profileBuilder(flying, composition)) {
+            if (program == null) {
+                builder.orientedFollowing(OrientedFollowingContract.fixedPosePolicy());
+            } else {
+                builder.steering(new NavigationSections.SteeringSettings(
+                            ProfileSteeringContract.steeringSettings(true), 2, 65536,
+                            new Steering.CompositionSettings(OptionalDouble.empty(), OptionalDouble.empty()),
+                            Optional.empty()))
+                    .program(program).end()
+                    .following(new ProfileFollowing.Parameters(
+                        1, 64, new ProfileFollowing.Limits(2, 4, 8, 1, 128, 65536, 65536),
+                        Optional.empty()))
+                    .useSteeringProgram().weights(List.of(0.)).end();
+            }
             return builder
                 .movements(List.of(new NavigationProfile.NamedMove("host.custom", model,
                                                                    OptionalDouble.of(100), true)),
                            List.of("host.custom"))
-                .orientedFollowing(OrientedFollowingContract.fixedPosePolicy())
                 .repair(new NavigationProfile.RepairSettings(
                     new Revision(202, 1), IncrementalStrategy.LPA_STAR, 1 << 20, 128))
                 .resolve(new Revision(200, 1), new Revision(201, 1),
-                         new NavigationProfile.SetupLimits(WORK, 8192, 1, 64, 8192, 8192));
+                         composition == null
+                             ? new NavigationProfile.SetupLimits(WORK, 8192, 1, 64, 8192, 8192)
+                             : composition.setup());
         }
     }
     private static final class Setup implements AutoCloseable {
         final boolean flying, repair;
         final NavigationContextContract.Host geometry = new NavigationContextContract.Host();
-        final Live live = new Live();
+        final Live live;
         final Snapshot snapshot = new Snapshot();
         final NavigationContext context;
         final AgentPlanRequest request;
@@ -159,15 +194,20 @@ public final class OrientedContextContract {
         }
         Setup(boolean flying, boolean repair, boolean protectedPose, long wire, long callbackWire,
               boolean install) {
+            this(flying, repair, protectedPose, wire, callbackWire, install, null);
+        }
+        Setup(boolean flying, boolean repair, boolean protectedPose, long wire, long callbackWire,
+              boolean install, SteeringProgram program) {
             this.flying = flying;
             this.repair = repair;
+            live = program == null ? new Live() : new Live(geometry);
             var initial = NavigationContextContract.initial(flying);
             start = flying ? new State(new Vec3(1, 4, 4), ZERO, initial.support(), 0) : initial;
             goal = new State(new Vec3(7, start.position().y(), start.position().z()), ZERO,
                              start.support(), protectedPose ? 10200000 : 0);
             context = context(flying, geometry, CONTEXT);
             AgentPlanRequest created = null;
-            try (var root = profile(flying)) {
+            try (var root = profile(flying, program)) {
                 created = context.agent(42, new AgentPlanRequest.Limits(wire));
                 request = created;
                 request.usingProfile(root)
@@ -454,6 +494,146 @@ public final class OrientedContextContract {
                     "applied observed stop releases the sole authority");
         }
     }
+    private static SteeringProgram guideProgram() {
+        var limits = new SteeringRecipe.Limits(128, 8192, 4096, 2048);
+        try (var builder = SteeringProgram.builder(new SteeringProgram.Limits(
+                 new SteeringGuard.Limits(1, 1, 1), 8192, 2, 8192, 8192, 8192, 32768));
+             var first = SteeringRecipe.builder(limits).linear("rgn.seek").facing("rgn.face-target")
+                             .build().recipe().orElseThrow();
+             var last = SteeringRecipe.builder(limits).facing("rgn.match-angular-velocity")
+                            .build().recipe().orElseThrow()) {
+            return builder.when(SteeringGuard.test(new Steering.Condition(
+                                    Steering.SupportCondition.PRESENT, OptionalDouble.empty())), first)
+                .otherwise(last).build().program().orElseThrow();
+        }
+    }
+
+    private static final class GuideObservations implements PathFollowing.ProgramCallbacks {
+        final Live host;
+        final boolean stale;
+        final int[] branches = new int[2];
+        GuideObservations(Live host, boolean stale) {
+            this.host = host;
+            this.stale = stale;
+        }
+        @Override
+        public Revision frame() {
+            return FRAME;
+        }
+        @Override
+        public PathFollowing.ProgramObservation acquire(PathFollowing.ProgramQuery query,
+                                                        SteeringProgram.Acquisition selected) {
+            require(selected.consume(1), "observation acquisition stays under the native grant");
+            ++branches[Math.toIntExact(selected.branch())];
+            var axes = selected.recipe();
+            var observed = query.observed();
+            var snapshot = host.base.observe(observed, selected.remainingWork()).snapshot();
+            var facing = snapshot.facing();
+            if (stale) {
+                facing = new Steering.FacingObservation(
+                    facing.forward(), facing.angularVelocity(),
+                    new Steering.Epoch(FRAME, observed.time() - .125), facing.upHint());
+            }
+            boolean rate = axes.facing().orElseThrow().equals("rgn.match-angular-velocity");
+            var value = new Steering.ExtendedComposition(
+                new Steering.Composition(new Steering.Target(query.guidePoint(), null),
+                    null, null, null,
+                    new Steering.Facing(axes.facing().orElseThrow(), facing,
+                        rate ? null : new Vec3(0, 1, 0), null,
+                        rate ? null : snapshot.facingTarget(), null)),
+                axes.linear().orElse(null), null, null,
+                axes.linear().isPresent() ? OptionalDouble.of(3) : OptionalDouble.empty(),
+                null, null, null,
+                rate ? new Steering.AngularVelocityTarget(new Vec3(0, .25, 0), query.epoch()) : null,
+                new Steering.CompositionSettings(OptionalDouble.empty(), OptionalDouble.empty()));
+            return new PathFollowing.ProgramObservation(SteeringProgram.Observation.ready(value),
+                observed.body(), observed.source(), observed.version(), query.epoch());
+        }
+    }
+
+    private static Admission admitProgram(Setup setup, GuideObservations observations) {
+        var request = OrientedFollowingContract.admission(
+            setup.repair ? setup.session.followingGuide().orElseThrow()
+                         : setup.plan.followingGuide().orElseThrow());
+        var source = new PathFollowing.Request(request.permissions(), request.policy(),
+            request.execution(), request.maximumPermissionBytes(), request.maximumWireBytes(),
+            request.work(), Optional.of(new PathFollowing.ProgramSource(observations, 8192)));
+        return setup.repair ? setup.session.follow(source) : setup.plan.follow(source);
+    }
+
+    private static void unsupportedPose(Setup setup) {
+        try {
+            if (setup.repair) {
+                try (var session = setup.request.openSession(REVISIONS, WORK)) {
+                    var report = session.report();
+                    for (int slice = 0; slice < 10000 && report.plan().status() == Status.PLANNING; ++slice)
+                        report = session.advance(64);
+                    require(report.plan().status() == Status.UNSUPPORTED,
+                            "missing pose service refuses session preparation " + report);
+                }
+            } else {
+                try (var plan = setup.request.open(REQUEST, WORK)) {
+                    var report = plan.report();
+                    for (int slice = 0; slice < 10000 && report.status() == Status.PLANNING; ++slice)
+                        report = plan.advance(64);
+                    require(report.status() == Status.UNSUPPORTED,
+                            "missing pose service refuses plan preparation " + report);
+                }
+            }
+        } catch (PlanningException failure) {
+            require(failure.report().status() == Status.UNSUPPORTED,
+                    "missing pose service refuses opening " + failure.report());
+        }
+    }
+
+    private static void programFacing() {
+        var choices = new int[2];
+        for (boolean flying : new boolean[] {false, true})
+            for (boolean repair : new boolean[] {false, true}) {
+                try (var program = guideProgram();
+                     var setup = new Setup(flying, repair, false, 4096, 4096, true, program)) {
+                    program.close();
+                    setup.open();
+                    var observations = new GuideObservations(setup.live, false);
+                    var admitted = admitProgram(setup, observations);
+                    require(admitted.committed(), "admit program-facing native chain");
+                    setup.drive(admitted, setup.live.base,
+                                new ExecutionDriver(42, WORLD, setup.start), true);
+                    require(setup.live.observations == 0,
+                            "only the selected program acquires the facing observation");
+                    for (int branch = 0; branch < choices.length; ++branch)
+                        choices[branch] += observations.branches[branch];
+                }
+            }
+        require(choices[0] > 0 && choices[1] > 0,
+                "the native program executes translation/facing and facing-only recipes");
+        for (boolean repair : new boolean[] {false, true}) {
+            try (var program = guideProgram();
+                 var setup = new Setup(false, repair, true, 4096, 4096, true, program)) {
+                setup.request.in(setup.plain());
+                unsupportedPose(setup);
+                setup.request.in(setup.world(setup.live, FRAME, 4096));
+                if (repair) {
+                    setup.request.planning(setup.plain());
+                    unsupportedPose(setup);
+                    setup.request.planning(setup.snapshotWorld(setup.snapshot));
+                }
+                setup.open();
+            }
+        }
+        try (var program = guideProgram();
+             var setup = new Setup(false, false, false, 4096, 4096, true, program)) {
+            setup.open();
+            var admitted = admitProgram(setup, new GuideObservations(setup.live, true));
+            require(admitted.committed(), "admit before a stale facing observation");
+            var proposal = admitted.execution().orElseThrow().propose(
+                new ExecutionDriver(42, WORLD, setup.start).current, .125);
+            require(proposal.command().isEmpty() && proposal.report().movement() == Status.STALE
+                        && proposal.report().authority() == Authority.FREE && setup.live.base.turns == 0,
+                    "a stale recipe pose is rejected before the host locomotion resolver");
+        }
+    }
+
     public static void main(String[] args) throws IOException, InterruptedException {
         NavigationContext.load(Path.of(args[0]));
         switch (args[1]) {
@@ -462,6 +642,7 @@ public final class OrientedContextContract {
         case "resources" -> resources();
         case "journeys" -> journeys();
         case "epochs" -> epochs();
+        case "program-facing" -> programFacing();
         default -> throw new AssertionError("unknown category");
         }
         System.out.println("PASS oriented context " + args[1]);

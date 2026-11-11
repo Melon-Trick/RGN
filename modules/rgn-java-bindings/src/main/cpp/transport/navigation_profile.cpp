@@ -313,8 +313,6 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
         auto model = declaration(entry);
         if (!model)
             return rgnInvalid;
-        if (model->poseFromWorld && !orientation)
-            return rgnUnsupported;
         if (!transfers.empty() && transfers.front().catalogueIndex == entries.size()) {
             const auto& transfer = transfers.front();
             const auto interval = [](RgnVelocityInterval value) {

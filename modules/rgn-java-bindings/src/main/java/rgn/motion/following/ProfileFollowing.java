@@ -27,7 +27,7 @@ public interface ProfileFollowing {
         }
     }
     ProfileFollowing linear(String key);
-    /** Use the resolved profile's conditional steering program for translation. */
+    /** Use the resolved profile's conditional program, including host-observed facing. */
     ProfileFollowing useSteeringProgram();
     ProfileFollowing weights(List<Double> values);
     ProfileFollowing axes(Axes value);

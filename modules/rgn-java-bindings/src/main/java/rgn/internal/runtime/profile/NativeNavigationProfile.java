@@ -209,9 +209,6 @@ public final class NativeNavigationProfile implements NavigationProfile {
                     continue;
                 }
                 var entry = (NamedMove) value;
-                if (entry.poseFromWorld() && !oriented) {
-                    throw failure(Status.UNSUPPORTED, 0);
-                }
                 RgnNamedProfileMove.poseFromWorld(named, entry.poseFromWorld() ? 1 : 0);
                 if (entry.gravityTransfer().isPresent()) {
                     var transfer = entry.gravityTransfer().get();

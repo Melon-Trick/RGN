@@ -534,8 +534,9 @@ val profileCommonContracts = listOf("values", "permissions", "ownership", "resou
     bindingTest("testProfileCommon${category.replaceFirstChar { it.uppercase() }}Java", "rgn.ProfileCommonContract", category = category)
 }
 
-val orientedContextContracts = listOf("values", "ownership", "resources", "journeys", "epochs").map { category ->
-    bindingTest("testOrientedContext${category.replaceFirstChar { it.uppercase() }}Java", "rgn.OrientedContextContract", category = category)
+val orientedContextContracts = listOf("values", "ownership", "resources", "journeys", "epochs", "program-facing").map { category ->
+    val suffix = category.split('-').joinToString("") { part -> part.replaceFirstChar { it.uppercase() } }
+    bindingTest("testOrientedContext${suffix}Java", "rgn.OrientedContextContract", category = category)
 }
 
 val testVolumeParityJava = bindingTest("testVolumeParityJava", "rgn.VolumeParityContract", parityDomain = "volume")
