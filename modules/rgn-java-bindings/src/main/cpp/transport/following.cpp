@@ -2,6 +2,7 @@
 #include "declared_input.h"
 #include "steering_wire.h"
 #include "steering_program.h"
+#include "steering_registry.h"
 #include <algorithm>
 #include <rgn/support/quota_resource.h>
 
@@ -371,11 +372,24 @@ extern "C" RgnStatus rgnFollowingAdmitWithProgramSource(RgnPlan* plan,
                                                         const RgnFollowingAdmissionInput* input,
                                                         const RgnFollowingProgramSource* source,
                                                         RgnFollowingAdmissionReport* output) {
+    return rgnFollowingAdmitWithRegistry(plan, input, source, nullptr, output);
+}
+
+extern "C" RgnStatus rgnFollowingAdmitWithRegistry(RgnPlan* plan,
+                                                   const RgnFollowingAdmissionInput* input,
+                                                   const RgnFollowingProgramSource* source,
+                                                   const RgnSteeringRegistry* registryHandle,
+                                                   RgnFollowingAdmissionReport* output) {
     if (!output)
         return rgnInvalid;
     *output = {};
     if (const auto status = access(plan); status != rgnReady)
         return status;
+    std::shared_ptr<const SteeringRegistry> registry;
+    if (registryHandle)
+        if (const auto status = steering_wire::shareRegistry(registryHandle, registry);
+            status != rgnReady)
+            return status;
     const auto* configured = ownerConfiguration(*plan);
     if (!configured || !configured->values().following)
         return rgnUnsupported;
@@ -448,7 +462,7 @@ extern "C" RgnStatus rgnFollowingAdmitWithProgramSource(RgnPlan* plan,
         return admit(*plan,
                      *input,
                      *output,
-                     {steering_wire::sharedBuiltInSteeringRegistry(),
+                     {registry ? registry : steering_wire::sharedBuiltInSteeringRegistry(),
                       {revision(input->permissions), revision(input->guide), models, fixed},
                       revision(input->policy),
                       std::move(observations)},

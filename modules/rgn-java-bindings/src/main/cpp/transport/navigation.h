@@ -298,7 +298,7 @@ typedef struct RgnSteeringExtendedComposition {
     const RgnSteeringAngularVelocity* angularVelocityTarget;
     const double *planeResponseTime, *rendezvousResponseTime;
 } RgnSteeringExtendedComposition;
-/* Immutable builtin-axis recipe; no observation or authority retained.
+/* Immutable axis recipe; no observation or authority retained.
  * All handle operations are confined to its creating thread. No use after destroy.
  * maximumBytes bounds native payload allocations; fixed owner/control bytes are
  * reported separately. Inspect keys borrow the live handle, never free them. */
@@ -4048,6 +4048,133 @@ RGN_JAVA_API RgnStatus rgnAgentRequestOpenSession(const RgnAgentRequest*,
                                                   RgnPlan**,
                                                   RgnSessionReport*);
 RGN_JAVA_API RgnStatus rgnAgentRequestDestroy(RgnAgentRequest*);
+
+/* Owned, thread-confined native registry. Limits and work cover custom
+ * registrations; integrated modes and standard allocator overhead are separate.
+ * Callback/user storage outlives the registry and every retained consumer. */
+typedef struct RgnSteeringRegistry RgnSteeringRegistry;
+enum {
+    rgnSteeringAxisLinear,
+    rgnSteeringAxisRadial,
+    rgnSteeringAxisTangential,
+    rgnSteeringAxisAngular,
+    rgnSteeringAxisNormal,
+    rgnSteeringAxisDrive
+};
+typedef struct RgnSteeringRegistryInput {
+    uint64_t maximumStrategies, maximumKeyBytes, work;
+} RgnSteeringRegistryInput;
+typedef struct RgnSteeringRegistryReport {
+    uint64_t strategies, keyBytes, work, handleBytes;
+} RgnSteeringRegistryReport;
+typedef struct RgnSteeringAlgorithmPlane {
+    RgnVec3 origin, normal;
+    double signedDistance;
+    RgnSteeringEpoch epoch;
+} RgnSteeringAlgorithmPlane;
+typedef struct RgnSteeringAlgorithmDrive {
+    uint32_t kind, reserved;
+    RgnSteeringDriveValue value;
+} RgnSteeringAlgorithmDrive;
+/* Exact, normalized callback input. Every pointer borrows this invocation. */
+typedef struct RgnSteeringAlgorithmInput {
+    RgnState observed;
+    RgnSteeringTarget target;
+    const RgnSteeringEpoch* epoch;
+    double interval;
+    const RgnVec3 *planeNormal, *reversalAxis;
+    const RgnSteeringFacingObservation* facing;
+    const RgnSteeringDisplacement* displacementPrediction;
+    const RgnSteeringFacingObservation* attitudeTarget;
+    const RgnSteeringAlgorithmPlane* plane;
+    const RgnSteeringAlgorithmDrive* drive;
+    const RgnSteeringAngularVelocity* angularVelocityTarget;
+    const RgnVec3* linearPlaneNormal;
+    const RgnSteeringRadiusProgram* radiusProgram;
+    const RgnSteeringEllipse* ellipse;
+    const RgnSteeringFrame* orbitFrame;
+    const RgnSteeringLead* lead;
+} RgnSteeringAlgorithmInput;
+typedef struct RgnSteeringAlgorithmSettings {
+    double maximumSpeed, maximumAcceleration, arrivalRadius, slowingRadius;
+    uint64_t maximumTerms, maximumScratchBytes;
+    const double* fleeDistance;
+    const RgnSteeringPredictionSettings* prediction;
+    const RgnSteeringRangeSettings* range;
+    const double* tangentialSpeed;
+    const RgnSteeringFacingSettings* facing;
+    const double *planeResponseTime, *rendezvousResponseTime;
+    const RgnSteeringSpringSettings* spring;
+} RgnSteeringAlgorithmSettings;
+typedef struct RgnSteeringAlgorithmResult {
+    RgnVec3 velocity;
+    uint32_t hasVelocity, passiveTranslation;
+    RgnSteeringIssue issue;
+    uint32_t reserved;
+} RgnSteeringAlgorithmResult;
+/* Validation uses the same signature and returns no velocity/passive output.
+ * Exceptions must be contained by an FFM stub before returning through C. */
+typedef RgnStatus (*RgnSteeringAlgorithm)(void* user,
+                                          const RgnSteeringAlgorithmInput*,
+                                          const RgnSteeringAlgorithmSettings*,
+                                          uint64_t context,
+                                          RgnSteeringAlgorithmResult*);
+typedef struct RgnSteeringAlgorithmDefinition {
+    void* user;
+    RgnSteeringAlgorithm calculate, validate;
+    uint32_t axis, reserved;
+} RgnSteeringAlgorithmDefinition;
+RGN_JAVA_API RgnStatus rgnSteeringRegistryCreate(const RgnSteeringRegistryInput*,
+                                                 RgnSteeringRegistry**,
+                                                 RgnSteeringRegistryReport*);
+RGN_JAVA_API RgnStatus rgnSteeringRegistryAdd(RgnSteeringRegistry*,
+                                              RgnSteeringKey,
+                                              const RgnSteeringAlgorithmDefinition*,
+                                              RgnSteeringRegistryReport*);
+RGN_JAVA_API RgnStatus rgnSteeringRegistryInspect(const RgnSteeringRegistry*,
+                                                  RgnSteeringRegistryReport*);
+RGN_JAVA_API RgnStatus rgnSteeringRegistryDestroy(RgnSteeringRegistry*);
+/* Context tokens expire when the callback returns. Failed consume/allocation
+ * is latched even if ignored. Scratch pointers must not escape the callback. */
+RGN_JAVA_API RgnStatus rgnSteeringAlgorithmRemaining(uint64_t context, uint64_t*);
+RGN_JAVA_API RgnStatus rgnSteeringAlgorithmConsume(uint64_t context, uint64_t credits);
+RGN_JAVA_API RgnStatus rgnSteeringAlgorithmAllocate(uint64_t context,
+                                                    uint64_t bytes,
+                                                    uint64_t alignment,
+                                                    void**);
+RGN_JAVA_API RgnStatus rgnSteeringRegistryEvaluate(const RgnSteeringRegistry*,
+                                                   const RgnSteeringInput*,
+                                                   const RgnSteeringTerm*,
+                                                   uint64_t terms,
+                                                   const RgnSteeringSpringSettings*,
+                                                   RgnSteeringReport*);
+RGN_JAVA_API RgnStatus rgnSteeringRegistryCompose(const RgnSteeringRegistry*,
+                                                  const RgnSteeringInput*,
+                                                  const RgnSteeringExtendedComposition*,
+                                                  const RgnSteeringSpringSettings*,
+                                                  RgnSteeringExtendedReport*);
+/* Null registry preserves the integrated registry for the legacy wrappers. */
+RGN_JAVA_API RgnStatus rgnSteeringRecipeCreateWithRegistry(const RgnSteeringRecipeInput*,
+                                                           const RgnSteeringRegistry*,
+                                                           RgnSteeringRecipe**,
+                                                           RgnSteeringRecipeReport*);
+RGN_JAVA_API RgnStatus rgnSteeringRegistryComposeRecipe(const RgnSteeringRegistry*,
+                                                        const RgnSteeringRecipe*,
+                                                        const RgnSteeringInput*,
+                                                        const RgnSteeringExtendedComposition*,
+                                                        const RgnSteeringSpringSettings*,
+                                                        RgnSteeringExtendedReport*);
+RGN_JAVA_API RgnStatus rgnSteeringRegistryComposeProgram(const RgnSteeringRegistry*,
+                                                         const RgnSteeringProgram*,
+                                                         const RgnSteeringInput*,
+                                                         const RgnSteeringDataSource*,
+                                                         const RgnSteeringSpringSettings*,
+                                                         RgnSteeringSelectionReport*);
+RGN_JAVA_API RgnStatus rgnFollowingAdmitWithRegistry(RgnPlan*,
+                                                     const RgnFollowingAdmissionInput*,
+                                                     const RgnFollowingProgramSource*,
+                                                     const RgnSteeringRegistry*,
+                                                     RgnFollowingAdmissionReport*);
 
 #ifdef __cplusplus
 }

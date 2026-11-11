@@ -10,6 +10,7 @@ add_library(rgn_java SHARED src/main/cpp/transport/navigation.cpp src/main/cpp/t
     src/main/cpp/transport/planar_controls.cpp src/main/cpp/transport/steering.cpp
     src/main/cpp/transport/steering_targets.cpp
     src/main/cpp/transport/steering_recipe.cpp
+    src/main/cpp/transport/steering_registry.cpp
     src/main/cpp/transport/steering_program.cpp
     src/main/cpp/transport/flock.cpp
     src/main/cpp/transport/queue.cpp
@@ -148,6 +149,8 @@ if(BUILD_TESTING)
     target_compile_features(rgn_java_contract PRIVATE c_std_11)
     target_link_libraries(rgn_java_contract PRIVATE rgn_java)
     add_test(NAME rgn.java-ground-contract COMMAND rgn_java_contract)
+    add_test(NAME rgn.java-steering-registry-following COMMAND rgn_java_contract registry)
+    add_test(NAME rgn.java-following-shared-driver COMMAND rgn_java_contract following)
     add_executable(rgn_java_sampled_search_contract src/test/c/sampled_search_contract.c)
     target_compile_features(rgn_java_sampled_search_contract PRIVATE c_std_11)
     target_link_libraries(rgn_java_sampled_search_contract PRIVATE rgn_java)
@@ -224,6 +227,16 @@ if(BUILD_TESTING)
             COMMAND rgn_java_profile_steering_program_contract "${category}")
     endforeach()
     add_executable(rgn_java_steering_recipe_contract src/test/cpp/steering_recipe_contract.cpp)
+    add_executable(rgn_java_steering_registry_contract src/test/cpp/steering_registry_contract.cpp)
+    target_compile_features(rgn_java_steering_registry_contract PRIVATE cxx_std_20)
+    target_link_libraries(rgn_java_steering_registry_contract PRIVATE rgn_java Threads::Threads)
+    if(MINGW)
+        target_link_options(rgn_java_steering_registry_contract PRIVATE -static -static-libgcc -static-libstdc++)
+    endif()
+    foreach(category composition contracts resources ownership)
+        add_test(NAME "rgn.java-steering-registry-${category}"
+            COMMAND rgn_java_steering_registry_contract "${category}")
+    endforeach()
     add_executable(rgn_java_steering_program_contract src/test/cpp/steering_program_contract.cpp)
     target_compile_features(rgn_java_steering_program_contract PRIVATE cxx_std_20)
     target_link_libraries(rgn_java_steering_program_contract PRIVATE rgn_java Threads::Threads)

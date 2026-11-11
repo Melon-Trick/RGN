@@ -1,5 +1,21 @@
 # Validation pendant la conception de la refonte
 
+Pour P38, cibler `rgn.java-steering-registry-*` pour les inscriptions,
+callbacks, recettes/programmes et le suivi Ground réellement exécuté.
+Ajouter les régressions directes `rgn.java-steering-recipe-*`,
+`rgn.java-steering-program-*` et `rgn.java-profile-steering-program-*`.
+Le filtre de programme inclut les phases. Construire aussi
+`rgn_java_steering_program_phase_contract` avant CTest pour que les
+exécutables de ces régressions correspondent à la bibliothèque courante.
+Les appels directs sont couverts par `rgn.java-steering-contract` et le
+driver partagé par `rgn.java-following-shared-driver`, sans lancer les
+autres cas du contrat Ground regroupé.
+Vérifier validation à poids nul, axes, épuisements ignorés, jetons expirés,
+confinement et fermeture refusée tant que le suivi retient le registre.
+Les choix intégrés doivent conserver leurs résultats et diagnostics.
+Réutiliser les arbres Windows/Linux. La fondation C seule ne qualifie
+ni une façade Java personnalisée ni toutes les phases physiques locales.
+
 Pour P37c5, confronter les déclarations C++/C/Java et leurs consommateurs
 avant d'actualiser le tableau de couverture. Cibler
 `rgn.navigation-source-{chain,resources,ownership}`,

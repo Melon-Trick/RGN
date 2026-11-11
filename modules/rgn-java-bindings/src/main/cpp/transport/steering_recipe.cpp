@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "steering_recipe.h"
+#include "steering_registry.h"
 #include "plan.h"
 #include <limits>
 #include <thread>
@@ -132,6 +133,13 @@ RgnSteeringRecipeInfo rgn_java::steering_wire::recipeInfo(const SteeringRecipe& 
 extern "C" RgnStatus rgnSteeringRecipeCreate(const RgnSteeringRecipeInput* input,
                                              RgnSteeringRecipe** handle,
                                              RgnSteeringRecipeReport* output) {
+    return rgnSteeringRecipeCreateWithRegistry(input, nullptr, handle, output);
+}
+
+extern "C" RgnStatus rgnSteeringRecipeCreateWithRegistry(const RgnSteeringRecipeInput* input,
+                                                         const RgnSteeringRegistry* registryHandle,
+                                                         RgnSteeringRecipe** handle,
+                                                         RgnSteeringRecipeReport* output) {
     if (!handle || !output)
         return rgnInvalid;
     *handle = nullptr;
@@ -139,6 +147,10 @@ extern "C" RgnStatus rgnSteeringRecipeCreate(const RgnSteeringRecipeInput* input
     output->handleBytes = sizeof(RgnSteeringRecipe);
     if (CallGuard::busy())
         return rgnReentrant;
+    const SteeringRegistry* registry{};
+    if (registryHandle)
+        if (const auto status = borrowRegistry(registryHandle, registry); status != rgnReady)
+            return status;
     if (!input || input->normalVelocity > 1 || input->reserved
         || input->maximumBytes > std::numeric_limits<std::size_t>::max()
         || input->maximumKeyBytes > std::numeric_limits<std::ptrdiff_t>::max())
@@ -184,7 +196,7 @@ extern "C" RgnStatus rgnSteeringRecipeCreate(const RgnSteeringRecipeInput* input
                 (builder.*setters[index])({key->data, static_cast<std::size_t>(key->bytes)});
         if (input->normalVelocity)
             builder.normalVelocity();
-        auto built = builder.build(builtInSteeringRegistry());
+        auto built = builder.build(registry ? *registry : builtInSteeringRegistry());
         const auto& stats = built.statistics;
         output->keyBytes = stats.keyBytes;
         output->residentBytes = built.recipe ? stats.residentBytes : 0;

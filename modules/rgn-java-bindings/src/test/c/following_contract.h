@@ -38,12 +38,13 @@ followingAdvanceAxis(double* position, double* velocity, double first, double la
     *velocity += (first + last) * step / 2;
 }
 
-static int followingDrive(RgnPlan* plan,
-                          RgnObservation observation,
-                          RgnVec3 goal,
-                          int fenced,
-                          RgnStatus* blockAfterDeviation,
-                          const uint64_t* goalPose) {
+static int followingDriveWithRegistry(RgnPlan* plan,
+                                      RgnObservation observation,
+                                      RgnVec3 goal,
+                                      int fenced,
+                                      RgnStatus* blockAfterDeviation,
+                                      const uint64_t* goalPose,
+                                      const RgnSteeringRegistry* registry) {
     RgnFollowingGuide guide;
     if (!followingCheck(rgnFollowingGuide(plan, &guide) == rgnReady && guide.phaseCount >= 2,
                         "following needs a guide with an internal junction"))
@@ -61,22 +62,31 @@ static int followingDrive(RgnPlan* plan,
                                         .junctionCount = fenced ? 1 : 0,
                                         .work = 65536};
     RgnFollowingAdmissionReport admitted;
-    if (!followingCheck(rgnFollowingAdmit(plan, &input, &admitted) == rgnMemoryLimit
+    if (!followingCheck(rgnFollowingAdmitWithRegistry(plan, &input, NULL, registry, &admitted)
+                                == rgnMemoryLimit
                             && !admitted.admission.committed && admitted.work == 0,
                         "following permission bytes are checked before copying"))
         return 0;
     input.maximumPermissionBytes = 4096;
     ++input.guide.revision;
-    if (!followingCheck(rgnFollowingAdmit(plan, &input, &admitted) == rgnStale
+    if (!followingCheck(rgnFollowingAdmitWithRegistry(plan, &input, NULL, registry, &admitted)
+                                == rgnStale
                             && !admitted.admission.committed,
                         "stale following permissions preserve the guide"))
         return 0;
     input.guide = guide.revision;
-    if (!followingCheck(rgnFollowingAdmit(plan, &input, &admitted) == rgnReady
+    if (!followingCheck(rgnFollowingAdmitWithRegistry(plan, &input, NULL, registry, &admitted)
+                                == rgnReady
                             && admitted.admission.committed && admitted.admission.hasExecution
                             && admitted.hasPolicyReport && admitted.residentBytes
                             && admitted.guide.revision == guide.revision.revision,
                         "following admission installs the policy for the exact guide"))
+        return 0;
+
+    if (registry
+        && !followingCheck(rgnSteeringRegistryDestroy((RgnSteeringRegistry*)registry)
+                               == rgnAuthorityUnresolved,
+                           "the admitted native policy retains its registry"))
         return 0;
 
     int deviated = 0, recovered = 0;
@@ -167,4 +177,14 @@ static int followingDrive(RgnPlan* plan,
         }
     }
     return followingCheck(0, "following test exceeded its step bound");
+}
+
+static int followingDrive(RgnPlan* plan,
+                          RgnObservation observation,
+                          RgnVec3 goal,
+                          int fenced,
+                          RgnStatus* blockAfterDeviation,
+                          const uint64_t* goalPose) {
+    return followingDriveWithRegistry(
+        plan, observation, goal, fenced, blockAfterDeviation, goalPose, NULL);
 }

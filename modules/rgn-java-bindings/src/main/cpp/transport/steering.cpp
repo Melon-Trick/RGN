@@ -3,6 +3,7 @@
 #include "steering_wire.h"
 #include "steering_recipe.h"
 #include "steering_program.h"
+#include "steering_registry.h"
 #include <rgn/support/quota_resource.h>
 #include <array>
 #include <cmath>
@@ -276,7 +277,8 @@ SteeringEvaluation evaluate(const RgnSteeringInput& input,
                             const SteeringComposition* composition,
                             WorkBudget& work,
                             const RgnSteeringExtendedComposition* extension,
-                            const RgnSteeringSpringSettings* spring) {
+                            const RgnSteeringSpringSettings* spring,
+                            const SteeringRegistry* selectedRegistry = nullptr) {
     // Disable unused search/physical resources. The interval provides a valid
     // time unit for configuration validation; execution is never constructed.
     const auto profile = settings(input, extension, spring);
@@ -297,7 +299,7 @@ SteeringEvaluation evaluate(const RgnSteeringInput& input,
                     : SteeringStatus::invalidSettings,
                 {}};
     }
-    const auto& registry = builtInSteeringRegistry();
+    const auto& registry = selectedRegistry ? *selectedRegistry : builtInSteeringRegistry();
     auto builder = NavigationBuilder{};
     builder.configuration(*resolved.configuration);
     const auto when = input.epoch ? std::optional{epoch(*input.epoch)} : std::nullopt;
@@ -347,7 +349,8 @@ SteeringEvaluation evaluateTerms(const RgnSteeringInput& input,
                                  std::size_t count,
                                  WorkBudget& work,
                                  QuotaResource& conversion,
-                                 const RgnSteeringSpringSettings* spring) {
+                                 const RgnSteeringSpringSettings* spring,
+                                 const SteeringRegistry* registry = nullptr) {
     if ((count && !terms)
         || count > static_cast<std::size_t>(std::numeric_limits<std::ptrdiff_t>::max())
                        / sizeof(RgnSteeringTerm))
@@ -387,7 +390,7 @@ SteeringEvaluation evaluateTerms(const RgnSteeringInput& input,
                              term.weight,
                              term.target.motion ? &motions.back() : nullptr});
     }
-    return evaluate(input, converted, nullptr, work, nullptr, spring);
+    return evaluate(input, converted, nullptr, work, nullptr, spring, registry);
 }
 
 SteeringFacingObservation facingObservation(const RgnSteeringFacingObservation& value) noexcept {
@@ -540,13 +543,14 @@ SteeringEvaluation evaluateComposition(const RgnSteeringInput& input,
                                        const RgnSteeringComposition* value,
                                        WorkBudget& work,
                                        const RgnSteeringExtendedComposition* extension = nullptr,
-                                       const RgnSteeringSpringSettings* spring = nullptr) {
+                                       const RgnSteeringSpringSettings* spring = nullptr,
+                                       const SteeringRegistry* registry = nullptr) {
     CompositionStorage storage;
     SteeringComposition composition{};
     const auto status = decodeComposition(input, value, extension, work, storage, composition);
     if (status != SteeringStatus::ready)
         return {status, {}};
-    return evaluate(input, {}, &composition, work, extension, spring);
+    return evaluate(input, {}, &composition, work, extension, spring, registry);
 }
 } // namespace
 
@@ -780,12 +784,26 @@ extern "C" RgnStatus rgnSteeringRecipeCompose(const RgnSteeringRecipe* handle,
                                               const RgnSteeringExtendedComposition* observations,
                                               const RgnSteeringSpringSettings* spring,
                                               RgnSteeringExtendedReport* output) {
+    return rgnSteeringRegistryComposeRecipe(nullptr, handle, input, observations, spring, output);
+}
+
+extern "C" RgnStatus
+rgnSteeringRegistryComposeRecipe(const RgnSteeringRegistry* registryHandle,
+                                 const RgnSteeringRecipe* handle,
+                                 const RgnSteeringInput* input,
+                                 const RgnSteeringExtendedComposition* observations,
+                                 const RgnSteeringSpringSettings* spring,
+                                 RgnSteeringExtendedReport* output) {
     if (!output)
         return rgnInvalid;
     *output = {};
     const SteeringRecipe* recipe{};
     if (const auto status = borrowRecipe(handle, recipe); status != rgnReady)
         return status;
+    const SteeringRegistry* registry{};
+    if (registryHandle)
+        if (const auto status = borrowRegistry(registryHandle, registry); status != rgnReady)
+            return status;
     const CallGuard guard;
     return call(
         input,
@@ -795,7 +813,7 @@ extern "C" RgnStatus rgnSteeringRecipeCompose(const RgnSteeringRecipe* handle,
             if (!bound.composition)
                 return SteeringEvaluation{bound.status, {}};
             const auto composition = bound.composition->view();
-            return evaluate(value, {}, &composition, work, observations, spring);
+            return evaluate(value, {}, &composition, work, observations, spring, registry);
         },
         output);
 }
@@ -805,7 +823,8 @@ RgnStatus composeProgram(const RgnSteeringProgram* handle,
                          const RgnSteeringInput* input,
                          ProgramSource observations,
                          const RgnSteeringSpringSettings* spring,
-                         RgnSteeringSelectionReport* output) {
+                         RgnSteeringSelectionReport* output,
+                         const SteeringRegistry* registry = nullptr) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!output)
@@ -832,7 +851,8 @@ RgnStatus composeProgram(const RgnSteeringProgram* handle,
             if (!bound.composition)
                 return SteeringEvaluation{bound.status, {}};
             const auto composition = bound.composition->view();
-            auto result = evaluate(value, {}, &composition, work, &source.current(), spring);
+            auto result =
+                evaluate(value, {}, &composition, work, &source.current(), spring, registry);
             result.branch = bound.branch;
             result.statistics.work += bound.work;
             return result;
@@ -858,4 +878,63 @@ extern "C" RgnStatus rgnSteeringProgramComposeSource(const RgnSteeringProgram* h
     if (CallGuard::busy())
         return rgnReentrant;
     return composeProgram(handle, input, observations, spring, output);
+}
+
+extern "C" RgnStatus rgnSteeringRegistryEvaluate(const RgnSteeringRegistry* handle,
+                                                 const RgnSteeringInput* input,
+                                                 const RgnSteeringTerm* terms,
+                                                 uint64_t count,
+                                                 const RgnSteeringSpringSettings* spring,
+                                                 RgnSteeringReport* output) {
+    if (!output)
+        return rgnInvalid;
+    *output = {};
+    const SteeringRegistry* registry{};
+    if (const auto status = borrowRegistry(handle, registry); status != rgnReady)
+        return status;
+    const CallGuard guard;
+    return call(input, output, [&](const auto& value, auto& work, auto& conversion) {
+        return evaluateTerms(value, terms, count, work, conversion, spring, registry);
+    });
+}
+
+extern "C" RgnStatus rgnSteeringRegistryCompose(const RgnSteeringRegistry* handle,
+                                                const RgnSteeringInput* input,
+                                                const RgnSteeringExtendedComposition* composition,
+                                                const RgnSteeringSpringSettings* spring,
+                                                RgnSteeringExtendedReport* output) {
+    if (!output)
+        return rgnInvalid;
+    *output = {};
+    const SteeringRegistry* registry{};
+    if (const auto status = borrowRegistry(handle, registry); status != rgnReady)
+        return status;
+    const CallGuard guard;
+    return call(
+        input,
+        &output->preference,
+        [&](const auto& value, auto& work, auto&) {
+            return evaluateComposition(value,
+                                       composition ? &composition->axes : nullptr,
+                                       work,
+                                       composition,
+                                       spring,
+                                       registry);
+        },
+        output);
+}
+
+extern "C" RgnStatus rgnSteeringRegistryComposeProgram(const RgnSteeringRegistry* handle,
+                                                       const RgnSteeringProgram* program,
+                                                       const RgnSteeringInput* input,
+                                                       const RgnSteeringDataSource* observations,
+                                                       const RgnSteeringSpringSettings* spring,
+                                                       RgnSteeringSelectionReport* output) {
+    if (!output)
+        return rgnInvalid;
+    *output = {};
+    const SteeringRegistry* registry{};
+    if (const auto status = borrowRegistry(handle, registry); status != rgnReady)
+        return status;
+    return composeProgram(program, input, observations, spring, output, registry);
 }
