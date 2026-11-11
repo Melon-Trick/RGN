@@ -75,6 +75,8 @@ import rgn.navigation.profile.NavigationProfile.RepairSettings;
 import rgn.navigation.profile.ProfileComposition;
 import rgn.navigation.search.IncrementalStrategy;
 import rgn.navigation.search.SearchStrategy;
+import rgn.navigation.search.SearchRegistry;
+import rgn.navigation.search.SearchQuery.SearchException;
 import rgn.navigation.session.NavigationSession;
 import rgn.navigation.session.NavigationSession.Change;
 import rgn.navigation.volume.VolumeHost;
@@ -342,9 +344,43 @@ public final class SourceCompositionContract {
         return report;
     }
     private static void journeys(Optional<GravityTransfer> gravity) {
+        journeys(gravity, null);
+    }
+    static void selectedRegistryJourneys(SearchRegistry search) {
+        journeys(Optional.empty(), search);
+    }
+    static void selectedRegistryRefusal(SearchRegistry search, String key, Throwable expected) {
+        var host = new Host();
+        try (var context = NavigationContext.composition(setup(host), LIMITS, search);
+             var profile = profile(42, Optional.empty(), null, builder -> builder.routing()
+                 .search(key, new NavigationRequest.Search(1024, 2048, 1 << 22)));
+             var request = context.agent(42, new AgentPlanRequest.Limits(4096))) {
+            request.usingProfile(profile).in(new World(WORLD, new Vec3(0, -10, 0), host))
+                .from(floor(1, 1)).goal(floor(15, 2));
+            try (var plan = request.open(REQUEST, WORK)) {
+                try {
+                    ready(plan);
+                    throw new AssertionError("Missing custom composition failure");
+                } catch (PlanningException error) {
+                    require(error.report().status() == Status.CALLBACK_FAILURE && error.getCause() == expected,
+                            "composition uses selected factory and its own diagnostic");
+                }
+            }
+        }
+    }
+    private static void journeys(Optional<GravityTransfer> gravity, SearchRegistry search) {
         var host = new Host();
         var setup = setup(host);
-        try (var context = NavigationContext.composition(setup, LIMITS)) {
+        try (var context = search == null ? NavigationContext.composition(setup, LIMITS)
+                                         : NavigationContext.composition(setup, LIMITS, search)) {
+            if (search != null) {
+                try {
+                    search.close();
+                    throw new AssertionError("Composition did not retain registry");
+                } catch (SearchException error) {
+                    require(error.status() == Status.AUTHORITY_UNRESOLVED, "captured registry retained");
+                }
+            }
             long classifications = host.classifications;
             setup.ports().clear();
             setup.transfers().clear();

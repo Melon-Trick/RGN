@@ -252,8 +252,12 @@ public final class NativeAgentPlanRequest implements AgentPlanRequest {
         if (maximumWork < 0)
             throw new IllegalArgumentException("Negative planning work grant");
         enter();
-        try {
-            return NativePlan.open(false, this, callbacks,
+        try (var search = context.borrowSearch()) {
+            // One diagnostic per open, retained by this plan's callback owner.
+            // O(1) roots; no registry/table copy. Native/VM/host costs are separate.
+            var planCallbacks = search == null ? callbacks
+                : new HostCallbacks(callbacks, search.diagnostic()::failure);
+            return NativePlan.open(false, this, planCallbacks, search,
                                    (call, lifetime, callback, output, report) -> {
                                        var wire = new Payload(call, limits.maximumWireBytes());
                                        var request = RgnRevision.allocate(wire);
@@ -271,9 +275,11 @@ public final class NativeAgentPlanRequest implements AgentPlanRequest {
         if (maximumWork < 0)
             throw new IllegalArgumentException("Negative planning work grant");
         enter();
-        try {
+        try (var search = context.borrowSearch()) {
+            var planCallbacks = search == null ? callbacks
+                : new HostCallbacks(callbacks, search.diagnostic()::failure);
             return NativeNavigationSession.open(
-                this, callbacks, changedStates, NativeNavigationSession::new,
+                this, planCallbacks, search, changedStates, NativeNavigationSession::new,
                 (call, lifetime, snapshot, callback, output, report) -> {
                     var wire = new Payload(call, limits.maximumWireBytes());
                     var versions = RgnSessionRevisions.allocate(wire);

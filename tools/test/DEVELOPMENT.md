@@ -1,5 +1,17 @@
 # Validation pendant la conception de la refonte
 
+Pour P39.4b.2b, compiler Java hors ligne et cibler SearchContextContract :
+journeys, contracts, resources, ownership et publication. Trajets physiques
+Ground/Volume statiques et réparables, composition mixte à deux corps avec le
+registre sélectionné et les solveurs C++ intégrés ; factories Java limitées aux
+refus/lifetimes (ne qualifient pas leurs parcours physiques). Vérifier les causes
+par plan, create partiel, slots, fermeture, GC/confinement/réentrance et retirement.
+Régressions directes : cinq catégories SearchRegistryContract, les cinq catégories
+initiales NavigationContextContract (journeys/ownership/resources/epochs/values),
+SourceCompositionContract journeys/ownership et FollowingRegistryContract
+callbacks/ownership (HostCallbacks partagé). Windows/Linux, arbres/bibliothèques
+existants ; aucune reconstruction native ni campagne générale.
+
 Pour P39.4b.2a, compiler Java et cibler SearchRegistryContract : composition,
 contracts, resources, ownership et publication. Vérifier les états isolés,
 snapshots cached, workspace/consumer/scratch, refus ignorés, create partiel,

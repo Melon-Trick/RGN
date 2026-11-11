@@ -12018,3 +12018,50 @@ couche et les parcours physiques personnalisés Ground/Volume/mixte restent
 à qualifier. Le backlog reste **17/22** et P39.4b.2/T172 demeurent ouverts.
 [Contrat](kernel.md#public-static-registry),
 [architecture et sources](architecture.md#public-static-registry).
+
+<a id="captured-java-search-registry"></a>
+## Qualification du registre Java capturé — T172 P39.4b.2b
+
+Le 11 novembre 2026, **19 invocations JVM ciblées passent par OS**, Windows et
+Linux. Compilation Java
+main/bindingContract hors ligne, JDK/jextract 25 locaux, bibliothèques et arbres
+natifs existants. Windows utilise un PATH limité à Windows/System32, sans DLL
+runtime récupérée dans le shell. Aucune reconstruction native ou copie SDK.
+
+- SearchContextContract : journeys/contracts/resources/ownership/publication.
+  Ground/Volume statiques et réparables arrivent par commandes et reçus du
+  driver physique existant. Le parcours mixte passe pour deux corps et leurs
+  transferts distincts ; la fermeture du registre est refusée pendant capture.
+  Les solveurs intégrés utilisent zéro slot Java malgré ce registre partagé.
+- Les factories de refus prouvent la sélection personnalisée dans Ground,
+  Volume et Composition : create/report/advance en erreur, causes propres au
+  plan, état partiel détruit, absence de fallback et retirement unique. Deux
+  queries vivantes gardent leurs causes distinctes ; le plan en échec conserve
+  sa cause au prochain advance terminal sans rappeler le solveur hôte.
+- Slot plein refuse avant create sans éviction ; le premier état reste utilisable
+  et sa libération permet une nouvelle demande explicite. Cap wire nul de capture
+  rend MEMORY_LIMIT et libère l'emprunt. Mauvais thread, fermeture prématurée,
+  GC du propriétaire local et réentrance publique conservent les bons owners.
+  Un snapshot planning ne publie aucun chemin exécutable. Une exception close
+  est contenue, comptée côté Java, sans contaminer le plan suivant ; sa cause
+  reste accessible après fermeture du registre.
+- Régressions directes : SearchRegistryContract (cinq catégories),
+  NavigationContextContract journeys/ownership/resources/epochs/values (cinq),
+  SourceCompositionContract journeys/ownership (deux), FollowingRegistryContract
+  callbacks/ownership (deux). Le changement HostCallbacks est ainsi exercé avec
+  les chaînes historiques et le registre de suivi.
+
+Le premier test supposait à tort qu'un échec create devait faire échouer open.
+Lecture de NavigationBuilder/Plan : create peut rendre une query dont le
+snapshot est déjà en échec ; advance du plan propage ce statut. Le test ferme
+maintenant son handle même si l'échec est observé à cet advance. Les owners
+retiennent le même diagnostic lors des opérations, sans déplacer la création
+ou modifier le noyau pour satisfaire le test.
+
+Ces preuves ne qualifient pas une recherche Java générale ni ses parcours
+physiques personnalisés. Délégation native depuis la factory et clés par couche
+restent ouvertes ; backlog **17/22**, P39.4b.2/T172/objectifs globaux actifs.
+Pas de modification C++, campagne Studio ou nouveau gain CPU annoncé.
+Les cinq tâches testSearchContext*Java sont inscrites dans check.
+[Contrat](kernel.md#captured-java-search-registry),
+[choix et trois sources indépendantes](architecture.md#captured-java-search-registry).

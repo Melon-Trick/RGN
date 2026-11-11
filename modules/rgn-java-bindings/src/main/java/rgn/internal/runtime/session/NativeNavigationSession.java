@@ -19,6 +19,7 @@ import rgn.internal.ffm.RgnSnapshotPoseHost;
 import rgn.internal.runtime.navigation.NativeExecution;
 import rgn.internal.runtime.navigation.NativePlan;
 import rgn.internal.runtime.navigation.PlanAccess;
+import rgn.internal.runtime.search.NativeSearchRegistry;
 import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.context.SourceCompositionWire;
 import rgn.navigation.context.NavigationSourceComposition.Statistics;
@@ -88,12 +89,19 @@ public class NativeNavigationSession implements NavigationSession {
                                                              HostCallbacks callbacks,
                                                              long changedStates, Factory<S> factory,
                                                              OpenSession open) {
+        return open(retainedInputs, callbacks, null, changedStates, factory, open);
+    }
+    public static <S extends NativeNavigationSession> S open(Object retainedInputs,
+                                                             HostCallbacks callbacks,
+                                                             NativeSearchRegistry.Borrow search,
+                                                             long changedStates, Factory<S> factory,
+                                                             OpenSession open) {
         var snapshot = Arena.ofConfined();
         NavigationPlan owner = null;
         boolean transferred = false;
         try {
             owner = NativePlan.open(
-                true, retainedInputs, callbacks, (call, lifetime, callback, handle, report) -> {
+                true, retainedInputs, callbacks, search, (call, lifetime, callback, handle, report) -> {
                     var output = RgnSessionReport.allocate(call);
                     int status = open.open(call, lifetime, snapshot, callback, handle, output);
                     report.copyFrom(RgnSessionReport.plan(output));

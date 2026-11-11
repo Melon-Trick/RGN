@@ -59,6 +59,7 @@ import rgn.navigation.profile.NavigationProfile.NamedMove;
 import rgn.navigation.profile.NavigationProfile.RepairSettings;
 import rgn.navigation.search.IncrementalStrategy;
 import rgn.navigation.search.SearchStrategy;
+import rgn.navigation.search.SearchRegistry;
 import rgn.navigation.session.NavigationSession;
 import rgn.navigation.volume.VolumeHost;
 import rgn.navigation.volume.VolumeRequest;
@@ -144,6 +145,11 @@ public final class NavigationContextContract {
     static NavigationContext context(boolean flying, Host host, NavigationContext.Limits limits) {
         return flying ? NavigationContext.volume(VOLUME, host, limits)
                       : NavigationContext.ground(GROUND, host, limits);
+    }
+    static NavigationContext selectedContext(boolean flying, Host host, NavigationContext.Limits limits,
+                                             SearchRegistry search) {
+        return flying ? NavigationContext.volume(VOLUME, host, limits, search)
+                      : NavigationContext.ground(GROUND, host, limits, search);
     }
     static NavigationProfile.Builder profileBuilder(boolean flying,
                                                     ProfileComposition.Settings settings) {

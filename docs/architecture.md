@@ -5453,3 +5453,60 @@ contrat effectif. Aucun gain CPU ni quota heap/RSS complet revendiqué.
 Cette unité porte l'entrée directe. La sélection par les contextes/profils,
 leurs racines Java et leurs parcours physiques personnalisés restent requis.
 [Contrat](kernel.md#public-static-registry), [preuves](build.md#public-static-registry).
+
+<a id="captured-java-search-registry"></a>
+## Registre Java dans les contextes capturés — T172 P39.4b.2b
+
+Contexte constaté : les trois créateurs C possèdent déjà leurs alias du registre,
+et le plan Java retient sa demande, qui retient son contexte. Ajouter des
+surcharges Java sélectionnant SearchRegistry sur Ground/Volume/Composition ;
+conserver une racine forte dans NativeNavigationContext jusqu'au destroy C
+réussi. Réutiliser les créateurs C WithSearchRegistry, sans copie du registre,
+nouvelle table de callbacks ou nouveau propriétaire de plan. La fermeture du
+registre reste décidée par le C (réentrance avant dépendants vivants).
+
+Chaque ouverture emprunte le registre et crée son Diagnostic avant l'appel C.
+Un HostCallbacks propre au plan consulte ce Diagnostic en plus de ses erreurs
+hôtes et de celles des callbacks capturés. Ses resets n'effacent pas la cause
+terminale de la query ; un autre plan reçoit un autre Diagnostic. La session
+réutilise exactement ce mécanisme, même si son solveur incrémental ne consomme
+pas la factory statique. Coût technique : O(1) racines par contexte/plan et
+profondeur fixe de consultation des erreurs ; calculs/VM/stubs restent séparés.
+
+Premier essai ciblé : les trajets intégrés passent ; le test create rappelle
+que SearchRegistry::create publie un objet query dont le snapshot peut déjà
+être en échec. Le plan est initialement planning et propage cet état au premier
+advance (navigation.cpp, create puis Plan::advance). Ne pas confondre cela avec
+une création différée. Les tests observent donc aussi ce premier advance.
+Le plan conserve registre et Diagnostic et emprunte ce même couple pendant ses
+opérations natives, comme pour son registre de suivi : callbacks d'avance/copie,
+retirement et réentrance partagent ainsi le propriétaire sélectionné.
+Acquérir les deux emprunts avant de réinitialiser les erreurs, et libérer le
+premier si le second est refusé.
+
+Alternatives écartées : recopier les factories par agent (mémoire et états
+divergents), cause globale du registre (contamination entre queries), attacher
+les stubs aux profils (valeurs transformées en propriétaires de callbacks),
+retirement par GC (durée native non maîtrisée). Un registre explicitement null
+est une erreur ; les anciennes surcharges gardent les modes intégrés.
+
+Audit de composition : SearchRegistry::create C++ accepte source/work/ressource
+et permet un décorateur du solveur natif. SearchAlgorithm.Context Java ne
+fournit pas encore cette délégation ; le downcall public SearchQuery.open
+depuis l'upcall est à juste titre refusé par CallGuard. Ne pas modifier cette
+garde. Le service de délégation reste à concevoir/implémenter après ce raccord
+de durée ; aucune fixture à un arc ni parcours avec solveur intégré ne ferme
+les parcours physiques avec factory Java personnalisée.
+
+Sources primaires relues le 11 novembre (trois travaux indépendants) :
+[Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+pour durée des stubs et confinement des upcalls (aucune exception VM sortante) ;
+[C++ Core Guidelines R.1/R.20](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r1-manage-resources-automatically-using-resource-handles-and-raii)
+pour propriété RAII et partage explicite (analogie, pas preuve du GC Java) ;
+[OMPL Planner](https://ompl.kavrakilab.org/classompl_1_1base_1_1Planner.html)
+pour problème partagé/état de solveur/clear séparés (pas une prescription ABI).
+L'isolement des diagnostics et la composition des owners sont nos choix déduits
+de ces contraintes ; ces sources ne prouvent pas notre implémentation.
+
+
+[Contrat](kernel.md#captured-java-search-registry), [validation ciblée](build.md#captured-java-search-registry).

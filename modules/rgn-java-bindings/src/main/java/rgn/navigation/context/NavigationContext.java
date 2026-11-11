@@ -10,6 +10,7 @@ import rgn.internal.runtime.NativeLibrary;
 import rgn.navigation.ground.GroundHost.Sampler;
 import rgn.navigation.ground.GroundRequest.Mesh;
 import rgn.navigation.profile.NavigationProfile.GroundSource;
+import rgn.navigation.search.SearchRegistry;
 import rgn.navigation.volume.VolumeHost.Classifier;
 import rgn.navigation.volume.VolumeRequest.Domain;
 import rgn.navigation.volume.VolumeRequest.Variant;
@@ -79,13 +80,29 @@ public interface NavigationContext extends AutoCloseable {
     static NavigationContext ground(Ground setup, Sampler sampler, Limits limits) {
         return NativeNavigationContext.ground(setup, sampler, limits);
     }
+    /** Registry and sampler remain retained by this context and its dependents.
+     * Close plans/requests/context before closing the selected registry. */
+    static NavigationContext ground(Ground setup, Sampler sampler, Limits limits,
+                                    SearchRegistry search) {
+        return NativeNavigationContext.ground(setup, sampler, limits, Objects.requireNonNull(search));
+    }
     /** Classifier is consumed synchronously; no classification callback is retained. */
     static NavigationContext volume(Volume setup, Classifier classifier, Limits limits) {
         return NativeNavigationContext.volume(setup, classifier, limits);
     }
+    /** Classifier is synchronous; the selected registry remains retained. */
+    static NavigationContext volume(Volume setup, Classifier classifier, Limits limits,
+                                    SearchRegistry search) {
+        return NativeNavigationContext.volume(setup, classifier, limits, Objects.requireNonNull(search));
+    }
     /** Native shared source composition. No limit of two transfers; roles remain profile-selected. */
     static NavigationContext composition(NavigationSourceComposition setup, Limits limits) {
         return NativeNavigationContext.composition(setup, limits);
+    }
+    /** The same registry serves every selected domain; profiles retain strategy values only. */
+    static NavigationContext composition(NavigationSourceComposition setup, Limits limits,
+                                         SearchRegistry search) {
+        return NativeNavigationContext.composition(setup, limits, Objects.requireNonNull(search));
     }
     Report report();
     AgentPlanRequest agent(long body, AgentPlanRequest.Limits limits);

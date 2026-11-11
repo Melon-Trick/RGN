@@ -3,6 +3,7 @@ package rgn.internal.transport.navigation;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
+import java.util.function.Supplier;
 import rgn.internal.ffm.RgnBounds;
 import rgn.internal.ffm.RgnGroundHost;
 import rgn.internal.ffm.RgnPhase;
@@ -21,14 +22,21 @@ import rgn.support.Status;
 public final class HostCallbacks implements CallbackStatus {
     private Throwable failure;
     private final HostCallbacks parent;
+    private final Supplier<Throwable> queryFailure;
 
     public HostCallbacks() {
         this(null);
     }
-    /** Context composition has two sinks: O(1) lookup/reset, no per-call table.
-     * The optional parent propagates the captured sampler's failures, not arena ownership. */
+    /** Context composition uses bounded owner depth: two sinks, or three with a
+     * plan diagnostic. No per-call table; parents do not transfer arena ownership. */
     public HostCallbacks(HostCallbacks parent) {
+        this(parent, null);
+    }
+    /** A plan's terminal query cause survives transient host-error resets.
+     * The supplier retains one diagnostic, never a registry-global last error. */
+    public HostCallbacks(HostCallbacks parent, Supplier<Throwable> queryFailure) {
         this.parent = parent;
+        this.queryFailure = queryFailure;
     }
 
     public void clearFailure() {
@@ -37,7 +45,10 @@ public final class HostCallbacks implements CallbackStatus {
             parent.clearFailure();
     }
     public Throwable failure() {
-        return failure != null ? failure : parent == null ? null : parent.failure();
+        if (failure != null)
+            return failure;
+        var query = queryFailure == null ? null : queryFailure.get();
+        return query != null ? query : parent == null ? null : parent.failure();
     }
 
     public Throwable takeFailure() {

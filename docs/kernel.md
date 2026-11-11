@@ -14581,3 +14581,55 @@ restent qualifiés séparément. Les contextes/profils et leurs parcours physiqu
 personnalisés restent ouverts ; ce registre ne clôt ni T172 ni les bindings.
 [Choix et sources](architecture.md#public-static-registry),
 [qualification ciblée](build.md#public-static-registry).
+
+<a id="captured-java-search-registry"></a>
+## Registre statique Java partagé par les contextes — T172 P39.4b.2b
+
+Les trois créateurs NavigationContext.ground/volume/composition acceptent une
+surcharge avec SearchRegistry en dernier argument. Elle utilise les entrées C
+WithSearchRegistry existantes. Le registre doit être produit par RGN, vivant
+et sur son thread propriétaire ; null explicite est refusé. Les surcharges
+historiques continuent d'utiliser les solveurs intégrés.
+
+~~~java
+try (var search = SearchRegistry.create(searchLimits).registry().orElseThrow()) {
+    search.add("host.strategy", factory);
+    try (var context = NavigationContext.ground(setup, sampler, contextLimits, search);
+         var request = context.agent(body, requestLimits)) {
+        request.usingProfile(profile).in(currentWorld).from(initial).goal(destination);
+        try (var plan = request.open(revision, planningWork)) {
+            // Advance, inspect, puis admission explicite : même plan C++.
+        }
+    }
+}
+~~~
+
+La valeur profile choisit la stratégie (ProfileRouting.search existant) ; elle
+ne possède aucun stub. Le contexte conserve le registre Java ; demande et plan
+conservent les propriétaires existants. Fermer plans/sessions, demandes,
+contexte, puis registre. Une fermeture native refusée garde les racines intactes.
+Après destroy C réussi, le contexte libère sa référence au registre.
+
+Chaque plan possède un Diagnostic et un HostCallbacks propre qui consulte les
+causes hôtes/capturées et sa cause terminale de query. Le même diagnostic est
+actif lors d'open et de ses opérations natives ultérieures. Un second plan
+n'hérite pas des erreurs du premier. Un refus d'emprunt du registre de suivi
+libère l'emprunt recherche déjà acquis avant toute réinitialisation d'erreur.
+La session emploie le même NativePlan et conserve son solveur incrémental.
+Une query peut avoir échoué à create/report tout en laissant le plan initial
+planning ; le premier advance propage le statut et sa cause. Aucun retry.
+
+O(1) racines et profondeur fixe de consultation par owner, aucune copie de
+registry/geometry par agent. Quotas natifs, slots VM, wire, coûts hôtes et RSS
+restent distincts. Les erreurs de retirement Java restent comptées séparément
+et inspectables sur le registre après close.
+
+Limites : les parcours physiques qualifiés ici utilisent A*/Dijkstra/réparation
+C++ intégrés au registre sélectionné. Les factories Java sont exercées sur les
+refus et lifetimes dans les trois domaines, pas comme solveurs généraux. La
+délégation à un solveur C++ depuis une factory Java manque encore ; ne pas
+ouvrir une requête publique dans un upcall, contourner CallGuard ou recopier
+A* en Java. Les clés commune/requête et les parcours physiques personnalisés
+restent dans l'action P39.4b.2. Le grand DSL et T172 ne sont pas terminés.
+[Décisions et sources](architecture.md#captured-java-search-registry),
+[preuves ciblées](build.md#captured-java-search-registry).

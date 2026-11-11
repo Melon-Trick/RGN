@@ -32,8 +32,10 @@ est qualifié jusqu'aux commandes et reçus Ground/Volume/mixte. Les
 [stubs FFM générés](docs/build.md#static-search-ffm) sont qualifiés, ainsi que la
 [source/requête Java publique](docs/build.md#public-static-query) pour les
 solveurs intégrés. Le [registre/factories Java direct](docs/build.md#public-static-registry)
-est qualifié dans son lot ; sa sélection dans les contextes/profils et leurs
-parcours physiques personnalisés restent ouverts.
+est qualifié dans son lot ; sa [rétention dans les contextes Java](docs/build.md#captured-java-search-registry)
+et les diagnostics par plan sont qualifiés. La délégation à un solveur natif
+depuis une factory Java, les clés par couche et les parcours physiques
+personnalisés restent ouverts.
 Le [registre de steering personnalisé C](docs/build.md#c-steering-registry)
 utilise les callbacks hôtes dans les compositions et le suivi admis.
 Les [préférences personnalisées Java](docs/kernel.md#java-steering-registry)

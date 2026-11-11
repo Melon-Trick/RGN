@@ -138,16 +138,20 @@ public final class NativeSearchRegistry implements SearchRegistry {
         try (var access = borrow(this)) { return NativeSearchQuery.open(source, request, access); }
     }
     public static Borrow borrow(SearchRegistry registry) {
+        return borrow(registry, new Diagnostic());
+    }
+    public static Borrow borrow(SearchRegistry registry, Diagnostic diagnostic) {
         if (!(registry instanceof NativeSearchRegistry nativeRegistry))
             throw new IllegalArgumentException("An RGN-built search registry is required");
-        return new Borrow(nativeRegistry);
+        return new Borrow(nativeRegistry, Objects.requireNonNull(diagnostic));
     }
     public static final class Borrow implements AutoCloseable {
         private NativeSearchRegistry registry;
-        private final Diagnostic diagnostic = new Diagnostic();
-        private Borrow(NativeSearchRegistry registry) {
+        private final Diagnostic diagnostic;
+        private Borrow(NativeSearchRegistry registry, Diagnostic diagnostic) {
             registry.enter();
             this.registry = registry;
+            this.diagnostic = diagnostic;
             registry.active = diagnostic;
         }
         private NativeSearchRegistry active() {
@@ -156,8 +160,8 @@ public final class NativeSearchRegistry implements SearchRegistry {
             return registry;
         }
         public MemorySegment handle() { return active().handle; }
-        NativeSearchRegistry root() { return active(); }
-        Diagnostic diagnostic() { active(); return diagnostic; }
+        public NativeSearchRegistry root() { return active(); }
+        public Diagnostic diagnostic() { active(); return diagnostic; }
         @Override public void close() {
             if (registry == null) return;
             registry.requireOwner();

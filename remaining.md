@@ -34,8 +34,10 @@ Le [protocole FFM généré](docs/build.md#static-search-ffm) est qualifié sur 
 deux OS. La [source/requête Java publique](docs/build.md#public-static-query)
 expose les solveurs intégrés, callbacks et quotas dans son lot ciblé.
 Le [registre/factories Java direct](docs/build.md#public-static-registry) est
-qualifié avec états isolés, quotas et retirement. Sa sélection dans les
-contextes/profils et les parcours physiques personnalisés restent ouverts.
+qualifié avec états isolés, quotas et retirement. La [rétention dans les contextes
+Java](docs/build.md#captured-java-search-registry) et les diagnostics par plan sont
+qualifiés ; la délégation à un solveur natif depuis une factory Java, les clés par
+couche et les parcours physiques personnalisés restent ouverts.
 Le compteur global reste **17/22**.
 
 État du 11 novembre 2026. Référence : [cahier des charges](cahier_des_charges.md).
