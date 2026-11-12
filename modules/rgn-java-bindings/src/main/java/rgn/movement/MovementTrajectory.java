@@ -2,6 +2,7 @@
 package rgn.movement;
 
 import java.util.Optional;
+import rgn.movement.MovementModel.Sample;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.support.QueryContext;
@@ -14,10 +15,8 @@ import rgn.support.Status;
  * other than REFUSED/UNSUPPORTED latch for this validation even if the host returns READY.
  * A geometric refusal or unresolved coverage remains a diagnostic, not a certificate. */
 public interface MovementTrajectory extends QueryContext {
-    enum Coverage { ENDPOINTS, WHOLE_MOVEMENT }
-    record Sample(State state, Vec3 acceleration, boolean hasContact) {}
     /** Boundary diagnostic from the native algorithm, never a body or execution certificate. */
-    record Check(MovementRefusal refusal, Coverage coverage, Revision source) {}
+    record Check(MovementRefusal refusal, MovementCoverage coverage, Revision source) {}
     record AnchorBoundary(Vec3 center, double radius, long maximumSubdivision, Revision source) {
         public AnchorBoundary {
             if (maximumSubdivision < 0)

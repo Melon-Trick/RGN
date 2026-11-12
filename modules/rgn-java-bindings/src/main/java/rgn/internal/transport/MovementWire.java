@@ -11,6 +11,13 @@ import rgn.internal.ffm.RgnObservation;
 import rgn.internal.ffm.RgnPhase;
 import rgn.internal.ffm.RgnSampledMove;
 import rgn.internal.ffm.RgnSampledStep;
+import rgn.internal.ffm.RgnHostMovementRequest;
+import rgn.internal.ffm.RgnHostMovementCandidate;
+import rgn.internal.ffm.RgnHostMovementSample;
+import rgn.internal.ffm.RgnMovementCheck;
+import rgn.movement.MovementModel;
+import rgn.movement.MovementCoverage;
+import rgn.movement.MovementWorld;
 import rgn.movement.Contact;
 import rgn.movement.MovementStatus;
 import rgn.movement.MovementRefusal;
@@ -26,6 +33,64 @@ import rgn.support.Revision;
 /** Internal conversion of common physical metadata; retains no input memory. */
 public final class MovementWire {
     private MovementWire() {}
+    public static MovementModel.Candidate candidate(MemorySegment input) {
+        var value = input.reinterpret(RgnHostMovementCandidate.sizeof());
+        return new MovementModel.Candidate(
+            phase(RgnHostMovementCandidate.phase(value)),
+            GeometryWire.revision(RgnHostMovementCandidate.source(value)),
+            RgnHostMovementCandidate.body(value), RgnHostMovementCandidate.priority(value));
+    }
+    public static void writeRequest(MemorySegment output, MovementModel.Request value) {
+        GeometryWire.write(RgnHostMovementRequest.initial(output), value.initial());
+        GeometryWire.write(RgnHostMovementRequest.terminal(output), value.terminal());
+        RgnHostMovementRequest.body(output, value.body());
+        RgnHostMovementRequest.duration(output, value.duration());
+    }
+    public static MovementModel.Sample sample(MemorySegment input) {
+        var value = input.reinterpret(RgnHostMovementSample.sizeof());
+        var state = GeometryWire.state(RgnHostMovementSample.state(value));
+        int contact = RgnHostMovementSample.hasContact(value);
+        if (contact != 0 && contact != 1 || contact == 0 && state.support().isPresent())
+            throw new LinkageError("Invalid native contact prediction");
+        return new MovementModel.Sample(
+            state, GeometryWire.point(RgnHostMovementSample.acceleration(value)), contact == 1);
+    }
+    public static void writeSample(MemorySegment output, MovementModel.Sample value) {
+        GeometryWire.write(RgnHostMovementSample.state(output), value.state());
+        GeometryWire.write(RgnHostMovementSample.acceleration(output), value.acceleration());
+        RgnHostMovementSample.hasContact(output, value.hasContact() ? 1 : 0);
+    }
+    public static MovementCoverage coverage(int code) {
+        if (code == RgnNative.rgnMovementEndpoints())
+            return MovementCoverage.ENDPOINTS;
+        if (code == RgnNative.rgnMovementWhole())
+            return MovementCoverage.WHOLE_MOVEMENT;
+        throw new LinkageError("Unknown native movement coverage: " + code);
+    }
+    public static int coverage(MovementCoverage value) {
+        return switch (value) {
+            case ENDPOINTS -> RgnNative.rgnMovementEndpoints();
+            case WHOLE_MOVEMENT -> RgnNative.rgnMovementWhole();
+        };
+    }
+    public static Optional<MovementWorld.Check> bodyCheck(MemorySegment value) {
+        int flag = RgnMovementCheck.hasCheck(value);
+        if (flag != 0 && flag != 1)
+            throw new LinkageError("Invalid native body check presence");
+        return flag == 0 ? Optional.empty()
+                         : Optional.of(new MovementWorld.Check(
+                               movementStatus(RgnMovementCheck.detail(value)),
+                               movementRefusal(RgnMovementCheck.refusal(value)),
+                               coverage(RgnMovementCheck.coverage(value)),
+                               GeometryWire.revision(RgnMovementCheck.source(value))));
+    }
+    public static void writeCheck(MemorySegment output, MovementWorld.Check value) {
+        GeometryWire.write(RgnMovementCheck.source(output), value.source());
+        RgnMovementCheck.detail(output, movementStatus(value.detail()));
+        RgnMovementCheck.refusal(output, movementRefusal(value.refusal()));
+        RgnMovementCheck.coverage(output, coverage(value.coverage()));
+        RgnMovementCheck.hasCheck(output, 1);
+    }
 
     public static MovementStatus movementStatus(int code) {
         if (code == RgnNative.rgnTrajectoryUnavailable())

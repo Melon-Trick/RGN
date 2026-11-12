@@ -1,6 +1,8 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn.navigation.source;
 
+import rgn.movement.MovementModel;
+
 import java.util.Objects;
 import java.util.Optional;
 import rgn.movement.HostMovementModel;
@@ -31,8 +33,8 @@ public interface MovementSource {
     /** model is an index in the supplied immutable catalogue's sorted key order, not its ID.
      * The complete request is validated against that model; catalogue generation presets do not
      * filter a host-proposed request. describe must reproduce expand/incoming under revision. */
-    record Transition(long from, long target, long action, long model,
-                      HostMovementModel.Request request) {
+    record
+        Transition(long from, long target, long action, long model, MovementModel.Request request) {
         public Transition { Objects.requireNonNull(request); }
     }
     record Lookup(Availability status, Optional<Transition> transition) {

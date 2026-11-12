@@ -18,11 +18,14 @@ import rgn.internal.runtime.preparation.NativeGenericPreparation;
 import rgn.internal.runtime.NativeLibrary;
 import rgn.internal.runtime.preparation.NativeMovementPreparation;
 import rgn.movement.MovementValidator;
+import rgn.movement.MovementWorld;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.search.SampledSearchRequest;
 
 /** Domain-independent host preparation; the returned plans own their native resources. */
 public interface MovementPreparation {
+    /** Prepare one native candidate under a live, physically checked host world. */
+    PreparedMovement.Result prepare(PreparedMovement.Request request, MovementWorld world);
     sealed interface Target permits Goal, Endpoint, Query {}
     enum Goal implements Target { INSTANCE }
     record Endpoint(State state) implements Target {

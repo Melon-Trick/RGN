@@ -17,11 +17,9 @@ import rgn.internal.transport.search.SearchCallback;
 import rgn.movement.MovementTrajectory;
 import rgn.movement.MovementTrajectory.AnchorBoundary;
 import rgn.movement.MovementTrajectory.Check;
-import rgn.movement.MovementTrajectory.Coverage;
 import rgn.internal.transport.MovementWire;
 import rgn.movement.MovementTrajectory.Query;
-import rgn.movement.MovementRefusal;
-import rgn.movement.MovementTrajectory.Sample;
+import rgn.movement.MovementModel.Sample;
 import rgn.navigation.search.SearchQuery.SearchException;
 import rgn.support.Revision;
 import rgn.support.Status;
@@ -42,8 +40,9 @@ public final class TrajectoryCall extends SearchCallback {
             RgnAnchorBoundary.sizeof() + RgnMovementCheck.sizeof() +
             ValueLayout.JAVA_INT.byteSize();
     }
-    public TrajectoryCall(long token) {
-        super(token, wireBytes());
+    public TrajectoryCall(long token) { this(token, wireBytes()); }
+    public TrajectoryCall(long token, long maximumWireBytes) {
+        super(token, maximumWireBytes);
         boolean initialized = false;
         try {
             info = RgnTrajectoryInfo.allocate(payload());
@@ -75,13 +74,6 @@ public final class TrajectoryCall extends SearchCallback {
         return value != 0;
     }
 
-    private static Coverage coverage(int code) {
-        if (code == RgnNative.rgnMovementEndpoints())
-            return Coverage.ENDPOINTS;
-        if (code == RgnNative.rgnMovementWhole())
-            return Coverage.WHOLE_MOVEMENT;
-        throw new LinkageError("Unknown native movement coverage: " + code);
-    }
     private Query<Sample> sample(double time) {
         active();
         pause();
@@ -90,13 +82,7 @@ public final class TrajectoryCall extends SearchCallback {
                 NativeStatus.decode(RgnNative.rgnTrajectorySample(token(), time, sample, detail));
             var value = Optional.<Sample>empty();
             if (status == Status.READY) {
-                var state = GeometryWire.state(RgnHostMovementSample.state(sample));
-                boolean contact = flag(RgnHostMovementSample.hasContact(sample));
-                if (!contact && state.support().isPresent())
-                    throw new LinkageError("Support without a contact prediction");
-                value = Optional.of(new Sample(
-                    state, GeometryWire.point(RgnHostMovementSample.acceleration(sample)),
-                    contact));
+                value = Optional.of(MovementWire.sample(sample));
             }
             return new Query<>(
                 status, MovementWire.movementStatus(detail.get(ValueLayout.JAVA_INT, 0)), value);
@@ -131,7 +117,7 @@ public final class TrajectoryCall extends SearchCallback {
             var proof = flag(RgnMovementCheck.hasCheck(check))
                             ? Optional.of(new Check(
                                   MovementWire.movementRefusal(RgnMovementCheck.refusal(check)),
-                                  coverage(RgnMovementCheck.coverage(check)),
+                                  MovementWire.coverage(RgnMovementCheck.coverage(check)),
                                   GeometryWire.revision(RgnMovementCheck.source(check))))
                             : Optional.<Check>empty();
             return new Query<>(status, MovementWire.movementStatus(RgnMovementCheck.detail(check)),

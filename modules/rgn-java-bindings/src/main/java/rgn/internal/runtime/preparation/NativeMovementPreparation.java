@@ -17,6 +17,8 @@ import rgn.internal.transport.MovementWire;
 import rgn.internal.transport.preparation.PreparationWire;
 import rgn.internal.transport.search.SampledSearchWire;
 import rgn.movement.MovementValidator;
+import rgn.movement.MovementWorld;
+import rgn.movement.preparation.PreparedMovement;
 import rgn.movement.preparation.MovementPreparation;
 import rgn.movement.preparation.MovementSequenceRequest;
 import rgn.navigation.NavigationPlan.PlanningException;
@@ -27,6 +29,10 @@ import rgn.support.Status;
 /** Domain-independent host sequence preparation and finite sampled graph search. */
 public final class NativeMovementPreparation implements MovementPreparation {
     public NativeMovementPreparation() {}
+    @Override
+    public PreparedMovement.Result prepare(PreparedMovement.Request request, MovementWorld world) {
+        return NativePreparedMovement.prepare(request, world);
+    }
 
     public NavigationPlan open(SampledSearchRequest request, MovementValidator validator) {
         Objects.requireNonNull(validator);

@@ -1,6 +1,8 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+import rgn.movement.MovementModel;
+
 import java.nio.file.Path;
 import java.util.List;
 import java.util.ArrayList;
@@ -273,16 +275,15 @@ public final class MovementCatalogueContract {
         return HostMovementModel.create(
             new Revision(9, 1), false, 65536, new HostMovementModel.Callbacks() {
                 public HostMovementModel.Result<HostMovementModel.Program> predict(
-                    HostMovementModel.Request request, Vec3 gravity, long available) {
+                    MovementModel.Request request, Vec3 gravity, long available) {
                     return new HostMovementModel.Result<>(Status.UNSUPPORTED, null, 0);
                 }
-                public HostMovementModel.Result<HostMovementModel.Sample> sample(
-                    HostMovementModel.Candidate candidate, double elapsed, long available) {
+                public HostMovementModel.Result<MovementModel.Sample> sample(
+                    MovementModel.Candidate candidate, double elapsed, long available) {
                     return new HostMovementModel.Result<>(Status.UNSUPPORTED, null, 0);
                 }
                 public HostMovementModel.Result<Bounds> bounds(
-                    HostMovementModel.Candidate candidate, double begin, double end,
-                    long available) {
+                    MovementModel.Candidate candidate, double begin, double end, long available) {
                     return new HostMovementModel.Result<>(Status.UNSUPPORTED, null, 0);
                 }
             });

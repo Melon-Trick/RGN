@@ -9,9 +9,6 @@ import rgn.support.Status;
 
 /** An owner-thread movement model with an immutable definition and synchronous callbacks. */
 public interface HostMovementModel extends MovementModel {
-    record Request(State initial, State terminal, long body, double duration) {}
-
-    record Candidate(MovementPhase phase, Revision source, long body, int priority) {}
 
     /** Bézier controls in request axes, relative to the phase's initial position. */
     record CubicReference(Vec3 start, Vec3 first, Vec3 second, Vec3 end) {}
@@ -35,9 +32,6 @@ public interface HostMovementModel extends MovementModel {
 
     record Program(Vec3 initialVelocityChange, Vec3 terminalVelocityChange, double cost,
                    int priority, Contact contact, long extension) {}
-
-    /** hasContact distinguishes a predicted lack of support from no prediction. */
-    record Sample(State state, Vec3 acceleration, boolean hasContact) {}
 
     /** A ready result supplies a value. Work counts the host's actual work. */
     record Result<T>(Status status, T value, long work) {}

@@ -14793,3 +14793,103 @@ seuls rgn_java et rgn_java_prepared_movement_contract reconstruits/reliés.
 clang-format 22.1.8 write/check sur 548 fichiers, zéro restant ; naming des deux
 fichiers par deux unités, zéro diagnostic/non-parsé. La façade Java et son passage
 final sont qualifiés séparément ; ce correctif C ne ferme pas la parité globale.
+
+
+<a id="java-prepared-movement"></a>
+## Candidat individuel Java, physique et diagnostics — T172 P44e
+
+MovementPreparation.prepare(PreparedMovement.Request, MovementWorld) compose
+le modèle commun avec requête/contrôles/caps explicites. PreparedMovement expose
+inspection native et sampling borné avant admission. Le rapport conserve detail,
+refusal, candidat optionnel, check corporel réellement reçu, statistiques, taille
+du handle et wire ; Sampling conserve état complet/contact/accélération, détail,
+compteurs et cause. Aucun algorithme, certificat du corps ou autorité Java ajouté.
+[Décisions et sources](architecture.md#java-prepared-movement), [audit](kernel.md#movement-binding-parity).
+
+Request/Candidate/Sample sont maintenant communs sous MovementModel. Les anciens
+records HostMovementModel et le Sample/Coverage de MovementTrajectory sont retirés ;
+MovementCoverage est partagé et les consommateurs sont migrés. Les cinq anciens
+noms de classe sont absents des sorties main Windows/Linux et des deux JARs.
+Recompiler les consommateurs Java après cette migration de noms binaires. Les
+capacités et algorithmes natifs ne changent pas ; ABI **23**, FFM **462 fichiers
+par OS**, argfile **52 602 octets**, cap **65 536** inchangé, sans régénération.
+
+MovementWorld fournit metadata live, check physique riche et PoseSampler existant.
+La validation utilise TrajectoryCall/QueryContext sous cap explicite, avec scopes
+et scratch expirés. Les callbacks predict/sample/bounds hôtes ont un diagnostic
+borné et protégé, composé avec le sink du candidat. La vraie capsule de stubs est
+retenue après fermeture du wrapper de capture, sans catalogue/plan/monde copié.
+Une erreur de sélection du sampler (y compris PlanningException) conserve sa cause
+et donne CALLBACK_FAILURE + UNAVAILABLE/statistiques nulles : le natif n'a pas été
+appelé. Les erreurs metadata initiales/tardives conservent leur cause grâce au
+[correctif C séparé](#movement-world-metadata-failure), sans callback physique invalide.
+
+| Scope final distinct | Windows | Linux |
+| --- | ---: | ---: |
+| JVM PreparedMovement values/contracts/resources/ownership/consumers | 5/5 | 5/5 |
+| JVM Trajectory et GenericPreparation, cinq catégories chacun | 10/10 | 10/10 |
+| JVM EngagementOwnership, MovementCatalogueOwnership, SourceCompositionChain, NativeAbi | 4/4 | 4/4 |
+| C prepared-movement, cinq catégories après le correctif metadata | 5/5 | 5/5 |
+
+**38 tâches JVM et 10 CTests, soit 48 contrôles ciblés distincts**, tous réussis.
+Les cinq catégories individuelles ont été rejouées après le dernier correctif
+Java de sélection ; les quatorze autres, dont les composants n'ont plus changé,
+gardent leur passage précédent. Aucun double compte des reruns.
+
+Valeurs : candidat/provenance/check/statistiques copiés, inspection et sample sans
+nouvelle validation. Contrats : landing exact, couverture endpoints READY conservée
+comme check mais préparation refusée COVERAGE/UNSUPPORTED, source incohérente,
+mutation live, metadata initiale/tardive en erreur sans validate, causes monde et
+trois callbacks modèle, pose absente/fournie/erreur et nouveau sample explicite.
+Ressources : handle/wire/callback/scratch/work exacts puis réduits séparément,
+wire préalable UNAVAILABLE sans travail natif, dépenses/allocations/queries invalides
+ignorées latched et scratch expiré. Ownership : thread/non-réentrance, fermeture
+entrée/capture, original hôte refusé puis libéré, diagnostic non réinitialisable
+pendant callback, nettoyage sur refus et close idempotent.
+
+Consommateurs : preview déclaration, trace et modèle hôte, puis séquence ordinaire
+préparée/admise avec ces facts et le même modèle. ExecutionDriver intègre les
+vitesses/accélérations, commandes/reçus jusqu'à arrivée et libération ; aucun
+terminal prédit assigné comme effet. Le preview survit au plan fermé, sans autorité.
+Une trace reste UNSUPPORTED entre ticks et prédit son contact aux knots ; une
+déclaration peut ne pas prédire de contact. Fixture : monde vide, corps ponctuel et
+dynamique uniforme ; pas de qualification générale de toute physique/forme hôte.
+
+Deux erreurs de branchement du nouveau test ont été corrigées à la compilation :
+utilisation d'une méthode absente du pilote et capture d'une variable Java réaffectée.
+Le test de cause a ensuite révélé le vrai défaut metadata C décrit séparément.
+Le dernier correctif Java isole la sélection hôte du catch de quota wire. Aucun
+résultat initialement refusé n'est déclaré réussi sans passage corrigé.
+
+Commandes JVM : :rgn-java-bindings:testPreparedMovement{Values,Contracts,Resources,
+Ownership,Consumers}Java, testTrajectory{Values,Boundaries,Contracts,Resources,Consumers}Java,
+testGenericPreparation{Values,Contracts,Resources,Ownership,Consumers}Java,
+testEngagementOwnershipJava, testMovementCatalogueOwnershipJava,
+testSourceCompositionChainJava et testNativeAbiJava du même module. Gradle JDK25
+--offline --console=plain -x :rgn-java-bindings:generateFfm
+-x :rgn-java-bindings:buildNative ; Linux ajoute --project-cache-dir
+build/gradle/root/cache. Compiler Windows puis Linux séquentiellement. Exclure
+compileJava/compileBindingContractJava uniquement si aucune source n'a changé
+depuis la compilation explicite. Le dernier changement de sélection a recompilé
+ses sources, puis rejoué seulement les cinq catégories individuelles par OS.
+
+C : seulement rgn_java et rgn_java_prepared_movement_contract reconstruits/reliés
+pour le défaut constaté, cinq CTests par OS. Aucun autre exécutable retiré n'a
+été recréé. C++ : clang-format 22.1.8 write/check, 548 fichiers, zéro restant ;
+naming des deux fichiers corrigés, deux unités, zéro diagnostic/non-parsé.
+Java : **22 fichiers** formatés avec tokens/idempotence, puis les trois retouchés
+à nouveau ; types package-qualified seulement dans imports. NaturalCubicContract
+est aussi reformatté lors de sa migration d'imports, sans changement de calcul.
+Pas de nouvelle campagne Kernel/Studio/Paper ou de performance ; FlameGraph conservé.
+
+Après terminaison des jobs : **252 fichiers retirés**, **1 934 112 octets**
+(249 sauvegardes de transaction Java, deux exécutables ciblés et rapport Gradle),
+quatre répertoires vides. Chemins/parents canoniques non liés, non suivis et formats
+PE/ELF contrôlés. Build : **3 674 937 924 octets logiques (3,67 Go)** ; objets,
+bibliothèques, classes, outils et probes réutilisables gardés. Les **115 SVG/folded**
+et steering.txt utilisateur conservent leurs SHA256 ; aucune archive brute ou copie SDK.
+
+Le candidat individuel C/Java est raccordé dans ce scope. L'insertion Java de
+modèles communs, WorkContext/scratch/sampleInWorld avancés, le sampler indépendant
+du builder et les checks riches dans les consommateurs historiques restent dans
+l'audit ; l'objectif et le grand DSL restent ouverts, compteur **17/22**.

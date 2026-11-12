@@ -7813,3 +7813,67 @@ ou code externe repris. Alternatives écartées : séquence déguisée en candid
 candidat fabriqué depuis DTO, epoch figé, nouvelle autorité/tokens ou physique Java.
 Limites : monde coopératif, géométrie/physique hôte, capacités avancées et façades
 restantes de l'[audit](kernel.md#movement-binding-parity). [Qualification](build.md#prepared-movement-transport).
+
+
+<a id="java-prepared-movement"></a>
+## Candidat individuel Java et monde physique — T172 P44e
+
+U03/U04/U19/U25 : MovementPreparation prépare un PreparedMovement natif avec
+son modèle commun, sa requête, ses contrôles et limites explicites. Ce terminal
+ne fabrique pas une séquence pour remplacer une opération individuelle. Il
+inspecte et échantillonne le vrai candidat C++ avant admission, sans créer d'autorité.
+Les erreurs wire préalables donnent UNAVAILABLE et zéro statistique native ; les
+rapports natifs conservent les vrais detail/refusal/stats et le check effectivement
+reçu, distinct d'un succès de préparation. Chaque sample a ses grants explicites.
+
+Request/Candidate/Sample rejoignent MovementModel au lieu de rester sous le modèle
+hôte ; le Sample identique de MovementTrajectory disparaît. MovementCoverage est
+le catalogue fermé partagé avec le monde, comme MovementRefusal. Codecs communs
+pour requête/candidat/sample/coverage/check dans MovementWire, tags explicites sans
+ordinal ni alias de compatibilité. Les consommateurs sources/callbacks migrent
+ensemble ; les consommateurs Java doivent recompiler après ces changements de
+noms binaires. Le contrat C/FFM reste ABI 23.
+
+MovementWorld expose metadata live source/gravité, Check riche sur candidat et
+MovementTrajectory, et le PoseSampler existant optionnel. L'hôte reste responsable
+du corps/pose/contact/actuation et de sa géométrie. Les outputs metadata C sont
+écrits immédiatement, sans slot persistant alloué à chaque lecture. Le callback de
+validation réutilise TrajectoryCall et son QueryContext natif ; son nouveau cap
+explicite inclut les slots et vues empruntées candidat/check. Le constructeur
+historique conserve son cap structurel exact. Scopes/scratch expirent au retour,
+erreurs ignorées latched, aucun pointeur C livré à l'hôte.
+
+NativePreparedMovement possède un handle et son arena de stubs ; le C possède le
+candidat, modèle partagé et copies des descripteurs. La capsule initiale du modèle
+hôte est conservée séparément du wrapper de capture qui peut se fermer. Le modèle
+hôte initial refuse close pendant ses dépendants. Les wire buffers sont temporaires
+et plafonnés ; rapport/statistiques copiés ne retiennent pas l'owner. Création,
+inspection, sampling et destruction sont confinés/non réentrants et nettoient les
+ressources sur refus. Sampling ne recertifie pas le corps et ne publie aucune commande.
+
+Les callbacks predict/sample/bounds du modèle hôte conservent désormais une cause
+bornée dans HostCallbacks, protégée par enter/leave. Le candidat compose ce seul
+diagnostic avec ses callbacks monde via les hooks existants ; ces hooks retiennent
+le sink, pas un provider ou une arena. Reset avant une nouvelle opération inactive,
+jamais pendant un callback ; la cause copiée du résultat survit à l'opération.
+Les capacités optionnelles conservent leur déclin. Le [correctif de metadata C](build.md#movement-world-metadata-failure)
+évite qu'un callback secondaire masque une erreur de provenance initiale/tardive.
+
+Coût propre O(1) objets/refs/slots par appel, sans croissance de metadata retenue ;
+modèles, physique hôte, allocations, VM et captures externes exclus. Caps distincts
+native handle, wire/callback, scratch et travail ; aucun graphe/plan copié ou
+budget d'exécution renouvelé. Sources indépendantes relues avant code :
+[Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html),
+[draft C++ shared_ptr](https://eel.is/c++draft/util.smartptr.shared) et
+[Arrow C Data Interface](https://arrow.apache.org/docs/format/CDataInterface.html).
+Elles motivent stubs/layouts, partage et release, sans code externe repris.
+Alternatives écartées : DTO hôte ou Sample dupliqués, statut seul sans check,
+nouveau protocole de trajectoire/quotas, wrapper vidé comme unique racine,
+metadata allouée à chaque lecture et calcul physique Java. Limites restantes dans
+l'[audit](kernel.md#movement-binding-parity) ; [qualification ciblée](build.md#java-prepared-movement).
+
+La sélection Java du PoseSampler précède l'encodage et possède sa frontière d'erreur :
+une exception hôte (y compris PlanningException) rend CALLBACK_FAILURE avec cause
+originale et UNAVAILABLE/statistiques nulles, car le natif n'a pas été appelé.
+Elle ne peut être absorbée par le catch de quota wire. Les mêmes finally ferment
+arena/prêt de modèle ; le sampler copié rejoint ensuite les stubs existants.

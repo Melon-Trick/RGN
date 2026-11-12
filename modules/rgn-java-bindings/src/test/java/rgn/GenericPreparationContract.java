@@ -389,21 +389,21 @@ public final class GenericPreparationContract {
     private static final class Hosted implements HostMovementModel.Callbacks {
         private int samples;
         public HostMovementModel.Result<HostMovementModel.Program>
-        predict(HostMovementModel.Request request, Vec3 gravity, long work) {
+        predict(MovementModel.Request request, Vec3 gravity, long work) {
             return new HostMovementModel.Result<>(
                 Status.READY,
                 new HostMovementModel.Program(ZERO, ZERO, 3, 0, Contact.ENDPOINT_SUPPORT, 88), 0);
         }
-        public HostMovementModel.Result<HostMovementModel.Sample>
-        sample(HostMovementModel.Candidate candidate, double elapsed, long work) {
+        public HostMovementModel.Result<MovementModel.Sample>
+        sample(MovementModel.Candidate candidate, double elapsed, long work) {
             ++samples;
             return new HostMovementModel.Result<>(
                 Status.READY,
-                new HostMovementModel.Sample(
+                new MovementModel.Sample(
                     state(candidate.phase().initial().position().x() + elapsed), ZERO, true),
                 0);
         }
-        public HostMovementModel.Result<Bounds> bounds(HostMovementModel.Candidate candidate,
+        public HostMovementModel.Result<Bounds> bounds(MovementModel.Candidate candidate,
                                                        double begin, double end, long work) {
             double x = candidate.phase().initial().position().x();
             return new HostMovementModel.Result<>(

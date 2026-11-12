@@ -1,6 +1,10 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+import rgn.movement.MovementCoverage;
+
+import rgn.movement.MovementModel;
+
 import java.lang.WrongThreadException;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
@@ -129,8 +133,7 @@ public final class TrajectoryContract {
             var inside =
                 trajectory.checkAnchorBoundary(new AnchorBoundary(new Vec3(.5, 0, 0), 2, 8, WORLD));
             require(inside.status() == Status.READY &&
-                        inside.value().orElseThrow().coverage() ==
-                            MovementTrajectory.Coverage.WHOLE_MOVEMENT,
+                        inside.value().orElseThrow().coverage() == MovementCoverage.WHOLE_MOVEMENT,
                     "whole native reference bound");
             // This fixture's host independently certifies the body in an empty world.
             return new Validation(Status.READY, 1);
@@ -246,12 +249,12 @@ public final class TrajectoryContract {
             new SourceCompositionContract.TransferModel(SourceCompositionContract.HostFailure.NONE);
         @Override
         public HostMovementModel.Result<HostMovementModel.Program>
-        predict(HostMovementModel.Request request, Vec3 gravity, long work) {
+        predict(MovementModel.Request request, Vec3 gravity, long work) {
             return delegate.predict(request, gravity, work);
         }
         @Override
-        public HostMovementModel.Result<HostMovementModel.Sample>
-        sample(HostMovementModel.Candidate candidate, double time, long work) {
+        public HostMovementModel.Result<MovementModel.Sample>
+        sample(MovementModel.Candidate candidate, double time, long work) {
             if (duringSample != null) {
                 var action = duringSample;
                 duringSample = null;
@@ -270,11 +273,11 @@ public final class TrajectoryContract {
             var state = new State(s.state().position(), s.state().velocity(), support,
                                   s.state().hostState());
             return new HostMovementModel.Result<>(
-                result.status(), new HostMovementModel.Sample(state, s.acceleration(), true),
+                result.status(), new MovementModel.Sample(state, s.acceleration(), true),
                 result.work());
         }
         @Override
-        public HostMovementModel.Result<Bounds> bounds(HostMovementModel.Candidate candidate,
+        public HostMovementModel.Result<Bounds> bounds(MovementModel.Candidate candidate,
                                                        double begin, double end, long work) {
             return delegate.bounds(candidate, begin, end, work);
         }

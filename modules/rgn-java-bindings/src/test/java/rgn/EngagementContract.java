@@ -1,6 +1,8 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+import rgn.movement.MovementModel;
+
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -239,16 +241,16 @@ public final class EngagementContract {
         private int enclosures;
         @Override
         public HostMovementModel.Result<HostMovementModel.Program>
-        predict(HostMovementModel.Request request, Vec3 gravity, long available) {
+        predict(MovementModel.Request request, Vec3 gravity, long available) {
             return delegate.predict(request, gravity, available);
         }
         @Override
-        public HostMovementModel.Result<HostMovementModel.Sample>
-        sample(HostMovementModel.Candidate candidate, double elapsed, long available) {
+        public HostMovementModel.Result<MovementModel.Sample>
+        sample(MovementModel.Candidate candidate, double elapsed, long available) {
             return delegate.sample(candidate, elapsed, available);
         }
         @Override
-        public HostMovementModel.Result<Bounds> bounds(HostMovementModel.Candidate candidate,
+        public HostMovementModel.Result<Bounds> bounds(MovementModel.Candidate candidate,
                                                        double begin, double end, long available) {
             ++enclosures;
             if (onBounds != null) {

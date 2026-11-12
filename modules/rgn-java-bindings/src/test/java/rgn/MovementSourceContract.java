@@ -1,6 +1,8 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+import rgn.movement.MovementModel;
+
 import java.lang.WrongThreadException;
 import java.lang.ref.WeakReference;
 import java.lang.foreign.MemorySegment;
@@ -100,7 +102,7 @@ public final class MovementSourceContract {
         }
         Transition transition() {
             return new Transition(0, GOAL, ACTION, model,
-                                  new HostMovementModel.Request(INITIAL, TERMINAL, 42, 2));
+                                  new MovementModel.Request(INITIAL, TERMINAL, 42, 2));
         }
         @Override
         public Availability expand(long id, Sink sink, Context context) {

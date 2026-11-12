@@ -44,10 +44,11 @@ Le [terminal de préparation générique C](docs/build.md#generic-movement-prepa
 compose ces modèles avec endpoints déclarés/requêtes hôtes, pose et diagnostics natifs ;
 sa [façade Java générique](docs/build.md#java-generic-movement-preparation) est
 qualifiée avec modèles partagés, queries live, diagnostics et reçus natifs.
-La préparation individuelle et les capacités avancées restent dans l'audit de parité.
+Les capacités avancées restent dans l'audit de parité.
 Le [candidat individuel C](docs/build.md#prepared-movement-transport) permet
 maintenant préparer/inspecter/échantillonner avant admission, sur un monde live
-avec refus/couverture/provenance physiques ; sa façade Java reste à exposer.
+avec refus/couverture/provenance physiques ; sa [façade Java](docs/build.md#java-prepared-movement)
+expose le même candidat, le monde live et ses diagnostics, sans autorité de commande.
 Le [transport C d'engagement conservé](docs/build.md#retained-movement-engagement-transport)
 et sa [façade Java](docs/build.md#java-movement-engagement) permettent d'interroger
 le modèle après fermeture du plan, sans prolonger son autorité. La capture Java

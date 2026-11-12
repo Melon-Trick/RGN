@@ -183,3 +183,18 @@ sans appel au validateur, Windows/Linux ; seuls rgn_java et ce contrat relinkés
 Nommer/formatter le seul prepared.cpp retouché et le contrat associé avec bases
 existantes. Garder le scope Java 19 tâches par OS. Aucun ancien exécutable hors
 scope recréé, ni SDK copié. Le test vérifie aussi la cause Java originale.
+
+
+#### Revue finale — sélection du sampler avant encodage
+
+world.poseSampler est une sélection hôte effectuée avant le downcall. La déplacer
+hors du catch de quota wire : sinon une PlanningException hôte peut être classée
+comme un refus de mémoire d'encodage et perdre sa cause. Copier le sampler choisi,
+puis encoder ses stubs. Une exception de sélection rend CALLBACK_FAILURE avec
+UNAVAILABLE/compteurs natifs nuls et cause originale, sans owner partiel. Même
+finally de nettoyage et racines ; ni nouveau protocole ni ABI. Alternatives :
+propager les erreurs ordinaires mais absorber celles de type PlanningException,
+ou inventer des statistiques de préparation, rejetées pour incohérence.
+Cette correction Java ne touche que le propriétaire individuel et son encodeur ;
+rejouer leurs cinq catégories par OS après compilation, conserver les autres
+14 catégories déjà qualifiées sans nouvelle modification de leurs composants.

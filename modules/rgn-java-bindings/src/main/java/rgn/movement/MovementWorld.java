@@ -1,0 +1,34 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+package rgn.movement;
+
+import java.util.Objects;
+import rgn.geometry.Vec3;
+import rgn.motion.following.OrientedFollowing.PoseSampler;
+import rgn.support.Revision;
+
+/** Live coherent host physics; callbacks observe/check, never apply motion.
+ * Metadata is pure O(1). Host data/stubs and their meaning remain valid until
+ * every dependent prepared movement closes. Revision changes invalidate samples. */
+public interface MovementWorld {
+    record Metadata(Revision source, Vec3 gravity) {
+        public Metadata {
+            Objects.requireNonNull(source);
+            Objects.requireNonNull(gravity);
+        }
+    }
+    record Check(MovementStatus detail, MovementRefusal refusal, MovementCoverage coverage,
+                 Revision source) {
+        public Check {
+            Objects.requireNonNull(detail);
+            Objects.requireNonNull(refusal);
+            Objects.requireNonNull(coverage);
+            Objects.requireNonNull(source);
+        }
+    }
+    Metadata metadata();
+    /** Uses the borrowed trajectory's native credits/scratch; the view expires on return.
+     * The host checks body extent/pose/contact/actuation and reports real coverage/source. */
+    Check validate(MovementModel.Candidate candidate, MovementTrajectory trajectory);
+    /** Selected once at preparation; null explicitly omits world-dependent pose replay. */
+    default PoseSampler poseSampler() { return null; }
+}
