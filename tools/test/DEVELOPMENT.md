@@ -1,3 +1,12 @@
+<!-- Scope courant : T172 P44f, prêts metadata des modèles -->
+C movement-catalogue cinq catégories enrichies (composition/contracts/resources/ownership/publication)
+et movement-model ownership/consumers. JVM NativeAbi, MovementCatalogueOwnership,
+PreparedMovementOwnership, SourceCompositionChain et les cinq MovementCatalogueFfm
+(ownership enrichi de vrais prêts Java), Windows/Linux : neuf tâches JVM par OS. ABI24 pour trois
+exports, aucun record nouveau ; FFM local sous cap inchangé. Build rgn_java,
+movement_catalogue/movement_model contracts, profile_layout/abi_mismatch uniquement.
+Formatter/naming ciblés ; Java séquentiel par OS, sans SDK/campagne générale.
+
 <!-- Ajustement P44e : défaut C découvert par la cause Java -->
 C prepared-movement cinq catégories Windows/Linux : métadonnées invalides initiales
 ne rappellent pas validate ; l'adaptateur déjà latched ne rappelle pas pose/validate.

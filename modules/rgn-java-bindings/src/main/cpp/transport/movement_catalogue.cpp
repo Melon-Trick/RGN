@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "movement_catalogue.h"
 #include "movement/model.h"
+#include "host_movement.h"
 #include <rgn/support/quota_resource.h>
 
 using namespace rgn;
@@ -236,6 +237,19 @@ RgnStatus rgnMovementCatalogueInspect(const RgnMovementCatalogue* source,
         return status;
     *output = source->report;
     return rgnReady;
+}
+RgnStatus rgnMovementCatalogueBorrowModelCallbacks(const RgnMovementCatalogue* source,
+                                                   uint64_t index) {
+    if (const auto status = access(source); status != rgnReady)
+        return status;
+    const auto entries = source->value.entries();
+    if (index >= entries.size())
+        return rgnInvalid;
+    const CallGuard call;
+    // One owned slot: O(1) lookup/stack, no model/directory copy or retained loan.
+    // Hook/host/VM costs are external; algorithm counters/grants are unchanged.
+    const auto choice = entries[index]->choice();
+    return borrowHostMovementCallbacks(*choice.model);
 }
 RgnStatus rgnMovementCatalogueEntry(const RgnMovementCatalogue* source,
                                     uint64_t index,

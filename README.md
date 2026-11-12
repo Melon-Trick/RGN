@@ -32,7 +32,7 @@ exposent aussi le repère et les diagnostics natifs en Java, avec consommateur
 Minecraft vérifié hors serveur.
 Les [rotations cardinales exactes](docs/build.md#exact-placement-rotations)
 et les quaternions partagent désormais un descripteur C/Java consommé par les
-placements mixtes, sources composées et régions. ABI actuelle **23** ; les
+placements mixtes, sources composées et régions. ABI actuelle **24** ; les
 anciens consommateurs C doivent recompiler et migrer le callback RgnValidatePhase.
 La [validation physique avec trajectoire native](docs/build.md#shared-physical-trajectory)
 expose en Java samples complets, enveloppes d'intervalle et frontière de référence,

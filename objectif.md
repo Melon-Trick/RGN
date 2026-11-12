@@ -99,3 +99,64 @@ jobs terminés et contrôle canonique. PYTHONDONTWRITEBYTECODE=1 pour contrôles
 À qualification, archiver contexte/décisions/résultats/limites dans docs/, mettre
 à jour audit/backlog uniquement sur preuves, commit/push segmentés, puis remplacer
 entièrement cette action. L'objectif global reste actif jusqu'à réalisation complète.
+
+
+#### Audit et choix avant code — accès aux racines des snapshots natifs
+
+readMovementDefinition et les extensions de profils C acceptent déjà le
+MovementModel commun. Le Java limite encore Hosted/HostedMove au modèle hôte.
+NativeMovementCatalogue ne possède que son handle ; le profil Java ne capture pas
+de tableau de racines et les consumers ne doivent pas retenir tout ce profil.
+Le noyau MovementConfiguration contient uniquement ResolvedMovement/MovementChoice
+sélectionnés, sans ancien catalogue ; configuration et repair sont deux snapshots
+possibles d'un NavigationProfile. Les roots doivent suivre ces valeurs réelles.
+
+Décision : ajouter trois accès metadata ciblés, dans les propriétaires existants,
+avant de généraliser les insertions Java. Le catalogue prête les callbacks du
+modèle à son index d'entrée réel. Le profil expose un compte total configuration
+puis repair, et prête le modèle à cet index aplati. L'ordre est stable pendant la
+vie du snapshot immuable ; la même racine peut apparaître plusieurs fois. Le
+prêt réutilise borrowHostMovementCallbacks et CallGuard ; aucune copie de modèle,
+handle intermédiaire, liste native allouée ou nouvelle registry de racines.
+Un modèle intégré donne ABSENT, un hôte sans hook UNSUPPORTED ; un index hors
+snapshot est INVALID, distinct de l'absence de callback. Wrong-thread/réentrance
+restent explicites. Le hook doit rester pur O(1), sans actuation.
+
+Chaque accès est O(1) temps/mémoire propre, hors callback hôte. Une capture Java
+ultérieure parcourt les N indices sous ses limites de compte existantes : O(N)
+adaptation metadata et O(H) références réelles, H <= N, sans reproduire le
+résolveur ni conserver les wrappers vidés. Ces visites sont des métadonnées du
+binding, séparées des crédits des algorithmes natifs comme l'encodage Java ; elles
+ne renouvellent aucun grant. Ne pas annoncer le work natif comme CPU total/GC.
+Inclure repair dans le compte évite d'oublier un modèle encore retenu pour la
+réparation. Les consommateurs Java devront propager le snapshot de racines exact
+à travers fermeture/derive/contexte/plans, pas seulement élargir deux paramètres.
+
+Alternatives écartées : map Java clé->modèle reproduisant les remplacements,
+captures temporaires de modèles par clé pour chaque lecture, catalogue entier
+retenu, API générique void* avec discriminant d'owner et protocole de visite alloué.
+Le prêt indexé typé emploie les spans natifs déjà possédés et les hooks existants.
+ABI 24 explicite pour disponibilité des exports, aucun nouveau record ; génération
+locale sous cap 65536 inchangé, sans SDK copié ou source distante.
+
+Sources indépendantes recontrôlées avant code : draft C++ shared_ptr (dernier
+propriétaire/partage), Oracle Linker 25 (stubs liés à l'arena, layouts et exceptions)
+et Arrow C Data Interface (responsabilité du producteur/release), liens ci-dessus.
+Aucun code de ces projets repris. Ces textes motivent les frontières ; nos tests
+prouvent les index, captures, scopes et refus. La généralisation Java reste dans
+P44f après ce préalable, sans clôture du backlog ou omission des autres écarts.
+
+Scope avant tests : enrichir les cinq catégories C movement-catalogue
+composition/contracts/resources/ownership/publication avec comptes,
+prêts, slots primary/repair, erreurs, sélection/réentrance et lifetimes. Régressions
+C movement-model ownership/consumers. JVM NativeAbi, MovementCatalogueOwnership,
+PreparedMovementOwnership et SourceCompositionChain ; Windows/Linux. Build seulement
+rgn_java, ces deux contrats C, profile_layout et abi_mismatch. FFM local ABI24,
+probes inchangées sauf version, aucune campagne générale ou exes hors scope.
+
+
+Le scope FFM inclut aussi les cinq MovementCatalogueFfm existants. Leur ownership
+est enrichi d'un vrai modèle hôte Java : les trois nouveaux downcalls atteignent
+le hook et retrouvent la capsule originale via le prêt existant. Cela vérifie
+les signatures générées, pas seulement la version/layout. Les autres catégories
+FFM sont des régressions directes du protocole régénéré. Neuf tâches JVM par OS.

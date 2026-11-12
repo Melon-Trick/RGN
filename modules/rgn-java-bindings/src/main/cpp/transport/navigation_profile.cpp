@@ -1,9 +1,11 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "navigation_profile.h"
 #include "movement/model.h"
+#include "host_movement.h"
 #include "movement_catalogue.h"
 #include "steering_program.h"
 #include <algorithm>
+#include <limits>
 #include <rgn/navigation/profile.h>
 #include <rgn/support/quota_resource.h>
 
@@ -1229,4 +1231,39 @@ RgnStatus rgnNavigationProfileInspectRepairChoice(const RgnNavigationProfile* pr
                static_cast<uint32_t>(provenance->origin),
                0};
     return rgnReady;
+}
+RgnStatus rgnNavigationProfileModelCount(const RgnNavigationProfile* profile, uint64_t* output) {
+    if (CallGuard::busy())
+        return rgnReentrant;
+    if (!output)
+        return rgnInvalid;
+    *output = 0;
+    if (const auto status = access(profile); status != rgnReady)
+        return status;
+    const auto primary = profile->value.configuration.movementChoices().size();
+    const auto repair = profile->value.repair ? profile->value.repair->movementChoices().size() : 0;
+    if (repair > std::numeric_limits<uint64_t>::max() - primary)
+        return rgnNumericRange;
+    // Two immutable span lengths: O(1) time/stack, no table/model capture.
+    *output = primary + repair;
+    return rgnReady;
+}
+RgnStatus rgnNavigationProfileBorrowModelCallbacks(const RgnNavigationProfile* profile,
+                                                   uint64_t index) {
+    if (const auto status = access(profile); status != rgnReady)
+        return status;
+    const auto primary = profile->value.configuration.movementChoices();
+    const auto repair = profile->value.repair ? profile->value.repair->movementChoices()
+                                              : std::span<const MovementChoice>{};
+    const MovementModel* model{};
+    if (index < primary.size())
+        model = primary[index].model.get();
+    else if (index - primary.size() < repair.size())
+        model = repair[index - primary.size()].model.get();
+    else
+        return rgnInvalid;
+    const CallGuard call;
+    // O(1) borrowed selected slot; includes repair without keeping an availability
+    // directory. No allocation, extra shared owner, grant renewal or actuation.
+    return borrowHostMovementCallbacks(*model);
 }

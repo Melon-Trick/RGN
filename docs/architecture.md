@@ -7877,3 +7877,35 @@ une exception hôte (y compris PlanningException) rend CALLBACK_FAILURE avec cau
 originale et UNAVAILABLE/statistiques nulles, car le natif n'a pas été appelé.
 Elle ne peut être absorbée par le catch de quota wire. Les mêmes finally ferment
 arena/prêt de modèle ; le sampler copié rejoint ensuite les stubs existants.
+
+<a id="movement-snapshot-callback-loans"></a>
+## Prêts de modèles des snapshots — préalable T172 P44f
+
+Les insertions Java de modèles communs exigent de conserver les capsules initiales
+de callbacks, même après fermeture des wrappers de capture. Le résolveur natif
+reste seul propriétaire de la sélection : ses configurations ne conservent pas
+le catalogue complet. Un profil peut détenir une configuration principale et
+une configuration de réparation distincte.
+
+Trois exports ABI **24** donnent accès aux slots réellement possédés : prêt par
+index d'entrée de catalogue, compte des modèles de profil, prêt par index aplati
+configuration puis réparation. Ordre stable pour le snapshot ; doublons de racine
+possibles. Chaque opération coûte O(1) temps/stack propres, sans allocation de
+table, clone de modèle ou nouvelle autorité. Le callback hôte et les coûts VM
+restent exclus. Le prêt réutilise borrowHostMovementCallbacks et CallGuard.
+
+ABSENT désigne un modèle sans callbacks, UNSUPPORTED un hôte sans hook, INVALID
+un index hors snapshot. Mauvais thread et réentrance sont refusés. Un prêt ne
+change pas les compteurs de recherche et ne renouvelle aucun grant. La future
+capture Java parcourt N slots sous quota et conserve H racines distinctes,
+H <= N ; elle ne doit ni reproduire les remplacements du résolveur ni retenir
+un ancien catalogue/builder pour masquer une durée de vie manquante.
+
+Alternatives écartées : map Java clé-modèle, captures intermédiaires par clé,
+catalogue complet retenu et visiteur natif alloué. Sources indépendantes relues :
+[draft C++ shared_ptr](https://eel.is/c++draft/util.smartptr.shared),
+[Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html),
+[Arrow C Data Interface](https://arrow.apache.org/docs/format/CDataInterface.html).
+Aucun code externe repris. Elles motivent ownership/stubs/release ; les tests
+qualifient nos index et refus. Aucun record ajouté, cap jextract inchangé.
+Ce préalable ne généralise pas encore Hosted/HostedMove et ne ferme pas la parité.

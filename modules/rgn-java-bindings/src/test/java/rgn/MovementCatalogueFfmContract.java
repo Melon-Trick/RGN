@@ -27,8 +27,17 @@ import rgn.internal.ffm.RgnRevision;
 import rgn.internal.ffm.RgnSteeringKey;
 import rgn.internal.ffm.RgnVelocityInterval;
 import rgn.internal.runtime.NativeLibrary;
+import rgn.internal.runtime.movement.NativeHostMovementModel;
+import rgn.movement.HostMovementModel;
+import rgn.movement.MovementModel;
+import rgn.geometry.Bounds;
+import rgn.geometry.Vec3;
+import rgn.support.Revision;
+import rgn.support.Status;
+import rgn.navigation.NavigationPlan.PlanningException;
 import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_DOUBLE;
+import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 /** Generated protocol only: public fluent catalogue and physical journeys are separate lots. */
 public final class MovementCatalogueFfmContract {
@@ -305,6 +314,78 @@ public final class MovementCatalogueFfmContract {
         RgnNavigationProfileInput.selectionBytes(value, 65536);
         return value;
     }
+    private static void modelLoans() {
+        var callbacks = new HostMovementModel.Callbacks() {
+            public HostMovementModel.Result<HostMovementModel.Program> predict(
+                MovementModel.Request request, Vec3 gravity, long available) {
+                return new HostMovementModel.Result<>(Status.UNSUPPORTED, null, 0);
+            }
+            public HostMovementModel.Result<MovementModel.Sample> sample(
+                MovementModel.Candidate candidate, double time, long available) {
+                return new HostMovementModel.Result<>(Status.UNSUPPORTED, null, 0);
+            }
+            public HostMovementModel.Result<Bounds> bounds(
+                MovementModel.Candidate candidate, double begin, double end, long available) {
+                return new HostMovementModel.Result<>(Status.UNSUPPORTED, null, 0);
+            }
+        };
+        try (var model = HostMovementModel.create(new Revision(3, 1), false, 65536, callbacks);
+             var call = Arena.ofConfined(); var source = new Catalogue()) {
+            var row = row(call, "main", 3, 1);
+            var definition = RgnMovementCatalogueRow.definition(row);
+            RgnMovementDefinition.description(definition, MemorySegment.NULL);
+            RgnMovementDefinition.hosted(definition, NativeHostMovementModel.handle(model));
+            require(source.create(input(call, row)) == RgnNative.rgnReady(),
+                    "FFM hosted catalogue");
+            var assembly = RgnNavigationProfileAssembly.allocate(call);
+            RgnNavigationProfileAssembly.input(assembly, profile(call));
+            RgnNavigationProfileAssembly.options(assembly,
+                                                 RgnNavigationProfileOptions.allocate(call));
+            var selection = RgnSteeringKey.allocate(call);
+            key(call, selection, "main");
+            RgnNavigationProfileAssembly.selection(assembly, selection);
+            RgnNavigationProfileAssembly.selectionCount(assembly, 1);
+            var use = RgnMovementCatalogueUse.allocate(call);
+            RgnMovementCatalogueUse.catalogue(use, source.handle);
+            RgnMovementCatalogueUse.maximumSelectedDurations(use, 2);
+            var address = call.allocate(ADDRESS);
+            var report = RgnNavigationCompositionReport.allocate(call);
+            require(RgnNative.rgnNavigationProfileAssembleWithCatalogue(
+                        assembly, MemorySegment.NULL, MemorySegment.NULL, MemorySegment.NULL,
+                        MemorySegment.NULL, use, address, report) == RgnNative.rgnReady(),
+                    "FFM resolved hosted profile");
+            var handle = address.get(ADDRESS, 0);
+            try (var capture = NativeHostMovementModel.captureCallbacks()) {
+                require(RgnNative.rgnMovementCatalogueBorrowModelCallbacks(source.handle, 0) ==
+                                RgnNative.rgnReady() &&
+                            capture.root() == model,
+                        "FFM catalogue loans actual original stubs");
+                var count = call.allocate(JAVA_LONG);
+                require(RgnNative.rgnNavigationProfileModelCount(handle, count) ==
+                                RgnNative.rgnReady() &&
+                            count.get(JAVA_LONG, 0) == 1,
+                        "FFM selected model count");
+                source.retire();
+                require(RgnNative.rgnNavigationProfileBorrowModelCallbacks(handle, 0) ==
+                                RgnNative.rgnReady() &&
+                            capture.root() == model,
+                        "FFM profile loans after catalogue close");
+                require(RgnNative.rgnNavigationProfileBorrowModelCallbacks(handle, 1) ==
+                            RgnNative.rgnInvalid(),
+                        "FFM loan index bounded");
+                try {
+                    model.close();
+                    throw new AssertionError("model closed before dependent");
+                } catch (PlanningException expected) {
+                    require(expected.report().status() == Status.AUTHORITY_UNRESOLVED,
+                            "native dependency is unchanged by metadata");
+                }
+            } finally {
+                require(RgnNative.rgnNavigationProfileDestroy(handle) == RgnNative.rgnReady(),
+                        "FFM profile released");
+            }
+        }
+    }
     private static void publication() {
         try (var call = Arena.ofConfined(); var source = new Catalogue()) {
             require(source.create(input(call, row(call, "main", 3, 1))) == RgnNative.rgnReady(),
@@ -356,7 +437,10 @@ public final class MovementCatalogueFfmContract {
         case "composition" -> composition();
         case "contracts" -> contracts();
         case "resources" -> resources();
-        case "ownership" -> ownership();
+        case "ownership" -> {
+            ownership();
+            modelLoans();
+        }
         case "publication" -> publication();
         default -> throw new IllegalArgumentException("Unknown catalogue FFM category: " + args[1]);
         }

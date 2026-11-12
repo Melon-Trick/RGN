@@ -14893,3 +14893,42 @@ Le candidat individuel C/Java est raccordé dans ce scope. L'insertion Java de
 modèles communs, WorkContext/scratch/sampleInWorld avancés, le sampler indépendant
 du builder et les checks riches dans les consommateurs historiques restent dans
 l'audit ; l'objectif et le grand DSL restent ouverts, compteur **17/22**.
+
+<a id="movement-snapshot-callback-loans"></a>
+## Prêts de callbacks des snapshots C/FFM — T172 P44f
+
+Préalable aux insertions Java communes, qualifié le 12 novembre 2026 : ABI **24**,
+trois exports metadata et aucun record nouveau. [Contrat et sources](architecture.md#movement-snapshot-callback-loans).
+Les cinq catégories C movement-catalogue (composition/contracts/resources/ownership/publication)
+exercent les slots de catalogue et de profil principal/réparation, modèles natifs
+sans callbacks, erreurs de hook, indices invalides, thread/réentrance, compteurs
+inchangés et fermeture des entrées non sélectionnées. Régressions directes :
+movement-model ownership/consumers. **7/7 CTests par OS** Windows/Linux.
+
+**9/9 tâches JVM par OS** : NativeAbi, MovementCatalogueOwnership,
+PreparedMovementOwnership, SourceCompositionChain et les cinq MovementCatalogueFfm.
+FFM ownership appelle réellement les trois nouveaux exports : il retrouve la
+capsule initiale du modèle Java, ferme le catalogue avant le prêt de profil,
+vérifie l'index invalide et le refus de fermer l'hôte avant son dernier dépendant.
+Total : **32 contrôles ciblés distincts**, tous réussis. Ce n'est pas une
+qualification générale de l'insertion Java, encore typée HostMovementModel.
+
+CMake : seules cibles rgn_java, rgn_java_movement_catalogue_contract,
+rgn_java_movement_model_contract, rgn_java_profile_layout et rgn_java_abi_mismatch.
+CTest --output-on-failure -R '^rgn[.]java-(movement-catalogue-(composition|contracts|resources|ownership|publication)|movement-model-(ownership|consumers))$'.
+Gradle : testNativeAbiJava, testMovementCatalogueOwnershipJava,
+testPreparedMovementOwnershipJava, testSourceCompositionChainJava,
+testMovementCatalogueFfm{Composition,Contracts,Resources,Ownership,Publication}Java
+du module rgn-java-bindings, JDK25 --offline --console=plain ; génération locale
+jextract puis compilation Windows et Linux séquentielle. Linux emploie
+--project-cache-dir build/gradle/root/cache. Génération : **462 Java par OS**,
+cap 65536 inchangé, sans copie SDK ni source téléchargée.
+
+C++ : clang-format 22.1.8 write/check, 548 fichiers, zéro restant ; naming ciblé
+sur quatre fichiers/trois unités, zéro diagnostic ou fichier non parsé. Java :
+un fichier de test formaté avec conservation des tokens et idempotence. Aucun
+benchmark/Studio/Paper relancé ; aucune affirmation de performance nouvelle.
+Les exécutables de ce composant restent actifs pour la suite directe Java ;
+objets, bibliothèques, outils, probes, profils et fixtures restent réutilisés.
+Le raccord des racines aux owners Java, les insertions communes et les autres
+écarts physiques restent ouverts. Backlog **17/22**, objectif actif.

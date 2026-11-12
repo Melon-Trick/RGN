@@ -19,7 +19,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 23
+    rgnAbiCurrent = 24
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -5295,6 +5295,19 @@ RGN_JAVA_API RgnStatus rgnMovementCatalogueShare(const RgnMovementCatalogue*,
                                                  RgnMovementCatalogue**);
 RGN_JAVA_API RgnStatus rgnMovementCatalogueInspect(const RgnMovementCatalogue*,
                                                    RgnMovementCatalogueReport*);
+/* O(1) metadata loan, no allocation/capture/actuation or algorithm grant.
+ * Index uses the owned immutable directory. ABSENT means a native model with
+ * no host stubs, UNSUPPORTED a host without a loan hook; invalid index is INVALID.
+ * Host user/program/stubs still outlive every dependent. Owner-thread/non-reentrant. */
+RGN_JAVA_API RgnStatus rgnMovementCatalogueBorrowModelCallbacks(const RgnMovementCatalogue*,
+                                                                uint64_t index);
+/* Only resolved model slots: primary configuration, then optional repair.
+ * Same callback root may occur in multiple slots. Count/loan are O(1); callers
+ * bound any enumeration separately. No original catalogue or Java input table.
+ * Model slot order is stable until this immutable profile handle is destroyed. */
+RGN_JAVA_API RgnStatus rgnNavigationProfileModelCount(const RgnNavigationProfile*, uint64_t* count);
+RGN_JAVA_API RgnStatus rgnNavigationProfileBorrowModelCallbacks(const RgnNavigationProfile*,
+                                                                uint64_t index);
 RGN_JAVA_API RgnStatus rgnMovementCatalogueEntry(const RgnMovementCatalogue*,
                                                  uint64_t index,
                                                  RgnMovementCatalogueEntry*);
