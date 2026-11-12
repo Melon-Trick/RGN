@@ -13405,6 +13405,16 @@ visé. Les **115 fichiers SVG/folded**, outils, objets, bibliothèques, caches d
 build réutilisés, sauvegardes et SHA256 de steering.txt sont conservés. Aucun
 build, test ou nouveau rapport brut créé pour cette opération de stockage.
 
+Dernier contrôle demandé le 12 novembre : **61 fichiers temporaires, 492 437 octets**
+retirés et **7 répertoires vides** supprimés. Il reste **3 654 560 016 octets**
+dans build (3,65 Go logiques), contre 3 655 052 453 avant cette passe, chemins
+longs Windows inclus. Retraits précis : caches Python, anciennes copies de classes
+des transactions de compilation Java terminées et rapport temporaire Gradle.
+Les caches incrémentaux, objets, bibliothèques et outils réutilisables restent ;
+aucun build ni test lancé. Les dix artefacts requis sont présents, les SHA256
+des 115 SVG/folded et de steering.txt sont inchangés. Aucun nouvel archivage brut.
+
+
 
 <a id="java-source-profile"></a>
 ## Profil source public Java — T172 P43b2b1
