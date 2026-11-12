@@ -97,3 +97,89 @@ PYTHONDONTWRITEBYTECODE=1 pour contrôles techniques.
 À qualification, archiver contexte/décisions/résultats/limites dans docs/, mettre
 à jour audit/backlog uniquement sur preuves, commit/push segmentés, puis remplacer
 entièrement cette action. L'objectif global reste actif jusqu'à réalisation complète.
+
+
+#### Décisions avant code — façade individuelle Java
+
+L'audit constate Request/Candidate/Sample sous HostMovementModel et un Sample
+identique sous MovementTrajectory. Les déplacer sous MovementModel, migrer imports
+et consommateurs, supprimer les anciens records. MovementCoverage devient le
+catalogue fermé commun à trajectoire et monde, comme MovementRefusal. Codec unique
+dans MovementWire pour ces valeurs, sans ordinal/alias et sans calcul physique.
+HostMovementModel conserve ses callbacks/programme/capacités, non une hiérarchie
+concurrente de données physiques.
+
+MovementWorld expose Metadata(source, gravity), validation riche Check(detail,
+refusal, coverage, source) sur Candidate + MovementTrajectory, et poseSampler
+optionnel existant. PreparedMovement sous movement/preparation expose Request,
+Checks(pos/vel), Limits(handle/wire/callback/scratch/work), rapport complet,
+inspection bornée, sampling borné et close. MovementPreparation ajoute le terminal
+individuel ; NativeMovementPreparation délègue au propriétaire correspondant.
+Ne pas imposer les réglages d'exécution temps/step à une simple préparation.
+
+NativePreparedMovement possède un seul handle C et son arena de stubs, sous
+confinement/non-réentrance, avec capsule initiale sélectionnée par le prêt commun.
+Le C est propriétaire du candidat et du modèle partagé. Les wire buffers sont
+locaux à l'appel et plafonnés ; l'arena persistante ne contient pas une nouvelle
+allocation à chaque metadata/sample. La factory et chaque opération nettoient
+leurs ressources sur refus/erreur. Les rapports copiés ne retiennent pas l'owner.
+Taille native fixe, wire/callback, scratch et travail sont séparés ; modèle partagé,
+VM et captures hôtes exclus. Coût propre O(1) objets/refs/slots par appel, hors
+modèles/physique/allocations ; aucun graphe/plan dupliqué ni autorité créée.
+
+Le callback world écrit immédiatement les outputs de stack C. Il réutilise
+TrajectoryCall/QueryContext ; ajouter un constructeur à cap explicite tout en
+conservant le constructeur historique à son cap structurel exact. Scope expiré,
+erreurs ignorées latched, couverture/refus/source copiés et metadata live. Pose
+réutilise OrientedFollowingWire. Inspect garde les facts du C ; sampling ne
+revalide pas le corps et ne publie pas de commande. Un problème de wire avant
+l'appel donne UNAVAILABLE avec statistiques nulles, sans inventer un résultat natif.
+
+Les callbacks physiques HostMovementModel capturaient leurs exceptions sans cause.
+Leur ajouter un HostCallbacks diagnostic borné à une cause, avec enter/leave dans
+predict/sample/bounds. Le propriétaire individuel compose ses callbacks avec ce
+sink via les hooks existants, qui retiennent le diagnostic seul ; la capsule de
+stubs est conservée séparément et explicitement. Reset seulement avant une nouvelle
+opération publique inactive, jamais pendant un callback ; copier la cause dans le
+résultat. Les capacités optionnelles gardent leur sémantique de déclin. Pas de
+ThreadLocal/registry de dernière erreur ou historique non borné.
+
+Sources primaires indépendantes relues avant code : Oracle Linker 25 (stubs/arena,
+exceptions et layouts), draft C++ shared_ptr (partage/dernier propriétaire) et
+Arrow C Data Interface (producteur/release), liens ci-dessus. Elles motivent les
+frontières, sans reprendre leur code ni qualifier nos lifetimes. Alternatives
+écartées : DTO sous type hôte pour un service générique, copies Sample distinctes,
+statut seul sans check, nouvel owner de modèle ou trajectoire, wrapper vidé comme
+seule racine, metadata allouée à chaque lecture et calcul de mouvement Java.
+Limites restantes de l'audit inchangées : modèles avancés, insertion commune,
+sampler indépendant et raccord riche des consommateurs historiques.
+
+Scope avant tests : JVM PreparedMovement cinq catégories ; Trajectory cinq et
+GenericPreparation cinq (valeurs/codecs communs) ; EngagementOwnership,
+MovementCatalogueOwnership, SourceCompositionChain et NativeAbi. 19 tâches par OS,
+aucun CTest/rebuild/relink/génération. Compiler puis tester Windows et Linux de
+façon séquentielle ; conserver les mêmes arbres, sans archive brute.
+
+
+#### Correction nécessaire révélée par le test Java de cause
+
+Le test METADATA_THROW reçoit la cause de l'assertion du validateur plutôt que
+l'exception metadata originale : l'adaptateur C renvoie une révision vide latched,
+mais le noyau capture cette même valeur vide puis peut encore appeler validate.
+Le monde hôte voit alors un candidat sans provenance valide et lève une seconde
+exception. Le statut final reste refusé ; la cause initiale est cependant perdue.
+
+Avant exposition Java, refuser une metadata initiale invalide à la frontière C,
+puis empêcher validate/samplePose de rappeler l'hôte quand le diagnostic metadata
+est déjà latched. Cela préserve les contrats noexcept du noyau sans lui faire
+inventer une révision valide ni modifier les budgets. Même adaptateur, aucune ABI
+ou génération modifiée ; pas de changement de l'algorithme de préparation.
+Les sources de propriété/callback déjà relues ci-dessus restent pertinentes.
+L'alternative d'ignorer l'assertion du validateur ou de masquer seulement la cause
+est rejetée : le callback ne doit pas être appelé sur cette provenance invalide.
+
+Scope supplémentaire précis : les cinq C prepared-movement, régression metadata
+sans appel au validateur, Windows/Linux ; seuls rgn_java et ce contrat relinkés.
+Nommer/formatter le seul prepared.cpp retouché et le contrat associé avec bases
+existantes. Garder le scope Java 19 tâches par OS. Aucun ancien exécutable hors
+scope recréé, ni SDK copié. Le test vérifie aussi la cause Java originale.

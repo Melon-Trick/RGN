@@ -14767,3 +14767,29 @@ octets logiques (3,67 Go)** ; objets/bibliothèques/outils/probes/classes réuti
 restent en place. Les **115 SVG/folded** et steering.txt utilisateur conservent
 leurs SHA256. Pas d'archive brute. La parité Java individuelle et les autres
 écarts avancés restent ouverts ; backlog global **17/22**.
+
+
+<a id="movement-world-metadata-failure"></a>
+## Métadonnées physiques refusées avant callback — T172 P44e
+
+Le test Java de cause a exposé un défaut du nouveau bridge individuel C : après
+une exception metadata, le diagnostic était latched mais une révision vide pouvait
+encore devenir le snapshot de départ du noyau. La validation hôte était alors
+rappelée sur ce candidat invalide, avec une exception secondaire masquant la cause.
+Aucun candidat n'était publié, mais ce callback supplémentaire était incorrect.
+
+Le bridge refuse maintenant l'initialisation metadata invalide avant la préparation.
+Après une erreur plus tardive, validate/samplePose ne rappellent pas l'hôte. Le
+noyau garde ses getters noexcept, algorithmes et budgets ; pas de révision inventée,
+retry ou renouvellement. Les [choix de propriété/callback](architecture.md#prepared-movement-transport)
+et leurs trois sources restent applicables. Le correctif de frontière est O(1),
+sans mémoire retenue supplémentaire ; lectures metadata pures et coûts hôtes exclus.
+
+Les **5 CTests prepared-movement passent par OS**, Windows/Linux : la régression
+vérifie metadata manquante/exception/invalide au départ sans travail ni validate,
+et erreur à la seconde lecture sans rappel de validate. Les autres catégories
+valeurs/ressources/ownership/consommateurs restent vertes. ABI **23** et FFM inchangés ;
+seuls rgn_java et rgn_java_prepared_movement_contract reconstruits/reliés.
+clang-format 22.1.8 write/check sur 548 fichiers, zéro restant ; naming des deux
+fichiers par deux unités, zéro diagnostic/non-parsé. La façade Java et son passage
+final sont qualifiés séparément ; ce correctif C ne ferme pas la parité globale.

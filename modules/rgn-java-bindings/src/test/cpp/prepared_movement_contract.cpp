@@ -24,6 +24,7 @@ enum class Mode {
     staleCheck,
     mutation,
     missingMetadata,
+    lateMetadataFailure,
     throwMetadata,
     invalidMetadata,
     missingCheck,
@@ -41,14 +42,16 @@ enum class Mode {
 };
 struct World {
     Mode mode{Mode::regular};
-    uint64_t epoch{1}, token{}, validations{}, poses{}, loans{};
+    uint64_t epoch{1}, token{}, validations{}, poses{}, loans{}, metadataReads{};
     RgnPreparedMovement* prepared{};
 };
 RgnStatus read(void* user, RgnRevision* source, RgnVec3* gravity) {
     auto& world = *static_cast<World*>(user);
+    ++world.metadataReads;
     if (world.mode == Mode::throwMetadata)
         throw std::runtime_error("metadata");
-    if (world.mode == Mode::missingMetadata)
+    if (world.mode == Mode::missingMetadata
+        || (world.mode == Mode::lateMetadataFailure && world.metadataReads == 2))
         return rgnMissingData;
     *source = {7, world.epoch};
     *gravity = {};
@@ -297,11 +300,17 @@ void contracts() {
         fixture.world.mode = mode;
         require(fixture.prepare() == expected && !fixture.prepared && !fixture.report.hasCandidate
                 && fixture.report.detail == detail);
+        if (mode == Mode::missingMetadata || mode == Mode::throwMetadata
+            || mode == Mode::invalidMetadata)
+            require(!fixture.world.validations && !fixture.report.work);
+        if (mode == Mode::lateMetadataFailure)
+            require(!fixture.world.validations);
     };
     failed(Mode::endpoints, rgnUnsupported, rgnTrajectoryUnsupported);
     failed(Mode::staleCheck, rgnStale, rgnTrajectoryStale);
     failed(Mode::mutation, rgnStale, rgnTrajectoryStale);
     failed(Mode::missingMetadata, rgnMissingData, rgnTrajectoryMissingData);
+    failed(Mode::lateMetadataFailure, rgnMissingData, rgnTrajectoryMissingData);
     failed(Mode::throwMetadata, rgnCallbackFailure, rgnTrajectoryCallbackFailure);
     failed(Mode::invalidMetadata, rgnInvalid, rgnTrajectoryInvalidInput);
     failed(Mode::missingCheck, rgnInvalid, rgnTrajectoryInvalidInput);

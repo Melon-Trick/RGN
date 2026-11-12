@@ -1,3 +1,17 @@
+<!-- Ajustement P44e : défaut C découvert par la cause Java -->
+C prepared-movement cinq catégories Windows/Linux : métadonnées invalides initiales
+ne rappellent pas validate ; l'adaptateur déjà latched ne rappelle pas pose/validate.
+Rebuild ciblé rgn_java + rgn_java_prepared_movement_contract, aucun ABI/génération.
+Formatter/naming ciblés, puis scope Java 19 tâches par OS ci-dessous.
+
+<!-- Scope courant : T172 P44e, façade Java individuelle -->
+JVM PreparedMovement cinq catégories (values/contracts/resources/ownership/consumers),
+Trajectory cinq, GenericPreparation cinq ; EngagementOwnership, MovementCatalogueOwnership,
+SourceCompositionChain et NativeAbi : 19 tâches par OS. C/FFM ABI23 inchangés :
+pas de génération/rebuild/relink ni CTest/campagne Kernel/Studio/Paper. Les records
+communs migrés sont compilés avec leurs consommateurs ; les algorithmes restent natifs.
+Formatter Java/tokens/idempotence, imports seuls ; Windows puis Linux séquentiels.
+
 <!-- Scope courant : T172 P44e, candidat individuel C -->
 C prepared-movement : values/contracts/resources/ownership/consumers ; C movement-
 preparation et trajectory cinq catégories chacune, movement-model ownership/consumers.

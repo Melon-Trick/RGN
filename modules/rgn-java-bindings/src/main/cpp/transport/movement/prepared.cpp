@@ -45,6 +45,8 @@ public:
                                   const MovementRequest& request,
                                   double time,
                                   WorkContext& context) override {
+        if (failure_ != MovementStatus::ready)
+            return {failure_, {}};
         return pose_ ? sampleHostPose(pose_->sample, pose_->user, model, request, time, context)
                      : MovementPoseSample{MovementStatus::unsupported, {}};
     }
@@ -57,6 +59,8 @@ public:
                                      MovementCoverage::endpoints,
                                      candidate.sourceRevision()};
         };
+        if (failure_ != MovementStatus::ready)
+            return failed(failure_);
         if (!context.work.consume(1))
             return failed(MovementStatus::workLimit);
         if (TrajectoryScope::busy())
@@ -154,6 +158,15 @@ RgnStatus rgnPrepareMovement(const RgnMovementPreparationInput* input,
     WorkBudget work(input->work);
     try {
         CallbackMovementWorld world(*host);
+        // Metadata has no failure channel in MovementWorld's noexcept getters.
+        // Reject an invalid initial snapshot before entering the kernel; later
+        // latched failures also fence physical callbacks above. O(1), no grant reset.
+        (void)world.revision();
+        if (const auto status = world.outcome(MovementStatus::ready);
+            status != MovementStatus::ready) {
+            report->detail = movement_wire::detail(status);
+            return projected(status);
+        }
         const auto& request = input->request;
         auto prepared = prepareMovement(
             *input->model->model,
