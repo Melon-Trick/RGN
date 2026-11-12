@@ -12,6 +12,7 @@ import rgn.internal.ffm.RgnPhase;
 import rgn.internal.ffm.RgnSampledMove;
 import rgn.internal.ffm.RgnSampledStep;
 import rgn.movement.Contact;
+import rgn.movement.MovementStatus;
 import rgn.movement.CubicMovement;
 import rgn.movement.EndpointSupport;
 import rgn.movement.MovementMetric;
@@ -25,6 +26,37 @@ import rgn.support.Revision;
 public final class MovementWire {
     private MovementWire() {}
 
+    public static MovementStatus movementStatus(int code) {
+        if (code == RgnNative.rgnTrajectoryUnavailable())
+            return MovementStatus.UNAVAILABLE;
+        if (code == RgnNative.rgnTrajectoryReady())
+            return MovementStatus.READY;
+        if (code == RgnNative.rgnTrajectoryRefused())
+            return MovementStatus.REFUSED;
+        if (code == RgnNative.rgnTrajectoryUnsupported())
+            return MovementStatus.UNSUPPORTED;
+        if (code == RgnNative.rgnTrajectoryInvalidInput())
+            return MovementStatus.INVALID_INPUT;
+        if (code == RgnNative.rgnTrajectoryInvalidSettings())
+            return MovementStatus.INVALID_SETTINGS;
+        if (code == RgnNative.rgnTrajectoryStale())
+            return MovementStatus.STALE;
+        if (code == RgnNative.rgnTrajectoryWorkLimit())
+            return MovementStatus.WORK_LIMIT;
+        if (code == RgnNative.rgnTrajectoryMemoryLimit())
+            return MovementStatus.MEMORY_LIMIT;
+        if (code == RgnNative.rgnTrajectoryAllocationFailure())
+            return MovementStatus.ALLOCATION_FAILURE;
+        if (code == RgnNative.rgnTrajectoryCallbackFailure())
+            return MovementStatus.CALLBACK_FAILURE;
+        if (code == RgnNative.rgnTrajectoryNumericRange())
+            return MovementStatus.NUMERIC_RANGE;
+        if (code == RgnNative.rgnTrajectoryMissingData())
+            return MovementStatus.MISSING_DATA;
+        if (code == RgnNative.rgnTrajectoryPhaseLimit())
+            return MovementStatus.PHASE_LIMIT;
+        throw new LinkageError("Unknown native movement detail: " + code);
+    }
     public static int contact(Contact value) {
         return switch (value) {
             case CONTINUOUS_SUPPORT -> RgnNative.rgnContinuousSupport();

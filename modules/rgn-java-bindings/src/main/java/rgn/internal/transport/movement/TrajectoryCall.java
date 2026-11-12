@@ -18,7 +18,7 @@ import rgn.movement.MovementTrajectory;
 import rgn.movement.MovementTrajectory.AnchorBoundary;
 import rgn.movement.MovementTrajectory.Check;
 import rgn.movement.MovementTrajectory.Coverage;
-import rgn.movement.MovementTrajectory.Detail;
+import rgn.internal.transport.MovementWire;
 import rgn.movement.MovementTrajectory.Query;
 import rgn.movement.MovementTrajectory.Refusal;
 import rgn.movement.MovementTrajectory.Sample;
@@ -74,37 +74,6 @@ public final class TrajectoryCall extends SearchCallback {
             throw new LinkageError("Invalid movement presence flag");
         return value != 0;
     }
-    private static Detail detail(int code) {
-        if (code == RgnNative.rgnTrajectoryUnavailable())
-            return Detail.UNAVAILABLE;
-        if (code == RgnNative.rgnTrajectoryReady())
-            return Detail.READY;
-        if (code == RgnNative.rgnTrajectoryRefused())
-            return Detail.REFUSED;
-        if (code == RgnNative.rgnTrajectoryUnsupported())
-            return Detail.UNSUPPORTED;
-        if (code == RgnNative.rgnTrajectoryInvalidInput())
-            return Detail.INVALID_INPUT;
-        if (code == RgnNative.rgnTrajectoryInvalidSettings())
-            return Detail.INVALID_SETTINGS;
-        if (code == RgnNative.rgnTrajectoryStale())
-            return Detail.STALE;
-        if (code == RgnNative.rgnTrajectoryWorkLimit())
-            return Detail.WORK_LIMIT;
-        if (code == RgnNative.rgnTrajectoryMemoryLimit())
-            return Detail.MEMORY_LIMIT;
-        if (code == RgnNative.rgnTrajectoryAllocationFailure())
-            return Detail.ALLOCATION_FAILURE;
-        if (code == RgnNative.rgnTrajectoryCallbackFailure())
-            return Detail.CALLBACK_FAILURE;
-        if (code == RgnNative.rgnTrajectoryNumericRange())
-            return Detail.NUMERIC_RANGE;
-        if (code == RgnNative.rgnTrajectoryMissingData())
-            return Detail.MISSING_DATA;
-        if (code == RgnNative.rgnTrajectoryPhaseLimit())
-            return Detail.PHASE_LIMIT;
-        throw new LinkageError("Unknown native movement detail: " + code);
-    }
     private static Refusal refusal(int code) {
         if (code == RgnNative.rgnMovementRefusalNone())
             return Refusal.NONE;
@@ -155,7 +124,8 @@ public final class TrajectoryCall extends SearchCallback {
                     state, GeometryWire.point(RgnHostMovementSample.acceleration(sample)),
                     contact));
             }
-            return new Query<>(status, detail(detail.get(ValueLayout.JAVA_INT, 0)), value);
+            return new Query<>(
+                status, MovementWire.movementStatus(detail.get(ValueLayout.JAVA_INT, 0)), value);
         } finally {
             resume();
         }
@@ -166,7 +136,8 @@ public final class TrajectoryCall extends SearchCallback {
         try {
             var status = NativeStatus.decode(
                 RgnNative.rgnTrajectoryBounds(token(), begin, end, bounds, detail));
-            return new Query<>(status, detail(detail.get(ValueLayout.JAVA_INT, 0)),
+            return new Query<>(status,
+                               MovementWire.movementStatus(detail.get(ValueLayout.JAVA_INT, 0)),
                                status == Status.READY ? Optional.of(GeometryWire.bounds(bounds))
                                                       : Optional.empty());
         } finally {
@@ -189,7 +160,8 @@ public final class TrajectoryCall extends SearchCallback {
                                             coverage(RgnMovementCheck.coverage(check)),
                                             GeometryWire.revision(RgnMovementCheck.source(check))))
                     : Optional.<Check>empty();
-            return new Query<>(status, detail(RgnMovementCheck.detail(check)), proof);
+            return new Query<>(status, MovementWire.movementStatus(RgnMovementCheck.detail(check)),
+                               proof);
         } finally {
             resume();
         }

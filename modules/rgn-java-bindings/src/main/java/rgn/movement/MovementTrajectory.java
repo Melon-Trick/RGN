@@ -14,22 +14,6 @@ import rgn.support.Status;
  * other than REFUSED/UNSUPPORTED latch for this validation even if the host returns READY.
  * A geometric refusal or unresolved coverage remains a diagnostic, not a certificate. */
 public interface MovementTrajectory extends QueryContext {
-    enum Detail {
-        UNAVAILABLE,
-        READY,
-        REFUSED,
-        UNSUPPORTED,
-        INVALID_INPUT,
-        INVALID_SETTINGS,
-        STALE,
-        WORK_LIMIT,
-        MEMORY_LIMIT,
-        ALLOCATION_FAILURE,
-        CALLBACK_FAILURE,
-        NUMERIC_RANGE,
-        MISSING_DATA,
-        PHASE_LIMIT
-    }
     enum Refusal {
         NONE,
         DURATION,
@@ -56,7 +40,7 @@ public interface MovementTrajectory extends QueryContext {
     }
     /** Sample/bounds values require READY. A boundary check retains its native diagnostic
      * on refusal too; UNAVAILABLE means the transport did not obtain a native result. */
-    record Query<T>(Status status, Detail detail, Optional<T> value) {}
+    record Query<T>(Status status, MovementStatus detail, Optional<T> value) {}
     Revision source();
     Revision model();
     long body();

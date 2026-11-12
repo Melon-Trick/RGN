@@ -19,7 +19,7 @@ import rgn.movement.MovementMetric;
 import rgn.movement.MovementPhase;
 import rgn.movement.MovementTrajectory;
 import rgn.movement.MovementTrajectory.AnchorBoundary;
-import rgn.movement.MovementTrajectory.Detail;
+import rgn.movement.MovementStatus;
 import rgn.movement.MovementTrajectory.Refusal;
 import rgn.movement.MovementValidator;
 import rgn.movement.MovementValidator.Validation;
@@ -89,7 +89,7 @@ public final class TrajectoryContract {
                 metadata(body, phase, trajectory);
                 long before = trajectory.remainingWork();
                 var result = trajectory.sample(.5);
-                require(result.status() == Status.READY && result.detail() == Detail.READY,
+                require(result.status() == Status.READY && result.detail() == MovementStatus.READY,
                         "full native sample");
                 var sample = result.value().orElseThrow();
                 require(near(sample.state().position(), new Vec3(.5, 1, 0)) &&
@@ -116,7 +116,8 @@ public final class TrajectoryContract {
         prepared((MovementValidator.WithTrajectory)(body, phase, bounds, trajectory, available) -> {
             var outside = trajectory.checkAnchorBoundary(
                 new AnchorBoundary(new Vec3(.5, 0, 0), .6, 8, WORLD));
-            require(outside.status() == Status.REFUSED && outside.detail() == Detail.REFUSED &&
+            require(outside.status() == Status.REFUSED &&
+                        outside.detail() == MovementStatus.REFUSED &&
                         outside.value().orElseThrow().refusal() == Refusal.RANGE &&
                         outside.value().orElseThrow().source().equals(WORLD),
                     "interior leaves sphere although endpoints fit");
@@ -138,7 +139,8 @@ public final class TrajectoryContract {
                 (MovementValidator.WithTrajectory)(body, phase, bounds, trajectory, available) -> {
                     var stale = trajectory.checkAnchorBoundary(
                         new AnchorBoundary(ZERO, 2, 4, new Revision(7, 2)));
-                    require(stale.status() == Status.STALE && stale.detail() == Detail.STALE &&
+                    require(stale.status() == Status.STALE &&
+                                stale.detail() == MovementStatus.STALE &&
                                 stale.value().orElseThrow().source().equals(WORLD),
                             "native revision diagnostic");
                     return new Validation(Status.READY, 0);
@@ -316,7 +318,8 @@ public final class TrajectoryContract {
                 var result = trajectory.sample(phase.duration() / 2);
                 observed.set(result.status());
                 require(result.status() == Status.MISSING_DATA &&
-                            result.detail() == Detail.MISSING_DATA && result.value().isEmpty(),
+                            result.detail() == MovementStatus.MISSING_DATA &&
+                            result.value().isEmpty(),
                         "missing model data keeps native status and no value");
             }
             // Deliberately ignore the producer's failure and certify the body.
@@ -324,14 +327,15 @@ public final class TrajectoryContract {
         };
         refusedTransfer(callbacks, host, validator);
         require(observed.get() == Status.MISSING_DATA, "native model failure exercised");
-        refused(
-            Status.INVALID,
-            (MovementValidator.WithTrajectory)(body, phase, bounds, trajectory, available) -> {
-                var result = trajectory.checkAnchorBoundary(new AnchorBoundary(ZERO, -1, 0, WORLD));
-                require(result.detail() == Detail.INVALID_SETTINGS && result.value().isPresent(),
-                        "invalid boundary keeps native diagnostic");
-                return new Validation(Status.READY, 0);
-            });
+        refused(Status.INVALID,
+                (MovementValidator.WithTrajectory)(body, phase, bounds, trajectory, available) -> {
+                    var result =
+                        trajectory.checkAnchorBoundary(new AnchorBoundary(ZERO, -1, 0, WORLD));
+                    require(result.detail() == MovementStatus.INVALID_SETTINGS &&
+                                result.value().isPresent(),
+                            "invalid boundary keeps native diagnostic");
+                    return new Validation(Status.READY, 0);
+                });
     }
     private static void refusedTransfer(ContactModel callbacks, SourceCompositionContract.Host host,
                                         MovementValidator validator) {

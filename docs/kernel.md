@@ -16126,3 +16126,23 @@ Windows et Linux : les trois CTests rgn.quota-{limits,arenas,upstream} passent.
 Ils couvrent plafond exact et libération, deux arenas imbriquées et catch de
 std::bad_alloc, échec du null_memory_resource et quotas imbriqués avec attribution
 des flags. Aucun binaire tiers ni campagne globale n'est créé pour ce lot.
+
+
+<a id="java-movement-status"></a>
+## Catalogue de statut mouvement Java — T172 P44c
+
+MovementStatus porte les détails natifs communs aux queries de trajectoire et
+aux engagements. MovementTrajectory.Query.detail utilise ce type ; l'ancien
+MovementTrajectory.Detail est retiré, sans alias déprécié. UNAVAILABLE indique
+l'absence de résultat natif, distincte des erreurs propres à MovementStatus.
+MovementWire possède l'unique décodage des tags explicites ; aucune hypothèse
+sur les ordinaux Java, aucune modification des valeurs C ou des calculs natifs.
+Les cinq catégories Trajectory Java passent sur Windows/Linux avec ce catalogue.
+
+Sources indépendantes : [draft C++ enum](https://eel.is/c++draft/dcl.enum) pour
+le type natif fermé ; [Oracle Enum 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Enum.html)
+pour le rôle d'ordinal, qui ne définit pas notre protocole ;
+[Arrow C Data Interface](https://arrow.apache.org/docs/format/CDataInterface.html)
+pour une frontière de format explicite. Garder deux enums ou un catalogue par
+façade créerait une divergence sans responsabilité distincte. La projection
+rgn.support.Status demeure distincte du détail exact natif.
