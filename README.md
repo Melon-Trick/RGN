@@ -7,6 +7,9 @@ Minecraft est le premier hôte d'essai. Son banc consomme le binding
 compilé depuis [platform-test/minecraft](platform-test/minecraft).
 La [refonte JNI directe](docs/architecture.md#jni-binding-refoundation) raccorde
 maintenant les [valeurs publiques et le chargement](docs/build.md#jni-public-values).
+Les [owners JNI de modèles et préparation](docs/build.md#jni-movement-owners)
+sont qualifiés dans leur périmètre interne ; leurs factories publiques attendent
+le raccord cohérent des catalogues/profils et consommateurs.
 Les autres familles restent FFM/ABI25 dans la même bibliothèque ; la migration
 complète des propriétaires et du DSL Java reste en cours.
 La cible est une API de builders C++ haut niveau : l'hôte décrit corps,

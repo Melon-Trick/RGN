@@ -3,6 +3,9 @@
 La [refonte JNI du binding](docs/architecture.md#jni-binding-refoundation) raccorde
 les [valeurs publiques et le chargeur](docs/build.md#jni-public-values), avec
 32/32 validations ciblées Windows/Linux. Les autres familles restent FFM/ABI25.
+Les [owners JNI de modèles/préparation](docs/build.md#jni-movement-owners) passent
+leur qualification interne ciblée ; le raccord public des captures/catalogues/
+profils et de leurs consommateurs reste requis.
 La migration complète et la parité restent ouvertes : le total reste **17/22**.
 
 Le [raccord suivi/reprise C/Java](docs/build.md#profile-following-recovery-bindings),

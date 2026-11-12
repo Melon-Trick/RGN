@@ -25,46 +25,45 @@ riches restent ouverts. L'essai ABI26 non qualifié est dans le stash local
 b4fde60a02a142a1d5426a5faf1cb0bd23f39e3c ; provenance dans docs/build.md.
 Ne pas le réappliquer aveuglément.
 
-#### Étape active — modèles et fermeture des propriétaires publics
+#### Etape active — catalogues/profils et fermeture des captures publiques
 
-L'[audit des prêts/racines](docs/architecture.md#jni-common-support) identifie onze
-consommateurs directs et leur fermeture : modèles/candidats, catalogues/profils,
-contextes/agents, plans/sessions, engagements et suivi. Le callback d'un vrai
-modèle C++ doit posséder sa référence Java auprès de sa capture native partagée.
-La fermeture de la façade source ne doit pas invalider les captures survivantes.
-Pas de listes de racines Java par consumer, prêt RgnMovementModel transitoire,
-registre global extensible ou doublon de kernel. Retirer le protocole remplacé
-avec ses derniers consommateurs, sans supprimer un codec encore actif.
+Les [propriétaires JNI de modèles/préparation](docs/architecture.md#jni-movement-owners)
+et leur [qualification ciblée](docs/build.md#jni-movement-owners) sont disponibles.
+Leur terminal reste interne : les factories publiques historiques ne doivent pas
+retourner un nouveau peer à un consumer C incompatible. Le graphe public complet
+reste le résultat requis ; ne pas terminer P46 sur les tests des owners internes.
 
-**Prochaine action.** Raccorder les terminaux et propriétaires PUBLICS aux
-[adaptateurs JNI réels](docs/architecture.md#jni-model-adapters),
-[qualifiés dans le banc](docs/build.md#jni-model-adapters), avec le
-[build C++ à ressource possédée](docs/kernel.md#owned-movement-allocation).
-Les adaptateurs, conversions et scopes existent : ne pas reconstruire un autre
-support ou poursuivre uniquement la fixture. Le résultat requis reste le graphe
-public complet, sans passage temporaire par RgnMovementModel ou sélection de backend.
+**Prochaine action.** Raccorder catalogue, sélection/résolution et profils aux
+mêmes shared_ptr de modèles, puis contextes/agents/plans/sessions/engagements et
+suivi. Utiliser les vrais builders kernel de catalogue/profil, les révisions
+immuables, patches/permissions/coûts et quotas existants ; aucun résolveur copié
+en Java, DTO C pour calculer, nouvelle racine de callbacks ou prêt temporaire
+RgnMovementModel. Le sampler indépendant doit devenir réellement sélectionnable
+dans le builder commun lors du basculement des façades.
 
-Porter création/inspection/fermeture/capture de modèles puis leurs consommateurs
-comme fermeture cohérente : candidats/préparation, catalogue/sélections/profils,
-contextes/agents/plans/sessions/engagements et suivi. Le sampler indépendant Java
-doit être réellement sélectionnable par le builder commun ; ne pas le déguiser
-en HostMovementModel. Donner aux données de déclaration leur famille commune si
-elles servent aussi hors catalogue, sans copier le résolveur ou les algorithmes.
-Les captures C++ existantes et NativeOwner sont les seuls propriétaires ; retirer
-les racines/prêts Java et les anciens transporteurs avec leurs derniers usages.
+Inspecter les consumers concernés et les contrats kernel réels avant code.
+La création JNI de catalogue doit borner entrées, clés UTF-8, durées, scratch,
+travail et stockage natif avant copie variable ; les captures conservent les
+modèles, pas leur façade Java ou tout le répertoire source. Les sélections/profils
+conservent leurs propriétaires natifs requis et leurs configurations résolues.
+MovementDescription est l'unique déclaration Java ; ne pas restaurer l'ancien
+type imbriqué ou ajouter un alias de migration.
 
-Documenter ici AVANT code les détails des peers typés, rapports/causes/statistiques,
-quotas et publication complète. Utiliser publishPeer jusqu'au résultat Java final,
-avec rollback natif en OOM. Éviter de changer les physiques, coûts, versions et
-limites du kernel pour simplifier les conversions. Vérifier révisions invalides,
-passiveTranslation/impulsions, capacités absentes/malformées, échecs ignorés,
-confinement Java et captures après fermeture sur les vraies façades publiques.
+Décrire ici avant code les détails de possession des sources pendant construction,
+rapports/causes/statistiques, partage, quotas, conversions et publication complète.
+Réutiliser NativeOwner/Call/Dispatch/QueryScope et publishPeer ; ne pas créer un
+protocole begin/end différent par famille ni un registre global de handles.
+Documenter alternatives/limites et trois sources indépendantes pertinentes, puis
+implémenter sans nouvelle validation d'architecture. L'architecture déléguée n'est
+pas une raison de suspendre cette fermeture ou de prolonger la seule fixture.
 
-Choisir leurs tâches précises dans tools/test/DEVELOPMENT.md avant exécution.
-Les catégories du banc sont un prérequis, pas la qualification de ces terminaux.
-Compléter les lectures au fil du portage sans relancer un audit général. Sources
-indépendantes, alternatives et limites, puis implémentation sans nouvelle porte
-d'approbation dans ce périmètre. Garder P46 et le backlog complets ouverts.
+Qualifier trois à cinq catégories significatives sur les owners réels et leurs
+consumers, puis les vrais terminaux publics après leur basculement cohérent.
+Écrire les noms exacts dans tools/test/DEVELOPMENT.md avant exécution ; ne rejouer
+que les régressions directement concernées. Retirer prêts/racines/codecs anciens
+avec leurs derniers usages, sans supprimer un codec encore actif. Pas de mux
+FFM/JNI, comportement factice ou budget renouvelé implicitement. Le backlog reste
+17/22 et la parité complète du DSL reste requise.
 
 #### Contrats à appliquer
 
