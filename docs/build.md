@@ -14526,3 +14526,94 @@ DLL/SO, probes et outils restent réutilisables ; les **115 SVG/folded** et
 steering.txt utilisateur conservent leurs SHA256. Aucune nouvelle archive brute
 ou copie SDK ; les exécutables sélectionnés pourront être reliés depuis les
 objets actuels si une régression future les rend nécessaires.
+
+
+<a id="generic-movement-preparation"></a>
+## Préparation générique C et endpoints conservés — T172 P44d
+
+rgnPrepareMovementSequence prépare des phases sur les RgnMovementModel communs :
+objectif général, endpoint explicite ou query. Le résultat utilise le RgnPlan et
+l'unique MovementExecution existants. Le helper natif de préparation est partagé
+avec le terminal historique, sans algorithme ou générateur Java/C concurrent.
+L'input ne demande aucune géométrie Ground/Volume ; le record historique GroundHost
+fournit ici son validateur physique, sans sampling mesh. Le sampler de pose
+optionnel réutilise SnapshotPoseHost/HostWorld pour poseFromWorld. [Choix et sources](architecture.md#generic-movement-preparation).
+
+Le plan copie les descripteurs et garde l'adaptateur d'endpoint jusqu'après la
+séquence/exécution. Ses callbacks/programmes externes restent hôte-owned et doivent
+survivre au plan. Un changement de révision empêche la première commande, même si
+l'exécution a déjà été construite ; aucun effet n'est déduit d'un simple dispatch
+READY. Les callbacks resolve emploient SourceScope pour work/scratch/latched failures
+et leurs tokens expirent après retour. Le résultat donne statut/refus/état natifs,
+séparément des erreurs du dispatch.
+
+Le rapport conserve tous les compteurs MovementSequenceStatistics natifs et les
+coûts de conversion/fixed owner séparés. Une tentative refusée conserve ses phases
+déjà préparées et pics, sans publier de séquence, source/query/cost/duration de
+résultat fictifs. rgnPlanMovementPreparation copie ces facts après admission sans
+revalidation ni renouvellement de crédits. Les entry points historiques qui ne
+produisent pas ce rapport répondent ABSENT. La préparation individuelle et sa
+façade restent à auditer ; le résultat de séquence n'en fait pas disparaître le contrat.
+
+ABI **22** : six nouveaux records, tous leurs champs/alignement/taille probed en C
+et comparés à FFM. Génération locale : **456 sources Java par OS**, arguments
+**52 124 octets**, cap **65 536** inchangé, marge **13 412**. La version stricte
+rejette une ancienne bibliothèque avant navigation. Aucune copie SDK ou dépendance
+nouvelle ; mêmes arbres et outils réutilisés.
+
+| Scope ciblé final | Windows | Linux |
+| --- | ---: | ---: |
+| C movement-preparation values/contracts/resources/ownership/consumers | 5/5 | 5/5 |
+| C trajectory, cinq catégories | 5/5 | 5/5 |
+| C engagement ownership/consumers et ground-contract historique | 3/3 | 3/3 |
+| JVM NativeAbi et SampledSearch | 2/2 | 2/2 |
+
+Soit **26 CTests et 4 tâches JVM, 30 contrôles ciblés distincts**. Valeurs : provenance,
+statistiques copiées après transfert, token expiré et pose absente puis fournie.
+Contrats : query manquante, hasState/statut/refus malformés, collision, refus tardif
+avec une phase déjà préparée, métadonnées/dispatch/exception et mutation d'epoch.
+Ressources : caps exacts/réduits conversion/retenu/fixed owner, work cumulatif,
+phase limit et dépenses/allocations ignorées. Ownership : thread, réentrance,
+modèle fermé après capture et refus d'epoch à la première proposition, sans commande.
+Consommateurs : séquences déclaratives, trace + déclaration, modèle hôte et endpoint
+explicite ; positions intégrées depuis vitesse/accélération de la fixture uniforme,
+commandes/reçus jusqu'à arrivée et libération. Les bornes de référence et les poses
+ne sont pas une preuve universelle de toute géométrie/corps/physique hôte.
+
+Le premier test d'epoch attendait à tort le refus dans le constructeur ; il est
+corrigé pour vérifier la proposition/admission effective et l'absence de commande.
+La revue a ensuite raccordé le sampler de pose déjà natif. Ces changements
+justifient le nouveau passage ciblé, sans compter deux fois les mêmes catégories.
+La probe Windows a révélé la saturation du pipe quand waitFor précédait la lecture.
+Son lecteur virtuel draine maintenant en parallèle sous une borne calculée à partir
+des records attendus et sous la même échéance de 30 secondes ; dépassement/timeout
+ferme les ressources et tue le seul enfant. Pas de fichier, readAllBytes non borné
+ou budget produit augmenté. Les sources de ce correctif sont dans l'architecture.
+
+C++ : clang-format épinglé **22.1.8**, write/check sur **546 fichiers**, zéro restant.
+Naming ciblé : **10 fichiers**, **6 unités**, aucun diagnostic ou non-parsé,
+536 fichiers hors scope. Java : une probe formatée avec tokens/idempotence, aucun
+type package-qualified ajouté hors imports. Le fix Java seul n'a pas reconstruit
+le natif. Les compilations Java des deux OS doivent se suivre : leurs classes
+sont séparées, leur tmp incrémental reste commun. Après compilation explicite sans
+nouvelle modification, exclure aussi compileJava/compileBindingContractJava lors
+du seul lancement ciblé pour éviter une recompilation liée au changement d'OS.
+
+Commandes : build ciblé rgn_java, rgn_java_movement_preparation_contract,
+rgn_java_engagement_contract, rgn_java_trajectory_contract, rgn_java_contract,
+rgn_java_profile_layout, rgn_java_abi_mismatch. CTest regex movement-preparation
+(cinq), trajectory (cinq), engagement ownership/consumers, ground-contract. JVM :
+:rgn-java-bindings:testNativeAbiJava :rgn-java-bindings:testSampledSearchJava,
+-x :rgn-java-bindings:generateFfm -x :rgn-java-bindings:buildNative,
+--offline --console=plain avec JDK25. Linux garde --project-cache-dir
+build/gradle/root/cache. Aucun nouveau test Kernel, Studio/Paper ou profilage :
+les algorithmes natifs restent inchangés et aucun gain de performance n'est annoncé.
+
+Stockage après tous les jobs terminés : **66 fichiers inutiles supprimés**
+(huit exécutables du lot, 58 sauvegardes de transaction Java), **2 563 300 octets**.
+Chemins/parents canoniques non liés, formats PE/ELF/classes et processus contrôlés.
+Build contient ensuite **3 671 863 525 octets logiques (3,67 Go)** ; objets,
+bibliothèques, probes et outils conservés. Les **115 SVG/folded** et steering.txt
+utilisateur gardent leurs SHA256. Aucun nouvel SDK, cache de captures ou archive
+brute. Ce lot C est qualifié dans ce périmètre ; la façade Java générique reste
+ouverte dans P44d, et le backlog global reste **17/22**.

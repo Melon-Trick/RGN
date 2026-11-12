@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "declared_input.h"
+#include "movement/preparation.h"
 #include <rgn/movement/sampled_movement.h>
 #include <cmath>
 #include <vector>
@@ -114,17 +115,12 @@ RgnStatus prepareSequence(RgnPlan& plan,
             return rgnInvalid;
         phases.push_back({models[phase.moveIndex], {}, phase.duration, state(phase.terminal)});
     }
-    auto prepared =
-        MovementSequenceBuilder()
-            .phases(phases)
-            .checks(plan.checks)
-            .limits({input.sequencePhases, input.sequenceScratchBytes, input.sequenceBytes})
-            .prepare({state(input.initial), state(input.terminal), {input.body}},
-                     plan.world(),
-                     nullptr,
-                     revision(input.request),
-                     plan.work,
-                     *std::pmr::new_delete_resource());
+    auto prepared = prepareMovementSequence(
+        plan,
+        {state(input.initial), state(input.terminal), {input.body}},
+        phases,
+        revision(input.request),
+        {input.sequencePhases, input.sequenceScratchBytes, input.sequenceBytes});
     if (prepared.refusal == MovementRefusal::collision)
         return rgnCollision;
     plan.declared = std::move(prepared.sequence);

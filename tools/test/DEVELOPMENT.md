@@ -1,3 +1,18 @@
+<!-- Scope courant : T172 P44d, préparation C générique -->
+C : movement-preparation cinq catégories ; régressions engagement ownership/consumers,
+trajectory cinq catégories (codec partagé), ground-contract (séquences historiques).
+JVM : NativeAbiJava et SampledSearchJava (helper de préparation historique partagé).
+Windows/Linux ; compilations Java des deux OS séquentielles (les classes sont
+séparées mais le tmp incrémental du task reste commun). Après compilation explicite
+et sans modification de Java/généré, exclure compileJava/compileBindingContractJava
+lors du seul lancement ciblé. Ne pas reconstruire le natif après un correctif Java
+seul de la probe. Seules cibles rgn_java, movement_preparation/engagement/trajectory/
+ground contracts, profile_layout et abi_mismatch dans les arbres actuels. Pas de
+campagne Kernel/Studio/Paper ; modèles et physique C++ inchangés. FFM local puis
+compilation Java sous cap jextract inchangé, sans copie SDK/package/install.
+Nommer/formatter seulement le code possédé ; rapports de contrôle en mémoire et
+PYTHONDONTWRITEBYTECODE=1, exes inactifs retirés après qualification.
+
 <!-- Scope courant : T172 P44d, owner commun des modèles -->
 Scope ciblé : rgn_java_movement_model_contract, cinq catégories valeurs/contrats/
 ressources/ownership/consommateurs ; régressions C movement-catalogue (cinq),

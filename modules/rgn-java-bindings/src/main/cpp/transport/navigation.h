@@ -19,11 +19,13 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 21
+    rgnAbiCurrent = 22
 };
 
 typedef struct RgnPlan RgnPlan;
 typedef struct RgnMovementEngagement RgnMovementEngagement;
+
+typedef struct RgnSnapshotPoseHost RgnSnapshotPoseHost;
 typedef struct RgnNavigationStop RgnNavigationStop;
 typedef struct RgnGroundProfile RgnGroundProfile;
 typedef struct RgnNavigationProfile RgnNavigationProfile;
@@ -1287,6 +1289,77 @@ typedef struct RgnGroundHost {
     RgnValidatePhase validate;
     void* user;
 } RgnGroundHost;
+
+/* Domain-independent preparation. All settings/grants are explicit. */
+typedef struct RgnMovementSequenceInput {
+    RgnRevision world, request;
+    RgnState initial, terminal;
+    RgnVec3 gravity;
+    uint64_t body;
+    double positionError, velocityError, timeError, maximumStep;
+    uint64_t work, conversionBytes, checkBytes, maximumPhases;
+    uint64_t sequenceScratchBytes, sequenceBytes, samplingBytes, maximumPlanBytes;
+    const RgnSnapshotPoseHost* pose;
+} RgnMovementSequenceInput;
+enum {
+    rgnMovementGoal = 0,
+    rgnMovementEndpoint = 1,
+    rgnMovementQuery = 2
+};
+typedef struct RgnMovementSequencePhase {
+    const RgnMovementModel* model;
+    RgnState endpoint;
+    double duration;
+    uint64_t query;
+    uint32_t target, reserved;
+} RgnMovementSequencePhase;
+typedef struct RgnMovementEndpointContext {
+    RgnState start, goal, initial;
+    uint64_t body, phase;
+    double elapsed, duration;
+} RgnMovementEndpointContext;
+typedef struct RgnMovementEndpointResult {
+    RgnState state;
+    uint32_t detail, refusal, hasState, reserved;
+} RgnMovementEndpointResult;
+typedef RgnRevision (*RgnMovementEndpointRevision)(void*);
+/* READY dispatch requires a complete native result (rgnTrajectory* detail).
+   Other dispatch errors ignore the output. Tokens/context expire on return;
+   rgnSearchRemaining/Consume/ScratchAllocate use this same bounded scope. */
+typedef RgnStatus (*RgnResolveMovementEndpoint)(void* user,
+                                                uint64_t token,
+                                                uint64_t query,
+                                                const RgnMovementEndpointContext*,
+                                                RgnMovementEndpointResult*);
+typedef struct RgnMovementEndpointHost {
+    void* user;
+    RgnMovementEndpointRevision revision;
+    RgnResolveMovementEndpoint resolve;
+} RgnMovementEndpointHost;
+typedef struct RgnMovementSequenceReport {
+    RgnRevision request, source, queries;
+    uint64_t totalWork, work, preparedPhases, peakScratchBytes, residentBytes;
+    uint64_t peakRetainedBytes, controlBytes, conversionPeakBytes, planBytes;
+    double duration, cost;
+    uint32_t detail, refusal, hasSequence, hasQueries;
+} RgnMovementSequenceReport;
+/* Copies phase/model references and endpoint callbacks, never input arrays or
+   handles. Host callback/program data outlive the returned plan/execution.
+   Uses the ordinary plan/admission/commands/receipts; never actuates here.
+   A refusal publishes no plan; the report preserves native attempt statistics.
+   Plan bytes include its fixed owner/endpoint adapter, not shared model storage
+   or allocator metadata. All operations are owner-thread/non-reentrant. */
+RGN_JAVA_API RgnStatus rgnPrepareMovementSequence(const RgnMovementSequenceInput*,
+                                                  const RgnMovementSequencePhase*,
+                                                  uint64_t phaseCount,
+                                                  const RgnGroundHost*,
+                                                  const RgnMovementEndpointHost*,
+                                                  RgnPlan**,
+                                                  RgnMovementSequenceReport*);
+/* Immutable preparation facts; ABSENT for entry points that do not produce it.
+   Remains available after ordinary execution admission, without revalidation. */
+RGN_JAVA_API RgnStatus rgnPlanMovementPreparation(const RgnPlan*, RgnMovementSequenceReport*);
+
 // Loads at most two immutable local views under one native window quota.
 // The validator remains borrowed for the returned plan's full lifetime.
 // finalStep describes the guide only. Arrival is observed by the ordinary

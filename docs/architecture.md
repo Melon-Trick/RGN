@@ -7644,3 +7644,79 @@ O(S) retenue sous son propre cap. Les commentaires d'implémentation excluent
 références antérieures, allocator/VM et callbacks. Aucun gain de performance n'est
 déduit de cette généralisation. Elle ne clôt pas préparation générique, endpoints,
 statistiques de séquence ni façade Java ; ces raccords restent dans P44d.
+
+
+<a id="generic-movement-preparation"></a>
+## Préparation C générique et endpoints — T172 P44d
+
+Le terminal rgnPrepareMovementSequence consomme les modèles communs et des phases
+choisissant objectif général, état explicite ou query d'endpoint. Son input ne
+porte aucun paramètre mesh/Volume : états complets, corps, révisions, gravité,
+tolérances, pas et quotas explicites. Le sampler de pose optionnel réutilise
+RgnSnapshotPoseHost et HostWorld.samplePose pour les déclarations poseFromWorld.
+Son absence conserve le refus natif pour un changement d'identité non réalisable.
+Aucun modèle de jeu, générateur ou solveur n'est ajouté au transport.
+
+Le helper prepareMovementSequence délègue à MovementSequenceBuilder avec le monde,
+checks et grant du RgnPlan existant. L'ancien terminal de séquence déclarée délègue
+le même appel après son décodage. Le nouveau terminal possède l'adaptateur de queries
+avant la séquence/exécution dans l'ordre des membres ; leur destruction précède
+celle du provider. L'exécution reçoit ce provider et relit sa révision lors de la
+proposition/admission effective. Geler la révision ou libérer le provider après
+prepare masquerait les changements ou invaliderait les callbacks.
+
+Le descripteur de callbacks est copié ; ses données/stubs restent possédés par
+l'hôte et vivants à travers plan/exécution. Une révision invalide/exception avant
+préparation refuse le dispatch. Une incohérence ultérieure produit le refus stale
+du kernel ; le transport ne prétend pas reconstruire une cause que le contrat
+C++ de revision() ne représente pas. Le callback resolve reçoit un contexte fixe,
+query ID et SourceScope existant : crédits, scratch et échecs ignorés utilisent
+le même mécanisme que les autres callbacks. Aucun registre global parallèle.
+Le statut de dispatch est distinct du MovementStatus/refusal/état du résultat.
+
+Le rapport copie les statistiques natives, y compris le nombre de phases déjà
+préparées et les pics d'une tentative refusée. Source/query, coût et durée de
+séquence ne sont renseignés qu'avec une séquence ; aucune sortie partielle n'est
+présentée comme un trajet préparé. Le total de travail inclut conversion et kernel,
+le compteur work natif conserve sa portée. Conversion PMR et octets fixes plan/
+adaptateur/sampler sont distincts des quotas scratch/retenu natifs. Le rapport
+reste consultable après transfert à l'autorité, sans validation ou nouveau crédit.
+Les anciens entry points qui ne le produisent pas répondent ABSENT à cette inspection.
+
+ABI 22 : les records/exports sont additifs, mais le loader strict doit refuser une
+ancienne bibliothèque sans ces capacités avant tout appel. Cette version évite
+une seconde négociation de fonctionnalités pendant la refonte. Probes de tous
+les nouveaux champs et FFM restent coordonnées. La lecture de probe déduit sa
+borne des colonnes attendues, largeur décimale uint64 et fins de ligne : elle ne
+relève pas un budget runtime pour accepter davantage de navigation.
+
+Sources primaires indépendantes relues : [draft C++ shared_ptr](https://eel.is/c++draft/util.smartptr.shared)
+pour partage/libération ; [Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+pour durée de vie des stubs/confinement et layouts ;
+[Arrow C Data Interface](https://arrow.apache.org/docs/format/CDataInterface.html)
+pour responsabilités de libération entre runtimes. Aucune copie du protocole Arrow
+ou algorithme nouveau n'en découle. Ces sources motivent l'ownership ; les tests
+restent nécessaires pour nos commandes, erreurs, révisions et limites.
+
+Alternatives écartées : branche uniquement host, world/query libérés après prepare,
+révision figée, second chemin de préparation/admission et catalogue entier gardé
+pour un modèle. Conversion de P phases O(P) temps/scratch PMR, références natives
+partagées plutôt que handles C retenus ; coût du kernel, callbacks, programmes
+externes et allocator séparés. Pas de promesse de préemption de callback, RSS,
+GC Java, performance nouvelle ou physique de pose universelle.
+
+Ce lot C reste un raccord du kernel. La façade Java générique doit encore fournir
+ses contrats publics et racines de callbacks/queries après fermeture des entrées.
+La préparation individuelle et ses diagnostics doivent être audités avant clôture
+de la parité movement ; une séquence ne prouve pas seule la totalité de cette API.
+
+
+La lecture du diagnostic ABI doit aussi vider le pipe pendant l'exécution de la
+probe : attendre sa fin avant de lire bloque sur un petit buffer Windows. Un
+lecteur virtuel borné et la même échéance de 30 secondes évitent ce blocage ;
+dépassement/timeout tue le seul enfant et ferme les flux. Aucun fichier ou flux
+non borné. Sources indépendantes : [Oracle Process 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Process.html),
+[Microsoft redirection de pipes](https://learn.microsoft.com/en-us/windows/win32/procthread/creating-a-child-process-with-redirected-input-and-output)
+et [Python subprocess](https://docs.python.org/3/library/subprocess.html) décrivent
+les buffers limités et la nécessité de les lire avant/pendant l'attente. Il s'agit
+d'un correctif du test de transport, sans budget runtime relevé.

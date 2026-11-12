@@ -5,7 +5,14 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.FutureTask;
 import rgn.internal.ffm.RgnHostMovementRequest;
+import rgn.internal.ffm.RgnMovementSequenceInput;
+import rgn.internal.ffm.RgnMovementSequencePhase;
+import rgn.internal.ffm.RgnMovementEndpointContext;
+import rgn.internal.ffm.RgnMovementEndpointResult;
+import rgn.internal.ffm.RgnMovementEndpointHost;
+import rgn.internal.ffm.RgnMovementSequenceReport;
 import rgn.internal.ffm.RgnMovementModelReport;
 import rgn.internal.ffm.RgnHostMovementPrediction;
 import rgn.internal.ffm.RgnHostMovementCandidate;
@@ -111,21 +118,49 @@ import rgn.navigation.execution.MovementExecution.CommandKind;
 /** A separate VM is required: loading an incompatible library never authorizes navigation. */
 public final class NativeAbiContract {
     private NativeAbiContract() {}
+    private static byte[] probe(Path binary, int maximumBytes) throws Exception {
+        var process = new ProcessBuilder(binary.toString()).redirectErrorStream(true).start();
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(30);
+        var capture = new FutureTask<byte[]>(() -> {
+            // Drain while the child runs: its bounded pipe can otherwise block waitFor.
+            // O(B) bytes/time for structural bound B, one reader, no report on disk.
+            var bytes = process.getInputStream().readNBytes(Math.addExact(maximumBytes, 1));
+            if (bytes.length > maximumBytes)
+                process.destroyForcibly();
+            return bytes;
+        });
+        Thread.ofVirtual().start(capture);
+        try {
+            if (!process.waitFor(30, TimeUnit.SECONDS))
+                throw new AssertionError("ABI layout probe timeout");
+            long remaining = deadline - System.nanoTime();
+            if (remaining <= 0)
+                throw new AssertionError("ABI layout probe timeout");
+            var bytes = capture.get(remaining, TimeUnit.NANOSECONDS);
+            if (process.exitValue() != 0)
+                throw new AssertionError("ABI layout probe failed: " +
+                                         new String(bytes, StandardCharsets.UTF_8));
+            return bytes;
+        } finally {
+            if (process.isAlive())
+                process.destroyForcibly();
+            capture.cancel(true);
+            process.getInputStream().close();
+            process.getErrorStream().close();
+            process.getOutputStream().close();
+        }
+    }
     private static void layout(Path directory) throws Exception {
         var binary = directory.resolve(System.getProperty("os.name").startsWith("Windows")
                                            ? "rgn_java_profile_layout.exe"
                                            : "rgn_java_profile_layout");
-        var process = new ProcessBuilder(binary.toString()).redirectErrorStream(true).start();
-        if (!process.waitFor(30, TimeUnit.SECONDS)) {
-            process.destroyForcibly();
-            throw new AssertionError("ABI layout probe timeout");
-        }
-        var bytes = process.getInputStream().readNBytes(4097);
-        var output = new String(bytes, StandardCharsets.UTF_8).trim();
-        if (process.exitValue() != 0 || bytes.length > 4096)
-            throw new AssertionError("ABI layout probe failed: " + output);
-        String[] lines = output.split("\\R");
-        String[] names = {"RgnMovementModelReport",
+        String[] names = {"RgnMovementSequenceInput",
+                          "RgnMovementSequencePhase",
+                          "RgnMovementEndpointContext",
+                          "RgnMovementEndpointResult",
+                          "RgnMovementEndpointHost",
+                          "RgnMovementSequenceReport",
+                          "RgnMovementModelReport",
                           "RgnNavigationCaptureLimits",
                           "RgnNavigationCompositionLimits",
                           "RgnNavigationSearchSelection",
@@ -220,9 +255,6 @@ public final class NativeAbiContract {
                           "RgnMovementCheck",
                           "RgnVectorResult",
                           "RgnBoundsResult"};
-        if (lines.length != names.length + 1)
-            throw new AssertionError("Unexpected C layout records: " + output);
-        long[] actual = Arrays.stream(lines[0].split("\\s+")).mapToLong(Long::parseLong).toArray();
         long[] expected = {RgnNative.rgnAbiCurrent(),
                            RgnNavigationProfileOptions.sizeof(),
                            RgnNavigationProfileOptions.layout().byteAlignment(),
@@ -238,10 +270,66 @@ public final class NativeAbiContract {
                            RgnNavigationSectionInfo.sizeof(),
                            RgnNavigationSectionInfo.layout().byteAlignment(),
                            RgnNavigationSectionInfo.steeringRecipe$offset()};
-        if (!Arrays.equals(actual, expected))
-            throw new AssertionError("C/FFM profile layout mismatch: " + output + " expected " +
-                                     Arrays.toString(expected));
         long[][] composition = {
+            {RgnMovementSequenceInput.sizeof(),
+             RgnMovementSequenceInput.layout().byteAlignment(),
+             RgnMovementSequenceInput.world$offset(),
+             RgnMovementSequenceInput.request$offset(),
+             RgnMovementSequenceInput.initial$offset(),
+             RgnMovementSequenceInput.terminal$offset(),
+             RgnMovementSequenceInput.gravity$offset(),
+             RgnMovementSequenceInput.body$offset(),
+             RgnMovementSequenceInput.positionError$offset(),
+             RgnMovementSequenceInput.velocityError$offset(),
+             RgnMovementSequenceInput.timeError$offset(),
+             RgnMovementSequenceInput.maximumStep$offset(),
+             RgnMovementSequenceInput.work$offset(),
+             RgnMovementSequenceInput.conversionBytes$offset(),
+             RgnMovementSequenceInput.checkBytes$offset(),
+             RgnMovementSequenceInput.maximumPhases$offset(),
+             RgnMovementSequenceInput.sequenceScratchBytes$offset(),
+             RgnMovementSequenceInput.sequenceBytes$offset(),
+             RgnMovementSequenceInput.samplingBytes$offset(),
+             RgnMovementSequenceInput.maximumPlanBytes$offset(),
+             RgnMovementSequenceInput.pose$offset()},
+            {RgnMovementSequencePhase.sizeof(), RgnMovementSequencePhase.layout().byteAlignment(),
+             RgnMovementSequencePhase.model$offset(), RgnMovementSequencePhase.endpoint$offset(),
+             RgnMovementSequencePhase.duration$offset(), RgnMovementSequencePhase.query$offset(),
+             RgnMovementSequencePhase.target$offset(), RgnMovementSequencePhase.reserved$offset()},
+            {RgnMovementEndpointContext.sizeof(),
+             RgnMovementEndpointContext.layout().byteAlignment(),
+             RgnMovementEndpointContext.start$offset(), RgnMovementEndpointContext.goal$offset(),
+             RgnMovementEndpointContext.initial$offset(), RgnMovementEndpointContext.body$offset(),
+             RgnMovementEndpointContext.phase$offset(), RgnMovementEndpointContext.elapsed$offset(),
+             RgnMovementEndpointContext.duration$offset()},
+            {RgnMovementEndpointResult.sizeof(), RgnMovementEndpointResult.layout().byteAlignment(),
+             RgnMovementEndpointResult.state$offset(), RgnMovementEndpointResult.detail$offset(),
+             RgnMovementEndpointResult.refusal$offset(),
+             RgnMovementEndpointResult.hasState$offset(),
+             RgnMovementEndpointResult.reserved$offset()},
+            {RgnMovementEndpointHost.sizeof(), RgnMovementEndpointHost.layout().byteAlignment(),
+             RgnMovementEndpointHost.user$offset(), RgnMovementEndpointHost.revision$offset(),
+             RgnMovementEndpointHost.resolve$offset()},
+            {RgnMovementSequenceReport.sizeof(),
+             RgnMovementSequenceReport.layout().byteAlignment(),
+             RgnMovementSequenceReport.request$offset(),
+             RgnMovementSequenceReport.source$offset(),
+             RgnMovementSequenceReport.queries$offset(),
+             RgnMovementSequenceReport.totalWork$offset(),
+             RgnMovementSequenceReport.work$offset(),
+             RgnMovementSequenceReport.preparedPhases$offset(),
+             RgnMovementSequenceReport.peakScratchBytes$offset(),
+             RgnMovementSequenceReport.residentBytes$offset(),
+             RgnMovementSequenceReport.peakRetainedBytes$offset(),
+             RgnMovementSequenceReport.controlBytes$offset(),
+             RgnMovementSequenceReport.conversionPeakBytes$offset(),
+             RgnMovementSequenceReport.planBytes$offset(),
+             RgnMovementSequenceReport.duration$offset(),
+             RgnMovementSequenceReport.cost$offset(),
+             RgnMovementSequenceReport.detail$offset(),
+             RgnMovementSequenceReport.refusal$offset(),
+             RgnMovementSequenceReport.hasSequence$offset(),
+             RgnMovementSequenceReport.hasQueries$offset()},
             {RgnMovementModelReport.sizeof(), RgnMovementModelReport.layout().byteAlignment(),
              RgnMovementModelReport.model$offset(), RgnMovementModelReport.work$offset(),
              RgnMovementModelReport.conversionPeakBytes$offset(),
@@ -591,6 +679,32 @@ public final class NativeAbiContract {
             {RgnBoundsResult.sizeof(), RgnBoundsResult.layout().byteAlignment(),
              RgnBoundsResult.bounds$offset(), RgnBoundsResult.point$offset(),
              RgnBoundsResult.hasValue$offset(), RgnBoundsResult.value$offset()}};
+        // N known records/F numeric fields: O(N+F) size calculation, bounded ASCII
+        // payload only. uint64 decimal width and each platform newline derive the
+        // structural maximum; no runtime quota or unbounded diagnostic stream.
+        int numericBytes = Long.toUnsignedString(-1L).length() + 1;
+        int newlineBytes = System.lineSeparator().length();
+        int maximumBytes =
+            Math.addExact(Math.multiplyExact(expected.length, numericBytes), newlineBytes);
+        for (int index = 0; index < names.length; ++index) {
+            maximumBytes = Math.addExact(
+                maximumBytes,
+                Math.addExact(
+                    names[index].length() + 1,
+                    Math.addExact(Math.multiplyExact(composition[index].length, numericBytes),
+                                  newlineBytes)));
+        }
+        var bytes = probe(binary, maximumBytes);
+        var output = new String(bytes, StandardCharsets.UTF_8).trim();
+        if (bytes.length > maximumBytes)
+            throw new AssertionError("ABI layout probe failed: " + output);
+        String[] lines = output.split("\\R");
+        if (lines.length != names.length + 1)
+            throw new AssertionError("Unexpected C layout records: " + output);
+        long[] actual = Arrays.stream(lines[0].split("\\s+")).mapToLong(Long::parseLong).toArray();
+        if (!Arrays.equals(actual, expected))
+            throw new AssertionError("C/FFM profile layout mismatch: " + output + " expected " +
+                                     Arrays.toString(expected));
         for (int index = 0; index < names.length; ++index) {
             String[] fields = lines[index + 1].split("\\s+");
             if (fields.length != composition[index].length + 1 || !fields[0].equals(names[index]))

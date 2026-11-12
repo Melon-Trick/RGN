@@ -109,3 +109,89 @@ ressources utilisateur pour gagner artificiellement de la place.
 À qualification : archiver contexte, décisions, résultats et limites dans docs/,
 mettre à jour audit/backlog sans cocher une obligation non prouvée, commit/push
 segmentés, puis remplacer entièrement cette action. L'objectif global reste actif.
+
+
+#### Décision avant code — terminal C générique sous le même plan
+
+Ajouter un input de préparation sans paramètres mesh/Volume : états, corps,
+révisions, gravité, tolérances, pas d'exécution et quotas publics. Chaque phase
+emprunte un RgnMovementModel et choisit dans un ensemble fermé objectif général,
+état explicite ou query d'endpoint. Aucun catalogue ni type de mouvement du jeu
+n'est inféré. Un adaptateur interne convertit les valeurs de configuration pour
+le RgnPlan existant ; les champs de géométrie historiques ne deviennent pas des
+réglages cachés du nouveau terminal.
+
+Le plan conserve un unique adaptateur MovementEndpointQueries avant ses champs
+séquence/exécution afin qu'il soit détruit après eux. Le descripteur de callbacks
+est copié ; ses stubs/données restent hôte-owned et devront être enracinés par
+la façade Java dans l'arena du plan. revision est un callback pur constant-time ;
+une révision invalide/exception avant préparation refuse, une incohérence ultérieure
+reste le refus stale du kernel. resolve reçoit requête/état/index/temps/durée et
+le SourceScope technique existant. Son retour RgnStatus décrit le dispatch ; sur
+READY, un record porte MovementStatus/refusal/présence de l'état exacts. Les crédits,
+scratch et erreurs ignorées sont résolus par le même SourceScope, pas un nouveau
+registre ou allocator. Les tokens expirent à la sortie du callback.
+
+Un helper commun appelle MovementSequenceBuilder avec les phases et le monde du
+plan. Le terminal historique délègue ce même appel après son décodage ; pas de
+second solveur. Le nouvel export conserve le rapport de préparation natif complet
+(work, phases préparées, pics scratch/retenu, resident/control), avec conversion
+PMR/pic et octets fixes du plan/adaptateur séparés, grants cumulés. Les révisions,
+coût et durée de séquence ne sont publiés qu'en présence d'une séquence. Ce rapport
+copié reste inspectable après transfert à l'autorité ; une entrée historique qui
+ne le produit pas répond ABSENT, sans inventer de zéro comme mesure de conversion.
+
+La conversion de P phases est O(P) temps/scratch PMR, partagée avec les crédits
+natifs ; le résultat garde les références de modèle natives, jamais les handles
+ou arrays C d'entrée. Le cap fixe du plan inclut RgnPlan et l'adaptateur d'endpoint,
+exclut callbacks/allocateur et modèles déjà partagés ; le cap retenu de séquence
+reste natif. Nouveau code dans transport/movement/, codecs famille partagés ;
+aucun algorithme Java ou owner d'autorité ajouté. L'accès aux diagnostics et la
+composition d'admission réutilisent CallGuard et le thread propriétaire.
+
+Sources indépendantes relues : draft C++ shared_ptr (libération finale et propriété),
+Oracle Linker 25 (durée de vie des stubs, confinement/layouts), Arrow C Data Interface
+(contrat explicite de libération entre runtimes), liens ci-dessus. Limites : hôte
+coopératif, mémoire externe exclue et callbacks/queries encore à exposer/enraciner
+en Java ; le résultat n'est pas un certificat après mutation. Écartés : world/query
+libérés après prepare, snapshot de révision gelé qui masquerait les changements,
+duplication de préparation/admission et rétention du catalogue entier.
+
+Les records/exports sont additifs (aucun ancien layout/signature modifié), mais
+la version passe à ABI 22 pour que le loader Java refuse une bibliothèque ABI21
+sans ces capacités avant tout appel. Ce choix conserve le contrôle de version
+strict actuel sans ajouter une négociation parallèle de fonctionnalités. Probes
+de tous les nouveaux champs et génération FFM coordonnées. Ce lot C ne
+clôt pas la façade Java et ne prétend pas couvrir le MovementPreparation individuel
+avant audit de ses distinctions. Garder P44d ouvert jusqu'au raccord complet.
+
+La probe de layouts produit déjà 3739 octets hors CRLF ; six records supplémentaires
+peuvent dépasser son ancien plafond de lecture 4096. Remplacer ce nombre dans le
+test par une borne calculée sur les noms/colonnes réellement attendus et la largeur
+maximale décimale uint64, espaces/fin de ligne compris. Le test garde une lecture
+bornée et refuse un octet au-delà ; aucun budget runtime/jextract n'est augmenté.
+
+Garde de couverture avant clôture : un modèle déclaratif poseFromWorld avec IDs de
+pose différents doit aussi pouvoir consommer le samplePose du MovementWorld. Ajouter
+au nouvel input un pointeur optionnel vers le RgnSnapshotPoseHost existant, copié
+par HostWorld avant préparation et conservé jusqu'à sa destruction, sous le même
+cap fixe (taille du descripteur incluse). Pas de nouveau sampler ou protocole de
+pose. L'absence garde le refus UNSUPPORTED natif ; tester absence puis préparation
+réelle avec changements d'identité, sans prétendre qualifier une physique de pose
+universelle. Les trois sources de lifetime citées motivent la même propriété.
+
+Le premier test d'epoch attendait un refus dans le constructeur de l'autorité ;
+la lecture du kernel confirme que l'admission effective se fait lors de propose.
+Corriger le test pour exiger ce refus avant toute commande/effet, sans modifier le
+cycle d'exécution ni affaiblir sa vérification.
+
+La probe Windows a effectivement bloqué : attendre la fin avant de lire stdout
+sature son pipe après ajout des records. Lire en parallèle dans une FutureTask
+sur thread virtuel, sous la borne structurelle calculée et la même échéance de
+30 secondes ; dépassement tue l'enfant, finally ferme les flux/annule la lecture.
+Pas de fichier intermédiaire, readAllBytes non borné ou délai relevé. Sources
+indépendantes : [Oracle Process 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Process.html)
+sur buffers limités/deadlock et fermeture ; [Microsoft pipes redirigés](https://learn.microsoft.com/en-us/windows/win32/procthread/creating-a-child-process-with-redirected-input-and-output)
+sur lecture parent/enfant ; [Python subprocess](https://docs.python.org/3/library/subprocess.html)
+sur la même contrainte OS de wait/PIPE et drainage. Ce correctif reste dans le
+test ABI et ne change aucun budget du produit.

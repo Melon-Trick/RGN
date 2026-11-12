@@ -32,7 +32,7 @@ exposent aussi le repère et les diagnostics natifs en Java, avec consommateur
 Minecraft vérifié hors serveur.
 Les [rotations cardinales exactes](docs/build.md#exact-placement-rotations)
 et les quaternions partagent désormais un descripteur C/Java consommé par les
-placements mixtes, sources composées et régions. ABI actuelle **21** ; les
+placements mixtes, sources composées et régions. ABI actuelle **22** ; les
 anciens consommateurs C doivent recompiler et migrer le callback RgnValidatePhase.
 La [validation physique avec trajectoire native](docs/build.md#shared-physical-trajectory)
 expose en Java samples complets, enveloppes d'intervalle et frontière de référence,
@@ -40,6 +40,9 @@ avec les crédits/scratch de l'appel et une vue limitée au callback.
 Le [propriétaire C commun des modèles](docs/architecture.md#shared-movement-model-owner)
 prépare le raccord générique : captures de catalogue et traces utilisent le même
 handle que les callbacks hôtes ; fermeture et prêts restent explicites.
+Le [terminal de préparation générique C](docs/build.md#generic-movement-preparation)
+compose ces modèles avec endpoints déclarés/requêtes hôtes, pose et diagnostics natifs ;
+sa façade Java publique reste à raccorder.
 Le [transport C d'engagement conservé](docs/build.md#retained-movement-engagement-transport)
 et sa [façade Java](docs/build.md#java-movement-engagement) permettent d'interroger
 le modèle après fermeture du plan, sans prolonger son autorité. La capture Java

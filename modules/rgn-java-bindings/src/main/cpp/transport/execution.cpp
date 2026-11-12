@@ -260,7 +260,7 @@ rgnExecutionAdmit(RgnPlan* plan, const RgnRevision* execution, RgnExecutionRepor
                 return rgnRefused;
             plan->execution.emplace(std::move(plan->declared),
                                     plan->world(),
-                                    nullptr,
+                                    plan->declaredQueries.get(),
                                     plan->executionSettings,
                                     plan->checks,
                                     revision(*execution),
