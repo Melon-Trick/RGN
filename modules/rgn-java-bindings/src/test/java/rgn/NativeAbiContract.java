@@ -51,6 +51,8 @@ import rgn.internal.ffm.RgnVolumeBuildReport;
 import rgn.internal.ffm.RgnVolumeInfo;
 import rgn.internal.ffm.RgnVolumeHostResult;
 import rgn.internal.ffm.RgnVectorResult;
+import rgn.internal.ffm.RgnEngagementInfo;
+import rgn.internal.ffm.RgnEngagementBoundsReport;
 import rgn.internal.ffm.RgnTrajectoryInfo;
 import rgn.internal.ffm.RgnAnchorBoundary;
 import rgn.internal.ffm.RgnMovementCheck;
@@ -209,6 +211,8 @@ public final class NativeAbiContract {
                           "RgnGroundMeshImportReport",
                           "RgnVolumeHostResult",
                           "RgnVolumeHostDefinition",
+                          "RgnEngagementInfo",
+                          "RgnEngagementBoundsReport",
                           "RgnTrajectoryInfo",
                           "RgnAnchorBoundary",
                           "RgnMovementCheck",
@@ -549,6 +553,14 @@ public final class NativeAbiContract {
              RgnVolumeHostDefinition.user$offset(), RgnVolumeHostDefinition.revision$offset(),
              RgnVolumeHostDefinition.locate$offset(), RgnVolumeHostDefinition.cell$offset(),
              RgnVolumeHostDefinition.classify$offset(), RgnVolumeHostDefinition.visit$offset()},
+            {RgnEngagementInfo.sizeof(), RgnEngagementInfo.layout().byteAlignment(),
+             RgnEngagementInfo.observation$offset(), RgnEngagementInfo.receiptSequence$offset(),
+             RgnEngagementInfo.remaining$offset(), RgnEngagementInfo.retainedBytes$offset()},
+            {RgnEngagementBoundsReport.sizeof(), RgnEngagementBoundsReport.layout().byteAlignment(),
+             RgnEngagementBoundsReport.bounds$offset(), RgnEngagementBoundsReport.work$offset(),
+             RgnEngagementBoundsReport.peakBytes$offset(),
+             RgnEngagementBoundsReport.detail$offset(),
+             RgnEngagementBoundsReport.hasBounds$offset()},
             {RgnTrajectoryInfo.sizeof(), RgnTrajectoryInfo.layout().byteAlignment(),
              RgnTrajectoryInfo.source$offset(), RgnTrajectoryInfo.model$offset(),
              RgnTrajectoryInfo.body$offset(), RgnTrajectoryInfo.duration$offset()},

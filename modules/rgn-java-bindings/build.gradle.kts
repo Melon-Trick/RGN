@@ -569,6 +569,11 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             arguments.addAll(listOf("--include-struct", name))
         for (name in listOf("rgnTrajectoryUnavailable", "rgnTrajectoryReady", "rgnTrajectoryRefused", "rgnTrajectoryUnsupported", "rgnTrajectoryInvalidInput", "rgnTrajectoryInvalidSettings", "rgnTrajectoryStale", "rgnTrajectoryWorkLimit", "rgnTrajectoryMemoryLimit", "rgnTrajectoryAllocationFailure", "rgnTrajectoryCallbackFailure", "rgnTrajectoryNumericRange", "rgnTrajectoryMissingData", "rgnTrajectoryPhaseLimit", "rgnMovementRefusalNone", "rgnMovementRefusalDuration", "rgnMovementRefusalRange", "rgnMovementRefusalVelocity", "rgnMovementRefusalAcceleration", "rgnMovementRefusalLaunch", "rgnMovementRefusalLanding", "rgnMovementRefusalSupport", "rgnMovementRefusalCollision", "rgnMovementRefusalCapability", "rgnMovementRefusalCoverage", "rgnMovementRefusalEndpoint", "rgnMovementEndpoints", "rgnMovementWhole"))
             arguments.addAll(listOf("--include-constant", name))
+        for (name in listOf("rgnExecutionEngagementCapture", "rgnEngagementInspect",
+            "rgnEngagementBounds", "rgnEngagementDestroy"))
+            arguments.addAll(listOf("--include-function", name))
+        for (name in listOf("RgnEngagementInfo", "RgnEngagementBoundsReport"))
+            arguments.addAll(listOf("--include-struct", name))
         val encoded = arguments.joinToString("\n", postfix = "\n", transform = ::quoteJavaArgument)
             .toByteArray(Charsets.UTF_8)
         require(maximumArgumentBytes.get() > 0 && encoded.size.toLong() <= maximumArgumentBytes.get()) {

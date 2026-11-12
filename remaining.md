@@ -4,9 +4,10 @@ Le [raccord suivi/reprise C/Java](docs/build.md#profile-following-recovery-bindi
 [afterStop possédé](docs/build.md#owned-stop-restart-binding) et
 l'[assemblage commun typé](docs/build.md#common-profile-assembly) sont qualifiés
 dans leur périmètre, ainsi que les [mondes orientés C/Java](docs/build.md#java-oriented-context-worlds).
-ABI **18** explicite, avec migration du callback RgnValidatePhase. La
+ABI **19** explicite ; la migration du callback RgnValidatePhase date de l'ABI 18. La
 [validation physique avec trajectoire native](docs/build.md#shared-physical-trajectory)
-est qualifiée dans son périmètre ; engagements publics, préparation directe et
+est qualifiée dans son périmètre ; le [transport C des engagements](docs/build.md#retained-movement-engagement-transport)
+est qualifié sur son corpus natif. Leur façade Java, préparation directe et
 diagnostics complets restent ouverts dans la parité. Les [transferts sous gravité C/Java](docs/build.md#profile-gravity-transfer-binding)
 et leurs effets jusqu’aux reçus sont qualifiés dans leur périmètre. La [composition mixte native sous profil résolu](docs/build.md#native-source-composition)
 est qualifiée dans son périmètre : génération commune statique/session, capture

@@ -99,3 +99,42 @@ par essai. Retirer les seuls exécutables devenus inactifs après qualification,
 garder FlameGraph/entrées utiles, licences, références, steering.txt utilisateur
 et foxglove. Archiver contexte/choix/preuves/limites dans docs/, commit/push segmentés,
 puis remplacer entièrement cette tâche. L'objectif global reste entier.
+
+#### Décision de transport après l'audit initial
+
+Première unité nécessaire au binding complet : owner C d'une copie du vrai
+MovementEngagement obtenu par executionEngagement, avec observation/reçu/remaining,
+query de bounds native et destruction. Pas de copie de plan, graphe ou géométrie,
+ni nouveau protocole d'autorité. La capture absente rend ABSENT avec sorties nulles.
+Le cap public de capture borne sizeof(owner), hors allocateur et ressources déjà
+partagées du modèle ; query bounds reçoit work/scratch explicites et rend détail
+MovementStatus, présence de bounds, travail et pic mémoire. Thread propriétaire,
+CallGuard partagé, erreurs terminales par query, aucune IO/cache ni retry.
+
+ABI 19 : deux records fixes et un opaque, quatre fonctions. Extraire les codecs
+MovementStatus/refus/couverture de trajectory.cpp dans movement/wire : ce sont
+les mêmes tags, pas une nouvelle interprétation. Les probes, FFM et consommateur
+ABI Java évoluent ensemble. Bounds appelle MovementEngagement::bounds ; remaining
+n'est jamais recalculé. Le support ne reçoit aucun algorithme de navigation.
+
+Le C garde exactement la responsabilité hôte du C++ : ses callbacks/programmes
+externes doivent rester valides tant que le modèle est retenu. Le shared_ptr du
+modèle ne prolonge pas à lui seul une arena FFM ; Linker.upcallStub lie le stub à
+son arena. Ce socle C ne ferme donc pas P44c : avant façade Java, terminer l'audit
+des racines minimales des modèles hôtes (catalogues/profils/requêtes et modèles
+placés) et implémenter leur conservation indépendante. Ne pas retenir tout le
+plan par facilité ni annoncer le binding complet à partir du seul C/FFM.
+
+Ces choix reprennent les trois sources indépendantes ci-dessus, avec précision
+[Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+sur la durée de vie des stubs. Alternatives écartées pour le transport : DTO
+seul, token de callback périmé, duplication du modèle, cache global de captures.
+L'owner C a taille fixe O(1) ; capture/inspect hors allocateur O(1), query garde
+les coûts natifs du modèle et de l'hôte, sans promesse de coût constant global.
+
+Précision de qualification : boundCubic utilise des intervalles de de Casteljau,
+conservateurs et potentiellement plus larges que l'image exacte même d'une droite.
+Deux premières assertions exigeaient à tort des extrema serrés ; les remplacer
+par la couverture du trajet linéaire connu et des queries ponctuelles distinguant
+les temps relatifs des captures. L'algorithme et les contrôles de sécurité natifs
+ne sont pas modifiés ; ne pas annoncer une enveloppe minimale.

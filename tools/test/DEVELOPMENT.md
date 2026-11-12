@@ -1,5 +1,18 @@
 # Validation pendant la conception de la refonte
 
+Pour P44c première unité C : cinq engagement-{values,contracts,resources,ownership,
+consumers} par OS. Capture native après reçu, absence avant/pending/arrêt, bounds
+sur intervalles et snapshots indépendants après avance/fermeture du plan, caps
+capture et work exacts/réduits, sortie sans bounds sur refus, thread/CallGuard,
+completion réelle et snapshots restant sans autorité. Modèle cubique natif de ce
+corpus : aucune qualification de la rétention Java de modèles hôtes déduite.
+Régressions directes du codec partagé : cinq trajectory-{values,boundaries,
+contracts,resources,consumers} C et steering-phase-contract C. ABI 19 : probes de
+chaque champ des deux nouveaux records, génération FFM locale sous cap inchangé,
+testNativeAbiJava Windows/Linux (dont lib incompatible). Pas de campagne globale,
+SDK ou archive brute. Les modèles hôtes et la façade Java auront leur scope exact
+avant qualification ; P44c reste ouvert après cette première unité.
+
 Pour P44b : trois quota-{limits,arenas,upstream} kernel, cinq trajectory-
 {values,boundaries,contracts,resources,consumers} C et cinq TrajectoryContract
 Java de mêmes catégories, Windows/Linux. Vérifier sample complet, intervalles,

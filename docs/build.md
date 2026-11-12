@@ -14265,3 +14265,81 @@ relinkables depuis leurs objets. Build reste à **3 653 660 929 octets logiques*
 gain de performance déduit de ces contrôles fonctionnels.
 L'[audit movement](kernel.md#movement-binding-parity) garde ouverts engagements,
 préparation directe et diagnostics complets ; backlog global toujours 17/22.
+
+
+<a id="retained-movement-engagement-transport"></a>
+## Engagement observé conservé en C — T172 P44c, unité native
+
+Le transport capture le vrai MovementEngagement depuis executionEngagement,
+commun aux propriétaires plans/sessions et aux consommateurs coordination/trace.
+L'opaque conserve le candidat/programme et le modèle partagé, sans garder plan,
+graphe, géométrie ou grant d'exécution. Inspection : observation appliquée, reçu,
+remaining natif et taille fixe de l'owner. Query : bounds natifs sur temps relatifs
+à l'observation, détail MovementStatus, présence, crédits consommés et pic PMR.
+[Contrat, sources et limites](architecture.md#retained-movement-engagement-transport).
+
+Les quatre fonctions sont rgnExecutionEngagementCapture, rgnEngagementInspect,
+rgnEngagementBounds et rgnEngagementDestroy. ABSENT et les refus laissent des
+sorties nettoyées ; bounds n'existe que READY. Capture sous cap de payload fixe,
+queries sous grants work/scratch publics, thread propriétaire et CallGuard commun.
+Le modèle déjà partagé peut conserver ses propres données/quota : retainedBytes
+n'est ni le coût transitif de ces données, ni les métadonnées d'allocateur, ni le
+RSS. Les callbacks/programmes externes gardent la durée de vie hôte du C++.
+
+ABI **19** : deux nouveaux records, neuf champs avec tailles/alignements/offsets
+probed en C et comparés à FFM. Les constantes de détail/refus/couverture sont
+réutilisées et leur codec C++ est extrait de trajectory.cpp dans movement/wire.
+Génération locale : **446 sources Java par OS**, arguments **51 248 octets**, cap
+inchangé **65 536**, marge **14 288**. Aucun nouveau SDK ni téléchargement d'outil.
+
+Windows/Linux x64 : cinq catégories rgn.java-engagement-{values,contracts,
+resources,ownership,consumers} passent. Elles vérifient reçu/observation/temps,
+bounds sur plusieurs intervalles, absence avant admission et pendant effet
+pending/interruption, caps exacts/réduits et grants de query distincts, mauvais
+thread et réentrance réelle depuis une validation hôte. Deux captures de reçus
+différents restent interrogeables après arrivée et fermeture du plan ; le plan
+libère effectivement son autorité. Les enveloppes sont conservatives, pas
+minimales : couverture du trajet linéaire connu et queries ponctuelles vérifient
+les temps relatifs, sans imposer des extrema serrés au boundCubic natif.
+
+Les six régressions directes passent par OS : cinq trajectory-{values,boundaries,
+contracts,resources,consumers} et steering-phase-contract, car le codec est partagé.
+NativeAbiJava passe sur les deux OS avec les nouveaux records et la bibliothèque
+incompatible refusée. **22 CTests et deux tâches JVM ciblés** ; pas de campagne
+Kernel/Studio/Paper ou qualification de tout le produit. Après correction des
+seules assertions de serrage du nouveau test, ses cinq catégories sont rejouées ;
+les six régressions dont l'entrée n'a pas changé restent celles du premier run.
+
+Commandes natives : cmake --build build/gradle/products/rgn-java-bindings/native/<OS>
+--target rgn_java rgn_java_engagement_contract rgn_java_trajectory_contract
+rgn_java_steering_phase_contract rgn_java_profile_layout rgn_java_abi_mismatch
+--parallel 2 ; ctest dans ce même arbre avec --output-on-failure et -R
+'^rgn[.]java-(engagement-(values|contracts|resources|ownership|consumers)|trajectory-(values|boundaries|contracts|resources|consumers)|steering-phase-contract)$'.
+Rerun du test seul : cible rgn_java_engagement_contract puis -R '^rgn[.]java-engagement-'.
+Génération : :rgn-java-bindings:generateFfm avec -Prgn.jextract sur l'outil local de
+l'OS. Puis :rgn-java-bindings:testNativeAbiJava -x :rgn-java-bindings:buildNative
+-x :rgn-java-bindings:generateFfm --offline --console=plain, JDK25 locaux ; Linux
+conserve --project-cache-dir build/gradle/root/cache.
+
+C++ : clang-format épinglé 22.1.8 write/check, 540 fichiers possédés, zéro restant.
+Naming ciblé : sept fichiers couverts par cinq unités, aucun diagnostic ni non-parsé ;
+les 533 autres fichiers ne sont pas annoncés audités. Java : seul NativeAbiContract
+modifié, format/tokens/idempotence contrôlés. Sources, objets, outils et arbres
+existants sont réutilisés ; les exécutables inactifs sont retirés après ce lot.
+
+**P44c reste ouvert.** Ce corpus natif utilise un modèle déclaratif autonome.
+Il ne qualifie pas le transfert de durée de vie d'un modèle hôte Java, ni une
+façade Java de capture, ni les appels fonctionnels de capture depuis FFM :
+NativeAbiJava qualifie ici les layouts et l'ABI. Le shared_ptr natif ne suffit
+pas à conserver les stubs d'une arena FFM après fermeture du plan. Il reste à
+résoudre cette racine minimale puis qualifier modèles hôtes, limites, lifetimes
+et consommateurs physiques Ground/Volume/mixte dans la façade Java. Aucun résultat
+n'est déduit pour l'échec global du new de capture ou l'échec PMR d'un modèle tiers
+à partir du seul modèle cubique sans allocations de ce corpus. Backlog : 17/22.
+
+
+Stockage de cette unité : six exécutables désormais hors scope retirés, soit
+1 102 029 octets, après contrôle des chemins/parents, PE/ELF et processus actifs.
+Build contient ensuite 3 658 098 525 octets logiques (3,66 Go). Objets, bibliothèques,
+probes ABI et outils sont gardés ; les 115 SVG/folded et steering.txt gardent leurs
+SHA256. Aucune archive brute, cache de captures ou copie SDK par essai.

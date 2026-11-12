@@ -409,6 +409,21 @@ int main(void) {
            offsetof(RgnVolumeHostDefinition, classify),
            offsetof(RgnVolumeHostDefinition, visit));
 #undef COMPOSITION_LAYOUT
+    printf("RgnEngagementInfo %zu %zu %zu %zu %zu %zu\n",
+           sizeof(RgnEngagementInfo),
+           _Alignof(RgnEngagementInfo),
+           offsetof(RgnEngagementInfo, observation),
+           offsetof(RgnEngagementInfo, receiptSequence),
+           offsetof(RgnEngagementInfo, remaining),
+           offsetof(RgnEngagementInfo, retainedBytes));
+    printf("RgnEngagementBoundsReport %zu %zu %zu %zu %zu %zu %zu\n",
+           sizeof(RgnEngagementBoundsReport),
+           _Alignof(RgnEngagementBoundsReport),
+           offsetof(RgnEngagementBoundsReport, bounds),
+           offsetof(RgnEngagementBoundsReport, work),
+           offsetof(RgnEngagementBoundsReport, peakBytes),
+           offsetof(RgnEngagementBoundsReport, detail),
+           offsetof(RgnEngagementBoundsReport, hasBounds));
     printf("RgnTrajectoryInfo %zu %zu %zu %zu %zu %zu\n",
            sizeof(RgnTrajectoryInfo),
            _Alignof(RgnTrajectoryInfo),

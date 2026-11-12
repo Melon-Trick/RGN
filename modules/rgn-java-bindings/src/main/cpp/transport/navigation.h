@@ -19,10 +19,11 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 18
+    rgnAbiCurrent = 19
 };
 
 typedef struct RgnPlan RgnPlan;
+typedef struct RgnMovementEngagement RgnMovementEngagement;
 typedef struct RgnNavigationStop RgnNavigationStop;
 typedef struct RgnGroundProfile RgnGroundProfile;
 typedef struct RgnNavigationProfile RgnNavigationProfile;
@@ -2127,6 +2128,38 @@ typedef struct RgnObservation {
     double time;
     uint32_t hasOwner, reserved;
 } RgnObservation;
+/* A receipt-backed native snapshot, not an execution authority. remaining and
+   bounds use times relative to the applied observation, in the model's frame.
+   The host keeps external callbacks/program data alive for retained models. */
+typedef struct RgnEngagementInfo {
+    RgnObservation observation;
+    uint64_t receiptSequence;
+    double remaining;
+    uint64_t retainedBytes;
+} RgnEngagementInfo;
+typedef struct RgnEngagementBoundsReport {
+    RgnBounds bounds;
+    uint64_t work, peakBytes;
+    uint32_t detail, hasBounds;
+} RgnEngagementBoundsReport;
+/* ABSENT clears both outputs. maximumBytes covers the fixed owner only,
+   excluding allocator metadata and the model's already-shared resources. */
+RGN_JAVA_API RgnStatus rgnExecutionEngagementCapture(RgnPlan*,
+                                                     uint64_t maximumBytes,
+                                                     RgnMovementEngagement**,
+                                                     RgnEngagementInfo*);
+RGN_JAVA_API RgnStatus rgnEngagementInspect(const RgnMovementEngagement*, RgnEngagementInfo*);
+/* Bounds exist only on READY; work/peak and exact native detail remain on refusal.
+   Grants belong to this query and never renew the execution grant. */
+RGN_JAVA_API RgnStatus rgnEngagementBounds(RgnMovementEngagement*,
+                                           double begin,
+                                           double end,
+                                           uint64_t work,
+                                           uint64_t maximumBytes,
+                                           RgnEngagementBoundsReport*);
+/* NULL destruction is harmless. Never reuse a non-null pointer after destruction. */
+RGN_JAVA_API RgnStatus rgnEngagementDestroy(RgnMovementEngagement*);
+
 typedef uint32_t RgnSteeringSide;
 enum {
     rgnSteeringSideLeft = 0,

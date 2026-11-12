@@ -7493,3 +7493,45 @@ hôtes ; pas de croissance de slots par query. La frontière native peut demande
 O(2^D) queries et O(D) scratch sous quotas existants. Les callbacks restent
 coopératifs, sans préemption des allocations ou du temps hôte. Aucun gain de
 latence/RSS revendiqué. [Qualification](build.md#shared-physical-trajectory).
+
+
+<a id="retained-movement-engagement-transport"></a>
+## Engagement observé conservé, transport C — T172 P44c
+
+U02/U03/U04/U19/U25 demandent les services natifs dans les bindings, avec
+ressources et propriétaires explicites. MovementEngagement conserve déjà un
+candidat/programme et son modèle partagé, observation appliquée et numéro de reçu.
+Sa copie n'étend pas l'autorité et ses bounds ne promettent pas des effets futurs.
+Les consommateurs coordination/trace utilisent déjà executionEngagement ; le
+nouvel owner C appelle ce même helper, sans nouveau protocole de mouvement.
+
+Décision ABI 19 : opaque RgnMovementEngagement, capture/inspection/bounds/destruction,
+deux records fixes. Capture absente : ABSENT et sorties nulles. Cap de capture
+sur sizeof(owner), hors allocateur et stockage du modèle déjà partagé ; query
+avec work/scratch explicites, détail MovementStatus exact, présence de bounds,
+travail consommé et pic PMR. remaining et bounds viennent du noyau, sans calcul
+recopié. Le scope et le thread sont vérifiés avec le CallGuard existant. Le code
+partagé des tags détail/refus/couverture quitte trajectory.cpp pour movement/wire.
+
+Capture/inspect ont un coût O(1) hors allocateur, owner de taille fixe et une
+référence partagée. La query garde les coûts du modèle et de l'hôte ; aucun coût
+constant global promis, aucun budget d'exécution renouvelé. Pas de plan, graphe,
+géométrie, cache, table globale ou IO dans la capture. Le C respecte la durée de
+vie hôte du C++ : callbacks et données de programme externes restent à maintenir.
+La destruction C accepte NULL ; un pointeur non nul détruit ne peut plus servir.
+
+Sources primaires indépendantes relues avant implémentation :
+[draft C++ shared_ptr](https://eel.is/c++draft/util.smartptr.shared) pour le modèle
+partagé et la destruction par le dernier owner ;
+[Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+pour ABI/stubs et leur arena ; [Arrow C Data Interface](https://arrow.apache.org/docs/format/CDataInterface.html)
+pour une responsabilité de libération explicite entre runtimes sans importer
+la bibliothèque. Ces sources motivent la frontière ; le code et les tests RGN
+prouvent seulement les garanties ci-dessous.
+
+Alternatives écartées : DTO sans modèle, token emprunté après callback, copie
+profonde ou rétention du plan entier, cache global de captures. Un shared_ptr C++
+ne conserve pas à lui seul une arena Java. Cette unité C ne ferme donc pas la
+façade Java ni P44c : la conservation minimale des stubs hôtes doit être résolue
+et qualifiée avant de proposer une capture Java survivant au plan.
+[Résultats et limites](build.md#retained-movement-engagement-transport).
