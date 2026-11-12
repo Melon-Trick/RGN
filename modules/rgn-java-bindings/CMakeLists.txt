@@ -23,7 +23,8 @@ add_library(rgn_java_jni OBJECT
     src/main/cpp/jni/movement/callbacks.cpp src/main/cpp/jni/movement/model.cpp
     src/main/cpp/jni/movement/world.cpp src/main/cpp/jni/movement/trajectory.cpp
     src/main/cpp/jni/movement/prepared.cpp
-    src/main/cpp/jni/movement/catalogue/catalogue.cpp)
+    src/main/cpp/jni/movement/catalogue/catalogue.cpp
+    src/main/cpp/jni/movement/catalogue/values.cpp src/main/cpp/jni/movement/catalogue/selection.cpp)
 target_link_libraries(rgn_java_jni PRIVATE RGN::Kernel)
 target_compile_definitions(rgn_java_jni PRIVATE RGN_JAVA_BUILD)
 target_include_directories(rgn_java_jni PRIVATE src/main/cpp

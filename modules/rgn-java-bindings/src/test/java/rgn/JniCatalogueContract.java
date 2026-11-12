@@ -155,6 +155,18 @@ public final class JniCatalogueContract {
                         missing.model().isEmpty(),
                     "capture absence has no movement result");
         }
+        var missing = new AbstractList<Entry>() {
+            @Override
+            public int size() {
+                return 1;
+            }
+            @Override
+            public Entry get(int index) {
+                return null;
+            }
+        };
+        expect(NullPointerException.class,
+               () -> NativeCatalogue.create(CATALOGUE, missing, LIMITS));
         var cause = new IllegalStateException("collection producer failure");
         var broken = new AbstractList<Entry>() {
             @Override

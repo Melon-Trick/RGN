@@ -25,18 +25,21 @@ riches restent ouverts. L'essai ABI26 non qualifié est dans le stash local
 b4fde60a02a142a1d5426a5faf1cb0bd23f39e3c ; provenance dans docs/build.md.
 Ne pas le réappliquer aveuglément.
 
-#### Etape active — sélection/profils et fermeture des captures publiques
+#### Etape active — configuration/profils JNI et fermeture des captures publiques
 
 Les [modèles/préparations JNI](docs/architecture.md#jni-movement-owners) et le
 [catalogue JNI réel](docs/architecture.md#jni-catalogue-owner) sont disponibles ;
 [preuves ciblées](docs/build.md#jni-catalogue-owner). Le terminal catalogue reste
 interne tant que sélection/profil et leurs consommateurs ne sont pas raccordés.
-La factory publique historique ne doit pas retourner un owner C incompatible.
+La [sélection JNI possédée](docs/architecture.md#jni-selection-owner) est également
+disponible, avec inspection copiée et capture explicite de définition ; ses
+[preuves](docs/build.md#jni-selection-owner) sont archivées. La factory publique
+historique ne doit pas retourner un owner C incompatible.
 Le graphe public complet reste le résultat requis ; ne pas terminer P46 sur les
 qualifications internes, ni réimplémenter un autre protocole de capture.
 
-**Prochaine action.** Raccorder sélection/résolution et profils aux snapshots de
-NativeCatalogue et aux mêmes shared_ptr de modèles, puis contextes/agents/plans/
+**Prochaine action.** Raccorder configuration/résolution et profils aux snapshots
+de NativeSelection/NativeCatalogue et aux mêmes shared_ptr de modèles, puis contextes/agents/plans/
 sessions/engagements et suivi. Utiliser NavigationConfigurationBuilder et
 NavigationProfileBuilder, révisions immuables, patches/permissions/coûts et quotas
 existants ; aucun résolveur Java, C DTO pour calculer, racine de callback copiée
@@ -69,33 +72,59 @@ select factice ou budget renouvelé implicitement. Le backlog reste 17/22 et la
 parité complète du DSL reste requise. Les sources et décisions du catalogue fini
 sont archivées en docs, pas dans un journal de tâches closes ici.
 
-#### Action suivante — raccord de la sélection JNI aux profils
+#### Action suivante — propriétaires natifs de configuration et profils
 
-Le [propriétaire MovementSelection C++](docs/kernel.md#owned-movement-selection)
-partage maintenant le mécanisme de capture de configuration. Son adaptateur JNI
-reste à réaliser ; les factories publiques et P46 restent ouverts. Utiliser le
-snapshot réel, les modèles partagés et les mêmes readPeer/UTF-8/Model.Build ;
-aucune capture concurrente dans Java, façade source conservée ou prêt C.
+U03/U04/U07/U14/U25. NativeSelection possède le snapshot MovementSelection que le résolveur C++ sait
+consommer ; le binding doit maintenant capturer les entrées de NavigationConfigurationBuilder
+puis créer/partager/dériver le vrai NavigationProfile. Le modèle de résolution,
+les permissions et la provenance existent dans le kernel : les appeler, sans
+reproduire leur logique en Java, sans C DTO ou fausse configuration minimale.
+Utiliser NavigationConfigurationInput et les mécanismes de capture communs,
+pas un deuxième propriétaire de clés/patches dans le transport JNI.
 
-L'inspection doit distinguer patches d'entrée (peuvent fournir un modèle) et
-métadonnées de sortie (révision/description et valeurs), sans modèles cachés à
-fermer. Conserver tous les blocs de patches et les permissions dans le vrai
-résolveur. Ne pas changer les getters historiques avant le raccord cohérent de
-leurs consommateurs. Les caps portent explicitement sur items clés+patches,
-octets agrégés, durées, stockage possédé, conversion, travail et peer ; ne pas
-appeler des octets natifs « wire » quand aucune représentation C n'est créée.
+Prendre en compte les sections publiques existantes, la sélection optionnelle
+(profil de source physique sans catalogue compris), les révisions, domaines,
+réparation, suivi/recovery, smoothing, steering/avoidance et choix/registries.
+Le raccord de leurs propriétaires JNI est une dépendance réelle : ne pas ignorer
+une section ou annoncer une parité sur le seul profil simple. Aucun factory
+public ne bascule vers un graphe de modèles/choix/registres incompatibles ;
+aucun mux, prêt C ou chemin concurrent de résolution pour contourner ce raccord.
+Le sampler indépendant doit rester un vrai choix du builder public au basculement.
 
-Avant réalisation, consigner les détails du rapport/publication/inspection, les
-alternatives et limites à partir des sources primaires :
+Documenter AVANT code les détails d'API, conversions, ownership des sections,
+rapports/caps, publication et consumers. Lire les usages réels du builder Java
+et des profils avant remplacement. Les entrées copiées sont immuables ; catalogues,
+modèles, recettes et registries sont capturés par leurs vrais propriétaires C++.
+Les snapshots ne retiennent pas les façades Java sources ni listes de callbacks.
+Configurer puis résoudre avec un grant unique explicite ; zéro reste zéro.
+Une requête ne peut fournir une nouvelle capacité physique ; le vrai résolveur
+contrôle coûts, génération et permissions. Publier les erreurs/provenances réelles.
+
+Les métadonnées de sélection sont PatchInfo/DefinitionInfo sans modèle caché ;
+les patches d'entrée restent distincts. Migrer les getters et limites historiques
+avec leurs consommateurs, pas en modifiant leur sens silencieusement. Les caps
+natives/conversion/peer/travail n'ont pas le nom wire quand aucun wire n'existe.
+Conserver capture de définition explicite, NativeOwner/readPeer/Call et
+createDeclaredModel/buildModel/publishPeer communs ; aucune famille ne recopie
+le protocole de publication ou de durée de vie.
+
+Fondements à revérifier pour les nouveaux détails :
 [Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/functions.html),
-[ISO shared_ptr](https://eel.is/c++draft/util.smartptr.shared),
+[ISO shared_ptr/PMR](https://eel.is/c++draft/util.smartptr.shared),
 [C++ Core Guidelines RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii)
 et [SWIG Java/directors](https://www.swig.org/Doc4.4/Java.html).
-Ces fondements ont été revérifiés ; l'API locale reste un choix expliqué.
-Qualifier trois à cinq catégories significatives JNI puis les vrais profils
-consommateurs, dans les arbres existants et avec les scopes fixés avant exécution.
-Les preuves kernel sont archivées en docs ; ne pas les recompter comme une
-qualification Java publique ou transformer objectif.md en journal de lots clos.
+Trois travaux indépendants pertinents, alternatives et limites par choix local ;
+aucune nouvelle demande de validation d'architecture pour ce périmètre délégué.
+
+Qualifier trois à cinq catégories significatives sur les vrais profils et
+requêtes (configuration, provenance/permissions, ressources, durée de vie,
+consommateurs physiques), puis les factories/DSL publics après raccord cohérent.
+Fixer les noms/scopes dans tools/test/DEVELOPMENT.md AVANT exécution. Ne pas
+recompter les tests de snapshot comme une qualification de profil ou produit.
+Windows/Linux, headers avant naming, objets/libs/arbres réutilisés, aucun SDK/
+rapport brut. Le contexte des lots terminés est archivé en docs ; objectif.md
+ne conserve que ce travail courant. P46, le graphe public complet et 17/22 restent
+ouverts jusqu'à preuve du résultat requis.
 
 #### Contrats à appliquer
 

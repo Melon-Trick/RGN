@@ -1,0 +1,120 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include "values.h"
+#include "../model.h"
+#include "../values.h"
+#include <limits>
+
+namespace rgn_java::jni::movement::catalogue {
+std::size_t size(jlong value) {
+    if (value < 0)
+        throw std::invalid_argument("Negative catalogue quota");
+    return static_cast<std::size_t>(value);
+}
+Sequence::Sequence(JNIEnv& env) : env_(env), type_(checked(env, env.FindClass("java/util/List"))) {
+    size_ = checked(env, env.GetMethodID(type_, "size", "()I"));
+    get_ = checked(env, env.GetMethodID(type_, "get", "(I)Ljava/lang/Object;"));
+}
+Sequence::~Sequence() {
+    env_.DeleteLocalRef(type_);
+}
+jint Sequence::count(jobject value) {
+    required(env_, value);
+    const auto count = env_.CallIntMethod(value, size_);
+    pending(env_);
+    if (count < 0)
+        throw Refusal{Kind::invalidSettings};
+    return count;
+}
+jobject Sequence::at(jobject value, jint index) {
+    const auto item = env_.CallObjectMethod(value, get_, index);
+    pending(env_);
+    required(env_, item);
+    return item;
+}
+DefinitionReader::DefinitionReader(JNIEnv& env) : env_(env) {
+    // P definitions: O(1) class lookups/local refs per batch instead of O(P)
+    // repeated lookups. Reading remains O(P), excluding field/model capture.
+    // References belong to this call/classloader; no retained global Class cache.
+    declared_ = checked(env_, env_.FindClass("rgn/movement/catalogue/MovementCatalogue$Declared"));
+    hosted_ = checked(env_, env_.FindClass("rgn/movement/catalogue/MovementCatalogue$Hosted"));
+}
+DefinitionReader::~DefinitionReader() {
+    env_.DeleteLocalRef(declared_);
+    env_.DeleteLocalRef(hosted_);
+}
+Definition DefinitionReader::read(jobject value) {
+    auto& env = env_;
+    Record data(env, value);
+    Definition result{readRevision(env, data.object("revision", "Lrgn/support/Revision;")), {}};
+    if (env.IsInstanceOf(value, declared_))
+        result.value = movement::description(
+            env, data.object("description", "Lrgn/movement/MovementDescription;"));
+    else if (env.IsInstanceOf(value, hosted_))
+        result.value = readPeer<ModelPeer>(env,
+                                           data.object("model", "Lrgn/movement/MovementModel;"),
+                                           "rgn/internal/jni/movement/NativeModel")
+                           .model;
+    else
+        throw Refusal{Kind::invalidSettings};
+    return result;
+}
+std::pmr::vector<double> durations(JNIEnv& env,
+                                   Sequence& list,
+                                   jobject source,
+                                   std::size_t& available,
+                                   rgn::WorkBudget& work,
+                                   std::pmr::memory_resource& memory) {
+    const auto count = list.count(source);
+    if (static_cast<std::size_t>(count) > available)
+        throw Refusal{Kind::durationLimit};
+    available -= static_cast<std::size_t>(count);
+    if (!work.consume(static_cast<std::uint64_t>(count)))
+        throw Refusal{Kind::workLimit};
+    std::pmr::vector<double> result(&memory);
+    result.reserve(static_cast<std::size_t>(count));
+    const auto type = checked(env, env.FindClass("java/lang/Double"));
+    const auto method = checked(env, env.GetMethodID(type, "doubleValue", "()D"));
+    // D input scalars: O(D) work/storage, O(1) local refs. Caller bounds D
+    // before reserve; source callbacks and JVM/allocator metadata are excluded.
+    for (jint index = 0; index < count; ++index) {
+        const auto boxed = list.at(source, index);
+        const auto scalar = env.CallDoubleMethod(boxed, method);
+        pending(env);
+        result.push_back(scalar);
+        env.DeleteLocalRef(boxed);
+    }
+    env.DeleteLocalRef(type);
+    if (list.count(source) != count)
+        throw Refusal{Kind::invalidSettings};
+    return result;
+}
+jobject durations(JNIEnv& env, std::span<const double> source) {
+    if (source.size() > static_cast<std::size_t>(std::numeric_limits<jint>::max()))
+        throw std::invalid_argument("Duration output exceeds Java collection size");
+    const auto result =
+        construct(env, "java/util/ArrayList", "(I)V", static_cast<jint>(source.size()));
+    const auto type = checked(env, env.FindClass("java/util/List"));
+    const auto append = checked(env, env.GetMethodID(type, "add", "(Ljava/lang/Object;)Z"));
+    const auto numberType = checked(env, env.FindClass("java/lang/Double"));
+    const auto box =
+        checked(env, env.GetStaticMethodID(numberType, "valueOf", "(D)Ljava/lang/Double;"));
+    for (const auto scalar : source) {
+        LocalFrame frame(env, 8);
+        if (!frame.valid()) {
+            Call::current()->capture(frame);
+            throw JavaException{};
+        }
+        try {
+            const auto boxed = checked(env, env.CallStaticObjectMethod(numberType, box, scalar));
+            env.CallBooleanMethod(result, append, boxed);
+            pending(env);
+        } catch (...) {
+            Call::current()->capture(frame);
+            throw;
+        }
+    }
+    env.DeleteLocalRef(type);
+    env.DeleteLocalRef(numberType);
+    return result;
+}
+}

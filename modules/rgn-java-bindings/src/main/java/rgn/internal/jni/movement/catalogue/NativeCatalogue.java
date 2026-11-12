@@ -7,6 +7,7 @@ import java.util.Optional;
 import rgn.internal.jni.support.NativeOwner;
 import rgn.movement.MovementModel;
 import rgn.movement.catalogue.MovementCatalogue.Entry;
+import rgn.movement.catalogue.MovementCatalogue.Patch;
 import rgn.movement.catalogue.MovementCatalogue.InspectionLimits;
 import rgn.movement.catalogue.MovementCatalogue.Read;
 import rgn.movement.catalogue.MovementCatalogue.Report;
@@ -64,6 +65,10 @@ public final class NativeCatalogue extends NativeOwner {
         } finally {
             leave();
         }
+    }
+    public NativeSelection.Build select(List<String> keys, List<Patch> patches,
+                                        NativeSelection.Limits limits) {
+        return NativeSelection.create(this, keys, patches, limits);
     }
     public MovementModel.Build model(String key, MovementModel.CaptureLimits limits) {
         Objects.requireNonNull(key);

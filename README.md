@@ -12,6 +12,9 @@ sont qualifiés dans leur périmètre interne ; leurs factories publiques attend
 le raccord cohérent des sélections/profils et consommateurs. Le
 [catalogue JNI réel](docs/build.md#jni-catalogue-owner) crée, dérive, partage et
 capture les modèles natifs ; sa factory publique attend ce même raccord.
+La [sélection JNI possédée](docs/build.md#jni-selection-owner) partage les modèles
+et expose une inspection copiée ; le raccord des profils et factories publiques
+reste requis.
 Les autres familles restent FFM/ABI25 dans la même bibliothèque ; la migration
 complète des propriétaires et du DSL Java reste en cours.
 La cible est une API de builders C++ haut niveau : l'hôte décrit corps,

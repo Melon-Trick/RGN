@@ -1,3 +1,30 @@
+<!-- Complement du scope courant : DefinitionReader local par lot -->
+Apres le premier passage 16/OS, rejouer les dix Selection/Catalogue sur chaque OS
+pour le seul changement du classificateur commun ; ne pas augmenter le total.
+Linux : Java/JAR/headers inchanges ; cmake --build cible rgn_java seule puis
+/usr/lib/jvm/java-25-openjdk-amd64/bin/java -Xcheck:jni --enable-native-access=ALL-UNNAMED
+-cp <classes/java/bindingContract/Linux>:<libs/rgn-java-bindings-linux-x64.jar>
+rgn.JniSelectionContract ou rgn.JniCatalogueContract <librgn_java.so> <categorie>.
+Les cinq categories restent composition/contracts/ownership/resources/consumers.
+Utiliser les produits existants, aucune regeneration Java ou SDK copie necessaire.
+Nommage final sur les cinq TU JNI ; filtre des changements avec chemins JNI exacts,
+les transport/movement/model.* homonymes sont hors scope et non modifies.
+
+<!-- Scope courant : T172 P46, selection JNI -->
+Avant execution : testJniSelection{Composition,Contracts,Ownership,Resources,Consumers}Java.
+Regressions : cinq testJniCatalogue{Composition,Contracts,Ownership,Resources,Consumers}Java
+pour les conversions communes extraites, et testJniFoundationErrors pour exceptions.
+Ajouter cinq testJniModelOwners{Creation,Captures,Physics,Resources,Diagnostics}Java :
+creation declaree extraite en createDeclaredModel commun, admission inchangée.
+Windows puis Linux avec -Xcheck:jni, main javac -h. Sources detruites/mutees,
+UTF-8 exact, patches complets et inspection sans modele cache, quotas exacts/reduits,
+threads virtuels/reentrance et premiere exception, vrais modeles prepares apres
+fermeture de selection/catalogue/modeles d'entree ; aucune factory native de test.
+Targets rgn_java et rgn_jni_foundation seulement ; kernel rgn_kernel reutilise,
+-x generateFfm/-x :rgn-kernel:configureNative, aucun buildNative/campagne/SDK copie.
+Formatter C++ write/check, Java tokens/idempotence, naming apres headers sur DB
+filtrees retenues. Aucun resultat de ce lot ne clot profils/public ou P46.
+
 <!-- Scope courant : T172 P46, selection possedee C++ -->
 Avant execution : rgn.movement-selection-{capture,contracts,resources,ownership,consumers}
 et rgn.configuration-capture-{layers,lifetime,movements,resources,consumers}.

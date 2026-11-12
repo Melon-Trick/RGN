@@ -42,6 +42,25 @@ jobject facts(JNIEnv& env, const ModelFacts& value) {
                      jlong{0});
 }
 }
+std::shared_ptr<const rgn::MovementModel>
+createDeclaredModel(JNIEnv& env,
+                    const rgn::MovementDescription& description,
+                    jobject sampler,
+                    std::size_t maximumBytes,
+                    ModelFacts& facts) {
+    if (maximumBytes < sizeof(ModelPeer)) {
+        facts.status = rgn::MovementStatus::memoryLimit;
+        return {};
+    }
+    auto memory = std::make_shared<rgn::QuotaResource>(maximumBytes - sizeof(ModelPeer),
+                                                       *std::pmr::new_delete_resource());
+    const auto pose = sampler ? makePoseSampler(env, sampler, memory)
+                              : std::shared_ptr<const rgn::MovementPoseSampler>{};
+    const auto created = rgn::MovementBuilder(description).build(facts.revision, pose, memory);
+    facts.status = created.status;
+    facts.retainedBytes = sizeof(ModelPeer) + memory->resident();
+    return created.model;
+}
 jobject buildModel(JNIEnv& env, ModelFacts info, std::shared_ptr<const rgn::MovementModel> model) {
     const auto copied = facts(env, info);
     const auto finish = [&](jobject owner) {
@@ -143,15 +162,9 @@ Java_rgn_internal_jni_movement_NativeModel_declaredValue(JNIEnv* env,
         info.work = work.used();
         try {
             const auto declaration = movement::description(*env, description);
-            auto memory = std::make_shared<rgn::QuotaResource>(
-                bounded.bytes - sizeof(movement::ModelPeer), *std::pmr::new_delete_resource());
-            const auto pose = sampler ? movement::makePoseSampler(*env, sampler, memory)
-                                      : std::shared_ptr<const rgn::MovementPoseSampler>{};
-            const auto created =
-                rgn::MovementBuilder(declaration).build(info.revision, pose, memory);
-            info.status = created.status;
-            info.retainedBytes = sizeof(movement::ModelPeer) + memory->resident();
-            return movement::buildModel(*env, info, created.model);
+            const auto model =
+                movement::createDeclaredModel(*env, declaration, sampler, bounded.bytes, info);
+            return movement::buildModel(*env, info, model);
         } catch (const rgn::QuotaResource::LimitExceeded&) {
             info.status = MovementStatus::memoryLimit;
         } catch (const std::bad_alloc&) {

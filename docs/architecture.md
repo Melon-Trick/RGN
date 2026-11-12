@@ -8452,3 +8452,69 @@ Sources indépendantes : [Oracle JNI, signatures/chargement](https://docs.oracle
 [SWIG Java, liaison dynamique](https://www.swig.org/Doc4.4/Java.html).
 Conserver JNI1 après changement du type d'argument laisserait un mélange atteindre
 une fonction incompatible ; aucune tolérance ou détection tardive n'est retenue.
+
+
+<a id="jni-selection-owner"></a>
+## Sélection JNI : un snapshot C++ et une inspection sans propriétaires cachés
+
+T172/P46, U03/U04/U07/U14/U25. NativeSelection possède le
+[MovementSelection commun](kernel.md#owned-movement-selection) ; Java ne garde
+ni les listes d'entrée, ni les façades catalogue/modèles. readPeer sous le Call
+commun copie d'abord le vrai catalogue, puis chaque définition partagée avant
+la fin de l'appel. Le kernel copie les clés/patches/durées et partage les modèles
+réels. Aucun prêt C, wire, liste de racines Java ou résolveur parallèle.
+
+Créer la sélection facture au même budget la conversion puis la capture native,
+sous caps distinctes : items combinés clés+patches, octets UTF-8 agrégés, durées,
+stockage possédé, conversion PMR et peer. Les crédits d'items sont admis avant
+allocation O(M). Pour M items, K octets et D durées, conversion/capture demandent
+O(M + K + D) travail et stockage nouveau, avec O(1) références JNI par item.
+Payloads hérités, callbacks des collections hôtes, métadonnées allocateur/VM et
+contrôle/refcount restent distincts. share crée un peer borné et partage le même
+snapshot ; son travail/conversion nouveaux sont nuls, les statistiques de capture
+native restent celles du snapshot. Aucune recherche ou permission n'est accordée.
+
+L'inspection copiée retourne des listes immuables et les nouveaux records
+MovementCatalogue.PatchInfo/DefinitionInfo. La définition inspectée porte sa
+révision et sa description éventuelle ; une extension opaque n'expose aucun
+modèle fabriqué ni AutoCloseable caché. La cap de sortie est vérifiée avant les
+listes Java. Les getters Selection historiques ne changent pas avant le raccord
+cohérent de leurs consommateurs. ConfigurationIssue reflète explicitement
+l'ensemble fermé natif ; Status reste le résultat commun, sans ordinal partagé.
+
+Une capture explicite definitionModel(index, CreationLimits) produit un vrai
+MovementModel.Build : modèle opaque partagé ou déclaration interprétée par
+MovementBuilder. Elle expose seulement la définition brute, sans appliquer
+l'objectif ou la génération du patch. Ces derniers restent au résolveur de
+profil. Index/définition absent = ABSENT ; physique/révision invalide = refus ;
+les caps du peer/mémoire et le crédit de création sont explicites. Le stockage
+partagé est exclu du nouveau cap et conversionBytes est nul car aucune entrée
+variable n'est convertie. createDeclaredModel, commun avec NativeModel, assure
+la même allocation possédée et l'option sampler, avec admission au caller ;
+buildModel/publishPeer restent l'unique protocole de publication/rollback.
+
+Les conversions effectivement communes sont dans movement/catalogue/values :
+séquence de collection, définition et durées. DefinitionReader résout les deux
+classes une fois par lot, comme le faisait le catalogue avant extraction : O(1)
+recherches de classes et références locales, O(P) lectures pour P définitions,
+sans cache global/ClassLoader retenu ni gain CPU mesuré revendiqué. Une liste renvoyant null provoque
+NullPointerException plutôt qu'une fausse allocationFailure ; les autres erreurs
+hôtes gardent leur identité à travers les frames. NativeOwner/Call assurent le
+confinement par Thread Java, y compris virtuel, et le refus de close réentrant.
+Aucun nouveau mécanisme d'autorité, d'ownership ou de nettoyage par famille.
+
+Décisions locales fondées sur trois travaux indépendants et compléments,
+revérifiés avant code : [Oracle JNI, références/frames/exceptions](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/functions.html),
+[ISO shared_ptr](https://eel.is/c++draft/util.smartptr.shared),
+[C++ Core Guidelines RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii)
+et [SWIG Java/directors, ownership](https://www.swig.org/Doc4.4/Java.html).
+Alternatives écartées : conserver les façades sources, copier leur protocole
+Java, fabriquer des modèles en inspectant, emprunter des handles C ou résoudre
+partiellement un profil à la capture. Ces choix dupliquent les responsabilités
+ou brouillent durée de vie, ressources et permissions.
+
+Limites : ce terminal reste interne jusqu'au raccord des profils/consommateurs ;
+les factories publiques restent historiques. Capturer une sélection n'établit
+ni disponibilité d'une clé, ni faisabilité physique, ni admission d'un mouvement.
+Pas de thread-safety implicite des extensions/allocateurs. La migration complète,
+le sampler public et la parité du DSL restent requis. [Preuves ciblées](build.md#jni-selection-owner).

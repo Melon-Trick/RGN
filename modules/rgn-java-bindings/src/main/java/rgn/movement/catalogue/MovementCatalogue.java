@@ -55,6 +55,20 @@ public interface MovementCatalogue extends AutoCloseable {
             Objects.requireNonNull(definition);
         }
     }
+    /** Copied metadata, with no implicit model owner. Empty description means an opaque model. */
+    record DefinitionInfo(Revision model, Optional<MovementDescription> description) {
+        public DefinitionInfo {
+            Objects.requireNonNull(model);
+            Objects.requireNonNull(description);
+        }
+    }
+    /** Input values inspected after native capture; not an executable definition. */
+    record PatchInfo(MovementRequest.Patch values, Optional<DefinitionInfo> definition) {
+        public PatchInfo {
+            Objects.requireNonNull(values);
+            Objects.requireNonNull(definition);
+        }
+    }
     /** Per-new-version quotas. Shared/host payload, allocator and VM metadata are separate. */
     record Limits(long maximumEntries, long maximumKeyBytes, long maximumDurations,
                   long maximumBytes, long conversionBytes, long work, long maximumWireBytes) {

@@ -15639,3 +15639,81 @@ Aucun buildNative, campagne globale, SDK recopié ou rapport brut. Les
 objets/bibliothèques/outils et arbres sont réutilisés ; FlameGraph, références,
 steering.txt utilisateur et foxglove restent intacts. Les deux exécutables du
 scope actif sont conservés.
+
+
+<a id="jni-selection-owner"></a>
+## Qualification du propriétaire JNI de sélection
+
+T172/P46, [architecture/sources/limites](architecture.md#jni-selection-owner).
+Le catalogue JNI compose maintenant une vraie sélection possédée C++ ; création,
+partage, inspection et capture explicite de définition consomment les owners
+main. Les métadonnées PatchInfo/DefinitionInfo ne fabriquent pas de modèle ni de
+ressource cachée à fermer. Les factories publiques de sélection/profils restent
+à migrer ensemble avec leurs consommateurs ; cette preuve interne ne clôt pas
+P46, le sampler public ou le backlog **17/22**.
+
+Périmètre fixé avant exécution : cinq testJniSelection{Composition,Contracts,
+Ownership,Resources,Consumers}Java, cinq testJniCatalogue{Composition,Contracts,
+Ownership,Resources,Consumers}Java pour les conversions communes extraites,
+cinq testJniModelOwners{Creation,Captures,Physics,Resources,Diagnostics}Java pour
+createDeclaredModel commun et testJniFoundationErrors. Le banc Java n'a aucune
+factory native parallèle : il utilise la bibliothèque main sous -Xcheck:jni.
+
+Résultat : **32/32 contrôles distincts**, seize par OS, tous passés. Après la
+revue du classificateur local DefinitionReader, les dix catégories Selection/
+Catalogue concernées sont rejouées par OS ; elles n'augmentent pas le total.
+Linux réutilise pour ce rejeu les classes/JAR/headers inchangés : seule la cible
+rgn_java est reconstruite, puis les dix JVM sont lancées directement avec le
+JAR linux-x64 et classes bindingContract/Linux, mêmes flags et arguments que
+les tâches Gradle. Aucun nouveau cycle javac ou SDK n'est nécessaire.
+
+Clang-format22.1.8 write/check : **589 fichiers conformes**. Naming22 final :
+cinq unités JNI réelles, **50 fichiers parsés**, aucun diagnostic et aucun C++
+modifié non parsé ; 539 autres fichiers hors scope. Un premier filtre par suffixe
+confondait les fichiers transport/movement/model.* avec ceux de JNI : le rapport
+final utilise les chemins JNI exacts, sans modifier ces fichiers transport.
+La vue de compilation naming/current est réutilisée, aucun rapport brut conservé.
+Six Java formatés LLVM/Java4/100, tokens conservés et idempotence vérifiée ; audit
+des qualifications : seulement package/imports, types imbriqués par leur owner.
+Aucune revendication de gain CPU/RSS ; seule la borne structurelle des recherches
+de classes JNI (O(1) par lot) est établie par le code.
+
+Les cinq catégories sélection couvrent :
+
+- Patches complets (définition/objectifs/génération), UTF-8 exact comprenant NUL
+  et caractère supplémentaire, données sources modifiées, métadonnées/listes
+  immuables et sélection vide explicite.
+- Capture distincte de résolution : clé inconnue conservée mais aucun certificat
+  implicite, paramètres physiques refusés au vrai MovementBuilder, définition
+  absente sans modèle fictif, surrogate mal formé, mutation de taille, exception
+  hôte d'identité conservée et entrée null = NullPointerException. Le même refus
+  null est exercé pour le catalogue après extraction de Sequence.
+- Snapshots partagés après fermeture du parent/catalogue, fermeture idempotente,
+  mauvais Thread, fermeture réentrante du catalogue et du modèle source refusée,
+  métadonnées opaques sans owner, thread virtuel après suspension.
+- Pics/compteurs réels puis caps exactes, une unité en dessous pour stockage,
+  conversion, peer et travail ; admission d'items avant allocation, caps combinées
+  des clés+patches, octets/durées agrégés, inspection plafonnée et grant explicite
+  de création de définition.
+- Vrais modèles hôtes conservés par les shared_ptr puis préparation physique et
+  échantillonnage après fermeture de catalogue/sélection/modèle source ; vraie
+  déclaration interprétée et coût d'origine conservé. L'objectif du patch n'est
+  pas appliqué par ce terminal de définition brute ; le profil doit le résoudre.
+
+Commandes : JDK Temurin25.0.3+9/MinGW configuré Windows, OpenJDK25/Linux ;
+`gradlew :rgn-java-bindings:testJniSelectionCompositionJava :rgn-java-bindings:testJniSelectionContractsJava :rgn-java-bindings:testJniSelectionOwnershipJava :rgn-java-bindings:testJniSelectionResourcesJava :rgn-java-bindings:testJniSelectionConsumersJava :rgn-java-bindings:testJniCatalogueCompositionJava :rgn-java-bindings:testJniCatalogueContractsJava :rgn-java-bindings:testJniCatalogueOwnershipJava :rgn-java-bindings:testJniCatalogueResourcesJava :rgn-java-bindings:testJniCatalogueConsumersJava :rgn-java-bindings:testJniModelOwnersCreationJava :rgn-java-bindings:testJniModelOwnersCapturesJava :rgn-java-bindings:testJniModelOwnersPhysicsJava :rgn-java-bindings:testJniModelOwnersResourcesJava :rgn-java-bindings:testJniModelOwnersDiagnosticsJava :rgn-java-bindings:testJniFoundationErrors -x :rgn-java-bindings:generateFfm -x :rgn-kernel:configureNative --offline --console=plain -Prgn.jobs=2`.
+Linux ajoute --no-daemon --project-cache-dir build/gradle/root/cache. La compilation
+Java/headers est séquentielle entre OS. Seuls rgn_java/rgn_jni_foundation et
+rgn_kernel retenu sont construits ; aucun ancien exécutable de test, nouveau SDK,
+rapport brut ou profilage implicite. ABI C25/JNI2 inchangée : les nouvelles entrées
+sont additives, aucune signature native existante n'a changé. FlameGraph,
+steering.txt utilisateur, foxglove, références, objets/bibliothèques et outils
+restent intacts. Les conversions doublonnées sont retirées du catalogue.
+
+
+Rétention après ce lot : les quatre exécutables des contrats kernel de sélection/
+configuration-capture du lot précédent (Windows/Linux) sont hors scope actif et
+retirés après vérification des chemins canoniques, absence de liens et de fichiers
+suivis. **115 963 929 octets** récupérés ; objets, bibliothèques, arbres configurés
+et outils restent réutilisables. Les commandes du lot C++ relient ses deux cibles
+à nouveau si nécessaire ; aucune preuve brute ni copie SDK n'est conservée.

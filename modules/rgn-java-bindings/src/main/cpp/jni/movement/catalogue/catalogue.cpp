@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "catalogue.h"
+#include "values.h"
 #include "../model.h"
 #include "../values.h"
 #include "../../support/objects.h"
@@ -11,7 +12,6 @@
 
 namespace rgn_java::jni::movement::catalogue {
 namespace {
-using Kind = rgn::MovementCatalogueStatus;
 constexpr std::array kinds{std::pair{Kind::ready, "NONE"},
                            std::pair{Kind::invalidSettings, "INVALID"},
                            std::pair{Kind::duplicateKey, "DUPLICATE_KEY"},
@@ -45,14 +45,6 @@ const char* outcome(Kind value) {
         default:
             return "INVALID";
     }
-}
-struct Refusal {
-    Kind kind;
-};
-std::size_t size(jlong value) {
-    if (value < 0)
-        throw std::invalid_argument("Negative catalogue quota");
-    return static_cast<std::size_t>(value);
 }
 Kind textFailure(TextFailure value) {
     switch (value) {
@@ -123,35 +115,6 @@ jobject build(JNIEnv& env,
             construct(env, "rgn/internal/jni/movement/catalogue/NativeCatalogue", "(J)V", handle));
     });
 }
-class Sequence {
-public:
-    explicit Sequence(JNIEnv& env)
-        : env_(env), type_(checked(env, env.FindClass("java/util/List"))) {
-        size_ = checked(env, env.GetMethodID(type_, "size", "()I"));
-        get_ = checked(env, env.GetMethodID(type_, "get", "(I)Ljava/lang/Object;"));
-    }
-    ~Sequence() {
-        env_.DeleteLocalRef(type_);
-    }
-    Sequence(const Sequence&) = delete;
-    Sequence& operator=(const Sequence&) = delete;
-    jint count(jobject value) {
-        required(env_, value);
-        const auto count = env_.CallIntMethod(value, size_);
-        pending(env_);
-        if (count < 0)
-            throw Refusal{Kind::invalidSettings};
-        return count;
-    }
-    jobject at(jobject value, jint index) {
-        return checked(env_, env_.CallObjectMethod(value, get_, index));
-    }
-
-private:
-    JNIEnv& env_;
-    jclass type_;
-    jmethodID size_{}, get_{};
-};
 struct Input {
     explicit Input(std::pmr::memory_resource& memory) : key(&memory), durations(&memory) {}
     std::pmr::vector<char> key;
@@ -178,10 +141,7 @@ void inputs(JNIEnv& env,
     if (!work.consume(static_cast<std::uint64_t>(count)))
         throw Refusal{Kind::workLimit};
     output.reserve(static_cast<std::size_t>(count));
-    const auto declared =
-        checked(env, env.FindClass("rgn/movement/catalogue/MovementCatalogue$Declared"));
-    const auto hosted =
-        checked(env, env.FindClass("rgn/movement/catalogue/MovementCatalogue$Hosted"));
+    DefinitionReader definitions(env);
     for (jint index = 0; index < count; ++index) {
         LocalFrame frame(env, 96);
         if (!frame.valid()) {
@@ -200,51 +160,21 @@ void inputs(JNIEnv& env,
                 throw Refusal{Kind::invalidSettings};
             const auto definition =
                 row.object("definition", "Lrgn/movement/catalogue/MovementCatalogue$Definition;");
-            Record data(env, definition);
-            value.revision = readRevision(env, data.object("revision", "Lrgn/support/Revision;"));
-            if (env.IsInstanceOf(definition, declared))
-                value.definition = movement::description(
-                    env, data.object("description", "Lrgn/movement/MovementDescription;"));
-            else if (env.IsInstanceOf(definition, hosted))
-                value.definition =
-                    readPeer<ModelPeer>(env,
-                                        data.object("model", "Lrgn/movement/MovementModel;"),
-                                        "rgn/internal/jni/movement/NativeModel")
-                        .model;
-            else
-                throw Refusal{Kind::invalidSettings};
+            auto captured = definitions.read(definition);
+            value.revision = captured.revision;
+            value.definition = std::move(captured.value);
             Record generation(
                 env,
                 row.object("generation", "Lrgn/movement/catalogue/MovementCatalogue$Generation;"));
             value.maximumDistance = generation.number("maximumDistance");
             const auto numbers = generation.object("durations", "Ljava/util/List;");
-            const auto numberCount = list.count(numbers);
-            if (static_cast<std::size_t>(numberCount) > durations)
-                throw Refusal{Kind::durationLimit};
-            durations -= static_cast<std::size_t>(numberCount);
-            if (!work.consume(static_cast<std::uint64_t>(numberCount)))
-                throw Refusal{Kind::workLimit};
-            value.durations.reserve(static_cast<std::size_t>(numberCount));
-            const auto numberType = checked(env, env.FindClass("java/lang/Double"));
-            const auto numberValue =
-                checked(env, env.GetMethodID(numberType, "doubleValue", "()D"));
-            for (jint number = 0; number < numberCount; ++number) {
-                const auto boxed = list.at(numbers, number);
-                const auto scalar = env.CallDoubleMethod(boxed, numberValue);
-                pending(env);
-                value.durations.push_back(scalar);
-                env.DeleteLocalRef(boxed);
-            }
-            if (list.count(numbers) != numberCount)
-                throw Refusal{Kind::invalidSettings};
+            value.durations = catalogue::durations(env, list, numbers, durations, work, memory);
             output.push_back(std::move(value));
         } catch (...) {
             Call::current()->capture(frame);
             throw;
         }
     }
-    env.DeleteLocalRef(declared);
-    env.DeleteLocalRef(hosted);
     if (list.count(source) != count)
         throw Refusal{Kind::invalidSettings};
 }
@@ -267,30 +197,7 @@ jobject entry(JNIEnv& env,
     if (value.key().size() > maximumKey || choice.durations.size() > maximumDurations
         || choice.durations.size() > static_cast<std::size_t>(std::numeric_limits<jint>::max()))
         return readResult(env, "MEMORY_LIMIT");
-    const auto numbers =
-        construct(env, "java/util/ArrayList", "(I)V", static_cast<jint>(choice.durations.size()));
-    const auto listType = checked(env, env.FindClass("java/util/List"));
-    const auto append = checked(env, env.GetMethodID(listType, "add", "(Ljava/lang/Object;)Z"));
-    const auto numberType = checked(env, env.FindClass("java/lang/Double"));
-    const auto box =
-        checked(env, env.GetStaticMethodID(numberType, "valueOf", "(D)Ljava/lang/Double;"));
-    for (const auto number : choice.durations) {
-        LocalFrame frame(env, 8);
-        if (!frame.valid()) {
-            Call::current()->capture(frame);
-            throw JavaException{};
-        }
-        try {
-            const auto boxed = checked(env, env.CallStaticObjectMethod(numberType, box, number));
-            env.CallBooleanMethod(numbers, append, boxed);
-            pending(env);
-        } catch (...) {
-            Call::current()->capture(frame);
-            throw;
-        }
-    }
-    env.DeleteLocalRef(listType);
-    env.DeleteLocalRef(numberType);
+    const auto numbers = catalogue::durations(env, choice.durations);
     const auto generation = construct(env,
                                       "rgn/movement/catalogue/MovementCatalogue$Generation",
                                       "(DLjava/util/List;)V",

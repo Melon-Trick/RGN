@@ -7,7 +7,9 @@ Les [owners JNI de modèles/préparation](docs/build.md#jni-movement-owners) pas
 leur qualification interne ciblée ; le raccord public des captures/catalogues/
 profils et de leurs consommateurs reste requis. Le [catalogue JNI](docs/build.md#jni-catalogue-owner)
 est qualifié dans ce périmètre interne ; sélection/profil et factories publiques
-restent ouverts.
+restent ouverts. La [sélection JNI possédée](docs/build.md#jni-selection-owner)
+utilise le snapshot C++ et ses modèles ; les profils et le basculement cohérent
+des factories publiques restent requis.
 La migration complète et la parité restent ouvertes : le total reste **17/22**.
 
 Le [raccord suivi/reprise C/Java](docs/build.md#profile-following-recovery-bindings),
