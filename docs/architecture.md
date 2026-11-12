@@ -7025,3 +7025,37 @@ pour les conventions binaires et leur incompatibilité possible. Les garanties
 mathématiques restent celles des headers natifs lus et de leur qualification,
 pas de ces documents de frontière. [Contrat](kernel.md#exact-placement-rotations),
 [preuves et portée](build.md#exact-placement-rotations).
+
+<a id="jextract-argument-preflight"></a>
+## Précontrôle de génération avant extension géométrique — T172 P43e
+
+L'extension des bindings approche le cap de fichier d'arguments. Décision : garder
+la sélection exacte et le cap public 65536, supprimer les deux guillemets des seuls
+tokens ASCII simples (lettres/chiffres et _ . / : = -), garder l'échappement existant
+pour les autres tokens ASCII. NUL/non-ASCII sont refusés dans le catalogue. Pour
+B caractères/N tokens, temps et mémoire encodée O(B+N), aucune promesse de gain
+CPU/RSS runtime. Les chemins ne font pas partie du catalogue : ils passent comme
+arguments directs, en nombre fixe, sans shell. Module/main au début du @file ;
+les launchers observés transmettent littéralement un @file placé après le main.
+
+Le probe réel révèle que Windows Cp1252 ne décode pas notre @file UTF-8 comme
+Linux et perd aussi le CJK direct. Les chemins directs doivent donc être
+représentables dans native.encoding et sans NUL, vérifiés avant effacement de
+la génération précédente. Aucune conversion avec remplacement, changement de
+locale ou simulation de support Unicode complet du launcher externe. Les données
+UTF-8 de RGN ne passent pas par ce chemin d'outillage et gardent leur contrat.
+
+La vérification de taille et l'écriture du fichier d'arguments précèdent le
+retrait des sources générées. Un refus de précontrôle conserve le dernier
+contenu ; une panne ultérieure de jextract peut encore laisser une génération
+incomplète. Pas de copie de secours ou cache supplémentaire pour masquer cela.
+Alternatives écartées : augmenter le plafond, filtrer les exports ou convertir
+des chemins non représentables en caractères de remplacement.
+
+Trois références indépendantes consultées : [Oracle java25 @files](https://docs.oracle.com/en/java/javase/25/docs/specs/man/java.html#java-command-line-argument-files)
+définit leur grammaire/encodage ; [Gradle Exec](https://docs.gradle.org/current/dsl/org.gradle.api.tasks.Exec.html)
+décrit arguments et exécutable distincts (page courante 9.9.1, vérification locale
+avec notre wrapper 9.7.1) ; [Microsoft CreateProcessW](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-createprocessw)
+documente la frontière de lancement Windows et ses limites de longueur. Cette
+dernière ne garantit pas le décodage de l'application Java elle-même : le probe
+conserve les témoins de cette limite. [Preuves](build.md#jextract-argument-preflight).

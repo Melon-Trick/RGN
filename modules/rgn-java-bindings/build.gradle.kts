@@ -1,10 +1,13 @@
 import java.io.IOException
+import java.nio.charset.Charset
 import java.nio.file.FileVisitResult
 import java.nio.file.Path
 import java.nio.file.SimpleFileVisitor
 import java.nio.file.attribute.BasicFileAttributes
 import java.nio.file.Files
 import java.nio.file.LinkOption
+import java.util.Base64
+import java.util.concurrent.TimeUnit
 
 plugins { `java-library` }
 apply(from = rootProject.file("gradle/native.gradle.kts"))
@@ -35,20 +38,47 @@ val header = layout.projectDirectory.file("src/main/cpp/transport/navigation.h")
 val extractHome = providers.gradleProperty("rgn.jextract")
 val maximumArgumentBytes = providers.gradleProperty("rgn.jextractArgumentBytes").map(String::toLong)
     .orElse(64L * 1024)
-fun quoteJavaArgument(value: String): String = buildString {
-    append('"')
-    for (character in value) {
-        when (character) {
-            '\\' -> append("\\\\")
-            '"' -> append("\\\"")
-            '\n' -> append("\\n")
-            '\r' -> append("\\r")
-            '\t' -> append("\\t")
-            '\u000C' -> append("\\f")
-            else -> append(character)
+fun quoteJavaArgument(value: String): String {
+    require(value.all { it.code in 1..127 }) { "Invalid ASCII argfile token (non-ASCII or NUL)" }
+    // N tokens/B characters: O(B+N) time/output memory. Simple ASCII tokens need
+    // no surrounding quotes; all other tokens keep the original JVM escaping.
+    // Saves two bytes per simple token, with no API filtering or runtime change.
+    if (value.isNotEmpty() && value.all {
+        it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it in "_./:=-"
+    }) return value
+    return buildString {
+        append('"')
+        for (character in value) {
+            when (character) {
+                '\\' -> append("\\\\")
+                '"' -> append("\\\"")
+                '\n' -> append("\\n")
+                '\r' -> append("\\r")
+                '\t' -> append("\\t")
+                '\u000C' -> append("\\f")
+                else -> append(character)
+            }
         }
+        append('"')
     }
-    append('"')
+}
+fun verifiedJextractScratch(): Path {
+    val scratch = temporary.get().asFile
+    val owner = layout.buildDirectory.get().asFile.toPath().toAbsolutePath().normalize()
+    val scratchPath = scratch.toPath().toAbsolutePath().normalize()
+    require(scratchPath.startsWith(owner)) { "Invalid jextract output directory: $scratch" }
+    for (folder in listOf(owner, owner.resolve("tmp"), owner.resolve("tmp/jextract"), scratchPath)) {
+        if (Files.exists(folder, LinkOption.NOFOLLOW_LINKS))
+            require(folder.toRealPath() == folder) { "Redirected jextract output directory: $folder" }
+    }
+    require(scratch.isDirectory || scratch.mkdirs()) { "Cannot create $scratch" }
+    return scratchPath
+}
+fun requireNativeLauncherArguments(values: List<String>) {
+    val encoding = Charset.forName(System.getProperty("native.encoding"))
+    require(values.all { '\u0000' !in it && encoding.newEncoder().canEncode(it) }) {
+        "JDK launcher arguments cannot be represented by native.encoding=${encoding.name()}"
+    }
 }
 val generateFfm = tasks.register<Exec>("generateFfm") {
     inputs.file(header)
@@ -63,52 +93,22 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             ?: throw GradleException("Set -Prgn.jextract=<local jextract 25 distribution>")
         val executable = file(home).resolve(if (windows) "runtime/bin/java.exe" else "runtime/bin/java")
         require(executable.isFile) { "jextract runtime not found: $executable" }
-        val scratch = temporary.get().asFile
+        val scratchPath = verifiedJextractScratch()
+        val scratch = scratchPath.toFile()
         val owner = layout.buildDirectory.get().asFile.toPath().toAbsolutePath().normalize()
-        val scratchPath = scratch.toPath().toAbsolutePath().normalize()
-        require(scratchPath.startsWith(owner)) { "Invalid jextract output directory: $scratch" }
-        for (folder in listOf(owner, owner.resolve("tmp"), owner.resolve("tmp/jextract"), scratchPath)) {
-            if (Files.exists(folder, LinkOption.NOFOLLOW_LINKS))
-                require(folder.toRealPath() == folder) { "Redirected jextract output directory: $folder" }
-        }
-        require(scratch.isDirectory || scratch.mkdirs()) { "Cannot create $scratch" }
         val generatedPath = generated.get().asFile.toPath().toAbsolutePath().normalize()
         val generatedParent = owner.resolve("generated").resolve("ffm")
+        requireNativeLauncherArguments(listOf(executable.absolutePath, scratchPath.toString(),
+            generated.get().asFile.absolutePath, header.asFile.absolutePath))
         require(generatedPath.startsWith(generatedParent) && generatedPath != generatedParent) { "Invalid FFM output: $generatedPath" }
         for (folder in listOf(owner, owner.resolve("generated"), generatedParent, generatedPath)) {
             if (Files.exists(folder, LinkOption.NOFOLLOW_LINKS))
                 require(folder.toRealPath() == folder) { "Redirected FFM output: $folder" }
         }
-        // F generated entries, depth D: O(F) tool-only visits, O(D) traversal state.
-        // Verify directories before descent, including Windows junctions; never
-        // follow descendant redirects. A symbolic link itself may be deleted.
-        // No runtime IO, allocator/host cost claim or other product tree.
-        if (Files.exists(generatedPath, LinkOption.NOFOLLOW_LINKS)) {
-            Files.walkFileTree(generatedPath, object : SimpleFileVisitor<Path>() {
-                override fun preVisitDirectory(directory: Path, attributes: BasicFileAttributes): FileVisitResult {
-                    require(directory.toAbsolutePath().normalize().startsWith(generatedPath))
-                    require(directory.toRealPath() == directory.toAbsolutePath().normalize()) { "Redirected FFM directory: $directory" }
-                    return FileVisitResult.CONTINUE
-                }
-                override fun visitFile(entry: Path, attributes: BasicFileAttributes): FileVisitResult {
-                    require(entry.toAbsolutePath().normalize().startsWith(generatedPath))
-                    if (!attributes.isSymbolicLink)
-                        require(entry.toRealPath() == entry.toAbsolutePath().normalize()) { "Redirected FFM file: $entry" }
-                    Files.delete(entry)
-                    return FileVisitResult.CONTINUE
-                }
-                override fun postVisitDirectory(directory: Path, failure: IOException?): FileVisitResult {
-                    if (failure != null) throw failure
-                    require(directory.toRealPath() == directory.toAbsolutePath().normalize())
-                    Files.delete(directory)
-                    return FileVisitResult.CONTINUE
-                }
-            })
-        }
-        val arguments = mutableListOf(executable.absolutePath, "-Djava.io.tmpdir=${scratch.absolutePath}",
-            "-m", "org.openjdk.jextract/org.openjdk.jextract.JextractTool",
-            "--header-class-name", "RgnNative", "--target-package", "rgn.internal.ffm",
-            "--output", generated.get().asFile.absolutePath)
+        // Only catalogue/options enter the ASCII argfile. Dynamic paths stay on
+        // the fixed-size direct command, preserving Unicode on Windows launchers.
+        val arguments = mutableListOf("-m", "org.openjdk.jextract/org.openjdk.jextract.JextractTool",
+            "--header-class-name", "RgnNative", "--target-package", "rgn.internal.ffm")
         for (name in listOf("rgnAbiVersion", "rgnRotationInspect", "rgnRotationApply", "rgnSelectPlanarControls", "rgnSelectPlanarControlsDetailed", "rgnSteeringEvaluate", "rgnSteeringCompose",
             "rgnSteeringRegistryCreate", "rgnSteeringRegistryAdd", "rgnSteeringRegistryInspect", "rgnSteeringRegistryDestroy",
             "rgnSteeringAlgorithmRemaining", "rgnSteeringAlgorithmConsume", "rgnSteeringAlgorithmAllocate",
@@ -503,11 +503,10 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             arguments.addAll(listOf("--include-struct", name, "--include-typedef", name))
         for (name in listOf("RgnMovementSourceState", "RgnMovementSourceExpand", "RgnMovementSourceDescribe"))
             arguments.addAll(listOf("--include-typedef", name))
-        arguments.add(header.asFile.absolutePath)
         // One bounded file per platform, overwritten on each opted-in generation.
         // A argument units: O(A) encoding/file bytes. The Java launcher expands it;
         // native command length stays independent of the selected API's size.
-        val encoded = arguments.drop(1).joinToString("\n", postfix = "\n", transform = ::quoteJavaArgument)
+        val encoded = arguments.joinToString("\n", postfix = "\n", transform = ::quoteJavaArgument)
             .toByteArray(Charsets.UTF_8)
         require(maximumArgumentBytes.get() > 0 && encoded.size.toLong() <= maximumArgumentBytes.get()) {
             "jextract argument file exceeds rgn.jextractArgumentBytes=" + maximumArgumentBytes.get()
@@ -518,10 +517,116 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
                 "Invalid jextract argument file: $argumentFile"
             }
         Files.write(argumentFile, encoded)
+        // Quota, native path encoding and argument-file type are checked before
+        // retiring the prior generation. Later tool failures are not transactional.
+        // F generated entries, depth D: O(F) tool-only visits, O(D) traversal state.
+        // Verify directories before descent, including Windows junctions; never
+        // follow descendant redirects. A symbolic link itself may be deleted.
+        // No runtime IO, allocator/host cost claim or other product tree.
+        if (Files.exists(generatedPath, LinkOption.NOFOLLOW_LINKS)) {
+            Files.walkFileTree(generatedPath, object : SimpleFileVisitor<Path>() {
+                override fun preVisitDirectory(directory: Path, attributes: BasicFileAttributes): FileVisitResult {
+                    require(directory.toAbsolutePath().normalize().startsWith(generatedPath))
+                    require(directory.toRealPath() == directory.toAbsolutePath().normalize()) { "Redirected FFM directory: $directory" }
+                    return FileVisitResult.CONTINUE
+                }
+                override fun visitFile(entry: Path, attributes: BasicFileAttributes): FileVisitResult {
+                    require(entry.toAbsolutePath().normalize().startsWith(generatedPath))
+                    if (!attributes.isSymbolicLink)
+                        require(entry.toRealPath() == entry.toAbsolutePath().normalize()) { "Redirected FFM file: $entry" }
+                    Files.delete(entry)
+                    return FileVisitResult.CONTINUE
+                }
+                override fun postVisitDirectory(directory: Path, failure: IOException?): FileVisitResult {
+                    if (failure != null) throw failure
+                    require(directory.toRealPath() == directory.toAbsolutePath().normalize())
+                    Files.delete(directory)
+                    return FileVisitResult.CONTINUE
+                }
+            })
+        }
         // libclang uses native Windows TEMP/TMP, independently of java.io.tmpdir.
         // Keep those opted-in tool files in the same canonical owned scratch.
         if (windows) environment(mapOf("TEMP" to scratchPath.toString(), "TMP" to scratchPath.toString()))
-        commandLine(executable.absolutePath, "@" + argumentFile.toString())
+        commandLine(executable.absolutePath, "-Djava.io.tmpdir=${scratch.absolutePath}",
+            "@" + argumentFile.toString(), "--output", generated.get().asFile.absolutePath,
+            header.asFile.absolutePath)
+    }
+}
+val testJextractArguments = tasks.register("testJextractArguments") {
+    val probe = rootProject.file("tools/test/java/JavaArgumentProbe.java")
+    inputs.file(probe)
+    doLast {
+        val scratch = verifiedJextractScratch()
+        val argumentFile = scratch.resolve("arguments-probe.txt")
+        val compiled = scratch.resolve("JavaArgumentProbe.class")
+        require(!Files.exists(argumentFile, LinkOption.NOFOLLOW_LINKS) ||
+            Files.isRegularFile(argumentFile, LinkOption.NOFOLLOW_LINKS)) {
+            "Invalid argument probe output: $argumentFile"
+        }
+        require(!Files.exists(compiled, LinkOption.NOFOLLOW_LINKS) ||
+            Files.isRegularFile(compiled, LinkOption.NOFOLLOW_LINKS)) { "Invalid argument probe class: $compiled" }
+        val samples = listOf("--include-function", "rgnRotationApply", "_./:=-AZaz09",
+            "", "two words", " leading and trailing ", "quote\"single'", "C:\\Program Files\\RGN\\",
+            "#literal", "@literal", "line\nnext", "carriage\rreturn", "tab\there", "form\u000Cfeed",
+            "one\\two\"three#four")
+        val unicode = listOf("g\u00e9om\u00e9trie", "\u6d4b\u8bd5")
+        for (value in unicode + listOf("\u0000")) {
+            require(runCatching { quoteJavaArgument(value) }.exceptionOrNull() is IllegalArgumentException) {
+                "Non-ASCII/NUL token was admitted to the ASCII catalogue file"
+            }
+        }
+        for (value in listOf("\u0000", "\uD800")) {
+            require(runCatching { requireNativeLauncherArguments(listOf(value)) }.exceptionOrNull() is IllegalArgumentException) {
+                "NUL/malformed Unicode was admitted to the native launcher"
+            }
+        }
+        val encoding = Charset.forName(System.getProperty("native.encoding"))
+        val direct = unicode.filter { encoding.newEncoder().canEncode(it) }
+        for (value in unicode - direct.toSet()) {
+            val refusal = runCatching { requireNativeLauncherArguments(listOf(value)) }.exceptionOrNull()
+            require(refusal is IllegalArgumentException && refusal.message!!.contains("native.encoding=")) {
+                "Unrepresentable native argument was not refused explicitly"
+            }
+        }
+        val encoded = (listOf("JavaArgumentProbe") + samples)
+            .joinToString("\n", postfix = "\n", transform = ::quoteJavaArgument).toByteArray(Charsets.UTF_8)
+        require(encoded.size <= 64 * 1024) { "Argument probe exceeds its fixed test payload cap" }
+        val java = file(System.getProperty("java.home")).resolve(if (windows) "bin/java.exe" else "bin/java")
+        val javac = file(System.getProperty("java.home")).resolve(if (windows) "bin/javac.exe" else "bin/javac")
+        requireNativeLauncherArguments(listOf(java.absolutePath, javac.absolutePath,
+            scratch.toString(), probe.absolutePath) + direct)
+        try {
+            val compiler = ProcessBuilder(javac.absolutePath, "-encoding", "UTF-8", "-d", scratch.toString(), probe.absolutePath)
+                .inheritIO().start()
+            try {
+                require(compiler.waitFor(30, TimeUnit.SECONDS) && compiler.exitValue() == 0) { "Argument probe compilation failed" }
+            } finally {
+                if (compiler.isAlive) compiler.destroyForcibly().waitFor(30, TimeUnit.SECONDS)
+            }
+            Files.write(argumentFile, encoded)
+            val process = ProcessBuilder(listOf(java.absolutePath, "--class-path", scratch.toString(), "@$argumentFile") + direct)
+                .redirectError(ProcessBuilder.Redirect.INHERIT).start()
+            try {
+                require(process.waitFor(30, TimeUnit.SECONDS)) { "Argument launcher probe timed out" }
+                val output = process.inputStream.readNBytes(64 * 1024)
+                require(process.exitValue() == 0 && output.size < 64 * 1024) { "Argument launcher probe failed" }
+                val expected = (samples + direct).joinToString("\n", postfix = "\n") {
+                    Base64.getEncoder().encodeToString(it.toByteArray(Charsets.UTF_8))
+                }
+                val actual = output.toString(Charsets.UTF_8).replace("\r\n", "\n")
+                require(actual == expected) {
+                    "JVM argument round-trip changed token indices: " +
+                        (samples + direct).indices.filter { actual.lines().getOrNull(it) != expected.lines()[it] }
+                }
+            } finally {
+                if (process.isAlive) process.destroyForcibly().waitFor(30, TimeUnit.SECONDS)
+            }
+        } finally {
+            Files.deleteIfExists(argumentFile)
+            Files.deleteIfExists(compiled)
+        }
+        logger.lifecycle("PASS JVM arguments: ${samples.size} ASCII, ${direct.size} native Unicode, ${unicode.size - direct.size} explicit refusals")
     }
 }
 sourceSets.main {
@@ -843,6 +948,7 @@ val testDestinationFieldJava = bindingTest("testDestinationFieldJava", "rgn.Dest
 bindingTest("testDestinationFieldPackage", "rgn.DestinationFieldContract", packaged = true)
 bindingTest("testBindingPackage", "rgn.BindingPackageContract", packaged = true)
 tasks.named("check") {
+    dependsOn(testJextractArguments)
     dependsOn(movementCatalogueFfmContracts)
     dependsOn(movementSourceFfmContracts)
     dependsOn(movementSourceContracts)

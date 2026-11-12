@@ -13598,3 +13598,54 @@ GroundMesh/Volume et leur partage entre contextes restent ouverts. Aucune
 campagne Paper/Studio/kernel générale, qualification matérielle ou performance
 CPU/RSS annoncée. [Contrat](kernel.md#exact-placement-rotations),
 [décision et trois sources](architecture.md#exact-placement-rotations).
+
+<a id="jextract-argument-preflight"></a>
+## Précontrôle jextract non destructif — T172 P43e
+
+Le 12 novembre, préalable à l'extension des ressources géométriques : le task
+supprimait les sources FFM avant de vérifier son quota. Le précontrôle de taille,
+du type du fichier d'arguments et de l'encodage natif des chemins précède désormais
+ce retrait. Aucun build natif, export, type C ou règle de navigation modifié.
+
+Quatre catégories ciblées sur Windows/Linux, wrapper 9.7.1 et JDK25 locaux :
+
+- `:rgn-java-bindings:testJextractArguments` vérifie via le vrai launcher les
+  15 tokens ASCII (simples, vide, espaces, guillemets, backslashes, #, @, contrôles).
+  Accent/CJK restent testés : Linux UTF-8 les conserve tous deux ; Windows Cp1252
+  conserve l'accent direct et refuse explicitement le CJK avant lancement. NUL,
+  surrogate malformé et non-ASCII dans le catalogue sont refusés. Classe de probe
+  et arguments temporaires bornés, supprimés dans finally.
+- `generateFfm -Prgn.jextractArgumentBytes=1` puis `=58651` refusent sur les deux
+  OS, pour la raison de quota attendue. Hashes de contenu, tailles, noms et mtimes
+  des **410 fichiers par OS** (409 Java et arguments.txt) identiques avant/après.
+  Pas d'archive/copie de ces sorties ; les digests ont été comparés en mémoire.
+- `generateFfm` nominal puis `-Prgn.jextractArgumentBytes=58652` réussissent,
+  même liste d'inclusions. Arguments **58652 octets** sur chaque OS contre
+  **64653/64622** précédemment : 6001/5970 octets retirés du fichier, cap par défaut
+  **65536 inchangé**. Les 409 sources générées par OS restent byte-identiques
+  à leur génération initiale dans les deux vérifications.
+- `testNativeAbiJava` et `testBindingRuntimeJava`, après génération nominale,
+  passent sur les deux OS : layouts réels, incompatibilité rejetée avant navigation,
+  chargement/statuts/valeurs/lifetimes/contrôles. ABI **12** inchangée ; les sources
+  de la dernière génération exacte étant identiques, aucune campagne rejouée.
+
+Empreintes de la liste ordonnée nom relatif/hash SHA256 de chaque source Java :
+
+```text
+Windows ccf1a66fe80687f3cdf1d3dce16811f922b0991bb8dc5a793dcb932a0b2687bd
+Linux   a05ebc006a1a7eed073abca3fd4daf13bb26c90bc60ca5cca27c4e5126f1c689
+```
+
+Commandes JVM avec `-x :rgn-java-bindings:buildNative`, SDK jextract25 local via
+`-Prgn.jextract=...`, offline/console plain ; Linux réutilise
+`--project-cache-dir build/gradle/root/cache`. Les refus de quota utilisent uniquement
+generateFfm, sans effacement de cache ni réinstallation. Sous PowerShell, citer
+la propriété entière : `'-Prgn.jextractArgumentBytes=58651'`.
+
+Un Java de test formaté 22.1.8, tokens conservés/idempotence. C++ format/naming
+hors scope, aucun input C/C++ changé. Aucun SDK, profil, arbre ou package ajouté.
+La limite d'encodage native est une limite de chemins du launcher de génération,
+pas une restriction des textes/profils du runtime RGN. Une panne après lancement
+de jextract n'est pas rendue transactionnelle par ce correctif. L'exposition et le
+partage des géométries restent en cours ; compteur **17/22**, aucune parité globale
+déclarée sur ce préalable. [Décision et sources](architecture.md#jextract-argument-preflight).

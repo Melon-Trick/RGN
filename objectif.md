@@ -46,6 +46,14 @@ ne pas créer de moteurs ou hiérarchies de modules parallèles.
   navigation_context.cpp et source_composition.cpp construisent aujourd'hui ces
   propriétaires depuis leurs entrées. Auditer également context/plan/session,
   PMR upstream, destruction refusée, callbacks et les adaptations de profils.
+  ContextData possède le contexte ; AgentData le partage. Le upstream courant
+  new_delete_resource est durable ; ne pas introduire de PMR local détruit avant
+  un mesh/volume partagé. Cinq consommateurs directs des structs de domaines :
+  source_composition.cpp, SourceCompositionWire, contrat C, probe C et test ABI Java.
+- MovementBody.value est opaque : le binding ne peut pas déduire les dimensions
+  physiques depuis cet ID. Conserver acquisition du sampler par corps, validations
+  hôtes et metadata/settings effectifs ; partager la géométrie ne certifie pas
+  tous les gabarits ni tous les mouvements. [Audit lu](docs/kernel.md#geometry-source-parity).
 - Conserver topologie/précision/statuts natifs. La façade Recast amont n'est pas
   le format RGN en doubles : ne pas exposer ses tableaux internes comme notre ABI.
   Ne pas annoncer lecture concurrente de callbacks/arenas confinés par le seul
@@ -67,7 +75,7 @@ ne pas créer de moteurs ou hiérarchies de modules parallèles.
    effets physiques via les propriétaires existants. Une révision sans mapping
    n'autorise aucune réutilisation ordinale ou réparation implicite.
 4. Choisir et documenter la transition ABI seulement après inventaire. Génération
-   locale existante : arguments 64653/64622 sous 65536 ; si une extension touche
+   locale existante : arguments 58652 sur chaque OS sous 65536 ; si une extension touche
    cette limite, traiter le mécanisme explicitement sans retirer des APIs utiles
    ni augmenter silencieusement les seuils.
 
@@ -84,6 +92,13 @@ frontières ; documenter raisons, alternatives et limites avant implémentation.
 
 #### Validation, stockage et prochaine action
 
+Le [précontrôle de génération](docs/build.md#jextract-argument-preflight) prépare
+l'extension sans hausse de cap ni retrait d'API. Les chemins de launcher sont
+limités à l'encodage natif réellement représentable, avec refus avant effacement.
+La limite de chemins d'outillage ne change pas les données UTF-8 de RGN. Lire
+[les décisions archivées](docs/architecture.md#jextract-argument-preflight), sans
+rétablir le fichier d'arguments précédent ni un cache de secours.
+
 Fixer les tâches exactes dans tools/test/DEVELOPMENT.md avant tests. Cinq
 catégories proposées : lecture/précision, partage et lifetimes, consommation,
 quotas/interruption, révisions/refus. Régresser uniquement les consommateurs
@@ -94,7 +109,12 @@ Arbres/outils/objets existants, cibles natives explicites, pas de campagne globa
 nouvelle copie de SDK, archive ou cache. Ne pas recréer les exécutables retirés
 hors scope. Préserver steering.txt, foxglove, références, FlameGraph et licences.
 
-Prochaine action : lire les contrats GroundMesh/Volume et leur ownership complet,
-inventorier les points d'injection et de lecture C/Java, puis écrire ici le contrat
-retenu, ses ressources, alternatives et limites avant d'implémenter. À la fin,
-archiver contexte/décisions/preuves dans docs/, commit/push, remplacer tout ce bloc.
+Prochaine action : à partir des contrats et owners maintenant lus, fixer ici la
+surface C/Java des ressources typées, la capture dans les contextes existants,
+les opérations bornées et les lifetimes (y compris les extensions hôtes). Séparer
+sélection de construction/résident et politiques de source/placement ; ne pas
+introduire de configurations avec champs silencieusement ignorés. Documenter les
+signatures, erreurs, limites et alternatives, fixer le scope, puis implémenter le
+raccord réel et ses consommateurs. Le préalable de génération est archivé et ne
+nécessite aucune nouvelle campagne. À la fin, archiver contexte/décisions/preuves
+dans docs/, commit/push, remplacer tout ce bloc.

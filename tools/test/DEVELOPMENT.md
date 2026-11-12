@@ -5023,3 +5023,28 @@ CPP 518 propres, naming ciblé neuf fichiers couverts / unparsed [] / sept TU /
 509 hors scope / zéro diagnostic. Dix-neuf Java formatés et deux compléments,
 tokens conservés/idempotence. Aucun SDK/arbre/package natif/archive nouveau.
 [Commandes, résultats et limites](../../docs/build.md#exact-placement-rotations).
+
+### T172 P43e — préalable du fichier d'arguments jextract
+
+Scope avant code/tests : testJextractArguments sur chaque OS, avec le vrai
+launcher Java 25 (tokens nus, échappements, contrôles/Unicode). generateFfm local
+seul : limite trop basse puis limite exacte/moins un ; refus attendu et hashes
+des fichiers FFM/arguments inchangés au refus. Mesurer les tailles avec la même
+sélection ABI 12, sans hausse du cap ni export retiré. Régénération nominale et
+NativeAbiJava/BindingRuntimeJava comme consommateurs directs du généré. Pas de
+build natif ou de campagne de navigation/Studio/Paper ; arbres/caches existants.
+Petit probe Java compilé, classe et fichier d'arguments temporaires fixes bornés et supprimés
+en finally ; pas d'archive ou copie de génération comme preuve.
+
+Observation/décision avant rerun : sous Windows Cp1252, le @file UTF-8 altère
+les deux chaînes Unicode et le direct altère le CJK. Catalogue ASCII strict dans
+le @file, main/module au début du fichier ; chemins directs en encodage natif
+représentable, refus explicite sinon. Le probe conserve les cas Unicode, NUL et
+surrogate malformé ; aucune réduction silencieuse ni remplacement de caractère.
+
+Résultat : probe final, génération nominale/exacte et deux consommateurs JVM
+passent sur les deux OS ; refus attendus à 1 et 58651, 410 fichiers/OS inchangés
+(contenu et timestamps) au refus. Fichier 58652 octets/OS, cap 65536 conservé,
+409 sources/OS byte-identiques avant/après. Aucun build natif, package ou archive.
+Un Java de probe formaté/idempotent, C++ hors scope. Les ressources géométriques
+restent ouvertes. [Preuves et limites](../../docs/build.md#jextract-argument-preflight).

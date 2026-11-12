@@ -15533,6 +15533,30 @@ vivantes, et rgnAgentRequestDestroy refuse avec plans/sessions dépendants.
 Le Java ne ferme pas l'arena lorsqu'une destruction native refuse. Cela ne
 qualifie pas la lecture parallèle d'un owner confiné.
 
+Lecture complémentaire P43e du 12 novembre : ContextData possède NavigationContext,
+AgentData partage ContextData, et le capture existant possède les ressources
+du builder. Les contextes Ground/Volume simples et la composition utilisent déjà
+les mêmes builders/décodeurs, avec new_delete_resource comme upstream durable.
+Une nouvelle ouverture de contexte reconstruit encore la géométrie ; les spans
+ou callbacks de construction ne sont pas une ressource exportable persistante.
+Les domaines composés C ne sont consommés que par source_composition.cpp et son
+wire Java, un contrat C et la probe ABI : l'extension doit changer ensemble ces
+consommateurs et les layouts, sans contourner le capture existant.
+
+MovementBody.value est une identité opaque, pas des dimensions que le transport
+pourrait comparer arithmétiquement aux réglages d'érosion Ground. Le sampler est
+acquis par corps, et la validation physique demeure hôte/modèle. Un partage ne
+doit pas inventer un certificat universel ni supprimer ces appels. Les réglages
+effectifs et la révision du mesh doivent rester inspectables. Les requêtes Volume
+conservent leurs résultats typés, quotas et interruptions ; leurs IDs sont sous
+révision. La [génération préparée](build.md#jextract-argument-preflight) n'implémente
+pas encore ces APIs de ressource. Leurs décisions d'ownership s'appuient aussi sur
+[F.27](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rf-shared_ptr),
+[MemorySegment 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/MemorySegment.html)
+et [rcPolyMesh](https://recastnav.com/structrcPolyMesh.html), avec les limites
+respectives de partage, confinement et quantification ; le contrat natif reste
+l'autorité sur la précision RGN en doubles.
+
 La source avancée C++ conserve ses modèles/voisins ; navigation.cpp refuse
 avant callbacks une sélection de mouvements résolue qui prétendrait la
 reconfigurer. Son extension Java doit conserver ce refus et les validations
