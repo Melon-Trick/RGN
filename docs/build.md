@@ -13380,6 +13380,23 @@ téléchargement ou campagne de tests déclenché pour ce nettoyage. Les cibles
 inactives se relient explicitement au prochain besoin, depuis leurs objets.
 Le lot géométrie et le backlog restent ouverts ; ce nettoyage ne les qualifie pas.
 
+### Complément — journaux et caches hors scope
+
+À la nouvelle demande du 12 novembre : **2 182 fichiers, 15 880 876 octets**
+retirés, ainsi que **127 répertoires devenus vides**. Taille logique de build :
+**3 685 093 401 → 3 669 212 525 octets** (3,69 → 3,67 Go).
+Il s'agit de 2 169 anciens journaux bruts de validation, neuf caches Python et
+quatre exécutables Ground/Recast Windows/Linux dont les contrôles ciblés sont
+terminés. Leurs objets restent disponibles pour une liaison explicite ultérieure.
+
+Chemins canoniques et parents vérifiés sous build, sans liens ni fichiers suivis
+par Git ; aucun build/test actif lors du retrait. Les sorties nécessaires à
+l'import Ground en cours, les probes ABI, bibliothèques, outils et objets sont
+conservés. Les **63 SVG et 52 profils folded**, références, sources et sauvegardes
+restent présents ; steering.txt garde son SHA256. Aucun rapport supplémentaire,
+build ou campagne n'a été créé pour ce nettoyage. Ces retraits ne qualifient pas
+la tranche fonctionnelle en cours.
+
 
 <a id="java-source-profile"></a>
 ## Profil source public Java — T172 P43b2b1
