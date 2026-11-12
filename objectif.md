@@ -7,134 +7,102 @@ une unité qualifiée ne ferme pas les obligations restantes.
 
 ## Tâche courante — T172 — Composition fluide native et parité Java
 
-### Action courante — P44c — Engagement observé conservant le modèle
+### Action courante — P44c — Façade Java de l'engagement conservé
 
 #### Contexte et résultat requis
 
-U02/U03/U04/U19/U25 : une intégration Java doit pouvoir composer les mêmes
-services natifs que C++, avec faible mémoire, propriétaire explicite et physiques
-hôtes. L'[audit movement](docs/kernel.md#movement-binding-parity) garde ouverts
-engagement public, préparation directe et diagnostics ; backlog global 17/22.
-La [validation avec trajectoire](docs/build.md#shared-physical-trajectory) et ses
-[décisions](docs/architecture.md#shared-physical-trajectory) sont archivées, socle
-5d9f96369. ABI 18 ; ne pas recopier ses calculs ou recréer son ancien scope.
+U02/U03/U04/U19/U25 : Java doit consommer le vrai MovementEngagement C++, avec
+modèle/programme conservés, observation/reçu/remaining/bounds et propriétaires
+explicites. La capture ne prolonge jamais une autorité et n'atteste pas des effets
+futurs. Le [transport C](docs/build.md#retained-movement-engagement-transport) et
+ses [choix](docs/architecture.md#retained-movement-engagement-transport) sont
+archivés, socle eb5e1f6e6. ABI 19 ; génération 446 Java par OS, arguments 51248
+octets sous cap 65536. Il ne s'agit pas encore d'une façade Java qualifiée.
 
-Écart suivant vérifié dans les sources : MovementEngagement C++ conserve
-observation, reçu, candidat/programme et shared_ptr du modèle. Il expose
-receiptSequence/remaining/bounds sous WorkContext. MovementExecution::engagement
-refuse hors phase active appliquée cohérente, en attente de reçu, sans autorité
-ou pendant interruption. Garder une copie ne prolonge aucune autorité et ne
-certifie pas des effets futurs. executionEngagement existe déjà dans le transport
-et est consommé par coordination_phase.cpp et trace_proof.cpp ; Java
-navigation.execution.MovementExecution n'expose pas cette capture indépendante.
+P44c et l'[audit movement](docs/kernel.md#movement-binding-parity) restent ouverts.
+La préparation indépendante générique, endpoints hôtes et diagnostics complets
+restent aussi dans cette même obligation de parité. Backlog global 17/22 ; ne pas
+réduire la cible aux modèles cubiques ou au seul transport déjà disponible.
 
-Le DSL reste d'abord natif, ses bindings consomment les propriétaires existants.
-Une observation DTO ou samplePending ne remplace pas un engagement conservé.
-Ne pas fermer la parité movement en livrant seulement cette ligne : préparation
-générique, endpoints hôtes et statistiques complètes restent dans la même obligation.
+#### Point de conception à résoudre, puis implémentation autorisée
 
-#### Prochaine action : audit de lifetime, contrat sourcé puis raccord
+NativeExecution emprunte NativePlan ; NativePlan.close libère retainedInputs et
+ses arenas. Le nouvel owner C conserve seulement le vrai MovementEngagement et
+son modèle partagé : aucun graphe, géométrie ou plan n'est retenu. Son contrat C,
+comme celui du C++, laisse les callbacks et programmes externes à l'hôte.
+NativeHostMovementModel possède les stubs FFM dans son arena ; son close natif
+refuse tant que le modèle a des dépendants. Un shared_ptr C++ ne conserve pas à
+lui seul les objets Java qui rendent ces pointeurs appelables.
 
-Relire movement/engagement.h/.cpp, navigation/execution et session, les propriétaires
-de plans/phases et leurs consommateurs coordination/trace. Relever exactement les
-conditions de présence, unités/repères, temps relatifs à l'observation appliquée,
-révisions, programme, limites d'intervalle et statuts. Confirmer les contrôles
-natifs existants avant de fixer le scope de régression ; ne pas dupliquer le calcul
-remaining conservateur ou les bounds dans le transport/Java.
+Terminer l'audit minimal des racines : catalogue/sélection/profil/source/requête,
+modèles déclaratifs/échantillonnés/hôtes et poses. Ne pas retenir le plan ou le
+monde entier pour rendre l'appel facile. Vérifier les modèles réellement
+atteignables par MovementEngagement::bounds : ce contrat n'appelle pas le monde
+live ou une autorité et les données du programme restent celles du modèle.
+Les trois implémentations directes trouvées dans les sources sont Interpreter,
+SampledModel et HostMovement ; PoseInterpreter spécialise Interpreter. Confirmer
+les chemins composés/placements, pas seulement cette liste de classes.
 
-Examiner les lifetimes C/Java avant d'ajouter un handle : NativeExecution emprunte
-NativePlan ; NativePlan.close invalide ses arenas et libère retainedInputs.
-NativeHostMovementModel.close refuse tant que le modèle natif a des dépendants.
-Une capture indépendante doit conserver les stubs/objets hôtes réellement requis
-après fermeture de l'owner initial, sans recopier géométrie, graphe ou plan ni
-retenir arbitrairement tout le monde. Auditer les capsules existantes catalogue,
-profil, source et requête ; préférer leur ownership au nouveau registre global.
-Documenter le coût des références retenues séparément de la taille du handle.
+Piste à confronter aux alternatives avant code : une capsule de callbacks propre
+au modèle hôte, obtenue par un prêt synchrone borné lors de la capture, permettrait
+à Java de retenir seulement ce modèle/stubs, sans table globale de modèles ni
+copie des configurations. Étudier un crochet de capture à la frontière du modèle
+hôte et le scope de collecte Java existant ou minimal, avec fermeture/restauration
+sur tous les échecs. Un éventuel accès natif au modèle capturé reste une lecture,
+jamais un nouveau propriétaire du mouvement. Ne pas simuler une query de physique
+pour ses effets de rétention, ni ajouter d'effet caché à revision(). Cette piste
+n'est pas encore déclarée implémentée ou qualifiée.
 
-Consigner ici avant code le contrat choisi : capture optionnelle, données et
-résultats natifs complets, fermeture explicite/idempotente et confinement,
-propriétaire minimal des callbacks, quotas/public grants pour bounds et
-statistiques utiles, refus de ressource/allocation/réentrance. Les queries ne
-modifient pas le plan et ne renouvellent aucun grant d'exécution. Les captures
-successives ne deviennent pas une preuve actuelle sans validation de leur version.
-Une erreur ou absence n'est pas un engagement vide accepté.
+Alternatives à trancher : racines typées déjà possédées et partagées par les
+propriétaires existants ; capsule sélectionnée via le modèle ; racines explicites
+fournies par l'hôte avec validation de couverture. Écarter un GC/Cleaner qui
+fermerait une autorité, une arena globale permanente, un registre de pointeurs
+vers objets Java, la copie des tables de géométrie ou la rétention silencieuse
+du plan complet. Documenter exactement le coût transitif du root retenu, distinct
+du payload de handle et de la mémoire du modèle déjà partagée.
 
-Trois sources primaires indépendantes relues le 12 novembre pour cette décision :
-[draft C++ shared_ptr](https://eel.is/c++draft/util.smartptr.shared) précise la
-propriété partagée et la libération par le dernier owner ;
-[Oracle Arena 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html)
-distingue confinement, fermeture explicite et durée de vie des segments ;
+Trois sources primaires indépendantes relues pour la frontière :
+[draft C++ shared_ptr](https://eel.is/c++draft/util.smartptr.shared) sur propriété
+partagée/libération ; [Oracle Linker/Arena 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+sur stubs liés à une arena et confinement ;
 [Arrow C Data Interface](https://arrow.apache.org/docs/format/CDataInterface.html)
-illustre une frontière ABI avec responsabilité de release explicite sans dépendre
-de sa bibliothèque. Ces textes motivent les mécanismes techniques ; les contrats
-RGN définissent présence/autorité et les tests devront prouver leur conservation.
+sur responsabilité explicite de release inter-runtime. Recontrôler les pratiques
+concrètes retenues (dont les scopes Java si utilisés), noter raisons, alternatives
+et limites ici avant leur code. Aucun texte ne prouve la durée de vie de nos
+callbacks ; les tests devront la démontrer. Pas de nouvelle demande de validation
+d'architecture : choix dans le produit délégués par l'utilisateur.
 
-Alternatives à examiner puis trancher : simple DTO sans modèle (insuffisant pour
-bounds ultérieurs), emprunt limité au callback (ne remplace pas la copie C++),
-owner autonome conservant seulement le modèle/stubs nécessaires, ou rétention du
-plan entier (coût et couplage à justifier, pas un défaut implicite). Ne pas inventer
-un cache de captures, une autorité concurrente ou une dépendance distante.
-Aucune nouvelle validation d'architecture demandée : choix dans le produit délégués.
+#### Façade et qualification requises
 
-#### Qualification et fin
+Exposer une vraie capture optionnelle depuis MovementExecution, avec records
+propres à movement/execution, query bounds sous grants publics, diagnostics
+natifs complets, statistiques et fermeture explicite/idempotente sur le bon
+thread. Les références/résultats ne doivent porter aucun token brut. Réutiliser
+les owners et codecs ; ne pas doubler les calculs native remaining/bounds ni
+conserver deux catalogues divergents de MovementStatus. Choisir la propriété du
+codec partagé avant d'y ajouter une autre façade. Le runtime reste indépendant
+de Studio et des adaptateurs Minecraft.
 
-Avant les tests, fixer dans tools/test/DEVELOPMENT.md les seuls nouveaux contrôles
-et régressions directes : cinq catégories valeurs, contrats, ressources, ownership,
-consommateurs. Exercer reçus appliqués/absents/en attente, capture après avance,
-changement de phase/arrêt puis fermeture de l'owner initial, modèle hôte et stubs
-retenus, bounds exacts sur plusieurs intervalles, erreur de révision, grants
-exacts/réduits et échec amont, thread/réentrance/close. Consommer une capture dans
-un vrai parcours Ground/Volume/mixte jusqu'aux reçus sans lui conférer d'autorité.
-Les consommateurs coordination/trace existants restent sur le même helper natif.
-Ne pas lancer une campagne globale par défaut ni revendiquer de gain non mesuré.
+Fixer le scope dans tools/test/DEVELOPMENT.md avant tests : cinq catégories valeurs,
+contrats, ressources, ownership, consommateurs. Exercer vraies captures FFM, reçus
+absents/pending/appliqués, deux snapshots après avance, arrivée/arrêt et fermeture
+des owners d'origine. Modèle hôte Java : ses callbacks restent appelables après
+fermeture du plan, close du modèle refuse tant que la capture existe puis réussit,
+root minimal conservé et libéré sans conserver la géométrie entière. Prévoir
+queries/intervalles/révisions invalides, grant exact/réduit, scratch/échec amont
+si le modèle les utilise, thread/réentrance/close et nettoyage sur échec atomique.
+Consommateurs réels Ground/Volume/mixte, plans/sessions, jusqu'aux commandes/reçus ;
+une capture historique ne devient pas un permis actuel. Régresser les consumers
+coordination/trace et codecs réellement modifiés, sans campagne globale par défaut.
 
-Toute évolution ABI/génération met ensemble définitions, probes/offsets, FFM,
-codecs et consommateurs ; mesurer le fichier d'arguments sous le cap 65536
-inchangé (socle actuel 51002 octets, 444 générés par OS). Formatter C++ épinglé
-write/check, naming ciblé avec bases existantes et non-parsés explicites ; format
-Java tokens/idempotence/imports. Pas d'algorithme natif recopié en Java.
+Toute évolution ABI met ensemble C, probes/offsets, FFM et consommateurs. Formatter
+C++ épinglé write/check et naming ciblé avec bases existantes/non-parsés explicites ;
+Java format/tokens/idempotence/imports. Garder cap jextract 65536 et quotas explicites.
+Aucun fake READY, retry caché, budget implicite ou algorithme recopié en Java.
 
-Arbres/objets/bibliothèques/outils existants seulement ; aucun SDK ou archive brute
-par essai. Retirer les seuls exécutables devenus inactifs après qualification,
-garder FlameGraph/entrées utiles, licences, références, steering.txt utilisateur
-et foxglove. Archiver contexte/choix/preuves/limites dans docs/, commit/push segmentés,
-puis remplacer entièrement cette tâche. L'objectif global reste entier.
-
-#### Décision de transport après l'audit initial
-
-Première unité nécessaire au binding complet : owner C d'une copie du vrai
-MovementEngagement obtenu par executionEngagement, avec observation/reçu/remaining,
-query de bounds native et destruction. Pas de copie de plan, graphe ou géométrie,
-ni nouveau protocole d'autorité. La capture absente rend ABSENT avec sorties nulles.
-Le cap public de capture borne sizeof(owner), hors allocateur et ressources déjà
-partagées du modèle ; query bounds reçoit work/scratch explicites et rend détail
-MovementStatus, présence de bounds, travail et pic mémoire. Thread propriétaire,
-CallGuard partagé, erreurs terminales par query, aucune IO/cache ni retry.
-
-ABI 19 : deux records fixes et un opaque, quatre fonctions. Extraire les codecs
-MovementStatus/refus/couverture de trajectory.cpp dans movement/wire : ce sont
-les mêmes tags, pas une nouvelle interprétation. Les probes, FFM et consommateur
-ABI Java évoluent ensemble. Bounds appelle MovementEngagement::bounds ; remaining
-n'est jamais recalculé. Le support ne reçoit aucun algorithme de navigation.
-
-Le C garde exactement la responsabilité hôte du C++ : ses callbacks/programmes
-externes doivent rester valides tant que le modèle est retenu. Le shared_ptr du
-modèle ne prolonge pas à lui seul une arena FFM ; Linker.upcallStub lie le stub à
-son arena. Ce socle C ne ferme donc pas P44c : avant façade Java, terminer l'audit
-des racines minimales des modèles hôtes (catalogues/profils/requêtes et modèles
-placés) et implémenter leur conservation indépendante. Ne pas retenir tout le
-plan par facilité ni annoncer le binding complet à partir du seul C/FFM.
-
-Ces choix reprennent les trois sources indépendantes ci-dessus, avec précision
-[Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
-sur la durée de vie des stubs. Alternatives écartées pour le transport : DTO
-seul, token de callback périmé, duplication du modèle, cache global de captures.
-L'owner C a taille fixe O(1) ; capture/inspect hors allocateur O(1), query garde
-les coûts natifs du modèle et de l'hôte, sans promesse de coût constant global.
-
-Précision de qualification : boundCubic utilise des intervalles de de Casteljau,
-conservateurs et potentiellement plus larges que l'image exacte même d'une droite.
-Deux premières assertions exigeaient à tort des extrema serrés ; les remplacer
-par la couverture du trajet linéaire connu et des queries ponctuelles distinguant
-les temps relatifs des captures. L'algorithme et les contrôles de sécurité natifs
-ne sont pas modifiés ; ne pas annoncer une enveloppe minimale.
+Stockage : arbres/objets/bibliothèques/outils actuels uniquement, pas de nouveau
+SDK, archive brute ou cache par essai. Build reste vers 3,66 Go. Retirer les seuls
+exécutables devenus inactifs après qualification. Préserver FlameGraph, entrées
+utiles de profilage/Studio, licences, références, steering.txt utilisateur et
+foxglove. Archiver contexte/choix/preuves/limites dans docs/, commit/push segmentés,
+puis remplacer entièrement cette tâche ; l'objectif global reste entier.
