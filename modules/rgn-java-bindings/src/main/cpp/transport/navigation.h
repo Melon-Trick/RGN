@@ -19,7 +19,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 22
+    rgnAbiCurrent = 23
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -874,6 +874,57 @@ typedef struct RgnMovementCheck {
     RgnRevision source;
     uint32_t detail, refusal, coverage, hasCheck;
 } RgnMovementCheck;
+/* Live, coherent physical view. Metadata is O(1), pure and non-actuating.
+   Validate uses the ordinary trajectory/work/scratch token for this callback
+   only. READY dispatch requires a complete RgnMovementCheck, including the
+   real coverage/source/refusal; it does not imply a successful body check. */
+typedef RgnStatus (*RgnReadMovementWorld)(void*, RgnRevision*, RgnVec3* gravity);
+typedef RgnStatus (*RgnValidateMovement)(void*,
+                                         uint64_t trajectory,
+                                         const RgnHostMovementCandidate*,
+                                         RgnMovementCheck*);
+typedef struct RgnMovementWorldHost {
+    void* user;
+    RgnReadMovementWorld read;
+    RgnValidateMovement validate;
+    const RgnSnapshotPoseHost* pose;
+} RgnMovementWorldHost;
+typedef struct RgnMovementPreparationInput {
+    const RgnMovementModel* model;
+    RgnHostMovementRequest request;
+    double positionError, velocityError;
+    uint64_t work, scratchBytes, maximumHandleBytes;
+} RgnMovementPreparationInput;
+typedef struct RgnMovementPreparationReport {
+    RgnHostMovementCandidate candidate;
+    RgnMovementCheck bodyCheck;
+    uint64_t work, peakBytes, handleBytes;
+    uint32_t detail, refusal, hasCandidate, reserved;
+} RgnMovementPreparationReport;
+typedef struct RgnMovementSamplingReport {
+    RgnHostMovementSample sample;
+    uint64_t work, peakBytes;
+    uint32_t detail, hasSample;
+} RgnMovementSamplingReport;
+typedef struct RgnPreparedMovement RgnPreparedMovement;
+/* Copies the native candidate and model reference, plus world callback/pose
+   descriptors. Host user/program/stubs outlive Destroy; input handles/records
+   may close after success. No plan, execution authority, actuation or retry.
+   Handle bytes exclude shared model/host/allocator storage. Owner-thread and
+   non-reentrant; sampling has explicit per-attempt grants and checks live epochs. */
+RGN_JAVA_API RgnStatus rgnPrepareMovement(const RgnMovementPreparationInput*,
+                                          const RgnMovementWorldHost*,
+                                          RgnPreparedMovement**,
+                                          RgnMovementPreparationReport*);
+RGN_JAVA_API RgnStatus rgnPreparedMovementInspect(const RgnPreparedMovement*,
+                                                  RgnMovementPreparationReport*);
+RGN_JAVA_API RgnStatus rgnPreparedMovementSample(RgnPreparedMovement*,
+                                                 double elapsed,
+                                                 uint64_t maximumWork,
+                                                 uint64_t scratchBytes,
+                                                 RgnMovementSamplingReport*);
+RGN_JAVA_API RgnStatus rgnPreparedMovementBorrowCallbacks(const RgnPreparedMovement*);
+RGN_JAVA_API RgnStatus rgnPreparedMovementDestroy(RgnPreparedMovement*);
 /* detail preserves MovementStatus independently of the projected RgnStatus.
  * Sample/bounds values exist only on READY. A boundary check preserves a native
  * diagnostic on refusals too (hasCheck); it certifies only the reference point. */

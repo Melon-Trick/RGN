@@ -7767,3 +7767,49 @@ ou générateur Java. Host coopératif et allocations externes restent des limit
 L'[audit movement](kernel.md#movement-binding-parity) garde préparation individuelle,
 modèles avancés, insertion de modèles communs et résultats de monde ouverts.
 [Qualification ciblée](build.md#java-generic-movement-preparation), pas tout le DSL.
+
+
+<a id="prepared-movement-transport"></a>
+## Candidat individuel et monde physique live — T172 P44e
+
+L'audit U03/U04/U19/U25 distingue préparation/échantillonnage individuels de la
+préparation d'une séquence et de samplePending. MovementCandidate copie ses données
+mais emprunte modèle/monde. Le HostWorld historique projette la validation et
+conserve un epoch fixe ; il ne suffit pas pour les diagnostics/cohérence live.
+
+RgnPreparedMovement conserve le vrai candidat et le MovementModel partagé,
+plus les descripteurs copiés d'un adaptateur MovementWorld. Les callbacks et leurs
+programmes restent hôte-owned jusqu'à destruction. Aucune géométrie, plan, grant,
+commande ou autorité n'est retenu. Prepare appelle prepareMovement puis publie
+atomiquement ; inspect copie les facts, sample appelle sampleMovement, avec grants
+explicites par tentative et monde courant. Une mutation refuse STALE ; un sample
+n'est pas une nouvelle validation corporelle ni une autorisation d'exécuter.
+
+RgnMovementWorldHost lit révision/gravité en O(1) pur ; sa validation retourne le
+RgnMovementCheck complet sous TrajectoryScope/SourceScope existants. Dispatch,
+statut physique, refus, couverture et source restent distincts. Le check observé
+est conservé dans les facts même en cas de refus natif. Les valeurs malformées ou
+erreurs ignorées ne deviennent pas READY. La pose réutilise sampleHostPose et une
+copie de SnapshotPoseHost. Les codecs candidat/sample sont partagés dans
+movement/wire avec modèles hôtes et trajectoires ; leur copie dupliquée disparaît.
+
+Un diagnostic de métadonnées est latched pour l'appel ; le prochain sample
+explicitement demandé repart avec ce diagnostic vide et ses propres grants,
+sans renouveler un crédit d'exécution ou masquer un epoch changé. L'épuisement
+travail/mémoire garde sa priorité. Le handle initial hôte refuse close pendant ses
+dépendants ; les captures ordinaires se ferment indépendamment. BorrowCallbacks
+réutilise le prêt existant pour la future façade Java, sans registry globale.
+
+Temps/stockage propres O(1) par capture/inspection/libération et taille fixe du
+propriétaire/adaptateur rapportée ; calculs natifs/hôtes, allocation, modèle partagé,
+captures et metadata allocateur exclus. Scratch reste local à la tentative. ABI
+23, quatre records nouveaux avec probes complètes ; aucun algorithme C++ réécrit.
+
+Sources indépendantes relues avant code : [draft C++ shared_ptr](https://eel.is/c++draft/util.smartptr.shared),
+[Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+et [Arrow C Data Interface](https://arrow.apache.org/docs/format/CDataInterface.html).
+Elles motivent partage, stubs/layouts et release explicite ; aucun protocole Arrow
+ou code externe repris. Alternatives écartées : séquence déguisée en candidat,
+candidat fabriqué depuis DTO, epoch figé, nouvelle autorité/tokens ou physique Java.
+Limites : monde coopératif, géométrie/physique hôte, capacités avancées et façades
+restantes de l'[audit](kernel.md#movement-binding-parity). [Qualification](build.md#prepared-movement-transport).

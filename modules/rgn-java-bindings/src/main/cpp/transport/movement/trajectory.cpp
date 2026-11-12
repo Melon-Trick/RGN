@@ -164,9 +164,7 @@ rgnTrajectorySample(uint64_t token, double time, RgnHostMovementSample* output, 
             const auto& s = result.sample;
             if (!s.position.finite() || !s.velocity.finite() || !s.acceleration.finite())
                 return MovementStatus::invalidInput;
-            const MovementState state{
-                s.position, s.velocity, s.contact ? s.contact->support : std::nullopt, s.hostState};
-            out = {wire(state), wire(s.acceleration), s.contact ? 1U : 0U, 0};
+            out = movement_wire::sample(s);
         }
         return result.status;
     });

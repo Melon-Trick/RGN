@@ -77,3 +77,65 @@ et foxglove. PYTHONDONTWRITEBYTECODE=1 pour contrôles techniques.
 À qualification, archiver contexte/décisions/résultats/limites dans docs/, mettre
 à jour l'audit/backlog uniquement sur preuves, commit/push segmentés, puis remplacer
 entièrement cette action par la suivante. L'objectif global reste actif.
+
+
+#### Audit et choix avant code — candidat individuel C
+
+Lecture des prepareMovement/sampleMovement et Attempt natifs : le candidat est
+constructible uniquement par la préparation, copie requête/programme/révisions,
+mais ne possède pas modèle/monde. Les deux fonctions bornent travail et scratch,
+refusent incohérence/erreurs ignorées et rendent MovementStatistics. Les séquences
+les utilisent ; elles ne fournissent pas cette opération individuelle au binding.
+HostWorld historique conserve une révision fixée et projette le validateur sur
+wholeMovement avec quelques refus : le réutiliser tel quel perdrait le contrat
+MovementBodyCheck et la cohérence live demandés ici.
+
+Décision : exposer d'abord le candidat individuel C, puis sa façade Java sur les
+mêmes exports. RgnPreparedMovement possède le candidat natif et une référence au
+MovementModel commun, sans plan, géométrie copiée, session ou autorité. Un adaptateur
+MovementWorld local au transport copie les descripteurs hôtes live : lecture O(1)
+de révision/gravité, validation riche et sampler SnapshotPoseHost déjà existant.
+Les stubs/programmes/user demeurent hôte-owned jusqu'à destruction du candidat ;
+le futur owner Java conservera leurs capsules comme le terminal de séquence.
+
+La validation reçoit la vraie trajectoire via TrajectoryScope/SourceScope existants
+et rend RgnMovementCheck (detail/refusal/coverage/source/hasCheck). Le dispatch reste
+séparé. Ne pas inventer wholeMovement ou convertir tous les refus en capability.
+Pose réutilise sampleHostPose ; encodages candidat/sample rejoignent movement/wire
+partagé plutôt que dupliquer les conversions dans chaque export. L'adaptateur ne
+fournit aucun algorithme de mouvement, commande ou certificat géométrique par défaut.
+
+Préparer appelle prepareMovement, puis publie un handle seulement sur candidat
+valide ; refus conserve détail/refus/statistiques et aucun candidat fictif.
+Inspect copie des facts immuables ; sample appelle sampleMovement sur le monde
+live conservé. Chaque sample reçoit ses propres grants explicites de travail et
+scratch, sans renouveler un budget d'exécution. Une erreur de métadonnées est
+latched pendant l'appel et ne peut devenir READY ; les ressources épuisées gardent
+leur priorité. Réinitialiser ce seul diagnostic à l'opération explicite suivante,
+jamais la révision ou le budget. Mutation world/model entraîne STALE sans sample.
+
+Caps séparés : taille fixe du propriétaire/adaptateur rapportée, scratch natif et
+travail ; stockage des modèles partagé, captures hôtes/VM et metadata allocateur
+exclus. Un modèle initial hôte refuse close tant que le candidat en dépend ; une
+capture ordinaire se ferme indépendamment. Accès thread/CallGuard existants,
+borrowCallbacks commun et destruction explicite. Coût propre O(1) temps/stockage
+par création/inspection/libération, hors appel physique natif/hôte/allocation.
+
+Alternatives écartées : séquence d'une phase présentée comme candidat individuel,
+reconstruction du candidat depuis DTO, monde figé masquant les changements,
+nouvelle autorité ou protocole de tokens, et élargissement Java des signatures
+Hosted sans audit des racines. L'insertion commune, les callbacks avancés et le
+sampler indépendant restent ensuite à raccorder, sans les déclarer optionnels.
+
+Sources primaires indépendantes recontrôlées le 12 novembre : draft C++ shared_ptr
+(partage et dernier propriétaire), Oracle Linker 25 (stubs/arena et layouts C),
+Arrow C Data Interface (release et responsabilité du producteur), liens ci-dessus.
+Aucun code repris, aucune dépendance ajoutée. Ces sources motivent le transport ;
+les scopes et la physique restent qualifiés par nos tests. ABI 23 explicite,
+probes de chaque champ nouveau, génération locale sous cap 65536 inchangé.
+
+Scope avant tests : C prepared-movement cinq catégories valeurs/contrats/ressources/
+ownership/consommateurs ; régressions C movement-preparation et trajectory cinq
+chacune, modèle ownership/consumers. JVM NativeAbi et GenericPreparation cinq pour
+la génération/codecs partagés, Windows/Linux. Pas de campagne globale ni relink
+hors cibles rgn_java, contrats sélectionnés, profile_layout et abi_mismatch.

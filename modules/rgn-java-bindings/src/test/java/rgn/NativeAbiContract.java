@@ -7,6 +7,10 @@ import java.util.Arrays;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.FutureTask;
 import rgn.internal.ffm.RgnHostMovementRequest;
+import rgn.internal.ffm.RgnMovementWorldHost;
+import rgn.internal.ffm.RgnMovementPreparationInput;
+import rgn.internal.ffm.RgnMovementPreparationReport;
+import rgn.internal.ffm.RgnMovementSamplingReport;
 import rgn.internal.ffm.RgnMovementSequenceInput;
 import rgn.internal.ffm.RgnMovementSequencePhase;
 import rgn.internal.ffm.RgnMovementEndpointContext;
@@ -154,7 +158,11 @@ public final class NativeAbiContract {
         var binary = directory.resolve(System.getProperty("os.name").startsWith("Windows")
                                            ? "rgn_java_profile_layout.exe"
                                            : "rgn_java_profile_layout");
-        String[] names = {"RgnMovementSequenceInput",
+        String[] names = {"RgnMovementWorldHost",
+                          "RgnMovementPreparationInput",
+                          "RgnMovementPreparationReport",
+                          "RgnMovementSamplingReport",
+                          "RgnMovementSequenceInput",
                           "RgnMovementSequencePhase",
                           "RgnMovementEndpointContext",
                           "RgnMovementEndpointResult",
@@ -271,6 +279,34 @@ public final class NativeAbiContract {
                            RgnNavigationSectionInfo.layout().byteAlignment(),
                            RgnNavigationSectionInfo.steeringRecipe$offset()};
         long[][] composition = {
+            {RgnMovementWorldHost.sizeof(), RgnMovementWorldHost.layout().byteAlignment(),
+             RgnMovementWorldHost.user$offset(), RgnMovementWorldHost.read$offset(),
+             RgnMovementWorldHost.validate$offset(), RgnMovementWorldHost.pose$offset()},
+            {RgnMovementPreparationInput.sizeof(),
+             RgnMovementPreparationInput.layout().byteAlignment(),
+             RgnMovementPreparationInput.model$offset(),
+             RgnMovementPreparationInput.request$offset(),
+             RgnMovementPreparationInput.positionError$offset(),
+             RgnMovementPreparationInput.velocityError$offset(),
+             RgnMovementPreparationInput.work$offset(),
+             RgnMovementPreparationInput.scratchBytes$offset(),
+             RgnMovementPreparationInput.maximumHandleBytes$offset()},
+            {RgnMovementPreparationReport.sizeof(),
+             RgnMovementPreparationReport.layout().byteAlignment(),
+             RgnMovementPreparationReport.candidate$offset(),
+             RgnMovementPreparationReport.bodyCheck$offset(),
+             RgnMovementPreparationReport.work$offset(),
+             RgnMovementPreparationReport.peakBytes$offset(),
+             RgnMovementPreparationReport.handleBytes$offset(),
+             RgnMovementPreparationReport.detail$offset(),
+             RgnMovementPreparationReport.refusal$offset(),
+             RgnMovementPreparationReport.hasCandidate$offset(),
+             RgnMovementPreparationReport.reserved$offset()},
+            {RgnMovementSamplingReport.sizeof(), RgnMovementSamplingReport.layout().byteAlignment(),
+             RgnMovementSamplingReport.sample$offset(), RgnMovementSamplingReport.work$offset(),
+             RgnMovementSamplingReport.peakBytes$offset(),
+             RgnMovementSamplingReport.detail$offset(),
+             RgnMovementSamplingReport.hasSample$offset()},
             {RgnMovementSequenceInput.sizeof(),
              RgnMovementSequenceInput.layout().byteAlignment(),
              RgnMovementSequenceInput.world$offset(),

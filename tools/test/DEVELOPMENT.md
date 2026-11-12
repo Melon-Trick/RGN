@@ -1,3 +1,12 @@
+<!-- Scope courant : T172 P44e, candidat individuel C -->
+C prepared-movement : values/contracts/resources/ownership/consumers ; C movement-
+preparation et trajectory cinq catégories chacune, movement-model ownership/consumers.
+JVM : NativeAbi et GenericPreparation cinq catégories. Windows/Linux ; ABI23,
+probes des nouveaux champs, génération locale sous cap inchangé, sans SDK copié.
+Seules cibles native rgn_java, prepared_movement/movement_preparation/trajectory/
+movement_model contracts, profile_layout et abi_mismatch. Pas de campagne générale.
+Formatter write/check et naming ciblé sur bases existantes. Java séquentiel par OS.
+
 <!-- Scope courant : T172 P44d, façade Java générique -->
 Java : GenericPreparation cinq catégories (values/contracts/resources/ownership/
 consumers), Trajectory cinq, EngagementOwnership, MovementCatalogueOwnership,

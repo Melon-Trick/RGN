@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "host_movement.h"
 #include "movement/model.h"
+#include "movement/wire.h"
 #include "plan.h"
 #include <algorithm>
 #include <limits>
@@ -8,15 +9,6 @@
 namespace {
 using namespace rgn;
 using namespace rgn_java;
-
-RgnHostMovementCandidate encodeCandidate(const MovementCandidate& candidate) noexcept {
-    const auto source = candidate.sourceRevision();
-    return {wire(candidate),
-            {source.identity, source.revision},
-            candidate.request().body.value,
-            candidate.program().priority,
-            0};
-}
 
 class HostMovement final : public MovementModel {
 public:
@@ -49,7 +41,7 @@ public:
         // O(1) time and stack for four controls and one wire candidate.
         // No allocation or retained candidate storage. Host work is separate
         // and must be pure and constant-time under the native capability contract.
-        const auto input = encodeCandidate(candidate);
+        const auto input = movement_wire::candidate(candidate);
         const double nan = std::numeric_limits<double>::quiet_NaN();
         RgnHostMovementCubicReference result{
             {{nan, nan, nan}, {nan, nan, nan}, {nan, nan, nan}, {nan, nan, nan}}};
@@ -78,8 +70,8 @@ public:
             return false;
         // Two fixed wire candidates, O(1) time and stack, no retained data.
         // The caller owns physical validation and the authority transaction.
-        const auto current = encodeCandidate(active);
-        const auto next = encodeCandidate(replacement);
+        const auto current = movement_wire::candidate(active);
+        const auto next = movement_wire::candidate(replacement);
         try {
             return definition_.retarget(definition_.user, &current, elapsed, &next) == 1;
         } catch (...) {
@@ -130,7 +122,7 @@ public:
     MovementSampleResult sample(const MovementCandidate& candidate,
                                 double elapsed,
                                 WorkContext& context) const override {
-        const auto input = encodeCandidate(candidate);
+        const auto input = movement_wire::candidate(candidate);
         RgnHostMovementSample result{};
         result.hasContact = std::numeric_limits<uint32_t>::max();
         const auto status = invoke(context, [&](uint64_t available, uint64_t& used) {
@@ -156,7 +148,7 @@ public:
                                 double begin,
                                 double end,
                                 WorkContext& context) const override {
-        const auto input = encodeCandidate(candidate);
+        const auto input = movement_wire::candidate(candidate);
         const double nan = std::numeric_limits<double>::quiet_NaN();
         RgnBounds result{{nan, nan, nan}, {nan, nan, nan}};
         const auto status = invoke(context, [&](uint64_t available, uint64_t& used) {

@@ -4,14 +4,15 @@ Le [raccord suivi/reprise C/Java](docs/build.md#profile-following-recovery-bindi
 [afterStop possédé](docs/build.md#owned-stop-restart-binding) et
 l'[assemblage commun typé](docs/build.md#common-profile-assembly) sont qualifiés
 dans leur périmètre, ainsi que les [mondes orientés C/Java](docs/build.md#java-oriented-context-worlds).
-ABI **22** explicite ; la migration du callback RgnValidatePhase date de l'ABI 18. La
+ABI **23** explicite ; la migration du callback RgnValidatePhase date de l'ABI 18. La
 [validation physique avec trajectoire native](docs/build.md#shared-physical-trajectory)
 est qualifiée dans son périmètre ; le [transport C des engagements](docs/build.md#retained-movement-engagement-transport)
 et leur [façade Java](docs/build.md#java-movement-engagement) sont qualifiés dans
 leur périmètre, avec callbacks hôtes conservés. Le [terminal C générique](docs/build.md#generic-movement-preparation) est qualifié
 dans son lot ; sa [façade Java générique](docs/build.md#java-generic-movement-preparation)
-est maintenant qualifiée. La préparation individuelle et les écarts avancés
-de l'audit restent ouverts dans la parité. Les [transferts sous gravité C/Java](docs/build.md#profile-gravity-transfer-binding)
+est maintenant qualifiée. La [préparation individuelle C](docs/build.md#prepared-movement-transport)
+est raccordée avec son monde live et ses diagnostics ; sa façade Java et les
+écarts avancés de l'audit restent ouverts dans la parité. Les [transferts sous gravité C/Java](docs/build.md#profile-gravity-transfer-binding)
 et leurs effets jusqu’aux reçus sont qualifiés dans leur périmètre. La [composition mixte native sous profil résolu](docs/build.md#native-source-composition)
 est qualifiée dans son périmètre : génération commune statique/session, capture
 possédée, plusieurs ports et transferts. Les [ouvertures mixtes à profil C/Java](docs/build.md#profile-composition-transport)

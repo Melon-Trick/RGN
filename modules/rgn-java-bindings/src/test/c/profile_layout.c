@@ -22,6 +22,43 @@ int main(void) {
            offsetof(RgnNavigationSectionInfo, steeringRecipe));
 #define COMPOSITION_LAYOUT(type, field)                                                            \
     printf("%s %zu %zu %zu\n", #type, sizeof(type), _Alignof(type), offsetof(type, field))
+    printf("RgnMovementWorldHost %zu %zu %zu %zu %zu %zu\n",
+           sizeof(RgnMovementWorldHost),
+           _Alignof(RgnMovementWorldHost),
+           offsetof(RgnMovementWorldHost, user),
+           offsetof(RgnMovementWorldHost, read),
+           offsetof(RgnMovementWorldHost, validate),
+           offsetof(RgnMovementWorldHost, pose));
+    printf("RgnMovementPreparationInput %zu %zu %zu %zu %zu %zu %zu %zu %zu\n",
+           sizeof(RgnMovementPreparationInput),
+           _Alignof(RgnMovementPreparationInput),
+           offsetof(RgnMovementPreparationInput, model),
+           offsetof(RgnMovementPreparationInput, request),
+           offsetof(RgnMovementPreparationInput, positionError),
+           offsetof(RgnMovementPreparationInput, velocityError),
+           offsetof(RgnMovementPreparationInput, work),
+           offsetof(RgnMovementPreparationInput, scratchBytes),
+           offsetof(RgnMovementPreparationInput, maximumHandleBytes));
+    printf("RgnMovementPreparationReport %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu\n",
+           sizeof(RgnMovementPreparationReport),
+           _Alignof(RgnMovementPreparationReport),
+           offsetof(RgnMovementPreparationReport, candidate),
+           offsetof(RgnMovementPreparationReport, bodyCheck),
+           offsetof(RgnMovementPreparationReport, work),
+           offsetof(RgnMovementPreparationReport, peakBytes),
+           offsetof(RgnMovementPreparationReport, handleBytes),
+           offsetof(RgnMovementPreparationReport, detail),
+           offsetof(RgnMovementPreparationReport, refusal),
+           offsetof(RgnMovementPreparationReport, hasCandidate),
+           offsetof(RgnMovementPreparationReport, reserved));
+    printf("RgnMovementSamplingReport %zu %zu %zu %zu %zu %zu %zu\n",
+           sizeof(RgnMovementSamplingReport),
+           _Alignof(RgnMovementSamplingReport),
+           offsetof(RgnMovementSamplingReport, sample),
+           offsetof(RgnMovementSamplingReport, work),
+           offsetof(RgnMovementSamplingReport, peakBytes),
+           offsetof(RgnMovementSamplingReport, detail),
+           offsetof(RgnMovementSamplingReport, hasSample));
     printf(
         "RgnMovementSequenceInput %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu\n",
         sizeof(RgnMovementSequenceInput),

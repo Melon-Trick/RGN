@@ -14682,3 +14682,88 @@ Ce terminal est qualifié dans ce périmètre. L'[audit](kernel.md#movement-bind
 conserve préparation individuelle/statistiques, capacités avancées, sampler
 indépendant, insertion de modèles communs et richesse du validateur de monde.
 Le grand DSL et l'objectif global restent ouverts, compteur **17/22**.
+
+
+<a id="prepared-movement-transport"></a>
+## Préparation/échantillonnage individuels C — T172 P44e
+
+rgnPrepareMovement appelle prepareMovement sur le modèle commun ; le
+RgnPreparedMovement résultant possède candidat natif, modèle partagé et
+callbacks du monde live. rgnPreparedMovementInspect copie les facts immuables,
+rgnPreparedMovementSample appelle sampleMovement sous grants explicites, sans
+admission ou effet. BorrowCallbacks/Destroy suivent les owners existants.
+[Audit](kernel.md#movement-binding-parity), [choix et sources](architecture.md#prepared-movement-transport).
+
+RgnMovementWorldHost transporte révision/gravité live, validation riche et pose
+optionnelle. TrajectoryScope/SourceScope et sampleHostPose sont réutilisés ;
+les copies candidat/sample rejoignent movement/wire. Le résultat conserve statut,
+refus, candidat optionnel et MovementStatistics, taille fixe de l'owner et check
+physique effectivement reçu (source/couverture/refus). Échec : aucun candidat ou
+sample de succès inventé. Les ressources épuisées/erreurs ignorées sont latched.
+Un sample n'est pas un certificat actualisé du corps ni une autorité.
+
+ABI **23** ; les clients C recompilent. Quatre nouveaux records, tous champs,
+tailles et alignements probed C puis comparés à FFM sur les deux OS. **462 Java
+générés par OS**, argfile **52 602 octets**, plafond **65 536** inchangé, marge
+**12 934**. Ancienne bibliothèque refusée avant navigation ; aucun SDK copié,
+téléchargement de sources ou nouvelle dépendance. La façade publique Java du
+candidat individuel reste la prochaine action, même si ses stubs sont générés.
+
+| Scope ciblé | Windows | Linux |
+| --- | ---: | ---: |
+| C prepared-movement values/contracts/resources/ownership/consumers | 5/5 | 5/5 |
+| C movement-preparation et trajectory, cinq catégories chacun | 10/10 | 10/10 |
+| C movement-model ownership/consumers | 2/2 | 2/2 |
+| JVM NativeAbi et GenericPreparation, cinq catégories | 6/6 | 6/6 |
+
+**34 CTests et 12 tâches JVM, soit 46 contrôles distincts**, tous réussis.
+Candidat/provenance/diagnostics copiés, scope expiré, refus landing conservé,
+couverture endpoints refusée, source retournée incohérente, mutation live,
+métadonnées/dispatch/exception, records malformés et pose absente/fournie sont
+exercés. Caps work/scratch/handle exacts et réduits, dépense/allocation ignorée,
+sample invalide/non fini, erreur de métadonnées puis nouvelle tentative explicite,
+thread/réentrance et stubs hôtes conservés sont vérifiés. Fermer un handle de
+modèle capturé n'invalide pas le candidat ; le modèle hôte initial refuse close
+pendant dépendance, puis se libère après destruction du candidat.
+
+Consommateurs : preview d'une déclaration, trace et modèle hôte, puis sélection
+d'une séquence ordinaire avec ces facts et le même modèle. Cette séquence est
+préparée/admise à son tour ; les commandes/reçus réels atteignent arrivée/release.
+La fixture uniforme intègre vitesse/accélération, sans assigner un terminal prédit.
+Ce parcours ne transfère pas une autorité depuis le candidat de preview et ne
+qualifie pas toute physique hôte.
+
+Trois attentes initiales des nouvelles fixtures étaient erronées : contact supposé
+présent pour un modèle qui ne le prédit pas, coût de sampling réduit au wrapper,
+et interpolation imposée à une trace discrète. Les tests respectent maintenant le
+contrat natif existant : absence de contact, comptage réel avec cap exact/réduit,
+validation aux knots avec sweep, et refus UNSUPPORTED entre ticks. Aucune
+interpolation, tolérance ou sécurité produit modifiée pour faire passer les cas.
+Les douze régressions C Windows déjà vertes n'ont pas été rejouées après le seul
+correctif de fixture ; les cinq nouvelles catégories l'ont été. Pas de double compte.
+
+Commandes : cmake --build build/gradle/products/rgn-java-bindings/native/<OS>
+--target rgn_java rgn_java_prepared_movement_contract rgn_java_movement_preparation_contract
+rgn_java_trajectory_contract rgn_java_movement_model_contract rgn_java_profile_layout
+rgn_java_abi_mismatch --parallel 2. CTest --output-on-failure avec regex
+'^rgn[.]java-(prepared-movement-(values|contracts|resources|ownership|consumers)|movement-preparation-(values|contracts|resources|ownership|consumers)|trajectory-(values|boundaries|contracts|resources|consumers)|movement-model-(ownership|consumers))$'.
+Génération : :rgn-java-bindings:generateFfm -Prgn.jextract=<chemin absolu outil local>.
+JVM : :rgn-java-bindings:testNativeAbiJava et testGenericPreparation{Values,Contracts,
+Resources,Ownership,Consumers}Java du même module, --offline --console=plain
+-x :rgn-java-bindings:generateFfm -x :rgn-java-bindings:buildNative. Linux garde
+--project-cache-dir build/gradle/root/cache. Compilations Java séquentielles par OS.
+Aucune campagne générale Kernel/Studio/Paper ni nouveau profil de performance.
+
+Style C++ 22.1.8 write/check : **548 fichiers**, zéro restant. Naming ciblé :
+**8 fichiers couverts par 6 unités**, aucun diagnostic/non-parsé ; le contrat
+retouché a son contrôle final dédié. Les autres fichiers ne sont pas annoncés
+audités. Une probe Java formatée, tokens/idempotence conservés ; git diff --check
+passe. Algorithmes du kernel et réglages comportementaux inchangés.
+
+Après tous les jobs terminés : **9 fichiers inutiles retirés**, **4 623 502 octets**
+(huit exécutables ciblés et rapport Gradle régénérable), chemins/parents canoniques
+non liés et non suivis, formats PE/ELF contrôlés. Build conserve **3 674 197 493
+octets logiques (3,67 Go)** ; objets/bibliothèques/outils/probes/classes réutilisables
+restent en place. Les **115 SVG/folded** et steering.txt utilisateur conservent
+leurs SHA256. Pas d'archive brute. La parité Java individuelle et les autres
+écarts avancés restent ouverts ; backlog global **17/22**.
