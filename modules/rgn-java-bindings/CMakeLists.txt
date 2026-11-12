@@ -5,7 +5,7 @@ find_package(RGNKernel CONFIG REQUIRED)
 add_library(rgn_java SHARED src/main/cpp/transport/navigation.cpp src/main/cpp/transport/search_query.cpp src/main/cpp/transport/incremental_query.cpp src/main/cpp/transport/incremental_registry.cpp src/main/cpp/transport/search_registry.cpp src/main/cpp/transport/search_delegation.cpp src/main/cpp/transport/execution.cpp
     src/main/cpp/transport/navigation_profile.cpp src/main/cpp/transport/movement_catalogue.cpp src/main/cpp/transport/host_movement.cpp src/main/cpp/transport/navigation_request.cpp
     src/main/cpp/transport/navigation_context.cpp src/main/cpp/transport/navigation_stop.cpp
-    src/main/cpp/transport/source_composition.cpp src/main/cpp/transport/geometry/ground_import.cpp
+    src/main/cpp/transport/source_composition.cpp src/main/cpp/transport/geometry/ground_import.cpp src/main/cpp/transport/geometry/host_volume.cpp
     src/main/cpp/transport/movement_source.cpp
     src/main/cpp/transport/navigation_sections.cpp
     src/main/cpp/transport/rotation.cpp src/main/cpp/transport/geometry/ground_mesh.cpp src/main/cpp/transport/geometry/volume.cpp src/main/cpp/transport/geometry/context.cpp src/main/cpp/transport/planar_controls.cpp src/main/cpp/transport/steering.cpp
@@ -258,6 +258,12 @@ if(BUILD_TESTING)
     target_link_libraries(rgn_java_geometry_contract PRIVATE rgn_java RGN::Kernel Threads::Threads)
     foreach(category topology volume resources ownership import-data import-contracts import-owners)
         add_test(NAME "rgn.java-geometry-${category}" COMMAND rgn_java_geometry_contract "${category}")
+    endforeach()
+    add_executable(rgn_java_volume_host_contract src/test/cpp/host_volume_contract.cpp)
+    target_compile_features(rgn_java_volume_host_contract PRIVATE cxx_std_20)
+    target_link_libraries(rgn_java_volume_host_contract PRIVATE rgn_java RGN::Kernel Threads::Threads)
+    foreach(category values contracts resources ownership consumers)
+        add_test(NAME "rgn.java-volume-host-${category}" COMMAND rgn_java_volume_host_contract "${category}")
     endforeach()
     add_test(NAME rgn.java-geometry-consumers COMMAND rgn_java_navigation_context_contract geometry)
     add_executable(rgn_java_navigation_context_contract src/test/c/navigation_context_contract.c src/test/cpp/search_factory_fixture.cpp src/test/cpp/incremental_factory_fixture.cpp)

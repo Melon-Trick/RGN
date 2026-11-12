@@ -261,7 +261,7 @@ int main(void) {
            offsetof(RgnVolumeBuildReport, work),
            offsetof(RgnVolumeBuildReport, statistics),
            offsetof(RgnVolumeBuildReport, transportControlBytes));
-    printf("RgnVolumeInfo %zu %zu %zu %zu %zu %zu %zu %zu\n",
+    printf("RgnVolumeInfo %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu\n",
            sizeof(RgnVolumeInfo),
            _Alignof(RgnVolumeInfo),
            offsetof(RgnVolumeInfo, revision),
@@ -269,7 +269,10 @@ int main(void) {
            offsetof(RgnVolumeInfo, localBounds),
            offsetof(RgnVolumeInfo, maximumDepth),
            offsetof(RgnVolumeInfo, fullyKnown),
-           offsetof(RgnVolumeInfo, statistics));
+           offsetof(RgnVolumeInfo, statistics),
+           offsetof(RgnVolumeInfo, storageKind),
+           offsetof(RgnVolumeInfo, reserved),
+           offsetof(RgnVolumeInfo, declaredExternalBytes));
     printf("RgnVolumeCellRef %zu %zu %zu %zu %zu\n",
            sizeof(RgnVolumeCellRef),
            _Alignof(RgnVolumeCellRef),
@@ -385,6 +388,26 @@ int main(void) {
            offsetof(RgnGroundMeshImportReport, controlBytes),
            offsetof(RgnGroundMeshImportReport, conversionBytes),
            offsetof(RgnGroundMeshImportReport, transportControlBytes));
+    printf("RgnVolumeHostResult %zu %zu %zu %zu %zu %zu %zu %zu\n",
+           sizeof(RgnVolumeHostResult),
+           _Alignof(RgnVolumeHostResult),
+           offsetof(RgnVolumeHostResult, detail),
+           offsetof(RgnVolumeHostResult, hasCell),
+           offsetof(RgnVolumeHostResult, region),
+           offsetof(RgnVolumeHostResult, reserved),
+           offsetof(RgnVolumeHostResult, cell),
+           offsetof(RgnVolumeHostResult, visitedCells));
+    printf("RgnVolumeHostDefinition %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu\n",
+           sizeof(RgnVolumeHostDefinition),
+           _Alignof(RgnVolumeHostDefinition),
+           offsetof(RgnVolumeHostDefinition, metadata),
+           offsetof(RgnVolumeHostDefinition, maximumScratchBytes),
+           offsetof(RgnVolumeHostDefinition, user),
+           offsetof(RgnVolumeHostDefinition, revision),
+           offsetof(RgnVolumeHostDefinition, locate),
+           offsetof(RgnVolumeHostDefinition, cell),
+           offsetof(RgnVolumeHostDefinition, classify),
+           offsetof(RgnVolumeHostDefinition, visit));
 #undef COMPOSITION_LAYOUT
     return 0;
 }

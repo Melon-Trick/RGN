@@ -5173,3 +5173,23 @@ rgn_java, rgn_java_geometry_contract, rgn_java_source_composition_contract,
 rgn_java_profile_layout, rgn_java_abi_mismatch. Génération FFM ABI 15 locale sous
 cap 65536 inchangé ; Java exclut ensuite buildNative/generateFfm. Noyau/librairies
 existants consommés directement, aucune copie SDK créée.
+
+T172 P43e Volume externe, scope avant exécution : cinq catégories C
+rgn.java-volume-host-{values,contracts,resources,ownership,consumers}. Provider
+de trois slabs de tailles inégales et IDs 17/203/4097, sans SVO/rebuild ; quatre
+queries, statut/presence/cellules mal formées, changement de révision, contrôle
+fenv, tokens périmés/réentrance, quotas exacts et échecs ignorés latched, arrêt de
+sink ignoré, double capture et fermeture refusée, A*/Dijkstra réels sur ce provider.
+Ces tests de graphe ne remplacent pas les futurs parcours physiques Java mixtes.
+Régressions C directes geometry-{volume,resources,ownership,consumers} et
+composition-{journeys,resident-journeys,resident-branches}. Cibles explicites :
+rgn_java, rgn_java_volume_host_contract, rgn_java_geometry_contract,
+rgn_java_navigation_context_contract, rgn_java_source_composition_contract,
+rgn_java_profile_layout, rgn_java_abi_mismatch. ABI16/probes sur deux DTO (14 champs)
+et trois champs ajoutés à VolumeInfo ; stubs et métadonnées Java coordonnées.
+JVM NativeAbiJava/BindingRuntimeJava/Geometry{Volume,Consumers}Java et
+SharedGeometry{Journeys,Frames}Java comme régressions de cette unité C/metadata,
+après génération/build explicites puis -x buildNative/-x generateFfm. Les nouvelles
+façades de provider Java auront leur scope et leurs consommateurs physiques
+avant clôture complète. Formatter/naming C++ ciblé, Java idempotent/imports ;
+arbres existants sans nouveau SDK/archive ou campagne noyau/Studio/Paper.

@@ -89,6 +89,8 @@ RgnStatus rgnNavigationContextVolumeResource(const RgnVolume* volume,
     const CallGuard guard;
     WorkBudget work(limits->work);
     const geometry::WorkReporter observed{work, report->work};
+    if (const auto status = geometry::hostVolumeState(*volume); status != VolumeStatus::ready)
+        return report->status = wire(status);
     QuotaResource conversion(limits->inputBytes, *std::pmr::new_delete_resource());
     try {
         std::pmr::vector<VolumeMovementVariant> values(&conversion);

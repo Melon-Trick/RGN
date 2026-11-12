@@ -10,8 +10,11 @@ struct RgnGroundMesh {
 struct RgnVolume {
     const std::thread::id owner_ = std::this_thread::get_id();
     std::shared_ptr<const rgn::Volume> value_;
+    bool external_{};
+    uint64_t declaredExternalBytes_{};
 };
 namespace rgn_java::geometry {
+rgn::VolumeStatus hostVolumeState(const RgnVolume&) noexcept;
 inline RgnRevision revisionWire(rgn::SourceRevision value) noexcept {
     return {value.identity, value.revision};
 }

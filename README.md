@@ -32,7 +32,7 @@ exposent aussi le repère et les diagnostics natifs en Java, avec consommateur
 Minecraft vérifié hors serveur.
 Les [rotations cardinales exactes](docs/build.md#exact-placement-rotations)
 et les quaternions partagent désormais un descripteur C/Java consommé par les
-placements mixtes, sources composées et régions. ABI actuelle **15** ; les
+placements mixtes, sources composées et régions. ABI actuelle **16** ; les
 anciens consommateurs C doivent recompiler.
 Les [ressources géométriques C](docs/build.md#geometry-resource-transport)
 exposent construction, lecture et partage GroundMesh/Volume entre contextes,
@@ -41,7 +41,9 @@ sont qualifiées avec parcours physiques statiques et incrémentaux. Le
 [partage mixte](docs/build.md#shared-composition-geometry) consomme les mêmes
 ressources après fermeture des handles. L'[import de topologie Ground](docs/build.md#host-ground-topology-import)
 est qualifié depuis les doubles locaux jusqu'aux reçus simples/mixtes, sans
-rasterisation. L'adaptation d'une autre implémentation Volume reste ouverte.
+rasterisation. Le [transport C d'un Volume hôte](docs/build.md#host-volume-transport)
+est disponible sans rebuild SVO ; sa façade de provider Java et ses parcours
+physiques restent à qualifier.
 Le [choix de réparation par couche natif](docs/kernel.md#native-repair-layers)
 compose commun/profil/requête avec une provenance distincte du snapshot interne ;
 son [transport C](docs/build.md#repair-layer-transport) est qualifié jusqu'aux
@@ -126,7 +128,7 @@ changements de vitesse des phases. [Validation](docs/build.md#profile-gravity-tr
 Les [modèles de mouvement hôtes](docs/build.md#host-movement-model-binding)
 rejoignent le même catalogue. Leur programme atteint le validateur et
 les commandes d’exécution. Leurs [capacités cubiques et de reciblage](docs/build.md#host-movement-capabilities-binding)
-restent disponibles dans l'ABI 15 actuelle.
+restent disponibles dans l'ABI 16 actuelle.
 Le [suivi fluent C++](docs/kernel.md#native-profile-following-chain) possède
 clés, poids et axes, avec le cap de raccord de guide existant. La
 [politique de reprise native](docs/kernel.md#native-recovery-policy) ajoute les

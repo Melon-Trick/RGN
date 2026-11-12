@@ -45,8 +45,12 @@ public interface VolumeGeometry extends AutoCloseable {
                       long freeLeaves, long blockedLeaves, long mixedLeaves, long unknownLeaves,
                       long peakTemporaryBytes, long retainedBytes, long peakRetainedBytes,
                       long controlBytes, long descriptorBytes, int deepestLeaf) {}
+    enum StorageKind { NATIVE, EXTERNAL }
+    /** External geometric counts and storage bytes are producer-declared. Native payload
+     * allocation counters exclude external storage, VM/allocator overhead and process RSS. */
     record Info(Revision revision, Vec3 origin, Bounds localBounds, int maximumDepth,
-                boolean fullyKnown, Statistics statistics) {}
+                boolean fullyKnown, Statistics statistics, StorageKind storageKind,
+                long declaredExternalBytes) {}
     record BuildReport(Status status, Detail detail, long work, Statistics statistics,
                        long transportControlBytes, long wireBytes, Optional<Throwable> failure) {}
     record Build(BuildReport report, Optional<VolumeGeometry> volume) {}

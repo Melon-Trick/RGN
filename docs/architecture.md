@@ -7249,3 +7249,57 @@ La façade GroundMesh.importTopology et les contextes simples/mixtes réutilisen
 les owners et terminaux de ressources existants. L'adaptation d'une autre
 implémentation Volume et les opérations unitaires de géométrie restent ouvertes.
 [Contrat](kernel.md#host-ground-topology-import), [qualification](build.md#host-ground-topology-import).
+
+<a id="host-volume-transport"></a>
+## Volume externe par le transport C — T172 P43e
+
+U09/U19/U25 demandent un Volume fourni par l'hôte sans reconstruction SVO.
+Le noyau possède déjà cette interface substituable : l'adaptateur HostVolume vit
+dans transport/geometry/host_volume.cpp, implémente ce rôle et conserve seulement
+un descripteur fixe. Les queries et les contextes capturent le même shared_ptr.
+Le producteur fournit revision/locate/cell/classify/visit ; il garantit la
+partition, la complétude et la sémantique du domaine sous révision. Aucun contrôle
+local de réponse ne peut prouver la géométrie d'un producteur mensonger.
+
+Choix de propriété : confinement explicite et Destroy refusé tant que des
+captures possèdent le Volume externe, comme les modèles hôtes existants.
+Le producteur conserve user/stubs/arena après un refus ; il les libère seulement
+après succès. Les ressources construites sans callbacks persistants gardent la
+fermeture indépendante de leur handle. La façade Java du producteur devra garder
+ses stubs et être fortement retenue par les contextes : elle reste à implémenter.
+Alternatives écartées : prêt nu après fermeture, global arena, cleaner sans thread
+défini, copie par agent, ou reconstruction SVO. Une lease de release au dernier
+shared_ptr serait possible, mais demande un autre protocole de thread/lifetime.
+
+Sources indépendantes reconsultées le 12 novembre :
+[Core Guidelines F.27](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rf-shared_ptr)
+pour la propriété partagée,
+[Arena 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html)
+pour durée de vie et confinement des segments/stubs,
+[Arrow C Data Interface](https://arrow.apache.org/docs/format/CDataInterface.html)
+pour séparer échange C et libération des ressources du producteur. Aucune
+implémentation Arrow ni dépendance n'est reprise. Ces sources motivent le
+protocole, pas une certification du code RGN. Les invariants de requête viennent
+aussi des usages relus dans VolumeSearchSpace et VolumeMovementSource.
+
+ABI 16 sépare storageKind et declaredExternalBytes des allocations natives.
+Les comptes géométriques sont déclarés par l'hôte ; les compteurs de build et de
+payload alloué d'entrée doivent être nuls. Le résultat expose le contrôle fixe
+mesuré, sans attribuer la mémoire du producteur aux allocations du contexte.
+Quatre méthodes complètes réutilisent SourceScope et ses crédits/scratch. Le cap
+scratch effectif est le minimum du provider et de la méthode ; locate utilise
+le cap du provider puisque son contrat natif n'a pas de paramètre scratch propre.
+Chaque frontière d'offre/visiteur comptabilise son travail, sans budget renouvelé.
+Un arrêt, un refus work/scratch ignoré ou une cellule offerte invalide restent
+mémorisés. Les tokens cessent de fonctionner à la sortie du callback.
+
+Valider booléens, branches inactives, révision, bounds/cellules/profondeurs,
+présence, inclusion du point et intersection des offres. fullyKnown interdit
+Unknown/MixedUnknown ; il ne signifie jamais Free. Révision observée avant/après,
+fenv nearest et erreurs typées restent exigés. Les doubles locaux sont préservés ;
+ce contrat n'introduit pas une tolérance de round-trip Volume inexistante.
+Temps de glue O(1) par query hors provider, O(K) pour K offres, contrôle retenu
+O(1), scratch borné et libéré à la sortie. Coûts provider/allocateur/VM et RSS
+restent distincts ; aucune préemption du temps de callback.
+
+[Contrat](kernel.md#host-volume-transport), [preuves et portée](build.md#host-volume-transport).

@@ -510,7 +510,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
         // native command length stays independent of the selected API's size.
         for (name in listOf("rgnGroundMeshImport", "rgnGroundMeshBuild", "rgnGroundMeshInspect", "rgnGroundMeshVertices",
             "rgnGroundMeshPolygons", "rgnGroundMeshCorners", "rgnGroundMeshDestroy",
-            "rgnVolumeBuild", "rgnVolumeInspect", "rgnVolumeLocate", "rgnVolumeCellRead",
+            "rgnVolumeHostCreate", "rgnVolumeHostOffer", "rgnVolumeBuild", "rgnVolumeInspect", "rgnVolumeLocate", "rgnVolumeCellRead",
             "rgnVolumeClassifyRegion", "rgnVolumeVisit", "rgnVolumeDestroy",
             "rgnNavigationContextGroundMesh", "rgnNavigationContextVolumeResource"))
             arguments.addAll(listOf("--include-function", name))
@@ -519,11 +519,12 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnGroundPolygon", "RgnGroundCorner", "RgnVolumeBuildInput", "RgnVolumeStatistics",
             "RgnVolumeBuildReport", "RgnVolumeInfo", "RgnVolumeCellRef", "RgnVolumeCell",
             "RgnVolumeQueryLimits", "RgnVolumeQueryReport", "RgnVolumeCellResult",
-            "RgnVolumeRegionResult", "RgnVolumeSourceLimits"))
+            "RgnVolumeRegionResult", "RgnVolumeSourceLimits", "RgnVolumeHostResult", "RgnVolumeHostDefinition"))
             arguments.addAll(listOf("--include-struct", name, "--include-typedef", name))
-        for (name in listOf("RgnGroundMesh", "RgnVolume", "RgnVolumeCellVisitor"))
+        for (name in listOf("RgnGroundMesh", "RgnVolume", "RgnVolumeCellVisitor", "RgnVolumeHostRevision",
+            "RgnVolumeHostLocate", "RgnVolumeHostCell", "RgnVolumeHostRegionQuery"))
             arguments.addAll(listOf("--include-typedef", name))
-        for (name in listOf("rgnGeometryConstruct", "rgnGeometryResident", "rgnGeometryFree", "rgnGeometryBlocked", "rgnGeometryMixed",
+        for (name in listOf("rgnVolumeStorageNative", "rgnVolumeStorageExternal", "rgnGeometryConstruct", "rgnGeometryResident", "rgnGeometryFree", "rgnGeometryBlocked", "rgnGeometryMixed",
             "rgnGeometryUnknown", "rgnGeometryMixedUnknown", "rgnMeshUnavailable", "rgnMeshBuilt",
             "rgnMeshEmpty", "rgnMeshInvalidInput", "rgnMeshInvalidSettings",
             "rgnMeshPrecisionLoss", "rgnMeshNumericRange", "rgnMeshWorkLimit", "rgnMeshCellLimit",

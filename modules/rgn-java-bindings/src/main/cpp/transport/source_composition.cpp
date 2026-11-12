@@ -436,6 +436,8 @@ RgnStatus compositionContext(const RgnNavigationSourceComposition* input,
                 add(report->geometryControlBytes, volume.statistics.controlBytes);
                 draft.value.volume->volume = std::shared_ptr<Volume>(std::move(volume.volume));
             } else {
+                const auto state = geometry::hostVolumeState(*descriptor.resident);
+                require(state == VolumeStatus::ready, wire(state));
                 const auto& stats = draft.value.volume->volume->statistics();
                 add(report->geometryRetainedBytes, stats.retainedBytes);
                 add(report->geometryControlBytes, stats.controlBytes);

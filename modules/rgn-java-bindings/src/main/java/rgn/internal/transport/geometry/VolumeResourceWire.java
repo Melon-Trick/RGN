@@ -14,6 +14,7 @@ import rgn.geometry.volume.VolumeGeometry.Limits;
 import rgn.geometry.volume.VolumeGeometry.QueryLimits;
 import rgn.geometry.volume.VolumeGeometry.QueryReport;
 import rgn.geometry.volume.VolumeGeometry.Statistics;
+import rgn.geometry.volume.VolumeGeometry.StorageKind;
 import rgn.geometry.volume.VolumeGeometry.Visitor;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnVolumeBuildInput;
@@ -107,11 +108,20 @@ public final class VolumeResourceWire {
                                Optional.ofNullable(callbacks.takeFailure()));
     }
     public static Info info(MemorySegment out) {
+        var kind = RgnVolumeInfo.storageKind(out);
+        StorageKind storage;
+        if (kind == RgnNative.rgnVolumeStorageNative())
+            storage = StorageKind.NATIVE;
+        else if (kind == RgnNative.rgnVolumeStorageExternal())
+            storage = StorageKind.EXTERNAL;
+        else
+            throw new LinkageError("Unknown volume storage kind");
         return new Info(GeometryWire.revision(RgnVolumeInfo.revision(out)),
                         GeometryWire.point(RgnVolumeInfo.origin(out)),
                         GeometryWire.bounds(RgnVolumeInfo.localBounds(out)),
                         RgnVolumeInfo.maximumDepth(out), RgnVolumeInfo.fullyKnown(out) != 0,
-                        statistics(RgnVolumeInfo.statistics(out)));
+                        statistics(RgnVolumeInfo.statistics(out)), storage,
+                        RgnVolumeInfo.declaredExternalBytes(out));
     }
     public static MemorySegment input(SegmentAllocator wire, Revision revision, Domain domain,
                                       Limits limits) {

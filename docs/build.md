@@ -13924,3 +13924,61 @@ journaux ont été [retirés séparément](#local-build-retention) ; objets/outi
 bibliothèques, données sources, FlameGraph et steering utilisateur sont conservés.
 Le Volume externe et les opérations unitaires restent ouverts, compteur 17/22.
 [Contrat](kernel.md#host-ground-topology-import), [décisions et sources](architecture.md#host-ground-topology-import).
+
+<a id="host-volume-transport"></a>
+## Volume fourni par l'hôte — unité C, T172 P43e
+
+Le 12 novembre 2026, HostVolume adapte le contrat natif complet sans builder SVO.
+Un provider manuel de trois slabs de tailles différentes, IDs **17/203/4097**,
+alimente les quatre requêtes et les vrais A*/Dijkstra. Les données restent chez
+le producteur ; le transport conserve un descripteur fixe et partage le Volume
+entre contextes. Le handle externe refuse sa destruction tant qu'il est capturé.
+Les volumes SparseVolume existants gardent leur fermeture indépendante.
+
+**36 contrôles ciblés réussis : 24 C et douze JVM, soit 18 par OS**.
+Cinq catégories C nouvelles : values/contracts/resources/ownership/consumers,
+avec queries, callbacks mal formés, changement de révision, fenv, tokens périmés,
+refus réentrant, grants exacts et réduits, erreurs work/scratch ignorées, arrêt
+de sink ignoré et double capture. Les offres invalides n'atteignent pas le sink ;
+un espace incomplet peut retourner Unknown, sans être transformé en Free.
+La recherche purement ponctuelle ne certifie pas le mouvement d'un corps.
+
+Scope CTest :
+`^rgn[.]java-(volume-host-(values|contracts|resources|ownership|consumers)|geometry-(volume|resources|ownership|consumers)|composition-(journeys|resident-journeys|resident-branches))$`.
+Cibles explicites rgn_java, rgn_java_volume_host_contract, rgn_java_geometry_contract,
+rgn_java_navigation_context_contract, rgn_java_source_composition_contract,
+rgn_java_profile_layout et rgn_java_abi_mismatch ; mêmes arbres natifs réutilisés.
+Après les ajouts de cas mal formés/budget nul, seules les deux catégories C
+contracts/resources ont été rejouées. Pas de campagne noyau, Studio ou Paper.
+
+ABI **16** : deux DTO, leurs **14 champs** et trois champs ajoutés à VolumeInfo
+sondés (size/alignment/tous offsets). Stubs locaux générés avec jextract25,
+**64160 octets d'arguments par OS** sous le cap 65536 inchangé. Métadonnées Java
+coordonnées et six régressions JVM par OS : NativeAbiJava, BindingRuntimeJava,
+GeometryVolumeJava, GeometryConsumersJava, SharedGeometryJourneysJava et
+SharedGeometryFramesJava. JDK25/offline ; -x buildNative/-x generateFfm après
+préparation explicite, cache Linux distinct build/gradle/root/cache.
+
+L'appel locate du cas de référence utilise deux crédits. La visite publique de
+trois cellules en consomme onze : entrée/provider, trois offres entrantes, trois
+visiteurs sortants et leur travail déclaré. Les statistiques distinguent travail
+observé, offres observées, visites déclarées et stockage externe déclaré.
+Le scratch est borné et libéré à la sortie ; contrôle fixe/allocator/VM/RSS séparés.
+Sur ce provider, contrôle mesuré **520 octets** et scratch observé **1088 octets**
+sur les deux OS ; grant exact accepté et un octet de moins refusé. Ces valeurs
+ne sont pas des défauts de production ni une borne du stockage hôte.
+
+CPP22.1.8 write/check : 530 fichiers propres. Naming : huit fichiers, six vraies TU,
+zéro diagnostic, unparsed [], 522 hors scope. Trois Java formatés, tokens conservés,
+idempotence/imports vérifiés. Aucun SDK, archive ou nouvelle dépendance créé.
+Après qualification, huit exécutables de tests hors scope sont retirés :
+**17663198 octets**, build logique **3684692934 → 3667029736 octets** (3,68 → 3,67 Go).
+Chemins canoniques sous build/parents sans liens et absence de processus vérifiés.
+Objets, bibliothèques, outils, sources, probes et contrat Volume actif conservés ;
+les cibles retirées se relient explicitement au prochain besoin. Pas d'archive
+brute ajoutée ; steering utilisateur et FlameGraph préservés.
+Les doubles locaux sont préservés ; aucune garantie de partition ou de physique
+ne découle de ces tests. La façade Java du provider et ses parcours physiques
+simples/mixtes restent à faire, ainsi que les autres opérations unitaires.
+Compteur global inchangé **17/22**. [Contrat](kernel.md#host-volume-transport),
+[décisions et sources](architecture.md#host-volume-transport).

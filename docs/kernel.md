@@ -15517,7 +15517,7 @@ headers publics world et les propriétaires de navigation à leur transport et
 | Vec3, Triangle, Aabb | geometry/Vec3, Triangle, Bounds et GeometryWire | Valeurs double transportées sans perte de composante. Les DTO seuls n'exposent pas les opérations natives unit/length, classify/overlaps/merged ; aucune copie Java du calcul n'est prouvée |
 | GroundBuildInput, GroundSettings, GroundFrame et limites | NavigationContext.Ground, GroundRequest.Mesh, ContextWire, buildContextGroundGeometry | Triangles, repère cardinal à six axes, révision, paramètres et quotas passent au seul builder natif. La géométrie est construite une fois par création de contexte, puis partagée entre ses demandes |
 | GroundMesh et RecastGroundBuilder::buildWithTopologyReuse | Ressource C/Java GroundMesh et capture existante | [Builds, témoin de reuse, metadata et pages natifs](#java-geometry-resources), partage entre contextes simples puis [mixtes](#shared-composition-geometry) après fermeture qualifiés. [Import de topologie hôte](#host-ground-topology-import) et parcours physiques simples/mixtes qualifiés sans rasterisation |
-| VolumeGeometry, VolumeBuilder et Volume | Ressource C et façade VolumeGeometry Java ; même SparseVolume | [Build, locate/cell/visit/classify, fullyKnown/statistiques](#java-geometry-resources), partage simple puis [mixte](#shared-composition-geometry) qualifiés. Classifier temporaire, IDs sous révision. Injection d'une autre implémentation Volume reste ouverte |
+| VolumeGeometry, VolumeBuilder et Volume | Ressource C et façade VolumeGeometry Java ; SparseVolume ou provider C | [Build, locate/cell/visit/classify, fullyKnown/statistiques](#java-geometry-resources), partage simple puis [mixte](#shared-composition-geometry) qualifiés pour SparseVolume. [Provider C sans SVO](#host-volume-transport) : queries, ownership et recherche ponctuelle qualifiés ; sa façade provider Java et ses parcours physiques restent ouverts |
 | CardinalRotation et RigidRotation | Rotation.Cardinal/Quaternion, PlacementRotation et decoder commun C++ | [Rotations exactes et opérations directes](#exact-placement-rotations) exposées en C/Java, consommées par placements mixtes, sources composées et régions. Permutations explicites sans matrice ; quaternions généraux et bornes conservés, ABI 12 |
 | selectPlanarControls | PlanarControls.select et rgnSelectPlanarControlsDetailed ; ancien export C projeté | [Résultat complet](#complete-planar-controls) : axes, frame.forward/right, cinq résultats algorithmiques distincts et Unavailable si wire refusé avant calcul. Même calcul natif, ABI 11 et anciens accesseurs conservés ; consommateur client hors serveur qualifié |
 | NavigationSourceComposition | Domaines optionnels, GroundSamplingProvider par corps, variantes Volume, ports/transferts typés, modèles hôtes, limites | Même composition native, pas de moteur Java. SourceCompositionContract couvre journeys/ownership/resources/frames/domains/repair/chain ; ses preuves ne couvrent pas une source physique arbitraire |
@@ -15970,3 +15970,30 @@ Le contrôle fixe et les surcoûts d'allocateur/VM ne sont pas le RSS.
 [Décisions, alternatives, complexités et sources](architecture.md#host-ground-topology-import),
 [preuves et limites](build.md#host-ground-topology-import). L'import Ground seul
 ne ferme ni l'adaptation Volume externe ni la parité globale U25 ; compteur 17/22.
+
+<a id="host-volume-transport"></a>
+## Implémentation hôte du Volume dans le transport C — T172 P43e
+
+rgnVolumeHostCreate capture un RgnVolumeHostDefinition et produit le RgnVolume
+existant, sans builder SparseVolume. HostVolume implémente les métadonnées et les
+quatre queries natives. RgnVolumeHostResult porte un détail fermé, une cellule ou
+une région selon le rôle, et les visites déclarées. Branches inactives nulles
+exigées. rgnVolumeHostOffer transmet la cellule au sink courant seulement sous un
+token actif de visite, après contrôles structurels ; un refus reste latched.
+
+SourceScope partage le WorkBudget cumulatif ; QuotaResource borne le scratch
+au cap provider/méthode. Les crédits et pics sont observés au transport ; les
+visites sont déclarées et les offres comptées au franchissement de frontière.
+RgnVolumeInfo expose Native/External et declaredExternalBytes séparément. Les
+comptes géométriques externes restent déclaratifs ; le payload natif mesuré est
+nul et le contrôle fixe rapporté. Les agrégats existants des contextes ne comptent
+pas les octets externes comme une allocation nouvelle.
+
+Les requêtes directes et captures simples/mixtes contrôlent l'état externe sous
+la barrière d'appel avant d'invoquer ses callbacks. Les volumes construits gardent
+leur cycle de vie ; Destroy d'un externe partagé refuse AuthorityUnresolved.
+La libération des données/stubs reste au producteur après succès Destroy.
+La façade Java du producteur et les parcours physiques avec ce provider restent
+requis avant de qualifier le raccord complet ; les métadonnées/layouts Java sont
+coordonnés à ABI16. Aucun solveur, déplacement ou certificat physique ajouté ici.
+[Décisions/sources](architecture.md#host-volume-transport), [qualification ciblée](build.md#host-volume-transport).
