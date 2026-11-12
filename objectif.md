@@ -55,6 +55,38 @@ L'audit se poursuit ensuite vers motion/planning/navigation pour la parité glob
 
 #### Règles de décision et réalisation
 
+Préalable P44a retenu après lecture du générateur : les huit listes de records
+sélectionnent chaque tag struct et son typedef de même nom. Retirer seulement
+ces sélections typedef redondantes, sans toucher aux typedefs de callbacks,
+opaques ou d'alias distincts. Le guide jextract distingue les tags et les alias ;
+le standard C ne fait pas d'un typedef un nouveau type.
+L'inventaire relève 381 tags et quatre callbacks mal rangés dans ces listes :
+RgnAcquireSteeringData, RgnAcquireSteeringObservation, RgnFollowingProgramFrame
+et RgnAcquireFollowingProgram. Les déplacer dans la sélection typedef explicite,
+sans les retirer. Les 441 sources générées de chaque OS servent de baseline.
+Cela ne suffit pas à
+prouver la sortie du générateur : comparer noms et SHA256 de TOUS les Java
+générés avant/après sur les deux OS, en mémoire, sans copie SDK/archive.
+Si la surface change, ne pas déclarer cette suppression équivalente.
+
+Raison : le raccord des trajectoires ne doit pas buter artificiellement sur les
+385 octets restants d'un catalogue de filtres dupliqués. Alternatives écartées :
+augmenter le cap, retirer des API ou sélectionner aveuglément tout le header.
+Pas de parser C artisanal dans le build : les noms de tags restent explicitement
+inventoriés ; une future alias distincte garde sa sélection propre.
+Sources indépendantes consultées :
+[OpenJDK jextract Guide, filtres et typedefs](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md),
+[WG14 N1570 §6.7.8](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf),
+[Gradle incremental build](https://docs.gradle.org/current/userguide/incremental_build.html)
+pour les inputs/outputs explicites et la réutilisation. L'équivalence du généré
+sera la preuve locale, pas une inférence depuis ces textes. ABI 17 inchangée.
+
+P44a se valide avant le raccord fonctionnel : équivalence complète des sources
+générées, probes ABI, conservation des callbacks via consommateurs catalogue et
+Volume hôte, et refus au cap mesuré moins un sans détruire la génération existante.
+Scope exact et commandes à fixer dans tools/test/DEVELOPMENT.md avant exécution.
+Ce préalable ne ferme ni l'audit ni les écarts physiques ci-dessus.
+
 Avant toute nouvelle API/implémentation : écrire ici décision, raisons,
 alternatives, limites et au moins trois sources indépendantes pertinentes,
 primaires de préférence, après consultation. La délégation utilisateur autorise

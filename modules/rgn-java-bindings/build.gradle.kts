@@ -200,6 +200,11 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnPlanSmoothWithRegistry", "rgnSessionSmoothWithRegistry", "rgnSmoothingPassSettings", "rgnSmoothingPassKey",
             "rgnSmoothingPassPhase", "rgnSmoothingPassKeep", "rgnSmoothingPassShortcut", "rgnSmoothingPassReshape", "rgnSmoothingPassReshapeConstrained"))
             arguments.addAll(listOf("--include-function", name))
+        // R record tags: O(R) setup/argument storage; one selector per tag.
+        // Same-named typedef selectors add no classes with the pinned jextract.
+        // Distinct aliases, callbacks and opaque typedefs remain explicit below.
+        // Compare the complete generated surface when changing this inventory;
+        // this reduction does not bound Clang parsing or FFM runtime costs.
         for (name in listOf("RgnVec3", "RgnPlanarControlInput", "RgnPlanarControlAxes", "RgnPlanarControlSelection", "RgnBounds", "RgnTriangle", "RgnRevision", "RgnState",
             "RgnSteeringRegistryInput", "RgnSteeringRegistryReport", "RgnSteeringAlgorithmDefinition",
             "RgnSteeringAlgorithmPlane", "RgnSteeringAlgorithmDrive", "RgnSteeringAlgorithmInput",
@@ -207,7 +212,8 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnSteeringPhaseIntent",
             "RgnSteeringRecipeInput", "RgnSteeringRecipeReport", "RgnSteeringRecipeInfo",
             "RgnSteeringChoice", "RgnNavigationProfileAssembly",
-            "RgnSteeringDataSource", "RgnAcquireSteeringData", "RgnSteeringResponseSettings", "RgnSteeringProgramInput", "RgnSteeringProgramReport", "RgnSteeringProgramInfo", "RgnSteeringProgramObservations", "RgnAcquireSteeringObservation",
+            "RgnSteeringDataSource", "RgnSteeringResponseSettings", "RgnSteeringProgramInput",
+            "RgnSteeringProgramReport", "RgnSteeringProgramInfo", "RgnSteeringProgramObservations",
             "RgnSteeringKey", "RgnSteeringEpoch", "RgnSteeringTargetMotion", "RgnSteeringTarget",
             "RgnSteeringTerm", "RgnSteeringPredictionSettings", "RgnSteeringRangeSettings", "RgnSteeringFacingSettings",
             "RgnSteeringInput", "RgnSteeringFacingObservation", "RgnSteeringDisplacement", "RgnSteeringFacing",
@@ -240,7 +246,6 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnFollowingSettings", "RgnNavigationOptions", "RgnFollowingGuide", "RgnFollowingAdmissionInput",
             "RgnFollowingAdmissionReport", "RgnOrientedFollowingOptions", "RgnOrientedFollowingAxes",
             "RgnFollowingProgramQuery", "RgnFollowingProgramObservation", "RgnFollowingProgramSource",
-            "RgnFollowingProgramFrame", "RgnAcquireFollowingProgram",
             "RgnOrientedFollowingHost", "RgnFollowingObservation", "RgnFollowingPoseRequest",
             "RgnMove", "RgnGroundInput", "RgnVolumeInput", "RgnVolumeMove", "RgnVolumeVariant",
             "RgnGroundProfileInput", "RgnGroundProfileRequest", "RgnNamedGroundMove",
@@ -297,9 +302,11 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnRegionalRouteReport", "RgnRegionalRouteStep", "RgnRegionalRouteHost", "RgnRegionalPlanInput",
             "RgnRegionalLocalNode", "RgnRegionalLocalEdge", "RgnRegionalLocalView", "RgnRegionalPlanReport",
             "RgnRegionalGroundView", "RgnRegionalVolumeView", "RgnRegionalNativeView", "RgnRegionalRepairInput")) {
-            arguments.addAll(listOf("--include-struct", name, "--include-typedef", name))
+            arguments.addAll(listOf("--include-struct", name))
         }
-        for (name in listOf("RgnHostMovementPredict", "RgnHostMovementEvaluate", "RgnHostMovementEnclose", "RgnHostMovementAdvance",
+        for (name in listOf("RgnAcquireSteeringData", "RgnAcquireSteeringObservation",
+            "RgnFollowingProgramFrame", "RgnAcquireFollowingProgram", "RgnHostMovementPredict",
+            "RgnHostMovementEvaluate", "RgnHostMovementEnclose", "RgnHostMovementAdvance",
             "RgnSteeringAlgorithm",
             "RgnHostMovementCubic", "RgnHostMovementRetarget",
             "RgnAcquireGroundSampling", "RgnSampleGroundStates", "RgnGroundSample", "RgnVolumeClassify", "RgnValidatePhase", "RgnGroupStopBounds",
@@ -384,7 +391,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnSearchEvaluation", "RgnSearchTransition", "RgnSearchPathStep", "RgnSearchSpace", "RgnSearchOpenInput",
             "RgnSearchRegistryInput", "RgnSearchRegistryReport", "RgnSearchFactoryInput", "RgnSearchAlgorithmDefinition",
             "RgnNavigationProfileSearchKeys", "RgnSearchDelegationLimits"))
-            arguments.addAll(listOf("--include-struct", name, "--include-typedef", name))
+            arguments.addAll(listOf("--include-struct", name))
         for (name in listOf("RgnSearchRevision", "RgnSearchEvaluate", "RgnSearchExpand", "RgnSearchExhaustion",
             "RgnSearchCreateAlgorithm", "RgnSearchAdvanceAlgorithm", "RgnSearchCopyAlgorithm", "RgnSearchCancelAlgorithm",
             "RgnSearchDestroyAlgorithm", "RgnSearchTransitionConsumer"))
@@ -453,7 +460,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnNavigationRepairLayers",
             "RgnNavigationRepairOverride",
             "RgnNavigationRepairProvenance"))
-            arguments.addAll(listOf("--include-struct", name, "--include-typedef", name))
+            arguments.addAll(listOf("--include-struct", name))
         for (name in listOf("RgnGraphPresence",
             "RgnGraphArcs",
             "RgnGraphEstimate",
@@ -492,17 +499,17 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnMovementDefinition", "RgnMovementCatalogueRow", "RgnMovementCatalogueInput",
             "RgnMovementCatalogueReport", "RgnMovementCatalogueEntry",
             "RgnMovementProfileOverride", "RgnMovementCatalogueUse"))
-            arguments.addAll(listOf("--include-struct", name, "--include-typedef", name))
+            arguments.addAll(listOf("--include-struct", name))
         for (name in listOf("rgnDestinationTableBuild", "rgnDestinationTableInspect"))
             arguments.addAll(listOf("--include-function", name))
         for (name in listOf("RgnDestinationTableInput", "RgnDestinationTableReport"))
-            arguments.addAll(listOf("--include-struct", name, "--include-typedef", name))
+            arguments.addAll(listOf("--include-struct", name))
         for (name in listOf("rgnNavigationProfileAssembleForSource", "rgnNavigationContextSource",
             "rgnMovementSourceEmit"))
             arguments.addAll(listOf("--include-function", name))
         for (name in listOf("RgnMovementNodeResult", "RgnMovementTransition", "RgnMovementLookup",
             "RgnMovementSourceCallbacks"))
-            arguments.addAll(listOf("--include-struct", name, "--include-typedef", name))
+            arguments.addAll(listOf("--include-struct", name))
         for (name in listOf("RgnMovementSourceState", "RgnMovementSourceExpand", "RgnMovementSourceDescribe"))
             arguments.addAll(listOf("--include-typedef", name))
         // One bounded file per platform, overwritten on each opted-in generation.
@@ -520,7 +527,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnVolumeBuildReport", "RgnVolumeInfo", "RgnVolumeCellRef", "RgnVolumeCell",
             "RgnVolumeQueryLimits", "RgnVolumeQueryReport", "RgnVolumeCellResult",
             "RgnVolumeRegionResult", "RgnVolumeSourceLimits", "RgnVolumeHostResult", "RgnVolumeHostDefinition"))
-            arguments.addAll(listOf("--include-struct", name, "--include-typedef", name))
+            arguments.addAll(listOf("--include-struct", name))
         for (name in listOf("RgnGroundMesh", "RgnVolume", "RgnVolumeCellVisitor", "RgnVolumeHostRevision",
             "RgnVolumeHostLocate", "RgnVolumeHostCell", "RgnVolumeHostRegionQuery"))
             arguments.addAll(listOf("--include-typedef", name))
@@ -549,7 +556,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnGroundSettingsValid", "rgnPlanarSettingsValid", "rgnPlanarFrameDirection"))
             arguments.addAll(listOf("--include-function", name))
         for (name in listOf("RgnVectorResult", "RgnBoundsResult"))
-            arguments.addAll(listOf("--include-struct", name, "--include-typedef", name))
+            arguments.addAll(listOf("--include-struct", name))
         for (name in listOf("rgnVecFinite", "rgnVecLength", "rgnVecUnit", "rgnVecEqual",
             "rgnVecAdd", "rgnVecSubtract", "rgnVecMultiply", "rgnVecDivide", "rgnVecDot",
             "rgnVecCross", "rgnBoxCorners", "rgnBoxTriangle", "rgnBoxCenter", "rgnBoxClassify",

@@ -7398,3 +7398,45 @@ diagonale, sans clamp de transport. ABI 17, anciens layouts inchangés, nouveaux
 records entièrement probés ; cap jextract inchangé. Les sources motivent ces
 choix, elles ne prouvent pas notre implémentation.
 [Contrat](kernel.md#native-geometry-values), [qualification](build.md#native-geometry-values).
+
+<a id="jextract-record-selection"></a>
+## Sélection unique des records FFM — T172 P44a
+
+L'audit mouvements révèle des raccords encore manquants ; leurs nouvelles API
+ne doivent pas être bloquées par des filtres dupliqués. Le catalogue jextract
+de 65151 octets ne laissait que 385 octets sous le cap de 65536. Huit listes
+sélectionnaient à la fois les tags et leurs typedefs de même nom ; quatre
+callbacks étaient de plus rangés dans les listes de structs.
+
+Décision : sélectionner une fois chacun des **381 tags**, et conserver
+explicitement les **60 typedefs** de callbacks/opaques/alias, dont les quatre
+callbacks déplacés RgnAcquireSteeringData, RgnAcquireSteeringObservation,
+RgnFollowingProgramFrame et RgnAcquireFollowingProgram. Les **357 fonctions**
+et **372 constantes** restent sélectionnées. Aucun changement de C/ABI/runtime,
+pas de parsing C artisanal dans le build ni de téléchargement de sources.
+
+Trois sources indépendantes consultées :
+[OpenJDK jextract Guide](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md)
+pour filtres distincts de tags/typedefs et génération des alias,
+[WG14 N1570 §6.7.8](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf)
+pour la différence entre un alias de type et un type nouveau,
+[Gradle incremental build](https://docs.gradle.org/current/userguide/incremental_build.html)
+pour les entrées/sorties et le saut d'une génération inchangée. La documentation
+Gradle courante expose ces principes ; le comportement local est vérifié avec
+le wrapper 9.7.1 du dépôt. Ces textes ne prouvent pas à eux seuls l'effet des
+filtres de notre version de jextract : les noms et SHA256 des **441 Java générés
+de chaque OS** sont comparés intégralement à la baseline en mémoire.
+
+Alternatives écartées : relever le cap, retirer des API pour gagner de la place,
+sélectionner tout le header sans catalogue ou ajouter un générateur maison.
+Une alias de nom différent n'est pas couverte par la seule sélection du tag et
+doit rester explicite. Le compteur des filtres n'est pas un compteur d'API
+publiques Java, ni une preuve de leur qualification fonctionnelle.
+
+Le fichier d'arguments mesure **49497 octets** par OS, soit **15654 octets**
+en moins et **16039 octets** de marge sous le cap inchangé. Construction des
+sélecteurs O(R) pour R records, même ordre de complexité et moins de données
+encodées ; aucune promesse de vitesse Clang/FFM ou de RAM déduite de ces octets.
+Les sorties et outils réutilisent leurs emplacements possédés ; les empreintes
+ne créent ni archive, ni SDK, ni copie du généré sur le PC.
+[Validation](build.md#jextract-record-selection), [audit des écarts](kernel.md#movement-binding-parity).

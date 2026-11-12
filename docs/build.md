@@ -14109,3 +14109,54 @@ SDK/arbre, profil ou archive brute de validation conservé.
 Le raccord des valeurs world est qualifié dans ce périmètre ; la parité des
 autres familles et le backlog global restent ouverts, compteur **17/22**.
 [Contrat](kernel.md#native-geometry-values), [décisions sourcées](architecture.md#native-geometry-values).
+
+<a id="jextract-record-selection"></a>
+## Filtres FFM sans doublons de records — T172 P44a
+
+Le 12 novembre 2026, le catalogue de filtres passe de **65151 à 49497 octets**
+sur chaque OS : **15654 octets retirés**, sans relever le cap de **65536**.
+Marge actuelle : **16039 octets**. Inventaire final identique Windows/Linux :
+381 tags de records, 60 typedefs, 357 fonctions et 372 constantes. Quatre
+callbacks initialement rangés parmi les structs sont conservés comme typedefs.
+Les huit listes de records ne répètent plus le typedef de même nom.
+
+Qualification ciblée en cinq catégories, sans compilation native :
+
+- Catalogue : lecture des déclarations du header pour les 381 tags/typedefs de
+  même nom, y compris les déclarations séparées, et les quatre callbacks.
+- Surface : noms et SHA256 des **441 sources Java de chaque OS** capturés en
+  mémoire avant édition ; **882/882 fichiers byte-identiques** après génération,
+  après les refus de quota et après le dernier appel nominal. Aucun fichier
+  manquant, ajouté ou modifié ; pas de copie du généré/SDK ni archive de hash.
+- Refus/cap : generateFfm avec rgn.jextractArgumentBytes=49496 refuse explicitement
+  avant suppression de l'ancienne génération sur chaque OS. L'appel nominal
+  suivant aboutit, puis generateFfm est UP-TO-DATE sur les deux OS.
+  testJextractArguments passe aussi : Windows 15 ASCII/1 Unicode natif/1 refus
+  explicite ; Linux 15 ASCII/2 Unicode natifs/0 refus explicite.
+- ABI : testNativeAbiJava passe sur les deux OS avec les probes existantes,
+  tailles/alignements/offsets et rejet de bibliothèque incompatible. ABI 17 inchangée.
+- Consommateurs : testSteeringProgramJava (cinq catégories internes, acquisition
+  comprise), testNavigationContextProgramSourceJava (frame/acquisition du suivi),
+  testMovementCataloguePublicationJava et testVolumeProviderConsumersJava passent
+  sous Windows/Linux. Ces derniers atteignent leurs consommateurs physiques
+  existants ; aucun algorithme n'a été réimplémenté ou requalifié globalement.
+
+Soit **12 tâches de contrôle Gradle réussies** sur les deux OS, en plus des
+comparaisons/inventaires et des deux refus attendus. Les noms de tâches ci-dessus
+sont exécutés avec le préfixe :rgn-java-bindings:, -x :rgn-java-bindings:buildNative
+-x :rgn-java-bindings:generateFfm --offline --console=plain, JDK25 locaux.
+Générations nominales et refus : :rgn-java-bindings:generateFfm avec -Prgn.jextract
+pointant vers la distribution locale de chaque OS ; le refus ajoute seulement
+-Prgn.jextractArgumentBytes=49496. Linux conserve --project-cache-dir
+build/gradle/root/cache. Le retour nominal retire cette propriété de refus.
+
+Les résultats des générés ne changent pas avec la déduplication ; ni sources
+C++/Java possédées, ni bibliothèques natives, ni probes n'ont été modifiées.
+Pas de formatter C++/naming ou de campagne algorithmique sans entrée modifiée.
+Les objets, outils, profils, références et le SHA256 utilisateur steering.txt
+sont conservés. Aucun exécutable de test natif ou SDK n'a été recréé comme effet
+secondaire. Le stockage build reste d'environ **3,65 Go**.
+
+Cette simplification prépare les raccords réels de l'[audit mouvements](kernel.md#movement-binding-parity),
+sans fermer ses écarts ni le backlog global 17/22.
+[Décisions, alternatives et sources](architecture.md#jextract-record-selection).

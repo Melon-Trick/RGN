@@ -1,5 +1,18 @@
 # Validation pendant la conception de la refonte
 
+Pour P44a, préalable de génération uniquement : inventaire des 381 tags de
+records et quatre callbacks mal classés, puis comparaison en mémoire des noms
+et SHA256 de tous les Java générés Windows/Linux (441 par OS avant changement).
+Générer avec les outils et arbres existants, cap 65536 inchangé. Qualifier les
+stubs obtenus : testNativeAbiJava, testSteeringProgramJava (callback d'acquisition),
+testNavigationContextProgramSourceJava (frame/acquisition du suivi),
+testJextractArguments. Ajouter testMovementCataloguePublicationJava et
+testVolumeProviderConsumersJava sur les deux OS pour les typedefs conservés hors
+des quatre callbacks reclassés. Refus generateFfm au cap mesuré moins un :
+l'ancienne génération doit rester byte-identique, puis appel nominal incrémental. Cinq
+catégories : catalogue typé, surface générée, refus/cap, ABI, consommateurs réels.
+Pas de build natif, campagne algorithmique, nouveau SDK ou archive de preuves.
+
 Pour P43f : cinq catégories geometry-values-{vectors,bounds,frames,contracts,
 consumers} C et GeometryValuesContract Java Windows/Linux. Les consommateurs
 préparent leurs positions/bornes/repères avec les résultats natifs, puis utilisent

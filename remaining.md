@@ -92,6 +92,10 @@ Java](docs/build.md#java-volume-provider) et ses consommateurs physiques simples
 mixtes sont qualifiés. Les [opérations géométriques natives](docs/build.md#native-geometry-values)
 raccordent maintenant les valeurs Vec3/Aabb, repères Ground et helpers planaires
 en Java, avec consommateurs physiques qualifiés ; la parité des autres familles reste ouverte.
+L'[audit mouvements/préparation](docs/kernel.md#movement-binding-parity) relève
+les écarts concrets de trajectoire, engagements, préparation directe et diagnostics.
+La [sélection FFM simplifiée](docs/build.md#jextract-record-selection) conserve
+les 882 sources générées des deux OS ; elle ne clôt pas ces écarts.
 Aucun point U25 global n’est
 fermé par ces raccords ; compteur **17/22**.
 

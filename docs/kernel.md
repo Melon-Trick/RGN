@@ -16057,3 +16057,43 @@ ainsi qu'une construction/query Volume préparée depuis les valeurs C. Ils ne
 qualifient pas tous les domaines/agents ni toutes les capacités restantes.
 [Décisions sourcées](architecture.md#native-geometry-values),
 [commandes et résultats](build.md#native-geometry-values). ABI actuelle 17.
+
+<a id="movement-binding-parity"></a>
+## Audit mouvements/préparation — T172 P44
+
+Lecture du 12 novembre 2026, socle 45dc4eff9 : les sept headers publics movement
+sont comparés aux propriétaires C/Java et aux consommateurs existants. Ce tableau
+ne transforme pas les résultats des lots précédents en campagne globale.
+
+| Contrat C++ | Raccord observé | Conclusion et limites |
+| --- | --- | --- |
+| movement.h : états, observations, programmes, candidats | State, Observation, MovementPhase, HostMovementModel.Candidate et codecs MovementWire | Positions/vitesses/support/hostState, révisions et programme sont transportés. Le candidat natif reste préparé et détenu par son owner ; un DTO ne permet pas d'en fabriquer un valide |
+| MovementModel : predict/sample/bounds, capacités | HostMovementModel, host_movement.cpp, NativeHostMovementModel ; [lot hôte](#host-movement-model-binding) et [capacités](#host-movement-capabilities-binding) | Callbacks et modèles personnalisés sont effectivement consommés par profils/plans. cubicReference/passiveTranslation/supportsAdvance/permitsRetarget sont présents. Les callbacks Java déclarent leur travail, mais ne reçoivent pas directement WorkContext/scratch ; sampleInWorld n'a pas d'override Java de même rôle démontré |
+| MovementWorld : revision/gravity/samplePose/validate | World/hosts et HostWorld ; HostCallbacks.validator encode RgnValidatePhase | Révision/gravité et services de pose existent. **Écart fonctionnel :** la validation classique reçoit phase et enveloppe globale, sans accès à MovementTrajectory.sample/bounds. Elle ne peut pas interroger le programme au cours de l'intervalle comme le validateur C++ |
+| prepareMovement/sampleMovement | Préparation native dans les builders/sources, préparation de séquence Java et samplePending d'exécution | Les workflows utilisent le noyau commun. Pas de façade générique directe démontrée pour préparer un candidat de modèle arbitraire puis l'échantillonner avant admission avec ses statistiques complètes ; samplePending ne remplace pas ce contrat |
+| movement_builder.h | MovementCatalogue.Description, requêtes/configuration de mouvements, makeModel | Les blocs de description (limites, métrique, objectif, contacts, transfert, contrôle, pose) ont des codecs existants ; le record historique CubicMovement n'en est pas toute la surface. La surcharge build avec MovementPoseSampler indépendant reste à comparer, sans la confondre avec le service de pose du monde |
+| movement_catalogue.h | MovementCatalogue et NativeMovementCatalogue ; [lot catalogue](#java-movement-catalogue) | Versions, sélection explicite, descriptions/hôtes, générations et quotas sont raccordés. Le Java possède des handles/share bornés plutôt que des spans empruntés ; cette différence de lifetime est intentionnelle et documentée dans le lot |
+| movement_sequence.h | MovementPreparation.prepare, MovementSequenceRequest, declared_sequence.cpp | Le terminal indépendant accepte des listes cubiques/échantillonnées et endpoints décrits. **Écarts à traiter :** modèles arbitraires, MovementEndpointQueries par phase, provenance query/source et diagnostic complet de préparation ne sont pas exposés par ce terminal. Les sources/contextes plus riches ne prouvent pas sa parité directe |
+| sampled_movement.h | SampledMovement/Step, convertSampledMove, rgnPrepareGroundSequenceWithSamples | États, sweeps de tick, coût/priorité, contact et cap de modèle rejoignent makeSampledMovement. L'hôte demeure responsable du balayage intra-tick et des effets physiques ; aucune interpolation continue n'est inventée |
+| engagement.h | executionEngagement dans execution.cpp, coordination_phase.cpp ; MovementExecution Java | Le transport utilise déjà les engagements des pairs. **Écart public :** observation/reçu/remaining/bounds et la copie conservant le modèle n'ont pas de façade Java indépendante. Garder un engagement ne doit jamais prolonger une autorité |
+| anchor_boundary.h | Aucun appel checkAnchorBoundary/MovementAnchorBoundary dans le transport ; AnchorValidator Java valide un état exact | **Écart fonctionnel :** le check de sphère sur toute la trajectoire, avec révision, subdivision, couverture et quotas, n'est pas le validateur d'un état. Les subdivisions d'évitement sont un autre contrat |
+
+Points structurants pour le raccord suivant : le steering possède déjà un
+ScopedTrajectory dans steering_phase.cpp, des exports sample/bounds et un emprunt
+Java invalidé après callback ou hors thread. Il faut examiner et réutiliser ce
+mécanisme pour la validation commune, préserver tout le sample natif (dont le
+contact), les refus, le contexte work/scratch et la non-réentrance. La validation
+classique, les phases de steering et les programmes hôtes ne doivent pas obtenir
+des copies divergentes de la même mécanique.
+
+Les erreurs de préparation, refus, couverture et statistiques ne sont pas tous
+représentés par NavigationPlan.Report(status/work/phases/cost/duration). L'audit
+garde ces distinctions ouvertes ; aucune absence de champ n'est déclarée bénigne
+uniquement parce que les trajets existants passent. La priorité fonctionnelle
+est l'accès à la trajectoire pendant la validation physique ; les engagements,
+préparation directe et diagnostics restent dans la même obligation de parité.
+
+Le [préalable de filtres jextract](build.md#jextract-record-selection) libère de
+la marge sans modifier le généré ni l'ABI. Il ne corrige aucun de ces écarts.
+Le backlog global reste 17/22. Choisir le contrat de raccord sur ces propriétaires
+et consommateurs, avec sources, avant d'étendre l'ABI.
