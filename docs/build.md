@@ -13355,6 +13355,31 @@ aucun contournement. Les références et sauvegardes restent également conserv�
 Vérification après retrait des artefacts requis et de la modification utilisateur
 steering.txt inchangée. Ce nettoyage ne qualifie pas les rotations encore en cours.
 
+### Complément — sorties inactives du lot géométrie
+
+Le 12 novembre, nouvelle demande explicite de limiter le stockage des preuves :
+**80 fichiers, 275 776 888 octets retirés**. Taille logique de build :
+**3 933 051 613 → 3 657 274 725 octets**, soit 3,93 → 3,66 Go.
+Cette mesure ne représente pas les blocs NTFS réellement libérés.
+
+Retirés : anciens exécutables de tests/benchs d'octobre, huit exécutables C
+mixtes/régionaux/composition désormais hors scope, deux consommateurs SDK de
+validation, une archive temporaire du linker abandonnée, deux archives de
+profils bruts et les captures PPM temporaires. Les sources, références,
+bibliothèques, objets, outils, SDK, générations Java et sauvegardes sont gardés.
+Les FlameGraphs SVG et leurs profils agrégés folded restent disponibles ;
+les archives perf brutes retirées ne sont plus rejouables depuis le disque local.
+
+Suppression de fichiers précis par chemins littéraux PowerShell, après contrôle
+des chemins canoniques sous build, des liens/parents protégés et de l'absence
+de processus de test Windows/Linux. Aucun répertoire source ni worktree supprimé.
+Après retrait : 14 emplacements nécessaires vérifiés, dont les tests géométrie,
+contextes et probes ABI des deux OS ; 61 SVG et 50 profils folded conservés.
+La modification utilisateur steering.txt garde son SHA256. Aucun rebuild,
+téléchargement ou campagne de tests déclenché pour ce nettoyage. Les cibles
+inactives se relient explicitement au prochain besoin, depuis leurs objets.
+Le lot géométrie et le backlog restent ouverts ; ce nettoyage ne les qualifie pas.
+
 
 <a id="java-source-profile"></a>
 ## Profil source public Java — T172 P43b2b1
