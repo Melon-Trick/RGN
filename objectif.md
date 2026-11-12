@@ -7,164 +7,95 @@ une unité qualifiée ne ferme pas les obligations restantes.
 
 ## Tâche courante — T172 — Composition fluide native et parité Java
 
-### Action courante — P44b — Trajectoire native dans la validation physique commune
+### Action courante — P44c — Engagement observé conservant le modèle
 
 #### Contexte et résultat requis
 
-U03/U04/U19/U25 : les mouvements viennent de l'hôte et Java doit pouvoir
-consommer les services réels du kernel C++, sans recopier leurs calculs.
-L'[audit des sept headers movement](docs/kernel.md#movement-binding-parity)
-identifie les écarts ; il ne qualifie pas toute la famille. Backlog global 17/22.
-Le DSL demeure d'abord C++, le produit reste unifié et cette refonte ne constitue
-pas encore une publication SDK complète.
+U02/U03/U04/U19/U25 : une intégration Java doit pouvoir composer les mêmes
+services natifs que C++, avec faible mémoire, propriétaire explicite et physiques
+hôtes. L'[audit movement](docs/kernel.md#movement-binding-parity) garde ouverts
+engagement public, préparation directe et diagnostics ; backlog global 17/22.
+La [validation avec trajectoire](docs/build.md#shared-physical-trajectory) et ses
+[décisions](docs/architecture.md#shared-physical-trajectory) sont archivées, socle
+5d9f96369. ABI 18 ; ne pas recopier ses calculs ou recréer son ancien scope.
 
-Écart prioritaire vérifié : MovementWorld::validate reçoit en C++ un
-MovementTrajectory avec duration/sample/bounds. HostWorld::validate et les
-raccords classiques RgnValidatePhase/MovementValidator ne donnent à l'hôte Java
-que phase/enveloppe globale/travail disponible. Une enveloppe conservatrice peut
-suffire à certains validateurs ; elle ne remplace pas l'accès à la trajectoire
-et aux poses d'un modèle arbitraire. Le steering dispose déjà d'un emprunt de
-trajectoire dans steering_phase.cpp et NativeSteeringPhase, à réutiliser plutôt
-que créer une mécanique concurrente.
+Écart suivant vérifié dans les sources : MovementEngagement C++ conserve
+observation, reçu, candidat/programme et shared_ptr du modèle. Il expose
+receiptSequence/remaining/bounds sous WorkContext. MovementExecution::engagement
+refuse hors phase active appliquée cohérente, en attente de reçu, sans autorité
+ou pendant interruption. Garder une copie ne prolonge aucune autorité et ne
+certifie pas des effets futurs. executionEngagement existe déjà dans le transport
+et est consommé par coordination_phase.cpp et trace_proof.cpp ; Java
+navigation.execution.MovementExecution n'expose pas cette capture indépendante.
 
-Le [préalable de génération](docs/build.md#jextract-record-selection) est archivé,
-avec ses [choix sourcés](docs/architecture.md#jextract-record-selection).
-ABI actuelle 17 ; fichier jextract 49497 octets par OS, cap 65536 inchangé,
-marge 16039 octets. Les 441 sources générées par OS restent byte-identiques à
-leur baseline. Les arbres, objets, bibliothèques et outils sont réutilisés ;
-build reste vers 3,65 Go. Aucun nouveau SDK, archive ou cache par tentative.
+Le DSL reste d'abord natif, ses bindings consomment les propriétaires existants.
+Une observation DTO ou samplePending ne remplace pas un engagement conservé.
+Ne pas fermer la parité movement en livrant seulement cette ligne : préparation
+générique, endpoints hôtes et statistiques complètes restent dans la même obligation.
 
-#### Prochaine action : contrat sourcé, puis raccord complet
+#### Prochaine action : audit de lifetime, contrat sourcé puis raccord
 
-Relire les validateurs concrets Ground/Volume/mixte, les sources/préparations,
-les mondes live/planning d'exécution et les phases de steering. Identifier tous
-les producteurs/consommateurs du callback commun et les gardes existantes.
-Comparer le ScopedTrajectory du steering aux scopes de callback/work/scratch
-existants avant de choisir leur composition. Consigner ici les décisions,
-raisons, alternatives et limites, après au moins trois sources primaires
-indépendantes pertinentes ; ne pas demander une nouvelle revue d'architecture.
+Relire movement/engagement.h/.cpp, navigation/execution et session, les propriétaires
+de plans/phases et leurs consommateurs coordination/trace. Relever exactement les
+conditions de présence, unités/repères, temps relatifs à l'observation appliquée,
+révisions, programme, limites d'intervalle et statuts. Confirmer les contrôles
+natifs existants avant de fixer le scope de régression ; ne pas dupliquer le calcul
+remaining conservateur ou les bounds dans le transport/Java.
 
-Le raccord doit fournir à l'hôte, pendant la validation physique :
-- une vue typée de la trajectoire native, duration, sample complet et bounds
-  d'intervalle ; conserver vitesse, accélération, hostState et présence de
-  contact/support, sans réduire le sample au Reference du steering actuel ;
-- les identités/révisions et le contexte de travail/scratch réellement utilisés,
-  sans copie de trajectoire, budget réinitialisé ou travail compté deux fois ;
-- durée de vie limitée au callback, refus après expiration/hors thread et
-  protection contre la récursion pendant les queries de modèle/pose ;
-- les résultats et refus effectifs. Ne pas convertir un résultat incomplet ou
-  une allocation/work refusée en certificat wholeMovement accepté.
+Examiner les lifetimes C/Java avant d'ajouter un handle : NativeExecution emprunte
+NativePlan ; NativePlan.close invalide ses arenas et libère retainedInputs.
+NativeHostMovementModel.close refuse tant que le modèle natif a des dépendants.
+Une capture indépendante doit conserver les stubs/objets hôtes réellement requis
+après fermeture de l'owner initial, sans recopier géométrie, graphe ou plan ni
+retenir arbitrairement tout le monde. Auditer les capsules existantes catalogue,
+profil, source et requête ; préférer leur ownership au nouveau registre global.
+Documenter le coût des références retenues séparément de la taille du handle.
 
-Choisir explicitement l'évolution du callback et son transport avant code.
-Éviter un accès ambiant non documenté à une trajectoire courante, les tokens
-bruts dans l'API Java ou un nouveau framework de callbacks. Les familles
-partagent un mécanisme technique, leurs contrats physiques restent explicites.
-Réutiliser QueryContext si adapté, avec ses garanties et limitations coopératives.
-Les chemins existants n'obtiennent pas une autorité ou une capacité par défaut.
-Toute compatibilité conservée doit rester consommée et déléguer au mécanisme
-commun ; retirer la mécanique remplacée, pas conserver du dead code.
+Consigner ici avant code le contrat choisi : capture optionnelle, données et
+résultats natifs complets, fermeture explicite/idempotente et confinement,
+propriétaire minimal des callbacks, quotas/public grants pour bounds et
+statistiques utiles, refus de ressource/allocation/réentrance. Les queries ne
+modifient pas le plan et ne renouvellent aucun grant d'exécution. Les captures
+successives ne deviennent pas une preuve actuelle sans validation de leur version.
+Une erreur ou absence n'est pas un engagement vide accepté.
 
-Examiner dans ce même raccord checkAnchorBoundary : l'algorithme C++ existant
-traite une sphère sur toute la trajectoire avec révision, subdivision, couverture,
-work et scratch. AnchorValidator Java, qui vérifie un état exact, n'en est pas
-l'équivalent. Définir son accès sur la vue commune et préserver ses diagnostics ;
-ne pas recopier la subdivision ou les calculs en Java ni en faire une autorité.
+Trois sources primaires indépendantes relues le 12 novembre pour cette décision :
+[draft C++ shared_ptr](https://eel.is/c++draft/util.smartptr.shared) précise la
+propriété partagée et la libération par le dernier owner ;
+[Oracle Arena 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html)
+distingue confinement, fermeture explicite et durée de vie des segments ;
+[Arrow C Data Interface](https://arrow.apache.org/docs/format/CDataInterface.html)
+illustre une frontière ABI avec responsabilité de release explicite sans dépendre
+de sa bibliothèque. Ces textes motivent les mécanismes techniques ; les contrats
+RGN définissent présence/autorité et les tests devront prouver leur conservation.
 
-Les engagements publics conservant le modèle, la préparation indépendante de
-modèles/endpoints hôtes et les autres diagnostics de préparation relevés par
-l'audit restent dans la même obligation de parité après ce lot. Ne pas les
-supprimer du périmètre parce que les démonstrations existantes passent.
+Alternatives à examiner puis trancher : simple DTO sans modèle (insuffisant pour
+bounds ultérieurs), emprunt limité au callback (ne remplace pas la copie C++),
+owner autonome conservant seulement le modèle/stubs nécessaires, ou rétention du
+plan entier (coût et couplage à justifier, pas un défaut implicite). Ne pas inventer
+un cache de captures, une autorité concurrente ou une dépendance distante.
+Aucune nouvelle validation d'architecture demandée : choix dans le produit délégués.
 
-#### Validation et stockage
+#### Qualification et fin
 
-#### Décision de raccord retenue avant implémentation
+Avant les tests, fixer dans tools/test/DEVELOPMENT.md les seuls nouveaux contrôles
+et régressions directes : cinq catégories valeurs, contrats, ressources, ownership,
+consommateurs. Exercer reçus appliqués/absents/en attente, capture après avance,
+changement de phase/arrêt puis fermeture de l'owner initial, modèle hôte et stubs
+retenus, bounds exacts sur plusieurs intervalles, erreur de révision, grants
+exacts/réduits et échec amont, thread/réentrance/close. Consommer une capture dans
+un vrai parcours Ground/Volume/mixte jusqu'aux reçus sans lui conférer d'autorité.
+Les consommateurs coordination/trace existants restent sur le même helper natif.
+Ne pas lancer une campagne globale par défaut ni revendiquer de gain non mesuré.
 
-ABI 18 : ajouter le token d'emprunt explicite à RgnValidatePhase, sans changer
-les layouts des hosts. Tous ses producteurs/consommateurs C sont migrés ensemble.
-Java garde son callback fonctionnel d'enveloppe et ajoute WithTrajectory, dont
-l'overload typé permet une lambda/classe nécessitant cette vue ; un appel sans
-trajectoire à cette variante refuse Unsupported, jamais un succès. Le transport
-sélectionne ce rôle explicite : les validateurs d'enveloppe ne paient pas une
-arena/slots inutilisés à chaque arête. Pas de réflexion ou lookup par appel,
-ni de recherche ambiante d'une trajectoire courante.
+Toute évolution ABI/génération met ensemble définitions, probes/offsets, FFM,
+codecs et consommateurs ; mesurer le fichier d'arguments sous le cap 65536
+inchangé (socle actuel 51002 octets, 444 générés par OS). Formatter C++ épinglé
+write/check, naming ciblé avec bases existantes et non-parsés explicites ; format
+Java tokens/idempotence/imports. Pas d'algorithme natif recopié en Java.
 
-Extraire ScopedTrajectory du steering dans le transport mouvement et le composer
-avec SourceScope (mêmes tokens/work/scratch et erreurs latched). Les exports
-steering sample/bounds restent consommés et délèguent au mécanisme commun.
-Info, sample complet, bounds et checkAnchorBoundary ont des exports de rôle,
-trois records fixes (info/frontière/check) et des tags fermés pour détails natifs,
-refus/couverture. Le sample réutilise RgnHostMovementSample, contact inclus.
-Les erreurs de protocole sont distinctes du résultat natif ; un check conserve
-ses diagnostics même en refus. Il ne certifie que le point de référence, pas
-le corps, les contacts ou une autorité. Les calculs restent ceux du kernel.
-
-La vue Java réutilise SearchCallback/QueryContext avec slots fixes réemployés
-dans une arena confinée, invalidée au retour. La vue publique n'est pas un owner
-closeable ; le scope interne ferme les slots/scratch. Les queries suspendent
-l'emprunt et le contexte exposé pendant les appels de modèle/pose : une récursion
-refuse. Les erreurs de budget/allocation/callback ignorées sont latched avant
-d'accepter le statut du validateur. Le travail déclaré par le callback s'ajoute
-aux crédits déjà consommés par les queries ; aucun reset ou double comptage.
-
-Choix motivés par quatre sources primaires indépendantes consultées :
-[OMPL State/Motion validity](https://ompl.kavrakilab.org/stateValidation.html)
-sépare validité d'état, mouvement et géométrie hôte (RGN ne reprend pas son défaut
-AllValid) ; [Oracle MemorySegment 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/MemorySegment.html)
-définit confinement/durée de vie ; [Arrow C Data Interface](https://arrow.apache.org/docs/format/CDataInterface.html)
-illustre les frontières ABI et propriété explicite sans dépendance à sa lib ;
-[Core Guidelines R.1](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii)
-justifie un scope RAII emprunté. Ces textes ne prouvent pas notre code ni une
-collision ; les contrats RGN et tests restent l'autorité sur ses garanties.
-Alternatives écartées : copier/échantillonner une trajectoire en Java, créer un
-handle persistant ou un second framework, dupliquer le scope du steering,
-ou remplacer la validation du mouvement par ses seules extrémités.
-
-Limites assumées : callbacks coopératifs, pas de préemption du temps hôte ni de
-garantie sur les allocations Java externes. Scope et slots O(1), sans modèle
-dupliqué ; le travail/mémoire des queries restent ceux du kernel et des callbacks.
-La subdivision native de frontière peut demander O(2^D) queries et O(D) scratch,
-sous les quotas existants ; aucun budget par défaut ajouté pour la faire réussir.
-
-Précision mémoire nécessaire : WorkContext.memory est une arena monotone, pas
-directement QuotaResource. Ne pas deviner un refus de quota par dynamic_cast de
-cette arena. QuotaResource émettra LimitExceeded, dérivée de std::bad_alloc,
-seulement pour son propre plafond ; ses flags/tailles et les catch existants de
-bad_alloc gardent leur contrat. Les bridges distinguent cette exception d'un
-bad_alloc de l'upstream. Tests directs des plafonds, passage par arena et échec
-upstream, puis ressources des scopes partagés. Alternatives écartées : introspecter
-une chaîne de ressources ou confondre tout bad_alloc avec un quota local.
-Sources indépendantes consultées :
-[draft C++ bad_alloc/PMR](https://eel.is/c++draft/mem.res.monotonic.buffer.mem),
-[Core Guidelines gestion d'erreur/RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii),
-[libc++ memory_resource](https://github.com/llvm/llvm-project/blob/main/libcxx/src/memory_resource.cpp).
-La norme décrit la propagation depuis l'upstream ; libc++ est une implémentation
-de comparaison, pas notre dépendance ni une preuve pour MinGW/libstdc++.
-
-Avant tests, scope exact dans tools/test/DEVELOPMENT.md : trois à cinq catégories
-significatives par comportement et seules régressions directes. Prévoir un
-mouvement hôte dont l'intérieur diffère des seules extrémités, queries à plusieurs
-intervalles, couverture/refus/révisions, quotas ignorés ou épuisés, callback expiré,
-thread/réentrance et consommation physique jusqu'aux reçus. Régresser le steering
-qui partage l'emprunt, et les raccords communs effectivement modifiés ; aucune
-campagne globale par défaut ni succès déduit du seul codec.
-
-Toute extension ABI met ensemble définitions, probes de chaque champ, FFM et
-consommateurs C/Java ; mesurer le préflight sous le cap inchangé. C++ possédé :
-formatter épinglé write/check avant build, naming avec bases existantes et non
-parsés explicites. Java : format, tokens/idempotence/imports. Pas de nouveaux
-réglages comportementaux cachés, retries, IO de production ou SDK par essai.
-Garder FlameGraph/entrées utiles de profilage/Studio, licences et références ;
-préserver steering.txt et foxglove. Retirer les exécutables de tests devenus
-inactifs après qualification en conservant les objets et bibliothèques.
-Archiver le résultat dans docs/, commit/push segmentés, puis remplacer entièrement
-ce bloc par la prochaine tâche. Ne pas réduire l'objectif global.
-
-Précision de relecture avant clôture : seules les réponses géométriques refused/
-unsupported restent non terminales pour une validation indépendante. Les erreurs
-invalidInput/invalidSettings/missingData/phaseLimit sont aussi latched, comme les
-erreurs de ressources/cohérence. Un modèle dont un sample manque et un check de
-frontière aux paramètres invalides ne doivent pas devenir READY si le validateur
-ignore leur erreur. Ajouter ces cas à TrajectoryContract contracts, puis rejouer
-les cinq catégories et régressions directes affectées sur les deux OS. Les trois
-contrôles QuotaResource déjà qualifiés ne changent pas. La correction reste dans
-le scope P44b ; pas de nouveau mécanisme ni budget.
+Arbres/objets/bibliothèques/outils existants seulement ; aucun SDK ou archive brute
+par essai. Retirer les seuls exécutables devenus inactifs après qualification,
+garder FlameGraph/entrées utiles, licences, références, steering.txt utilisateur
+et foxglove. Archiver contexte/choix/preuves/limites dans docs/, commit/push segmentés,
+puis remplacer entièrement cette tâche. L'objectif global reste entier.
