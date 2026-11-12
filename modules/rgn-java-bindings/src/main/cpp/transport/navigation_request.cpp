@@ -207,7 +207,7 @@ RgnStatus resolveProfileRequest(const RgnNavigationProfile* parent,
         // Only explicit EXTERNAL bits authorize user-supplied sections.
         const auto present = requestedSections(*sections, choice, strategy)
                              | (repairChoice ? rgnProfileRequestIncremental : 0);
-        if (present & ~parent->allowedRequestSections)
+        if (!parent->value.permitsRequest(profileRequestPolicy(present)))
             return finish(rgnRefused);
         if (repairChoice && sections->incremental)
             return finish(rgnInvalid);
@@ -300,10 +300,8 @@ RgnStatus resolveProfileRequest(const RgnNavigationProfile* parent,
                                          ? rgnRefused
                                          : configurationStatus(resolved.status)));
         }
-        auto output = std::unique_ptr<RgnNavigationProfile>(
-            new RgnNavigationProfile{.value = std::move(*resolved.profile),
-                                     .orientationFrame = parent->orientationFrame,
-                                     .allowedRequestSections = parent->allowedRequestSections});
+        auto output = std::unique_ptr<RgnNavigationProfile>(new RgnNavigationProfile{
+            .value = std::move(*resolved.profile), .orientationFrame = parent->orientationFrame});
         report->configuration = configurationInfo(output->value.configuration);
         if (output->value.repair) {
             report->hasRepair = 1;

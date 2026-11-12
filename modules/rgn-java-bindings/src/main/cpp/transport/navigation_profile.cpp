@@ -618,24 +618,13 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
             }
         }
     }
+    auto internalPolicy = profileRequestPolicy(allowedRequestSections);
+    internalPolicy.strategy = hasRepair || internalPolicy.strategy;
+    internalPolicy.incremental = hasRepair;
     auto builder =
         NavigationConfigurationBuilder()
             .common(values, composition ? revision(composition->common) : profileRevision)
-            .requestPolicy(
-                {.strategy = hasRepair || (allowedRequestSections & rgnProfileRequestStrategy),
-                 .search = (allowedRequestSections & rgnProfileRequestSearch) != 0,
-                 .checks = (allowedRequestSections & rgnProfileRequestChecks) != 0,
-                 .sequence = (allowedRequestSections & rgnProfileRequestSequence) != 0,
-                 .execution = (allowedRequestSections & rgnProfileRequestExecution) != 0,
-                 .path = (allowedRequestSections & rgnProfileRequestPath) != 0,
-                 .incremental = hasRepair,
-                 .steering = (allowedRequestSections & rgnProfileRequestSteering) != 0,
-                 .smoothing = (allowedRequestSections & rgnProfileRequestSmoothing) != 0,
-                 .following = (allowedRequestSections & rgnProfileRequestFollowing) != 0,
-                 .steeringAvoidance =
-                     (allowedRequestSections & rgnProfileRequestSteeringAvoidance) != 0,
-                 .steeringChoice =
-                     (allowedRequestSections & rgnProfileRequestSteeringRecipe) != 0});
+            .requestPolicy(internalPolicy);
     // Source-managed profiles deliberately have NO movement selection, including
     // an empty one. Preserve advanced-source validation; never strip a snapshot.
     if (!policies.sourceManaged)
@@ -756,8 +745,10 @@ RgnStatus createProfile(const RgnNavigationProfileInput* input,
                          transfers,
                          models,
                          policies);
-        if (status == rgnReady)
+        if (status == rgnReady) {
+            configuration->externalRequestPolicy = profileRequestPolicy(allowedRequestSections);
             *profile = publish(std::move(*configuration));
+        }
     } catch (const std::bad_alloc&) {
         status = scratch.exhausted() ? rgnMemoryLimit : rgnAllocationFailure;
     } catch (...) {
@@ -972,9 +963,8 @@ RgnStatus rgnNavigationProfileCreateWithMovementPolicy(const RgnNavigationProfil
         [options](NavigationProfile value) {
             return new RgnNavigationProfile{
                 .value = std::move(value),
-                .orientationFrame =
-                    options->orientation ? revision(options->orientation->frame) : SourceRevision{},
-                .allowedRequestSections = options->allowedRequestSections};
+                .orientationFrame = options->orientation ? revision(options->orientation->frame)
+                                                         : SourceRevision{}};
         },
         valid ? options->repair : nullptr,
         valid ? options->orientation : nullptr,
@@ -1161,9 +1151,8 @@ RgnStatus assembleProfile(const RgnNavigationProfileAssembly* assembly,
         [options](NavigationProfile value) {
             return new RgnNavigationProfile{
                 .value = std::move(value),
-                .orientationFrame =
-                    options->orientation ? revision(options->orientation->frame) : SourceRevision{},
-                .allowedRequestSections = options->allowedRequestSections};
+                .orientationFrame = options->orientation ? revision(options->orientation->frame)
+                                                         : SourceRevision{}};
         },
         valid ? options->repair : nullptr,
         valid ? options->orientation : nullptr,

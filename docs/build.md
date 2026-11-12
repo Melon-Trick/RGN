@@ -15796,3 +15796,53 @@ succès final et vérification du chemin/non-lien/non-suivi et de son contenu :
 167 964 octets, puis son dossier devenu vide. Aucun objet, bibliothèque, outil ou
 arbre de compilation réutilisable n'est retiré ; aucune archive de validation
 supplémentaire n'est conservée.
+
+
+<a id="native-profile-request-policy"></a>
+## Politique externe de profil commune C++/transport
+
+T172/P46, [décision, sources et limites](architecture.md#native-profile-request-policy).
+**38/38 contrôles ciblés**, 19 par OS (Windows/MinGW puis Linux/GCC) :
+
+- Quatre navigation-profile-request-{resolution,permissions,lifetime,resources} :
+  matrice des douze droits, grants internes de réparation distincts, héritage
+  inchangé sans droit de remplacement, choix explicite incremental indépendant
+  de strategy, capture du builder par valeur/copies et refus avant work,
+  allocation ou callback. Onze sections et remplacement de réparation refusés
+  avec grant nul ; le rôle incremental ambigu reste invalidSettings.
+- Quatre régressions natives navigation-{configuration,selection,validity,resources}
+  pour l'inclusion commune et les permissions du résolveur existant.
+- Neuf contrats C : section-request-{resolution,permissions,resources,lifetime,
+  integration}, profile-request-{permissions,repair}, repair-layers-{composition,
+  contracts}. Ajout : hériter la réparation avec zéro droit externe ; modifier
+  sa sélection sous le seul droit incremental ; strategy reste refusé. Droits
+  explicites sans capacité de réparation restent unsupported.
+- Deux JVM réelles : SectionRequestContract et ProfileRequestContract, avec
+  permissions/ressources, captures et parcours physiques/réparés/orientation.
+  JDK25 -Xcheck:jni --enable-native-access=ALL-UNNAMED, classes bindingContract/OS
+  et JAR OS existants, argument DLL/SO reconstruite. Java et layouts inchangés :
+  aucun javac/jextract/JAR/SDK ou terminal alternatif créé pour ce lot.
+
+Builds ciblés dans les arbres retenus : kernel rgn.navigation-profile-contracts
+et rgn.navigation-contracts ; binding rgn_java, rgn_java_section_request_contract,
+rgn_java_profile_request_contract et rgn_java_repair_layers_contract, --parallel 2.
+CTest limité aux noms ci-dessus, --output-on-failure. Les dépendants des headers
+publics sont recompilés normalement, sans relink des anciennes cibles hors scope.
+Le premier build a détecté quatre fixtures utilisant une construction sans
+paramètres interdite : elles fournissent maintenant leurs zéros explicitement.
+Aucun assouplissement du contrat de production. Ce build échoué n'est pas un
+contrôle réussi et les replays ne grossissent pas le total.
+
+Nommage : sept TU réelles filtrées des deux compile_commands Linux existants,
+66 fichiers analysés, 526 hors scope, zéro diagnostic, aucun fichier modifié
+non analysé. clang-format 22.1.8 --write puis --check : 592 fichiers, zéro
+changement final et zéro restant à formater. Les dix exécutables de tests de ce
+scope (deux kernel et trois C par OS) sont retirés après validation : 152658344
+octets libérés, chemins canoniques/non liés/non suivis contrôlés ; objets,
+bibliothèques, arbres et outils conservés. Le premier contrôle PowerShell avait
+échoué avant toute suppression ; corrigé avec arrêt sur erreur et parcours
+borné des parents. Aucun autre build, worktree ou fichier utilisateur nettoyé.
+ABI C25/JNI2 et exports inchangés ; le wrapper opaque C ne possède
+plus de masque de droits. Aucun gain CPU/RSS ni qualification du graphe JNI
+public, Studio/Paper ou de toute une famille n'est revendiqué. Le profil JNI
+reste le prochain raccord requis ; ces contrôles ne ferment pas P46 ni 17/22.

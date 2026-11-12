@@ -8,6 +8,30 @@
 #include <vector>
 
 namespace rgn {
+bool NavigationOverridePolicy::permits(NavigationOverridePolicy requested) const noexcept {
+    return (!requested.strategy || strategy) && (!requested.search || search)
+           && (!requested.checks || checks) && (!requested.sequence || sequence)
+           && (!requested.execution || execution) && (!requested.path || path)
+           && (!requested.incremental || incremental) && (!requested.steering || steering)
+           && (!requested.smoothing || smoothing) && (!requested.following || following)
+           && (!requested.steeringAvoidance || steeringAvoidance)
+           && (!requested.steeringChoice || steeringChoice);
+}
+bool NavigationOverridePolicy::permits(const NavigationOverrides& requested) const noexcept {
+    return !requested.routingDomains
+           && permits(NavigationOverridePolicy{bool(requested.strategy),
+                                               bool(requested.search),
+                                               bool(requested.checks),
+                                               bool(requested.sequence),
+                                               bool(requested.execution),
+                                               bool(requested.maximumPathBytes),
+                                               bool(requested.incremental),
+                                               bool(requested.steering),
+                                               bool(requested.smoothing),
+                                               bool(requested.following),
+                                               bool(requested.steeringAvoidance),
+                                               bool(requested.steeringChoice)});
+}
 namespace navigation_detail {
 struct FollowingConfiguration {
     explicit FollowingConfiguration(std::pmr::memory_resource& memory)
@@ -91,15 +115,6 @@ bool keyLimit(const NavigationOverrides* layer, std::size_t maximum) {
            && ((layer->strategy && layer->strategy->size() > maximum)
                || (layer->smoothing && !smoothingKeysFit(*layer->smoothing, maximum))
                || (layer->steeringChoice && !steeringKeysFit(*layer->steeringChoice, maximum)));
-}
-bool forbidden(const NavigationOverrides& patch, NavigationOverridePolicy allowed) {
-    return (patch.strategy && !allowed.strategy) || (patch.search && !allowed.search)
-           || (patch.checks && !allowed.checks) || (patch.sequence && !allowed.sequence)
-           || (patch.execution && !allowed.execution) || (patch.maximumPathBytes && !allowed.path)
-           || (patch.incremental && !allowed.incremental) || (patch.steering && !allowed.steering)
-           || (patch.smoothing && !allowed.smoothing) || (patch.following && !allowed.following)
-           || (patch.steeringAvoidance && !allowed.steeringAvoidance)
-           || (patch.steeringChoice && !allowed.steeringChoice) || patch.routingDomains;
 }
 void apply(NavigationSettings& values,
            NavigationOrigins& origins,
@@ -264,15 +279,7 @@ NavigationConfigurationBuilder::Draft NavigationConfigurationBuilder::resolveNav
         if (!common || !policy)
             return {ConfigurationStatus::invalidSettings, {}};
         if (base_) {
-            const auto& p = *policy;
-            const auto& allowed = base_->data_->requestPolicy;
-            if ((p.strategy && !allowed.strategy) || (p.search && !allowed.search)
-                || (p.checks && !allowed.checks) || (p.sequence && !allowed.sequence)
-                || (p.execution && !allowed.execution) || (p.path && !allowed.path)
-                || (p.incremental && !allowed.incremental) || (p.steering && !allowed.steering)
-                || (p.smoothing && !allowed.smoothing) || (p.following && !allowed.following)
-                || (p.steeringAvoidance && !allowed.steeringAvoidance)
-                || (p.steeringChoice && !allowed.steeringChoice))
+            if (!base_->data_->requestPolicy.permits(*policy))
                 return {ConfigurationStatus::forbiddenOverride, {}};
         }
         if (common->strategy.size() > maximum
@@ -292,7 +299,7 @@ NavigationConfigurationBuilder::Draft NavigationConfigurationBuilder::resolveNav
         if (profile_ && profile_->routingDomains
             && !allowsRoutingDomains(common->routingDomains, *profile_->routingDomains))
             return {ConfigurationStatus::forbiddenOverride, {}};
-        if (request_ && forbidden(*request_, *policy))
+        if (request_ && !policy->permits(*request_))
             return {ConfigurationStatus::forbiddenOverride, {}};
         const auto charge = [&](std::uint64_t n = 1) {
             requireFollowing(work && work->consume(n), ConfigurationStatus::workLimit);

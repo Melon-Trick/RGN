@@ -178,6 +178,21 @@ Invocation API, MemorySegment/Arena et javac -h complètent Oracle, sans constit
 trois autres travaux. Recontrôler les sources primaires pertinentes avant les
 choix nouveaux, expliquer alternatives/limites. Aucun framework ajouté par défaut.
 
+Le [profil C++ possède la politique externe de requête](docs/architecture.md#native-profile-request-policy),
+avec [preuves C++/C/Java ciblées](docs/build.md#native-profile-request-policy).
+ProfilePeer JNI doit capturer cette valeur et déléguer ses requêtes au profil,
+sans recopier les douze permissions dans le binding. Réparation interne et
+droits du demandeur sont distincts ; hériter ne signifie pas modifier.
+
+**Action immédiate : implémenter le propriétaire JNI du profil**, en consommant
+NativeSelection/NativeChoice et les sections complètes. Les mutations du builder
+capturent les snapshots C++ au moment de leur appel ; aucun emprunt de façade
+Java retardé jusqu'à build. Le builder conserve le grant explicite de setup,
+son build utilise le résolveur natif commun, et le profil publié ne conserve ni
+builder mutable, scratch temporaire, monde ni autorité. Détailler les conversions,
+rapports et limites avant ce code, puis tester ses consommateurs réels ; aucun
+nouveau détour de politique par famille ni faux profil minimal/public.
+
 #### Qualification et fin de tâche
 
 Définir les noms exacts de tests dans tools/test/DEVELOPMENT.md avant exécution :

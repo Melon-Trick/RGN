@@ -17,6 +17,9 @@ et expose une inspection copiée ; le raccord des profils et factories publiques
 reste requis. Le [choix de steering JNI](docs/build.md#jni-steering-choice-owner)
 possède recettes/programmes et leurs gardes ; il prépare cette capture dans
 les profils, avec ses terminaux publics encore à migrer.
+La [politique de requête des profils](docs/build.md#native-profile-request-policy)
+est désormais possédée par le kernel et utilisée par le transport existant ;
+le propriétaire JNI du profil reste à raccorder.
 Les autres familles restent FFM/ABI25 dans la même bibliothèque ; la migration
 complète des propriétaires et du DSL Java reste en cours.
 La cible est une API de builders C++ haut niveau : l'hôte décrit corps,

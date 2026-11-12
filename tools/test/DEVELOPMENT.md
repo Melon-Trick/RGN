@@ -1,3 +1,24 @@
+<!-- Scope courant : T172 P46, permissions natives des profils -->
+Avant execution : quatre categories natives navigation-profile-request-{resolution,
+permissions,lifetime,resources}, et navigation-{configuration,selection,validity,resources}
+pour la primitive d'inclusion commune. Etendre les categories existantes avec
+matrice des douze droits, grants internes distincts, heritage de reparation,
+refus avant travail/callback/allocation et capture builder/copies ; aucune nouvelle
+cible. Regression C directe : java-section-request-{resolution,permissions,resources,
+lifetime,integration}, java-profile-request-{permissions,repair}, java-repair-layers-
+{composition,contracts}. Java : testSectionRequestJava et testProfileRequestJava
+pour les vrais consommateurs publics. Windows puis Linux, arbres retenus,
+seuls rgn_kernel/rgn.navigation-profile-contracts/rgn.navigation-contracts et
+rgn_java/rgn_java_section_request_contract/rgn_java_profile_request_contract/
+rgn_java_repair_layers_contract ; aucun buildNative, Studio/Paper, SDK copie.
+Java inchange : executer directement SectionRequestContract/ProfileRequestContract
+avec JDK25 -Xcheck:jni --enable-native-access=ALL-UNNAMED, classpath bindingContract/OS
+et JAR OS existants, argument unique DLL/SO reconstruite ; equivalence des deux
+taches sans javac/JAR/SDK inutile. Aucun changement de layout ou generation FFM.
+Format C++ write/check, nommage sur DB ciblees finales, non-parses explicites.
+Ne pas compter les replays comme de nouvelles validations. Pas de qualification
+du profil JNI ou du graphe public tant que le raccord de ses owners reste ouvert.
+
 <!-- Scope courant : T172 P46, NativeChoice prerequis des profils JNI -->
 Avant execution : testJniChoice{Composition,Contracts,Ownership,Resources,Consumers}Java,
 avec vrais owners main recette/programme et selecteur C++, aucune factory native

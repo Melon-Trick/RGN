@@ -12,6 +12,9 @@ utilise le snapshot C++ et ses modèles ; les profils et le basculement cohéren
 des factories publiques restent requis. Le [choix de steering JNI possédé](docs/build.md#jni-steering-choice-owner)
 partage recettes/programmes ; capture dans les profils, registres et évaluations
 publiques restent à porter.
+La [politique externe des profils](docs/build.md#native-profile-request-policy)
+est centralisée dans le kernel et qualifiée via C++/C/Java ; le propriétaire de
+profil JNI reste à implémenter.
 La migration complète et la parité restent ouvertes : le total reste **17/22**.
 
 Le [raccord suivi/reprise C/Java](docs/build.md#profile-following-recovery-bindings),

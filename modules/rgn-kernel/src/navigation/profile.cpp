@@ -34,6 +34,9 @@ bool combine(std::size_t firstResident,
     return true;
 }
 } // namespace
+bool NavigationProfile::permitsRequest(NavigationOverridePolicy requested) const noexcept {
+    return externalRequestPolicy.value_or(configuration.requestPolicy()).permits(requested);
+}
 bool NavigationProfile::validRequestRevisions(
     SourceRevision revision, std::optional<SourceRevision> repairRevision) const noexcept {
     const auto fresh = [&](SourceRevision value) {
@@ -55,6 +58,12 @@ NavigationProfile::request(const NavigationProfileRequest& input,
                                input.repair ? std::optional{input.repair->revision} : std::nullopt)
         || input.configuration.incremental)
         return {ConfigurationStatus::invalidSettings, {}};
+    // Check external rights before any settings copy, allocation or model callback.
+    // Internal strategy/incremental grants remain available only to derive repair.
+    if (externalRequestPolicy
+        && (!externalRequestPolicy->permits(input.configuration)
+            || (input.repair && input.repair->settings && !externalRequestPolicy->incremental)))
+        return {ConfigurationStatus::forbiddenOverride, {}};
     if (!work.consume(1))
         return {ConfigurationStatus::workLimit, {}};
     try {
@@ -124,8 +133,10 @@ NavigationProfile::request(const NavigationProfileRequest& input,
             provenance =
                 NavigationRepairProvenance{ConfigurationOrigin::request, input.repair->revision};
         return {ConfigurationStatus::ready,
-                NavigationProfile{
-                    std::move(*ordinary.configuration), std::move(incremental), provenance},
+                NavigationProfile{std::move(*ordinary.configuration),
+                                  std::move(incremental),
+                                  provenance,
+                                  externalRequestPolicy},
                 MovementCatalogueStatus::ready,
                 totals};
     } catch (const std::bad_alloc&) {
@@ -148,6 +159,19 @@ NavigationProfileBuilder::configuration(NavigationConfiguration value) noexcept 
     busy_ = true;
     Leave leave{busy_};
     configuration_ = std::move(value);
+    return *this;
+}
+NavigationProfileBuilder&
+NavigationProfileBuilder::externalRequestPolicy(NavigationOverridePolicy value) noexcept {
+    if (busy_) {
+        fault_ = true;
+        return *this;
+    }
+    if (compositionSealed_) {
+        compositionStatus_ = ConfigurationStatus::invalidSettings;
+        return *this;
+    }
+    externalRequestPolicy_ = value;
     return *this;
 }
 NavigationProfileBuilder&
@@ -296,7 +320,8 @@ NavigationProfileBuilder::build(NavigationResolutionLimits limits,
                     *configuration,
                     std::move(incremental),
                     repair ? std::optional{NavigationRepairProvenance{origin, repair->revision}}
-                           : std::nullopt},
+                           : std::nullopt,
+                    externalRequestPolicy_},
                 MovementCatalogueStatus::ready,
                 totals};
     } catch (const std::bad_alloc&) {

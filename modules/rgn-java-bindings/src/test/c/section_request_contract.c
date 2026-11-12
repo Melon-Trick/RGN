@@ -290,6 +290,24 @@ static void permissions(void) {
     refused(root, &input, rgnRefused);
     input = (RgnNavigationSections){.checks = &checks};
     refused(root, &input, rgnRefused);
+    input = (RgnNavigationSections){0};
+    RgnNavigationProfile* child = NULL;
+    accepted(root, &input, &child);
+    RgnNavigationSectionInfo repairInfo;
+    REQUIRE(rgnNavigationProfileInspectSections(child, 1, &repairInfo) == rgnReady
+            && (repairInfo.origins.present & rgnProfileRequestIncremental));
+    REQUIRE(rgnNavigationProfileDestroy(child) == rgnReady);
+    REQUIRE(rgnNavigationProfileDestroy(root) == rgnReady);
+    root = NULL;
+    REQUIRE(profileRoot(rgnProfileRequestIncremental, 1, NULL, 0, &root) == rgnReady);
+    input = (RgnNavigationSections){.incremental = &incremental};
+    child = NULL;
+    accepted(root, &input, &child);
+    REQUIRE(rgnNavigationProfileInspectSections(child, 1, &repairInfo) == rgnReady
+            && (repairInfo.origins.present & rgnProfileRequestIncremental));
+    REQUIRE(rgnNavigationProfileDestroy(child) == rgnReady);
+    input = (RgnNavigationSections){.strategy = &staticStrategy};
+    refused(root, &input, rgnRefused);
     REQUIRE(rgnNavigationProfileDestroy(root) == rgnReady);
     root = NULL;
     REQUIRE(profileRoot(rgnProfileRequestAll, 0, NULL, 0, &root) == rgnReady);

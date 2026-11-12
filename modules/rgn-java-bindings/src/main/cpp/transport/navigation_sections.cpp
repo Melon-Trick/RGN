@@ -144,6 +144,21 @@ rgn_java::navigationSectionOrigins(const NavigationConfiguration& config) noexce
     return result;
 }
 
+NavigationOverridePolicy rgn_java::profileRequestPolicy(uint32_t sections) noexcept {
+    return {.strategy = (sections & rgnProfileRequestStrategy) != 0,
+            .search = (sections & rgnProfileRequestSearch) != 0,
+            .checks = (sections & rgnProfileRequestChecks) != 0,
+            .sequence = (sections & rgnProfileRequestSequence) != 0,
+            .execution = (sections & rgnProfileRequestExecution) != 0,
+            .path = (sections & rgnProfileRequestPath) != 0,
+            .incremental = (sections & rgnProfileRequestIncremental) != 0,
+            .steering = (sections & rgnProfileRequestSteering) != 0,
+            .smoothing = (sections & rgnProfileRequestSmoothing) != 0,
+            .following = (sections & rgnProfileRequestFollowing) != 0,
+            .steeringAvoidance = (sections & rgnProfileRequestSteeringAvoidance) != 0,
+            .steeringChoice = (sections & rgnProfileRequestSteeringRecipe) != 0};
+}
+
 uint32_t rgn_java::requestedSections(const RgnNavigationSections& input,
                                      const RgnSteeringChoice* choice,
                                      const RgnSearchKey* strategy) noexcept {

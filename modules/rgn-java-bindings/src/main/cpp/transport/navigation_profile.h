@@ -8,9 +8,6 @@ struct RgnNavigationProfile {
     const std::thread::id owner = std::this_thread::get_id();
     const rgn::NavigationProfile value;
     const rgn::SourceRevision orientationFrame{};
-    // External grants are distinct from the native permissions used to derive
-    // the incremental snapshot internally. A request never grants these bits.
-    const uint32_t allowedRequestSections{};
 };
 
 struct RgnGroundProfile {
@@ -19,6 +16,8 @@ struct RgnGroundProfile {
 };
 
 namespace rgn_java {
+// Format conversion only; permission inclusion lives in the native profile.
+rgn::NavigationOverridePolicy profileRequestPolicy(uint32_t sections) noexcept;
 RgnNavigationSectionOrigins navigationSectionOrigins(const rgn::NavigationConfiguration&) noexcept;
 uint32_t requestedSections(const RgnNavigationSections&,
                            const RgnSteeringChoice* = nullptr,

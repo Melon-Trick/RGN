@@ -8589,3 +8589,56 @@ d'un owner par ses métadonnées, proxy Java retenu, profil sans section de stee
 seconde forêt temporaire et récursion non bornée. [Qualification ciblée](build.md#jni-steering-choice-owner).
 La migration complète des profils, registres, évaluations, autorités et DSL public
 reste ouverte ; aucun résultat de ce propriétaire ne qualifie seul le produit.
+
+
+<a id="native-profile-request-policy"></a>
+## Permissions externes possédées par le profil natif
+
+T172/P46, préalable de la capture des profils JNI. U03/U04/U07/U14/U25 : les
+permissions et la résolution appartiennent au kernel commun. Le transport C
+conservait un masque allowedRequestSections distinct de NavigationProfile ;
+le reproduire dans JNI aurait créé une troisième interprétation des droits.
+
+NavigationOverridePolicy::permits est l'unique inclusion typée des douze
+sections, utilisée pour les surcharges et la restriction de politique d'une
+configuration. Les domaines ne sont jamais surchargeables par une requête.
+Le calcul prend O(1) temps/mémoire pour ce nombre fixe de sections, sans
+allocation, lookup ni callback ; ce n'est pas une revendication de gain CPU.
+
+NavigationProfile possède externalRequestPolicy, optionnelle pour conserver
+les agrégats C++ déjà construits. Sans elle, la configuration conserve sa
+résolution historique et son ordre d'erreurs ; le preflight permitsRequest
+consulte sa politique. Avec elle, request refuse toute section externe non
+autorisée avant copie, travail, allocation ou callback hôte, après la validation
+structurelle des révisions et du rôle incremental. La politique n'accorde aucune
+capacité et ne valide aucun paramètre, mouvement ou accès physique. Le builder
+capture sa valeur ; les copies et résultats la conservent, sans racine externe.
+Une requête ne peut pas remplacer cette politique ou devenir une autre base.
+
+La configuration peut garder strategy/incremental pour dériver la réparation
+interne sans les accorder à son demandeur. Hériter la réparation ne demande pas
+le droit de la remplacer ; fournir un choix explicite requiert incremental,
+indépendamment du droit strategy de recherche statique. Les révisions, quotas,
+permissions de mouvements et contrôles du résolveur restent indépendants.
+
+Le transport C convertit son masque public en politique typée au root et utilise
+le même preflight. RgnNavigationProfile ne conserve plus de masque dupliqué ;
+la dérivation transporte la valeur native complète. Le contrôle C antérieur à
+la conversion reste en place, avec les refus/unsupported existants. Les DTO,
+exports et ABI25 sont inchangés. Le futur ProfilePeer JNI doit capturer cette
+même valeur, jamais reconstruire ses droits depuis des métadonnées Java.
+
+Alternatives écartées : masque supplémentaire dans JNI ; suppression des grants
+internes qui casse la réparation ; assimilation de permission et capacité qui
+transforme les refus ; nouveau système de permissions générique. L'option C++
+préserve les consommateurs existants, sans prétendre constituer une frontière
+de sécurité contre un propriétaire C++ qui modifie ses propres valeurs.
+
+Trois sources indépendantes relues : [Saltzer/Schroeder, principes de protection](https://web.mit.edu/Saltzer/www/publications/protection/Basic.html)
+pour permissions explicites, médiation et économie de mécanisme ; [C++ Core
+Guidelines I.4/C.2](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Ri-typed)
+pour contrats typés et invariants possédés ; [Oracle JNI, conception](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+pour références, appels et erreurs du transport. Leur application au découpage
+métier est notre choix : JNI ne prescrit pas ce modèle de permissions.
+[Preuves et limites](build.md#native-profile-request-policy). Le propriétaire de
+profil JNI et le basculement public complet restent à terminer.

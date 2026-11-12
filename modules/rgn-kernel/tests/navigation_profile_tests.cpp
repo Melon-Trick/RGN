@@ -356,11 +356,65 @@ void requestResolution() {
     auto staticOnly = staticRoot.request({changes, {10, 1}}, limits, work, memory);
     require(staticOnly.profile && !staticOnly.profile->repair,
             "static-only request has one result");
+    root.externalRequestPolicy = NavigationOverridePolicy{.incremental = true};
+    const NavigationOverrides empty;
+    auto inheritedRestricted =
+        root.request({empty, {14, 1}, NavigationRepairRequest{{15, 1}, {}}}, limits, work, memory);
+    require(inheritedRestricted.profile
+                && inheritedRestricted.profile->repair->values().strategy
+                       == searchAlgorithms::lpaStar
+                && !inheritedRestricted.profile->permitsRequest(
+                    NavigationOverridePolicy{.strategy = true}),
+            "inherited repair succeeds without granting external static strategy access");
+    auto replaced = root.request({empty, {12, 1}, selected}, limits, work, memory);
+    require(replaced.profile
+                && replaced.profile->repair->values().strategy == searchAlgorithms::dStarLite
+                && replaced.profile->repairProvenance->origin == ConfigurationOrigin::request,
+            "repair replacement uses incremental permission independently of static strategy");
+    root.externalRequestPolicy = NavigationOverridePolicy{};
+    auto immutableRepair =
+        root.request({empty, {14, 1}, NavigationRepairRequest{{15, 1}, {}}}, limits, work, memory);
+    require(immutableRepair.profile && immutableRepair.profile->externalRequestPolicy
+                && !immutableRepair.profile->permitsRequest(
+                    NavigationOverridePolicy{.incremental = true}),
+            "unchanged repair is inherited even when callers cannot replace it");
+    auto forbiddenRepair = root.request({empty, {12, 1}, selected}, limits, work, memory);
+    require(forbiddenRepair.status == ConfigurationStatus::forbiddenOverride
+                && !forbiddenRepair.profile,
+            "explicit repair replacement cannot use internal repair permissions");
 }
 void requestPermissions() {
+    // A root may need internal repair grants while callers receive only one
+    // external section. Exercise each pair, not just the common search/path pair.
+    constexpr std::array members{&NavigationOverridePolicy::strategy,
+                                 &NavigationOverridePolicy::search,
+                                 &NavigationOverridePolicy::checks,
+                                 &NavigationOverridePolicy::sequence,
+                                 &NavigationOverridePolicy::execution,
+                                 &NavigationOverridePolicy::path,
+                                 &NavigationOverridePolicy::incremental,
+                                 &NavigationOverridePolicy::steering,
+                                 &NavigationOverridePolicy::smoothing,
+                                 &NavigationOverridePolicy::following,
+                                 &NavigationOverridePolicy::steeringAvoidance,
+                                 &NavigationOverridePolicy::steeringChoice};
     rgn_tests::TrackingResource memory;
     WorkBudget work{100000};
     auto root = requestRoot(work, memory);
+    for (std::size_t granted = 0; granted < members.size(); ++granted) {
+        NavigationOverridePolicy external{};
+        external.*members[granted] = true;
+        root.externalRequestPolicy = external;
+        for (std::size_t requested = 0; requested < members.size(); ++requested) {
+            NavigationOverridePolicy section{};
+            section.*members[requested] = true;
+            require(root.permitsRequest(section) == (granted == requested),
+                    "profile preflight never leaks a different or internal section grant");
+        }
+    }
+    root.externalRequestPolicy.reset();
+    require(root.permitsRequest(NavigationOverridePolicy{.strategy = true, .incremental = true}),
+            "legacy C++ profile retains its explicit configuration policy");
     const NavigationOverrides empty;
     for (const auto bad : {SourceRevision{},
                            SourceRevision{10, 0},
@@ -416,6 +470,30 @@ struct RequestInput {
 };
 void requestLifetime() {
     rgn_tests::TrackingResource memory;
+    {
+        WorkBudget work{100000};
+        NavigationOverridePolicy selected{.search = true};
+        auto built = NavigationProfileBuilder()
+                         .configuration(resolved(work, memory, requestAllowed))
+                         .externalRequestPolicy(selected)
+                         .repair({std::string(searchAlgorithms::lpaStar), {4096, 8}, {4, 1}})
+                         .build(limits, work, memory);
+        selected.search = false;
+        require(bool(built.profile), "external-policy builder publication");
+        auto retained = *built.profile;
+        built.profile.reset();
+        require(retained.permitsRequest(NavigationOverridePolicy{.search = true})
+                    && !retained.permitsRequest(NavigationOverridePolicy{.strategy = true}),
+                "builder captures caller policy by value and profile copies own it");
+        NavigationOverrides patch;
+        patch.search = SearchLimits{19, 40, 32768};
+        auto child = retained.request(
+            {patch, {10, 1}, NavigationRepairRequest{{11, 1}, {}}}, limits, work, memory);
+        require(child.profile && child.profile->externalRequestPolicy
+                    && child.profile->permitsRequest(NavigationOverridePolicy{.search = true})
+                    && !child.profile->permitsRequest(NavigationOverridePolicy{.strategy = true}),
+                "resolved requests retain exactly the captured caller policy");
+    }
     WorkBudget work{100000};
     std::optional<NavigationProfile> survivor;
     {
@@ -455,6 +533,51 @@ void requestLifetime() {
 }
 void requestResources() {
     rgn_tests::TrackingResource memory;
+    {
+        WorkBudget setup{100000};
+        auto model = std::make_shared<ProbeModel>();
+        auto restricted = requestRoot(setup, memory, true, requestAllowed, model);
+        restricted.externalRequestPolicy = NavigationOverridePolicy{};
+        std::size_t callbacks{};
+        model->callback = [&] { ++callbacks; };
+        std::array<NavigationOverrides, 11> patches;
+        patches[0].strategy = std::string(searchAlgorithms::dijkstra);
+        patches[1].search = SearchLimits{0, 0, 0};
+        patches[2].checks = MovementChecks{0, 0, 0};
+        patches[3].sequence = MovementSequenceLimits{0, 0, 0};
+        patches[4].execution = MovementExecutionSettings{0, 0, 0, 0, 0};
+        patches[5].maximumPathBytes = 0;
+        patches[6].steering = SteeringSettings{};
+        patches[7].smoothing = SmoothingSettings{};
+        patches[8].following = NavigationFollowingSettings{};
+        patches[9].steeringAvoidance = AvoidancePhaseSettings{};
+        patches[10].steeringChoice = *restricted.configuration.values().steeringChoice;
+        const auto allocations = memory.allocations;
+        memory.refuse = true;
+        for (const auto& patch : patches) {
+            WorkBudget zero{0};
+            const auto refused = restricted.request(
+                {patch, {10, 1}, NavigationRepairRequest{{11, 1}, {}}}, limits, zero, memory);
+            require(refused.status == ConfigurationStatus::forbiddenOverride && !refused.profile
+                        && zero.used() == 0 && callbacks == 0 && memory.allocations == allocations,
+                    "external refusals precede validation, work, allocation and model callbacks");
+        }
+        const NavigationOverrides empty;
+        WorkBudget zero{0};
+        auto refused = restricted.request(
+            {empty,
+             {10, 1},
+             NavigationRepairRequest{
+                 {11, 1}, NavigationRepairOverride{searchAlgorithms::dStarLite, {4096, 8}}}},
+            limits,
+            zero,
+            memory);
+        require(refused.status == ConfigurationStatus::forbiddenOverride && !refused.profile
+                    && zero.used() == 0 && callbacks == 0 && memory.allocations == allocations,
+                "repair override refusal also precedes every resource consumer");
+        model->callback = {};
+        memory.refuse = false;
+    }
     WorkBudget setup{100000};
     auto model = std::make_shared<ProbeModel>();
     auto root = requestRoot(setup, memory, true, requestAllowed, model);

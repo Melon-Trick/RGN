@@ -76,6 +76,10 @@ struct NavigationOverridePolicy {
     bool incremental{}, steering{}, smoothing{}, following{};
     bool steeringAvoidance{};
     bool steeringChoice{};
+    // Fixed twelve-section inclusion: O(1) time/stack, no allocation or lookup.
+    // Permission alone does not certify values, capabilities or physical safety.
+    [[nodiscard]] bool permits(NavigationOverridePolicy requested) const noexcept;
+    [[nodiscard]] bool permits(const NavigationOverrides& requested) const noexcept;
 };
 enum class ConfigurationOrigin {
     common,

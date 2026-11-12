@@ -47,6 +47,11 @@ struct NavigationProfile {
     std::optional<NavigationConfiguration> repair;
     // Absent for manually assembled legacy values with unknown selection lineage.
     std::optional<NavigationRepairProvenance> repairProvenance{};
+    // Explicit caller rights, distinct from grants needed to derive repair
+    // snapshots internally. Absence preserves the configuration's legacy policy.
+    std::optional<NavigationOverridePolicy> externalRequestPolicy{};
+    // Authorization preflight only; no revisions, validation or capability check.
+    [[nodiscard]] bool permitsRequest(NavigationOverridePolicy) const noexcept;
     // Pure preflight of source lineage, presence and freshness of revisions.
     // This is not permission, geometry or movement admission.
     [[nodiscard]] bool validRequestRevisions(SourceRevision,
@@ -166,6 +171,7 @@ public:
     NavigationProfileBuilder(const NavigationProfileBuilder&) = delete;
     NavigationProfileBuilder& operator=(const NavigationProfileBuilder&) = delete;
     NavigationProfileBuilder& configuration(NavigationConfiguration) noexcept;
+    NavigationProfileBuilder& externalRequestPolicy(NavigationOverridePolicy) noexcept;
     // Whole declarations: profile overrides common; absence inherits. Both are
     // validated even when one is overridden. These do not grant request rights.
     NavigationProfileBuilder& commonRepair(NavigationRepairSettings) noexcept;
@@ -225,6 +231,7 @@ private:
                                               WorkBudget&,
                                               std::pmr::memory_resource&) const noexcept;
     std::optional<NavigationConfiguration> configuration_;
+    std::optional<NavigationOverridePolicy> externalRequestPolicy_;
     std::optional<NavigationRepairSettings> repair_, commonRepair_;
     std::optional<NavigationConfigurationInput> input_;
     SourceRevision profileRevision_{}, effectiveRevision_{};
