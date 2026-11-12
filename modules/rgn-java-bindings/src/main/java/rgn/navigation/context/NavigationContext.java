@@ -19,6 +19,8 @@ import rgn.support.Revision;
 import rgn.movement.catalogue.MovementCatalogue;
 import rgn.navigation.source.MovementSource;
 import rgn.support.Status;
+import rgn.geometry.ground.GroundMesh;
+import rgn.geometry.volume.VolumeGeometry;
 
 /** Captured C++ navigation setup. Close plans, requests, then this context on its owner thread. */
 public interface NavigationContext extends AutoCloseable {
@@ -125,6 +127,28 @@ public interface NavigationContext extends AutoCloseable {
     static NavigationContext volume(Volume setup, Classifier classifier, Limits limits,
                                     SearchRegistry search, IncrementalRegistry repair) {
         return NativeNavigationContext.volume(setup, classifier, limits, search, repair);
+    }
+    /** Capture an existing immutable mesh. No triangles are copied or rebuilt.
+     * The sampler remains borrowed; closing the mesh facade does not close this context. */
+    static NavigationContext ground(GroundMesh mesh, GroundSource source, Sampler sampler,
+                                    Limits limits) {
+        return ground(mesh, source, sampler, limits, null, null);
+    }
+    static NavigationContext ground(GroundMesh mesh, GroundSource source, Sampler sampler,
+                                    Limits limits, SearchRegistry search,
+                                    IncrementalRegistry repair) {
+        return NativeNavigationContext.ground(mesh, source, sampler, limits, search, repair);
+    }
+    /** Capture an existing volume with context-owned source/variant configuration.
+     * No classifier is called; the volume facade may close after capture. */
+    static NavigationContext volume(VolumeGeometry volume, List<Variant> variants,
+                                    VolumeSource source, Limits limits) {
+        return volume(volume, variants, source, limits, null, null);
+    }
+    static NavigationContext volume(VolumeGeometry volume, List<Variant> variants,
+                                    VolumeSource source, Limits limits, SearchRegistry search,
+                                    IncrementalRegistry repair) {
+        return NativeNavigationContext.volume(volume, variants, source, limits, search, repair);
     }
     static NavigationContext composition(NavigationSourceComposition setup, Limits limits,
                                          SearchRegistry search, IncrementalRegistry repair) {

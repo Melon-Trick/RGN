@@ -15507,7 +15507,8 @@ Les autres lignes de l'audit de parité restent ouvertes.
 <a id="geometry-source-parity"></a>
 ## Audit fonctionnel géométrie et sources — T172 P43b
 
-Audit de lecture du 11 novembre 2026, socle 1acce0559. Il compare les six
+Audit de lecture du 11 novembre 2026, socle 1acce0559, complété le 12 novembre
+pour les ressources et leurs façades. Il compare les six
 headers publics world et les propriétaires de navigation à leur transport et
 à leurs consommateurs Java ; aucun test n'est relancé par cet inventaire.
 
@@ -15515,8 +15516,8 @@ headers publics world et les propriétaires de navigation à leur transport et
 | --- | --- | --- |
 | Vec3, Triangle, Aabb | geometry/Vec3, Triangle, Bounds et GeometryWire | Valeurs double transportées sans perte de composante. Les DTO seuls n'exposent pas les opérations natives unit/length, classify/overlaps/merged ; aucune copie Java du calcul n'est prouvée |
 | GroundBuildInput, GroundSettings, GroundFrame et limites | NavigationContext.Ground, GroundRequest.Mesh, ContextWire, buildContextGroundGeometry | Triangles, repère cardinal à six axes, révision, paramètres et quotas passent au seul builder natif. La géométrie est construite une fois par création de contexte, puis partagée entre ses demandes |
-| GroundMesh et RecastGroundBuilder::buildWithTopologyReuse | ContextData possède NavigationContext ; le kernel capture le shared_ptr mesh et sampler | Réutilisation dans un contexte démontrée. Pas d'entrée Java pour injecter/partager un mesh entre contextes, lire vertices/polygons/corners/settings effectifs ou utiliser le témoin de réutilisation de topologie. Ce sont des opérations manquantes, pas seulement un handle absent |
-| VolumeGeometry, VolumeBuilder et Volume | NavigationContext.Volume/VolumeSource, Classifier, quotas/revision ; SourceCompositionWire puis buildVolumeGeometry | Classification synchrone pendant construction, stub temporaire fermé ensuite, volume natif retenu par contexte. Pas d'entrée Java directe locate/cell/visit/classify sur ce volume, fullyKnown, statistiques complètes ou injection d'une autre implémentation Volume |
+| GroundMesh et RecastGroundBuilder::buildWithTopologyReuse | Ressource C/Java GroundMesh et capture existante | [Builds, témoin de reuse, metadata et pages natifs](#java-geometry-resources), partage entre deux contextes simples après fermeture qualifiés. Import de topologie personnalisée et partage mixte restent ouverts |
+| VolumeGeometry, VolumeBuilder et Volume | Ressource C et façade VolumeGeometry Java ; même SparseVolume | [Build, locate/cell/visit/classify, fullyKnown/statistiques](#java-geometry-resources) et partage entre deux contextes simples qualifiés. Classifier temporaire, IDs sous révision. Injection d'une autre implémentation Volume et partage mixte restent ouverts |
 | CardinalRotation et RigidRotation | Rotation.Cardinal/Quaternion, PlacementRotation et decoder commun C++ | [Rotations exactes et opérations directes](#exact-placement-rotations) exposées en C/Java, consommées par placements mixtes, sources composées et régions. Permutations explicites sans matrice ; quaternions généraux et bornes conservés, ABI 12 |
 | selectPlanarControls | PlanarControls.select et rgnSelectPlanarControlsDetailed ; ancien export C projeté | [Résultat complet](#complete-planar-controls) : axes, frame.forward/right, cinq résultats algorithmiques distincts et Unavailable si wire refusé avant calcul. Même calcul natif, ABI 11 et anciens accesseurs conservés ; consommateur client hors serveur qualifié |
 | NavigationSourceComposition | Domaines optionnels, GroundSamplingProvider par corps, variantes Volume, ports/transferts typés, modèles hôtes, limites | Même composition native, pas de moteur Java. SourceCompositionContract couvre journeys/ownership/resources/frames/domains/repair/chain ; ses preuves ne couvrent pas une source physique arbitraire |
@@ -15537,8 +15538,9 @@ Lecture complémentaire P43e du 12 novembre : ContextData possède NavigationCon
 AgentData partage ContextData, et le capture existant possède les ressources
 du builder. Les contextes Ground/Volume simples et la composition utilisent déjà
 les mêmes builders/décodeurs, avec new_delete_resource comme upstream durable.
-Une nouvelle ouverture de contexte reconstruit encore la géométrie ; les spans
-ou callbacks de construction ne sont pas une ressource exportable persistante.
+Une ouverture depuis données reconstruit la géométrie ; les nouveaux terminaux
+à ressource partagent maintenant la valeur native. Les spans ou callbacks de
+construction ne deviennent pas pour autant une vue exportable persistante.
 Les domaines composés C ne sont consommés que par source_composition.cpp et son
 wire Java, un contrat C et la probe ABI : l'extension doit changer ensemble ces
 consommateurs et les layouts, sans contourner le capture existant.
@@ -15551,7 +15553,8 @@ effectifs et la révision du mesh doivent rester inspectables. Les requêtes Vol
 conservent leurs résultats typés, quotas et interruptions ; leurs IDs sont sous
 révision. La [génération préparée](build.md#jextract-argument-preflight) n'implémente
 pas ces APIs à lui seul. Le [transport de ressources C](#geometry-resource-transport)
-les raccorde ensuite aux contextes simples ; façades Java et imports restent ouverts.
+les raccorde ensuite aux contextes simples, puis les [façades Java](#java-geometry-resources).
+Le partage mixte et les imports personnalisés restent ouverts.
 Les décisions d'ownership s'appuient aussi sur
 [F.27](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rf-shared_ptr),
 [MemorySegment 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/MemorySegment.html)
@@ -15568,8 +15571,9 @@ Les nouveaux terminaux [C](#host-physical-source-transport) et
 [Java](#java-source-profile) exposent désormais l'absence explicite de sélection,
 sans retirer les mouvements d'un profil. La [façade de source physique Java](#host-physical-source-java)
 complète le raccord. Les [rotations cardinales exactes](#exact-placement-rotations)
-sont ensuite raccordées. Les écarts de requêtes sur géométrie et de partage entre
-contextes restent ouverts dans remaining.md. Le
+sont ensuite raccordées. Les queries et le partage entre contextes simples sont
+ensuite qualifiés ; le mixte, les imports et les autres opérations de valeurs
+manquantes restent ouverts dans remaining.md. Le
 [résultat planaire complet](#complete-planar-controls) est ensuite exposé et
 qualifié, sans déclarer fermées les autres lignes.
 
@@ -15866,3 +15870,38 @@ ou implémentations Volume alternatives restent à raccorder. Ce transport de
 ressources intégrées n'est pas une parité globale de ces contrats.
 [Décisions, alternatives, sources](architecture.md#geometry-resource-transport),
 [scope, commandes et résultats](build.md#geometry-resource-transport).
+
+<a id="java-geometry-resources"></a>
+## Ressources géométriques Java — T172 P43e
+
+GroundMesh.build/buildReusable/buildReusing exposent les builds natifs et leurs
+statuts/détails/statistiques sous limites de travail, conversion, temporaire,
+retenu, cellules et wire. Le choix reusable demande un témoin initial ; une
+construction ordinaire reste sans ce témoin. Inspect expose repère, révision,
+settings effectifs et comptes. vertices/polygons/corners copient seulement une
+page bornée par capacity/work/wire ; aucune page partielle sur refus. Les indices
+uint32 sont des longs non négatifs et les voisins absents restent explicites.
+
+VolumeGeometry.build emprunte un Classifier pendant le seul build. Inspect expose
+la révision, origin/bounds/settings, fullyKnown et statistiques complètes. locate,
+cell, classify et visit appellent les queries natives avec travail/scratch/wire.
+La référence de cellule porte sa révision ; les résultats n'exposent une valeur
+que sur READY. Le visitor reçoit une cellule copiée (pas un segment natif) et
+available ; il renvoie statut/crédits. Le rapport conserve statut générique,
+détail natif, callbackStatus, consommation et cause hôte éventuelle.
+
+NavigationContext.ground(GroundMesh, GroundSource, Sampler, Limits[, registres])
+et volume(VolumeGeometry, variantes, VolumeSource, Limits[, registres]) capturent
+la ressource native existante. Deux contextes peuvent fonctionner après fermeture
+du handle Java ; sampler/variantes, profils, requêtes et recherches restent propres
+à leurs owners. Close et borrow sont confinés au thread ; fermeture idempotente,
+accès fermé ou réentrant refusé. Le wrapper ne garde ni triangles ni classifier.
+Les anciens constructeurs depuis données restent actifs et partagent les codecs.
+
+ABI 13 inchangée pour ce raccord Java. La topologie n'est pas une validation du
+corps ou du mouvement ; les samplers/validateurs et reçus hôtes restent nécessaires.
+Limites : pas encore de partage géométrique mixte, d'import de topologie ou de
+Volume externe ; pas de garantie RSS/heap hôte ou d'accès multi-thread des façades.
+Le compteur global reste 17/22 et la parité complète reste ouverte.
+[Décisions et sources](architecture.md#java-geometry-resources),
+[tests et limites](build.md#java-geometry-resources).

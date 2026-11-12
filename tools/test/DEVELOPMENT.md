@@ -5083,3 +5083,39 @@ Résultat : 16 contrôles distincts, huit par OS, passent dans ce scope. ABI 13,
 18 DTO/119 champs sondés ; arguments FFM 62169 octets/OS sous 65536. CPP 524
 propres ; naming 13 fichiers/huit TU, unparsed [], 511 hors scope, zéro diagnostic.
 [Commandes, résultats et limites](../../docs/build.md#geometry-resource-transport).
+
+### T172 P43e — façades Java des ressources géométriques
+
+Scope avant exécution : testGeometry{Topology,Volume,Resources,Ownership,Consumers}Java.
+Lecture de topologie/settings double, pages bornées/reuse exact ; cinq régions,
+cell IDs qualifiés et queries natives ; work/scratch/wire/callbacks/arrêt/refus ;
+thread/closed/reentrant, borrow temporaire et classifier non retenu ; deux contextes
+simples par ressource après fermeture de façade, plans/sessions jusqu'aux reçus,
+factory personnalisée et refus physiques. Les tests réutilisent le driver physique
+NavigationContextContract, sans copier l'algorithme ou les règles de sécurité.
+
+Régressions directes : testNavigationContextValuesJava et testNavigationContextJourneysJava, car le
+codec de géométrie Ground/source/variantes a été factorisé, et testNavigationContextOwnershipJava
+pour le owner existant qui reçoit les nouveaux terminaux. Même scope Windows/Linux.
+Pas de modifications C/ABI/FFM ; pas de campagne ou rebuild natif. Exclure buildNative
+et generateFfm, outils/SDK/arbres existants. Java formaté/idempotent/tokens conservés ;
+résultats/commandes archivés en docs, aucune archive brute ajoutée.
+SourceCompositionWire consomme aussi le codec Ground factorisé : ajouter les
+régressions directes testSourceCompositionJourneysJava et testSourceCompositionRepairJava.
+
+Constat du premier passage : le test de reuse utilisait un résident créé sans
+témoin, donc le backend reconstruisait correctement. Exposer buildReusable pour
+la création initiale explicitement opt-in ; conserver build ordinaire sans témoin
+et buildReusing avec résident obligatoire. Topology vérifie alors le témoin initial
+puis le partage exact. Consumers utilise le terminal du builder composé, sans
+remplacer ses révisions/grants. Rejouer ces deux seules catégories Windows ;
+le premier passage Linux s'est arrêté à topology, les autres y restent à exécuter.
+Complément avant rerun resources : volume Mixed ramifié avec scratch nul pour
+cell/classify/visit, absence de valeur ou de callback sur refus natif. Rejouer
+resources Windows uniquement ; le scope Linux complet reste à qualifier.
+
+Résultat : **20 contrôles distincts passent**, dix par OS (cinq nouvelles catégories
+et cinq régressions directes). Compléments Windows ciblés seuls ; le dernier
+passage Linux qualifie tout le scope. Douze Java formatés/tokens/idempotence,
+aucun C/ABI/FFM changé, pas de rebuild natif ou nouvel SDK. P43e reste ouvert
+pour mixte/imports ; [preuves et commandes](../../docs/build.md#java-geometry-resources).

@@ -79,8 +79,11 @@ sont raccordées aux placements mixtes, sources composées et régions ; quatern
 et bornes conservés, opérations directes natives et refus vérifiés sur les deux OS.
 Le [transport de ressources C](docs/build.md#geometry-resource-transport) construit,
 lit et partage maintenant les valeurs natives entre contextes simples, sous quotas
-et lifetimes vérifiés. Les façades Java, le partage mixte et les imports personnalisés
-GroundMesh/Volume restent ouverts. Aucun point U25 global n’est fermé par ces raccords.
+et lifetimes vérifiés. Les [façades Java](docs/build.md#java-geometry-resources)
+qualifient les lectures, queries et deux contextes simples par ressource, jusqu'aux
+reçus physiques après fermeture de façade. Le partage mixte et les imports
+personnalisés GroundMesh/Volume restent ouverts. Aucun point U25 global n’est
+fermé par ces raccords ; compteur **17/22**.
 
 État du 12 novembre 2026. Référence : [cahier des charges](cahier_des_charges.md).
 Les anciens compteurs 128/222 et 95 actions ne décrivent plus le périmètre.

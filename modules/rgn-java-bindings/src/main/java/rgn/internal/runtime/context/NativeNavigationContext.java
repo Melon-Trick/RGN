@@ -5,6 +5,13 @@ import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.lang.ref.Reference;
 import java.util.Objects;
+import java.util.List;
+import rgn.geometry.ground.GroundMesh;
+import rgn.geometry.volume.VolumeGeometry;
+import rgn.internal.runtime.geometry.NativeGroundMesh;
+import rgn.internal.runtime.geometry.NativeVolume;
+import rgn.navigation.profile.NavigationProfile.GroundSource;
+import rgn.navigation.volume.VolumeRequest.Variant;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnNavigationContextReport;
 import rgn.internal.ffm.RgnRevision;
@@ -158,6 +165,39 @@ public final class NativeNavigationContext implements NavigationContext {
                         MemorySegment.NULL, caps, output, report);
                 }
             });
+    }
+    public static NavigationContext ground(GroundMesh mesh, GroundSource source, Sampler sampler,
+                                           Limits limits, SearchRegistry search,
+                                           IncrementalRegistry repair) {
+        Objects.requireNonNull(mesh);
+        Objects.requireNonNull(source);
+        Objects.requireNonNull(sampler);
+        return create(
+            limits, search, repair, (wire, lifetime, callbacks, output, report, registry) -> {
+                try (var geometry = NativeGroundMesh.borrow(mesh)) {
+                    return RgnNative.rgnNavigationContextGroundMesh(
+                        geometry.handle(), ContextWire.groundSource(wire, source),
+                        GroundHostWire.sampler(sampler, lifetime, callbacks), MemorySegment.NULL,
+                        registry, ContextWire.limits(wire, limits), output, report);
+                }
+            });
+    }
+    public static NavigationContext volume(VolumeGeometry volume, List<Variant> variants,
+                                           VolumeSource source, Limits limits,
+                                           SearchRegistry search, IncrementalRegistry repair) {
+        Objects.requireNonNull(volume);
+        Objects.requireNonNull(variants);
+        Objects.requireNonNull(source);
+        return create(limits, search, repair,
+                      (wire, lifetime, callbacks, output, report, registry) -> {
+                          try (var geometry = NativeVolume.borrow(volume)) {
+                              var values = ContextWire.variants(wire, variants);
+                              return RgnNative.rgnNavigationContextVolumeResource(
+                                  geometry.handle(), ContextWire.volumeSource(wire, source), values,
+                                  values.byteSize() / RgnVolumeVariant.sizeof(), registry,
+                                  ContextWire.limits(wire, limits), output, report);
+                          }
+                      });
     }
     public static NavigationContext composition(NavigationSourceComposition setup, Limits limits) {
         return composition(setup, limits, null, null);

@@ -36,7 +36,9 @@ placements mixtes, sources composées et régions. ABI actuelle **13** ; les
 anciens consommateurs C doivent recompiler.
 Les [ressources géométriques C](docs/build.md#geometry-resource-transport)
 exposent construction, lecture et partage GroundMesh/Volume entre contextes,
-avec fermeture indépendante du handle. Leurs façades Java restent en cours.
+avec fermeture indépendante du handle. Leurs [façades Java](docs/build.md#java-geometry-resources)
+sont qualifiées avec parcours physiques statiques et incrémentaux ; le partage
+mixte et les imports personnalisés restent ouverts.
 Le [choix de réparation par couche natif](docs/kernel.md#native-repair-layers)
 compose commun/profil/requête avec une provenance distincte du snapshot interne ;
 son [transport C](docs/build.md#repair-layer-transport) est qualifié jusqu'aux

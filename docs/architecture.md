@@ -7111,3 +7111,46 @@ owner/lease réel et des quotas conservés. Le build Volume suppose que l'hôte
 honore sa révision fournie ou refuse stale pendant classification. Aucun support
 de publication/reprise arbitraire n'est déduit de ce transport.
 [Contrat](kernel.md#geometry-resource-transport), [preuves](build.md#geometry-resource-transport).
+
+<a id="java-geometry-resources"></a>
+## Façades Java des ressources — T172 P43e
+
+Décision déléguée du 12 novembre : interfaces GroundMesh et VolumeGeometry dans
+leurs familles geometry.ground/volume, implémentations internal.runtime.geometry,
+codecs internal.transport.geometry. VolumeGeometry distingue la ressource du DTO
+historique NavigationContext.Volume sans alias ou qualification dans les méthodes.
+La façade expose les services C++ ; aucun parcours, collision ou remesh en Java.
+
+Ground conserve trois choix explicites : build ordinaire, buildReusable demandant
+la rétention d'un témoin sous les quotas existants, buildReusing avec un résident
+obligatoire. Un résident sans témoin ou non admissible entraîne le build normal
+du même backend, pas un retry ou une promesse d'identité ordinale. Les résultats
+exposent topologyReused. Le témoin n'est pas garanti quand sa rétention ne tient
+pas dans le grant ; pas de cache caché pour rendre le test vert.
+
+Pages bornées avant allocation, métadonnées et résultats immuables copiés ; aucun
+MemorySegment natif prêté au public. Volume consomme le classifier dans une arena
+de build, puis toutes les queries délèguent au volume possédé. Visitor synchrone
+et coopératif, cause d'exception conservée, arrêt et refus distingués. Les mêmes
+codecs géométrie/source/variantes servent les contextes historiques et nouveaux.
+GeometryHandle partage seulement la mécanique de borrow confiné et close entre
+les deux rôles ; les owners natifs ne sont pas remplacés. Les contextes capturent
+leurs shared_ptr et leurs callbacks propres, sans retenir la façade géométrique.
+
+Alternatives écartées : reconstruction par contexte, copie complète du tree en
+Java, spans hors arena, champs de source/placement ignorés, close via GC et
+algorithmes dupliqués. Coûts : O(N) wire/copie pour N éléments de page, O(1) borrow
+et conversion d'une cellule offerte ; parcours/build et scratch selon le backend.
+VM/allocateur/callback hôte/RSS séparés des bytes wire ; résultats conservés par
+l'hôte hors rétention native. Les implémentations externes ne deviennent pas
+injectables par le seul fait d'implémenter l'interface : leur raccord reste ouvert.
+
+Trois sources indépendantes reconsultées avant code :
+[Core Guidelines F.27](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rf-shared_ptr)
+pour le partage explicite et son alternative owner unique,
+[Oracle Arena 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html)
+pour confinement/libération déterministe, et
+[Recast rcPolyMesh](https://recastnav.com/structrcPolyMesh.html)
+pour les unités/topologie, sans confondre stockage quantifié amont et doubles RGN.
+Les garanties spécifiques viennent des headers/owners locaux.
+[Contrat](kernel.md#java-geometry-resources), [qualification](build.md#java-geometry-resources).

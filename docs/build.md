@@ -13726,3 +13726,53 @@ Cette tranche qualifie les ressources intégrées C et contextes simples. Façad
 Java de rôle, partage mixte et imports personnalisés restent ouverts ; compteur
 **17/22** inchangé. [Contrat](kernel.md#geometry-resource-transport),
 [décisions et trois sources](architecture.md#geometry-resource-transport).
+
+<a id="java-geometry-resources"></a>
+## Façades Java géométriques — T172 P43e
+
+Le 12 novembre, **20 contrôles distincts passent**, dix par OS : cinq catégories
+Geometry{Topology,Volume,Resources,Ownership,Consumers}Java et cinq régressions
+directes NavigationContext{Values,Journeys,Ownership}Java et
+SourceComposition{Journeys,Repair}Java. Aucun C/ABI/FFM ou algorithme natif modifié.
+
+- Topologie : metadata/settings, indices/voisins, pages locales double bornées,
+  fin et offset refusé. buildReusable initial puis buildReusing à origine 1e9,
+  topologyReused observé et lecture après fermeture du résident. Le premier
+  témoin de test utilisait un mesh ordinaire sans témoin : le backend reconstruisait
+  correctement. L'option initiale manquante a été exposée, sans changer ce backend.
+- Volume : cinq classifications, fullyKnown distinct de Free, cellules/IDs sous
+  révision, stale sans travail/valeur, outside et visite complète. Les callbacks
+  reçoivent des valeurs copiées ; aucune nouvelle classification pendant query.
+- Ressources : travail/wire exacts et moins un, conversion native, quatre refus
+  de build Volume typés, queries sans travail et wire insuffisant. Sur Volume
+  Mixed ramifié : scratch nul refuse cell/classify/visit avant valeur/callback.
+  CANCELLED, WORK_LIMIT, erreur, surconsommation et exception visitor/classifier
+  restent distincts, causes hôtes conservées. Même témoin Ground sur les deux OS :
+  work **127965**, wire **496 octets** ; ce ne sont pas des temps CPU ou du RSS.
+- Ownership : mauvais thread, close idempotent, accès fermé, close/query pendant
+  visitor refusés, fence natif entre ressources pendant un build, état conservé
+  après refus. Aucun cleaner/cache global ou arena de callback persistant ajouté.
+- Consommateurs : deux contextes Ground puis Volume après fermeture de façade,
+  parcours statiques et incrémentaux admis jusqu'aux commandes/reçus/arrivée.
+  Registre intégré puis factory Java déléguant au vrai solveur C++, retirement
+  complet observé ; sampler par contexte et refus physique NO_PATH conservés.
+  Le test de profil composé utilise son terminal existant sans remplacer les grants.
+
+Commande : Gradle :rgn-java-bindings:testGeometry{Topology,Volume,Resources,
+Ownership,Consumers}Java (développer les noms), puis les cinq régressions nommées
+ci-dessus, -x :rgn-java-bindings:buildNative -x :rgn-java-bindings:generateFfm,
+--offline --console=plain, JDK25 locaux. Linux conserve --project-cache-dir
+build/gradle/root/cache. Après les corrections, seuls Topology/Consumers puis le
+complément Resources ont été rejoués Windows ; Linux qualifie le scope complet.
+
+Douze Java formatés avec clang-format 22.1.8, tokens conservés et idempotence.
+C++/nommage hors scope de cette tranche Java ; contrôle C précédent conservé.
+Pas de nouveau SDK, build natif, génération FFM, campagne Studio/Paper ou archive.
+Objets, bibliothèques et outils locaux réutilisés ; steering utilisateur inchangé.
+Les sorties temporaires ne sont pas conservées comme nouvelles archives de preuve.
+
+Limites : ressources des backends intégrés, contextes simples, accès owner-thread.
+Le partage mixte, import GroundMesh et Volume externe restent ouverts, comme les
+autres écarts de parité ; compteur **17/22**, aucun SDK complet déclaré qualifié.
+[Contrat](kernel.md#java-geometry-resources),
+[décisions et sources](architecture.md#java-geometry-resources).

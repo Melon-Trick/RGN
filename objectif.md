@@ -8,84 +8,73 @@ ne ferme aucune obligation globale non démontrée.
 
 ## Tâche courante — T172 — Composition fluide native et parité Java
 
-### Action courante — P43e — Façades Java des ressources géométriques
+### Action courante — P43e — Ressources partagées dans les compositions mixtes
 
 #### Contexte et résultat requis
 
-U09/U19/U25 : précision, partage léger explicite et bindings fidèles au C++.
-Le [transport C ABI 13 et les contextes simples](docs/build.md#geometry-resource-transport)
-sont qualifiés ; les [décisions et limites](docs/architecture.md#geometry-resource-transport)
-sont archivées. Le backlog reste **17/22**. Exposer ce service en Java puis le
-consommer réellement ; aucun algorithme ou cache Java parallèle. Le partage
-mixte, les imports personnalisés et la [parité globale](docs/kernel.md#geometry-source-parity)
-restent ouverts : cette tranche ne les ferme pas.
+U09/U19/U25 imposent partage léger explicite, précision et bindings fidèles.
+Les [ressources C](docs/build.md#geometry-resource-transport) et leurs
+[façades Java/contextes simples](docs/build.md#java-geometry-resources) sont
+qualifiés ; décisions dans docs/architecture.md, contrats dans docs/kernel.md.
+ABI actuelle **13**. Le [backlog global](remaining.md) reste **17/22**.
+La [parité géométrie/source](docs/kernel.md#geometry-source-parity) reste ouverte :
+partage mixte, import de topologie/Volume alternatif, autres opérations unitaires.
+Aucune de ces obligations ne disparaît à la clôture d'une tranche.
 
-#### Décisions avant code
+Résultat courant : NavigationSourceComposition doit capturer des GroundMesh et
+Volume existants, avec sampler/provider par corps, variantes/source et placements
+propres, ports/transferts et profils existants. Même ressource dans plusieurs
+contextes simples ET mixtes, fermeture du handle avant consommation, sans rebuild
+ou classifier, sans nouveau compositor/executor. Conserver les entrées depuis
+triangles/classifier et leurs consommateurs réels.
 
-- Interfaces de rôle GroundMesh dans rgn.geometry.ground, Volume dans
-  rgn.geometry.volume ; implémentations internal.runtime.geometry, codecs dans
-  internal.transport.geometry. Valeurs immuables, aucun arbre Java recopié.
-- Ground : build depuis Revision, GroundRequest.Mesh et limites explicites
-  (work, conversion native, temporaire, retenu, cellules, wire). buildReusing
-  distinct avec résident obligatoire. Factoriser le codec existant sans faux
-  NavigationContext.Ground ni source de mouvement factice. Reuse reste un hint
-  vérifié par le backend, jamais un mapping arbitraire de remesh.
-- Volume : build depuis Revision, Domain, Classifier et limites géométriques/wire.
-  Aucun champ de source/placement ignoré ; classifier et upcall arena empruntés
-  pendant le seul build. Conserver la cause d'une exception hôte au résultat.
-- Résultats : statut générique et détail natif nommé, statistiques, consommation
-  wire et présence explicite. Valeur uniquement sur READY. Pas d'ordinal().
-- Pages Ground : maximum d'éléments, crédits et wire publics. Précontrôler avant
-  allocation/listes ; O(N) copie de la seule page, aucun input/cursor conservé.
-- Queries Volume : crédits/scratch/wire publics, cell IDs qualifiés par révision.
-  Visitor synchrone avec cellule copiée, available et résultat statut/crédits ;
-  arrêt, refus de travail et erreur callback distincts. Réutiliser HostCallbacks
-  et CallbackStatus, ne jamais laisser une exception franchir la frontière C.
-- Borrow temporaire suivant le mécanisme existant : owner-thread, close idempotent,
-  accès refusé fermé/pendant callback. Capture de contexte par shared_ptr natif,
-  sans rétention d'arena ou façade fermée. Aucun cleaner, cache/global arena ou
-  nouvelle famille de lease persistante pour les geometries intégrées.
-- NavigationContext conserve ses constructeurs depuis données. Ajouter des
-  terminaux depuis GroundMesh + GroundSource + Sampler et depuis Volume +
-  variantes + VolumeSource, avec registres/capture existants. Factoriser codecs
-  source/variantes, aucun triangle/classifier au second contexte. L'ID du corps
-  est opaque, les validations physiques hôtes restent obligatoires.
-- Séparer wire borné, contrôle fixe, payload natif partagé, source/capture/query,
-  allocations VM/hôte et RSS. Ne pas compter le payload par contexte comme une
-  nouvelle allocation. Aucun budget caché, retry, fichier runtime ou nouveau SDK.
+#### Audit et décisions à documenter avant code
 
-Justification : mêmes propriétaires et calculs kernel, façades de rôle et vrais
-canaux de diagnostic. Alternatives écartées : spans survivant à leur arena,
-reconstruction par contexte, champs ignorés, faux wrappers, mathématiques Java,
-GC comme contrat de close. Limites : confinement, callbacks coopératifs non
-préemptibles, heap hôte/VM hors wire, builtins seulement à cette étape, topologie
-non certificat physique. Le mixte/imports demande encore un raccord réel.
+1. Lire source_composition.cpp entier, SourceCompositionWire, contrats C/Java,
+   NavigationGroundDomain/NavigationVolumeDomain et capture existante. Ces deux
+   types C++ possèdent déjà shared_ptr<const GroundMesh/Volume>. Le transport
+   reconstruit encore la géométrie. Identifier précisément le raccord commun,
+   pas dupliquer BodySamplers, conversion des ports/transferts ou génération.
+2. Choisir des entrées typées distinguant construction et ressource résidente,
+   indépendamment de source/policy/placement. Pas de nullable bag avec champs
+   silencieusement ignorés, de géométrie factice ou de reconstruction cachée.
+   Examiner extension additive, DTO/version explicite ou export séparé ; inventorier
+   layouts/consommateurs/ABI avant décision. Arguments FFM actuels 62169 octets
+   par OS sous cap 65536 : préserver les APIs et le cap, mesurer si modifiés.
+3. Réutiliser les owners/borrows/capture et codecs existants, avec fence avant
+   callbacks/sorties. Les callbacks Ground sont retenus par contexte ; les
+   classifiers de build ne le sont pas. Une fermeture de façade n'invalide pas
+   les shared_ptr capturés, sans retenir une arena fermée. Rendre visibles les
+   bytes partagés une fois et ceux propres à chaque source/capture/query.
+4. Préserver repères/révisions/ports qualifiés, commandes/reçus et validation
+   physique hôte par corps. Le mesh érodé n'est pas un certificat universel ;
+   MovementBody.value ne révèle aucune dimension. Pas de merge par position,
+   mapping de remesh implicite, retry de budget ou seconde autorité.
+5. Reconsulter trois sources primaires indépendantes pertinentes avant de fixer
+   signatures/erreurs/lifetimes ; expliquer alternatives et limites ici puis
+   implémenter sans nouvelle validation d'architecture. Points de départ :
+   [Core Guidelines F.27](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rf-shared_ptr),
+   [Oracle Arena 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html),
+   [Recast rcPolyMesh](https://recastnav.com/structrcPolyMesh.html).
+   Leurs garanties générales ne remplacent pas les contrats natifs locaux.
 
-Trois sources indépendantes reconsultées le 12 novembre avant ces décisions :
-[Core Guidelines F.27](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rf-shared_ptr)
-(partage explicite et alternative owner unique),
-[Oracle Arena 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html)
-(durée de vie déterministe, confinement, global arena sans libération),
-[Recast rcPolyMesh](https://recastnav.com/structrcPolyMesh.html)
-(topologie, metadata, unités sans confondre quantification amont et doubles RGN).
-Les garanties particulières viennent des contrats natifs locaux et des preuves C,
-pas d'une approbation externe de notre API.
+#### Validation, stockage et suite
 
-#### Validation, stockage et prochaine action
+Fixer avant exécution le scope exact dans tools/test/DEVELOPMENT.md. Trois à cinq
+catégories significatives : assemblage/repères, partage/lifetimes, consommation
+physique statique et réparée, quotas/refus, révisions/substitution. Les tests
+consomment le même objet natif après fermeture de handle et distinguent les
+propriétaires de callbacks ; pas seulement un DTO/layout. Régresser uniquement
+les contextes/codecs modifiés. Probes ABI/FFM si modifiées, formatter/nommage C++
+ciblé avec non parsés explicites et Java formaté/idempotent/imports propres.
 
-Fixer avant exécution dans tools/test/DEVELOPMENT.md cinq catégories Java :
-topologie/précision, queries Volume, quotas/callbacks, ownership, contextes
-consommateurs physiques. Régresser les seuls codecs/contextes modifiés : plans
-et sessions réels après fermeture de façade, deux contextes par ressource,
-registres substituables et refus physiques. ABI/runtime seulement si modifiés.
-Pas de campagne Kernel/Studio/Paper ou relink hors scope pour du Java.
+Arbres, objets, bibliothèques et outils existants ; cibles explicites, pas de
+campagne Kernel/Studio/Paper, nouvelle copie de SDK ou archive brute. Nettoyer
+les sorties inactives. Préserver steering.txt, foxglove, sources, références,
+licences et FlameGraph. Les catégories Java seules ne relinkent pas tous les tests.
 
-Arbres/objets/outils existants, FFM ABI 13 à jour. Java formaté 22.1.8, tokens
-conservés/idempotence, noms qualifiés uniquement dans imports. Pas d'archive
-brute/SDK/cache supplémentaire ; sorties inactives nettoyées. Préserver
-steering.txt, foxglove, sources, licences et FlameGraph.
-
-Prochaine action : implémenter façades/codecs et raccord NavigationContext ;
-qualifier les cinq catégories, archiver contexte/décisions/preuves dans docs/,
-commit/push puis remplacer tout ce bloc par la suite mixte/imports de P43e.
-Aucun journal de tâches terminées ou clôture de parité globale prématurée.
+Prochaine action : auditer le flux de capture mixte et ses consommateurs, fixer
+le contrat sourcé ici puis implémenter et qualifier le partage réel. Archiver
+résultat/contexte/décisions dans docs/, commit/push, remplacer tout ce bloc par
+l'import des géométries hôtes. Les imports doivent ensuite avoir une vraie
+propriété/copie bornée ou lease de callback ; aucun stub pour prétendre à la parité.

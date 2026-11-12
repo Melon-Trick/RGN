@@ -663,7 +663,7 @@ sourceSets.main {
 }
 val contractSources = listOf("rgn/PlanarControlsContract.java", "rgn/GroundContract.java", "rgn/GroundParityContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
     "rgn/MovementCatalogueFfmContract.java",
-    "rgn/MovementSourceFfmContract.java",
+    "rgn/GeometryResourceContract.java", "rgn/MovementSourceFfmContract.java",
     "rgn/MovementSourceContract.java",
     "rgn/SourceProfileContract.java",
     "rgn/MovementCatalogueContract.java",
@@ -910,6 +910,10 @@ val contextContracts = listOf("values", "ownership", "journeys", "resources", "e
     bindingTest("testNavigationContext${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.NavigationContextContract", category = category)
 }
+val geometryResourceContracts = listOf("topology", "volume", "resources", "ownership", "consumers").map { category ->
+    bindingTest("testGeometry${category.replaceFirstChar { it.uppercase() }}Java",
+        "rgn.GeometryResourceContract", category = category)
+}
 
 
 val profileRecoveryContracts = listOf("values", "ownership", "journeys", "resources", "epochs").map { category ->
@@ -982,6 +986,7 @@ tasks.named("check") {
     dependsOn(movementSourceContracts)
     dependsOn(planarControlsContracts)
     dependsOn(rotationContracts)
+    dependsOn(geometryResourceContracts)
     dependsOn(sourceProfileContracts)
     dependsOn(movementCatalogueContracts)
     dependsOn(destinationTableContracts)
