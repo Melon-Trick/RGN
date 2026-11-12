@@ -1,6 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "navigation_profile.h"
-#include "host_movement.h"
+#include "movement/model.h"
 #include "movement_catalogue.h"
 #include "steering_program.h"
 #include <algorithm>

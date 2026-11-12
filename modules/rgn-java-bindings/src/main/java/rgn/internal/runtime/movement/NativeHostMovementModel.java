@@ -136,7 +136,7 @@ public final class NativeHostMovementModel implements HostMovementModel {
         } finally {
             if (!published) {
                 if (!handle.equals(MemorySegment.NULL))
-                    check(RgnNative.rgnHostMovementModelDestroy(handle));
+                    check(RgnNative.rgnMovementModelDestroy(handle));
                 lifetime.close();
             }
         }
@@ -166,7 +166,7 @@ public final class NativeHostMovementModel implements HostMovementModel {
         requireOwner();
         if (!lifetime.scope().isAlive())
             return;
-        check(RgnNative.rgnHostMovementModelDestroy(handle));
+        check(RgnNative.rgnMovementModelDestroy(handle));
         lifetime.close();
     }
 

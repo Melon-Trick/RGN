@@ -1,5 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "host_movement.h"
+#include "movement/model.h"
+#include "plan.h"
 #include <algorithm>
 #include <limits>
 
@@ -199,7 +201,7 @@ RgnStatus rgn_java::borrowHostMovementCallbacks(const MovementModel& model) noex
 
 RgnStatus rgnHostMovementModelCreate(const RgnHostMovementDefinition* definition,
                                      uint64_t maximumBytes,
-                                     RgnHostMovementModel** model,
+                                     RgnMovementModel** model,
                                      uint64_t* retainedBytes) {
     if (CallGuard::busy())
         return rgnReentrant;
@@ -211,12 +213,16 @@ RgnStatus rgnHostMovementModelCreate(const RgnHostMovementDefinition* definition
         || !definition->predict || !definition->evaluate || !definition->enclose
         || definition->passiveTranslation > 1 || definition->reserved)
         return rgnInvalid;
-    *retainedBytes = sizeof(RgnHostMovementModel) + sizeof(HostMovement);
+    *retainedBytes = sizeof(RgnMovementModel) + sizeof(HostMovement);
     if (*retainedBytes > maximumBytes)
         return rgnMemoryLimit;
     try {
-        auto owner = std::make_unique<RgnHostMovementModel>();
+        auto owner = std::make_unique<RgnMovementModel>();
         owner->model = std::make_shared<const HostMovement>(*definition);
+        owner->ownsCallbacks = true;
+        owner->report.model = definition->model;
+        owner->report.handleBytes = sizeof(RgnMovementModel);
+        owner->report.detail = rgnTrajectoryReady;
         *model = owner.release();
         return rgnReady;
     } catch (const std::bad_alloc&) {
@@ -224,17 +230,4 @@ RgnStatus rgnHostMovementModelCreate(const RgnHostMovementDefinition* definition
     } catch (...) {
         return rgnNativeFailure;
     }
-}
-
-RgnStatus rgnHostMovementModelDestroy(RgnHostMovementModel* model) {
-    if (CallGuard::busy())
-        return rgnReentrant;
-    if (!model)
-        return rgnInvalid;
-    if (model->owner != std::this_thread::get_id())
-        return rgnWrongThread;
-    if (model->model.use_count() != 1)
-        return rgnAuthorityUnresolved;
-    delete model;
-    return rgnReady;
 }

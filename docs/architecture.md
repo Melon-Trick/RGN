@@ -7591,3 +7591,56 @@ coûts des callbacks et ressources du modèle. Aucun gain de vitesse/RAM revendi
 Une nouvelle famille de modèles entrant au bridge devra revoir cette classification
 et ses dépendances ; aucun transfert de pointeur C++ arbitraire n'est inventé.
 [Qualification ciblée](build.md#java-movement-engagement).
+
+
+<a id="shared-movement-model-owner"></a>
+## Propriétaire de modèle commun — T172 P44d
+
+La préparation indépendante doit recevoir tout MovementModel, pas une nouvelle
+hiérarchie de comportements du binding. Le propriétaire opaque auparavant nommé
+RgnHostMovementModel contenait déjà le thread et un shared_ptr<const MovementModel>.
+Il devient RgnMovementModel, sans alias ancien. La factory de callbacks reste
+rgnHostMovementModelCreate ; rgnMovementModelDestroy est commune. Le noyau C++ et
+ses modèles ne changent pas. ABI 21 oblige les consommateurs C à recompiler et
+à remplacer le nom opaque et celui de destruction ; les anciens artefacts ne
+sont pas présentés comme compatibles.
+
+Le catalogue fournit une capture du seul modèle sélectionné. La recherche de clé
+réutilise find, sans copie du directory, de la clé ou des durées. La création de
+trace réutilise convertSampledMove et makeSampledMovement avec scratch PMR fourni,
+crédits cumulés et caps distincts pour conversion, modèle/trace et handle. La
+probe inspecte tous les champs du nouveau RgnMovementModelReport. Work décrit
+la création de trace, conversionPeakBytes son scratch ; handleBytes n'est pas
+la taille transitive du modèle, un compteur RSS ou les métadonnées de l'allocateur.
+Le constructeur de catalogue conserve les quotas et diagnostics qui lui sont propres.
+
+Deux captures doivent pouvoir libérer leurs références indépendamment. Le refus
+use_count != 1 reste donc réservé à l'owner initial des callbacks hôtes : celui-ci
+protège une arena externe, tandis que les autres handles ne possèdent pas ces
+stubs. Généraliser ce refus à toutes les captures produirait un blocage mutuel.
+Le prêt de callbacks existant rend la capsule initiale accessible à la future
+façade générique Java ; aucun registre global ni table de racines du monde.
+Le C impose toujours à son appelant la durée de vie des callbacks/programmes.
+Les callbacks restent synchrones, coopératifs et sur le thread propriétaire.
+
+Sources primaires indépendantes relues : le
+[draft C++ shared_ptr](https://eel.is/c++draft/util.smartptr.shared) définit partage
+et destruction finale ; [Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+lie la validité des stubs à leur arena et décrit les layouts ABI ;
+[Arrow C Data Interface](https://arrow.apache.org/docs/format/CDataInterface.html)
+illustre un contrat explicite de libération entre runtimes. Aucun protocole Arrow
+n'est repris. Ces références motivent la propriété, sans prouver notre code ni
+rendre shared_ptr concurrent ou capable de conserver seul un objet Java.
+
+Alternatives écartées : deux familles de handles de modèle, alias host déprécié,
+rétention du catalogue entier pour une capture, duplication du convertisseur de
+traces ou nouvelle factory déclarative sans quota isolé. Le catalogue existant
+construit déjà les interpréteurs sous quota. Le champ historique hosted signifie
+ici modèle fourni par l'hôte, interprété ou programmé ; il ne nomme pas un algo.
+
+Complexité : capture O(K log C) en lookup pour clé de K octets et C entrées,
+O(1) nouveau stockage ; conversion de S ticks O(S) temps/scratch et copie native
+O(S) retenue sous son propre cap. Les commentaires d'implémentation excluent
+références antérieures, allocator/VM et callbacks. Aucun gain de performance n'est
+déduit de cette généralisation. Elle ne clôt pas préparation générique, endpoints,
+statistiques de séquence ni façade Java ; ces raccords restent dans P44d.

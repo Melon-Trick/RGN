@@ -331,7 +331,7 @@ void ownership() {
     model.predict = predict;
     model.evaluate = evaluate;
     model.enclose = enclose;
-    RgnHostMovementModel* hosted{};
+    RgnMovementModel* hosted{};
     uint64_t retained{};
     require(rgnHostMovementModelCreate(&model, 65536, &hosted, &retained) == rgnReady,
             "explicit unsupported host model for lifetime test");
@@ -344,13 +344,13 @@ void ownership() {
     args.entries = rows.data();
     args.entryCount = rows.size();
     require(create(mixed, args) == rgnReady && mixed.report.externalModels == 1
-                && rgnHostMovementModelDestroy(hosted) == rgnAuthorityUnresolved,
+                && rgnMovementModelDestroy(hosted) == rgnAuthorityUnresolved,
             "model stays pinned by catalogue");
     ProfileSetup setup(mixed);
     Profile profile;
     require(setup.build(profile) == rgnReady, "select only declaration");
     mixed.close();
-    require(rgnHostMovementModelDestroy(hosted) == rgnReady,
+    require(rgnMovementModelDestroy(hosted) == rgnReady,
             "unselected entry and base directory not retained by profile");
 }
 void publication() {

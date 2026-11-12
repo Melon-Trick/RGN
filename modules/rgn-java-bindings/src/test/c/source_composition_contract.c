@@ -470,7 +470,7 @@ static void hostTable(void) {
                                                   .predict = rejectedPrediction,
                                                   .evaluate = rejectedSample,
                                                   .enclose = rejectedBounds};
-    RgnHostMovementModel* model = NULL;
+    RgnMovementModel* model = NULL;
     uint64_t required = 0;
     REQUIRE(rgnHostMovementModelCreate(&definition, 0, &model, &required) == rgnMemoryLimit
             && !model && required > 0);
@@ -487,7 +487,7 @@ static void hostTable(void) {
                 == rgnReady
             && resolved);
     const uint64_t exact = report.work;
-    REQUIRE(rgnHostMovementModelDestroy(model) == rgnAuthorityUnresolved);
+    REQUIRE(rgnMovementModelDestroy(model) == rgnAuthorityUnresolved);
     REQUIRE(rgnNavigationProfileDestroy(resolved) == rgnReady);
     REQUIRE(assembleProfileWithExtensions(0, &extensions, 8192, exact, &resolved, &report)
                 == rgnReady
@@ -511,7 +511,7 @@ static void hostTable(void) {
     REQUIRE(assembleProfileWithExtensions(0, &extensions, 8192, CREDITS, &resolved, &report)
                 == rgnInvalid
             && !resolved);
-    REQUIRE(rgnHostMovementModelDestroy(model) == rgnReady);
+    REQUIRE(rgnMovementModelDestroy(model) == rgnReady);
 }
 static RgnAgentRequest*
 agent(RgnNavigationContext* context, Host* host, uint64_t body, int repair, int domain) {

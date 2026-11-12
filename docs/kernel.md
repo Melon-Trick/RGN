@@ -16065,6 +16065,9 @@ Lecture du 12 novembre 2026, socle 45dc4eff9 : les sept headers publics movement
 sont comparés aux propriétaires C/Java et aux consommateurs existants. Ce tableau
 est actualisé après P44c. Il ne transforme pas les résultats des lots précédents
 en campagne globale.
+Le [propriétaire C commun des modèles](build.md#shared-movement-model-owner)
+(ABI 21) partage déclarations, traces et callbacks hôtes. Ce préalable qualifié
+ne ferme pas les écarts de préparation générique décrits ci-dessous.
 
 | Contrat C++ | Raccord observé | Conclusion et limites |
 | --- | --- | --- |

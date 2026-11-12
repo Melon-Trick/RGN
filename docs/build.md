@@ -14440,3 +14440,89 @@ parents non liés et formats PE/ELF contrôlés avant retrait. Build contient en
 probes ABI et outils réutilisés sont conservés pour éviter de reconstruire à chaque
 essai. Les **115 SVG/folded** et steering.txt utilisateur gardent leurs SHA256.
 Aucune nouvelle archive de validation ni copie SDK créée.
+
+
+<a id="shared-movement-model-owner"></a>
+## Modèle C commun et captures indépendantes — T172 P44d
+
+Le propriétaire C RgnMovementModel sert aux modèles de catalogue, aux traces et
+aux callbacks hôtes. L'ABI passe à **21** : remplacer l'ancien type opaque
+RgnHostMovementModel et rgnHostMovementModelDestroy par RgnMovementModel et
+rgnMovementModelDestroy. La factory rgnHostMovementModelCreate reste spécifique
+à ses callbacks. Le Java existant est migré ; aucune ancienne fonction exportée
+ou couche d'alias n'est conservée. [Choix et limites](architecture.md#shared-movement-model-owner).
+
+rgnMovementCatalogueCaptureModel partage uniquement le modèle sélectionné, après
+lookup borné par maximumKeyBytes, sous maximumHandleBytes. Il survit à la fermeture
+du catalogue sans garder sa clé, ses durées ou son directory. Deux captures peuvent
+se fermer indépendamment ; l'owner initial de callbacks refuse toujours tant que
+un dépendant existe pour préserver les stubs. rgnMovementModelBorrowCallbacks
+réutilise le prêt synchrone existant ; ABSENT est réservé aux modèles autonomes,
+UNSUPPORTED à un modèle hôte sans crochet. Garder un modèle n'accorde aucune autorité.
+
+rgnSampledMovementModelCreate consomme une trace complète (firstStep zéro), sa
+révision source et son corps. Le convertisseur existant reçoit une ressource
+PMR bornée ; le work est cumulé entre conversion et makeSampledMovement. Les caps
+handle, scratch de conversion et modèle/trace restent séparés et publics. Le
+rapport inspectable copie révision, work, pic de conversion, taille du handle et
+détail natif. UNAVAILABLE signifie que la frontière a refusé avant un résultat de
+création natif ; le statut de retour garde la cause du refus. Les octets de handle
+ne sont ni la mémoire transitive partagée ni le RSS/métadonnées d'allocateur.
+
+La qualification ajoute cinq catégories C : valeurs (révisions, inspection et
+prêt), contrats (entrées invalides, clé absente et capability manquante), ressources
+(caps exacts/réduits et work cumulé), ownership (captures indépendantes, thread,
+réentrance et stubs hôtes), consommateurs (séquence C++ réelle trace + déclaration,
+validation de trajectoire, coût et jonctions conservés après fermeture des handles).
+Les callbacks hôtes de ce nouveau fixture refusent explicitement la physique ;
+leurs effets/commandes/reçus restent vérifiés par les régressions de composition
+et d'engagement directement concernées, sans annoncer une campagne universelle.
+
+Commandes : build explicite des seules cibles rgn_java,
+rgn_java_movement_model_contract, rgn_java_movement_catalogue_contract,
+rgn_java_source_composition_contract, rgn_java_engagement_contract,
+rgn_java_profile_layout et rgn_java_abi_mismatch dans les arbres actuels. CTest :
+movement-model (cinq), movement-catalogue (cinq), composition-host-table et engagement
+ownership/consumers. JVM : testNativeAbiJava, testMovementCatalogueOwnershipJava,
+testEngagementOwnershipJava, testSourceCompositionChainJava, testSampledSearchJava,
+sous :rgn-java-bindings:. Après génération explicite, exclure buildNative et
+generateFfm, --offline --console=plain, JDK25. Linux conserve --project-cache-dir
+build/gradle/root/cache. Pas de package/install ou nouveau SDK.
+
+Génération locale : **448 sources Java par OS**, arguments **51 576 octets**, cap
+**65 536** inchangé et marge **13 960**. NativeAbi compare taille, alignement et
+tous les champs de RgnMovementModelReport puis rejette la bibliothèque incompatible.
+C++ : formatter épinglé 22.1.8 write/check sur **543 fichiers**, zéro restant ;
+naming ciblé sur **13 fichiers**, **9 unités**, aucun diagnostic ou non-parsé,
+530 fichiers hors scope. Java : deux fichiers formatés, tokens et idempotence
+contrôlés. L'include explicite sampled_movement.h manquant au premier build est
+corrigé ; la reprise réutilise les objets produits, sans reset d'arbre.
+
+Ce préalable ne ferme pas P44d : le terminal de préparation C/Java générique,
+les MovementEndpointQueries et les diagnostics/statistiques complets de séquence
+restent ouverts dans l'audit movement. Backlog global **17/22**. Aucun nouveau
+résultat Studio/Paper, OOM universel ou gain de performance n'est déduit de ce lot.
+
+
+Résultats terminaux du lot propriétaire commun :
+
+| Scope ciblé | Windows | Linux |
+| --- | ---: | ---: |
+| C movement-model, cinq catégories | 5/5 | 5/5 |
+| C movement-catalogue, cinq catégories | 5/5 | 5/5 |
+| C composition-host-table et engagement ownership/consumers | 3/3 | 3/3 |
+| JVM NativeAbi, MovementCatalogueOwnership, EngagementOwnership, SourceCompositionChain, SampledSearch | 5/5 | 5/5 |
+
+Soit **26 CTests et 10 tâches JVM, 36 contrôles ciblés distincts**. Les compilations
+Java Linux et Windows aboutissent avec les sources générées locales ; aucune
+campagne globale n'est inférée. Le cap jextract reste inchangé. Les anciens noms
+opaques/destroy ne subsistent pas dans les consommateurs actifs ou la génération.
+
+Stockage : après fin des tests, retrait de huit exécutables devenus inactifs
+(**8 924 770 octets**) et deux caches Python de contrôle (**15 856 octets**).
+Chemins canoniques, parents non liés, PE/ELF et processus contrôlés avant retrait.
+Build contient ensuite **3 661 852 653 octets logiques (3,66 Go)**. Objets, archives,
+DLL/SO, probes et outils restent réutilisables ; les **115 SVG/folded** et
+steering.txt utilisateur conservent leurs SHA256. Aucune nouvelle archive brute
+ou copie SDK ; les exécutables sélectionnés pourront être reliés depuis les
+objets actuels si une régression future les rend nécessaires.

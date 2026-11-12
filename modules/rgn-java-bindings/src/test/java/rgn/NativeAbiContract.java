@@ -6,6 +6,7 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.concurrent.TimeUnit;
 import rgn.internal.ffm.RgnHostMovementRequest;
+import rgn.internal.ffm.RgnMovementModelReport;
 import rgn.internal.ffm.RgnHostMovementPrediction;
 import rgn.internal.ffm.RgnHostMovementCandidate;
 import rgn.internal.ffm.RgnHostMovementCubicReference;
@@ -124,7 +125,8 @@ public final class NativeAbiContract {
         if (process.exitValue() != 0 || bytes.length > 4096)
             throw new AssertionError("ABI layout probe failed: " + output);
         String[] lines = output.split("\\R");
-        String[] names = {"RgnNavigationCaptureLimits",
+        String[] names = {"RgnMovementModelReport",
+                          "RgnNavigationCaptureLimits",
                           "RgnNavigationCompositionLimits",
                           "RgnNavigationSearchSelection",
                           "RgnNavigationRepairSelection",
@@ -240,6 +242,11 @@ public final class NativeAbiContract {
             throw new AssertionError("C/FFM profile layout mismatch: " + output + " expected " +
                                      Arrays.toString(expected));
         long[][] composition = {
+            {RgnMovementModelReport.sizeof(), RgnMovementModelReport.layout().byteAlignment(),
+             RgnMovementModelReport.model$offset(), RgnMovementModelReport.work$offset(),
+             RgnMovementModelReport.conversionPeakBytes$offset(),
+             RgnMovementModelReport.handleBytes$offset(), RgnMovementModelReport.detail$offset(),
+             RgnMovementModelReport.reserved$offset()},
             {RgnNavigationCaptureLimits.sizeof(),
              RgnNavigationCaptureLimits.layout().byteAlignment(),
              RgnNavigationCaptureLimits.maximumBytes$offset()},

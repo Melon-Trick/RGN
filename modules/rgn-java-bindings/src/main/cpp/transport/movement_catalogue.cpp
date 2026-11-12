@@ -1,6 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "movement_catalogue.h"
-#include "host_movement.h"
+#include "movement/model.h"
 #include <rgn/support/quota_resource.h>
 
 using namespace rgn;

@@ -27,11 +27,12 @@ MovementCreation rgn_java::convertSampledMove(const RgnSampledMove& move,
                                               std::span<const RgnSampledStep> input,
                                               SourceRevision source,
                                               WorkBudget& work,
-                                              MovementBody body) {
+                                              MovementBody body,
+                                              std::pmr::memory_resource& scratch) {
     const auto contact = movementContact(move.contact);
     if (!valid(move.initial) || !contact)
         return {MovementStatus::invalidInput, {}};
-    std::vector<SampledMovementStep> decoded;
+    std::pmr::vector<SampledMovementStep> decoded(&scratch);
     decoded.reserve(input.size());
     for (const auto& item : input) {
         const auto bounds =

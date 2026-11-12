@@ -86,3 +86,54 @@ steering.txt utilisateur et foxglove. Ne pas supprimer les ressources utilisateu
 dans docs/, mettre à jour l'audit/backlog sans cocher une obligation non démontrée,
 commit/push segmentés, puis remplacer entièrement cette action. L'objectif global
 reste actif ; le résultat de P44c n'est pas un journal à recopier ici.
+
+#### Décision avant code — propriétaire commun des modèles
+
+L'audit trouve un seul owner opaque existant, RgnHostMovementModel : thread et
+shared_ptr<const MovementModel>, fermeture refusée tant qu'un dépendant partage
+le modèle. Le nom et la factory sont spécialisés host, le stockage ne l'est pas.
+Le catalogue possède déjà les interpréteurs déclaratifs sous ses quotas ; ses
+entrées savent fournir le même shared_ptr. La préparation de traces utilise déjà
+convertSampledMove et makeSampledMovement. Généraliser cet owner en RgnMovementModel,
+sans alias ancien ni second protocole. La factory host garde son nom spécifique ;
+la destruction devient rgnMovementModelDestroy, commune à toutes les origines.
+Le champ historique hosted de MovementDefinition garde pour cette transition sa
+signification de modèle fourni par l'hôte, qu'il soit interprété ou programmé.
+
+Ajouter une capture du modèle d'une entrée de catalogue, indépendante de son
+directory et sans copie de clé/durations, avec cap du handle et inspection de
+révision/coût fixe. Ajouter une création de trace sous caps séparés : handle,
+conversion temporaire PMR, modèle/trace natifs et work cumulé. Le cap de trace
+reste celui du descripteur existant ; les statistiques ne prétendent pas compter
+les métadonnées de l'allocateur. Réutiliser le convertisseur existant avec une
+ressource scratch fournie plutôt que recopier le décodage. Les captures de stubs
+réutilisent le même helper host et son prêt synchrone, sans registry globale.
+Les factories ne préparent pas de candidat et n'accordent aucun droit d'exécution.
+
+Sources indépendantes relues le 12 novembre : draft C++ shared_ptr pour partage
+et destruction finale ; Oracle Linker 25 pour durée de vie des stubs/arena et
+layouts ABI ; Arrow C Data Interface pour contrat de libération entre runtimes.
+Elles motivent une propriété explicite commune, pas une copie du protocole Arrow.
+Limites : thread propriétaire, hôte coopératif et programmes externes vivants ;
+shared_ptr n'apporte ni concurrence sûre ni rétention automatique d'objets Java.
+Les traces copient O(S) états et leur conversion est O(S) en temps/scratch ; la
+capture de catalogue garde O(1) stockage, lookup O(K log C) déjà fourni par le
+catalogue, hors allocateur/callback et modèles partagés antérieurs.
+
+Écartés : deux types opaques parallèles, alias host déprécié, rétention du
+catalogue entier pour un seul modèle, création d'une déclaration sans contrôle
+mémoire via le builder non quota-isolé, et variante spéciale uniquement host de
+la future préparation. ABI 21 : type opaque/destroy communs, DTO de diagnostic
+nouveau, probes C/FFM et consommateurs adaptés ensemble. Cette unité préalable
+ne ferme pas P44d : préparation générique, endpoint queries, diagnostics de
+séquence et façade Java complète restent à réaliser après qualification.
+
+Garde de propriété précisée avant tests : le refus de destruction tant qu'un modèle
+est partagé ne doit concerner que l'owner initial de callbacks (son arena externe
+doit survivre). Deux captures de modèle natif ne possèdent pas ces callbacks et
+doivent pouvoir libérer leurs références indépendamment ; appliquer use_count à
+tous les handles les bloquerait mutuellement. L'owner commun porte donc ce rôle
+interne, la factory host le sélectionne ; captures et traces libèrent normalement.
+Une capture de modèle hôte doit conserver en Java sa capsule initiale via le prêt
+existant. Le C continue d'imposer cette durée de vie à l'appelant. Aucun second
+mécanisme de destruction ou alias public n'est ajouté.

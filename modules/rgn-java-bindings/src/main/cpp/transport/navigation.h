@@ -19,7 +19,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 20
+    rgnAbiCurrent = 21
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -771,7 +771,33 @@ typedef struct RgnPhase {
     uint64_t extension;
 } RgnPhase;
 
-typedef struct RgnHostMovementModel RgnHostMovementModel;
+typedef struct RgnMovementModel RgnMovementModel;
+/* One model owner for declarations, host callbacks and sampled traces. The
+   handle excludes previously shared model/program storage and allocator metadata.
+   Initial host owners close after their dependents to preserve callbacks; other
+   captures release independently. Owner-thread, non-reentrant. */
+typedef struct RgnMovementModelReport {
+    RgnRevision model;
+    uint64_t work, conversionPeakBytes, handleBytes;
+    uint32_t detail, reserved;
+} RgnMovementModelReport;
+RGN_JAVA_API RgnStatus rgnMovementModelInspect(const RgnMovementModel*, RgnMovementModelReport*);
+/* Same synchronous loan as an engagement: ABSENT only for autonomous models. */
+RGN_JAVA_API RgnStatus rgnMovementModelBorrowCallbacks(const RgnMovementModel*);
+/* Standalone trace: firstStep must be zero and stepCount match the full input.
+   move.maximumBytes bounds native trace/model storage. Other caps bound scratch
+   conversion and the fixed owner separately; work is cumulative, never reset. */
+RGN_JAVA_API RgnStatus rgnSampledMovementModelCreate(const RgnSampledMove*,
+                                                     const RgnSampledStep*,
+                                                     uint64_t stepCount,
+                                                     RgnRevision source,
+                                                     uint64_t body,
+                                                     uint64_t work,
+                                                     uint64_t conversionBytes,
+                                                     uint64_t maximumHandleBytes,
+                                                     RgnMovementModel**,
+                                                     RgnMovementModelReport*);
+
 typedef struct RgnHostMovementRequest {
     RgnState initial, terminal;
     uint64_t body;
@@ -916,9 +942,9 @@ typedef struct RgnHostMovementDefinition {
    destruction. Owner-thread calls only. The byte count excludes allocator metadata. */
 RGN_JAVA_API RgnStatus rgnHostMovementModelCreate(const RgnHostMovementDefinition*,
                                                   uint64_t maximumBytes,
-                                                  RgnHostMovementModel**,
+                                                  RgnMovementModel**,
                                                   uint64_t* retainedBytes);
-RGN_JAVA_API RgnStatus rgnHostMovementModelDestroy(RgnHostMovementModel*);
+RGN_JAVA_API RgnStatus rgnMovementModelDestroy(RgnMovementModel*);
 
 typedef struct RgnPlanReport {
     uint64_t work, phases;
@@ -2843,7 +2869,7 @@ rgnNavigationProfileAssembleWithGravityTransfers(const RgnNavigationProfileAssem
    cannot also carry a gravity transfer. Both tables are borrowed for assembly. */
 typedef struct RgnProfileHostMovement {
     uint64_t catalogueIndex;
-    const RgnHostMovementModel* model;
+    const RgnMovementModel* model;
     double generationDistance, duration;
 } RgnProfileHostMovement;
 typedef struct RgnProfileMovementExtensions {
@@ -5095,7 +5121,7 @@ typedef struct RgnMovementDescription {
 typedef struct RgnMovementDefinition {
     RgnRevision model;
     const RgnMovementDescription* description;
-    const RgnHostMovementModel* hosted;
+    const RgnMovementModel* hosted;
 } RgnMovementDefinition;
 typedef struct RgnMovementCatalogueRow {
     RgnSteeringKey key;
@@ -5152,6 +5178,14 @@ RGN_JAVA_API RgnStatus rgnMovementCatalogueFind(const RgnMovementCatalogue*,
                                                 RgnSteeringKey,
                                                 uint64_t maximumKeyBytes,
                                                 RgnMovementCatalogueEntry*);
+/* Capture only the selected model, not the directory/key/durations. Borrowed
+   host program/callback lifetimes still apply after the catalogue is closed. */
+RGN_JAVA_API RgnStatus rgnMovementCatalogueCaptureModel(const RgnMovementCatalogue*,
+                                                        RgnSteeringKey,
+                                                        uint64_t maximumKeyBytes,
+                                                        uint64_t maximumHandleBytes,
+                                                        RgnMovementModel**,
+                                                        RgnMovementModelReport*);
 RGN_JAVA_API RgnStatus rgnMovementCatalogueDestroy(RgnMovementCatalogue*);
 /* Existing catalogue/extension lists must be absent with owned availability.
  * input.catalogue must match its revision. Selection is explicit, including empty.

@@ -22,6 +22,15 @@ int main(void) {
            offsetof(RgnNavigationSectionInfo, steeringRecipe));
 #define COMPOSITION_LAYOUT(type, field)                                                            \
     printf("%s %zu %zu %zu\n", #type, sizeof(type), _Alignof(type), offsetof(type, field))
+    printf("RgnMovementModelReport %zu %zu %zu %zu %zu %zu %zu %zu\n",
+           sizeof(RgnMovementModelReport),
+           _Alignof(RgnMovementModelReport),
+           offsetof(RgnMovementModelReport, model),
+           offsetof(RgnMovementModelReport, work),
+           offsetof(RgnMovementModelReport, conversionPeakBytes),
+           offsetof(RgnMovementModelReport, handleBytes),
+           offsetof(RgnMovementModelReport, detail),
+           offsetof(RgnMovementModelReport, reserved));
     COMPOSITION_LAYOUT(RgnNavigationCaptureLimits, maximumBytes);
     COMPOSITION_LAYOUT(RgnNavigationCompositionLimits, maximumBytes);
     COMPOSITION_LAYOUT(RgnNavigationSearchSelection, maximumBytes);

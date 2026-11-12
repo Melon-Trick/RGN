@@ -1,3 +1,14 @@
+<!-- Scope courant : T172 P44d, owner commun des modèles -->
+Scope ciblé : rgn_java_movement_model_contract, cinq catégories valeurs/contrats/
+ressources/ownership/consommateurs ; régressions C movement-catalogue (cinq),
+composition-host-table et engagement ownership/consumers après destruction commune.
+JVM : NativeAbi, MovementCatalogueOwnership, EngagementOwnership et
+SourceCompositionChain et SampledSearch ; pas de campagne Kernel/Studio/Paper. Build ciblé rgn_java,
+les quatre exécutables C de ces lots, profile_layout et abi_mismatch, arbres actuels.
+Génération FFM locale sur les deux OS puis Java, sans package/install/copie SDK.
+Le nouveau consommateur prépare une vraie séquence C++ trace + déclaration ;
+les effets/reçus hôtes restent vérifiés par les régressions déjà concernées.
+
 # Validation pendant la conception de la refonte
 
 P44c façade et prêt : cinq Engagement{Values,Contracts,Resources,Ownership,Consumers}Java
