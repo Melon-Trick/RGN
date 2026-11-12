@@ -19,7 +19,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 12
+    rgnAbiCurrent = 13
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -5081,6 +5081,227 @@ RGN_JAVA_API RgnStatus rgnNavigationContextSource(const RgnMovementSourceCallbac
                                                   RgnNavigationContext**,
                                                   RgnNavigationContextReport*);
 RGN_JAVA_API RgnStatus rgnMovementSourceEmit(uint64_t token, const RgnMovementTransition*);
+
+/* Geometry resources. Build callbacks are borrowed synchronously; consumers
+ * retain the native immutable value, not these owner-thread handles.
+ * Reentrant calls return before touching outputs; always check the return status.
+ * Once required output pointers are present, other refusals initialize records/counts.
+ * Detail zero means no typed result was produced. Shared accessible
+ * payload is counted once at its geometry owner, not summed across contexts. */
+typedef struct RgnGroundMesh RgnGroundMesh;
+typedef struct RgnVolume RgnVolume;
+enum {
+    rgnGeometryFree = 0,
+    rgnGeometryBlocked = 1,
+    rgnGeometryMixed = 2,
+    rgnGeometryUnknown = 3,
+    rgnGeometryMixedUnknown = 4
+};
+enum {
+    rgnMeshUnavailable = 0,
+    rgnMeshBuilt = 1,
+    rgnMeshEmpty = 2,
+    rgnMeshInvalidInput = 3,
+    rgnMeshInvalidSettings = 4,
+    rgnMeshPrecisionLoss = 5,
+    rgnMeshNumericRange = 6,
+    rgnMeshWorkLimit = 7,
+    rgnMeshCellLimit = 8,
+    rgnMeshTemporaryMemoryLimit = 9,
+    rgnMeshRetainedMemoryLimit = 10,
+    rgnMeshAllocationFailure = 11,
+    rgnMeshResourceFailure = 12,
+    rgnMeshBackendFailure = 13,
+    rgnMeshReentrant = 14
+};
+enum {
+    rgnVolumeUnavailable = 0,
+    rgnVolumeReady = 1,
+    rgnVolumeOutside = 2,
+    rgnVolumeInvalidInput = 3,
+    rgnVolumeInvalidSettings = 4,
+    rgnVolumeNumericRange = 5,
+    rgnVolumeWorkLimit = 6,
+    rgnVolumeCellLimit = 7,
+    rgnVolumeTemporaryMemoryLimit = 8,
+    rgnVolumeRetainedMemoryLimit = 9,
+    rgnVolumeAllocationFailure = 10,
+    rgnVolumeResourceFailure = 11,
+    rgnVolumeCallbackFailure = 12,
+    rgnVolumeStale = 13,
+    rgnVolumeStopped = 14,
+    rgnVolumeMissingData = 15,
+    rgnVolumeUnsupported = 16
+};
+typedef struct RgnGroundMeshBuildInput {
+    const RgnGroundGeometryInput* geometry;
+    const RgnTriangle* triangles;
+    uint64_t triangleCount, work, inputBytes;
+    const RgnGroundMesh* resident;
+    /* 0: ordinary build (no resident); 1: retain/try the native reuse witness.
+     * A nonmatching hint builds once under this same grant; inspect topologyReused. */
+    uint32_t topologyReuse, reserved;
+} RgnGroundMeshBuildInput;
+typedef struct RgnGroundMeshStatistics {
+    uint64_t work, peakTemporaryBytes, retainedBytes, peakRetainedBytes, controlBytes;
+    int32_t cellsX, cellsZ, heightVoxels, radiusVoxels, climbVoxels;
+    uint32_t topologyReused;
+} RgnGroundMeshStatistics;
+typedef struct RgnGroundMeshBuildReport {
+    uint32_t status, detail;
+    uint64_t work;
+    RgnGroundMeshStatistics statistics;
+    uint64_t conversionBytes, transportControlBytes;
+} RgnGroundMeshBuildReport;
+typedef struct RgnGroundMeshSettings {
+    double cellSize, cellHeight, bodyHeight, bodyRadius, climb, inputError;
+    float slopeDegrees, contourErrorCells;
+    int32_t edgeLengthCells, minimumRegionCells, mergeRegionCells, verticesPerPolygon;
+} RgnGroundMeshSettings;
+typedef struct RgnGroundMeshInfo {
+    RgnRevision revision;
+    RgnVec3 origin;
+    uint32_t up, reserved;
+    RgnGroundMeshSettings settings;
+    RgnGroundMeshStatistics statistics;
+    uint64_t vertices, polygons, corners;
+} RgnGroundMeshInfo;
+typedef struct RgnGroundPolygon {
+    uint64_t firstCorner, cornerCount;
+    RgnVec3 center;
+} RgnGroundPolygon;
+typedef struct RgnGroundCorner {
+    uint32_t vertex, neighbor, hasNeighbor, reserved;
+} RgnGroundCorner;
+typedef struct RgnVolumeBuildInput {
+    RgnRevision revision;
+    RgnVec3 origin;
+    RgnBounds localBounds;
+    uint32_t maximumDepth, reserved;
+    uint64_t temporaryBytes, retainedBytes, cells, work;
+} RgnVolumeBuildInput;
+typedef struct RgnVolumeStatistics {
+    uint64_t work, classifications, cells, branches, leaves, freeLeaves, blockedLeaves, mixedLeaves,
+        unknownLeaves, peakTemporaryBytes, retainedBytes, peakRetainedBytes, controlBytes,
+        descriptorBytes;
+    uint32_t deepestLeaf, reserved;
+} RgnVolumeStatistics;
+typedef struct RgnVolumeBuildReport {
+    uint32_t status, detail;
+    uint64_t work;
+    RgnVolumeStatistics statistics;
+    uint64_t transportControlBytes;
+} RgnVolumeBuildReport;
+typedef struct RgnVolumeInfo {
+    RgnRevision revision;
+    RgnVec3 origin;
+    RgnBounds localBounds;
+    uint32_t maximumDepth, fullyKnown;
+    RgnVolumeStatistics statistics;
+} RgnVolumeInfo;
+/* Cell identities are meaningful only under their source revision. */
+typedef struct RgnVolumeCellRef {
+    RgnRevision revision;
+    uint32_t value, reserved;
+} RgnVolumeCellRef;
+typedef struct RgnVolumeCell {
+    RgnVolumeCellRef reference;
+    RgnBounds bounds;
+    uint32_t region, depth, leaf, reserved;
+} RgnVolumeCell;
+typedef struct RgnVolumeQueryLimits {
+    uint64_t work, scratchBytes;
+} RgnVolumeQueryLimits;
+typedef struct RgnVolumeQueryReport {
+    RgnRevision revision;
+    uint32_t status, detail;
+    uint64_t work, peakTemporaryBytes, visitedCells, offeredCells;
+    uint32_t callbackStatus, reserved;
+} RgnVolumeQueryReport;
+typedef struct RgnVolumeCellResult {
+    RgnVolumeQueryReport report;
+    RgnVolumeCell cell;
+    uint32_t hasCell, reserved;
+} RgnVolumeCellResult;
+typedef struct RgnVolumeRegionResult {
+    RgnVolumeQueryReport report;
+    uint32_t region, hasRegion;
+} RgnVolumeRegionResult;
+/* READY continues; CANCELLED stops; WORK_LIMIT refuses callback work.
+ * Other statuses are callback failures. Native STOPPED and callbackStatus
+ * distinguish these callback refusals from a native traversal budget refusal.
+ * Cell is borrowed only during this call. Work is cooperative/cumulative. */
+typedef RgnStatus (*RgnVolumeCellVisitor)(void*,
+                                          const RgnVolumeCell*,
+                                          uint64_t available,
+                                          uint64_t* work);
+typedef struct RgnVolumeSourceLimits {
+    uint64_t bytes, scratchBytes, proposalsPerState;
+} RgnVolumeSourceLimits;
+RGN_JAVA_API RgnStatus rgnGroundMeshBuild(const RgnGroundMeshBuildInput*,
+                                          RgnGroundMesh**,
+                                          RgnGroundMeshBuildReport*);
+RGN_JAVA_API RgnStatus rgnGroundMeshInspect(const RgnGroundMesh*, RgnGroundMeshInfo*);
+/* Pages copy min(capacity, size-first) elements. All work is checked first;
+ * written=0 on refusal after the reentrant fence, elements untouched.
+ * No allocation/cached cursor; caller output/callback/allocator costs are separate. */
+RGN_JAVA_API RgnStatus rgnGroundMeshVertices(const RgnGroundMesh*,
+                                             uint64_t first,
+                                             RgnVec3*,
+                                             uint64_t capacity,
+                                             uint64_t work,
+                                             uint64_t* written);
+RGN_JAVA_API RgnStatus rgnGroundMeshPolygons(const RgnGroundMesh*,
+                                             uint64_t first,
+                                             RgnGroundPolygon*,
+                                             uint64_t capacity,
+                                             uint64_t work,
+                                             uint64_t* written);
+RGN_JAVA_API RgnStatus rgnGroundMeshCorners(const RgnGroundMesh*,
+                                            uint64_t first,
+                                            RgnGroundCorner*,
+                                            uint64_t capacity,
+                                            uint64_t work,
+                                            uint64_t* written);
+RGN_JAVA_API RgnStatus rgnGroundMeshDestroy(RgnGroundMesh*);
+RGN_JAVA_API RgnStatus rgnVolumeBuild(
+    const RgnVolumeBuildInput*, RgnVolumeClassify, void*, RgnVolume**, RgnVolumeBuildReport*);
+RGN_JAVA_API RgnStatus rgnVolumeInspect(const RgnVolume*, RgnVolumeInfo*);
+RGN_JAVA_API RgnStatus rgnVolumeLocate(const RgnVolume*,
+                                       RgnVec3 local,
+                                       const RgnVolumeQueryLimits*,
+                                       RgnVolumeCellResult*);
+RGN_JAVA_API RgnStatus rgnVolumeCellRead(const RgnVolume*,
+                                         const RgnVolumeCellRef*,
+                                         const RgnVolumeQueryLimits*,
+                                         RgnVolumeCellResult*);
+RGN_JAVA_API RgnStatus rgnVolumeClassifyRegion(const RgnVolume*,
+                                               const RgnBounds* local,
+                                               const RgnVolumeQueryLimits*,
+                                               RgnVolumeRegionResult*);
+RGN_JAVA_API RgnStatus rgnVolumeVisit(const RgnVolume*,
+                                      const RgnBounds* local,
+                                      const RgnVolumeQueryLimits*,
+                                      RgnVolumeCellVisitor,
+                                      void*,
+                                      RgnVolumeQueryReport*);
+RGN_JAVA_API RgnStatus rgnVolumeDestroy(RgnVolume*);
+RGN_JAVA_API RgnStatus rgnNavigationContextGroundMesh(const RgnGroundMesh*,
+                                                      const RgnGroundProfileSource*,
+                                                      RgnGroundSample,
+                                                      void*,
+                                                      const RgnNavigationRegistries*,
+                                                      const RgnNavigationContextLimits*,
+                                                      RgnNavigationContext**,
+                                                      RgnNavigationContextReport*);
+RGN_JAVA_API RgnStatus rgnNavigationContextVolumeResource(const RgnVolume*,
+                                                          const RgnVolumeSourceLimits*,
+                                                          const RgnVolumeVariant*,
+                                                          uint64_t variantCount,
+                                                          const RgnNavigationRegistries*,
+                                                          const RgnNavigationContextLimits*,
+                                                          RgnNavigationContext**,
+                                                          RgnNavigationContextReport*);
 
 #ifdef __cplusplus
 }

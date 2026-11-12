@@ -506,6 +506,34 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
         // One bounded file per platform, overwritten on each opted-in generation.
         // A argument units: O(A) encoding/file bytes. The Java launcher expands it;
         // native command length stays independent of the selected API's size.
+        for (name in listOf("rgnGroundMeshBuild", "rgnGroundMeshInspect", "rgnGroundMeshVertices",
+            "rgnGroundMeshPolygons", "rgnGroundMeshCorners", "rgnGroundMeshDestroy",
+            "rgnVolumeBuild", "rgnVolumeInspect", "rgnVolumeLocate", "rgnVolumeCellRead",
+            "rgnVolumeClassifyRegion", "rgnVolumeVisit", "rgnVolumeDestroy",
+            "rgnNavigationContextGroundMesh", "rgnNavigationContextVolumeResource"))
+            arguments.addAll(listOf("--include-function", name))
+        for (name in listOf("RgnGroundMeshBuildInput", "RgnGroundMeshStatistics",
+            "RgnGroundMeshBuildReport", "RgnGroundMeshSettings", "RgnGroundMeshInfo",
+            "RgnGroundPolygon", "RgnGroundCorner", "RgnVolumeBuildInput", "RgnVolumeStatistics",
+            "RgnVolumeBuildReport", "RgnVolumeInfo", "RgnVolumeCellRef", "RgnVolumeCell",
+            "RgnVolumeQueryLimits", "RgnVolumeQueryReport", "RgnVolumeCellResult",
+            "RgnVolumeRegionResult", "RgnVolumeSourceLimits"))
+            arguments.addAll(listOf("--include-struct", name, "--include-typedef", name))
+        for (name in listOf("RgnGroundMesh", "RgnVolume", "RgnVolumeCellVisitor"))
+            arguments.addAll(listOf("--include-typedef", name))
+        for (name in listOf("rgnGeometryFree", "rgnGeometryBlocked", "rgnGeometryMixed",
+            "rgnGeometryUnknown", "rgnGeometryMixedUnknown", "rgnMeshUnavailable", "rgnMeshBuilt",
+            "rgnMeshEmpty", "rgnMeshInvalidInput", "rgnMeshInvalidSettings",
+            "rgnMeshPrecisionLoss", "rgnMeshNumericRange", "rgnMeshWorkLimit", "rgnMeshCellLimit",
+            "rgnMeshTemporaryMemoryLimit", "rgnMeshRetainedMemoryLimit",
+            "rgnMeshAllocationFailure", "rgnMeshResourceFailure", "rgnMeshBackendFailure",
+            "rgnMeshReentrant", "rgnVolumeUnavailable", "rgnVolumeReady", "rgnVolumeOutside",
+            "rgnVolumeInvalidInput", "rgnVolumeInvalidSettings", "rgnVolumeNumericRange",
+            "rgnVolumeWorkLimit", "rgnVolumeCellLimit", "rgnVolumeTemporaryMemoryLimit",
+            "rgnVolumeRetainedMemoryLimit", "rgnVolumeAllocationFailure",
+            "rgnVolumeResourceFailure", "rgnVolumeCallbackFailure", "rgnVolumeStale",
+            "rgnVolumeStopped", "rgnVolumeMissingData", "rgnVolumeUnsupported"))
+            arguments.addAll(listOf("--include-constant", name))
         val encoded = arguments.joinToString("\n", postfix = "\n", transform = ::quoteJavaArgument)
             .toByteArray(Charsets.UTF_8)
         require(maximumArgumentBytes.get() > 0 && encoded.size.toLong() <= maximumArgumentBytes.get()) {

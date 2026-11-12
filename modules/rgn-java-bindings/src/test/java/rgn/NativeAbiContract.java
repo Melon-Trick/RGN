@@ -38,6 +38,24 @@ import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnPlanarControlSelection;
 import rgn.internal.ffm.RgnRotationInput;
 import rgn.internal.ffm.RgnPlacementRotation;
+import rgn.internal.ffm.RgnGroundMeshBuildInput;
+import rgn.internal.ffm.RgnGroundMeshStatistics;
+import rgn.internal.ffm.RgnGroundMeshBuildReport;
+import rgn.internal.ffm.RgnGroundMeshSettings;
+import rgn.internal.ffm.RgnGroundMeshInfo;
+import rgn.internal.ffm.RgnGroundPolygon;
+import rgn.internal.ffm.RgnGroundCorner;
+import rgn.internal.ffm.RgnVolumeBuildInput;
+import rgn.internal.ffm.RgnVolumeStatistics;
+import rgn.internal.ffm.RgnVolumeBuildReport;
+import rgn.internal.ffm.RgnVolumeInfo;
+import rgn.internal.ffm.RgnVolumeCellRef;
+import rgn.internal.ffm.RgnVolumeCell;
+import rgn.internal.ffm.RgnVolumeQueryLimits;
+import rgn.internal.ffm.RgnVolumeQueryReport;
+import rgn.internal.ffm.RgnVolumeCellResult;
+import rgn.internal.ffm.RgnVolumeRegionResult;
+import rgn.internal.ffm.RgnVolumeSourceLimits;
 import rgn.internal.ffm.RgnGroundSamplingProvider;
 import rgn.internal.ffm.RgnNavigationGroundDomain;
 import rgn.internal.ffm.RgnNavigationVolumeDomain;
@@ -153,7 +171,25 @@ public final class NativeAbiContract {
                           "RgnMovementSourceCallbacks",
                           "RgnPlanarControlSelection",
                           "RgnRotationInput",
-                          "RgnPlacementRotation"};
+                          "RgnPlacementRotation",
+                          "RgnGroundMeshBuildInput",
+                          "RgnGroundMeshStatistics",
+                          "RgnGroundMeshBuildReport",
+                          "RgnGroundMeshSettings",
+                          "RgnGroundMeshInfo",
+                          "RgnGroundPolygon",
+                          "RgnGroundCorner",
+                          "RgnVolumeBuildInput",
+                          "RgnVolumeStatistics",
+                          "RgnVolumeBuildReport",
+                          "RgnVolumeInfo",
+                          "RgnVolumeCellRef",
+                          "RgnVolumeCell",
+                          "RgnVolumeQueryLimits",
+                          "RgnVolumeQueryReport",
+                          "RgnVolumeCellResult",
+                          "RgnVolumeRegionResult",
+                          "RgnVolumeSourceLimits"};
         if (lines.length != names.length + 1)
             throw new AssertionError("Unexpected C layout records: " + output);
         long[] actual = Arrays.stream(lines[0].split("\\s+")).mapToLong(Long::parseLong).toArray();
@@ -337,7 +373,100 @@ public final class NativeAbiContract {
             {RgnPlacementRotation.sizeof(), RgnPlacementRotation.layout().byteAlignment(),
              RgnPlacementRotation.rotation$offset(),
              RgnPlacementRotation.maximumPositionError$offset(),
-             RgnPlacementRotation.maximumVelocityError$offset()}};
+             RgnPlacementRotation.maximumVelocityError$offset()},
+            {RgnGroundMeshBuildInput.sizeof(), RgnGroundMeshBuildInput.layout().byteAlignment(),
+             RgnGroundMeshBuildInput.geometry$offset(), RgnGroundMeshBuildInput.triangles$offset(),
+             RgnGroundMeshBuildInput.triangleCount$offset(), RgnGroundMeshBuildInput.work$offset(),
+             RgnGroundMeshBuildInput.inputBytes$offset(), RgnGroundMeshBuildInput.resident$offset(),
+             RgnGroundMeshBuildInput.topologyReuse$offset(),
+             RgnGroundMeshBuildInput.reserved$offset()},
+            {RgnGroundMeshStatistics.sizeof(), RgnGroundMeshStatistics.layout().byteAlignment(),
+             RgnGroundMeshStatistics.work$offset(),
+             RgnGroundMeshStatistics.peakTemporaryBytes$offset(),
+             RgnGroundMeshStatistics.retainedBytes$offset(),
+             RgnGroundMeshStatistics.peakRetainedBytes$offset(),
+             RgnGroundMeshStatistics.controlBytes$offset(), RgnGroundMeshStatistics.cellsX$offset(),
+             RgnGroundMeshStatistics.cellsZ$offset(), RgnGroundMeshStatistics.heightVoxels$offset(),
+             RgnGroundMeshStatistics.radiusVoxels$offset(),
+             RgnGroundMeshStatistics.climbVoxels$offset(),
+             RgnGroundMeshStatistics.topologyReused$offset()},
+            {RgnGroundMeshBuildReport.sizeof(), RgnGroundMeshBuildReport.layout().byteAlignment(),
+             RgnGroundMeshBuildReport.status$offset(), RgnGroundMeshBuildReport.detail$offset(),
+             RgnGroundMeshBuildReport.work$offset(), RgnGroundMeshBuildReport.statistics$offset(),
+             RgnGroundMeshBuildReport.conversionBytes$offset(),
+             RgnGroundMeshBuildReport.transportControlBytes$offset()},
+            {RgnGroundMeshSettings.sizeof(), RgnGroundMeshSettings.layout().byteAlignment(),
+             RgnGroundMeshSettings.cellSize$offset(), RgnGroundMeshSettings.cellHeight$offset(),
+             RgnGroundMeshSettings.bodyHeight$offset(), RgnGroundMeshSettings.bodyRadius$offset(),
+             RgnGroundMeshSettings.climb$offset(), RgnGroundMeshSettings.inputError$offset(),
+             RgnGroundMeshSettings.slopeDegrees$offset(),
+             RgnGroundMeshSettings.contourErrorCells$offset(),
+             RgnGroundMeshSettings.edgeLengthCells$offset(),
+             RgnGroundMeshSettings.minimumRegionCells$offset(),
+             RgnGroundMeshSettings.mergeRegionCells$offset(),
+             RgnGroundMeshSettings.verticesPerPolygon$offset()},
+            {RgnGroundMeshInfo.sizeof(), RgnGroundMeshInfo.layout().byteAlignment(),
+             RgnGroundMeshInfo.revision$offset(), RgnGroundMeshInfo.origin$offset(),
+             RgnGroundMeshInfo.up$offset(), RgnGroundMeshInfo.reserved$offset(),
+             RgnGroundMeshInfo.settings$offset(), RgnGroundMeshInfo.statistics$offset(),
+             RgnGroundMeshInfo.vertices$offset(), RgnGroundMeshInfo.polygons$offset(),
+             RgnGroundMeshInfo.corners$offset()},
+            {RgnGroundPolygon.sizeof(), RgnGroundPolygon.layout().byteAlignment(),
+             RgnGroundPolygon.firstCorner$offset(), RgnGroundPolygon.cornerCount$offset(),
+             RgnGroundPolygon.center$offset()},
+            {RgnGroundCorner.sizeof(), RgnGroundCorner.layout().byteAlignment(),
+             RgnGroundCorner.vertex$offset(), RgnGroundCorner.neighbor$offset(),
+             RgnGroundCorner.hasNeighbor$offset(), RgnGroundCorner.reserved$offset()},
+            {RgnVolumeBuildInput.sizeof(), RgnVolumeBuildInput.layout().byteAlignment(),
+             RgnVolumeBuildInput.revision$offset(), RgnVolumeBuildInput.origin$offset(),
+             RgnVolumeBuildInput.localBounds$offset(), RgnVolumeBuildInput.maximumDepth$offset(),
+             RgnVolumeBuildInput.reserved$offset(), RgnVolumeBuildInput.temporaryBytes$offset(),
+             RgnVolumeBuildInput.retainedBytes$offset(), RgnVolumeBuildInput.cells$offset(),
+             RgnVolumeBuildInput.work$offset()},
+            {RgnVolumeStatistics.sizeof(), RgnVolumeStatistics.layout().byteAlignment(),
+             RgnVolumeStatistics.work$offset(), RgnVolumeStatistics.classifications$offset(),
+             RgnVolumeStatistics.cells$offset(), RgnVolumeStatistics.branches$offset(),
+             RgnVolumeStatistics.leaves$offset(), RgnVolumeStatistics.freeLeaves$offset(),
+             RgnVolumeStatistics.blockedLeaves$offset(), RgnVolumeStatistics.mixedLeaves$offset(),
+             RgnVolumeStatistics.unknownLeaves$offset(),
+             RgnVolumeStatistics.peakTemporaryBytes$offset(),
+             RgnVolumeStatistics.retainedBytes$offset(),
+             RgnVolumeStatistics.peakRetainedBytes$offset(),
+             RgnVolumeStatistics.controlBytes$offset(),
+             RgnVolumeStatistics.descriptorBytes$offset(), RgnVolumeStatistics.deepestLeaf$offset(),
+             RgnVolumeStatistics.reserved$offset()},
+            {RgnVolumeBuildReport.sizeof(), RgnVolumeBuildReport.layout().byteAlignment(),
+             RgnVolumeBuildReport.status$offset(), RgnVolumeBuildReport.detail$offset(),
+             RgnVolumeBuildReport.work$offset(), RgnVolumeBuildReport.statistics$offset(),
+             RgnVolumeBuildReport.transportControlBytes$offset()},
+            {RgnVolumeInfo.sizeof(), RgnVolumeInfo.layout().byteAlignment(),
+             RgnVolumeInfo.revision$offset(), RgnVolumeInfo.origin$offset(),
+             RgnVolumeInfo.localBounds$offset(), RgnVolumeInfo.maximumDepth$offset(),
+             RgnVolumeInfo.fullyKnown$offset(), RgnVolumeInfo.statistics$offset()},
+            {RgnVolumeCellRef.sizeof(), RgnVolumeCellRef.layout().byteAlignment(),
+             RgnVolumeCellRef.revision$offset(), RgnVolumeCellRef.value$offset(),
+             RgnVolumeCellRef.reserved$offset()},
+            {RgnVolumeCell.sizeof(), RgnVolumeCell.layout().byteAlignment(),
+             RgnVolumeCell.reference$offset(), RgnVolumeCell.bounds$offset(),
+             RgnVolumeCell.region$offset(), RgnVolumeCell.depth$offset(),
+             RgnVolumeCell.leaf$offset(), RgnVolumeCell.reserved$offset()},
+            {RgnVolumeQueryLimits.sizeof(), RgnVolumeQueryLimits.layout().byteAlignment(),
+             RgnVolumeQueryLimits.work$offset(), RgnVolumeQueryLimits.scratchBytes$offset()},
+            {RgnVolumeQueryReport.sizeof(), RgnVolumeQueryReport.layout().byteAlignment(),
+             RgnVolumeQueryReport.revision$offset(), RgnVolumeQueryReport.status$offset(),
+             RgnVolumeQueryReport.detail$offset(), RgnVolumeQueryReport.work$offset(),
+             RgnVolumeQueryReport.peakTemporaryBytes$offset(),
+             RgnVolumeQueryReport.visitedCells$offset(), RgnVolumeQueryReport.offeredCells$offset(),
+             RgnVolumeQueryReport.callbackStatus$offset(), RgnVolumeQueryReport.reserved$offset()},
+            {RgnVolumeCellResult.sizeof(), RgnVolumeCellResult.layout().byteAlignment(),
+             RgnVolumeCellResult.report$offset(), RgnVolumeCellResult.cell$offset(),
+             RgnVolumeCellResult.hasCell$offset(), RgnVolumeCellResult.reserved$offset()},
+            {RgnVolumeRegionResult.sizeof(), RgnVolumeRegionResult.layout().byteAlignment(),
+             RgnVolumeRegionResult.report$offset(), RgnVolumeRegionResult.region$offset(),
+             RgnVolumeRegionResult.hasRegion$offset()},
+            {RgnVolumeSourceLimits.sizeof(), RgnVolumeSourceLimits.layout().byteAlignment(),
+             RgnVolumeSourceLimits.bytes$offset(), RgnVolumeSourceLimits.scratchBytes$offset(),
+             RgnVolumeSourceLimits.proposalsPerState$offset()}};
         for (int index = 0; index < names.length; ++index) {
             String[] fields = lines[index + 1].split("\\s+");
             if (fields.length != composition[index].length + 1 || !fields[0].equals(names[index]))

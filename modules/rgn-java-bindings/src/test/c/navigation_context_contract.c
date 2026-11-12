@@ -13,7 +13,6 @@
     #include <pthread.h>
 #endif
 
-#define CREDITS 10000000
 static void check(int valid, int line) {
     if (!valid) {
         fprintf(stderr, "context contract failed at line %d\n", line);
@@ -34,37 +33,8 @@ typedef struct Host {
     RgnAgentRequest* request;
     int reentered;
 } Host;
-static const RgnTriangle triangles[] = {{{0, 0, 0}, {0, 0, 8}, {8, 0, 8}},
-                                        {{0, 0, 0}, {8, 0, 8}, {8, 0, 0}}};
-static const RgnGroundGeometryInput ground = {.revision = {7, 1},
-                                              .localBounds = {{-1, -1, -1}, {9, 4, 9}},
-                                              .up = rgnPositiveY,
-                                              .cellSize = .5,
-                                              .cellHeight = .25,
-                                              .bodyHeight = 1,
-                                              .bodyRadius = .2,
-                                              .climb = .5,
-                                              .inputError = 1e-5,
-                                              .slopeDegrees = 45,
-                                              .contourErrorCells = 1.3F,
-                                              .edgeLengthCells = 12,
-                                              .verticesPerPolygon = 6,
-                                              .temporaryBytes = 1 << 22,
-                                              .retainedBytes = 1 << 20,
-                                              .cells = 1024};
-static const RgnGroundProfileSource groundSource = {1, 1, 128, 1 << 20};
-static const RgnVolumeRegionInput volume = {.localBounds = {{0, 0, 0}, {8, 8, 8}},
-                                            .maximumDepth = 2,
-                                            .temporaryBytes = 1 << 20,
-                                            .retainedBytes = 1 << 20,
-                                            .cells = 1024,
-                                            .sourceBytes = 1 << 20,
-                                            .sourceScratchBytes = 1 << 20,
-                                            .proposalsPerState = 128};
-static const RgnVolumeVariant variant = {{0, 0, 0}, 0};
-static const RgnRevision worldRevision = {7, 1}, requestRevision = {22, 1};
-static const RgnSessionRevisions revisions = {{23, 1}, {24, 1}};
-static const RgnNavigationContextLimits limits = {0, 0, 1, 65536, CREDITS, 1024};
+#include "geometry_resource_fixture.h"
+static int resourceContexts;
 static RgnState initial(int flying) {
     return (RgnState){
         .position = {1, flying ? 2 : .5, 1}, .hasSupport = !flying, .support = flying ? 0 : 1};
@@ -74,6 +44,7 @@ static RgnState terminal(int flying) {
     value.position.x = 7;
     return value;
 }
+
 static RgnStatus sample(void* user,
                         uint32_t polygon,
                         const RgnVec3* position,
@@ -542,37 +513,101 @@ static void drive(RgnPlan* plan, int flying, int repair) {
         .source = worldRevision, .state = initial(flying), .body = 42, .version = 1};
     driveFrom(plan, repair, observed, (RgnRevision){45, 1});
 }
+static void resourcePair(int flying, Host* hosts, RgnNavigationContext** contexts) {
+    RgnNavigationContextReport reports[2];
+    const RgnNavigationRegistries registries = {
+        selectedFactory ? rgnTestSearchRegistry(selectedFactory) : NULL,
+        selectedRepair ? rgnTestIncrementalRegistry(selectedRepair) : NULL};
+    if (flying) {
+        const RgnVolumeBuildInput input = {.revision = worldRevision,
+                                           .origin = volume.origin,
+                                           .localBounds = volume.localBounds,
+                                           .maximumDepth = volume.maximumDepth,
+                                           .temporaryBytes = volume.temporaryBytes,
+                                           .retainedBytes = volume.retainedBytes,
+                                           .cells = volume.cells,
+                                           .work = CREDITS};
+        RgnVolume* geometry = NULL;
+        RgnVolumeBuildReport built;
+        REQUIRE(rgnVolumeBuild(&input, classify, &hosts[0], &geometry, &built) == rgnReady);
+        const uint64_t classified = hosts[0].classifications;
+        const RgnVolumeSourceLimits source = {
+            volume.sourceBytes, volume.sourceScratchBytes, volume.proposalsPerState};
+        for (int i = 0; i < 2; ++i)
+            REQUIRE(
+                rgnNavigationContextVolumeResource(
+                    geometry, &source, &variant, 1, &registries, &limits, &contexts[i], &reports[i])
+                == rgnReady);
+        REQUIRE(hosts[0].classifications == classified && hosts[1].classifications == 0);
+        REQUIRE(rgnVolumeDestroy(geometry) == rgnReady);
+    } else {
+        const RgnGroundMeshBuildInput input = {.geometry = &ground,
+                                               .triangles = triangles,
+                                               .triangleCount = 2,
+                                               .work = CREDITS,
+                                               .inputBytes = sizeof(triangles)};
+        RgnGroundMesh* geometry = NULL;
+        RgnGroundMeshBuildReport built;
+        REQUIRE(rgnGroundMeshBuild(&input, &geometry, &built) == rgnReady);
+        for (int i = 0; i < 2; ++i)
+            REQUIRE(rgnNavigationContextGroundMesh(geometry,
+                                                   &groundSource,
+                                                   sample,
+                                                   &hosts[i],
+                                                   &registries,
+                                                   &limits,
+                                                   &contexts[i],
+                                                   &reports[i])
+                    == rgnReady);
+        REQUIRE(rgnGroundMeshDestroy(geometry) == rgnReady);
+    }
+    // A homogeneous sparse volume may have zero cellular payload. Compare the
+    // actual accessible counters; ownership is checked separately by weak refs.
+    REQUIRE(reports[0].geometryRetainedBytes == reports[1].geometryRetainedBytes
+            && reports[0].geometryControlBytes == reports[1].geometryControlBytes);
+}
 static void journeys(void) {
     for (int flying = 0; flying < 2; ++flying)
         for (int repair = 0; repair < 2; ++repair) {
-            Host host = {0};
-            RgnNavigationContext* context = NULL;
-            RgnNavigationContextReport setup;
-            REQUIRE(create(flying, &host, &limits, &context, &setup) == rgnReady);
-            RgnAgentRequest* request = agent(context, &host, flying, repair);
-            RgnPlan* plan = NULL;
-            if (repair) {
-                RgnSessionReport report;
-                REQUIRE(rgnAgentRequestOpenSession(
-                            request, &revisions, &requestRevision, CREDITS, &plan, &report)
-                        == rgnPlanning);
-                report = readySession(plan, report);
-                REQUIRE(report.source.identity == 23 && report.graph.identity == 24);
-                if (selectedRepair)
-                    REQUIRE(rgnTestIncrementalCloseRegistry(selectedRepair)
-                            == rgnAuthorityUnresolved);
-            } else {
-                RgnPlanReport report;
-                REQUIRE(rgnAgentRequestOpen(request, &requestRevision, CREDITS, &plan, &report)
-                        == rgnPlanning);
-                readyPlan(plan, report);
+            Host hosts[2] = {{0}};
+            RgnNavigationContext* contexts[2] = {NULL, NULL};
+            const int count = resourceContexts ? 2 : 1;
+            if (resourceContexts)
+                resourcePair(flying, hosts, contexts);
+            else {
+                RgnNavigationContextReport setup;
+                REQUIRE(create(flying, &hosts[0], &limits, &contexts[0], &setup) == rgnReady);
             }
-            REQUIRE(host.validations);
-            drive(plan, flying, repair);
-            REQUIRE(rgnPlanDestroy(plan) == rgnReady && rgnAgentRequestDestroy(request) == rgnReady
-                    && rgnNavigationContextDestroy(context) == rgnReady);
+            for (int i = 0; i < count; ++i) {
+                Host* host = &hosts[i];
+                RgnNavigationContext* context = contexts[i];
+                RgnAgentRequest* request = agent(context, host, flying, repair);
+                RgnPlan* plan = NULL;
+                if (repair) {
+                    RgnSessionReport report;
+                    REQUIRE(rgnAgentRequestOpenSession(
+                                request, &revisions, &requestRevision, CREDITS, &plan, &report)
+                            == rgnPlanning);
+                    report = readySession(plan, report);
+                    REQUIRE(report.source.identity == 23 && report.graph.identity == 24);
+                    if (selectedRepair)
+                        REQUIRE(rgnTestIncrementalCloseRegistry(selectedRepair)
+                                == rgnAuthorityUnresolved);
+                } else {
+                    RgnPlanReport report;
+                    REQUIRE(rgnAgentRequestOpen(request, &requestRevision, CREDITS, &plan, &report)
+                            == rgnPlanning);
+                    readyPlan(plan, report);
+                }
+                REQUIRE(host->validations);
+                drive(plan, flying, repair);
+                REQUIRE(rgnPlanDestroy(plan) == rgnReady
+                        && rgnAgentRequestDestroy(request) == rgnReady
+                        && rgnNavigationContextDestroy(context) == rgnReady);
+            }
         }
 }
+
 static void resources(void) {
     for (int flying = 0; flying < 2; ++flying) {
         Host host = {0};
@@ -1306,6 +1341,16 @@ static void incrementalCases(const char* category) {
 }
 int main(int argc, char** argv) {
     REQUIRE(argc == 2);
+    if (!strcmp(argv[1], "geometry")) {
+        resourceContexts = 1;
+        journeys();
+        selectedFactory = rgnTestSearchCreate();
+        REQUIRE(selectedFactory != NULL);
+        journeys();
+        REQUIRE(rgnTestSearchDestroy(selectedFactory) == rgnReady);
+        selectedFactory = NULL;
+        return 0;
+    }
     if (!strcmp(argv[1], "repair-layers")) {
         selectedFactory = rgnTestSearchCreate();
         selectedRepair = rgnTestIncrementalCreate(rgnLpaStar);

@@ -5048,3 +5048,38 @@ passent sur les deux OS ; refus attendus à 1 et 58651, 410 fichiers/OS inchang�
 409 sources/OS byte-identiques avant/après. Aucun build natif, package ou archive.
 Un Java de probe formaté/idempotent, C++ hors scope. Les ressources géométriques
 restent ouvertes. [Preuves et limites](../../docs/build.md#jextract-argument-preflight).
+
+### T172 P43e — ressources géométriques C
+
+Scope avant code/tests : cinq catégories geometry-{topology,volume,resources,
+ownership,consumers}. Builders existants, lecture locale/réglages/topologie,
+queries Volume/IDs qualifiés, quotas/arrêt/callbacks, threads/reentrance/lifetimes,
+deux contextes partageant une géométrie puis consommant après fermeture du handle.
+Réutiliser le driver navigation_context_contract.c pour les parcours physiques.
+Probes ABI 13 et FFM/NativeAbiJava et BindingRuntimeJava comme régressions de
+frontière. Cibles explicites, pas de campagne ni nouveaux SDK/arbres/profils.
+CPP format/naming scoped, Java idempotent/tokens. La façade Java et le partage
+mixte restent à implémenter après ce transport effectivement consommé.
+
+Régression directe ajoutée avant exécution : context-journeys, car le driver
+commun a été factorisé pour parcourir un ou deux contextes ; garder le chemin
+historique depuis données sur les deux domaines. Les quatre autres catégories
+de ressources inchangées ne sont pas relancées après la seule correction du
+témoin consumers : un volume homogène peut avoir un payload cellulaire nul.
+
+Compléments avant rerun : resources couvre les quatre champs de cap de build
+Volume, le stale classifier, le scratch des queries et le refus WORK_LIMIT du
+visitor (distinct de CANCELLED/erreur). Rejouer resources/volume seulement après
+le mapping de ce callback. Consumers garde builtin puis registre de recherche
+personnalisé, pour prouver la substitution sur les nouveaux terminaux. Les parcours
+Ground/Volume statiques et incrémentaux partagent toujours deux contextes après
+fermeture de la ressource ; pas de changement de quotas pour les faire passer.
+
+Avant rerun volume/resources : vérifier également cellRead avec référence prise
+directement dans le résultat précédent, utilisé comme sortie. Le transport copie
+la petite référence avant initialisation du résultat, sans modifier le kernel.
+
+Résultat : 16 contrôles distincts, huit par OS, passent dans ce scope. ABI 13,
+18 DTO/119 champs sondés ; arguments FFM 62169 octets/OS sous 65536. CPP 524
+propres ; naming 13 fichiers/huit TU, unparsed [], 511 hors scope, zéro diagnostic.
+[Commandes, résultats et limites](../../docs/build.md#geometry-resource-transport).

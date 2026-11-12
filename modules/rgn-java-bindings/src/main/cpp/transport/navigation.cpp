@@ -522,7 +522,9 @@ GroundBuildResult rgn_java::buildGroundGeometry(const RgnGroundInput& input,
                                                 SourceRevision source,
                                                 std::span<const RgnTriangle> triangles,
                                                 WorkBudget& work,
-                                                std::pmr::memory_resource& memory) {
+                                                std::pmr::memory_resource& memory,
+                                                const GroundMesh* resident,
+                                                bool topologyReuse) {
     const auto bounds =
         Aabb::fromCorners(vector(input.localBounds.minimum), vector(input.localBounds.maximum));
     if (!bounds || input.up >= upAxes.size())
@@ -545,6 +547,14 @@ GroundBuildResult rgn_java::buildGroundGeometry(const RgnGroundInput& input,
     geometry.reserve(triangles.size());
     for (const auto& item : triangles)
         geometry.push_back({vector(item.a), vector(item.b), vector(item.c)});
+    if (topologyReuse)
+        return RecastGroundBuilder().buildWithTopologyReuse(
+            {geometry, {vector(input.origin), upAxes[input.up]}, *bounds, source},
+            meshSettings,
+            {input.meshTemporaryBytes, input.meshRetainedBytes, input.meshCells},
+            work,
+            memory,
+            resident);
     return RecastGroundBuilder().build(
         {geometry, {vector(input.origin), upAxes[input.up]}, *bounds, source},
         meshSettings,

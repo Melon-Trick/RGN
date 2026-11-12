@@ -7059,3 +7059,55 @@ avec notre wrapper 9.7.1) ; [Microsoft CreateProcessW](https://learn.microsoft.c
 documente la frontière de lancement Windows et ses limites de longueur. Cette
 dernière ne garantit pas le décodage de l'application Java elle-même : le probe
 conserve les témoins de cette limite. [Preuves](build.md#jextract-argument-preflight).
+
+<a id="geometry-resource-transport"></a>
+## Ressources géométriques C — première tranche de T172 P43e
+
+Décision déléguée du 12 novembre : séparer construction, inspection et capture
+dans un contexte. RgnGroundMesh/RgnVolume retiennent un shared_ptr<const ...>
+natif sur leur owner-thread. Le même décodeur Ground et les builders existants
+Recast/SparseVolume construisent la représentation ; pas d'algorithme recopié
+dans le transport. Le upstream new_delete_resource reste durable. Un contexte
+retient la valeur, avec sampler/variantes/source et registres propres ; fermer
+le handle géométrique n'invalide pas ses consommateurs.
+
+Les lectures de topologie copient des pages bornées plutôt que prêter des spans
+susceptibles de survivre à leur owner. N éléments : O(N) travail/sortie caller,
+O(1) pile native et aucun curseur conservé. Le travail est précontrôlé avant
+écriture. Inspect retourne frame/settings effectifs/révision/statistiques, pas
+les tableaux quantifiés Recast. Reuse reste explicitement opt-in, par le seul
+buildWithTopologyReuse existant : le résident est un hint vérifié, jamais une
+preuve de correspondance ordinale d'un remesh arbitraire.
+
+Volume délègue locate/cell/visit/classify, sous les mêmes crédits et scratch que
+le backend. Les références de cellules portent la révision ; un autre token
+refuse stale. Les résultats gardent statut générique et détail de la famille
+native, avec hasCell/hasRegion explicites. Le visitor emprunte une cellule et
+participe au travail ; annulation, refus de travail et erreur callback restent
+distingués du résultat natif de traversée interrompue. Le statut de retour fait
+autorité, le fence de réentrance précède toute écriture des sorties.
+
+ABI **13** : anciens layouts conservés, nouveaux exports/types sondés ; le
+contrôle existant rejette l'ancienne bibliothèque avant navigation. Deux nouveaux
+terminaux de contexte consomment ces valeurs via le capture existant, sans seconde
+famille d'owners. Les constructeurs depuis données restent réellement utilisés.
+Le payload accessible partagé se compte une fois au propriétaire géométrique ;
+conversion, contrôle fixe, capture par contexte, allocations hôtes et RSS ont des
+coûts distincts. Les compteurs fixes n'incluent pas le contrôle std::shared_ptr
+ou les en-têtes d'allocateur dépendant de l'implémentation.
+
+Trois sources indépendantes reconsultées : [Core Guidelines F.27](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rf-shared_ptr)
+(partage et alternative owner unique), [Oracle MemorySegment 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/MemorySegment.html)
+(bornes/lifetime/confinement) et [Recast rcPolyMesh](https://recastnav.com/structrcPolyMesh.html)
+(metadata/quantification). Les garanties spécifiques de queries/reuse et de
+validation physique restent celles des contrats natifs locaux. Alternatives
+écartées : copie par agent/contexte, champs silencieusement ignorés, cache global,
+body déduit de son ID, contrôleur de lifetime parallèle ou budget renouvelé.
+
+Portée : ressources construites par les deux backends intégrés et contextes
+simples C. Façades Java de rôle, compositions mixtes partageant ces ressources et
+imports personnalisés restent ouverts ; leurs callbacks persistants exigent un
+owner/lease réel et des quotas conservés. Le build Volume suppose que l'hôte
+honore sa révision fournie ou refuse stale pendant classification. Aucun support
+de publication/reprise arbitraire n'est déduit de ce transport.
+[Contrat](kernel.md#geometry-resource-transport), [preuves](build.md#geometry-resource-transport).

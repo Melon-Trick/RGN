@@ -8,113 +8,84 @@ ne ferme aucune obligation globale non démontrée.
 
 ## Tâche courante — T172 — Composition fluide native et parité Java
 
-### Action courante — P43e — Géométries natives inspectables et partageables
+### Action courante — P43e — Façades Java des ressources géométriques
 
 #### Contexte et résultat requis
 
-U09/U19/U25 imposent précision, ressources légères communes, contrats substituables
-et bindings fidèles. L'[audit de parité](docs/kernel.md#geometry-source-parity)
-identifie encore les lectures/injections GroundMesh/Volume et le partage entre
-contextes. Les contextes partagent déjà leur géométrie entre demandes, mais une
-nouvelle création reconstruit la représentation depuis triangles/classifier.
-Le socle courant est aa0894231, ABI 12. Le backlog demeure **17/22** ; ne fermer
-ni U25 ni l'objectif sur la seule création d'un handle ou d'un DTO.
+U09/U19/U25 : précision, partage léger explicite et bindings fidèles au C++.
+Le [transport C ABI 13 et les contextes simples](docs/build.md#geometry-resource-transport)
+sont qualifiés ; les [décisions et limites](docs/architecture.md#geometry-resource-transport)
+sont archivées. Le backlog reste **17/22**. Exposer ce service en Java puis le
+consommer réellement ; aucun algorithme ou cache Java parallèle. Le partage
+mixte, les imports personnalisés et la [parité globale](docs/kernel.md#geometry-source-parity)
+restent ouverts : cette tranche ne les ferme pas.
 
-Résultat requis : exposer les ressources géométriques natives réelles et leurs
-opérations pertinentes, puis les brancher aux owners de navigation existants
-pour un partage explicite entre contextes. Garder une seule représentation
-native par ressource partagée, des corps/profils et recherches isolés ; aucune
-copie d'algorithme ou de mesh/volume en Java. Distinguer construction, inspection,
-requêtes, consommation et durée de vie. Le périmètre Ground/Volume est commun ;
-ne pas créer de moteurs ou hiérarchies de modules parallèles.
+#### Décisions avant code
 
-#### Faits lus et points à auditer avant code
+- Interfaces de rôle GroundMesh dans rgn.geometry.ground, Volume dans
+  rgn.geometry.volume ; implémentations internal.runtime.geometry, codecs dans
+  internal.transport.geometry. Valeurs immuables, aucun arbre Java recopié.
+- Ground : build depuis Revision, GroundRequest.Mesh et limites explicites
+  (work, conversion native, temporaire, retenu, cellules, wire). buildReusing
+  distinct avec résident obligatoire. Factoriser le codec existant sans faux
+  NavigationContext.Ground ni source de mouvement factice. Reuse reste un hint
+  vérifié par le backend, jamais un mapping arbitraire de remesh.
+- Volume : build depuis Revision, Domain, Classifier et limites géométriques/wire.
+  Aucun champ de source/placement ignoré ; classifier et upcall arena empruntés
+  pendant le seul build. Conserver la cause d'une exception hôte au résultat.
+- Résultats : statut générique et détail natif nommé, statistiques, consommation
+  wire et présence explicite. Valeur uniquement sur READY. Pas d'ordinal().
+- Pages Ground : maximum d'éléments, crédits et wire publics. Précontrôler avant
+  allocation/listes ; O(N) copie de la seule page, aucun input/cursor conservé.
+- Queries Volume : crédits/scratch/wire publics, cell IDs qualifiés par révision.
+  Visitor synchrone avec cellule copiée, available et résultat statut/crédits ;
+  arrêt, refus de travail et erreur callback distincts. Réutiliser HostCallbacks
+  et CallbackStatus, ne jamais laisser une exception franchir la frontière C.
+- Borrow temporaire suivant le mécanisme existant : owner-thread, close idempotent,
+  accès refusé fermé/pendant callback. Capture de contexte par shared_ptr natif,
+  sans rétention d'arena ou façade fermée. Aucun cleaner, cache/global arena ou
+  nouvelle famille de lease persistante pour les geometries intégrées.
+- NavigationContext conserve ses constructeurs depuis données. Ajouter des
+  terminaux depuis GroundMesh + GroundSource + Sampler et depuis Volume +
+  variantes + VolumeSource, avec registres/capture existants. Factoriser codecs
+  source/variantes, aucun triangle/classifier au second contexte. L'ID du corps
+  est opaque, les validations physiques hôtes restent obligatoires.
+- Séparer wire borné, contrôle fixe, payload natif partagé, source/capture/query,
+  allocations VM/hôte et RSS. Ne pas compter le payload par contexte comme une
+  nouvelle allocation. Aucun budget caché, retry, fichier runtime ou nouveau SDK.
 
-- world/ground.h : GroundMesh immuable, spans vertices/polygons/corners en LOCAL
-  double, frame/settings effectifs/revision ; adjacency ne certifie pas un
-  mouvement physique. GroundBuilder retourne unique_ptr et statistiques typées.
-  RecastGroundBuilder propose buildWithTopologyReuse : lire sa preuve d'identité,
-  ses limites et ses consommateurs avant de définir le raccord public.
-  Vérifier la compatibilité gabarit/settings de chaque consommateur : un mesh
-  érodé pour un corps ne devient pas universel par le partage de son owner.
-- world/volume.h : VolumeGeometry est emprunté pendant build ; Volume possède la
-  représentation immuable sous révision. Les IDs sont locaux à cette révision,
-  les queries demandent travail/scratch explicites ; un parcours interrompu n'est
-  pas READY. Lire entièrement locate/cell/visit/classify/fullyKnown et résultats.
-- NavigationBuilder::ground possède déjà une surcharge shared_ptr<const GroundMesh>.
-  NavigationGroundDomain/NavigationVolumeDomain retiennent mesh/volume partagés.
-  navigation_context.cpp et source_composition.cpp construisent aujourd'hui ces
-  propriétaires depuis leurs entrées. Auditer également context/plan/session,
-  PMR upstream, destruction refusée, callbacks et les adaptations de profils.
-  ContextData possède le contexte ; AgentData le partage. Le upstream courant
-  new_delete_resource est durable ; ne pas introduire de PMR local détruit avant
-  un mesh/volume partagé. Cinq consommateurs directs des structs de domaines :
-  source_composition.cpp, SourceCompositionWire, contrat C, probe C et test ABI Java.
-- MovementBody.value est opaque : le binding ne peut pas déduire les dimensions
-  physiques depuis cet ID. Conserver acquisition du sampler par corps, validations
-  hôtes et metadata/settings effectifs ; partager la géométrie ne certifie pas
-  tous les gabarits ni tous les mouvements. [Audit lu](docs/kernel.md#geometry-source-parity).
-- Conserver topologie/précision/statuts natifs. La façade Recast amont n'est pas
-  le format RGN en doubles : ne pas exposer ses tableaux internes comme notre ABI.
-  Ne pas annoncer lecture concurrente de callbacks/arenas confinés par le seul
-  fait qu'un shared_ptr protège la durée de vie.
+Justification : mêmes propriétaires et calculs kernel, façades de rôle et vrais
+canaux de diagnostic. Alternatives écartées : spans survivant à leur arena,
+reconstruction par contexte, champs ignorés, faux wrappers, mathématiques Java,
+GC comme contrat de close. Limites : confinement, callbacks coopératifs non
+préemptibles, heap hôte/VM hors wire, builtins seulement à cette étape, topologie
+non certificat physique. Le mixte/imports demande encore un raccord réel.
 
-#### Décisions à documenter puis implémenter
-
-1. Lire les contrats et producteurs/consommateurs complets ; fixer la surface
-   C/Java et son raccord fluent, les propriétaires, révisions et erreurs. Évaluer
-   copies bornées versus vues empruntées et callbacks, handles typés versus
-   extraction depuis un contexte, et captures de ressources existantes versus
-   nouvelle reconstruction. Pas d'alias factice ou de nouvelle voie concurrente.
-2. Définir séparément mémoire de géométrie, contrôle et mémoire par contexte/query ;
-   pas de double comptage caché, cache global implicite, budgets renouvelés ou
-   fichiers runtime. La fermeture d'une façade ne doit pas invalider un consommateur
-   qui en possède réellement la ressource. Limiter les lectures et les visites.
-3. Qualifier accès et consommation, pas seulement layouts : mêmes données natives
-   en lecture, partage entre deux contextes, fermeture/retirement, isolation et
-   effets physiques via les propriétaires existants. Une révision sans mapping
-   n'autorise aucune réutilisation ordinale ou réparation implicite.
-4. Choisir et documenter la transition ABI seulement après inventaire. Génération
-   locale existante : arguments 58652 sur chaque OS sous 65536 ; si une extension touche
-   cette limite, traiter le mécanisme explicitement sans retirer des APIs utiles
-   ni augmenter silencieusement les seuils.
-
-Trois sources primaires indépendantes consultées le 12 novembre pour l'audit :
-[C++ Core Guidelines F.27](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rf-shared_ptr)
-(partage de propriété, coût du refcount, alternative owner unique),
-[Oracle MemorySegment 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/MemorySegment.html)
-(bornes spatiales/temporelles et confinement),
+Trois sources indépendantes reconsultées le 12 novembre avant ces décisions :
+[Core Guidelines F.27](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rf-shared_ptr)
+(partage explicite et alternative owner unique),
+[Oracle Arena 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html)
+(durée de vie déterministe, confinement, global arena sans libération),
 [Recast rcPolyMesh](https://recastnav.com/structrcPolyMesh.html)
-(topologie, coordonnées quantifiées et unités de cellule). Ces références
-n'approuvent pas une API RGN précise ; les headers locaux restent l'autorité
-sur ses garanties. Ajouter des sources pertinentes si les choix dépassent ces
-frontières ; documenter raisons, alternatives et limites avant implémentation.
+(topologie, metadata, unités sans confondre quantification amont et doubles RGN).
+Les garanties particulières viennent des contrats natifs locaux et des preuves C,
+pas d'une approbation externe de notre API.
 
 #### Validation, stockage et prochaine action
 
-Le [précontrôle de génération](docs/build.md#jextract-argument-preflight) prépare
-l'extension sans hausse de cap ni retrait d'API. Les chemins de launcher sont
-limités à l'encodage natif réellement représentable, avec refus avant effacement.
-La limite de chemins d'outillage ne change pas les données UTF-8 de RGN. Lire
-[les décisions archivées](docs/architecture.md#jextract-argument-preflight), sans
-rétablir le fichier d'arguments précédent ni un cache de secours.
+Fixer avant exécution dans tools/test/DEVELOPMENT.md cinq catégories Java :
+topologie/précision, queries Volume, quotas/callbacks, ownership, contextes
+consommateurs physiques. Régresser les seuls codecs/contextes modifiés : plans
+et sessions réels après fermeture de façade, deux contextes par ressource,
+registres substituables et refus physiques. ABI/runtime seulement si modifiés.
+Pas de campagne Kernel/Studio/Paper ou relink hors scope pour du Java.
 
-Fixer les tâches exactes dans tools/test/DEVELOPMENT.md avant tests. Cinq
-catégories proposées : lecture/précision, partage et lifetimes, consommation,
-quotas/interruption, révisions/refus. Régresser uniquement les consommateurs
-directement modifiés. Probes ABI/FFM, formatter 22.1.8 et naming ciblé avec non
-parsés explicites ; Java sans calcul natif dupliqué, formats idempotents.
+Arbres/objets/outils existants, FFM ABI 13 à jour. Java formaté 22.1.8, tokens
+conservés/idempotence, noms qualifiés uniquement dans imports. Pas d'archive
+brute/SDK/cache supplémentaire ; sorties inactives nettoyées. Préserver
+steering.txt, foxglove, sources, licences et FlameGraph.
 
-Arbres/outils/objets existants, cibles natives explicites, pas de campagne globale,
-nouvelle copie de SDK, archive ou cache. Ne pas recréer les exécutables retirés
-hors scope. Préserver steering.txt, foxglove, références, FlameGraph et licences.
-
-Prochaine action : à partir des contrats et owners maintenant lus, fixer ici la
-surface C/Java des ressources typées, la capture dans les contextes existants,
-les opérations bornées et les lifetimes (y compris les extensions hôtes). Séparer
-sélection de construction/résident et politiques de source/placement ; ne pas
-introduire de configurations avec champs silencieusement ignorés. Documenter les
-signatures, erreurs, limites et alternatives, fixer le scope, puis implémenter le
-raccord réel et ses consommateurs. Le préalable de génération est archivé et ne
-nécessite aucune nouvelle campagne. À la fin, archiver contexte/décisions/preuves
-dans docs/, commit/push, remplacer tout ce bloc.
+Prochaine action : implémenter façades/codecs et raccord NavigationContext ;
+qualifier les cinq catégories, archiver contexte/décisions/preuves dans docs/,
+commit/push puis remplacer tout ce bloc par la suite mixte/imports de P43e.
+Aucun journal de tâches terminées ou clôture de parité globale prématurée.

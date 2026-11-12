@@ -16,7 +16,9 @@ inline std::optional<rgn::NavigationSourceDomain> sourceDomain(uint32_t value) n
 
 rgn::GroundBuildResult buildContextGroundGeometry(const RgnGroundGeometryInput&,
                                                   std::span<const RgnTriangle>,
-                                                  rgn::WorkBudget&);
+                                                  rgn::WorkBudget&,
+                                                  const rgn::GroundMesh* resident = nullptr,
+                                                  bool topologyReuse = false);
 RgnStatus
 captureNavigationContext(rgn::NavigationBuilder&,
                          const RgnNavigationContextLimits&,

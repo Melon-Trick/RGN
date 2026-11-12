@@ -13674,3 +13674,55 @@ pas une restriction des textes/profils du runtime RGN. Une panne après lancemen
 de jextract n'est pas rendue transactionnelle par ce correctif. L'exposition et le
 partage des géométries restent en cours ; compteur **17/22**, aucune parité globale
 déclarée sur ce préalable. [Décision et sources](architecture.md#jextract-argument-preflight).
+
+<a id="geometry-resource-transport"></a>
+## Ressources géométriques C — T172 P43e
+
+Le 12 novembre, **16 contrôles distincts passent**, huit par OS : les cinq
+catégories C geometry-topology/volume/resources/ownership/consumers, la régression
+context-journeys et NativeAbiJava/BindingRuntimeJava. Compléments ciblés :
+resources/volume vérifient aussi les quotas, le callback WORK_LIMIT et cellRead
+avec référence empruntée au résultat précédent utilisé comme sortie.
+
+- Ground : inspection des paramètres effectifs et de la topologie locale double,
+  pages bornées et refus atomique avant copie. Reuse exact avec origine à 1e9,
+  données réellement partagées et lecture après fermeture du résident.
+- Volume : cinq classifications, fullyKnown distinct de Free, locate/cell/visit/
+  classify natifs, IDs qualifiés, stale/outside, quotas build/query/scratch,
+  arrêt, dépassement du travail et erreurs du visitor. Aucun classifier retenu
+  après construction ; les queries n'en déclenchent pas.
+- Ownership : mauvais thread/réentrance, deux contextes retenant le même objet
+  natif (weak_ptr), fermeture du handle avant usage, destruction du contexte
+  refusée avec une demande vivante, expiration après le dernier consommateur.
+- Consommation : deux contextes Ground puis Volume, recherches statiques et
+  incrémentales, préparation/admission/commandes/reçus/arrivée observée après
+  fermeture du handle. Registre intégré puis factory personnalisée ; mêmes
+  samplers physiques et propriétaires existants. Le driver historique à un
+  contexte reste qualifié par context-journeys.
+
+Cibles explicites dans les arbres existants Windows/Linux : rgn_java,
+rgn_java_geometry_contract, rgn_java_navigation_context_contract,
+rgn_java_profile_layout, rgn_java_abi_mismatch. CTest --output-on-failure avec
+`^rgn[.]java-(geometry-(topology|volume|resources|ownership|consumers)|context-journeys)$`.
+Le complément alias/quotas rejoue seulement geometry-(volume|resources).
+
+ABI **13** : anciens layouts conservés, **18 nouveaux DTO et leurs 119 champs**
+sondés (taille, alignement, tous offsets). Probe de 81 lignes, 3067 octets Windows,
+sous le plafond 4096 inchangé ; ancienne bibliothèque ABI 12 refusée avant navigation.
+15 exports et 37 codes nommés ajoutés à la génération FFM locale. Arguments
+**62169 octets par OS**, plafond 65536 inchangé. NativeAbiJava/BindingRuntimeJava
+utilisent JDK25 locaux/offline, -x :rgn-java-bindings:buildNative ; après génération,
+-x :rgn-java-bindings:generateFfm. Linux réutilise --project-cache-dir
+build/gradle/root/cache. Aucun nouveau SDK, arbre, profil ou archive conservé.
+
+C++ 22.1.8 write/check : 524 fichiers possédés propres. Nommage ciblé :
+13 fichiers couverts, huit vraies TU, zéro diagnostic, unparsed [], 511 hors scope.
+Le manifeste temporaire est supprimé. Un Java formaté, tokens conservés et
+idempotence vérifiée. Sources, licences, FlameGraph, foxglove et steering utilisateur
+préservés. Le nettoyage séparé retire les exécutables hors scope ; les objets
+restent réutilisables. Aucun résultat global CPU/RSS ou produit complet annoncé.
+
+Cette tranche qualifie les ressources intégrées C et contextes simples. Façades
+Java de rôle, partage mixte et imports personnalisés restent ouverts ; compteur
+**17/22** inchangé. [Contrat](kernel.md#geometry-resource-transport),
+[décisions et trois sources](architecture.md#geometry-resource-transport).

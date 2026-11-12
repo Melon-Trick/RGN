@@ -39,7 +39,9 @@ struct RgnAgentRequest {
 };
 GroundBuildResult rgn_java::buildContextGroundGeometry(const RgnGroundGeometryInput& input,
                                                        std::span<const RgnTriangle> triangles,
-                                                       WorkBudget& work) {
+                                                       WorkBudget& work,
+                                                       const GroundMesh* resident,
+                                                       bool topologyReuse) {
     // Reuse the sole geometry decoder/builder, without giving this geometry
     // setup a body, endpoints, movement catalogue or navigation policy.
     RgnGroundInput geometry{};
@@ -61,8 +63,13 @@ GroundBuildResult rgn_java::buildContextGroundGeometry(const RgnGroundGeometryIn
     geometry.meshTemporaryBytes = input.temporaryBytes;
     geometry.meshRetainedBytes = input.retainedBytes;
     geometry.meshCells = input.cells;
-    return buildGroundGeometry(
-        geometry, revision(input.revision), triangles, work, *std::pmr::new_delete_resource());
+    return buildGroundGeometry(geometry,
+                               revision(input.revision),
+                               triangles,
+                               work,
+                               *std::pmr::new_delete_resource(),
+                               resident,
+                               topologyReuse);
 }
 RgnStatus
 rgn_java::captureNavigationContext(NavigationBuilder& builder,

@@ -15550,7 +15550,9 @@ doit pas inventer un certificat universel ni supprimer ces appels. Les réglages
 effectifs et la révision du mesh doivent rester inspectables. Les requêtes Volume
 conservent leurs résultats typés, quotas et interruptions ; leurs IDs sont sous
 révision. La [génération préparée](build.md#jextract-argument-preflight) n'implémente
-pas encore ces APIs de ressource. Leurs décisions d'ownership s'appuient aussi sur
+pas ces APIs à lui seul. Le [transport de ressources C](#geometry-resource-transport)
+les raccorde ensuite aux contextes simples ; façades Java et imports restent ouverts.
+Les décisions d'ownership s'appuient aussi sur
 [F.27](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rf-shared_ptr),
 [MemorySegment 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/MemorySegment.html)
 et [rcPolyMesh](https://recastnav.com/structrcPolyMesh.html), avec les limites
@@ -15815,3 +15817,52 @@ par valeur ; allocations VM/FFM et coûts hôtes distincts.
 
 [Décision, alternatives et trois sources](architecture.md#exact-placement-rotations),
 [qualification ciblée et limites](build.md#exact-placement-rotations).
+
+<a id="geometry-resource-transport"></a>
+## Ressources géométriques natives accessibles en C — T172 P43e
+
+RgnGroundMeshBuildInput porte l'entrée géométrique, les triangles empruntés,
+travail/conversion et le choix explicite de reuse. Le chemin de décodage commun
+appelle RecastGroundBuilder::build ou buildWithTopologyReuse. Le handle expose
+révision, repère, paramètres effectifs, statistiques et comptes ; les trois
+lectures paginées retournent sommets/polygones/corners dans le repère LOCAL natif
+en double. Budget ou bornes refusés ne publient pas une page partielle. Un hint
+non admissible n'autorise aucun retry de budget ou changement de tolérance.
+
+RgnVolumeBuildInput est une déclaration géométrique pure : aucune limite de
+source de mouvement ou mouvement nommé. Le classifier est emprunté durant la
+construction, puis le SparseVolume natif possède ses cellules. Inspect expose
+bounds/origin/settings/fullyKnown et statistiques complètes, dont descriptorBytes.
+fullyKnown ne certifie pas un espace libre : Mixed reste conservatif et l'inconnu
+n'est pas remplacé par Free. Les queries délèguent les limites et statistiques
+natives ; les références de cellule sont qualifiées par SourceRevision.
+
+Les rapports conservent les raisons nommées (dont Outside/InvalidSettings et
+limites distinctes), et les flags de présence. Le statut de retour est toujours
+à vérifier ; une entrée refusée au fence de réentrance ne touche pas aux sorties.
+Le visitor est synchrone : READY continue, CANCELLED arrête, WORK_LIMIT signale
+son propre refus de travail. Les autres codes deviennent CALLBACK_FAILURE, avec
+callbackStatus conservé. Un dépassement de crédits fait priorité et reste limité.
+Le détail natif STOPPED distingue une interruption par le sink d'une limite du
+backend. Les cellules offertes ne survivent pas au callback sans copie explicite.
+
+rgnNavigationContextGroundMesh et rgnNavigationContextVolumeResource capturent
+la même valeur native immuable dans les propriétaires de contexte existants.
+Sampler/source et variantes sont propres au contexte, les géométries ne le sont
+pas. Les corps demeurent des IDs opaques ; la validation physique existante n'est
+ni supprimée ni remplacée par une adjacency de mesh. Les constructeurs historiques
+depuis triangles/classifier gardent le même comportement et les mêmes layouts.
+
+Coûts : conversion Ground O(T) pour T triangles sous inputBytes, build et query
+selon le backend avec leurs limites ; capture Volume O(V) pour V variantes,
+partage de géométrie O(1) en owners. Rapports de payload accessible partagés,
+pas d'addition par contexte pour prétendre à des bytes alloués. Contrôles fixes
+std/host, leur allocator et RSS restent séparés. Un volume homogène peut avoir
+zéro payload cellulaire avec un descripteur toujours vivant.
+
+ABI **13**, nouveaux types et tous offsets sondés sur Windows/Linux. Le raccord
+C est qualifié dans ce lot ; façades Java, partage mixte et import de topologies
+ou implémentations Volume alternatives restent à raccorder. Ce transport de
+ressources intégrées n'est pas une parité globale de ces contrats.
+[Décisions, alternatives, sources](architecture.md#geometry-resource-transport),
+[scope, commandes et résultats](build.md#geometry-resource-transport).
