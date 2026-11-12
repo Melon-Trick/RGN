@@ -1,3 +1,23 @@
+<!-- Scope courant : T172 P46, NativeChoice prerequis des profils JNI -->
+Avant execution : testJniChoice{Composition,Contracts,Ownership,Resources,Consumers}Java,
+avec vrais owners main recette/programme et selecteur C++, aucune factory native
+parallele. Etats support/vitesse, arbre ALL/ANY/NOT et fallback ; programme garde
+ses recettes apres fermeture des sources, caps exactes/reduites et mesures de
+phase optionnelles ; parcours de profondeur elevee sous caps, sans recursion C++.
+Getter status() des trois builders kernel : recompilation rgn_kernel seule,
+aucune mutation algorithmique ; premier refus memoire avant conversion/travail
+et avant get() du producteur. Pas de tests miroir du getter ou de campagne kernel.
+Source mutable/reentrante, exception identique, Thread et Thread virtuel, share,
+inspection copiee sans handles caches. select n'est ni steering compose ni preuve
+physique ; registres personnalises/evaluation complete et profils/public restent ouverts.
+Regressions : cinq testJniCatalogue{Composition,Contracts,Ownership,Resources,Consumers}Java
+et cinq testJniSelection{Composition,Contracts,Ownership,Resources,Consumers}Java
+pour Sequence commun extrait dans support ; testJniFoundationErrors.
+Windows puis Linux -Xcheck:jni ; seuls
+rgn_java/rgn_jni_foundation et kernel retenu, -x generateFfm/configureNative kernel.
+Javac -h avant naming cible ; format C++ write/check et Java tokens/idempotence.
+Pas de campagne kernel/Studio/Paper, sortie runtime, SDK copie ou rapport brut.
+
 <!-- Complement du scope courant : DefinitionReader local par lot -->
 Apres le premier passage 16/OS, rejouer les dix Selection/Catalogue sur chaque OS
 pour le seul changement du classificateur commun ; ne pas augmenter le total.

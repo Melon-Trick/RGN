@@ -86,6 +86,10 @@ struct SteeringRecipeBuild {
 class SteeringRecipeBuilder {
 public:
     SteeringRecipeBuilder(SteeringRecipeLimits, WorkBudget&, std::pmr::memory_resource&) noexcept;
+    // Observe the sticky refusal while composing setup; no work/allocation.
+    [[nodiscard]] SteeringStatus status() const noexcept {
+        return status_;
+    }
     SteeringRecipeBuilder(const SteeringRecipeBuilder&) = delete;
     SteeringRecipeBuilder& operator=(const SteeringRecipeBuilder&) = delete;
     SteeringRecipeBuilder& radial(std::string_view) noexcept;

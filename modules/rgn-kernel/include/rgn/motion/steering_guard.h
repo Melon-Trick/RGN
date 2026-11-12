@@ -44,6 +44,10 @@ struct SteeringGuardBuild {
 class SteeringGuardBuilder {
 public:
     SteeringGuardBuilder(SteeringGuardLimits, WorkBudget&, std::pmr::memory_resource&) noexcept;
+    // Observe the sticky refusal while composing setup; no work/allocation.
+    [[nodiscard]] SteeringStatus status() const noexcept {
+        return status_;
+    }
     SteeringGuardBuilder(const SteeringGuardBuilder&) = delete;
     SteeringGuardBuilder& operator=(const SteeringGuardBuilder&) = delete;
     SteeringGuardBuilder& all() noexcept;

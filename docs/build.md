@@ -15717,3 +15717,82 @@ retirés après vérification des chemins canoniques, absence de liens et de fic
 suivis. **115 963 929 octets** récupérés ; objets, bibliothèques, arbres configurés
 et outils restent réutilisables. Les commandes du lot C++ relient ses deux cibles
 à nouveau si nécessaire ; aucune preuve brute ni copie SDK n'est conservée.
+
+
+<a id="jni-steering-choice-owner"></a>
+## Qualification du choix de steering JNI
+
+T172/P46, [contexte, décisions, sources et limites](architecture.md#jni-steering-choice-owner).
+NativeChoice possède le vrai variant C++ recette/programme, pour la capture par
+les profils. Les factories publiques de steering/profils, registres personnalisés,
+évaluation complète et admission physique restent à migrer ; select ne qualifie
+que la sélection des gardes. Le total global demeure **17/22**, P46 ouvert.
+
+Scope fixé avant exécution : testJniChoice{Composition,Contracts,Ownership,
+Resources,Consumers}Java ; cinq catégories catalogue et cinq sélection comme
+régressions de Sequence commun dans support, plus testJniFoundationErrors.
+Le banc n'a aucun factory natif parallèle et consomme main sous -Xcheck:jni.
+
+Résultat : **32/32 contrôles distincts**, seize par OS, tous passés. Les deux
+catégories Choice Contracts/Resources rejouées après le mapping et les assertions
+finales ne sont pas ajoutées à ce compte. Le passage Linux comprend l'état final.
+Clang-format22.1.8 write/check : **592 fichiers conformes**. Naming22 sur quatre
+unités JNI réelles : **43 fichiers parsés**, aucun diagnostic, aucun fichier C++
+modifié non parsé (les trois headers kernel compris) ; 549 autres fichiers hors
+scope. Vue de compilation naming/current réutilisée, aucun rapport brut archivé.
+Quatre Java formatés LLVM/Java4/100 avec tokens préservés et idempotence vérifiée ;
+qualifications de types hors imports absentes (les clés rgn.* sont des données).
+Aucune mesure de gain CPU/RSS ; les complexités annoncées sont structurelles.
+
+Les cinq catégories vérifient :
+
+- Axes radial/tangentiel/facing et autres rôles normal, drive, normalVelocity ;
+  inspection copiée et immutable, forêt ALL/ANY/NOT avec parent/end natifs,
+  fallback inclus, clés/prédicats et données sources modifiées après capture.
+- Clé inconnue, axe incompatible et conflit de rôles réellement refusés par le
+  registre/builder ; UTF-16 mal formé et mesure de phase absente plutôt qu'un
+  faux zéro ; prédicat invalide natif, programme refusé comme recette, fallback
+  seul, exceptions d'identité conservée, null et taille de producteur négative.
+- Captures/programme/share après fermeture de toutes les recettes et du programme
+  source, fermeture idempotente, refus de réentrance à la fermeture des sources,
+  mauvais Thread et thread virtuel après suspension.
+- Mesures réelles puis caps exactes, une unité de moins pour recette, guard,
+  programme, conversion, handle et travail ; caps d'inspection agrégées, profondeur
+  et nombre d'occurrences. Le test de premier refus donne zéro mémoire aux gardes
+  et seulement trois crédits : MEMORY_LIMIT doit précéder conversion/get() du
+  producteur et tout dépassement de travail ultérieur. Il exerce le nouveau getter
+  de statut des builders dans une vraie composition, sans test miroir.
+- Sélecteur C++ sur support/vitesse : ALL, ANY, NOT et fallback, pas de grant
+  implicite, observation NaN refusée, arbre de 1 501 nœuds sans récursion native.
+  Il s'agit de choix de branche, sans préférence de vitesse ou preuve physique.
+
+Le premier montage du test plaçait arrive sur un axe incompatible : le vrai
+registre l'a refusé ; la fixture utilise ensuite maintain-range sur l'axe radial.
+Le noyau n'est pas affaibli. La revue de parité conserve unknownStrategy comme
+UNSUPPORTED + UNKNOWN_STRATEGY et termLimit comme MEMORY_LIMIT + TERM_LIMIT ;
+les assertions de Contracts/Resources le vérifient. Un doublon de noms locaux de
+la fixture a été corrigé avant exécution. Les réexécutions n'augmentent pas le
+nombre de contrôles distincts.
+
+Commandes : gradlew :rgn-java-bindings:testJniChoiceCompositionJava
+:rgn-java-bindings:testJniChoiceContractsJava :rgn-java-bindings:testJniChoiceOwnershipJava
+:rgn-java-bindings:testJniChoiceResourcesJava :rgn-java-bindings:testJniChoiceConsumersJava,
+les cinq testJniCatalogue...Java, les cinq testJniSelection...Java et
+:rgn-java-bindings:testJniFoundationErrors, avec -x :rgn-java-bindings:generateFfm
+-x :rgn-kernel:configureNative --offline --console=plain -Prgn.jobs=2.
+Windows : Temurin25.0.3+9/MinGW configuré ; Linux : OpenJDK25, --no-daemon
+--project-cache-dir build/gradle/root/cache. Compilation Java séquentielle par OS.
+Après le mapping final, seuls Contracts/Resources Choice sont rejoués Windows.
+Les headers des getters déclenchent les recompilations normales de rgn_kernel
+puis rgn_java ; seuls ces produits et rgn_jni_foundation sont construits. Aucun
+ancien exécutable de contrat ou SDK n'est recréé. ABI C25/JNI2 inchangée : API
+additive et aucune signature JNI existante modifiée. Aucun nouvel algorithme
+natif n'est ajouté dans le binding. Les références, FlameGraph, foxglove et
+steering.txt utilisateur restent intacts ; objets/libs/arbres/outils réutilisés.
+
+
+Le rapport Gradle de l'échec de compilation de JniChoiceContract est retiré après
+succès final et vérification du chemin/non-lien/non-suivi et de son contenu :
+167 964 octets, puis son dossier devenu vide. Aucun objet, bibliothèque, outil ou
+arbre de compilation réutilisable n'est retiré ; aucune archive de validation
+supplémentaire n'est conservée.

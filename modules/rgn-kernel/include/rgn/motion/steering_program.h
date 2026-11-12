@@ -84,6 +84,10 @@ public:
                            SteeringProgramLimits,
                            WorkBudget&,
                            std::pmr::memory_resource&) noexcept;
+    // Observe the sticky refusal while composing setup; no work/allocation.
+    [[nodiscard]] SteeringStatus status() const noexcept {
+        return status_;
+    }
     SteeringProgramBuilder(const SteeringProgramBuilder&) = delete;
     SteeringProgramBuilder& operator=(const SteeringProgramBuilder&) = delete;
     SteeringProgramBuilder& when(const SteeringRecipe&) noexcept;

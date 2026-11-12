@@ -74,6 +74,15 @@ sont archivées en docs, pas dans un journal de tâches closes ici.
 
 #### Action suivante — propriétaires natifs de configuration et profils
 
+Le [propriétaire de choix JNI](docs/architecture.md#jni-steering-choice-owner)
+retient maintenant le vrai variant SteeringRecipe/SteeringProgram. Capturer son
+ChoicePeer.value par readPeer dans les couches commune/profil/requête, sans
+reconstruire des clés depuis Snapshot. Ses [preuves](docs/build.md#jni-steering-choice-owner)
+ne qualifient ni le profil ni les évaluations de steering. builtinRecipe est
+explicitement limité au registre intégré ; les registres personnalisés et
+évaluations complètes restent des raccords nécessaires avant basculement public.
+Le graphe public complet reste le résultat requis, sans interface factice.
+
 U03/U04/U07/U14/U25. NativeSelection possède le snapshot MovementSelection que le résolveur C++ sait
 consommer ; le binding doit maintenant capturer les entrées de NavigationConfigurationBuilder
 puis créer/partager/dériver le vrai NavigationProfile. Le modèle de résolution,
@@ -104,8 +113,8 @@ Les métadonnées de sélection sont PatchInfo/DefinitionInfo sans modèle cach�
 les patches d'entrée restent distincts. Migrer les getters et limites historiques
 avec leurs consommateurs, pas en modifiant leur sens silencieusement. Les caps
 natives/conversion/peer/travail n'ont pas le nom wire quand aucun wire n'existe.
-Conserver capture de définition explicite, NativeOwner/readPeer/Call et
-createDeclaredModel/buildModel/publishPeer communs ; aucune famille ne recopie
+Conserver capture de définition explicite, NativeOwner/readPeer/Call, Sequence
+du support et createDeclaredModel/buildModel/publishPeer communs ; aucune famille ne recopie
 le protocole de publication ou de durée de vie.
 
 Fondements à revérifier pour les nouveaux détails :
@@ -115,6 +124,13 @@ Fondements à revérifier pour les nouveaux détails :
 et [SWIG Java/directors](https://www.swig.org/Doc4.4/Java.html).
 Trois travaux indépendants pertinents, alternatives et limites par choix local ;
 aucune nouvelle demande de validation d'architecture pour ce périmètre délégué.
+
+Les builders Java doivent capturer leurs données/capacités à la mutation selon
+leur contrat existant, notamment les recettes d'un programme, sans garder des
+façades sources fermables jusqu'à build. Conserver statut de premier refus et
+fermeture/seal ; les getters status() C++ permettent cette composition sans
+conversion après un backend déjà refusé. Inspection = valeurs, capture = owner.
+Aucun nouveau grant, retry ou renouvellement d'autorité implicite.
 
 Qualifier trois à cinq catégories significatives sur les vrais profils et
 requêtes (configuration, provenance/permissions, ressources, durée de vie,

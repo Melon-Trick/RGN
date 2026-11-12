@@ -9,7 +9,9 @@ profils et de leurs consommateurs reste requis. Le [catalogue JNI](docs/build.md
 est qualifié dans ce périmètre interne ; sélection/profil et factories publiques
 restent ouverts. La [sélection JNI possédée](docs/build.md#jni-selection-owner)
 utilise le snapshot C++ et ses modèles ; les profils et le basculement cohérent
-des factories publiques restent requis.
+des factories publiques restent requis. Le [choix de steering JNI possédé](docs/build.md#jni-steering-choice-owner)
+partage recettes/programmes ; capture dans les profils, registres et évaluations
+publiques restent à porter.
 La migration complète et la parité restent ouvertes : le total reste **17/22**.
 
 Le [raccord suivi/reprise C/Java](docs/build.md#profile-following-recovery-bindings),

@@ -8518,3 +8518,74 @@ les factories publiques restent historiques. Capturer une sélection n'établit
 ni disponibilité d'une clé, ni faisabilité physique, ni admission d'un mouvement.
 Pas de thread-safety implicite des extensions/allocateurs. La migration complète,
 le sampler public et la parité du DSL restent requis. [Preuves ciblées](build.md#jni-selection-owner).
+
+
+<a id="jni-steering-choice-owner"></a>
+## Choix de steering JNI, dépendance des profils
+
+T172/P46, U04/U06/U07/U14/U25. Le profil C++ retient un SteeringChoice, variant
+recette/programme. Ses anciens proxies Java restent FFM ; un profil JNI doit
+capturer le même propriétaire C++, plutôt que cloner ses axes, conserver son
+proxy, emprunter un handle C ou ignorer cette section. NativeChoice est le
+propriétaire interne de ce variant. Les factories publiques de steering/profils
+restent à porter ; aucune interface n'est implémentée avec méthodes factices.
+
+builtinRecipe reçoit les Axes et caps explicites, puis utilise
+SteeringRecipeBuilder avec le registre intégré réel. Le nom limite explicitement
+cette factory aux clés intégrées ; registre personnalisé et évaluation complète
+restent requis avant basculement public. Les clés ne deviennent pas des enums
+fermées et aucune action hôte n'est inférée. Le registre natif intégré est un
+setup temporaire O(B) pour B entrées : ses allocations standard sont distinctes
+des nouveaux payloads recette/conversion. Il n'est retenu ni par le choix ni par
+le sélecteur. Les recettes capturent uniquement leurs clés immuables.
+
+program capture de vraies recettes NativeChoice (fallback inclus) via readPeer,
+convertit la structure des SteeringGuard et appelle les builders C++ de gardes
+et de programme. Aucun prédicat, raccourci logique ou branche n'est calculé en
+Java. Pour N occurrences et profondeur D admise, le parcours de conversion
+coûte O(N), avec stages PMR et tableau Java de références O(D), sans récursion
+C++ sur la pile. Un sous-arbre partagé est compté par occurrence. Le builder
+natif reste le validateur de la forêt, des caps et des combinaisons. Son travail
+et la conversion débitent le même grant, sans renouvellement implicite.
+
+Les trois builders C++ exposent status() const noexcept, lecture O(1) du premier
+refus déjà mémorisé. L'adaptateur l'observe après construction/mutation : une
+mémoire épuisée ne doit pas être masquée par un travail ou producteur consulté
+ensuite. Cela évite une seconde forêt O(N) en scratch pour séparer toutes les
+phases. Aucun champ, algorithme, autorité ou mutation nouvelle n'est ajouté.
+Les mesures natives de phase sont optionnelles : présentes seulement quand le
+builder a publié ses statistiques, absentes pour une phase non applicable ou
+interrompue avant publication. Un pic inconnu n'est pas annoncé comme zéro.
+
+Inspection copie axes et forêt plate native (parent/end, kind, prédicat) sous
+caps agrégées de clés, nœuds, choix et travail, avant publication des listes.
+Elle ne fabrique aucun owner caché. select appelle le sélecteur de gardes C++
+existant, renvoie la branche ou le fallback explicite et ses diagnostics ; il
+ne calcule aucune préférence de vitesse et n'établit aucune admission physique.
+share ne copie ni arbres ni clés, crée un peer borné et garde le même variant.
+Les mesures du snapshot sont héritées, le nouveau travail/conversion est nul.
+Les upstreams natifs durables restent requis jusqu'au dernier propriétaire ;
+partager les données ne promet pas un allocateur/callback thread-safe.
+
+Les diagnostics de setup/selection conservent le contrat existant : stratégie
+inconnue = UNSUPPORTED + UNKNOWN_STRATEGY, limite d'items = MEMORY_LIMIT + TERM_LIMIT.
+Le mapping est explicite, sans appel du transport C ni partage d'ordinals.
+
+Le protocole est NativeOwner/Call/readPeer/publishPeer existant. Listes Java
+synchrones : Sequence est déplacé du catalogue vers support/sequence.h ; il
+fournit accès et taille et préserve exceptions/null. Chaque famille valide
+une taille négative et ses quotas avant allocation ; ses diagnostics existants
+restent conservés. Les frames sont bornées et aucun tableau/racine Java n'est
+retenu. La garde profonde utilise un tableau Java temporaire, libéré à la fin
+de la conversion, et non des références globales par nœud.
+
+Décisions locales fondées sur [Oracle JNI, références/frames/exceptions](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/functions.html),
+[ISO shared_ptr](https://eel.is/c++draft/util.smartptr.shared),
+[C++ Core Guidelines RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii)
+et [SWIG Java/directors et ownership](https://www.swig.org/Doc4.4/Java.html),
+revérifiés avant code. Elles composent les contrats kernel existants ; les sources
+ne prescrivent pas cette API. Alternatives écartées : copie du wire C, reconstruction
+d'un owner par ses métadonnées, proxy Java retenu, profil sans section de steering,
+seconde forêt temporaire et récursion non bornée. [Qualification ciblée](build.md#jni-steering-choice-owner).
+La migration complète des profils, registres, évaluations, autorités et DSL public
+reste ouverte ; aucun résultat de ce propriétaire ne qualifie seul le produit.
