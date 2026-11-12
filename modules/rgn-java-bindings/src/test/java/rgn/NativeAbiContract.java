@@ -50,6 +50,8 @@ import rgn.internal.ffm.RgnVolumeStatistics;
 import rgn.internal.ffm.RgnVolumeBuildReport;
 import rgn.internal.ffm.RgnVolumeInfo;
 import rgn.internal.ffm.RgnVolumeHostResult;
+import rgn.internal.ffm.RgnVectorResult;
+import rgn.internal.ffm.RgnBoundsResult;
 import rgn.internal.ffm.RgnVolumeHostDefinition;
 import rgn.internal.ffm.RgnVolumeCellRef;
 import rgn.internal.ffm.RgnVolumeCell;
@@ -203,7 +205,9 @@ public final class NativeAbiContract {
                           "RgnGroundMeshImportInput",
                           "RgnGroundMeshImportReport",
                           "RgnVolumeHostResult",
-                          "RgnVolumeHostDefinition"};
+                          "RgnVolumeHostDefinition",
+                          "RgnVectorResult",
+                          "RgnBoundsResult"};
         if (lines.length != names.length + 1)
             throw new AssertionError("Unexpected C layout records: " + output);
         long[] actual = Arrays.stream(lines[0].split("\\s+")).mapToLong(Long::parseLong).toArray();
@@ -538,7 +542,13 @@ public final class NativeAbiContract {
              RgnVolumeHostDefinition.maximumScratchBytes$offset(),
              RgnVolumeHostDefinition.user$offset(), RgnVolumeHostDefinition.revision$offset(),
              RgnVolumeHostDefinition.locate$offset(), RgnVolumeHostDefinition.cell$offset(),
-             RgnVolumeHostDefinition.classify$offset(), RgnVolumeHostDefinition.visit$offset()}};
+             RgnVolumeHostDefinition.classify$offset(), RgnVolumeHostDefinition.visit$offset()},
+            {RgnVectorResult.sizeof(), RgnVectorResult.layout().byteAlignment(),
+             RgnVectorResult.vector$offset(), RgnVectorResult.scalar$offset(),
+             RgnVectorResult.hasValue$offset(), RgnVectorResult.value$offset()},
+            {RgnBoundsResult.sizeof(), RgnBoundsResult.layout().byteAlignment(),
+             RgnBoundsResult.bounds$offset(), RgnBoundsResult.point$offset(),
+             RgnBoundsResult.hasValue$offset(), RgnBoundsResult.value$offset()}};
         for (int index = 0; index < names.length; ++index) {
             String[] fields = lines[index + 1].split("\\s+");
             if (fields.length != composition[index].length + 1 || !fields[0].equals(names[index]))

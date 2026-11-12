@@ -409,5 +409,19 @@ int main(void) {
            offsetof(RgnVolumeHostDefinition, classify),
            offsetof(RgnVolumeHostDefinition, visit));
 #undef COMPOSITION_LAYOUT
+    printf("RgnVectorResult %zu %zu %zu %zu %zu %zu\n",
+           sizeof(RgnVectorResult),
+           _Alignof(RgnVectorResult),
+           offsetof(RgnVectorResult, vector),
+           offsetof(RgnVectorResult, scalar),
+           offsetof(RgnVectorResult, hasValue),
+           offsetof(RgnVectorResult, value));
+    printf("RgnBoundsResult %zu %zu %zu %zu %zu %zu\n",
+           sizeof(RgnBoundsResult),
+           _Alignof(RgnBoundsResult),
+           offsetof(RgnBoundsResult, bounds),
+           offsetof(RgnBoundsResult, point),
+           offsetof(RgnBoundsResult, hasValue),
+           offsetof(RgnBoundsResult, value));
     return 0;
 }

@@ -14,6 +14,20 @@ struct RgnVolume {
     uint64_t declaredExternalBytes_{};
 };
 namespace rgn_java::geometry {
+inline rgn::GroundSettings groundSettings(const RgnGroundMeshSettings& s) noexcept {
+    return {s.cellSize,
+            s.cellHeight,
+            s.bodyHeight,
+            s.bodyRadius,
+            s.climb,
+            s.slopeDegrees,
+            s.contourErrorCells,
+            s.edgeLengthCells,
+            s.minimumRegionCells,
+            s.mergeRegionCells,
+            s.verticesPerPolygon,
+            s.inputError};
+}
 rgn::VolumeStatus hostVolumeState(const RgnVolume&) noexcept;
 inline RgnRevision revisionWire(rgn::SourceRevision value) noexcept {
     return {value.identity, value.revision};

@@ -133,19 +133,7 @@ RgnStatus rgnGroundMeshImport(const RgnGroundMeshImportInput* input,
             }
             corners.push_back({c.vertex, c.hasNeighbor ? std::optional{c.neighbor} : std::nullopt});
         }
-        const auto& s = *input->settings;
-        const GroundSettings settings{s.cellSize,
-                                      s.cellHeight,
-                                      s.bodyHeight,
-                                      s.bodyRadius,
-                                      s.climb,
-                                      s.slopeDegrees,
-                                      s.contourErrorCells,
-                                      s.edgeLengthCells,
-                                      s.minimumRegionCells,
-                                      s.mergeRegionCells,
-                                      s.verticesPerPolygon,
-                                      s.inputError};
+        const auto settings = geometry::groundSettings(*input->settings);
         auto result = importGroundMesh({vertices,
                                         polygons,
                                         corners,

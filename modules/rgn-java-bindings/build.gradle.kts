@@ -545,6 +545,16 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnMeshImportIssueVertex", "rgnMeshImportIssuePolygon", "rgnMeshImportIssueCorner",
             "rgnMeshImportIssueEdge"))
             arguments.addAll(listOf("--include-constant", name))
+        for (name in listOf("rgnVectorEvaluate", "rgnBoundsEvaluate", "rgnGroundFrameApply",
+            "rgnGroundSettingsValid", "rgnPlanarSettingsValid", "rgnPlanarFrameDirection"))
+            arguments.addAll(listOf("--include-function", name))
+        for (name in listOf("RgnVectorResult", "RgnBoundsResult"))
+            arguments.addAll(listOf("--include-struct", name, "--include-typedef", name))
+        for (name in listOf("rgnVecFinite", "rgnVecLength", "rgnVecUnit", "rgnVecEqual",
+            "rgnVecAdd", "rgnVecSubtract", "rgnVecMultiply", "rgnVecDivide", "rgnVecDot",
+            "rgnVecCross", "rgnBoxCorners", "rgnBoxTriangle", "rgnBoxCenter", "rgnBoxClassify",
+            "rgnBoxOverlaps", "rgnBoxMerged", "rgnPointInside", "rgnPointOutside", "rgnPointInvalid"))
+            arguments.addAll(listOf("--include-constant", name))
         val encoded = arguments.joinToString("\n", postfix = "\n", transform = ::quoteJavaArgument)
             .toByteArray(Charsets.UTF_8)
         require(maximumArgumentBytes.get() > 0 && encoded.size.toLong() <= maximumArgumentBytes.get()) {

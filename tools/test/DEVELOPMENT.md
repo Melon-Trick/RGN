@@ -1,5 +1,14 @@
 # Validation pendant la conception de la refonte
 
+Pour P43f : cinq catégories geometry-values-{vectors,bounds,frames,contracts,
+consumers} C et GeometryValuesContract Java Windows/Linux. Les consommateurs
+préparent leurs positions/bornes/repères avec les résultats natifs, puis utilisent
+une ressource et un parcours physique jusqu'au reçu. Régressions directes :
+GroundImportContract values/consumers (conversion settings partagée), contrôles
+planaires existants et NativeAbiContract (deux records, tous offsets, ABI 17).
+Formatter/naming sur C++ possédé modifié ; format Java tokens/idempotence.
+Arbres existants, cap jextract 65536 inchangé, pas de copie SDK ni campagne globale.
+
 Pour P43a : cinq destination-table-{composition,contracts,resources,ownership,
 publication} C/C++ ; régressions directes : cinq incremental-query-* (adaptateur
 partagé), cinq search-query-* (codec de statistiques) et cinq destination-field-*

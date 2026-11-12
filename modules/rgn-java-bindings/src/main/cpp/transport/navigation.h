@@ -19,7 +19,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 16
+    rgnAbiCurrent = 17
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -121,6 +121,60 @@ typedef struct RgnBounds {
 typedef struct RgnTriangle {
     RgnVec3 a, b, c;
 } RgnTriangle;
+/* Closed value operations. Inactive operands must be zero/null. READY means
+ * evaluated: hasValue distinguishes a native optional absence from a value.
+ * IEEE results (including non-finite arithmetic) are preserved. */
+enum {
+    rgnVecFinite = 0,
+    rgnVecLength,
+    rgnVecUnit,
+    rgnVecEqual,
+    rgnVecAdd,
+    rgnVecSubtract,
+    rgnVecMultiply,
+    rgnVecDivide,
+    rgnVecDot,
+    rgnVecCross
+};
+enum {
+    rgnBoxCorners = 0,
+    rgnBoxTriangle,
+    rgnBoxCenter,
+    rgnBoxClassify,
+    rgnBoxOverlaps,
+    rgnBoxMerged
+};
+enum {
+    rgnPointInside = 0,
+    rgnPointOutside,
+    rgnPointInvalid
+};
+typedef struct RgnVectorResult {
+    RgnVec3 vector;
+    double scalar;
+    uint32_t hasValue, value;
+} RgnVectorResult;
+typedef struct RgnBoundsResult {
+    RgnBounds bounds;
+    RgnVec3 point;
+    uint32_t hasValue, value;
+} RgnBoundsResult;
+RGN_JAVA_API RgnStatus
+rgnVectorEvaluate(uint32_t operation, RgnVec3 a, RgnVec3 b, double scalar, RgnVectorResult*);
+/* first is required except for BoxTriangle; second only for Overlaps/Merged;
+ * triangle only for BoxTriangle; point only for BoxClassify. Input values may
+ * alias output storage: active inputs are captured before clearing output. */
+RGN_JAVA_API RgnStatus rgnBoundsEvaluate(uint32_t operation,
+                                         const RgnBounds* first,
+                                         const RgnBounds* second,
+                                         const RgnTriangle* triangle,
+                                         RgnVec3 point,
+                                         RgnBoundsResult*);
+RGN_JAVA_API RgnStatus
+rgnGroundFrameApply(RgnVec3 origin, uint32_t up, RgnVec3 point, uint32_t inverse, RgnVectorResult*);
+RGN_JAVA_API RgnStatus rgnPlanarSettingsValid(const RgnPlanarControlInput*, uint32_t*);
+RGN_JAVA_API RgnStatus rgnPlanarFrameDirection(
+    RgnVec3 forward, RgnVec3 right, int32_t longitudinal, int32_t lateral, RgnVec3*);
 typedef struct RgnRevision {
     uint64_t identity, revision;
 } RgnRevision;
@@ -5183,6 +5237,7 @@ typedef struct RgnGroundMeshSettings {
     float slopeDegrees, contourErrorCells;
     int32_t edgeLengthCells, minimumRegionCells, mergeRegionCells, verticesPerPolygon;
 } RgnGroundMeshSettings;
+RGN_JAVA_API RgnStatus rgnGroundSettingsValid(const RgnGroundMeshSettings*, uint32_t*);
 typedef struct RgnGroundMeshInfo {
     RgnRevision revision;
     RgnVec3 origin;

@@ -70,7 +70,44 @@ Le calcul reste celui des fonctions C++ existantes.
    reste applicable : aucune revue d'architecture répétée, sauf intention produit
    manquante ou changement de périmètre.
 
-#### Sources à reconsulter pour cette décision
+#### Contrat retenu après inventaire et consultation des sources
+
+Six exports synchrones : deux familles fermées vector/bounds, transformation
+GroundFrame, validité GroundSettings, validité PlanarControlSettings et direction
+PlanarControlFrame. Les deux familles ont des tags C nommés et deux résultats
+fixes (présence séparée des valeurs/predicates). ABI 17 ; probes de chaque champ.
+Pas de handle, callback, cache ou quota artificiel pour ce travail O(1) de taille
+fixe. Java emploie une arena confinée par appel, fermée immédiatement ; le coût
+FFM/VM reste distinct du calcul natif. Le batch est une évolution possible si
+des mesures montrent un usage massif ; aucun batch spéculatif maintenant.
+Un export par opérateur fragmenterait inutilement ce protocole fermé ; un
+dispatcher universel mélangerait au contraire les familles et leurs contrats.
+
+Vec3 raccorde finite/length/unit/égalité/+/-/*// et dot/cross. La méthode
+sameCoordinates expose == C++ sans remplacer equals/hashCode du record Java.
+Les calculs IEEE autorisés ne sont pas filtrés ; unit conserve son absence.
+Bounds raccorde fromCorners/fromTriangle/center/classify/overlaps/merged :
+construction native optionnelle, bornes inversées refusées sans réordonnancement,
+touching inclus. Un record Bounds peut transporter un candidat invalide ; les
+méthodes exigeant Aabb refusent alors avec GeometryException(INVALID).
+Minimum/maximum et Triangle restent de simples données déjà transportées.
+GroundFrame utilise le décodeur des six axes existant ; settings.valid réutilise
+la conversion des douze champs de l'import, sans nouvelle règle de physique.
+Les helpers planaires manquants appellent valid/direction C++, avec axes signés
+entiers natifs ; la sélection et les rotations déjà qualifiées sont conservées.
+
+Le transport distingue erreur de protocole (INVALID, sortie effacée), absence
+native (READY, hasValue=0) et valeur présente, même fausse ou non finie. Les
+entrées actives sont copiées avant l'effacement de sortie ; les champs/pointeurs
+inactifs doivent être nuls. Aucun certificat de collision, de convexité ou de
+faisabilité n'est déduit d'une enveloppe ou d'une direction.
+
+L'inventaire des six headers couvre ainsi les valeurs geometry, les helpers
+Ground/planar, les rotations cardinales/quaternions déjà raccordées, les builds,
+imports et queries Ground/Volume déjà qualifiés. La parité de tout le produit,
+les autres services et leurs obligations restent ouverts.
+
+#### Sources consultées pour cette décision
 
 [Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
 pour transport/layouts,
@@ -78,7 +115,12 @@ pour transport/layouts,
 [PBRT, Bounding Boxes](https://www.pbr-book.org/4ed/Geometry_and_Transformations/Bounding_Boxes)
 pour contexte et limites des enveloppes. Compléter avec les références pertinentes
 à chaque choix, notamment Record/equals côté Java et les opérations numériques.
-Ces points de départ ne sont ni une décision approuvée ni une preuve du code.
+Oracle décrit ABI, layouts et durée de vie FFM ; le draft C++ décrit les
+opérateurs natifs ; PBRT motive les enveloppes et leurs limites, sans reprendre
+son constructeur qui réordonne les corners. Ces trois travaux sont indépendants.
+[Oracle Record](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html)
+complète la même source Oracle pour equals/hashCode ; il ne compte pas comme
+quatrième source indépendante. Ils justifient le contrat, pas sa qualification.
 
 #### Validation, stockage et prochaine action
 
