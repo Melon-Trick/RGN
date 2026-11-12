@@ -8218,3 +8218,9 @@ et les autres familles restent FFM/C25. Les MemorySegment/Arena vérifiés ne so
 pas supprimés par principe : QueryContext les utilise pour les vues scratch.
 Pas de qualification de GC/unload de ClassLoader, Studio, serveur Paper, performance
 ou parité complète. [Résultats ciblés](build.md#jni-public-values).
+
+
+Le [prérequis d'allocation possédée C++](kernel.md#owned-movement-allocation)
+permet maintenant à l'adaptateur de modèle et à son sampler de partager une vraie
+ressource bornée avec conservation jusqu'aux dernières références faibles.
+Ce raccord ne publie pas encore les propriétaires Java migrés.

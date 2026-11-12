@@ -3,7 +3,7 @@
 #include <rgn/support/quota_resource.h>
 #include "detail/source_preparation.h"
 #include "path_preparation.h"
-#include "../support/shared_resource_allocator.h"
+#include <rgn/support/shared_resource_allocator.h>
 #include <vector>
 
 namespace rgn {
@@ -100,7 +100,7 @@ NavigationBuilder::capture(NavigationContextLimits limits,
             limits.maximumBytes,
             upstream);
         auto captured = std::allocate_shared<navigation_detail::Context>(
-            detail::SharedResourceAllocator<navigation_detail::Context>(memory), *memory);
+            SharedResourceAllocator<navigation_detail::Context>(memory), *memory);
         captured->prototype = *this;
         auto& prototype = captured->prototype;
         prototype.busy_ = false;

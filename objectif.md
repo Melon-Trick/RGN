@@ -45,6 +45,55 @@ Les décisions d'architecture sont déléguées : sources indépendantes, altern
 limites puis implémentation, sans nouvelle porte d'approbation dans ce périmètre.
 Ne pas créer une étape factice limitée au constructeur d'un handle.
 
+#### Décision préalable — allocation possédée des déclarations et samplers
+
+L'audit trouve MovementBuilder::build(revision, sampler) en make_shared sans
+ressource fournie, alors que catalogue/profil ont déjà allocateDeclaration et
+SharedResourceAllocator. Il manque donc une entrée native capable de partager
+la même ressource possédée pour le modèle, son contrôle partagé et le sampler
+JNI, sans exposer la taille privée de PoseInterpreter au binding.
+
+Ajouter build(revision, sampler, shared_ptr<pmr::memory_resource>) au builder
+existant. Une ressource absente est invalidSettings ; un QuotaResource fourni
+compte les allocations réelles et son LimitExceeded donne memoryLimit, distinct
+de l'échec upstream allocationFailure. L'allocateur standard conserve le
+propriétaire de ressource jusqu'à la dernière référence faible. Aucun quota
+chiffré/default, nouvelle hiérarchie d'algorithmes ou seconde création de modèle.
+L'appelant peut allouer son sampler avec la même ressource : sa mémoire et celle
+du modèle partagent alors le cap. Pour rendre ce contrat utilisable aussi par le
+binding consommateur du SDK, promouvoir le SharedResourceAllocator existant dans
+rgn/support, sans seconde implémentation. Ses quinze consommateurs internes
+changent seulement d'include/qualification. Installer ce header avec le support.
+Un simple polymorphic_allocator ne retient pas la ressource jusqu'à la dernière
+référence faible ; garder une référence dans le sampler seul ne suffit donc pas. Un sampler déjà alloué reste une dépendance
+partagée, exclue du coût de création du modèle seul ; sa taille n'est pas devinée.
+La ressource amont empruntée doit survivre aux allocations, comme QuotaResource
+le documente déjà. Ne pas appeler le sampler pendant la création.
+
+Factoriser les allocations Interpreter/PoseInterpreter dans le même mécanisme
+que les build existants et allocateDeclaration catalogue/profil, en conservant
+leurs contrats. Alternatives : sizeof privé exposé, borne fabriquée dans JNI,
+PMR local pointé après retour, stockage global du quota ou deuxième interpréteur.
+Elles perdent soit la mesure réelle, soit la durée de vie, soit l'autorité unique.
+
+Trois travaux indépendants relus :
+[ISO allocate_shared](https://eel.is/c++draft/util.smartptr.shared.create)
+(allocateur rebondi, publication sans effet en cas d'exception),
+[Boost.SmartPtr](https://www.boost.org/doc/libs/latest/libs/smart_ptr/doc/html/smart_ptr.html)
+(propriété partagée/faible et allocation contrôlée),
+[SWIG Java/directors](https://www.swig.org/Doc4.4/Java.html)
+(captures natives et distinction de propriété entre proxy et callbacks).
+Pas de bibliothèque Boost/SWIG ajoutée. Limites : aucune gestion de mémoire JVM,
+ni synchronisation du PMR ; aucun gain CPU/RSS annoncé.
+
+Qualification : cinq catégories C++ composition/resources/lifetime/failures/
+consumers avec les modèles et callbacks réels ; préparation physique et partage
+catalogue après fermeture du builder/sampler d'entrée. Régressions directes
+movement-validity, movement-world-pose, catalogue-resources et profile-resources.
+Seuls quatre exécutables concernés, Windows puis Linux ; nommage/formatter ciblés.
+La migration publique complète du graphe reste le résultat requis après ce
+prérequis, sans façade JNI factice ou prêt C transitoire.
+
 #### Contrats à appliquer
 
 Organisation : support JNI commun ; adaptateurs par famille ; valeurs et DSL

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/navigation/profile.h>
 #include <rgn/support/quota_resource.h>
-#include "../support/shared_resource_allocator.h"
+#include <rgn/support/shared_resource_allocator.h>
 #include "../motion/smoothing/detail/settings.h"
 #include <limits>
 #include <array>
@@ -69,8 +69,7 @@ NavigationProfileBuilder::NavigationProfileBuilder(NavigationConfigurationInput 
             limits.maximumBytes,
             upstream);
         composition_ = std::allocate_shared<navigation_detail::ProfileComposition>(
-            detail::SharedResourceAllocator<navigation_detail::ProfileComposition>(
-                compositionMemory_),
+            SharedResourceAllocator<navigation_detail::ProfileComposition>(compositionMemory_),
             *compositionMemory_);
     } catch (const std::bad_alloc&) {
         compositionAllocationFailure();
@@ -361,7 +360,7 @@ NavigationProfileBuilder::following(const PathFollowingSettings& settings,
                 // every profile. All new control/payload uses the existing PMR.
                 composition_->following =
                     std::allocate_shared<navigation_detail::FollowingComposition>(
-                        detail::SharedResourceAllocator<navigation_detail::FollowingComposition>(
+                        SharedResourceAllocator<navigation_detail::FollowingComposition>(
                             compositionMemory_),
                         settings,
                         maximumPolicyBytes,

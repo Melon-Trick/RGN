@@ -1,3 +1,13 @@
+<!-- Scope courant : T172 P46, allocation native préalable aux propriétaires JNI -->
+C++ rgn.movement-allocation-{composition,resources,lifetime,failures,consumers},
+régressions rgn.movement-validity, rgn.movement-world-pose,
+rgn.catalogue-resources et rgn.profile-resources : neuf CTests par OS.
+Construire seulement rgn.movement-allocation-contracts, rgn.movement-contracts,
+rgn.catalogue-contracts et rgn.profile-contracts dans les arbres kernel retenus.
+Windows puis Linux ; formatter write/check et naming sur les seules unités modifiées.
+Pas de campagne JNI/Java/Studio/Paper ni copie SDK : ce lot change le builder C++
+et son allocation, sans modifier le transport ou ses callbacks.
+
 <!-- Scope courant : T172 P46, valeurs et chargement JNI publics -->
 GeometryValues cinq catégories (vectors/bounds/frames/contracts/consumers),
 Rotation quatre (axes/values/wire/placements), PlanarControls trois

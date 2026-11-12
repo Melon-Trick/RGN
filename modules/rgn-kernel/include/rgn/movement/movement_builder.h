@@ -2,6 +2,7 @@
 #pragma once
 #include <rgn/movement/movement.h>
 #include <memory>
+#include <memory_resource>
 
 namespace rgn {
 enum class MovementMetric {
@@ -89,6 +90,16 @@ public:
     MovementCreation build(SourceRevision) const noexcept;
     MovementCreation build(SourceRevision,
                            std::shared_ptr<const MovementPoseSampler>) const noexcept;
+    // Explicit owned resource for the model AND shared control allocations.
+    // With QuotaResource, its actual requested bytes enforce the caller's cap;
+    // no private model size is guessed. Existing sampler/host/VM allocations
+    // are excluded; allocate the sampler through the same resource to share it.
+    // The resource survives all strong/weak model references. A resource with a
+    // borrowed upstream still requires that upstream to outlive its allocations.
+    // No callback is executed at creation; no resource/limit is substituted.
+    MovementCreation build(SourceRevision,
+                           std::shared_ptr<const MovementPoseSampler>,
+                           std::shared_ptr<std::pmr::memory_resource>) const noexcept;
 
 private:
     std::optional<MovementLimits> limits_;

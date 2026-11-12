@@ -16151,3 +16151,67 @@ pour le rôle d'ordinal, qui ne définit pas notre protocole ;
 pour une frontière de format explicite. Garder deux enums ou un catalogue par
 façade créerait une divergence sans responsabilité distincte. La projection
 rgn.support.Status demeure distincte du détail exact natif.
+
+
+<a id="owned-movement-allocation"></a>
+## Allocation possédée du modèle et du sampler indépendant — T172 P46
+
+**Contexte.** Le remplacement des racines Java exige que la vraie capture native
+retienne le callback et sa ressource. MovementBuilder savait déjà composer le
+sampler C++, mais sa création publique utilisait seulement l'allocateur standard.
+Les catalogues/profils disposaient d'une allocation bornée privée. Exposer la
+taille de PoseInterpreter à JNI ou y inventer un cap créerait une seconde autorité.
+Ce prérequis relève de U03/U07/U14/U25 ; la migration publique Java reste ouverte.
+
+**Contrat.** `MovementBuilder::build(revision, sampler, memory)` accepte une
+`shared_ptr<pmr::memory_resource>`. Elle alloue modèle et contrôle partagé via
+l'allocateur fourni, sans changer prédiction, courbe, contraintes ou validation.
+Un sampler absent sélectionne l'interpréteur existant ; un sampler présent compose
+le même interpréteur avec sa vraie extension. Aucun callback n'est exécuté pendant
+la création. Ressource absente, description invalide ou deux propriétaires de pose
+(sampler et poseFromWorld) donnent invalidSettings avant allocation.
+QuotaResource::LimitExceeded donne memoryLimit ; les autres exceptions d'allocation,
+y compris celles d'un PMR personnalisé, donnent allocationFailure. Aucun modèle
+n'est publié en échec et le contrat noexcept est préservé. Les build existants
+conservent leur allocation standard ; le nouveau raccord JNI doit choisir la
+ressource possédée explicitement, sans deviner les tailles privées.
+
+`rgn/support/shared_resource_allocator.h` rend public le mécanisme standard déjà
+utilisé par quinze propriétaires natifs. Il est déplacé, pas recopié ; ses usages
+internes changent seulement d'include/qualification. Il est installé avec le SDK.
+L'allocateur rebondi conserve la ressource jusqu'à la libération du dernier contrôle
+faible, après destruction de l'objet. Une référence à la ressource dans le sampler
+seul ne garantirait pas cette durée de vie. La ressource ne possède pas implicitement
+son éventuel upstream emprunté ; celui-ci survit à toutes ses allocations. Le partage
+ne synchronise pas un PMR ou des callbacks non sûrs en concurrence.
+
+Exemple de composition C++ (réglages fournis par l'appelant, pas de cap caché) :
+
+```cpp
+auto memory = std::allocate_shared<QuotaResource>(
+    std::pmr::polymorphic_allocator<QuotaResource>(&upstream), maximumModelBytes, upstream);
+auto sampler = std::allocate_shared<HostPoseSampler>(
+    SharedResourceAllocator<HostPoseSampler>(memory), hostProgram);
+auto creation = builder.build(modelRevision, sampler, memory);
+```
+
+HostPoseSampler est l'extension de l'hôte au contrat MovementPoseSampler, pas un
+comportement du kernel. Son contrôle et l'interpréteur partagent le même cap réel.
+Un sampler préexistant est une dépendance partagée, dont le stockage n'est pas
+recompté comme création du modèle. Le contrôleur QuotaResource et ses métadonnées
+sont alloués séparément dans l'upstream fourni ; JVM, état hôte et scratch d'une
+préparation relèvent de leurs propriétaires distincts. La création du modèle est
+O(1) en travail et stockage natifs, hors allocateur/refcounts ; pas de nouvelle
+copie de programme ou de trace. Aucun gain CPU/RSS n'est revendiqué.
+
+**Alternatives et trois fondements indépendants relus.** sizeof privé transporté,
+borne estimée, PMR local, quota global ou second interpréteur sont rejetés pour
+leur couplage, durée de vie ou duplication. Un polymorphic_allocator emprunte son
+PMR ; la ressource possédée évite le pointeur pendant après retour du builder.
+[ISO allocate_shared](https://eel.is/c++draft/util.smartptr.shared.create)
+fonde rebinding/publication atomique sous exception ;
+[Boost.SmartPtr](https://www.boost.org/doc/libs/latest/libs/smart_ptr/doc/html/smart_ptr.html)
+distingue propriétaire partagé, contrôle faible et allocation ;
+[SWIG Java/directors](https://www.swig.org/Doc4.4/Java.html)
+illustre la propriété séparée du proxy et de ses callbacks natifs. Pas de dépendance
+Boost/SWIG ni code tiers ajouté. [Qualification ciblée](build.md#owned-movement-allocation).

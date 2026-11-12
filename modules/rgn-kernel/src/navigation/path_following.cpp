@@ -6,7 +6,7 @@
 #include "phase_semantics.h"
 #include "steering_status.h"
 #include <rgn/support/quota_resource.h>
-#include "../support/shared_resource_allocator.h"
+#include <rgn/support/shared_resource_allocator.h>
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -862,7 +862,7 @@ PathFollowingBuild PathFollowingBuilder::build(const MovementSequence& guide,
         }
         memory = std::allocate_shared<QuotaResource>(
             std::pmr::polymorphic_allocator<QuotaResource>(&upstream), maximumBytes, upstream);
-        policy = std::allocate_shared<Following>(detail::SharedResourceAllocator<Following>(memory),
+        policy = std::allocate_shared<Following>(SharedResourceAllocator<Following>(memory),
                                                  steering_,
                                                  s,
                                                  program_,
@@ -877,7 +877,7 @@ PathFollowingBuild PathFollowingBuilder::build(const MovementSequence& guide,
         if (poseWorld) {
             using navigation_detail::OrientedFollowing;
             policy->oriented_ = std::allocate_shared<OrientedFollowing>(
-                detail::SharedResourceAllocator<OrientedFollowing>(memory),
+                SharedResourceAllocator<OrientedFollowing>(memory),
                 *poseWorld,
                 *frame,
                 axes_,

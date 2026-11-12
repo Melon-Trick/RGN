@@ -3,11 +3,15 @@
 #include <limits>
 #include <memory>
 #include <memory_resource>
+#include <utility>
 
-namespace rgn::detail {
+namespace rgn {
 // Standard allocator adapter. The stored owner survives shared_ptr's final WEAK
 // reference as well as the object; no allocation points at a builder-local PMR.
 // O(1) adapter work/storage; upstream allocation/refcount costs are additional.
+// It owns the resource, not that resource's potentially borrowed upstream.
+// Resource accounting/reclamation still needs its required thread discipline;
+// shared ownership does not make a non-thread-safe PMR safe for concurrent use.
 template <class T>
 struct SharedResourceAllocator {
     using value_type = T;

@@ -2,7 +2,7 @@
 #include <rgn/motion/neighborhood.h>
 #include "../builtins.h"
 #include <rgn/support/quota_resource.h>
-#include "../../../support/shared_resource_allocator.h"
+#include <rgn/support/shared_resource_allocator.h>
 #include <algorithm>
 #include <array>
 #include <bit>
@@ -218,7 +218,7 @@ NeighborBuild neighbor_detail::buildBvhNeighbors(std::span<const NeighborObserva
             limits.maximumRetainedBytes,
             upstream);
         auto data = std::allocate_shared<BvhNeighbors>(
-            detail::SharedResourceAllocator<BvhNeighbors>(memory), description, *memory);
+            SharedResourceAllocator<BvhNeighbors>(memory), description, *memory);
         auto& statistics = data->statistics_;
         statistics.controlBytes = memory->resident();
         statistics.quotaControlBytes = sizeof(QuotaResource);

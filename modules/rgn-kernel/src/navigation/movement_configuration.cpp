@@ -2,7 +2,7 @@
 #include <rgn/navigation/configuration.h>
 #include "../movement/catalogue.h"
 #include "../movement/declaration.h"
-#include "../support/shared_resource_allocator.h"
+#include <rgn/support/shared_resource_allocator.h>
 #include <algorithm>
 #include <cmath>
 
@@ -304,8 +304,7 @@ public:
                 true,
                 policy);
         auto output = std::allocate_shared<navigation_detail::MovementConfiguration>(
-            detail::SharedResourceAllocator<navigation_detail::MovementConfiguration>(memory_),
-            *memory_);
+            SharedResourceAllocator<navigation_detail::MovementConfiguration>(memory_), *memory_);
         output->entries.reserve(requested_.size());
         output->choices.reserve(requested_.size());
         std::size_t keys{}, durations{};

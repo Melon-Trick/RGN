@@ -2,7 +2,7 @@
 #include <rgn/motion/steering_guard.h>
 #include <rgn/support/quota_resource.h>
 #include "detail/guard_validation.h"
-#include "../../support/shared_resource_allocator.h"
+#include <rgn/support/shared_resource_allocator.h>
 
 namespace rgn {
 namespace steering_detail {
@@ -60,7 +60,7 @@ SteeringGuardBuilder::SteeringGuardBuilder(SteeringGuardLimits limits,
             limits.maximumBytes,
             upstream);
         data_ = std::allocate_shared<steering_detail::GuardStorage>(
-            detail::SharedResourceAllocator<steering_detail::GuardStorage>(memory_), *memory_);
+            SharedResourceAllocator<steering_detail::GuardStorage>(memory_), *memory_);
     } catch (const std::bad_alloc&) {
         allocationFailure();
     } catch (...) {

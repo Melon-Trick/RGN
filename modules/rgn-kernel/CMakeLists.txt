@@ -128,6 +128,8 @@ install(FILES include/rgn/support/work_budget.h include/rgn/support/source_revis
     include/rgn/support/quota_resource.h
     include/rgn/support/work_context.h include/rgn/support/interval_arithmetic.h
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/support")
+install(FILES include/rgn/support/shared_resource_allocator.h
+    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/rgn/support)
 install(FILES include/rgn/movement/movement.h include/rgn/movement/movement_builder.h include/rgn/movement/movement_sequence.h include/rgn/movement/sampled_movement.h
     include/rgn/movement/movement_catalogue.h include/rgn/movement/engagement.h
     include/rgn/movement/anchor_boundary.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/movement")
@@ -574,6 +576,12 @@ if(BUILD_TESTING)
     foreach(category extensions physical numerics validity resources world-pose)
         add_test(NAME "rgn.movement-${category}" COMMAND rgn.movement-contracts "${category}")
         set_tests_properties("rgn.movement-${category}" PROPERTIES TIMEOUT 30)
+    endforeach()
+    add_executable(rgn.movement-allocation-contracts tests/movement_allocation_tests.cpp)
+    target_link_libraries(rgn.movement-allocation-contracts PRIVATE RGN::Kernel)
+    foreach(category composition resources lifetime failures consumers)
+        add_test(NAME "rgn.movement-allocation-${category}" COMMAND rgn.movement-allocation-contracts "${category}")
+        set_tests_properties("rgn.movement-allocation-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
     add_executable(rgn.sampled-movement-contracts tests/sampled_movement_tests.cpp)
     target_link_libraries(rgn.sampled-movement-contracts PRIVATE RGN::Kernel)

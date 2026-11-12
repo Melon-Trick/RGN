@@ -1,7 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/navigation/configuration.h>
 #include <rgn/support/quota_resource.h>
-#include "../support/shared_resource_allocator.h"
+#include <rgn/support/shared_resource_allocator.h>
 #include "../motion/smoothing/detail/settings.h"
 #include <array>
 #include <limits>
@@ -303,8 +303,7 @@ NavigationConfigurationBuilder::capture(NavigationCaptureLimits limits,
             limits.maximumBytes,
             upstream);
         auto input = std::allocate_shared<navigation_detail::ConfigurationInput>(
-            detail::SharedResourceAllocator<navigation_detail::ConfigurationInput>(memory),
-            *memory);
+            SharedResourceAllocator<navigation_detail::ConfigurationInput>(memory), *memory);
         // O(1) fixed sections and shared owners; no raw source views remain in
         // the prototype. O(K+P+W+M+D) data below uses one bounded allocation owner.
         // External blocks, allocator callbacks/control and final reclamation

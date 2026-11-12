@@ -4,7 +4,7 @@
 #include "detail/phase_avoidance.h"
 #include <cmath>
 #include <rgn/support/quota_resource.h>
-#include "../support/shared_resource_allocator.h"
+#include <rgn/support/shared_resource_allocator.h>
 #include <vector>
 
 namespace rgn {
@@ -402,8 +402,7 @@ NavigationConfigurationBuilder::Draft NavigationConfigurationBuilder::resolveNav
                     limits->maximumFollowingBytes,
                     *upstream);
                 auto data = std::allocate_shared<navigation_detail::FollowingConfiguration>(
-                    detail::SharedResourceAllocator<navigation_detail::FollowingConfiguration>(
-                        memory),
+                    SharedResourceAllocator<navigation_detail::FollowingConfiguration>(memory),
                     *memory);
                 if (following.oriented) {
                     const auto& axes = *following.oriented;

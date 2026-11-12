@@ -1,7 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/motion/steering_program.h>
 #include <rgn/support/quota_resource.h>
-#include "../../support/shared_resource_allocator.h"
+#include <rgn/support/shared_resource_allocator.h>
 #include <algorithm>
 
 namespace rgn {
@@ -133,9 +133,7 @@ SteeringProgramBuilder::SteeringProgramBuilder(const SteeringGuards& guards,
             limits.maximumBytes,
             upstream);
         data_ = std::allocate_shared<steering_detail::ProgramStorage>(
-            detail::SharedResourceAllocator<steering_detail::ProgramStorage>(memory_),
-            guards,
-            *memory_);
+            SharedResourceAllocator<steering_detail::ProgramStorage>(memory_), guards, *memory_);
     } catch (const std::bad_alloc&) {
         allocationFailure();
     } catch (...) {

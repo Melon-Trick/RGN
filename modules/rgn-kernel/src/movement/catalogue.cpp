@@ -2,7 +2,7 @@
 #include <rgn/movement/movement_catalogue.h>
 #include "declaration.h"
 #include "catalogue.h"
-#include "../support/shared_resource_allocator.h"
+#include <rgn/support/shared_resource_allocator.h>
 #include <algorithm>
 #include <cmath>
 
@@ -42,7 +42,7 @@ movement_detail::CatalogueAccess::create(std::string_view key,
                                          SourceRevision revision,
                                          MovementGeneration generation,
                                          const std::shared_ptr<QuotaResource>& memory) {
-    detail::SharedResourceAllocator<CatalogueMovement> allocator(memory);
+    SharedResourceAllocator<CatalogueMovement> allocator(memory);
     auto* pointer = allocator.allocate(1);
     try {
         new (pointer)
@@ -121,9 +121,7 @@ MovementCatalogueBuild MovementCatalogueBuilder::build(SourceRevision revision,
             limits.maximumBytes,
             upstream);
         data = std::allocate_shared<movement_detail::CatalogueStorage>(
-            detail::SharedResourceAllocator<movement_detail::CatalogueStorage>(memory),
-            revision,
-            *memory);
+            SharedResourceAllocator<movement_detail::CatalogueStorage>(memory), revision, *memory);
         data->entries.reserve(old.size() + entries_.size());
         {
             std::pmr::vector<std::shared_ptr<const CatalogueMovement>> changes(memory.get());

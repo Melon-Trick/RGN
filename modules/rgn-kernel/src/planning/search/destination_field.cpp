@@ -2,7 +2,7 @@
 #include <rgn/planning/destination_field.h>
 #include "detail/best_first.h"
 #include <rgn/support/quota_resource.h>
-#include "../../support/shared_resource_allocator.h"
+#include <rgn/support/shared_resource_allocator.h>
 #include <algorithm>
 
 namespace rgn {
@@ -124,7 +124,7 @@ DestinationFieldBuild buildDestinationField(const RevisableSearchGraph& graph,
             limits.maximumBytes,
             upstream);
         auto data = std::allocate_shared<Storage>(
-            detail::SharedResourceAllocator<Storage>(memory), revision, destination, *memory);
+            SharedResourceAllocator<Storage>(memory), revision, destination, *memory);
         IncomingSpace reverse(graph);
         const auto traversal = search_detail::collectDijkstra(
             reverse, destination, work, limits, *memory, data->entries);

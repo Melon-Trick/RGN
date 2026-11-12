@@ -15270,3 +15270,67 @@ plans/sessions et engagements doivent être migrés comme graphe de propriétair
 fermé. Sampler indépendant PUBLIC et checks physiques riches restent ouverts.
 Aucune parité JNI globale, qualification serveur/Studio ou gain CPU/RSS annoncé ;
 backlog inchangé **17/22**, P46 et objectif actifs.
+
+
+<a id="owned-movement-allocation"></a>
+## Allocation commune modèle/sampler avant fermeture JNI — T172 P46
+
+**Contexte.** L'[audit des captures](architecture.md#jni-common-support) nécessite
+une vraie ressource native possédée, sans taille privée estimée par le binding.
+Le [contrat C++ et ses trois sources](kernel.md#owned-movement-allocation) ajoutent
+l'overload MovementBuilder avec PMR possédé et promeuvent l'allocateur existant
+au support public, sans deuxième interpréteur ni nouveau protocole C transitoire.
+
+**Qualification ciblée : 9/9 Windows et 9/9 Linux, 18/18 au total.**
+Cinq catégories `rgn.movement-allocation-{composition,resources,lifetime,failures,consumers}` :
+
+- Composition : mêmes prédiction/courbe/objectifs via allocation standard et PMR,
+  vrai sampler indépendant et aucune exécution de callback pendant création.
+- Ressources : octets réels modèle/contrôle, limite exacte et un octet en dessous,
+  refus d'un deuxième modèle au cap, réutilisation sans augmentation, cap commun
+  sampler/modèle et récupération complète après tentative refusée.
+- Durée de vie : captures survivantes après fermeture des entrées ; sampler détruit
+  exactement au dernier propriétaire fort ; ressource et contrôles conservés jusqu'à
+  la dernière référence faible, puis zéro octet demandé restant dans l'upstream suivi.
+- Échecs : settings/pose owners invalides avant allocation, ressource absente refusée,
+  OOM upstream distinct du quota, exception PMR personnalisée contenue par noexcept,
+  callback réel en échec traité par la préparation native commune.
+- Consommateurs : vrai catalogue retenant le modèle ; fermeture catalogue/entrées/
+  sampler/builder d'origine, préparation et replay via le modèle capturé ; obstacle
+  et source périmée restent refusés. Le monde de fixture déclare gravité nulle,
+  absence de contacts et enveloppe conservatrice du corps, sans qualification hôte générale.
+
+Régressions directes : rgn.movement-validity, rgn.movement-world-pose,
+rgn.catalogue-resources et rgn.profile-resources. Seuls les quatre exécutables
+rgn.movement-allocation-contracts, rgn.movement-contracts, rgn.catalogue-contracts,
+rgn.profile-contracts sont construits dans les arbres kernel existants, avec leurs
+objets/libs nécessaires. Aucune campagne entière, SDK copié ou binaire Studio/Paper.
+
+Commandes CMake identiques sur chaque OS : `cmake -S modules/rgn-kernel -B <arbre>` ;
+`cmake --build <arbre> --target rgn.movement-allocation-contracts rgn.movement-contracts rgn.catalogue-contracts rgn.profile-contracts --parallel 2` ;
+`ctest --test-dir <arbre> --output-on-failure -R '^rgn[.](movement-allocation-(composition|resources|lifetime|failures|consumers)|movement-(validity|world-pose)|catalogue-resources|profile-resources)$'`.
+Arbres build/gradle/products/rgn-kernel/native/Windows et /Linux ; Windows conserve
+CMake et MinGW configurés dans le cache, PATH compilateur explicite. Depuis
+PowerShell vers WSL, le filtre est transmis comme argument structuré de subprocess,
+sans réinterprétation shell des parenthèses. Le premier appel shell a échoué avant
+tout démarrage de test ; l'appel structuré ci-dessus passe les neuf catégories.
+
+Formatter clang-format22.1.8 write puis check : **563/563 conformes**. La première
+passe s'est arrêtée sur le chemin suivi supprimé du header ; déplacement enregistré
+dans l'index puis passe complète réussie. Naming22 sur bases existantes : quinze
+unités produit/76 fichiers couverts, puis nouvelle unité de test/11 couverts ;
+zéro diagnostic et aucun fichier modifié non parsé. Le reste de l'inventaire est
+hors base de chaque passe (487 et 552 fichiers) ; aucune revue globale déduite.
+Deux petites vues compile_commands bornées à128KiB chacune, sans archive brute.
+
+L'audit mécanique confirme quatorze consommateurs sans changement de calcul :
+uniquement include, qualification et espaces. La logique d'allocation reste dans
+declaration.cpp. L'ancien header privé est retiré ; CMake installe son propriétaire
+public. Le dossier src/support garde binary_cost.h et n'est donc pas vide.
+steering.txt utilisateur et foxglove sont préservés hors staging.
+
+**Limites.** Contrôleur du quota, allocateur, état hôte/VM et scratch sont distingués
+du cap payload décrit dans le contrat. Un PMR partagé n'est pas rendu thread-safe.
+Pas de nouvelle preuve Java/JNI, acte physique publié ou performance CPU/RSS.
+Le sampler public Java, les checks physiques riches et les propriétaires du graphe
+restent à porter ; ABI C25/JNI1 et backlog **17/22** inchangés, objectif actif.

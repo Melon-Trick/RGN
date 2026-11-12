@@ -1,6 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/planning/search_graph.h>
-#include "../../support/shared_resource_allocator.h"
+#include <rgn/support/shared_resource_allocator.h>
 #include <rgn/support/quota_resource.h>
 #include <algorithm>
 #include <vector>
@@ -56,10 +56,7 @@ SearchChangeBuild SearchChangeSetBuilder::build(SourceRevision from,
             limits.maximumBytes,
             upstream);
         data = std::allocate_shared<search_detail::ChangeStorage>(
-            detail::SharedResourceAllocator<search_detail::ChangeStorage>(memory),
-            from,
-            to,
-            *memory);
+            SharedResourceAllocator<search_detail::ChangeStorage>(memory), from, to, *memory);
         {
             std::pmr::vector<SearchState> sorted(memory.get());
             require(states_.size() <= sorted.max_size(), Status::stateLimit);

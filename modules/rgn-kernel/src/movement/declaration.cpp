@@ -2,7 +2,7 @@
 #include <rgn/movement/movement_builder.h>
 #include "cubic_motion.h"
 #include "declaration.h"
-#include "../support/shared_resource_allocator.h"
+#include <rgn/support/shared_resource_allocator.h>
 #include <cmath>
 #include <limits>
 #include <utility>
@@ -270,6 +270,21 @@ public:
 private:
     std::shared_ptr<const MovementPoseSampler> pose_;
 };
+// Fixed-size model: O(1) construction time and retained native bytes, excluding
+// allocator/refcount work and pre-existing sampler/host storage. Both the model
+// and shared control are allocated through the SAME supplied allocator; an
+// owned-resource allocator also survives the final weak model reference.
+template <class Allocator>
+std::shared_ptr<const MovementModel>
+allocateInterpreter(const MovementDescription& description,
+                    SourceRevision revision,
+                    std::shared_ptr<const MovementPoseSampler> pose,
+                    const Allocator& allocator) {
+    if (pose)
+        return std::allocate_shared<PoseInterpreter>(
+            allocator, description, revision, std::move(pose));
+    return std::allocate_shared<Interpreter>(allocator, description, revision);
+}
 } // namespace
 MovementBuilder::MovementBuilder(const MovementDescription& d) noexcept {
     kinematics(d.limits, d.metric)
@@ -334,11 +349,31 @@ MovementBuilder::build(SourceRevision revision,
     if (!d || (pose && d->poseFromWorld))
         return {MovementStatus::invalidSettings, {}};
     try {
-        if (pose)
-            return {MovementStatus::ready,
-                    std::make_shared<PoseInterpreter>(*d, revision, std::move(pose))};
-        return {MovementStatus::ready, std::make_shared<Interpreter>(*d, revision)};
+        return {MovementStatus::ready,
+                allocateInterpreter(*d, revision, std::move(pose), std::allocator<Interpreter>{})};
     } catch (const std::bad_alloc&) {
+        return {MovementStatus::allocationFailure, {}};
+    }
+}
+MovementCreation
+MovementBuilder::build(SourceRevision revision,
+                       std::shared_ptr<const MovementPoseSampler> pose,
+                       std::shared_ptr<std::pmr::memory_resource> memory) const noexcept {
+    const auto d = description();
+    if (!memory || !d || (pose && d->poseFromWorld))
+        return {MovementStatus::invalidSettings, {}};
+    try {
+        return {MovementStatus::ready,
+                allocateInterpreter(*d,
+                                    revision,
+                                    std::move(pose),
+                                    SharedResourceAllocator<Interpreter>(std::move(memory)))};
+    } catch (const QuotaResource::LimitExceeded&) {
+        return {MovementStatus::memoryLimit, {}};
+    } catch (...) {
+        // Only allocation can throw here: immutable scalar construction and
+        // shared_ptr moves do not call the sampler. Preserve noexcept even for
+        // a custom upstream that throws a non-bad_alloc exception.
         return {MovementStatus::allocationFailure, {}};
     }
 }
@@ -346,7 +381,7 @@ std::shared_ptr<const MovementModel>
 movement_detail::allocateDeclaration(const MovementDescription& description,
                                      SourceRevision revision,
                                      const std::shared_ptr<QuotaResource>& memory) {
-    return std::allocate_shared<Interpreter>(
-        detail::SharedResourceAllocator<Interpreter>(memory), description, revision);
+    return allocateInterpreter(
+        description, revision, {}, SharedResourceAllocator<Interpreter>(memory));
 }
 } // namespace rgn

@@ -19,8 +19,10 @@ est maintenant qualifiée. La [préparation individuelle C](docs/build.md#prepar
 et sa [façade Java](docs/build.md#java-prepared-movement) raccordent monde live,
 checks physiques complets et diagnostics. L'insertion de modèles communs dans les catalogues/profils Java et leurs racines
 est raccordée ; les [contextes physiques des modèles C/Java](docs/build.md#host-model-physical-context)
-exposent crédits/scratch et sampleInWorld dans leur lot. Sampler indépendant du
-builder et checks riches historiques restent ouverts dans la parité. Les [transferts sous gravité C/Java](docs/build.md#profile-gravity-transfer-binding)
+exposent crédits/scratch et sampleInWorld dans leur lot. Le [partage d'allocation
+C++ du modèle et du sampler](docs/build.md#owned-movement-allocation) est qualifié ;
+le sampler indépendant public Java et les checks riches historiques restent
+ouverts dans la parité. Les [transferts sous gravité C/Java](docs/build.md#profile-gravity-transfer-binding)
 et leurs effets jusqu’aux reçus sont qualifiés dans leur périmètre. La [composition mixte native sous profil résolu](docs/build.md#native-source-composition)
 est qualifiée dans son périmètre : génération commune statique/session, capture
 possédée, plusieurs ports et transferts. Les [ouvertures mixtes à profil C/Java](docs/build.md#profile-composition-transport)
