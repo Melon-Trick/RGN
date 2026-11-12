@@ -535,7 +535,7 @@ public final class SourceCompositionContract {
         return hostedCommands;
     }
 
-    private static State observeContact(State state) {
+    static State observeContact(State state) {
         var support = Math.abs(state.position().y() - .5) < 1e-6
                           ? OptionalLong.of(state.position().x() < 8 ? 1 : 2)
                           : OptionalLong.empty();

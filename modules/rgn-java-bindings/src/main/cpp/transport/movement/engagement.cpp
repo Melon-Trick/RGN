@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "wire.h"
 #include "../execution_proposal.h"
+#include "../host_movement.h"
 #include "../plan.h"
 #include <rgn/support/quota_resource.h>
 #include <limits>
@@ -74,6 +75,13 @@ extern "C" RgnStatus rgnEngagementInspect(const RgnMovementEngagement* owner,
     const CallGuard call;
     *output = info(*owner);
     return rgnReady;
+}
+
+extern "C" RgnStatus rgnEngagementBorrowCallbacks(const RgnMovementEngagement* owner) {
+    if (const auto status = accessEngagement(owner); status != rgnReady)
+        return status;
+    const CallGuard call;
+    return borrowHostMovementCallbacks(owner->value.model());
 }
 
 extern "C" RgnStatus rgnEngagementBounds(RgnMovementEngagement* owner,

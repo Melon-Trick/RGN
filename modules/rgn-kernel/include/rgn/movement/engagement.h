@@ -17,6 +17,11 @@ public:
     std::uint64_t receiptSequence() const noexcept {
         return receiptSequence_;
     }
+    // Borrowed from this snapshot. Does not transfer authority or ownership of
+    // host-owned program data; the snapshot retains the model itself.
+    const MovementModel& model() const noexcept {
+        return *model_;
+    }
     double remaining() const noexcept;
     // Relative to the applied observation. Covers the whole closed interval.
     MovementBoundsResult bounds(double begin, double end, WorkContext&) const;

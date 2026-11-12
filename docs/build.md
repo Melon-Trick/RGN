@@ -14343,3 +14343,100 @@ Stockage de cette unité : six exécutables désormais hors scope retirés, soit
 Build contient ensuite 3 658 098 525 octets logiques (3,66 Go). Objets, bibliothèques,
 probes ABI et outils sont gardés ; les 115 SVG/folded et steering.txt gardent leurs
 SHA256. Aucune archive brute, cache de captures ou copie SDK par essai.
+
+
+<a id="java-movement-engagement"></a>
+## Engagement conservé dans la façade Java — T172 P44c
+
+MovementExecution.engagement(Limits) expose la capture optionnelle du vrai modèle
+natif. Info copie observation appliquée, reçu, remaining et coûts native/wire.
+BoundsResult conserve status/détail MovementStatus, présence de bounds et work/pic
+PMR sous QueryLimits publics. Info survit à close ; queries/close sont confinés,
+avec garde de réentrance et destruction idempotente. Les captures sont historiques,
+jamais des permis actuels ou des preuves d'effet futur. Les bounds portent sur la
+référence, pas le corps orienté complet. [Décision et sources](architecture.md#java-movement-engagement).
+
+La capture retient directement le modèle hôte et son arena de stubs, sans racine
+de plan/contexte/géométrie ajoutée. La collecte synchrone retire son ThreadLocal
+à la sortie, y compris sur échec ; elle ne devient pas un cache. L'utilisateur
+reste responsable de ses données de programme/IDs/époques externes et des objets
+capturés par ses propres callbacks. Le modèle refuse close tant que le snapshot
+partage sa référence native ; fermer le snapshot ne ferme pas le modèle utilisateur.
+
+ABI **20** : crochet RgnBorrowHostMovementCallbacks, champ borrowCallbacks et
+export rgnEngagementBorrowCallbacks. Tous les **onze champs** du record modifié
+HostMovementDefinition sont probed avec taille/alignement et comparés à FFM.
+Jextract local : **447 sources Java par OS**, arguments **51 345 octets**, cap
+inchangé **65 536**, marge **14 191**. Les deux distributions et arbres existants
+sont réutilisés. MovementStatus remplace MovementTrajectory.Detail, sans alias
+obsolète ni modification des tags C.
+
+| Qualification ciblée | Windows | Linux |
+| --- | ---: | ---: |
+| C engagement values/contracts/resources/ownership/consumers | 5/5 | 5/5 |
+| C trajectory, cinq catégories et steering-phase-contract | 6/6 | 6/6 |
+| JVM Engagement, cinq catégories | 5/5 | 5/5 |
+| JVM Trajectory, cinq catégories | 5/5 | 5/5 |
+| JVM SourceCompositionChain, MovementCatalogueOwnership, NativeAbi | 3/3 | 3/3 |
+
+Soit **22 CTests et 26 tâches JVM**, 48 contrôles distincts. Après le garde final
+sur ABSENT renvoyé par un crochet hôte, les trois catégories Engagement ressources,
+ownership et consommateurs sont rejouées par OS et passent ; ne pas les compter
+deux fois. Les autres entrées restent inchangées. La normalisation du statut
+malformé est également vérifiée par lecture du garde local, sans inventer un
+modèle Java sans crochet que la factory ne permet pas de construire.
+
+Valeurs : captures FFM réelles de modèles déclaratifs et de traces échantillonnées,
+référence native après arrivée/fermeture du plan, facts copiés après close.
+Contrats : absence avant effet et pendant reçu pending/interruption, invalidité
+d'intervalle sans bounds, arrêt physique confirmé par reçu. Ressources : caps
+native/wire exacts et réduits d'un, work exact/réduit, cube sans scratch, refus
+MISSING_DATA/ALLOCATION_FAILURE/STALE déclarés par le modèle hôte et overspend
+ignoré ne produisant pas de bounds READY. Le premier essai échantillonné avait
+attribué tout inputBytes au cap du modèle : son cap de fixture est ramené à 4096
+pour inclure ses descripteurs dans le grant inchangé, sans modifier les contrôles.
+
+Ownership : le modèle hôte est appelé après fermeture de tous les owners d'origine,
+close du modèle refuse puis réussit après libération du snapshot ; thread incorrect,
+réentrance de query/close et double close sont refusés/traités. Le root minimal
+est aussi vérifié structurellement : seul NativeHostMovementModel est conservé,
+sans NativePlan ou table de géométrie. Aucune garantie de GC n'est inventée.
+Consommateurs : Ground, Volume et mixte, plans et sessions, captures des reçus
+appliqués puis progression physique jusqu'à arrivée/libération, queries après
+fermeture des owners. Les trajectoires continuent de consommer les algorithmes C++.
+
+Build Kernel : cible rgn_kernel seulement, puis cibles binding du lot C précédent
+(rgn_java, engagement/trajectory/steering_phase contracts, profile_layout,
+abi_mismatch). Pas de campagne Kernel : le getter inline model() ne change aucun
+algorithme. CTest reprend le regex engagement/trajectory/steering-phase du lot C.
+Tâches JVM : testEngagement{Values,Contracts,Resources,Ownership,Consumers}Java,
+testTrajectory{Values,Boundaries,Contracts,Resources,Consumers}Java,
+testSourceCompositionChainJava, testMovementCatalogueOwnershipJava,
+testNativeAbiJava, toutes sous :rgn-java-bindings:. Après build/génération explicites,
+exclure -x :rgn-java-bindings:buildNative -x :rgn-java-bindings:generateFfm, avec
+--offline --console=plain et JDK25. Linux utilise toujours --project-cache-dir
+build/gradle/root/cache. Les trois derniers reruns excluent les mêmes dépendances.
+
+C++ : clang-format épinglé 22.1.8 write/check sur 540 fichiers, zéro restant ;
+naming ciblé avec bases Linux existantes : sept fichiers couverts par quatre unités,
+aucun diagnostic ni non-parsé. Java : treize fichiers formatés, tokens/idempotence
+contrôlés ; helper de contact du test mixte simplement réutilisé au niveau package.
+Aucun package-qualified type ajouté hors imports. Coordination/trace gardent leur
+helper natif inchangé ; leurs campagnes complètes ne sont pas annoncées qualifiées.
+Aucun profilage ou gain de performance déduit des seuls contrôles fonctionnels.
+
+**P44c est qualifié dans ce périmètre.** La préparation indépendante générique,
+endpoints hôtes et statistiques complètes de préparation restent ouverts dans
+l'[audit movement](kernel.md#movement-binding-parity), et le backlog global reste
+17/22. Ni SDK publié ni preuve universelle de tous modèles tiers, erreur globale
+new/OOM de JVM ou préemption des callbacks hôtes n'est déduite de ce corpus.
+
+
+Stockage après qualification P44c et demande utilisateur de nettoyage : neuf fichiers
+devenus inutiles supprimés (six exécutables du lot et trois sauvegardes temporaires
+de compilation Java), soit **1 139 618 octets**. Aucun test actif ; chemins canoniques,
+parents non liés et formats PE/ELF contrôlés avant retrait. Build contient ensuite
+**3 659 031 297 octets logiques (3,66 Go)**. Les objets de compilation, bibliothèques,
+probes ABI et outils réutilisés sont conservés pour éviter de reconstruire à chaque
+essai. Les **115 SVG/folded** et steering.txt utilisateur gardent leurs SHA256.
+Aucune nouvelle archive de validation ni copie SDK créée.

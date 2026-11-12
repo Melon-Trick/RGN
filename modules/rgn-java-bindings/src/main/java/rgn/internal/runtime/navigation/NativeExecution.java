@@ -25,6 +25,8 @@ import rgn.internal.transport.avoidance.NativeAvoidanceSnapshot;
 import rgn.internal.transport.execution.ExecutionWire;
 import rgn.motion.avoidance.AvoidanceSnapshot;
 import rgn.movement.Observation;
+import rgn.movement.MovementEngagement;
+import rgn.internal.runtime.movement.NativeMovementEngagement;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.execution.MovementExecution;
 import rgn.support.Revision;
@@ -66,6 +68,16 @@ public final class NativeExecution implements MovementExecution {
     void admit(Revision identity) {
         GeometryWire.write(revision, identity);
         finish(RgnNative.rgnExecutionAdmit(handle, revision, output));
+    }
+
+    @Override
+    public Optional<MovementEngagement> engagement(MovementEngagement.Limits limits) {
+        plan.enterNative();
+        try {
+            return NativeMovementEngagement.capture(handle, limits);
+        } finally {
+            plan.leaveNative();
+        }
     }
 
     Report readNativeReport(MemorySegment nativeReport) {

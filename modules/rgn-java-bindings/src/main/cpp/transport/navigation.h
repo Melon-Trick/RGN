@@ -19,7 +19,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 19
+    rgnAbiCurrent = 20
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -897,6 +897,9 @@ typedef uint32_t (*RgnHostMovementRetarget)(void*,
                                             const RgnHostMovementCandidate* active,
                                             double elapsed,
                                             const RgnHostMovementCandidate* replacement);
+/* Optional synchronous binding-root loan. No physics or ownership mutation.
+   The caller owns the retained root; this callback does not extend authority. */
+typedef RgnStatus (*RgnBorrowHostMovementCallbacks)(void* user);
 typedef struct RgnHostMovementDefinition {
     RgnRevision model;
     RgnHostMovementPredict predict;
@@ -907,6 +910,7 @@ typedef struct RgnHostMovementDefinition {
     uint32_t passiveTranslation, reserved;
     RgnHostMovementCubic cubic;
     RgnHostMovementRetarget retarget;
+    RgnBorrowHostMovementCallbacks borrowCallbacks;
 } RgnHostMovementDefinition;
 /* Copies the definition. Functions and user data remain valid through successful
    destruction. Owner-thread calls only. The byte count excludes allocator metadata. */
@@ -2149,6 +2153,10 @@ RGN_JAVA_API RgnStatus rgnExecutionEngagementCapture(RgnPlan*,
                                                      RgnMovementEngagement**,
                                                      RgnEngagementInfo*);
 RGN_JAVA_API RgnStatus rgnEngagementInspect(const RgnMovementEngagement*, RgnEngagementInfo*);
+/* ABSENT: native model has no external callbacks. A host model without a loan
+   hook returns UNSUPPORTED. READY means the hook ran; no root is stored here. */
+RGN_JAVA_API RgnStatus rgnEngagementBorrowCallbacks(const RgnMovementEngagement*);
+
 /* Bounds exist only on READY; work/peak and exact native detail remain on refusal.
    Grants belong to this query and never renew the execution grant. */
 RGN_JAVA_API RgnStatus rgnEngagementBounds(RgnMovementEngagement*,

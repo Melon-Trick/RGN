@@ -80,7 +80,20 @@ int main(void) {
     COMPOSITION_LAYOUT(RgnHostMovementCandidate, priority);
     COMPOSITION_LAYOUT(RgnHostMovementSample, hasContact);
     COMPOSITION_LAYOUT(RgnHostMovementCubicReference, controls);
-    COMPOSITION_LAYOUT(RgnHostMovementDefinition, retarget);
+    printf("RgnHostMovementDefinition %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu\n",
+           sizeof(RgnHostMovementDefinition),
+           _Alignof(RgnHostMovementDefinition),
+           offsetof(RgnHostMovementDefinition, model),
+           offsetof(RgnHostMovementDefinition, predict),
+           offsetof(RgnHostMovementDefinition, evaluate),
+           offsetof(RgnHostMovementDefinition, enclose),
+           offsetof(RgnHostMovementDefinition, advance),
+           offsetof(RgnHostMovementDefinition, user),
+           offsetof(RgnHostMovementDefinition, passiveTranslation),
+           offsetof(RgnHostMovementDefinition, reserved),
+           offsetof(RgnHostMovementDefinition, cubic),
+           offsetof(RgnHostMovementDefinition, retarget),
+           offsetof(RgnHostMovementDefinition, borrowCallbacks));
     COMPOSITION_LAYOUT(RgnProfileHostMovement, duration);
     COMPOSITION_LAYOUT(RgnProfileMovementExtensions, modelCount);
     COMPOSITION_LAYOUT(RgnMovementTransfer, terminalChange);

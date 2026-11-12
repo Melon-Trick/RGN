@@ -7535,3 +7535,59 @@ ne conserve pas à lui seul une arena Java. Cette unité C ne ferme donc pas la
 façade Java ni P44c : la conservation minimale des stubs hôtes doit être résolue
 et qualifiée avant de proposer une capture Java survivant au plan.
 [Résultats et limites](build.md#retained-movement-engagement-transport).
+
+
+<a id="java-movement-engagement"></a>
+## Rétention minimale de l'engagement Java — T172 P44c
+
+U02/U03/U04/U19/U25 : Java doit interroger le même snapshot natif après fermeture
+du plan. Le shared_ptr C++ garde le modèle, pas son arena FFM. Retenir NativePlan
+ou ses entrées géométriques pour cette dépendance serait un couplage inutile.
+L'audit des modèles entrants du bridge trouve Interpreter/PoseInterpreter,
+SampledModel et HostMovement. Les bounds déclaratifs/échantillonnés sont autonomes ;
+PoseInterpreter n'appelle pas son sampler pour ces bounds. Le modèle hôte utilise
+ses stubs et doit donc garder leur owner Java.
+
+Décision ABI 20 : MovementEngagement.model() prête le modèle en lecture au bridge ;
+RgnHostMovementDefinition reçoit un crochet technique optionnel borrowCallbacks.
+rgnEngagementBorrowCallbacks appelle ce crochet pour le modèle hôte sélectionné,
+avec CallGuard/thread existants. ABSENT classe un modèle natif autonome ; un hôte
+sans crochet refuse UNSUPPORTED. Un crochet hôte qui renvoie ABSENT est refusé
+CALLBACK_FAILURE. Ce prêt n'est pas une query de physique et ne modifie ni revision,
+ni mouvement, ni autorité. Le contrat C de durée de vie hôte reste explicite.
+
+Le stub Java du modèle publie sa propre racine dans un scope synchrone borné :
+un ThreadLocal privé, au plus une racine, refus de scope imbriqué et remove en
+close/finally. READY sans racine ou ABSENT avec racine est une incohérence refusée.
+La capture Java garde ensuite directement le NativeHostMovementModel sélectionné,
+pas le scope de collecte. Aucun registre global de modèles, arena globale,
+Cleaner d'autorité, parcours parallèle des catalogues ou copie de géométrie.
+Les objets que l'utilisateur capture lui-même dans ses callbacks peuvent rester
+vivants avec son modèle : aucune limite de RSS ou de mémoire transitive déduite.
+
+La façade indépendante s'obtient depuis MovementExecution.engagement(Limits).
+Info est une copie de faits, consultable après close ; bounds utilise le modèle
+natif et des QueryLimits explicites. Les slots FFM fixes sont réutilisés, bornés
+à la création, sans buffer croissant par query. Fermeture explicite/idempotente,
+thread propriétaire, garde de réentrance et nettoyage avant publication sur erreur.
+Le close du modèle utilisateur reste refusé tant qu'une capture native le partage.
+Les crédits de query ne renouvellent jamais le grant d'exécution. Le
+[catalogue MovementStatus](kernel.md#java-movement-status) est partagé, sans enum
+par façade ni calcul natif recopié en Java.
+
+Sources primaires indépendantes relues avant code :
+[draft C++ shared_ptr](https://eel.is/c++draft/util.smartptr.shared) sur propriété
+partagée/libération ; [Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+sur stubs liés à une arena ; [Arrow C Data Interface](https://arrow.apache.org/docs/format/CDataInterface.html)
+sur responsabilité de release entre runtimes. [Oracle ThreadLocal 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/ThreadLocal.html)
+précise la référence conservée par le thread, d'où le remove obligatoire dans ce
+scope court. Ces sources motivent la frontière, pas une preuve de nos callbacks.
+
+Alternatives écartées : retenir tout le plan/monde, demander des racines que
+l'utilisateur devrait deviner, accumuler des tables Java par catalogue/profil,
+sonder la physique pour capturer une dépendance ou ajouter un effet à revision().
+Le mécanisme ajoute O(1) contrôle/racine par modèle et capture, hors VM/allocateur,
+coûts des callbacks et ressources du modèle. Aucun gain de vitesse/RAM revendiqué.
+Une nouvelle famille de modèles entrant au bridge devra revoir cette classification
+et ses dépendances ; aucun transfert de pointeur C++ arbitraire n'est inventé.
+[Qualification ciblée](build.md#java-movement-engagement).

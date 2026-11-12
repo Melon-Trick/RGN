@@ -308,7 +308,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnFollowingProgramFrame", "RgnAcquireFollowingProgram", "RgnHostMovementPredict",
             "RgnHostMovementEvaluate", "RgnHostMovementEnclose", "RgnHostMovementAdvance",
             "RgnSteeringAlgorithm",
-            "RgnHostMovementCubic", "RgnHostMovementRetarget",
+            "RgnHostMovementCubic", "RgnHostMovementRetarget", "RgnBorrowHostMovementCallbacks",
             "RgnAcquireGroundSampling", "RgnSampleGroundStates", "RgnGroundSample", "RgnVolumeClassify", "RgnValidatePhase", "RgnGroupStopBounds",
             "RgnValidateGroundAnchor", "RgnSmoothingCallback", "RgnRegionalEvaluate", "RgnRegionalExpand",
             "RgnRegionalLookupAnchor", "RgnRegionalLookupPort", "RgnRegionalLoad", "RgnRegionalNativeLoad",
@@ -570,7 +570,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
         for (name in listOf("rgnTrajectoryUnavailable", "rgnTrajectoryReady", "rgnTrajectoryRefused", "rgnTrajectoryUnsupported", "rgnTrajectoryInvalidInput", "rgnTrajectoryInvalidSettings", "rgnTrajectoryStale", "rgnTrajectoryWorkLimit", "rgnTrajectoryMemoryLimit", "rgnTrajectoryAllocationFailure", "rgnTrajectoryCallbackFailure", "rgnTrajectoryNumericRange", "rgnTrajectoryMissingData", "rgnTrajectoryPhaseLimit", "rgnMovementRefusalNone", "rgnMovementRefusalDuration", "rgnMovementRefusalRange", "rgnMovementRefusalVelocity", "rgnMovementRefusalAcceleration", "rgnMovementRefusalLaunch", "rgnMovementRefusalLanding", "rgnMovementRefusalSupport", "rgnMovementRefusalCollision", "rgnMovementRefusalCapability", "rgnMovementRefusalCoverage", "rgnMovementRefusalEndpoint", "rgnMovementEndpoints", "rgnMovementWhole"))
             arguments.addAll(listOf("--include-constant", name))
         for (name in listOf("rgnExecutionEngagementCapture", "rgnEngagementInspect",
-            "rgnEngagementBounds", "rgnEngagementDestroy"))
+            "rgnEngagementBounds", "rgnEngagementDestroy", "rgnEngagementBorrowCallbacks"))
             arguments.addAll(listOf("--include-function", name))
         for (name in listOf("RgnEngagementInfo", "RgnEngagementBoundsReport"))
             arguments.addAll(listOf("--include-struct", name))
@@ -701,7 +701,7 @@ sourceSets.main {
     java.srcDir(generateFfm)
     java.destinationDirectory.set(layout.buildDirectory.dir("classes/java/main/$platform"))
 }
-val contractSources = listOf("rgn/TrajectoryContract.java", "rgn/GeometryValuesContract.java", "rgn/PlanarControlsContract.java", "rgn/GroundContract.java", "rgn/GroundParityContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
+val contractSources = listOf("rgn/EngagementContract.java", "rgn/TrajectoryContract.java", "rgn/GeometryValuesContract.java", "rgn/PlanarControlsContract.java", "rgn/GroundContract.java", "rgn/GroundParityContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
     "rgn/MovementCatalogueFfmContract.java",
     "rgn/VolumeProviderContract.java", "rgn/GroundImportContract.java", "rgn/SharedGeometryContract.java", "rgn/GeometryResourceContract.java", "rgn/MovementSourceFfmContract.java",
     "rgn/MovementSourceContract.java",
@@ -950,6 +950,10 @@ val contextContracts = listOf("values", "ownership", "journeys", "resources", "e
     bindingTest("testNavigationContext${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.NavigationContextContract", category = category)
 }
+val engagementContracts = listOf("values", "contracts", "resources", "ownership", "consumers").map { category ->
+    bindingTest("testEngagement${category.replaceFirstChar { it.uppercase() }}Java",
+        "rgn.EngagementContract", category = category)
+}
 val trajectoryContracts = listOf("values", "boundaries", "contracts", "resources", "consumers").map { category ->
     bindingTest("testTrajectory${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.TrajectoryContract", category = category)
@@ -1045,6 +1049,7 @@ tasks.named("check") {
     dependsOn(movementCatalogueFfmContracts)
     dependsOn(movementSourceFfmContracts)
     dependsOn(movementSourceContracts)
+    dependsOn(engagementContracts)
     dependsOn(trajectoryContracts)
     dependsOn(geometryValueContracts)
     dependsOn(planarControlsContracts)

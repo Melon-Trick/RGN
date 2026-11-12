@@ -106,3 +106,61 @@ exécutables devenus inactifs après qualification. Préserver FlameGraph, entr�
 utiles de profilage/Studio, licences, références, steering.txt utilisateur et
 foxglove. Archiver contexte/choix/preuves/limites dans docs/, commit/push segmentés,
 puis remplacer entièrement cette tâche ; l'objectif global reste entier.
+
+#### Décision retenue avant code — prêt minimal du modèle hôte
+
+L'audit des implémentations et des sources composées confirme que les modèles
+entrants du C/Java sont Interpreter/PoseInterpreter, SampledModel et HostMovement.
+Les bounds déclaratifs/échantillonnés sont autonomes ; PoseInterpreter délègue
+ces bounds à Interpreter sans appeler son sampler de pose. Le modèle hôte appelle
+ses stubs. Ne pas conserver monde/profil/catalogue/plan pour cette seule dépendance.
+
+Retenir la capsule NativeHostMovementModel sélectionnée par un prêt synchrone :
+getter C++ model() en lecture sur MovementEngagement, helper de la frontière hôte,
+crochet optionnel borrowCallbacks de RgnHostMovementDefinition et export
+rgnEngagementBorrowCallbacks. ABSENT signifie modèle sans callbacks externes,
+READY signifie prêt effectué ; un modèle hôte sans crochet refuse UNSUPPORTED.
+La capture C existante garde son contrat de durée de vie hôte ; le prêt est un
+appel distinct. Pas d'effet caché de revision(), query de physique artificielle,
+identifiant global ou type Java dans le kernel. L'accès au modèle ne donne aucune
+autorité et la façade Java n'expose pas ce pointeur.
+
+Un scope Java interne au modèle possède au plus une racine. Un ThreadLocal privé
+sert uniquement de passage synchronisé pendant le downcall/upcall, avec refus de
+collecte imbriquée et remove en finally/close. Le stub du modèle enregistre son
+owner dans ce scope ; la capture Java le conserve ensuite directement. Une racine
+absente/incohérente ne devient pas un succès. Aucun modèle n'est gardé dans le
+ThreadLocal après l'appel ; la fermeture du snapshot libère seulement son propre
+handle/racine, pas le modèle possédé par l'utilisateur. Son close reste refusé
+nativement tant que des captures le partagent. Coûts O(1) hors callbacks/allocateur,
+VM et ressources transitives déjà possédées par l'hôte.
+
+Sources indépendantes relues : draft C++ shared_ptr, Oracle Linker/Arena 25 et
+Arrow C Data Interface cités ci-dessus ;
+[Oracle ThreadLocal 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/ThreadLocal.html)
+précise que les valeurs restent référencées par le thread et doivent être retirées
+pour ce scope court. Ces sources motivent le mécanisme, les tests devront prouver
+le root minimal et les fermetures. Écartées : rétention du plan entier, parcours
+parallèle des catalogues Java, registry globale de pointeurs, dépendances explicites
+à deviner par l'utilisateur, arena globale ou Cleaner d'autorité.
+
+Façade : MovementExecution.engagement(Limits) renvoie Optional<MovementEngagement>.
+Info copie observation/reçu/remaining/coûts ; bounds renvoie résultat/détail natifs,
+présence, work/pic sous QueryLimits publics. Fermeture explicite/idempotente,
+thread et garde de réentrance. Slots FFM fixes réutilisés dans l'arena propre à la
+capture, bornés au capture limit ; pas d'arena ou buffer croissant par query.
+Les erreurs de query ne renouvelent pas les crédits d'exécution. MovementStatus
+sort de MovementTrajectory.Detail pour devenir le catalogue fermé de la famille,
+avec décodage unique dans MovementWire ; pas d'alias déprécié ou de double mapping.
+
+ABI 20 : crochet et export, probe de tous les champs de HostMovementDefinition,
+sélection FFM du callback, consommateurs C/Java coordonnés. La qualification C
+précédente ne prouve pas la façade ni le prêt : ajouter les tests dédiés avant de
+clore P44c. Le programme/callback hôte reste coopératif ; les allocations du host
+et les captures explicites de son propre monde ne sont pas bornées par RGN.
+
+Garde de relecture : ABSENT est réservé à un modèle natif autonome. Si un crochet
+hôte renvoie lui-même ABSENT, traduire en CALLBACK_FAILURE plutôt que laisser la
+façade croire qu'aucune racine n'est nécessaire. Après ce garde local, rejouer
+les catégories Java ressources/ownership/consommateurs qui capturent le modèle
+hôte ; les autres contrôles restent ceux du scope inchangé déjà exécuté.

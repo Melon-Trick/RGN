@@ -6,3 +6,7 @@ struct RgnHostMovementModel {
     const std::thread::id owner = std::this_thread::get_id();
     std::shared_ptr<const rgn::MovementModel> model;
 };
+
+namespace rgn_java {
+RgnStatus borrowHostMovementCallbacks(const rgn::MovementModel&) noexcept;
+}

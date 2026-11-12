@@ -21,6 +21,21 @@ public:
     explicit HostMovement(RgnHostMovementDefinition definition) noexcept
         : definition_(definition) {}
 
+    RgnStatus borrowCallbacks() const noexcept {
+        if (owner_ != std::this_thread::get_id())
+            return rgnWrongThread;
+        if (!definition_.borrowCallbacks)
+            return rgnUnsupported;
+        try {
+            const auto status = definition_.borrowCallbacks(definition_.user);
+            // ABSENT classifies a native model, not a declined host-root loan.
+            // Never let a host hook bypass the binding's required-root check.
+            return status == rgnAbsent ? rgnCallbackFailure : status;
+        } catch (...) {
+            return rgnCallbackFailure;
+        }
+    }
+
     SourceRevision revision() const noexcept override {
         return rgn_java::revision(definition_.model);
     }
@@ -173,6 +188,13 @@ private:
     const std::thread::id owner_ = std::this_thread::get_id();
     const RgnHostMovementDefinition definition_;
 };
+}
+
+RgnStatus rgn_java::borrowHostMovementCallbacks(const MovementModel& model) noexcept {
+    // The C boundary creates only owned declarations/sampled models or this
+    // host model. No dependency graph/map: O(1) lookup and one optional upcall.
+    const auto* host = dynamic_cast<const HostMovement*>(&model);
+    return host ? host->borrowCallbacks() : rgnAbsent;
 }
 
 RgnStatus rgnHostMovementModelCreate(const RgnHostMovementDefinition* definition,

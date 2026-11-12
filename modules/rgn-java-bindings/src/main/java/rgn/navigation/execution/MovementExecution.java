@@ -7,6 +7,7 @@ import rgn.geometry.Vec3;
 import rgn.motion.avoidance.AvoidanceSnapshot;
 import rgn.movement.MovementPhase;
 import rgn.movement.Observation;
+import rgn.movement.MovementEngagement;
 import rgn.navigation.NavigationPlan;
 import rgn.support.Revision;
 import rgn.support.Status;
@@ -95,9 +96,7 @@ public interface MovementExecution {
                  releasesAtPhaseEnd, Optional.empty());
         }
 
-        public boolean finalAdvance() {
-            return phaseFinal && releasesAtPhaseEnd;
-        }
+        public boolean finalAdvance() { return phaseFinal && releasesAtPhaseEnd; }
     }
     public record
         Receipt(Revision execution, long sequence, Disposition disposition, Issue issue,
@@ -155,13 +154,13 @@ public interface MovementExecution {
             this.status = status;
         }
 
-        public Status status() {
-            return status;
-        }
+        public Status status() { return status; }
     }
 
     public record AvoidancePlane(Vec3 normal, double offset, double maximumResidual) {}
     public Report report();
+    /** Snapshot of the last applied active phase. Keeping it does not renew this authority. */
+    Optional<MovementEngagement> engagement(MovementEngagement.Limits limits);
     /** ABSENT until an applied interruption has settled the native authority. */
     public Optional<NavigationStop> stopped(NavigationStop.Limits limits);
     public Proposal propose(Observation current, double step);

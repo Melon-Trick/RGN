@@ -16063,7 +16063,7 @@ qualifient pas tous les domaines/agents ni toutes les capacités restantes.
 
 Lecture du 12 novembre 2026, socle 45dc4eff9 : les sept headers publics movement
 sont comparés aux propriétaires C/Java et aux consommateurs existants. Ce tableau
-est actualisé après P44b. Il ne transforme pas les résultats des lots précédents
+est actualisé après P44c. Il ne transforme pas les résultats des lots précédents
 en campagne globale.
 
 | Contrat C++ | Raccord observé | Conclusion et limites |
@@ -16076,7 +16076,7 @@ en campagne globale.
 | movement_catalogue.h | MovementCatalogue et NativeMovementCatalogue ; [lot catalogue](#java-movement-catalogue) | Versions, sélection explicite, descriptions/hôtes, générations et quotas sont raccordés. Le Java possède des handles/share bornés plutôt que des spans empruntés ; cette différence de lifetime est intentionnelle et documentée dans le lot |
 | movement_sequence.h | MovementPreparation.prepare, MovementSequenceRequest, declared_sequence.cpp | Le terminal indépendant accepte des listes cubiques/échantillonnées et endpoints décrits. **Écarts à traiter :** modèles arbitraires, MovementEndpointQueries par phase, provenance query/source et diagnostic complet de préparation ne sont pas exposés par ce terminal. Les sources/contextes plus riches ne prouvent pas sa parité directe |
 | sampled_movement.h | SampledMovement/Step, convertSampledMove, rgnPrepareGroundSequenceWithSamples | États, sweeps de tick, coût/priorité, contact et cap de modèle rejoignent makeSampledMovement. L'hôte demeure responsable du balayage intra-tick et des effets physiques ; aucune interpolation continue n'est inventée |
-| engagement.h | executionEngagement dans execution.cpp, coordination_phase.cpp/trace_proof.cpp ; transport C P44c | Capture/observation/reçu/remaining/bounds/destruction sont [raccordés en C](build.md#retained-movement-engagement-transport), avec modèle partagé, grants et diagnostics. **Écart Java restant :** façade indépendante et rétention minimale des stubs hôtes. Garder un engagement ne prolonge jamais une autorité |
+| engagement.h | executionEngagement dans execution.cpp, coordination_phase.cpp/trace_proof.cpp ; C et Java P44c | Capture/observation/reçu/remaining/bounds/destruction sont [raccordés en C](build.md#retained-movement-engagement-transport) et dans la [façade Java](build.md#java-movement-engagement), avec modèle partagé, grants, diagnostics et racine du modèle hôte conservée. Le getter C++ model() fournit un emprunt en lecture au bridge, sans pointeur public Java. Garder un engagement ne prolonge jamais une autorité |
 | anchor_boundary.h | MovementTrajectory.checkAnchorBoundary délègue au checkAnchorBoundary natif via le même emprunt | P44b conserve révision, subdivision, couverture, refus et quotas. Ce check de sphère sur toute la trajectoire porte sur le point de référence ; AnchorValidator Java valide toujours un état exact. Aucun des deux ne remplace une preuve de corps/contact |
 
 Le ScopedTrajectory local au steering est retiré : la validation classique et
@@ -16088,9 +16088,9 @@ query de modèle/pose. Aucun second owner de trajectoire ou protocole de budget.
 Les erreurs de préparation, refus, couverture et statistiques ne sont pas tous
 représentés par NavigationPlan.Report(status/work/phases/cost/duration). L'audit
 garde ces distinctions ouvertes ; aucune absence de champ n'est déclarée bénigne
-uniquement parce que les trajets existants passent. Après l'accès à la trajectoire
-pendant la validation physique, les engagements publics conservés, la préparation
-directe et ses diagnostics restent dans la même obligation de parité.
+uniquement parce que les trajets existants passent. Après les raccords de
+trajectoire et des engagements conservés, la préparation directe générique et
+ses diagnostics restent dans la même obligation de parité.
 
 Le [préalable de filtres jextract](build.md#jextract-record-selection) a libéré de
 la marge sans changer sa surface ni son ABI. Le raccord P44b utilise cette marge

@@ -22,6 +22,7 @@ validate(void*, uint64_t, const RgnPhase*, const RgnBounds*, uint64_t, uint64_t,
         RgnEngagementInfo output{};
         require(rgnEngagementInspect(recursiveOwner, &output) == rgnReentrant);
         require(rgnEngagementDestroy(recursiveOwner) == rgnReentrant);
+        require(rgnEngagementBorrowCallbacks(recursiveOwner) == rgnReentrant);
         ++recursiveCalls;
     }
     return rgnReady;
@@ -156,6 +157,7 @@ void values() {
     Fixture fixture;
     fixture.active();
     Capture capture(fixture.plan);
+    require(rgnEngagementBorrowCallbacks(capture.handle) == rgnAbsent);
     const auto& info = capture.metadata;
     require(info.observation.body == 42 && info.observation.source.identity == 7
             && info.observation.owner.identity == 40 && info.observation.hasOwner

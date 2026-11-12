@@ -1,5 +1,21 @@
 # Validation pendant la conception de la refonte
 
+P44c façade et prêt : cinq Engagement{Values,Contracts,Resources,Ownership,Consumers}Java
+Windows/Linux. Reçus réels, queries, captures avant/pending/après effets, after-close,
+modèle hôte réellement conservé sans plan, refus de close du modèle puis libération,
+thread/réentrance/erreur atomique, grants/wire/native caps exacts/réduits ; Ground,
+Volume et mixte plans/sessions jusqu'aux reçus. Régressions directes : cinq
+Trajectory{Values,Boundaries,Contracts,Resources,Consumers}Java (MovementStatus
+partagé), testSourceCompositionChainJava, testMovementCatalogueOwnershipJava et
+testNativeAbiJava. C : cinq engagement, cinq trajectory et steering-phase-contract,
+comme scopes précédents, plus contrat de prêt natif dans engagement ownership.
+Le getter inline model() ne change aucun algorithme ; pas de campagne Kernel.
+Probe complet du HostMovementDefinition modifié, génération FFM ABI20 locale et
+cap 65536 inchangé ; build Kernel archive puis seules cibles binding nécessaires.
+Arbres réutilisés, pas de SDK ni archive ; naming ciblé, format C++ write/check et
+Java tokens/idempotence. Coordination/trace gardent leur helper inchangé : ne pas
+annoncer leurs campagnes globales qualifiées par ces seuls contrôles.
+
 Pour P44c première unité C : cinq engagement-{values,contracts,resources,ownership,
 consumers} par OS. Capture native après reçu, absence avant/pending/arrêt, bounds
 sur intervalles et snapshots indépendants après avance/fermeture du plan, caps
