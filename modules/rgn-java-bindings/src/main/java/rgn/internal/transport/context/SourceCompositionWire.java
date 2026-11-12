@@ -19,6 +19,17 @@ import rgn.internal.ffm.RgnSessionSourcePortsReport;
 import rgn.internal.ffm.RgnSteeringKey;
 import rgn.internal.ffm.RgnTriangle;
 import rgn.internal.ffm.RgnVolumeVariant;
+import rgn.internal.ffm.RgnGroundMeshSource;
+import rgn.internal.ffm.RgnVolumeGeometryInput;
+import rgn.internal.ffm.RgnVolumeGeometrySource;
+import rgn.internal.runtime.geometry.GeometryHandle;
+import rgn.internal.runtime.geometry.NativeGroundMesh;
+import rgn.internal.runtime.geometry.NativeVolume;
+import rgn.internal.transport.geometry.GroundMeshWire;
+import rgn.navigation.context.NavigationSourceComposition.GroundBuild;
+import rgn.navigation.context.NavigationSourceComposition.GroundResource;
+import rgn.navigation.context.NavigationSourceComposition.VolumeBuild;
+import rgn.navigation.context.NavigationSourceComposition.VolumeResource;
 import rgn.internal.runtime.navigation.PlanAccess;
 import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.NativeStatus;
@@ -40,6 +51,37 @@ import static java.lang.foreign.ValueLayout.JAVA_LONG;
 /** DTO conversion over the existing capture/plan/session owners. No source construction here. */
 public final class SourceCompositionWire {
     private SourceCompositionWire() {}
+    /** Temporary borrows only. Native capture shares values; no facade/arena is retained. */
+    public static final class Resources implements AutoCloseable {
+        private GeometryHandle.Borrow ground, volume;
+        public Resources(NavigationSourceComposition input) {
+            try {
+                if (input.ground().isPresent() && input.ground().get().geometry() instanceof
+                                                      GroundResource resource)
+                    ground = NativeGroundMesh.borrow(resource.mesh());
+                if (input.volume().isPresent() && input.volume().get().geometry() instanceof
+                                                      VolumeResource resource)
+                    volume = NativeVolume.borrow(resource.volume());
+            } catch (RuntimeException | Error failure) {
+                close();
+                throw failure;
+            }
+        }
+        @Override
+        public void close() {
+            try {
+                if (volume != null) {
+                    volume.close();
+                    volume = null;
+                }
+            } finally {
+                if (ground != null) {
+                    ground.close();
+                    ground = null;
+                }
+            }
+        }
+    }
     public static int domain(Domain value) {
         return switch (value) {
             case GROUND -> RgnNative.rgnSourceGround();
@@ -83,12 +125,9 @@ public final class SourceCompositionWire {
             throw new IllegalArgumentException("Movement list changed");
         return output;
     }
-    public static MemorySegment write(ContextWire.Payload payload,
-                                      Arena lifetime,
-                                      Arena call,
-                                      HostCallbacks callbacks,
-                                      NavigationSourceComposition input,
-                                      long maximumWireBytes) {
+    public static MemorySegment write(ContextWire.Payload payload, Arena lifetime, Arena call,
+                                      HostCallbacks callbacks, NavigationSourceComposition input,
+                                      Resources resources, long maximumWireBytes) {
         var wire = new SteeringWire(payload, maximumWireBytes, maximumWireBytes);
         try {
             var out = RgnNavigationSourceComposition.allocate(wire);
@@ -108,40 +147,77 @@ public final class SourceCompositionWire {
             if (input.ground().isPresent()) {
                 var g = input.ground().get();
                 var ground = RgnNavigationGroundDomain.allocate(wire);
-                RgnNavigationGroundDomain.geometry(ground, ContextWire.ground(wire, g.setup()));
-                RgnNavigationGroundDomain.source(ground, ContextWire.groundSource(wire, g.setup()));
+                var geometry = RgnGroundMeshSource.allocate(wire);
+                switch (g.geometry()) {
+                case GroundBuild build -> {
+                    RgnGroundMeshSource.kind(geometry, RgnNative.rgnGeometryConstruct());
+                    RgnGroundMeshSource.build(
+                        geometry, GroundMeshWire.geometry(wire, build.revision(), build.mesh(),
+                                                          build.limits().temporaryBytes(),
+                                                          build.limits().retainedBytes(),
+                                                          build.limits().cells()));
+                    var triangles = GroundMeshWire.triangles(wire, build.mesh());
+                    RgnGroundMeshSource.triangles(geometry, triangles);
+                    RgnGroundMeshSource.triangleCount(geometry,
+                                                      triangles.byteSize() / RgnTriangle.sizeof());
+                }
+                case GroundResource resource -> {
+                    RgnGroundMeshSource.kind(geometry, RgnNative.rgnGeometryResident());
+                    RgnGroundMeshSource.resident(geometry, resources.ground.handle());
+                }
+                }
+                RgnNavigationGroundDomain.geometry(ground, geometry);
+                RgnNavigationGroundDomain.source(ground,
+                                                 ContextWire.groundSource(wire, g.source()));
                 RgnNavigationGroundDomain.sampling(
-                    ground,
-                    GroundSamplingWire.write(
-                        wire, lifetime, callbacks, g.sampling(), g.samplingLimits()));
-                var triangles = ContextWire.triangles(wire, g.setup());
-                RgnNavigationGroundDomain.triangles(ground, triangles);
-                RgnNavigationGroundDomain.triangleCount(
-                    ground, triangles.byteSize() / RgnTriangle.sizeof());
+                    ground, GroundSamplingWire.write(wire, lifetime, callbacks, g.sampling(),
+                                                     g.samplingLimits()));
                 var movements = keys(wire, g.movements());
                 RgnNavigationGroundDomain.movements(ground, movements);
-                RgnNavigationGroundDomain.movementCount(
-                    ground, movements.byteSize() / RgnSteeringKey.sizeof());
+                RgnNavigationGroundDomain.movementCount(ground, movements.byteSize() /
+                                                                    RgnSteeringKey.sizeof());
                 RgnNavigationSourceComposition.ground(out, ground);
             }
             if (input.volume().isPresent()) {
                 var v = input.volume().get();
                 var volume = RgnNavigationVolumeDomain.allocate(wire);
-                GeometryWire.write(RgnNavigationVolumeDomain.revision(volume),
-                                   v.setup().revision());
-                RgnNavigationVolumeDomain.geometry(volume, ContextWire.volume(wire, v.setup()));
-                var variants = ContextWire.variants(wire, v.setup());
+                var geometry = RgnVolumeGeometrySource.allocate(wire);
+                switch (v.geometry()) {
+                case VolumeBuild build -> {
+                    var data = RgnVolumeGeometryInput.allocate(wire);
+                    GeometryWire.write(RgnVolumeGeometryInput.revision(data), build.revision());
+                    GeometryWire.write(RgnVolumeGeometryInput.origin(data),
+                                       build.domain().origin());
+                    GeometryWire.write(RgnVolumeGeometryInput.localBounds(data),
+                                       build.domain().localBounds());
+                    RgnVolumeGeometryInput.maximumDepth(data, build.domain().maximumDepth());
+                    RgnVolumeGeometryInput.temporaryBytes(data, build.limits().temporaryBytes());
+                    RgnVolumeGeometryInput.retainedBytes(data, build.limits().retainedBytes());
+                    RgnVolumeGeometryInput.cells(data, build.limits().cells());
+                    RgnVolumeGeometrySource.kind(geometry, RgnNative.rgnGeometryConstruct());
+                    RgnVolumeGeometrySource.build(geometry, data);
+                    RgnVolumeGeometrySource.classify(
+                        geometry, VolumeHostWire.classifier(call, callbacks, build.classifier()));
+                }
+                case VolumeResource resource -> {
+                    RgnVolumeGeometrySource.kind(geometry, RgnNative.rgnGeometryResident());
+                    RgnVolumeGeometrySource.resident(geometry, resources.volume.handle());
+                }
+                }
+                RgnNavigationVolumeDomain.geometry(volume, geometry);
+                RgnNavigationVolumeDomain.source(volume,
+                                                 ContextWire.volumeSource(wire, v.source()));
+                GeometryWire.write(RgnNavigationVolumeDomain.translation(volume), v.translation());
+                var variants = ContextWire.variants(wire, v.variants());
                 RgnNavigationVolumeDomain.variants(volume, variants);
-                RgnNavigationVolumeDomain.variantCount(
-                    volume, variants.byteSize() / RgnVolumeVariant.sizeof());
+                RgnNavigationVolumeDomain.variantCount(volume, variants.byteSize() /
+                                                                   RgnVolumeVariant.sizeof());
                 var movements = keys(wire, v.movements());
                 RgnNavigationVolumeDomain.movements(volume, movements);
-                RgnNavigationVolumeDomain.movementCount(
-                    volume, movements.byteSize() / RgnSteeringKey.sizeof());
+                RgnNavigationVolumeDomain.movementCount(volume, movements.byteSize() /
+                                                                    RgnSteeringKey.sizeof());
                 // Classifier and frame are consumed synchronously. Sampler upcalls
                 // alone use lifetime; a context never pins a classify-only host.
-                RgnNavigationVolumeDomain.classify(
-                    volume, VolumeHostWire.classifier(call, callbacks, v.classifier()));
                 RgnNavigationVolumeDomain.frame(volume,
                                                 MixedWire.writeFrame(wire, v.frame().orElse(null)));
                 RgnNavigationSourceComposition.volume(out, volume);

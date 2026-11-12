@@ -15516,8 +15516,8 @@ headers publics world et les propriétaires de navigation à leur transport et
 | --- | --- | --- |
 | Vec3, Triangle, Aabb | geometry/Vec3, Triangle, Bounds et GeometryWire | Valeurs double transportées sans perte de composante. Les DTO seuls n'exposent pas les opérations natives unit/length, classify/overlaps/merged ; aucune copie Java du calcul n'est prouvée |
 | GroundBuildInput, GroundSettings, GroundFrame et limites | NavigationContext.Ground, GroundRequest.Mesh, ContextWire, buildContextGroundGeometry | Triangles, repère cardinal à six axes, révision, paramètres et quotas passent au seul builder natif. La géométrie est construite une fois par création de contexte, puis partagée entre ses demandes |
-| GroundMesh et RecastGroundBuilder::buildWithTopologyReuse | Ressource C/Java GroundMesh et capture existante | [Builds, témoin de reuse, metadata et pages natifs](#java-geometry-resources), partage entre deux contextes simples après fermeture qualifiés. Import de topologie personnalisée et partage mixte restent ouverts |
-| VolumeGeometry, VolumeBuilder et Volume | Ressource C et façade VolumeGeometry Java ; même SparseVolume | [Build, locate/cell/visit/classify, fullyKnown/statistiques](#java-geometry-resources) et partage entre deux contextes simples qualifiés. Classifier temporaire, IDs sous révision. Injection d'une autre implémentation Volume et partage mixte restent ouverts |
+| GroundMesh et RecastGroundBuilder::buildWithTopologyReuse | Ressource C/Java GroundMesh et capture existante | [Builds, témoin de reuse, metadata et pages natifs](#java-geometry-resources), partage entre contextes simples puis [mixtes](#shared-composition-geometry) après fermeture qualifiés. Import de topologie personnalisée reste ouvert |
+| VolumeGeometry, VolumeBuilder et Volume | Ressource C et façade VolumeGeometry Java ; même SparseVolume | [Build, locate/cell/visit/classify, fullyKnown/statistiques](#java-geometry-resources), partage simple puis [mixte](#shared-composition-geometry) qualifiés. Classifier temporaire, IDs sous révision. Injection d'une autre implémentation Volume reste ouverte |
 | CardinalRotation et RigidRotation | Rotation.Cardinal/Quaternion, PlacementRotation et decoder commun C++ | [Rotations exactes et opérations directes](#exact-placement-rotations) exposées en C/Java, consommées par placements mixtes, sources composées et régions. Permutations explicites sans matrice ; quaternions généraux et bornes conservés, ABI 12 |
 | selectPlanarControls | PlanarControls.select et rgnSelectPlanarControlsDetailed ; ancien export C projeté | [Résultat complet](#complete-planar-controls) : axes, frame.forward/right, cinq résultats algorithmiques distincts et Unavailable si wire refusé avant calcul. Même calcul natif, ABI 11 et anciens accesseurs conservés ; consommateur client hors serveur qualifié |
 | NavigationSourceComposition | Domaines optionnels, GroundSamplingProvider par corps, variantes Volume, ports/transferts typés, modèles hôtes, limites | Même composition native, pas de moteur Java. SourceCompositionContract couvre journeys/ownership/resources/frames/domains/repair/chain ; ses preuves ne couvrent pas une source physique arbitraire |
@@ -15554,7 +15554,8 @@ conservent leurs résultats typés, quotas et interruptions ; leurs IDs sont sou
 révision. La [génération préparée](build.md#jextract-argument-preflight) n'implémente
 pas ces APIs à lui seul. Le [transport de ressources C](#geometry-resource-transport)
 les raccorde ensuite aux contextes simples, puis les [façades Java](#java-geometry-resources).
-Le partage mixte et les imports personnalisés restent ouverts.
+Le [partage mixte](#shared-composition-geometry) est ensuite qualifié ; les imports
+personnalisés restent ouverts.
 Les décisions d'ownership s'appuient aussi sur
 [F.27](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rf-shared_ptr),
 [MemorySegment 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/MemorySegment.html)
@@ -15572,7 +15573,7 @@ Les nouveaux terminaux [C](#host-physical-source-transport) et
 sans retirer les mouvements d'un profil. La [façade de source physique Java](#host-physical-source-java)
 complète le raccord. Les [rotations cardinales exactes](#exact-placement-rotations)
 sont ensuite raccordées. Les queries et le partage entre contextes simples sont
-ensuite qualifiés ; le mixte, les imports et les autres opérations de valeurs
+ensuite qualifiés, suivis du partage mixte ; les imports et les autres opérations de valeurs
 manquantes restent ouverts dans remaining.md. Le
 [résultat planaire complet](#complete-planar-controls) est ensuite exposé et
 qualifié, sans déclarer fermées les autres lignes.
@@ -15900,8 +15901,44 @@ Les anciens constructeurs depuis données restent actifs et partagent les codecs
 
 ABI 13 inchangée pour ce raccord Java. La topologie n'est pas une validation du
 corps ou du mouvement ; les samplers/validateurs et reçus hôtes restent nécessaires.
-Limites : pas encore de partage géométrique mixte, d'import de topologie ou de
-Volume externe ; pas de garantie RSS/heap hôte ou d'accès multi-thread des façades.
+Lot initial limité aux contextes simples, suivi du [raccord mixte](#shared-composition-geometry).
+L'import de topologie ou de Volume externe reste ouvert ; pas de garantie RSS/heap
+hôte ou d'accès multi-thread des façades.
 Le compteur global reste 17/22 et la parité complète reste ouverte.
 [Décisions et sources](architecture.md#java-geometry-resources),
 [tests et limites](build.md#java-geometry-resources).
+
+<a id="shared-composition-geometry"></a>
+## Ressources résidentes dans les domaines composés — T172 P43e
+
+RgnNavigationGroundDomain.geometry référence maintenant RgnGroundMeshSource,
+sélection Construct ou Resident. Construct emprunte l'entrée Ground et ses
+triangles ; Resident emprunte un RgnGroundMesh. Source/sampling/movements restent
+séparés. RgnNavigationVolumeDomain sépare RgnVolumeGeometrySource, limites de
+source, variantes/mouvements et translation/rotation. Son build utilise
+RgnVolumeGeometryInput pur ; son résident ne reçoit aucun classifier.
+
+Les tags sont fermés, reserved et branches inactives validés avant callback.
+Le décodeur unique retient les shared_ptr puis utilise la même composition et
+capture natives, sous les mêmes quotas cumulés. Aucun build, classification,
+copie de topologie/tree ou changement de révision pour Resident. Un défaut de
+branche ne déclenche pas un repli sur construction. Les contrôles physiques,
+samplers par corps, transferts et autorité existants sont conservés.
+
+NavigationSourceComposition Java propose GroundGeometry (GroundBuild ou
+GroundResource) et VolumeGeometryInput (VolumeBuild ou VolumeResource). La
+source et le placement n'appartiennent pas au choix de géométrie. Les anciens
+constructeurs depuis données restent utilisables. Le transport maintient les
+borrows pendant toute la création ; deux contextes mixtes et des contextes
+simples peuvent ensuite consommer les mêmes ressources après fermeture des
+handles géométriques. Classifier temporaire, provider/samplers retenus par leur
+contexte ; aucun pointeur emprunté à l'arena de build ne survit à son appel.
+
+ABI 14 coordonnée, pas d'exports de composition parallèles. Les données restent
+locales à leurs frames/révisions ; les permutations cardinales et translations
+du domaine ne changent pas le stockage géométrique partagé. Le mesh ne certifie
+pas tous les corps ; leur ID opaque ne remplace pas les validations hôtes.
+Imports de topologie/Volume alternatif et autres opérations de valeurs restent
+ouverts ; le raccord mixte ne clôt pas la parité ni le backlog global.
+[Décisions, alternatives et sources](architecture.md#shared-composition-geometry),
+[qualification ciblée](build.md#shared-composition-geometry).

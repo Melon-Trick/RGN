@@ -13776,3 +13776,66 @@ Le partage mixte, import GroundMesh et Volume externe restent ouverts, comme les
 autres écarts de parité ; compteur **17/22**, aucun SDK complet déclaré qualifié.
 [Contrat](kernel.md#java-geometry-resources),
 [décisions et sources](architecture.md#java-geometry-resources).
+
+<a id="shared-composition-geometry"></a>
+## Géométries partagées dans les compositions C/Java — T172 P43e
+
+Le 12 novembre, **48 contrôles distincts passent**, 24 par OS : neuf C et quinze
+JVM. Les tests consomment la composition/autorité existantes et le driver hôte
+de reçus ; aucune reconstruction de trajectoire ou copie d'algorithme en Java.
+
+- Assemblage : quatre combinaisons Construct/Resident indépendantes pour Ground
+  et Volume. Un résident conserve sa révision et évite les travaux de build ;
+  aucune classification pour Resident. Les branches inactives/non nulles, tags
+  inconnus et reserved sont refusés avant callback, jamais ignorés.
+- Partage et ownership : deux contextes mixtes, puis contextes simples Ground et
+  Volume, consomment les mêmes ressources après fermeture des handles. Mauvais
+  thread, capture fermée, contexte avec demande vivante et tentative de fermer
+  le mesh pendant le build Volume refusés ; les borrows se libèrent au retour.
+- Parcours : deux corps aux politiques distinctes, modes statique et incrémental,
+  préparation/admission explicite/commandes/reçus/arrivée. Registre intégré puis
+  factory Java déléguant au solveur natif ; tous les états créés sont retirés.
+  Les callbacks et profils restent isolés, sans nouvelle classification en query.
+- Ressources : grant exact/moins un, wire exact/moins un, input et capture nuls,
+  refus sans handle publié ou effet hôte ; owners encore utilisables après refus.
+  Le témoin entièrement résident consomme **105 crédits et 1244 bytes wire** sur
+  les deux OS ; ces compteurs ne représentent ni le temps CPU ni le RSS.
+- Frames : le même Volume résident est placé avec translation indépendante de
+  son origine de build et rotation cardinale 180 degrés. Le chemin commence en
+  (9,3,-4) et termine en (-3,3,-4), arrivée observée par intégration des commandes
+  et reçus hôtes. Les régressions gardent les anciens constructeurs et placements.
+
+Cibles natives explicites dans les arbres Windows/Linux existants :
+
+```text
+rgn_java rgn_java_source_composition_contract rgn_java_profile_layout rgn_java_abi_mismatch
+```
+
+CTest --output-on-failure -R
+`^rgn[.]java-composition-(resident-(journeys|branches|resources)|journeys|resources|ownership|frames|repair|domains)$`.
+JVM : :rgn-java-bindings:testSharedGeometry{Assembly,Ownership,Journeys,Resources,
+Frames}Java, SourceComposition{Journeys,Resources,Ownership,Frames,Repair,Domains}Java,
+Geometry{Consumers,Ownership}Java, NativeAbiJava et BindingRuntimeJava (développer
+les noms et leur préfixe). -x :rgn-java-bindings:buildNative et, après génération
+locale, -x :rgn-java-bindings:generateFfm ; --offline --console=plain, JDK25 locaux.
+Linux réutilise --project-cache-dir build/gradle/root/cache. Aucun SDK/arbre nouveau.
+
+ABI **14** : trois nouveaux DTO et les deux domaines migrés, tous leurs **33
+offsets**, tailles et alignements sondés. Ancienne bibliothèque ABI 13 refusée
+avant navigation. Probe sous le cap 4096 inchangé. jextract25 locaux : fichier
+d'arguments **62487 octets par OS**, sous 65536 inchangé, contre 62169 précédemment.
+Aucun export de composition concurrent, ancien layout/stub ou champ silencieusement
+ignoré conservé pour la migration.
+
+CPP 22.1.8 write/check : 524 fichiers propres. Naming ciblé : quatre fichiers,
+trois vraies TU de la base existante, zéro diagnostic, unparsed [], 520 hors scope.
+Six Java formatés, tokens conservés/idempotence ; le manifeste d'audit est temporaire.
+Aucune campagne Kernel/Studio/Paper, archive brute ou mesure globale de performance.
+Objets/bibliothèques/outils réutilisés ; quatre anciens exécutables C géométrie/
+contextes hors scope retirés (**6098908 octets**), cibles actives/probes conservées.
+Leurs objets restent relinkables. steering utilisateur, foxglove et FlameGraph préservés.
+
+Le partage mixte est qualifié dans ce lot. L'import de topologie ou de Volume
+externe et les autres opérations unitaires restent ouverts ; compteur **17/22**.
+Ce lot ne qualifie pas le produit entier. [Contrat](kernel.md#shared-composition-geometry),
+[décisions, alternatives et sources](architecture.md#shared-composition-geometry).

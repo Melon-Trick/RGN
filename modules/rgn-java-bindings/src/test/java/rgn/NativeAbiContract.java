@@ -57,6 +57,9 @@ import rgn.internal.ffm.RgnVolumeCellResult;
 import rgn.internal.ffm.RgnVolumeRegionResult;
 import rgn.internal.ffm.RgnVolumeSourceLimits;
 import rgn.internal.ffm.RgnGroundSamplingProvider;
+import rgn.internal.ffm.RgnGroundMeshSource;
+import rgn.internal.ffm.RgnVolumeGeometryInput;
+import rgn.internal.ffm.RgnVolumeGeometrySource;
 import rgn.internal.ffm.RgnNavigationGroundDomain;
 import rgn.internal.ffm.RgnNavigationVolumeDomain;
 import rgn.internal.ffm.RgnNavigationSourcePort;
@@ -189,7 +192,10 @@ public final class NativeAbiContract {
                           "RgnVolumeQueryReport",
                           "RgnVolumeCellResult",
                           "RgnVolumeRegionResult",
-                          "RgnVolumeSourceLimits"};
+                          "RgnVolumeSourceLimits",
+                          "RgnGroundMeshSource",
+                          "RgnVolumeGeometryInput",
+                          "RgnVolumeGeometrySource"};
         if (lines.length != names.length + 1)
             throw new AssertionError("Unexpected C layout records: " + output);
         long[] actual = Arrays.stream(lines[0].split("\\s+")).mapToLong(Long::parseLong).toArray();
@@ -271,9 +277,18 @@ public final class NativeAbiContract {
             {RgnGroundSamplingProvider.sizeof(), RgnGroundSamplingProvider.layout().byteAlignment(),
              RgnGroundSamplingProvider.maximumConversionBytes$offset()},
             {RgnNavigationGroundDomain.sizeof(), RgnNavigationGroundDomain.layout().byteAlignment(),
+             RgnNavigationGroundDomain.geometry$offset(), RgnNavigationGroundDomain.source$offset(),
+             RgnNavigationGroundDomain.sampling$offset(),
+             RgnNavigationGroundDomain.movements$offset(),
              RgnNavigationGroundDomain.movementCount$offset()},
             {RgnNavigationVolumeDomain.sizeof(), RgnNavigationVolumeDomain.layout().byteAlignment(),
-             RgnNavigationVolumeDomain.user$offset()},
+             RgnNavigationVolumeDomain.geometry$offset(), RgnNavigationVolumeDomain.source$offset(),
+             RgnNavigationVolumeDomain.variants$offset(),
+             RgnNavigationVolumeDomain.variantCount$offset(),
+             RgnNavigationVolumeDomain.movements$offset(),
+             RgnNavigationVolumeDomain.movementCount$offset(),
+             RgnNavigationVolumeDomain.translation$offset(),
+             RgnNavigationVolumeDomain.frame$offset()},
             {RgnNavigationSourcePort.sizeof(), RgnNavigationSourcePort.layout().byteAlignment(),
              RgnNavigationSourcePort.state$offset()},
             {RgnNavigationSourceTransfer.sizeof(),
@@ -466,7 +481,21 @@ public final class NativeAbiContract {
              RgnVolumeRegionResult.hasRegion$offset()},
             {RgnVolumeSourceLimits.sizeof(), RgnVolumeSourceLimits.layout().byteAlignment(),
              RgnVolumeSourceLimits.bytes$offset(), RgnVolumeSourceLimits.scratchBytes$offset(),
-             RgnVolumeSourceLimits.proposalsPerState$offset()}};
+             RgnVolumeSourceLimits.proposalsPerState$offset()},
+            {RgnGroundMeshSource.sizeof(), RgnGroundMeshSource.layout().byteAlignment(),
+             RgnGroundMeshSource.kind$offset(), RgnGroundMeshSource.reserved$offset(),
+             RgnGroundMeshSource.build$offset(), RgnGroundMeshSource.triangles$offset(),
+             RgnGroundMeshSource.triangleCount$offset(), RgnGroundMeshSource.resident$offset()},
+            {RgnVolumeGeometryInput.sizeof(), RgnVolumeGeometryInput.layout().byteAlignment(),
+             RgnVolumeGeometryInput.revision$offset(), RgnVolumeGeometryInput.origin$offset(),
+             RgnVolumeGeometryInput.localBounds$offset(),
+             RgnVolumeGeometryInput.maximumDepth$offset(), RgnVolumeGeometryInput.reserved$offset(),
+             RgnVolumeGeometryInput.temporaryBytes$offset(),
+             RgnVolumeGeometryInput.retainedBytes$offset(), RgnVolumeGeometryInput.cells$offset()},
+            {RgnVolumeGeometrySource.sizeof(), RgnVolumeGeometrySource.layout().byteAlignment(),
+             RgnVolumeGeometrySource.kind$offset(), RgnVolumeGeometrySource.reserved$offset(),
+             RgnVolumeGeometrySource.build$offset(), RgnVolumeGeometrySource.classify$offset(),
+             RgnVolumeGeometrySource.user$offset(), RgnVolumeGeometrySource.resident$offset()}};
         for (int index = 0; index < names.length; ++index) {
             String[] fields = lines[index + 1].split("\\s+");
             if (fields.length != composition[index].length + 1 || !fields[0].equals(names[index]))

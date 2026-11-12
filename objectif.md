@@ -8,73 +8,94 @@ ne ferme aucune obligation globale non démontrée.
 
 ## Tâche courante — T172 — Composition fluide native et parité Java
 
-### Action courante — P43e — Ressources partagées dans les compositions mixtes
+### Action courante — P43e — Import de géométries hôtes
 
 #### Contexte et résultat requis
 
-U09/U19/U25 imposent partage léger explicite, précision et bindings fidèles.
-Les [ressources C](docs/build.md#geometry-resource-transport) et leurs
-[façades Java/contextes simples](docs/build.md#java-geometry-resources) sont
-qualifiés ; décisions dans docs/architecture.md, contrats dans docs/kernel.md.
-ABI actuelle **13**. Le [backlog global](remaining.md) reste **17/22**.
-La [parité géométrie/source](docs/kernel.md#geometry-source-parity) reste ouverte :
-partage mixte, import de topologie/Volume alternatif, autres opérations unitaires.
-Aucune de ces obligations ne disparaît à la clôture d'une tranche.
+U09/U19/U25 : précision, ressources légères communes et bindings fidèles au C++.
+Les [ressources natives](docs/build.md#geometry-resource-transport), leurs
+[façades Java](docs/build.md#java-geometry-resources) et le [partage simple/mixte](docs/build.md#shared-composition-geometry)
+sont qualifiés dans leurs scopes. Les décisions/limites sont archivées dans
+[architecture](docs/architecture.md#shared-composition-geometry) et
+[kernel](docs/kernel.md#shared-composition-geometry). ABI actuelle **14**.
+Le backlog reste **17/22** ; l'[audit de parité](docs/kernel.md#geometry-source-parity)
+garde ouverts l'import GroundMesh/Volume et d'autres opérations unitaires.
+Ne pas fermer U25 ou l'objectif sur une sous-tranche.
 
-Résultat courant : NavigationSourceComposition doit capturer des GroundMesh et
-Volume existants, avec sampler/provider par corps, variantes/source et placements
-propres, ports/transferts et profils existants. Même ressource dans plusieurs
-contextes simples ET mixtes, fermeture du handle avant consommation, sans rebuild
-ou classifier, sans nouveau compositor/executor. Conserver les entrées depuis
-triangles/classifier et leurs consommateurs réels.
+Résultat requis : rendre utilisables les géométries fournies par l'hôte à travers
+les contrats natifs, leur transport C et les façades Java, puis les mêmes
+contextes simples/mixtes. Ne pas imposer une reconstruction Recast/SparseVolume
+à une représentation hôte déjà disponible. Conserver données double locales,
+révisions, erreurs, quotas et validation physique. Une entrée DTO ou un handle
+sans consommation ne prouve pas cette parité. Aucune implémentation de navigation
+copiée en Java ou contournement du builder/capture/executor existants.
 
-#### Audit et décisions à documenter avant code
+#### Faits et audit à poursuivre avant choix d'API
 
-1. Lire source_composition.cpp entier, SourceCompositionWire, contrats C/Java,
-   NavigationGroundDomain/NavigationVolumeDomain et capture existante. Ces deux
-   types C++ possèdent déjà shared_ptr<const GroundMesh/Volume>. Le transport
-   reconstruit encore la géométrie. Identifier précisément le raccord commun,
-   pas dupliquer BodySamplers, conversion des ports/transferts ou génération.
-2. Choisir des entrées typées distinguant construction et ressource résidente,
-   indépendamment de source/policy/placement. Pas de nullable bag avec champs
-   silencieusement ignorés, de géométrie factice ou de reconstruction cachée.
-   Examiner extension additive, DTO/version explicite ou export séparé ; inventorier
-   layouts/consommateurs/ABI avant décision. Arguments FFM actuels 62169 octets
-   par OS sous cap 65536 : préserver les APIs et le cap, mesurer si modifiés.
-3. Réutiliser les owners/borrows/capture et codecs existants, avec fence avant
-   callbacks/sorties. Les callbacks Ground sont retenus par contexte ; les
-   classifiers de build ne le sont pas. Une fermeture de façade n'invalide pas
-   les shared_ptr capturés, sans retenir une arena fermée. Rendre visibles les
-   bytes partagés une fois et ceux propres à chaque source/capture/query.
-4. Préserver repères/révisions/ports qualifiés, commandes/reçus et validation
-   physique hôte par corps. Le mesh érodé n'est pas un certificat universel ;
-   MovementBody.value ne révèle aucune dimension. Pas de merge par position,
-   mapping de remesh implicite, retry de budget ou seconde autorité.
-5. Reconsulter trois sources primaires indépendantes pertinentes avant de fixer
-   signatures/erreurs/lifetimes ; expliquer alternatives et limites ici puis
-   implémenter sans nouvelle validation d'architecture. Points de départ :
-   [Core Guidelines F.27](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rf-shared_ptr),
+- GroundMesh est une interface native immuable : spans vertices/polygons/corners,
+  frame/settings effectifs et SourceRevision. Les corners portent vertex et voisin
+  optionnel ; polygons portent span de corners et centre. L'adjacency ne certifie
+  jamais le mouvement continu d'un corps. L'import doit préserver cela, borner les
+  indices/comptes et lire les invariants des consommateurs avant de valider un format.
+- Volume est substituable : revision/bounds/origin/settings/fullyKnown/statistics,
+  locate/cell/visit/classify avec WorkContext et scratch explicite. fullyKnown ne
+  veut pas dire Free ; un visitor interrompu n'est pas READY. Une révision différente
+  n'autorise pas une réutilisation ordinale. Lire les contrats et consommateurs
+  entièrement : ne pas réduire le Volume externe à un Classifier reconstruit.
+- Les handles C actuels partagent std::shared_ptr<const ...> ; contexts/agents
+  capturent ces valeurs. Les backends intégrés ne retiennent aucun callback de build.
+  Des callbacks externes persistants demandent une vraie propriété/lease ; fermer
+  une arena encore appelée par le natif est interdit. Lire les mécanismes existants
+  (HostMovementModel, registries/borrow/retirement) plutôt qu'ajouter un owner parallèle.
+- Le noyau C++ reste la source du produit : importer des données Ground par un
+  service natif commun si une représentation possédée manque ; le transport ne doit
+  pas devenir le seul propriétaire d'une validation ou d'une opération géométrique.
+  Distinguer contrôle structurel de topologie, validation physique hôte et garanties
+  de mémoire/concurrence. Ni certifier un corps depuis son ID ni inventer la physique.
+
+#### Décisions à documenter puis implémenter
+
+1. Inventorier contrats, invariants et usages ; choisir une copie possédée bornée
+   ou un contrat hôte réellement partagé pour la topologie. Comparer les coûts,
+   précision, validation et lifetime ; pas de liste/arbre complet recopié par agent.
+2. Définir l'adaptation du Volume externe avec toutes ses opérations pertinentes,
+   statut/presence/révision/work/scratch/interruption. Examiner propriétaire de
+   callbacks, fermeture refusée ou lease réelle, retirement et causes isolées.
+   Aucun stub, pointeur non possédé ou champ ignoré pour annoncer la substitution.
+3. Conserver les owners/capture et surfaces publiques de rôle ; chaque différence
+   de garantie doit être explicite et justifiée, pas un relâchement silencieux.
+   Séparer payload natif, stockage externe, contrôle, wire VM/hôte et RSS.
+   Ne pas transformer les compteurs déclarés par l'hôte en mémoire native mesurée.
+4. Fixer DTO/ABI/probes/consommateurs ensemble si nécessaire. FFM actuel : 62487
+   octets d'arguments par OS sous 65536 ; cap inchangé, pas d'APIs retirées pour faire
+   rentrer une extension. Réutiliser codecs et opérations existants.
+5. Reconsulter au moins trois sources primaires indépendantes pertinentes avant
+   implémentation, puis consigner ici raisonnement, alternatives et limites.
+   Points de départ : [Core Guidelines F.27](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rf-shared_ptr),
    [Oracle Arena 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html),
    [Recast rcPolyMesh](https://recastnav.com/structrcPolyMesh.html).
-   Leurs garanties générales ne remplacent pas les contrats natifs locaux.
+   Ajouter les sources propres aux choix nouveaux. Continuer sans revue d'architecture
+   supplémentaire ; demander seulement une intention produit réellement manquante.
 
-#### Validation, stockage et suite
+#### Validation, stockage et prochaine action
 
-Fixer avant exécution le scope exact dans tools/test/DEVELOPMENT.md. Trois à cinq
-catégories significatives : assemblage/repères, partage/lifetimes, consommation
-physique statique et réparée, quotas/refus, révisions/substitution. Les tests
-consomment le même objet natif après fermeture de handle et distinguent les
-propriétaires de callbacks ; pas seulement un DTO/layout. Régresser uniquement
-les contextes/codecs modifiés. Probes ABI/FFM si modifiées, formatter/nommage C++
-ciblé avec non parsés explicites et Java formaté/idempotent/imports propres.
+Avant tests, scope exact dans tools/test/DEVELOPMENT.md, trois à cinq catégories
+significatives : données/précision et invariants, refus/quotas, ownership/retirement,
+queries/interruptions/révisions, consommation physique simple et mixte. Exercices
+hôtes avec mêmes données et sorties du vrai noyau, plusieurs corps, profils,
+registres, plans/sessions et reçus après capture. Un test de codec seul ne prouve
+ni une implémentation alternative ni la sécurité physique. Régresser seulement
+les composants modifiés. Probes ABI/FFM si modifiés ; formatter/nommage C++ ciblé
+avec non parsés explicites et Java formaté/imports propres.
 
-Arbres, objets, bibliothèques et outils existants ; cibles explicites, pas de
-campagne Kernel/Studio/Paper, nouvelle copie de SDK ou archive brute. Nettoyer
-les sorties inactives. Préserver steering.txt, foxglove, sources, références,
-licences et FlameGraph. Les catégories Java seules ne relinkent pas tous les tests.
+Arbres/objets/bibliothèques/outils existants, cibles explicites, pas de campagne
+Kernel/Studio/Paper ou nouveau SDK/arbre/archive brute. Relinker seulement les
+exécutables nécessaires (quatre C géométrie/contextes inactifs ont été retirés,
+leurs objets restent disponibles). Nettoyer les sorties inactives. Préserver
+steering.txt, foxglove, sources, références, licences et FlameGraph.
 
-Prochaine action : auditer le flux de capture mixte et ses consommateurs, fixer
-le contrat sourcé ici puis implémenter et qualifier le partage réel. Archiver
-résultat/contexte/décisions dans docs/, commit/push, remplacer tout ce bloc par
-l'import des géométries hôtes. Les imports doivent ensuite avoir une vraie
-propriété/copie bornée ou lease de callback ; aucun stub pour prétendre à la parité.
+Prochaine action : lire les invariants et propriétaires existants, fixer le
+contrat d'import sourcé ici, implémenter depuis le noyau commun et raccorder les
+façades/consommateurs réels. Archiver chaque unité achevée et son contexte dans
+docs/, commit/push, remplacer tout ce bloc par la suite. La parité globale reste
+à auditer après les imports ; ne pas supprimer ses autres obligations.

@@ -4,7 +4,7 @@ Le [raccord suivi/reprise C/Java](docs/build.md#profile-following-recovery-bindi
 [afterStop possédé](docs/build.md#owned-stop-restart-binding) et
 l'[assemblage commun typé](docs/build.md#common-profile-assembly) sont qualifiés
 dans leur périmètre, ainsi que les [mondes orientés C/Java](docs/build.md#java-oriented-context-worlds).
-ABI **13** explicite. Les [transferts sous gravité C/Java](docs/build.md#profile-gravity-transfer-binding)
+ABI **14** explicite. Les [transferts sous gravité C/Java](docs/build.md#profile-gravity-transfer-binding)
 et leurs effets jusqu’aux reçus sont qualifiés dans leur périmètre. La [composition mixte native sous profil résolu](docs/build.md#native-source-composition)
 est qualifiée dans son périmètre : génération commune statique/session, capture
 possédée, plusieurs ports et transferts. Les [ouvertures mixtes à profil C/Java](docs/build.md#profile-composition-transport)
@@ -81,7 +81,9 @@ Le [transport de ressources C](docs/build.md#geometry-resource-transport) constr
 lit et partage maintenant les valeurs natives entre contextes simples, sous quotas
 et lifetimes vérifiés. Les [façades Java](docs/build.md#java-geometry-resources)
 qualifient les lectures, queries et deux contextes simples par ressource, jusqu'aux
-reçus physiques après fermeture de façade. Le partage mixte et les imports
+reçus physiques après fermeture de façade. Le [partage mixte C/Java](docs/build.md#shared-composition-geometry)
+est ensuite qualifié avec quatre combinaisons construction/résident, mêmes ressources
+consommées par des contextes simples/mixtes et placements orientés. Les imports
 personnalisés GroundMesh/Volume restent ouverts. Aucun point U25 global n’est
 fermé par ces raccords ; compteur **17/22**.
 

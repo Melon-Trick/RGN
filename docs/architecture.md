@@ -7154,3 +7154,52 @@ pour confinement/libération déterministe, et
 pour les unités/topologie, sans confondre stockage quantifié amont et doubles RGN.
 Les garanties spécifiques viennent des headers/owners locaux.
 [Contrat](kernel.md#java-geometry-resources), [qualification](build.md#java-geometry-resources).
+
+<a id="shared-composition-geometry"></a>
+## Géométrie partagée dans la composition — T172 P43e
+
+Décision déléguée du 12 novembre : conserver les exports et le décodeur/capture
+mixtes existants. Chaque domaine sélectionne Construct ou Resident, indépendamment
+de ses paramètres de source et placement. Les quatre combinaisons sont prises en
+charge ; aucune composition concurrente réservée aux ressources n'est ajoutée.
+NavigationGroundDomain/NavigationVolumeDomain possèdent déjà les shared_ptr natifs.
+
+ABI **14** : RgnGroundMeshSource et RgnVolumeGeometrySource ont un tag fermé nommé.
+La branche inactive doit être entièrement nulle/zéro ; elle est refusée plutôt
+qu'ignorée. Structure à tag plutôt qu'union C pour simplifier le contrôle FFM,
+sur le modèle du descripteur de rotation existant. Les deux DTO de domaines sont
+migrés, tous leurs offsets sont sondés. Les consommateurs C doivent recompiler ;
+Java refuse une bibliothèque ABI 13 avant navigation.
+
+RgnVolumeGeometryInput ne contient que géométrie/révision et caps de build.
+RgnVolumeSourceLimits et translation/rotation restent propres au domaine, sans
+réglages de build ou classifier factices pour un résident. Le travail et la
+conversion utilisent le grant cumulatif du contexte, sans renouvellement local.
+Le décodeur sans callback valide/capture les owners résidents sur leur thread ;
+builders, samplers et capture sont ensuite sous l'unique fence d'appel natif.
+
+Java utilise les choix scellés GroundBuild/GroundResource et VolumeBuild/
+VolumeResource. Les constructeurs depuis NavigationContext.Ground/Volume restent
+des conversions explicites ; leurs anciens getters setup() n'ont pas de faux
+remplacement sur un résident. Le writer retient les borrows existants jusqu'au
+retour C, y compris pendant le build de l'autre domaine. Il libère ces borrows
+sur succès/refus ; le contexte conserve les valeurs natives et ses callbacks,
+sans retenir une façade géométrique ou une arena d'appel fermée.
+
+Deux résidents : O(1) partage d'owners, aucune copie/parcours du mesh/tree.
+P ports, T transferts, R références, K bytes de clés et V variantes : conversion
+O(P+T+R+K+V), tables temporaires bornées ; payload préexistant, contrôles std,
+allocations hôtes/VM, builds et RSS séparés. Les compteurs de géométrie accessible
+ne doivent pas être additionnés par contexte comme de nouvelles allocations.
+
+Trois sources indépendantes reconsultées avant code :
+[Core Guidelines, unions avec discriminant et ownership](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines),
+[Oracle Arena 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html),
+[Recast rcPolyMesh](https://recastnav.com/structrcPolyMesh.html).
+Elles étayent les contrats de sélection, lifetime/confinement et metadata/unités ;
+elles ne certifient ni notre ABI ni la physique. Les garanties précises viennent
+des headers et propriétaires locaux. Alternatives écartées : autre moteur/export,
+reconstruction par contexte, champs ignorés, source factice, budget renouvelé.
+Limites : backends intégrés, accès confiné, callbacks coopératifs, imports externes
+et autres opérations unitaires encore ouverts.
+[Contrat](kernel.md#shared-composition-geometry), [preuves](build.md#shared-composition-geometry).

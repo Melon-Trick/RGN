@@ -7,6 +7,15 @@ import java.util.Optional;
 import rgn.movement.State;
 import rgn.navigation.ground.GroundSamplingProvider;
 import rgn.geometry.PlacementRotation;
+import rgn.geometry.Vec3;
+import rgn.geometry.ground.GroundMesh;
+import rgn.geometry.volume.VolumeGeometry;
+import rgn.navigation.ground.GroundRequest.Mesh;
+import rgn.navigation.profile.NavigationProfile.GroundSource;
+import rgn.navigation.volume.VolumeRequest;
+import rgn.navigation.volume.VolumeRequest.Variant;
+import rgn.navigation.context.NavigationContext.GeometryLimits;
+import rgn.navigation.context.NavigationContext.VolumeSource;
 import rgn.navigation.volume.VolumeHost.Classifier;
 import rgn.support.Revision;
 import rgn.support.Status;
@@ -27,22 +36,62 @@ public record
         Objects.requireNonNull(limits);
     }
     public enum Domain { GROUND, VOLUME }
-    public record Ground(NavigationContext.Ground setup, GroundSamplingProvider sampling,
-                         GroundSamplingProvider.Limits samplingLimits, List<String> movements) {
+    public sealed interface GroundGeometry permits GroundBuild, GroundResource {}
+    public record GroundBuild(Revision revision, Mesh mesh, GeometryLimits limits)
+        implements GroundGeometry {
+        public GroundBuild {
+            Objects.requireNonNull(revision);
+            Objects.requireNonNull(mesh);
+            Objects.requireNonNull(limits);
+        }
+    }
+    public record GroundResource(GroundMesh mesh) implements GroundGeometry {
+        public GroundResource { Objects.requireNonNull(mesh); }
+    }
+    public sealed interface VolumeGeometryInput permits VolumeBuild, VolumeResource {}
+    public record VolumeBuild(Revision revision, VolumeRequest.Domain domain, GeometryLimits limits,
+                              Classifier classifier) implements VolumeGeometryInput {
+        public VolumeBuild {
+            Objects.requireNonNull(revision);
+            Objects.requireNonNull(domain);
+            Objects.requireNonNull(limits);
+            Objects.requireNonNull(classifier);
+        }
+    }
+    public record VolumeResource(VolumeGeometry volume) implements VolumeGeometryInput {
+        public VolumeResource { Objects.requireNonNull(volume); }
+    }
+    public record
+        Ground(GroundGeometry geometry, GroundSource source, GroundSamplingProvider sampling,
+               GroundSamplingProvider.Limits samplingLimits, List<String> movements) {
         public Ground {
-            Objects.requireNonNull(setup);
+            Objects.requireNonNull(geometry);
+            Objects.requireNonNull(source);
             Objects.requireNonNull(sampling);
             Objects.requireNonNull(samplingLimits);
             Objects.requireNonNull(movements);
         }
+        public Ground(NavigationContext.Ground setup, GroundSamplingProvider sampling,
+                      GroundSamplingProvider.Limits samplingLimits, List<String> movements) {
+            this(new GroundBuild(setup.revision(), setup.mesh(), setup.limits()), setup.source(),
+                 sampling, samplingLimits, movements);
+        }
     }
-    public record Volume(NavigationContext.Volume setup, Classifier classifier,
-                         List<String> movements, Optional<PlacementRotation> frame) {
+    public record
+        Volume(VolumeGeometryInput geometry, List<Variant> variants, VolumeSource source,
+               Vec3 translation, List<String> movements, Optional<PlacementRotation> frame) {
         public Volume {
-            Objects.requireNonNull(setup);
-            Objects.requireNonNull(classifier);
+            Objects.requireNonNull(geometry);
+            Objects.requireNonNull(variants);
+            Objects.requireNonNull(source);
+            Objects.requireNonNull(translation);
             Objects.requireNonNull(movements);
             Objects.requireNonNull(frame);
+        }
+        public Volume(NavigationContext.Volume setup, Classifier classifier, List<String> movements,
+                      Optional<PlacementRotation> frame) {
+            this(new VolumeBuild(setup.revision(), setup.domain(), setup.limits(), classifier),
+                 setup.variants(), setup.source(), setup.domain().origin(), movements, frame);
         }
     }
     /** Ground state is common/world space; Volume state is local to its declared frame. */

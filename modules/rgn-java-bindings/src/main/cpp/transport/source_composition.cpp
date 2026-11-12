@@ -3,6 +3,7 @@
 #include "navigation_context.h"
 #include "search_query.h"
 #include "navigation_profile.h"
+#include "geometry/resources.h"
 #include <rgn/support/quota_resource.h>
 #include <algorithm>
 #include <cmath>
@@ -226,26 +227,46 @@ void decode(const RgnNavigationSourceComposition& input,
         for (const auto value : std::span(values, count))
             output.push_back(key(value));
     };
+    // At most two resident geometries: O(1) shared-owner copies, no topology/tree
+    // allocation or traversal. Descriptor/table conversion stays under inputBytes;
+    // existing payload, reference-count controls, backend builds and hosts are separate.
     if (input.ground) {
         const auto& g = *input.ground;
         reserve(bytes, 1, sizeof(RgnNavigationGroundDomain));
         require(g.geometry && g.source && g.sampling && g.sampling->acquirePolicy
-                    && g.sampling->sample && g.triangles && g.triangleCount,
+                    && g.sampling->sample,
                 rgnInvalid);
+        const auto& descriptor = *g.geometry;
         require(
-            !g.geometry->reserved && validRevision(g.geometry->revision)
+            !descriptor.reserved
                 && validProfileGroundSpacing(g.source->edgeSpacing, g.source->projectionDistance),
             rgnInvalid);
         auto callbackBytes = g.sampling->maximumConversionBytes;
         reserve(callbackBytes, g.sampling->maximumStatesPerSample, sizeof(RgnState));
         reserve(bytes,
                 1,
-                sizeof(RgnGroundGeometryInput) + sizeof(RgnGroundProfileSource)
+                sizeof(RgnGroundMeshSource) + sizeof(RgnGroundProfileSource)
                     + sizeof(RgnGroundSamplingProvider));
-        reserve(bytes, g.triangleCount, std::max(sizeof(RgnTriangle), sizeof(Triangle)));
+        std::shared_ptr<const GroundMesh> mesh;
+        if (descriptor.kind == rgnGeometryConstruct) {
+            require(!descriptor.resident && descriptor.build && !descriptor.build->reserved
+                        && validRevision(descriptor.build->revision) && descriptor.triangles
+                        && descriptor.triangleCount,
+                    rgnInvalid);
+            reserve(bytes, 1, sizeof(RgnGroundGeometryInput));
+            reserve(
+                bytes, descriptor.triangleCount, std::max(sizeof(RgnTriangle), sizeof(Triangle)));
+        } else {
+            require(descriptor.kind == rgnGeometryResident && !descriptor.build
+                        && !descriptor.triangles && !descriptor.triangleCount,
+                    rgnInvalid);
+            const auto status = geometry::access(descriptor.resident);
+            require(status == rgnReady, status);
+            mesh = descriptor.resident->value_;
+        }
         role(g.movements, g.movementCount, out.groundKeys);
         out.value.ground =
-            NavigationGroundDomain{{},
+            NavigationGroundDomain{std::move(mesh),
                                    {},
                                    {g.source->edgeSpacing, g.source->projectionDistance},
                                    {g.source->sourceStates, g.source->sourceBytes},
@@ -254,11 +275,26 @@ void decode(const RgnNavigationSourceComposition& input,
     if (input.volume) {
         const auto& v = *input.volume;
         reserve(bytes, 1, sizeof(RgnNavigationVolumeDomain));
-        require(v.geometry && !v.geometry->reserved && v.classify && validRevision(v.revision)
-                    && v.variants && v.variantCount,
+        require(v.geometry && !v.geometry->reserved && v.source && v.variants && v.variantCount
+                    && vector(v.translation).finite(),
                 rgnInvalid);
+        const auto& descriptor = *v.geometry;
+        std::shared_ptr<const Volume> volume;
+        reserve(bytes, 1, sizeof(RgnVolumeGeometrySource) + sizeof(RgnVolumeSourceLimits));
+        if (descriptor.kind == rgnGeometryConstruct) {
+            require(!descriptor.resident && descriptor.build && !descriptor.build->reserved
+                        && validRevision(descriptor.build->revision) && descriptor.classify,
+                    rgnInvalid);
+            reserve(bytes, 1, sizeof(RgnVolumeGeometryInput));
+        } else {
+            require(descriptor.kind == rgnGeometryResident && !descriptor.build
+                        && !descriptor.classify && !descriptor.user,
+                    rgnInvalid);
+            const auto status = geometry::access(descriptor.resident);
+            require(status == rgnReady, status);
+            volume = descriptor.resident->value_;
+        }
         require(v.variantCount <= limits.maximumVariants, rgnMemoryLimit);
-        reserve(bytes, 1, sizeof(RgnVolumeRegionInput));
         reserve(bytes,
                 v.variantCount,
                 std::max(sizeof(RgnVolumeVariant), sizeof(VolumeMovementVariant)));
@@ -269,16 +305,15 @@ void decode(const RgnNavigationSourceComposition& input,
             require(vector(item.velocity).finite(), rgnInvalid);
             out.variants.push_back({vector(item.velocity), item.hostState});
         }
-        out.value.volume = NavigationVolumeDomain{{},
-                                                  out.variants,
-                                                  {v.geometry->sourceBytes,
-                                                   v.geometry->sourceScratchBytes,
-                                                   v.geometry->proposalsPerState},
-                                                  out.volumeKeys,
-                                                  vector(v.geometry->origin),
-                                                  {},
-                                                  {},
-                                                  {}};
+        out.value.volume = NavigationVolumeDomain{
+            std::move(volume),
+            out.variants,
+            {v.source->bytes, v.source->scratchBytes, v.source->proposalsPerState},
+            out.volumeKeys,
+            vector(v.translation),
+            {},
+            {},
+            {}};
         if (v.frame) {
             reserve(bytes, 1, sizeof(RgnPlacementRotation));
             charge(work);
@@ -344,7 +379,6 @@ RgnStatus compositionContext(const RgnNavigationSourceComposition* input,
     *report = {};
     if (!input || !limits)
         return report->status = rgnInvalid;
-    const CallGuard guard;
     WorkBudget work(limits->work);
     QuotaResource conversion(limits->inputBytes, *std::pmr::new_delete_resource());
     RgnStatus status;
@@ -355,31 +389,57 @@ RgnStatus compositionContext(const RgnNavigationSourceComposition* input,
         // inputBytes. Capture owns one retained copy under its own quota; no
         // per-agent geometry/registry copy. Builders/host/control costs separate.
         decode(*input, *limits, draft, work);
+        // Decode is callback-free and captures resident owners after checking
+        // their threads. All builders/samplers/capture run under the one fence.
+        const CallGuard guard;
         if (input->ground) {
             const auto& g = *input->ground;
-            charge(work, g.triangleCount);
-            auto mesh =
-                buildContextGroundGeometry(*g.geometry, {g.triangles, g.triangleCount}, work);
-            require(bool(mesh.mesh),
-                    mesh.status == GroundBuildStatus::built ? rgnNativeFailure : wire(mesh.status));
-            add(report->geometryRetainedBytes, mesh.statistics.retainedBytes);
-            add(report->geometryControlBytes, mesh.statistics.controlBytes);
-            draft.value.ground->mesh = std::shared_ptr<GroundMesh>(std::move(mesh.mesh));
+            const auto& descriptor = *g.geometry;
+            if (descriptor.kind == rgnGeometryConstruct) {
+                charge(work, descriptor.triangleCount);
+                auto mesh = buildContextGroundGeometry(
+                    *descriptor.build, {descriptor.triangles, descriptor.triangleCount}, work);
+                require(bool(mesh.mesh),
+                        mesh.status == GroundBuildStatus::built ? rgnNativeFailure
+                                                                : wire(mesh.status));
+                add(report->geometryRetainedBytes, mesh.statistics.retainedBytes);
+                add(report->geometryControlBytes, mesh.statistics.controlBytes);
+                draft.value.ground->mesh = std::shared_ptr<GroundMesh>(std::move(mesh.mesh));
+            } else {
+                add(report->geometryRetainedBytes, descriptor.resident->statistics_.retainedBytes);
+                add(report->geometryControlBytes, descriptor.resident->statistics_.controlBytes);
+            }
             draft.value.ground->samplers = std::make_shared<BodySamplers>(*g.sampling);
         }
         if (input->volume) {
             const auto& v = *input->volume;
-            auto volume = buildVolumeGeometry(*v.geometry,
-                                              revision(v.revision),
-                                              v.classify,
-                                              v.user,
-                                              work,
-                                              *std::pmr::new_delete_resource());
-            require(bool(volume.volume),
-                    volume.status == VolumeStatus::ready ? rgnNativeFailure : wire(volume.status));
-            add(report->geometryRetainedBytes, volume.statistics.retainedBytes);
-            add(report->geometryControlBytes, volume.statistics.controlBytes);
-            draft.value.volume->volume = std::shared_ptr<Volume>(std::move(volume.volume));
+            const auto& descriptor = *v.geometry;
+            if (descriptor.kind == rgnGeometryConstruct) {
+                const auto& b = *descriptor.build;
+                RgnVolumeRegionInput specification{};
+                specification.origin = b.origin;
+                specification.localBounds = b.localBounds;
+                specification.maximumDepth = b.maximumDepth;
+                specification.temporaryBytes = b.temporaryBytes;
+                specification.retainedBytes = b.retainedBytes;
+                specification.cells = b.cells;
+                auto volume = buildVolumeGeometry(specification,
+                                                  revision(b.revision),
+                                                  descriptor.classify,
+                                                  descriptor.user,
+                                                  work,
+                                                  *std::pmr::new_delete_resource());
+                require(bool(volume.volume),
+                        volume.status == VolumeStatus::ready ? rgnNativeFailure
+                                                             : wire(volume.status));
+                add(report->geometryRetainedBytes, volume.statistics.retainedBytes);
+                add(report->geometryControlBytes, volume.statistics.controlBytes);
+                draft.value.volume->volume = std::shared_ptr<Volume>(std::move(volume.volume));
+            } else {
+                const auto& stats = draft.value.volume->volume->statistics();
+                add(report->geometryRetainedBytes, stats.retainedBytes);
+                add(report->geometryControlBytes, stats.controlBytes);
+            }
         }
         NavigationBuilder builder;
         builder.composition(draft.value);

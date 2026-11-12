@@ -261,6 +261,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnVelocityInterval", "RgnProfileGravityTransfer",
             "RgnHostMovementDefinition", "RgnHostMovementRequest", "RgnHostMovementCandidate", "RgnHostMovementPrediction",
             "RgnHostMovementSample", "RgnHostMovementCubicReference", "RgnProfileHostMovement", "RgnProfileMovementExtensions", "RgnGroundSamplingProvider", "RgnNavigationGroundDomain", "RgnNavigationVolumeDomain",
+            "RgnGroundMeshSource", "RgnVolumeGeometryInput", "RgnVolumeGeometrySource",
             "RgnNavigationSourcePort", "RgnNavigationSourceTransfer", "RgnNavigationSourceCompositionLimits",
             "RgnNavigationSourceComposition", "RgnNavigationSourceCompositionReport", "RgnSessionSourcePortsReport",
             "RgnNavigationStopInfo", "RgnNavigationStopConnector", "RgnNavigationStopSetupLimits", "RgnNavigationStopSetupReport",
@@ -521,7 +522,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             arguments.addAll(listOf("--include-struct", name, "--include-typedef", name))
         for (name in listOf("RgnGroundMesh", "RgnVolume", "RgnVolumeCellVisitor"))
             arguments.addAll(listOf("--include-typedef", name))
-        for (name in listOf("rgnGeometryFree", "rgnGeometryBlocked", "rgnGeometryMixed",
+        for (name in listOf("rgnGeometryConstruct", "rgnGeometryResident", "rgnGeometryFree", "rgnGeometryBlocked", "rgnGeometryMixed",
             "rgnGeometryUnknown", "rgnGeometryMixedUnknown", "rgnMeshUnavailable", "rgnMeshBuilt",
             "rgnMeshEmpty", "rgnMeshInvalidInput", "rgnMeshInvalidSettings",
             "rgnMeshPrecisionLoss", "rgnMeshNumericRange", "rgnMeshWorkLimit", "rgnMeshCellLimit",
@@ -663,7 +664,7 @@ sourceSets.main {
 }
 val contractSources = listOf("rgn/PlanarControlsContract.java", "rgn/GroundContract.java", "rgn/GroundParityContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
     "rgn/MovementCatalogueFfmContract.java",
-    "rgn/GeometryResourceContract.java", "rgn/MovementSourceFfmContract.java",
+    "rgn/SharedGeometryContract.java", "rgn/GeometryResourceContract.java", "rgn/MovementSourceFfmContract.java",
     "rgn/MovementSourceContract.java",
     "rgn/SourceProfileContract.java",
     "rgn/MovementCatalogueContract.java",
@@ -914,6 +915,10 @@ val geometryResourceContracts = listOf("topology", "volume", "resources", "owner
     bindingTest("testGeometry${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.GeometryResourceContract", category = category)
 }
+val sharedGeometryContracts = listOf("assembly", "ownership", "journeys", "resources", "frames").map { category ->
+    bindingTest("testSharedGeometry${category.replaceFirstChar { it.uppercase() }}Java",
+        "rgn.SharedGeometryContract", category = category)
+}
 
 
 val profileRecoveryContracts = listOf("values", "ownership", "journeys", "resources", "epochs").map { category ->
@@ -987,6 +992,7 @@ tasks.named("check") {
     dependsOn(planarControlsContracts)
     dependsOn(rotationContracts)
     dependsOn(geometryResourceContracts)
+    dependsOn(sharedGeometryContracts)
     dependsOn(sourceProfileContracts)
     dependsOn(movementCatalogueContracts)
     dependsOn(destinationTableContracts)

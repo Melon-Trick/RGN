@@ -44,8 +44,25 @@ int main(void) {
     COMPOSITION_LAYOUT(RgnNavigationStopSetupReport, status);
     COMPOSITION_LAYOUT(RgnNavigationProfileAssembly, maximumFollowingBytes);
     COMPOSITION_LAYOUT(RgnGroundSamplingProvider, maximumConversionBytes);
-    COMPOSITION_LAYOUT(RgnNavigationGroundDomain, movementCount);
-    COMPOSITION_LAYOUT(RgnNavigationVolumeDomain, user);
+    printf("RgnNavigationGroundDomain %zu %zu %zu %zu %zu %zu %zu\n",
+           sizeof(RgnNavigationGroundDomain),
+           _Alignof(RgnNavigationGroundDomain),
+           offsetof(RgnNavigationGroundDomain, geometry),
+           offsetof(RgnNavigationGroundDomain, source),
+           offsetof(RgnNavigationGroundDomain, sampling),
+           offsetof(RgnNavigationGroundDomain, movements),
+           offsetof(RgnNavigationGroundDomain, movementCount));
+    printf("RgnNavigationVolumeDomain %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu\n",
+           sizeof(RgnNavigationVolumeDomain),
+           _Alignof(RgnNavigationVolumeDomain),
+           offsetof(RgnNavigationVolumeDomain, geometry),
+           offsetof(RgnNavigationVolumeDomain, source),
+           offsetof(RgnNavigationVolumeDomain, variants),
+           offsetof(RgnNavigationVolumeDomain, variantCount),
+           offsetof(RgnNavigationVolumeDomain, movements),
+           offsetof(RgnNavigationVolumeDomain, movementCount),
+           offsetof(RgnNavigationVolumeDomain, translation),
+           offsetof(RgnNavigationVolumeDomain, frame));
     COMPOSITION_LAYOUT(RgnNavigationSourcePort, state);
     COMPOSITION_LAYOUT(RgnNavigationSourceTransfer, duration);
     COMPOSITION_LAYOUT(RgnNavigationSourceCompositionLimits, maximumScratchBytes);
@@ -304,6 +321,35 @@ int main(void) {
            offsetof(RgnVolumeSourceLimits, bytes),
            offsetof(RgnVolumeSourceLimits, scratchBytes),
            offsetof(RgnVolumeSourceLimits, proposalsPerState));
+    printf("RgnGroundMeshSource %zu %zu %zu %zu %zu %zu %zu %zu\n",
+           sizeof(RgnGroundMeshSource),
+           _Alignof(RgnGroundMeshSource),
+           offsetof(RgnGroundMeshSource, kind),
+           offsetof(RgnGroundMeshSource, reserved),
+           offsetof(RgnGroundMeshSource, build),
+           offsetof(RgnGroundMeshSource, triangles),
+           offsetof(RgnGroundMeshSource, triangleCount),
+           offsetof(RgnGroundMeshSource, resident));
+    printf("RgnVolumeGeometryInput %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu\n",
+           sizeof(RgnVolumeGeometryInput),
+           _Alignof(RgnVolumeGeometryInput),
+           offsetof(RgnVolumeGeometryInput, revision),
+           offsetof(RgnVolumeGeometryInput, origin),
+           offsetof(RgnVolumeGeometryInput, localBounds),
+           offsetof(RgnVolumeGeometryInput, maximumDepth),
+           offsetof(RgnVolumeGeometryInput, reserved),
+           offsetof(RgnVolumeGeometryInput, temporaryBytes),
+           offsetof(RgnVolumeGeometryInput, retainedBytes),
+           offsetof(RgnVolumeGeometryInput, cells));
+    printf("RgnVolumeGeometrySource %zu %zu %zu %zu %zu %zu %zu %zu\n",
+           sizeof(RgnVolumeGeometrySource),
+           _Alignof(RgnVolumeGeometrySource),
+           offsetof(RgnVolumeGeometrySource, kind),
+           offsetof(RgnVolumeGeometrySource, reserved),
+           offsetof(RgnVolumeGeometrySource, build),
+           offsetof(RgnVolumeGeometrySource, classify),
+           offsetof(RgnVolumeGeometrySource, user),
+           offsetof(RgnVolumeGeometrySource, resident));
 #undef COMPOSITION_LAYOUT
     return 0;
 }

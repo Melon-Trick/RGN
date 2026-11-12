@@ -19,7 +19,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 13
+    rgnAbiCurrent = 14
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -3963,25 +3963,52 @@ typedef struct RgnGroundSamplingProvider {
     void* user;
     uint64_t maximumStatesPerSample, maximumConversionBytes;
 } RgnGroundSamplingProvider;
-typedef struct RgnNavigationGroundDomain {
-    const RgnGroundGeometryInput* geometry;
-    const RgnGroundProfileSource* source;
-    const RgnGroundSamplingProvider* sampling;
+typedef struct RgnGroundMesh RgnGroundMesh;
+typedef struct RgnVolume RgnVolume;
+typedef struct RgnVolumeSourceLimits RgnVolumeSourceLimits;
+enum {
+    rgnGeometryConstruct = 0,
+    rgnGeometryResident = 1
+};
+/* Closed selection. The inactive branch MUST be entirely null/zero.
+ * Construction uses the context's cumulative work/input grant. */
+typedef struct RgnGroundMeshSource {
+    uint32_t kind, reserved;
+    const RgnGroundGeometryInput* build;
     const RgnTriangle* triangles;
     uint64_t triangleCount;
+    const RgnGroundMesh* resident;
+} RgnGroundMeshSource;
+typedef struct RgnVolumeGeometryInput {
+    RgnRevision revision;
+    RgnVec3 origin;
+    RgnBounds localBounds;
+    uint32_t maximumDepth, reserved;
+    uint64_t temporaryBytes, retainedBytes, cells;
+} RgnVolumeGeometryInput;
+typedef struct RgnVolumeGeometrySource {
+    uint32_t kind, reserved;
+    const RgnVolumeGeometryInput* build;
+    RgnVolumeClassify classify;
+    void* user;
+    const RgnVolume* resident;
+} RgnVolumeGeometrySource;
+typedef struct RgnNavigationGroundDomain {
+    const RgnGroundMeshSource* geometry;
+    const RgnGroundProfileSource* source;
+    const RgnGroundSamplingProvider* sampling;
     const RgnSteeringKey* movements;
     uint64_t movementCount;
 } RgnNavigationGroundDomain;
 typedef struct RgnNavigationVolumeDomain {
-    RgnRevision revision;
-    const RgnVolumeRegionInput* geometry;
+    const RgnVolumeGeometrySource* geometry;
+    const RgnVolumeSourceLimits* source;
     const RgnVolumeVariant* variants;
     uint64_t variantCount;
     const RgnSteeringKey* movements;
     uint64_t movementCount;
+    RgnVec3 translation;
     const RgnPlacementRotation* frame;
-    RgnVolumeClassify classify;
-    void* user;
 } RgnNavigationVolumeDomain;
 typedef struct RgnNavigationSourcePort {
     uint32_t domain, reserved;
@@ -5088,8 +5115,6 @@ RGN_JAVA_API RgnStatus rgnMovementSourceEmit(uint64_t token, const RgnMovementTr
  * Once required output pointers are present, other refusals initialize records/counts.
  * Detail zero means no typed result was produced. Shared accessible
  * payload is counted once at its geometry owner, not summed across contexts. */
-typedef struct RgnGroundMesh RgnGroundMesh;
-typedef struct RgnVolume RgnVolume;
 enum {
     rgnGeometryFree = 0,
     rgnGeometryBlocked = 1,
@@ -5235,9 +5260,9 @@ typedef RgnStatus (*RgnVolumeCellVisitor)(void*,
                                           const RgnVolumeCell*,
                                           uint64_t available,
                                           uint64_t* work);
-typedef struct RgnVolumeSourceLimits {
+struct RgnVolumeSourceLimits {
     uint64_t bytes, scratchBytes, proposalsPerState;
-} RgnVolumeSourceLimits;
+};
 RGN_JAVA_API RgnStatus rgnGroundMeshBuild(const RgnGroundMeshBuildInput*,
                                           RgnGroundMesh**,
                                           RgnGroundMeshBuildReport*);

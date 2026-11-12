@@ -5119,3 +5119,29 @@ et cinq régressions directes). Compléments Windows ciblés seuls ; le dernier
 passage Linux qualifie tout le scope. Douze Java formatés/tokens/idempotence,
 aucun C/ABI/FFM changé, pas de rebuild natif ou nouvel SDK. P43e reste ouvert
 pour mixte/imports ; [preuves et commandes](../../docs/build.md#java-geometry-resources).
+
+### T172 P43e — ressources dans la composition mixte, ABI 14
+
+Scope avant exécution : cinq catégories Java SharedGeometry{Assembly,Ownership,
+Journeys,Resources,Frames}Java ; trois C composition-resident-{journeys,branches,
+resources}. Quatre combinaisons construct/resident par domaine, deux contextes
+consommateurs après fermeture, samplers propres au corps, physique statique et
+réparée, placement non trivial, refus avant callback, quotas et branches inactives.
+Régressions directes C composition-{journeys,resources,ownership,frames,repair,domains}
+et Java SourceComposition{Journeys,Resources,Ownership,Frames,Repair,Domains}Java,
+Geometry{Consumers,Ownership}Java ; NativeAbiJava et BindingRuntimeJava. Les probes
+comparent tous les offsets des trois nouveaux DTO et des deux domaines modifiés.
+
+Cibles explicites : rgn_java, rgn_java_source_composition_contract,
+rgn_java_profile_layout, rgn_java_abi_mismatch, deux OS. Générations FFM locales
+sous le cap 65536 existant, puis Java avec buildNative/generateFfm exclus. Aucun
+build global, nouveau SDK/arbre/archive. C++ format/naming ciblé, Java formaté et
+idempotent ; imports natifs privés, aucun calcul de navigation Java ajouté.
+
+Résultat : **48 contrôles distincts passent**, 24 par OS (neuf C et quinze JVM).
+SharedGeometryJourneys consomme également les deux ressources dans des contextes
+simples après capture mixte et fermeture. ABI 14, trois nouveaux DTO/deux domaines,
+33 offsets ; arguments 62487 octets/OS sous 65536. CPP 524 propres ; nommage quatre
+fichiers/trois TU, unparsed [], 520 hors scope, zéro diagnostic. Six Java formatés
+et idempotents. Aucun nouveau SDK/arbre/archive ; quatre anciens exécutables C
+hors scope retirés, objets conservés. [Preuves/commandes](../../docs/build.md#shared-composition-geometry).

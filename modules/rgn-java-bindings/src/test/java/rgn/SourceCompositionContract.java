@@ -311,9 +311,9 @@ public final class SourceCompositionContract {
                                             HostMovementModel model) {
         return request(context, host, body, repair, gravity, model, null);
     }
-    private static AgentPlanRequest request(NavigationContext context, Host host, long body,
-                                            boolean repair, Optional<GravityTransfer> gravity,
-                                            HostMovementModel model, String strategy) {
+    static AgentPlanRequest request(NavigationContext context, Host host, long body, boolean repair,
+                                    Optional<GravityTransfer> gravity, HostMovementModel model,
+                                    String strategy) {
         var request = context.agent(body, new AgentPlanRequest.Limits(4096));
         try (var profile =
                  profile(body, gravity, model,
@@ -747,8 +747,8 @@ public final class SourceCompositionContract {
             var original = setup(untouched);
             var ground = original.ground().orElseThrow();
             var invalid = new NavigationSourceComposition(
-                Optional.of(
-                    new Ground(ground.setup(), untouched, ground.samplingLimits(), movements)),
+                Optional.of(new Ground(ground.geometry(), ground.source(), untouched,
+                                       ground.samplingLimits(), movements)),
                 original.volume(), original.ports(), original.transfers(), original.initialDomain(),
                 original.terminalDomain(), original.limits());
             try (var context = NavigationContext.composition(invalid, LIMITS);
@@ -826,7 +826,8 @@ public final class SourceCompositionContract {
             for (var domain : Domain.values()) {
                 var volume = original.volume().get();
                 var rotated =
-                    new Volume(volume.setup(), host, volume.movements(), Optional.of(frame));
+                    new Volume(volume.geometry(), volume.variants(), volume.source(),
+                               volume.translation(), volume.movements(), Optional.of(frame));
                 var only = new NavigationSourceComposition(
                     domain == Domain.GROUND ? original.ground() : Optional.empty(),
                     domain == Domain.VOLUME ? Optional.of(rotated) : Optional.empty(), List.of(),

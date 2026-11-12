@@ -211,9 +211,10 @@ public final class NativeNavigationContext implements NavigationContext {
         Objects.requireNonNull(setup);
         return create(
             limits, search, repair, (wire, lifetime, callbacks, output, report, registry) -> {
-                try (var call = Arena.ofConfined()) {
+                try (var call = Arena.ofConfined();
+                     var resources = new SourceCompositionWire.Resources(setup)) {
                     var input = SourceCompositionWire.write(wire, lifetime, call, callbacks, setup,
-                                                            limits.maximumWireBytes());
+                                                            resources, limits.maximumWireBytes());
                     return RgnNative.rgnNavigationContextCompositionWithRegistries(
                         registry, input, ContextWire.limits(wire, limits), output, report);
                 }
