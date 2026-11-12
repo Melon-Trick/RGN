@@ -8003,3 +8003,87 @@ ou monde possédé, validation récursive. Sources indépendantes relues avant c
 Aucun code tiers repris. Ces textes motivent allocation, expiration et ownership ;
 les tests prouvent nos refus/lifetimes. [Qualification](build.md#host-model-physical-context).
 Sampler indépendant du builder et checks historiques restent dans l'audit.
+
+<a id="jni-binding-refoundation"></a>
+## Refonte du transport Java — T172 P45
+
+**Contexte et statut.** L'utilisateur autorise la reconstruction du binding et
+propose JNI. La recommandation est JNI direct vers les contrats C++, à éprouver
+avant migration. FFM/ABI25 reste le dernier socle qualifié ; aucun remplacement
+n'est encore livré. Le DSL natif, les algorithmes et les exigences de parité
+restent les mêmes. Une ABI C générique n'est pas une exigence U25.
+
+**Constat local.** NativeMovementModel conserve une racine HostMovementModel ;
+NativeHostMovementModel possède la collecte ThreadLocal de ces racines. Côté C,
+borrowHostMovementCallbacks reconnaît le type concret HostMovement. Cette
+spécialisation complique l'ajout d'un sampler indépendant et se propage aux
+consommateurs. C'est une dette de notre conception, pas une incapacité de FFM.
+Le nombre de fichiers seul ne permet pas de juger l'architecture.
+
+**Organisation cible.** Dans l'unique module rgn-java-bindings :
+
+```text
+src/main/cpp/jni/
+  support/                 références JNI, appels, erreurs, conversions communes
+  movement/                adaptateurs des contrats de mouvement C++
+  planning/                recherche et réparation natives
+  motion/                  smoothing, steering, avoidance natifs
+  navigation/              profils, demandes, plans et sessions natifs
+src/main/java/rgn/
+  <familles publiques>/    valeurs typées et DSL, aucun algorithme recopié
+  internal/jni/
+    support/              fermeture, confinement et vues d'appel communes
+    <familles>/           déclarations native et délégation seulement
+```
+
+Créer ces dossiers avec leur contenu utile. Les adaptateurs traduisent les
+contrats ; ils ne refont pas les résolveurs ou la navigation. Un propriétaire
+natif partagé retient l'adaptateur du callback, qui retient sa référence Java.
+Fermer un handle d'entrée ne détruit pas les captures natives encore vivantes.
+Les emprunts n'ajoutent aucune autorité et n'échappent pas à l'appel.
+
+**Fondements et alternatives.** Trois travaux indépendants étayent cette synthèse :
+
+- [Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+  documente les appels depuis C++, les références globales libérées explicitement,
+  les références locales et JNIEnv confinés, ainsi que les exceptions. Cela
+  permet de placer la rétention Java auprès de l'objet C++ réellement capturé.
+- [Draft C++ shared_ptr](https://eel.is/c++draft/util.smartptr.shared) définit
+  la destruction au dernier propriétaire. Cette propriété sert notre rétention
+  native ; elle ne collecte pas les cycles entre les deux runtimes.
+- [SWIG Java](https://www.swig.org/Doc4.4/Java.html) illustre proxies, shared_ptr
+  et callbacks virtuels/directors, avec coûts, propriété et exceptions à traiter.
+  Générer du JNI est possible ; cela ne génère pas automatiquement notre DSL
+  idiomatique, nos quotas ou nos contrats de capture.
+
+[JavaCPP](https://bytedeco.org/javacpp/apidocs/org/bytedeco/javacpp/package-summary.html)
+illustre une autre génération JNI avec runtime Pointer/Deallocator/PointerScope.
+L'adopter ajouterait un runtime ; ce n'est pas retenu par défaut. SWIG demanderait
+aussi de qualifier les conversions de nos types C++ et les politiques de vie.
+Pour la preuve, [javac -h](https://docs.oracle.com/en/java/javase/25/docs/specs/man/javac.html)
+génère seulement les signatures, et les adaptateurs sont écrits explicitement.
+Ne pas construire un générateur maison pour éviter cette revue.
+
+Conserver [FFM Linker](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+serait viable en corrigeant la rétention actuelle ; il apporte les downcalls et
+upcalls sur ABI supportée. Pour notre API C++ riche, JNI direct permet d'éviter
+notre projection C publique intermédiaire côté Java. C'est une hypothèse de
+réduction de maintenance, pas une preuve de meilleures performances.
+
+**Invariants.** Références JNI gérées par RAII ; pas de JNIEnv transporté entre
+threads. Erreur Java originale conservée après nettoyage natif ; aucune exception
+C++ ne traverse JNI. Les scopes transmettent les vrais crédits/scratch et gardent
+les refus latched. Aucun pointeur ou buffer natif périmé exposé au consommateur.
+Close déterministe, confinement/réentrance explicites ; les cycles Java/native
+restent possibles si le callback capture son propriétaire et doivent être traités
+par la politique de fermeture. Pas de promesse de collecte automatique.
+
+**Passage à la migration.** Une preuve ciblée doit préparer/échantillonner un
+vrai MovementBuilder avec sampler Java partagé et qualifier cinq catégories :
+valeurs/replay, ownership, refus/causes, ressources, scopes/threads. Elle reste
+hors livraison publique. Ensuite migrer par famille complète, retirer chaque
+ancien chemin et ses registrations ensemble. Aucun backend sélectionnable en
+production pour conserver indéfiniment les deux implémentations. L'ABI C ne sera
+supprimée qu'après audit builds/CI/scripts/tests/consommateurs. Mesurer traversées,
+allocations et mémoire avant toute affirmation de gain ; aucune mesure nouvelle
+ou qualification complète n'est revendiquée ici.

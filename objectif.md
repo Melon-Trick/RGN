@@ -2,96 +2,74 @@
 
 Conduire la refonte complète du [cahier des charges](cahier_des_charges.md), selon
 [l'organisation](docs/architecture.md) et les [contrats](docs/navigation.md).
-[Backlog global](remaining.md) : **17/22**, objectif actif jusqu'à réalisation complète.
-Un lot ciblé ne qualifie pas tout le produit ou une famille entière.
+[Backlog global](remaining.md) : **17/22**, objectif actif. Un lot ciblé ne
+qualifie pas toute une famille ou le produit.
 
-## Tâche courante — T172 — Composition fluide native et parité Java
+## Tâche courante — T172 — Composition native et parité Java
 
-### Action courante — P44h — Déclaration avec sampler de pose indépendant
+### Action courante — P45 — Refonte du transport Java : preuve JNI directe
 
 #### Contexte et résultat requis
 
-U03/U04/U19/U25 : MovementBuilder natif sait construire sa déclaration avec un
-MovementPoseSampler partagé. Cette surcharge n'est pas la pose du monde, ni un
-modèle hôte qui réimplémente la courbe. Java doit pouvoir composer le vrai builder
-et le MovementModel commun, avec une pose opaque hôte possédée et des crédits/
-scratch réels. L'[audit](docs/kernel.md#movement-binding-parity) garde aussi les
-checks riches des consommateurs historiques ouverts ; ne pas les supprimer ou
-clore la parité à partir de ce seul raccord.
+L'utilisateur autorise à refaire les bindings, propose JNI et demande une
+architecture propre et complète. U03/U07/U14/U25 restent applicables : DSL et
+algorithmes en C++, Java expose les mêmes services, quotas et diagnostics.
+La [décision sourcée](docs/architecture.md#jni-binding-refoundation) privilégie
+JNI direct vers les contrats C++, sous réserve d'une preuve sur le cas difficile.
+Il ne s'agit pas d'une nouvelle livraison ou d'une migration déjà achevée.
 
-Socle **23c572507**, poussé : [contextes physiques des modèles](docs/build.md#host-model-physical-context),
-ABI **25**, 462 Java FFM/OS, cap jextract65536. Les callbacks de modèle consomment
-QueryContext ; Result.work/available/used y ont disparu. sampleInWorld observe
-metadata/pose du candidat sous le même contexte, sans validation récursive.
-Ne pas restaurer l'ancien protocole ou un modèle synthétique pour la déclaration.
+Socle validé/poussé : 23c572507, ABI25/FFM ; HEAD initial 343bcf16e. Le travail
+non qualifié P44h/ABI26 est sauvegardé dans le stash local
+`b4fde60a02a142a1d5426a5faf1cb0bd23f39e3c`, sans l'édition utilisateur steering.
+Ne pas le réappliquer automatiquement ou présenter ABI26 comme compilée.
+Sampler indépendant et checks riches historiques restent des obligations ; la
+refonte du transport ne les clôt pas. FFM reste le socle de comparaison pendant
+la preuve, sans nouveau backend de production sélectionnable.
 
-#### Prochaine action — audit des propriétaires avant contrat/code
+#### Décisions et limites
 
-Lire movement_builder.h, son implémentation/declaration.h et les tests natifs de
-MovementPoseSampler ; comparer build(revision, shared_ptr<sampler>) avec
-MovementCatalogue.Description, MovementDefinition C, model.h/.cpp et les codecs.
-Identifier le terminal approprié de création du MovementModel commun, sans
-catalogue temporaire à clé magique ou réimplémentation Java de la déclaration.
-Tracer mémoire, coûts, révisions, pose aux endpoints/intérieur et physique sous
-prepareMovement/sampleMovement, séquences, profils et captures.
+Un seul kernel ; adaptateurs JNI par famille ; mécanismes techniques communs
+pour propriétaires, références Java, erreurs et contextes ; façade Java fluide.
+Éprouver d'abord un MovementBuilder C++ avec MovementPoseSampler Java partagé,
+sans recopier l'interpréteur ou passer par notre ABI C. Réutiliser l'archive
+kernel configurée ; aucun SDK copié ou générateur distant. javac -h génère les
+déclarations JNI, pas les règles de possession. SWIG/JavaCPP sont des alternatives
+étudiées, pas de nouvelles dépendances de production.
 
-L'ownership doit être résolu AVANT d'ajouter la factory : les prêts de capsules
-C identifient actuellement HostMovement concret, et les roots Java sont typés
-HostMovementModel. Un sampler indépendant ne doit pas être déguisé en ce modèle.
-Comparer une généralisation cohésive du prêt/capsule existant aux autres options,
-sans second registre de roots, protocole par consumer ou dépendance binding dans
-le kernel. Préserver captures ordinaires fermables indépendamment, refus de
-fermeture du propriétaire de stubs initial tant que nécessaire, racines exactes
-par snapshot et diagnostics originaux. La pose dépendante du monde reste distincte.
+La preuve reste dans les tests du module. Elle ne remplace pas encore les API
+publiques et ne prétend pas réaliser le monde physique ou l'actuation hôte.
+Elle doit exercer une vraie préparation native et l'échantillonnage, la capture
+partagée, les crédits et le scratch natifs, l'expiration, les exceptions et le
+confinement. Pas de résultat synthétique pris pour un résultat du kernel.
 
-Comparer aussi le sampler Java déjà utilisé par les hôtes de suivi : son contrat
-available/used n'est pas automatiquement celui du sampler natif indépendant.
-Choisir explicitement la surface avec QueryContext, grants, erreurs latched,
-thread/réentrance, expiration des vues et stabilité des programmes sous révision.
-Ne pas ajouter des overloads de compatibilité inutilisés ou une API hôte nommée
-walk/jump/dash. Les positions et la courbe continuent de venir du builder C++.
-
-Avant code, consigner ici les décisions : raison, alternatives, limitations et
-au moins trois sources indépendantes pertinentes relues. Sources candidates :
+Sources indépendantes et limites : [spécification JNI Oracle](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[SWIG Java/directors](https://www.swig.org/Doc4.4/Java.html),
 [draft C++ shared_ptr](https://eel.is/c++draft/util.smartptr.shared),
-[draft C++ memory_resource](https://eel.is/c++draft/mem.res),
-[Oracle Linker/Arena25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html),
-[Arrow C Data Interface](https://arrow.apache.org/docs/format/CDataInterface.html).
-Les deux pages du draft C++ constituent une même source indépendante. Ces textes
-motivent les mécanismes ; nos tests prouvent quotas/lifetimes. Pas de nouvelle
-approbation d'architecture : l'utilisateur délègue ces choix dans le produit.
+[runtime JavaCPP](https://bytedeco.org/javacpp/apidocs/org/bytedeco/javacpp/package-summary.html).
+Linker, javac et JNI sont un seul éditeur indépendant, pas trois sources.
+Aucune supériorité CPU/mémoire JNI déduite de ces documents.
 
-#### Qualification à fixer avant tests
+#### Qualification et prochaine action
 
-Trois à cinq catégories pertinentes : valeurs/replay de pose, contrats et refus,
-ressources exactes/réduites, ownership/captures, consommateurs physiques. Inclure
-pose endpoints/intérieur sous modèle/source cohérents, différences sampler
-indépendant/pose du monde, capacités absentes, refus/exception, allocations et
-consommations échouées ignorées, scopes expirés/mauvais thread, fermeture des
-entrées/captures/profils, commandes/reçus effectifs. Pas de succès basé seulement
-sur les signatures compilées. Préserver les surcharges opaques T13 et les crédits
-cumulatifs ; ne pas réinterpréter une capture comme description modifiable.
+Scope à déclarer dans tools/test/DEVELOPMENT.md avant exécution : seulement
+la preuve JNI, cinq catégories Windows/Linux : valeurs natives/replay,
+possession/libération, erreurs/refus, crédits/scratch, confinement/expiration.
+Compiler les déclarations avec javac -h, l'adaptateur avec les outils locaux,
+exécuter sous -Xcheck:jni. Aucune campagne Kernel/FFM/Studio/Paper générale.
+Formater le C++ possédé avec l'outil épinglé write/check, vérifier naming ciblé
+avec la DB de compilation et signaler les fichiers non parsés.
 
-Inscrire les seuls noms de composants/régressions dans tools/test avant exécution.
-ABI modifiée : header, probes complètes, génération locale sous cap inchangé,
-consommateurs C/Java migrés ensemble. Java seul : aucun rebuild/FFM/relink.
-C++ : formatter épinglé write puis check, naming ciblé avec DB existante et fichiers
-non parsés explicites. Java : formatter/tokens/idempotence, types qualifiés
-seulement imports ; distinguer les clés de stratégies des noms de types.
-Compiler Java Windows puis Linux séquentiellement ; tmp incrémental commun.
-Ne sauter compile tasks qu'après compilation explicite inchangée. Pas de nouvelle
-campagne générale Kernel/Studio/Paper ou performance sans changement pertinent.
+À preuve concluante, archiver ses résultats/limites dans docs/, commit/push,
+puis remplacer cette action par la migration des propriétaires de mouvement.
+La migration totale devra couvrir familles, DSL, consommateurs, packaging/CI,
+supprimer FFM/ABI/registrations devenus inutiles après contrôle des usages, et
+réexécuter les régressions directement concernées ; pas de compatibilité morte.
+Les captures et cycles de références exigent un close déterministe ; JNI ne
+les résout pas automatiquement. Les scratch views restent privées et vérifiées.
 
-#### Ressources et fin de lot
+#### Ressources
 
-Build **3 677 206 393 octets logiques (3,68 Go)**. Dix exes de contrats inactifs
-retirés, objets/libs/probes conservés ; relinker seulement les cibles du nouveau
-scope, jamais tous les anciens tests. Aucun SDK copié, archive brute cumulative,
-cache/runtime IO implicite ou téléchargement de source de production.
-Nettoyer les seuls temporaires après jobs terminés et contrôles canoniques,
-non suivis/non liés. Conserver les 115 SVG/folded build, fixtures, licences,
-steering.txt utilisateur et foxglove.
-
-À qualification, archiver contexte/décisions/résultats/limites dans docs/, mettre
-à jour audit/backlog uniquement sur preuves, commit/push segmentés, puis remplacer
-entièrement l'action courante. Pas de journal terminé dans objectif.md.
+Réutiliser build et les outils locaux ; aucune archive brute/SDK/cache par essai.
+Le dernier inventaire est 3,68 Go logiques. Conserver objets/libs/outils,
+FlameGraph et fixtures. Préserver docs/edgn/steering.txt et foxglove. Nettoyage
+uniquement après arrêt des jobs et vérification des chemins canoniques.
