@@ -1,6 +1,10 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
 #include "call.h"
+#include <bit>
+#include <cstdint>
+#include <memory>
+#include <stdexcept>
 
 namespace rgn_java::jni {
 class JavaException final : public std::exception {
@@ -54,6 +58,11 @@ public:
         pending(env_);
         return value;
     }
+    jlong wide(const char* name) {
+        auto value = env_.GetLongField(value_, field(name, "J"));
+        pending(env_);
+        return value;
+    }
     bool flag(const char* name) {
         auto value = env_.GetBooleanField(value_, field(name, "Z"));
         pending(env_);
@@ -80,6 +89,19 @@ jobject construct(JNIEnv& env, const char* name, const char* signature, Args... 
     const auto value = checked(env, env.NewObject(type, constructor, args...));
     env.DeleteLocalRef(type);
     return value;
+}
+// The Java constructor/result graph may fail after receiving the address.
+// Ownership transfers only after successful complete publication, never before
+// new JavaPeer(...). Peer constructors must not publish themselves or register
+// cleanup before returning. O(1) native state; Java/VM allocation work excluded.
+template <class Peer, class Publish>
+jobject publishPeer(JNIEnv& env, std::unique_ptr<Peer> peer, Publish&& publish) {
+    if (!peer)
+        throw std::invalid_argument("Missing native peer");
+    const auto address = std::bit_cast<jlong>(reinterpret_cast<std::uintptr_t>(peer.get()));
+    const auto result = checked(env, std::forward<Publish>(publish)(address));
+    peer.release();
+    return result;
 }
 inline jobject
 enumValue(JNIEnv& env, const char* typeName, const char* name, const char* signature) {

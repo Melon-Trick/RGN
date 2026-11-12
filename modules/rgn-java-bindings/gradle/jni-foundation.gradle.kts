@@ -3,14 +3,15 @@ import org.gradle.api.tasks.compile.JavaCompile
 import org.gradle.jvm.toolchain.JavaLanguageVersion
 import org.gradle.jvm.toolchain.JavaToolchainService
 
-// Opt-in component proof. No dependency from assemble/check/package or the FFM
-// generation path; consume the retained kernel archive without relinking tests.
+// Opt-in component proof. Public values/dispatch/support come from main, without
+// recompiling parallel Java owners. No dependency from assemble/check/package.
 val windows = System.getProperty("os.name").startsWith("Windows")
 val platform = if (windows) "Windows" else "Linux"
 val sourceSets = extensions.getByType<SourceSetContainer>()
 val proof = sourceSets.create("jniFoundation") {
-    java.setSrcDirs(listOf("src/test/jni/java", "src/main/java"))
-    java.include("rgn/jni/**", "rgn/internal/jni/support/**", "rgn/support/QueryContext.java")
+    java.setSrcDirs(listOf("src/test/jni/java"))
+    compileClasspath += sourceSets.getByName("main").output
+    runtimeClasspath += sourceSets.getByName("main").output
     resources.setSrcDirs(emptyList<String>())
 }
 val toolchains = extensions.getByType<JavaToolchainService>()
@@ -49,6 +50,7 @@ val configure = tasks.register<Exec>("configureJniFoundation") {
             "-DRGNKernel_DIR=${kernelDirectory.get().absolutePath}",
             "-DRGN_JAVA_HOME=${compiler.get().metadata.installationPath.asFile.absolutePath}",
             "-DRGN_JNI_HEADERS=${headers.get().asFile.absolutePath}",
+            "-DRGN_MAIN_JNI_HEADERS=${tasks.named<JavaCompile>("compileJava").get().options.headerOutputDirectory.get().asFile.absolutePath}",
             "-DCMAKE_BUILD_TYPE=${cached("CMAKE_BUILD_TYPE") ?: "Debug"}",
             "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON")
         for (key in listOf("CMAKE_CXX_COMPILER", "CMAKE_MAKE_PROGRAM"))

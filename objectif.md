@@ -58,6 +58,70 @@ publiques et leurs régressions dans tools/test/DEVELOPMENT.md avant exécution.
 Ne pas créer une étape factice limitée au constructeur d'un handle ou une
 passerelle de modèle C temporaire pour éviter la migration des consommateurs.
 
+#### Décisions de portage — adaptateurs de modèles et publication
+
+Implémenter dans jni/movement les adaptateurs réels MovementModel hôte et
+MovementPoseSampler, leurs conversions de records, et le contexte physique
+emprunté. La capture C++ retient callbacks/capacités et classe de dispatch via
+GlobalReference ; elle ne retient jamais la façade NativeOwner Java. Les objets
+adaptateurs utilisent SharedResourceAllocator et la ressource possédée du modèle.
+Les identités 64 bits sont copiées bit à bit ; enums explicitement nommées, aucune
+ordinal comme ABI. Les coûts/maths/validation restent C++, les callbacks Java
+fournissent uniquement leur extension réelle. Refuser une réponse mal formée.
+
+Les appels avec crédits/scratch composent QueryScope/LocalFrame/Call existants,
+avec une frame bornée par les records fixes ; aucun protocole parallèle. Le
+contexte physique du modèle utilise un scope local au thread, valide seulement
+pendant sampleInWorld, avec révisions avant/après query. Les erreurs ignorées par
+l'hôte restent mémorisées, la première exception conserve son identité. Une query
+imbriquée suspend le scope parent en partageant ses vrais crédits. Les capacités
+pures noexcept retournent absence/refus après capture de leur exception, sans
+laisser une exception C++ traverser JNI ou le contrat virtuel.
+
+La publication d'un peer garde son unique_ptr jusqu'à construction Java complète
+et résultat vérifié, puis seulement transfère l'ownership. Vérifier le rollback
+avec une exception de constructeur de fixture, sans hook dans le produit. Le banc
+consomme ces vrais adaptateurs, les types publics et le support du main ; retirer
+son ancien Pose/dispatch et son protocole create-long-puis-new. Il ne devient pas
+un deuxième backend public : les terminaux modèles/captures/catalogues/profils/
+contextes/plans/sessions doivent ensuite migrer ensemble. Aucun prêt C temporaire.
+
+Le source set isolé du banc dépend du main Java compilé, sans recopier les classes
+support ; son seul DLL de test compile les sources JNI réelles requises. Headers
+main et fixture viennent de javac -h, pas d'un protocole d'offsets. Ne pas construire
+les transporteurs C, les autres exécutables ou un nouveau SDK pour ce banc.
+
+Sources indépendantes relues : [Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/functions.html)
+(références/frames, exceptions, construction et appels typés),
+[ISO allocate_shared](https://eel.is/c++draft/util.smartptr.shared.create)
+(ressource/contrôle possédés et publication sans effet sous exception),
+[SWIG Java/directors](https://www.swig.org/Doc4.4/Java.html)
+(propriété séparée de l'objet natif et du callback, threads/exceptions).
+Alternatives rejetées : garder les racines Java par consumer, envelopper le C,
+réutiliser les DTO C, créer un HostMovementModel pour simuler un sampler, stocker
+JNIEnv, ou dupliquer les contextes dans la fixture. Aucun runtime tiers ajouté.
+Limites : allocation JVM/host exclue du cap natif ; callbacks synchrones/confinés ;
+le banc ne qualifie pas à lui seul le raccord de tous les propriétaires publics.
+
+Revue de confinement : le propriétaire du contrat Java est Thread.currentThread,
+pas std::thread::id du carrier. La documentation Thread et OpenJDK Loom confirment que le même thread virtuel peut
+changer de carrier entre deux appels. Retenir une référence Java Thread dans
+Dispatch et vérifier son identité dans le dispatch Java ; JNIEnv reste obtenu
+depuis le Call courant. Cela n'autorise aucune concurrence ni callback métier
+sur un worker arbitraire. La libération de GlobalReference garde son mécanisme
+JavaVM existant. Vérifier aussi un thread virtuel qui se suspend entre ses steps.
+Sources : [OpenJDK Loom/JVMLS2023](https://cr.openjdk.org/~alanb/jvmls2023/loom-jvmls2023.pdf),
+[Oracle JNI/Thread](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Thread.html),
+[SWIG directors/threading](https://www.swig.org/Doc4.4/Java.html#Java_directors_threading).
+Alternatives : refuser tous les threads virtuels ou confondre leur identité avec
+un thread natif. Elles ne respectent pas le confinement du NativeOwner Java.
+
+Scope : cinq catégories JNI values/ownership/errors/resources/scopes enrichies
+avec vrais callbacks hôtes, sampler typé, monde courant et publication atomique,
+Windows puis Linux sous -Xcheck:jni. Valider les vraies données Request/Candidate/
+Sample/Program, refus, partage après fermeture, quotas et causes conservées.
+Conserver le scope global complet P46 et finir ses propriétaires après ce lot.
+
 #### Contrats à appliquer
 
 Organisation : support JNI commun ; adaptateurs par famille ; valeurs et DSL

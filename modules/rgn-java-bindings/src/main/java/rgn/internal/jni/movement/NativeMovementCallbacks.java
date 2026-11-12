@@ -1,0 +1,66 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+package rgn.internal.jni.movement;
+
+import java.util.Objects;
+import rgn.geometry.Bounds;
+import rgn.geometry.Vec3;
+import rgn.movement.HostMovementModel.Callbacks;
+import rgn.movement.HostMovementModel.Capabilities;
+import rgn.movement.HostMovementModel.CubicReference;
+import rgn.movement.HostMovementModel.Program;
+import rgn.movement.HostMovementModel.Result;
+import rgn.movement.MovementModel.Candidate;
+import rgn.movement.MovementModel.Request;
+import rgn.movement.MovementModel.Sample;
+import rgn.movement.MovementPoseSampler;
+import rgn.movement.MovementWorld;
+import rgn.support.Revision;
+
+/** Typed dispatch only. No model, interpolation, validation or root registry lives here. */
+public final class NativeMovementCallbacks {
+    private NativeMovementCallbacks() {}
+    private static Thread currentThread() { return Thread.currentThread(); }
+    private static void requireOwner(Thread owner) {
+        if (Thread.currentThread() != owner)
+            throw new WrongThreadException("Movement callback belongs to another Java thread");
+    }
+    private static MovementPoseSampler.Sample pose(MovementPoseSampler callback, Revision model,
+                                                   Request request, double elapsed, long token) {
+        try (var context = new NativeMovementCall(token)) {
+            return Objects.requireNonNull(callback.sample(model, request, elapsed, context));
+        }
+    }
+    private static Result<Program> predict(Callbacks callback, Request request, Vec3 gravity,
+                                           long token) {
+        try (var context = new NativeMovementCall(token)) {
+            return Objects.requireNonNull(callback.predict(request, gravity, context));
+        }
+    }
+    private static Result<Sample> sample(Callbacks callback, Candidate candidate, double elapsed,
+                                         long token, boolean inWorld) {
+        try (var context = new NativeMovementCall(token)) {
+            return Objects.requireNonNull(
+                inWorld ? callback.sampleInWorld(candidate, elapsed, context, context)
+                        : callback.sample(candidate, elapsed, context));
+        }
+    }
+    private static Result<Bounds> bounds(Callbacks callback, Candidate candidate, double begin,
+                                         double end, long token) {
+        try (var context = new NativeMovementCall(token)) {
+            return Objects.requireNonNull(callback.bounds(candidate, begin, end, context));
+        }
+    }
+    private static boolean advance(Callbacks callback, double begin, double end) {
+        return callback.supportsAdvance(begin, end);
+    }
+    private static CubicReference cubic(Capabilities capabilities, Candidate candidate) {
+        return capabilities.cubic() == null ? null : capabilities.cubic().reference(candidate);
+    }
+    private static boolean retarget(Capabilities capabilities, Candidate active, double elapsed,
+                                    Candidate replacement) {
+        return capabilities.retarget() != null &&
+            capabilities.retarget().permits(active, elapsed, replacement);
+    }
+    static native MovementWorld.Metadata metadata(long token);
+    static native MovementWorld.PoseSample samplePose(long token, double elapsed);
+}

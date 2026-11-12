@@ -29,6 +29,11 @@ public final class NativeQueryContext implements QueryContext, AutoCloseable {
         if (!views.scope().isAlive())
             throw new IllegalStateException("Native query has ended");
     }
+    /** Checked identity for other callback-local JNI views, never a public address. */
+    public long token() {
+        active();
+        return token;
+    }
     @Override
     public long remainingWork() {
         active();

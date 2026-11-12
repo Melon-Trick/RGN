@@ -1,3 +1,13 @@
+<!-- Scope courant : T172 P46, vrais adaptateurs JNI des modèles -->
+:rgn-java-bindings:testJniFoundation, cinq catégories values/ownership/errors/
+resources/scopes enrichies, Windows puis Linux sous -Xcheck:jni. Le banc consomme
+les adaptateurs main HostMovementModel/PoseSampler, conversions et contexte réel,
+et le main Java compilé sans duplication de support. javac -h main + fixture.
+Seule cible rgn_jni_foundation et archive kernel retenue ; pas de transporteur C,
+relink de tous les tests, campagne Studio/Paper, nouveau SDK ni archive brute.
+Formatter C++ write/check et naming ciblé APRÈS génération des headers ; Java
+formatter avec tokens/idempotence. Les terminaux publics du graphe restent à porter.
+
 <!-- Scope courant : T172 P46, allocation native préalable aux propriétaires JNI -->
 C++ rgn.movement-allocation-{composition,resources,lifetime,failures,consumers},
 régressions rgn.movement-validity, rgn.movement-world-pose,

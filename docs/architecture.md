@@ -8224,3 +8224,83 @@ Le [prérequis d'allocation possédée C++](kernel.md#owned-movement-allocation)
 permet maintenant à l'adaptateur de modèle et à son sampler de partager une vraie
 ressource bornée avec conservation jusqu'aux dernières références faibles.
 Ce raccord ne publie pas encore les propriétaires Java migrés.
+
+
+<a id="jni-model-adapters"></a>
+## Adaptateurs de modèles JNI possédés — T172 P46
+
+**Contexte.** Le [graphe de captures](#jni-common-support) ne peut pas être remplacé
+par un prêt C RgnMovementModel de plus. Le [builder à ressource possédée](kernel.md#owned-movement-allocation)
+fournit désormais l'allocation réelle. Cette étape implémente les substitutions
+C++ MovementModel et MovementPoseSampler, consommées par le banc, avant le raccord
+ensemble des terminaux publics et de leurs propriétaires. Elle ne livre pas encore
+la fermeture publique des modèles/catalogues/profils/contextes/plans/sessions.
+
+**Organisation.** jni/movement/callbacks possède HostModel/PoseSampler et le dispatch ;
+values possède les conversions typées ; context possède l'emprunt physique du
+candidat. Le Java internal/jni/movement n'effectue que dispatch, fermeture de vue
+et délégation au QueryContext existant. MovementPoseSampler expose le vrai contrat
+de callback C++ sous forme d'interface Java, pas une imitation HostMovementModel.
+Son terminal de construction/sélection public reste à porter. Les algorithmes,
+la physique et le DSL restent C++ ; aucune branche de comportement hôte ajoutée.
+
+Les records Request/State/Revision/Candidate/MovementPhase et les résultats
+Program/Sample/Bounds passent directement entre JNI et C++, sans DTO C. Identités,
+body/support/hostState/extension préservent leurs 64 bits ; OptionalLong distingue
+absence et support présent de valeur zéro. Enums mappées par constantes explicites,
+jamais ordinal. Null/mauvais résultat et sample non fini sont refusés. CubicReference
+vérifie contrôles finis, origine et extrémité ; retarget/advance restent des capacités
+pures, jamais une preuve de mouvement effectué.
+
+**Propriété.** Chaque adaptateur natif capture ses GlobalReference réelles auprès
+du modèle partagé : classe de dispatch, callback et Thread Java ; HostModel ajoute
+les capacités. Partager le modèle ne duplique pas ces racines. Il ne retient pas
+une façade NativeOwner Java ou une liste de racines par consommateur. Ces objets
+et leurs contrôles partagés utilisent SharedResourceAllocator sur le PMR fourni.
+Le cap natif exclut cellules JNI/VM, stockage hôte et contrôleur de quota séparé.
+La VM et l'upstream conservent leurs contrats de durée de vie.
+
+Le contrôle d'owner compare Thread.currentThread au Thread Java capturé, pas au
+carrier C++ : un thread virtuel peut se suspendre entre deux appels et changer de
+carrier. JNIEnv vient du Call courant. Cela n'autorise ni appels concurrents ni
+callbacks métier arbitraires depuis un worker ; la libération des références garde
+le mécanisme JavaVM existant. Un test de suspension entre étapes est qualifié,
+sans prétendre forcer tous les choix de carrier du scheduler.
+
+**Appels et monde.** Dispatch compose Call/LocalFrame/QueryScope existants, avec
+96 slots structurels pour deux candidats et un résultat. O(1) état natif fixe par
+appel, hors VM/hôte/allocateur ; B allocations scratch gardent le coût O(B) et leur
+comptabilité existants. ModelScope est emprunté au thread courant, sans registre
+retenu. metadata/samplePose observent le vrai monde du candidat avec contrôle de
+révision avant/après. Une query imbriquée suspend le parent en partageant ses vrais
+crédits/scratch. Erreurs de ressources/cohérence/producteur ignorées restent finales.
+Les capacités noexcept capturent les exceptions Java avant retour ; l'owner garde
+la première cause et son identité après PopLocalFrame.
+
+**Publication.** support/objects.publishPeer garde un unique_ptr jusqu'à ce que
+le constructeur Java et le graphe de résultat fourni aient réussi, puis transfère
+l'ownership. Les constructeurs internes ne se publient pas et n'enregistrent pas
+un nettoyage avant retour. Un constructeur de fixture lançant une OOME précréée
+vérifie rollback et identité de cause, sans hook dans le produit. Le banc retire
+son ancien Pose/dispatch et create-long-puis-new ; il compile le main Java comme
+consommateur, sans recopier les classes de support. Ses seuls headers propres
+viennent de Foundation, les autres de javac -h main. Un seul DLL de test/OS,
+sans installation/package ou choix d'un deuxième backend public.
+
+**Sources, alternatives et limites.**
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/functions.html)
+fonde références/frames, signatures, pending exceptions et construction ;
+[ISO allocate_shared](https://eel.is/c++draft/util.smartptr.shared.create)
+fonde allocation possédée et absence de publication en exception ;
+[SWIG Java/directors](https://www.swig.org/Doc4.4/Java.html)
+illustre propriété séparée, threading et exceptions de callbacks. Pour l'identité,
+[Thread25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Thread.html)
+et [OpenJDK Loom/JVMLS2023](https://cr.openjdk.org/~alanb/jvmls2023/loom-jvmls2023.pdf)
+explicitent la différence thread virtuel/carrier. Aucun runtime tiers ajouté.
+
+Racines Java par consumer, DTO C, faux sampler hôte, JNIEnv conservé, thread natif
+comme identité Java et support de fixture dupliqué sont écartés pour leurs coûts
+ou durées de vie incorrects. Le banc déclare un monde vide et un service de pose
+déterministe : pas de qualification body/contact/actuation/Studio/Paper générale,
+pas de gain CPU/RSS. Les API publiques propriétaires utilisent encore FFM/C25 ;
+JNI1 inchangé, parité globale ouverte. [Preuves ciblées](build.md#jni-model-adapters).

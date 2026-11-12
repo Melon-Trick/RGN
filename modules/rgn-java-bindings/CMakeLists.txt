@@ -17,7 +17,9 @@ add_library(rgn_java_jni OBJECT
     src/main/cpp/jni/support/call.cpp src/main/cpp/jni/support/global_reference.cpp
     src/main/cpp/jni/support/query_context.cpp src/main/cpp/jni/support/library.cpp
     src/main/cpp/jni/geometry/values.cpp src/main/cpp/jni/geometry/operations.cpp
-    src/main/cpp/jni/geometry/rotation.cpp src/main/cpp/jni/motion/controls.cpp)
+    src/main/cpp/jni/geometry/rotation.cpp src/main/cpp/jni/motion/controls.cpp
+    src/main/cpp/jni/movement/values.cpp src/main/cpp/jni/movement/context.cpp
+    src/main/cpp/jni/movement/callbacks.cpp)
 target_link_libraries(rgn_java_jni PRIVATE RGN::Kernel)
 target_compile_definitions(rgn_java_jni PRIVATE RGN_JAVA_BUILD)
 target_include_directories(rgn_java_jni PRIVATE src/main/cpp

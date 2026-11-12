@@ -15334,3 +15334,65 @@ du cap payload décrit dans le contrat. Un PMR partagé n'est pas rendu thread-s
 Pas de nouvelle preuve Java/JNI, acte physique publié ou performance CPU/RSS.
 Le sampler public Java, les checks physiques riches et les propriétaires du graphe
 restent à porter ; ABI C25/JNI1 et backlog **17/22** inchangés, objectif actif.
+
+
+<a id="jni-model-adapters"></a>
+## Vrais modèles hôtes et sampler dans le banc JNI — T172 P46
+
+**Contexte.** Les [adaptateurs de modèles](architecture.md#jni-model-adapters)
+remplacent l'ancien Pose spécifique de fixture. Ils appellent les contrats C++
+réels avec les valeurs publiques Java et le [PMR possédé](kernel.md#owned-movement-allocation).
+L'interface Java MovementPoseSampler et ses données sont raccordées à ce composant ;
+le terminal public de création et la fermeture du graphe restent à porter.
+
+**Version finale : 5/5 Windows et 5/5 Linux, dix validations ciblées.**
+:rgn-java-bindings:testJniFoundation exécute cinq catégories sous -Xcheck:jni :
+
+| Catégorie | Preuve réelle du composant |
+|---|---|
+| values | Request complet, révisions, support présent zéro/absence, IDs/body/extension à bit haut ; cubic natif avec sampler ; HostModel linéaire hôte, Program/Candidate/Sample/Bounds, contexte monde live, cubic/advance/retarget |
+| ownership | Partages natifs survivant aux façades fermées, références libérées au dernier propriétaire ; trois GlobalReference par sampler, quatre par HostModel indépendamment du nombre de captures ; nettoyage sur worker attaché temporairement |
+| errors | Throwable original après frame locale, incohérence d'endpoint, temps NaN, null, sample non fini ; refus physique stale/missing-data/exception ignorés restent finaux ; exception de capacité noexcept conservée ; constructeur Java OOME avec rollback sans racine perdue |
+| resources | Grant de travail exact et un crédit en dessous pour sampler et hôte ; scratch/bulk/alignement/vues ; refus ignorés mémorisés, aucune allocation après grant refusé ; cap natif sampler/modèle exact puis un octet en dessous/zéro et aucune référence perdue |
+| scopes | Réentrance/fermeture en callback et mauvais thread refusés ; scopes imbriqués sous le même grant ; QueryContext/MemorySegment/ByteBuffer/MovementWorld.View expirés ; thread virtuel suspendu entre 32 étapes pour les deux types de modèles |
+
+Le monde de fixture est vide avec un service de pose déterministe et contrôle de
+révision ; ses modes de faute restent exclusivement dans le test. Le mouvement
+linéaire Java est un modèle fourni par l'hôte de test, pas un algorithme du binding.
+Aucune validation d'actuation, de corps/contact générique ou d'API publique complète
+ne découle de ces dix catégories. Le test virtuel ne prétend pas forcer chaque
+migration de carrier possible. Une revue a remplacé l'identité std::thread::id
+initiale avant ces résultats finaux ; les anciens passages ne sont pas recomptés.
+
+Commandes Windows, JDK Temurin25.0.3+9 et MinGW CLion2025.3 sur PATH explicite :
+`gradlew.bat :rgn-java-bindings:testJniFoundation -x :rgn-kernel:configureNative --console=plain --no-daemon '-Prgn.jobs=2' '-Prgn.jextract=<outil Windows25 local>'`.
+Linux : même tâche/propriétés sous OpenJDK25, ./gradlew avec
+`--project-cache-dir build/gradle/root/cache` et l'outil jextract25 Linux retenu.
+Les outils sont sous build/gradle/products/rgn-kernel/binding-probe/tools/<windows|linux>/jextract-25.
+Compilation Java Windows puis Linux, jamais simultanée. Main javac -h précède
+la compilation de la fixture ; ses classes consomment main.output, sans support
+copié. Les répertoires javac de fixture contiennent seulement rgn_jni_Foundation.h
+sur les deux OS, et aucune classe Foundation$Pose/support parallèle n'est conservée.
+
+Kernel retenu : ninja aucun travail. Seul target natif rgn_jni_foundation ;
+aucun transporteur C, ancien exécutable ou campagne générale construit. generateFfm
+et generateNativeCompatibility restent UP-TO-DATE (ABI C25/JNI1 inchangés).
+Version finale : Gradle26s Windows, 3min24 Linux, incluant compilation/IO ; aucune
+interprétation en performance JNI. Pinned clang-format22.1.8 : **569/569 conformes**.
+Six Java formatés LLVM/Java4/100 avec tokens conservés et idempotence. Naming22,
+base réelle du banc Linux : neuf unités, 26 fichiers couverts, zéro diagnostic,
+aucun C++ du lot non parsé ; 543 autres fichiers hors base ciblée. Aucun audit global.
+
+Arbres de preuve réutilisés : Windows6 375 409 octets, Linux2 808 518, total
+**9 183 927 octets**, objets/bibliothèque/configuration compris. Aucun SDK copié,
+rapport brut archivé ou output runtime implicite. Les huit exécutables des quatre
+tests natifs du lot précédent, désormais inactifs, sont retirés après contrôle
+canonique/absence de reparse point/non-suivis/non-exécution : **87 236 623 octets
+libérés**. Objets/libs/outils conservés pour relink ciblé futur. Aucun arbre de
+travail, source utilisateur, fixture/profilage retenu ou licence supprimé.
+
+**Suite.** Migrer les vrais propriétaires modèles/candidats/catalogues/profils/
+contextes/plans/sessions/engagements et leurs consommateurs ensemble. Les racines
+Java historiques et codecs C encore consommés n'ont pas été cachés par une
+passerelle ; leur retrait reste requis. Le grand DSL, sampler public et checks
+physiques riches restent ouverts. Backlog **17/22**, P46 et objectif actifs.

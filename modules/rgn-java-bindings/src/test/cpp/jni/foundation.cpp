@@ -3,6 +3,9 @@
 #include <jni/support/call.h>
 #include <jni/support/global_reference.h>
 #include <jni/support/query_context.h>
+#include <jni/support/objects.h>
+#include <jni/movement/callbacks.h>
+#include <rgn/support/quota_resource.h>
 #include <rgn/movement/movement_builder.h>
 #include <algorithm>
 #include <atomic>
@@ -16,85 +19,54 @@ namespace rgn_java::jni_proof {
 using namespace rgn;
 using namespace rgn_java::jni;
 
-MovementStatus resourceStatus(ResourceFailure failure) noexcept {
-    switch (failure) {
-        case ResourceFailure::none:
-            return MovementStatus::ready;
-        case ResourceFailure::workLimit:
-            return MovementStatus::workLimit;
-        case ResourceFailure::memoryLimit:
-            return MovementStatus::memoryLimit;
-        case ResourceFailure::allocationFailure:
-            return MovementStatus::allocationFailure;
-    }
-    return MovementStatus::callbackFailure;
-}
-std::atomic<jint> callbacks{};
-class Pose final : public MovementPoseSampler {
-public:
-    Pose(JNIEnv& env, jclass type, jobject callback) : type_(env, type), callback_(env, callback) {
-        dispatch_ = env.GetStaticMethodID(
-            static_cast<jclass>(type_.get()), "dispatch", "(Lrgn/jni/Foundation$Pose;JJJDDJ)J");
-        if (!dispatch_)
-            throw std::runtime_error("Pose dispatch signature");
-        ++callbacks;
-    }
-    ~Pose() override {
-        --callbacks;
-    }
-    MovementPoseSample sample(SourceRevision model,
-                              const MovementRequest& request,
-                              double elapsed,
-                              WorkContext& context) const override {
-        auto* call = Call::current();
-        if (!call || call->failed())
-            return {MovementStatus::callbackFailure, {}};
-        QueryScope loan(context);
-        auto& env = call->environment();
-        // At most the return/exception and refusal-class references are local.
-        LocalFrame frame(env, 3);
-        if (!frame.valid()) {
-            call->capture(frame);
-            return {MovementStatus::callbackFailure, {}};
-        }
-        const auto result =
-            env.CallStaticLongMethod(static_cast<jclass>(type_.get()),
-                                     dispatch_,
-                                     callback_.get(),
-                                     std::bit_cast<jlong>(model.revision),
-                                     std::bit_cast<jlong>(request.initial.hostState),
-                                     std::bit_cast<jlong>(request.terminal.hostState),
-                                     elapsed,
-                                     request.duration,
-                                     loan.token());
-        call->capture(frame);
-        if (call->failed())
-            return {MovementStatus::callbackFailure, {}};
-        return {resourceStatus(loan.failure()), std::bit_cast<std::uint64_t>(result)};
-    }
-
-private:
-    GlobalReference type_, callback_;
-    jmethodID dispatch_{};
-};
 struct Model {
     std::shared_ptr<const MovementModel> value;
+    std::shared_ptr<QuotaResource> memory;
+    bool hosted{};
 };
 // Fixture handle addresses are private, owner-guarded Java state, never public IDs.
 // Arbitrary reflection/forged native pointers are outside this internal test.
 Model& model(jlong value) {
     return *reinterpret_cast<Model*>(static_cast<std::uintptr_t>(value));
 }
-jlong handle(Model* value) {
-    return static_cast<jlong>(reinterpret_cast<std::uintptr_t>(value));
+jobject publish(JNIEnv& env, std::unique_ptr<Model> value) {
+    return publishPeer(env, std::move(value), [&](jlong address) {
+        return construct(env, "rgn/jni/Foundation$Model", "(J)V", address);
+    });
+}
+MovementRequest input(const Model& value) {
+    const Vec3 velocity = value.hosted ? Vec3{2, 0, 0} : Vec3{};
+    return {{{0, 0, 0}, velocity, MovementSupport{0}, 11},
+            {{4, 0, 0}, velocity, {}, 22},
+            {std::uint64_t{1} << 63 | 9},
+            2};
 }
 class FixtureWorld final : public MovementWorld {
 public:
+    explicit FixtureWorld(int mode = 0) : mode_(mode) {}
     SourceRevision revision() const noexcept override {
-        return {7, 1};
+        return version_;
     }
     Vec3 gravity() const noexcept override {
         return {};
+    }
+    MovementPoseSample samplePose(SourceRevision,
+                                  const MovementRequest& request,
+                                  double elapsed,
+                                  WorkContext& context) override {
+        QueryScope nested(context);
+        if (mode_ == 1)
+            ++version_.revision;
+        if (mode_ == 2)
+            return {MovementStatus::missingData, {}};
+        if (mode_ == 3)
+            throw std::runtime_error("fixture physical producer failure");
+        if (!context.work.consume(1))
+            return {MovementStatus::workLimit, {}};
+        return {MovementStatus::ready,
+                elapsed == 0                  ? request.initial.hostState
+                : elapsed == request.duration ? request.terminal.hostState
+                                              : (std::uint64_t{1} << 63) + 13};
     }
     MovementBodyCheck
     validate(const MovementCandidate&, MovementTrajectory&, WorkContext&) override {
@@ -105,6 +77,10 @@ public:
                 MovementCoverage::wholeMovement,
                 revision()};
     }
+
+private:
+    int mode_;
+    SourceRevision version_{7, 1};
 };
 jobject outcome(JNIEnv& env,
                 MovementStatus status,
@@ -135,32 +111,73 @@ jobject outcome(JNIEnv& env,
 } // namespace rgn_java::jni_proof
 using namespace rgn_java::jni_proof;
 
-JNIEXPORT jint JNICALL Java_rgn_jni_Foundation_liveCallbacks(JNIEnv*, jclass) {
-    return callbacks.load();
+JNIEXPORT jint JNICALL Java_rgn_jni_Foundation_liveReferences(JNIEnv*, jclass) {
+    return static_cast<jint>(GlobalReference::liveCount());
 }
-JNIEXPORT jlong JNICALL Java_rgn_jni_Foundation_createModel(JNIEnv* env,
-                                                            jclass type,
-                                                            jobject callback) {
-    return invoke<jlong>(*env, [&] {
-        if (!callback) {
-            raise(*env, "java/lang/NullPointerException", "Missing pose callback");
-            return jlong{};
-        }
-        // Explicit fixture data; no production movement/default is introduced.
-        rgn::MovementBuilder builder;
-        builder.kinematics({10, 20, 10, 10}, rgn::MovementMetric::spatial)
+JNIEXPORT jobject JNICALL Java_rgn_jni_Foundation_createModel(JNIEnv* env,
+                                                              jclass,
+                                                              jobject callback,
+                                                              jlong maximumBytes) {
+    return invoke<jobject>(*env, [&] {
+        required(*env, callback);
+        if (maximumBytes < 0)
+            throw std::invalid_argument("Negative fixture quota");
+        auto memory = std::make_shared<QuotaResource>(static_cast<std::size_t>(maximumBytes),
+                                                      *std::pmr::new_delete_resource());
+        MovementBuilder builder;
+        builder.kinematics({10, 20, 10, 10}, MovementMetric::spatial)
             .objective({1, 0, 0})
-            .contacts(rgn::MovementContact::endpointSupport, rgn::EndpointSupport::any)
+            .contacts(MovementContact::endpointSupport, EndpointSupport::any)
             .velocityTransfer(std::nullopt)
             .controlAcceleration(std::nullopt);
-        const auto built = builder.build({5, 3}, std::make_shared<Pose>(*env, type, callback));
-        if (built.status != rgn::MovementStatus::ready)
+        const auto built =
+            builder.build({5, 3}, movement::makePoseSampler(*env, callback, memory), memory);
+        if (built.status == MovementStatus::memoryLimit)
+            throw QuotaResource::LimitExceeded();
+        if (built.status == MovementStatus::allocationFailure)
+            throw std::bad_alloc();
+        if (!built.model)
             throw std::runtime_error("Native declaration refused");
-        return handle(new Model{built.model});
+        return publish(*env, std::make_unique<Model>(Model{built.model, memory, false}));
     });
 }
-JNIEXPORT jlong JNICALL Java_rgn_jni_Foundation_shareModel(JNIEnv* env, jclass, jlong value) {
-    return invoke<jlong>(*env, [&] { return handle(new Model{model(value).value}); });
+JNIEXPORT jobject JNICALL Java_rgn_jni_Foundation_createHost(
+    JNIEnv* env, jclass, jobject callback, jobject capabilities, jlong maximumBytes) {
+    return invoke<jobject>(*env, [&] {
+        if (maximumBytes < 0)
+            throw std::invalid_argument("Negative fixture quota");
+        auto memory = std::make_shared<QuotaResource>(static_cast<std::size_t>(maximumBytes),
+                                                      *std::pmr::new_delete_resource());
+        auto configured =
+            movement::makeHostModel(*env, {5, 3}, false, callback, capabilities, memory);
+        return publish(*env, std::make_unique<Model>(Model{std::move(configured), memory, true}));
+    });
+}
+JNIEXPORT jobject JNICALL Java_rgn_jni_Foundation_shareModel(JNIEnv* env, jclass, jlong value) {
+    return invoke<jobject>(*env,
+                           [&] { return publish(*env, std::make_unique<Model>(model(value))); });
+}
+JNIEXPORT jlong JNICALL Java_rgn_jni_Foundation_modelBytes(JNIEnv* env, jclass, jlong value) {
+    return invoke<jlong>(*env, [&] { return static_cast<jlong>(model(value).memory->resident()); });
+}
+JNIEXPORT jboolean JNICALL Java_rgn_jni_Foundation_modelCapabilities(JNIEnv* env,
+                                                                     jclass,
+                                                                     jlong value) {
+    return invoke<jboolean>(*env, [&] {
+        auto& configured = model(value);
+        FixtureWorld world;
+        WorkBudget work(1000);
+        const auto prepared = prepareMovement(*configured.value,
+                                              input(configured),
+                                              world,
+                                              {65536, 0, 0},
+                                              work,
+                                              *std::pmr::new_delete_resource());
+        return prepared.candidate && configured.value->cubicReference(*prepared.candidate)
+               && configured.value->supportsAdvance(0, 1)
+               && !configured.value->supportsAdvance(0, .5)
+               && configured.value->permitsRetarget(*prepared.candidate, 1, *prepared.candidate);
+    });
 }
 JNIEXPORT void JNICALL Java_rgn_jni_Foundation_destroyModel(JNIEnv* env, jclass, jlong value) {
     invoke<jint>(*env, [&] {
@@ -169,16 +186,16 @@ JNIEXPORT void JNICALL Java_rgn_jni_Foundation_destroyModel(JNIEnv* env, jclass,
     });
 }
 JNIEXPORT jobject JNICALL Java_rgn_jni_Foundation_evaluateModel(
-    JNIEnv* env, jclass, jlong value, jdouble elapsed, jlong credits, jlong bytes) {
+    JNIEnv* env, jclass, jlong value, jdouble elapsed, jlong credits, jlong bytes, jint worldMode) {
     return invoke<jobject>(*env, [&] {
         if (credits < 0 || bytes < 0
             || static_cast<std::uint64_t>(bytes) > std::numeric_limits<std::size_t>::max())
             throw std::invalid_argument("Invalid native limits");
-        const auto& configured = *model(value).value;
-        FixtureWorld world;
+        const auto& peer = model(value);
+        const auto& configured = *peer.value;
+        FixtureWorld world(worldMode);
         rgn::WorkBudget work(static_cast<std::uint64_t>(credits));
-        const rgn::MovementRequest request{
-            {{0, 0, 0}, {}, {}, 11}, {{4, 0, 0}, {}, {}, 22}, {9}, 2};
+        const auto request = input(peer);
         const auto prepared = rgn::prepareMovement(configured,
                                                    request,
                                                    world,
