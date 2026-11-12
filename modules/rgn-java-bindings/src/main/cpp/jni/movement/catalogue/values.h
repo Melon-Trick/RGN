@@ -1,6 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
-#include "../../support/objects.h"
+#include "../../support/sequence.h"
 #include <rgn/movement/movement_catalogue.h>
 
 namespace rgn_java::jni::movement::catalogue {
@@ -9,21 +9,7 @@ struct Refusal {
     Kind kind;
 };
 std::size_t size(jlong);
-// Family conversion only, not a resolver or a retained Java collection.
-class Sequence {
-public:
-    explicit Sequence(JNIEnv&);
-    ~Sequence();
-    Sequence(const Sequence&) = delete;
-    Sequence& operator=(const Sequence&) = delete;
-    jint count(jobject);
-    jobject at(jobject, jint);
-
-private:
-    JNIEnv& env_;
-    jclass type_;
-    jmethodID size_{}, get_{};
-};
+using jni::Sequence;
 struct Definition {
     rgn::SourceRevision revision;
     std::variant<rgn::MovementDescription, std::shared_ptr<const rgn::MovementModel>> value;

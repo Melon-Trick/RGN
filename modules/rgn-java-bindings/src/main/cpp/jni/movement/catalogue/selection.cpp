@@ -267,6 +267,8 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_movement_catalogue_NativeSelecti
                 return finish(catalogue::Issue::memoryLimit);
             catalogue::Sequence list(*env);
             const auto keyCount = list.count(keys), patchCount = list.count(patches);
+            if (keyCount < 0 || patchCount < 0)
+                return finish(catalogue::Issue::invalidSettings);
             const auto total =
                 static_cast<std::size_t>(keyCount) + static_cast<std::size_t>(patchCount);
             if (total > caps.maximumItems)

@@ -155,6 +155,19 @@ public final class JniCatalogueContract {
                         missing.model().isEmpty(),
                     "capture absence has no movement result");
         }
+        var negative = new AbstractList<Entry>() {
+            @Override
+            public int size() {
+                return -1;
+            }
+            @Override
+            public Entry get(int index) {
+                throw new AssertionError("negative count reached element");
+            }
+        };
+        require(NativeCatalogue.create(CATALOGUE, negative, LIMITS).report().status() ==
+                    Status.INVALID,
+                "negative producer count keeps invalid outcome");
         var missing = new AbstractList<Entry>() {
             @Override
             public int size() {

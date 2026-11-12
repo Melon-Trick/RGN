@@ -255,6 +255,8 @@ Java_rgn_internal_jni_movement_catalogue_NativeCatalogue_createValue(JNIEnv* env
                 return finish(catalogue::Kind::memoryLimit);
             catalogue::Sequence list(*env);
             const auto addCount = list.count(added), replaceCount = list.count(replaced);
+            if (addCount < 0 || replaceCount < 0)
+                throw catalogue::Refusal{catalogue::Kind::invalidSettings};
             if (static_cast<std::size_t>(addCount) > bounds.maximumEntries
                 || static_cast<std::size_t>(replaceCount)
                        > bounds.maximumEntries - static_cast<std::size_t>(addCount))

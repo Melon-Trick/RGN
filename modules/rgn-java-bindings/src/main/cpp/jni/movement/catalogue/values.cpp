@@ -10,27 +10,6 @@ std::size_t size(jlong value) {
         throw std::invalid_argument("Negative catalogue quota");
     return static_cast<std::size_t>(value);
 }
-Sequence::Sequence(JNIEnv& env) : env_(env), type_(checked(env, env.FindClass("java/util/List"))) {
-    size_ = checked(env, env.GetMethodID(type_, "size", "()I"));
-    get_ = checked(env, env.GetMethodID(type_, "get", "(I)Ljava/lang/Object;"));
-}
-Sequence::~Sequence() {
-    env_.DeleteLocalRef(type_);
-}
-jint Sequence::count(jobject value) {
-    required(env_, value);
-    const auto count = env_.CallIntMethod(value, size_);
-    pending(env_);
-    if (count < 0)
-        throw Refusal{Kind::invalidSettings};
-    return count;
-}
-jobject Sequence::at(jobject value, jint index) {
-    const auto item = env_.CallObjectMethod(value, get_, index);
-    pending(env_);
-    required(env_, item);
-    return item;
-}
 DefinitionReader::DefinitionReader(JNIEnv& env) : env_(env) {
     // P definitions: O(1) class lookups/local refs per batch instead of O(P)
     // repeated lookups. Reading remains O(P), excluding field/model capture.
@@ -65,6 +44,8 @@ std::pmr::vector<double> durations(JNIEnv& env,
                                    rgn::WorkBudget& work,
                                    std::pmr::memory_resource& memory) {
     const auto count = list.count(source);
+    if (count < 0)
+        throw Refusal{Kind::invalidSettings};
     if (static_cast<std::size_t>(count) > available)
         throw Refusal{Kind::durationLimit};
     available -= static_cast<std::size_t>(count);

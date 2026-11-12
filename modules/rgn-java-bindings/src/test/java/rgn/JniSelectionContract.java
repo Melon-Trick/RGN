@@ -133,6 +133,19 @@ public final class JniSelectionContract {
                 require(selection.definitionModel(0, CREATE).status() == Status.ABSENT,
                         "absent patch definition is not catalogue lookup or fake model");
             }
+            var negative = new AbstractList<String>() {
+                @Override
+                public int size() {
+                    return -1;
+                }
+                @Override
+                public String get(int index) {
+                    throw new AssertionError("negative count reached element");
+                }
+            };
+            require(catalogue.select(negative, List.of(), LIMITS).report().status() ==
+                        Status.INVALID,
+                    "negative producer count before allocation");
             var missing = new AbstractList<String>() {
                 @Override
                 public int size() {
