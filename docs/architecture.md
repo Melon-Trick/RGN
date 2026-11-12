@@ -8373,3 +8373,82 @@ contextes/plans/sessions/engagements doivent accepter les mêmes captures. Aucun
 sélecteur de backend ni pont RgnMovementModel n'est ajouté. Retirer l'ancien
 protocole avec ses derniers consommateurs reste une condition de fin de P46.
 Ce lot ne qualifie ni le DSL complet, ni une physique de jeu, ni le multi-agent.
+
+<a id="jni-catalogue-owner"></a>
+## Catalogue JNI et capture commune — T172 P46
+
+U03/U04/U07/U14/U25. NativeCatalogue possède le vrai MovementCatalogue C++, son
+snapshot partagé et ses faits de construction. Création et dérivation utilisent
+MovementCatalogueBuilder sans DTO C ni résolution Java. La conversion possède
+clés UTF-8/durées/descriptions et shared_ptr des modèles pendant build, sous PMR
+et crédits explicites. Le kernel reste propriétaire de ses règles : tri, doublons,
+identités, versions, partage des entrées et interprétation des descriptions.
+Une dérivation conserve les entrées requises, sans façade Java ou répertoire
+parent. Une capture .model conserve seulement le modèle choisi et publie le
+même NativeModel utilisé par NativePrepared. Les callbacks restent chez le modèle
+C++, même après fermeture des sources, catalogues et shares Java.
+
+Le peer est limité séparément du payload kernel et de la conversion. Les caps
+entrées/clés/durées/work sont publiques dans le terminal interne ; aucune taille
+wire n'est inventée (wireBytes=0). R changements, K octets de clés et D durées :
+conversion O(R+K+D) avec O(R+K+D) PMR temporaire et O(1) références JNI locales par
+ligne. Le kernel ajoute ses coûts de validation/tri/copie au même WorkBudget.
+Les compteurs resident/peak du kernel concernent son allocation de version ;
+contrôleurs, VM, source partagée et bookkeeping d'allocateur restent distincts.
+Inspection borne les sorties par clé/durées avant construction Java. Le partage
+copie un snapshot O(1), sans relancer le kernel ou renouveler son budget.
+
+NativeOwner possède un unique accès privé peerValue, partagé avec enter. Le C++
+readPeer vérifie la présence d'un Call propriétaire, la classe concrète attendue,
+puis invoque cette méthode non virtuelle : Thread Java, ouverture et engagement
+sont vérifiés au même endroit. Une référence JNI locale garde la façade joignable.
+La barrière Call/invoke interdit tout destroy réentrant pendant la copie native ;
+le shared_ptr est acquis avant les callbacks suivants. Aucun prêt n'est conservé.
+NativePrepared utilise ce mécanisme : begin/end ad hoc du modèle sont supprimés.
+Les opérations du peer lui-même gardent enter/leave et la destruction consommée
+seulement sur retour normal. Le pointeur n'est pas exposé par une API Java publique.
+
+Sources indépendantes : [Oracle JNI, méthodes non virtuelles et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/functions.html),
+[ISO shared_ptr, capture/destruction](https://eel.is/c++draft/util.smartptr.shared),
+[SWIG Java, proxies, joignabilité et directors](https://www.swig.org/Doc4.4/Java.html).
+Elles décrivent les mécanismes ; la barrière synchrone et l'organisation sont des
+choix locaux. Alternatives écartées : racines Java recopiées, prêts par famille,
+accès aux pointeurs sans contrôle, registre global de handles et shim RgnMovementModel.
+Elles multiplient les protocoles de durée de vie. Un environnement JNI n'est jamais
+retenu. Le Thread Java, plutôt qu'un ID de carrier natif, reste l'autorité de confinement.
+
+Le codec technique Utf8 garde les octets standard exacts, sans normalisation :
+NUL fait un octet, un caractère supplémentaire quatre. La longueur UTF-16 borne
+l'admission avant scan ; la longueur exacte refuse les surrogates isolés. Le codec
+JDK CharsetEncoder écrit dans un ByteBuffer direct empruntant le vecteur PMR de
+la taille exacte. Pas de byte[] temporaire, Linker, IO ou JNI par octet. Le decoder
+renvoie une vraie String à partir d'une vue read-only, sans conserver le buffer.
+Les bornes ByteBuffer/Java empêchent les tailles supérieures à Integer.MAX_VALUE.
+Les objets codec/VM restent exclus des quotas natifs. SteeringWire réutilise ce
+calcul de longueur ; sa règle de syntaxe/limite et ses statuts restent inchangés.
+
+Sources indépendantes : [Oracle JNI, modified UTF-8 et buffers directs](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/functions.html),
+[RFC3629, UTF-8](https://www.rfc-editor.org/rfc/rfc3629),
+[Unicode, formes et conversions](https://www.unicode.org/versions/Unicode17.0.0/core-spec/chapter-3/).
+GetStringUTFChars/NewStringUTF altéreraient NUL/supplémentaires ; réécrire tout le
+codec Unicode natif est évitable avec les outils du JDK. L'utilisation de
+NewStringUTF pour le seul littéral vide reste exacte dans les deux encodages.
+
+Ce terminal reste interne tant que sélection/profil et leurs consumers ne sont
+pas raccordés. Il ne prétend pas implémenter une interface MovementCatalogue avec
+un select factice : son Build associe le Report public au vrai owner concret.
+Création/dérivation/partage/lecture/capture et préparation consommatrice sont réels.
+La sélection, les profils et le basculement des factories publiques restent requis
+pour finir P46 ; les anciens transporteurs sont retirés avec leurs derniers usages.
+[Qualification et limites](build.md#jni-catalogue-owner).
+
+La capture commune modifie aussi la signature native de préparation (long vers
+objet modèle). **JNI2** remplace JNI1 pour refuser les binaires mélangés avant cet
+appel ; ABI C25 reste inchangée. Le header généré par javac -h porte la même
+constante que NativeLibrary. Le chargeur vérifie JNI avant le C ; une fixture de
+révision JNI précédente qualifie cette barrière sans reconstruire un ancien SDK.
+Sources indépendantes : [Oracle JNI, signatures/chargement](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/functions.html),
+[ISO, compatibilité d'appel](https://eel.is/c++draft/expr.call),
+[SWIG Java, liaison dynamique](https://www.swig.org/Doc4.4/Java.html).
+Conserver JNI1 après changement du type d'argument laisserait un mélange atteindre
+une fonction incompatible ; aucune tolérance ou détection tardive n'est retenue.

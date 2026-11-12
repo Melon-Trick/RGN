@@ -30,6 +30,29 @@ inline void required(JNIEnv& env, jobject value) {
         throw JavaException{};
     }
 }
+// Synchronous source access under an owner Call. The local Java reference keeps
+// the proxy reachable and Call excludes reentrant destroy; Java checks its Thread
+// (including virtual threads), closed/busy state. Copy the actual native owner
+// before returning; never retain this borrowed Peer reference or JNIEnv.
+template <class Peer>
+Peer& readPeer(JNIEnv& env, jobject value, const char* expectedType) {
+    if (!Call::current())
+        throw std::logic_error("Native peer capture requires an owner call");
+    required(env, value);
+    const auto expected = checked(env, env.FindClass(expectedType));
+    const bool matches = env.IsInstanceOf(value, expected);
+    env.DeleteLocalRef(expected);
+    if (!matches) {
+        raise(env, "java/lang/IllegalArgumentException", "Unexpected native owner type");
+        throw JavaException{};
+    }
+    const auto owner = checked(env, env.FindClass("rgn/internal/jni/support/NativeOwner"));
+    const auto method = checked(env, env.GetMethodID(owner, "peerValue", "()J"));
+    const auto address = env.CallNonvirtualLongMethod(value, owner, method);
+    pending(env);
+    env.DeleteLocalRef(owner);
+    return *reinterpret_cast<Peer*>(static_cast<std::uintptr_t>(address));
+}
 // Fixed-size record access. The class reference is local to this JNI frame,
 // never a global ClassLoader root. Field names/signatures belong to the family.
 class Record {

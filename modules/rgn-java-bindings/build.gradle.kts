@@ -731,7 +731,7 @@ sourceSets.main {
     java.srcDir(generateNativeCompatibility)
     java.destinationDirectory.set(layout.buildDirectory.dir("classes/java/main/$platform"))
 }
-val contractSources = listOf("rgn/JniModelOwnersContract.java", "rgn/JniValueIsolationContract.java") + listOf("rgn/PreparedMovementContract.java", "rgn/GenericPreparationContract.java", "rgn/EngagementContract.java", "rgn/TrajectoryContract.java", "rgn/GeometryValuesContract.java", "rgn/PlanarControlsContract.java", "rgn/GroundContract.java", "rgn/GroundParityContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
+val contractSources = listOf("rgn/JniCompatibilityContract.java", "rgn/JniCatalogueContract.java", "rgn/JniModelOwnersContract.java", "rgn/JniValueIsolationContract.java") + listOf("rgn/PreparedMovementContract.java", "rgn/GenericPreparationContract.java", "rgn/EngagementContract.java", "rgn/TrajectoryContract.java", "rgn/GeometryValuesContract.java", "rgn/PlanarControlsContract.java", "rgn/GroundContract.java", "rgn/GroundParityContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
     "rgn/MovementCatalogueFfmContract.java",
     "rgn/VolumeProviderContract.java", "rgn/GroundImportContract.java", "rgn/SharedGeometryContract.java", "rgn/GeometryResourceContract.java", "rgn/MovementSourceFfmContract.java",
     "rgn/MovementSourceContract.java",
@@ -784,6 +784,7 @@ fun nativeProbe(taskName: String, targets: List<String>) = tasks.register<Exec>(
     }
 }
 val abiProbes = nativeProbe("buildAbiProbes", listOf("rgn_java_profile_layout", "rgn_java_abi_mismatch"))
+val jniCompatibilityProbe = nativeProbe("buildJniCompatibilityProbe", listOf("rgn_java_abi_mismatch"))
 val parityProbes = listOf("ground", "volume", "mixed").associateWith { domain ->
     nativeProbe("build${domain.replaceFirstChar { it.uppercase() }}ParityProbe", listOf("rgn_java_${domain}_parity"))
 }
@@ -882,6 +883,11 @@ val testGroundJava = bindingTest("testGroundJava", "rgn.GroundContract",
     providers.gradleProperty("rgn.measureGround"))
 val testGroundParityJava = bindingTest("testGroundParityJava", "rgn.GroundParityContract", parityDomain = "ground")
 val testVolumeJava = bindingTest("testVolumeJava", "rgn.VolumeContract")
+for (category in listOf("composition", "contracts", "ownership", "resources", "consumers")) {
+    bindingTest("testJniCatalogue${category.replaceFirstChar { it.uppercase() }}Java",
+        "rgn.JniCatalogueContract", category = category)
+}
+
 for (category in listOf("creation", "captures", "physics", "resources", "diagnostics")) {
     bindingTest("testJniModelOwners${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.JniModelOwnersContract", category = category)
@@ -890,6 +896,11 @@ for (category in listOf("creation", "captures", "physics", "resources", "diagnos
 bindingTest("testNaturalCubicJava", "rgn.NaturalCubicContract")
 bindingTest("testNaturalCubicPackage", "rgn.NaturalCubicContract", packaged = true)
 bindingTest("testJniValueIsolationJava", "rgn.JniValueIsolationContract")
+bindingTest("testJniCompatibilityJava", "rgn.JniCompatibilityContract").configure {
+    dependsOn(jniCompatibilityProbe)
+    args(nativeDirectory.get().file(if (windows) "rgn_java_abi_mismatch.dll" else "librgn_java_abi_mismatch.so").asFile.absolutePath)
+}
+
 val testBindingRuntimeJava = bindingTest("testBindingRuntimeJava", "rgn.BindingRuntimeContract")
 bindingTest("testBindingRuntimePackage", "rgn.BindingRuntimeContract", packaged = true)
 val testNativeAbiJava = bindingTest("testNativeAbiJava", "rgn.NativeAbiContract")

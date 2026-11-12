@@ -27,6 +27,7 @@ rgn::MovementState readState(JNIEnv&, jobject);
 rgn::MovementRequest readRequest(JNIEnv&, jobject);
 rgn::MovementContact readContact(JNIEnv&, jobject);
 rgn::MovementDescription description(JNIEnv&, jobject);
+jobject description(JNIEnv&, const rgn::MovementDescription&);
 rgn::MovementBodyCheck bodyCheck(JNIEnv&, jobject);
 jobject bodyCheck(JNIEnv&, const rgn::MovementBodyCheck&);
 jobject refusal(JNIEnv&, rgn::MovementRefusal);

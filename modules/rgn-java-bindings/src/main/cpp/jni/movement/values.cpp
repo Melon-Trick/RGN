@@ -398,5 +398,65 @@ jobject sample(JNIEnv& env, const rgn::MovementSample& value) {
                      geo::vector(env, value.acceleration),
                      static_cast<jboolean>(value.contact.has_value()));
 }
+jobject description(JNIEnv& env, const rgn::MovementDescription& value) {
+    const auto optionalType = checked(env, env.FindClass("java/util/OptionalDouble"));
+    const auto optionalMethod = checked(
+        env,
+        env.GetStaticMethodID(optionalType,
+                              value.maximumControlAcceleration ? "of" : "empty",
+                              value.maximumControlAcceleration ? "(D)Ljava/util/OptionalDouble;"
+                                                               : "()Ljava/util/OptionalDouble;"));
+    const auto control =
+        checked(env,
+                value.maximumControlAcceleration
+                    ? env.CallStaticObjectMethod(
+                          optionalType, optionalMethod, *value.maximumControlAcceleration)
+                    : env.CallStaticObjectMethod(optionalType, optionalMethod));
+    env.DeleteLocalRef(optionalType);
+    const auto intervalValue = [&](rgn::MovementInterval interval) {
+        return construct(env,
+                         "rgn/movement/GravityTransfer$Interval",
+                         "(DD)V",
+                         interval.minimum,
+                         interval.maximum);
+    };
+    jobject transfer{};
+    if (value.velocityTransfer) {
+        const auto& t = *value.velocityTransfer;
+        transfer = construct(
+            env,
+            "rgn/movement/GravityTransfer",
+            "(Lrgn/movement/GravityTransfer$Interval;Lrgn/movement/GravityTransfer$Interval;Lrgn/movement/GravityTransfer$Interval;Lrgn/movement/GravityTransfer$Interval;)V",
+            intervalValue(t.departureVelocity),
+            intervalValue(t.arrivalVelocity),
+            intervalValue(t.initialChange),
+            intervalValue(t.terminalChange));
+    }
+    return construct(
+        env,
+        "rgn/movement/MovementDescription",
+        "(DDDDDDILrgn/movement/MovementMetric;Lrgn/movement/Contact;Lrgn/movement/EndpointSupport;Ljava/util/OptionalDouble;ZLjava/util/Optional;)V",
+        value.limits.maximumSpeed,
+        value.limits.maximumAcceleration,
+        value.limits.maximumRange,
+        value.limits.maximumDuration,
+        value.objective.costPerSecond,
+        value.objective.fixedCost,
+        static_cast<jint>(value.objective.priority),
+        enumValue(env,
+                  "rgn/movement/MovementMetric",
+                  value.metric == rgn::MovementMetric::spatial ? "SPATIAL" : "GRAVITY_PLANE",
+                  "Lrgn/movement/MovementMetric;"),
+        contact(env, value.contact),
+        enumValue(env,
+                  "rgn/movement/EndpointSupport",
+                  value.endpoints == rgn::EndpointSupport::any        ? "ANY"
+                  : value.endpoints == rgn::EndpointSupport::required ? "REQUIRED"
+                                                                      : "FORBIDDEN",
+                  "Lrgn/movement/EndpointSupport;"),
+        control,
+        static_cast<jboolean>(value.poseFromWorld),
+        optional(env, transfer));
+}
 
 }

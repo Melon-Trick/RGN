@@ -22,13 +22,7 @@ public final class NativePrepared extends NativeOwner implements PreparedMovemen
         Objects.requireNonNull(checks);
         Objects.requireNonNull(limits);
         Objects.requireNonNull(world);
-        var owner = NativeModel.require(model);
-        long handle = owner.begin();
-        try {
-            return prepareValue(handle, request, checks, limits, world);
-        } finally {
-            owner.end();
-        }
+        return prepareValue(NativeModel.require(model), request, checks, limits, world);
     }
     @Override
     public Report inspect(long maximumWireBytes) {
@@ -55,7 +49,7 @@ public final class NativePrepared extends NativeOwner implements PreparedMovemen
     protected void destroy(long handle) {
         destroyValue(handle);
     }
-    private static native Result prepareValue(long model, MovementModel.Request request,
+    private static native Result prepareValue(NativeModel model, MovementModel.Request request,
                                               Checks checks, Limits limits, MovementWorld world);
     private static native Report inspectValue(long handle);
     private static native Sampling sampleValue(long handle, double elapsed, long work,

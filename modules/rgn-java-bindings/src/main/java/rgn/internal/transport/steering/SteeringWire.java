@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn.internal.transport.steering;
 
+import rgn.internal.jni.support.Utf8;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.SegmentAllocator;
@@ -190,19 +191,9 @@ public final class SteeringWire implements SegmentAllocator {
     public static long keyBytes(String key, long maximumKeyBytes) {
         if (key == null || key.isEmpty() || key.length() > maximumKeyBytes)
             throw new Failure(Status.INVALID, Issue.INVALID_INPUT);
-        long bytes = 0;
-        for (int index = 0; index < key.length();) {
-            int codePoint = key.codePointAt(index);
-            int width = Character.charCount(codePoint);
-            if (width == 1 && Character.isSurrogate(key.charAt(index))) {
-                throw new Failure(Status.INVALID, Issue.INVALID_INPUT);
-            }
-            bytes += codePoint < 0x80 ? 1 : codePoint < 0x800 ? 2 : width + 2;
-            if (bytes > maximumKeyBytes || bytes > Integer.MAX_VALUE) {
-                throw new Failure(Status.INVALID, Issue.INVALID_INPUT);
-            }
-            index += width;
-        }
+        long bytes = Utf8.length(key);
+        if (bytes < 0 || bytes > maximumKeyBytes || bytes > Integer.MAX_VALUE)
+            throw new Failure(Status.INVALID, Issue.INVALID_INPUT);
         return bytes;
     }
 

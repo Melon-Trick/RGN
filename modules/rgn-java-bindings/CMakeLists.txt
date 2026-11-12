@@ -16,12 +16,14 @@ endif()
 add_library(rgn_java_jni OBJECT
     src/main/cpp/jni/support/call.cpp src/main/cpp/jni/support/global_reference.cpp
     src/main/cpp/jni/support/query_context.cpp src/main/cpp/jni/support/library.cpp
+    src/main/cpp/jni/support/text.cpp
     src/main/cpp/jni/geometry/values.cpp src/main/cpp/jni/geometry/operations.cpp
     src/main/cpp/jni/geometry/rotation.cpp src/main/cpp/jni/motion/controls.cpp
     src/main/cpp/jni/movement/values.cpp src/main/cpp/jni/movement/context.cpp
     src/main/cpp/jni/movement/callbacks.cpp src/main/cpp/jni/movement/model.cpp
     src/main/cpp/jni/movement/world.cpp src/main/cpp/jni/movement/trajectory.cpp
-    src/main/cpp/jni/movement/prepared.cpp)
+    src/main/cpp/jni/movement/prepared.cpp
+    src/main/cpp/jni/movement/catalogue/catalogue.cpp)
 target_link_libraries(rgn_java_jni PRIVATE RGN::Kernel)
 target_compile_definitions(rgn_java_jni PRIVATE RGN_JAVA_BUILD)
 target_include_directories(rgn_java_jni PRIVATE src/main/cpp
@@ -248,7 +250,8 @@ if(BUILD_TESTING)
         set_target_properties(rgn_java_abi_mismatch PROPERTIES PREFIX "")
     endif()
     target_compile_definitions(rgn_java_abi_mismatch PRIVATE RGN_JAVA_BUILD)
-    target_include_directories(rgn_java_abi_mismatch PRIVATE src/main/cpp/transport)
+    target_include_directories(rgn_java_abi_mismatch PRIVATE src/main/cpp/transport
+        "${RGN_JAVA_HOME}/include" "${RGN_JAVA_HOME}/include/${rgnJniPlatform}" "${RGN_JNI_HEADERS}")
     add_executable(rgn_java_contract src/test/c/ground_contract.c)
     target_compile_features(rgn_java_contract PRIVATE c_std_11)
     target_link_libraries(rgn_java_contract PRIVATE rgn_java)

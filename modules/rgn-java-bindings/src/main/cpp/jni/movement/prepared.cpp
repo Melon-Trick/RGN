@@ -81,7 +81,7 @@ using rgn::MovementStatus;
 JNIEXPORT jobject JNICALL
 Java_rgn_internal_jni_movement_NativePrepared_prepareValue(JNIEnv* env,
                                                            jclass,
-                                                           jlong model,
+                                                           jobject model,
                                                            jobject request,
                                                            jobject checks,
                                                            jobject limits,
@@ -96,7 +96,8 @@ Java_rgn_internal_jni_movement_NativePrepared_prepareValue(JNIEnv* env,
         if (maximumHandle < sizeof(movement::PreparedPeer))
             return movement::result(*env, failed, {});
         const auto source =
-            reinterpret_cast<movement::ModelPeer*>(static_cast<std::uintptr_t>(model))->model;
+            readPeer<movement::ModelPeer>(*env, model, "rgn/internal/jni/movement/NativeModel")
+                .model;
         std::unique_ptr<movement::PreparedPeer> peer;
         try {
             peer = std::make_unique<movement::PreparedPeer>(*env, callback, source);

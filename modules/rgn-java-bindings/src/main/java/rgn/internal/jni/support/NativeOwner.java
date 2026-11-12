@@ -17,10 +17,15 @@ public abstract class NativeOwner implements AutoCloseable {
             throw new WrongThreadException("Native owner belongs to another thread");
     }
     protected final long enter() {
+        long value = peerValue();
+        engaged = true;
+        return value;
+    }
+    /** JNI-only synchronous capture under Call/invoke, never a retained Java loan. */
+    private final long peerValue() {
         requireOwner();
         if (handle == 0 || engaged)
             throw new IllegalStateException("Native owner is closed or engaged");
-        engaged = true;
         return handle;
     }
     protected final void leave() {

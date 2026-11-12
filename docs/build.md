@@ -15501,3 +15501,91 @@ archive brute, sortie de profiling ou écriture runtime implicite créée.
 Suite : raccord des catalogues/sélections/profils puis de leurs consommateurs
 natifs, retrait des anciens prêts/racines/transporteurs avec le dernier usage.
 Le compteur global reste **17/22** et la migration publique complète reste ouverte.
+
+<a id="jni-catalogue-owner"></a>
+## Catalogue JNI et captures réelles
+
+T172 P46, [décisions, sources et limites](architecture.md#jni-catalogue-owner).
+Le owner main NativeCatalogue construit, dérive, partage, inspecte et capture
+les vrais snapshots/modèles du kernel. Les callbacks sont conservés par leurs
+modèles C++ partagés ; aucune façade/racine Java de modèle ou catalogue parent
+n'est ajoutée. Les consumers de preuve utilisent NativePrepared et les interfaces
+publiques de mouvement/monde. Ce terminal est encore interne : la sélection,
+le profil et le basculement des factories publiques ne sont pas clos.
+
+Scope défini avant exécution : cinq testJniCatalogue{Composition,Contracts,
+Ownership,Resources,Consumers}Java ; cinq JniModelOwners, JniFoundationErrors et
+SteeringRecipeJava comme régressions directes. Douze tâches initiales par OS, Windows puis
+Linux, -Xcheck:jni. Aucun nouveau factory de fixture ou calcul de catalogue en Java.
+
+- Composition : descriptions complètes (contrôle, métrique, contacts, endpoints,
+  transfert gravitaire), clés UTF-8 exactes avec NUL/caractère supplémentaire,
+  tri natif, dérivation immutable, partage des entrées inchangées et absence.
+- Contrats : doublons, identités/révisions incohérentes, remplacement inconnu,
+  surrogate isolé, statut UNAVAILABLE sans faux modèle en cas d'absence, exception
+  de producteur de liste conservant son identité après la frame JNI, source fermée
+  et type de modèle non natif refusés avant tout accès de pointeur.
+- Ownership : snapshots après fermeture de source, mauvais Thread d'un owner et
+  d'un modèle source, dérivation dans un thread virtuel suspendu, listes tentant
+  de fermer les sources pendant build. La barrière commune refuse ces close,
+  tandis que l'alias d'un même shared_ptr garde la bonne identité native.
+- Ressources : peer/catalogue payload/conversion/work exacts puis réduits,
+  limites d'entrées/durées et de sortie ; zéro crédit refuse avant toute allocation
+  PMR des lignes. Les sorties ne prétendent pas compter le heap JVM en wire bytes.
+- Consumers : modèle hôte puis interpréteur préparés réellement ; replay après
+  fermeture des façades modèle, catalogue, share et capture intermédiaire ; monde
+  courant stale toujours refusé. Monde de test ponctuel et dynamique uniforme :
+  aucune qualification de corps Minecraft, d'actuation, de Studio ou de multi-agent.
+
+**28/28 contrôles distincts passent**, quatorze par OS. Le complément zéro travail
+rejoue seulement Resources sur chaque OS après déplacement de l'admission avant
+reserve ; il n'augmente pas le total de contrôles. Les cinq régressions owners
+qualifient le remplacement de begin/end par readPeer/peerValue commun, incluant
+close réentrant, physique/causes, quotas et virtual-thread ; Recipe qualifie le
+codec UTF-8 extrait de SteeringWire sans changement de ses statuts actifs.
+
+Commandes Windows : JDK Temurin25.0.3+9, MinGW CLion2025.3 sur PATH explicite,
+`gradlew.bat :rgn-java-bindings:testJniCatalogueCompositionJava :rgn-java-bindings:testJniCatalogueContractsJava :rgn-java-bindings:testJniCatalogueOwnershipJava :rgn-java-bindings:testJniCatalogueResourcesJava :rgn-java-bindings:testJniCatalogueConsumersJava :rgn-java-bindings:testJniModelOwnersCreationJava :rgn-java-bindings:testJniModelOwnersCapturesJava :rgn-java-bindings:testJniModelOwnersPhysicsJava :rgn-java-bindings:testJniModelOwnersResourcesJava :rgn-java-bindings:testJniModelOwnersDiagnosticsJava :rgn-java-bindings:testJniFoundationErrors :rgn-java-bindings:testSteeringRecipeJava -x :rgn-java-bindings:generateFfm -x :rgn-kernel:configureNative --offline --console=plain '-Prgn.jobs=2'`.
+Linux : mêmes tâches sous OpenJDK25, ./gradlew avec --no-daemon et
+--project-cache-dir build/gradle/root/cache. Compilation Java séquentielle entre
+OS, headers javac -h avant build JNI. Après le dernier garde, seule la tâche
+Resources est rejouée avec les mêmes exclusions.
+
+Clang-format22.1.8 write/check : **581 fichiers conformes**. Naming22 Linux :
+**17 unités JNI**, 47 fichiers parsés, zéro diagnostic, aucun C++ modifié non
+parsé ; 534 fichiers d'autres familles hors scope. Vue de compilation filtrée
+depuis l'arbre natif existant dans naming/current, sans archive brute. Dix Java
+formatés LLVM/Java4/100, tokens conservés et idempotence, puis même vérification
+sur le complément de test. Pas de qualifications de packages Java dans les méthodes.
+
+Targets rgn_java/rgn_jni_foundation, puis la petite fixture rgn_java_abi_mismatch et kernel rgn_kernel inchangé/réutilisé.
+ABI C25 inchangée ; JNI2 rejette la signature JNI1 incompatible ; generateFfm exclu, aucun ancien exécutable de contrat
+relié ni SDK recopié. Objets/libs/outils/arbres existants réutilisés. Pas de rapport
+brut, FlameGraph supplémentaire ou écriture runtime implicite ; les références
+et matériaux de profilage conservés restent intacts.
+
+Suite requise : sélection/profils C++ possédés, puis contextes/plans/sessions/
+engagements et basculement cohérent du graphe public. Retirer les anciens prêts,
+racines et codecs avec leurs derniers consumers. Backlog **17/22**, P46 ouvert.
+
+La signature native de préparation passe d'un long à un objet modèle. La révision
+JNI passe donc à **2**, depuis la constante Java @Native et le header javac -h ;
+le C reste 25. testJniCompatibilityJava charge le vrai produit courant, puis une
+petite fixture JNI_REVISION-1 dans un classloader isolé. Son entrée JNI abiVersion
+lèverait AssertionError si appelée : le LinkageError prouve le rejet avant ce point,
+y compris au second essai sur le même chemin. Aucun fallback après mismatch.
+JniValueIsolationJava et les consumers/captures positifs sont rejoués sur JNI2.
+Seul target supplémentaire rgn_java_abi_mismatch, avec son C rgnAbiVersion inchangé ;
+aucune copie d'un ancien SDK/binaire de produit. Ce complément porte le scope à
+quatorze contrôles distincts par OS. Sources et limites : architecture ci-dessous.
+
+Le test d'incompatibilité exige aussi un LinkageError sans cause et le message
+du garde de révision : un UnsatisfiedLinkError de symbole absent enveloppé par
+le chargeur ne constitue pas une preuve acceptée. Les deux exports de la fixture
+sont compilés depuis le header généré ; le symbole C existant garde sa génération.
+
+Le complément JNI2 ajoute le contrôle de nommage de la seule unité C abi_mismatch,
+après génération des headers Linux, sans rejouer les dix-sept unités JNI déjà
+analysées. La fixture est construite par buildJniCompatibilityProbe et les quatre
+JVM du complément sont exécutées sur chaque OS avec les exclusions précédentes.
+Les exécutables de layout/parité restent hors scope.

@@ -71,8 +71,6 @@ public sealed class NativeModel
                 "Direct JNI movement owner required during migration");
         return nativeModel;
     }
-    long begin() { return enter(); }
-    void end() { leave(); }
     @Override
     public final Info info() {
         return facts;

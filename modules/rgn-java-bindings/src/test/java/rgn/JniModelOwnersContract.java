@@ -56,10 +56,10 @@ public final class JniModelOwnersContract {
     private static State state(double x, long pose) {
         return new State(new Vec3(x, 0, 0), VELOCITY, OptionalLong.empty(), pose);
     }
-    private static MovementModel.Request request() {
+    static MovementModel.Request request() {
         return new MovementModel.Request(state(0, 8), state(2, 8), Long.MIN_VALUE + 42, 2);
     }
-    private static MovementDescription description(boolean worldPose) {
+    static MovementDescription description(boolean worldPose) {
         return new MovementDescription(20, 100, 100, 10, 2, 1, 3, MovementMetric.SPATIAL,
                                        Contact.ENDPOINT_SUPPORT, EndpointSupport.FORBIDDEN,
                                        OptionalDouble.empty(), worldPose, Optional.empty());
@@ -70,7 +70,7 @@ public final class JniModelOwnersContract {
         require(build.status() == Status.READY, "declared " + build);
         return (NativeModel)build.model().orElseThrow();
     }
-    private static class World implements MovementWorld {
+    static class World implements MovementWorld {
         Revision source = SOURCE;
         MovementCoverage coverage = MovementCoverage.WHOLE_MOVEMENT;
         MovementRefusal refusal = MovementRefusal.NONE;
@@ -114,7 +114,7 @@ public final class JniModelOwnersContract {
                              refusal, coverage, source);
         }
     }
-    private static PreparedMovement prepare(MovementModel model, World world) {
+    static PreparedMovement prepare(MovementModel model, World world) {
         return prepare(model, world, request());
     }
     private static PreparedMovement prepare(MovementModel model, World world,
@@ -123,7 +123,7 @@ public final class JniModelOwnersContract {
         require(result.report().status() == Status.READY, "prepare " + result);
         return result.prepared().orElseThrow();
     }
-    private static class Host implements HostMovementModel.Callbacks {
+    static class Host implements HostMovementModel.Callbacks {
         RuntimeException error;
         boolean ignoreWork, ignoreMemory;
         int samples;

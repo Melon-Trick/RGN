@@ -41,7 +41,8 @@ jobject facts(JNIEnv& env, const ModelFacts& value) {
                      static_cast<jlong>(value.handleBytes),
                      jlong{0});
 }
-jobject build(JNIEnv& env, ModelFacts info, std::shared_ptr<const rgn::MovementModel> model = {}) {
+}
+jobject buildModel(JNIEnv& env, ModelFacts info, std::shared_ptr<const rgn::MovementModel> model) {
     const auto copied = facts(env, info);
     const auto finish = [&](jobject owner) {
         return construct(
@@ -64,6 +65,7 @@ jobject build(JNIEnv& env, ModelFacts info, std::shared_ptr<const rgn::MovementM
                                     static_cast<jlong>(info.retainedBytes)));
         });
 }
+namespace {
 void failure(JNIEnv& env, MovementStatus status) {
     const auto report = construct(env,
                                   "rgn/navigation/NavigationPlan$Report",
@@ -82,6 +84,29 @@ void failure(JNIEnv& env, MovementStatus status) {
     env.Throw(error);
     throw JavaException{};
 }
+}
+jobject modelFailure(JNIEnv& env,
+                     const char* outcome,
+                     rgn::SourceRevision model,
+                     std::size_t conversionPeak,
+                     std::size_t handleBytes) {
+    const auto unavailable = construct(
+        env,
+        "rgn/movement/MovementModel$Info",
+        "(Lrgn/support/Revision;Lrgn/movement/MovementStatus;JJJJ)V",
+        revision(env, model),
+        enumValue(
+            env, "rgn/movement/MovementStatus", "UNAVAILABLE", "Lrgn/movement/MovementStatus;"),
+        jlong{0},
+        static_cast<jlong>(conversionPeak),
+        static_cast<jlong>(handleBytes),
+        jlong{0});
+    return construct(env,
+                     "rgn/movement/MovementModel$Build",
+                     "(Lrgn/support/Status;Lrgn/movement/MovementModel$Info;Ljava/util/Optional;)V",
+                     status(env, outcome),
+                     unavailable,
+                     optional(env, nullptr));
 }
 }
 using namespace rgn_java::jni;
@@ -104,16 +129,16 @@ Java_rgn_internal_jni_movement_NativeModel_declaredValue(JNIEnv* env,
                                   sizeof(movement::ModelPeer),
                                   0};
         if (!info.revision.identity || !info.revision.revision)
-            return movement::build(*env, info);
+            return movement::buildModel(*env, info);
         if (bounded.handleBytes < sizeof(movement::ModelPeer)
             || bounded.bytes < sizeof(movement::ModelPeer)) {
             info.status = MovementStatus::memoryLimit;
-            return movement::build(*env, info);
+            return movement::buildModel(*env, info);
         }
         rgn::WorkBudget work(bounded.work);
         if (!work.consume(1)) {
             info.status = MovementStatus::workLimit;
-            return movement::build(*env, info);
+            return movement::buildModel(*env, info);
         }
         info.work = work.used();
         try {
@@ -126,14 +151,14 @@ Java_rgn_internal_jni_movement_NativeModel_declaredValue(JNIEnv* env,
                 rgn::MovementBuilder(declaration).build(info.revision, pose, memory);
             info.status = created.status;
             info.retainedBytes = sizeof(movement::ModelPeer) + memory->resident();
-            return movement::build(*env, info, created.model);
+            return movement::buildModel(*env, info, created.model);
         } catch (const rgn::QuotaResource::LimitExceeded&) {
             info.status = MovementStatus::memoryLimit;
         } catch (const std::bad_alloc&) {
             pending(*env);
             info.status = MovementStatus::allocationFailure;
         }
-        return movement::build(*env, info);
+        return movement::buildModel(*env, info);
     });
 }
 JNIEXPORT jobject JNICALL
@@ -199,7 +224,7 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_movement_NativeModel_sampledValu
         if (bounded.handleBytes < sizeof(movement::ModelPeer)
             || bounded.bytes < sizeof(movement::ModelPeer)) {
             info.status = MovementStatus::memoryLimit;
-            return movement::build(*env, info);
+            return movement::buildModel(*env, info);
         }
         rgn::WorkBudget work(bounded.work);
         rgn::QuotaResource scratch(bounded.conversionBytes, *std::pmr::new_delete_resource());
@@ -209,7 +234,7 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_movement_NativeModel_sampledValu
             info.work = work.used();
             info.conversionPeak = scratch.peak();
             info.retainedBytes = sizeof(movement::ModelPeer);
-            return movement::build(*env, info, std::move(model));
+            return movement::buildModel(*env, info, std::move(model));
         };
         try {
             const auto inputList = source.object("steps", "Ljava/util/List;");
@@ -297,9 +322,9 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_movement_NativeModel_shareValue(
         info.retainedBytes = sizeof(movement::ModelPeer);
         if (movement::nonnegative(maximumHandleBytes) < sizeof(movement::ModelPeer)) {
             info.status = MovementStatus::memoryLimit;
-            return movement::build(*env, info);
+            return movement::buildModel(*env, info);
         }
-        return movement::build(*env, info, source.model);
+        return movement::buildModel(*env, info, source.model);
     });
 }
 JNIEXPORT void JNICALL Java_rgn_internal_jni_movement_NativeModel_destroyValue(JNIEnv* env,

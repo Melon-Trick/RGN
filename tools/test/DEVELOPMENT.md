@@ -1,3 +1,30 @@
+<!-- Complément avant exécution : révision JNI2 -->
+Le paramètre natif de préparation change long -> objet ; JNI_REVISION passe à 2,
+ABI C reste 25. Nouveau testJniCompatibilityJava : vrai chargeur courant accepté,
+fixture JNI_REVISION-1 refusée dans un classloader isolé, deux fois, avant son
+entrée ABI C qui lèverait AssertionError. Réutiliser rgn_java_abi_mismatch avec ses
+exports C précédents inchangés ; seul target de fixture construit par
+buildJniCompatibilityProbe, aucun profile_layout/ancien exécutable. Ajouter
+JniValueIsolationJava et rejouer CatalogueConsumers/ModelOwnersCaptures sur JNI2,
+Windows puis Linux. Total distinct du lot catalogue : 14 JVM/OS, 28 contrôles ; les
+reruns ne changent pas ce compte. NativeLibrary et la fixture sont formatés, noms
+sur base ciblée avec ce seul C ajouté ; aucune copie SDK ou ancien kernel requise.
+
+<!-- Scope courant : T172 P46, catalogue JNI et captures communes -->
+Avant exécution : testJniCatalogue{Composition,Contracts,Ownership,Resources,Consumers}Java,
+Windows puis Linux, -Xcheck:jni. Snapshot réel, UTF-8 exact (NUL/supplémentaire et
+surrogate refusé), descriptions complètes, dérivation/partage et captures après
+fermeture ; refus atomiques, caps exactes/réduites, collections tentant close,
+exceptions et threads virtuels ; vrais modèles hôtes/interpréteurs et préparation
+physique après fermeture des catalogues/modèles sources. Aucun factory de fixture.
+Les terminaux catalogue/sélection/profil publics restent à basculer ensemble.
+Régressions : cinq testJniModelOwners{Creation,Captures,Physics,Resources,Diagnostics}Java
+pour readPeer/NativePrepared commun ; testJniFoundationErrors pour les exceptions ;
+testSteeringRecipeJava pour Utf8 partagé avec SteeringWire : douze tâches par OS.
+Targets rgn_java/rgn_jni_foundation seulement ; kernel retenu, generateFfm et
+:rgn-kernel:configureNative exclus ; pas de campagne ni SDK/archive supplémentaires.
+Formats C++ write/check, Java tokens/idempotence, naming après headers sur DB ciblée.
+
 <!-- Scope courant : T172 P46, propriétaires JNI modèles/préparation -->
 Avant exécution : testJniModelOwners{Creation,Captures,Physics,Resources,Diagnostics}Java,
 Windows puis Linux, -Xcheck:jni ; objets réels main JNI, interfaces de résultats et
