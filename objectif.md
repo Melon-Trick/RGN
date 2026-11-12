@@ -7,136 +7,79 @@ une unité qualifiée ne ferme pas les obligations restantes.
 
 ## Tâche courante — T172 — Composition fluide native et parité Java
 
-### Action courante — P43f — Opérations géométriques natives accessibles en Java
+### Action courante — P44 — Parité des mouvements et de leur préparation
 
 #### Contexte et résultat requis
 
-U09/U19/U25 : précision, ressources légères et bindings fidèles au noyau C++.
-Les imports [Ground](docs/build.md#host-ground-topology-import) et le [provider
-Volume Java](docs/build.md#java-volume-provider) sont archivés, avec captures et
-parcours physiques dans leurs scopes. ABI actuelle **16**, arguments FFM
-**64160 octets par OS** sous 65536 inchangé. Backlog global **17/22**.
-L'[audit de parité](docs/kernel.md#geometry-source-parity) garde ouvertes les
-opérations unitaires et les autres obligations ; ne pas fermer U25/T172 sur ce lot.
+U03/U04/U19/U25 : les mouvements restent fournis par l'hôte, le kernel interprète
+et compose les services natifs ; Java doit offrir leur contrôle effectif, sans
+recopier la physique ou les algorithmes. Le DSL de référence est d'abord C++.
+Le [raccord des valeurs world](docs/kernel.md#native-geometry-values) est archivé,
+avec ses [décisions](docs/architecture.md#native-geometry-values) et
+[qualifications ciblées](docs/build.md#native-geometry-values). ABI actuelle 17.
+Le backlog global demeure **17/22** ; les autres familles ne sont pas qualifiées
+par ce lot. Il ne s'agit toujours pas d'une publication SDK complète.
 
-Exposer les opérations géométriques natives pertinentes et leurs garanties dans
-le binding, avec des consommateurs réels. Les DTO Vec3/Triangle/Bounds ne sont
-aujourd'hui que des valeurs. Aucun calcul de navigation ou de géométrie recopié
-en Java, seconde bibliothèque mathématique ou façade qui simule un service absent.
-Le calcul reste celui des fonctions C++ existantes.
+Le fichier jextract mesure 65151 octets par OS sous 65536 inchangé. Il reste
+385 octets : toute extension doit mesurer son préflight réel et traiter les
+éventuelles redondances de sélection sans supprimer d'API ni relever le cap.
+Les builds, bibliothèques, objets et outils sont réutilisés. Les exécutables
+inactifs sont retirés, les profils/références conservés ; build reste vers 3,65 Go.
 
-#### Inventaire avant choix de contrat
+#### Inventaire et prochaine action
 
-- Relire les six headers world et leurs implémentations/consommateurs : geometry,
-  ground, volume, cardinal_rotation, rigid_rotation et les contrôles déjà audités.
-  Consigner la couverture exacte, sans compter un DTO comme une opération.
-- Vec3 expose finite/length/unit, comparaison et opérateurs +, -, *, /, dot/cross.
-  Triangle fournit des données ; Aabb expose construction depuis corners/triangle,
-  minimum/maximum/center, classify, overlaps et merged. Les getters ne demandent
-  pas un downcall pour relire une valeur déjà transportée. Lire les garanties
-  numériques de chaque opération avant de choisir son résultat/statut.
-- GroundFrame expose toLocal/toWorld sous six axes ; GroundSettings::valid est
-  commun depuis l'import. Auditer leur exposition directe, sans refaire les
-  services de build/import ni les rotations déjà qualifiées. Les queries Volume
-  et leurs propriétaires sont raccordés ; conserver ce travail et ses limites.
-- Distinguer sémantique native et conventions Java : NaN/Inf, signed zero,
-  sous-normaux, overflow, absence de direction et validité des bounds. Examiner
-  aussi le contrat record equals/hashCode avant toute comparaison publique ;
-  ne pas le changer implicitement pour imiter un opérateur C++.
-- Relire les consommateurs C/Java réels : préparation de géométrie/corps, requêtes,
-  repères et outils d'intégration. Définir une utilisation qui vérifie le raccord,
-  pas seulement des valeurs retournées ou un test de codec.
+Examiner les sept headers movement : movement.h, movement_builder.h,
+movement_catalogue.h, movement_sequence.h, sampled_movement.h, engagement.h et
+anchor_boundary.h. Pour chaque service/opération pertinent, identifier son
+entrée C/Java, ses consommateurs effectifs, les types/champs/statuts, unités,
+identités/révisions, ownership, capacités et quotas. Classer séparément les
+équivalences démontrées, différences intentionnelles documentées et vrais écarts.
+Un DTO ou un nom similaire n'est pas une preuve fonctionnelle.
 
-#### Décisions à documenter puis réaliser
+Points de lecture déjà repérés, à examiner avant de conclure :
+- AnchorValidator Java valide un état exact ; checkAnchorBoundary C++ traite
+  l'enveloppe d'une trajectoire entière sous révision/work/scratch. Vérifier les
+  propriétaires/consommateurs existants avant de les considérer équivalents.
+- MovementEngagement conserve observation, reçu, temps restant et bounds sous
+  le modèle actif. executionEngagement existe dans le transport pour la
+  coordination ; auditer les accès publics sans créer une seconde autorité.
+- MovementBuilder, MovementSequenceBuilder, catalogue, modèles hôtes et traces
+  échantillonnées disposent déjà de raccords. Comparer leur surface et leur
+  consommation, sans les réimplémenter ni relancer leurs campagnes entières.
 
-1. Inventorier toutes les opérations pertinentes et écarts ; choisir la surface
-   publique de rôle et un transport C cohérent. Comparer exports ciblés, famille
-   fermée d'opérations et éventuel batch, avec coûts de traversée, précision,
-   erreur/présence et mémoire/work. Pas de dispatcher extensible universel ou
-   d'export par accesseur sans besoin réel. Préserver le périmètre de parité.
-2. Appeler les fonctions natives existantes et préserver leurs résultats effectifs,
-   y compris leurs refus ou valeurs IEEE autorisées. Ne pas ajouter des clamps,
-   tolérances, normalisations ou certificats physiques depuis le transport.
-   Identifier les différences nécessaires et leurs raisons plutôt que les cacher.
-3. Réutiliser codecs/owners existants. Les valeurs synchrones ne justifient ni
-   handle persistant, arena globale, map d'objets ou nouveau protocole de callback.
-   Les quotas publics correspondent à du vrai travail/stockage, sans défaut
-   comportemental hardcodé ou augmentation implicite.
-4. Si ABI étendue, définitions, probes de tous les champs, FFM et consommateurs
-   changent ensemble. Préflight réel sous 65536, cap inchangé ; aucune API retirée
-   pour faire rentrer la génération. Ne créer aucun SDK/arbre supplémentaire.
-5. Reconsulter au moins trois sources primaires indépendantes avant code ; écrire
-   ici choix, raisons, alternatives, limites et scope. La délégation utilisateur
-   reste applicable : aucune revue d'architecture répétée, sauf intention produit
-   manquante ou changement de périmètre.
+Consigner l'audit et les limites dans docs/kernel.md, dans une section de famille,
+avec les preuves existantes réellement pertinentes. Choisir ensuite le premier
+écart fonctionnel réel et réaliser son contrat jusqu'au consommateur. Le choix
+ne doit pas privilégier un accesseur facile au détriment des capacités demandées.
+L'audit se poursuit ensuite vers motion/planning/navigation pour la parité globale.
 
-#### Contrat retenu après inventaire et consultation des sources
+#### Règles de décision et réalisation
 
-Six exports synchrones : deux familles fermées vector/bounds, transformation
-GroundFrame, validité GroundSettings, validité PlanarControlSettings et direction
-PlanarControlFrame. Les deux familles ont des tags C nommés et deux résultats
-fixes (présence séparée des valeurs/predicates). ABI 17 ; probes de chaque champ.
-Pas de handle, callback, cache ou quota artificiel pour ce travail O(1) de taille
-fixe. Java emploie une arena confinée par appel, fermée immédiatement ; le coût
-FFM/VM reste distinct du calcul natif. Le batch est une évolution possible si
-des mesures montrent un usage massif ; aucun batch spéculatif maintenant.
-Un export par opérateur fragmenterait inutilement ce protocole fermé ; un
-dispatcher universel mélangerait au contraire les familles et leurs contrats.
+Avant toute nouvelle API/implémentation : écrire ici décision, raisons,
+alternatives, limites et au moins trois sources indépendantes pertinentes,
+primaires de préférence, après consultation. La délégation utilisateur autorise
+les décisions techniques dans le produit convenu sans revue répétée ; demander
+seulement une intention produit manquante ou un changement réel de périmètre.
+Les sources ne remplacent pas la lecture du contrat natif et de ses consommateurs.
 
-Vec3 raccorde finite/length/unit/égalité/+/-/*// et dot/cross. La méthode
-sameCoordinates expose == C++ sans remplacer equals/hashCode du record Java.
-Les calculs IEEE autorisés ne sont pas filtrés ; unit conserve son absence.
-Bounds raccorde fromCorners/fromTriangle/center/classify/overlaps/merged :
-construction native optionnelle, bornes inversées refusées sans réordonnancement,
-touching inclus. Un record Bounds peut transporter un candidat invalide ; les
-méthodes exigeant Aabb refusent alors avec GeometryException(INVALID).
-Minimum/maximum et Triangle restent de simples données déjà transportées.
-GroundFrame utilise le décodeur des six axes existant ; settings.valid réutilise
-la conversion des douze champs de l'import, sans nouvelle règle de physique.
-Les helpers planaires manquants appellent valid/direction C++, avec axes signés
-entiers natifs ; la sélection et les rotations déjà qualifiées sont conservées.
+Réutiliser propriétaires, préparateurs, modèles et décodeurs existants. Les
+résultats observés/certificats ne deviennent pas des autorisations de mouvement.
+Les bounds, corps, contacts, programmes et captures hôtes gardent leurs garanties
+physiques et durées de vie. Aucun mouvement kernel nommé walk/jump/dash/flight,
+aucun algorithme Java, retry caché, croissance implicite ou succès de substitution.
 
-Le transport distingue erreur de protocole (INVALID, sortie effacée), absence
-native (READY, hasValue=0) et valeur présente, même fausse ou non finie. Les
-entrées actives sont copiées avant l'effacement de sortie ; les champs/pointeurs
-inactifs doivent être nuls. Aucun certificat de collision, de convexité ou de
-faisabilité n'est déduit d'une enveloppe ou d'une direction.
+#### Validation et stockage
 
-L'inventaire des six headers couvre ainsi les valeurs geometry, les helpers
-Ground/planar, les rotations cardinales/quaternions déjà raccordées, les builds,
-imports et queries Ground/Volume déjà qualifiés. La parité de tout le produit,
-les autres services et leurs obligations restent ouverts.
+Avant tests, scope exact dans tools/test/DEVELOPMENT.md : trois à cinq catégories
+significatives par comportement et seules régressions directes. Consommateurs
+réels, erreurs/absence, lifetimes/callbacks et quotas selon le contrat retenu.
+Toute extension ABI modifie ensemble layouts/probes/FFM/consommateurs ; aucune
+preuve de codec seule ne qualifie la physique ou toute la parité du produit.
 
-#### Sources consultées pour cette décision
-
-[Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
-pour transport/layouts,
-[C++ draft, égalité](https://eel.is/c++draft/expr.eq) pour comparaison native,
-[PBRT, Bounding Boxes](https://www.pbr-book.org/4ed/Geometry_and_Transformations/Bounding_Boxes)
-pour contexte et limites des enveloppes. Compléter avec les références pertinentes
-à chaque choix, notamment Record/equals côté Java et les opérations numériques.
-Oracle décrit ABI, layouts et durée de vie FFM ; le draft C++ décrit les
-opérateurs natifs ; PBRT motive les enveloppes et leurs limites, sans reprendre
-son constructeur qui réordonne les corners. Ces trois travaux sont indépendants.
-[Oracle Record](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html)
-complète la même source Oracle pour equals/hashCode ; il ne compte pas comme
-quatrième source indépendante. Ils justifient le contrat, pas sa qualification.
-
-#### Validation, stockage et prochaine action
-
-Avant tests, scope exact dans tools/test/DEVELOPMENT.md, trois à cinq catégories
-significatives : valeurs/précision, bornes/présence/refus, repères et contextes
-pertinents, quotas si applicables et consommateurs effectifs. Régresser seulement
-les composants modifiés. Aucun benchmark ne remplace une preuve de précision,
-et un passage ciblé ne qualifie pas le produit entier.
-
-CPP : formatter write/check épinglé si modifié, naming via bases existantes avec
-non parsés explicites. Java : format/idempotence/imports. Réutiliser bibliothèques,
-objets, outils et probes existants ; relinker seulement les tests nécessaires.
-Aucun SDK, rapport brut ou cache par tentative. Préserver steering.txt, foxglove,
-licences, références, entrées utiles de Studio/profilage et FlameGraph.
-
-Prochaine action : terminer cet inventaire et choisir ici le premier contrat
-géométrique sourcé, puis implémenter jusqu'au consommateur C/Java réel. Archiver
-l'unité dans docs/, commit/push segmentés, remplacer entièrement le bloc courant.
-Conserver le backlog global et les obligations de parité non démontrées.
+C++ possédé : formatter épinglé write/check avant build, naming avec bases
+existantes et non parsés explicites. Java : format, tokens/idempotence/imports.
+Réutiliser les arbres Windows/Linux ; relinker seulement les cibles utiles.
+Pas de SDK, archive brute ou cache par tentative ; garder FlameGraph/entrées de
+profilage, sources, licences et références utiles. Préserver steering.txt et
+foxglove. Archiver le résultat dans docs/, commit/push segmentés, puis remplacer
+entièrement ce bloc par la prochaine tâche. Ne pas réduire l'objectif global.
