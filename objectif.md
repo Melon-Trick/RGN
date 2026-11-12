@@ -2,89 +2,97 @@
 
 Conduire la refonte complète du [cahier des charges](cahier_des_charges.md), selon
 [l'organisation](docs/architecture.md) et les [contrats](docs/navigation.md).
-[Backlog global](remaining.md) : **17/22**, objectif actif ; un lot ne ferme pas une famille.
+[Backlog global](remaining.md) : **17/22**, objectif actif jusqu'à réalisation complète.
+Une validation ciblée ne qualifie pas tout le produit ou une famille entière.
 
 ## Tâche courante — T172 — Composition fluide native et parité Java
 
-### Action courante — P44f — Insertion commune et racines Java
+### Action courante — P44g — Contextes physiques des modèles hôtes
 
-U03/U04/U19/U25 : insérer les modèles déclarés capturés, traces et hôtes dans
-les catalogues/profils sans réimplémenter leur physique en Java. Préalable
-**250ae6c33**, poussé : trois prêts metadata ABI24, [32 contrôles Windows/Linux](docs/build.md#movement-snapshot-callback-loans).
-Aucun record nouveau, 462 FFM Java/OS, cap jextract65536. Ce préalable n'est pas
-la généralisation Java. Les autres écarts de l'[audit](docs/kernel.md#movement-binding-parity)
-restent obligatoires : WorkContext/scratch/sampleInWorld avancés, sampler de
-MovementBuilder indépendant et checks riches des consommateurs historiques.
+#### Contexte et résultat requis
 
-#### Décisions avant code
+U03/U04/U19/U25 : un modèle hôte Java doit disposer des mêmes moyens coopératifs
+que MovementModel natif pour prédire, échantillonner et enclore : WorkContext
+réel avec crédits/scratch, et sampleInWorld avec monde cohérent. Le kernel reste
+seul propriétaire des calculs natifs ; ni budget fictif, scratch Java autonome,
+interpolation inventée ou physique dupliquée. La [parité](docs/kernel.md#movement-binding-parity)
+garde aussi le sampler indépendant de MovementBuilder et les checks riches
+historiques ouverts ; ne pas les supprimer du périmètre ou fermer le backlog.
 
-1. Hosted et HostedMove acceptent MovementModel. Les codecs emploient le handle
-commun existant ; aucune factory de jeu, description inventée ou alias ancien.
-Les restrictions T13 sur les modèles opaques restent natives.
-2. NativeMovementModel fournit le mécanisme commun de collecte des capsules :
-une visite synchrone de chaque slot réel via le prêt existant, contrôle READY/root
-et ABSENT, refus des autres statuts. Déduplication par identité Java, sans equals
-hôte, par IdentityHashMap ; liste immuable finale. N slots déjà plafonnés par les
-caps natifs ; refuser un compte négatif/non représentable avant allocation.
-Temps attendu O(N), temporaire/retenu O(H), H <= N ; coûts VM/hôte/algorithmes
-natifs exclus. Aucune registry persistante, résolution par clé ou modèle cloné.
-3. Le catalogue capture ses vrais slots après succès natif, sous sa limite
-maximumEntries et à partir du compte de son report. derive recapture le résultat
-natif : un remplacement retire l'ancienne racine. share partage la même liste
-immuable en O(1). close libère les refs après destruction native réussie. La
-sélection garde son share de disponibilité existant ; le profil capture seulement
-les modèles sélectionnés, principaux et de réparation, avec les nouveaux prêts.
-4. Chaque création et dérivation de profil capture ses slots, pas le builder ou
-l'ancien profil. Le compte natif est déjà borné par la configuration propriétaire ;
-le pointeur de compte temporaire est alloué dans le scope metadata existant.
-ProfileAccess prête le snapshot immuable aux plans/sessions/steering qui le
-conservent dans le retainedInputs existant jusqu'à destruction du plan.
-5. Un contexte de source physique conserve les racines du catalogue disponible
-que son propriétaire natif détient : ses propositions peuvent utiliser chacune
-de ses entrées. Ne pas confondre disponibilité avec sélection d'un profil.
-Le setup technique peut transmettre ce seul snapshot sans conserver les tables.
-Une requête agent remplace atomiquement ses snapshots de profil/connecteur
-uniquement après succès C. Ses plans/sessions capturent les snapshots de l'instant,
-pour survivre à une modification ultérieure de la requête. Conserver les racines
-de contexte sans conserver un catalogue ou profil Java fermé.
-6. Les gardes thread/réentrance et le nettoyage existant s'appliquent à la capture.
-Si celle-ci refuse après création C, détruire l'owner non publié ; aucune fuite
-ou publication partielle. Pas de renouvellement de crédits d'exécution.
+Socle **544dfd8fd**, poussé : [insertions Java communes et racines](docs/build.md#java-shared-model-insertion),
+ABI **24**, 462 FFM Java/OS, cap jextract65536. Les modèles capturés/traces se
+réinsèrent sans callbacks synthétiques ; les owners conservent les capsules
+initiales plutôt que des wrappers fermés. Ne pas restaurer le relais handle
+spécifique retiré ou les anciens DTO Request/Candidate/Sample/Coverage.
 
-Alternatives écartées : liste de wrappers dont close vide la racine, old profile
-ou catalogue complet retenu, map clé-modèle Java reproduisant le résolveur,
-recopie des traces et collecteur global. Le snapshot immuable conserve les seules
-capsules nécessaires aux slots réels ; le comptage des metadata reste distinct
-du travail natif, comme l'encodage Java. Aucun objectif CPU/GC global annoncé.
+#### Lecture initiale et prochaine action — audit du scope existant
 
-Sources primaires indépendantes relues avant code :
-[draft C++ shared_ptr](https://eel.is/c++draft/util.smartptr.shared),
+movement.h fournit predict/sample/bounds(WorkContext&) et sampleInWorld(candidate,
+elapsed, MovementWorld&, WorkContext&) avec fallback natif sample. host_movement.cpp
+n'override pas sampleInWorld ; invoke charge un dispatch puis le travail déclaré
+par le callback. Les callbacks C ne reçoivent que available/used. HostMovementModel
+Java suit ce protocole, sans QueryContext/scratch réel ni monde live de même rôle.
+Ces différences observées sont l'écart, pas un motif de nouveau moteur.
+
+Comparer d'abord ces propriétaires avec les mécanismes existants :
+transport/search_query.h et search_wire::SourceScope, movement/trajectory.h/.cpp,
+Java SearchCallback/QueryContext/TrajectoryCall, MovementWorld/PreparedMovementWire,
+HostCallbacks et les gardes de scopes imbriqués. Tracer consume/allocation,
+erreurs ignorées latched, expirations, thread/réentrance, relectures metadata,
+queries de pose/validation et sampling pendant la validation d'une trajectoire.
+Ne pas supposer qu'un token de trajectoire est toujours disponible ou autorisé
+pendant predict/bounds. Interdire les cycles de validation/préparation sans
+interdire les queries synchrones légitimes du modèle dans son monde.
+
+Écrire ici le contrat retenu avant code : moyens de requête du monde, ownership,
+unités, mémoire/travail, traduction des refus et diagnostic original ; au moins
+trois sources indépendantes, alternatives et limites. Rechercher une extension
+des scopes/protocoles existants avant d'ajouter des exports/records ou un owner.
+Décider explicitement de la migration de availableWork/Result.work afin de ne
+pas compter deux fois les consommations, créer un second budget ou conserver
+un chemin de compatibilité inutilisé. Une ABI modifiée coordonne header,
+layouts/probes, FFM local et consommateurs C/Java, sous le même cap de génération.
+Pas de régénération/rebuild pour une modification Java seule.
+
+Sources primaires à recontrôler selon la décision :
+[draft C++ memory_resource](https://eel.is/c++draft/mem.res),
 [Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html),
+[Oracle Arena 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html),
 [Arrow C Data Interface](https://arrow.apache.org/docs/format/CDataInterface.html).
-L'identité plutôt que equals suit aussi [IdentityHashMap](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/IdentityHashMap.html).
-Ces sources motivent partage/stubs/release/identité ; nos tests prouvent les lifetimes.
-Aucun code externe repris. Limites : confinement et monde hôte coopératif ; la
-capture ne rend pas une trace continue ni un modèle opaque modifiable.
+Linker et Arena appartiennent à une même source indépendante, pas deux travaux.
+Ces textes ne prouvent pas nos quotas ou lifetimes : les tests doivent les exercer.
+L'utilisateur a délégué ces décisions ; aucune nouvelle approbation d'architecture.
 
-#### Validation et prochaine action
+#### Qualification à définir avant tests
 
-Implémenter ces raccords puis enrichir les cinq catégories publiques
-MovementCatalogue : composition/contracts/resources/ownership/publication. Inclure
-captures déclarées/traces/hôtes, wrappers fermés, versions et remplacements,
-sélection et repair, refus de patches opaques, quotas exacts/réduits, thread,
-nettoyage sur refus, puis commandes/reçus statiques et réparables. Vérifier
-les snapshots internes de racines par identité pour éviter un test GC aléatoire.
-Régressions directes : SourceCompositionChain, PreparedMovementOwnership,
-GenericPreparationOwnership/Consumers, SteeringPhaseRegistryRealization/Continuation,
-SourceCompositionHostJourney/HostRefusals et MovementSourceOwnership/Publication :
-15 tâches par OS, noms exacts inscrits dans tools/test avant tests. Pas de nouvelle campagne C/ABI/génération, Studio ou Paper.
-Formatter Java épinglé, tokens/idempotence ; types qualifiés seulement imports.
-Compiler Windows puis Linux séquentiellement, tmp incrémental commun. Exclure
-compile tasks uniquement après compilation explicite inchangée.
+Trois à cinq catégories pertinentes pour les callbacks : valeurs/monde cohérent,
+contrats et refus, ressources exactes/réduites, ownership/scopes, consommateurs
+physiques jusqu'aux commandes/reçus. Inclure overspend/allocation échouée ignorée,
+callback qui lève, contexte/scratch après retour, mauvais thread, réentrance,
+révision monde changée, sampleInWorld distinct de sample et fallback explicite,
+callbacks après fermeture des captures/profils. Les métadonnées/capacités O(1)
+ne doivent pas recevoir implicitement un nouveau grant ou déclencher une actuation.
+Inscrire les noms exacts des seuls composants/régressions dans tools/test avant
+exécution ; pas de campagne générale Kernel/Studio/Paper. Les 15 tâches du lot
+précédent ne sont pas une obligation de répétition si leurs composants ne changent pas.
 
-Disque : réutiliser arbres/objets/libs/outils/classes/générations, aucun SDK copié
-ou rapport brut cumulé. Après jobs terminés, retirer seuls stashes/rapports
-régénérables et exes hors scope après contrôles canoniques/non suivis/non liés.
-Conserver FlameGraph, fixtures, licences, docs/edgn/steering.txt utilisateur et
-foxglove. Archiver résultat/limites dans docs/, commit/push segmentés, puis remplacer
-entièrement l'action courante. Ne pas fermer la parité ou le backlog prématurément.
+C++ : python tools/format_cpp.py --write puis --check épinglé, naming ciblé avec
+compilation DB existante, non-parsés explicites. Java : formatter épinglé,
+tokens/idempotence et types qualifiés seulement dans imports. Compiler Windows
+puis Linux séquentiellement, tmp incrémental encore commun. Exclure compile tasks
+seulement après compilation explicite inchangée. Pour une mutation native,
+reconstruire/relinker uniquement les cibles du scope, jamais tous les exes retirés.
+
+#### Ressources et fin de lot
+
+Build **3 676 327 029 octets logiques (3,68 Go)**. Les quatre exes catalogue/modèle
+retirés sont inactifs, leurs objets/libs/probes restent réutilisables : ne les
+relinker que si le nouveau scope les nécessite. Aucun SDK copié, rapport brut
+cumulatif ou téléchargement de source de production. Nettoyer les seuls stashes,
+rapports régénérables et exes hors scope après jobs terminés et contrôle canonique,
+non suivi/non lié. Conserver FlameGraph (115 SVG/folded build), fixtures, licences,
+steering.txt utilisateur et foxglove ; pas de tests hors tâche comme preuve.
+
+À qualification, archiver contexte/décisions/résultats/limites dans docs/, actualiser
+l'audit/backlog uniquement sur preuves, commit/push segmentés, puis remplacer
+entièrement cette action. Pas de journal de tâches terminées dans objectif.md.
