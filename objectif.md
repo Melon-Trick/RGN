@@ -2,8 +2,8 @@
 
 Conduire la refonte complète du [cahier des charges](cahier_des_charges.md), selon
 [l'organisation](docs/architecture.md) et les [contrats](docs/navigation.md).
-[Backlog global](remaining.md) : **17/22**, objectif actif. Un lot ciblé ne
-qualifie pas une famille entière ou le produit.
+[Backlog global](remaining.md) : **17/22**, objectif actif. Une validation ciblée
+ne qualifie ni une famille entière ni le produit.
 
 ## Tâche courante — T172 — Composition native et parité Java
 
@@ -13,96 +13,108 @@ qualifie pas une famille entière ou le produit.
 
 L'utilisateur autorise à refaire le binding et demande une architecture propre
 et complète. JNI direct est [retenu et sourcé](docs/architecture.md#jni-binding-refoundation).
-La [preuve P45](docs/build.md#jni-movement-foundation), commit c06eaf400, passe
-cinq catégories par OS ; elle reste un banc, pas une API de production.
-
 U03/U07/U14/U25 : le DSL, les modèles et les algorithmes restent C++. Java expose
-les mêmes choix, réglages, quotas, callbacks, pilotage et diagnostics. Ne pas
-réduire la parité au prototype de mouvement. Le produit public reste FFM/ABI25
-pendant la reconstruction, sans second backend de production sélectionnable.
-Préserver les contrats qualifiés comme oracle de migration.
+les mêmes choix, réglages, quotas, callbacks, pilotage et diagnostics.
 
-Le sampler indépendant PUBLIC et les checks physiques riches historiques sont
-encore ouverts : la sonde JNI ne les ferme pas. Le travail ABI26 non qualifié
-est dans le stash local b4fde60a02a142a1d5426a5faf1cb0bd23f39e3c, décrit dans docs/build.md ;
-ne pas le réappliquer aveuglément. Préserver steering.txt utilisateur et foxglove.
+Le [support commun](docs/build.md#jni-common-support), commit fd4395654, est
+consommé par le banc : propriétaires, références JNI, frames/diagnostics et
+QueryContext réel. Le produit public reste FFM/ABI25 pendant la reconstruction,
+sans backend de production sélectionnable. Préserver ses contrats comme oracle.
+Sampler indépendant PUBLIC et checks physiques riches restent ouverts.
+L'essai ABI26 non qualifié reste dans le stash local
+b4fde60a02a142a1d5426a5faf1cb0bd23f39e3c ; sa provenance est dans docs/build.md.
+Ne pas le réappliquer aveuglément.
 
-#### Première unité : propriétaires et famille mouvement avec ses consommateurs
+#### Étape active — raccord public et fermeture des dépendances
 
-Avant code, relever les dépendances réelles entre MovementModel/HostMovementModel,
-préparation/candidats, catalogue, profil, contexte, plans/sessions, exécution et
-steering. Identifier les captures à faire migrer ensemble : déplacer le handle
-du modèle seul tout en laissant les consumers attendre RgnMovementModel serait
-une nouvelle adaptation intermédiaire. Consigner cette fermeture de dépendances
-dans docs/architecture.md, sans nouveau document de tickets ou stratégie.
+L'[audit](docs/architecture.md#jni-common-support) identifie onze consommateurs
+directs des racines/prêts et leur fermeture native : modèles/candidats,
+catalogues/profils, contextes/agents, plans/sessions, engagements et suivi.
+Il identifie aussi une dépendance nécessaire des callbacks : les helpers
+Vec3/Bounds/rotations passent encore par GeometryOperations/FFM et le chargeur.
 
-Puis réaliser les mécanismes communs JNI et le raccord de cette unité fermée,
-en adaptant les vrais services C++ existants. Ne pas promouvoir le banc tel quel :
-ses pointeurs privés, close sur thread propriétaire, petits retours de fixture
-et accès scratch JNI par octet ne sont pas un contrat de production.
+Commencer le raccord PUBLIC par ces valeurs et le chargement/version du produit,
+puis porter le graphe de propriétaires fermé. Cette coupe sans handle évite
+une passerelle RgnMovementModel temporaire et prépare les callbacks réels ;
+elle ne réduit pas l'objectif de migration complète.
 
-#### Décisions, alternatives et points à résoudre avant leur implémentation
+Prochaine action : lire intégralement GeometryOperations, RotationWire,
+PlacementRotation/Rotation, PlanarControls et les settings/frames géométriques
+concernés ; relever les consommateurs et tâches de régression. Inspecter le
+build Java/CMake, le packaging et NativeLibrary AVANT d'ajouter les terminaux JNI.
+Documenter les décisions nouvelles ici avant code : objets/records typés,
+références locales bornées, génération javac -h, compatibilité de version,
+chargement unique et construction ciblée de la bibliothèque partagée.
+Garder un seul kernel dans la bibliothèque du produit ; supprimer les anciens
+helpers Java/registrations FFM qui perdent leurs usages, sans toucher aux ABI/
+contrats C encore effectivement consommés pendant la migration.
+Aucun calcul géométrique ou algorithme recopié en Java.
 
-Organisation : support JNI technique commun ; adaptateurs par famille ; valeurs
-et façade Java fluide ; kernel inchangé sauf besoin public réellement démontré.
-Pas de deuxième graphe de propriétaires Java, registre de racines par consumer,
-nouvel interpréteur, ABI C réencodée ou méga-interface métier dans support.
+#### Contrats à appliquer pendant la suite
 
-Les callbacks sont possédés auprès des objets natifs partagés. Résoudre explicitement
-durées de vie, destruction sur thread Java attaché, exception originale, bornes
-de références locales/globales, cycles et fermeture. Aucun JNIEnv conservé entre
-appels ou transporté entre threads. Aucun callback de navigation déclenché par
-un destructeur technique. Distinguer garanties natives et mémoire de la JVM.
+Organisation : support JNI commun ; adaptateurs par famille ; valeurs et DSL
+Java ; kernel inchangé sauf besoin public démontré. Call/invoke protège les
+opérations propriétaires ; invokeValue permet les valeurs pures dans un callback.
+Ne pas utiliser la barrière propriétaire pour toutes les fonctions JNI.
 
-Résoudre la surface scratch commune avant de changer QueryContext : comparer
-vues typées vérifiées sur buffer privé avec opérations bulk, et conservation
-du seul MemorySegment sous scope emprunté (mémoire, sans Linker FFM). Aucun buffer
-brut périmable ne doit s'échapper ; éviter une traversée JNI par octet en usage
-normal. La preuve de quota court et de refus ignoré reste un critère, sans
-renouveler les crédits ou affaiblir la validation.
+QueryContext conserve MemorySegment/Arena pour les accès mémoire vérifiés, sans
+Linker/stub FFM et sans JNI par octet. L'arena Java ferme les vues avant libération
+C++. Un refus natif reste mémorisé même si l'hôte l'intercepte. La première
+exception hôte conserve son identité après PopLocalFrame et ne doit pas être
+confondue avec notre exception technique de quota. Pas de crédits renouvelés.
 
-Établir les quotas retenus de création/capture et les statistiques honnêtes :
-la factory de fixture n'en prouve aucun. Réutiliser les mécanismes standard et
-les propriétaires du kernel, pas un framework de handles non borné.
-Prévoir chargement/version de bibliothèque et packaging reproductible, sans
-copies SDK ou extractions cumulatives à chaque échec.
+Les captures natives retiennent les callbacks auprès de leurs vrais objets
+partagés ; aucune liste de racines Java par consumer. JavaVM est conservée,
+JNIEnv est obtenu par thread/appel. La VM survit aux références ; le nettoyage
+peut attacher/détacher temporairement son thread, sans callback métier.
+Résoudre cycles, quotas retenus de création/capture et statistiques exactes
+dans les propriétaires publics. Mémoire JVM et contrôle d'allocateur distincts.
 
-Fondements relus pour la décision générale :
-[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
-[draft C++ shared_ptr](https://eel.is/c++draft/util.smartptr.shared),
+La factory privée de fixture retournant un entier avant new Model n'est pas un
+modèle de publication : la vraie factory doit conserver le propriétaire C++
+jusqu'à construction/publication Java réussie, y compris en cas d'OOM.
+Les quotas réels du MovementBuilder/sampler indépendant doivent être réglés
+avant le terminal public ; ne pas fabriquer une limite à partir d'un sizeof
+inconnu ou déguiser le sampler en HostMovementModel.
+
+Fondements indépendants relus : [Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/functions.html),
+[draft C++ shared_ptr/PMR](https://eel.is/c++draft/util.smartptr.shared),
 [SWIG Java/directors](https://www.swig.org/Doc4.4/Java.html).
-Alternatives génération/runtime :
-[JavaCPP](https://bytedeco.org/javacpp/apidocs/org/bytedeco/javacpp/package-summary.html).
-Pour chaque choix nouveau ci-dessus, compléter avec les sections primaires
-pertinentes, alternatives et limites AVANT code ; trois travaux indépendants,
-pas trois pages Oracle. Pas de demande de validation d'architecture supplémentaire.
+Compléments Oracle, non indépendants : Invocation API, MemorySegment/Arena et
+javac -h. Alternatives génération/runtime : JavaCPP, pas de dépendance ajoutée.
+Compléter les sources primaires pertinentes pour chaque décision nouvelle,
+avec alternatives/limites AVANT code. Trois travaux indépendants ; aucune
+nouvelle demande de validation d'architecture dans ce périmètre.
 
 #### Qualification et fin de tâche
 
-Fixer les noms exacts du scope dans tools/test/DEVELOPMENT.md avant exécution.
-Trois à cinq catégories significatives par comportement, Windows puis Linux,
-sur les API réellement migrées et leurs consommateurs directs. Préserver
-préparation/validation physique, captures fermables, budgets exacts/courts et
-refus ignorés, callbacks/causes/scopes/threads, commandes et reçus réels.
+Fixer les noms exacts des tests dans tools/test/DEVELOPMENT.md avant exécution :
+seulement composant modifié et régressions directes, trois à cinq catégories
+par comportement, Windows puis Linux. Public : tester les vraies méthodes Java
+et leurs consommateurs, pas seulement des signatures ou un accès interne.
 
--Xcheck:jni, signatures javac -h et probes de version ; formatter C++ épinglé
-write/check, naming sur DB ciblées avec non-parsés explicites ; Java formatage,
-tokens/idempotence/imports. Pas de campagne générale ou benchmark sans changement
-pertinent. Aucun gain CPU/RSS supposé ; mesurer des parcours comparables si avancé.
+-Xcheck:jni, headers javac -h et version ; C++ formatter épinglé write/check,
+naming sur DB ciblées APRÈS génération des headers terminée, non-parsés explicites.
+Java formatage/tokens/idempotence/imports. Aucun build simultané Windows/Linux
+de la compilation Java partagée. Kernel inchangé : réutiliser configuration/
+archive et construire les seules cibles sélectionnées ; pas de relink massif
+des anciens tests. Aucun SDK copié ou cache/report par essai.
 
-Après l'unité mouvement, poursuivre les autres familles/DSL et consommateurs
-jusqu'à parité, packaging/CI migrés et suppression des chemins FFM/C devenus
-inutiles. Avant retrait, auditer builds, scripts, CI, docs et tests ; garder
-licences/provenance. Adapter puis retirer la fixture technique doublonnante.
-Pas d'alias morts, de fonctions non implémentées exposées ou de faux succès.
+Puis poursuivre modèles, catalogue/profil, source/préparation, plans/sessions,
+search/incremental, smoothing/steering/avoidance, coordination, DSL et consommateurs
+jusqu'à parité. Auditer builds/CI/scripts/tests/docs avant suppression des chemins
+FFM/C devenus inutiles. Garder licences/provenance ; adapter puis retirer la
+fixture technique doublonnante. Pas d'alias mort, fonction factice ou faux succès.
 
-À chaque unité validée : archiver contexte/décisions/résultats/limites dans docs/,
-commit/push segmentés puis remplacer le bloc courant. Le backlog ne bouge que
-sur les obligations effectivement closes.
+À chaque unité validée : contexte/décisions/résultats/limites dans docs/,
+commit/push segmentés puis remplacer le contexte courant. Le backlog ne bouge
+que sur les obligations closes. Pas de qualification globale ou gain CPU/RSS
+supposé ; mesurer des parcours comparables si une amélioration est avancée.
 
 #### Ressources
 
-Réutiliser les arbres/archives/classes/outils configurés. P45 ajoute 4,40 Mo
-d'arbres natifs JNI, sans SDK ou archive brute. Garder FlameGraph et fixtures.
-Retirer seulement les sorties inactives, après jobs terminés et contrôles
-canoniques/non liés/non suivis. Pas de cache/report/runtime IO implicite.
+Arbres JNI du banc : 5,94 Mo, objets/bibliothèques/configuration compris, sans
+archive brute ou copie SDK. Réutiliser les outils/objets/libs/classes configurés.
+Garder FlameGraph et fixtures. Préserver steering.txt utilisateur et foxglove.
+Retirer seulement les sorties inactives après jobs terminés et vérifications
+canoniques/non liées/non suivies. Pas d'IO runtime implicite.
