@@ -16063,11 +16063,11 @@ qualifient pas tous les domaines/agents ni toutes les capacités restantes.
 
 Lecture du 12 novembre 2026, socle 45dc4eff9 : les sept headers publics movement
 sont comparés aux propriétaires C/Java et aux consommateurs existants. Ce tableau
-est actualisé après le terminal C de P44d. Il ne transforme pas les résultats des lots précédents
+est actualisé après le terminal C et sa façade Java générique de P44d. Il ne transforme pas les résultats des lots précédents
 en campagne globale.
 Le [propriétaire C commun des modèles](build.md#shared-movement-model-owner)
 (ABI 21) partage déclarations, traces et callbacks hôtes. Ce préalable qualifié
-ne ferme pas les écarts de préparation générique décrits ci-dessous.
+ne suffit pas à prouver toute la parité décrite ci-dessous.
 
 | Contrat C++ | Raccord observé | Conclusion et limites |
 | --- | --- | --- |
@@ -16076,9 +16076,9 @@ ne ferme pas les écarts de préparation générique décrits ci-dessous.
 | MovementWorld : revision/gravity/samplePose/validate | World/hosts et HostWorld ; HostCallbacks.validator encode RgnValidatePhase | Révision/gravité et services de pose existent. P44b raccorde MovementValidator.WithTrajectory à la trajectoire native, sample complet/contact, bounds d'intervalle et contexte work/scratch ; [qualification ciblée](build.md#shared-physical-trajectory). La géométrie et le certificat du corps restent la responsabilité du validateur hôte |
 | prepareMovement/sampleMovement | Préparation native dans les builders/sources, préparation de séquence Java et samplePending d'exécution | Les workflows utilisent le noyau commun. Pas de façade générique directe démontrée pour préparer un candidat de modèle arbitraire puis l'échantillonner avant admission avec ses statistiques complètes ; samplePending ne remplace pas ce contrat |
 | movement_builder.h | MovementCatalogue.Description, requêtes/configuration de mouvements, makeModel | Les blocs de description (limites, métrique, objectif, contacts, transfert, contrôle, pose) ont des codecs existants ; le record historique CubicMovement n'en est pas toute la surface. La surcharge build avec MovementPoseSampler indépendant reste à comparer, sans la confondre avec le service de pose du monde |
-| movement_catalogue.h | MovementCatalogue et NativeMovementCatalogue ; [lot catalogue](#java-movement-catalogue) | Versions, sélection explicite, descriptions/hôtes, générations et quotas sont raccordés. Le Java possède des handles/share bornés plutôt que des spans empruntés ; cette différence de lifetime est intentionnelle et documentée dans le lot |
-| movement_sequence.h | MovementPreparation.prepare, MovementSequenceRequest, declared_sequence.cpp et [terminal C générique](build.md#generic-movement-preparation) | Le terminal C générique expose modèles communs, queries/états par phase, pose et statistiques/provenance complètes, sous le même plan/autorité. **Écart Java restant :** son terminal public accepte encore listes cubiques/échantillonnées et endpoints décrits ; modèles communs/queries et diagnostics natifs complets restent à exposer. Les sources/contextes plus riches ne prouvent pas sa parité directe |
-| sampled_movement.h | SampledMovement/Step, convertSampledMove, rgnPrepareGroundSequenceWithSamples | États, sweeps de tick, coût/priorité, contact et cap de modèle rejoignent makeSampledMovement. L'hôte demeure responsable du balayage intra-tick et des effets physiques ; aucune interpolation continue n'est inventée |
+| movement_catalogue.h | MovementCatalogue et NativeMovementCatalogue ; [lot catalogue](#java-movement-catalogue) et capture model(key, limites) | Versions, sélection explicite, descriptions/hôtes, générations et quotas sont raccordés. La capture fournit le MovementModel commun, indépendant du handle de catalogue. L'insertion Java d'un modèle commun capturé/échantillonné reste à comparer : Hosted et HostedMove demandent encore HostMovementModel. Les handles/share bornés remplacent intentionnellement les spans empruntés |
+| movement_sequence.h | MovementPreparation.Request/Phase/Target, MovementEndpointQueries et [façade Java générique](build.md#java-generic-movement-preparation) | Modèles communs, queries live ou états par phase, pose existante et statistiques/provenance complètes sont exposés sous le même NativePlan/MovementExecution. Rapports copiés après admission, refus sans plan partiel et roots après fermeture des entrées sont qualifiés. MovementSequenceRequest reste une commodité du même helper natif ; cela ne ferme pas la préparation individuelle |
+| sampled_movement.h | SampledMovement/Step, convertSampledMove, rgnPrepareGroundSequenceWithSamples et MovementModel.sampled | États, sweeps de tick, coût/priorité, contact et cap de modèle rejoignent makeSampledMovement. La factory Java du modèle appelle le C natif, possède la trace et expose ses diagnostics sous caps distincts. L'hôte demeure responsable du balayage intra-tick et des effets physiques ; aucune interpolation continue n'est inventée |
 | engagement.h | executionEngagement dans execution.cpp, coordination_phase.cpp/trace_proof.cpp ; C et Java P44c | Capture/observation/reçu/remaining/bounds/destruction sont [raccordés en C](build.md#retained-movement-engagement-transport) et dans la [façade Java](build.md#java-movement-engagement), avec modèle partagé, grants, diagnostics et racine du modèle hôte conservée. Le getter C++ model() fournit un emprunt en lecture au bridge, sans pointeur public Java. Garder un engagement ne prolonge jamais une autorité |
 | anchor_boundary.h | MovementTrajectory.checkAnchorBoundary délègue au checkAnchorBoundary natif via le même emprunt | P44b conserve révision, subdivision, couverture, refus et quotas. Ce check de sphère sur toute la trajectoire porte sur le point de référence ; AnchorValidator Java valide toujours un état exact. Aucun des deux ne remplace une preuve de corps/contact |
 
@@ -16088,12 +16088,15 @@ avec SourceScope. Les exports steering sample/bounds consommés délèguent au m
 mécanisme. La vue Java expire au retour et refuse hors thread ou pendant une
 query de modèle/pose. Aucun second owner de trajectoire ou protocole de budget.
 
-Les erreurs de préparation, refus, couverture et statistiques ne sont pas tous
-représentés par NavigationPlan.Report(status/work/phases/cost/duration). L'audit
-garde ces distinctions ouvertes ; aucune absence de champ n'est déclarée bénigne
-uniquement parce que les trajets existants passent. Après les raccords de
-trajectoire et des engagements conservés, la préparation directe générique et
-ses diagnostics restent dans la même obligation de parité.
+NavigationPlan.Report(status/work/phases/cost/duration) ne remplace pas les
+diagnostics spécialisés. MovementPreparation.Report conserve maintenant les facts
+complets de séquence et NavigationPlan.preparation les copie après admission.
+MovementRefusal est le catalogue fermé commun à préparation et trajectoire,
+avec tags explicites. La préparation individuelle/statistiques, l'override
+sampleInWorld et le WorkContext direct des modèles hôtes, le sampler indépendant
+du builder, l'insertion de modèles communs et la richesse du résultat
+MovementWorld.validate restent à auditer. Aucune absence de champ n'est déclarée
+bénigne parce que les trajets existants passent. Le backlog reste **17/22**.
 
 Le [préalable de filtres jextract](build.md#jextract-record-selection) a libéré de
 la marge sans changer sa surface ni son ABI. Le raccord P44b utilise cette marge

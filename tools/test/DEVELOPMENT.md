@@ -1,3 +1,12 @@
+<!-- Scope courant : T172 P44d, façade Java générique -->
+Java : GenericPreparation cinq catégories (values/contracts/resources/ownership/
+consumers), Trajectory cinq, EngagementOwnership, MovementCatalogueOwnership,
+SourceCompositionChain, SampledSearch et NativeAbi. Natif/généré ABI22 inchangés :
+exclure buildNative/generateFfm ; pas de relink des anciens exes. Compiler/tester
+Windows puis Linux séquentiellement (tmp Java partagé). Formatter Java avec
+conservation tokens/idempotence ; pas de campagne Kernel/Studio/Paper/C générale.
+Les nouveaux tests exercent les callbacks, roots après fermeture et reçus natifs.
+
 <!-- Scope courant : T172 P44d, préparation C générique -->
 C : movement-preparation cinq catégories ; régressions engagement ownership/consumers,
 trajectory cinq catégories (codec partagé), ground-contract (séquences historiques).

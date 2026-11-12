@@ -14,24 +14,10 @@ import rgn.support.Status;
  * other than REFUSED/UNSUPPORTED latch for this validation even if the host returns READY.
  * A geometric refusal or unresolved coverage remains a diagnostic, not a certificate. */
 public interface MovementTrajectory extends QueryContext {
-    enum Refusal {
-        NONE,
-        DURATION,
-        RANGE,
-        VELOCITY,
-        ACCELERATION,
-        LAUNCH,
-        LANDING,
-        SUPPORT,
-        COLLISION,
-        CAPABILITY,
-        COVERAGE,
-        ENDPOINT
-    }
     enum Coverage { ENDPOINTS, WHOLE_MOVEMENT }
     record Sample(State state, Vec3 acceleration, boolean hasContact) {}
     /** Boundary diagnostic from the native algorithm, never a body or execution certificate. */
-    record Check(Refusal refusal, Coverage coverage, Revision source) {}
+    record Check(MovementRefusal refusal, Coverage coverage, Revision source) {}
     record AnchorBoundary(Vec3 center, double radius, long maximumSubdivision, Revision source) {
         public AnchorBoundary {
             if (maximumSubdivision < 0)

@@ -107,3 +107,57 @@ steering.txt utilisateur et foxglove. Ne pas effacer les ressources utilisateur.
 À qualification : archiver contexte, décisions, résultats et limites dans docs/,
 mettre à jour audit/backlog sans cocher une obligation non prouvée, commit/push
 segmentés, puis remplacer entièrement cette action. L'objectif global reste actif.
+
+
+#### Décisions avant code — façade Java commune
+
+MovementModel devient le contrat commun de handle (Info et close) ; HostMovementModel
+le spécialise pour les callbacks déjà présents. NativeMovementModel centralise
+thread/arena/handle/borrow/close ; NativeHostMovementModel le spécialise sans recopier
+ce protocole. Le collecteur de prêt conserve son scope court mais emploie le
+PlanningException commun plutôt qu'EngagementException ; l'engagement adapte déjà
+ces erreurs à sa frontière. Le native close garde l'owner initial des stubs en vie,
+les captures ordinaires libèrent leurs références indépendamment.
+
+Le catalogue propose une capture model(key, limites), qui appelle l'export existant
+et conserve seulement la capsule de callbacks sélectionnée. La trace a sa factory
+native avec source/corps/caps explicites ; pas de catalogue temporaire à clé magique.
+Les résultats Build/Info conservent statut, détail et compteurs réels. Les octets du
+handle ne deviennent pas une mesure transitive des modèles partagés ou du RSS.
+
+Ajouter Request/Phase/Target/Limits/Report/Result à MovementPreparation (famille
+preparation), avec modèle commun, objectif/endpoint/query typés, provider live et
+PoseSampler déjà existant. L'ancien MovementSequenceRequest reste une commodité
+sur le helper natif commun, sans algorithme Java. Le terminal générique rend un
+Result avec rapport complet, plan optionnel et cause hôte ; les faits de préparation
+sont aussi accessibles depuis NavigationPlan. NativePlan.open reste l'unique owner,
+son rapport standard est alimenté par conversion des facts, sans calcul de trajet.
+
+La liste de phases est capturée sous limite de compte et borne wire avant allocation.
+Chaque phase conserve dans le plan la capsule initiale de stubs, pas le wrapper de
+handle dont close pourrait vider sa racine. Coût O(P) refs/writes pour P phases,
+sous maximumPhases et maximumWireBytes ; modèles/hôte/VM/allocateur restent séparés.
+Les slots fixes NativePlan sont comptés dans le payload annoncé. Les callbacks
+endpoint/pose/validation vivent dans l'arena du plan ; ils ne retiennent ni buffers
+C empruntés ni request entière. Échecs atomiques via le finally de NativePlan.
+
+Les callbacks endpoint réutilisent SearchCallback/QueryContext et un View ne
+présentant que crédits/scratch ; pas de second quota ou token registry. Un slot
+Revision alloué une fois dans l'arena du plan sert à toutes les métadonnées, sous
+confinement/non-réentrance. HostCallbacks conserve les causes et protège les resets
+actifs. Les valeurs de contexte sont copiées avant la callback hôte ; son scope
+expire en sortie. OrientedFollowingWire écrit le sampler de pose existant.
+
+MovementRefusal sort de MovementTrajectory.Refusal pour être le catalogue fermé
+commun à trajectoire et préparation, comme MovementStatus. Codec unique dans
+MovementWire pour lecture/écriture, tags explicites sans ordinal ni alias obsolète.
+Les consumers et régressions directs migrent ensemble.
+
+Sources indépendantes relues : draft C++ shared_ptr, Oracle Linker/Arena 25 et
+Arrow C Data Interface cités ci-dessus : partage/libération, stubs liés à une arena,
+responsabilité de release explicite entre runtimes. Elles motivent le propriétaire
+commun et le prêt minimal, pas une copie du protocole Arrow. Alternatives écartées :
+deux protocoles close, catalogue entier retenu, wrapper vidé gardé comme seule racine,
+slot metadata alloué à chaque lecture, arena/registry globale ou calcul physique Java.
+Limites : host coopératif, ses captures et allocations exclues, conformité individuelle
+MovementPreparation encore à auditer ; le Result n'est pas un permis après mutation.

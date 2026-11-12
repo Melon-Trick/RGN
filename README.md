@@ -42,7 +42,9 @@ prépare le raccord générique : captures de catalogue et traces utilisent le m
 handle que les callbacks hôtes ; fermeture et prêts restent explicites.
 Le [terminal de préparation générique C](docs/build.md#generic-movement-preparation)
 compose ces modèles avec endpoints déclarés/requêtes hôtes, pose et diagnostics natifs ;
-sa façade Java publique reste à raccorder.
+sa [façade Java générique](docs/build.md#java-generic-movement-preparation) est
+qualifiée avec modèles partagés, queries live, diagnostics et reçus natifs.
+La préparation individuelle et les capacités avancées restent dans l'audit de parité.
 Le [transport C d'engagement conservé](docs/build.md#retained-movement-engagement-transport)
 et sa [façade Java](docs/build.md#java-movement-engagement) permettent d'interroger
 le modèle après fermeture du plan, sans prolonger son autorité. La capture Java

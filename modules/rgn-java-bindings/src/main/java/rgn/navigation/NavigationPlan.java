@@ -14,6 +14,7 @@ import rgn.navigation.profile.ProfileComposition;
 import rgn.support.Revision;
 import rgn.navigation.context.NavigationSourceComposition.Statistics;
 import rgn.support.Status;
+import rgn.movement.preparation.MovementPreparation;
 
 /** Owner-thread prepared plan, with one observed execution authority at most. */
 public interface NavigationPlan extends AutoCloseable {
@@ -26,25 +27,23 @@ public interface NavigationPlan extends AutoCloseable {
         private final Optional<ProfileComposition.Report> compositionReport;
 
         /** Construct a diagnostic; this exception grants no native capability. */
-        public PlanningException(Report report, Throwable cause) {
-            this(report, cause, null);
-        }
+        public PlanningException(Report report, Throwable cause) { this(report, cause, null); }
 
-        public PlanningException(
-            Report report, Throwable cause, MovementRequest.Report movementRequestReport) {
+        public PlanningException(Report report, Throwable cause,
+                                 MovementRequest.Report movementRequestReport) {
             this(report, cause, movementRequestReport, null);
         }
 
         public PlanningException(Report report, Throwable cause,
-            MovementRequest.Report movementRequestReport,
-            NavigationSections.Report sectionRequestReport) {
+                                 MovementRequest.Report movementRequestReport,
+                                 NavigationSections.Report sectionRequestReport) {
             this(report, cause, movementRequestReport, sectionRequestReport, null);
         }
 
         public PlanningException(Report report, Throwable cause,
-            MovementRequest.Report movementRequestReport,
-            NavigationSections.Report sectionRequestReport,
-            ProfileComposition.Report compositionReport) {
+                                 MovementRequest.Report movementRequestReport,
+                                 NavigationSections.Report sectionRequestReport,
+                                 ProfileComposition.Report compositionReport) {
             super("RGN planning: " + report.status(), cause);
             this.compositionReport = Optional.ofNullable(compositionReport);
             this.sectionRequestReport = Optional.ofNullable(sectionRequestReport);
@@ -52,9 +51,7 @@ public interface NavigationPlan extends AutoCloseable {
             this.report = report;
         }
 
-        public Optional<ProfileComposition.Report> compositionReport() {
-            return compositionReport;
-        }
+        public Optional<ProfileComposition.Report> compositionReport() { return compositionReport; }
 
         public Optional<NavigationSections.Report> sectionRequestReport() {
             return sectionRequestReport;
@@ -64,13 +61,13 @@ public interface NavigationPlan extends AutoCloseable {
             return movementRequestReport;
         }
 
-        public Report report() {
-            return report;
-        }
+        public Report report() { return report; }
     }
 
     /** Empty for sources outside native composition. Counters describe opening only. */
     public Optional<Statistics> sourceComposition();
+    /** Copied native preparation facts, when produced by the generic terminal. */
+    Optional<MovementPreparation.Report> preparation();
     public Report report();
     public Report advance(long maximumExpansions);
     /** Cancel preparation before admission, leaving this handle open for inspection. */
@@ -82,7 +79,8 @@ public interface NavigationPlan extends AutoCloseable {
     /** Bind the configured HOST pass to this transaction before execution transfer. */
     public PlanSmoothing.Report smooth(PlanSmoothing.Input input, SmoothingPass.Strategy strategy);
     /** Apply the profile's ordered pass keys using this synchronously borrowed registry. */
-    public PlanSmoothing.Report smoothWithRegistry(PlanSmoothing.Input input, SmoothingRegistry registry);
+    public PlanSmoothing.Report smoothWithRegistry(PlanSmoothing.Input input,
+                                                   SmoothingRegistry registry);
     /** Transfer this prepared plan to its single execution authority. */
     public MovementExecution admit(Revision execution);
     public Optional<PathFollowing.Guide> followingGuide();

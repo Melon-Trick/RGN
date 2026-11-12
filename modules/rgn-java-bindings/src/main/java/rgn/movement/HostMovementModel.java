@@ -8,7 +8,7 @@ import rgn.support.Revision;
 import rgn.support.Status;
 
 /** An owner-thread movement model with an immutable definition and synchronous callbacks. */
-public interface HostMovementModel extends AutoCloseable {
+public interface HostMovementModel extends MovementModel {
     record Request(State initial, State terminal, long body, double duration) {}
 
     record Candidate(MovementPhase phase, Revision source, long body, int priority) {}
@@ -51,26 +51,24 @@ public interface HostMovementModel extends AutoCloseable {
         Result<Bounds> bounds(Candidate candidate, double begin, double end, long availableWork);
 
         /** Pure constant-time check of an advance interval. The default accepts continuous time. */
-        default boolean supportsAdvance(double begin, double end) {
-            return true;
-        }
+        default boolean supportsAdvance(double begin, double end) { return true; }
     }
 
     /** The native byte cap excludes allocator metadata and the host's storage. */
-    static HostMovementModel create(Revision model, boolean passiveTranslation,
-                                    long maximumBytes, Callbacks callbacks) {
+    static HostMovementModel create(Revision model, boolean passiveTranslation, long maximumBytes,
+                                    Callbacks callbacks) {
         return create(model, passiveTranslation, maximumBytes, callbacks, Capabilities.NONE);
     }
 
     /** Capabilities are bound for the lifetime of this native model. */
     static HostMovementModel create(Revision model, boolean passiveTranslation, long maximumBytes,
                                     Callbacks callbacks, Capabilities capabilities) {
-        return NativeHostMovementModel.create(model, passiveTranslation, maximumBytes, callbacks, capabilities);
+        return NativeHostMovementModel.create(model, passiveTranslation, maximumBytes, callbacks,
+                                              capabilities);
     }
 
     long retainedBytes();
 
     /** Close after every dependent native profile, request, plan and session has released the model. */
-    @Override
-    void close();
+    @Override void close();
 }

@@ -20,7 +20,6 @@ import rgn.movement.MovementValidator;
 import rgn.movement.preparation.MovementPreparation;
 import rgn.movement.preparation.MovementSequenceRequest;
 import rgn.navigation.NavigationPlan.PlanningException;
-import rgn.navigation.NavigationPlan.Report;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.search.SampledSearchRequest;
 import rgn.support.Status;
@@ -35,14 +34,15 @@ public final class NativeMovementPreparation implements MovementPreparation {
         var moves = request.moves();
         int nodeCount = nodes.size();
         int moveCount = moves.size();
-        if (request.start() < 0 || request.start() >= nodeCount || request.goal() < 0
-            || request.goal() >= nodeCount) {
-            throw new PlanningException(new Report(Status.INVALID, 0, 0, 0, 0), null);
+        if (request.start() < 0 || request.start() >= nodeCount || request.goal() < 0 ||
+            request.goal() >= nodeCount) {
+            throw new PlanningException(new NavigationPlan.Report(Status.INVALID, 0, 0, 0, 0),
+                                        null);
         }
         var limits = request.limits().sequence();
         long wireBytes = RgnSampledNode.sizeof() * nodeCount + RgnSampledMove.sizeof() * moveCount;
-        if (wireBytes > limits.inputBytes() || nodeCount > request.limits().sourceStates()
-            || moveCount > limits.movementChoices()) {
+        if (wireBytes > limits.inputBytes() || nodeCount > request.limits().sourceStates() ||
+            moveCount > limits.movementChoices()) {
             throw BindingFailures.inputLimit();
         }
         long remaining = limits.inputBytes() - wireBytes;
@@ -66,9 +66,9 @@ public final class NativeMovementPreparation implements MovementPreparation {
             var stepData = RgnSampledStep.allocateArray(stepCount, call);
             SampledSearchWire.writeGraph(nodes, nodeData, nodeCount, edgeData, totalEdges);
             PreparationWire.writeSampled(moves, moveData, moveCount, stepData, stepCount);
-            return RgnNative.rgnOpenSampledSearch(input, nodeData, nodeCount, request.start(),
-                request.goal(), edgeData, totalEdges, moveData, moveCount, stepData, stepCount,
-                callbacks, result, report);
+            return RgnNative.rgnOpenSampledSearch(
+                input, nodeData, nodeCount, request.start(), request.goal(), edgeData, totalEdges,
+                moveData, moveCount, stepData, stepCount, callbacks, result, report);
         });
     }
 
@@ -80,11 +80,11 @@ public final class NativeMovementPreparation implements MovementPreparation {
         int sampledCount = sampled.size();
         int phaseCount = phases.size();
         var limits = request.limits();
-        long wireBytes = RgnMove.sizeof() * moveCount + RgnDeclaredPhase.sizeof() * phaseCount
-            + RgnSampledMove.sizeof() * sampledCount;
-        if (wireBytes > limits.inputBytes()
-            || (long) moveCount + sampledCount > limits.movementChoices()
-            || phaseCount > limits.sequencePhases()) {
+        long wireBytes = RgnMove.sizeof() * moveCount + RgnDeclaredPhase.sizeof() * phaseCount +
+                         RgnSampledMove.sizeof() * sampledCount;
+        if (wireBytes > limits.inputBytes() ||
+            (long)moveCount + sampledCount > limits.movementChoices() ||
+            phaseCount > limits.sequencePhases()) {
             throw BindingFailures.inputLimit();
         }
         long stepCount = PreparationWire.sampledStepCount(sampled, limits.inputBytes() - wireBytes);
@@ -99,14 +99,14 @@ public final class NativeMovementPreparation implements MovementPreparation {
             var encodedMoves = MovementWire.moves(call, moves, moveCount);
             if (sampledCount == 0) {
                 return RgnNative.rgnPrepareGroundSequence(input, encodedMoves, moveCount, phaseData,
-                    phaseCount, callbacks, result, report);
+                                                          phaseCount, callbacks, result, report);
             }
             var sampledData = RgnSampledMove.allocateArray(sampledCount, call);
             var stepData = RgnSampledStep.allocateArray(stepCount, call);
             PreparationWire.writeSampled(sampled, sampledData, sampledCount, stepData, stepCount);
-            return RgnNative.rgnPrepareGroundSequenceWithSamples(input, encodedMoves, moveCount,
-                sampledData, sampledCount, stepData, stepCount, phaseData, phaseCount, callbacks,
-                result, report);
+            return RgnNative.rgnPrepareGroundSequenceWithSamples(
+                input, encodedMoves, moveCount, sampledData, sampledCount, stepData, stepCount,
+                phaseData, phaseCount, callbacks, result, report);
         });
     }
 
@@ -118,8 +118,8 @@ public final class NativeMovementPreparation implements MovementPreparation {
     private NavigationPlan openNative(MovementValidator host, OpenPreparation prepare) {
         Objects.requireNonNull(host);
         return NativePlan.open(false, (call, lifetime, callback, handle, report) -> {
-            return prepare.open(
-                call, callback.preparationHost(call, host, lifetime), handle, report);
+            return prepare.open(call, callback.preparationHost(call, host, lifetime), handle,
+                                report);
         });
     }
 }

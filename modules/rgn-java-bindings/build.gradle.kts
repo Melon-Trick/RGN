@@ -711,7 +711,7 @@ sourceSets.main {
     java.srcDir(generateFfm)
     java.destinationDirectory.set(layout.buildDirectory.dir("classes/java/main/$platform"))
 }
-val contractSources = listOf("rgn/EngagementContract.java", "rgn/TrajectoryContract.java", "rgn/GeometryValuesContract.java", "rgn/PlanarControlsContract.java", "rgn/GroundContract.java", "rgn/GroundParityContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
+val contractSources = listOf("rgn/GenericPreparationContract.java", "rgn/EngagementContract.java", "rgn/TrajectoryContract.java", "rgn/GeometryValuesContract.java", "rgn/PlanarControlsContract.java", "rgn/GroundContract.java", "rgn/GroundParityContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
     "rgn/MovementCatalogueFfmContract.java",
     "rgn/VolumeProviderContract.java", "rgn/GroundImportContract.java", "rgn/SharedGeometryContract.java", "rgn/GeometryResourceContract.java", "rgn/MovementSourceFfmContract.java",
     "rgn/MovementSourceContract.java",
@@ -960,6 +960,10 @@ val contextContracts = listOf("values", "ownership", "journeys", "resources", "e
     bindingTest("testNavigationContext${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.NavigationContextContract", category = category)
 }
+val genericPreparationContracts = listOf("values", "contracts", "resources", "ownership", "consumers").map { category ->
+    bindingTest("testGenericPreparation${category.replaceFirstChar { it.uppercase() }}Java",
+        "rgn.GenericPreparationContract", category = category)
+}
 val engagementContracts = listOf("values", "contracts", "resources", "ownership", "consumers").map { category ->
     bindingTest("testEngagement${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.EngagementContract", category = category)
@@ -1059,6 +1063,7 @@ tasks.named("check") {
     dependsOn(movementCatalogueFfmContracts)
     dependsOn(movementSourceFfmContracts)
     dependsOn(movementSourceContracts)
+    dependsOn(genericPreparationContracts)
     dependsOn(engagementContracts)
     dependsOn(trajectoryContracts)
     dependsOn(geometryValueContracts)

@@ -7720,3 +7720,50 @@ non borné. Sources indépendantes : [Oracle Process 25](https://docs.oracle.com
 et [Python subprocess](https://docs.python.org/3/library/subprocess.html) décrivent
 les buffers limités et la nécessité de les lire avant/pendant l'attente. Il s'agit
 d'un correctif du test de transport, sans budget runtime relevé.
+
+
+<a id="java-generic-movement-preparation"></a>
+## Préparation générique Java — T172 P44d
+
+U03/U04/U19/U25 : MovementModel est le contrat commun des modèles natifs ;
+HostMovementModel le spécialise. NativeMovementModel centralise le protocole
+thread/arena/borrow/close, sans seconde autorité. Le catalogue capture un modèle
+par clé ; la factory sampled appelle makeSampledMovement via le C existant.
+Info copie révision, détail et compteurs ; le cap de handle n'inclut pas le
+stockage transitif partagé, l'hôte, la VM ou l'allocateur.
+
+MovementPreparation.Request compose phases, targets objectif/état/query, contexte
+physique, limites et sampler de pose existant. Report conserve tous les facts
+natifs ; Result distingue plan, refus et cause hôte. NativePlan.open reste le seul
+owner. Son inspection preparation copie les facts même après transfert à
+MovementExecution ; ses octets wire décrivent cette inspection, pas l'ouverture.
+Le terminal historique reste une commodité du helper de préparation C++ commun.
+MovementRefusal remplace le catalogue imbriqué dans MovementTrajectory : codec
+partagé, tags explicites et aucun alias ou calcul physique Java.
+
+Pour P phases : O(P) copies de références/writes et O(P) slots de roots retenus,
+après contrôle du compte et de la borne wire ; les modèles et coûts externes
+sont séparés. Chaque slot retient la capsule hôte initiale, jamais uniquement un
+wrapper dont close vide la racine. Le modèle hôte refuse de fermer ses stubs tant
+que le C a des dépendants ; les captures ordinaires se ferment indépendamment.
+Le collecteur de prêt emploie PlanningException commun, adapté par l'engagement.
+Les échecs passent par le finally de NativePlan, sans plan partiel publié.
+
+EndpointQueries conserve son epoch live. Un seul slot Revision persistant sert
+aux métadonnées sous confinement/non-réentrance : O(1) mémoire retenue par lecture,
+hors stubs/VM/captures hôtes. Resolve copie son contexte puis réutilise
+SearchCallback/QueryContext pour crédits et scratch ; le scope expire au retour.
+HostCallbacks conserve les causes. Une exception de métadonnées donne une révision
+invalide avec cause, pas un succès inventé. Le sampler de pose réutilise
+OrientedFollowingWire ; aucune physique parallèle n'est ajoutée.
+
+Sources indépendantes relues avant code : [draft C++ shared_ptr](https://eel.is/c++draft/util.smartptr.shared),
+[Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+et [Arrow C Data Interface](https://arrow.apache.org/docs/format/CDataInterface.html).
+Elles motivent partage, durée de vie des stubs et release explicite ; le protocole
+Arrow n'est pas copié. Alternatives écartées : doubles owners, catalogue entier
+retenu, seule racine vidée, slot alloué à chaque lecture, registry/arena globale,
+ou générateur Java. Host coopératif et allocations externes restent des limites.
+L'[audit movement](kernel.md#movement-binding-parity) garde préparation individuelle,
+modèles avancés, insertion de modèles communs et résultats de monde ouverts.
+[Qualification ciblée](build.md#java-generic-movement-preparation), pas tout le DSL.

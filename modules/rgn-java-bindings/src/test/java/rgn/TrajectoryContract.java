@@ -20,7 +20,7 @@ import rgn.movement.MovementPhase;
 import rgn.movement.MovementTrajectory;
 import rgn.movement.MovementTrajectory.AnchorBoundary;
 import rgn.movement.MovementStatus;
-import rgn.movement.MovementTrajectory.Refusal;
+import rgn.movement.MovementRefusal;
 import rgn.movement.MovementValidator;
 import rgn.movement.MovementValidator.Validation;
 import rgn.movement.State;
@@ -118,13 +118,13 @@ public final class TrajectoryContract {
                 new AnchorBoundary(new Vec3(.5, 0, 0), .6, 8, WORLD));
             require(outside.status() == Status.REFUSED &&
                         outside.detail() == MovementStatus.REFUSED &&
-                        outside.value().orElseThrow().refusal() == Refusal.RANGE &&
+                        outside.value().orElseThrow().refusal() == MovementRefusal.RANGE &&
                         outside.value().orElseThrow().source().equals(WORLD),
                     "interior leaves sphere although endpoints fit");
             var unknown = trajectory.checkAnchorBoundary(
                 new AnchorBoundary(new Vec3(.5, 0, 0), 1.1, 0, WORLD));
             require(unknown.status() == Status.UNSUPPORTED &&
-                        unknown.value().orElseThrow().refusal() == Refusal.COVERAGE,
+                        unknown.value().orElseThrow().refusal() == MovementRefusal.COVERAGE,
                     "unresolved inclusion is not a certificate");
             var inside =
                 trajectory.checkAnchorBoundary(new AnchorBoundary(new Vec3(.5, 0, 0), 2, 8, WORLD));

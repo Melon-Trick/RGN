@@ -14617,3 +14617,68 @@ bibliothèques, probes et outils conservés. Les **115 SVG/folded** et steering.
 utilisateur gardent leurs SHA256. Aucun nouvel SDK, cache de captures ou archive
 brute. Ce lot C est qualifié dans ce périmètre ; la façade Java générique reste
 ouverte dans P44d, et le backlog global reste **17/22**.
+
+
+<a id="java-generic-movement-preparation"></a>
+## Préparation générique Java et modèle commun — T172 P44d
+
+La façade expose MovementModel (capture de catalogue, trace native et modèle hôte),
+MovementPreparation.Request/Phase/Target, MovementEndpointQueries, les diagnostics
+natifs complets et NavigationPlan.preparation après admission. Elle consomme ABI
+**22** sans modification C/C++, génération FFM ou reconstruction native ; **456**
+fichiers générés par OS et **52 124** octets d'arguments restent inchangés.
+[Décisions, complexités et trois sources](architecture.md#java-generic-movement-preparation).
+
+| Scope JVM ciblé | Windows | Linux |
+| --- | ---: | ---: |
+| GenericPreparation values/contracts/resources/ownership/consumers | 5/5 | 5/5 |
+| Trajectory values/boundaries/contracts/resources/consumers | 5/5 | 5/5 |
+| EngagementOwnership, MovementCatalogueOwnership, SourceCompositionChain, SampledSearch, NativeAbi | 5/5 | 5/5 |
+
+**30 tâches JVM distinctes passent**, compilations main/contrats comprises dans
+le build. Pas de nouveau CTest, campagne Kernel/Studio/Paper ou profilage : aucun
+algorithme natif modifié et aucun gain de performance annoncé.
+
+Les cinq nouvelles catégories vérifient : diagnostics/provenance et rapport après
+admission ; refus exact, phase tardive partiellement préparée sans séquence, cause
+hôte, pose absente/fournie et epoch muté ; plafonds exacts/réduits de wire, conversion,
+modèle, séquence, travail et scratch avec erreurs ignorées latched ; fermeture des
+entrées/captures, refus de close du propriétaire initial puis libération, thread et
+réentrance ; commandes/reçus jusqu'à arrivée/release pour déclarations, trace +
+déclaration, modèle hôte et endpoints explicites. Les scopes et scratch expirent.
+Un epoch changé après préparation bloque la première proposition sans commande ou
+effet ; le dispatch READY ne devient pas un succès d'exécution.
+
+Le validateur de fixture comparait initialement un endpoint cubique flottant par
+State.equals. La comparaison utilise maintenant les tolérances position/vitesse
+existantes **1e-7**, support/hostState exacts ; aucune tolérance produit n'est changée.
+Ce défaut du test avait correctement traversé le callback avec sa cause. La fixture
+uniforme intègre vitesse/accélération, sans copier l'état terminal prédit ; elle ne
+qualifie pas toute géométrie/corps/physique hôte.
+
+Commandes : :rgn-java-bindings:testGenericPreparation{Values,Contracts,Resources,
+Ownership,Consumers}Java, :rgn-java-bindings:testTrajectory{Values,Boundaries,
+Contracts,Resources,Consumers}Java, puis testEngagementOwnershipJava,
+testMovementCatalogueOwnershipJava, testSourceCompositionChainJava,
+testSampledSearchJava et testNativeAbiJava du même module. Gradle JDK25,
+--offline --console=plain -x :rgn-java-bindings:generateFfm
+-x :rgn-java-bindings:buildNative ; Linux ajoute --project-cache-dir
+build/gradle/root/cache. Windows puis Linux séquentiellement, tmp incrémental partagé.
+Après compilation explicite inchangée, exclure compileJava/compileBindingContractJava
+pour le seul lancement des tests. Aucun SDK copié ni exécutable C retiré reconstruit.
+
+Format Java épinglé : **18 fichiers**, conservation des tokens et idempotence ;
+types package-qualified uniquement dans les imports. Aucun C++ modifié, donc pas de
+nouvelle campagne de naming/format C++. git diff --check passe.
+
+Après terminaison des jobs : **24 fichiers temporaires retirés**, **269 319 octets**
+(23 sauvegardes de transaction Java et le rapport Gradle régénérable), quatre
+répertoires devenus vides. Cibles/parents canoniques non liés et non suivis contrôlés.
+Build : **3 672 688 379 octets logiques (3,67 Go)** ; objets, bibliothèques, classes,
+probes et outils réutilisables conservés. Les **115 SVG/folded** et steering.txt
+utilisateur gardent leurs SHA256 ; pas d'archive brute supplémentaire.
+
+Ce terminal est qualifié dans ce périmètre. L'[audit](kernel.md#movement-binding-parity)
+conserve préparation individuelle/statistiques, capacités avancées, sampler
+indépendant, insertion de modèles communs et richesse du validateur de monde.
+Le grand DSL et l'objectif global restent ouverts, compteur **17/22**.

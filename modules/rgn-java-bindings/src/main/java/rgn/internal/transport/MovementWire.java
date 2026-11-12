@@ -13,6 +13,7 @@ import rgn.internal.ffm.RgnSampledMove;
 import rgn.internal.ffm.RgnSampledStep;
 import rgn.movement.Contact;
 import rgn.movement.MovementStatus;
+import rgn.movement.MovementRefusal;
 import rgn.movement.CubicMovement;
 import rgn.movement.EndpointSupport;
 import rgn.movement.MovementMetric;
@@ -56,6 +57,67 @@ public final class MovementWire {
         if (code == RgnNative.rgnTrajectoryPhaseLimit())
             return MovementStatus.PHASE_LIMIT;
         throw new LinkageError("Unknown native movement detail: " + code);
+    }
+    public static MovementRefusal movementRefusal(int code) {
+        if (code == RgnNative.rgnMovementRefusalNone())
+            return MovementRefusal.NONE;
+        if (code == RgnNative.rgnMovementRefusalDuration())
+            return MovementRefusal.DURATION;
+        if (code == RgnNative.rgnMovementRefusalRange())
+            return MovementRefusal.RANGE;
+        if (code == RgnNative.rgnMovementRefusalVelocity())
+            return MovementRefusal.VELOCITY;
+        if (code == RgnNative.rgnMovementRefusalAcceleration())
+            return MovementRefusal.ACCELERATION;
+        if (code == RgnNative.rgnMovementRefusalLaunch())
+            return MovementRefusal.LAUNCH;
+        if (code == RgnNative.rgnMovementRefusalLanding())
+            return MovementRefusal.LANDING;
+        if (code == RgnNative.rgnMovementRefusalSupport())
+            return MovementRefusal.SUPPORT;
+        if (code == RgnNative.rgnMovementRefusalCollision())
+            return MovementRefusal.COLLISION;
+        if (code == RgnNative.rgnMovementRefusalCapability())
+            return MovementRefusal.CAPABILITY;
+        if (code == RgnNative.rgnMovementRefusalCoverage())
+            return MovementRefusal.COVERAGE;
+        if (code == RgnNative.rgnMovementRefusalEndpoint())
+            return MovementRefusal.ENDPOINT;
+        throw new LinkageError("Unknown native movement refusal: " + code);
+    }
+    public static int movementStatus(MovementStatus value) {
+        return switch (value) {
+            case UNAVAILABLE -> RgnNative.rgnTrajectoryUnavailable();
+            case READY -> RgnNative.rgnTrajectoryReady();
+            case REFUSED -> RgnNative.rgnTrajectoryRefused();
+            case UNSUPPORTED -> RgnNative.rgnTrajectoryUnsupported();
+            case INVALID_INPUT -> RgnNative.rgnTrajectoryInvalidInput();
+            case INVALID_SETTINGS -> RgnNative.rgnTrajectoryInvalidSettings();
+            case STALE -> RgnNative.rgnTrajectoryStale();
+            case WORK_LIMIT -> RgnNative.rgnTrajectoryWorkLimit();
+            case MEMORY_LIMIT -> RgnNative.rgnTrajectoryMemoryLimit();
+            case ALLOCATION_FAILURE -> RgnNative.rgnTrajectoryAllocationFailure();
+            case CALLBACK_FAILURE -> RgnNative.rgnTrajectoryCallbackFailure();
+            case NUMERIC_RANGE -> RgnNative.rgnTrajectoryNumericRange();
+            case MISSING_DATA -> RgnNative.rgnTrajectoryMissingData();
+            case PHASE_LIMIT -> RgnNative.rgnTrajectoryPhaseLimit();
+        };
+    }
+    public static int movementRefusal(MovementRefusal value) {
+        return switch (value) {
+            case NONE -> RgnNative.rgnMovementRefusalNone();
+            case DURATION -> RgnNative.rgnMovementRefusalDuration();
+            case RANGE -> RgnNative.rgnMovementRefusalRange();
+            case VELOCITY -> RgnNative.rgnMovementRefusalVelocity();
+            case ACCELERATION -> RgnNative.rgnMovementRefusalAcceleration();
+            case LAUNCH -> RgnNative.rgnMovementRefusalLaunch();
+            case LANDING -> RgnNative.rgnMovementRefusalLanding();
+            case SUPPORT -> RgnNative.rgnMovementRefusalSupport();
+            case COLLISION -> RgnNative.rgnMovementRefusalCollision();
+            case CAPABILITY -> RgnNative.rgnMovementRefusalCapability();
+            case COVERAGE -> RgnNative.rgnMovementRefusalCoverage();
+            case ENDPOINT -> RgnNative.rgnMovementRefusalEndpoint();
+        };
     }
     public static int contact(Contact value) {
         return switch (value) {

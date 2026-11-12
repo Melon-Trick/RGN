@@ -24,7 +24,7 @@ import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.MovementWire;
 import rgn.internal.transport.NativeStatus;
 import rgn.movement.HostMovementModel;
-import rgn.movement.MovementEngagement.EngagementException;
+import rgn.internal.ffm.RgnMovementModelReport;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan.Report;
 import rgn.support.Revision;
@@ -33,7 +33,8 @@ import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 /** Owns the FFM stubs until the native model has no remaining dependent. */
-public final class NativeHostMovementModel implements HostMovementModel {
+public final class NativeHostMovementModel
+    extends NativeMovementModel implements HostMovementModel {
     private static final ThreadLocal<CallbackCapture> callbackCapture = new ThreadLocal<>();
     private static final class CallbackRoot {
         private NativeHostMovementModel model;
@@ -45,7 +46,7 @@ public final class NativeHostMovementModel implements HostMovementModel {
         private boolean closed;
         private CallbackCapture() {
             if (callbackCapture.get() != null)
-                throw new EngagementException(Status.REENTRANT, null);
+                throw new PlanningException(new Report(Status.REENTRANT, 0, 0, 0, 0), null);
             callbackCapture.set(this);
         }
         private void active() {
@@ -89,15 +90,9 @@ public final class NativeHostMovementModel implements HostMovementModel {
             return NativeStatus.encode(Status.CALLBACK_FAILURE);
         }
     }
-    private final Thread owner = Thread.currentThread();
-    private final Arena lifetime;
-    private final MemorySegment handle;
-    private final long retainedBytes;
-
-    private NativeHostMovementModel(Arena lifetime, MemorySegment handle, long retainedBytes) {
-        this.lifetime = lifetime;
-        this.handle = handle;
-        this.retainedBytes = retainedBytes;
+    private NativeHostMovementModel(Arena lifetime, MemorySegment handle, long retainedBytes,
+                                    Info info) {
+        super(lifetime, handle, info, retainedBytes, null);
     }
 
     public static HostMovementModel create(Revision revision, boolean passive, long maximumBytes,
@@ -129,7 +124,12 @@ public final class NativeHostMovementModel implements HostMovementModel {
             handle = output.get(ADDRESS, 0);
             if (handle.equals(MemorySegment.NULL))
                 throw new LinkageError("Missing native movement model");
-            var model = new NativeHostMovementModel(lifetime, handle, bytes.get(JAVA_LONG, 0));
+            var facts = RgnMovementModelReport.allocate(call);
+            check(RgnNative.rgnMovementModelInspect(handle, facts));
+            var model = new NativeHostMovementModel(
+                lifetime, handle, bytes.get(JAVA_LONG, 0),
+                info(facts, RgnHostMovementDefinition.sizeof() + ADDRESS.byteSize() +
+                                JAVA_LONG.byteSize() + RgnMovementModelReport.sizeof()));
             root.model = model;
             published = true;
             return model;
@@ -143,37 +143,11 @@ public final class NativeHostMovementModel implements HostMovementModel {
     }
 
     public static MemorySegment handle(HostMovementModel value) {
-        if (!(value instanceof NativeHostMovementModel model))
-            throw new IllegalArgumentException("An RGN-created movement model is required");
-        model.requireOwner();
-        if (!model.lifetime.scope().isAlive())
-            throw new IllegalStateException("Movement model is closed");
-        return model.handle;
+        return NativeMovementModel.handle(value);
     }
-
-    private void requireOwner() {
-        if (Thread.currentThread() != owner)
-            throw new IllegalStateException("Movement model belongs to another thread");
-    }
-
     @Override
     public long retainedBytes() {
-        return retainedBytes;
-    }
-
-    @Override
-    public void close() {
-        requireOwner();
-        if (!lifetime.scope().isAlive())
-            return;
-        check(RgnNative.rgnMovementModelDestroy(handle));
-        lifetime.close();
-    }
-
-    private static void check(int code) {
-        var status = NativeStatus.decode(code);
-        if (status != Status.READY)
-            throw new PlanningException(new Report(status, 0, 0, 0, 0), null);
+        return creationBytes;
     }
 
     private static int report(Result<?> result, MemorySegment work) {

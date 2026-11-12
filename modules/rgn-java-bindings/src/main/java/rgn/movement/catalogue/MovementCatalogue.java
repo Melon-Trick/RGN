@@ -11,6 +11,8 @@ import rgn.movement.Contact;
 import rgn.movement.EndpointSupport;
 import rgn.movement.GravityTransfer;
 import rgn.movement.HostMovementModel;
+import rgn.movement.MovementModel;
+import rgn.internal.runtime.movement.NativeMovementModel;
 import rgn.movement.MovementMetric;
 import rgn.navigation.configuration.MovementRequest;
 import rgn.support.Revision;
@@ -126,6 +128,10 @@ public interface MovementCatalogue extends AutoCloseable {
         if (keys.length > limits.maximumEntries())
             throw new CatalogueException(Status.MEMORY_LIMIT);
         return select(Arrays.asList(keys), List.of(), limits);
+    }
+    /** Capture just this model; catalogue closure never invalidates the returned reference. */
+    default MovementModel.Build model(String key, MovementModel.CaptureLimits limits) {
+        return NativeMovementModel.capture(this, key, limits);
     }
     @Override void close();
     private static void nonnegative(long... values) {

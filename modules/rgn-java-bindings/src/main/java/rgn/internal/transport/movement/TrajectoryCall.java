@@ -20,7 +20,7 @@ import rgn.movement.MovementTrajectory.Check;
 import rgn.movement.MovementTrajectory.Coverage;
 import rgn.internal.transport.MovementWire;
 import rgn.movement.MovementTrajectory.Query;
-import rgn.movement.MovementTrajectory.Refusal;
+import rgn.movement.MovementRefusal;
 import rgn.movement.MovementTrajectory.Sample;
 import rgn.navigation.search.SearchQuery.SearchException;
 import rgn.support.Revision;
@@ -74,33 +74,7 @@ public final class TrajectoryCall extends SearchCallback {
             throw new LinkageError("Invalid movement presence flag");
         return value != 0;
     }
-    private static Refusal refusal(int code) {
-        if (code == RgnNative.rgnMovementRefusalNone())
-            return Refusal.NONE;
-        if (code == RgnNative.rgnMovementRefusalDuration())
-            return Refusal.DURATION;
-        if (code == RgnNative.rgnMovementRefusalRange())
-            return Refusal.RANGE;
-        if (code == RgnNative.rgnMovementRefusalVelocity())
-            return Refusal.VELOCITY;
-        if (code == RgnNative.rgnMovementRefusalAcceleration())
-            return Refusal.ACCELERATION;
-        if (code == RgnNative.rgnMovementRefusalLaunch())
-            return Refusal.LAUNCH;
-        if (code == RgnNative.rgnMovementRefusalLanding())
-            return Refusal.LANDING;
-        if (code == RgnNative.rgnMovementRefusalSupport())
-            return Refusal.SUPPORT;
-        if (code == RgnNative.rgnMovementRefusalCollision())
-            return Refusal.COLLISION;
-        if (code == RgnNative.rgnMovementRefusalCapability())
-            return Refusal.CAPABILITY;
-        if (code == RgnNative.rgnMovementRefusalCoverage())
-            return Refusal.COVERAGE;
-        if (code == RgnNative.rgnMovementRefusalEndpoint())
-            return Refusal.ENDPOINT;
-        throw new LinkageError("Unknown native movement refusal: " + code);
-    }
+
     private static Coverage coverage(int code) {
         if (code == RgnNative.rgnMovementEndpoints())
             return Coverage.ENDPOINTS;
@@ -154,12 +128,12 @@ public final class TrajectoryCall extends SearchCallback {
         try {
             var status =
                 NativeStatus.decode(RgnNative.rgnTrajectoryCheckBoundary(token(), boundary, check));
-            var proof =
-                flag(RgnMovementCheck.hasCheck(check))
-                    ? Optional.of(new Check(refusal(RgnMovementCheck.refusal(check)),
-                                            coverage(RgnMovementCheck.coverage(check)),
-                                            GeometryWire.revision(RgnMovementCheck.source(check))))
-                    : Optional.<Check>empty();
+            var proof = flag(RgnMovementCheck.hasCheck(check))
+                            ? Optional.of(new Check(
+                                  MovementWire.movementRefusal(RgnMovementCheck.refusal(check)),
+                                  coverage(RgnMovementCheck.coverage(check)),
+                                  GeometryWire.revision(RgnMovementCheck.source(check))))
+                            : Optional.<Check>empty();
             return new Query<>(status, MovementWire.movementStatus(RgnMovementCheck.detail(check)),
                                proof);
         } finally {
