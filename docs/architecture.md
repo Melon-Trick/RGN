@@ -8009,8 +8009,9 @@ Sampler indépendant du builder et checks historiques restent dans l'audit.
 
 **Contexte et statut.** L'utilisateur autorise la reconstruction du binding et
 propose JNI. JNI direct vers les contrats C++ est retenu pour la refonte après
-la [preuve ciblée](build.md#jni-movement-foundation). FFM/ABI25 reste le dernier
-produit qualifié ; aucun remplacement public n'est encore livré.
+la [preuve ciblée](build.md#jni-movement-foundation). Le [premier raccord public](build.md#jni-public-values)
+migre valeurs et chargement ; les autres familles restent FFM/ABI25 dans la même
+bibliothèque. La parité globale et le remplacement complet restent ouverts.
 Le DSL natif, les algorithmes et les exigences de parité
 restent les mêmes. Une ABI C générique n'est pas une exigence U25.
 
@@ -8151,3 +8152,69 @@ Java. Le banc consomme ces propriétaires réels et a supprimé ses Entry, Refer
 Scope, Context et Scratch spécifiques. Les statuts métier restent dans l'adaptateur
 de mouvement, pas dans support. Le chargement/publication des peers et la fermeture
 publique complète du graphe restent à migrer. [Qualification ciblée](build.md#jni-common-support).
+
+
+<a id="jni-public-values"></a>
+## Valeurs publiques, chargement et build ciblé JNI — T172 P46
+
+**Contexte.** Les callbacks de mouvement consomment Vec3, Bounds et les repères.
+Leur helper FFM et le chargeur bloquaient un raccord public JNI autonome. Migrer
+cette dépendance sans handle avant la fermeture des propriétaires évite un prêt
+C RgnMovementModel transitoire. U03/U07/U14/U25 restent portés par le même C++.
+Cette coupe n'achève ni la migration ni le grand DSL.
+
+**Décisions.** Les terminaux JNI prennent et construisent les records publics,
+avec getters/champs/constructeurs vérifiés. Les enums se comparent explicitement
+par identité de constante, sans ordinal comme protocole. Record/construct/Optional
+vivent dans jni/support ; conversions Vec3/Bounds dans jni/geometry ; contrôles
+planaires dans jni/motion. Les Java internes déclarent les méthodes et composent
+Optional ; les calculs sont les vrais Vec3/Aabb/GroundFrame/GroundSettings,
+RigidRotation et PlanarControls du kernel. Aucun algorithme Java ajouté.
+
+Les références de classes sont locales, bornées par les valeurs fixes, sans cache
+global retenant le ClassLoader. Les erreurs JNI et exceptions en attente sont
+vérifiées avant tout nouvel appel JNI ; invokeValue conserve les exceptions Java
+et permet les calculs purs imbriqués dans un callback. Le travail et les références
+natifs par opération sont O(1), hors coûts VM/allocations Java ; aucune amélioration
+CPU n'est déduite de ce choix. Un cache futur exigerait mesure et gestion de vie.
+
+javac -h génère les déclarations du main avant configureNative. Les huit unités
+JNI compilent dans un OBJECT target inséré dans l'unique rgn_java : un seul kernel,
+aucune seconde bibliothèque, options des transporteurs C conservées. NativeLibrary
+charge une seule localisation canonique par ClassLoader. JNI_REVISION=1 appartient
+à sa déclaration @Native, reprise par le header généré ; NativeCompatibility.ABI
+est généré depuis l'unique rgnAbiCurrent=25 du header C. Le chargeur vérifie les
+deux via JNI, sans importer RgnNative. DLL/JAR doivent rester appariés. Une DLL
+C-only sans ces exports est refusée en LinkageError avant toute navigation.
+
+Le build commun expose buildProduct pour les cibles déclarées. Kernel nativePackage
+et binding/packaging/tests Java utilisent rgn_kernel/rgn_java seulement. Les probes
+ABI et de parité possèdent leurs cibles explicites. buildNative/testNative restent
+la campagne native complète ; Studio conserve son chemin de construction existant.
+Les objets/libs/arbres configurés sont réutilisés, sans copie de SDK par relance.
+
+**Retrait.** GeometryOperations et PlanarControlsWire Java disparaissent, ainsi que
+leur dossier vide et les six downcalls FFM/19 constantes sans usages. RotationWire
+ne conserve que les codecs encore requis par les placements mixtes/régionaux.
+Les DTO de layout C et les exports encore testés/consommés restent actifs : supprimer
+leur implémentation avant la migration des consommateurs casserait les contrats.
+
+**Alternatives et sources indépendantes.** Réencoder les buffers C conserverait
+le protocole que l'on retire ; recopier les maths en Java créerait deux autorités ;
+un cache JNI global impose une rétention de classes ; une seconde DLL dupliquerait
+la composition ; reconstruire tous les tests à chaque JVM consomme disque/temps.
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/functions.html)
+fonde références locales, exceptions, GetFieldID et NewObject ;
+[Gradle CompileOptions](https://docs.gradle.org/current/dsl/org.gradle.api.tasks.compile.CompileOptions.html)
+porte headerOutputDirectory et la génération par compilation ;
+[CMake target_sources](https://cmake.org/cmake/help/v3.23/command/target_sources.html)
+compose les objets dans la même bibliothèque. Complément du même éditeur Oracle :
+[javac -h](https://docs.oracle.com/en/java/javase/25/docs/specs/man/javac.html).
+La page Gradle courante consultée décrit 9.9.1 ; le fonctionnement réel de
+headerOutputDirectory est qualifié localement avec 9.7.1, sans dépendance ajoutée.
+
+**Limites.** Les propriétaires modèles/catalogues/profils/contextes/plans/sessions
+et les autres familles restent FFM/C25. Les MemorySegment/Arena vérifiés ne sont
+pas supprimés par principe : QueryContext les utilise pour les vues scratch.
+Pas de qualification de GC/unload de ClassLoader, Studio, serveur Paper, performance
+ou parité complète. [Résultats ciblés](build.md#jni-public-values).

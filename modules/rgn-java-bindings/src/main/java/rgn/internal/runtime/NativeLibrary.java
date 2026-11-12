@@ -3,10 +3,12 @@ package rgn.internal.runtime;
 
 import java.io.IOException;
 import java.nio.file.Path;
-import rgn.internal.ffm.RgnNative;
+import java.lang.annotation.Native;
+import rgn.internal.jni.support.NativeCompatibility;
 
 /** Internal class-loader-local native library owner. Not a supported public API. */
 public final class NativeLibrary {
+    @Native private static final int JNI_REVISION = 1;
     private static Path library;
     private NativeLibrary() {}
 
@@ -18,8 +20,13 @@ public final class NativeLibrary {
         } else if (!library.equals(resolved)) {
             throw new IllegalStateException("Another RGN native library is already loaded");
         }
-        if (RgnNative.rgnAbiVersion() != RgnNative.rgnAbiCurrent()) {
-            throw new LinkageError("Unsupported RGN native ABI");
+        try {
+            if (jniRevision() != JNI_REVISION || abiVersion() != NativeCompatibility.ABI)
+                throw new LinkageError("Unsupported RGN native ABI");
+        } catch (UnsatisfiedLinkError error) {
+            throw new LinkageError("Unsupported RGN native ABI", error);
         }
     }
+    private static native int jniRevision();
+    private static native int abiVersion();
 }

@@ -13,6 +13,9 @@ val nativeDirectory = layout.buildDirectory.dir("native/$hostSystem")
 val nativeDefinitions = objects.mapProperty(String::class.java, String::class.java)
 extensions.add("nativeDefinitions", nativeDefinitions)
 extensions.add("nativeDirectory", nativeDirectory)
+val nativeProductTargets = objects.listProperty(String::class.java)
+nativeProductTargets.convention(emptyList())
+extensions.add("nativeProductTargets", nativeProductTargets)
 val configuration = providers.gradleProperty("rgn.configuration").orElse("Debug")
 
 fun cached(key: String): String? {
@@ -92,6 +95,29 @@ val buildNative = tasks.register<Exec>("buildNative") {
     }
 }
 
+val buildProduct = tasks.register<Exec>("buildProduct") {
+    group = "build"
+    description = "Build declared product targets without recreating inactive test binaries."
+    dependsOn(configureNative)
+    doFirst {
+        useCompilerRuntime()
+        val targets = nativeProductTargets.get()
+        require(targets.isNotEmpty() && targets.all { it.matches(Regex("[A-Za-z0-9_.+-]+")) }) {
+            "This product must declare nativeProductTargets"
+        }
+        val arguments = mutableListOf(cmake(), "--build", nativeDirectory.get().asFile.absolutePath,
+            "--config", configuration.get(), "--target")
+        arguments.addAll(targets)
+        providers.gradleProperty("rgn.jobs").orNull?.let {
+            require(it.toIntOrNull()?.let { count -> count > 0 } == true) { "rgn.jobs must be positive" }
+            arguments.addAll(listOf("--parallel", it))
+        }
+        commandLine(arguments)
+    }
+}
+val selectedProduct = providers.provider {
+    if (nativeProductTargets.get().isEmpty()) buildNative else buildProduct
+}
 val testNative = tasks.register<Exec>("testNative") {
     group = "verification"
     dependsOn(buildNative)
@@ -109,7 +135,7 @@ val testNative = tasks.register<Exec>("testNative") {
 
 tasks.register<Exec>("installNative") {
     group = "distribution"
-    dependsOn(buildNative)
+    dependsOn(selectedProduct)
     doFirst {
         val prefix = providers.gradleProperty("rgn.installPrefix").orNull
             ?: throw GradleException("installNative requires an explicit -Prgn.installPrefix=<owned location>")
@@ -118,5 +144,5 @@ tasks.register<Exec>("installNative") {
     }
 }
 
-tasks.named("assemble") { dependsOn(buildNative) }
+tasks.named("assemble") { dependsOn(selectedProduct) }
 tasks.named("check") { dependsOn(testNative) }

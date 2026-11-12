@@ -7,7 +7,7 @@ import java.util.OptionalLong;
 import java.util.Objects;
 import rgn.geometry.Vec3;
 import rgn.internal.runtime.geometry.NativeGroundMesh;
-import rgn.internal.transport.geometry.GeometryOperations;
+import rgn.internal.jni.geometry.NativeGeometry;
 import rgn.navigation.ground.GroundRequest.Mesh;
 import rgn.navigation.ground.GroundRequest.Up;
 import rgn.support.Revision;
@@ -49,7 +49,7 @@ public interface GroundMesh extends AutoCloseable {
                     double climb, double inputError, float slopeDegrees, float contourErrorCells,
                     int edgeLengthCells, int minimumRegionCells, int mergeRegionCells,
                     int verticesPerPolygon) {
-        public boolean valid() { return GeometryOperations.valid(this); }
+        public boolean valid() { return NativeGeometry.valid(this); }
     }
     record Info(Revision revision, Vec3 origin, Up up, Settings settings, Statistics statistics,
                 long vertices, long polygons, long corners) {}

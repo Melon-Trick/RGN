@@ -2,6 +2,27 @@ cmake_minimum_required(VERSION 3.23)
 project(RGNJavaNative LANGUAGES C CXX)
 
 find_package(RGNKernel CONFIG REQUIRED)
+if(NOT EXISTS "${RGN_JAVA_HOME}/include/jni.h"
+    OR NOT EXISTS "${RGN_JNI_HEADERS}/rgn_internal_runtime_NativeLibrary.h")
+    message(FATAL_ERROR "RGN Java requires explicit RGN_JAVA_HOME and javac -h RGN_JNI_HEADERS")
+endif()
+if(WIN32)
+    set(rgnJniPlatform win32)
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    set(rgnJniPlatform linux)
+else()
+    message(FATAL_ERROR "RGN Java currently qualifies Windows/Linux JNI only")
+endif()
+add_library(rgn_java_jni OBJECT
+    src/main/cpp/jni/support/call.cpp src/main/cpp/jni/support/global_reference.cpp
+    src/main/cpp/jni/support/query_context.cpp src/main/cpp/jni/support/library.cpp
+    src/main/cpp/jni/geometry/values.cpp src/main/cpp/jni/geometry/operations.cpp
+    src/main/cpp/jni/geometry/rotation.cpp src/main/cpp/jni/motion/controls.cpp)
+target_link_libraries(rgn_java_jni PRIVATE RGN::Kernel)
+target_compile_definitions(rgn_java_jni PRIVATE RGN_JAVA_BUILD)
+target_include_directories(rgn_java_jni PRIVATE src/main/cpp
+    "${RGN_JAVA_HOME}/include" "${RGN_JAVA_HOME}/include/${rgnJniPlatform}" "${RGN_JNI_HEADERS}")
+set_target_properties(rgn_java_jni PROPERTIES POSITION_INDEPENDENT_CODE ON CXX_VISIBILITY_PRESET hidden)
 add_library(rgn_java SHARED src/main/cpp/transport/navigation.cpp src/main/cpp/transport/search_query.cpp src/main/cpp/transport/incremental_query.cpp src/main/cpp/transport/incremental_registry.cpp src/main/cpp/transport/search_registry.cpp src/main/cpp/transport/search_delegation.cpp src/main/cpp/transport/execution.cpp
     src/main/cpp/transport/navigation_profile.cpp src/main/cpp/transport/movement_catalogue.cpp src/main/cpp/transport/host_movement.cpp src/main/cpp/transport/navigation_request.cpp
     src/main/cpp/transport/navigation_context.cpp src/main/cpp/transport/navigation_stop.cpp
@@ -39,6 +60,7 @@ add_library(rgn_java SHARED src/main/cpp/transport/navigation.cpp src/main/cpp/t
     src/main/cpp/transport/regional_plan.cpp
     src/main/cpp/transport/regional_geometry.cpp)
 target_link_libraries(rgn_java PRIVATE RGN::Kernel)
+target_sources(rgn_java PRIVATE $<TARGET_OBJECTS:rgn_java_jni>)
 target_compile_definitions(rgn_java PRIVATE RGN_JAVA_BUILD)
 target_include_directories(rgn_java PUBLIC src/main/cpp/transport)
 set_target_properties(rgn_java PROPERTIES CXX_VISIBILITY_PRESET hidden)

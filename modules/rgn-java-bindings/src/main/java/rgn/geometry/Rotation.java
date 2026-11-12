@@ -6,7 +6,7 @@ import java.nio.file.Path;
 import java.util.Objects;
 import java.util.Optional;
 import rgn.internal.runtime.NativeLibrary;
-import rgn.internal.transport.geometry.RotationWire;
+import rgn.internal.jni.geometry.NativeRotation;
 import rgn.support.Status;
 
 /** Immutable rotation declarations, interpreted and validated by the native geometry service.
@@ -28,8 +28,8 @@ public sealed interface Rotation permits Rotation.Cardinal, Rotation.Quaternion 
     record Inspection(Status status, boolean cardinal) {}
     record Applied(Status status, Optional<Vec3> value) {}
     static void load(Path library) throws IOException { NativeLibrary.load(library); }
-    default Inspection inspect() { return RotationWire.inspect(this); }
+    default Inspection inspect() { return NativeRotation.inspect(this); }
     /** Finite-vector contract. Invalid input and numeric overflow expose no transformed value. */
-    default Applied rotate(Vec3 vector) { return RotationWire.apply(this, vector, false); }
-    default Applied unrotate(Vec3 vector) { return RotationWire.apply(this, vector, true); }
+    default Applied rotate(Vec3 vector) { return NativeRotation.apply(this, vector, false); }
+    default Applied unrotate(Vec3 vector) { return NativeRotation.apply(this, vector, true); }
 }

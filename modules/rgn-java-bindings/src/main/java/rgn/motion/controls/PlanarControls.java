@@ -6,13 +6,13 @@ import java.nio.file.Path;
 import rgn.support.Status;
 import rgn.geometry.Vec3;
 import rgn.internal.runtime.NativeLibrary;
-import rgn.internal.transport.controls.PlanarControlsWire;
+import rgn.internal.jni.motion.NativePlanarControls;
 
 /** Native geometry for host directional actions relative to an effective view. */
 public final class PlanarControls {
     public record
         Settings(Vec3 up, double minimumPlanarFraction, double tieTolerance, boolean diagonal) {
-        public boolean valid() { return PlanarControlsWire.valid(this); }
+        public boolean valid() { return NativePlanarControls.valid(this); }
     }
 
     /** Native selection outcome; UNAVAILABLE means the wire was rejected before calculation. */
@@ -28,7 +28,7 @@ public final class PlanarControls {
     public record Frame(Vec3 forward, Vec3 right) {
         /** Native combination, including diagonal scaling; axes are signed integers. */
         public Vec3 direction(int longitudinal, int lateral) {
-            return PlanarControlsWire.direction(this, longitudinal, lateral);
+            return NativePlanarControls.direction(this, longitudinal, lateral);
         }
     }
     /** Signed unit steps along forward and right. Neutral and invalid results hold zero axes. */
@@ -44,6 +44,6 @@ public final class PlanarControls {
 
     /** The host owns freshness, action associations and the resulting movement. */
     public Selection select(Vec3 desired, Vec3 viewForward, Settings settings) {
-        return PlanarControlsWire.select(desired, viewForward, settings);
+        return NativePlanarControls.select(desired, viewForward, settings);
     }
 }

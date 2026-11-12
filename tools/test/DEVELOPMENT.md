@@ -1,4 +1,15 @@
-<!-- Scope courant : T172 P45, preuve JNI directe, hors livraison -->
+<!-- Scope courant : T172 P46, valeurs et chargement JNI publics -->
+GeometryValues cinq catégories (vectors/bounds/frames/contracts/consumers),
+Rotation quatre (axes/values/wire/placements), PlanarControls trois
+(frames/diagnostics/wire), JniValueIsolation, BindingRuntime, NativeAbi,
+BindingRuntimePackage : 16 JVM par OS sous -Xcheck:jni, Windows puis Linux.
+Compiler main avec javac -h ; une bibliothèque rgn_java avec objets JNI et C
+transitoires, ABI25/JNI1. Seulement buildProduct kernel/binding et probes ABI.
+Pas de full campaign, relink massif d'anciens tests, copie SDK ou collecte perf.
+Anciennes opérations FFM Java retirées avec leurs derniers usages ; codecs de
+placement/DTO C conservés s'ils servent encore. Formats/naming ciblés après headers.
+
+<!-- Scope précédent : T172 P45, preuve JNI directe, hors livraison -->
 P46 : même scope cinq catégories, consommant le support JNI commun réel ; retrait
 des anciens Context/Scratch/Entry/Reference de fixture. Renforcer bulk et vues
 dérivées MemorySegment, exceptions avec frame locale, libération de ref sur worker
@@ -519,8 +530,8 @@ les crédits/scratch natifs et les jetons expirés. Utiliser jextract
 local et `compileBindingContractJava` hors ligne ; exécuter les classes
 contre la bibliothèque de l'arbre existant de chaque OS. Les tâches
 `testSteeringRegistryFfm{Composition,Contracts,Resources,Ownership}Java`
-sont aussi disponibles ; leur dépendance `buildNative` reste plus large
-qu'une simple relance JVM. Régressions directes : `SteeringRecipeContract`,
+sont aussi disponibles ; depuis P46 leur dépendance `buildProduct` construit
+la bibliothèque seule. Le `buildNative` plus large appartenait au build historique. Régressions directes : `SteeringRecipeContract`,
 `SteeringProgramContract`, `SteeringProgramPhaseContract`,
 `OrientedContextContract program-facing` et `NativeAbiContract`.
 Ce lot de transport ne qualifie pas la façade publique du registre.

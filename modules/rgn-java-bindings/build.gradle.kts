@@ -8,12 +8,16 @@ import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.util.Base64
 import java.util.concurrent.TimeUnit
+import org.gradle.api.tasks.compile.JavaCompile
 
 plugins { `java-library` }
 apply(from = rootProject.file("gradle/native.gradle.kts"))
 apply(from = "gradle/jni-foundation.gradle.kts")
 
 java { toolchain.languageVersion.set(JavaLanguageVersion.of(25)) }
+@Suppress("UNCHECKED_CAST")
+val nativeProductTargets = extensions.getByName("nativeProductTargets") as ListProperty<String>
+nativeProductTargets.set(listOf("rgn_java"))
 
 val kernelPackage = configurations.create("kernelPackage") {
     isCanBeConsumed = false
@@ -36,6 +40,28 @@ val architecture = System.getProperty("os.arch").lowercase()
 val generated = layout.buildDirectory.dir("generated/ffm/$platform")
 val temporary = layout.buildDirectory.dir("tmp/jextract/$platform")
 val header = layout.projectDirectory.file("src/main/cpp/transport/navigation.h")
+val jniHeaders = layout.buildDirectory.dir("generated/jni/$platform")
+val compatibilitySources = layout.buildDirectory.dir("generated/compatibility/$platform")
+val generateNativeCompatibility = tasks.register("generateNativeCompatibility") {
+    inputs.file(header)
+    outputs.dir(compatibilitySources)
+    doLast {
+        val values = Regex("""(?m)^\s*rgnAbiCurrent\s*=\s*(\d+)\s*$""")
+            .findAll(header.asFile.readText()).toList()
+        require(values.size == 1) { "Expected one native ABI declaration" }
+        val output = compatibilitySources.get().file("rgn/internal/jni/support/NativeCompatibility.java").asFile
+        require(output.parentFile.isDirectory || output.parentFile.mkdirs()) { "Cannot create JNI version output" }
+        output.writeText("package rgn.internal.jni.support;\n" +
+            "public final class NativeCompatibility {\n" +
+            "  private NativeCompatibility() {}\n" +
+            "  public static final int ABI = ${values.single().groupValues[1]};\n}\n")
+    }
+}
+tasks.named<JavaCompile>("compileJava") { options.headerOutputDirectory.set(jniHeaders) }
+nativeDefinitions.put("RGN_JNI_HEADERS", jniHeaders.map { it.asFile.absolutePath })
+nativeDefinitions.put("RGN_JAVA_HOME", javaToolchains.compilerFor(java.toolchain)
+    .map { it.metadata.installationPath.asFile.absolutePath })
+tasks.named("configureNative") { dependsOn("compileJava") }
 val extractHome = providers.gradleProperty("rgn.jextract")
 val maximumArgumentBytes = providers.gradleProperty("rgn.jextractArgumentBytes").map(String::toLong)
     .orElse(64L * 1024)
@@ -553,16 +579,8 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnMeshImportIssueVertex", "rgnMeshImportIssuePolygon", "rgnMeshImportIssueCorner",
             "rgnMeshImportIssueEdge"))
             arguments.addAll(listOf("--include-constant", name))
-        for (name in listOf("rgnVectorEvaluate", "rgnBoundsEvaluate", "rgnGroundFrameApply",
-            "rgnGroundSettingsValid", "rgnPlanarSettingsValid", "rgnPlanarFrameDirection"))
-            arguments.addAll(listOf("--include-function", name))
         for (name in listOf("RgnVectorResult", "RgnBoundsResult"))
             arguments.addAll(listOf("--include-struct", name))
-        for (name in listOf("rgnVecFinite", "rgnVecLength", "rgnVecUnit", "rgnVecEqual",
-            "rgnVecAdd", "rgnVecSubtract", "rgnVecMultiply", "rgnVecDivide", "rgnVecDot",
-            "rgnVecCross", "rgnBoxCorners", "rgnBoxTriangle", "rgnBoxCenter", "rgnBoxClassify",
-            "rgnBoxOverlaps", "rgnBoxMerged", "rgnPointInside", "rgnPointOutside", "rgnPointInvalid"))
-            arguments.addAll(listOf("--include-constant", name))
         for (name in listOf("rgnTrajectoryInspect", "rgnTrajectorySample", "rgnTrajectoryBounds",
             "rgnTrajectoryCheckBoundary"))
             arguments.addAll(listOf("--include-function", name))
@@ -710,9 +728,10 @@ val testJextractArguments = tasks.register("testJextractArguments") {
 }
 sourceSets.main {
     java.srcDir(generateFfm)
+    java.srcDir(generateNativeCompatibility)
     java.destinationDirectory.set(layout.buildDirectory.dir("classes/java/main/$platform"))
 }
-val contractSources = listOf("rgn/PreparedMovementContract.java", "rgn/GenericPreparationContract.java", "rgn/EngagementContract.java", "rgn/TrajectoryContract.java", "rgn/GeometryValuesContract.java", "rgn/PlanarControlsContract.java", "rgn/GroundContract.java", "rgn/GroundParityContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
+val contractSources = listOf("rgn/JniValueIsolationContract.java") + listOf("rgn/PreparedMovementContract.java", "rgn/GenericPreparationContract.java", "rgn/EngagementContract.java", "rgn/TrajectoryContract.java", "rgn/GeometryValuesContract.java", "rgn/PlanarControlsContract.java", "rgn/GroundContract.java", "rgn/GroundParityContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
     "rgn/MovementCatalogueFfmContract.java",
     "rgn/VolumeProviderContract.java", "rgn/GroundImportContract.java", "rgn/SharedGeometryContract.java", "rgn/GeometryResourceContract.java", "rgn/MovementSourceFfmContract.java",
     "rgn/MovementSourceContract.java",
@@ -754,6 +773,20 @@ val bindingPackage = layout.buildDirectory.dir("package/$platformClassifier")
 val packageReady = bindingPackage.map { it.file("READY") }
 val configuration = providers.gradleProperty("rgn.configuration").orElse("Debug")
 val libraryName = if (windows) "rgn_java.dll" else "librgn_java.so"
+fun nativeProbe(taskName: String, targets: List<String>) = tasks.register<Exec>(taskName) {
+    dependsOn("configureNative")
+    doFirst {
+        val arguments = mutableListOf(cmakeCommand.get(), "--build",
+            nativeDirectory.get().asFile.absolutePath, "--config", configuration.get(), "--target")
+        arguments.addAll(targets)
+        providers.gradleProperty("rgn.jobs").orNull?.let { arguments.addAll(listOf("--parallel", it)) }
+        commandLine(arguments)
+    }
+}
+val abiProbes = nativeProbe("buildAbiProbes", listOf("rgn_java_profile_layout", "rgn_java_abi_mismatch"))
+val parityProbes = listOf("ground", "volume", "mixed").associateWith { domain ->
+    nativeProbe("build${domain.replaceFirstChar { it.uppercase() }}ParityProbe", listOf("rgn_java_${domain}_parity"))
+}
 
 fun requireOwnedPackage() {
     val owner = layout.buildDirectory.get().asFile.toPath().toAbsolutePath().normalize()
@@ -770,7 +803,7 @@ fun requireOwnedPackage() {
 }
 
 val installBindingNative = tasks.register<Exec>("installBindingNative") {
-    dependsOn("buildNative")
+    dependsOn("buildProduct")
     doFirst {
         requireOwnedPackage()
         Files.deleteIfExists(packageReady.get().asFile.toPath())
@@ -801,12 +834,14 @@ tasks.register<Delete>("cleanBindingPackage") {
 fun bindingTest(taskName: String, entryPoint: String, measure: Provider<String>? = null,
                 packaged: Boolean = false, parityDomain: String? = null, category: String? = null) =
     tasks.register<JavaExec>(taskName) {
-        dependsOn(bindingContract.classesTaskName, if (packaged) packageBinding else "buildNative", javaJar)
+        dependsOn(bindingContract.classesTaskName, if (packaged) packageBinding else "buildProduct", javaJar)
+        if (parityDomain != null) dependsOn(parityProbes.getValue(parityDomain))
+        if (taskName == "testNativeAbiJava") dependsOn(abiProbes)
         group = "verification"
         mainClass.set(entryPoint)
         javaLauncher.set(javaToolchains.launcherFor(java.toolchain))
         classpath = bindingContract.output + files(javaJar.flatMap { it.archiveFile })
-        jvmArgs("--enable-native-access=ALL-UNNAMED")
+        jvmArgs("--enable-native-access=ALL-UNNAMED", "-Xcheck:jni")
         doFirst {
             val library = if (packaged) {
                 val directory = bindingPackage.get()
@@ -849,6 +884,7 @@ val testGroundParityJava = bindingTest("testGroundParityJava", "rgn.GroundParity
 val testVolumeJava = bindingTest("testVolumeJava", "rgn.VolumeContract")
 bindingTest("testNaturalCubicJava", "rgn.NaturalCubicContract")
 bindingTest("testNaturalCubicPackage", "rgn.NaturalCubicContract", packaged = true)
+bindingTest("testJniValueIsolationJava", "rgn.JniValueIsolationContract")
 val testBindingRuntimeJava = bindingTest("testBindingRuntimeJava", "rgn.BindingRuntimeContract")
 bindingTest("testBindingRuntimePackage", "rgn.BindingRuntimeContract", packaged = true)
 val testNativeAbiJava = bindingTest("testNativeAbiJava", "rgn.NativeAbiContract")

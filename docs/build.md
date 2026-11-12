@@ -49,7 +49,8 @@ Une installation est explicite : `:rgn-kernel:installNative` requiert
 via `find_package(RGNKernel CONFIG REQUIRED)` ; aucune récupération GitHub.
 
 Pour les produits du dépôt, `rgn-kernel` expose aussi l’artifact Gradle
-`nativePackage`, construit par `buildNative`. Il pointe vers le package CMake
+`nativePackage`, construit par `buildProduct` depuis P46 (auparavant `buildNative`).
+Il pointe vers le package CMake
 exporté dans son arbre configuré : pas de SDK installé/copier entre produits.
 Un consommateur CMake a été recompilé contre cet export sous Windows et retourne
 la même identité. L’adaptateur expose les ports typés `nativeDirectory` et
@@ -15203,3 +15204,69 @@ Arbres JNI retenus : **5 939 995 octets** (Windows 3 576 915, Linux 2 363 080),
 objets/bibliothèques/configuration inclus ; pas d'archive brute ajoutée.
 Les temps finaux 9 s Windows/24 s Linux sont des temps de build/test, pas de
 performance d'appel JNI. Backlog **17/22**, migration P46 toujours ouverte.
+
+
+<a id="jni-public-values"></a>
+## Premier raccord public JNI : valeurs et chargement — T172 P46
+
+**Contexte.** Les valeurs et le chargeur étaient une dépendance FFM des callbacks
+que le futur raccord de propriétaires doit supprimer. Le [choix et ses sources](architecture.md#jni-public-values)
+précèdent le code dans objectif.md. La bibliothèque rgn_java unique conserve les
+autres familles C/FFM pendant leur migration ; ABI C25 inchangée, JNI revision1.
+
+**Qualification ciblée du 12 novembre 2026 : 16/16 Windows + 16/16 Linux.**
+Toutes les tâches JVM utilisent -Xcheck:jni. Les noms ci-dessous sont préfixés
+:rgn-java-bindings: ; aucune campagne générale n'a été lancée.
+
+| Famille | Tâches et comportement |
+|---|---|
+| Géométrie, cinq catégories | testGeometryValues{Vectors,Bounds,Frames,Contracts,Consumers}Java : scalaires/limites, enveloppes, six axes/repères/settings, refus et consommateurs physiques existants |
+| Rotations, quatre catégories | testRotation{Axes,Values,Wire,Placements}Java : cardinales exactes/quaternions, valeurs/refus, régression C encore active et placements mixtes/régionaux |
+| Contrôles, trois catégories | testPlanarControls{Frames,Diagnostics,Wire}Java : axes/reconstruction, refus/neutralité et compatibilité C encore active |
+| Isolation publique | testJniValueIsolationJava : un ClassLoader séparé interdit rgn.internal.ffm.*, puis charge JNI et appelle les vraies valeurs publiques ; zéro tentative FFM |
+| Runtime/ABI/package | testBindingRuntimeJava, testNativeAbiJava, testBindingRuntimePackage : chargement canonique/concurrent, états et contrôles, layouts C25, DLL incompatible refusée, package installé sous recherche de bibliothèques isolée |
+
+JDK Windows Temurin25.0.3+9, MinGW CLion2025.3 ; Linux OpenJDK25 sous Ubuntu/WSL.
+Même liste de 16 tâches dans tools/test/DEVELOPMENT.md, Windows puis Linux :
+`gradlew.bat <tâches> -x :rgn-kernel:configureNative --console=plain --no-daemon '-Prgn.jobs=2'`
+et `./gradlew <tâches> -x :rgn-kernel:configureNative --console=plain --no-daemon --project-cache-dir build/gradle/root/cache '-Prgn.jobs=2'`.
+Dans les deux cas, propriété rgn.jextract vers les outils25 locaux déjà présents
+sous build/gradle/products/rgn-kernel/binding-probe/tools/<windows|linux>/jextract-25.
+L'exclusion de configuration kernel réutilise son archive/configuration vérifiée ;
+ne pas l'appliquer à une modification du kernel. JAVA_HOME et le chemin MinGW sont
+explicites dans les commandes Windows ; aucun téléchargement ni SDK copié.
+
+buildProduct kernel : aucun travail natif. Premier buildProduct binding : huit
+unités JNI et 64 transporteurs C, puis deux probes ABI seulement. Les anciens
+exécutables Kernel/Studio n'ont pas été recréés. Les probes de parité hors scope
+n'ont pas été exécutées. Le package fixe de chaque OS est réutilisé, bibliothèque
+strippée et licences conservées ; l'arbre natif garde ses symboles de développement.
+Les temps Gradle (3min05 Windows, 10min39 Linux) incluent compilation/IO, sans
+interprétation en performance d'appel. Linux avertit sur la tentative délibérée
+de System.load(JAR) de BindingPackageContract.rejectBinary ; ce refus fait partie
+du test de binaire invalide, pas du chargement du .so qualifié ensuite.
+
+C++ formatter22.1.8 write puis check : **562/562 conformes**. Naming22 : huit
+unités, 23 fichiers couverts, zéro diagnostic et **aucun fichier JNI du lot non
+parsé**. Les 539 autres fichiers de l'inventaire sont hors base ciblée ; aucune
+revue globale n'est déduite. Vue compile_commands réutilisable limitée à128KiB,
+aucune archive de résultats. Java : 12 fichiers, tokens conservés et idempotence.
+JAR Windows3 081 811 octets ; Linux3 080 835 ; sept classes internal/jni chacune,
+aucune classe GeometryOperations/PlanarControlsWire/downcall retiré. Le dossier
+transport/controls vide est retiré. steering.txt utilisateur garde son empreinte
+611e43b7e3431198402d001069d207b261fe963e78d66bcf9c530bc280428bae hors staging.
+
+**Utilisation actuelle.** :rgn-java-bindings:packageBinding génère d'abord les
+headers javac puis la bibliothèque et le paquet. Un appel CMake direct exige
+RGN_JAVA_HOME et RGN_JNI_HEADERS correspondants ; Gradle les fournit depuis le JDK
+et le source set compilés. buildNative garde son sens de campagne entière et les
+commandes anciennes ci-dessus restent des preuves liées à leurs anciens commits,
+pas des consignes pour répéter des campagnes. Le parcours courant Java dépend de
+buildProduct, avec probes explicites seulement si demandées.
+
+**Limites et suite.** Ce lot ne valide que les valeurs, le chargement et leurs
+régressions directes. Modèles/candidats, catalogues/profils, contextes/agents,
+plans/sessions et engagements doivent être migrés comme graphe de propriétaires
+fermé. Sampler indépendant PUBLIC et checks physiques riches restent ouverts.
+Aucune parité JNI globale, qualification serveur/Studio ou gain CPU/RSS annoncé ;
+backlog inchangé **17/22**, P46 et objectif actifs.

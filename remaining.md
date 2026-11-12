@@ -1,8 +1,9 @@
 # Travail restant — refonte depuis zéro
 
-La [refonte JNI du binding](docs/architecture.md#jni-binding-refoundation) a une
-[preuve ciblée](docs/build.md#jni-movement-foundation), hors livraison publique.
-Elle ne clôt aucune obligation de parité : le total reste **17/22**.
+La [refonte JNI du binding](docs/architecture.md#jni-binding-refoundation) raccorde
+les [valeurs publiques et le chargeur](docs/build.md#jni-public-values), avec
+32/32 validations ciblées Windows/Linux. Les autres familles restent FFM/ABI25.
+La migration complète et la parité restent ouvertes : le total reste **17/22**.
 
 Le [raccord suivi/reprise C/Java](docs/build.md#profile-following-recovery-bindings),
 [afterStop possédé](docs/build.md#owned-stop-restart-binding) et

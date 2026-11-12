@@ -50,6 +50,39 @@ helpers Java/registrations FFM qui perdent leurs usages, sans toucher aux ABI/
 contrats C encore effectivement consommés pendant la migration.
 Aucun calcul géométrique ou algorithme recopié en Java.
 
+**Décisions de cette coupe, avant code.** JNI prend/retourne les records/enums
+publics typés ; les helpers Java ne font que composer Optional. Les champs JNI
+sont vérifiés, références locales bornées, aucun cache global de classes qui
+retienne un ClassLoader. L'identité des constantes enum est comparée explicitement,
+sans ordinal utilisé comme ABI. Les maths appellent directement les propriétaires
+C++ (Vec3/Aabb/GroundFrame/GroundSettings/RigidRotation/PlanarControls).
+RotationWire reste seulement pour ses encodages encore utilisés par placements.
+GeometryOperations et PlanarControlsWire disparaissent avec leurs derniers usages.
+
+Le même rgn_java reçoit les objets JNI, compilés dans un OBJECT target pour ne
+pas changer les options des anciens transporteurs C. javac -h du source set main
+produit les headers avant configureNative. Un petit Java de compatibilité dérive
+l'ABI C de navigation.h ; la révision des déclarations JNI appartient à NativeLibrary
+(@Native, reprise dans le header javac). Le chargeur vérifie les deux via JNI,
+sans importer RgnNative. L'ABI C25 ne change pas ; DLL/JAR JNI1 doivent correspondre.
+Une DLL sans ces exports échoue en LinkageError avant navigation.
+
+Le build commun distingue buildProduct (cibles propres au produit) de buildNative
+(campagne native complète). Kernel package et binding/package/tests Java utilisent
+les seuls produits requis ; les probes de layout/parité ont des cibles explicites.
+Kernel/Studio et les campagnes complètes gardent leurs chemins de qualification.
+Pas de copie SDK ni dépendance de production supplémentaire.
+
+Alternatives : buffers C réencodés, arrays à offsets, maths Java, cache JNI global,
+seconde DLL/kernel, ou build de tous les tests à chaque appel Java. Elles ajoutent
+protocole, rétention ou travail sans servir cette coupe. Sources indépendantes :
+[Oracle JNI/javac](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/functions.html),
+[Gradle CompileOptions](https://docs.gradle.org/current/dsl/org.gradle.api.tasks.compile.CompileOptions.html),
+[CMake target_sources](https://cmake.org/cmake/help/v3.23/command/target_sources.html).
+Compléments : ISO C++/SWIG déjà relus pour RAII et les conversions.
+Limites : coûts VM exclus, pas de gain CPU supposé ; les autres familles restent
+FFM et leurs DTO C gardent leurs codecs tant que consommés.
+
 #### Contrats à appliquer pendant la suite
 
 Organisation : support JNI commun ; adaptateurs par famille ; valeurs et DSL

@@ -1,4 +1,7 @@
 apply(from = rootProject.file("gradle/native.gradle.kts"))
+@Suppress("UNCHECKED_CAST")
+val nativeProductTargets = extensions.getByName("nativeProductTargets") as ListProperty<String>
+nativeProductTargets.set(listOf("rgn_kernel"))
 
 // Products consume this exact configured package; no SDK installation/copy.
 val nativePackage = configurations.create("nativePackage") {
@@ -7,4 +10,4 @@ val nativePackage = configurations.create("nativePackage") {
 }
 @Suppress("UNCHECKED_CAST")
 val packageDirectory = extensions.getByName("nativeDirectory") as Provider<Directory>
-artifacts.add(nativePackage.name, packageDirectory) { builtBy("buildNative") }
+artifacts.add(nativePackage.name, packageDirectory) { builtBy("buildProduct") }
