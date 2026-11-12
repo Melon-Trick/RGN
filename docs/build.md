@@ -13397,6 +13397,14 @@ restent présents ; steering.txt garde son SHA256. Aucun rapport supplémentaire
 build ou campagne n'a été créé pour ce nettoyage. Ces retraits ne qualifient pas
 la tranche fonctionnelle en cours.
 
+À la demande suivante du 12 novembre, retrait de **1 332 journaux anciens**
+supplémentaires hors des arbres actifs et des références : **12 897 492 octets**.
+Taille logique de build après retrait : **3 649 536 419 octets** (3,65 Go).
+Chemins et parents contrôlés avant suppression ; aucun fichier suivi par Git
+visé. Les **115 fichiers SVG/folded**, outils, objets, bibliothèques, caches de
+build réutilisés, sauvegardes et SHA256 de steering.txt sont conservés. Aucun
+build, test ou nouveau rapport brut créé pour cette opération de stockage.
+
 
 <a id="java-source-profile"></a>
 ## Profil source public Java — T172 P43b2b1
