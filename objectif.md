@@ -18,52 +18,56 @@ les mêmes choix, réglages, quotas, callbacks, pilotage et diagnostics.
 
 Le [support commun](docs/architecture.md#jni-common-support) possède appels/erreurs,
 références, confinement et QueryContext réel. Les [valeurs publiques et le chargeur](docs/build.md#jni-public-values)
-sont raccordés à l'unique bibliothèque JNI1/C25 ; les autres familles y restent
+sont raccordés à l'unique bibliothèque JNI2/C25 ; les autres familles y restent
 FFM pendant la reconstruction, sans backend de production sélectionnable.
 Leurs contrats restent l'oracle. Sampler indépendant PUBLIC et checks physiques
 riches restent ouverts. L'essai ABI26 non qualifié est dans le stash local
 b4fde60a02a142a1d5426a5faf1cb0bd23f39e3c ; provenance dans docs/build.md.
 Ne pas le réappliquer aveuglément.
 
-#### Etape active — catalogues/profils et fermeture des captures publiques
+#### Etape active — sélection/profils et fermeture des captures publiques
 
-Les [propriétaires JNI de modèles/préparation](docs/architecture.md#jni-movement-owners)
-et leur [qualification ciblée](docs/build.md#jni-movement-owners) sont disponibles.
-Leur terminal reste interne : les factories publiques historiques ne doivent pas
-retourner un nouveau peer à un consumer C incompatible. Le graphe public complet
-reste le résultat requis ; ne pas terminer P46 sur les tests des owners internes.
+Les [modèles/préparations JNI](docs/architecture.md#jni-movement-owners) et le
+[catalogue JNI réel](docs/architecture.md#jni-catalogue-owner) sont disponibles ;
+[preuves ciblées](docs/build.md#jni-catalogue-owner). Le terminal catalogue reste
+interne tant que sélection/profil et leurs consommateurs ne sont pas raccordés.
+La factory publique historique ne doit pas retourner un owner C incompatible.
+Le graphe public complet reste le résultat requis ; ne pas terminer P46 sur les
+qualifications internes, ni réimplémenter un autre protocole de capture.
 
-**Prochaine action.** Raccorder catalogue, sélection/résolution et profils aux
-mêmes shared_ptr de modèles, puis contextes/agents/plans/sessions/engagements et
-suivi. Utiliser les vrais builders kernel de catalogue/profil, les révisions
-immuables, patches/permissions/coûts et quotas existants ; aucun résolveur copié
-en Java, DTO C pour calculer, nouvelle racine de callbacks ou prêt temporaire
-RgnMovementModel. Le sampler indépendant doit devenir réellement sélectionnable
-dans le builder commun lors du basculement des façades.
+**Prochaine action.** Raccorder sélection/résolution et profils aux snapshots de
+NativeCatalogue et aux mêmes shared_ptr de modèles, puis contextes/agents/plans/
+sessions/engagements et suivi. Utiliser NavigationConfigurationBuilder et
+NavigationProfileBuilder, révisions immuables, patches/permissions/coûts et quotas
+existants ; aucun résolveur Java, C DTO pour calculer, racine de callback copiée
+ou prêt temporaire RgnMovementModel. Le sampler indépendant doit devenir réellement
+sélectionnable dans le builder commun lors du basculement des façades.
 
-Inspecter les consumers concernés et les contrats kernel réels avant code.
-La création JNI de catalogue doit borner entrées, clés UTF-8, durées, scratch,
-travail et stockage natif avant copie variable ; les captures conservent les
-modèles, pas leur façade Java ou tout le répertoire source. Les sélections/profils
-conservent leurs propriétaires natifs requis et leurs configurations résolues.
-MovementDescription est l'unique déclaration Java ; ne pas restaurer l'ancien
-type imbriqué ou ajouter un alias de migration.
+La sélection native doit copier ses clés, durées et patches typés sous ressources
+publiques et capturer les vraies définitions C++, sans garder leurs façades Java.
+Inspecter les getters Selection.keys/patches/limits et leurs usages réels : une
+inspection ne doit pas créer des propriétaires de modèles cachés à fermer, ni
+renvoyer un faux modèle inutilisable après la fermeture de la source. Distinguer
+si nécessaire données d'entrée et métadonnées d'inspection avec le contrat public
+correspondant ; conserver tout le contrôle disponible sur les définitions/patches.
+Les profils conservent ensuite leurs configurations résolues/provenances natives.
 
-Décrire ici avant code les détails de possession des sources pendant construction,
-rapports/causes/statistiques, partage, quotas, conversions et publication complète.
-Réutiliser NativeOwner/Call/Dispatch/QueryScope et publishPeer ; ne pas créer un
-protocole begin/end différent par famille ni un registre global de handles.
-Documenter alternatives/limites et trois sources indépendantes pertinentes, puis
-implémenter sans nouvelle validation d'architecture. L'architecture déléguée n'est
-pas une raison de suspendre cette fermeture ou de prolonger la seule fixture.
+Documenter ici AVANT code les détails d'ownership, publication et rapports, caps,
+conversions, introspection et consumers ; trois sources indépendantes pertinentes,
+alternatives/limites, puis implémentation sans nouvelle validation d'architecture.
+NativeOwner.peerValue/readPeer sous Call est le seul accès de capture synchrone ;
+NativeOwner enter/leave protège les opérations du peer. Réutiliser le codec UTF-8
+exact, Model.Build et publishPeer ; ne pas restaurer begin/end ou des prêts par
+famille. MovementDescription reste l'unique déclaration commune Java.
 
 Qualifier trois à cinq catégories significatives sur les owners réels et leurs
 consumers, puis les vrais terminaux publics après leur basculement cohérent.
-Écrire les noms exacts dans tools/test/DEVELOPMENT.md avant exécution ; ne rejouer
-que les régressions directement concernées. Retirer prêts/racines/codecs anciens
-avec leurs derniers usages, sans supprimer un codec encore actif. Pas de mux
-FFM/JNI, comportement factice ou budget renouvelé implicitement. Le backlog reste
-17/22 et la parité complète du DSL reste requise.
+Fixer les noms dans tools/test/DEVELOPMENT.md avant exécution ; seulement les
+régressions directement concernées et arbres existants. Retirer les anciens
+prêts/racines/codecs avec leurs derniers usages. Pas de mux FFM/JNI, placeholder,
+select factice ou budget renouvelé implicitement. Le backlog reste 17/22 et la
+parité complète du DSL reste requise. Les sources et décisions du catalogue fini
+sont archivées en docs, pas dans un journal de tâches closes ici.
 
 #### Contrats à appliquer
 

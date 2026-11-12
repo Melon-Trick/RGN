@@ -5,7 +5,9 @@ les [valeurs publiques et le chargeur](docs/build.md#jni-public-values), avec
 32/32 validations ciblées Windows/Linux. Les autres familles restent FFM/ABI25.
 Les [owners JNI de modèles/préparation](docs/build.md#jni-movement-owners) passent
 leur qualification interne ciblée ; le raccord public des captures/catalogues/
-profils et de leurs consommateurs reste requis.
+profils et de leurs consommateurs reste requis. Le [catalogue JNI](docs/build.md#jni-catalogue-owner)
+est qualifié dans ce périmètre interne ; sélection/profil et factories publiques
+restent ouverts.
 La migration complète et la parité restent ouvertes : le total reste **17/22**.
 
 Le [raccord suivi/reprise C/Java](docs/build.md#profile-following-recovery-bindings),

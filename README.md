@@ -9,7 +9,9 @@ La [refonte JNI directe](docs/architecture.md#jni-binding-refoundation) raccorde
 maintenant les [valeurs publiques et le chargement](docs/build.md#jni-public-values).
 Les [owners JNI de modèles et préparation](docs/build.md#jni-movement-owners)
 sont qualifiés dans leur périmètre interne ; leurs factories publiques attendent
-le raccord cohérent des catalogues/profils et consommateurs.
+le raccord cohérent des sélections/profils et consommateurs. Le
+[catalogue JNI réel](docs/build.md#jni-catalogue-owner) crée, dérive, partage et
+capture les modèles natifs ; sa factory publique attend ce même raccord.
 Les autres familles restent FFM/ABI25 dans la même bibliothèque ; la migration
 complète des propriétaires et du DSL Java reste en cours.
 La cible est une API de builders C++ haut niveau : l'hôte décrit corps,
