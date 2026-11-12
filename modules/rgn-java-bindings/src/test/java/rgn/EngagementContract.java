@@ -1,6 +1,8 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+import rgn.support.QueryContext;
+
 import rgn.movement.MovementModel;
 
 import java.nio.file.Path;
@@ -241,17 +243,18 @@ public final class EngagementContract {
         private int enclosures;
         @Override
         public HostMovementModel.Result<HostMovementModel.Program>
-        predict(MovementModel.Request request, Vec3 gravity, long available) {
+        predict(MovementModel.Request request, Vec3 gravity, QueryContext available) {
             return delegate.predict(request, gravity, available);
         }
         @Override
         public HostMovementModel.Result<MovementModel.Sample>
-        sample(MovementModel.Candidate candidate, double elapsed, long available) {
+        sample(MovementModel.Candidate candidate, double elapsed, QueryContext available) {
             return delegate.sample(candidate, elapsed, available);
         }
         @Override
         public HostMovementModel.Result<Bounds> bounds(MovementModel.Candidate candidate,
-                                                       double begin, double end, long available) {
+                                                       double begin, double end,
+                                                       QueryContext available) {
             ++enclosures;
             if (onBounds != null) {
                 var action = onBounds;
@@ -261,12 +264,13 @@ public final class EngagementContract {
             if (refusal != null) {
                 var result = refusal;
                 refusal = null;
-                return new HostMovementModel.Result<>(result, null, 1);
+                return ExecutionDriver.modelResult(available, result, null, 1);
             }
             var result = delegate.bounds(candidate, begin, end, available);
             if (overwork) {
                 overwork = false;
-                return new HostMovementModel.Result<>(Status.READY, result.value(), available + 1);
+                return ExecutionDriver.modelResult(available, Status.READY, result.value(),
+                                                   available.remainingWork() + 1);
             }
             return result;
         }

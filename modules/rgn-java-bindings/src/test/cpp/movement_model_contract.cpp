@@ -91,27 +91,14 @@ struct Trace {
             &move, &step, 1, {7, 1}, 42, work, scratch, handle, &model.value, &model.report);
     }
 };
-RgnStatus predict(void*,
-                  const RgnHostMovementRequest*,
-                  const RgnVec3*,
-                  uint64_t,
-                  RgnHostMovementPrediction*,
-                  uint64_t* work) {
-    *work = 0;
+RgnStatus predict(
+    void*, const RgnHostMovementRequest*, const RgnVec3*, uint64_t, RgnHostMovementPrediction*) {
     return rgnUnsupported;
 }
-RgnStatus sample(void*,
-                 const RgnHostMovementCandidate*,
-                 double,
-                 uint64_t,
-                 RgnHostMovementSample*,
-                 uint64_t* work) {
-    *work = 0;
+RgnStatus sample(void*, const RgnHostMovementCandidate*, double, uint64_t, RgnHostMovementSample*) {
     return rgnUnsupported;
 }
-RgnStatus enclose(
-    void*, const RgnHostMovementCandidate*, double, double, uint64_t, RgnBounds*, uint64_t* work) {
-    *work = 0;
+RgnStatus enclose(void*, const RgnHostMovementCandidate*, double, double, uint64_t, RgnBounds*) {
     return rgnUnsupported;
 }
 struct Loan {

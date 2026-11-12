@@ -288,20 +288,15 @@ void resources() {
     require(setup.build(profile) == rgnReady,
             "profile selection can hold two durations for one entry");
 }
-RgnStatus predict(void*,
-                  const RgnHostMovementRequest*,
-                  const RgnVec3*,
-                  uint64_t,
-                  RgnHostMovementPrediction*,
-                  uint64_t*) {
-    return rgnUnsupported;
-}
-RgnStatus evaluate(
-    void*, const RgnHostMovementCandidate*, double, uint64_t, RgnHostMovementSample*, uint64_t*) {
+RgnStatus predict(
+    void*, const RgnHostMovementRequest*, const RgnVec3*, uint64_t, RgnHostMovementPrediction*) {
     return rgnUnsupported;
 }
 RgnStatus
-enclose(void*, const RgnHostMovementCandidate*, double, double, uint64_t, RgnBounds*, uint64_t*) {
+evaluate(void*, const RgnHostMovementCandidate*, double, uint64_t, RgnHostMovementSample*) {
+    return rgnUnsupported;
+}
+RgnStatus enclose(void*, const RgnHostMovementCandidate*, double, double, uint64_t, RgnBounds*) {
     return rgnUnsupported;
 }
 void ownership() {

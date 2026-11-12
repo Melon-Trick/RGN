@@ -1,6 +1,8 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+import rgn.support.QueryContext;
+
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -145,9 +147,9 @@ public final class NaturalCubicContract {
 
     private static final class HostedCubic implements Callbacks {
         @Override
-        public Result<Program> predict(Request request, Vec3 gravity, long available) {
-            return new Result<>(
-                Status.READY,
+        public Result<Program> predict(Request request, Vec3 gravity, QueryContext available) {
+            return ExecutionDriver.modelResult(
+                available, Status.READY,
                 new Program(ZERO, ZERO, 1, 7, Contact.ENDPOINT_SUPPORT, HOST_CUBIC_PROGRAM), 1);
         }
 
@@ -166,7 +168,7 @@ public final class NaturalCubicContract {
         }
 
         @Override
-        public Result<Sample> sample(Candidate candidate, double elapsed, long available) {
+        public Result<Sample> sample(Candidate candidate, double elapsed, QueryContext available) {
             var phase = candidate.phase();
             double duration = phase.duration();
             double t = elapsed / duration;
@@ -188,12 +190,13 @@ public final class NaturalCubicContract {
                         : elapsed == duration
                             ? end
                             : new State(position, velocity, start.support(), start.hostState());
-            return new Result<>(Status.READY, new Sample(state, acceleration, false), 1);
+            return ExecutionDriver.modelResult(available, Status.READY,
+                                               new Sample(state, acceleration, false), 1);
         }
 
         @Override
         public Result<Bounds> bounds(Candidate candidate, double begin, double end,
-                                     long available) {
+                                     QueryContext available) {
             // The full control hull conservatively encloses any subinterval.
             var curve = reference(candidate);
             var origin = candidate.phase().initial().position();
@@ -206,7 +209,8 @@ public final class NaturalCubicContract {
                 upper = new Vec3(Math.max(upper.x(), point.x()), Math.max(upper.y(), point.y()),
                                  Math.max(upper.z(), point.z()));
             }
-            return new Result<>(Status.READY, new Bounds(lower, upper), 1);
+            return ExecutionDriver.modelResult(available, Status.READY, new Bounds(lower, upper),
+                                               1);
         }
     }
 

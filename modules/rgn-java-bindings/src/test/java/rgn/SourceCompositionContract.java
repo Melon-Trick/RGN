@@ -1,6 +1,8 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+import rgn.support.QueryContext;
+
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -551,7 +553,7 @@ public final class SourceCompositionContract {
 
         TransferModel(HostFailure failure) { this.failure = failure; }
 
-        public Result<Program> predict(Request request, Vec3 gravity, long available) {
+        public Result<Program> predict(Request request, Vec3 gravity, QueryContext available) {
             ++predictions;
             require(request.body() == 42 && gravity.equals(new Vec3(0, -10, 0)),
                     "body and gravity arrive at the model");
@@ -559,10 +561,10 @@ public final class SourceCompositionContract {
                 duringPrediction.run();
             if (failure == HostFailure.THROW)
                 throw new IllegalArgumentException("host prediction failed");
-            long work = failure == HostFailure.WORK ? available + 1 : 1;
-            return new Result<>(
-                Status.READY, new Program(ZERO, ZERO, 3, 7, Contact.ENDPOINT_SUPPORT, HOST_PROGRAM),
-                work);
+            long work = failure == HostFailure.WORK ? available.remainingWork() + 1 : 1;
+            return ExecutionDriver.modelResult(
+                available, Status.READY,
+                new Program(ZERO, ZERO, 3, 7, Contact.ENDPOINT_SUPPORT, HOST_PROGRAM), work);
         }
 
         private static void checkCandidate(Candidate candidate) {
@@ -579,7 +581,7 @@ public final class SourceCompositionContract {
                             from.z() + (to.z() - from.z()) * factor);
         }
 
-        public Result<Sample> sample(Candidate candidate, double elapsed, long available) {
+        public Result<Sample> sample(Candidate candidate, double elapsed, QueryContext available) {
             ++samples;
             checkCandidate(candidate);
             var phase = candidate.phase();
@@ -591,14 +593,15 @@ public final class SourceCompositionContract {
             var velocity = interpolate(ZERO, delta, 6 * t * (1 - t) / phase.duration());
             var acceleration =
                 interpolate(ZERO, delta, 6 * (1 - 2 * t) / (phase.duration() * phase.duration()));
-            return new Result<>(Status.READY,
-                                new Sample(new State(position, velocity, OptionalLong.empty(), 0),
-                                           acceleration, false),
-                                1);
+            return ExecutionDriver.modelResult(
+                available, Status.READY,
+                new Sample(new State(position, velocity, OptionalLong.empty(), 0), acceleration,
+                           false),
+                1);
         }
 
         public Result<Bounds> bounds(Candidate candidate, double begin, double end,
-                                     long available) {
+                                     QueryContext available) {
             ++enclosures;
             checkCandidate(candidate);
             var a = candidate.phase().initial().position();
@@ -609,7 +612,7 @@ public final class SourceCompositionContract {
                 new Vec3(Math.max(a.x(), b.x()), Math.max(a.y(), b.y()), Math.max(a.z(), b.z()));
             var bounds = failure == HostFailure.BOUNDS ? new Bounds(maximum, minimum)
                                                        : new Bounds(minimum, maximum);
-            return new Result<>(Status.READY, bounds, 1);
+            return ExecutionDriver.modelResult(available, Status.READY, bounds, 1);
         }
 
         public boolean supportsAdvance(double begin, double end) {

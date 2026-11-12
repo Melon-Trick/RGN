@@ -38,12 +38,18 @@ enum class Mode {
     ignoredTrajectory,
     reentrant,
     modelOverspend,
-    modelNumeric
+    modelNumeric,
+    modelScratchFailure,
+    modelPoseInvalid,
+    modelPoseMutation
 };
 struct World {
     Mode mode{Mode::regular};
     uint64_t epoch{1}, token{}, validations{}, poses{}, loans{}, metadataReads{};
     RgnPreparedMovement* prepared{};
+    bool modelContext{}, modelPose{}, worldQueryAllowed{};
+    uint64_t modelToken{}, worldSamples{};
+    RgnStatus poseStatus{rgnUnsupported};
 };
 RgnStatus read(void* user, RgnRevision* source, RgnVec3* gravity) {
     auto& world = *static_cast<World*>(user);
@@ -147,7 +153,10 @@ RgnStatus pose(void* user,
                uint64_t* output,
                uint64_t available,
                uint64_t* work) {
-    ++static_cast<World*>(user)->poses;
+    auto& world = *static_cast<World*>(user);
+    ++world.poses;
+    if (world.mode == Mode::modelPoseMutation)
+        ++world.epoch;
     *work = 1;
     if (!available)
         return rgnWorkLimit;
@@ -189,33 +198,73 @@ RgnStatus predict(void*,
                   const RgnHostMovementRequest*,
                   const RgnVec3*,
                   uint64_t,
-                  RgnHostMovementPrediction* output,
-                  uint64_t* work) {
-    *work = 0;
+                  RgnHostMovementPrediction* output) {
     *output = {{}, {}, 3, 88, 2, rgnEndpointSupport};
     return rgnReady;
 }
 RgnStatus evaluate(void* user,
                    const RgnHostMovementCandidate* input,
                    double time,
-                   uint64_t available,
-                   RgnHostMovementSample* output,
-                   uint64_t* work) {
+                   uint64_t token,
+                   RgnHostMovementSample* output) {
     auto& world = *static_cast<World*>(user);
-    *work = world.mode == Mode::modelOverspend ? available + 1 : 0;
+    if (world.mode == Mode::modelOverspend) {
+        uint64_t remaining{};
+        require(rgnSearchRemaining(token, &remaining) == rgnReady);
+        require(rgnSearchConsume(token, remaining + 1) == rgnWorkLimit);
+    }
     *output = {state(input->phase.initial.position.x + time), {}, 1, 0};
+    if (world.modelContext) {
+        world.modelToken = token;
+        uint64_t remaining{};
+        require(rgnSearchRemaining(token, &remaining) == rgnReady && remaining > 2);
+        require(rgnSearchConsume(token, 2) == rgnReady);
+        void* scratch{};
+        if (world.mode == Mode::modelScratchFailure)
+            require(rgnSearchScratchAllocate(token, UINT64_MAX, 16, &scratch) == rgnMemoryLimit);
+        else
+            require(rgnSearchScratchAllocate(token, 16, 16, &scratch) == rgnReady && scratch);
+        RgnRevision source{};
+        RgnVec3 gravity{};
+        const auto metadata = rgnMovementModelWorld(token, &source, &gravity);
+        if (world.worldQueryAllowed)
+            require(metadata == rgnReady && source.identity == 7 && source.revision == world.epoch
+                    && gravity.x == 0);
+        else
+            require(metadata == rgnUnsupported);
+        if (world.token) {
+            uint64_t outer{};
+            require(rgnSearchRemaining(world.token, &outer) == rgnStale);
+        }
+        if (world.modelPose) {
+            uint64_t hostState{};
+            uint32_t detail{};
+            world.poseStatus = rgnMovementModelPose(
+                token, world.mode == Mode::modelPoseInvalid ? 2 : time, &hostState, &detail);
+            if (world.poseStatus == rgnReady) {
+                require(detail == rgnTrajectoryReady);
+                output->state.hostState = hostState;
+            }
+        }
+    }
     if (world.mode == Mode::modelNumeric)
         output->acceleration.x = std::numeric_limits<double>::infinity();
     return rgnReady;
+}
+RgnStatus evaluateInWorld(void* user,
+                          const RgnHostMovementCandidate* input,
+                          double time,
+                          uint64_t token,
+                          RgnHostMovementSample* output) {
+    ++static_cast<World*>(user)->worldSamples;
+    return evaluate(user, input, time, token, output);
 }
 RgnStatus enclose(void*,
                   const RgnHostMovementCandidate* input,
                   double begin,
                   double end,
                   uint64_t,
-                  RgnBounds* output,
-                  uint64_t* work) {
-    *work = 0;
+                  RgnBounds* output) {
     *output = {{input->phase.initial.position.x + begin, 0, 0},
                {input->phase.initial.position.x + end, 0, 0}};
     return rgnReady;
@@ -248,12 +297,15 @@ struct Fixture {
         const RgnMovementWorldHost host{&world, read, validate, posed ? &sampler : nullptr};
         return rgnPrepareMovement(&input, &host, &prepared, &report);
     }
-    void hosted() {
+    void hosted(bool scoped = false, bool withWorld = true) {
+        world.modelContext = scoped;
+        world.worldQueryAllowed = scoped && withWorld;
         require(rgnMovementModelDestroy(model) == rgnReady);
         RgnHostMovementDefinition definition{};
         definition.model = {5, 1};
         definition.predict = predict;
         definition.evaluate = evaluate;
+        definition.evaluateInWorld = scoped && withWorld ? evaluateInWorld : nullptr;
         definition.enclose = enclose;
         definition.borrowCallbacks = loan;
         definition.user = &world;
@@ -272,6 +324,63 @@ struct Fixture {
         input.model = model;
     }
 };
+void modelValues() {
+    Fixture fixture;
+    fixture.hosted(true);
+    fixture.world.modelPose = true;
+    require(fixture.prepare(true) == rgnReady && fixture.world.worldSamples > 0);
+    RgnMovementSamplingReport sampled{};
+    require(rgnPreparedMovementSample(fixture.prepared, .5, credits, bytes, &sampled) == rgnReady
+            && sampled.sample.state.hostState == 77 && fixture.world.poseStatus == rgnReady);
+    Fixture fallback;
+    fallback.hosted(true, false);
+    require(fallback.prepare() == rgnReady && fallback.world.worldSamples == 0);
+    Fixture absent;
+    absent.hosted(true);
+    absent.world.modelPose = true;
+    require(absent.prepare() == rgnReady && absent.world.poseStatus == rgnUnsupported);
+}
+void modelContracts() {
+    for (const auto mode : {Mode::modelPoseInvalid, Mode::modelPoseMutation}) {
+        Fixture fixture;
+        fixture.hosted(true);
+        fixture.world.modelPose = true;
+        require(fixture.prepare(true) == rgnReady);
+        fixture.world.mode = mode;
+        RgnMovementSamplingReport sampled{};
+        require(rgnPreparedMovementSample(fixture.prepared, .5, credits, bytes, &sampled)
+                == (mode == Mode::modelPoseInvalid ? rgnInvalid : rgnStale));
+        require(!sampled.hasSample);
+    }
+}
+void modelResources() {
+    Fixture measured;
+    measured.hosted(true);
+    require(measured.prepare() == rgnReady);
+    const auto peak = measured.report.peakBytes;
+    Fixture exact;
+    exact.hosted(true);
+    exact.input.scratchBytes = peak;
+    require(exact.prepare() == rgnReady);
+    Fixture shortScratch;
+    shortScratch.hosted(true);
+    shortScratch.input.scratchBytes = peak - 1;
+    require(shortScratch.prepare() == rgnMemoryLimit && !shortScratch.prepared);
+    Fixture ignored;
+    ignored.hosted(true);
+    ignored.world.mode = Mode::modelScratchFailure;
+    require(ignored.prepare() == rgnMemoryLimit && !ignored.prepared);
+}
+void modelOwnership() {
+    Fixture fixture;
+    fixture.hosted(true);
+    require(fixture.prepare() == rgnReady && fixture.world.modelToken);
+    uint64_t remaining{};
+    RgnRevision source{};
+    RgnVec3 gravity{};
+    require(rgnSearchRemaining(fixture.world.modelToken, &remaining) == rgnStale
+            && rgnMovementModelWorld(fixture.world.modelToken, &source, &gravity) == rgnStale);
+}
 void values() {
     Fixture fixture;
     require(fixture.prepare() == rgnReady && fixture.prepared && fixture.report.hasCandidate);
@@ -521,7 +630,7 @@ void consumers() {
             && sampled.hasSample && sampled.sample.hasContact && !sampled.sample.state.hasSupport
             && sampled.sample.state.position.x == 1);
     Fixture host;
-    host.hosted();
+    host.hosted(true);
     journey(host);
 }
 }
@@ -529,15 +638,19 @@ int main(int argc, char** argv) {
     try {
         require(argc == 2 && rgnAbiVersion() == rgnAbiCurrent);
         const std::string_view category(argv[1]);
-        if (category == "values")
+        if (category == "values") {
             values();
-        else if (category == "contracts")
+            modelValues();
+        } else if (category == "contracts") {
             contracts();
-        else if (category == "resources")
+            modelContracts();
+        } else if (category == "resources") {
             resources();
-        else if (category == "ownership")
+            modelResources();
+        } else if (category == "ownership") {
             ownership();
-        else if (category == "consumers")
+            modelOwnership();
+        } else if (category == "consumers")
             consumers();
         else
             require(false);

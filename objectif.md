@@ -96,3 +96,55 @@ steering.txt utilisateur et foxglove ; pas de tests hors tâche comme preuve.
 À qualification, archiver contexte/décisions/résultats/limites dans docs/, actualiser
 l'audit/backlog uniquement sur preuves, commit/push segmentés, puis remplacer
 entièrement cette action. Pas de journal de tâches terminées dans objectif.md.
+
+#### Décisions retenues avant code — scope modèle unique
+
+ABI25 remplace availableWork/used des trois callbacks physiques C par le token
+d'un SourceScope existant, au-dessus du vrai WorkContext. Les résultats Java
+ne portent plus work : predict/sample/bounds reçoivent QueryContext et consomment
+explicitement leurs crédits. Un seul dispatch est facturé par invocation ; les
+appels délégués ne re-déclarent pas le travail déjà consommé. Migrer les fixtures
+et consommateurs compilés ensemble, sans surcharge ancienne/chemin de compatibilité.
+Le scope réutilise rgnSearchRemaining/Consume/ScratchAllocate et leur latch ;
+aucun budget, allocator global ou registre de tokens parallèle. Les blocs scratch
+sont rendus au retour ; la vue Java confinée expire aussi au retour.
+
+Un hook evaluateInWorld optionnel de même type que evaluate rejoint la définition
+C existante. Le fallback C réutilise sample avec le même contexte, une seule fois.
+La façade Java ajoute sampleInWorld et son fallback sample sur QueryContext commun.
+Deux exports donnent metadata et pose au modèle courant via le même token :
+révision/gravité du monde prêté et samplePose du modèle/candidat courant, sans
+DTO candidat reconstruit ou nouveau handle. L'output pose est hostState + detail,
+sans record supplémentaire. Les pointeurs restent locaux et les champs ajoutés
+au record de définition ont leurs probes C/FFM complètes.
+
+La vue Java MovementWorld.View est un rôle d'observation metadata/samplePose,
+pas un second validateur : elle n'autorise ni validation récursive de la même
+trajectoire, préparation ou actuation depuis un callback du modèle. La validation
+du corps reste dans le MovementWorld propriétaire après les calculs du modèle.
+Le C++ MovementWorld conserve son API complète pour les modèles C++ ; cette vue
+Java ne prétend pas permettre la validation d'une trajectoire arbitraire créée
+par Java. Les queries géométriques propres à l'hôte restent ses services explicites.
+
+Le prêt monde n'existe que pendant sampleInWorld, attaché au candidat fourni.
+Metadata et pose vérifient sa source avant/après la query ; changement, valeurs
+invalides et erreurs fatales sont mémorisés même si le callback les ignore.
+UNSUPPORTED pose est un déclin normal, pas un succès ni un échec fatal caché.
+Suspendre le token parent pendant une query de monde ; une pose hôte appelée
+ne peut réutiliser le contexte modèle en cours. Le scope SourceScope imbriqué
+masque déjà le token de la validation de trajectoire. Pas de pointeur monde public.
+
+Coûts propres : O(1) stack/slots/vues par callback et query, pas de croissance
+retenue ; Le stockage de scratch demandé (N octets), les B blocs et leur
+libération O(B) sont distincts ; les coûts de l'allocator, physique/hôte/VM
+et conversions sont exclus. Le layout
+fixe des slots Java détermine son plafond structurel, sans réglage comportemental
+caché. Les grants existants de préparation/sampling contrôlent les allocations.
+
+Alternatives écartées : conserver Result.work en plus de consume (deux conventions
+de facturation), contexte Java simulé, nouveau registre/scopes de budget, monde
+Java possédé ou validation appelant récursivement le modèle. Sources indépendantes
+relues avant code : draft C++ memory_resource, Oracle Arena/Linker25 et Arrow C
+Data Interface (liens ci-dessus). Elles motivent allocation/expiration/FFI et
+ownership, sans prouver nos quotas. Aucun code tiers repris. La parité restante
+(builder pose/checks historiques) reste ouverte ; ce lot ne ferme pas T172.

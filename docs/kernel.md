@@ -16072,7 +16072,7 @@ ne suffit pas à prouver toute la parité décrite ci-dessous.
 | Contrat C++ | Raccord observé | Conclusion et limites |
 | --- | --- | --- |
 | movement.h : états, observations, programmes, candidats | State, Observation, MovementPhase, MovementModel.Request/Candidate/Sample et codecs MovementWire | Les valeurs communes ne dépendent plus du modèle hôte. Positions/vitesses/support/hostState, révisions et programme sont transportés. Le candidat natif reste préparé et détenu par PreparedMovement ; un DTO ne permet pas d'en fabriquer un valide |
-| MovementModel : predict/sample/bounds, capacités | HostMovementModel, host_movement.cpp, NativeHostMovementModel ; [lot hôte](#host-movement-model-binding) et [capacités](#host-movement-capabilities-binding) | Callbacks et modèles personnalisés sont effectivement consommés par profils/plans. cubicReference/passiveTranslation/supportsAdvance/permitsRetarget sont présents. Les callbacks Java déclarent leur travail, mais ne reçoivent pas directement WorkContext/scratch ; sampleInWorld n'a pas d'override Java de même rôle démontré |
+| MovementModel : predict/sample/bounds, capacités | HostMovementModel, host_movement.cpp, NativeHostMovementModel ; [lot hôte](#host-movement-model-binding) et [capacités](#host-movement-capabilities-binding) | Callbacks et modèles personnalisés sont effectivement consommés par profils/plans. cubicReference/passiveTranslation/supportsAdvance/permitsRetarget sont présents. [P44g](build.md#host-model-physical-context) raccorde QueryContext aux vrais crédits/scratch natifs et retire Result.work/used. sampleInWorld expose la vue callback-locale metadata/pose, avec fallback sample ; la validation arbitraire depuis ce callback reste hors de cette vue. Tokens/erreurs latched/quotas et consommateurs sont qualifiés dans leur lot |
 | MovementWorld : revision/gravity/samplePose/validate | World/hosts, HostWorld et [MovementWorld Java individuel](build.md#java-prepared-movement) sur RgnMovementWorldHost | Le candidat C/Java lit révision/gravité live, réutilise pose/TrajectoryScope et conserve Check(detail/refusal/coverage/source). MovementCoverage est commun à monde/trajectoire ; les causes des callbacks monde/modèle sont conservées. Le validateur historique projette encore le check : unification des autres consommateurs à poursuivre. Géométrie/certificat du corps restent hôte-owned |
 | prepareMovement/sampleMovement | RgnPreparedMovement et PreparedMovement Java, terminal MovementPreparation individuel | Les deux façades possèdent le candidat natif et son modèle partagé, appellent les fonctions C++ et conservent statistiques/refus/provenance/check. Elles échantillonnent avant admission sous grants explicites et révisions live, sans autorité. Inspection copiée, sources fermées, causes, quotas et consommateurs sont raccordés ; séquence et samplePending restent des opérations distinctes |
 | movement_builder.h | MovementCatalogue.Description, requêtes/configuration de mouvements, makeModel | Les blocs de description (limites, métrique, objectif, contacts, transfert, contrôle, pose) ont des codecs existants ; le record historique CubicMovement n'en est pas toute la surface. La surcharge build avec MovementPoseSampler indépendant reste à comparer, sans la confondre avec le service de pose du monde |
@@ -16092,10 +16092,9 @@ NavigationPlan.Report(status/work/phases/cost/duration) ne remplace pas les
 diagnostics spécialisés. MovementPreparation.Report conserve maintenant les facts
 complets de séquence et NavigationPlan.preparation les copie après admission.
 MovementRefusal est le catalogue fermé commun à préparation et trajectoire,
-avec tags explicites. Après le raccord individuel C/Java, l'override
-sampleInWorld et le WorkContext direct des modèles hôtes, le sampler indépendant
-du builder et la richesse du résultat
-MovementWorld.validate restent à auditer. Aucune absence de champ n'est déclarée
+avec tags explicites. Après les raccords individuels et des contextes de modèles
+C/Java, le sampler indépendant du builder et la richesse du résultat
+MovementWorld.validate des consommateurs historiques restent à auditer. Aucune absence de champ n'est déclarée
 bénigne parce que les trajets existants passent. Le backlog reste **17/22**.
 
 Le [préalable de filtres jextract](build.md#jextract-record-selection) a libéré de

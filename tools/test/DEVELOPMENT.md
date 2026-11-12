@@ -1,3 +1,17 @@
+<!-- Scope courant : T172 P44g, contextes des modèles hôtes -->
+C prepared-movement cinq catégories enrichies : values/contracts/resources/ownership/consumers.
+Régressions C movement-model ownership/consumers, movement-preparation ownership/consumers,
+movement-catalogue ownership et composition host-table : 11 CTests par OS.
+JVM PreparedMovement cinq catégories enrichies ; NativeAbi, TrajectoryConsumers,
+EngagementOwnership, SourceCompositionHostJourney/HostRefusals,
+GenericPreparationOwnership/Consumers, MovementCatalogueOwnership/Publication : 14 tâches par OS.
+ABI25 : signatures physiques migrées vers le token réel, evaluateInWorld et deux exports ;
+probes définition complètes, FFM local sous cap inchangé, aucun SDK copié.
+Build rgn_java + prepared_movement/movement_model/movement_preparation/movement_catalogue/
+source_composition contracts, profile_layout/abi_mismatch seulement.
+Formatter/naming C++ ciblés ; Java formatter/tokens/idempotence/imports.
+Compilation Java Windows puis Linux séquentielle. Pas de campagne générale/Studio/Paper.
+
 <!-- Scope courant : T172 P44f, insertion commune Java et racines -->
 JVM MovementCatalogue cinq catégories enrichies (composition/contracts/resources/ownership/publication),
 SourceCompositionChain/HostJourney/HostRefusals, PreparedMovementOwnership,

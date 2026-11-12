@@ -178,9 +178,7 @@ RgnStatus predict(void*,
                   const RgnHostMovementRequest*,
                   const RgnVec3*,
                   uint64_t,
-                  RgnHostMovementPrediction* output,
-                  uint64_t* work) {
-    *work = 0;
+                  RgnHostMovementPrediction* output) {
     *output = {{}, {}, 3, 88, 0, rgnEndpointSupport};
     return rgnReady;
 }
@@ -188,9 +186,7 @@ RgnStatus sample(void*,
                  const RgnHostMovementCandidate* input,
                  double time,
                  uint64_t,
-                 RgnHostMovementSample* output,
-                 uint64_t* work) {
-    *work = 0;
+                 RgnHostMovementSample* output) {
     *output = {state(input->phase.initial.position.x + time), {}, 1, 0};
     return rgnReady;
 }
@@ -199,9 +195,7 @@ RgnStatus enclose(void*,
                   double begin,
                   double end,
                   uint64_t,
-                  RgnBounds* output,
-                  uint64_t* work) {
-    *work = 0;
+                  RgnBounds* output) {
     *output = {{input->phase.initial.position.x + begin, 0, 0},
                {input->phase.initial.position.x + end, 0, 0}};
     return rgnReady;

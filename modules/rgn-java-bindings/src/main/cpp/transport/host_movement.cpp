@@ -3,6 +3,10 @@
 #include "movement/model.h"
 #include "movement/wire.h"
 #include "plan.h"
+#include "search_query.h"
+#include <rgn/support/quota_resource.h>
+#include <cmath>
+#include <utility>
 #include <algorithm>
 #include <limits>
 
@@ -10,6 +14,83 @@ namespace {
 using namespace rgn;
 using namespace rgn_java;
 
+struct ModelScope;
+thread_local ModelScope* activeModel{};
+struct ModelScope {
+    search_wire::SourceScope callback;
+    MovementWorld* world;
+    const MovementCandidate* candidate;
+    ModelScope* previous;
+    ModelScope(WorkContext& context,
+               MovementWorld* world = nullptr,
+               const MovementCandidate* candidate = nullptr)
+        : callback(context), world(world), candidate(candidate),
+          previous(std::exchange(activeModel, this)) {}
+    ~ModelScope() {
+        activeModel = previous;
+    }
+    static ModelScope* find(uint64_t token) noexcept {
+        return activeModel && search_wire::sourceScope(token) == &activeModel->callback
+                   ? activeModel
+                   : nullptr;
+    }
+    RgnStatus outcome(RgnStatus status) const noexcept {
+        const auto failure = wire(callback.status(SearchSourceStatus::ready));
+        return failure == rgnReady ? status : failure;
+    }
+    void latch(RgnStatus status) noexcept {
+        if (callback.failure != SearchSourceStatus::ready)
+            return;
+        switch (status) {
+            case rgnWorkLimit:
+            case rgnMemoryLimit:
+            case rgnAllocationFailure:
+            case rgnNumericRange:
+            case rgnStale:
+            case rgnInvalid:
+            case rgnCallbackFailure:
+            case rgnMissingData:
+                callback.failure = search_wire::callbackCode(status);
+                break;
+            default:
+                break;
+        }
+    }
+};
+struct ModelQueryGuard {
+    search_wire::SourceScope& scope;
+    bool active;
+    explicit ModelQueryGuard(ModelScope& model)
+        : scope(model.callback), active(std::exchange(scope.callbackActive, false)) {}
+    ~ModelQueryGuard() {
+        scope.callbackActive = active;
+    }
+};
+template <class Read>
+RgnStatus worldQuery(ModelScope& scope, Read&& read) noexcept {
+    if (!scope.world || !scope.candidate)
+        return rgnUnsupported;
+    const ModelQueryGuard guard(scope);
+    RgnStatus status{};
+    try {
+        const auto source = scope.candidate->sourceRevision();
+        if (scope.world->revision() != source)
+            status = rgnStale;
+        else {
+            status = read(*scope.world, *scope.candidate, scope.callback.context);
+            if (scope.world->revision() != source)
+                status = rgnStale;
+        }
+    } catch (const QuotaResource::LimitExceeded&) {
+        status = rgnMemoryLimit;
+    } catch (const std::bad_alloc&) {
+        status = rgnAllocationFailure;
+    } catch (...) {
+        status = rgnCallbackFailure;
+    }
+    scope.latch(status);
+    return scope.outcome(status);
+}
 class HostMovement final : public MovementModel {
 public:
     explicit HostMovement(RgnHostMovementDefinition definition) noexcept
@@ -99,8 +180,8 @@ public:
         const auto force = wire(gravity);
         RgnHostMovementPrediction result{};
         result.contact = std::numeric_limits<uint32_t>::max();
-        const auto status = invoke(context, [&](uint64_t available, uint64_t& used) {
-            return definition_.predict(definition_.user, &input, &force, available, &result, &used);
+        const auto status = invoke(context, [&](uint64_t token) {
+            return definition_.predict(definition_.user, &input, &force, token, &result);
         });
         if (status != rgnReady) {
             const auto reason = status == rgnCollision ? MovementRefusal::collision
@@ -122,13 +203,30 @@ public:
     MovementSampleResult sample(const MovementCandidate& candidate,
                                 double elapsed,
                                 WorkContext& context) const override {
+        return evaluate(candidate, elapsed, context, nullptr);
+    }
+    MovementSampleResult sampleInWorld(const MovementCandidate& candidate,
+                                       double elapsed,
+                                       MovementWorld& world,
+                                       WorkContext& context) const override {
+        return evaluate(candidate, elapsed, context, &world);
+    }
+    MovementSampleResult evaluate(const MovementCandidate& candidate,
+                                  double elapsed,
+                                  WorkContext& context,
+                                  MovementWorld* world) const {
         const auto input = movement_wire::candidate(candidate);
         RgnHostMovementSample result{};
         result.hasContact = std::numeric_limits<uint32_t>::max();
-        const auto status = invoke(context, [&](uint64_t available, uint64_t& used) {
-            return definition_.evaluate(
-                definition_.user, &input, elapsed, available, &result, &used);
-        });
+        const bool inWorld = world && definition_.evaluateInWorld;
+        const auto callback = inWorld ? definition_.evaluateInWorld : definition_.evaluate;
+        const auto status = invoke(
+            context,
+            [&](uint64_t token) {
+                return callback(definition_.user, &input, elapsed, token, &result);
+            },
+            inWorld ? world : nullptr,
+            &candidate);
         if (status != rgnReady)
             return {movementCallbackStatus(status), {}};
         if (result.reserved || result.hasContact > 1 || !valid(result.state)
@@ -151,9 +249,8 @@ public:
         const auto input = movement_wire::candidate(candidate);
         const double nan = std::numeric_limits<double>::quiet_NaN();
         RgnBounds result{{nan, nan, nan}, {nan, nan, nan}};
-        const auto status = invoke(context, [&](uint64_t available, uint64_t& used) {
-            return definition_.enclose(
-                definition_.user, &input, begin, end, available, &result, &used);
+        const auto status = invoke(context, [&](uint64_t token) {
+            return definition_.enclose(definition_.user, &input, begin, end, token, &result);
         });
         if (status != rgnReady)
             return {movementCallbackStatus(status), {}};
@@ -163,25 +260,86 @@ public:
     }
 
 private:
-    RgnStatus invoke(WorkContext& context, auto call) const noexcept {
+    RgnStatus invoke(WorkContext& context,
+                     auto call,
+                     MovementWorld* world = nullptr,
+                     const MovementCandidate* candidate = nullptr) const noexcept {
         if (owner_ != std::this_thread::get_id())
             return rgnWrongThread;
-        // Fixed-size wire records: O(1) adapter time and stack space. Charge
-        // one dispatch plus reported callback work. Host storage is separate.
+        // O(1) fixed scope/stack per upcall, no retained map/owner or grant reset.
+        // Scratch payload/upstream allocation and release of B blocks cost their
+        // allocator's work and O(B) teardown; VM/host and model calculations excluded.
         if (!context.work.consume(1))
             return rgnWorkLimit;
-        uint64_t used{};
+        ModelScope scope(context, world, candidate);
+        if (!scope.callback.token)
+            return rgnNumericRange;
         try {
-            const auto status = call(context.work.limit() - context.work.used(), used);
-            return context.work.consume(used) ? status : rgnWorkLimit;
+            return scope.outcome(call(scope.callback.token));
+        } catch (const QuotaResource::LimitExceeded&) {
+            return scope.outcome(rgnMemoryLimit);
+        } catch (const std::bad_alloc&) {
+            return scope.outcome(rgnAllocationFailure);
         } catch (...) {
-            return rgnCallbackFailure;
+            return scope.outcome(rgnCallbackFailure);
         }
     }
 
     const std::thread::id owner_ = std::this_thread::get_id();
     const RgnHostMovementDefinition definition_;
 };
+}
+
+RgnStatus rgnMovementModelWorld(uint64_t token, RgnRevision* source, RgnVec3* gravity) {
+    auto* scope = ModelScope::find(token);
+    if (!scope)
+        return rgnStale;
+    if (!source || !gravity) {
+        scope->latch(rgnInvalid);
+        return rgnInvalid;
+    }
+    *source = {};
+    *gravity = {};
+    const auto status = worldQuery(*scope, [&](MovementWorld& world, const auto& candidate, auto&) {
+        *source = {candidate.sourceRevision().identity, candidate.sourceRevision().revision};
+        *gravity = wire(world.gravity());
+        return vector(*gravity).finite() ? rgnReady : rgnInvalid;
+    });
+    if (status != rgnReady) {
+        *source = {};
+        *gravity = {};
+    }
+    return status;
+}
+RgnStatus
+rgnMovementModelPose(uint64_t token, double elapsed, uint64_t* hostState, uint32_t* detail) {
+    auto* scope = ModelScope::find(token);
+    if (!scope)
+        return rgnStale;
+    if (!hostState || !detail) {
+        scope->latch(rgnInvalid);
+        return rgnInvalid;
+    }
+    *hostState = 0;
+    *detail = rgnTrajectoryUnavailable;
+    MovementStatus physical{MovementStatus::unsupported};
+    const auto status = worldQuery(
+        *scope, [&](MovementWorld& world, const auto& candidate, auto& context) -> RgnStatus {
+            if (!std::isfinite(elapsed) || elapsed < 0 || elapsed > candidate.request().duration)
+                return rgnInvalid;
+            const auto value =
+                world.samplePose(candidate.modelRevision(), candidate.request(), elapsed, context);
+            physical = value.status;
+            if (physical == MovementStatus::ready)
+                *hostState = value.hostState;
+            return wire(physical);
+        });
+    if (status != rgnReady)
+        *hostState = 0;
+    if (status != wire(physical))
+        physical = movementCallbackStatus(status);
+    *detail = movement_wire::detail(physical);
+    return status;
 }
 
 RgnStatus rgn_java::borrowHostMovementCallbacks(const MovementModel& model) noexcept {

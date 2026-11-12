@@ -6,6 +6,7 @@ import rgn.geometry.Vec3;
 import rgn.internal.runtime.movement.NativeHostMovementModel;
 import rgn.support.Revision;
 import rgn.support.Status;
+import rgn.support.QueryContext;
 
 /** An owner-thread movement model with an immutable definition and synchronous callbacks. */
 public interface HostMovementModel extends MovementModel {
@@ -33,16 +34,21 @@ public interface HostMovementModel extends MovementModel {
     record Program(Vec3 initialVelocityChange, Vec3 terminalVelocityChange, double cost,
                    int priority, Contact contact, long extension) {}
 
-    /** A ready result supplies a value. Work counts the host's actual work. */
-    record Result<T>(Status status, T value, long work) {}
+    /** A ready result supplies a value; consume actual work directly in QueryContext. */
+    record Result<T>(Status status, T value) {}
 
     interface Callbacks {
-        Result<Program> predict(Request request, Vec3 gravity, long availableWork);
+        Result<Program> predict(Request request, Vec3 gravity, QueryContext context);
 
-        Result<Sample> sample(Candidate candidate, double elapsed, long availableWork);
+        Result<Sample> sample(Candidate candidate, double elapsed, QueryContext context);
 
+        /** World-dependent replay under the same native work/scratch grant. */
+        default Result<Sample> sampleInWorld(Candidate candidate, double elapsed,
+                                             MovementWorld.View world, QueryContext context) {
+            return sample(candidate, elapsed, context);
+        }
         /** The box must enclose the reference throughout the inclusive interval. */
-        Result<Bounds> bounds(Candidate candidate, double begin, double end, long availableWork);
+        Result<Bounds> bounds(Candidate candidate, double begin, double end, QueryContext context);
 
         /** Pure constant-time check of an advance interval. The default accepts continuous time. */
         default boolean supportsAdvance(double begin, double end) { return true; }

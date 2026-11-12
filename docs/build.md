@@ -15000,3 +15000,80 @@ Build : **3 676 327 029 octets logiques (3,68 Go)**, sans SDK copié ou archive 
 Les **115 SVG/folded** de build et steering.txt utilisateur conservent leurs SHA256.
 Les consommateurs Java doivent recompiler : les records Hosted/HostedMove ont
 un paramètre MovementModel commun ; aucune couche d'alias binaire historique.
+
+<a id="host-model-physical-context"></a>
+## Crédits/scratch et monde des modèles C/Java — T172 P44g
+
+Qualification ciblée Windows/Linux du 12 novembre 2026. ABI **25** : signatures
+physiques vers token réel, champ optionnel evaluateInWorld et exports metadata/pose.
+Les probes C/FFM contrôlent taille, alignement et tous les offsets de définition,
+y compris le champ ajouté ; refus de l'ABI incompatible avant navigation.
+[Décisions, sources et limites](architecture.md#host-model-physical-context).
+
+| Scope | Windows | Linux |
+| --- | --- | --- |
+| C prepared-movement, cinq catégories enrichies | 5/5 | 5/5 |
+| C movement-model ownership/consumers | 2/2 | 2/2 |
+| C movement-preparation ownership/consumers | 2/2 | 2/2 |
+| C movement-catalogue ownership, composition host-table | 2/2 | 2/2 |
+| JVM PreparedMovement, cinq catégories enrichies | 5/5 | 5/5 |
+| JVM neuf régressions directes ci-dessous | 9/9 | 9/9 |
+
+**11 CTests + 14 tâches JVM par OS, soit 50 contrôles distincts**, tous réussis.
+Les cinq catégories C ont été rejouées après la précision finale de fallback ;
+aucun double compte des passages répétés. Les cinq catégories couvrent :
+
+- Valeurs : metadata cohérentes, vraie pose intérieure 77 distincte du sample
+  autonome, pose absente explicitement UNSUPPORTED et fallback C sans hook monde.
+- Contrats : temps de pose invalide ignoré refusé, changement de révision pendant
+  query refusé STALE, refus/causes des callbacks historiques conservés.
+- Ressources : consume dans le vrai contexte vérifié sans double facturation ;
+  scratch réel dans predict/sample/bounds, grants exacts, allocation/overspend
+  ignorés empêchant READY. C teste aussi un octet scratch manquant.
+- Ownership : token, contexte, monde et segments expirés après retour ; mauvais
+  thread sans corruption du propriétaire, racines après fermeture/refus et scopes
+  de validation parent inaccessibles pendant le callback du modèle.
+- Consommateurs : candidat preview, préparation/admission et commandes/reçus du
+  pilote physique, plus parcours hôtes statiques/réparables Ground/Volume/mixte
+  via les régressions. Aucun terminal prédit assigné comme effet physique.
+
+JVM : testPreparedMovement{Values,Contracts,Resources,Ownership,Consumers}Java,
+testNativeAbiJava, testTrajectoryConsumersJava, testEngagementOwnershipJava,
+testSourceComposition{HostJourney,HostRefusals}Java,
+testGenericPreparation{Ownership,Consumers}Java,
+testMovementCatalogue{Ownership,Publication}Java, module rgn-java-bindings.
+Gradle JDK25 --offline --console=plain, génération locale jextract25 puis
+-x :rgn-java-bindings:generateFfm -x :rgn-java-bindings:buildNative.
+Linux ajoute --project-cache-dir build/gradle/root/cache ; compilation Windows
+puis Linux séquentielle. Compile tasks exclues seulement après compilation
+explicite inchangée. Génération : 462 Java par OS, cap65536 inchangé, aucun SDK copié.
+
+CMake : seulement rgn_java, contrats prepared_movement/movement_model/
+movement_preparation/movement_catalogue/source_composition, profile_layout et
+abi_mismatch. CTest filtre prepared-movement cinq catégories,
+movement-model et movement-preparation ownership/consumers,
+movement-catalogue ownership et composition-host-table. Aucun test hors scope
+ou exécutable retiré recréé comme effet d'un changement Java.
+
+C++ : clang-format22.1.8 write/check, 548 fichiers, zéro restant ; naming huit
+fichiers/sept unités, zéro diagnostic/non-parsé, puis les deux modifiés à nouveau.
+Java : 13 fichiers formatés, tokens conservés/idempotence ; imports vérifiés.
+Les occurrences rgn.seek/rgn.natural-cubic étaient des clés conformes, conservées.
+Un défaut de compilation initial (retour enum/uint de lambda) a été corrigé par
+un type RgnStatus explicite. La revue a resserré le prêt monde au seul hook
+world-aware, avec test de fallback. Les algorithmes de smoothing n'ont pas changé ;
+leur fixture a seulement migré la signature/facturation, sans campagne générale.
+Aucun profil de performance nouveau, Studio/Paper relancé ou qualification globale.
+
+La vue monde reste limitée à l'observation/pose du candidat, sans validation
+arbitraire depuis le modèle. Sampler indépendant du builder et checks riches
+historiques restent ouverts. Grand DSL/objectif actifs, backlog **17/22**.
+Les consommateurs C et Java doivent recompiler/migrer : available/used et
+Result.work des modèles ont disparu, au profit du contexte natif unique.
+
+Après terminaison de tous les jobs, **10 exécutables de test inactifs supprimés**,
+**9 656 437 octets** récupérés, sans suppression récursive de répertoire.
+Chemins/parents canoniques non liés, fichiers non suivis et signatures PE/ELF
+contrôlés. Objets, bibliothèques, probes, générations, classes et outils gardés.
+Build : **3 677 206 393 octets logiques (3,68 Go)** ; aucun SDK copié/rapport brut
+cumulé. Les **115 SVG/folded** de build et steering.txt utilisateur gardent leurs SHA256.

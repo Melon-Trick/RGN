@@ -7956,3 +7956,50 @@ Le choix d'identité s'appuie aussi sur [IdentityHashMap](https://docs.oracle.co
 Aucun code externe repris ; aucune propriété de quotas/lifetimes déduite de ces
 seuls textes. Limites : confinement, coopération hôte, trace discrète, pas de
 nouvelle permission physique ou autorité. Les autres écarts de l'audit restent ouverts.
+
+<a id="host-model-physical-context"></a>
+## Contextes physiques des modèles hôtes — T172 P44g
+
+U03/U04/U19/U25 : predict/sample/bounds Java reçoivent QueryContext sur le vrai
+WorkContext natif. ABI **25** remplace available/used des trois callbacks C par
+le token existant. Result Java ne porte plus work ; chaque callback consomme
+explicitement ses crédits. Les délégations ne re-déclarent pas un travail déjà
+consommé. Un dispatch natif est facturé séparément, une seule fois. Fixtures et
+consommateurs compilés migrent ensemble ; aucun ancien overload conservé.
+
+ModelScope est un emprunt stack au-dessus de search_wire::SourceScope : mêmes
+remaining/consume/scratch, latch et token, aucun nouveau registre ou allocator.
+Les tokens parent/trajectoire sont masqués pendant les callbacks imbriqués.
+Les allocations scratch natives retournent au propriétaire au retour ; les vues
+Java confinées expirent simultanément. Le ModelCall Java réutilise SearchCallback
+et des slots fixes alloués au besoin ; son cap structurel découle des layouts,
+aucun réglage comportemental caché. Les scopes techniques ne donnent ni source,
+workspace ni délégation de recherche au modèle.
+
+Le champ C evaluateInWorld optionnel utilise la signature evaluate existante.
+Sans ce hook, le fallback appelle evaluate avec le même grant et sans prêt monde.
+Java expose sampleInWorld et son fallback sample. Deux exports, sans nouveau
+record, observent les metadata et samplePose du modèle/candidat courant. La source
+est contrôlée avant/après la query ; temps invalide, mutation et erreurs fatales
+sont mémorisés même si le modèle ignore le refus. UNSUPPORTED pose reste un déclin.
+Le token du modèle est suspendu pendant les queries de monde. Aucune autorité
+ni validation de corps n'est fabriquée par un sample réussi.
+
+MovementWorld.View Java expose metadata/samplePose pendant ce seul callback.
+Elle n'autorise pas validation récursive, préparation ou actuation. Le monde
+propriétaire certifie le corps après les calculs du modèle. C++ garde son
+MovementWorld complet ; la vue Java ne prétend pas accepter une trajectoire
+arbitraire fabriquée en Java pour une validation depuis sampleInWorld. Les queries
+spécifiques de géométrie restent des services hôtes explicites.
+
+Coûts propres O(1) stack/slots par callback/query, sans croissance retenue ; N
+octets scratch et B blocs restent sous le grant existant, libération O(B).
+Coûts d'allocator, conversions, physique hôte et VM exclus. Alternatives écartées :
+contexte Java simulé, seconde facturation Result.work + consume, nouveau registre
+ou monde possédé, validation récursive. Sources indépendantes relues avant code :
+[draft C++ memory_resource](https://eel.is/c++draft/mem.res),
+[Oracle Arena/FFM 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html),
+[Arrow C Data Interface](https://arrow.apache.org/docs/format/CDataInterface.html).
+Aucun code tiers repris. Ces textes motivent allocation, expiration et ownership ;
+les tests prouvent nos refus/lifetimes. [Qualification](build.md#host-model-physical-context).
+Sampler indépendant du builder et checks historiques restent dans l'audit.

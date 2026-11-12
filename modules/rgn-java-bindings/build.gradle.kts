@@ -574,7 +574,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnExecutionEngagementCapture", "rgnEngagementInspect",
             "rgnEngagementBounds", "rgnEngagementDestroy", "rgnEngagementBorrowCallbacks"))
             arguments.addAll(listOf("--include-function", name))
-        for (name in listOf("rgnMovementCatalogueBorrowModelCallbacks", "rgnNavigationProfileModelCount", "rgnNavigationProfileBorrowModelCallbacks", "rgnPrepareMovement", "rgnPreparedMovementInspect", "rgnPreparedMovementSample", "rgnPreparedMovementBorrowCallbacks", "rgnPreparedMovementDestroy", "rgnPrepareMovementSequence", "rgnPlanMovementPreparation"))
+        for (name in listOf("rgnMovementModelWorld", "rgnMovementModelPose", "rgnMovementCatalogueBorrowModelCallbacks", "rgnNavigationProfileModelCount", "rgnNavigationProfileBorrowModelCallbacks", "rgnPrepareMovement", "rgnPreparedMovementInspect", "rgnPreparedMovementSample", "rgnPreparedMovementBorrowCallbacks", "rgnPreparedMovementDestroy", "rgnPrepareMovementSequence", "rgnPlanMovementPreparation"))
             arguments.addAll(listOf("--include-function", name))
         for (name in listOf("rgnMovementGoal", "rgnMovementEndpoint", "rgnMovementQuery"))
             arguments.addAll(listOf("--include-constant", name))

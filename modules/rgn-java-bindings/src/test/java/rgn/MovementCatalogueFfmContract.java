@@ -1,6 +1,8 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+import rgn.support.QueryContext;
+
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.nio.file.Path;
@@ -28,6 +30,7 @@ import rgn.internal.ffm.RgnSteeringKey;
 import rgn.internal.ffm.RgnVelocityInterval;
 import rgn.internal.runtime.NativeLibrary;
 import rgn.internal.runtime.movement.NativeHostMovementModel;
+import rgn.internal.runtime.movement.NativeMovementModel;
 import rgn.movement.HostMovementModel;
 import rgn.movement.MovementModel;
 import rgn.geometry.Bounds;
@@ -317,16 +320,17 @@ public final class MovementCatalogueFfmContract {
     private static void modelLoans() {
         var callbacks = new HostMovementModel.Callbacks() {
             public HostMovementModel.Result<HostMovementModel.Program> predict(
-                MovementModel.Request request, Vec3 gravity, long available) {
-                return new HostMovementModel.Result<>(Status.UNSUPPORTED, null, 0);
+                MovementModel.Request request, Vec3 gravity, QueryContext available) {
+                return new HostMovementModel.Result<>(Status.UNSUPPORTED, null);
             }
             public HostMovementModel.Result<MovementModel.Sample> sample(
-                MovementModel.Candidate candidate, double time, long available) {
-                return new HostMovementModel.Result<>(Status.UNSUPPORTED, null, 0);
+                MovementModel.Candidate candidate, double time, QueryContext available) {
+                return new HostMovementModel.Result<>(Status.UNSUPPORTED, null);
             }
-            public HostMovementModel.Result<Bounds> bounds(
-                MovementModel.Candidate candidate, double begin, double end, long available) {
-                return new HostMovementModel.Result<>(Status.UNSUPPORTED, null, 0);
+            public HostMovementModel.Result<Bounds> bounds(MovementModel.Candidate candidate,
+                                                           double begin, double end,
+                                                           QueryContext available) {
+                return new HostMovementModel.Result<>(Status.UNSUPPORTED, null);
             }
         };
         try (var model = HostMovementModel.create(new Revision(3, 1), false, 65536, callbacks);
@@ -334,7 +338,7 @@ public final class MovementCatalogueFfmContract {
             var row = row(call, "main", 3, 1);
             var definition = RgnMovementCatalogueRow.definition(row);
             RgnMovementDefinition.description(definition, MemorySegment.NULL);
-            RgnMovementDefinition.hosted(definition, NativeHostMovementModel.handle(model));
+            RgnMovementDefinition.hosted(definition, NativeMovementModel.handle(model));
             require(source.create(input(call, row)) == RgnNative.rgnReady(),
                     "FFM hosted catalogue");
             var assembly = RgnNavigationProfileAssembly.allocate(call);

@@ -424,45 +424,42 @@ static void gravityTable(void) {
 static RgnStatus rejectedPrediction(void* user,
                                     const RgnHostMovementRequest* request,
                                     const RgnVec3* gravity,
-                                    uint64_t available,
-                                    RgnHostMovementPrediction* output,
-                                    uint64_t* work) {
+                                    uint64_t context,
+                                    RgnHostMovementPrediction* output) {
     (void)user;
     (void)request;
     (void)gravity;
-    (void)available;
+
     (void)output;
-    (void)work;
+    (void)context;
     return rgnUnsupported;
 }
 static RgnStatus rejectedSample(void* user,
                                 const RgnHostMovementCandidate* candidate,
                                 double elapsed,
-                                uint64_t available,
-                                RgnHostMovementSample* output,
-                                uint64_t* work) {
+                                uint64_t context,
+                                RgnHostMovementSample* output) {
     (void)user;
     (void)candidate;
     (void)elapsed;
-    (void)available;
+
     (void)output;
-    (void)work;
+    (void)context;
     return rgnUnsupported;
 }
 static RgnStatus rejectedBounds(void* user,
                                 const RgnHostMovementCandidate* candidate,
                                 double begin,
                                 double end,
-                                uint64_t available,
-                                RgnBounds* output,
-                                uint64_t* work) {
+                                uint64_t context,
+                                RgnBounds* output) {
     (void)user;
     (void)candidate;
     (void)begin;
     (void)end;
-    (void)available;
+
     (void)output;
-    (void)work;
+    (void)context;
     return rgnUnsupported;
 }
 static void hostTable(void) {

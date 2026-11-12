@@ -25,13 +25,19 @@ import rgn.internal.transport.navigation.HostCallbacks;
 import rgn.internal.transport.MovementWire;
 import rgn.internal.transport.NativeStatus;
 import rgn.movement.HostMovementModel;
+import rgn.movement.MovementWorld;
+import rgn.support.Status;
+import java.util.OptionalLong;
+import rgn.internal.ffm.RgnRevision;
+import rgn.internal.transport.search.SearchCallback;
+import rgn.navigation.search.SearchQuery.SearchException;
 import rgn.internal.ffm.RgnMovementModelReport;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan.Report;
 import rgn.support.Revision;
-import rgn.support.Status;
 import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
+import static java.lang.foreign.ValueLayout.JAVA_INT;
 
 /** Owns the FFM stubs until the native model has no remaining dependent. */
 public final class NativeHostMovementModel
@@ -152,12 +158,53 @@ public final class NativeHostMovementModel
         return creationBytes;
     }
 
-    private static int report(Result<?> result, MemorySegment work) {
-        if (result.work() < 0)
-            return NativeStatus.encode(Status.CALLBACK_FAILURE);
-        work.reinterpret(JAVA_LONG.byteSize()).set(JAVA_LONG, 0, result.work());
-        return NativeStatus.encode(result.status());
+    private static final class ModelCall extends SearchCallback implements MovementWorld.View {
+        private MemorySegment source, gravity, pose, detail;
+        ModelCall(long token) {
+            // Fixed layout cap: two technical slots plus optional metadata/pose.
+            // O(1) slots/vues per call, reused by repeated queries. Native scratch,
+            // allocator/VM and host/model costs remain separately bounded/owned.
+            super(token, JAVA_LONG.byteSize() * 2 + ADDRESS.byteSize() + RgnRevision.sizeof() +
+                             RgnVec3.sizeof() + JAVA_INT.byteSize());
+        }
+        public MovementWorld.Metadata metadata() {
+            active();
+            if (source == null) {
+                source = RgnRevision.allocate(payload());
+                gravity = RgnVec3.allocate(payload());
+            }
+            pause();
+            try {
+                var status =
+                    NativeStatus.decode(RgnNative.rgnMovementModelWorld(token(), source, gravity));
+                if (status != Status.READY)
+                    throw new SearchException(status);
+                return new MovementWorld.Metadata(GeometryWire.revision(source),
+                                                  GeometryWire.point(gravity));
+            } finally {
+                resume();
+            }
+        }
+        public MovementWorld.PoseSample samplePose(double elapsed) {
+            active();
+            if (pose == null) {
+                pose = payload().allocate(JAVA_LONG);
+                detail = payload().allocate(JAVA_INT);
+            }
+            pause();
+            try {
+                var status = NativeStatus.decode(
+                    RgnNative.rgnMovementModelPose(token(), elapsed, pose, detail));
+                return new MovementWorld.PoseSample(
+                    status, MovementWire.movementStatus(detail.get(JAVA_INT, 0)),
+                    status == Status.READY ? OptionalLong.of(pose.get(JAVA_LONG, 0))
+                                           : OptionalLong.empty());
+            } finally {
+                resume();
+            }
+        }
     }
+    private static int report(Result<?> result) { return NativeStatus.encode(result.status()); }
 
     /** Bounded diagnostic only; this sink never owns the model, arena or provider. */
     public static HostCallbacks diagnostics(HostMovementModel root) {
@@ -169,10 +216,9 @@ public final class NativeHostMovementModel
     private static void bind(MemorySegment definition, Arena lifetime, Callbacks callbacks,
                              HostCallbacks diagnostics) {
         RgnHostMovementDefinition.predict(
-            definition,
-            RgnHostMovementPredict.allocate((user, input, gravity, available, output, work) -> {
+            definition, RgnHostMovementPredict.allocate((user, input, gravity, token, output) -> {
                 diagnostics.enterCallback();
-                try {
+                try (var call = new ModelCall(token)) {
                     var request = input.reinterpret(RgnHostMovementRequest.sizeof());
                     var value =
                         new Request(GeometryWire.state(RgnHostMovementRequest.initial(request)),
@@ -180,9 +226,8 @@ public final class NativeHostMovementModel
                                     RgnHostMovementRequest.body(request),
                                     RgnHostMovementRequest.duration(request));
                     var result = callbacks.predict(
-                        value, GeometryWire.point(gravity.reinterpret(RgnVec3.sizeof())),
-                        available);
-                    int status = report(result, work);
+                        value, GeometryWire.point(gravity.reinterpret(RgnVec3.sizeof())), call);
+                    int status = report(result);
                     if (status == RgnNative.rgnReady()) {
                         var target = output.reinterpret(RgnHostMovementPrediction.sizeof());
                         var program = result.value();
@@ -196,44 +241,33 @@ public final class NativeHostMovementModel
                         RgnHostMovementPrediction.contact(target,
                                                           MovementWire.contact(program.contact()));
                     }
-                    return status;
+                    return call.finish(status);
+                } catch (SearchException failure) {
+                    diagnostics.failed(failure);
+                    return NativeStatus.encode(failure.status());
                 } catch (Throwable failure) {
                     return diagnostics.failed(failure);
                 } finally {
                     diagnostics.leaveCallback();
                 }
             }, lifetime));
-        RgnHostMovementDefinition.evaluate(
-            definition,
-            RgnHostMovementEvaluate.allocate((user, input, elapsed, available, output, work) -> {
-                diagnostics.enterCallback();
-                try {
-                    var result =
-                        callbacks.sample(MovementWire.candidate(input), elapsed, available);
-                    int status = report(result, work);
-                    if (status == RgnNative.rgnReady()) {
-                        var target = output.reinterpret(RgnHostMovementSample.sizeof());
-                        var sample = result.value();
-                        MovementWire.writeSample(target, sample);
-                    }
-                    return status;
-                } catch (Throwable failure) {
-                    return diagnostics.failed(failure);
-                } finally {
-                    diagnostics.leaveCallback();
-                }
-            }, lifetime));
+        RgnHostMovementDefinition.evaluate(definition,
+                                           sample(lifetime, callbacks, diagnostics, false));
+        RgnHostMovementDefinition.evaluateInWorld(definition,
+                                                  sample(lifetime, callbacks, diagnostics, true));
         RgnHostMovementDefinition.enclose(
             definition,
-            RgnHostMovementEnclose.allocate((user, input, begin, end, available, output, work) -> {
+            RgnHostMovementEnclose.allocate((user, input, begin, end, token, output) -> {
                 diagnostics.enterCallback();
-                try {
-                    var result =
-                        callbacks.bounds(MovementWire.candidate(input), begin, end, available);
-                    int status = report(result, work);
+                try (var call = new ModelCall(token)) {
+                    var result = callbacks.bounds(MovementWire.candidate(input), begin, end, call);
+                    int status = report(result);
                     if (status == RgnNative.rgnReady())
                         GeometryWire.write(output.reinterpret(RgnBounds.sizeof()), result.value());
-                    return status;
+                    return call.finish(status);
+                } catch (SearchException failure) {
+                    diagnostics.failed(failure);
+                    return NativeStatus.encode(failure.status());
                 } catch (Throwable failure) {
                     return diagnostics.failed(failure);
                 } finally {
@@ -250,6 +284,29 @@ public final class NativeHostMovementModel
             }, lifetime));
     }
 
+    private static MemorySegment sample(Arena lifetime, Callbacks callbacks,
+                                        HostCallbacks diagnostics, boolean inWorld) {
+        return RgnHostMovementEvaluate.allocate((user, input, elapsed, token, output) -> {
+            diagnostics.enterCallback();
+            try (var call = new ModelCall(token)) {
+                var candidate = MovementWire.candidate(input);
+                var result = inWorld ? callbacks.sampleInWorld(candidate, elapsed, call, call)
+                                     : callbacks.sample(candidate, elapsed, call);
+                int status = report(result);
+                if (status == RgnNative.rgnReady())
+                    MovementWire.writeSample(output.reinterpret(RgnHostMovementSample.sizeof()),
+                                             result.value());
+                return call.finish(status);
+            } catch (SearchException failure) {
+                diagnostics.failed(failure);
+                return NativeStatus.encode(failure.status());
+            } catch (Throwable failure) {
+                return diagnostics.failed(failure);
+            } finally {
+                diagnostics.leaveCallback();
+            }
+        }, lifetime);
+    }
     private static void bindCapabilities(MemorySegment definition, Arena lifetime,
                                          Capabilities capabilities) {
         var cubic = capabilities.cubic();

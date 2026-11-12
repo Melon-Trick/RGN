@@ -204,7 +204,7 @@ int main(void) {
     COMPOSITION_LAYOUT(RgnHostMovementCandidate, priority);
     COMPOSITION_LAYOUT(RgnHostMovementSample, hasContact);
     COMPOSITION_LAYOUT(RgnHostMovementCubicReference, controls);
-    printf("RgnHostMovementDefinition %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu\n",
+    printf("RgnHostMovementDefinition %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu\n",
            sizeof(RgnHostMovementDefinition),
            _Alignof(RgnHostMovementDefinition),
            offsetof(RgnHostMovementDefinition, model),
@@ -217,7 +217,8 @@ int main(void) {
            offsetof(RgnHostMovementDefinition, reserved),
            offsetof(RgnHostMovementDefinition, cubic),
            offsetof(RgnHostMovementDefinition, retarget),
-           offsetof(RgnHostMovementDefinition, borrowCallbacks));
+           offsetof(RgnHostMovementDefinition, borrowCallbacks),
+           offsetof(RgnHostMovementDefinition, evaluateInWorld));
     COMPOSITION_LAYOUT(RgnProfileHostMovement, duration);
     COMPOSITION_LAYOUT(RgnProfileMovementExtensions, modelCount);
     COMPOSITION_LAYOUT(RgnMovementTransfer, terminalChange);

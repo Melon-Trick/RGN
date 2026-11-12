@@ -19,7 +19,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 24
+    rgnAbiCurrent = 25
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -937,28 +937,31 @@ RGN_JAVA_API RgnStatus rgnTrajectoryBounds(uint64_t, double, double, RgnBounds*,
 RGN_JAVA_API RgnStatus rgnTrajectoryCheckBoundary(uint64_t,
                                                   const RgnAnchorBoundary*,
                                                   RgnMovementCheck*);
-/* Callback inputs and outputs are valid only for the call. A ready bounds
-   result encloses the reference on the entire inclusive interval. Report
-   actual work within availableWork. The adapter charges dispatch separately. */
+/* Callback records and the work/scratch token expire on return. Consume actual
+   work through rgnSearchConsume; allocate bounded callback-local scratch through
+   rgnSearchScratchAllocate. One dispatch is charged separately. No reported-work
+   output or second budget exists. Bounds enclose the whole inclusive interval. */
 typedef RgnStatus (*RgnHostMovementPredict)(void*,
                                             const RgnHostMovementRequest*,
                                             const RgnVec3*,
-                                            uint64_t availableWork,
-                                            RgnHostMovementPrediction*,
-                                            uint64_t* work);
+                                            uint64_t context,
+                                            RgnHostMovementPrediction*);
 typedef RgnStatus (*RgnHostMovementEvaluate)(void*,
                                              const RgnHostMovementCandidate*,
                                              double elapsed,
-                                             uint64_t availableWork,
-                                             RgnHostMovementSample*,
-                                             uint64_t* work);
-typedef RgnStatus (*RgnHostMovementEnclose)(void*,
-                                            const RgnHostMovementCandidate*,
-                                            double begin,
-                                            double end,
-                                            uint64_t availableWork,
-                                            RgnBounds*,
-                                            uint64_t* work);
+                                             uint64_t context,
+                                             RgnHostMovementSample*);
+typedef RgnStatus (*RgnHostMovementEnclose)(
+    void*, const RgnHostMovementCandidate*, double begin, double end, uint64_t context, RgnBounds*);
+/* World observation is available only in evaluateInWorld. The scope binds the
+   current model/candidate; no preparation, validation or actuation is exposed.
+   Metadata is O(1) and pure. Pose uses the same work/scratch grant. Fatal query
+   failures are latched even if ignored; Unsupported pose is an explicit decline. */
+RGN_JAVA_API RgnStatus rgnMovementModelWorld(uint64_t, RgnRevision*, RgnVec3*);
+RGN_JAVA_API RgnStatus rgnMovementModelPose(uint64_t,
+                                            double elapsed,
+                                            uint64_t* hostState,
+                                            uint32_t* detail);
 /* Optional constant-time predicate. Return 1 to accept an advance interval. */
 typedef uint32_t (*RgnHostMovementAdvance)(void*, double begin, double end);
 typedef struct RgnHostMovementCubicReference {
@@ -990,6 +993,8 @@ typedef struct RgnHostMovementDefinition {
     RgnHostMovementCubic cubic;
     RgnHostMovementRetarget retarget;
     RgnBorrowHostMovementCallbacks borrowCallbacks;
+    /* Optional world-dependent sample; null delegates to evaluate exactly once. */
+    RgnHostMovementEvaluate evaluateInWorld;
 } RgnHostMovementDefinition;
 /* Copies the definition. Functions and user data remain valid through successful
    destruction. Owner-thread calls only. The byte count excludes allocator metadata. */

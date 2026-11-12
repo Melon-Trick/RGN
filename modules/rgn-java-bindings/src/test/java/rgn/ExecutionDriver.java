@@ -19,9 +19,17 @@ import rgn.navigation.execution.MovementExecution.References;
 import rgn.navigation.execution.MovementExecution;
 import rgn.support.Revision;
 import rgn.support.Status;
+import rgn.support.QueryContext;
+import rgn.movement.HostMovementModel;
 
 /** Deterministic test host. The planner's positions and velocities never become receipts directly. */
 final class ExecutionDriver {
+    /** Test model work is spent in the real callback context before publishing a value. */
+    static <T> HostMovementModel.Result<T> modelResult(QueryContext context, Status status, T value,
+                                                       long credits) {
+        context.consume(credits);
+        return new HostMovementModel.Result<>(status, value);
+    }
     static final long SAMPLE_WORK = 16;
     private static final Vec3 REST = new Vec3(0, 0, 0);
     private static final double BRAKE_ACCELERATION = 6;
@@ -72,10 +80,11 @@ final class ExecutionDriver {
             if (!acceptRetarget) {
                 lastSequence = command.sequence();
                 return new Receipt(command.execution(), command.sequence(), Disposition.DECLINED,
-                                   Issue.MOVEMENT_FAILURE, Status.UNSUPPORTED, Optional.of(current));
+                                   Issue.MOVEMENT_FAILURE, Status.UNSUPPORTED,
+                                   Optional.of(current));
             }
-            check(current.owner().equals(owner) && command.phase().initial().equals(state)
-                      && command.phase().initialVelocityChange().equals(REST) && command.end() == 0,
+            check(current.owner().equals(owner) && command.phase().initial().equals(state) &&
+                      command.phase().initialVelocityChange().equals(REST) && command.end() == 0,
                   "replacement installs without changing the observed body");
             replacement = command.phase();
         }
@@ -90,7 +99,8 @@ final class ExecutionDriver {
         }
         case ADVANCE -> {
             check(current.owner().equals(owner), "advance uses same owner");
-            check(replacement == null || replacement.equals(command.phase()), "advance uses accepted suffix");
+            check(replacement == null || replacement.equals(command.phase()),
+                  "advance uses accepted suffix");
             double dt = command.end() - command.begin();
             var a = references.begin().acceleration();
             var b = references.end().acceleration();
@@ -127,7 +137,8 @@ final class ExecutionDriver {
     }
 
     private static State changeVelocity(State state, Vec3 change) {
-        return new State(state.position(), add(state.velocity(), change), state.support(), state.hostState());
+        return new State(state.position(), add(state.velocity(), change), state.support(),
+                         state.hostState());
     }
 
     record Braking(State start) {
@@ -168,9 +179,7 @@ final class ExecutionDriver {
         return sampled.references().orElseThrow();
     }
 
-    static void expectRetained(NavigationPlan plan) {
-        expectRetained(plan::close);
-    }
+    static void expectRetained(NavigationPlan plan) { expectRetained(plan::close); }
 
     static void expectRetained(Runnable closeOwner) {
         try {

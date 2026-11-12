@@ -1,6 +1,8 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+import rgn.support.QueryContext;
+
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
 import java.nio.file.Path;
@@ -114,7 +116,7 @@ public final class PreparedMovementContract {
         private MovementTrajectory leaked;
         private MemorySegment scratch;
         private int metadataReads, validations, poses;
-        private Runnable during;
+        private Runnable during, duringPose;
         private boolean posed, poseFails;
         private RuntimeException selectionFailure;
         @Override
@@ -193,6 +195,8 @@ public final class PreparedMovementContract {
                 return null;
             return (data, time, available) -> {
                 ++poses;
+                if (duringPose != null)
+                    duringPose.run();
                 if (poseFails)
                     throw failure;
                 return new OrientedFollowing.PoseSample(Status.READY,
@@ -208,19 +212,51 @@ public final class PreparedMovementContract {
     private static final class Hosted implements HostMovementModel.Callbacks {
         private Failure fail = Failure.NONE;
         private final RuntimeException failure = new IllegalStateException("movement callback");
-        private Runnable during;
+        private Runnable during, duringProbe;
+        private Failure probeStage = Failure.NONE;
+        private QueryContext leaked;
+        private MemorySegment modelScratch;
+        private MovementWorld.View leakedWorld;
+        private boolean observeWorld, usePose, badPose, spendTooMuch, failScratch;
+        private Status lastPose = Status.UNSUPPORTED;
+        private int worldSamples;
+        private void probe(Failure stage, QueryContext context) {
+            if (probeStage != stage)
+                return;
+            leaked = context;
+            long before = context.remainingWork();
+            require(context.consume(2) && context.remainingWork() == before - 2,
+                    "real native context spends exactly once");
+            if (duringProbe != null)
+                duringProbe.run();
+            if (spendTooMuch)
+                require(!context.consume(context.remainingWork() + 1), "model overspend refused");
+            if (failScratch) {
+                try {
+                    context.allocate(Long.MAX_VALUE, 16);
+                    throw new AssertionError("model scratch accepted");
+                } catch (SearchException expected) {
+                    require(expected.status() == Status.MEMORY_LIMIT, "model scratch limit");
+                }
+            } else {
+                modelScratch = context.allocate(16, 16);
+                modelScratch.set(ValueLayout.JAVA_BYTE, 0, (byte)5);
+            }
+        }
         @Override
         public HostMovementModel.Result<HostMovementModel.Program>
-        predict(MovementModel.Request request, Vec3 gravity, long available) {
+        predict(MovementModel.Request request, Vec3 gravity, QueryContext available) {
+            probe(Failure.PREDICT, available);
             if (fail == Failure.PREDICT)
                 throw failure;
             return new HostMovementModel.Result<>(
                 Status.READY,
-                new HostMovementModel.Program(ZERO, ZERO, 3, 2, Contact.ENDPOINT_SUPPORT, 88), 0);
+                new HostMovementModel.Program(ZERO, ZERO, 3, 2, Contact.ENDPOINT_SUPPORT, 88));
         }
         @Override
         public HostMovementModel.Result<MovementModel.Sample>
-        sample(MovementModel.Candidate candidate, double time, long available) {
+        sample(MovementModel.Candidate candidate, double time, QueryContext available) {
+            probe(Failure.SAMPLE, available);
             if (during != null)
                 during.run();
             if (fail == Failure.SAMPLE)
@@ -228,19 +264,147 @@ public final class PreparedMovementContract {
             return new HostMovementModel.Result<>(
                 Status.READY,
                 new MovementModel.Sample(state(candidate.phase().initial().position().x() + time),
-                                         ZERO, true),
-                0);
+                                         ZERO, true));
+        }
+        @Override
+        public HostMovementModel.Result<MovementModel.Sample>
+        sampleInWorld(MovementModel.Candidate candidate, double time, MovementWorld.View world,
+                      QueryContext context) {
+            ++worldSamples;
+            leakedWorld = world;
+            if (observeWorld)
+                require(world.metadata().equals(new MovementWorld.Metadata(WORLD, ZERO)),
+                        "model observes coherent native world");
+            var result = sample(candidate, time, context);
+            if (usePose) {
+                var pose = world.samplePose(badPose ? Double.NaN : time);
+                lastPose = pose.status();
+                if (pose.status() == Status.READY) {
+                    var sample = result.value();
+                    var state = sample.state();
+                    return new HostMovementModel.Result<>(
+                        result.status(),
+                        new MovementModel.Sample(new State(state.position(), state.velocity(),
+                                                           state.support(),
+                                                           pose.hostState().orElseThrow()),
+                                                 sample.acceleration(), sample.hasContact()));
+                }
+            }
+            return result;
         }
         @Override
         public HostMovementModel.Result<Bounds> bounds(MovementModel.Candidate candidate,
-                                                       double begin, double end, long available) {
+                                                       double begin, double end,
+                                                       QueryContext available) {
+            probe(Failure.BOUNDS, available);
             if (fail == Failure.BOUNDS)
                 throw failure;
             return new HostMovementModel.Result<>(
                 Status.READY,
                 new Bounds(new Vec3(candidate.phase().initial().position().x() + begin, 0, 0),
-                           new Vec3(candidate.phase().initial().position().x() + end, 0, 0)),
-                0);
+                           new Vec3(candidate.phase().initial().position().x() + end, 0, 0)));
+        }
+    }
+    private static void modelValues() {
+        var callbacks = new Hosted();
+        callbacks.observeWorld = callbacks.usePose = true;
+        try (var model = HostMovementModel.create(new Revision(5, 1), false, BYTES, callbacks)) {
+            var world = new World();
+            world.posed = true;
+            var result = preparation.prepare(request(model, LIMITS), world);
+            require(result.report().status() == Status.READY, "world-aware model preparation");
+            try (var prepared = result.prepared().orElseThrow()) {
+                var sample = prepared.sample(.5, SAMPLE);
+                require(sample.status() == Status.READY &&
+                            sample.sample().orElseThrow().state().hostState() == 77 &&
+                            callbacks.worldSamples > 0 && callbacks.lastPose == Status.READY,
+                        "sampleInWorld replays native pose rather than plain model sample");
+            }
+            world = new World();
+            result = preparation.prepare(request(model, LIMITS), world);
+            require(result.report().status() == Status.READY &&
+                        callbacks.lastPose == Status.UNSUPPORTED,
+                    "absent world pose is explicit decline, model may use its self-contained pose");
+            result.prepared().orElseThrow().close();
+        }
+    }
+    private static void modelContracts() {
+        var callbacks = new Hosted();
+        callbacks.observeWorld = callbacks.usePose = true;
+        var world = new World();
+        world.posed = true;
+        try (var model = HostMovementModel.create(new Revision(5, 1), false, BYTES, callbacks)) {
+            var result = preparation.prepare(request(model, LIMITS), world);
+            try (var prepared = result.prepared().orElseThrow()) {
+                callbacks.badPose = true;
+                require(prepared.sample(.5, SAMPLE).status() == Status.INVALID,
+                        "ignored invalid pose query cannot publish a ready sample");
+                callbacks.badPose = false;
+                world.duringPose = () -> world.source = new Revision(7, 2);
+                require(prepared.sample(.5, SAMPLE).status() == Status.STALE,
+                        "world revision changes during query refuse before publication");
+            }
+        }
+    }
+    private static void modelResources() {
+        for (var stage : List.of(Failure.PREDICT, Failure.SAMPLE, Failure.BOUNDS)) {
+            var callbacks = new Hosted();
+            callbacks.probeStage = stage;
+            try (var model =
+                     HostMovementModel.create(new Revision(5, 1), false, BYTES, callbacks)) {
+                var baseline = preparation.prepare(request(model, LIMITS), new World());
+                require(baseline.report().status() == Status.READY, "callback scratch " + stage);
+                var facts = baseline.report();
+                baseline.prepared().orElseThrow().close();
+                expired(() -> callbacks.modelScratch.get(ValueLayout.JAVA_BYTE, 0));
+                var exact = new PreparedMovement.Limits(
+                    BYTES, BYTES, BYTES, facts.statistics().peakBytes(), facts.statistics().work());
+                var result = preparation.prepare(request(model, exact), new World());
+                require(result.report().status() == Status.READY,
+                        "exact model work/scratch " + stage);
+                result.prepared().orElseThrow().close();
+                callbacks.failScratch = true;
+                require(
+                    preparation.prepare(request(model, LIMITS), new World()).report().status() ==
+                        Status.MEMORY_LIMIT,
+                    "ignored model allocation failure " + stage);
+                callbacks.failScratch = false;
+                callbacks.spendTooMuch = true;
+                require(
+                    preparation.prepare(request(model, LIMITS), new World()).report().status() ==
+                        Status.WORK_LIMIT,
+                    "ignored model overspend " + stage);
+            }
+        }
+    }
+    private static void modelOwnership() throws Exception {
+        var callbacks = new Hosted();
+        callbacks.observeWorld = true;
+        callbacks.probeStage = Failure.SAMPLE;
+        var wrong = new AtomicReference<Throwable>();
+        callbacks.duringProbe = () -> {
+            var thread = Thread.ofPlatform().start(() -> {
+                try {
+                    callbacks.leaked.remainingWork();
+                } catch (Throwable error) {
+                    wrong.set(error);
+                }
+            });
+            try {
+                thread.join();
+            } catch (InterruptedException error) {
+                throw new AssertionError(error);
+            }
+        };
+        try (var model = HostMovementModel.create(new Revision(5, 1), false, BYTES, callbacks)) {
+            var result = preparation.prepare(request(model, LIMITS), new World());
+            require(result.report().status() == Status.READY && wrong.get() instanceof
+                                                                    WrongThreadException,
+                    "model context confined without corrupting owner-thread operation");
+            expired(callbacks.leaked::remainingWork);
+            expired(() -> callbacks.modelScratch.get(ValueLayout.JAVA_BYTE, 0));
+            expired(callbacks.leakedWorld::metadata);
+            result.prepared().orElseThrow().close();
         }
     }
     private static void expired(Runnable action) {
@@ -621,17 +785,33 @@ public final class PreparedMovementContract {
                         "real trace contact");
             }
         }
-        try (var model = HostMovementModel.create(new Revision(5, 1), false, BYTES, new Hosted())) {
+        var callbacks = new Hosted();
+        callbacks.observeWorld = true;
+        try (var model = HostMovementModel.create(new Revision(5, 1), false, BYTES, callbacks)) {
             journey(model);
+            require(callbacks.worldSamples > 0,
+                    "world-aware model survives plan/execution capture");
         }
     }
     public static void main(String[] args) throws Exception {
         preparation = MovementPreparation.load(Path.of(args[0]));
         switch (args[1]) {
-        case "values" -> values();
-        case "contracts" -> contracts();
-        case "resources" -> resources();
-        case "ownership" -> ownership();
+        case "values" -> {
+            values();
+            modelValues();
+        }
+        case "contracts" -> {
+            contracts();
+            modelContracts();
+        }
+        case "resources" -> {
+            resources();
+            modelResources();
+        }
+        case "ownership" -> {
+            ownership();
+            modelOwnership();
+        }
         case "consumers" -> consumers();
         default -> throw new AssertionError("category");
         }

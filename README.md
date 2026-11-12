@@ -32,7 +32,7 @@ exposent aussi le repère et les diagnostics natifs en Java, avec consommateur
 Minecraft vérifié hors serveur.
 Les [rotations cardinales exactes](docs/build.md#exact-placement-rotations)
 et les quaternions partagent désormais un descripteur C/Java consommé par les
-placements mixtes, sources composées et régions. ABI actuelle **24** ; les
+placements mixtes, sources composées et régions. ABI actuelle **25** ; les
 anciens consommateurs C doivent recompiler et migrer le callback RgnValidatePhase.
 La [validation physique avec trajectoire native](docs/build.md#shared-physical-trajectory)
 expose en Java samples complets, enveloppes d'intervalle et frontière de référence,
@@ -47,7 +47,9 @@ Le [terminal de préparation générique C](docs/build.md#generic-movement-prepa
 compose ces modèles avec endpoints déclarés/requêtes hôtes, pose et diagnostics natifs ;
 sa [façade Java générique](docs/build.md#java-generic-movement-preparation) est
 qualifiée avec modèles partagés, queries live, diagnostics et reçus natifs.
-Les capacités avancées restent dans l'audit de parité.
+Les [modèles hôtes](docs/build.md#host-model-physical-context) disposent désormais
+des vrais crédits/scratch et de sampleInWorld avec observation/pose du monde.
+Les capacités restantes restent dans l'audit de parité.
 Le [candidat individuel C](docs/build.md#prepared-movement-transport) permet
 maintenant préparer/inspecter/échantillonner avant admission, sur un monde live
 avec refus/couverture/provenance physiques ; sa [façade Java](docs/build.md#java-prepared-movement)

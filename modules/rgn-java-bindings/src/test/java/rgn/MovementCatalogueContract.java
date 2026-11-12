@@ -1,6 +1,8 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+import rgn.support.QueryContext;
+
 import rgn.movement.MovementModel;
 import rgn.movement.SampledMovement;
 import rgn.movement.SampledMovementStep;
@@ -454,16 +456,17 @@ public final class MovementCatalogueContract {
         return HostMovementModel.create(
             new Revision(9, 1), false, 65536, new HostMovementModel.Callbacks() {
                 public HostMovementModel.Result<HostMovementModel.Program> predict(
-                    MovementModel.Request request, Vec3 gravity, long available) {
-                    return new HostMovementModel.Result<>(Status.UNSUPPORTED, null, 0);
+                    MovementModel.Request request, Vec3 gravity, QueryContext available) {
+                    return new HostMovementModel.Result<>(Status.UNSUPPORTED, null);
                 }
                 public HostMovementModel.Result<MovementModel.Sample> sample(
-                    MovementModel.Candidate candidate, double elapsed, long available) {
-                    return new HostMovementModel.Result<>(Status.UNSUPPORTED, null, 0);
+                    MovementModel.Candidate candidate, double elapsed, QueryContext available) {
+                    return new HostMovementModel.Result<>(Status.UNSUPPORTED, null);
                 }
-                public HostMovementModel.Result<Bounds> bounds(
-                    MovementModel.Candidate candidate, double begin, double end, long available) {
-                    return new HostMovementModel.Result<>(Status.UNSUPPORTED, null, 0);
+                public HostMovementModel.Result<Bounds> bounds(MovementModel.Candidate candidate,
+                                                               double begin, double end,
+                                                               QueryContext available) {
+                    return new HostMovementModel.Result<>(Status.UNSUPPORTED, null);
                 }
             });
     }

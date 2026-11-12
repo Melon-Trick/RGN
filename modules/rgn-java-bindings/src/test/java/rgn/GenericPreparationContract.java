@@ -389,25 +389,24 @@ public final class GenericPreparationContract {
     private static final class Hosted implements HostMovementModel.Callbacks {
         private int samples;
         public HostMovementModel.Result<HostMovementModel.Program>
-        predict(MovementModel.Request request, Vec3 gravity, long work) {
+        predict(MovementModel.Request request, Vec3 gravity, QueryContext work) {
             return new HostMovementModel.Result<>(
                 Status.READY,
-                new HostMovementModel.Program(ZERO, ZERO, 3, 0, Contact.ENDPOINT_SUPPORT, 88), 0);
+                new HostMovementModel.Program(ZERO, ZERO, 3, 0, Contact.ENDPOINT_SUPPORT, 88));
         }
         public HostMovementModel.Result<MovementModel.Sample>
-        sample(MovementModel.Candidate candidate, double elapsed, long work) {
+        sample(MovementModel.Candidate candidate, double elapsed, QueryContext work) {
             ++samples;
             return new HostMovementModel.Result<>(
                 Status.READY,
                 new MovementModel.Sample(
-                    state(candidate.phase().initial().position().x() + elapsed), ZERO, true),
-                0);
+                    state(candidate.phase().initial().position().x() + elapsed), ZERO, true));
         }
-        public HostMovementModel.Result<Bounds> bounds(MovementModel.Candidate candidate,
-                                                       double begin, double end, long work) {
+        public HostMovementModel.Result<Bounds>
+        bounds(MovementModel.Candidate candidate, double begin, double end, QueryContext work) {
             double x = candidate.phase().initial().position().x();
             return new HostMovementModel.Result<>(
-                Status.READY, new Bounds(new Vec3(x + begin, 0, 0), new Vec3(x + end, 0, 0)), 0);
+                Status.READY, new Bounds(new Vec3(x + begin, 0, 0), new Vec3(x + end, 0, 0)));
         }
     }
     private static void refuses(Status expected, Runnable action) {

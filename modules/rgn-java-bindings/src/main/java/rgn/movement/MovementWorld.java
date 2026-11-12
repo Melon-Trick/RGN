@@ -2,6 +2,8 @@
 package rgn.movement;
 
 import java.util.Objects;
+import java.util.OptionalLong;
+import rgn.support.Status;
 import rgn.geometry.Vec3;
 import rgn.motion.following.OrientedFollowing.PoseSampler;
 import rgn.support.Revision;
@@ -24,6 +26,19 @@ public interface MovementWorld {
             Objects.requireNonNull(coverage);
             Objects.requireNonNull(source);
         }
+    }
+    record PoseSample(Status status, MovementStatus detail, OptionalLong hostState) {
+        public PoseSample {
+            Objects.requireNonNull(status);
+            Objects.requireNonNull(detail);
+            Objects.requireNonNull(hostState);
+        }
+    }
+    /** Callback-local observation of the current candidate's world. No validation,
+     * preparation or actuation; all views expire when sampleInWorld returns. */
+    interface View {
+        Metadata metadata();
+        PoseSample samplePose(double elapsed);
     }
     Metadata metadata();
     /** Uses the borrowed trajectory's native credits/scratch; the view expires on return.

@@ -1,6 +1,8 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+import rgn.support.QueryContext;
+
 import rgn.movement.MovementCoverage;
 
 import rgn.movement.MovementModel;
@@ -249,12 +251,12 @@ public final class TrajectoryContract {
             new SourceCompositionContract.TransferModel(SourceCompositionContract.HostFailure.NONE);
         @Override
         public HostMovementModel.Result<HostMovementModel.Program>
-        predict(MovementModel.Request request, Vec3 gravity, long work) {
+        predict(MovementModel.Request request, Vec3 gravity, QueryContext work) {
             return delegate.predict(request, gravity, work);
         }
         @Override
         public HostMovementModel.Result<MovementModel.Sample>
-        sample(MovementModel.Candidate candidate, double time, long work) {
+        sample(MovementModel.Candidate candidate, double time, QueryContext work) {
             if (duringSample != null) {
                 var action = duringSample;
                 duringSample = null;
@@ -262,7 +264,7 @@ public final class TrajectoryContract {
             }
             if (failSample) {
                 failSample = false;
-                return new HostMovementModel.Result<>(Status.MISSING_DATA, null, 1);
+                return ExecutionDriver.modelResult(work, Status.MISSING_DATA, null, 1);
             }
             var result = delegate.sample(candidate, time, work);
             var s = result.value();
@@ -273,12 +275,11 @@ public final class TrajectoryContract {
             var state = new State(s.state().position(), s.state().velocity(), support,
                                   s.state().hostState());
             return new HostMovementModel.Result<>(
-                result.status(), new MovementModel.Sample(state, s.acceleration(), true),
-                result.work());
+                result.status(), new MovementModel.Sample(state, s.acceleration(), true));
         }
         @Override
-        public HostMovementModel.Result<Bounds> bounds(MovementModel.Candidate candidate,
-                                                       double begin, double end, long work) {
+        public HostMovementModel.Result<Bounds>
+        bounds(MovementModel.Candidate candidate, double begin, double end, QueryContext work) {
             return delegate.bounds(candidate, begin, end, work);
         }
         @Override
