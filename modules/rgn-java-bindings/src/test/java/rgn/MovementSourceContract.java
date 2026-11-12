@@ -625,12 +625,20 @@ public final class MovementSourceContract {
                     models.close();
                     base.close();
                     status(Status.AUTHORITY_UNRESOLVED, model::close);
+                    require(
+                        MovementCatalogueContract.retained(context, "modelRoots")
+                            .equals(List.of(model)),
+                        "source context retains available unselected host capsule after catalogue close");
                     try (var request = request(context, host, SearchStrategy.A_STAR, null)) {
                         System.gc();
                         require(
                             run(request, WORK).status() == Status.READY,
                             "native-shared directory survives original close and model close refusal");
                     }
+                    context.close();
+                    require(((List<?>)MovementCatalogueContract.retained(context, "modelRoots"))
+                                .isEmpty(),
+                            "source context releases capsules on successful close");
                 }
                 model.close();
             }

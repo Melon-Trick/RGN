@@ -491,6 +491,18 @@ public final class GenericPreparationContract {
             }
         }
     }
+    private static MovementModel reinsert(MovementModel model) {
+        var built = MovementCatalogue.create(
+            new Revision(90, 1),
+            List.of(new MovementCatalogue.Entry(
+                "reuse", new MovementCatalogue.Hosted(model.info().model(), model),
+                new MovementCatalogue.Generation(10, List.of(1.0)))),
+            new MovementCatalogue.Limits(1, 64, 1, BYTES, BYTES, WORK, BYTES));
+        require(built.report().status() == Status.READY, "common trace insertion");
+        try (var catalogue = built.catalogue().orElseThrow()) {
+            return catalogue.model("reuse", CAPTURE).model().orElseThrow();
+        }
+    }
     private static void consumers() {
         try (var model = declared(false)) {
             var result = prepare(request(model, model, new Queries(), LIMITS));
@@ -501,8 +513,9 @@ public final class GenericPreparationContract {
                                               trace(List.of(new SampledMovementStep(
                                                   state(1), new Bounds(ZERO, new Vec3(1, 0, 0))))),
                                               MODEL_LIMITS);
-            try (var sampled = trace.model().orElseThrow()) {
-                result = prepare(request(sampled, model, new Queries(), LIMITS));
+            try (var sampled = trace.model().orElseThrow(); var reinserted = reinsert(sampled)) {
+                sampled.close();
+                result = prepare(request(reinserted, model, new Queries(), LIMITS));
                 try (var plan = result.plan().orElseThrow()) {
                     drive(plan);
                 }

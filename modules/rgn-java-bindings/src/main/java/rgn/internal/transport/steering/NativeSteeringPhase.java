@@ -627,14 +627,22 @@ public final class NativeSteeringPhase implements SteeringPhase {
                                             MemorySegment output, MemorySegment selected,
                                             Limits legacyLimits, ProfileLimits profileLimits,
                                             NativePlan.Opener opener) {
+        return openPrepared(wire, callbacks, output, selected, legacyLimits, profileLimits, null,
+                            opener);
+    }
+    private static Preparation openPrepared(SteeringWire wire, HostCallbacks callbacks,
+                                            MemorySegment output, MemorySegment selected,
+                                            Limits legacyLimits, ProfileLimits profileLimits,
+                                            Object modelRoots, NativePlan.Opener opener) {
         NavigationPlan plan;
         try {
-            plan = NativePlan.open(false, callbacks, (call, lifetime, ignored, handle, report) -> {
-                int status = opener.open(call, lifetime, ignored, handle, report);
-                RgnPlanReport.status(report, status);
-                RgnPlanReport.work(report, RgnSteeringPhaseReport.work(output));
-                return status;
-            });
+            plan = NativePlan.open(
+                false, modelRoots, callbacks, (call, lifetime, ignored, handle, report) -> {
+                    int status = opener.open(call, lifetime, ignored, handle, report);
+                    RgnPlanReport.status(report, status);
+                    RgnPlanReport.work(report, RgnSteeringPhaseReport.work(output));
+                    return status;
+                });
         } catch (PlanningException refused) {
             if (refused.getCause() != null) {
                 throw refused;
@@ -657,12 +665,8 @@ public final class NativeSteeringPhase implements SteeringPhase {
     }
 
     public static Preparation prepareProfile(MemorySegment profile, ProfileRequest request,
-                                             Host host, Boundary boundary) {
-        return prepareProfile(profile, request, host, boundary, null);
-    }
-
-    public static Preparation prepareProfile(MemorySegment profile, ProfileRequest request,
-                                             Host host, Boundary boundary, SteeringRecipe recipe) {
+                                             Host host, Boundary boundary, SteeringRecipe recipe,
+                                             Object modelRoots) {
         Objects.requireNonNull(request);
         requireRecipeComposition(recipe, request.composition(), request.selection(),
                                  request.guards());
@@ -709,7 +713,7 @@ public final class NativeSteeringPhase implements SteeringPhase {
                                                   : RgnSnapshotPoseHost.allocate(wire);
                 return openPrepared(
                     wire, callbacks, RgnSteeringSelectedPhaseReport.phase(selected), selected, null,
-                    limits, (call, lifetime, ignored, handle, report) -> {
+                    limits, modelRoots, (call, lifetime, ignored, handle, report) -> {
                         if (request.pose() != null)
                             OrientedFollowingWire.writeSnapshotPose(pose, lifetime, callbacks,
                                                                     request.pose());

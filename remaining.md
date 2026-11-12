@@ -12,8 +12,8 @@ leur périmètre, avec callbacks hôtes conservés. Le [terminal C générique](
 dans son lot ; sa [façade Java générique](docs/build.md#java-generic-movement-preparation)
 est maintenant qualifiée. La [préparation individuelle C](docs/build.md#prepared-movement-transport)
 et sa [façade Java](docs/build.md#java-prepared-movement) raccordent monde live,
-checks physiques complets et diagnostics. Les écarts avancés de l'audit restent
-ouverts dans la parité. Les [transferts sous gravité C/Java](docs/build.md#profile-gravity-transfer-binding)
+checks physiques complets et diagnostics. L'insertion de modèles communs dans les catalogues/profils Java et leurs racines
+est raccordée ; les écarts avancés de l'audit restent ouverts dans la parité. Les [transferts sous gravité C/Java](docs/build.md#profile-gravity-transfer-binding)
 et leurs effets jusqu’aux reçus sont qualifiés dans leur périmètre. La [composition mixte native sous profil résolu](docs/build.md#native-source-composition)
 est qualifiée dans son périmètre : génération commune statique/session, capture
 possédée, plusieurs ports et transferts. Les [ouvertures mixtes à profil C/Java](docs/build.md#profile-composition-transport)

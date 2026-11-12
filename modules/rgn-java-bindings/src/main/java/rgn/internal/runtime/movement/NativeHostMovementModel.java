@@ -147,9 +147,6 @@ public final class NativeHostMovementModel
         }
     }
 
-    public static MemorySegment handle(HostMovementModel value) {
-        return NativeMovementModel.handle(value);
-    }
     @Override
     public long retainedBytes() {
         return creationBytes;

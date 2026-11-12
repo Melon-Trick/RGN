@@ -14,6 +14,8 @@ import rgn.internal.ffm.RgnMovementCatalogueRow;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnSteeringKey;
 import rgn.internal.transport.BindingFailures;
+import rgn.internal.runtime.movement.NativeMovementModel;
+import rgn.movement.HostMovementModel;
 import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.movement.MovementCatalogueWire;
 import rgn.internal.transport.steering.SteeringWire;
@@ -29,7 +31,11 @@ public final class NativeMovementCatalogue implements MovementCatalogue {
     private final Thread owner = Thread.currentThread();
     private MemorySegment handle;
     private boolean busy;
-    private NativeMovementCatalogue(MemorySegment handle) { this.handle = handle; }
+    private List<HostMovementModel> modelRoots;
+    private NativeMovementCatalogue(MemorySegment handle, List<HostMovementModel> modelRoots) {
+        this.handle = handle;
+        this.modelRoots = modelRoots;
+    }
     public static Build create(MovementCatalogue base, Revision revision, List<Entry> additions,
                                List<Entry> replacements, Limits limits) {
         Objects.requireNonNull(revision);
@@ -65,8 +71,11 @@ public final class NativeMovementCatalogue implements MovementCatalogue {
                         return new Build(report, Optional.empty());
                     if (handle.equals(MemorySegment.NULL))
                         throw new LinkageError("No native movement catalogue");
+                    var roots = NativeMovementModel.captureRoots(
+                        report.statistics().orElseThrow().entries(),
+                        index -> RgnNative.rgnMovementCatalogueBorrowModelCallbacks(handle, index));
                     var result =
-                        new Build(report, Optional.of(new NativeMovementCatalogue(handle)));
+                        new Build(report, Optional.of(new NativeMovementCatalogue(handle, roots)));
                     retained = true;
                     return result;
                 } finally {
@@ -124,7 +133,7 @@ public final class NativeMovementCatalogue implements MovementCatalogue {
             if (result.equals(MemorySegment.NULL))
                 throw new LinkageError("No shared native movement catalogue");
             try {
-                return new NativeMovementCatalogue(result);
+                return new NativeMovementCatalogue(result, access.modelRoots());
             } catch (RuntimeException | Error error) {
                 check(RgnNative.rgnMovementCatalogueDestroy(result));
                 throw error;
@@ -199,6 +208,7 @@ public final class NativeMovementCatalogue implements MovementCatalogue {
             throw new CatalogueException(Status.REENTRANT);
         check(RgnNative.rgnMovementCatalogueDestroy(handle));
         handle = MemorySegment.NULL;
+        modelRoots = List.of();
     }
     public static Borrow borrow(MovementCatalogue value) {
         if (!(Objects.requireNonNull(value) instanceof NativeMovementCatalogue nativeValue))
@@ -219,6 +229,10 @@ public final class NativeMovementCatalogue implements MovementCatalogue {
                 throw new IllegalStateException("Catalogue borrow ended");
             value.requireOpen();
             return value.handle;
+        }
+        public List<HostMovementModel> modelRoots() {
+            handle();
+            return value.modelRoots;
         }
         @Override
         public void close() {

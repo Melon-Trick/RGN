@@ -20,7 +20,7 @@ import rgn.motion.steering.SteeringChoice;
 import rgn.movement.AnchorValidator;
 import rgn.movement.CubicMovement;
 import rgn.movement.GravityTransfer;
-import rgn.movement.HostMovementModel;
+import rgn.movement.MovementModel;
 import rgn.movement.catalogue.MovementCatalogue;
 import rgn.movement.MovementValidator;
 import rgn.movement.preparation.PreparationSettings;
@@ -53,8 +53,8 @@ public interface NavigationProfile extends AutoCloseable {
         String key();
     }
 
-    record HostedMove(String key, HostMovementModel model, double generationDistance,
-                      double duration) implements CatalogueMove {
+    record HostedMove(String key, MovementModel model, double generationDistance, double duration)
+        implements CatalogueMove {
         public HostedMove {
             Objects.requireNonNull(key);
             Objects.requireNonNull(model);

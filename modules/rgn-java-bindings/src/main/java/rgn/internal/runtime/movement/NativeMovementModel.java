@@ -5,6 +5,11 @@ import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.lang.ref.Reference;
 import java.util.Objects;
+import java.util.List;
+import java.util.ArrayList;
+import java.util.IdentityHashMap;
+import java.util.function.IntSupplier;
+import java.util.function.LongToIntFunction;
 import java.util.Optional;
 import rgn.internal.ffm.RgnMovementModelReport;
 import rgn.internal.ffm.RgnNative;
@@ -128,8 +133,11 @@ public sealed class NativeMovementModel implements MovementModel permits NativeH
         return new Info(new Revision(0, 0), MovementStatus.UNAVAILABLE, 0, 0, 0, wireBytes);
     }
     private static HostMovementModel root(MemorySegment handle) {
+        return callbackRoot(() -> RgnNative.rgnMovementModelBorrowCallbacks(handle));
+    }
+    private static HostMovementModel callbackRoot(IntSupplier loan) {
         try (var capture = NativeHostMovementModel.captureCallbacks()) {
-            var status = NativeStatus.decode(RgnNative.rgnMovementModelBorrowCallbacks(handle));
+            var status = NativeStatus.decode(loan.getAsInt());
             if (status != Status.ABSENT && status != Status.READY)
                 check(NativeStatus.encode(status));
             var root = capture.root();
@@ -137,6 +145,24 @@ public sealed class NativeMovementModel implements MovementModel permits NativeH
                 throw new LinkageError("Model callback root mismatch");
             return root;
         }
+    }
+    /** Capture actual immutable native slots, never resolve model keys in Java. */
+    public static List<HostMovementModel> captureRoots(long count, LongToIntFunction loan) {
+        if (count < 0 || count > Integer.MAX_VALUE)
+            check(NativeStatus.encode(Status.MEMORY_LIMIT));
+        // N native-bounded slots, H distinct callback capsules: expected O(N)
+        // time and O(H) temporary/retained refs, including the final immutable copy.
+        // Identity hashing never calls host equals/hashCode. Stub/VM/native costs
+        // are separate; no registry, model clone or algorithm grant is created.
+        var seen = new IdentityHashMap<HostMovementModel, Boolean>();
+        var roots = new ArrayList<HostMovementModel>();
+        for (long index = 0; index < count; ++index) {
+            final long slot = index;
+            var root = callbackRoot(() -> loan.applyAsInt(slot));
+            if (root != null && seen.put(root, Boolean.TRUE) == null)
+                roots.add(root);
+        }
+        return List.copyOf(roots);
     }
     public static Build capture(MovementCatalogue catalogue, String key, CaptureLimits limits) {
         Objects.requireNonNull(key);

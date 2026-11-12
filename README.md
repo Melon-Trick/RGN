@@ -40,6 +40,9 @@ avec les crédits/scratch de l'appel et une vue limitée au callback.
 Le [propriétaire C commun des modèles](docs/architecture.md#shared-movement-model-owner)
 prépare le raccord générique : captures de catalogue et traces utilisent le même
 handle que les callbacks hôtes ; fermeture et prêts restent explicites.
+Les [insertions Java communes](docs/architecture.md#java-shared-model-insertion)
+acceptent aussi ces captures et traces dans les catalogues/profils ; les snapshots
+conservent les capsules de callbacks initiales après fermeture des entrées.
 Le [terminal de préparation générique C](docs/build.md#generic-movement-preparation)
 compose ces modèles avec endpoints déclarés/requêtes hôtes, pose et diagnostics natifs ;
 sa [façade Java générique](docs/build.md#java-generic-movement-preparation) est

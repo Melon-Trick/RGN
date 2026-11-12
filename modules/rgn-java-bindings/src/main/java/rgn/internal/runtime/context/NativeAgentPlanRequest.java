@@ -4,6 +4,7 @@ package rgn.internal.runtime.context;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.lang.ref.Reference;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import rgn.internal.ffm.RgnObservation;
@@ -34,6 +35,7 @@ import rgn.internal.transport.context.ContextWire.Payload;
 import rgn.internal.transport.context.SourceCompositionWire;
 import rgn.internal.transport.navigation.HostCallbacks;
 import rgn.movement.State;
+import rgn.movement.HostMovementModel;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.context.AgentPlanRequest;
 import rgn.navigation.context.NavigationSourceComposition.Domain;
@@ -51,6 +53,16 @@ public final class NativeAgentPlanRequest implements AgentPlanRequest {
     private MemorySegment handle;
     private Arena current, planning;
     private long changedStates;
+    private List<HostMovementModel> profileRoots = List.of();
+    private List<HostMovementModel> connectorRoots = List.of();
+    // A plan pins its own snapshots even when the request adopts another profile
+    // or connector later. O(1) refs per open, no repeated O(H) table copy; model
+    // capsules and VM costs are separate. The request keeps existing world scopes.
+    private record Inputs(NativeAgentPlanRequest request, List<HostMovementModel> context,
+                          List<HostMovementModel> profile, List<HostMovementModel> connector) {}
+    private Inputs inputs() {
+        return new Inputs(this, context.modelRoots(), profileRoots, connectorRoots);
+    }
     private boolean busy;
     private Optional<NavigationStop.SetupReport> stopSetup = Optional.empty();
 
@@ -87,6 +99,7 @@ public final class NativeAgentPlanRequest implements AgentPlanRequest {
                 NativeStatus.decode(RgnNative.rgnAgentRequestUsingProfile(handle, access.handle())),
                 callbacks);
             changedStates = access.changedStates();
+            profileRoots = access.modelRoots();
             return this;
         } finally {
             leave();
@@ -234,6 +247,7 @@ public final class NativeAgentPlanRequest implements AgentPlanRequest {
             if (status != Status.READY)
                 throw new NavigationPlan.PlanningException(
                     new NavigationPlan.Report(status, used, 0, 0, 0), callbacks.failure());
+            connectorRoots = profile == null ? List.of() : profile.modelRoots();
             return this;
         } catch (SteeringWire.Failure failure) {
             throw NativeNavigationContext.failure(failure.status, callbacks);
@@ -255,9 +269,11 @@ public final class NativeAgentPlanRequest implements AgentPlanRequest {
         try (var search = context.borrowRegistries()) {
             // One diagnostic per open, retained by this plan's callback owner.
             // O(1) roots; no registry/table copy. Native/VM/host costs are separate.
-            var planCallbacks = search == null ? callbacks
-                : new HostCallbacks(callbacks, search.bindings().diagnostic()::failure);
-            return NativePlan.open(false, this, planCallbacks, search,
+            var planCallbacks =
+                search == null
+                    ? callbacks
+                    : new HostCallbacks(callbacks, search.bindings().diagnostic()::failure);
+            return NativePlan.open(false, inputs(), planCallbacks, search,
                                    (call, lifetime, callback, output, report) -> {
                                        var wire = new Payload(call, limits.maximumWireBytes());
                                        var request = RgnRevision.allocate(wire);
@@ -276,10 +292,12 @@ public final class NativeAgentPlanRequest implements AgentPlanRequest {
             throw new IllegalArgumentException("Negative planning work grant");
         enter();
         try (var search = context.borrowRegistries()) {
-            var planCallbacks = search == null ? callbacks
-                : new HostCallbacks(callbacks, search.bindings().diagnostic()::failure);
+            var planCallbacks =
+                search == null
+                    ? callbacks
+                    : new HostCallbacks(callbacks, search.bindings().diagnostic()::failure);
             return NativeNavigationSession.open(
-                this, planCallbacks, search, changedStates, NativeNavigationSession::new,
+                inputs(), planCallbacks, search, changedStates, NativeNavigationSession::new,
                 (call, lifetime, snapshot, callback, output, report) -> {
                     var wire = new Payload(call, limits.maximumWireBytes());
                     var versions = RgnSessionRevisions.allocate(wire);
@@ -304,6 +322,8 @@ public final class NativeAgentPlanRequest implements AgentPlanRequest {
             NativeNavigationContext.check(
                 NativeStatus.decode(RgnNative.rgnAgentRequestDestroy(handle)), callbacks);
             handle = MemorySegment.NULL;
+            profileRoots = List.of();
+            connectorRoots = List.of();
             if (current != null) {
                 current.close();
                 current = null;

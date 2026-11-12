@@ -2,6 +2,8 @@
 package rgn.internal.runtime.profile;
 
 import java.lang.foreign.MemorySegment;
+import java.util.List;
+import rgn.movement.HostMovementModel;
 import rgn.navigation.profile.NavigationProfile;
 
 /** Internal scoped access to a resolved profile, never an independent resource owner. */
@@ -33,13 +35,10 @@ public final class ProfileAccess {
             return profile;
         }
 
-        public MemorySegment handle() {
-            return active().handle();
-        }
+        public MemorySegment handle() { return active().handle(); }
 
-        public long changedStates() {
-            return active().changedStates();
-        }
+        public List<HostMovementModel> modelRoots() { return active().modelRoots(); }
+        public long changedStates() { return active().changedStates(); }
 
         @Override
         public void close() {

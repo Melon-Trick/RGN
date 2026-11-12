@@ -18,7 +18,7 @@ import rgn.internal.ffm.RgnMovementProfileOverride;
 import rgn.internal.ffm.RgnMovementTransfer;
 import rgn.internal.ffm.RgnSteeringKey;
 import rgn.internal.ffm.RgnVelocityInterval;
-import rgn.internal.runtime.movement.NativeHostMovementModel;
+import rgn.internal.runtime.movement.NativeMovementModel;
 import rgn.internal.transport.BindingFailures;
 import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.MovementWire;
@@ -100,7 +100,7 @@ public final class MovementCatalogueWire {
     public static void definition(SteeringWire wire, MemorySegment output, Definition value) {
         GeometryWire.write(RgnMovementDefinition.model(output), value.revision());
         if (value instanceof Hosted hosted) {
-            RgnMovementDefinition.hosted(output, NativeHostMovementModel.handle(hosted.model()));
+            RgnMovementDefinition.hosted(output, NativeMovementModel.handle(hosted.model()));
             return;
         }
         var source = ((Declared)value).description();

@@ -10,7 +10,6 @@ import rgn.internal.runtime.movement.catalogue.NativeMovementCatalogue;
 import rgn.movement.Contact;
 import rgn.movement.EndpointSupport;
 import rgn.movement.GravityTransfer;
-import rgn.movement.HostMovementModel;
 import rgn.movement.MovementModel;
 import rgn.internal.runtime.movement.NativeMovementModel;
 import rgn.movement.MovementMetric;
@@ -44,7 +43,8 @@ public interface MovementCatalogue extends AutoCloseable {
             Objects.requireNonNull(description);
         }
     }
-    record Hosted(Revision revision, HostMovementModel model) implements Definition {
+    /** Shared native model, including captures and sampled traces; opaque to patches. */
+    record Hosted(Revision revision, MovementModel model) implements Definition {
         public Hosted {
             Objects.requireNonNull(revision);
             Objects.requireNonNull(model);

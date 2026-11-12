@@ -36,12 +36,14 @@ public final class NativeGroundSession extends NativeNavigationSession implement
     }
 
     public static GroundSession open(Input input, IncrementalStrategy strategy, GroundHost initial,
-        MovementValidator live, NavigationOptions options, OrientedFollowing.Options oriented) {
+                                     MovementValidator live, NavigationOptions options,
+                                     OrientedFollowing.Options oriented) {
         Objects.requireNonNull(strategy);
         Objects.requireNonNull(initial);
         Objects.requireNonNull(live);
         var geometry = GroundWire.geometry(input.ground());
-        return open(input.changedStates(), NativeGroundSession::new,
+        return open(
+            input.changedStates(), NativeGroundSession::new,
             (call, lifetime, snapshot, callbacks, handle, report) -> {
                 var snapshotHost = snapshotHost(call, snapshot, callbacks, initial);
                 var liveHost = callbacks.preparationHost(call, live, lifetime);
@@ -68,15 +70,19 @@ public final class NativeGroundSession extends NativeNavigationSession implement
                         snapshotHost, liveHost, NavigationOptionsWire.write(call, options), handle,
                         report);
                 }
-                return RgnNative.rgnGroundSession(SessionWire.input(call, input, strategy),
-                    geometry.triangles(call), geometry.triangleCount(), geometry.moves(call),
-                    geometry.moveCount(), snapshotHost, liveHost, handle, report);
+                return RgnNative.rgnGroundSession(
+                    SessionWire.input(call, input, strategy), geometry.triangles(call),
+                    geometry.triangleCount(), geometry.moves(call), geometry.moveCount(),
+                    snapshotHost, liveHost, handle, report);
             });
     }
 
-    public static GroundSession openResolved(MemorySegment profile, Attempt attempt,
-        GroundSource source, AttemptLimits limits, SessionRevisions revisions, GroundHost initial,
-        MovementValidator live, long changedStates, OrientedFollowing.SessionBinding following) {
+    public static GroundSession openResolved(MemorySegment profile, Object modelRoots,
+                                             Attempt attempt, GroundSource source,
+                                             AttemptLimits limits, SessionRevisions revisions,
+                                             GroundHost initial, MovementValidator live,
+                                             long changedStates,
+                                             OrientedFollowing.SessionBinding following) {
         Objects.requireNonNull(initial);
         Objects.requireNonNull(live);
         var triangles = attempt.mesh().triangles();
@@ -84,23 +90,24 @@ public final class NativeGroundSession extends NativeNavigationSession implement
         if (geometry.wireBytes() > limits.inputBytes()) {
             throw BindingFailures.inputLimit();
         }
-        return open(changedStates, NativeGroundSession::new,
-            (call, lifetime, snapshot, callbacks, handle, report) -> {
-                var routing = RgnGroundProfileSource.allocate(call);
-                GroundProfileWire.writeSource(routing, source);
-                return RgnNative.rgnNavigationProfileOpenGroundSessionWithOrientation(profile,
-                    GroundProfileWire.request(call, attempt, limits), routing,
-                    NavigationProfileWire.session(call, revisions), geometry.triangles(call),
-                    geometry.triangleCount(), snapshotHost(call, snapshot, callbacks, initial),
-                    callbacks.preparationHost(call, live, lifetime),
-                    OrientedFollowingWire.writeSessionBinding(
-                        call, lifetime, snapshot, callbacks, following),
-                    handle, report);
-            });
+        return open(modelRoots, new HostCallbacks(), changedStates, NativeGroundSession::new,
+                    (call, lifetime, snapshot, callbacks, handle, report) -> {
+                        var routing = RgnGroundProfileSource.allocate(call);
+                        GroundProfileWire.writeSource(routing, source);
+                        return RgnNative.rgnNavigationProfileOpenGroundSessionWithOrientation(
+                            profile, GroundProfileWire.request(call, attempt, limits), routing,
+                            NavigationProfileWire.session(call, revisions),
+                            geometry.triangles(call), geometry.triangleCount(),
+                            snapshotHost(call, snapshot, callbacks, initial),
+                            callbacks.preparationHost(call, live, lifetime),
+                            OrientedFollowingWire.writeSessionBinding(call, lifetime, snapshot,
+                                                                      callbacks, following),
+                            handle, report);
+                    });
     }
 
-    private static MemorySegment snapshotHost(
-        Arena call, Arena snapshot, HostCallbacks callbacks, GroundHost initial) {
+    private static MemorySegment snapshotHost(Arena call, Arena snapshot, HostCallbacks callbacks,
+                                              GroundHost initial) {
         var output = callbacks.preparationHost(call, initial::validate, snapshot);
         RgnGroundHost.sample(output, GroundHostWire.sampler(initial::sample, call, callbacks));
         return output;

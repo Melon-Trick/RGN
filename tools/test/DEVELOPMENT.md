@@ -1,3 +1,15 @@
+<!-- Scope courant : T172 P44f, insertion commune Java et racines -->
+JVM MovementCatalogue cinq catégories enrichies (composition/contracts/resources/ownership/publication),
+SourceCompositionChain/HostJourney/HostRefusals, PreparedMovementOwnership,
+GenericPreparationOwnership/Consumers, SteeringPhaseRegistryRealization/Continuation,
+MovementSourceOwnership/Publication : 15 tâches par OS, Windows puis Linux. La catégorie GenericPreparationConsumers
+réinsère une trace avant préparation/exécution après fermeture du modèle entrant.
+Réinsertions de captures déclarées/traces/hôtes, prêts exacts/dédupliqués,
+remplacements, profils/request/repair et commandes/reçus Ground/Volume/mixte.
+Racines de disponibilité source distinctes de la sélection ; refus/fermetures.
+ABI24/C/FFM inchangés : aucun rebuild/génération/CTest/campagne globale.
+Formatter Java épinglé, tokens/idempotence/imports ; objets/classes réutilisés.
+
 <!-- Scope courant : T172 P44f, prêts metadata des modèles -->
 C movement-catalogue cinq catégories enrichies (composition/contracts/resources/ownership/publication)
 et movement-model ownership/consumers. JVM NativeAbi, MovementCatalogueOwnership,

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn.internal.runtime.planning;
 
+import rgn.internal.transport.navigation.HostCallbacks;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.util.Objects;
@@ -125,16 +126,19 @@ public final class NativeMixedPlanner implements MixedPlanner {
             var geometry = inputs.ground();
             var air = inputs.volume();
             try {
-                return NativePlan.open(false, (call, lifetime, callbacks, result, report) -> {
-                    return RgnNative.rgnNavigationProfileOpenMixedWithOrientation(
-                        access.handle(),
-                        MixedProfileWire.writeRequest(call, attempt, inputs.keyBytes()),
-                        MixedWire.writeFrame(call, frame), geometry.triangles(call),
-                        geometry.triangleCount(), air.variants(call), air.variantCount(),
-                        MixedWire.mixedHost(call, lifetime, callbacks, host, classifier),
-                        OrientedFollowingWire.writeBinding(call, lifetime, callbacks, following),
-                        result, report);
-                });
+                return NativePlan.open(
+                    false, access.modelRoots(), new HostCallbacks(),
+                    (call, lifetime, callbacks, result, report) -> {
+                        return RgnNative.rgnNavigationProfileOpenMixedWithOrientation(
+                            access.handle(),
+                            MixedProfileWire.writeRequest(call, attempt, inputs.keyBytes()),
+                            MixedWire.writeFrame(call, frame), geometry.triangles(call),
+                            geometry.triangleCount(), air.variants(call), air.variantCount(),
+                            MixedWire.mixedHost(call, lifetime, callbacks, host, classifier),
+                            OrientedFollowingWire.writeBinding(call, lifetime, callbacks,
+                                                               following),
+                            result, report);
+                    });
             } catch (SteeringWire.Failure error) {
                 throw new PlanningException(new Report(error.status, 0, 0, 0, 0), null);
             }
@@ -156,7 +160,7 @@ public final class NativeMixedPlanner implements MixedPlanner {
             try (var resultArena = Arena.ofConfined()) {
                 var ports = RgnMixedSessionPorts.allocate(resultArena);
                 return NativeNavigationSession.open(
-                    access.changedStates(),
+                    access.modelRoots(), new HostCallbacks(), access.changedStates(),
                     (plan, snapshot, limit)
                         -> new NativeMixedSession(plan, snapshot, limit,
                                                   MixedProfileWire.readPorts(ports)),

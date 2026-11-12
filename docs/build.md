@@ -14932,3 +14932,71 @@ Les exécutables de ce composant restent actifs pour la suite directe Java ;
 objets, bibliothèques, outils, probes, profils et fixtures restent réutilisés.
 Le raccord des racines aux owners Java, les insertions communes et les autres
 écarts physiques restent ouverts. Backlog **17/22**, objectif actif.
+
+<a id="java-shared-model-insertion"></a>
+## Insertion de modèles communs Java — T172 P44f
+
+U03/U04/U19/U25, ABI24 inchangée : Hosted/HostedMove consomment MovementModel.
+[Décisions, ownership et complexités](architecture.md#java-shared-model-insertion).
+Qualification ciblée Windows/Linux du 12 novembre 2026 : **15/15 tâches JVM par
+OS, soit 30 contrôles distincts**, tous réussis.
+
+Les cinq MovementCatalogue (composition/contracts/resources/ownership/publication)
+exercent captures déclarées/traces/hôtes réinsérées, wrappers entrants fermés,
+révisions, remplacement des deux anciennes racines, share O(1), sélection vide
+ou explicite, configuration principale/réparation dédupliquée et enfant de requête.
+HostedMove direct accepte le modèle capturé. Une capture déclarée réinsérée est
+opaque : la surcharge de son objectif reste UNSUPPORTED. Comptes Java négatifs/
+non représentables refusés avant visite, hook UNSUPPORTED et READY sans capsule
+refusés ; les prêts suivants fonctionnent encore. Quotas natifs/wire exacts puis
+réduits et compteurs stables gardent leurs tests existants.
+
+Publication recapture chaque modèle d'un catalogue temporaire, le réinsère et
+ferme les captures avant les vrais parcours Ground/Volume/mixte, statiques et
+réparables. Le modèle hôte de transfert est aussi recapturé ; commandes/reçus
+observés consomment ces modèles. La requête et le plan possèdent la capsule
+originale, vérifiée directement sans test GC aléatoire ; le profil est fermé avant
+l'ouverture réparable. GenericPreparationConsumers réinsère une trace discrète,
+ferme le modèle entrant et le catalogue, puis prépare/exécute ses ticks avec le
+modèle recapturé et le pilote physique existant. Aucune interpolation inventée.
+
+Régressions directes : SourceCompositionChain/HostJourney/HostRefusals,
+PreparedMovementOwnership, GenericPreparationOwnership/Consumers,
+SteeringPhaseRegistryRealization/Continuation et MovementSourceOwnership/Publication.
+Ce dernier vérifie que le contexte source conserve sa racine disponible après
+fermeture du catalogue, même quand le profil n'utilise pas cette entrée, puis
+vide ses racines après close. Les diagnostics conservés ne gardent pas le
+snapshot de setup transféré. Le relais NativeHostMovementModel.handle spécifique,
+devenu inutilisé, est supprimé ; l'accès commun reste unique.
+
+Trois erreurs de fixture ont été révélées et corrigées sans relâcher le moteur :
+révision de réparation égale à l'effective, requête de profil réparable dépourvue
+de sa révision de réparation, et deux déclarations différentes assignées à la
+même identité/révision. Le profil du catalogue dérivé reçoit aussi sa vraie version.
+Deux raccords de compilation initiaux (signature steering et insertion d'une
+affectation dans la mauvaise portée) ont été corrigés avant les passages ci-dessus.
+
+Gradle : testMovementCatalogue{Composition,Contracts,Resources,Ownership,Publication}Java,
+testSourceComposition{Chain,HostJourney,HostRefusals}Java,
+testPreparedMovementOwnershipJava, testGenericPreparation{Ownership,Consumers}Java,
+testSteeringPhaseRegistry{Realization,Continuation}Java,
+testMovementSource{Ownership,Publication}Java, module rgn-java-bindings.
+JDK25 --offline --console=plain -x :rgn-java-bindings:generateFfm
+-x :rgn-java-bindings:buildNative ; Linux ajoute --project-cache-dir
+build/gradle/root/cache. Compilation Windows puis Linux séquentielle.
+**18 fichiers Java** formatés avec clang-format22, tokens conservés/idempotence.
+Pas de génération ABI, reconstruction C, campagne générale Kernel/Studio/Paper
+ou nouvelle mesure de performance. Objets/bibliothèques/classes/outils réutilisés.
+
+Le lot d'insertion est raccordé dans ce périmètre. WorkContext/scratch/sampleInWorld,
+sampler indépendant du builder et checks riches historiques restent ouverts ;
+le grand DSL et l'objectif restent actifs, compteur **17/22**.
+
+Après terminaison des jobs : **67 fichiers retirés**, **4 159 435 octets**
+(62 sauvegardes de transaction Java, quatre exécutables C inactifs et rapport
+Gradle), quatre répertoires vides. Chemins/parents canoniques non liés,
+non suivis et PE/ELF vérifiés ; objets/bibliothèques/probes restent réutilisables.
+Build : **3 676 327 029 octets logiques (3,68 Go)**, sans SDK copié ou archive brute.
+Les **115 SVG/folded** de build et steering.txt utilisateur conservent leurs SHA256.
+Les consommateurs Java doivent recompiler : les records Hosted/HostedMove ont
+un paramètre MovementModel commun ; aucune couche d'alias binaire historique.

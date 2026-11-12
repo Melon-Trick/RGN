@@ -6,6 +6,7 @@ import java.lang.foreign.MemorySegment;
 import java.lang.ref.Reference;
 import java.util.Objects;
 import java.util.List;
+import rgn.movement.HostMovementModel;
 import rgn.geometry.ground.GroundMesh;
 import rgn.geometry.volume.VolumeGeometry;
 import rgn.internal.runtime.geometry.NativeGroundMesh;
@@ -53,11 +54,13 @@ public final class NativeNavigationContext implements NavigationContext {
     private MemorySegment handle;
     private NavigationRegistryBindings registries;
     private NativeVolume provider;
+    private List<HostMovementModel> modelRoots;
     private boolean busy;
 
     private NativeNavigationContext(MemorySegment handle, Arena lifetime, HostCallbacks callbacks,
                                     Report report, NavigationRegistryBindings registries,
-                                    NativeVolume provider) {
+                                    NativeVolume provider, List<HostMovementModel> modelRoots) {
+        this.modelRoots = modelRoots;
         this.registries = registries;
         this.provider = provider;
         this.handle = handle;
@@ -70,6 +73,7 @@ public final class NativeNavigationContext implements NavigationContext {
         int create(Payload wire, Arena lifetime, HostCallbacks callbacks, MemorySegment output,
                    MemorySegment report, MemorySegment search);
         default HostCallbacks callbacks() { return new HostCallbacks(); }
+        default List<HostMovementModel> takeModelRoots() { return List.of(); }
     }
     private static NativeNavigationContext create(Limits limits, SearchRegistry search,
                                                   IncrementalRegistry repair, Setup setup) {
@@ -107,8 +111,9 @@ public final class NativeNavigationContext implements NavigationContext {
                     throw new CreationException(report, callbacks.failure());
                 if (handle.equals(MemorySegment.NULL))
                     throw new LinkageError("Missing native context");
-                var context = new NativeNavigationContext(handle, lifetime, callbacks, report,
-                                                          bindings, provider);
+                var context =
+                    new NativeNavigationContext(handle, lifetime, callbacks, report, bindings,
+                                                provider, setup.takeModelRoots());
                 transferred = true;
                 return context;
             } catch (PlanningException failed) {
@@ -244,11 +249,11 @@ public final class NativeNavigationContext implements NavigationContext {
         return create(limits, search, repair,
                       new SourceSetup(Objects.requireNonNull(setup), limits));
     }
-    /** O(1) diagnostic root. Never retain ordinary geometry setup lambdas/tables.
-     * Models remain native-shared and their Java callback owners remain caller-owned. */
+    /** Retain only source diagnostics and model capsules, never geometry/setup tables. */
     private static final class SourceSetup implements Setup {
         private Source input;
         private Throwable metadataFailure;
+        private List<HostMovementModel> modelRoots = List.of();
         private final Limits limits;
         SourceSetup(Source input, Limits limits) {
             this.input = input;
@@ -257,6 +262,12 @@ public final class NativeNavigationContext implements NavigationContext {
         private void metadataFailed(Throwable error) {
             if (metadataFailure == null)
                 metadataFailure = error;
+        }
+        @Override
+        public List<HostMovementModel> takeModelRoots() {
+            var result = modelRoots;
+            modelRoots = List.of();
+            return result;
         }
         @Override
         public HostCallbacks callbacks() {
@@ -268,6 +279,7 @@ public final class NativeNavigationContext implements NavigationContext {
             var setup = input;
             input = null;
             try (var models = NativeMovementCatalogue.borrow(setup.models())) {
+                modelRoots = models.modelRoots();
                 var adapter = new MovementSourceWire(setup.topology(), lifetime, wire, callbacks,
                                                      this::metadataFailed, setup.callbacks());
                 return RgnNative.rgnNavigationContextSource(
@@ -312,6 +324,7 @@ public final class NativeNavigationContext implements NavigationContext {
         return registries.isEmpty() ? null : registries.newQuery().borrow();
     }
     HostCallbacks callbacks() { return callbacks; }
+    List<HostMovementModel> modelRoots() { return modelRoots; }
     private void requireOwner() {
         if (Thread.currentThread() != owner)
             throw new WrongThreadException("RGN context belongs to another thread");
@@ -345,6 +358,7 @@ public final class NativeNavigationContext implements NavigationContext {
             lifetime.close();
             registries = null;
             provider = null;
+            modelRoots = List.of();
         } finally {
             Reference.reachabilityFence(this);
             busy = false;

@@ -16,7 +16,8 @@ import rgn.internal.ffm.RgnNamedProfileMove;
 import rgn.internal.ffm.RgnProfileGravityTransfer;
 import rgn.internal.ffm.RgnProfileHostMovement;
 import rgn.internal.ffm.RgnProfileMovementExtensions;
-import rgn.internal.runtime.movement.NativeHostMovementModel;
+import rgn.internal.runtime.movement.NativeMovementModel;
+import rgn.movement.HostMovementModel;
 import rgn.navigation.profile.NavigationProfile.HostedMove;
 import rgn.navigation.profile.NavigationProfile.NamedMove;
 import rgn.internal.ffm.RgnVelocityInterval;
@@ -80,6 +81,7 @@ import rgn.support.Revision;
 import rgn.support.Status;
 import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
+import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 /** Sole native profile owner; public values and fluent contracts expose no native handles. */
 public final class NativeNavigationProfile implements NavigationProfile {
@@ -88,6 +90,7 @@ public final class NativeNavigationProfile implements NavigationProfile {
     private final long changedStates;
     private MemorySegment handle;
     private boolean borrowed;
+    private List<HostMovementModel> modelRoots;
     private final Optional<NavigationRequest.Report> requestReport;
     private final Optional<MovementRequest.Report> movementRequestReport;
     private final Optional<NavigationSections.Report> sectionRequestReport;
@@ -106,7 +109,9 @@ public final class NativeNavigationProfile implements NavigationProfile {
                                     Optional<ProfileComposition.Report> compositionReport,
                                     boolean strategyRequestAllowed,
                                     boolean incrementalRequestAllowed,
-                                    Optional<RepairChoice> repairChoice) {
+                                    Optional<RepairChoice> repairChoice,
+                                    List<HostMovementModel> modelRoots) {
+        this.modelRoots = modelRoots;
         this.incrementalRequestAllowed = incrementalRequestAllowed;
         this.repairChoice = repairChoice;
         this.strategyRequestAllowed = strategyRequestAllowed;
@@ -229,7 +234,7 @@ public final class NativeNavigationProfile implements NavigationProfile {
                     var output = RgnProfileHostMovement.asSlice(models, modelIndex++);
                     RgnProfileHostMovement.catalogueIndex(output, index);
                     RgnProfileHostMovement.model(output,
-                                                 NativeHostMovementModel.handle(hosted.model()));
+                                                 NativeMovementModel.handle(hosted.model()));
                     RgnProfileHostMovement.generationDistance(output, hosted.generationDistance());
                     RgnProfileHostMovement.duration(output, hosted.duration());
                     continue;
@@ -428,7 +433,8 @@ public final class NativeNavigationProfile implements NavigationProfile {
                     handle, workUsed, builder.changedStates(repairChoice), Optional.empty(),
                     Optional.empty(), Optional.empty(), details,
                     (allowed & RgnNative.rgnProfileRequestStrategy()) != 0,
-                    (allowed & RgnNative.rgnProfileRequestIncremental()) != 0, repairChoice);
+                    (allowed & RgnNative.rgnProfileRequestIncremental()) != 0, repairChoice,
+                    captureModelRoots(handle, call));
             } catch (RuntimeException | Error error) {
                 if (!handle.equals(MemorySegment.NULL))
                     RgnNative.rgnNavigationProfileDestroy(handle);
@@ -611,13 +617,32 @@ public final class NativeNavigationProfile implements NavigationProfile {
             return new NativeNavigationProfile(
                 child, navigation.work(), resolvedChangedStates, Optional.of(navigation),
                 nativeReport, sectionDetails, Optional.empty(), strategyRequestAllowed,
-                incrementalRequestAllowed, inspectRepairChoice(child));
+                incrementalRequestAllowed, inspectRepairChoice(child), captureModelRoots(child));
         } catch (Throwable error) {
             RgnNative.rgnNavigationProfileDestroy(child);
             throw error;
         }
     }
 
+    private static List<HostMovementModel> captureModelRoots(MemorySegment profile) {
+        try (var call = Arena.ofConfined()) {
+            return captureModelRoots(profile, call);
+        }
+    }
+    private static List<HostMovementModel> captureModelRoots(MemorySegment profile,
+                                                             SegmentAllocator call) {
+        var output = call.allocate(JAVA_LONG);
+        var status = NativeStatus.decode(RgnNative.rgnNavigationProfileModelCount(profile, output));
+        if (status != Status.READY)
+            throw failure(status, 0);
+        return NativeMovementModel.captureRoots(
+            output.get(JAVA_LONG, 0),
+            index -> RgnNative.rgnNavigationProfileBorrowModelCallbacks(profile, index));
+    }
+    List<HostMovementModel> modelRoots() {
+        requireOpen();
+        return modelRoots;
+    }
     private static Optional<RepairChoice> inspectRepairChoice(MemorySegment profile) {
         try (var call = Arena.ofConfined()) {
             return RepairLayerWire.choice(profile, call);
@@ -763,7 +788,8 @@ public final class NativeNavigationProfile implements NavigationProfile {
                     Optional.empty());
             }
             requireOpen();
-            return NativeSteeringPhase.prepareProfile(handle, request, host, boundary);
+            return NativeSteeringPhase.prepareProfile(handle, request, host, boundary, null,
+                                                      modelRoots);
         }
     }
 
@@ -786,7 +812,7 @@ public final class NativeNavigationProfile implements NavigationProfile {
             }
             requireOpen();
             return NativeSteeringPhase.prepareProfile(handle, request, host, boundary,
-                                                      Objects.requireNonNull(recipe));
+                                                      Objects.requireNonNull(recipe), modelRoots);
         }
     }
 
@@ -802,6 +828,7 @@ public final class NativeNavigationProfile implements NavigationProfile {
                 throw failure(status, 0);
             }
             handle = MemorySegment.NULL;
+            modelRoots = List.of();
         }
     }
 

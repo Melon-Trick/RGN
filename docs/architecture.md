@@ -7909,3 +7909,50 @@ catalogue complet retenu et visiteur natif alloué. Sources indépendantes relue
 Aucun code externe repris. Elles motivent ownership/stubs/release ; les tests
 qualifient nos index et refus. Aucun record ajouté, cap jextract inchangé.
 Ce préalable ne généralise pas encore Hosted/HostedMove et ne ferme pas la parité.
+
+<a id="java-shared-model-insertion"></a>
+## Insertion Java commune et capsules retenues — T172 P44f
+
+U03/U04/U19/U25 : Hosted et HostedMove acceptent désormais MovementModel,
+y compris déclaration capturée et trace échantillonnée. Les codecs utilisent
+le handle C commun ; un modèle réinséré demeure opaque aux surcharges de
+sa description. Pas de physique Java ou de définition reconstruite.
+
+NativeMovementModel collecte les capsules initiales avec les prêts de slots
+natifs. READY exige une vraie capsule ; ABSENT n'en fournit aucune ; les autres
+statuts et les incohérences refusent la publication. Le compte est contrôlé
+avant visite/allocation Java. N slots déjà bornés par les caps natifs, H capsules
+distinctes : temps attendu O(N), temporaire/retenu O(H), H <= N. IdentityHashMap
+évite equals/hashCode hôtes ; la liste finale est immuable. Coûts VM/allocateur,
+stubs/hôtes et calculs natifs exclus ; metadata distinctes des crédits algorithmiques.
+
+Le catalogue capture ses vrais slots après succès C. derive recapture le
+résultat natif et retire les anciennes racines remplacées ; share réutilise
+la liste en O(1). Le profil et chaque configuration de requête capturent les
+seuls modèles sélectionnés dans leurs snapshots principal et de réparation.
+Le prêt ProfileAccess transmet ces listes aux plans/sessions Ground/Volume/mixte
+et aux phases locales de steering, dans le retainedInputs déjà existant.
+Un wrapper de capture ou un profil fermé ne constitue jamais l'unique racine.
+Les fermetures libèrent les références après destruction native réussie ; une
+capture refusée détruit l'owner C non publié via ses finally existants.
+
+Le contexte MovementSource détient le catalogue disponible natif : ses
+propositions peuvent utiliser chaque entrée, même non sélectionnée par un profil.
+Il conserve donc le snapshot de capsules disponible. SourceSetup transfère ce
+seul snapshot puis le vide ; son diagnostic conservé ne garde pas l'ancien
+catalogue ou les tables de setup. Les requêtes adoptent les snapshots de profil
+et de connecteur après succès C seulement. Les plans/sessions prennent leurs
+propres références immuables au moment d'open, en O(1), avec les scopes de monde
+et diagnostics déjà possédés. Le connecteur conserve le snapshot sélectionné de
+son profil de configuration ; ce lot n'en prétend pas un filtrage par modèle
+unique. Aucun tableau de géométrie, profil Java fermé ou builder ajouté comme racine.
+
+Alternatives écartées : wrappers vidés, registry globale, map Java clé-modèle,
+ancien catalogue complet pour un profil, modèle cloné ou résolution des patches
+Java. Sources indépendantes relues avant code : [draft C++ shared_ptr](https://eel.is/c++draft/util.smartptr.shared),
+[Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html),
+[Arrow C Data Interface](https://arrow.apache.org/docs/format/CDataInterface.html).
+Le choix d'identité s'appuie aussi sur [IdentityHashMap](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/IdentityHashMap.html).
+Aucun code externe repris ; aucune propriété de quotas/lifetimes déduite de ces
+seuls textes. Limites : confinement, coopération hôte, trace discrète, pas de
+nouvelle permission physique ou autorité. Les autres écarts de l'audit restent ouverts.
