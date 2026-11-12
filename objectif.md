@@ -7,111 +7,91 @@ une unité qualifiée ne ferme pas les obligations restantes.
 
 ## Tâche courante — T172 — Composition fluide native et parité Java
 
-### Action courante — P44 — Parité des mouvements et de leur préparation
+### Action courante — P44b — Trajectoire native dans la validation physique commune
 
 #### Contexte et résultat requis
 
-U03/U04/U19/U25 : les mouvements restent fournis par l'hôte, le kernel interprète
-et compose les services natifs ; Java doit offrir leur contrôle effectif, sans
-recopier la physique ou les algorithmes. Le DSL de référence est d'abord C++.
-Le [raccord des valeurs world](docs/kernel.md#native-geometry-values) est archivé,
-avec ses [décisions](docs/architecture.md#native-geometry-values) et
-[qualifications ciblées](docs/build.md#native-geometry-values). ABI actuelle 17.
-Le backlog global demeure **17/22** ; les autres familles ne sont pas qualifiées
-par ce lot. Il ne s'agit toujours pas d'une publication SDK complète.
+U03/U04/U19/U25 : les mouvements viennent de l'hôte et Java doit pouvoir
+consommer les services réels du kernel C++, sans recopier leurs calculs.
+L'[audit des sept headers movement](docs/kernel.md#movement-binding-parity)
+identifie les écarts ; il ne qualifie pas toute la famille. Backlog global 17/22.
+Le DSL demeure d'abord C++, le produit reste unifié et cette refonte ne constitue
+pas encore une publication SDK complète.
 
-Le fichier jextract mesure 65151 octets par OS sous 65536 inchangé. Il reste
-385 octets : toute extension doit mesurer son préflight réel et traiter les
-éventuelles redondances de sélection sans supprimer d'API ni relever le cap.
-Les builds, bibliothèques, objets et outils sont réutilisés. Les exécutables
-inactifs sont retirés, les profils/références conservés ; build reste vers 3,65 Go.
+Écart prioritaire vérifié : MovementWorld::validate reçoit en C++ un
+MovementTrajectory avec duration/sample/bounds. HostWorld::validate et les
+raccords classiques RgnValidatePhase/MovementValidator ne donnent à l'hôte Java
+que phase/enveloppe globale/travail disponible. Une enveloppe conservatrice peut
+suffire à certains validateurs ; elle ne remplace pas l'accès à la trajectoire
+et aux poses d'un modèle arbitraire. Le steering dispose déjà d'un emprunt de
+trajectoire dans steering_phase.cpp et NativeSteeringPhase, à réutiliser plutôt
+que créer une mécanique concurrente.
 
-#### Inventaire et prochaine action
+Le [préalable de génération](docs/build.md#jextract-record-selection) est archivé,
+avec ses [choix sourcés](docs/architecture.md#jextract-record-selection).
+ABI actuelle 17 ; fichier jextract 49497 octets par OS, cap 65536 inchangé,
+marge 16039 octets. Les 441 sources générées par OS restent byte-identiques à
+leur baseline. Les arbres, objets, bibliothèques et outils sont réutilisés ;
+build reste vers 3,65 Go. Aucun nouveau SDK, archive ou cache par tentative.
 
-Examiner les sept headers movement : movement.h, movement_builder.h,
-movement_catalogue.h, movement_sequence.h, sampled_movement.h, engagement.h et
-anchor_boundary.h. Pour chaque service/opération pertinent, identifier son
-entrée C/Java, ses consommateurs effectifs, les types/champs/statuts, unités,
-identités/révisions, ownership, capacités et quotas. Classer séparément les
-équivalences démontrées, différences intentionnelles documentées et vrais écarts.
-Un DTO ou un nom similaire n'est pas une preuve fonctionnelle.
+#### Prochaine action : contrat sourcé, puis raccord complet
 
-Points de lecture déjà repérés, à examiner avant de conclure :
-- AnchorValidator Java valide un état exact ; checkAnchorBoundary C++ traite
-  l'enveloppe d'une trajectoire entière sous révision/work/scratch. Vérifier les
-  propriétaires/consommateurs existants avant de les considérer équivalents.
-- MovementEngagement conserve observation, reçu, temps restant et bounds sous
-  le modèle actif. executionEngagement existe dans le transport pour la
-  coordination ; auditer les accès publics sans créer une seconde autorité.
-- MovementBuilder, MovementSequenceBuilder, catalogue, modèles hôtes et traces
-  échantillonnées disposent déjà de raccords. Comparer leur surface et leur
-  consommation, sans les réimplémenter ni relancer leurs campagnes entières.
+Relire les validateurs concrets Ground/Volume/mixte, les sources/préparations,
+les mondes live/planning d'exécution et les phases de steering. Identifier tous
+les producteurs/consommateurs du callback commun et les gardes existantes.
+Comparer le ScopedTrajectory du steering aux scopes de callback/work/scratch
+existants avant de choisir leur composition. Consigner ici les décisions,
+raisons, alternatives et limites, après au moins trois sources primaires
+indépendantes pertinentes ; ne pas demander une nouvelle revue d'architecture.
 
-Consigner l'audit et les limites dans docs/kernel.md, dans une section de famille,
-avec les preuves existantes réellement pertinentes. Choisir ensuite le premier
-écart fonctionnel réel et réaliser son contrat jusqu'au consommateur. Le choix
-ne doit pas privilégier un accesseur facile au détriment des capacités demandées.
-L'audit se poursuit ensuite vers motion/planning/navigation pour la parité globale.
+Le raccord doit fournir à l'hôte, pendant la validation physique :
+- une vue typée de la trajectoire native, duration, sample complet et bounds
+  d'intervalle ; conserver vitesse, accélération, hostState et présence de
+  contact/support, sans réduire le sample au Reference du steering actuel ;
+- les identités/révisions et le contexte de travail/scratch réellement utilisés,
+  sans copie de trajectoire, budget réinitialisé ou travail compté deux fois ;
+- durée de vie limitée au callback, refus après expiration/hors thread et
+  protection contre la récursion pendant les queries de modèle/pose ;
+- les résultats et refus effectifs. Ne pas convertir un résultat incomplet ou
+  une allocation/work refusée en certificat wholeMovement accepté.
 
-#### Règles de décision et réalisation
+Choisir explicitement l'évolution du callback et son transport avant code.
+Éviter un accès ambiant non documenté à une trajectoire courante, les tokens
+bruts dans l'API Java ou un nouveau framework de callbacks. Les familles
+partagent un mécanisme technique, leurs contrats physiques restent explicites.
+Réutiliser QueryContext si adapté, avec ses garanties et limitations coopératives.
+Les chemins existants n'obtiennent pas une autorité ou une capacité par défaut.
+Toute compatibilité conservée doit rester consommée et déléguer au mécanisme
+commun ; retirer la mécanique remplacée, pas conserver du dead code.
 
-Préalable P44a retenu après lecture du générateur : les huit listes de records
-sélectionnent chaque tag struct et son typedef de même nom. Retirer seulement
-ces sélections typedef redondantes, sans toucher aux typedefs de callbacks,
-opaques ou d'alias distincts. Le guide jextract distingue les tags et les alias ;
-le standard C ne fait pas d'un typedef un nouveau type.
-L'inventaire relève 381 tags et quatre callbacks mal rangés dans ces listes :
-RgnAcquireSteeringData, RgnAcquireSteeringObservation, RgnFollowingProgramFrame
-et RgnAcquireFollowingProgram. Les déplacer dans la sélection typedef explicite,
-sans les retirer. Les 441 sources générées de chaque OS servent de baseline.
-Cela ne suffit pas à
-prouver la sortie du générateur : comparer noms et SHA256 de TOUS les Java
-générés avant/après sur les deux OS, en mémoire, sans copie SDK/archive.
-Si la surface change, ne pas déclarer cette suppression équivalente.
+Examiner dans ce même raccord checkAnchorBoundary : l'algorithme C++ existant
+traite une sphère sur toute la trajectoire avec révision, subdivision, couverture,
+work et scratch. AnchorValidator Java, qui vérifie un état exact, n'en est pas
+l'équivalent. Définir son accès sur la vue commune et préserver ses diagnostics ;
+ne pas recopier la subdivision ou les calculs en Java ni en faire une autorité.
 
-Raison : le raccord des trajectoires ne doit pas buter artificiellement sur les
-385 octets restants d'un catalogue de filtres dupliqués. Alternatives écartées :
-augmenter le cap, retirer des API ou sélectionner aveuglément tout le header.
-Pas de parser C artisanal dans le build : les noms de tags restent explicitement
-inventoriés ; une future alias distincte garde sa sélection propre.
-Sources indépendantes consultées :
-[OpenJDK jextract Guide, filtres et typedefs](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md),
-[WG14 N1570 §6.7.8](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n1570.pdf),
-[Gradle incremental build](https://docs.gradle.org/current/userguide/incremental_build.html)
-pour les inputs/outputs explicites et la réutilisation. L'équivalence du généré
-sera la preuve locale, pas une inférence depuis ces textes. ABI 17 inchangée.
-
-P44a se valide avant le raccord fonctionnel : équivalence complète des sources
-générées, probes ABI, conservation des callbacks via consommateurs catalogue et
-Volume hôte, et refus au cap mesuré moins un sans détruire la génération existante.
-Scope exact et commandes à fixer dans tools/test/DEVELOPMENT.md avant exécution.
-Ce préalable ne ferme ni l'audit ni les écarts physiques ci-dessus.
-
-Avant toute nouvelle API/implémentation : écrire ici décision, raisons,
-alternatives, limites et au moins trois sources indépendantes pertinentes,
-primaires de préférence, après consultation. La délégation utilisateur autorise
-les décisions techniques dans le produit convenu sans revue répétée ; demander
-seulement une intention produit manquante ou un changement réel de périmètre.
-Les sources ne remplacent pas la lecture du contrat natif et de ses consommateurs.
-
-Réutiliser propriétaires, préparateurs, modèles et décodeurs existants. Les
-résultats observés/certificats ne deviennent pas des autorisations de mouvement.
-Les bounds, corps, contacts, programmes et captures hôtes gardent leurs garanties
-physiques et durées de vie. Aucun mouvement kernel nommé walk/jump/dash/flight,
-aucun algorithme Java, retry caché, croissance implicite ou succès de substitution.
+Les engagements publics conservant le modèle, la préparation indépendante de
+modèles/endpoints hôtes et les autres diagnostics de préparation relevés par
+l'audit restent dans la même obligation de parité après ce lot. Ne pas les
+supprimer du périmètre parce que les démonstrations existantes passent.
 
 #### Validation et stockage
 
 Avant tests, scope exact dans tools/test/DEVELOPMENT.md : trois à cinq catégories
-significatives par comportement et seules régressions directes. Consommateurs
-réels, erreurs/absence, lifetimes/callbacks et quotas selon le contrat retenu.
-Toute extension ABI modifie ensemble layouts/probes/FFM/consommateurs ; aucune
-preuve de codec seule ne qualifie la physique ou toute la parité du produit.
+significatives par comportement et seules régressions directes. Prévoir un
+mouvement hôte dont l'intérieur diffère des seules extrémités, queries à plusieurs
+intervalles, couverture/refus/révisions, quotas ignorés ou épuisés, callback expiré,
+thread/réentrance et consommation physique jusqu'aux reçus. Régresser le steering
+qui partage l'emprunt, et les raccords communs effectivement modifiés ; aucune
+campagne globale par défaut ni succès déduit du seul codec.
 
-C++ possédé : formatter épinglé write/check avant build, naming avec bases
-existantes et non parsés explicites. Java : format, tokens/idempotence/imports.
-Réutiliser les arbres Windows/Linux ; relinker seulement les cibles utiles.
-Pas de SDK, archive brute ou cache par tentative ; garder FlameGraph/entrées de
-profilage, sources, licences et références utiles. Préserver steering.txt et
-foxglove. Archiver le résultat dans docs/, commit/push segmentés, puis remplacer
-entièrement ce bloc par la prochaine tâche. Ne pas réduire l'objectif global.
+Toute extension ABI met ensemble définitions, probes de chaque champ, FFM et
+consommateurs C/Java ; mesurer le préflight sous le cap inchangé. C++ possédé :
+formatter épinglé write/check avant build, naming avec bases existantes et non
+parsés explicites. Java : format, tokens/idempotence/imports. Pas de nouveaux
+réglages comportementaux cachés, retries, IO de production ou SDK par essai.
+Garder FlameGraph/entrées utiles de profilage/Studio, licences et références ;
+préserver steering.txt et foxglove. Retirer les exécutables de tests devenus
+inactifs après qualification en conservant les objets et bibliothèques.
+Archiver le résultat dans docs/, commit/push segmentés, puis remplacer entièrement
+ce bloc par la prochaine tâche. Ne pas réduire l'objectif global.
