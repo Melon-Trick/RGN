@@ -12,7 +12,6 @@ import rgn.geometry.Triangle;
 import rgn.geometry.Vec3;
 import rgn.geometry.ground.GroundMesh;
 import rgn.geometry.volume.VolumeGeometry;
-import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.context.AgentPlanRequest;
 import rgn.navigation.context.NavigationContext;
 import rgn.navigation.configuration.NavigationRequest.Search;
@@ -387,8 +386,8 @@ public final class GeometryResourceContract {
             .from(NavigationContextContract.initial(flying))
             .goal(NavigationContextContract.terminal(flying));
     }
-    private static void consume(NavigationContext context, NavigationContextContract.Host host,
-                                boolean flying, boolean repair, NavigationProfile profile) {
+    static void consume(NavigationContext context, NavigationContextContract.Host host,
+                        boolean flying, boolean repair, NavigationProfile profile) {
         try (var request = request(context, host, flying, profile)) {
             var physical =
                 new ExecutionDriver(42, WORLD, NavigationContextContract.initial(flying));

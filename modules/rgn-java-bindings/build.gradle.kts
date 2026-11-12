@@ -674,7 +674,7 @@ sourceSets.main {
 }
 val contractSources = listOf("rgn/PlanarControlsContract.java", "rgn/GroundContract.java", "rgn/GroundParityContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
     "rgn/MovementCatalogueFfmContract.java",
-    "rgn/GroundImportContract.java", "rgn/SharedGeometryContract.java", "rgn/GeometryResourceContract.java", "rgn/MovementSourceFfmContract.java",
+    "rgn/VolumeProviderContract.java", "rgn/GroundImportContract.java", "rgn/SharedGeometryContract.java", "rgn/GeometryResourceContract.java", "rgn/MovementSourceFfmContract.java",
     "rgn/MovementSourceContract.java",
     "rgn/SourceProfileContract.java",
     "rgn/MovementCatalogueContract.java",
@@ -933,6 +933,10 @@ val groundImportContracts = listOf("values", "contracts", "resources", "ownershi
     bindingTest("testGroundImport${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.GroundImportContract", category = category)
 }
+val volumeProviderContracts = listOf("values", "contracts", "resources", "ownership", "consumers").map { category ->
+    bindingTest("testVolumeProvider${category.replaceFirstChar { it.uppercase() }}Java",
+        "rgn.VolumeProviderContract", category = category)
+}
 
 
 val profileRecoveryContracts = listOf("values", "ownership", "journeys", "resources", "epochs").map { category ->
@@ -1008,6 +1012,7 @@ tasks.named("check") {
     dependsOn(geometryResourceContracts)
     dependsOn(sharedGeometryContracts)
     dependsOn(groundImportContracts)
+    dependsOn(volumeProviderContracts)
     dependsOn(sourceProfileContracts)
     dependsOn(movementCatalogueContracts)
     dependsOn(destinationTableContracts)

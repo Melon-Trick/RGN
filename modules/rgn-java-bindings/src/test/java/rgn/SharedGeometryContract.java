@@ -25,7 +25,6 @@ import rgn.navigation.context.NavigationSourceComposition.Volume;
 import rgn.navigation.context.NavigationSourceComposition.VolumeBuild;
 import rgn.navigation.context.NavigationSourceComposition.VolumeResource;
 import rgn.navigation.execution.MovementExecution;
-import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.search.SearchRegistry;
 import rgn.navigation.volume.VolumeHost;
 import rgn.support.Revision;
@@ -193,8 +192,8 @@ public final class SharedGeometryContract {
             }
         }
     }
-    private static void consume(NavigationContext context, SourceCompositionContract.Host host,
-                                String key) {
+    static void consume(NavigationContext context, SourceCompositionContract.Host host,
+                        String key) {
         for (long body = 42; body < 44; ++body)
             for (boolean repair : new boolean[] {false, true}) {
                 try (var request = SourceCompositionContract.request(context, host, body, repair,

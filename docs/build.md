@@ -13982,3 +13982,58 @@ ne découle de ces tests. La façade Java du provider et ses parcours physiques
 simples/mixtes restent à faire, ainsi que les autres opérations unitaires.
 Compteur global inchangé **17/22**. [Contrat](kernel.md#host-volume-transport),
 [décisions et sources](architecture.md#host-volume-transport).
+
+<a id="java-volume-provider"></a>
+## Provider Volume Java consommé physiquement — T172 P43e
+
+Le 12 novembre 2026 : **28 contrôles ciblés réussis, quatorze par OS Windows/Linux**.
+VolumeProvider{Values,Contracts,Resources,Ownership,Consumers}Java qualifie le
+provider réel à trois slabs/IDs 17/203/4097, sans reconstruire un SparseVolume.
+Les neuf régressions directes sont Geometry{Volume,Ownership,Consumers}Java,
+SharedGeometry{Ownership,Journeys}Java, SearchQuery{Search,Resources,Ownership}Java
+et IncrementalQueryOwnershipJava. Après ajout des négatifs de présence de région,
+Values/Contracts sont rejouées sur chaque OS : READY sans région et région
+présente sur refus sont rejetés par le natif, sans Free implicite. Les cinq
+catégories provider sont ensuite rejouées après le garde de diagnostic actif,
+qui protège la cause lors d'une réentrance metadata entre demandes sans registre custom.
+Resources est enfin rejoué pour requiredControlBytes : le besoin de préflight
+reste **520** avec un plafond nul, alors que les allocations publiées restent
+nulles sur refus. Le constructeur précédent du rapport de build est conservé.
+
+Cas vérifiés : quatre queries, révision/metadata déclarées, cellules invalides ou
+absentes, Unknown conservé, exceptions/transitoire et metadata persistante,
+tokens/vues expirés, thread propriétaire, réentrance, sink arrêté malgré son
+refus ignoré, work/scratch/wire exacts et réduits. Les limites de callback sont
+des bytes logiques visités, pas un compteur de RSS. Mesures identiques des deux
+OS : contrôle natif **520 octets**, wire de création **552**, wire callback locate
+**152**. Le cas de visite exige **440 bytes logiques**, avec un slot de cellule
+réutilisé ; un byte de moins refuse la troisième offre et interdit le succès.
+Ces chiffres ne sont pas des défauts de production. VM/stubs/allocateur, données
+hôtes et graphe Throwable sont hors des compteurs natifs.
+
+Deux contextes Volume partagent le provider : plans statiques et sessions,
+admissions et vrais reçus via l'hôte d'intégration existant. Deux contextes mixtes
+utilisent aussi cette représentation, avec profils/corps 42/43, recherche,
+validation physique et exécution. Les classifiers des fixtures restent à zéro :
+aucun rebuild SVO. Après refus de fermeture du provider partagé, les callbacks
+restent utilisables. La cause d'une demande défaillante ne change pas après le
+succès de sa sœur. Une référence faible vérifie la présence de l'owner pendant
+une capture après une demande de GC ; ce cas ne prétend pas prouver un délai
+déterministe de collecte ni la libération de RSS.
+
+JDK25 locaux, Gradle --offline --console=plain, avec
+`-x :rgn-java-bindings:buildNative -x :rgn-java-bindings:generateFfm` ; cache Linux
+distinct build/gradle/root/cache. ABI16, bibliothèques et stubs existants réutilisés.
+Aucun C++/layout modifié, donc aucune campagne native, nouveau SDK ou régénération.
+Treize fichiers Java formatés, tokens conservés, idempotence/imports contrôlés.
+Deux binaires C terminés retirés après vérification des chemins sous build et
+de l'absence de processus : **5128457 octets**, taille logique
+**3667687609 → 3662559152 octets** à cet instant (3,67 → 3,66 Go).
+Objets, bibliothèques, probes, outils et profils utiles conservés. Aucun nouveau
+rapport brut/SDK retenu ; steering utilisateur reste inchangé.
+
+Le raccord d'import/provider est qualifié dans ce périmètre. Le provider garantit
+sa partition, sa complétude et la sémantique des régions ; les tests ne certifient
+pas un hôte arbitraire ou une lecture concurrente du handle confiné. Les autres
+opérations unitaires/parité restent ouvertes ; compteur **17/22**.
+[Contrat](kernel.md#java-volume-provider), [décisions et sources](architecture.md#java-volume-provider).

@@ -51,9 +51,26 @@ public interface VolumeGeometry extends AutoCloseable {
     record Info(Revision revision, Vec3 origin, Bounds localBounds, int maximumDepth,
                 boolean fullyKnown, Statistics statistics, StorageKind storageKind,
                 long declaredExternalBytes) {}
+    /** requiredControlBytes is attach preflight, including quota refusal; zero means unobserved.
+     * It is distinct from the actual allocations published (none on refusal). */
     record BuildReport(Status status, Detail detail, long work, Statistics statistics,
-                       long transportControlBytes, long wireBytes, Optional<Throwable> failure) {}
+                       long transportControlBytes, long wireBytes, long requiredControlBytes,
+                       Optional<Throwable> failure) {
+        public BuildReport(Status status, Detail detail, long work, Statistics statistics,
+                           long transportControlBytes, long wireBytes,
+                           Optional<Throwable> failure) {
+            this(status, detail, work, statistics, transportControlBytes, wireBytes, 0, failure);
+        }
+    }
     record Build(BuildReport report, Optional<VolumeGeometry> volume) {}
+    record ProviderLimits(long maximumControlBytes, long maximumScratchBytes, long maximumWireBytes,
+                          long maximumCallbackBytes) {
+        public ProviderLimits {
+            if (maximumControlBytes < 0 || maximumScratchBytes < 0 || maximumWireBytes < 0 ||
+                maximumCallbackBytes < 0)
+                throw new IllegalArgumentException("Negative provider limit");
+        }
+    }
     record QueryLimits(long work, long scratchBytes, long maximumWireBytes) {
         public QueryLimits {
             if (work < 0 || scratchBytes < 0 || maximumWireBytes < 0)
@@ -76,6 +93,12 @@ public interface VolumeGeometry extends AutoCloseable {
     }
     static Build build(Revision revision, Domain domain, Classifier classifier, Limits limits) {
         return NativeVolume.build(revision, domain, classifier, limits);
+    }
+    /** Attach the actual provider, without rebuilding it. External storage/cell counts are
+     * declared, allocation/build fields zero, storageKind EXTERNAL. Closing refuses while
+     * a context retains the provider; a refusal keeps all callbacks usable. */
+    static Build attach(Info metadata, VolumeProvider provider, ProviderLimits limits) {
+        return NativeVolume.attach(metadata, provider, limits);
     }
     Info inspect(long maximumWireBytes);
     CellResult locate(Vec3 local, QueryLimits limits);

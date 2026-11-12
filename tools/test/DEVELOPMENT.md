@@ -5193,3 +5193,25 @@ après génération/build explicites puis -x buildNative/-x generateFfm. Les nou
 façades de provider Java auront leur scope et leurs consommateurs physiques
 avant clôture complète. Formatter/naming C++ ciblé, Java idempotent/imports ;
 arbres existants sans nouveau SDK/archive ou campagne noyau/Studio/Paper.
+
+T172 P43e provider Java, scope avant exécution : cinq catégories
+VolumeProvider{Values,Contracts,Resources,Ownership,Consumers}Java. Provider manuel
+de trois slabs/IDs non contigus ; metadata et quatre queries, inconnu conservé,
+erreur de callback/métadonnée et révision changée, refus natif sur réponse
+malformée, work/scratch/wire exacts et réduits, offre réutilisée sous quota de
+bytes visités, refus ignorés latched, close refusé avec deux captures, expiration
+et mauvais thread, maintien fort de l'owner. Physique : deux contextes Volume,
+plans/sessions, puis deux contextes mixtes avec corps/profils 42/43, admissions,
+commandes/reçus réels ; aucun appel classifier/SVO. Cause d'une demande défaillante
+conservée après succès d'une sœur sur le même provider.
+Régressions JVM directes : Geometry{Volume,Ownership,Consumers}Java,
+SharedGeometry{Ownership,Journeys}Java, SearchQuery{Search,Resources,Ownership}Java
+et IncrementalQueryOwnershipJava pour le contrat technique Context hérité.
+Ce scope ne modifie aucun C++/layout ; pas de buildNative/generateFfm (exclusions
+explicites), pas de réinstallation SDK ni campagne Kernel/Studio/Paper. JDK25,
+libs/stubs ABI16 existants sur chaque OS et cache Linux distinct. Format Java
+avec tokens/idempotence/imports ; aucune nouvelle archive brute conservée.
+Compléments dans ce même scope : refus des régions absentes/inactives, puis
+reset du diagnostic refusé pendant une metadata callback imbriquée. Après ce
+garde partagé, rejouer les cinq catégories VolumeProvider sur les deux OS ;
+les autres neuf régressions ne changent pas de protocole et restent au scope initial.

@@ -87,8 +87,9 @@ consommées par des contextes simples/mixtes et placements orientés. L'[import
 GroundMesh](docs/build.md#host-ground-topology-import) possède la topologie hôte
 sans rasterisation, avec consommation physique simple/mixte statique/réparée
 qualifiée. Le [transport C du Volume externe](docs/build.md#host-volume-transport)
-qualifie queries, ownership et recherche ponctuelle sans SVO. Sa façade provider
-Java, ses consommateurs physiques et les opérations unitaires restent ouverts.
+qualifie queries, ownership et recherche ponctuelle sans SVO. Sa [façade provider
+Java](docs/build.md#java-volume-provider) et ses consommateurs physiques simples/
+mixtes sont qualifiés ; les opérations unitaires et le reste de la parité sont ouverts.
 Aucun point U25 global n’est
 fermé par ces raccords ; compteur **17/22**.
 

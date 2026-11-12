@@ -9,38 +9,141 @@ import rgn.geometry.Bounds;
 import rgn.geometry.GeometryException;
 import rgn.geometry.Vec3;
 import rgn.geometry.volume.VolumeGeometry;
+import rgn.geometry.volume.VolumeProvider;
 import rgn.internal.ffm.RgnBounds;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnVec3;
 import rgn.internal.ffm.RgnVolumeBuildReport;
 import rgn.internal.ffm.RgnVolumeCellResult;
 import rgn.internal.ffm.RgnVolumeInfo;
+import rgn.internal.ffm.RgnVolumeHostDefinition;
 import rgn.internal.ffm.RgnVolumeQueryReport;
 import rgn.internal.ffm.RgnVolumeRegionResult;
 import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.context.ContextWire.Payload;
 import rgn.internal.transport.geometry.VolumeResourceWire;
+import rgn.internal.transport.geometry.VolumeProviderWire;
 import rgn.internal.transport.navigation.HostCallbacks;
 import rgn.internal.transport.volume.VolumeHostWire;
 import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.search.SearchQuery.SearchException;
 import rgn.navigation.volume.VolumeHost.Classifier;
 import rgn.navigation.volume.VolumeHost.Region;
 import rgn.navigation.volume.VolumeRequest.Domain;
 import rgn.support.Revision;
 import rgn.support.Status;
 import static java.lang.foreign.ValueLayout.ADDRESS;
+import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
-/** Only the native immutable value survives build; classifier stubs are confined to that call. */
+/** Built classifiers expire on return. Attached providers retain stubs until native destruction. */
 public final class NativeVolume implements VolumeGeometry {
     private final GeometryHandle resource;
-    private NativeVolume(MemorySegment value) {
+    private Arena providerLifetime;
+    private VolumeProviderWire provider;
+    private final HostCallbacks providerDiagnostic;
+    private NativeVolume(MemorySegment value) { this(value, null, null); }
+    private NativeVolume(MemorySegment value, Arena lifetime, VolumeProviderWire provider) {
         resource = new GeometryHandle(value, RgnNative::rgnVolumeDestroy);
+        providerLifetime = lifetime;
+        this.provider = provider;
+        providerDiagnostic = provider == null ? null : provider.diagnostic();
     }
     public static GeometryHandle.Borrow borrow(VolumeGeometry volume) {
         if (!(Objects.requireNonNull(volume) instanceof NativeVolume value))
             throw new IllegalArgumentException("RGN-created Volume required");
         return value.resource.borrow();
+    }
+    /** Only the external callback owner needs a strong Java capture. No geometry table copied. */
+    public static NativeVolume retained(VolumeGeometry volume) {
+        if (!(Objects.requireNonNull(volume) instanceof NativeVolume value))
+            throw new IllegalArgumentException("RGN-created Volume required");
+        return value.provider == null ? null : value;
+    }
+    /** The root retains only a diagnostic, never this resource/arena/provider. */
+    public HostCallbacks diagnosticsRoot() {
+        var diagnostic = Objects.requireNonNull(providerDiagnostic);
+        return new HostCallbacks(null, diagnostic::failure, diagnostic::clearFailure);
+    }
+    private HostCallbacks queryCallbacks() {
+        var callbacks = new HostCallbacks(providerDiagnostic);
+        try {
+            callbacks.clearFailure();
+        } catch (SearchException refusal) {
+            throw new GeometryException(refusal.status(), refusal);
+        }
+        return callbacks;
+    }
+    private static Build refusedProvider(Status status, long bytes, long requiredControlBytes,
+                                         VolumeProviderWire provider) {
+        var empty = refused(status, bytes).report();
+        return new Build(
+            new BuildReport(
+                status, empty.detail(), empty.work(), empty.statistics(),
+                empty.transportControlBytes(), bytes, requiredControlBytes,
+                Optional.ofNullable(provider == null ? null : provider.diagnostic().failure())),
+            Optional.empty());
+    }
+    public static Build attach(Info metadata, VolumeProvider source, ProviderLimits limits) {
+        Objects.requireNonNull(metadata);
+        Objects.requireNonNull(source);
+        Objects.requireNonNull(limits);
+        var lifetime = Arena.ofConfined();
+        var handle = MemorySegment.NULL;
+        VolumeProviderWire provider = null;
+        boolean published = false;
+        try (var call = Arena.ofConfined()) {
+            var wire = new Payload(call, limits.maximumWireBytes());
+            long requiredControlBytes = 0;
+            try {
+                var output = wire.allocate(ADDRESS);
+                var control = wire.allocate(JAVA_LONG);
+                var info = RgnVolumeInfo.allocate(wire);
+                var definition = RgnVolumeHostDefinition.allocate(wire);
+                VolumeResourceWire.info(RgnVolumeHostDefinition.metadata(definition), metadata);
+                RgnVolumeHostDefinition.maximumScratchBytes(definition,
+                                                            limits.maximumScratchBytes());
+                provider =
+                    new VolumeProviderWire(source, limits.maximumCallbackBytes(), wire, lifetime);
+                provider.bind(definition, lifetime);
+                int code;
+                try {
+                    code = RgnNative.rgnVolumeHostCreate(definition, limits.maximumControlBytes(),
+                                                         output, control);
+                } finally {
+                    handle = output.get(ADDRESS, 0);
+                }
+                var status = NativeStatus.decode(code);
+                requiredControlBytes = control.get(JAVA_LONG, 0);
+                if (status != Status.READY)
+                    return refusedProvider(status, wire.used(), requiredControlBytes, provider);
+                if (handle.address() == 0)
+                    throw new LinkageError("No attached native volume");
+                status = NativeStatus.decode(RgnNative.rgnVolumeInspect(handle, info));
+                if (status != Status.READY)
+                    return refusedProvider(status, wire.used(), requiredControlBytes, provider);
+                var observed = VolumeResourceWire.info(info);
+                var result =
+                    new Build(new BuildReport(Status.READY, Detail.READY, 0, observed.statistics(),
+                                              control.get(JAVA_LONG, 0) -
+                                                  observed.statistics().controlBytes(),
+                                              wire.used(), requiredControlBytes, Optional.empty()),
+                              Optional.of(new NativeVolume(handle, lifetime, provider)));
+                published = true;
+                return result;
+            } catch (PlanningException failure) {
+                return refusedProvider(failure.report().status(), wire.used(), requiredControlBytes,
+                                       provider);
+            }
+        } finally {
+            if (!published) {
+                if (handle.address() != 0)
+                    RgnNative.rgnVolumeDestroy(handle);
+                if (provider != null)
+                    provider.retired();
+                lifetime.close();
+            }
+        }
     }
     private static Build refused(Status status, long bytes) {
         return new Build(
@@ -110,12 +213,13 @@ public final class NativeVolume implements VolumeGeometry {
         if (maximumWireBytes < 0)
             throw new IllegalArgumentException("Negative wire limit");
         try (var access = borrow(this); var call = Arena.ofConfined()) {
+            var callbacks = queryCallbacks();
             var wire = new Payload(call, maximumWireBytes);
             try {
                 var out = RgnVolumeInfo.allocate(wire);
                 var status = NativeStatus.decode(RgnNative.rgnVolumeInspect(access.handle(), out));
                 if (status != Status.READY)
-                    throw new GeometryException(status);
+                    throw new GeometryException(status, callbacks.failure());
                 return VolumeResourceWire.info(out);
             } catch (PlanningException failure) {
                 throw new GeometryException(failure.report().status());
@@ -126,7 +230,7 @@ public final class NativeVolume implements VolumeGeometry {
         Objects.requireNonNull(limits);
         try (var access = borrow(this); var call = Arena.ofConfined()) {
             var wire = new Payload(call, limits.maximumWireBytes());
-            var callbacks = new HostCallbacks();
+            var callbacks = queryCallbacks();
             try {
                 var out = RgnVolumeCellResult.allocate(wire);
                 var caps = VolumeResourceWire.limits(wire, limits);
@@ -167,7 +271,7 @@ public final class NativeVolume implements VolumeGeometry {
         Objects.requireNonNull(limits);
         try (var access = borrow(this); var call = Arena.ofConfined()) {
             var wire = new Payload(call, limits.maximumWireBytes());
-            var callbacks = new HostCallbacks();
+            var callbacks = queryCallbacks();
             try {
                 var out = RgnVolumeRegionResult.allocate(wire);
                 var bounds = RgnBounds.allocate(wire);
@@ -196,7 +300,7 @@ public final class NativeVolume implements VolumeGeometry {
         Objects.requireNonNull(limits);
         try (var access = borrow(this); var call = Arena.ofConfined()) {
             var wire = new Payload(call, limits.maximumWireBytes());
-            var callbacks = new HostCallbacks();
+            var callbacks = queryCallbacks();
             try {
                 var out = RgnVolumeQueryReport.allocate(wire);
                 var bounds = RgnBounds.allocate(wire);
@@ -213,5 +317,11 @@ public final class NativeVolume implements VolumeGeometry {
     @Override
     public void close() {
         resource.close();
+        if (providerLifetime != null) {
+            providerLifetime.close();
+            providerLifetime = null;
+            provider.retired();
+            provider = null;
+        }
     }
 }

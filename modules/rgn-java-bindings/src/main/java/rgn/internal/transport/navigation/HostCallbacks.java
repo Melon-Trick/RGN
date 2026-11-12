@@ -16,34 +16,46 @@ import rgn.internal.transport.MovementWire;
 import rgn.internal.transport.NativeStatus;
 import rgn.movement.AnchorValidator;
 import rgn.movement.MovementValidator;
+import rgn.navigation.search.SearchQuery.SearchException;
 import rgn.support.Status;
 
 /** One native owner's host adapter and callback failure sink. */
 public final class HostCallbacks implements CallbackStatus {
     private Throwable failure;
+    private int activeCallbacks;
     private final HostCallbacks parent;
     private final Supplier<Throwable> queryFailure;
+    private final Runnable clearQueryFailure;
 
-    public HostCallbacks() {
-        this(null);
-    }
+    public HostCallbacks() { this(null); }
     /** Context composition uses bounded owner depth: two sinks, or three with a
      * plan diagnostic. No per-call table; parents do not transfer arena ownership. */
-    public HostCallbacks(HostCallbacks parent) {
-        this(parent, null);
-    }
+    public HostCallbacks(HostCallbacks parent) { this(parent, null); }
     /** A plan's terminal query cause survives transient host-error resets.
      * The supplier retains one diagnostic, never a registry-global last error. */
     public HostCallbacks(HostCallbacks parent, Supplier<Throwable> queryFailure) {
+        this(parent, queryFailure, null);
+    }
+    /** Fixed diagnostic hook only. Suppliers/resetters must not capture a provider/arena owner. */
+    public HostCallbacks(HostCallbacks parent, Supplier<Throwable> queryFailure,
+                         Runnable clearQueryFailure) {
         this.parent = parent;
         this.queryFailure = queryFailure;
+        this.clearQueryFailure = clearQueryFailure;
     }
 
     public void clearFailure() {
+        if (activeCallbacks != 0)
+            throw new SearchException(Status.REENTRANT);
         failure = null;
         if (parent != null)
             parent.clearFailure();
+        if (clearQueryFailure != null)
+            clearQueryFailure.run();
     }
+    /** Nested metadata callbacks are legitimate; resetting an active producer's cause is not. */
+    public void enterCallback() { ++activeCallbacks; }
+    public void leaveCallback() { --activeCallbacks; }
     public Throwable failure() {
         if (failure != null)
             return failure;

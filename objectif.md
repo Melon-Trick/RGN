@@ -2,104 +2,99 @@
 
 Conduire la refonte complète du [cahier des charges](cahier_des_charges.md), selon
 [l'organisation](docs/architecture.md) et les [contrats de navigation](docs/navigation.md).
-[Backlog global](remaining.md) : l'objectif reste actif jusqu'à réalisation complète,
-sans réduire son périmètre à une sous-tranche qualifiée.
+[Backlog global](remaining.md) : l'objectif reste actif jusqu'à réalisation complète ;
+une unité qualifiée ne ferme pas les obligations restantes.
 
 ## Tâche courante — T172 — Composition fluide native et parité Java
 
-### Action courante — P43e — Provider Volume Java et captures possédées
+### Action courante — P43f — Opérations géométriques natives accessibles en Java
 
 #### Contexte et résultat requis
 
-U09/U19/U25 : ressources légères communes, précision et bindings fidèles au C++.
-Le [transport C du Volume externe](docs/build.md#host-volume-transport) et ses
-[décisions](docs/architecture.md#host-volume-transport) sont archivés, ainsi que
-l'[import Ground](docs/build.md#host-ground-topology-import). ABI actuelle **16**,
-arguments FFM **64160 octets par OS** sous 65536 inchangé. Backlog **17/22**.
-L'[audit géométrie](docs/kernel.md#geometry-source-parity) conserve ouverts la
-façade du provider et ses parcours physiques, ainsi que les opérations unitaires.
+U09/U19/U25 : précision, ressources légères et bindings fidèles au noyau C++.
+Les imports [Ground](docs/build.md#host-ground-topology-import) et le [provider
+Volume Java](docs/build.md#java-volume-provider) sont archivés, avec captures et
+parcours physiques dans leurs scopes. ABI actuelle **16**, arguments FFM
+**64160 octets par OS** sous 65536 inchangé. Backlog global **17/22**.
+L'[audit de parité](docs/kernel.md#geometry-source-parity) garde ouvertes les
+opérations unitaires et les autres obligations ; ne pas fermer U25/T172 sur ce lot.
 
-Exposer les callbacks complets du Volume hôte en Java, puis utiliser cette même
-représentation dans les contextes simples/mixtes, profils, plans et sessions.
-Aucun rebuild SVO, classifier de remplacement, copie d'arbre par agent ou
-algorithme de navigation dupliqué en Java. Une façade sans consommation physique
-ne clôt pas la tranche. Le noyau C++ reste l'autorité et possède déjà Volume
-substituable et sa capture partagée dans NavigationBuilder.
+Exposer les opérations géométriques natives pertinentes et leurs garanties dans
+le binding, avec des consommateurs réels. Les DTO Vec3/Triangle/Bounds ne sont
+aujourd'hui que des valeurs. Aucun calcul de navigation ou de géométrie recopié
+en Java, seconde bibliothèque mathématique ou façade qui simule un service absent.
+Le calcul reste celui des fonctions C++ existantes.
 
-#### Faits relus et contrat à implémenter
+#### Inventaire avant choix de contrat
 
-- RgnVolumeHostDefinition fixe les métadonnées et cinq callbacks persistants.
-  SourceScope partage work/scratch ; RgnVolumeHostOffer mémorise les refus du sink.
-  Les branches inactives sont contrôlées. Les DTO/stubs/probes ABI16 sont coordonnés.
-  Le producteur C garde données/stubs jusqu'au succès Destroy ; avec des captures
-  natives, Destroy retourne AuthorityUnresolved. Les builds internes restent
-  indépendants de la fermeture de leur handle.
-- NativeVolume actuel ne conserve qu'un GeometryHandle ; son classifier de build
-  est temporaire. Étendre cet owner existant pour retenir l'arena/callbacks d'un
-  provider et ne fermer cette arena qu'après succès de destruction native.
-  En cas de refus, garder le handle, les stubs, le provider et la cause utilisables.
-  Pas de global arena, cleaner arbitraire, pointeur nu ou propriétaire parallèle.
-- NativeNavigationContext.volume et SourceCompositionWire.Resources ne gardent
-  aujourd'hui que des borrows de géométrie pendant create. Ajouter une rétention
-  forte O(1) du seul owner de callbacks externes dans les contextes capturés,
-  puis la libérer après destruction native réussie. Ne pas retenir toutes les
-  tables d'entrée ni les lambdas de setup. Les agents/plans/sessions gardent déjà
-  leur contexte ; vérifier chaque terminal de capture et chaque échec create.
-- Exposer un rôle VolumeProvider dans la famille geometry/volume avec révision,
-  locate/cell/classify/visit, résultats typés et sink stoppable. Réutiliser les
-  valeurs VolumeGeometry.Cell/CellRef/Detail et la lecture commune des métadonnées.
-  Config publique : contrôle natif, scratch provider, wire de création et wire de
-  callback. Les statistiques hôtes restent déclarées ; aucun compteur Java ne
-  prétend mesurer le RSS ou le stockage physique réel.
-- Réutiliser le mécanisme SearchCallback existant pour crédits, scratch, scope
-  Java, erreurs mémorisées et expiration. Ses trois opérations techniques sont
-  aujourd'hui déclarées dans SearchSpace.Context. Extraire un contrat technique
-  commun dans support si nécessaire, en gardant SearchSpace.Context compatible ;
-  le provider géométrique ne dépend pas d'un contrat d'algorithme de recherche.
-  Un contexte de rôle peut déléguer au mécanisme existant, sans nouveau token ou
-  deuxième protocole d'ownership. Finaliser les signatures après lecture complète
-  de SearchCallback/view/finish et du codec des cellules.
-- Les exceptions de callbacks sont isolées et gardées dans les diagnostics du
-  bon owner/demande. Étudier HostCallbacks/NavigationRegistryBindings pour propager
-  leur cause jusqu'aux plans/sessions sans last-error global ou chaîne d'owners
-  non bornée. Révision changée, token périmé, fermeture refusée, mauvais thread,
-  work/scratch/wire et interruption restent explicites.
-- Aucun besoin de nouvelle stratégie ou mouvement hôte codé dans le noyau.
-  Conserver les modèles physiques, corps/profils et reçus réels existants.
-  Ne pas déduire la sécurité physique de fullyKnown, d'un ID de corps ou des seuls
-  tests A*/Dijkstra ponctuels du lot C.
+- Relire les six headers world et leurs implémentations/consommateurs : geometry,
+  ground, volume, cardinal_rotation, rigid_rotation et les contrôles déjà audités.
+  Consigner la couverture exacte, sans compter un DTO comme une opération.
+- Vec3 expose finite/length/unit, comparaison et opérateurs +, -, *, /, dot/cross.
+  Triangle fournit des données ; Aabb expose construction depuis corners/triangle,
+  minimum/maximum/center, classify, overlaps et merged. Les getters ne demandent
+  pas un downcall pour relire une valeur déjà transportée. Lire les garanties
+  numériques de chaque opération avant de choisir son résultat/statut.
+- GroundFrame expose toLocal/toWorld sous six axes ; GroundSettings::valid est
+  commun depuis l'import. Auditer leur exposition directe, sans refaire les
+  services de build/import ni les rotations déjà qualifiées. Les queries Volume
+  et leurs propriétaires sont raccordés ; conserver ce travail et ses limites.
+- Distinguer sémantique native et conventions Java : NaN/Inf, signed zero,
+  sous-normaux, overflow, absence de direction et validité des bounds. Examiner
+  aussi le contrat record equals/hashCode avant toute comparaison publique ;
+  ne pas le changer implicitement pour imiter un opérateur C++.
+- Relire les consommateurs C/Java réels : préparation de géométrie/corps, requêtes,
+  repères et outils d'intégration. Définir une utilisation qui vérifie le raccord,
+  pas seulement des valeurs retournées ou un test de codec.
 
-#### Sources indépendantes et alternatives
+#### Décisions à documenter puis réaliser
 
-[Core Guidelines F.27](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rf-shared_ptr)
-pour la propriété partagée,
-[Oracle Arena 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html)
-pour durée de vie/confinement des stubs et segments,
-[Arrow C Data Interface](https://arrow.apache.org/docs/format/CDataInterface.html)
-pour responsabilité de libération du producteur. Reconsultées pour le contrat
-archivé ; compléter les références pour tout choix nouveau avant code.
-Alternatives écartées : duplication des mécanismes de callback, transfert d'un
-pointeur sans rétention, fermeture d'arena après refus, reconstruction SVO et
-release finale sur thread non défini. Aucun code/dépendance Arrow repris.
+1. Inventorier toutes les opérations pertinentes et écarts ; choisir la surface
+   publique de rôle et un transport C cohérent. Comparer exports ciblés, famille
+   fermée d'opérations et éventuel batch, avec coûts de traversée, précision,
+   erreur/présence et mémoire/work. Pas de dispatcher extensible universel ou
+   d'export par accesseur sans besoin réel. Préserver le périmètre de parité.
+2. Appeler les fonctions natives existantes et préserver leurs résultats effectifs,
+   y compris leurs refus ou valeurs IEEE autorisées. Ne pas ajouter des clamps,
+   tolérances, normalisations ou certificats physiques depuis le transport.
+   Identifier les différences nécessaires et leurs raisons plutôt que les cacher.
+3. Réutiliser codecs/owners existants. Les valeurs synchrones ne justifient ni
+   handle persistant, arena globale, map d'objets ou nouveau protocole de callback.
+   Les quotas publics correspondent à du vrai travail/stockage, sans défaut
+   comportemental hardcodé ou augmentation implicite.
+4. Si ABI étendue, définitions, probes de tous les champs, FFM et consommateurs
+   changent ensemble. Préflight réel sous 65536, cap inchangé ; aucune API retirée
+   pour faire rentrer la génération. Ne créer aucun SDK/arbre supplémentaire.
+5. Reconsulter au moins trois sources primaires indépendantes avant code ; écrire
+   ici choix, raisons, alternatives, limites et scope. La délégation utilisateur
+   reste applicable : aucune revue d'architecture répétée, sauf intention produit
+   manquante ou changement de périmètre.
+
+#### Sources à reconsulter pour cette décision
+
+[Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+pour transport/layouts,
+[C++ draft, égalité](https://eel.is/c++draft/expr.eq) pour comparaison native,
+[PBRT, Bounding Boxes](https://www.pbr-book.org/4ed/Geometry_and_Transformations/Bounding_Boxes)
+pour contexte et limites des enveloppes. Compléter avec les références pertinentes
+à chaque choix, notamment Record/equals côté Java et les opérations numériques.
+Ces points de départ ne sont ni une décision approuvée ni une preuve du code.
 
 #### Validation, stockage et prochaine action
 
-Avant tests, scope exact dans tools/test/DEVELOPMENT.md : trois à cinq catégories
-significatives avec un provider Java manuel différent du SVO natif. Métadonnées
-et queries ; refus/causes/quotas ; ownership/expiration/fermeture ; consommation
-physique simple et mixte avec plusieurs profils/corps, plans/sessions/admissions,
-commandes et reçus. Variante connue/incomplète, révision changée et sink arrêté.
-Les tableaux DTO ou le seul statut Found ne suffisent pas.
+Avant tests, scope exact dans tools/test/DEVELOPMENT.md, trois à cinq catégories
+significatives : valeurs/précision, bornes/présence/refus, repères et contextes
+pertinents, quotas si applicables et consommateurs effectifs. Régresser seulement
+les composants modifiés. Aucun benchmark ne remplace une preuve de précision,
+et un passage ciblé ne qualifie pas le produit entier.
 
-Régresser seulement les composants modifiés. Si le contexte technique commun
-touche SearchCallback, cibler aussi ses consommateurs directs, sans campagne
-totale. Formatter et imports Java propres ; C++/ABI uniquement si modifiés.
-Réutiliser les arbres, bibliothèques, objets, probes et outils existants. Huit
-anciens binaires hors scope ont été retirés ; relinker les cibles nécessaires.
-Aucun SDK, rapport brut, cache ou copie par essai. Préserver steering.txt,
-foxglove, licences, références, sources utilisateur et FlameGraph.
+CPP : formatter write/check épinglé si modifié, naming via bases existantes avec
+non parsés explicites. Java : format/idempotence/imports. Réutiliser bibliothèques,
+objets, outils et probes existants ; relinker seulement les tests nécessaires.
+Aucun SDK, rapport brut ou cache par tentative. Préserver steering.txt, foxglove,
+licences, références, entrées utiles de Studio/profilage et FlameGraph.
 
-Prochaine action : lire les helpers de callback/diagnostics et les captures,
-fixer ici le contrat public Java final, puis implémenter et qualifier les
-consommateurs physiques. Archiver l'unité dans docs/, commit/push segmentés,
-remplacer tout le bloc par la suite. Les autres obligations de parité restent.
+Prochaine action : terminer cet inventaire et choisir ici le premier contrat
+géométrique sourcé, puis implémenter jusqu'au consommateur C/Java réel. Archiver
+l'unité dans docs/, commit/push segmentés, remplacer entièrement le bloc courant.
+Conserver le backlog global et les obligations de parité non démontrées.

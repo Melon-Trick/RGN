@@ -88,6 +88,75 @@ public final class VolumeResourceWire {
             return Region.MIXED_UNKNOWN;
         throw new LinkageError("Unknown geometry region: " + code);
     }
+    public static int region(Region value) {
+        return switch (value) {
+            case FREE -> RgnNative.rgnGeometryFree();
+            case BLOCKED -> RgnNative.rgnGeometryBlocked();
+            case MIXED -> RgnNative.rgnGeometryMixed();
+            case UNKNOWN -> RgnNative.rgnGeometryUnknown();
+            case MIXED_UNKNOWN -> RgnNative.rgnGeometryMixedUnknown();
+        };
+    }
+    public static int detail(Detail value) {
+        return switch (value) {
+            case UNAVAILABLE -> RgnNative.rgnVolumeUnavailable();
+            case READY -> RgnNative.rgnVolumeReady();
+            case OUTSIDE -> RgnNative.rgnVolumeOutside();
+            case INVALID_INPUT -> RgnNative.rgnVolumeInvalidInput();
+            case INVALID_SETTINGS -> RgnNative.rgnVolumeInvalidSettings();
+            case NUMERIC_RANGE -> RgnNative.rgnVolumeNumericRange();
+            case WORK_LIMIT -> RgnNative.rgnVolumeWorkLimit();
+            case CELL_LIMIT -> RgnNative.rgnVolumeCellLimit();
+            case TEMPORARY_MEMORY_LIMIT -> RgnNative.rgnVolumeTemporaryMemoryLimit();
+            case RETAINED_MEMORY_LIMIT -> RgnNative.rgnVolumeRetainedMemoryLimit();
+            case ALLOCATION_FAILURE -> RgnNative.rgnVolumeAllocationFailure();
+            case RESOURCE_FAILURE -> RgnNative.rgnVolumeResourceFailure();
+            case CALLBACK_FAILURE -> RgnNative.rgnVolumeCallbackFailure();
+            case STALE -> RgnNative.rgnVolumeStale();
+            case STOPPED -> RgnNative.rgnVolumeStopped();
+            case MISSING_DATA -> RgnNative.rgnVolumeMissingData();
+            case UNSUPPORTED -> RgnNative.rgnVolumeUnsupported();
+        };
+    }
+    public static void info(MemorySegment out, Info value) {
+        GeometryWire.write(RgnVolumeInfo.revision(out), value.revision());
+        GeometryWire.write(RgnVolumeInfo.origin(out), value.origin());
+        GeometryWire.write(RgnVolumeInfo.localBounds(out), value.localBounds());
+        RgnVolumeInfo.maximumDepth(out, value.maximumDepth());
+        RgnVolumeInfo.fullyKnown(out, value.fullyKnown() ? 1 : 0);
+        RgnVolumeInfo.storageKind(out, switch (value.storageKind()) {
+            case NATIVE -> RgnNative.rgnVolumeStorageNative();
+            case EXTERNAL -> RgnNative.rgnVolumeStorageExternal();
+        });
+        RgnVolumeInfo.reserved(out, 0);
+        RgnVolumeInfo.declaredExternalBytes(out, value.declaredExternalBytes());
+        var stats = RgnVolumeInfo.statistics(out);
+        RgnVolumeStatistics.work(stats, value.statistics().work());
+        RgnVolumeStatistics.classifications(stats, value.statistics().classifications());
+        RgnVolumeStatistics.cells(stats, value.statistics().cells());
+        RgnVolumeStatistics.branches(stats, value.statistics().branches());
+        RgnVolumeStatistics.leaves(stats, value.statistics().leaves());
+        RgnVolumeStatistics.freeLeaves(stats, value.statistics().freeLeaves());
+        RgnVolumeStatistics.blockedLeaves(stats, value.statistics().blockedLeaves());
+        RgnVolumeStatistics.mixedLeaves(stats, value.statistics().mixedLeaves());
+        RgnVolumeStatistics.unknownLeaves(stats, value.statistics().unknownLeaves());
+        RgnVolumeStatistics.peakTemporaryBytes(stats, value.statistics().peakTemporaryBytes());
+        RgnVolumeStatistics.retainedBytes(stats, value.statistics().retainedBytes());
+        RgnVolumeStatistics.peakRetainedBytes(stats, value.statistics().peakRetainedBytes());
+        RgnVolumeStatistics.controlBytes(stats, value.statistics().controlBytes());
+        RgnVolumeStatistics.descriptorBytes(stats, value.statistics().descriptorBytes());
+        RgnVolumeStatistics.deepestLeaf(stats, value.statistics().deepestLeaf());
+        RgnVolumeStatistics.reserved(stats, 0);
+    }
+    public static void cell(MemorySegment out, Cell value) {
+        var ref = RgnVolumeCell.reference(out);
+        writeReference(ref, value.reference());
+        GeometryWire.write(RgnVolumeCell.bounds(out), value.bounds());
+        RgnVolumeCell.region(out, region(value.region()));
+        RgnVolumeCell.depth(out, value.depth());
+        RgnVolumeCell.leaf(out, value.leaf() ? 1 : 0);
+        RgnVolumeCell.reserved(out, 0);
+    }
     public static Statistics statistics(MemorySegment s) {
         return new Statistics(
             RgnVolumeStatistics.work(s), RgnVolumeStatistics.classifications(s),
@@ -161,12 +230,16 @@ public final class VolumeResourceWire {
                         RgnVolumeCell.leaf(out) != 0);
     }
     public static MemorySegment reference(SegmentAllocator wire, CellRef reference) {
+        var out = RgnVolumeCellRef.allocate(wire);
+        writeReference(out, reference);
+        return out;
+    }
+    private static void writeReference(MemorySegment out, CellRef reference) {
         if (reference.value() < 0 || reference.value() > 0xffffffffL)
             throw new IllegalArgumentException("Cell ID is not uint32");
-        var out = RgnVolumeCellRef.allocate(wire);
         GeometryWire.write(RgnVolumeCellRef.revision(out), reference.revision());
         RgnVolumeCellRef.value(out, (int)reference.value());
-        return out;
+        RgnVolumeCellRef.reserved(out, 0);
     }
     /** One fixed copied cell per offer: O(1) wire conversion, no retained native view.
      * Host/VM allocations and native traversal/scratch have separate costs. */

@@ -42,8 +42,9 @@ sont qualifiées avec parcours physiques statiques et incrémentaux. Le
 ressources après fermeture des handles. L'[import de topologie Ground](docs/build.md#host-ground-topology-import)
 est qualifié depuis les doubles locaux jusqu'aux reçus simples/mixtes, sans
 rasterisation. Le [transport C d'un Volume hôte](docs/build.md#host-volume-transport)
-est disponible sans rebuild SVO ; sa façade de provider Java et ses parcours
-physiques restent à qualifier.
+et sa [façade Java](docs/build.md#java-volume-provider) sont qualifiés sans rebuild
+SVO, jusqu'aux reçus physiques simples/mixtes. La fermeture de ce provider externe
+refuse tant que des captures le retiennent.
 Le [choix de réparation par couche natif](docs/kernel.md#native-repair-layers)
 compose commun/profil/requête avec une provenance distincte du snapshot interne ;
 son [transport C](docs/build.md#repair-layer-transport) est qualifié jusqu'aux

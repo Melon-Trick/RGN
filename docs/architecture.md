@@ -7303,3 +7303,57 @@ O(1), scratch borné et libéré à la sortie. Coûts provider/allocateur/VM et 
 restent distincts ; aucune préemption du temps de callback.
 
 [Contrat](kernel.md#host-volume-transport), [preuves et portée](build.md#host-volume-transport).
+
+<a id="java-volume-provider"></a>
+## Provider Volume Java et capture de callbacks — T172 P43e
+
+U09/U19/U25 : VolumeGeometry.attach expose le provider réel au contrat C existant,
+sans conversion en SVO. VolumeProvider porte révision, quatre queries, trois
+résultats typés et un sink. ProviderLimits sépare contrôle natif, scratch et wire
+de création/callback. Les cellules, régions, comptes et métadonnées passent par
+le codec de famille ; l'hôte garde sa représentation et garantit sa partition.
+Le kernel reste l'autorité de navigation et des validations observables.
+Le rapport conserve aussi requiredControlBytes sur refus, distinct des allocations
+publiées nulles ; 0 signifie que ce besoin natif n'a pas été observé. Le constructeur
+précédent des rapports de build est conservé pour les consommateurs existants.
+
+QueryContext appartient à support et conserve les trois opérations techniques
+de crédit/scratch. SearchSpace.Context l'étend ; un callback Volume réutilise
+SearchCallback et les mêmes tokens natifs. Aucun nouveau protocole d'expiration
+ou d'ownership et aucune duplication d'algorithme. Les offres utilisent un slot
+réutilisé : O(K) encodage/bytes visités pour K offres, O(1) contrôle retenu hors
+provider, VM, Throwable et allocations natives. Wire et scratch ont des quotas
+séparés ; une accumulation de données hôtes ne devient pas de la mémoire mesurée.
+
+NativeVolume possède l'arena des stubs externes jusqu'au succès Destroy. Le refus
+avec des captures vivantes laisse handle et callbacks utilisables. Les contextes
+simples et mixtes gardent une référence forte au seul owner externe ; les plans
+et sessions retiennent déjà leur contexte. Après destruction native du contexte,
+sa référence forte est retirée. Le build classique garde son classifier temporaire
+et sa fermeture indépendante. Pas d'arena globale, cleaner ou copie par agent.
+
+Les diagnostics réutilisent HostCallbacks : une cause transitoire est réinitialisée
+après acquisition du borrow ; une cause metadata reste disponible si le garde
+natif a mémorisé l'invalidité. Les hooks de root capturent seulement des diagnostics,
+jamais le provider ou l'arena. La profondeur des parents n'augmente pas. Le diagnostic
+garde aussi un compteur d'entrées : la metadata imbriquée
+reste autorisée, un reset pendant un callback refuse REENTRANT avant de toucher
+sa cause. Le refus entre deux demandes est donc protégé même sans registre custom.
+Les plans conservent leur cause terminale par épisode existant ; une demande sœur peut
+effacer le transitoire sans changer l'exception déjà retournée.
+
+Sources indépendantes reconsultées :
+[Core Guidelines F.27](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rf-shared_ptr),
+[Oracle Linker/Arena 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html),
+[Arrow C Data Interface](https://arrow.apache.org/docs/format/CDataInterface.html).
+Elles motivent partage, stubs/retours de struct et libération explicite. Aucun
+code Arrow repris. Alternatives écartées : copie d'arbre, façade sans rétention,
+nouveau callback framework, supplier capturant tout le provider ou fermeture
+de stubs après refus. Les sources ne prouvent ni la géométrie hôte ni notre code.
+
+La présence des résultats doit survivre au codec : une région absente sur READY
+ou présente sur refus utilise le sentinel uint32 invalide du protocole existant.
+La valeur zéro d'un buffer ne peut donc pas fabriquer Free. Le natif refuse les
+branches malformées ; aucun calcul de géométrie n'est reproduit en Java.
+Le contrat reste confiné, coopératif et sans préemption du temps de callback.
+[Contrat](kernel.md#java-volume-provider), [validation ciblée](build.md#java-volume-provider).

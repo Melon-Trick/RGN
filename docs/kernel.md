@@ -15517,7 +15517,7 @@ headers publics world et les propriétaires de navigation à leur transport et
 | Vec3, Triangle, Aabb | geometry/Vec3, Triangle, Bounds et GeometryWire | Valeurs double transportées sans perte de composante. Les DTO seuls n'exposent pas les opérations natives unit/length, classify/overlaps/merged ; aucune copie Java du calcul n'est prouvée |
 | GroundBuildInput, GroundSettings, GroundFrame et limites | NavigationContext.Ground, GroundRequest.Mesh, ContextWire, buildContextGroundGeometry | Triangles, repère cardinal à six axes, révision, paramètres et quotas passent au seul builder natif. La géométrie est construite une fois par création de contexte, puis partagée entre ses demandes |
 | GroundMesh et RecastGroundBuilder::buildWithTopologyReuse | Ressource C/Java GroundMesh et capture existante | [Builds, témoin de reuse, metadata et pages natifs](#java-geometry-resources), partage entre contextes simples puis [mixtes](#shared-composition-geometry) après fermeture qualifiés. [Import de topologie hôte](#host-ground-topology-import) et parcours physiques simples/mixtes qualifiés sans rasterisation |
-| VolumeGeometry, VolumeBuilder et Volume | Ressource C et façade VolumeGeometry Java ; SparseVolume ou provider C | [Build, locate/cell/visit/classify, fullyKnown/statistiques](#java-geometry-resources), partage simple puis [mixte](#shared-composition-geometry) qualifiés pour SparseVolume. [Provider C sans SVO](#host-volume-transport) : queries, ownership et recherche ponctuelle qualifiés ; sa façade provider Java et ses parcours physiques restent ouverts |
+| VolumeGeometry, VolumeBuilder et Volume | Ressource C et façade VolumeGeometry Java ; SparseVolume ou provider hôte | [Build, locate/cell/visit/classify, fullyKnown/statistiques](#java-geometry-resources), partage simple puis [mixte](#shared-composition-geometry) qualifiés pour SparseVolume. [Provider C](#host-volume-transport) puis [façade Java](#java-volume-provider) sans SVO qualifiés, avec captures et parcours physiques simples/mixtes |
 | CardinalRotation et RigidRotation | Rotation.Cardinal/Quaternion, PlacementRotation et decoder commun C++ | [Rotations exactes et opérations directes](#exact-placement-rotations) exposées en C/Java, consommées par placements mixtes, sources composées et régions. Permutations explicites sans matrice ; quaternions généraux et bornes conservés, ABI 12 |
 | selectPlanarControls | PlanarControls.select et rgnSelectPlanarControlsDetailed ; ancien export C projeté | [Résultat complet](#complete-planar-controls) : axes, frame.forward/right, cinq résultats algorithmiques distincts et Unavailable si wire refusé avant calcul. Même calcul natif, ABI 11 et anciens accesseurs conservés ; consommateur client hors serveur qualifié |
 | NavigationSourceComposition | Domaines optionnels, GroundSamplingProvider par corps, variantes Volume, ports/transferts typés, modèles hôtes, limites | Même composition native, pas de moteur Java. SourceCompositionContract couvre journeys/ownership/resources/frames/domains/repair/chain ; ses preuves ne couvrent pas une source physique arbitraire |
@@ -15997,3 +15997,29 @@ La façade Java du producteur et les parcours physiques avec ce provider restent
 requis avant de qualifier le raccord complet ; les métadonnées/layouts Java sont
 coordonnés à ABI16. Aucun solveur, déplacement ou certificat physique ajouté ici.
 [Décisions/sources](architecture.md#host-volume-transport), [qualification ciblée](build.md#host-volume-transport).
+
+<a id="java-volume-provider"></a>
+## Provider Volume Java dans les mêmes contextes — T172 P43e
+
+VolumeGeometry.attach possède les stubs d'un VolumeProvider dans NativeVolume,
+derrière le même RgnVolume. ProviderLimits sépare contrôle, scratch et wire de
+création/callback. QueryContext dans support est le contrat technique commun ;
+SearchSpace.Context le conserve par héritage. Le codec de famille transporte les
+cellules/métadonnées/codes ; une région absente n'est jamais encodée comme Free.
+requiredControlBytes préserve le préflight C même sur refus, sans fausser les
+compteurs d'allocation publiée. Les anciens constructeurs de BuildReport restent utilisables.
+
+Les contextes gardent une référence forte au seul NativeVolume externe jusqu'à
+destruction native réussie. Les demandes/plans/sessions conservent déjà leur
+contexte. La fermeture du provider partagé refuse sans fermer ses stubs ; les
+builds classiques gardent leur ancien cycle de vie. Les roots de diagnostic
+capturent seulement des diagnostics, avec remise à zéro transitoire et cause
+metadata persistante. Les causes terminales des plans restent celles de leurs
+épisodes, même après un succès d'une demande sœur.
+
+Les queries et parcours physiques sur trois slabs hôtes à IDs non contigus sont
+qualifiés dans le [lot ciblé](build.md#java-volume-provider), avec corps/profils,
+plans/sessions, admission et reçus simples/mixtes. Aucun classifier/SVO ni calcul
+de navigation Java ajouté. ABI16 inchangée. Les opérations géométriques unitaires
+et la parité globale restent ouvertes, compteur 17/22.
+[Décisions, alternatives et sources](architecture.md#java-volume-provider).
