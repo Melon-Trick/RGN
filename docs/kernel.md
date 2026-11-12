@@ -16215,3 +16215,50 @@ distingue propriétaire partagé, contrôle faible et allocation ;
 [SWIG Java/directors](https://www.swig.org/Doc4.4/Java.html)
 illustre la propriété séparée du proxy et de ses callbacks natifs. Pas de dépendance
 Boost/SWIG ni code tiers ajouté. [Qualification ciblée](build.md#owned-movement-allocation).
+
+
+<a id="owned-movement-selection"></a>
+## Sélection de mouvements possédée, commune aux consommateurs
+
+T172/P46, U03/U04/U07/U14/U25. Le raccord JNI ne doit pas réimplémenter
+la copie des clés, patches et durées déjà assurée par la capture de configuration.
+`rgn::MovementSelection` est un snapshot immuable de préparation : il partage
+le catalogue et les modèles C++ réels et possède ses clés/patches/durées.
+Il ne possède ni monde, ni autorité, ni budget renouvelable ; il ne résout pas
+les règles physiques ou les permissions. Une sélection vide est explicite.
+`configure(builder, profileRevision)` fournit des vues stables au builder commun ;
+le snapshot doit vivre jusqu'à resolve/capture. Le profil publié possède ensuite
+son résultat indépendamment. Une copie, y compris depuis une rvalue, conserve
+un snapshot valide ; les vues empruntées restent liées à sa durée de vie.
+
+La capture de configuration et cette sélection utilisent le même mécanisme
+`navigation/detail/movement_capture.h`, extrait sans changer les calculs de
+crédits, quotas ou l'ordre de capture. La réservation avant publication des vues
+préserve les clés courtes SSO comme les longues. Les caps publiques portent sur
+items combinés (clés + patches), octets de clés agrégés, durées et octets PMR.
+Le travail est débité du budget fourni ; les refus ne publient aucun propriétaire
+partiel. Coût de capture O(M + K + D) pour M items, K octets et D durées,
+avec stockage nouveau O(M + K + D). Payloads hérités, compteurs de références,
+contrôleur, métadonnées upstream et destruction finale sont distincts.
+L'upstream survit à tous les propriétaires/références faibles ; partager un
+snapshot ne rend pas une extension hôte ou un allocateur thread-safe.
+
+Choix local fondé sur [C++ Core Guidelines, RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii),
+[ISO, shared_ptr](https://eel.is/c++draft/util.smartptr.shared),
+[SWIG, proxies Java/directors et ownership](https://www.swig.org/Doc4.4/Java.html)
+et [Oracle JNI, références et publication](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/functions.html),
+revérifiés avant réalisation. Les sources justifient les mécanismes, pas cette
+API locale. Alternatives écartées : deuxième capture dans JNI, fausse configuration
+commune pour extraire un sous-bloc, façades Java sources conservées. Ces chemins
+dupliquent le protocole ou inventent des réglages. Une interface virtuelle n'ajoute
+pas de substitution utile à ce snapshot de données. Les validations sémantiques
+restent au résolveur existant, y compris pour une définition physique invalide
+capturée telle quelle. Le catalogue peut donc contenir une clé non sélectionnée,
+et figer une clé inconnue ne la rend pas exécutable.
+
+Ce lot prépare le raccord réel sélection/profil JNI ; il ne bascule pas les
+factories publiques Java et ne clôt ni P46 ni le backlog. Le prochain adaptateur
+réutilise ce propriétaire et les modèles partagés avec `readPeer` commun, sans
+prêt C temporaire ou conservation des façades. L'inspection de patches doit
+séparer métadonnées et entrées pouvant fournir un modèle, sans propriétaire caché
+à fermer. [Qualification ciblée](build.md#owned-movement-selection).

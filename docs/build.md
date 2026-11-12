@@ -15589,3 +15589,53 @@ après génération des headers Linux, sans rejouer les dix-sept unités JNI dé
 analysées. La fixture est construite par buildJniCompatibilityProbe et les quatre
 JVM du complément sont exécutées sur chaque OS avec les exclusions précédentes.
 Les exécutables de layout/parité restent hors scope.
+
+
+<a id="owned-movement-selection"></a>
+## Qualification de la sélection possédée C++
+
+T172/P46, [contexte, décisions et limites](kernel.md#owned-movement-selection).
+Le binding JNI doit capturer une vraie sélection C++ plutôt que doubler
+le protocole de copie des configurations. Le nouveau propriétaire et
+NavigationConfigurationInput partagent maintenant CaptureWork/CapturedMovements.
+La sélection branche le builder commun, qui résout ensuite les permissions,
+révisions, descriptions et générations. Aucun terminal Java n'est basculé par
+ce lot ; aucune qualification du SDK, de Paper ou de Studio n'en découle.
+
+Périmètre fixé avant exécution dans tools/test/DEVELOPMENT.md : cinq catégories
+rgn.movement-selection-{capture,contracts,resources,ownership,consumers}, plus
+rgn.configuration-capture-{layers,lifetime,movements,resources,consumers}.
+Les premières vérifient clés courtes SSO/longues et durées modifiées après copie,
+modèles opaques conservés après disparition des sources, sélection vide explicite,
+clé inconnue et paramètres physiques invalides refusés par le vrai résolveur.
+Les consommateurs construisent une vraie configuration puis un NavigationProfile,
+en dérivent une requête restreinte avec provenance native, vérifient l'immuabilité
+du parent et refusent d'élargir les générations. Les ressources mesurent le vrai
+pic et le travail, puis testent les caps exactes, une unité en dessous, zéro
+crédit sans allocation, caps combinées et refus de chaque allocation upstream.
+Chaque refus reste atomique et toutes les allocations sont libérées. Les cinq
+régressions qualifient l'extraction du mécanisme existant.
+
+Résultat : **20/20 contrôles distincts**, dix Windows (MinGW CLion2025.3)
+et dix Linux (GCC de l'arbre retenu), tous passés sur l'état final. Les réexécutions
+Windows après renforcement de l'injection de pannes ne sont pas additionnées.
+La génération Linux a attendu les accès fichiers CMake sur le montage Windows ;
+la pile du processus de configuration a été inspectée en lecture seule, sans
+changer les réglages système ni lancer de compilation concurrente. La compilation
+reste limitée aux deux cibles explicitement définies.
+
+Le formatage final clang-format22.1.8 est conforme sur 585 fichiers possédés.
+L'audit de nommage22 utilise quatre vraies unités de compilation Linux, couvre
+63 fichiers et ne rapporte aucun diagnostic ; aucun fichier C++ modifié non
+parsé. Les 522 autres fichiers sont hors scope, sans prétention d'audit global.
+La vue de compilation est réutilisée dans naming/current ; aucun rapport brut
+n'est conservé. Revue sémantique des responsabilités, vues/SSO, quotas et durées
+de vie complétée par ces contrôles, sans revendication de gain CPU/RSS.
+
+Commandes : configureNative kernel dans l'arbre retenu de chaque OS, puis
+`cmake --build build/gradle/products/rgn-kernel/native/<OS> --target rgn.movement-selection-contracts rgn.configuration-capture-contracts --parallel 2` ;
+`ctest --test-dir build/gradle/products/rgn-kernel/native/<OS> --output-on-failure -R '^rgn[.](movement-selection-(capture|contracts|resources|ownership|consumers)|configuration-capture-(layers|lifetime|movements|resources|consumers))$'`.
+Aucun buildNative, campagne globale, SDK recopié ou rapport brut. Les
+objets/bibliothèques/outils et arbres sont réutilisés ; FlameGraph, références,
+steering.txt utilisateur et foxglove restent intacts. Les deux exécutables du
+scope actif sont conservés.

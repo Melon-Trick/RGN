@@ -3,43 +3,16 @@
 #include <rgn/support/quota_resource.h>
 #include <rgn/support/shared_resource_allocator.h>
 #include "../motion/smoothing/detail/settings.h"
+#include "detail/movement_capture.h"
 #include <array>
 #include <limits>
 
 namespace rgn {
 namespace {
-struct CaptureFailure {
-    ConfigurationStatus status;
-};
-void require(bool value, ConfigurationStatus status) {
-    if (!value)
-        throw CaptureFailure{status};
-}
-struct CaptureWork {
-    NavigationCaptureLimits limits;
-    WorkBudget& budget;
-    NavigationCaptureStatistics statistics;
-    void charge(std::size_t count = 1) {
-        static_assert(std::numeric_limits<std::size_t>::digits <= 64);
-        require(budget.consume(count), ConfigurationStatus::workLimit);
-    }
-    void take(std::size_t count,
-              std::size_t maximum,
-              std::size_t& used,
-              ConfigurationStatus issue = ConfigurationStatus::collectionLimit) {
-        require(count <= maximum - used, issue);
-        charge(count);
-        used += count;
-    }
-    void key(std::pmr::string& output, std::string_view input) {
-        charge();
-        take(input.size(),
-             limits.maximumKeyBytes,
-             statistics.keyBytes,
-             ConfigurationStatus::keyLimit);
-        output.assign(input);
-    }
-};
+using navigation_detail::CaptureFailure;
+using navigation_detail::CaptureWork;
+using navigation_detail::CapturedMovements;
+using navigation_detail::requireCapture;
 // Scalar shells never copy an input standard string/vector before admission.
 // Variable data is captured with PMR, then adapted to the existing resolver.
 NavigationFollowingSettings shell(const NavigationFollowingSettings& value) {
@@ -114,10 +87,10 @@ void completeProfile(NavigationOverrides& captured,
     // validation, shared owner retirement and publication costs are separate.
     // On any collision/exhaustion this unpublished local draft is discarded.
     const auto complete = [&](auto member) {
-        require(work.consume(1), ConfigurationStatus::workLimit);
+        requireCapture(work.consume(1), ConfigurationStatus::workLimit);
         auto& target = captured.*member;
         auto& source = composition.*member;
-        require(!target || !source, ConfigurationStatus::invalidSettings);
+        requireCapture(!target || !source, ConfigurationStatus::invalidSettings);
         if (source)
             target = std::move(source);
     };
@@ -190,7 +163,7 @@ struct Layer {
     template <class T>
     T materialize(WorkBudget& work) const {
         const auto charge = [&](std::size_t count = 1) {
-            require(work.consume(count), ConfigurationStatus::workLimit);
+            requireCapture(work.consume(count), ConfigurationStatus::workLimit);
         };
         const auto assign = [&](std::string& target, const std::pmr::string& source) {
             charge();
@@ -217,45 +190,6 @@ struct Layer {
         return output;
     }
 };
-struct Movements {
-    explicit Movements(std::pmr::memory_resource& memory)
-        : keys(&memory), selection(&memory), overrides(&memory), durations(&memory) {}
-    std::pmr::vector<std::pmr::string> keys;
-    std::pmr::vector<std::string_view> selection;
-    std::pmr::vector<MovementOverride> overrides;
-    std::pmr::vector<std::pmr::vector<double>> durations;
-    void capture(std::span<const std::string_view> selected,
-                 std::span<const MovementOverride> patches,
-                 CaptureWork& work) {
-        work.take(selected.size(), work.limits.maximumMovementItems, work.statistics.movementItems);
-        work.take(patches.size(), work.limits.maximumMovementItems, work.statistics.movementItems);
-        // Both additions were checked against one remaining quota; the sum fits.
-        // Reserve before publishing views, including SSO keys, so no later vector
-        // relocation invalidates them. O(M+K+D) capture, no key lookup or model call.
-        keys.reserve(selected.size() + patches.size());
-        selection.reserve(selected.size());
-        overrides.reserve(patches.size());
-        durations.reserve(patches.size());
-        for (auto key : selected) {
-            keys.emplace_back();
-            work.key(keys.back(), key);
-            selection.emplace_back(keys.back());
-        }
-        for (const auto& patch : patches) {
-            keys.emplace_back();
-            work.key(keys.back(), patch.key);
-            durations.emplace_back();
-            overrides.push_back({keys.back(), patch.definition, patch.objective, {}});
-            if (patch.generation) {
-                const auto input = patch.generation->durations;
-                work.take(input.size(), work.limits.maximumDurations, work.statistics.durations);
-                durations.back().assign(input.begin(), input.end());
-                overrides.back().generation =
-                    MovementGeneration{patch.generation->maximumDistance, durations.back()};
-            }
-        }
-    }
-};
 } // namespace
 namespace navigation_detail {
 struct ConfigurationInput {
@@ -265,7 +199,7 @@ struct ConfigurationInput {
     NavigationConfigurationBuilder prototype;
     Layer common, profile, request;
     std::optional<MovementCatalogue> catalogue;
-    Movements movements, movementRequest;
+    CapturedMovements movements, movementRequest;
     bool hasMovementRequest{}, hasRequestSelection{};
 };
 } // namespace navigation_detail
@@ -297,7 +231,7 @@ NavigationConfigurationBuilder::capture(NavigationCaptureLimits limits,
     };
     try {
         capture.charge();
-        require(limits.maximumBytes != 0, ConfigurationStatus::memoryLimit);
+        requireCapture(limits.maximumBytes != 0, ConfigurationStatus::memoryLimit);
         memory = std::allocate_shared<QuotaResource>(
             std::pmr::polymorphic_allocator<QuotaResource>(&upstream),
             limits.maximumBytes,
@@ -334,10 +268,10 @@ NavigationConfigurationBuilder::capture(NavigationCaptureLimits limits,
                 movementRequest_->overrides,
                 capture);
         }
-        require(!fault_, ConfigurationStatus::invalidSettings);
-        require(!work.exhausted(), ConfigurationStatus::workLimit);
-        require(!memory->exhausted(), ConfigurationStatus::memoryLimit);
-        require(!memory->allocationFailed(), ConfigurationStatus::allocationFailure);
+        requireCapture(!fault_, ConfigurationStatus::invalidSettings);
+        requireCapture(!work.exhausted(), ConfigurationStatus::workLimit);
+        requireCapture(!memory->exhausted(), ConfigurationStatus::memoryLimit);
+        requireCapture(!memory->allocationFailed(), ConfigurationStatus::allocationFailure);
         capture.statistics.work = work.used() - started;
         capture.statistics.residentBytes = memory->resident();
         capture.statistics.peakBytes = memory->peak();

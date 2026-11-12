@@ -69,6 +69,34 @@ select factice ou budget renouvelé implicitement. Le backlog reste 17/22 et la
 parité complète du DSL reste requise. Les sources et décisions du catalogue fini
 sont archivées en docs, pas dans un journal de tâches closes ici.
 
+#### Action suivante — raccord de la sélection JNI aux profils
+
+Le [propriétaire MovementSelection C++](docs/kernel.md#owned-movement-selection)
+partage maintenant le mécanisme de capture de configuration. Son adaptateur JNI
+reste à réaliser ; les factories publiques et P46 restent ouverts. Utiliser le
+snapshot réel, les modèles partagés et les mêmes readPeer/UTF-8/Model.Build ;
+aucune capture concurrente dans Java, façade source conservée ou prêt C.
+
+L'inspection doit distinguer patches d'entrée (peuvent fournir un modèle) et
+métadonnées de sortie (révision/description et valeurs), sans modèles cachés à
+fermer. Conserver tous les blocs de patches et les permissions dans le vrai
+résolveur. Ne pas changer les getters historiques avant le raccord cohérent de
+leurs consommateurs. Les caps portent explicitement sur items clés+patches,
+octets agrégés, durées, stockage possédé, conversion, travail et peer ; ne pas
+appeler des octets natifs « wire » quand aucune représentation C n'est créée.
+
+Avant réalisation, consigner les détails du rapport/publication/inspection, les
+alternatives et limites à partir des sources primaires :
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/functions.html),
+[ISO shared_ptr](https://eel.is/c++draft/util.smartptr.shared),
+[C++ Core Guidelines RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii)
+et [SWIG Java/directors](https://www.swig.org/Doc4.4/Java.html).
+Ces fondements ont été revérifiés ; l'API locale reste un choix expliqué.
+Qualifier trois à cinq catégories significatives JNI puis les vrais profils
+consommateurs, dans les arbres existants et avec les scopes fixés avant exécution.
+Les preuves kernel sont archivées en docs ; ne pas les recompter comme une
+qualification Java publique ou transformer objectif.md en journal de lots clos.
+
 #### Contrats à appliquer
 
 Organisation : support JNI commun ; adaptateurs par famille ; valeurs et DSL

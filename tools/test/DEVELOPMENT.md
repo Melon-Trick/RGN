@@ -1,3 +1,17 @@
+<!-- Scope courant : T172 P46, selection possedee C++ -->
+Avant execution : rgn.movement-selection-{capture,contracts,resources,ownership,consumers}
+et rgn.configuration-capture-{layers,lifetime,movements,resources,consumers}.
+Deux targets seuls : rgn.movement-selection-contracts et rgn.configuration-capture-contracts.
+Windows puis Linux dans les arbres kernel retenus. Reconfigurer pour le nouveau
+source/target ; aucun buildNative ou campagne globale. Source SSO/longue/durees
+mutee ou detruite, opaque partage, donnees invalides gelees mais refus du resolveur,
+selection vide explicite, quotas exacts/reduits et chaque allocation upstream,
+profil/requete reels et interdiction d'elargir les permissions/physiques. L'extraction
+CaptureWork/CapturedMovements conserve les calculs et la qualification existante.
+Formatter C++ write/check puis nommage sur les quatre unites ciblees apres build.
+Aucune qualification JNI, Studio/Paper ou produit ; la selection Java et le raccord
+du profil restent requis. Pas de SDK/rapport brut ; conserver objets/libs/outils.
+
 <!-- Complément avant exécution : révision JNI2 -->
 Le paramètre natif de préparation change long -> objet ; JNI_REVISION passe à 2,
 ABI C reste 25. Nouveau testJniCompatibilityJava : vrai chargeur courant accepté,
