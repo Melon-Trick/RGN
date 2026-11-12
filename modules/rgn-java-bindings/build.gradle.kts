@@ -11,6 +11,7 @@ import java.util.concurrent.TimeUnit
 
 plugins { `java-library` }
 apply(from = rootProject.file("gradle/native.gradle.kts"))
+apply(from = "gradle/jni-foundation.gradle.kts")
 
 java { toolchain.languageVersion.set(JavaLanguageVersion.of(25)) }
 

@@ -15077,3 +15077,65 @@ Chemins/parents canoniques non liés, fichiers non suivis et signatures PE/ELF
 contrôlés. Objets, bibliothèques, probes, générations, classes et outils gardés.
 Build : **3 677 206 393 octets logiques (3,68 Go)** ; aucun SDK copié/rapport brut
 cumulé. Les **115 SVG/folded** de build et steering.txt utilisateur gardent leurs SHA256.
+
+<a id="jni-movement-foundation"></a>
+## Preuve JNI directe sur les mouvements — T172 P45
+
+L'autorisation de refaire le binding et la [décision sourcée](architecture.md#jni-binding-refoundation)
+conduisent à éprouver le cas qui bloquait P44h : un MovementPoseSampler Java
+retenu par le vrai MovementBuilder C++ partagé. Aucun algorithme Java, ABI C
+ou appel FFM dans cette preuve. Le produit public reste FFM/ABI25 ; l'essai ABI26
+non qualifié est sauvegardé dans le stash local
+`b4fde60a02a142a1d5426a5faf1cb0bd23f39e3c`, sans réapplication automatique.
+
+Le source set jniFoundation est isolé. javac -h génère les signatures ; CMake
+consomme le package kernel configuré et l'archive retenue, sans SDK copié.
+Seuls rgn_kernel et rgn_jni_foundation sont construits, aucun ancien test relinké.
+Le banc n'appartient ni au JAR livré, ni aux tâches assemble/check/package.
+Ses limites de mouvement et son monde vide sont des données de fixture.
+
+```text
+./gradlew :rgn-java-bindings:testJniFoundation --console=plain --no-daemon -Prgn.jobs=2
+```
+
+Windows : gradlew.bat, JDK25 local et PATH du MinGW configuré. Linux/WSL :
+JDK25, `--project-cache-dir build/gradle/root/cache`. Compilations Java séquentielles
+Windows puis Linux ; GCC13.1.0/MinGW et GCC13.3.0/Linux, C++20. Aucun jextract.
+Les tâches testJniFoundationValues/Ownership/Errors/Resources/Scopes sont aussi
+sélectionnables séparément. JVM : -Xcheck:jni et native access explicite.
+
+**5/5 catégories par OS, 10/10 validations ciblées, sans avertissement JNI :**
+
+- Valeurs/replay : préparation et échantillonnage natifs aux endpoints/intérieur,
+  courbe cubique, vitesse et identités de pose 64 bits conservées.
+- Possession : captures partageant un adaptateur après fermeture de l'entrée ;
+  dernier propriétaire libérant les références JNI, close répété/handle fermé.
+- Erreurs : même Throwable Java réémis après nettoyage natif ; refus d'identité
+  aux endpoints, temps NaN et callback nul.
+- Ressources : budget exact accepté, un crédit/un octet de moins refusés ;
+  scratch natif compté/borné et refus consume/allocation ignorés conservés.
+  Chunks et metadata PMR inclus, allocations VM exclues.
+- Scopes : vues expirées, mauvais thread, close/réentrance pendant callback ;
+  gardes Java et tokens natifs vérifiés séparément par un bypass de test remainingWork.
+
+Le premier essai ressource fabriquait une exception Java pour un quota natif
+épuisé. Corrigé : allocation nullable et statut natif mémorisé, distinct de la
+véritable exception hôte. Le scope entier a ensuite repassé sur les deux OS,
+sans augmenter les budgets pour contourner le refus.
+
+Formatage C++22.1.8 write/check : **549/549 conformes**. Naming : une unité et sept
+headers propres parsés, zéro diagnostic, aucun fichier modifié non parsé.
+Les **541 autres fichiers**, hors scope de cette DB, ne sont pas déclarés audités.
+Deux Java formatés, tokens conservés et idempotence vérifiée ; steering.txt préservé.
+
+**Limites.** Fixture de calcul en espace vide : pas de certification physique,
+contacts/commandes, parité globale, Studio/Paper ou nouvelle performance.
+Handles privés confinés et close déterministe ; cycles, worker natif/arrêt JVM,
+quotas retenus de création et API publique restent à qualifier. Les accès scratch
+par JNI sont une sonde de sûreté, pas une API de buffers à haut débit. Aucune
+comparaison CPU/RSS JNI/FFM. Les 8 min 46 s Linux incluent CMake/IO WSL et rebuild
+du kernel après restauration des timestamps ; ce n'est pas un coût d'appel JNI.
+
+Les deux arbres JNI retenus totalisent **4 400 213 octets** (Windows 2 747 219,
+Linux 1 652 994), objets/bibliothèques/configuration compris. Pas de rapport brut
+ou archive de preuve ajouté. Backlog **17/22**, migration et parité encore ouvertes.

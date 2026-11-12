@@ -8008,9 +8008,10 @@ Sampler indépendant du builder et checks historiques restent dans l'audit.
 ## Refonte du transport Java — T172 P45
 
 **Contexte et statut.** L'utilisateur autorise la reconstruction du binding et
-propose JNI. La recommandation est JNI direct vers les contrats C++, à éprouver
-avant migration. FFM/ABI25 reste le dernier socle qualifié ; aucun remplacement
-n'est encore livré. Le DSL natif, les algorithmes et les exigences de parité
+propose JNI. JNI direct vers les contrats C++ est retenu pour la refonte après
+la [preuve ciblée](build.md#jni-movement-foundation). FFM/ABI25 reste le dernier
+produit qualifié ; aucun remplacement public n'est encore livré.
+Le DSL natif, les algorithmes et les exigences de parité
 restent les mêmes. Une ABI C générique n'est pas une exigence U25.
 
 **Constat local.** NativeMovementModel conserve une racine HostMovementModel ;
@@ -8087,3 +8088,11 @@ production pour conserver indéfiniment les deux implémentations. L'ABI C ne se
 supprimée qu'après audit builds/CI/scripts/tests/consommateurs. Mesurer traversées,
 allocations et mémoire avant toute affirmation de gain ; aucune mesure nouvelle
 ou qualification complète n'est revendiquée ici.
+
+**Résultat P45.** La preuve appelle directement MovementBuilder, prepareMovement
+et sampleMovement avec le même sampler Java partagé après fermeture des handles
+d'entrée. Cinq catégories passent sur chacun des deux OS sous -Xcheck:jni.
+Elle reste dans les tests : ce résultat autorise la migration, sans transformer
+la fixture en API publique. Les accès scratch par JNI par octet ne sont pas un
+choix de production. Quotas retenus de factory, cycles, nettoyage hors thread,
+packaging et consommateurs publics restent à qualifier pendant la migration.

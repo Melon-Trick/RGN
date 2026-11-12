@@ -5,6 +5,9 @@ par l’hôte, comportements naturels, configuration commune et par profil,
 stratégies enregistrables et faible mémoire, y compris à très longue distance.
 Minecraft est le premier hôte d'essai. Son banc consomme le binding
 compilé depuis [platform-test/minecraft](platform-test/minecraft).
+Le binding public reste FFM/ABI25. Sa [refonte JNI directe](docs/architecture.md#jni-binding-refoundation)
+a une [preuve native qualifiée](docs/build.md#jni-movement-foundation) ; la migration
+des API publiques reste en cours, sans second backend de production livré.
 La cible est une API de builders C++ haut niveau : l'hôte décrit corps,
 mouvements et monde 2D/2,5D/3D ; RGN compose recherche, smoothing, steering,
 évitement/ORCA et coordination. Dijkstra, A*, LPA*, D* Lite et D* font partie

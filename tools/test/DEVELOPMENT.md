@@ -1,4 +1,13 @@
-<!-- Scope courant : T172 P44g, contextes des modèles hôtes -->
+<!-- Scope courant : T172 P45, preuve JNI directe, hors livraison -->
+Seulement : :rgn-java-bindings:testJniFoundation, cinq catégories values,
+ownership, errors, resources, scopes, Windows puis Linux, sous -Xcheck:jni.
+Source set isolé jniFoundation et bibliothèque de test sans install/package ;
+javac -h, kernel rgn_kernel retenu et seul target rgn_jni_foundation.
+Aucune génération FFM ou relink des anciens exécutables, aucun SDK copié.
+Monde vide de fixture : pas de qualification physique/actuation/Studio/Paper.
+Formatter C++ épinglé et naming avec la seule DB JNI ; Java tokens/idempotence.
+
+<!-- Scope précédent : T172 P44g, contextes des modèles hôtes -->
 C prepared-movement cinq catégories enrichies : values/contracts/resources/ownership/consumers.
 Régressions C movement-model ownership/consumers, movement-preparation ownership/consumers,
 movement-catalogue ownership et composition host-table : 11 CTests par OS.
