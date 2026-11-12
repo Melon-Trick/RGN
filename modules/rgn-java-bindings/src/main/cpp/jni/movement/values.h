@@ -2,6 +2,7 @@
 #pragma once
 #include <jni.h>
 #include <rgn/movement/movement.h>
+#include <rgn/movement/movement_builder.h>
 
 namespace rgn_java::jni::movement {
 struct CallbackStatus {
@@ -21,4 +22,13 @@ std::optional<rgn::MovementSample> sample(JNIEnv&, jobject);
 std::optional<rgn::MovementCubicReference>
 reference(JNIEnv&, jobject, const rgn::MovementCandidate&);
 jobject optionalLong(JNIEnv&, std::optional<std::uint64_t>);
+rgn::SourceRevision readRevision(JNIEnv&, jobject);
+rgn::MovementState readState(JNIEnv&, jobject);
+rgn::MovementRequest readRequest(JNIEnv&, jobject);
+rgn::MovementContact readContact(JNIEnv&, jobject);
+rgn::MovementDescription description(JNIEnv&, jobject);
+rgn::MovementBodyCheck bodyCheck(JNIEnv&, jobject);
+jobject bodyCheck(JNIEnv&, const rgn::MovementBodyCheck&);
+jobject refusal(JNIEnv&, rgn::MovementRefusal);
+jobject sample(JNIEnv&, const rgn::MovementSample&);
 }

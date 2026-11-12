@@ -1,3 +1,16 @@
+<!-- Scope courant : T172 P46, propriétaires JNI modèles/préparation -->
+Avant exécution : testJniModelOwners{Creation,Captures,Physics,Resources,Diagnostics}Java,
+Windows puis Linux, -Xcheck:jni ; objets réels main JNI, interfaces de résultats et
+monde publiques. Création déclarative/hôte/trace et pose indépendante, partage et
+fermeture, trajectoire physique live/boundary/couverture/stale, caps exactes et
+échecs ignorés, cause/statistiques. Façades publiques historiques NON basculées :
+cette qualification interne ne clôt pas P46. Régressions directes :
+testMovementCatalogue{Composition,Contracts,Resources,Ownership,Publication}Java
+pour MovementDescription commun ; testJniFoundationErrors et testJniFoundationScopes
+pour Call/Dispatch. Seuls targets rgn_java/rgn_jni_foundation et kernel retenu ;
+-x generateFfm/-x :rgn-kernel:configureNative, pas de campagne ni nouveaux SDK.
+Formatter C++ write/check, Java tokens/idempotence et naming DB ciblée après headers.
+
 <!-- Scope courant : T172 P46, vrais adaptateurs JNI des modèles -->
 :rgn-java-bindings:testJniFoundation, cinq catégories values/ownership/errors/
 resources/scopes enrichies, Windows puis Linux sous -Xcheck:jni. Le banc consomme

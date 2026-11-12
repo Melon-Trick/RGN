@@ -8304,3 +8304,72 @@ ou durées de vie incorrects. Le banc déclare un monde vide et un service de po
 déterministe : pas de qualification body/contact/actuation/Studio/Paper générale,
 pas de gain CPU/RSS. Les API publiques propriétaires utilisent encore FFM/C25 ;
 JNI1 inchangé, parité globale ouverte. [Preuves ciblées](build.md#jni-model-adapters).
+
+<a id="jni-movement-owners"></a>
+## Propriétaires JNI de modèles et préparation — T172 P46
+
+U03/U07/U14/U25 : le modèle reste un objet C++ partagé, avec ses références
+Java de callbacks et sa ressource PMR possédée. NativeModel possède un ModelPeer
+contenant ce shared_ptr et des faits copiés. Création déclarative avec sampler
+indépendant, modèle hôte et trace échantillonnée passent directement par les
+builders natifs. share crée un peer sous sa propre limite, sans reconstruire
+le modèle ni renouveler ses crédits. La fermeture de la façade source ne détruit
+pas les captures natives survivantes. Aucune liste de racines Java par consumer.
+
+MovementDescription appartient maintenant à rgn.movement, car le catalogue et
+la création autonome consomment les mêmes données. L'ancien record imbriqué est
+retiré et ses consommateurs migrés, sans alias. Les validations numériques et
+la physique restent dans les builders C++. Il s'agit d'un changement de source
+pendant la refonte, pas d'une promesse de compatibilité d'un SDK publié.
+
+NativePrepared possède le vrai candidat, le modèle et un World adapté embarqué.
+World retient l'hôte et sélectionne une seule fois son provider de pose. Les
+révisions/gravity restent live ; un sampling stale refuse sans changer les faits
+immuables de préparation. validate reçoit la vraie MovementTrajectory C++ via
+NativeTrajectory : sample, bounds et checkAnchorBoundary utilisent le kernel,
+les crédits et le scratch de l'appel. Les scopes parents sont masqués pendant
+les requêtes imbriquées, puis rétablis ; aucune nouvelle autorité ou allocation
+persistante de scope. Une couverture endpoints ne certifie jamais le corps entier.
+L'hôte reste responsable de ses hitboxes, contacts et capacités d'actuation.
+
+Le support Dispatch existant est partagé dans movement/detail, sans second
+protocole de callbacks. Il vérifie l'identité du Thread Java, y compris pour un
+thread virtuel qui change de carrier. Les références globales ne retiennent
+jamais JNIEnv. La trajectoire ferme ses vues Arena avant de libérer le scratch ;
+le token natif interdit aussi l'accès parent suspendu, périmé ou d'un autre thread.
+Les refus techniques/cohérence mémorisés ne deviennent pas READY si l'hôte les
+ignore. Les refus géométriques attendus restent des diagnostics.
+
+Les résultats PreparedMovement.Result/Sampling retiennent la première cause Java
+et les statistiques natives. Call.resultOwnsCause acquitte cette référence
+seulement après construction vérifiée du résultat la contenant ; les autres
+appels gardent la propagation existante. publishPeer conserve le unique_ptr
+jusqu'à construction du graphe Java final : pas de transfert anticipé au seul
+constructeur du proxy. Une erreur de publication annule la possession native.
+
+Les caps comptent les peers, le stockage modèle/contrôle et les conversions PMR.
+Une trace respecte à la fois son cap propre et le solde du cap total de création ;
+la liste Java est copiée sous une frame locale par élément, et sa taille est
+revérifiée. O(N) crédits/scratch/copie pour N ticks, O(1) références JNI locales.
+Les ressources de création/capture et de préparation/sampling sont distinctes.
+VM, hôte, métadonnées d'allocateur et contrôleur de quota restent exclus, comme
+dans les contrats C++. JNI n'a aucun buffer wire : les champs historiques de
+rapport wireBytes valent zéro ; les anciennes limites wire ne deviennent pas
+une estimation arbitraire du heap JVM.
+
+Sources indépendantes revérifiées : [Oracle JNI, références/frames/exceptions](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/functions.html),
+[ISO C++, possession shared_ptr](https://eel.is/c++draft/util.smartptr.shared),
+[SWIG Java, proxies/directors et exceptions](https://www.swig.org/Doc4.4/Java.html).
+Le choix local est une application de ces contrats, pas une architecture imposée
+par ces sources. Alternatives écartées : prêt de handle C transitoire, racines
+Java recopiées, codec C pour effectuer les calculs, registre global de peers,
+cause relancée après retour d'un résultat ou publication avant le résultat final.
+Elles ajoutent des protocoles de durée de vie ou perdent les diagnostics.
+
+Ces propriétaires sont réels et testés par des interfaces publiques de résultats/
+monde, mais leurs points d'entrée restent internes pendant la migration. Les
+factories publiques historiques ne basculent pas isolément : catalogue/profils,
+contextes/plans/sessions/engagements doivent accepter les mêmes captures. Aucun
+sélecteur de backend ni pont RgnMovementModel n'est ajouté. Retirer l'ancien
+protocole avec ses derniers consommateurs reste une condition de fin de P46.
+Ce lot ne qualifie ni le DSL complet, ni une physique de jeu, ni le multi-agent.

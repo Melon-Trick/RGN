@@ -222,4 +222,181 @@ reference(JNIEnv& env, jobject value, const rgn::MovementCandidate& candidate) {
         return {};
     return result;
 }
+rgn::SourceRevision readRevision(JNIEnv& env, jobject value) {
+    Record input(env, value);
+    return {std::bit_cast<std::uint64_t>(input.wide("identity")),
+            std::bit_cast<std::uint64_t>(input.wide("revision"))};
+}
+rgn::MovementState readState(JNIEnv& env, jobject value) {
+    return state(env, value);
+}
+rgn::MovementRequest readRequest(JNIEnv& env, jobject value) {
+    Record input(env, value);
+    return {readState(env, input.object("initial", "Lrgn/movement/State;")),
+            readState(env, input.object("terminal", "Lrgn/movement/State;")),
+            {std::bit_cast<std::uint64_t>(input.wide("body"))},
+            input.number("duration")};
+}
+rgn::MovementContact readContact(JNIEnv& env, jobject value) {
+    return contact(env, value);
+}
+namespace {
+rgn::MovementInterval interval(JNIEnv& env, jobject value) {
+    Record input(env, value);
+    return {input.number("minimum"), input.number("maximum")};
+}
+constexpr std::array refusals{std::pair{"NONE", rgn::MovementRefusal::none},
+                              std::pair{"DURATION", rgn::MovementRefusal::duration},
+                              std::pair{"RANGE", rgn::MovementRefusal::range},
+                              std::pair{"VELOCITY", rgn::MovementRefusal::velocity},
+                              std::pair{"ACCELERATION", rgn::MovementRefusal::acceleration},
+                              std::pair{"LAUNCH", rgn::MovementRefusal::launch},
+                              std::pair{"LANDING", rgn::MovementRefusal::landing},
+                              std::pair{"SUPPORT", rgn::MovementRefusal::support},
+                              std::pair{"COLLISION", rgn::MovementRefusal::collision},
+                              std::pair{"CAPABILITY", rgn::MovementRefusal::capability},
+                              std::pair{"COVERAGE", rgn::MovementRefusal::coverage},
+                              std::pair{"ENDPOINT", rgn::MovementRefusal::endpoint}};
+}
+rgn::MovementDescription description(JNIEnv& env, jobject value) {
+    Record input(env, value);
+    const auto metricObject = input.object("metric", "Lrgn/movement/MovementMetric;");
+    const auto metric = enumMatches(env,
+                                    metricObject,
+                                    "rgn/movement/MovementMetric",
+                                    "SPATIAL",
+                                    "Lrgn/movement/MovementMetric;")
+                            ? rgn::MovementMetric::spatial
+                        : enumMatches(env,
+                                      metricObject,
+                                      "rgn/movement/MovementMetric",
+                                      "GRAVITY_PLANE",
+                                      "Lrgn/movement/MovementMetric;")
+                            ? rgn::MovementMetric::gravityPlane
+                            : throw std::invalid_argument("Unknown movement metric");
+    const auto endpointsObject = input.object("endpoints", "Lrgn/movement/EndpointSupport;");
+    const auto endpoints = enumMatches(env,
+                                       endpointsObject,
+                                       "rgn/movement/EndpointSupport",
+                                       "ANY",
+                                       "Lrgn/movement/EndpointSupport;")
+                               ? rgn::EndpointSupport::any
+                           : enumMatches(env,
+                                         endpointsObject,
+                                         "rgn/movement/EndpointSupport",
+                                         "REQUIRED",
+                                         "Lrgn/movement/EndpointSupport;")
+                               ? rgn::EndpointSupport::required
+                           : enumMatches(env,
+                                         endpointsObject,
+                                         "rgn/movement/EndpointSupport",
+                                         "FORBIDDEN",
+                                         "Lrgn/movement/EndpointSupport;")
+                               ? rgn::EndpointSupport::forbidden
+                               : throw std::invalid_argument("Unknown endpoint support");
+    const auto optional = input.object("maximumControlAcceleration", "Ljava/util/OptionalDouble;");
+    required(env, optional);
+    const auto type = checked(env, env.FindClass("java/util/OptionalDouble"));
+    const auto present = checked(env, env.GetMethodID(type, "isPresent", "()Z"));
+    const auto hasControl = env.CallBooleanMethod(optional, present);
+    pending(env);
+    std::optional<double> control;
+    if (hasControl) {
+        const auto getter = checked(env, env.GetMethodID(type, "getAsDouble", "()D"));
+        control = env.CallDoubleMethod(optional, getter);
+        pending(env);
+    }
+    env.DeleteLocalRef(type);
+    std::optional<rgn::GravityTransfer> transfer;
+    if (const auto object = optionalValue(env, input.object("transfer", "Ljava/util/Optional;"))) {
+        Record source(env, object);
+        transfer = rgn::GravityTransfer{
+            interval(env,
+                     source.object("departureVelocity", "Lrgn/movement/GravityTransfer$Interval;")),
+            interval(env,
+                     source.object("arrivalVelocity", "Lrgn/movement/GravityTransfer$Interval;")),
+            interval(env,
+                     source.object("initialChange", "Lrgn/movement/GravityTransfer$Interval;")),
+            interval(env,
+                     source.object("terminalChange", "Lrgn/movement/GravityTransfer$Interval;"))};
+    }
+    return {{input.number("maximumSpeed"),
+             input.number("maximumAcceleration"),
+             input.number("maximumRange"),
+             input.number("maximumDuration")},
+            metric,
+            {input.number("costPerSecond"), input.number("fixedCost"), input.integer("priority")},
+            readContact(env, input.object("contact", "Lrgn/movement/Contact;")),
+            endpoints,
+            transfer,
+            control,
+            input.flag("poseFromWorld")};
+}
+rgn::MovementBodyCheck bodyCheck(JNIEnv& env, jobject value) {
+    Record input(env, value);
+    const auto refusalObject = input.object("refusal", "Lrgn/movement/MovementRefusal;");
+    std::optional<rgn::MovementRefusal> reason;
+    for (const auto& [name, kind] : refusals)
+        if (enumMatches(env,
+                        refusalObject,
+                        "rgn/movement/MovementRefusal",
+                        name,
+                        "Lrgn/movement/MovementRefusal;")) {
+            reason = kind;
+            break;
+        }
+    if (!reason)
+        throw std::invalid_argument("Unknown movement refusal");
+    const auto coverage = input.object("coverage", "Lrgn/movement/MovementCoverage;");
+    const auto whole = enumMatches(env,
+                                   coverage,
+                                   "rgn/movement/MovementCoverage",
+                                   "WHOLE_MOVEMENT",
+                                   "Lrgn/movement/MovementCoverage;");
+    if (!whole
+        && !enumMatches(env,
+                        coverage,
+                        "rgn/movement/MovementCoverage",
+                        "ENDPOINTS",
+                        "Lrgn/movement/MovementCoverage;"))
+        throw std::invalid_argument("Unknown movement coverage");
+    return {movementStatus(env, input.object("detail", "Lrgn/movement/MovementStatus;")),
+            *reason,
+            whole ? rgn::MovementCoverage::wholeMovement : rgn::MovementCoverage::endpoints,
+            readRevision(env, input.object("source", "Lrgn/support/Revision;"))};
+}
+jobject refusal(JNIEnv& env, rgn::MovementRefusal value) {
+    for (const auto& [name, kind] : refusals)
+        if (value == kind)
+            return enumValue(
+                env, "rgn/movement/MovementRefusal", name, "Lrgn/movement/MovementRefusal;");
+    throw std::invalid_argument("Unknown native movement refusal");
+}
+jobject bodyCheck(JNIEnv& env, const rgn::MovementBodyCheck& value) {
+    return construct(
+        env,
+        "rgn/movement/MovementWorld$Check",
+        "(Lrgn/movement/MovementStatus;Lrgn/movement/MovementRefusal;Lrgn/movement/MovementCoverage;Lrgn/support/Revision;)V",
+        movementStatus(env, value.status),
+        refusal(env, value.refusal),
+        enumValue(env,
+                  "rgn/movement/MovementCoverage",
+                  value.coverage == rgn::MovementCoverage::wholeMovement ? "WHOLE_MOVEMENT"
+                                                                         : "ENDPOINTS",
+                  "Lrgn/movement/MovementCoverage;"),
+        revision(env, value.source));
+}
+jobject sample(JNIEnv& env, const rgn::MovementSample& value) {
+    return construct(env,
+                     "rgn/movement/MovementModel$Sample",
+                     "(Lrgn/movement/State;Lrgn/geometry/Vec3;Z)V",
+                     state(env,
+                           {value.position,
+                            value.velocity,
+                            value.contact ? value.contact->support : std::nullopt,
+                            value.hostState}),
+                     geo::vector(env, value.acceleration),
+                     static_cast<jboolean>(value.contact.has_value()));
+}
+
 }

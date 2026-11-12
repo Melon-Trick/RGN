@@ -2,6 +2,7 @@
 #include "call.h"
 #include "query_context.h"
 #include <cassert>
+#include <stdexcept>
 
 namespace rgn_java::jni {
 namespace {
@@ -68,5 +69,13 @@ void Call::capture(LocalFrame& frame) noexcept {
 void Call::rethrow() noexcept {
     if (cause_)
         env_.Throw(cause_);
+}
+void Call::resultOwnsCause(jthrowable expected) {
+    if (env_.ExceptionCheck() || expected != cause_)
+        throw std::logic_error("Java result did not capture the active native cause");
+    if (cause_) {
+        env_.DeleteLocalRef(cause_);
+        cause_ = nullptr;
+    }
 }
 }

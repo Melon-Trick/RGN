@@ -15414,3 +15414,90 @@ avec compilation de tous leurs consommateurs Java. Il s'agit d'une extraction
 de données commune, sans changement d'ABI C25/JNI1, ni de l'algorithme natif.
 Pas de campagne noyau, Studio ou Paper. Le choix et les alternatives appartiennent
 à l'[architecture des propriétaires JNI](architecture.md#jni-movement-owners).
+
+<a id="jni-movement-owners"></a>
+## Modèles et préparation JNI possédés
+
+T172 P46, [architecture et limites](architecture.md#jni-movement-owners).
+Les vrais propriétaires main NativeModel/NativePrepared et leur World/Trajectory
+raccordent création, partage, préparation, inspection et replay aux contrats C++.
+Le terminal reste interne pendant la fermeture du graphe public : aucune factory
+publique historique n'est basculée vers un owner que ses consumers ne savent
+pas encore capturer. P46, le grand DSL et la parité restent ouverts.
+
+Scope avant exécution : cinq catégories testJniModelOwners{Creation,Captures,
+Physics,Resources,Diagnostics}Java ; cinq MovementCatalogue pour le record commun ;
+FoundationErrors/Scopes pour Call et Dispatch. Windows puis Linux, -Xcheck:jni.
+Aucun nouveau factory natif de fixture : tests des owners main, résultats et monde
+publics ; pas de C DTO pour les calculs. La physique du témoin reste un mouvement
+uniforme dans un monde ponctuel vide, plus réponses de refus/coverage/source
+contrôlées ; cela ne qualifie pas les hitboxes ou l'actuation d'un jeu.
+
+Les catégories couvrent :
+
+- Création déclarative, callback hôte et trace réelle de deux ticks, validations
+  numériques natives, coûts/priorités/extension et identités 64 bits conservés.
+- Captures après fermeture des deux sources, confinement, reentry/close refusés,
+  vues et mémoire expirées, thread virtuel suspendu entre ses replays.
+- Physique : sample/bounds/boundary réels, collision et endpoints insuffisants,
+  monde live stale, faits d'inspection immuables ; pose indépendante et provider
+  du monde capturé une fois, contexte physique imbriqué du modèle hôte. Les
+  getters du parent suspendu sont refusés aussi, via la même QueryScope native.
+- Quotas natifs : peer exact/un octet court, modèle hôte exact/un octet court,
+  travail exact/un crédit court, zéro travail de création/sampling, scratch de
+  trace nul. Aucun quota élargi pour faire passer un témoin.
+- Diagnostics : première cause hôte conservée dans Result/Sampling avec travail,
+  succès suivant indépendant, work/scratch ignorés mémorisés, query invalide
+  ignorée et metadata hôte en erreur. Les refus de pose réutilisent le mapping
+  de callback existant, y compris COLLISION vers REFUSED, sans table parallèle.
+
+La publication transactionnelle utilise le support publishPeer précédemment
+qualifié pour rollback de constructeur ; ce lot ne prétend pas injecter un OOM
+JVM dans chaque constructeur public. Les VM/allocateurs/hôtes restent hors caps
+natifs et aucun comportement de nettoyage automatique n'est ajouté : les owners
+AutoCloseable se ferment explicitement sur leur Thread propriétaire.
+
+Commandes Windows : JDK Temurin25.0.3+9, MinGW CLion2025.3 sur PATH explicite ;
+`gradlew.bat :rgn-java-bindings:testJniModelOwnersCreationJava :rgn-java-bindings:testJniModelOwnersCapturesJava :rgn-java-bindings:testJniModelOwnersPhysicsJava :rgn-java-bindings:testJniModelOwnersResourcesJava :rgn-java-bindings:testJniModelOwnersDiagnosticsJava -x :rgn-java-bindings:generateFfm -x :rgn-kernel:configureNative --offline --console=plain '-Prgn.jobs=2'`.
+Linux : mêmes tâches sous OpenJDK25, ./gradlew avec --no-daemon et
+--project-cache-dir build/gradle/root/cache ; les sept régressions directes
+nommées dans tools/test/DEVELOPMENT.md utilisent les mêmes exclusions.
+Les compléments/corrections rejouent seulement le composant concerné ; un rerun
+n'ajoute pas un nouveau contrôle distinct au total.
+
+Les essais ont corrigé deux témoins avant qualification : nombre de ticks versus
+durée, et pose identique aux deux endpoints (le kernel élide alors le sampler).
+La revue a corrigé une signature de rapport d'erreur JNI, la priorité des refus
+natifs de ressources et le contrôle natif des getters de parent suspendu. Le
+naming a signalé un suffixe d'état d'instance appliqué à une variable statique ;
+les deux unités concernées sont revérifiées après correction. Aucune règle du
+kernel, tolérance physique ou budget n'a été assoupli.
+
+Résultat : **24/24 contrôles distincts**, douze par OS (cinq owners, cinq catalogue,
+deux support), sans avertissement -Xcheck:jni. Les cinq owners sont rejoués après
+les dernières corrections de physique/scopes ; les autres régressions directement
+concernées sont conservées, sans campagne supplémentaire. Le complément captures
+vérifie aussi le vrai modèle hôte après fermeture du Hosted puis de son share,
+pas seulement un interpréteur sans callbacks. Pas de nouveau factory de fixture.
+
+C++ : clang-format22.1.8 write puis check, **577/577 conformes**. Naming22 sur
+quinze unités JNI Linux, treize sans diagnostic initialement ; le membre statique
+active corrigé, les deux unités trajectory/world sont revérifiées sans diagnostic.
+Elles couvrent vingt fichiers, dont trajectory.h ; les autres familles restent
+hors scope. Tous les C++ modifiés de ce lot sont parsés via ces unités, sans
+prétendre à une couverture de tout le produit ou des branches Windows inactives.
+Douze Java formatés LLVM/Java4/100, tokens conservés et idempotence, puis mêmes
+contrôles ciblés sur les derniers compléments ; imports Java sans qualifications
+de packages dans les méthodes. Diff whitespace propre.
+
+Main javac -h précède la compilation JNI. Seuls targets rgn_java et
+rgn_jni_foundation sont construits, kernel rgn_kernel inchangé/réutilisé ; ABI C25
+et JNI1 inchangées, generateFfm exclu. Le premier Linux reconstruit les objets
+transport qui dépendent des headers communs : aucun ancien test exécutable n'est
+relié pour cela. Les suites kernel/Studio/Paper ne sont pas relancées. Les arbres,
+objets, bibliothèques et outils existants restent réutilisés ; aucune copie SDK,
+archive brute, sortie de profiling ou écriture runtime implicite créée.
+
+Suite : raccord des catalogues/sélections/profils puis de leurs consommateurs
+natifs, retrait des anciens prêts/racines/transporteurs avec le dernier usage.
+Le compteur global reste **17/22** et la migration publique complète reste ouverte.

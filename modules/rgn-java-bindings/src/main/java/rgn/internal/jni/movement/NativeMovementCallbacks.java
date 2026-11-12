@@ -14,6 +14,7 @@ import rgn.movement.MovementModel.Request;
 import rgn.movement.MovementModel.Sample;
 import rgn.movement.MovementPoseSampler;
 import rgn.movement.MovementWorld;
+import rgn.motion.following.OrientedFollowing;
 import rgn.support.Revision;
 
 /** Typed dispatch only. No model, interpolation, validation or root registry lives here. */
@@ -60,6 +61,26 @@ public final class NativeMovementCallbacks {
                                     Candidate replacement) {
         return capabilities.retarget() != null &&
             capabilities.retarget().permits(active, elapsed, replacement);
+    }
+    private static MovementWorld.Metadata worldMetadata(MovementWorld world) {
+        return Objects.requireNonNull(world.metadata());
+    }
+    private static OrientedFollowing.PoseSampler worldPoseProvider(MovementWorld world) {
+        return world.poseSampler();
+    }
+    private static OrientedFollowing.PoseSample worldPose(OrientedFollowing.PoseSampler sampler,
+                                                          Revision model, Request request,
+                                                          double time, long work) {
+        return Objects.requireNonNull(sampler.sample(
+            new OrientedFollowing.PoseRequest(model, request.initial(), request.terminal(),
+                                              request.body(), request.duration()),
+            time, work));
+    }
+    private static MovementWorld.Check worldValidate(MovementWorld world, Candidate candidate,
+                                                     long token) {
+        try (var trajectory = new NativeTrajectory(token, candidate)) {
+            return Objects.requireNonNull(world.validate(candidate, trajectory));
+        }
     }
     static native MovementWorld.Metadata metadata(long token);
     static native MovementWorld.PoseSample samplePose(long token, double elapsed);

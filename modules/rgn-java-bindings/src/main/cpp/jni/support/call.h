@@ -40,6 +40,12 @@ public:
     bool failed() const noexcept {
         return cause_ != nullptr;
     }
+    jthrowable cause() const noexcept {
+        return cause_;
+    }
+    // Only after checked construction of a Java result retaining THIS cause.
+    // On construction failure keep the saved cause for the exception boundary.
+    void resultOwnsCause(jthrowable);
     void capture(LocalFrame&) noexcept;
     void rethrow() noexcept;
 

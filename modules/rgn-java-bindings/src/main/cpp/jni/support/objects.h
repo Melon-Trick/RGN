@@ -136,4 +136,18 @@ inline jobject optional(JNIEnv& env, jobject value) {
     env.DeleteLocalRef(type);
     return result;
 }
+inline jobject optionalValue(JNIEnv& env, jobject value) {
+    required(env, value);
+    const auto type = checked(env, env.FindClass("java/util/Optional"));
+    const auto present = checked(env, env.GetMethodID(type, "isPresent", "()Z"));
+    const auto hasValue = env.CallBooleanMethod(value, present);
+    pending(env);
+    jobject result{};
+    if (hasValue) {
+        const auto getter = checked(env, env.GetMethodID(type, "get", "()Ljava/lang/Object;"));
+        result = checked(env, env.CallObjectMethod(value, getter));
+    }
+    env.DeleteLocalRef(type);
+    return result;
+}
 }
