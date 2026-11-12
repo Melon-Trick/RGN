@@ -47,22 +47,4 @@ std::optional<Vec3> GroundFrame::toWorld(Vec3 local) const noexcept {
     const auto world = origin + rotation->rotate(local);
     return world.finite() ? std::optional<Vec3>{world} : std::nullopt;
 }
-GroundSettings::GroundSettings(double cellSize,
-                               double cellHeight,
-                               double bodyHeight,
-                               double bodyRadius,
-                               double maximumClimb,
-                               float maximumSlopeDegrees,
-                               float maximumContourErrorCells,
-                               int maximumEdgeLengthCells,
-                               int minimumRegionAreaCells,
-                               int mergeRegionAreaCells,
-                               int maximumVerticesPerPolygon,
-                               double maximumInputError) noexcept
-    : cellSize(cellSize), cellHeight(cellHeight), bodyHeight(bodyHeight), bodyRadius(bodyRadius),
-      maximumClimb(maximumClimb), maximumSlopeDegrees(maximumSlopeDegrees),
-      maximumContourErrorCells(maximumContourErrorCells),
-      maximumEdgeLengthCells(maximumEdgeLengthCells),
-      minimumRegionAreaCells(minimumRegionAreaCells), mergeRegionAreaCells(mergeRegionAreaCells),
-      maximumVerticesPerPolygon(maximumVerticesPerPolygon), maximumInputError(maximumInputError) {}
 } // namespace rgn

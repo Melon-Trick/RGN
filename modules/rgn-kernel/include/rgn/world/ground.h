@@ -45,7 +45,10 @@ struct GroundSettings {
         maximumVerticesPerPolygon;
     // Maximum component error of the double -> local float -> world conversion.
     // Does not include voxel/contour discretization or unknown host physics.
+    // Imported local topology checks local -> world -> local against this bound,
+    // without a float conversion or a claim about geometric/body clearance.
     double maximumInputError;
+    [[nodiscard]] bool valid() const noexcept;
 };
 struct GroundBuildLimits {
     GroundBuildLimits(std::size_t temporaryBytes,
@@ -84,11 +87,68 @@ public:
     virtual std::span<const GroundPolygon> polygons() const noexcept = 0;
     virtual std::span<const GroundCorner> corners() const noexcept = 0;
     virtual GroundFrame frame() const noexcept = 0;
-    // Cell spacing is the effective backend value; physical requests are
-    // preserved. Height/radius round upward in voxels, climb downward.
+    // Rasterized meshes report effective backend cell spacing and preserved
+    // physical requests (height/radius round up in voxels, climb down).
+    // Imported meshes preserve the host's declared settings without voxelization.
     virtual GroundSettings settings() const noexcept = 0;
     virtual SourceRevision revision() const noexcept = 0;
 };
+// Host topology, borrowed only through import. Spans need not be packed/disjoint;
+// directed adjacency is allowed. No rasterization or physical certification.
+struct GroundTopologyInput {
+    std::span<const Vec3> vertices;
+    std::span<const GroundPolygon> polygons;
+    std::span<const GroundCorner> corners;
+    GroundFrame frame;
+    GroundSettings settings;
+    SourceRevision revision;
+};
+struct GroundImportLimits {
+    std::size_t maximumVertices, maximumPolygons, maximumCorners, maximumRetainedBytes;
+};
+enum class GroundImportStatus {
+    imported,
+    empty,
+    invalidInput,
+    invalidSettings,
+    precisionLoss,
+    numericRange,
+    workLimit,
+    vertexLimit,
+    polygonLimit,
+    cornerLimit,
+    retainedMemoryLimit,
+    allocationFailure,
+    resourceFailure
+};
+enum class GroundImportIssue {
+    none,
+    revision,
+    frame,
+    settings,
+    vertex,
+    polygon,
+    corner,
+    edge
+};
+struct GroundImportStatistics {
+    std::uint64_t work{};
+    std::size_t retainedBytes{}, peakRetainedBytes{}, controlBytes{};
+};
+struct GroundImportResult {
+    GroundImportStatus status;
+    GroundImportIssue issue;
+    std::optional<std::size_t> element;
+    std::unique_ptr<GroundMesh> mesh;
+    GroundImportStatistics statistics;
+};
+// Validates structure and owns one exact local-double copy. No clipping, index
+// rewriting, OGC/convexity/manifold check or inference about body clearance.
+// Upstream outlives the result and must not throw during deallocation.
+[[nodiscard]] GroundImportResult importGroundMesh(const GroundTopologyInput&,
+                                                  GroundImportLimits,
+                                                  WorkBudget&,
+                                                  std::pmr::memory_resource&);
 enum class GroundBuildStatus {
     built,
     empty,

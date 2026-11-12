@@ -5145,3 +5145,31 @@ simples après capture mixte et fermeture. ABI 14, trois nouveaux DTO/deux domai
 fichiers/trois TU, unparsed [], 520 hors scope, zéro diagnostic. Six Java formatés
 et idempotents. Aucun nouveau SDK/arbre/archive ; quatre anciens exécutables C
 hors scope retirés, objets conservés. [Preuves/commandes](../../docs/build.md#shared-composition-geometry).
+
+### T172 P43e — import de topologie Ground hôte
+
+Scope avant exécution : noyau ground-import-{values,contracts,precision,resources,
+consumers}. Copie locale exacte/ownership, spans partagés et voisins dirigés ;
+indices/metadata/arêtes/refus ; origine lointaine et borne de round-trip ; quotas
+records/work/retained et échecs upstream sans fuite ; A*/Dijkstra réels sur
+topologie importée. Régressions directes ground-{generation,parameters,precision,
+resources} et backend-contracts, noms CTest relus, car GroundSettings::valid est
+factorisé et le constructeur déplacé. Cibles kernel explicites, pas de campagne générale.
+
+Raccord C/Java dans la même unité Ground avant clôture : cinq catégories Java
+GroundImport{Values,Contracts,Resources,Ownership,Consumers}Java, consommation
+physique simple/mixte statique/réparée et profils/corps existants ; ABI/FFM si
+modifiés et régressions géométrie/composition directement touchées. Détailler les
+commandes avant ces exécutions. Volume externe reste ouvert ; aucun handle vide
+ou rebuild caché comme substitut. Arbres/objets/outils existants, aucun SDK nouveau
+ou archive brute ; CPP format/naming ciblés et Java idempotence/imports.
+
+Scope de frontière avant exécution : C geometry-import-{data,contracts,owners},
+plus geometry-{topology,resources} et composition-journeys directement concernés.
+Java : GroundImport{Values,Contracts,Resources,Ownership,Consumers}Java ;
+GeometryTopologyJava/GeometryConsumersJava et SharedGeometryJourneysJava/SharedGeometryFramesJava,
+NativeAbiJava/BindingRuntimeJava comme régressions directes. Cibles binding
+rgn_java, rgn_java_geometry_contract, rgn_java_source_composition_contract,
+rgn_java_profile_layout, rgn_java_abi_mismatch. Génération FFM ABI 15 locale sous
+cap 65536 inchangé ; Java exclut ensuite buildNative/generateFfm. Noyau/librairies
+existants consommés directement, aucune copie SDK créée.

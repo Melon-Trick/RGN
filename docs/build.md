@@ -13856,3 +13856,35 @@ Le partage mixte est qualifié dans ce lot. L'import de topologie ou de Volume
 externe et les autres opérations unitaires restent ouverts ; compteur **17/22**.
 Ce lot ne qualifie pas le produit entier. [Contrat](kernel.md#shared-composition-geometry),
 [décisions, alternatives et sources](architecture.md#shared-composition-geometry).
+
+<a id="host-ground-topology-import"></a>
+## Import de topologie Ground — T172 P43e
+
+Le 12 novembre 2026, le service natif importGroundMesh reçoit une topologie hôte
+en doubles locaux, valide ses invariants structurels et possède une seule copie
+sous quotas. Il préserve les indices, spans partagés et voisins dirigés. Une
+erreur de round-trip dépassant maximumInputError est refusée explicitement.
+Les settings généraux sont factorisés sans modifier les bornes du backend Recast.
+Ce service ne certifie ni convexité/manifold, ni clearance ou mouvement d'un corps.
+
+Qualification native : **20 contrôles réussis, dix par OS Windows/Linux**.
+Cibles explicites rgn.ground-import-contracts, rgn.ground-contracts,
+rgn.recast-contracts ; filtre CTest :
+`^rgn[.](ground-import-(values|contracts|precision|resources|consumers)|ground-(generation|parameters|precision|resources)|backend-contracts)$`.
+Cinq catégories d'import : copie locale/ownership, invariants/refus, précision,
+quotas/échecs upstream, consommation par A*/Dijkstra réels. Les régressions directes
+Ground/Recast passent ; pas de campagne générale. Sont vérifiés notamment les
+six repères, une origine 1e12 et le refus PrecisionLoss à 1e16, l'overflow d'arête,
+les grants exacts et un crédit/octet en moins, les allocations libérées sur échec
+et un budget déjà consommé. Spans partagés et voisinage dirigé restent acceptés.
+
+Raisonnement et alternatives : copie possédée plutôt qu'emprunt durable de tables
+hôtes ou reconstruction Recast ; contrôle structurel borné plutôt que garantie OGC
+implicite. Sources indépendantes reconsultées :
+[Core Guidelines F.27](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rf-shared_ptr),
+[rcPolyMesh](https://recastnav.com/structrcPolyMesh.html),
+[Boost.Geometry is_valid](https://www.boost.org/doc/libs/latest/libs/geometry/doc/html/geometry/reference/algorithms/is_valid/is_valid_1.html).
+Aucun code Boost intégré. Temps O(V+P+C+E), E somme des corners des spans parcourus,
+payload O(V+P+C), validation auxiliaire O(1) ; allocateur/contrôle fixe et RSS exclus.
+Le raccord C/Java et l'adaptation Volume sont des obligations distinctes de cette
+qualification native. Le backlog global reste 17/22.

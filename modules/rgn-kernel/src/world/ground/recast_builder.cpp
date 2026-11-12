@@ -157,16 +157,7 @@ int integer(double value) {
 }
 Configuration
 configure(const GroundBuildInput& input, const GroundSettings& s, GroundBuildLimits limits) {
-    require(std::isfinite(s.cellSize) && s.cellSize > 0 && std::isfinite(s.cellHeight)
-                && s.cellHeight > 0 && std::isfinite(s.bodyHeight) && s.bodyHeight > 0
-                && std::isfinite(s.bodyRadius) && s.bodyRadius >= 0 && std::isfinite(s.maximumClimb)
-                && s.maximumClimb >= 0 && std::isfinite(s.maximumSlopeDegrees)
-                && s.maximumSlopeDegrees >= 0 && s.maximumSlopeDegrees < 90
-                && std::isfinite(s.maximumContourErrorCells) && s.maximumContourErrorCells >= 0
-                && s.maximumEdgeLengthCells >= 0 && s.minimumRegionAreaCells >= 0
-                && s.mergeRegionAreaCells >= 0 && s.maximumVerticesPerPolygon >= 3
-                && s.maximumVerticesPerPolygon < backend::RC_MESH_NULL_IDX
-                && std::isfinite(s.maximumInputError) && s.maximumInputError >= 0,
+    require(s.valid() && s.maximumVerticesPerPolygon < backend::RC_MESH_NULL_IDX,
             Status::invalidSettings);
     require(input.frame.toLocal(input.frame.origin).has_value(), Status::invalidInput);
     const auto low = input.localBounds.minimum(), high = input.localBounds.maximum();

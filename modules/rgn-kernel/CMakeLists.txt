@@ -23,7 +23,7 @@ set(kernelSources src/world/geometry.cpp src/world/rigid_rotation.cpp src/world/
     src/planning/search/destination_field.cpp
     src/planning/incremental/registry.cpp src/planning/incremental/algorithms/lpa_star.cpp
     src/planning/incremental/algorithms/d_star_lite.cpp src/planning/incremental/algorithms/d_star.cpp
-    src/world/ground/recast_context.cpp src/world/ground/frame.cpp
+    src/world/ground/recast_context.cpp src/world/ground/frame.cpp src/world/ground/settings.cpp src/world/ground/import.cpp
     src/world/ground/recast_builder.cpp src/planning/search/ground_space.cpp)
 list(APPEND kernelSources src/movement/cubic_motion.cpp src/movement/declaration.cpp src/movement/sampled_movement.cpp src/movement/sequence.cpp src/movement/engagement.cpp
     src/movement/catalogue.cpp src/movement/preparation.cpp src/movement/sampling.cpp
@@ -650,6 +650,12 @@ if(BUILD_TESTING)
     endforeach()
     add_executable(rgn.ground-contracts tests/ground_tests.cpp)
     target_link_libraries(rgn.ground-contracts PRIVATE RGN::Kernel)
+    add_executable(rgn.ground-import-contracts tests/ground_import_tests.cpp)
+    target_link_libraries(rgn.ground-import-contracts PRIVATE RGN::Kernel)
+    foreach(category values contracts precision resources consumers)
+        add_test(NAME "rgn.ground-import-${category}" COMMAND rgn.ground-import-contracts "${category}")
+        set_tests_properties("rgn.ground-import-${category}" PROPERTIES TIMEOUT 30)
+    endforeach()
     foreach(category generation parameters precision resources)
         add_test(NAME "rgn.ground-${category}" COMMAND rgn.ground-contracts "${category}")
     endforeach()
