@@ -10,9 +10,14 @@ if(WIN32)
 else()
     set(jniPlatform linux)
 endif()
-add_library(rgn_jni_foundation SHARED foundation.cpp)
+find_package(Threads REQUIRED)
+set(jniSupport "${CMAKE_CURRENT_SOURCE_DIR}/../../../main/cpp/jni/support")
+add_library(rgn_jni_foundation SHARED foundation.cpp
+    "${jniSupport}/call.cpp" "${jniSupport}/global_reference.cpp" "${jniSupport}/query_context.cpp")
 target_link_libraries(rgn_jni_foundation PRIVATE RGN::Kernel)
+target_link_libraries(rgn_jni_foundation PRIVATE Threads::Threads)
 target_include_directories(rgn_jni_foundation PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../../main/cpp"
     "${RGN_JAVA_HOME}/include" "${RGN_JAVA_HOME}/include/${jniPlatform}" "${RGN_JNI_HEADERS}")
 set_target_properties(rgn_jni_foundation PROPERTIES CXX_VISIBILITY_PRESET hidden)
 if(MINGW)

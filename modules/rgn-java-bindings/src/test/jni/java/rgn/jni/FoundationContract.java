@@ -2,11 +2,15 @@
 package rgn.jni;
 
 import java.util.concurrent.atomic.AtomicReference;
-import rgn.jni.Foundation.Context;
+import java.util.concurrent.atomic.AtomicLong;
+import java.lang.foreign.MemorySegment;
+import java.lang.foreign.ValueLayout;
+import java.nio.ByteBuffer;
+import rgn.internal.jni.support.NativeQueryContext.ResourceRefusal;
+import rgn.support.QueryContext;
 import rgn.jni.Foundation.Model;
 import rgn.jni.Foundation.Outcome;
 import rgn.jni.Foundation.Pose;
-import rgn.jni.Foundation.Scratch;
 
 public final class FoundationContract {
     private static final long WORK = 10000, SCRATCH = 65536;
@@ -17,6 +21,9 @@ public final class FoundationContract {
     private static Pose replay() {
         return (revision, initial, terminal, elapsed, duration, context) -> {
             require(revision == 3, "Native revision");
+            require(Foundation.echoValue(42) == 42, "Pure native value inside callback");
+            expect(IllegalStateException.class, () -> Foundation.echoValue(0));
+            expect(IllegalStateException.class, Foundation::reenterForProbe);
             context.consume(2);
             return elapsed == 0 ? initial : elapsed == duration ? terminal : Long.MIN_VALUE + 13;
         };
@@ -62,8 +69,10 @@ public final class FoundationContract {
         require(evaluate(second).status() == Foundation.READY, "Capture survives source close");
         second.close();
         require(Foundation.liveCallbacks() == 0, "Last owner releases JNI refs");
+        require(Foundation.verifyWorkerRelease(), "Global reference released on attached worker");
     }
     private static void errors() {
+        require(Foundation.verifyLocalFrames(10000), "Bounded JNI local frames");
         var marker = new RuntimeException("original callback cause");
         try (var model = Model.create((r, i, t, e, d, c) -> { throw marker; })) {
             try {
@@ -81,6 +90,17 @@ public final class FoundationContract {
                     "Native input refusal");
         }
         expect(NullPointerException.class, () -> Model.create(null));
+        try (var model = Model.create((r, i, t, e, d, c) -> {
+            c.consume(WORK + 1);
+            throw marker;
+        })) {
+            try {
+                evaluate(model);
+                throw new AssertionError("Missing cause after grant refusal");
+            } catch (RuntimeException error) {
+                require(error == marker, "Host error is not absorbed");
+            }
+        }
     }
     private static void resources() {
         try (var model = Model.create(replay())) {
@@ -98,12 +118,23 @@ public final class FoundationContract {
             require(evaluate(model).status() == Foundation.WORK_LIMIT, "Ignored failed consume");
         }
         try (var model = Model.create((r, i, t, e, d, c) -> {
+            c.consume(WORK + 1);
+            expect(ResourceRefusal.class, () -> c.allocate(32, 16));
+            return e == 0 ? i : e == d ? t : 13;
+        })) {
+            var refused = evaluate(model);
+            require(refused.status() == Foundation.WORK_LIMIT && refused.peak() == 0,
+                    "No allocation after a failed grant");
+        }
+        try (var model = Model.create((r, i, t, e, d, c) -> {
             var bytes = c.allocate(32, 16);
-            if (bytes == null)
-                return e == 0 ? i : e == d ? t : 13;
-            bytes.put(31, (byte)117);
-            require(bytes.get(31) == 117, "Native scratch read/write");
-            expect(IndexOutOfBoundsException.class, () -> bytes.get(32));
+            byte[] data = new byte[32];
+            data[31] = 117;
+            MemorySegment.copy(MemorySegment.ofArray(data), 0, bytes, 0, data.length);
+            require(bytes.get(ValueLayout.JAVA_BYTE, 31) == 117, "Bulk native scratch read/write");
+            bytes.set(ValueLayout.JAVA_LONG, 0, 73);
+            require(bytes.get(ValueLayout.JAVA_LONG, 0) == 73, "Aligned typed access");
+            expect(IndexOutOfBoundsException.class, () -> bytes.get(ValueLayout.JAVA_BYTE, 32));
             return replay().sample(r, i, t, e, d, c);
         })) {
             var baseline = evaluate(model);
@@ -116,7 +147,7 @@ public final class FoundationContract {
                     "One byte short");
         }
         try (var model = Model.create((r, i, t, e, d, c) -> {
-            require(c.allocate((int)SCRATCH + 1, 8) == null, "Scratch refusal");
+            expect(ResourceRefusal.class, () -> c.allocate(SCRATCH + 1, 8));
             return e == 0 ? i : e == d ? t : 13;
         })) {
             require(evaluate(model).status() == Foundation.MEMORY_LIMIT,
@@ -124,20 +155,30 @@ public final class FoundationContract {
         }
     }
     private static void scopes() throws InterruptedException {
-        var context = new AtomicReference<Context>();
-        var scratch = new AtomicReference<Scratch>();
+        require(Foundation.verifyNestedScopes(), "Shared credits and parent scope suspension");
+        var context = new AtomicReference<QueryContext>();
+        var scratch = new AtomicReference<MemorySegment>();
+        var buffer = new AtomicReference<ByteBuffer>();
+        var token = new AtomicLong();
         var owner = new AtomicReference<Model>();
         var threadError = new AtomicReference<Throwable>();
         try (var model = Model.create((r, i, t, e, d, c) -> {
             context.set(c);
-            scratch.set(c.allocate(1, 1));
+            var bytes = c.allocate(1, 1);
+            scratch.set(bytes.asSlice(0, 1));
+            buffer.set(bytes.asByteBuffer());
+            long nativeToken = Foundation.currentTokenForProbe();
+            token.set(nativeToken);
             expect(IllegalStateException.class, owner.get()::close);
             expect(IllegalStateException.class, () -> evaluate(owner.get()));
             var thread = new Thread(() -> {
                 try {
-                    expect(IllegalStateException.class, c::remaining);
-                    expect(IllegalStateException.class, c::nativeRemainingForProbe);
-                    expect(IllegalStateException.class, () -> evaluate(owner.get()));
+                    expect(WrongThreadException.class, c::remainingWork);
+                    expect(IllegalStateException.class,
+                           () -> Foundation.probeRemaining(nativeToken));
+                    expect(WrongThreadException.class, () -> bytes.get(ValueLayout.JAVA_BYTE, 0));
+                    expect(WrongThreadException.class, () -> buffer.get().get(0));
+                    expect(WrongThreadException.class, () -> evaluate(owner.get()));
                 } catch (Throwable error) {
                     threadError.set(error);
                 }
@@ -154,9 +195,10 @@ public final class FoundationContract {
             require(evaluate(model).status() == Foundation.READY, "Scope evaluation");
             if (threadError.get() != null)
                 throw new AssertionError(threadError.get());
-            expect(IllegalStateException.class, context.get()::remaining);
-            expect(IllegalStateException.class, context.get()::nativeRemainingForProbe);
-            expect(IllegalStateException.class, () -> scratch.get().get(0));
+            expect(IllegalStateException.class, context.get()::remainingWork);
+            expect(IllegalStateException.class, () -> Foundation.probeRemaining(token.get()));
+            expect(IllegalStateException.class, () -> scratch.get().get(ValueLayout.JAVA_BYTE, 0));
+            expect(IllegalStateException.class, () -> buffer.get().get(0));
         }
     }
     public static void main(String[] arguments) throws InterruptedException {

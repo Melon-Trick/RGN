@@ -9,7 +9,8 @@ val windows = System.getProperty("os.name").startsWith("Windows")
 val platform = if (windows) "Windows" else "Linux"
 val sourceSets = extensions.getByType<SourceSetContainer>()
 val proof = sourceSets.create("jniFoundation") {
-    java.setSrcDirs(listOf("src/test/jni/java"))
+    java.setSrcDirs(listOf("src/test/jni/java", "src/main/java"))
+    java.include("rgn/jni/**", "rgn/internal/jni/support/**", "rgn/support/QueryContext.java")
     resources.setSrcDirs(emptyList<String>())
 }
 val toolchains = extensions.getByType<JavaToolchainService>()

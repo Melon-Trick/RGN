@@ -1,4 +1,8 @@
 <!-- Scope courant : T172 P45, preuve JNI directe, hors livraison -->
+P46 : même scope cinq catégories, consommant le support JNI commun réel ; retrait
+des anciens Context/Scratch/Entry/Reference de fixture. Renforcer bulk et vues
+dérivées MemorySegment, exceptions avec frame locale, libération de ref sur worker
+attaché temporairement, suspension/reprise partageant les vrais crédits.
 Seulement : :rgn-java-bindings:testJniFoundation, cinq catégories values,
 ownership, errors, resources, scopes, Windows puis Linux, sous -Xcheck:jni.
 Source set isolé jniFoundation et bibliothèque de test sans install/package ;

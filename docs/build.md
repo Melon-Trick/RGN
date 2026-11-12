@@ -15139,3 +15139,67 @@ du kernel après restauration des timestamps ; ce n'est pas un coût d'appel JNI
 Les deux arbres JNI retenus totalisent **4 400 213 octets** (Windows 2 747 219,
 Linux 1 652 994), objets/bibliothèques/configuration compris. Pas de rapport brut
 ou archive de preuve ajouté. Backlog **17/22**, migration et parité encore ouvertes.
+
+<a id="jni-common-support"></a>
+## Support JNI commun et retrait des protocoles de fixture — T172 P46
+
+**Contexte et choix.** Le [graphe de dépendances](architecture.md#jni-common-support)
+interdit de déplacer le seul handle du modèle sans ses captures/consommateurs.
+Le support commun est donc réalisé avant ce raccord public. Les six sources/
+headers C++ et deux classes Java sont sous src/main ; le banc les consomme et
+supprime ses anciens propriétaires/contextes. Il n'y a pas de nouvel algorithme
+Java ou de prêt temporaire RgnMovementModel. Le produit public reste FFM/ABI25.
+
+NativeOwner centralise fermeture, thread et appel engagé. Call conserve la
+première exception Java après promotion hors frame locale ; le garde des valeurs
+permet les appels purs dans un callback, sans second propriétaire ou diagnostic
+remplacé. Les opérations propriétaires restent non réentrantes. GlobalReference
+garde JavaVM, obtient JNIEnv à la libération et peut attacher temporairement un
+worker pour le seul nettoyage. Aucun callback métier n'est déclenché au destructeur.
+
+QueryScope transmet le WorkContext réel, compte aussi la metadata PMR et mémorise
+les refus. Son identité ne reboucle pas ; suspension/reprise partage les crédits.
+NativeQueryContext conserve l'API mémoire MemorySegment/Arena, sans Linker ou
+accès JNI par octet. L'arena ferme les vues avant que le C++ libère le scratch.
+Une exception technique de quota n'est absorbée qu'avec un refus natif réel ;
+une autre exception hôte garde son identité, même après un refus de crédits.
+Après tout refus mémorisé, une nouvelle allocation ne contacte plus l'upstream.
+
+**Qualification finale : 5/5 catégories par OS, 10/10 validations ciblées.**
+Même tâche Gradle testJniFoundation et JVM -Xcheck:jni. Le kernel inchangé a
+réutilisé configuration/archive ; -x :rgn-kernel:configureNative évite sa génération
+globale inutile ici. Aucun ancien exécutable, FFM, SDK, Studio ou Paper reconstruit.
+Compilation Java Windows puis Linux, jamais concurrente.
+
+- Valeurs : vrais prepareMovement/sampleMovement et replay du sampler ; appels
+  de valeur JNI imbriqués autorisés, erreur de valeur interceptable et réentrance
+  d'opération propriétaire refusée sans invalider le contexte.
+- Possession : captures après fermeture d'entrée, dernière référence libérée,
+  refus fermé/thread/engagé ; nettoyage de référence JNI sur worker temporairement attaché.
+- Erreurs : identité exacte du Throwable après PopLocalFrame, absence de mélange
+  avec les refus natifs, null/NaN/endpoints ; 10 000 frames locales libérées.
+- Ressources : budget exact/moins un, opérations typées et copie bulk sur le vrai
+  scratch, refus ignorés conservés ; après crédits refusés, pic scratch nul.
+- Scopes : contextes, slices et ByteBuffer dérivés expirés, mauvais thread rejeté
+  par les vues mémoire et par les tokens natifs ; scopes imbriqués sous suspension
+  avec même WorkBudget, sans remise à zéro.
+
+Formatter C++22.1.8 write/check : **555/555 conformes**. Naming : quatre unités et
+dix headers réellement parsés, zéro diagnostic ; aucun source modifié non parsé,
+**541 autres fichiers hors scope**. Le premier contrôle, lancé trop tôt pendant
+la régénération javac, voyait deux symboles JNI sans leurs déclarations ; le
+contrôle final séquentiel sur les headers générés passe, sans renommer ces symboles
+imposés. Quatre Java formatés, tokens/idempotence contrôlés. steering.txt préservé.
+
+**Limites et suite.** Le support est intégré au banc, pas encore aux API publiques
+du produit. Pas de qualification globale, ni comparaison CPU/RSS ou gain chiffré.
+VM vivante requise jusqu'à libération des références ; les échecs catastrophiques
+d'attachement/arrêt VM ne sont pas qualifiés. Les quotas retenus de factory,
+publication atomique des peers Java en cas d'OOM, cycles et graphe public complet
+restent à résoudre dans le raccord réel. La factory privée de fixture retournant
+un entier avant construction du peer Java ne doit pas être reprise en production.
+
+Arbres JNI retenus : **5 939 995 octets** (Windows 3 576 915, Linux 2 363 080),
+objets/bibliothèques/configuration inclus ; pas d'archive brute ajoutée.
+Les temps finaux 9 s Windows/24 s Linux sont des temps de build/test, pas de
+performance d'appel JNI. Backlog **17/22**, migration P46 toujours ouverte.

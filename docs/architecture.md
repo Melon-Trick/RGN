@@ -8096,3 +8096,58 @@ Elle reste dans les tests : ce résultat autorise la migration, sans transformer
 la fixture en API publique. Les accès scratch par JNI par octet ne sont pas un
 choix de production. Quotas retenus de factory, cycles, nettoyage hors thread,
 packaging et consommateurs publics restent à qualifier pendant la migration.
+
+<a id="jni-common-support"></a>
+### Fermeture des dépendances et support commun — P46
+
+L'audit des références aux prêts/racines trouve onze fichiers Java directs :
+NativeMovementModel, NativeHostMovementModel, NativeMovementEngagement,
+NativePreparedMovement, NativeGenericPreparation, NativeMovementCatalogue,
+NativeNavigationProfile, ProfileAccess, NativeNavigationContext,
+NativeAgentPlanRequest et MovementCatalogueWire. Les valeurs natives correspondantes
+sont capturées dans les modèles/candidats, catalogues/profils, contextes/agents,
+plans/sessions et engagements. Remplacer seulement le handle de modèle demanderait
+un prêt RgnMovementModel temporaire dans tous ces chemins. Cette passerelle
+n'est pas ajoutée : construire le support commun, puis migrer cette fermeture.
+L'audit transitif inclut aussi les helpers Vec3/Bounds/rotations, actuellement
+raccordés à GeometryOperations/FFM, et le propriétaire de chargement de bibliothèque.
+Les calculs restent C++. Un callback doit pouvoir appeler une opération de valeur
+pure : le garde d'exception JNI est commun, la barrière de réentrance s'applique
+aux opérations propriétaires. Une valeur n'ouvre pas un second Call et ne remplace
+ni le scope courant ni son premier diagnostic. Ce cas est vérifié dans le banc.
+
+Le support JNI possède appels/erreurs, références globales et scopes de ressources ;
+aucun statut ou calcul de mouvement n'y entre. Les frames locales sont bornées
+par appel ; le Throwable original remonte dans la frame parente avant nettoyage.
+Les références globales gardent JavaVM et obtiennent JNIEnv sur le thread courant ;
+un thread de nettoyage natif peut être attaché temporairement comme daemon et
+détaché uniquement s'il a été attaché ici. La VM doit survivre aux références.
+Un échec d'attachement dans un destructeur est fatal : aucune fausse libération.
+Cela ne permet pas de dispatcher les callbacks métier sur des workers arbitraires.
+
+QueryContext garde ses MemorySegment : allocation native empruntée, Arena Java
+confinée fermée avant libération C++. Aucune copie/codec C ou invocation Linker,
+aucune traversée JNI par octet ; les API mémoire FFM restent utilisées pour les
+accès vérifiés. Les refus natifs restent mémorisés même si l'hôte intercepte leur
+exception technique ; une autre exception Java conserve son identité. Pas de
+nouvelle surface scratch publique à maintenir. Les scopes natifs sont locaux au
+thread avec identités non réutilisées et suspension explicite pour une query
+imbriquée ; il n'y a pas de registre de sessions/callbacks global extensible.
+
+Alternatives : Java roots par consumer, référence locale conservée, buffer brut
+non invalidable, nouvelle API de wrappers ou JNI par accès. Fondements indépendants :
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/functions.html),
+[draft C++ PMR](https://eel.is/c++draft/mem.res),
+[SWIG Java/directors](https://www.swig.org/Doc4.4/Java.html).
+[Invocation JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/invocation.html)
+et [MemorySegment/Arena](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/MemorySegment.html)
+précisent ces mécanismes sans constituer deux autres sources indépendantes.
+Le support est d'abord consommé par le banc réel, avec retrait de son ancien
+protocole dupliqué ; il n'expose pas un second backend public pendant la migration.
+
+**Réalisation.** Call/LocalFrame, GlobalReference et QueryScope vivent dans
+src/main/cpp/jni/support ; NativeOwner et NativeQueryContext dans l'équivalent
+Java. Le banc consomme ces propriétaires réels et a supprimé ses Entry, Reference,
+Scope, Context et Scratch spécifiques. Les statuts métier restent dans l'adaptateur
+de mouvement, pas dans support. Le chargement/publication des peers et la fermeture
+publique complète du graphe restent à migrer. [Qualification ciblée](build.md#jni-common-support).
