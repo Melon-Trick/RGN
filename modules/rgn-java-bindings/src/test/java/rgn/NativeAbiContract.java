@@ -51,6 +51,9 @@ import rgn.internal.ffm.RgnVolumeBuildReport;
 import rgn.internal.ffm.RgnVolumeInfo;
 import rgn.internal.ffm.RgnVolumeHostResult;
 import rgn.internal.ffm.RgnVectorResult;
+import rgn.internal.ffm.RgnTrajectoryInfo;
+import rgn.internal.ffm.RgnAnchorBoundary;
+import rgn.internal.ffm.RgnMovementCheck;
 import rgn.internal.ffm.RgnBoundsResult;
 import rgn.internal.ffm.RgnVolumeHostDefinition;
 import rgn.internal.ffm.RgnVolumeCellRef;
@@ -206,6 +209,9 @@ public final class NativeAbiContract {
                           "RgnGroundMeshImportReport",
                           "RgnVolumeHostResult",
                           "RgnVolumeHostDefinition",
+                          "RgnTrajectoryInfo",
+                          "RgnAnchorBoundary",
+                          "RgnMovementCheck",
                           "RgnVectorResult",
                           "RgnBoundsResult"};
         if (lines.length != names.length + 1)
@@ -543,6 +549,16 @@ public final class NativeAbiContract {
              RgnVolumeHostDefinition.user$offset(), RgnVolumeHostDefinition.revision$offset(),
              RgnVolumeHostDefinition.locate$offset(), RgnVolumeHostDefinition.cell$offset(),
              RgnVolumeHostDefinition.classify$offset(), RgnVolumeHostDefinition.visit$offset()},
+            {RgnTrajectoryInfo.sizeof(), RgnTrajectoryInfo.layout().byteAlignment(),
+             RgnTrajectoryInfo.source$offset(), RgnTrajectoryInfo.model$offset(),
+             RgnTrajectoryInfo.body$offset(), RgnTrajectoryInfo.duration$offset()},
+            {RgnAnchorBoundary.sizeof(), RgnAnchorBoundary.layout().byteAlignment(),
+             RgnAnchorBoundary.center$offset(), RgnAnchorBoundary.radius$offset(),
+             RgnAnchorBoundary.maximumSubdivision$offset(), RgnAnchorBoundary.source$offset()},
+            {RgnMovementCheck.sizeof(), RgnMovementCheck.layout().byteAlignment(),
+             RgnMovementCheck.source$offset(), RgnMovementCheck.detail$offset(),
+             RgnMovementCheck.refusal$offset(), RgnMovementCheck.coverage$offset(),
+             RgnMovementCheck.hasCheck$offset()},
             {RgnVectorResult.sizeof(), RgnVectorResult.layout().byteAlignment(),
              RgnVectorResult.vector$offset(), RgnVectorResult.scalar$offset(),
              RgnVectorResult.hasValue$offset(), RgnVectorResult.value$offset()},

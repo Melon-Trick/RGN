@@ -472,9 +472,12 @@ rgnSearchScratchAllocate(uint64_t token, uint64_t bytes, uint64_t alignment, voi
     try {
         *output = scope->scratch.allocate(bytes, alignment);
         return rgnReady;
-    } catch (const std::bad_alloc&) {
+    } catch (const QuotaResource::LimitExceeded&) {
         scope->failure = SearchSourceStatus::memoryLimit;
         return rgnMemoryLimit;
+    } catch (const std::bad_alloc&) {
+        scope->failure = SearchSourceStatus::allocationFailure;
+        return rgnAllocationFailure;
     } catch (...) {
         scope->failure = SearchSourceStatus::callbackFailure;
         return rgnCallbackFailure;

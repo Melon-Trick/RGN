@@ -170,8 +170,14 @@ private:
 }
 
 extern "C" RgnStatus rgnMovementSourceEmit(uint64_t token, const RgnMovementTransition* input) {
-    auto* shared = sourceScope(token);
     auto* scope = activeMovement;
+    // Nested physical validation borrows its own technical context. The active
+    // parent sink still refuses recursive emission before any token lookup.
+    if (scope && scope->shared.token == token && scope->shared.sourceBusy) {
+        scope->shared.failure = SearchSourceStatus::invalid;
+        return rgnReentrant;
+    }
+    auto* shared = sourceScope(token);
     if (!shared || !scope || &scope->shared != shared)
         return rgnStale;
     if (shared->sourceBusy) {

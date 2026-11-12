@@ -59,11 +59,11 @@ public class SearchCallback implements SearchSpace.Context, SearchSpace.Sink, Au
     protected final long token() { return token; }
     protected final MemorySegment allocationSlot() { return allocation; }
     protected final SearchWire.Payload payload() { return wire; }
-    final void pause() {
+    protected final void pause() {
         active();
         paused = true;
     }
-    final void resume() { paused = false; }
+    protected final void resume() { paused = false; }
     public final MemorySegment view(MemorySegment pointer, long bytes) {
         active();
         wire.charge(bytes);

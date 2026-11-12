@@ -10,5 +10,18 @@ public interface MovementValidator {
     /** READY certifies the whole body/contact trajectory. Bounds enclose its reference point. */
     Validation validate(long body, MovementPhase phase, Bounds referenceBounds, long availableWork);
 
+    /** A validator requiring the full native trajectory; usable as a five-argument lambda.
+     * Queries consume the same native grant. Report only additional host work in Validation.work. */
+    @FunctionalInterface
+    interface WithTrajectory extends MovementValidator {
+        Validation validate(long body, MovementPhase phase, Bounds referenceBounds,
+                            MovementTrajectory trajectory, long availableWork);
+        @Override
+        default Validation validate(long body, MovementPhase phase, Bounds referenceBounds,
+                                    long availableWork) {
+            return new Validation(Status.UNSUPPORTED, 0);
+        }
+    }
+
     record Validation(Status status, long work) {}
 }

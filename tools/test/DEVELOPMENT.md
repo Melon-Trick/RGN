@@ -1,5 +1,26 @@
 # Validation pendant la conception de la refonte
 
+Pour P44b : trois quota-{limits,arenas,upstream} kernel, cinq trajectory-
+{values,boundaries,contracts,resources,consumers} C et cinq TrajectoryContract
+Java de mêmes catégories, Windows/Linux. Vérifier sample complet, intervalles,
+native anchor-boundary/refus/couverture/source, tokens expirés/hors thread,
+budgets/scratch ignorés et consommateurs Ground/Volume/mixte jusqu'aux reçus.
+Régresser les scopes partagés : steering-phase-contract C,
+profile-steering-{physics,resources} C, movement-source-contracts C ;
+Java testSteeringPhaseJava (entrée phase seule), testSteeringProgramPhaseJava,
+testSteeringRecipePhaseJava, testNavigationContextJourneysJava,
+testSourceCompositionChainJava, testMovementSourceFfmCompositionJava,
+testSearchQueryResourcesJava, testIncrementalQueryResourcesJava,
+testVolumeProviderResourcesJava et testNativeAbiJava. Préciser tout nom de tâche
+qui diffère de ce relevé avant exécution. Compiler les objets des fixtures C/C++
+migrées au nouveau callback, sans relinker leurs exécutables hors scope.
+Contrats P44b : ajouter le sample manquant d’un modèle opaque et une frontière
+invalidSettings ignorés par le validateur ; les deux refus doivent rester terminaux.
+Rejouer les cinq Trajectory et régressions directes après cette correction, sans
+rejouer QuotaResource inchangé.
+Pas de campagne globale ; formatter/naming sur les seuls C++/C possédés modifiés,
+avec bases de compilation existantes et unités non parsées explicites.
+
 Pour P44a, préalable de génération uniquement : inventaire des 381 tags de
 records et quatre callbacks mal classés, puis comparaison en mémoire des noms
 et SHA256 de tous les Java générés Windows/Linux (441 par OS avant changement).

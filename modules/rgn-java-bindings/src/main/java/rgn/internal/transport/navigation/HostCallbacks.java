@@ -10,6 +10,7 @@ import rgn.internal.ffm.RgnPhase;
 import rgn.internal.ffm.RgnState;
 import rgn.internal.ffm.RgnValidateGroundAnchor;
 import rgn.internal.ffm.RgnValidatePhase;
+import rgn.internal.transport.movement.TrajectoryCall;
 import rgn.internal.transport.CallbackStatus;
 import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.MovementWire;
@@ -89,8 +90,8 @@ public final class HostCallbacks implements CallbackStatus {
 
     public MemorySegment validator(MovementValidator validator, Arena lifetime) {
         return RgnValidatePhase.allocate(
-            (user, body, phase, bounds, available, work)
-                -> validate(validator, body, phase, bounds, available, work),
+            (user, body, phase, bounds, trajectory, available, work)
+                -> validate(validator, body, phase, bounds, trajectory, available, work),
             lifetime);
     }
 
@@ -101,14 +102,28 @@ public final class HostCallbacks implements CallbackStatus {
     }
 
     private int validate(MovementValidator validator, long body, MemorySegment phase,
-                         MemorySegment bounds, long available, MemorySegment work) {
+                         MemorySegment bounds, long trajectory, long available,
+                         MemorySegment work) {
+        enterCallback();
         try {
+            if (validator instanceof MovementValidator.WithTrajectory full) {
+                try (var call = new TrajectoryCall(trajectory)) {
+                    var result = full.validate(
+                        body, MovementWire.phase(phase.reinterpret(RgnPhase.sizeof())),
+                        GeometryWire.bounds(bounds.reinterpret(RgnBounds.sizeof())), call.view(),
+                        available);
+                    return call.finish(
+                        CallbackStatus.outcome(result.status(), result.work(), available, work));
+                }
+            }
             var result = validator.validate(
                 body, MovementWire.phase(phase.reinterpret(RgnPhase.sizeof())),
                 GeometryWire.bounds(bounds.reinterpret(RgnBounds.sizeof())), available);
             return CallbackStatus.outcome(result.status(), result.work(), available, work);
         } catch (Throwable error) {
             return failed(error);
+        } finally {
+            leaveCallback();
         }
     }
 }

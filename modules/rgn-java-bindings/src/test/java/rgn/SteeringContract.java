@@ -56,9 +56,9 @@ public final class SteeringContract {
     private static final Vec3 FORWARD = new Vec3(0, 0, 1);
     private static final Revision PROFILE = new Revision(5, 2);
     private static final Epoch EPOCH = new Epoch(new Revision(1, 1), 2);
-    private static final Settings SETTINGS = new Settings(10, 100, 0, 1, OptionalDouble.empty(),
-        new PredictionSettings(2, OptionalDouble.empty()), new RangeSettings(6, 7, 8, 2),
-        OptionalDouble.of(2.5), new FacingSettings(2, 4, 100));
+    private static final Settings SETTINGS = new Settings(
+        10, 100, 0, 1, OptionalDouble.empty(), new PredictionSettings(2, OptionalDouble.empty()),
+        new RangeSettings(6, 7, 8, 2), OptionalDouble.of(2.5), new FacingSettings(2, 4, 100));
     private static final Limits LIMITS = new Limits(3, 32, 1024, 512, 0, 256);
     private static final Composition EMPTY_AXES =
         new Composition(new Target(ZERO, null), null, null, null, null);
@@ -66,12 +66,19 @@ public final class SteeringContract {
         new CompositionSettings(OptionalDouble.empty(), OptionalDouble.empty());
     private static final List<Term> TERMS =
         List.of(new Term("rgn.seek", new Target(new Vec3(10, 0, 0), null), 1),
-            new Term("rgn.seek", new Target(new Vec3(0, 0, 10), null), 3));
+                new Term("rgn.seek", new Target(new Vec3(0, 0, 10), null), 3));
 
     private SteeringContract() {}
 
     public static void main(String[] args) throws Exception {
         var steering = Steering.load(Path.of(args[0]));
+        if (args.length == 2) {
+            if (!args[1].equals("phase"))
+                throw new AssertionError("Unknown steering scope");
+            SteeringPhaseContract.run(steering);
+            System.out.println("PASS steering phase only");
+            return;
+        }
         runComposition(steering);
         SteeringTargetsContract.run(steering);
         SteeringPhaseContract.run(steering);
@@ -84,57 +91,57 @@ public final class SteeringContract {
     }
 
     private static Input input(Limits limits) {
-        return new Input(
-            new State(ZERO, ZERO, OptionalLong.empty(), 0), PROFILE, EPOCH, .25, SETTINGS, limits);
+        return new Input(new State(ZERO, ZERO, OptionalLong.empty(), 0), PROFILE, EPOCH, .25,
+                         SETTINGS, limits);
     }
 
     private static ExtendedComposition linear(String key) {
         var axes = new Composition(new Target(new Vec3(10, 0, 0), null), null, null, null, null);
         return new ExtendedComposition(axes, key, null, null, OptionalDouble.empty(), null, null,
-            null, null, NO_EXTENDED_SETTINGS);
+                                       null, null, NO_EXTENDED_SETTINGS);
     }
 
     private static void anchorAndGuard(Steering steering) {
         record Sample(double distance, double speed) {}
         var settings = new Settings(2, 16, .5, 2.5, OptionalDouble.empty(), null,
-            new RangeSettings(0, 0, 2, 1), OptionalDouble.empty(), null);
-        var input = new Input(
-            new State(ZERO, ZERO, OptionalLong.of(1), 0), PROFILE, EPOCH, .25, settings, LIMITS);
+                                    new RangeSettings(0, 0, 2, 1), OptionalDouble.empty(), null);
+        var input = new Input(new State(ZERO, ZERO, OptionalLong.of(1), 0), PROFILE, EPOCH, .25,
+                              settings, LIMITS);
         for (var sample :
-            List.of(new Sample(.25, 0), new Sample(.5, 0), new Sample(1, .5), new Sample(3, 2))) {
+             List.of(new Sample(.25, 0), new Sample(.5, 0), new Sample(1, .5), new Sample(3, 2))) {
             var target = new Target(new Vec3(sample.distance(), 0, 0), null);
             var result = steering.evaluate(input, List.of(new Term("rgn.arrive", target, 1)));
-            require(result.status() == Status.READY
-                    && result.velocity().orElseThrow().equals(new Vec3(sample.speed(), 0, 0)),
-                "anchor preference is stationary inside its radius and slows on approach");
+            require(result.status() == Status.READY &&
+                        result.velocity().orElseThrow().equals(new Vec3(sample.speed(), 0, 0)),
+                    "anchor preference is stationary inside its radius and slows on approach");
         }
         var motion = new TargetMotion(new Vec3(.5, 0, 0), EPOCH.frame(), new Revision(2, 1),
-            EPOCH.time(), EPOCH.time(), TimeModel.INSTANTANEOUS);
+                                      EPOCH.time(), EPOCH.time(), TimeModel.INSTANTANEOUS);
         for (var sample :
-            List.of(new Sample(0, .5), new Sample(1, .5), new Sample(2, .5), new Sample(3, 1.5))) {
+             List.of(new Sample(0, .5), new Sample(1, .5), new Sample(2, .5), new Sample(3, 1.5))) {
             var target = new Target(new Vec3(sample.distance(), 0, 0), motion);
             var result = steering.compose(
                 input, new Composition(target, "rgn.maintain-band", null, null, null));
-            require(result.status() == Status.READY
-                    && result.velocity().orElseThrow().equals(new Vec3(sample.speed(), 0, 0)),
-                "guard follows drift inside the closed band and corrects from outside");
+            require(result.status() == Status.READY &&
+                        result.velocity().orElseThrow().equals(new Vec3(sample.speed(), 0, 0)),
+                    "guard follows drift inside the closed band and corrects from outside");
         }
-        var expired = new Input(input.observed(), PROFILE,
-            new Epoch(EPOCH.frame(), EPOCH.time() + .25), input.interval(), settings, LIMITS);
-        rejected(
-            steering.compose(expired,
-                new Composition(new Target(ZERO, motion), "rgn.maintain-band", null, null, null)),
-            Status.STALE, Issue.STALE_TARGET);
+        var expired =
+            new Input(input.observed(), PROFILE, new Epoch(EPOCH.frame(), EPOCH.time() + .25),
+                      input.interval(), settings, LIMITS);
+        rejected(steering.compose(expired, new Composition(new Target(ZERO, motion),
+                                                           "rgn.maintain-band", null, null, null)),
+                 Status.STALE, Issue.STALE_TARGET);
     }
 
     private static void springModes(Steering steering) {
         var input = input(new Limits(3, 32, 4096, 512, 0, 256));
         var motion = new TargetMotion(ZERO, EPOCH.frame(), new Revision(2, 1), EPOCH.time(),
-            EPOCH.time(), TimeModel.INSTANTANEOUS);
+                                      EPOCH.time(), TimeModel.INSTANTANEOUS);
         var target = new Target(new Vec3(3, 0, 0), motion);
-        var spring =
-            new ExtendedComposition(new Composition(target, null, null, null, null), "rgn.spring",
-                null, null, OptionalDouble.empty(), null, null, null, null, NO_EXTENDED_SETTINGS);
+        var spring = new ExtendedComposition(new Composition(target, null, null, null, null),
+                                             "rgn.spring", null, null, OptionalDouble.empty(), null,
+                                             null, null, null, NO_EXTENDED_SETTINGS);
         var elastic = new ExtendedComposition(
             new Composition(target, "rgn.elastic-follow", null, null, null), null, null, null,
             OptionalDouble.empty(), null, null, null, null, NO_EXTENDED_SETTINGS);
@@ -142,9 +149,9 @@ public final class SteeringContract {
         var weighted = steering.evaluate(input, List.of(new Term("rgn.spring", target, 1)), gains);
         var direct = steering.composeExtended(input, spring, gains);
         velocity(direct, new Vec3(3 / 2.125, 0, 0));
-        require(weighted.status() == Status.READY
-                && weighted.velocity().equals(direct.preference().velocity()),
-            "weighted and composed spring agree");
+        require(weighted.status() == Status.READY &&
+                    weighted.velocity().equals(direct.preference().velocity()),
+                "weighted and composed spring agree");
         var supported =
             new Steering.Condition(Steering.SupportCondition.PRESENT, OptionalDouble.empty());
         var selection = Steering.selection(1).when(supported, spring).otherwise(elastic);
@@ -152,26 +159,26 @@ public final class SteeringContract {
                           .when(SteeringGuard.test(supported), spring)
                           .otherwise(elastic);
         for (var selected : List.of(steering.composeSelection(input, selection, gains),
-                 steering.composeGuards(input, guarded, gains))) {
+                                    steering.composeGuards(input, guarded, gains))) {
             require(selected.branch().orElseThrow() == 1,
-                "spring request preserves the selected branch");
+                    "spring request preserves the selected branch");
             velocity(selected.selected(), new Vec3(1 / 2.125, 0, 0));
         }
         rejected(steering
-                     .composeExtended(
-                         input, spring, new SpringSettings(4, -1, .5, OptionalDouble.empty()))
+                     .composeExtended(input, spring,
+                                      new SpringSettings(4, -1, .5, OptionalDouble.empty()))
                      .preference(),
-            Status.INVALID, Issue.INVALID_SETTINGS);
+                 Status.INVALID, Issue.INVALID_SETTINGS);
         rejected(steering
-                     .composeExtended(
-                         input, spring, new SpringSettings(4, 4, .125, OptionalDouble.empty()))
+                     .composeExtended(input, spring,
+                                      new SpringSettings(4, 4, .125, OptionalDouble.empty()))
                      .preference(),
-            Status.INVALID, Issue.INCOMPATIBLE_INTERVAL);
+                 Status.INVALID, Issue.INCOMPATIBLE_INTERVAL);
         var expired =
             new Input(input.observed(), PROFILE, new Epoch(EPOCH.frame(), EPOCH.time() + .25),
-                input.interval(), input.settings(), input.limits());
+                      input.interval(), input.settings(), input.limits());
         rejected(steering.composeExtended(expired, spring, gains).preference(), Status.STALE,
-            Issue.STALE_TARGET);
+                 Issue.STALE_TARGET);
     }
 
     private static void conditional(Steering steering) {
@@ -188,47 +195,47 @@ public final class SteeringContract {
             Steering.selection(2).when(supported, seek).when(lowSpeed, stop).otherwise(unknown);
         var result = steering.composeSelection(input, selection);
         var direct = steering.composeExtended(input, seek).preference();
-        require(result.branch().orElseThrow() == 0
-                && result.selected().preference().status() == Status.READY
-                && result.selected().preference().velocity().equals(direct.velocity())
-                && result.selected().preference().work() == direct.work() + 4,
-            "native selection keeps the first inclusive support and speed match");
+        require(result.branch().orElseThrow() == 0 &&
+                    result.selected().preference().status() == Status.READY &&
+                    result.selected().preference().velocity().equals(direct.velocity()) &&
+                    result.selected().preference().work() == direct.work() + 4,
+                "native selection keeps the first inclusive support and speed match");
         var inAir = new State(ZERO, observed.velocity(), OptionalLong.empty(), 0);
-        result = steering.composeSelection(
-            new Input(inAir, PROFILE, EPOCH, .25, SETTINGS, limits), selection);
-        require(result.branch().orElseThrow() == 1
-                && result.selected().preference().velocity().orElseThrow().equals(ZERO),
-            "second branch selected without support");
+        result = steering.composeSelection(new Input(inAir, PROFILE, EPOCH, .25, SETTINGS, limits),
+                                           selection);
+        require(result.branch().orElseThrow() == 1 &&
+                    result.selected().preference().velocity().orElseThrow().equals(ZERO),
+                "second branch selected without support");
         var faster = new State(ZERO, new Vec3(3, 0, 0), OptionalLong.of(7), 0);
-        result = steering.composeSelection(
-            new Input(faster, PROFILE, EPOCH, .25, SETTINGS, limits), selection);
-        require(result.branch().orElseThrow() == 2
-                && result.selected().preference().issue() == Issue.UNKNOWN_STRATEGY
-                && result.selected().preference().velocity().isEmpty(),
-            "explicit fallback keeps the original refusal");
+        result = steering.composeSelection(new Input(faster, PROFILE, EPOCH, .25, SETTINGS, limits),
+                                           selection);
+        require(result.branch().orElseThrow() == 2 &&
+                    result.selected().preference().issue() == Issue.UNKNOWN_STRATEGY &&
+                    result.selected().preference().velocity().isEmpty(),
+                "explicit fallback keeps the original refusal");
         result = steering.composeSelection(
             input, Steering.selection(1).when(supported, unknown).otherwise(stop));
-        require(result.branch().orElseThrow() == 0
-                && result.selected().preference().issue() == Issue.UNKNOWN_STRATEGY,
-            "failure in a matching branch does not invoke the fallback");
+        require(result.branch().orElseThrow() == 0 &&
+                    result.selected().preference().issue() == Issue.UNKNOWN_STRATEGY,
+                "failure in a matching branch does not invoke the fallback");
         var invalid = new Steering.Condition(Steering.SupportCondition.ANY, OptionalDouble.of(-1));
         result = steering.composeSelection(
             input, Steering.selection(2).when(supported, seek).when(invalid, stop).otherwise(stop));
-        require(
-            result.branch().isEmpty() && result.selected().preference().status() == Status.INVALID,
-            "malformed suffix refuses before dispatch");
+        require(result.branch().isEmpty() &&
+                    result.selected().preference().status() == Status.INVALID,
+                "malformed suffix refuses before dispatch");
         var noWork = new Limits(3, 32, 4096, 512, 0, 3);
         result = steering.composeSelection(
             new Input(observed, PROFILE, EPOCH, .25, SETTINGS, noWork), selection);
-        require(result.branch().isEmpty()
-                && result.selected().preference().status() == Status.WORK_LIMIT,
-            "condition decoding and selection share the grant");
+        require(result.branch().isEmpty() &&
+                    result.selected().preference().status() == Status.WORK_LIMIT,
+                "condition decoding and selection share the grant");
         var noConversion = new Limits(3, 32, 4096, 0, 0, 256);
         result = steering.composeSelection(
             new Input(observed, PROFILE, EPOCH, .25, SETTINGS, noConversion), selection);
-        require(result.branch().isEmpty()
-                && result.selected().preference().status() == Status.MEMORY_LIMIT,
-            "native conversion is bounded separately");
+        require(result.branch().isEmpty() &&
+                    result.selected().preference().status() == Status.MEMORY_LIMIT,
+                "native conversion is bounded separately");
     }
 
     private static void guards(Steering steering) {
@@ -256,32 +263,31 @@ public final class SteeringContract {
         }
         var result = steering.composeGuards(input, selection);
         var direct = steering.composeExtended(input, seek).preference();
-        require(result.branch().orElseThrow() == 0
-                && result.selected().preference().velocity().equals(direct.velocity())
-                && result.selected().preference().work() == direct.work() + 20,
-            "Java guard wire matches native preference and credits");
+        require(result.branch().orElseThrow() == 0 &&
+                    result.selected().preference().velocity().equals(direct.velocity()) &&
+                    result.selected().preference().work() == direct.work() + 20,
+                "Java guard wire matches native preference and credits");
         var airborne = new Input(new State(ZERO, body.velocity(), OptionalLong.empty(), 0), PROFILE,
-            EPOCH, .25, SETTINGS, limits);
+                                 EPOCH, .25, SETTINGS, limits);
         result = steering.composeGuards(airborne, selection);
-        require(result.branch().orElseThrow() == 1
-                && result.selected().preference().status() == Status.READY,
-            "any and not choose the second branch under airborne observation");
+        require(result.branch().orElseThrow() == 1 &&
+                    result.selected().preference().status() == Status.READY,
+                "any and not choose the second branch under airborne observation");
         var invalid = SteeringGuard.test(
             new Steering.Condition(Steering.SupportCondition.ANY, OptionalDouble.of(-1)));
-        result = steering.composeGuards(input,
-            SteeringGuard.selection(quotas)
-                .when(fastOnSupport, seek)
-                .when(invalid, stop)
-                .otherwise(stop));
-        require(
-            result.branch().isEmpty() && result.selected().preference().status() == Status.INVALID,
-            "invalid guard after a match refuses before dispatch");
+        result = steering.composeGuards(input, SteeringGuard.selection(quotas)
+                                                   .when(fastOnSupport, seek)
+                                                   .when(invalid, stop)
+                                                   .otherwise(stop));
+        require(result.branch().isEmpty() &&
+                    result.selected().preference().status() == Status.INVALID,
+                "invalid guard after a match refuses before dispatch");
         var limited = new Limits(3, 32, 4096, 0, 0, 256);
-        result = steering.composeGuards(
-            new Input(body, PROFILE, EPOCH, .25, SETTINGS, limited), selection);
-        require(result.branch().isEmpty()
-                && result.selected().preference().status() == Status.MEMORY_LIMIT,
-            "native conversion remains bounded");
+        result = steering.composeGuards(new Input(body, PROFILE, EPOCH, .25, SETTINGS, limited),
+                                        selection);
+        require(result.branch().isEmpty() &&
+                    result.selected().preference().status() == Status.MEMORY_LIMIT,
+                "native conversion remains bounded");
         try {
             SteeringGuard.selection(new SteeringGuard.Limits(1, 4, 2)).when(fastOnSupport, seek);
             throw new AssertionError("guard depth limit accepted");
@@ -311,55 +317,58 @@ public final class SteeringContract {
 
     private static void weighted(Steering steering) {
         var report = steering.evaluate(input(LIMITS), TERMS);
-        require(report.status() == Status.READY && report.velocity().isPresent()
-                && near(report.velocity().orElseThrow(), new Vec3(2.5, 0, 7.5))
-                && report.angularVelocity().isEmpty()
-                && report.configuration().orElseThrow().equals(PROFILE)
-                && report.epoch().orElseThrow().equals(EPOCH) && report.work() > 0
-                && report.conversionPeakBytes() > 0 && report.wireBytes() > 0,
-            "weighted native preference");
+        require(report.status() == Status.READY && report.velocity().isPresent() &&
+                    near(report.velocity().orElseThrow(), new Vec3(2.5, 0, 7.5)) &&
+                    report.angularVelocity().isEmpty() &&
+                    report.configuration().orElseThrow().equals(PROFILE) &&
+                    report.epoch().orElseThrow().equals(EPOCH) && report.work() > 0 &&
+                    report.conversionPeakBytes() > 0 && report.wireBytes() > 0,
+                "weighted native preference");
     }
 
     private static Target movingTarget(double validUntil) {
         return new Target(new Vec3(9, 0, 0),
-            new TargetMotion(new Vec3(.5, 0, .25), EPOCH.frame(), new Revision(2, 1), 2, validUntil,
-                TimeModel.LINEAR));
+                          new TargetMotion(new Vec3(.5, 0, .25), EPOCH.frame(), new Revision(2, 1),
+                                           2, validUntil, TimeModel.LINEAR));
     }
 
     private static Facing facing() {
         return new Facing("rgn.face-target", new FacingObservation(FORWARD, ZERO, EPOCH, null), UP,
-            null, null, null);
+                          null, null, null);
     }
 
     private static void axes(Steering steering) {
-        var report = steering.compose(input(LIMITS),
-            new Composition(movingTarget(3), "rgn.maintain-range", "rgn.strafe", UP, facing()));
-        require(report.status() == Status.READY
-                && near(report.velocity().orElseThrow(), new Vec3(1.5, 0, -2.25))
-                && near(report.angularVelocity().orElseThrow(), new Vec3(0, Math.PI / 4, 0))
-                && report.conversionPeakBytes() == 0,
-            "independent linear and angular preferences");
+        var report =
+            steering.compose(input(LIMITS), new Composition(movingTarget(3), "rgn.maintain-range",
+                                                            "rgn.strafe", UP, facing()));
+        require(report.status() == Status.READY &&
+                    near(report.velocity().orElseThrow(), new Vec3(1.5, 0, -2.25)) &&
+                    near(report.angularVelocity().orElseThrow(), new Vec3(0, Math.PI / 4, 0)) &&
+                    report.conversionPeakBytes() == 0,
+                "independent linear and angular preferences");
         var forecast = new Facing("rgn.look-ahead", facing().observed(), UP, null, null,
-            new Displacement(new Vec3(2, 0, 0), 1, EPOCH));
+                                  new Displacement(new Vec3(2, 0, 0), 1, EPOCH));
         var look = steering.compose(
             input(LIMITS), new Composition(new Target(ZERO, null), null, null, null, forecast));
-        require(look.status() == Status.READY && look.velocity().isEmpty()
-                && near(look.angularVelocity().orElseThrow(), new Vec3(0, Math.PI / 4, 0)),
-            "host forecast changes only the requested angular axis");
+        require(look.status() == Status.READY && look.velocity().isEmpty() &&
+                    near(look.angularVelocity().orElseThrow(), new Vec3(0, Math.PI / 4, 0)),
+                "host forecast changes only the requested angular axis");
     }
 
     private static void refusals(Steering steering) {
-        rejected(steering.evaluate(input(LIMITS),
+        rejected(steering.evaluate(
+                     input(LIMITS),
                      List.of(TERMS.getFirst(), new Term("inconnu-π", new Target(ZERO, null), 0))),
-            Status.UNSUPPORTED, Issue.UNKNOWN_STRATEGY);
-        var old = new Target(new Vec3(9, 0, 0),
-            new TargetMotion(ZERO, EPOCH.frame(), new Revision(2, 1), 0, 1, TimeModel.LINEAR));
+                 Status.UNSUPPORTED, Issue.UNKNOWN_STRATEGY);
+        var old =
+            new Target(new Vec3(9, 0, 0), new TargetMotion(ZERO, EPOCH.frame(), new Revision(2, 1),
+                                                           0, 1, TimeModel.LINEAR));
         rejected(steering.compose(input(LIMITS),
-                     new Composition(old, "rgn.maintain-range", null, null, facing())),
-            Status.STALE, Issue.STALE_TARGET);
-        rejected(steering.compose(input(LIMITS),
-                     new Composition(movingTarget(3), "rgn.seek", null, null, facing())),
-            Status.INVALID, Issue.INCOMPATIBLE_AXIS);
+                                  new Composition(old, "rgn.maintain-range", null, null, facing())),
+                 Status.STALE, Issue.STALE_TARGET);
+        rejected(steering.compose(input(LIMITS), new Composition(movingTarget(3), "rgn.seek", null,
+                                                                 null, facing())),
+                 Status.INVALID, Issue.INCOMPATIBLE_AXIS);
     }
 
     private static void resources(Steering steering) {
@@ -373,18 +382,18 @@ public final class SteeringContract {
         rejected(wire, Status.MEMORY_LIMIT, Issue.NONE);
         require(wire.work() == 0 && wire.wireBytes() == 0, "wire quota checked before allocation");
         rejected(steering.evaluate(input(new Limits(1, 32, 1024, 512, 0, 256)), TERMS),
-            Status.MEMORY_LIMIT, Issue.TERM_LIMIT);
+                 Status.MEMORY_LIMIT, Issue.TERM_LIMIT);
     }
 
-    private static ExtendedComposition drive(
-        String strategy, DriveTarget target, Composition axes, OptionalDouble speedLimit) {
+    private static ExtendedComposition drive(String strategy, DriveTarget target, Composition axes,
+                                             OptionalDouble speedLimit) {
         return new ExtendedComposition(axes, null, null, new Drive(strategy, EPOCH, target),
-            speedLimit, null, null, null, null, NO_EXTENDED_SETTINGS);
+                                       speedLimit, null, null, null, null, NO_EXTENDED_SETTINGS);
     }
 
     private static void drives(Steering steering) {
         var moving = new Input(new State(ZERO, new Vec3(3, 4, 0), OptionalLong.empty(), 0), PROFILE,
-            EPOCH, .25, SETTINGS, LIMITS);
+                               EPOCH, .25, SETTINGS, LIMITS);
         var empty = OptionalDouble.empty();
         var direction =
             drive("rgn.move-direction", new Direction(new Vec3(-6, 8, 0), 5), EMPTY_AXES, empty);
@@ -392,31 +401,31 @@ public final class SteeringContract {
         var vector =
             drive("rgn.move-velocity", new Velocity(new Vec3(-3, 4, 0)), EMPTY_AXES, empty);
         velocity(steering.composeExtended(moving, vector), new Vec3(-3, 4, 0));
-        var directed = drive(
-            "rgn.accelerate", new DirectedAcceleration(new Vec3(-3, 4, 0), 5), EMPTY_AXES, empty);
+        var directed = drive("rgn.accelerate", new DirectedAcceleration(new Vec3(-3, 4, 0), 5),
+                             EMPTY_AXES, empty);
         velocity(steering.composeExtended(moving, directed), new Vec3(2.25, 5, 0));
-        var acceleration = drive(
-            "rgn.match-acceleration", new Acceleration(new Vec3(-4, 0, 2)), EMPTY_AXES, empty);
+        var acceleration = drive("rgn.match-acceleration", new Acceleration(new Vec3(-4, 0, 2)),
+                                 EMPTY_AXES, empty);
         velocity(steering.composeExtended(moving, acceleration), new Vec3(2, 4, .5));
         var brake = drive("rgn.brake", new Brake(4), EMPTY_AXES, empty);
         velocity(steering.composeExtended(moving, brake), new Vec3(2.4, 3.2, 0));
-        var cap = steering.composeExtended(moving,
-            drive("rgn.move-velocity", new Velocity(new Vec3(8, 0, 0)), EMPTY_AXES,
-                OptionalDouble.of(0)));
+        var cap = steering.composeExtended(moving, drive("rgn.move-velocity",
+                                                         new Velocity(new Vec3(8, 0, 0)),
+                                                         EMPTY_AXES, OptionalDouble.of(0)));
         velocity(cap, ZERO);
         require(cap.terminalSpeedLimit().orElseThrow() == 0, "zero terminal limit remains present");
         var aim = new Composition(new Target(new Vec3(4, 0, 0), null), null, null, null, facing());
         var passive = steering.composeExtended(moving, drive("rgn.coast", new Coast(), aim, empty));
-        require(passive.preference().status() == Status.READY && passive.passiveTranslation()
-                && passive.preference().velocity().isEmpty()
-                && near(passive.preference().angularVelocity().orElseThrow(),
-                    new Vec3(0, Math.PI / 4, 0)),
-            "passive translation with independent cap orientation");
+        require(passive.preference().status() == Status.READY && passive.passiveTranslation() &&
+                    passive.preference().velocity().isEmpty() &&
+                    near(passive.preference().angularVelocity().orElseThrow(),
+                         new Vec3(0, Math.PI / 4, 0)),
+                "passive translation with independent cap orientation");
         var invalid =
             steering.composeExtended(moving, drive("rgn.coast", new Brake(0), aim, empty));
         rejected(invalid.preference(), Status.INVALID, Issue.INVALID_INPUT);
         require(!invalid.passiveTranslation() && invalid.terminalSpeedLimit().isEmpty(),
-            "no extra output survives a refused composition");
+                "no extra output survives a refused composition");
         var quota = steering.composeExtended(input(new Limits(3, 32, 200, 512, 0, 256)), direction);
         rejected(quota.preference(), Status.MEMORY_LIMIT, Issue.NONE);
     }
@@ -429,79 +438,81 @@ public final class SteeringContract {
             new AttitudeTarget(new FacingObservation(new Vec3(1, 0, 0), ZERO, EPOCH, UP));
         var normal = new NormalVelocity(new Vec3(0, -3, -4), -5, EPOCH);
         var moving = new Input(new State(ZERO, new Vec3(2, 0, 0), OptionalLong.empty(), 0), PROFILE,
-            EPOCH, .25, SETTINGS, LIMITS);
+                               EPOCH, .25, SETTINGS, LIMITS);
         var request = new ExtendedComposition(axes, null, null, null, OptionalDouble.empty(),
-            normal, null, null, attitude, NO_EXTENDED_SETTINGS);
+                                              normal, null, null, attitude, NO_EXTENDED_SETTINGS);
         var combined = steering.composeExtended(moving, request);
         velocity(combined, new Vec3(2, 3, 4));
         require(near(combined.preference().angularVelocity().orElseThrow(),
-                    new Vec3(0, Math.PI / 4, 0)),
-            "full orientation remains independent of normal velocity");
+                     new Vec3(0, Math.PI / 4, 0)),
+                "full orientation remains independent of normal velocity");
         var rateFacing = new Facing("rgn.match-angular-velocity", observed, null, null, null, null);
         var rateAxes = new Composition(new Target(ZERO, null), null, null, null, rateFacing);
         var stale = new AngularVelocityTarget(new Vec3(0, 2, 0), new Epoch(EPOCH.frame(), 1));
         var plane = new PlaneCorrection("rgn.maintain-plane", ZERO, UP, 2, EPOCH);
         var settings = new CompositionSettings(OptionalDouble.of(2), OptionalDouble.empty());
-        var planeAndRate =
-            new ExtendedComposition(rateAxes, null, plane, null, OptionalDouble.empty(), null, null,
-                null, new AngularVelocityTarget(new Vec3(0, 2, 0), EPOCH), settings);
+        var planeAndRate = new ExtendedComposition(
+            rateAxes, null, plane, null, OptionalDouble.empty(), null, null, null,
+            new AngularVelocityTarget(new Vec3(0, 2, 0), EPOCH), settings);
         var corrected = steering.composeExtended(moving, planeAndRate);
         velocity(corrected, new Vec3(2, 1, 0));
         require(near(corrected.preference().angularVelocity().orElseThrow(), new Vec3(0, 2, 0)),
-            "plane and angular rate compose without projecting the rate");
-        var refused = new ExtendedComposition(
-            rateAxes, null, plane, null, OptionalDouble.empty(), null, null, null, stale, settings);
+                "plane and angular rate compose without projecting the rate");
+        var refused = new ExtendedComposition(rateAxes, null, plane, null, OptionalDouble.empty(),
+                                              null, null, null, stale, settings);
         rejected(steering.composeExtended(moving, refused).preference(), Status.STALE,
-            Issue.STALE_TARGET);
+                 Issue.STALE_TARGET);
     }
 
     private static void orbitsAndLead(Steering steering) {
         var orbitSettings = new Settings(10, 100, 0, 1, OptionalDouble.empty(),
-            new PredictionSettings(1, OptionalDouble.of(4)), new RangeSettings(0, 4, 8, 2),
-            OptionalDouble.of(3), null);
+                                         new PredictionSettings(1, OptionalDouble.of(4)),
+                                         new RangeSettings(0, 4, 8, 2), OptionalDouble.of(3), null);
         var response = new CompositionSettings(OptionalDouble.of(1), OptionalDouble.of(1));
         var radius = new RadiusProgram(EPOCH, 4, 4, 6);
-        var spiral = new ExtendedComposition(EMPTY_AXES, "rgn.orbit", null, null,
-            OptionalDouble.empty(), null, new Orbit(UP, radius, null, null), null, null, response);
+        var spiral =
+            new ExtendedComposition(EMPTY_AXES, "rgn.orbit", null, null, OptionalDouble.empty(),
+                                    null, new Orbit(UP, radius, null, null), null, null, response);
         var atRadius = new Input(new State(new Vec3(4, 0, 0), ZERO, OptionalLong.empty(), 0),
-            PROFILE, EPOCH, .25, orbitSettings, LIMITS);
+                                 PROFILE, EPOCH, .25, orbitSettings, LIMITS);
         velocity(steering.composeExtended(atRadius, spiral), new Vec3(1, 0, 3));
         var frame = new Frame(new Vec3(6, 4, 2), FORWARD, UP, new Vec3(.25, .5, .75),
-            new Vec3(0, .25, 0), EPOCH, new Revision(7, 1));
+                              new Vec3(0, .25, 0), EPOCH, new Revision(7, 1));
         var ellipse = new Ellipse(new Vec3(1, 0, 0), 8, 2);
-        var local = new ExtendedComposition(EMPTY_AXES, "rgn.elliptic-orbit", null, null,
-            OptionalDouble.empty(), null, new Orbit(FORWARD, null, ellipse, frame), null, null,
-            response);
+        var local = new ExtendedComposition(
+            EMPTY_AXES, "rgn.elliptic-orbit", null, null, OptionalDouble.empty(), null,
+            new Orbit(FORWARD, null, ellipse, frame), null, null, response);
         var atMajorAxis = new Input(new State(new Vec3(6, 4, 10), ZERO, OptionalLong.empty(), 0),
-            PROFILE, EPOCH, .25, orbitSettings, LIMITS);
+                                    PROFILE, EPOCH, .25, orbitSettings, LIMITS);
         velocity(steering.composeExtended(atMajorAxis, local), new Vec3(-.75, .5, .75));
         var target = new Target(new Vec3(1, 0, 0),
-            new TargetMotion(
-                new Vec3(2, 0, 0), EPOCH.frame(), new Revision(2, 1), 2, 3, TimeModel.LINEAR));
+                                new TargetMotion(new Vec3(2, 0, 0), EPOCH.frame(),
+                                                 new Revision(2, 1), 2, 3, TimeModel.LINEAR));
         var intercept = new Composition(target, null, null, null, null);
-        var lead = new ExtendedComposition(intercept, "rgn.rendezvous", null, null,
-            OptionalDouble.empty(), null, null, new Lead(new Vec3(0, 4, 0), .5, 3), null, response);
+        var lead =
+            new ExtendedComposition(intercept, "rgn.rendezvous", null, null, OptionalDouble.empty(),
+                                    null, null, new Lead(new Vec3(0, 4, 0), .5, 3), null, response);
         var closing = new Input(new State(ZERO, new Vec3(4, 0, 0), OptionalLong.empty(), 0),
-            PROFILE, EPOCH, .25, orbitSettings, LIMITS);
+                                PROFILE, EPOCH, .25, orbitSettings, LIMITS);
         velocity(steering.composeExtended(closing, lead), new Vec3(2, 2.5, 0));
     }
 
     private static void velocity(ExtendedReport result, Vec3 expected) {
-        require(result.preference().status() == Status.READY
-                && near(result.preference().velocity().orElseThrow(), expected),
-            result.toString());
+        require(result.preference().status() == Status.READY &&
+                    near(result.preference().velocity().orElseThrow(), expected),
+                result.toString());
     }
 
     private static boolean near(Vec3 actual, Vec3 expected) {
-        return Math.abs(actual.x() - expected.x()) < 1e-11
-            && Math.abs(actual.y() - expected.y()) < 1e-11
-            && Math.abs(actual.z() - expected.z()) < 1e-11;
+        return Math.abs(actual.x() - expected.x()) < 1e-11 &&
+            Math.abs(actual.y() - expected.y()) < 1e-11 &&
+            Math.abs(actual.z() - expected.z()) < 1e-11;
     }
 
     private static void rejected(Report report, Status status, Issue issue) {
-        require(report.status() == status && report.issue() == issue && report.velocity().isEmpty()
-                && report.angularVelocity().isEmpty(),
-            report.toString());
+        require(report.status() == status && report.issue() == issue &&
+                    report.velocity().isEmpty() && report.angularVelocity().isEmpty(),
+                report.toString());
     }
 
     private static void require(boolean value, String message) {

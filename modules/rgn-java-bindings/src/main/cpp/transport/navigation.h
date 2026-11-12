@@ -19,7 +19,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 17
+    rgnAbiCurrent = 18
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -795,6 +795,68 @@ typedef struct RgnHostMovementSample {
     RgnVec3 acceleration;
     uint32_t hasContact, reserved;
 } RgnHostMovementSample;
+/* Borrowed during one validation callback. Tokens never escape their scope. */
+typedef struct RgnTrajectoryInfo {
+    RgnRevision source, model;
+    uint64_t body;
+    double duration;
+} RgnTrajectoryInfo;
+typedef struct RgnAnchorBoundary {
+    RgnVec3 center;
+    double radius;
+    uint64_t maximumSubdivision;
+    RgnRevision source;
+} RgnAnchorBoundary;
+enum {
+    rgnTrajectoryUnavailable = 0,
+    rgnTrajectoryReady,
+    rgnTrajectoryRefused,
+    rgnTrajectoryUnsupported,
+    rgnTrajectoryInvalidInput,
+    rgnTrajectoryInvalidSettings,
+    rgnTrajectoryStale,
+    rgnTrajectoryWorkLimit,
+    rgnTrajectoryMemoryLimit,
+    rgnTrajectoryAllocationFailure,
+    rgnTrajectoryCallbackFailure,
+    rgnTrajectoryNumericRange,
+    rgnTrajectoryMissingData,
+    rgnTrajectoryPhaseLimit
+};
+enum {
+    rgnMovementRefusalNone = 0,
+    rgnMovementRefusalDuration,
+    rgnMovementRefusalRange,
+    rgnMovementRefusalVelocity,
+    rgnMovementRefusalAcceleration,
+    rgnMovementRefusalLaunch,
+    rgnMovementRefusalLanding,
+    rgnMovementRefusalSupport,
+    rgnMovementRefusalCollision,
+    rgnMovementRefusalCapability,
+    rgnMovementRefusalCoverage,
+    rgnMovementRefusalEndpoint
+};
+enum {
+    rgnMovementEndpoints = 0,
+    rgnMovementWhole
+};
+typedef struct RgnMovementCheck {
+    RgnRevision source;
+    uint32_t detail, refusal, coverage, hasCheck;
+} RgnMovementCheck;
+/* detail preserves MovementStatus independently of the projected RgnStatus.
+ * Sample/bounds values exist only on READY. A boundary check preserves a native
+ * diagnostic on refusals too (hasCheck); it certifies only the reference point. */
+RGN_JAVA_API RgnStatus rgnTrajectoryInspect(uint64_t, RgnTrajectoryInfo*);
+RGN_JAVA_API RgnStatus rgnTrajectorySample(uint64_t,
+                                           double,
+                                           RgnHostMovementSample*,
+                                           uint32_t* detail);
+RGN_JAVA_API RgnStatus rgnTrajectoryBounds(uint64_t, double, double, RgnBounds*, uint32_t* detail);
+RGN_JAVA_API RgnStatus rgnTrajectoryCheckBoundary(uint64_t,
+                                                  const RgnAnchorBoundary*,
+                                                  RgnMovementCheck*);
 /* Callback inputs and outputs are valid only for the call. A ready bounds
    result encloses the reference on the entire inclusive interval. Report
    actual work within availableWork. The adapter charges dispatch separately. */
@@ -1186,6 +1248,7 @@ typedef RgnStatus (*RgnValidatePhase)(void* user,
                                       uint64_t body,
                                       const RgnPhase* phase,
                                       const RgnBounds* bounds,
+                                      uint64_t trajectory,
                                       uint64_t available,
                                       uint64_t* work);
 typedef struct RgnGroundHost {

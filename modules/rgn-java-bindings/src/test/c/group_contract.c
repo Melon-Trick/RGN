@@ -43,6 +43,7 @@ static RgnStatus validate(void* user,
                           uint64_t body,
                           const RgnPhase* phase,
                           const RgnBounds* bounds,
+                          uint64_t trajectoryToken,
                           uint64_t available,
                           uint64_t* work) {
     (void)user;
@@ -114,6 +115,7 @@ static RgnStatus validateVolume(void* user,
                                 uint64_t body,
                                 const RgnPhase* phase,
                                 const RgnBounds* bounds,
+                                uint64_t trajectoryToken,
                                 uint64_t available,
                                 uint64_t* work) {
     (void)user;
@@ -458,7 +460,7 @@ static void stopGroup(Host* host,
             const RgnBounds bounds = brakingBounds(&traces[i], 0, stopDuration);
             uint64_t work = 0;
             RgnValidatePhase physics = i == 0 ? validate : validateVolume;
-            require(physics(NULL, host->observations[i].body, &brake, &bounds, 8, &work)
+            require(physics(NULL, host->observations[i].body, &brake, &bounds, 0, 8, &work)
                         == rgnReady,
                     "the host validates support and physical coverage for both brakes");
         }

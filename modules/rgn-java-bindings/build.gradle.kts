@@ -562,6 +562,13 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnVecCross", "rgnBoxCorners", "rgnBoxTriangle", "rgnBoxCenter", "rgnBoxClassify",
             "rgnBoxOverlaps", "rgnBoxMerged", "rgnPointInside", "rgnPointOutside", "rgnPointInvalid"))
             arguments.addAll(listOf("--include-constant", name))
+        for (name in listOf("rgnTrajectoryInspect", "rgnTrajectorySample", "rgnTrajectoryBounds",
+            "rgnTrajectoryCheckBoundary"))
+            arguments.addAll(listOf("--include-function", name))
+        for (name in listOf("RgnTrajectoryInfo", "RgnAnchorBoundary", "RgnMovementCheck"))
+            arguments.addAll(listOf("--include-struct", name))
+        for (name in listOf("rgnTrajectoryUnavailable", "rgnTrajectoryReady", "rgnTrajectoryRefused", "rgnTrajectoryUnsupported", "rgnTrajectoryInvalidInput", "rgnTrajectoryInvalidSettings", "rgnTrajectoryStale", "rgnTrajectoryWorkLimit", "rgnTrajectoryMemoryLimit", "rgnTrajectoryAllocationFailure", "rgnTrajectoryCallbackFailure", "rgnTrajectoryNumericRange", "rgnTrajectoryMissingData", "rgnTrajectoryPhaseLimit", "rgnMovementRefusalNone", "rgnMovementRefusalDuration", "rgnMovementRefusalRange", "rgnMovementRefusalVelocity", "rgnMovementRefusalAcceleration", "rgnMovementRefusalLaunch", "rgnMovementRefusalLanding", "rgnMovementRefusalSupport", "rgnMovementRefusalCollision", "rgnMovementRefusalCapability", "rgnMovementRefusalCoverage", "rgnMovementRefusalEndpoint", "rgnMovementEndpoints", "rgnMovementWhole"))
+            arguments.addAll(listOf("--include-constant", name))
         val encoded = arguments.joinToString("\n", postfix = "\n", transform = ::quoteJavaArgument)
             .toByteArray(Charsets.UTF_8)
         require(maximumArgumentBytes.get() > 0 && encoded.size.toLong() <= maximumArgumentBytes.get()) {
@@ -689,7 +696,7 @@ sourceSets.main {
     java.srcDir(generateFfm)
     java.destinationDirectory.set(layout.buildDirectory.dir("classes/java/main/$platform"))
 }
-val contractSources = listOf("rgn/GeometryValuesContract.java", "rgn/PlanarControlsContract.java", "rgn/GroundContract.java", "rgn/GroundParityContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
+val contractSources = listOf("rgn/TrajectoryContract.java", "rgn/GeometryValuesContract.java", "rgn/PlanarControlsContract.java", "rgn/GroundContract.java", "rgn/GroundParityContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
     "rgn/MovementCatalogueFfmContract.java",
     "rgn/VolumeProviderContract.java", "rgn/GroundImportContract.java", "rgn/SharedGeometryContract.java", "rgn/GeometryResourceContract.java", "rgn/MovementSourceFfmContract.java",
     "rgn/MovementSourceContract.java",
@@ -938,6 +945,10 @@ val contextContracts = listOf("values", "ownership", "journeys", "resources", "e
     bindingTest("testNavigationContext${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.NavigationContextContract", category = category)
 }
+val trajectoryContracts = listOf("values", "boundaries", "contracts", "resources", "consumers").map { category ->
+    bindingTest("testTrajectory${category.replaceFirstChar { it.uppercase() }}Java",
+        "rgn.TrajectoryContract", category = category)
+}
 val geometryValueContracts = listOf("vectors", "bounds", "frames", "contracts", "consumers").map { category ->
     bindingTest("testGeometryValues${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.GeometryValuesContract", category = category)
@@ -998,6 +1009,7 @@ bindingTest("testSteeringProgramPackage", "rgn.SteeringProgramContract", package
 val testSteeringRecipeJava = bindingTest("testSteeringRecipeJava", "rgn.SteeringRecipeContract")
 bindingTest("testSteeringRecipePackage", "rgn.SteeringRecipeContract", packaged = true)
 val testSteeringJava = bindingTest("testSteeringJava", "rgn.SteeringContract")
+bindingTest("testSteeringPhaseJava", "rgn.SteeringContract", category = "phase")
 bindingTest("testSteeringCompositionJava", "rgn.SteeringCompositionContract")
 bindingTest("testSteeringCompositionPackage", "rgn.SteeringCompositionContract", packaged = true)
 bindingTest("testSteeringModesJava", "rgn.SteeringModesContract")
@@ -1028,6 +1040,7 @@ tasks.named("check") {
     dependsOn(movementCatalogueFfmContracts)
     dependsOn(movementSourceFfmContracts)
     dependsOn(movementSourceContracts)
+    dependsOn(trajectoryContracts)
     dependsOn(geometryValueContracts)
     dependsOn(planarControlsContracts)
     dependsOn(rotationContracts)

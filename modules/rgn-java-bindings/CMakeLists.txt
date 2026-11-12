@@ -5,6 +5,7 @@ find_package(RGNKernel CONFIG REQUIRED)
 add_library(rgn_java SHARED src/main/cpp/transport/navigation.cpp src/main/cpp/transport/search_query.cpp src/main/cpp/transport/incremental_query.cpp src/main/cpp/transport/incremental_registry.cpp src/main/cpp/transport/search_registry.cpp src/main/cpp/transport/search_delegation.cpp src/main/cpp/transport/execution.cpp
     src/main/cpp/transport/navigation_profile.cpp src/main/cpp/transport/movement_catalogue.cpp src/main/cpp/transport/host_movement.cpp src/main/cpp/transport/navigation_request.cpp
     src/main/cpp/transport/navigation_context.cpp src/main/cpp/transport/navigation_stop.cpp
+    src/main/cpp/transport/movement/trajectory.cpp
     src/main/cpp/transport/source_composition.cpp src/main/cpp/transport/geometry/operations.cpp src/main/cpp/transport/geometry/ground_import.cpp src/main/cpp/transport/geometry/host_volume.cpp
     src/main/cpp/transport/movement_source.cpp
     src/main/cpp/transport/navigation_sections.cpp
@@ -87,6 +88,13 @@ endif()
 
 include(CTest)
 if(BUILD_TESTING)
+    add_executable(rgn_java_trajectory_contract src/test/cpp/trajectory_contract.cpp)
+    target_compile_features(rgn_java_trajectory_contract PRIVATE cxx_std_20)
+    target_link_libraries(rgn_java_trajectory_contract PRIVATE rgn_java Threads::Threads)
+    foreach(category values boundaries contracts resources consumers)
+        add_test(NAME "rgn.java-trajectory-${category}" COMMAND rgn_java_trajectory_contract "${category}")
+        set_tests_properties("rgn.java-trajectory-${category}" PROPERTIES TIMEOUT 30)
+    endforeach()
     add_executable(rgn_java_geometry_value_contract src/test/cpp/geometry_value_contract.cpp)
     target_compile_features(rgn_java_geometry_value_contract PRIVATE cxx_std_20)
     target_link_libraries(rgn_java_geometry_value_contract PRIVATE rgn_java RGN::Kernel)

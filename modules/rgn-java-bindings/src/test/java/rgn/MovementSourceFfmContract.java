@@ -270,22 +270,24 @@ public final class MovementSourceFfmContract {
             var world = RgnAgentWorldInput.allocate(lifetime);
             GeometryWire.write(RgnAgentWorldInput.revision(world), new Revision(7, 1));
             RgnAgentWorldInput.validate(
-                world, RgnValidatePhase.allocate((user, body, phase, bounds, available, used) -> {
-                    try {
-                        ++validations;
-                        if (duringValidation != null)
-                            duringValidation.run();
-                        var value = phase.reinterpret(RgnPhase.sizeof());
-                        require(body == 42 && RgnRevision.identity(RgnPhase.model(value)) == 4,
-                                "sorted model reaches physical validator");
-                        if (available == 0)
-                            return RgnNative.rgnWorkLimit();
-                        used.reinterpret(8).set(RgnNative.C_LONG_LONG, 0, 1);
-                        return RgnNative.rgnReady();
-                    } catch (Throwable error) {
-                        return failed(error);
-                    }
-                }, lifetime));
+                world,
+                RgnValidatePhase
+                    .allocate((user, body, phase, bounds, trajectory, available, used) -> {
+                        try {
+                            ++validations;
+                            if (duringValidation != null)
+                                duringValidation.run();
+                            var value = phase.reinterpret(RgnPhase.sizeof());
+                            require(body == 42 && RgnRevision.identity(RgnPhase.model(value)) == 4,
+                                    "sorted model reaches physical validator");
+                            if (available == 0)
+                                return RgnNative.rgnWorkLimit();
+                            used.reinterpret(8).set(RgnNative.C_LONG_LONG, 0, 1);
+                            return RgnNative.rgnReady();
+                        } catch (Throwable error) {
+                            return failed(error);
+                        }
+                    }, lifetime));
             var bindings = RgnAgentWorldBindings.allocate(lifetime);
             RgnAgentWorldBindings.world(bindings, world);
             require(RgnNative.rgnAgentRequestBindWorld(request, RgnNative.rgnAgentCurrentWorld(),

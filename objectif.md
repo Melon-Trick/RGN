@@ -77,6 +77,69 @@ supprimer du périmètre parce que les démonstrations existantes passent.
 
 #### Validation et stockage
 
+#### Décision de raccord retenue avant implémentation
+
+ABI 18 : ajouter le token d'emprunt explicite à RgnValidatePhase, sans changer
+les layouts des hosts. Tous ses producteurs/consommateurs C sont migrés ensemble.
+Java garde son callback fonctionnel d'enveloppe et ajoute WithTrajectory, dont
+l'overload typé permet une lambda/classe nécessitant cette vue ; un appel sans
+trajectoire à cette variante refuse Unsupported, jamais un succès. Le transport
+sélectionne ce rôle explicite : les validateurs d'enveloppe ne paient pas une
+arena/slots inutilisés à chaque arête. Pas de réflexion ou lookup par appel,
+ni de recherche ambiante d'une trajectoire courante.
+
+Extraire ScopedTrajectory du steering dans le transport mouvement et le composer
+avec SourceScope (mêmes tokens/work/scratch et erreurs latched). Les exports
+steering sample/bounds restent consommés et délèguent au mécanisme commun.
+Info, sample complet, bounds et checkAnchorBoundary ont des exports de rôle,
+trois records fixes (info/frontière/check) et des tags fermés pour détails natifs,
+refus/couverture. Le sample réutilise RgnHostMovementSample, contact inclus.
+Les erreurs de protocole sont distinctes du résultat natif ; un check conserve
+ses diagnostics même en refus. Il ne certifie que le point de référence, pas
+le corps, les contacts ou une autorité. Les calculs restent ceux du kernel.
+
+La vue Java réutilise SearchCallback/QueryContext avec slots fixes réemployés
+dans une arena confinée, invalidée au retour. La vue publique n'est pas un owner
+closeable ; le scope interne ferme les slots/scratch. Les queries suspendent
+l'emprunt et le contexte exposé pendant les appels de modèle/pose : une récursion
+refuse. Les erreurs de budget/allocation/callback ignorées sont latched avant
+d'accepter le statut du validateur. Le travail déclaré par le callback s'ajoute
+aux crédits déjà consommés par les queries ; aucun reset ou double comptage.
+
+Choix motivés par quatre sources primaires indépendantes consultées :
+[OMPL State/Motion validity](https://ompl.kavrakilab.org/stateValidation.html)
+sépare validité d'état, mouvement et géométrie hôte (RGN ne reprend pas son défaut
+AllValid) ; [Oracle MemorySegment 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/MemorySegment.html)
+définit confinement/durée de vie ; [Arrow C Data Interface](https://arrow.apache.org/docs/format/CDataInterface.html)
+illustre les frontières ABI et propriété explicite sans dépendance à sa lib ;
+[Core Guidelines R.1](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii)
+justifie un scope RAII emprunté. Ces textes ne prouvent pas notre code ni une
+collision ; les contrats RGN et tests restent l'autorité sur ses garanties.
+Alternatives écartées : copier/échantillonner une trajectoire en Java, créer un
+handle persistant ou un second framework, dupliquer le scope du steering,
+ou remplacer la validation du mouvement par ses seules extrémités.
+
+Limites assumées : callbacks coopératifs, pas de préemption du temps hôte ni de
+garantie sur les allocations Java externes. Scope et slots O(1), sans modèle
+dupliqué ; le travail/mémoire des queries restent ceux du kernel et des callbacks.
+La subdivision native de frontière peut demander O(2^D) queries et O(D) scratch,
+sous les quotas existants ; aucun budget par défaut ajouté pour la faire réussir.
+
+Précision mémoire nécessaire : WorkContext.memory est une arena monotone, pas
+directement QuotaResource. Ne pas deviner un refus de quota par dynamic_cast de
+cette arena. QuotaResource émettra LimitExceeded, dérivée de std::bad_alloc,
+seulement pour son propre plafond ; ses flags/tailles et les catch existants de
+bad_alloc gardent leur contrat. Les bridges distinguent cette exception d'un
+bad_alloc de l'upstream. Tests directs des plafonds, passage par arena et échec
+upstream, puis ressources des scopes partagés. Alternatives écartées : introspecter
+une chaîne de ressources ou confondre tout bad_alloc avec un quota local.
+Sources indépendantes consultées :
+[draft C++ bad_alloc/PMR](https://eel.is/c++draft/mem.res.monotonic.buffer.mem),
+[Core Guidelines gestion d'erreur/RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii),
+[libc++ memory_resource](https://github.com/llvm/llvm-project/blob/main/libcxx/src/memory_resource.cpp).
+La norme décrit la propagation depuis l'upstream ; libc++ est une implémentation
+de comparaison, pas notre dépendance ni une preuve pour MinGW/libstdc++.
+
 Avant tests, scope exact dans tools/test/DEVELOPMENT.md : trois à cinq catégories
 significatives par comportement et seules régressions directes. Prévoir un
 mouvement hôte dont l'intérieur diffère des seules extrémités, queries à plusieurs
@@ -95,3 +158,13 @@ préserver steering.txt et foxglove. Retirer les exécutables de tests devenus
 inactifs après qualification en conservant les objets et bibliothèques.
 Archiver le résultat dans docs/, commit/push segmentés, puis remplacer entièrement
 ce bloc par la prochaine tâche. Ne pas réduire l'objectif global.
+
+Précision de relecture avant clôture : seules les réponses géométriques refused/
+unsupported restent non terminales pour une validation indépendante. Les erreurs
+invalidInput/invalidSettings/missingData/phaseLimit sont aussi latched, comme les
+erreurs de ressources/cohérence. Un modèle dont un sample manque et un check de
+frontière aux paramètres invalides ne doivent pas devenir READY si le validateur
+ignore leur erreur. Ajouter ces cas à TrajectoryContract contracts, puis rejouer
+les cinq catégories et régressions directes affectées sur les deux OS. Les trois
+contrôles QuotaResource déjà qualifiés ne changent pas. La correction reste dans
+le scope P44b ; pas de nouveau mécanisme ni budget.

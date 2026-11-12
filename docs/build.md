@@ -14170,3 +14170,98 @@ secondaire. Le stockage build reste d'environ **3,65 Go**.
 Cette simplification prépare les raccords réels de l'[audit mouvements](kernel.md#movement-binding-parity),
 sans fermer ses écarts ni le backlog global 17/22.
 [Décisions, alternatives et sources](architecture.md#jextract-record-selection).
+
+
+<a id="shared-physical-trajectory"></a>
+## Validation physique avec trajectoire native — T172 P44b
+
+U03/U04/U19/U25 : MovementValidator.WithTrajectory reçoit pendant son callback
+la trajectoire réellement préparée par C++, avec source/modèle/corps/durée,
+sample complet (position/vitesse/accélération/hostState/contact/support), bounds
+d'intervalle, checkAnchorBoundary et QueryContext work/scratch. Les validateurs
+d'enveloppe existants conservent leur interface et n'allouent pas ces slots.
+WithTrajectory appelé sans vue refuse UNSUPPORTED. Les queries ne publient
+aucun mouvement et ne donnent aucune autorité. Le check de sphère porte seulement
+sur la référence ; l'hôte certifie toujours le corps/contact/mouvement complet.
+[Choix, alternatives, sources et limites](architecture.md#shared-physical-trajectory).
+
+ABI **18** : RgnValidatePhase reçoit un argument trajectory entre bounds et
+available. Recompiler ET migrer les consommateurs C ; aucun ancien callback ne
+doit être réutilisé avec cette signature. Les layouts des hosts sont conservés.
+Trois records/13 champs sont ajoutés au probe C/FFM, ainsi que quatre exports,
+28 constantes et leurs sélections jextract. Il y a **444 Java générés par OS** ;
+fichier d'arguments **51 002 octets**, cap inchangé **65 536**, marge **14 534**. Aucun SDK ni outil distant n'est téléchargé pour ce lot.
+
+Le scope emprunté natif commun remplace celui local au steering. Les exports
+steering historiques délèguent au même mécanisme. SourceScope porte les crédits,
+scratch et erreurs latched ; un refus ignoré de quota ou une récursion dans le
+modèle ne peut pas produire READY. La vue Java n'est pas closeable ; son owner
+interne ferme les slots et invalide la mémoire empruntée au retour. Les queries
+suspendent l'accès pendant les appels de modèle/pose. Validation.work compte
+uniquement le travail hôte supplémentaire : les queries ont déjà consommé les
+crédits du grant natif. Aucun budget renouvelé ou travail compté deux fois.
+
+**Qualification Windows/Linux x64 avec JDK25, arbres et outils locaux :**
+
+| Contrôles ciblés | Windows | Linux |
+| --- | ---: | ---: |
+| QuotaResource : limits/arenas/upstream | 3/3 | 3/3 |
+| C : trajectory values/boundaries/contracts/resources/consumers | 5/5 | 5/5 |
+| C : steering-phase, profile-steering physics/resources, movement-source contracts | 4/4 | 4/4 |
+| Tâches JVM : cinq Trajectory et dix régressions directes | 15/15 | 15/15 |
+
+Soit **24 CTests et 30 tâches JVM**, pas une campagne globale. Le corpus inclut
+une courbe dont les endpoints rentrent dans une sphère mais l'intérieur sort,
+un cas de couverture indéterminée distinct d'une preuve, révision périmée,
+sample/intervalle/contact complets, expiration/mauvais thread/scratch échappé,
+exception hôte, récursion réelle depuis un modèle opaque et données de sample
+manquantes. Les paramètres invalides de frontière restent des diagnostics natifs
+mais ne permettent pas de publier READY. Un callback qui
+ignore work/scratch refusés ne crée pas de plan utilisable. Les consommateurs
+Ground/Volume/mixte statiques et incrémentaux conservent la validation physique
+hôte et vont jusqu'aux commandes/reçus d'exécution. Ce lot ne qualifie pas Paper,
+Studio ni tous les mouvements, et ne promet pas une collision par échantillonnage.
+
+Commandes natives après construction explicite des cibles nécessaires :
+ctest --test-dir build/gradle/products/rgn-kernel/native/<OS> -R '^rgn[.]quota-'
+et ctest --test-dir build/gradle/products/rgn-java-bindings/native/<OS> -R
+'^rgn[.]java-(trajectory-(values|boundaries|contracts|resources|consumers)|steering-phase-contract|profile-steering-(physics|resources)|movement-source-contracts)$',
+avec --output-on-failure. Les cibles sont rgn.quota-contracts,
+rgn_java_trajectory_contract, rgn_java_steering_phase_contract,
+rgn_java_profile_steering_contract et rgn_java_movement_source_contract.
+
+Les quinze tâches JVM sont testTrajectory{Values,Boundaries,Contracts,Resources,
+Consumers}Java, testSteeringPhaseJava, testSteeringProgramPhaseJava,
+testSteeringRecipePhaseJava, testNavigationContextJourneysJava,
+testSourceCompositionChainJava, testMovementSourceFfmCompositionJava,
+testSearchQueryResourcesJava, testIncrementalQueryResourcesJava,
+testVolumeProviderResourcesJava et testNativeAbiJava. Développer les noms avec
+:rgn-java-bindings: ; utiliser -x :rgn-java-bindings:buildNative
+-x :rgn-java-bindings:generateFfm --offline --console=plain après génération et
+build natif explicites. Linux ajoute --project-cache-dir build/gradle/root/cache.
+NativeAbiJava vérifie les layouts et le refus de la bibliothèque incompatible.
+Les quinze objets de fixtures C/C++ migrées compilent sur chaque OS sans relinker
+leurs exécutables hors scope. Les changements se limitent à la signature commune
+et à l'argument de son appel direct dans le test group ; aucune assertion affaiblie.
+
+C++ : formatter épinglé 22.1.8 write puis check, 536 fichiers possédés, aucun
+format restant. Naming ciblé : 25 fichiers couverts par 21 unités de compilation,
+aucun non-parsé ni diagnostic après correction de l'appel direct group ; les
+511 fichiers hors scope ne sont pas annoncés audités. Java : neuf fichiers,
+format/tokens/idempotence vérifiés, types qualifiés seulement dans les imports.
+Après le garde final des erreurs
+invalidInput/invalidSettings/missingData/phaseLimit, les neuf CTests et quinze
+tâches JVM affectés sont rejoués par OS ; QuotaResource inchangé reste qualifié
+par ses trois contrôles précédents. Les anciens scopes de steering sont retirés,
+pas conservés comme chemin dormant.
+
+Les objets/bibliothèques/outils sont réutilisés, sans nouvelle copie SDK ni archive
+de preuve. Les dix exécutables de ce scope désormais terminé sont retirés après
+contrôle des chemins/parents/PE-ELF et absence de processus actifs ; **1 525 347
+octets** retirés lors de la première passe. Les huit binaires relinkés pour
+le dernier garde sont retirés à nouveau après qualification. Les probes ABI restent disponibles et les cibles de tests restent
+relinkables depuis leurs objets. Build reste à **3 653 660 929 octets logiques**
+(3,65 Go). FlameGraphs, profils agrégés et steering.txt sont préservés. Aucun
+gain de performance déduit de ces contrôles fonctionnels.
+L'[audit movement](kernel.md#movement-binding-parity) garde ouverts engagements,
+préparation directe et diagnostics complets ; backlog global toujours 17/22.

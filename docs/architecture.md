@@ -7440,3 +7440,56 @@ encodées ; aucune promesse de vitesse Clang/FFM ou de RAM déduite de ces octet
 Les sorties et outils réutilisent leurs emplacements possédés ; les empreintes
 ne créent ni archive, ni SDK, ni copie du généré sur le PC.
 [Validation](build.md#jextract-record-selection), [audit des écarts](kernel.md#movement-binding-parity).
+
+
+<a id="shared-physical-trajectory"></a>
+## Trajectoire physique empruntée commune — T172 P44b
+
+U03/U04/U19/U25 demandent que Java consomme les vrais modèles C++ et puisse
+valider leur mouvement complet. L'ancien callback RgnValidatePhase transmettait
+seulement phase et enveloppe globale. Le sample/bounds du steering fournissait
+un précédent utile, mais sa mécanique locale ne devait pas être dupliquée.
+
+Décision : ABI 18 avec token explicite dans RgnValidatePhase ; TrajectoryScope
+commun dans transport/movement, composé avec SourceScope. Pas de handle conservé,
+registre ou copie de modèle/trajectoire. Les exports steering toujours consommés
+délèguent au même scope ; leur ancienne implémentation locale est retirée.
+La query suspend le token exposé pendant les appels de modèle/pose. Le contexte
+partage crédits et scratch ; erreurs de ressource/cohérence ignorées par l'hôte
+restent latched avant acceptation de READY. InvalidInput/invalidSettings,
+missingData et phaseLimit sont aussi terminaux ; seuls refused/unsupported
+restent des diagnostics géométriques non terminaux. La cause d'un refus PMR
+est conservée par le [petit correctif de support](kernel.md#quota-failure-cause).
+
+Java garde MovementValidator pour les validateurs d'enveloppe et ajoute le rôle
+fonctionnel WithTrajectory, sans arena de query pour les consommateurs historiques.
+Sa vue typée MovementTrajectory expose source/modèle/corps/durée, sample complet
+avec contact/support, bounds d'intervalle et checkAnchorBoundary. Le scope interne
+ferme ses slots/scratch ; la vue n'est pas closeable et refuse après retour,
+hors thread ou pendant une query. Pas de token brut dans l'API publique Java.
+Le travail déclaré par le callback représente seulement son travail supplémentaire,
+car les queries ont déjà consommé le grant natif. Aucun reset ou double comptage.
+
+Les trois nouveaux records sont fixes, avec détails MovementStatus et diagnostics
+de refus/couverture distincts du statut wire projeté. Un sample/bounds n'a de valeur
+que READY ; un check peut conserver son diagnostic en refus. La frontière ne porte
+que sur le point de référence, jamais sur le corps, ses contacts ou une autorité.
+Le validateur hôte reste responsable de sa preuve physique sur tout le mouvement.
+
+Sources primaires indépendantes consultées avant code :
+[OMPL, State/Motion validity](https://ompl.kavrakilab.org/stateValidation.html)
+sépare validité d'état et mouvement et rappelle le rôle de la géométrie hôte ;
+[Oracle, MemorySegment 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/MemorySegment.html)
+définit confinement et lifetime ; [Arrow C Data Interface](https://arrow.apache.org/docs/format/CDataInterface.html)
+fournit un exemple de frontière ABI avec ownership explicite ;
+[Core Guidelines R.1](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii)
+justifie la libération par scope. Aucun code, défaut AllValid ou dépendance à ces
+bibliothèques n'est repris. Ces textes motivent les choix, les tests vérifient RGN.
+
+Alternatives écartées : échantillonner/copier en Java, handle persistant, accès
+ambiant à une trajectoire courante, second framework de callbacks ou validation
+réduite aux endpoints. Scope/slots O(1) hors travail des queries, VM et allocations
+hôtes ; pas de croissance de slots par query. La frontière native peut demander
+O(2^D) queries et O(D) scratch sous quotas existants. Les callbacks restent
+coopératifs, sans préemption des allocations ou du temps hôte. Aucun gain de
+latence/RSS revendiqué. [Qualification](build.md#shared-physical-trajectory).

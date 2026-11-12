@@ -124,6 +124,7 @@ struct Fixture {
                               uint64_t body,
                               const RgnPhase* phase,
                               const RgnBounds* bounds,
+                              uint64_t trajectoryToken,
                               uint64_t,
                               uint64_t* work) {
         auto& self = *static_cast<Fixture*>(user);

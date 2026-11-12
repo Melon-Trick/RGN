@@ -236,6 +236,7 @@ struct Host {
                               uint64_t body,
                               const RgnPhase* phase,
                               const RgnBounds*,
+                              uint64_t trajectoryToken,
                               uint64_t available,
                               uint64_t* used) {
         auto& host = *static_cast<Host*>(user);

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "avoidance_snapshot.h"
 #include "navigation_profile.h"
-#include "borrow_token.h"
+#include "movement/trajectory.h"
 #include "declared_input.h"
 #include "execution_proposal.h"
 #include "steering_wire.h"
@@ -22,52 +22,6 @@ using namespace rgn_java::steering_wire;
 bool validRevision(RgnRevision value) noexcept {
     return value.identity && value.revision;
 }
-struct TrajectoryBorrow {
-    uint64_t token;
-    MovementTrajectory& trajectory;
-};
-thread_local TrajectoryBorrow* activeTrajectory{};
-
-class ScopedTrajectory {
-public:
-    ScopedTrajectory(uint64_t token, MovementTrajectory& trajectory) noexcept
-        : borrowed_{token, trajectory} {
-        activeTrajectory = &borrowed_;
-    }
-    ScopedTrajectory(const ScopedTrajectory&) = delete;
-    ScopedTrajectory& operator=(const ScopedTrajectory&) = delete;
-    ~ScopedTrajectory() {
-        activeTrajectory = nullptr;
-    }
-
-private:
-    TrajectoryBorrow borrowed_;
-};
-
-template <class Output, class Read>
-RgnStatus queryTrajectory(uint64_t token, Output* output, Read&& read) noexcept {
-    if (!output)
-        return rgnInvalid;
-    *output = {};
-    if (!activeTrajectory || activeTrajectory->token != token)
-        return rgnStale;
-    // Sampling may call a host pose program. Hide this O(1) borrow during
-    // the query so the pose callback cannot recursively sample the same token.
-    struct RestoreBorrow {
-        TrajectoryBorrow* value;
-        ~RestoreBorrow() {
-            activeTrajectory = value;
-        }
-    } borrow{std::exchange(activeTrajectory, nullptr)};
-    try {
-        return read(borrow.value->trajectory, *output);
-    } catch (const std::bad_alloc&) {
-        return rgnAllocationFailure;
-    } catch (...) {
-        return rgnCallbackFailure;
-    }
-}
-
 struct LocomotionWire {
     LocomotionWire(const SteeringLocomotionInput& input, SourceRevision frame) noexcept
         : value{wireObservation(input.observation),
@@ -195,15 +149,15 @@ public:
                                             MovementTrajectory& trajectory,
                                             SourceRevision permit,
                                             WorkContext& context) override {
-        if (!boundary_ || activeTrajectory)
+        if (!boundary_ || TrajectoryScope::busy())
             return MovementStatus::unsupported;
-        const auto token = borrowToken();
+        const TrajectoryScope borrowed(trajectory, candidate, source_, context);
+        const auto token = borrowed.token();
         if (!token)
             return MovementStatus::numericRange;
         const LocomotionWire request(input, frame_);
         const auto phase = wire(candidate);
         const auto revision = wireRevision(permit);
-        const ScopedTrajectory borrowed(token, trajectory);
         uint64_t spent{};
         const auto status = boundary_(host_.user,
                                       &request.value,
@@ -212,7 +166,7 @@ public:
                                       &revision,
                                       context.work.limit() - context.work.used(),
                                       &spent);
-        return context.work.consume(spent) ? movementCallbackStatus(status)
+        return context.work.consume(spent) ? movementCallbackStatus(borrowed.outcome(status))
                                            : MovementStatus::workLimit;
     }
 
@@ -305,25 +259,26 @@ MovementBodyCheck rgn_java::validateHostSteering(const SteeringLocomotionInput& 
                                                  SourceRevision frame,
                                                  RgnValidateSteeringPhase validate,
                                                  void* user) {
-    if (!validate || activeTrajectory)
+    if (!validate || TrajectoryScope::busy())
         return {MovementStatus::unsupported, MovementRefusal::capability, {}, source};
-    const auto token = borrowToken();
+    const TrajectoryScope borrowed(trajectory, candidate, source, context);
+    const auto token = borrowed.token();
     if (!token)
         return {MovementStatus::numericRange, {}, {}, source};
     const LocomotionWire request(input, frame);
     const auto phase = wire(candidate);
-    const ScopedTrajectory borrowed(token, trajectory);
     RgnSteeringPhaseProof proof{};
     uint64_t spent{};
-    const auto status = validate(user,
-                                 &request.value,
-                                 &phase,
-                                 token,
-                                 &proof,
-                                 context.work.limit() - context.work.used(),
-                                 &spent);
+    const auto callbackStatus = validate(user,
+                                         &request.value,
+                                         &phase,
+                                         token,
+                                         &proof,
+                                         context.work.limit() - context.work.used(),
+                                         &spent);
     if (!context.work.consume(spent))
         return {MovementStatus::workLimit, {}, {}, source};
+    const auto status = borrowed.outcome(callbackStatus);
     if (status != rgnReady)
         return {movementCallbackStatus(status),
                 status == rgnCollision ? MovementRefusal::collision : MovementRefusal::none,
@@ -933,31 +888,6 @@ extern "C" RgnStatus rgnSteeringPublishWorld(RgnPlan* plan, RgnRevision source, 
     if (!world)
         return rgnUnsupported;
     return world->publish(revision(source), revision(frame)) ? rgnReady : rgnInvalid;
-}
-
-extern "C" RgnStatus
-rgnSteeringTrajectorySample(uint64_t token, double time, RgnReferenceSample* output) {
-    return queryTrajectory(token, output, [&](auto& trajectory, auto& out) {
-        const auto result = trajectory.sample(time);
-        if (result.status == MovementStatus::ready) {
-            const auto& sample = result.sample;
-            out = {wire(sample.position),
-                   wire(sample.velocity),
-                   wire(sample.acceleration),
-                   sample.hostState};
-        }
-        return wire(result.status);
-    });
-}
-
-extern "C" RgnStatus
-rgnSteeringTrajectoryBounds(uint64_t token, double begin, double end, RgnBounds* output) {
-    return queryTrajectory(token, output, [&](auto& trajectory, auto& out) {
-        const auto result = trajectory.bounds(begin, end);
-        if (result.bounds)
-            out = {wire(result.bounds->minimum()), wire(result.bounds->maximum())};
-        return wire(result.status);
-    });
 }
 
 namespace {
