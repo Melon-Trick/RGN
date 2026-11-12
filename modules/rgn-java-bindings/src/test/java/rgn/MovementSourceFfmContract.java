@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+import rgn.movement.MovementDescription;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.nio.file.Path;
@@ -61,9 +62,9 @@ public final class MovementSourceFfmContract {
             throw new AssertionError(text);
     }
     static MovementCatalogue catalogue() {
-        var physical = new MovementCatalogue.Description(
-            100, 100, 100, 10, 1, 0, 0, MovementMetric.SPATIAL, Contact.ENDPOINT_SUPPORT,
-            EndpointSupport.FORBIDDEN, OptionalDouble.of(100), false, Optional.empty());
+        var physical = new MovementDescription(100, 100, 100, 10, 1, 0, 0, MovementMetric.SPATIAL,
+                                               Contact.ENDPOINT_SUPPORT, EndpointSupport.FORBIDDEN,
+                                               OptionalDouble.of(100), false, Optional.empty());
         var generation = new MovementCatalogue.Generation(100, List.of(1.0));
         var rows = List.of(
             new MovementCatalogue.Entry(

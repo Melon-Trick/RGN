@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+import rgn.movement.MovementDescription;
 import java.nio.file.Path;
 import java.lang.foreign.MemorySegment;
 import java.util.ArrayList;
@@ -56,7 +57,7 @@ public final class GenericPreparationContract {
         return new State(new Vec3(x, 0, 0), VELOCITY, OptionalLong.empty(), 8);
     }
     private static MovementCatalogue catalogue(HostMovementModel host, boolean pose) {
-        var description = new MovementCatalogue.Description(
+        var description = new MovementDescription(
             10, 20, 10, 10, 1, 0, 0, MovementMetric.SPATIAL, Contact.ENDPOINT_SUPPORT,
             EndpointSupport.FORBIDDEN, OptionalDouble.empty(), pose, Optional.empty());
         MovementCatalogue.Definition definition =

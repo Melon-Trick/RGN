@@ -15396,3 +15396,21 @@ contextes/plans/sessions/engagements et leurs consommateurs ensemble. Les racine
 Java historiques et codecs C encore consommés n'ont pas été cachés par une
 passerelle ; leur retrait reste requis. Le grand DSL, sampler public et checks
 physiques riches restent ouverts. Backlog **17/22**, P46 et objectif actifs.
+
+<a id="common-movement-description"></a>
+## Déclaration de mouvement commune au binding
+
+T172 P46, U03/U14/U25 : MovementDescription est maintenant le record commun de
+rgn.movement. Le catalogue ne possède plus un type de déclaration imbriqué alors
+que création autonome et catalogue consomment les mêmes paramètres. Les champs,
+optionnels et validations null restent identiques ; les règles numériques sont
+celles du kernel. MovementCatalogue.Declared/EntryInfo et le codec encore actif
+consomment ce record. Les quatre contrats de préparation/source/catalogue sont
+migrés ; aucun alias de l'ancien type n'est conservé.
+
+Les cinq catégories publiques MovementCatalogue{Composition,Contracts,Resources,
+Ownership,Publication}Java passent sur Windows et Linux, **10/10** contrôles,
+avec compilation de tous leurs consommateurs Java. Il s'agit d'une extraction
+de données commune, sans changement d'ABI C25/JNI1, ni de l'algorithme natif.
+Pas de campagne noyau, Studio ou Paper. Le choix et les alternatives appartiennent
+à l'[architecture des propriétaires JNI](architecture.md#jni-movement-owners).

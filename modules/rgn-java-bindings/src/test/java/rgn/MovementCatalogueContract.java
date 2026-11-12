@@ -34,7 +34,7 @@ import rgn.movement.MovementMetric;
 import rgn.movement.catalogue.MovementCatalogue;
 import rgn.movement.catalogue.MovementCatalogue.CatalogueException;
 import rgn.movement.catalogue.MovementCatalogue.Declared;
-import rgn.movement.catalogue.MovementCatalogue.Description;
+import rgn.movement.MovementDescription;
 import rgn.movement.catalogue.MovementCatalogue.Entry;
 import rgn.movement.catalogue.MovementCatalogue.Generation;
 import rgn.movement.catalogue.MovementCatalogue.Hosted;
@@ -76,11 +76,12 @@ public final class MovementCatalogueContract {
             require(error.report().status() == expected, "planning refusal " + error.report());
         }
     }
-    private static Description description(boolean flying) {
-        return new Description(100, 100, 100, 10, 1, 0, 0, MovementMetric.SPATIAL,
-                               flying ? Contact.ENDPOINT_SUPPORT : Contact.CONTINUOUS_SUPPORT,
-                               flying ? EndpointSupport.FORBIDDEN : EndpointSupport.REQUIRED,
-                               OptionalDouble.of(100), false, Optional.empty());
+    private static MovementDescription description(boolean flying) {
+        return new MovementDescription(
+            100, 100, 100, 10, 1, 0, 0, MovementMetric.SPATIAL,
+            flying ? Contact.ENDPOINT_SUPPORT : Contact.CONTINUOUS_SUPPORT,
+            flying ? EndpointSupport.FORBIDDEN : EndpointSupport.REQUIRED, OptionalDouble.of(100),
+            false, Optional.empty());
     }
     private static Entry entry(String key, long model, long revision) {
         return new Entry(key, new Declared(new Revision(model, revision), description(false)),
@@ -316,9 +317,9 @@ public final class MovementCatalogueContract {
                 "copied snapshot outlives native owners");
         var transfer = new GravityTransfer(new Interval(0, 10), new Interval(-10, 0),
                                            new Interval(0, 10), new Interval(-10, 0));
-        var rich = new Description(100, 100, 100, 10, 2, 3, 4, MovementMetric.GRAVITY_PLANE,
-                                   Contact.TAKEOFF_AND_LANDING, EndpointSupport.REQUIRED,
-                                   OptionalDouble.empty(), true, Optional.of(transfer));
+        var rich = new MovementDescription(100, 100, 100, 10, 2, 3, 4, MovementMetric.GRAVITY_PLANE,
+                                           Contact.TAKEOFF_AND_LANDING, EndpointSupport.REQUIRED,
+                                           OptionalDouble.empty(), true, Optional.of(transfer));
         MovementCatalogue.EntryInfo snapshot;
         try (var source =
                  catalogue(List.of(new Entry("rich", new Declared(new Revision(8, 1), rich),
@@ -557,13 +558,13 @@ public final class MovementCatalogueContract {
                                       new Generation(0, List.of(2.0))));
                 continue;
             }
-            var description =
-                new Description(40, 100, 20, 2, 1, 0, 0, MovementMetric.SPATIAL,
-                                index == 0 ? Contact.CONTINUOUS_SUPPORT : Contact.ENDPOINT_SUPPORT,
-                                index == 0   ? EndpointSupport.REQUIRED
-                                : index == 1 ? EndpointSupport.FORBIDDEN
-                                             : EndpointSupport.ANY,
-                                OptionalDouble.of(100), false, Optional.empty());
+            var description = new MovementDescription(
+                40, 100, 20, 2, 1, 0, 0, MovementMetric.SPATIAL,
+                index == 0 ? Contact.CONTINUOUS_SUPPORT : Contact.ENDPOINT_SUPPORT,
+                index == 0   ? EndpointSupport.REQUIRED
+                : index == 1 ? EndpointSupport.FORBIDDEN
+                             : EndpointSupport.ANY,
+                OptionalDouble.of(100), false, Optional.empty());
             entries.add(new Entry(keys.get(index),
                                   new Declared(new Revision(index == 0   ? 3
                                                             : index == 1 ? 5

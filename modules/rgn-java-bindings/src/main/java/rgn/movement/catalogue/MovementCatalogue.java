@@ -5,14 +5,10 @@ import java.util.List;
 import java.util.Arrays;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.OptionalDouble;
 import rgn.internal.runtime.movement.catalogue.NativeMovementCatalogue;
-import rgn.movement.Contact;
-import rgn.movement.EndpointSupport;
-import rgn.movement.GravityTransfer;
+import rgn.movement.MovementDescription;
 import rgn.movement.MovementModel;
 import rgn.internal.runtime.movement.NativeMovementModel;
-import rgn.movement.MovementMetric;
 import rgn.navigation.configuration.MovementRequest;
 import rgn.support.Revision;
 import rgn.support.Status;
@@ -20,24 +16,10 @@ import rgn.support.Status;
 /** Immutable native availability, independent of each profile's explicit selection.
  * Close all shares/selections. Hosted models remain caller-owned and close last. */
 public interface MovementCatalogue extends AutoCloseable {
-    /** Current native cubic interpreter parameters, not a named game action. */
-    record Description(double maximumSpeed, double maximumAcceleration, double maximumRange,
-                       double maximumDuration, double costPerSecond, double fixedCost, int priority,
-                       MovementMetric metric, Contact contact, EndpointSupport endpoints,
-                       OptionalDouble maximumControlAcceleration, boolean poseFromWorld,
-                       Optional<GravityTransfer> transfer) {
-        public Description {
-            Objects.requireNonNull(metric);
-            Objects.requireNonNull(contact);
-            Objects.requireNonNull(endpoints);
-            Objects.requireNonNull(maximumControlAcceleration);
-            Objects.requireNonNull(transfer);
-        }
-    }
     sealed interface Definition permits Declared, Hosted {
         Revision revision();
     }
-    record Declared(Revision revision, Description description) implements Definition {
+    record Declared(Revision revision, MovementDescription description) implements Definition {
         public Declared {
             Objects.requireNonNull(revision);
             Objects.requireNonNull(description);
@@ -63,7 +45,7 @@ public interface MovementCatalogue extends AutoCloseable {
     }
     /** Copied inspection, no borrowed native memory or manufactured hosted handle. */
     record EntryInfo(String key, Revision model, Generation generation,
-                     Optional<Description> description) {
+                     Optional<MovementDescription> description) {
         public boolean hosted() { return description.isEmpty(); }
     }
     /** Trusted profile setup only; requests cannot supply this definition block. */

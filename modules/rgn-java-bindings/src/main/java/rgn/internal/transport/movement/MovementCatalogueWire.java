@@ -28,7 +28,7 @@ import rgn.movement.GravityTransfer;
 import rgn.movement.GravityTransfer.Interval;
 import rgn.movement.catalogue.MovementCatalogue.Definition;
 import rgn.movement.catalogue.MovementCatalogue.Declared;
-import rgn.movement.catalogue.MovementCatalogue.Description;
+import rgn.movement.MovementDescription;
 import rgn.movement.catalogue.MovementCatalogue.Entry;
 import rgn.movement.catalogue.MovementCatalogue.EntryInfo;
 import rgn.movement.catalogue.MovementCatalogue.Generation;
@@ -195,13 +195,13 @@ public final class MovementCatalogueWire {
             values.add(pointer.getAtIndex(JAVA_DOUBLE, index));
         var description =
             RgnMovementCatalogueEntry.externalModel(input) != 0
-                ? Optional.<Description>empty()
+                ? Optional.<MovementDescription>empty()
                 : Optional.of(description(RgnMovementCatalogueEntry.description(input)));
         return new EntryInfo(
             key, GeometryWire.revision(RgnMovementCatalogueEntry.model(input)),
             new Generation(RgnMovementGeneration.maximumDistance(generation), values), description);
     }
-    private static Description description(MemorySegment input) {
+    private static MovementDescription description(MemorySegment input) {
         var pointer = RgnMovementDescription.transfer(input);
         var transfer = Optional.<GravityTransfer>empty();
         if (!pointer.equals(MemorySegment.NULL)) {
@@ -212,7 +212,7 @@ public final class MovementCatalogueWire {
                                     interval(RgnMovementTransfer.initialChange(data)),
                                     interval(RgnMovementTransfer.terminalChange(data))));
         }
-        return new Description(
+        return new MovementDescription(
             RgnMovementDescription.maximumSpeed(input),
             RgnMovementDescription.maximumAcceleration(input),
             RgnMovementDescription.maximumRange(input),
