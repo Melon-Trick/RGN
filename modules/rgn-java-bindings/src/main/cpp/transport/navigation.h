@@ -19,7 +19,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 14
+    rgnAbiCurrent = 15
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -5198,6 +5198,53 @@ typedef struct RgnGroundPolygon {
 typedef struct RgnGroundCorner {
     uint32_t vertex, neighbor, hasNeighbor, reserved;
 } RgnGroundCorner;
+enum {
+    rgnMeshImportUnavailable = 0,
+    rgnMeshImportImported,
+    rgnMeshImportEmpty,
+    rgnMeshImportInvalidInput,
+    rgnMeshImportInvalidSettings,
+    rgnMeshImportPrecisionLoss,
+    rgnMeshImportNumericRange,
+    rgnMeshImportWorkLimit,
+    rgnMeshImportVertexLimit,
+    rgnMeshImportPolygonLimit,
+    rgnMeshImportCornerLimit,
+    rgnMeshImportRetainedMemoryLimit,
+    rgnMeshImportAllocationFailure,
+    rgnMeshImportResourceFailure
+};
+enum {
+    rgnMeshImportIssueNone = 0,
+    rgnMeshImportIssueRevision,
+    rgnMeshImportIssueFrame,
+    rgnMeshImportIssueSettings,
+    rgnMeshImportIssueVertex,
+    rgnMeshImportIssuePolygon,
+    rgnMeshImportIssueCorner,
+    rgnMeshImportIssueEdge
+};
+typedef struct RgnGroundMeshImportInput {
+    RgnRevision revision;
+    RgnVec3 origin;
+    uint32_t up, reserved;
+    const RgnGroundMeshSettings* settings;
+    const RgnVec3* vertices;
+    const RgnGroundPolygon* polygons;
+    const RgnGroundCorner* corners;
+    uint64_t vertexCount, polygonCount, cornerCount;
+    uint64_t work, inputBytes, retainedBytes, maximumVertices, maximumPolygons, maximumCorners;
+} RgnGroundMeshImportInput;
+typedef struct RgnGroundMeshImportReport {
+    uint32_t status, detail, issue, hasElement;
+    uint64_t element, work, retainedBytes, peakRetainedBytes, controlBytes, conversionBytes,
+        transportControlBytes;
+} RgnGroundMeshImportReport;
+/* Input tables borrowed during this call. Native structural validation/copy only,
+ * no Recast, index rewrite, convexity/manifold or body clearance certificate. */
+RGN_JAVA_API RgnStatus rgnGroundMeshImport(const RgnGroundMeshImportInput*,
+                                           RgnGroundMesh**,
+                                           RgnGroundMeshImportReport*);
 typedef struct RgnVolumeBuildInput {
     RgnRevision revision;
     RgnVec3 origin;

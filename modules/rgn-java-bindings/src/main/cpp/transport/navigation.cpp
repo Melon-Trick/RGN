@@ -44,6 +44,9 @@ constexpr std::array upAxes{GroundUpAxis::positiveX,
                             GroundUpAxis::negativeY,
                             GroundUpAxis::negativeZ};
 constexpr std::array metrics{MovementMetric::spatial, MovementMetric::gravityPlane};
+std::optional<GroundUpAxis> groundUpAxis(uint32_t value) noexcept {
+    return value < upAxes.size() ? std::optional{upAxes[value]} : std::nullopt;
+}
 constexpr std::array contacts{MovementContact::continuousSupport,
                               MovementContact::endpointSupport,
                               MovementContact::takeoffAndLanding};

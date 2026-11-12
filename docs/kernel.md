@@ -15516,7 +15516,7 @@ headers publics world et les propriétaires de navigation à leur transport et
 | --- | --- | --- |
 | Vec3, Triangle, Aabb | geometry/Vec3, Triangle, Bounds et GeometryWire | Valeurs double transportées sans perte de composante. Les DTO seuls n'exposent pas les opérations natives unit/length, classify/overlaps/merged ; aucune copie Java du calcul n'est prouvée |
 | GroundBuildInput, GroundSettings, GroundFrame et limites | NavigationContext.Ground, GroundRequest.Mesh, ContextWire, buildContextGroundGeometry | Triangles, repère cardinal à six axes, révision, paramètres et quotas passent au seul builder natif. La géométrie est construite une fois par création de contexte, puis partagée entre ses demandes |
-| GroundMesh et RecastGroundBuilder::buildWithTopologyReuse | Ressource C/Java GroundMesh et capture existante | [Builds, témoin de reuse, metadata et pages natifs](#java-geometry-resources), partage entre contextes simples puis [mixtes](#shared-composition-geometry) après fermeture qualifiés. Import de topologie personnalisée reste ouvert |
+| GroundMesh et RecastGroundBuilder::buildWithTopologyReuse | Ressource C/Java GroundMesh et capture existante | [Builds, témoin de reuse, metadata et pages natifs](#java-geometry-resources), partage entre contextes simples puis [mixtes](#shared-composition-geometry) après fermeture qualifiés. [Import de topologie hôte](#host-ground-topology-import) et parcours physiques simples/mixtes qualifiés sans rasterisation |
 | VolumeGeometry, VolumeBuilder et Volume | Ressource C et façade VolumeGeometry Java ; même SparseVolume | [Build, locate/cell/visit/classify, fullyKnown/statistiques](#java-geometry-resources), partage simple puis [mixte](#shared-composition-geometry) qualifiés. Classifier temporaire, IDs sous révision. Injection d'une autre implémentation Volume reste ouverte |
 | CardinalRotation et RigidRotation | Rotation.Cardinal/Quaternion, PlacementRotation et decoder commun C++ | [Rotations exactes et opérations directes](#exact-placement-rotations) exposées en C/Java, consommées par placements mixtes, sources composées et régions. Permutations explicites sans matrice ; quaternions généraux et bornes conservés, ABI 12 |
 | selectPlanarControls | PlanarControls.select et rgnSelectPlanarControlsDetailed ; ancien export C projeté | [Résultat complet](#complete-planar-controls) : axes, frame.forward/right, cinq résultats algorithmiques distincts et Unavailable si wire refusé avant calcul. Même calcul natif, ABI 11 et anciens accesseurs conservés ; consommateur client hors serveur qualifié |
@@ -15554,8 +15554,8 @@ conservent leurs résultats typés, quotas et interruptions ; leurs IDs sont sou
 révision. La [génération préparée](build.md#jextract-argument-preflight) n'implémente
 pas ces APIs à lui seul. Le [transport de ressources C](#geometry-resource-transport)
 les raccorde ensuite aux contextes simples, puis les [façades Java](#java-geometry-resources).
-Le [partage mixte](#shared-composition-geometry) est ensuite qualifié ; les imports
-personnalisés restent ouverts.
+Le [partage mixte](#shared-composition-geometry) puis l'[import Ground](#host-ground-topology-import)
+sont ensuite qualifiés ; l'adaptation Volume externe reste ouverte.
 Les décisions d'ownership s'appuient aussi sur
 [F.27](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rf-shared_ptr),
 [MemorySegment 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/MemorySegment.html)
@@ -15942,3 +15942,31 @@ Imports de topologie/Volume alternatif et autres opérations de valeurs restent
 ouverts ; le raccord mixte ne clôt pas la parité ni le backlog global.
 [Décisions, alternatives et sources](architecture.md#shared-composition-geometry),
 [qualification ciblée](build.md#shared-composition-geometry).
+
+<a id="host-ground-topology-import"></a>
+## Topologie Ground importée — T172 P43e
+
+GroundTopologyInput emprunte trois spans locaux doubles, GroundFrame,
+GroundSettings et SourceRevision. importGroundMesh valide puis possède les tables
+dans un GroundMesh immuable utilisant QuotaResource. GroundImportLimits borne les
+trois comptes et le payload retenu ; le WorkBudget de l'appelant reste cumulatif.
+GroundImportResult conserve un statut, une issue, un indice optionnel et les
+statistiques ; aucun mesh ne sort sur refus. Les échecs d'upstream et quotas sont
+distingués et libèrent les allocations, avec seulement le pic observé conservé.
+
+La validation couvre les invariants structurels et la borne de round-trip du
+repère, sans certificat géométrique ou physique. Spans non compactés/partagés et
+voisins dirigés sont conservés. Le constructeur de settings et sa validité commune
+résident dans settings.cpp ; frame.cpp conserve les transformations de repère.
+
+rgnGroundMeshImport expose deux DTO entièrement sondés sous ABI 15 : conversion
+temporaire C distincte du stockage natif retenu, statuts et issues mappés
+explicitement. GroundMesh.importTopology encode les tables sous quota wire ;
+aucun calcul de navigation n'est recopié en Java. Le handle publié est celui des
+ressources existantes : après sa fermeture, les contextes capturés partagent
+encore le mesh. Les statistiques voxel et topologyReused restent nuls/faux.
+Le contrôle fixe et les surcoûts d'allocateur/VM ne sont pas le RSS.
+
+[Décisions, alternatives, complexités et sources](architecture.md#host-ground-topology-import),
+[preuves et limites](build.md#host-ground-topology-import). L'import Ground seul
+ne ferme ni l'adaptation Volume externe ni la parité globale U25 ; compteur 17/22.

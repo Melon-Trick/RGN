@@ -262,6 +262,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnHostMovementDefinition", "RgnHostMovementRequest", "RgnHostMovementCandidate", "RgnHostMovementPrediction",
             "RgnHostMovementSample", "RgnHostMovementCubicReference", "RgnProfileHostMovement", "RgnProfileMovementExtensions", "RgnGroundSamplingProvider", "RgnNavigationGroundDomain", "RgnNavigationVolumeDomain",
             "RgnGroundMeshSource", "RgnVolumeGeometryInput", "RgnVolumeGeometrySource",
+            "RgnGroundMeshImportInput", "RgnGroundMeshImportReport",
             "RgnNavigationSourcePort", "RgnNavigationSourceTransfer", "RgnNavigationSourceCompositionLimits",
             "RgnNavigationSourceComposition", "RgnNavigationSourceCompositionReport", "RgnSessionSourcePortsReport",
             "RgnNavigationStopInfo", "RgnNavigationStopConnector", "RgnNavigationStopSetupLimits", "RgnNavigationStopSetupReport",
@@ -507,7 +508,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
         // One bounded file per platform, overwritten on each opted-in generation.
         // A argument units: O(A) encoding/file bytes. The Java launcher expands it;
         // native command length stays independent of the selected API's size.
-        for (name in listOf("rgnGroundMeshBuild", "rgnGroundMeshInspect", "rgnGroundMeshVertices",
+        for (name in listOf("rgnGroundMeshImport", "rgnGroundMeshBuild", "rgnGroundMeshInspect", "rgnGroundMeshVertices",
             "rgnGroundMeshPolygons", "rgnGroundMeshCorners", "rgnGroundMeshDestroy",
             "rgnVolumeBuild", "rgnVolumeInspect", "rgnVolumeLocate", "rgnVolumeCellRead",
             "rgnVolumeClassifyRegion", "rgnVolumeVisit", "rgnVolumeDestroy",
@@ -533,7 +534,15 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnVolumeWorkLimit", "rgnVolumeCellLimit", "rgnVolumeTemporaryMemoryLimit",
             "rgnVolumeRetainedMemoryLimit", "rgnVolumeAllocationFailure",
             "rgnVolumeResourceFailure", "rgnVolumeCallbackFailure", "rgnVolumeStale",
-            "rgnVolumeStopped", "rgnVolumeMissingData", "rgnVolumeUnsupported"))
+            "rgnVolumeStopped", "rgnVolumeMissingData", "rgnVolumeUnsupported",
+            "rgnMeshImportUnavailable", "rgnMeshImportImported", "rgnMeshImportEmpty",
+            "rgnMeshImportInvalidInput", "rgnMeshImportInvalidSettings", "rgnMeshImportPrecisionLoss",
+            "rgnMeshImportNumericRange", "rgnMeshImportWorkLimit", "rgnMeshImportVertexLimit",
+            "rgnMeshImportPolygonLimit", "rgnMeshImportCornerLimit", "rgnMeshImportRetainedMemoryLimit",
+            "rgnMeshImportAllocationFailure", "rgnMeshImportResourceFailure", "rgnMeshImportIssueNone",
+            "rgnMeshImportIssueRevision", "rgnMeshImportIssueFrame", "rgnMeshImportIssueSettings",
+            "rgnMeshImportIssueVertex", "rgnMeshImportIssuePolygon", "rgnMeshImportIssueCorner",
+            "rgnMeshImportIssueEdge"))
             arguments.addAll(listOf("--include-constant", name))
         val encoded = arguments.joinToString("\n", postfix = "\n", transform = ::quoteJavaArgument)
             .toByteArray(Charsets.UTF_8)
@@ -664,7 +673,7 @@ sourceSets.main {
 }
 val contractSources = listOf("rgn/PlanarControlsContract.java", "rgn/GroundContract.java", "rgn/GroundParityContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
     "rgn/MovementCatalogueFfmContract.java",
-    "rgn/SharedGeometryContract.java", "rgn/GeometryResourceContract.java", "rgn/MovementSourceFfmContract.java",
+    "rgn/GroundImportContract.java", "rgn/SharedGeometryContract.java", "rgn/GeometryResourceContract.java", "rgn/MovementSourceFfmContract.java",
     "rgn/MovementSourceContract.java",
     "rgn/SourceProfileContract.java",
     "rgn/MovementCatalogueContract.java",
@@ -919,6 +928,10 @@ val sharedGeometryContracts = listOf("assembly", "ownership", "journeys", "resou
     bindingTest("testSharedGeometry${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.SharedGeometryContract", category = category)
 }
+val groundImportContracts = listOf("values", "contracts", "resources", "ownership", "consumers").map { category ->
+    bindingTest("testGroundImport${category.replaceFirstChar { it.uppercase() }}Java",
+        "rgn.GroundImportContract", category = category)
+}
 
 
 val profileRecoveryContracts = listOf("values", "ownership", "journeys", "resources", "epochs").map { category ->
@@ -993,6 +1006,7 @@ tasks.named("check") {
     dependsOn(rotationContracts)
     dependsOn(geometryResourceContracts)
     dependsOn(sharedGeometryContracts)
+    dependsOn(groundImportContracts)
     dependsOn(sourceProfileContracts)
     dependsOn(movementCatalogueContracts)
     dependsOn(destinationTableContracts)

@@ -4,6 +4,7 @@ package rgn.geometry.ground;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
+import java.util.Objects;
 import rgn.geometry.Vec3;
 import rgn.internal.runtime.geometry.NativeGroundMesh;
 import rgn.navigation.ground.GroundRequest.Mesh;
@@ -64,6 +65,53 @@ public interface GroundMesh extends AutoCloseable {
     }
     record Polygon(long firstCorner, long cornerCount, Vec3 center) {}
     record Corner(long vertex, OptionalLong neighbor) {}
+    enum ImportDetail {
+        UNAVAILABLE,
+        IMPORTED,
+        EMPTY,
+        INVALID_INPUT,
+        INVALID_SETTINGS,
+        PRECISION_LOSS,
+        NUMERIC_RANGE,
+        WORK_LIMIT,
+        VERTEX_LIMIT,
+        POLYGON_LIMIT,
+        CORNER_LIMIT,
+        RETAINED_MEMORY_LIMIT,
+        ALLOCATION_FAILURE,
+        RESOURCE_FAILURE
+    }
+    enum ImportIssue { NONE, REVISION, FRAME, SETTINGS, VERTEX, POLYGON, CORNER, EDGE }
+    /** Borrowed stable through import only. Data stay in the declared LOCAL double frame. */
+    record Topology(Revision revision, Vec3 origin, Up up, Settings settings, List<Vec3> vertices,
+                    List<Polygon> polygons, List<Corner> corners) {
+        public Topology {
+            Objects.requireNonNull(revision);
+            Objects.requireNonNull(origin);
+            Objects.requireNonNull(up);
+            Objects.requireNonNull(settings);
+            Objects.requireNonNull(vertices);
+            Objects.requireNonNull(polygons);
+            Objects.requireNonNull(corners);
+        }
+    }
+    record ImportLimits(long work, long inputBytes, long retainedBytes, long maximumVertices,
+                        long maximumPolygons, long maximumCorners, long maximumWireBytes) {
+        public ImportLimits {
+            if (work < 0 || inputBytes < 0 || retainedBytes < 0 || maximumVertices < 0 ||
+                maximumPolygons < 0 || maximumCorners < 0 || maximumWireBytes < 0)
+                throw new IllegalArgumentException("Negative import limit");
+        }
+    }
+    record ImportReport(Status status, ImportDetail detail, ImportIssue issue, OptionalLong element,
+                        long work, long retainedBytes, long peakRetainedBytes, long controlBytes,
+                        long conversionBytes, long transportControlBytes, long wireBytes) {}
+    record Import(ImportReport report, Optional<GroundMesh> mesh) {}
+    /** Structural validation and one owned native snapshot. No rasterization, renumbering,
+     * convexity/manifold or physical-clearance certificate. No host table retained. */
+    static Import importTopology(Topology topology, ImportLimits limits) {
+        return NativeGroundMesh.importTopology(topology, limits);
+    }
     /** Inputs stay stable for the synchronous build; they are not retained. */
     static Build build(Revision revision, Mesh input, Limits limits) {
         return NativeGroundMesh.build(revision, input, limits);

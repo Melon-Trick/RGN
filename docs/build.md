@@ -13888,3 +13888,39 @@ Aucun code Boost intégré. Temps O(V+P+C+E), E somme des corners des spans parc
 payload O(V+P+C), validation auxiliaire O(1) ; allocateur/contrôle fixe et RSS exclus.
 Le raccord C/Java et l'adaptation Volume sont des obligations distinctes de cette
 qualification native. Le backlog global reste 17/22.
+
+### Raccord C/Java et consommation
+
+ABI **15**, un export rgnGroundMeshImport, deux DTO entrée/rapport dont les **28
+champs** ont tous leurs offsets/size/alignment sondés. Les anciens layouts restent
+inchangés. Génération FFM Windows/Linux réussie avec **63 682 octets d'arguments**
+par OS sous le cap 65 536 inchangé. La probe complète garde son cap existant.
+
+**12 contrôles C et 22 contrôles JVM réussis**, six C et onze JVM par OS :
+CTest `^rgn[.]java-(geometry-(import-(data|contracts|owners)|topology|resources)|composition-journeys)$`.
+Cibles : rgn_java, rgn_java_geometry_contract, rgn_java_source_composition_contract,
+rgn_java_profile_layout, rgn_java_abi_mismatch. Tâches JVM :
+testGroundImport{Values,Contracts,Resources,Ownership,Consumers}Java,
+testGeometryTopologyJava, testGeometryConsumersJava, testSharedGeometryJourneysJava,
+testSharedGeometryFramesJava, testNativeAbiJava et testBindingRuntimeJava.
+Gradle JDK25 offline, après build/génération explicites, avec exclusions
+`-x :rgn-java-bindings:buildNative -x :rgn-java-bindings:generateFfm` ; Linux utilise
+`--project-cache-dir build/gradle/root/cache`. Aucun SDK, arbre ou archive ajouté.
+
+Les tables hôtes manuelles sont réellement importées : aucune reconstruction
+Recast. Deux contextes simples puis deux mixtes conservent la ressource après
+fermeture du handle, avec plans/sessions, corps 42/43, admission, commandes et
+reçus natifs vérifiés. Le sampler par corps et les validations restent appelés.
+Mauvais thread, fermeture, entrée invalide, refus réentrant, grants exacts et
+chaque quota réduit sont vérifiés. Cas de quota identique sur les deux OS :
+**33 crédits, 184 octets de conversion, 184 octets retenus, 504 octets wire**.
+Les surcoûts fixes/allocateur/VM et le RSS sont exclus de ces compteurs.
+
+Total du lot : **54 contrôles ciblés réussis**. CPP 22.1.8 write/check : 528 fichiers
+propres ; naming de douze fichiers via neuf vraies TU, zéro diagnostic, unparsed [],
+516 fichiers hors scope. Six fichiers Java propres, tokens/idempotence et imports
+vérifiés. Les exécutables de régression Ground/Recast terminés et les anciens
+journaux ont été [retirés séparément](#local-build-retention) ; objets/outils,
+bibliothèques, données sources, FlameGraph et steering utilisateur sont conservés.
+Le Volume externe et les opérations unitaires restent ouverts, compteur 17/22.
+[Contrat](kernel.md#host-ground-topology-import), [décisions et sources](architecture.md#host-ground-topology-import).

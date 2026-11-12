@@ -57,6 +57,8 @@ import rgn.internal.ffm.RgnVolumeCellResult;
 import rgn.internal.ffm.RgnVolumeRegionResult;
 import rgn.internal.ffm.RgnVolumeSourceLimits;
 import rgn.internal.ffm.RgnGroundSamplingProvider;
+import rgn.internal.ffm.RgnGroundMeshImportInput;
+import rgn.internal.ffm.RgnGroundMeshImportReport;
 import rgn.internal.ffm.RgnGroundMeshSource;
 import rgn.internal.ffm.RgnVolumeGeometryInput;
 import rgn.internal.ffm.RgnVolumeGeometrySource;
@@ -195,7 +197,9 @@ public final class NativeAbiContract {
                           "RgnVolumeSourceLimits",
                           "RgnGroundMeshSource",
                           "RgnVolumeGeometryInput",
-                          "RgnVolumeGeometrySource"};
+                          "RgnVolumeGeometrySource",
+                          "RgnGroundMeshImportInput",
+                          "RgnGroundMeshImportReport"};
         if (lines.length != names.length + 1)
             throw new AssertionError("Unexpected C layout records: " + output);
         long[] actual = Arrays.stream(lines[0].split("\\s+")).mapToLong(Long::parseLong).toArray();
@@ -495,7 +499,30 @@ public final class NativeAbiContract {
             {RgnVolumeGeometrySource.sizeof(), RgnVolumeGeometrySource.layout().byteAlignment(),
              RgnVolumeGeometrySource.kind$offset(), RgnVolumeGeometrySource.reserved$offset(),
              RgnVolumeGeometrySource.build$offset(), RgnVolumeGeometrySource.classify$offset(),
-             RgnVolumeGeometrySource.user$offset(), RgnVolumeGeometrySource.resident$offset()}};
+             RgnVolumeGeometrySource.user$offset(), RgnVolumeGeometrySource.resident$offset()},
+            {RgnGroundMeshImportInput.sizeof(), RgnGroundMeshImportInput.layout().byteAlignment(),
+             RgnGroundMeshImportInput.revision$offset(), RgnGroundMeshImportInput.origin$offset(),
+             RgnGroundMeshImportInput.up$offset(), RgnGroundMeshImportInput.reserved$offset(),
+             RgnGroundMeshImportInput.settings$offset(), RgnGroundMeshImportInput.vertices$offset(),
+             RgnGroundMeshImportInput.polygons$offset(), RgnGroundMeshImportInput.corners$offset(),
+             RgnGroundMeshImportInput.vertexCount$offset(),
+             RgnGroundMeshImportInput.polygonCount$offset(),
+             RgnGroundMeshImportInput.cornerCount$offset(), RgnGroundMeshImportInput.work$offset(),
+             RgnGroundMeshImportInput.inputBytes$offset(),
+             RgnGroundMeshImportInput.retainedBytes$offset(),
+             RgnGroundMeshImportInput.maximumVertices$offset(),
+             RgnGroundMeshImportInput.maximumPolygons$offset(),
+             RgnGroundMeshImportInput.maximumCorners$offset()},
+            {RgnGroundMeshImportReport.sizeof(), RgnGroundMeshImportReport.layout().byteAlignment(),
+             RgnGroundMeshImportReport.status$offset(), RgnGroundMeshImportReport.detail$offset(),
+             RgnGroundMeshImportReport.issue$offset(),
+             RgnGroundMeshImportReport.hasElement$offset(),
+             RgnGroundMeshImportReport.element$offset(), RgnGroundMeshImportReport.work$offset(),
+             RgnGroundMeshImportReport.retainedBytes$offset(),
+             RgnGroundMeshImportReport.peakRetainedBytes$offset(),
+             RgnGroundMeshImportReport.controlBytes$offset(),
+             RgnGroundMeshImportReport.conversionBytes$offset(),
+             RgnGroundMeshImportReport.transportControlBytes$offset()}};
         for (int index = 0; index < names.length; ++index) {
             String[] fields = lines[index + 1].split("\\s+");
             if (fields.length != composition[index].length + 1 || !fields[0].equals(names[index]))

@@ -96,6 +96,22 @@ public final class GroundMeshWire {
             RgnGroundMeshSettings.edgeLengthCells(s), RgnGroundMeshSettings.minimumRegionCells(s),
             RgnGroundMeshSettings.mergeRegionCells(s), RgnGroundMeshSettings.verticesPerPolygon(s));
     }
+    public static MemorySegment settings(SegmentAllocator wire, Settings value) {
+        var out = RgnGroundMeshSettings.allocate(wire);
+        RgnGroundMeshSettings.cellSize(out, value.cellSize());
+        RgnGroundMeshSettings.cellHeight(out, value.cellHeight());
+        RgnGroundMeshSettings.bodyHeight(out, value.bodyHeight());
+        RgnGroundMeshSettings.bodyRadius(out, value.bodyRadius());
+        RgnGroundMeshSettings.climb(out, value.climb());
+        RgnGroundMeshSettings.inputError(out, value.inputError());
+        RgnGroundMeshSettings.slopeDegrees(out, value.slopeDegrees());
+        RgnGroundMeshSettings.contourErrorCells(out, value.contourErrorCells());
+        RgnGroundMeshSettings.edgeLengthCells(out, value.edgeLengthCells());
+        RgnGroundMeshSettings.minimumRegionCells(out, value.minimumRegionCells());
+        RgnGroundMeshSettings.mergeRegionCells(out, value.mergeRegionCells());
+        RgnGroundMeshSettings.verticesPerPolygon(out, value.verticesPerPolygon());
+        return out;
+    }
     public static Info info(MemorySegment out) {
         return new Info(GeometryWire.revision(RgnGroundMeshInfo.revision(out)),
                         GeometryWire.point(RgnGroundMeshInfo.origin(out)),

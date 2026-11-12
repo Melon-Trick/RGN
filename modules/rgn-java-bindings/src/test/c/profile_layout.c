@@ -350,6 +350,41 @@ int main(void) {
            offsetof(RgnVolumeGeometrySource, classify),
            offsetof(RgnVolumeGeometrySource, user),
            offsetof(RgnVolumeGeometrySource, resident));
+    printf(
+        "RgnGroundMeshImportInput %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu\n",
+        sizeof(RgnGroundMeshImportInput),
+        _Alignof(RgnGroundMeshImportInput),
+        offsetof(RgnGroundMeshImportInput, revision),
+        offsetof(RgnGroundMeshImportInput, origin),
+        offsetof(RgnGroundMeshImportInput, up),
+        offsetof(RgnGroundMeshImportInput, reserved),
+        offsetof(RgnGroundMeshImportInput, settings),
+        offsetof(RgnGroundMeshImportInput, vertices),
+        offsetof(RgnGroundMeshImportInput, polygons),
+        offsetof(RgnGroundMeshImportInput, corners),
+        offsetof(RgnGroundMeshImportInput, vertexCount),
+        offsetof(RgnGroundMeshImportInput, polygonCount),
+        offsetof(RgnGroundMeshImportInput, cornerCount),
+        offsetof(RgnGroundMeshImportInput, work),
+        offsetof(RgnGroundMeshImportInput, inputBytes),
+        offsetof(RgnGroundMeshImportInput, retainedBytes),
+        offsetof(RgnGroundMeshImportInput, maximumVertices),
+        offsetof(RgnGroundMeshImportInput, maximumPolygons),
+        offsetof(RgnGroundMeshImportInput, maximumCorners));
+    printf("RgnGroundMeshImportReport %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu\n",
+           sizeof(RgnGroundMeshImportReport),
+           _Alignof(RgnGroundMeshImportReport),
+           offsetof(RgnGroundMeshImportReport, status),
+           offsetof(RgnGroundMeshImportReport, detail),
+           offsetof(RgnGroundMeshImportReport, issue),
+           offsetof(RgnGroundMeshImportReport, hasElement),
+           offsetof(RgnGroundMeshImportReport, element),
+           offsetof(RgnGroundMeshImportReport, work),
+           offsetof(RgnGroundMeshImportReport, retainedBytes),
+           offsetof(RgnGroundMeshImportReport, peakRetainedBytes),
+           offsetof(RgnGroundMeshImportReport, controlBytes),
+           offsetof(RgnGroundMeshImportReport, conversionBytes),
+           offsetof(RgnGroundMeshImportReport, transportControlBytes));
 #undef COMPOSITION_LAYOUT
     return 0;
 }

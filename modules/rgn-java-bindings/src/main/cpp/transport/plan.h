@@ -130,6 +130,7 @@ RgnStatus configureProfileOptions(rgn::NavigationSettings&,
 bool groundInputWithinLimits(const RgnGroundInput&,
                              uint64_t triangleCount,
                              uint64_t moveCount) noexcept;
+std::optional<rgn::GroundUpAxis> groundUpAxis(uint32_t) noexcept;
 rgn::GroundBuildResult buildGroundGeometry(const RgnGroundInput&,
                                            rgn::SourceRevision,
                                            std::span<const RgnTriangle>,

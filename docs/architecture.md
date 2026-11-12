@@ -7203,3 +7203,49 @@ reconstruction par contexte, champs ignorés, source factice, budget renouvelé.
 Limites : backends intégrés, accès confiné, callbacks coopératifs, imports externes
 et autres opérations unitaires encore ouverts.
 [Contrat](kernel.md#shared-composition-geometry), [preuves](build.md#shared-composition-geometry).
+
+<a id="host-ground-topology-import"></a>
+## Import Ground possédé — T172 P43e
+
+U09/U19/U25 : un hôte possédant déjà une topologie n'a pas à la rasteriser à
+nouveau. Le service importGroundMesh appartient au noyau world/ground et retourne
+le GroundMesh existant. Il valide la structure puis possède une copie des trois
+tables en doubles locaux ; contextes et agents partagent ce résultat immuable.
+Les entrées doivent rester stables pendant l'appel synchrone ; l'upstream natif
+doit survivre au résultat et ne pas lancer lors des désallocations.
+
+Décision : contrôler révision, frame/settings, coordonnées et centres finis,
+indices, spans d'au moins trois corners, borne déclarée de vertices par polygone
+et arêtes non nulles à longueur représentable. Vérifier aussi local→world→local
+contre maximumInputError ; une perte excessive est un refus PrecisionLoss.
+Les doubles locaux ne sont jamais corrigés, quantifiés ou renumérotés.
+Les spans peuvent se chevaucher ; l'adjacency peut être dirigée. Il n'existe pas
+de garantie nouvelle de convexité, manifold, intérieur, pente ou clearance.
+Le sampler par corps et les modèles/validateurs physiques restent obligatoires.
+GroundSettings::valid factorise les règles générales préexistantes ; le backend
+Recast conserve ses contraintes de format propres, sans les imposer à l'import.
+
+Sources indépendantes reconsultées le 12 novembre :
+[Core Guidelines F.27](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rf-shared_ptr)
+pour le partage de propriété,
+[rcPolyMesh](https://recastnav.com/structrcPolyMesh.html) pour distinguer topologie
+et coordonnées de grille Recast,
+[Boost.Geometry is_valid](https://www.boost.org/doc/libs/latest/libs/geometry/doc/html/geometry/reference/algorithms/is_valid/is_valid_1.html)
+pour distinguer contrôle structurel et validité OGC, potentiellement quadratique.
+Ces références motivent le choix, sans certifier notre implémentation. Aucun
+code Boost ni nouvelle dépendance n'est intégré.
+
+Alternatives écartées : emprunt durable de tableaux Java, rasterisation avec
+perte de précision, copie par contexte/agent, ou validation OGC implicite.
+Pour V/P/C records et E corners parcourus dans les spans, temps O(V+P+C+E),
+payload retenu O(V+P+C), contrôle de validation O(1) ; E peut dépasser C avec
+des spans partagés. Travail cumulatif et quotas de tables/payload sont publics.
+Allocateur, contrôle fixe, hôte et RSS restent distincts. Le transport C effectue
+sa conversion temporaire sous inputBytes/work ; Java encode sous maximumWireBytes.
+Les compteurs voxel inspectés restent nuls puisqu'aucune rasterisation n'a lieu.
+
+ABI 15 ajoute un export et deux DTO, sans changer les layouts précédents.
+La façade GroundMesh.importTopology et les contextes simples/mixtes réutilisent
+les owners et terminaux de ressources existants. L'adaptation d'une autre
+implémentation Volume et les opérations unitaires de géométrie restent ouvertes.
+[Contrat](kernel.md#host-ground-topology-import), [qualification](build.md#host-ground-topology-import).

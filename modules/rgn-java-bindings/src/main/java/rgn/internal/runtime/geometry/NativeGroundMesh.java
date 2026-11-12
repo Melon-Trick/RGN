@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalLong;
 import java.util.function.Function;
 import rgn.geometry.GeometryException;
 import rgn.geometry.Vec3;
@@ -14,6 +15,7 @@ import rgn.geometry.ground.GroundMesh;
 import rgn.internal.ffm.RgnGroundMeshBuildInput;
 import rgn.internal.ffm.RgnGroundMeshBuildReport;
 import rgn.internal.ffm.RgnGroundMeshInfo;
+import rgn.internal.ffm.RgnGroundMeshImportReport;
 import rgn.internal.ffm.RgnGroundPolygon;
 import rgn.internal.ffm.RgnGroundCorner;
 import rgn.internal.ffm.RgnTriangle;
@@ -23,6 +25,7 @@ import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.context.ContextWire.Payload;
 import rgn.internal.transport.geometry.GroundMeshWire;
+import rgn.internal.transport.geometry.GroundImportWire;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.ground.GroundRequest.Mesh;
 import rgn.support.Revision;
@@ -44,6 +47,49 @@ public final class NativeGroundMesh implements GroundMesh {
     public static Build buildReusing(Revision revision, Mesh input, GroundMesh resident,
                                      Limits limits) {
         return create(revision, input, limits, Objects.requireNonNull(resident), true);
+    }
+    private static Import refusedImport(Status status, long bytes) {
+        return new Import(new ImportReport(status, ImportDetail.UNAVAILABLE, ImportIssue.NONE,
+                                           OptionalLong.empty(), 0, 0, 0, 0, 0, 0, bytes),
+                          Optional.empty());
+    }
+    public static Import importTopology(Topology input, ImportLimits limits) {
+        Objects.requireNonNull(input);
+        Objects.requireNonNull(limits);
+        try (var call = Arena.ofConfined()) {
+            var wire = new Payload(call, limits.maximumWireBytes());
+            var handle = MemorySegment.NULL;
+            boolean transferred = false;
+            try {
+                var output = wire.allocate(ADDRESS);
+                var report = RgnGroundMeshImportReport.allocate(wire);
+                var encoded = GroundImportWire.input(wire, input, limits);
+                int code;
+                try {
+                    code = RgnNative.rgnGroundMeshImport(encoded, output, report);
+                } finally {
+                    handle = output.get(ADDRESS, 0);
+                }
+                var status = NativeStatus.decode(code);
+                if (status == Status.REENTRANT)
+                    return refusedImport(status, wire.used());
+                if (RgnGroundMeshImportReport.status(report) != code)
+                    throw new LinkageError("Import report/status mismatch");
+                var value = GroundImportWire.report(status, report, wire.used());
+                if (status != Status.READY)
+                    return new Import(value, Optional.empty());
+                if (handle.address() == 0)
+                    throw new LinkageError("No imported native mesh");
+                var result = new Import(value, Optional.of(new NativeGroundMesh(handle)));
+                transferred = true;
+                return result;
+            } catch (PlanningException failed) {
+                return refusedImport(failed.report().status(), wire.used());
+            } finally {
+                if (!transferred && handle.address() != 0)
+                    RgnNative.rgnGroundMeshDestroy(handle);
+            }
+        }
     }
     public static Build build(Revision revision, Mesh input, Limits limits) {
         return create(revision, input, limits, null, false);
