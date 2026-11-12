@@ -32,7 +32,7 @@ exposent aussi le repère et les diagnostics natifs en Java, avec consommateur
 Minecraft vérifié hors serveur.
 Les [rotations cardinales exactes](docs/build.md#exact-placement-rotations)
 et les quaternions partagent désormais un descripteur C/Java consommé par les
-placements mixtes, sources composées et régions. ABI actuelle **16** ; les
+placements mixtes, sources composées et régions. ABI actuelle **17** ; les
 anciens consommateurs C doivent recompiler.
 Les [ressources géométriques C](docs/build.md#geometry-resource-transport)
 exposent construction, lecture et partage GroundMesh/Volume entre contextes,
@@ -45,6 +45,9 @@ rasterisation. Le [transport C d'un Volume hôte](docs/build.md#host-volume-tran
 et sa [façade Java](docs/build.md#java-volume-provider) sont qualifiés sans rebuild
 SVO, jusqu'aux reçus physiques simples/mixtes. La fermeture de ce provider externe
 refuse tant que des captures le retiennent.
+Les [opérations géométriques natives](docs/build.md#native-geometry-values)
+exposent aussi vecteurs, enveloppes, repères Ground et helpers planaires en Java,
+avec consommation physique jusqu’aux reçus ; le grand DSL reste en cours.
 Le [choix de réparation par couche natif](docs/kernel.md#native-repair-layers)
 compose commun/profil/requête avec une provenance distincte du snapshot interne ;
 son [transport C](docs/build.md#repair-layer-transport) est qualifié jusqu'aux
@@ -72,7 +75,7 @@ Le [raccord de source physique hôte C](docs/build.md#host-physical-source-trans
 expose aussi MovementSource par le contexte partagé, avec profil sans sélection
 concurrente et parcours statiques/réparables ; son
 [protocole FFM/layouts](docs/build.md#host-physical-source-ffm) est qualifié,
-mais sa façade publique Java reste à réaliser.
+avec sa [façade physique Java](docs/build.md#host-physical-source-java) qualifiée.
 Le [service SearchQuery/SearchSpace C](docs/kernel.md#static-search-query-transport)
 expose aussi les recherches natives par tranches et leur copie bornée.
 Le [registre C personnalisé](docs/build.md#static-search-registry-transport)

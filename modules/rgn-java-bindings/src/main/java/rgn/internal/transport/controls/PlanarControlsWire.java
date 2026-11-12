@@ -2,6 +2,10 @@
 package rgn.internal.transport.controls;
 
 import java.lang.foreign.Arena;
+import java.lang.foreign.ValueLayout;
+import rgn.geometry.GeometryException;
+import rgn.support.Status;
+import rgn.internal.ffm.RgnVec3;
 import rgn.geometry.Vec3;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnPlanarControlAxes;
@@ -17,6 +21,37 @@ import rgn.motion.controls.PlanarControls.Frame;
 /** Fixed-size protocol only; basis construction and action ranking remain native. */
 public final class PlanarControlsWire {
     private PlanarControlsWire() {}
+    public static boolean valid(Settings settings) {
+        try (var call = Arena.ofConfined()) {
+            var input = RgnPlanarControlInput.allocate(call);
+            GeometryWire.write(RgnPlanarControlInput.up(input), settings.up());
+            RgnPlanarControlInput.minimumPlanarFraction(input, settings.minimumPlanarFraction());
+            RgnPlanarControlInput.tieTolerance(input, settings.tieTolerance());
+            RgnPlanarControlInput.diagonal(input, settings.diagonal() ? 1 : 0);
+            var output = call.allocate(ValueLayout.JAVA_INT);
+            var status = NativeStatus.decode(RgnNative.rgnPlanarSettingsValid(input, output));
+            if (status != Status.READY)
+                throw new GeometryException(status);
+            int value = output.get(ValueLayout.JAVA_INT, 0);
+            if (value < 0 || value > 1)
+                throw new LinkageError("Invalid planar validity");
+            return value != 0;
+        }
+    }
+    public static Vec3 direction(Frame frame, int longitudinal, int lateral) {
+        try (var call = Arena.ofConfined()) {
+            var forward = RgnVec3.allocate(call);
+            var right = RgnVec3.allocate(call);
+            var output = RgnVec3.allocate(call);
+            GeometryWire.write(forward, frame.forward());
+            GeometryWire.write(right, frame.right());
+            var status = NativeStatus.decode(
+                RgnNative.rgnPlanarFrameDirection(forward, right, longitudinal, lateral, output));
+            if (status != Status.READY)
+                throw new GeometryException(status);
+            return GeometryWire.point(output);
+        }
+    }
     public static Selection select(Vec3 desired, Vec3 viewForward, Settings settings) {
         try (var call = Arena.ofConfined()) {
             var input = RgnPlanarControlInput.allocate(call);

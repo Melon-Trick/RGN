@@ -15514,12 +15514,12 @@ headers publics world et les propriétaires de navigation à leur transport et
 
 | Contrat natif examiné | Entrée et preuve existante | Conclusion fonctionnelle |
 | --- | --- | --- |
-| Vec3, Triangle, Aabb | geometry/Vec3, Triangle, Bounds et GeometryWire | Valeurs double transportées sans perte de composante. Les DTO seuls n'exposent pas les opérations natives unit/length, classify/overlaps/merged ; aucune copie Java du calcul n'est prouvée |
-| GroundBuildInput, GroundSettings, GroundFrame et limites | NavigationContext.Ground, GroundRequest.Mesh, ContextWire, buildContextGroundGeometry | Triangles, repère cardinal à six axes, révision, paramètres et quotas passent au seul builder natif. La géométrie est construite une fois par création de contexte, puis partagée entre ses demandes |
+| Vec3, Triangle, Aabb | geometry/Vec3, Triangle, Bounds et GeometryWire | Valeurs double ; les [opérations natives](#native-geometry-values) raccordent dix opérations Vec3 et six Aabb, sans calcul Java. Triangle et getters restent des données |
+| GroundBuildInput, GroundSettings, GroundFrame et limites | NavigationContext.Ground, GroundRequest.Mesh, ContextWire, buildContextGroundGeometry | Triangles, révision, paramètres et quotas passent au seul builder natif, puis sont partagés. [GroundFrame et Settings.valid](#native-geometry-values) exposent aussi les opérations directes natives |
 | GroundMesh et RecastGroundBuilder::buildWithTopologyReuse | Ressource C/Java GroundMesh et capture existante | [Builds, témoin de reuse, metadata et pages natifs](#java-geometry-resources), partage entre contextes simples puis [mixtes](#shared-composition-geometry) après fermeture qualifiés. [Import de topologie hôte](#host-ground-topology-import) et parcours physiques simples/mixtes qualifiés sans rasterisation |
 | VolumeGeometry, VolumeBuilder et Volume | Ressource C et façade VolumeGeometry Java ; SparseVolume ou provider hôte | [Build, locate/cell/visit/classify, fullyKnown/statistiques](#java-geometry-resources), partage simple puis [mixte](#shared-composition-geometry) qualifiés pour SparseVolume. [Provider C](#host-volume-transport) puis [façade Java](#java-volume-provider) sans SVO qualifiés, avec captures et parcours physiques simples/mixtes |
 | CardinalRotation et RigidRotation | Rotation.Cardinal/Quaternion, PlacementRotation et decoder commun C++ | [Rotations exactes et opérations directes](#exact-placement-rotations) exposées en C/Java, consommées par placements mixtes, sources composées et régions. Permutations explicites sans matrice ; quaternions généraux et bornes conservés, ABI 12 |
-| selectPlanarControls | PlanarControls.select et rgnSelectPlanarControlsDetailed ; ancien export C projeté | [Résultat complet](#complete-planar-controls) : axes, frame.forward/right, cinq résultats algorithmiques distincts et Unavailable si wire refusé avant calcul. Même calcul natif, ABI 11 et anciens accesseurs conservés ; consommateur client hors serveur qualifié |
+| selectPlanarControls | PlanarControls.select et rgnSelectPlanarControlsDetailed ; ancien export C projeté | [Résultat complet](#complete-planar-controls), puis [Settings.valid et Frame.direction](#native-geometry-values) natifs. Diagnostics distincts, sans calcul Java ; consommateur client hors serveur qualifié |
 | NavigationSourceComposition | Domaines optionnels, GroundSamplingProvider par corps, variantes Volume, ports/transferts typés, modèles hôtes, limites | Même composition native, pas de moteur Java. SourceCompositionContract couvre journeys/ownership/resources/frames/domains/repair/chain ; ses preuves ne couvrent pas une source physique arbitraire |
 | NavigationBuilder::source(MovementSource&, ...) et surcharge partagée | RgnMovementSourceCallbacks/rgnNavigationContextSource et NavigationContext.source/MovementSource | Écart initial corrigé par le [transport C](#host-physical-source-transport), les [layouts FFM](#host-physical-source-ffm), le [profil sans sélection](#java-source-profile) et la [façade physique Java](#host-physical-source-java). Ce contrat physique conserve modèles/demandes/validations, distinct du graphe de coûts SearchSpace |
 | NavigationContext::capture, AgentPlanRequest | NativeNavigationContext, NativeAgentPlanRequest et navigation_context.cpp | Capture possédée, snapshots de profil partagés, mondes live/planning distincts. Les surcharges empruntées C++ ne sont pas reproduites comme pointeurs Java ; le contrat possédé évite leur lifetime dangereux, sans prouver les opérations d'injection absentes ci-dessus |
@@ -15555,7 +15555,9 @@ révision. La [génération préparée](build.md#jextract-argument-preflight) n'
 pas ces APIs à lui seul. Le [transport de ressources C](#geometry-resource-transport)
 les raccorde ensuite aux contextes simples, puis les [façades Java](#java-geometry-resources).
 Le [partage mixte](#shared-composition-geometry) puis l'[import Ground](#host-ground-topology-import)
-sont ensuite qualifiés ; l'adaptation Volume externe reste ouverte.
+sont ensuite qualifiés ; le [provider Volume externe](#java-volume-provider) est
+également raccordé. Les [valeurs géométriques directes](#native-geometry-values)
+complètent cette famille, sans fermer la parité des autres services.
 Les décisions d'ownership s'appuient aussi sur
 [F.27](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rf-shared_ptr),
 [MemorySegment 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/MemorySegment.html)
@@ -16023,3 +16025,35 @@ plans/sessions, admission et reçus simples/mixtes. Aucun classifier/SVO ni calc
 de navigation Java ajouté. ABI16 inchangée. Les opérations géométriques unitaires
 et la parité globale restent ouvertes, compteur 17/22.
 [Décisions, alternatives et sources](architecture.md#java-volume-provider).
+
+<a id="native-geometry-values"></a>
+## Opérations géométriques C/Java — T172 P43f
+
+Vec3 expose finite/length/unit, sameCoordinates, add/subtract/multiply/divide,
+dot/cross par le seul calcul natif. L'égalité du record Java reste inchangée.
+Bounds expose fromCorners/fromTriangle optionnels, center/classify/overlaps/merged.
+Les corners inversés/non finis n'ont pas de valeur construite ; les autres
+méthodes refusent un candidat Bounds qui ne peut pas devenir Aabb. Dégénérescence
+permise, touching inclus, midpoint natif sans overflow de la somme des coins.
+Ni collision ni physique ne sont certifiées par ces seules opérations.
+
+GroundFrame.toLocal/toWorld garde les six conventions cardinales et l'absence
+sur coordonnées invalides/overflow. GroundMesh.Settings.valid partage la conversion
+de l'import ; PlanarControls.Settings.valid et Frame.direction appellent aussi
+les helpers C++ existants. Les axes de direction sont les entiers natifs, sans
+restriction ajoutée aux pas unitaires des résultats de sélection.
+
+Les six exports sont synchrones et sans propriétaire persistant ; deux records
+transportent présence, valeur et prédicat/relation. Les tags sont fermés, fixes
+et distincts des enums C++. READY n'implique pas une valeur optionnelle présente.
+Une erreur de protocole produit INVALID avec sortie effacée. Les méthodes de
+valeur demandent une bibliothèque native chargée ; leur construction comme DTO
+reste possible sans calcul. Appels indépendants depuis deux threads Java
+qualifiés ; cela ne rend pas les handles géométriques confinés partageables.
+
+L'[inventaire world](#geometry-source-parity) est actualisé. Les tests couvrent
+valeurs, erreurs et consommation Ground jusqu'aux reçus statiques/réparables,
+ainsi qu'une construction/query Volume préparée depuis les valeurs C. Ils ne
+qualifient pas tous les domaines/agents ni toutes les capacités restantes.
+[Décisions sourcées](architecture.md#native-geometry-values),
+[commandes et résultats](build.md#native-geometry-values). ABI actuelle 17.

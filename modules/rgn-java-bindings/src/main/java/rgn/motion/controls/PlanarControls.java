@@ -11,7 +11,9 @@ import rgn.internal.transport.controls.PlanarControlsWire;
 /** Native geometry for host directional actions relative to an effective view. */
 public final class PlanarControls {
     public record
-        Settings(Vec3 up, double minimumPlanarFraction, double tieTolerance, boolean diagonal) {}
+        Settings(Vec3 up, double minimumPlanarFraction, double tieTolerance, boolean diagonal) {
+        public boolean valid() { return PlanarControlsWire.valid(this); }
+    }
 
     /** Native selection outcome; UNAVAILABLE means the wire was rejected before calculation. */
     public enum Detail {
@@ -23,7 +25,12 @@ public final class PlanarControls {
         INVALID_SETTINGS
     }
     /** Exact native basis values; neutral and invalid selections carry a zero frame. */
-    public record Frame(Vec3 forward, Vec3 right) {}
+    public record Frame(Vec3 forward, Vec3 right) {
+        /** Native combination, including diagonal scaling; axes are signed integers. */
+        public Vec3 direction(int longitudinal, int lateral) {
+            return PlanarControlsWire.direction(this, longitudinal, lateral);
+        }
+    }
     /** Signed unit steps along forward and right. Neutral and invalid results hold zero axes. */
     public record
         Selection(Status status, Detail detail, int longitudinal, int lateral, Frame frame) {}

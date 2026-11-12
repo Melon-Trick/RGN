@@ -7357,3 +7357,44 @@ La valeur zéro d'un buffer ne peut donc pas fabriquer Free. Le natif refuse les
 branches malformées ; aucun calcul de géométrie n'est reproduit en Java.
 Le contrat reste confiné, coopératif et sans préemption du temps de callback.
 [Contrat](kernel.md#java-volume-provider), [validation ciblée](build.md#java-volume-provider).
+
+<a id="native-geometry-values"></a>
+## Valeurs géométriques natives en Java — T172 P43f
+
+Le raccord conserve les calculs C++ : Vec3 (dix opérations), Aabb (six),
+GroundFrame sous six axes, GroundSettings::valid et les helpers valid/direction
+des contrôles planaires. Les lectures de composantes et Triangle restent des
+données. Les builds/imports/providers, rotations et captures existants gardent
+leurs propriétaires ; aucun autre moteur mathématique n'est créé en Java.
+
+Six exports synchrones, deux familles de tags fermées et deux résultats fixes
+séparent erreur de protocole, absence optionnelle native et valeur présente,
+même fausse ou non finie. Un export par opérateur fragmenterait la surface ;
+un dispatcher extensible universel confondrait les rôles. Le batch est différé
+jusqu'à un besoin mesuré, sans prétendre que le downcall d'un scalaire est gratuit.
+Travail/stack natifs O(1), aucun handle/cache/heap natif ; Java ferme son arena
+confinée après chaque appel. L'allocation FFM/VM reste un coût distinct ; aucun
+benchmark global ni garantie de latence n'est déduit de cette borne.
+
+Les choix s'appuient sur trois travaux indépendants consultés :
+[Oracle Linker 25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html)
+pour les ABI/layouts et appels FFM,
+[draft C++ expr.eq](https://eel.is/c++draft/expr.eq) pour les opérateurs natifs,
+[PBRT Bounding Boxes](https://www.pbr-book.org/4ed/Geometry_and_Transformations/Bounding_Boxes)
+pour l'usage et les limites des enveloppes. PBRT réordonne ses corners ; RGN
+conserve au contraire son refus natif des bornes inversées. Aucun code repris.
+[Oracle Record](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html)
+complète la même source Oracle : equals/hashCode Java restent ceux des records,
+et sameCoordinates expose séparément == C++ (+0 == -0, NaN != NaN).
+
+Les valeurs IEEE autorisées ne sont pas filtrées. unit/toLocal/toWorld gardent
+leurs absences, classify distingue le point invalide et les enveloppes incluent
+le touching sans certifier un solide ou un mouvement. Les méthodes exigeant
+Aabb refusent un record Bounds invalide. Les entrées actives C sont capturées
+avant effacement de sortie ; les champs/pointeurs inactifs doivent être nuls.
+Les paramètres Ground partagent la conversion des douze champs avec l'import.
+Les directions planaires conservent les axes entiers natifs et leur règle de
+diagonale, sans clamp de transport. ABI 17, anciens layouts inchangés, nouveaux
+records entièrement probés ; cap jextract inchangé. Les sources motivent ces
+choix, elles ne prouvent pas notre implémentation.
+[Contrat](kernel.md#native-geometry-values), [qualification](build.md#native-geometry-values).

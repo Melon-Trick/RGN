@@ -14045,3 +14045,67 @@ sa partition, sa complétude et la sémantique des régions ; les tests ne certi
 pas un hôte arbitraire ou une lecture concurrente du handle confiné. Les autres
 opérations unitaires/parité restent ouvertes ; compteur **17/22**.
 [Contrat](kernel.md#java-volume-provider), [décisions et sources](architecture.md#java-volume-provider).
+
+<a id="native-geometry-values"></a>
+## Valeurs géométriques C/Java — T172 P43f
+
+Le 12 novembre 2026 : **32/32 contrôles ciblés Windows/Linux** passent, plus
+testJextractArguments sur chaque OS. Par OS : cinq CTests geometry-values-
+{vectors,bounds,frames,contracts,consumers}, cinq GeometryValuesContract Java,
+GroundImportContract {values,consumers}, PlanarControlsContract {frames,
+diagnostics,wire} et NativeAbiContract. Aucun passage global demandé/déduit.
+
+Le lot vérifie les dix opérations Vec3 et six Aabb, dont zéros signés, NaN/Inf,
+sous-normaux, length non représentable avec unit représentable, corners inversés,
+dégénérescence/touching, midpoint sans overflow, six axes Ground avec yaw natif,
+les douze champs de settings, helpers planaires et axes entiers. Les refus C
+effacent la sortie ; l'alias input/output Aabb est couvert. Les absences natives
+restent distinctes des erreurs. Deux threads Java emploient des appels confinés
+indépendants, sans qualifier le partage parallèle des handles existants.
+
+Le consommateur C prépare les bornes/centre utilisés pour construire/localiser
+un Volume. Le consommateur Java transforme ses triangles et calcule enveloppes
+et marges par les services natifs ; ces bornes servent au vrai build Ground.
+Après fermeture du handle mesh, le contexte conservé planifie et produit les
+reçus d'arrivée statiques puis réparables, avec sampler/validation physique hôte.
+Les régressions d'import vérifient aussi le décodeur GroundSettings partagé.
+
+Commandes exécutées dans les deux arbres natifs existants : cmake --build
+build/gradle/products/rgn-java-bindings/native/<OS> --target rgn_java
+rgn_java_geometry_value_contract rgn_java_profile_layout rgn_java_abi_mismatch
+--parallel 2, puis ctest --test-dir <même arbre> -R
+'^rgn[.]java-geometry-values-' --output-on-failure. CTest conserve la préparation
+du runtime MinGW pour les appels IDE/directs. Les seuls objets nécessaires ont
+été compilés ; aucun autre exécutable de test n'a été recréé.
+
+Génération : :rgn-java-bindings:generateFfm, avec -Prgn.jextract pointant vers
+les outils locaux Windows/Linux déjà configurés, offline. Les fichiers d'arguments
+mesurent **65151 octets chacun**, sous **65536 inchangé** (385 octets disponibles).
+Les six exports, deux records et dix-neuf constantes s'ajoutent sans retrait
+d'API. ABI **17** ; les probes comparent tailles/alignment et les huit champs
+ajoutés, puis refusent la bibliothèque test ABI 16 avant navigation.
+Le test d'arguments passe : Windows 15 ASCII/1 Unicode natif/1 refus explicite ;
+Linux 15 ASCII/2 Unicode natifs/0 refus explicite, conformément aux plateformes.
+
+Gradle exécute testGeometryValues{Vectors,Bounds,Frames,Contracts,Consumers}Java,
+testGroundImport{Values,Consumers}Java,
+testPlanarControls{Frames,Diagnostics,Wire}Java, testNativeAbiJava et
+testJextractArguments, avec -x :rgn-java-bindings:buildNative
+-x :rgn-java-bindings:generateFfm --offline --console=plain et JDK25 locaux.
+Linux garde --project-cache-dir build/gradle/root/cache. Les accolades ci-dessus
+inventorient les tâches ; elles ne constituent pas une syntaxe PowerShell.
+Les packages/SDK de validation antérieurs n'ont pas été réémis comme ABI 17.
+
+Formatter C++ 22.1.8 write/check : 532 fichiers possédés, zéro restant à formater.
+Naming via la base Linux existante : six fichiers couverts dans quatre unités,
+aucun diagnostic ni fichier non parsé, 526 fichiers hors scope. Neuf fichiers
+Java formatés, tokens conservés, idempotence et qualifications/imports vérifiés.
+Les deux exécutables du lot terminé sont retirés après contrôle des chemins et
+processus : **669686 octets** ; taille logique de build après retrait
+**3651292348 octets** (3,65 Go). Objets, bibliothèques, probes, générations, outils,
+sources, profils et SHA256 utilisateur steering.txt conservés. Aucun nouveau
+SDK/arbre, profil ou archive brute de validation conservé.
+
+Le raccord des valeurs world est qualifié dans ce périmètre ; la parité des
+autres familles et le backlog global restent ouverts, compteur **17/22**.
+[Contrat](kernel.md#native-geometry-values), [décisions sourcées](architecture.md#native-geometry-values).

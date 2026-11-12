@@ -4,7 +4,7 @@ Le [raccord suivi/reprise C/Java](docs/build.md#profile-following-recovery-bindi
 [afterStop possédé](docs/build.md#owned-stop-restart-binding) et
 l'[assemblage commun typé](docs/build.md#common-profile-assembly) sont qualifiés
 dans leur périmètre, ainsi que les [mondes orientés C/Java](docs/build.md#java-oriented-context-worlds).
-ABI **16** explicite. Les [transferts sous gravité C/Java](docs/build.md#profile-gravity-transfer-binding)
+ABI **17** explicite. Les [transferts sous gravité C/Java](docs/build.md#profile-gravity-transfer-binding)
 et leurs effets jusqu’aux reçus sont qualifiés dans leur périmètre. La [composition mixte native sous profil résolu](docs/build.md#native-source-composition)
 est qualifiée dans son périmètre : génération commune statique/session, capture
 possédée, plusieurs ports et transferts. Les [ouvertures mixtes à profil C/Java](docs/build.md#profile-composition-transport)
@@ -89,7 +89,9 @@ sans rasterisation, avec consommation physique simple/mixte statique/réparée
 qualifiée. Le [transport C du Volume externe](docs/build.md#host-volume-transport)
 qualifie queries, ownership et recherche ponctuelle sans SVO. Sa [façade provider
 Java](docs/build.md#java-volume-provider) et ses consommateurs physiques simples/
-mixtes sont qualifiés ; les opérations unitaires et le reste de la parité sont ouverts.
+mixtes sont qualifiés. Les [opérations géométriques natives](docs/build.md#native-geometry-values)
+raccordent maintenant les valeurs Vec3/Aabb, repères Ground et helpers planaires
+en Java, avec consommateurs physiques qualifiés ; la parité des autres familles reste ouverte.
 Aucun point U25 global n’est
 fermé par ces raccords ; compteur **17/22**.
 
