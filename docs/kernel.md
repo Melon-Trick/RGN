@@ -16097,3 +16097,33 @@ Le [préalable de filtres jextract](build.md#jextract-record-selection) libère 
 la marge sans modifier le généré ni l'ABI. Il ne corrige aucun de ces écarts.
 Le backlog global reste 17/22. Choisir le contrat de raccord sur ces propriétaires
 et consommateurs, avec sources, avant d'étendre l'ABI.
+
+<a id="quota-failure-cause"></a>
+## Cause des refus PMR — T172 P44b
+
+Le contexte physique emploie une arena monotone au-dessus de QuotaResource.
+Un bridge ne peut donc pas reconnaître le plafond en inspectant directement
+le type de WorkContext.memory. QuotaResource::LimitExceeded dérive désormais
+de std::bad_alloc et signale uniquement le dépassement de son propre plafond.
+Les exceptions de l'upstream sont propagées sans conversion. Les compteurs et
+flags gardent leur contrat : exhausted signifie plafond local, allocationFailed
+signifie que l'upstream a levé, y compris un autre QuotaResource.
+
+Ce choix conserve les catch de la classe standard et traverse les arenas PMR
+sans ajouter de registre ou introspecter une chaîne de ressources. Alternatives
+écartées : assimiler tout bad_alloc à un plafond local, ou dynamic_cast de
+l'arena vers QuotaResource. Pas de changement des quotas, tailles ou algorithmes.
+Le test ne constitue pas une promesse sur tout allocateur tiers qui transformerait
+lui-même les exceptions.
+
+Sources primaires indépendantes : [draft C++ PMR](https://eel.is/c++draft/mem.res.monotonic.buffer.mem)
+pour l'allocation depuis l'upstream ; [Core Guidelines R.1](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii)
+pour l'ownership des ressources et la libération sur erreur ;
+[libc++ memory_resource](https://github.com/llvm/llvm-project/blob/main/libcxx/src/memory_resource.cpp)
+comme implémentation de comparaison, sans dépendance à LLVM ni preuve déduite
+pour libstdc++. Les tests locaux restent l'évidence sur nos outils.
+
+Windows et Linux : les trois CTests rgn.quota-{limits,arenas,upstream} passent.
+Ils couvrent plafond exact et libération, deux arenas imbriquées et catch de
+std::bad_alloc, échec du null_memory_resource et quotas imbriqués avec attribution
+des flags. Aucun binaire tiers ni campagne globale n'est créé pour ce lot.

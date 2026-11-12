@@ -15,6 +15,9 @@ namespace rgn {
 // Both failure flags latch; allocationFailed() means the upstream threw.
 class QuotaResource final : public std::pmr::memory_resource {
 public:
+    // Preserve the cause through standard PMR arenas; existing bad_alloc
+    // handlers still catch this. Upstream failures retain their original type.
+    class LimitExceeded final : public std::bad_alloc {};
     QuotaResource(std::size_t limit, std::pmr::memory_resource& upstream)
         : limit_(limit), upstream_(upstream) {}
     QuotaResource(const QuotaResource&) = delete;
@@ -36,7 +39,7 @@ private:
     void* do_allocate(std::size_t bytes, std::size_t alignment) override {
         if (bytes > limit_ - resident_) {
             exhausted_ = true;
-            throw std::bad_alloc();
+            throw LimitExceeded();
         }
         void* pointer{};
         try {
