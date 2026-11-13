@@ -8745,3 +8745,69 @@ reclassées en succès ni transportées par un nouveau protocole de prêt.
 Les seules signatures Java ne protègent pas un type générique effacé ; une
 conversion permissive vers Number/CharSequence changerait le contrat au lieu
 de le faire respecter. Aucun contrôle de sécurité général n'est ajouté.
+
+
+<a id="jni-volume-owner"></a>
+## Volume sparse partagé par JNI
+
+Contexte T172/P46, U03/U04/U07/U14/U25 : le vrai NavigationBuilder exige un
+shared_ptr<const Volume> pour capturer une source Volume. La migration ne peut
+pas emprunter le RgnVolume du transport C, ni reconstruire la géométrie dans
+chaque consumer. NativeVolume fournit cette capacité dans jni/geometry/volume,
+avec ses conversions de valeurs séparées de la gestion de l'owner. Le calcul
+reste SparseVolumeBuilder et les requêtes de Volume ; Java ne contient aucun SVO.
+Ce lot prépare les contextes, il ne les déclare pas migrés.
+
+Construction sous unique_ptr puis publication du shared_ptr réel avec le
+protocole NativeOwner/Call/publishPeer commun. share() crée un peer de taille
+fixe et partage la même représentation en O(1), hors destruction au dernier
+owner et allocations de contrôle. Le classifier n'est emprunté que pendant
+build ; ni référence globale hôte, ni JNIEnv, ni façade source ne restent dans
+VolumePeer. Les queries ne reconstruisent pas le volume. Les callbacks JNI
+restent synchrones et leurs frames locales ont une capacité fixe par offre ;
+le nombre d'offres ne fait pas croître les références JNI retenues.
+
+Les valeurs Info/Statistics/Cell/CellRef/Region publiques sont réutilisées. Les
+rapports JNI internes n'ont pas de wire ni de quota de sérialisation fictif :
+leur graphe est de taille fixe. Le cap maximumHandleBytes porte sizeof(VolumePeer),
+le scratch et les cellules/stockage sur les caps natives, les crédits sur le
+WorkBudget cumulatif réel. Le contrôle shared_ptr, les métadonnées d'allocateur,
+la JVM et le travail hôte restent exclus. Le rapport de share a work=0 et reprend
+les statistiques historiques de construction du volume partagé ; il ne prétend
+pas les avoir remesurées. locate utilise O(profondeur) temps et O(1) scratch ;
+cell/visit/classify gardent leurs quotas et complexités documentés dans le kernel.
+
+Révision non nulle comme dans la factory géométrique publique existante, ID
+uint32 contrôlé, CellRef d'une autre révision refusée avant travail. Positions
+et bounds restent locaux ; origin est une donnée distincte, même très grande.
+Les requêtes ne clippent pas un domaine dépassé et traitent les frontières
+fermées. Connaissance et clearance restent distinctes : mixed/unknown ne
+certifient jamais un espace libre ni la faisabilité d'un mouvement d'agent.
+
+Classifier et visitor reçoivent des copies Java et le solde de crédits. Le
+travail déclaré est débité du grant existant, jamais ajouté à sa capacité. Les
+offres débitent aussi leur unité de visite. CANCELLED arrête à la première offre
+refusée, WORK_LIMIT reste explicite ; les autres refus visitor produisent un
+échec callback avec le code hôte conservé dans callbackStatus. offeredCells du
+kernel compte les offres acceptées, distinctes du nombre d'invocations ayant
+pu se terminer par refus. Un résultat callback nul déclenche une NullPointerException
+hôte conservée, pas un faux manque de mémoire. La première cause est placée dans
+le rapport puis acquittée après construction complète du résultat. Aucune frame
+externe ne détruit cette référence avant publication. Les opérations owners sont
+non réentrantes, y compris vers un autre owner ; les valeurs pures restent utilisables.
+
+Alternatives écartées : prêt C temporaire (deux protocoles), SVO Java (double
+algorithme), conservation du classifier (rétention inutile), bascule publique
+isolée (providers/contextes encore FFM). La factory publique VolumeGeometry et
+ses providers externes, Ground/mixte et registres personnalisés restent à porter
+avant le basculement cohérent. NativeVolume interne n'implémente pas une interface
+publique avec des méthodes factices et ne crée aucun second moteur.
+
+Sources primaires relues le 13 novembre 2026 :
+[Oracle JNI fonctions](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/functions.html)
+(préconditions, frames et exceptions),
+[draft ISO shared_ptr](https://eel.is/c++draft/util.smartptr.shared)
+(partage effectif et dernier propriétaire),
+[C++ Core Guidelines R.1/R.20/R.21](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii)
+(RAII et choix explicite unique/shared). Ce sont trois travaux indépendants ;
+ils motivent les contrats, ils ne remplacent pas la qualification du code.

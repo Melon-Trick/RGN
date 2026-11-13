@@ -15939,3 +15939,73 @@ consommateurs physiques. JVM JDK25 -Xcheck:jni, mêmes classes/JAR par OS et DLL
 reconstruites, aucune factory native de test. Les helpers d'issues utilisent les
 enums C++ existants. ABI C25/JNI2 inchangés, pas de campagne générale ou gain perf.
 Ce périmètre ne qualifie pas le DSL public ou toute la migration.
+
+
+<a id="jni-volume-owner"></a>
+## T172/P46 — propriétaire JNI du volume sparse
+
+Le 13 novembre 2026, **20/20 catégories distinctes** passent, dix par OS
+Windows/Linux, avec JDK25 et -Xcheck:jni. Les cinq catégories JniVolumeContract
+geometry/contracts/ownership/resources/callbacks utilisent les owners de main,
+SparseVolumeBuilder et les requêtes réelles Volume. Les cinq catégories
+JniProfileContract composition/contracts/ownership/resources/consumers sont les
+régressions directes du graphe JNI commun. Les replays ne gonflent pas ce total.
+[Contrat et sources](architecture.md#jni-volume-owner).
+
+- Géométrie : arbre réellement subdivisé, classifications nombreuses, cellules
+  libres/bloquées/mixed/unknown/mixedUnknown, raffinement d'inconnu partiel,
+  totalité des feuilles et reproduction de tous les IDs visités. Bounds fermées,
+  contact dégénéré, grands offsets doubles conservés sans conversion implicite.
+- Contrats : provenance non nulle, CellRef stale avant work, uint32/nœuds absents,
+  points et envelopes invalides/non finis, dépassement refusé sans clipping.
+- Propriété : vrai partage après fermeture source, inspection copiée, double close,
+  mauvais Thread refusé puis owner encore utilisable, Thread virtuel suspendu.
+  Le classifier n'est pas conservé dans le peer ; aucun callback au cleanup.
+- Ressources : limites mesurées exactes de build admises, chacune réduite refusée
+  (work/scratch/retained/cellules/peer), preflight peer avant callback/work,
+  locate sans scratch dynamique, cell/visit avec caps exactes puis réduites.
+- Callbacks : première exception identique, refus STALE explicite sans région,
+  résultat classifier/visitor nul, crédits négatifs et dépassement sans croissance,
+  région malformée inutilisée après refus work, CANCELLED immédiat, diagnostic
+  visitor distinct, close et autre owner réentrants refusés, valeurs géométriques
+  pures autorisées en callback, owner réutilisable après échec. Les frames locales
+  restent bornées sur les nombreuses classifications/offres.
+
+Deux défauts du premier passage Windows ont été corrigés dans le nouveau raccord,
+sans modifier le kernel ni affaiblir les fixtures : révision nulle non filtrée
+(le binding public exige une provenance non nulle) ; résultat hôte nul traité par
+checked comme allocation échouée au lieu d'une NullPointerException conservée.
+Après correction, le passage complet est vert sur les deux OS. Les deux cas
+complémentaires Java seuls de callbacks ont ensuite été recompilés par javac
+ciblé et rejoués sur chaque OS, sans reconstruire main/JAR/headers.
+
+Commandes : depuis la racine, JDK Windows temurin-25.0.3+9, PATH MinGW CLion
+2025.3 ; Linux /usr/lib/jvm/java-25-openjdk-amd64. Dix tâches ciblées :
+
+```text
+:rgn-java-bindings:testJniVolume{Geometry,Contracts,Ownership,Resources,Callbacks}Java
+:rgn-java-bindings:testJniProfile{Composition,Contracts,Ownership,Resources,Consumers}Java
+```
+
+Les accolades ci-dessus abrègent les cinq noms, ce n'est pas une commande shell. Les tâches ont été
+exécutées avec `--offline --console=plain --continue '-Prgn.jobs=2'`,
+`-x :rgn-java-bindings:generateFfm -x :rgn-kernel:configureNative` ; Linux ajoute
+`--no-daemon --project-cache-dir build/gradle/root/cache`. buildProduct seulement,
+kernel inchangé/réutilisé, binding rgn_java, javac -h puis JAR OS. Aucune génération
+FFM ni campagne kernel/Studio/Paper. Aucun exécutable de test natif nouveau.
+
+C++ clang-format **22.1.8**, `tools/format_cpp.py --write` puis `--check` :
+**602 fichiers possédés, zéro changement restant**. Naming depuis les deux vraies
+TU Linux geometry/volume/{volume,values}.cpp, headers JNI générés finaux :
+**15 fichiers analysés, zéro diagnostic, zéro modifié non analysé** ; 587 autres
+fichiers hors scope, pas une qualification globale de nommage. Base bornée
+réutilisée dans build/gradle/products/rgn-java-bindings/naming/current.
+Java formaté avec garde tokens/idempotence, UTF-8 et types qualifiés seulement
+dans les imports. JNI2/C25 inchangés ; aucune promesse de performance CPU/RSS.
+
+Arbres, objets/libs, classes et outils existants conservés ; aucune copie SDK,
+archive de preuves ou writer runtime. docs/edgn/steering.txt reste l'édition
+utilisateur, inchangée ; le stash ABI26 b4fde60a02a142a1d5426a5faf1cb0bd23f39e3c
+n'a pas été appliqué. Ce lot ne bascule pas la factory VolumeGeometry publique,
+ne porte pas encore son provider externe, ni Ground/mixte ou les contextes/plans.
+P46 et le backlog global restent ouverts.

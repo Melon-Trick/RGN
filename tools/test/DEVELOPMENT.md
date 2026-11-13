@@ -1,3 +1,23 @@
+<!-- Scope courant : T172 P46, owner JNI du volume sparse -->
+Complement Java seul apres passage 20/20 : null visitor et region inutilisee
+apres refus work, dans Callbacks. Main/JAR/headers inchanges : javac explicite
+JniVolumeContract.java seul dans bindingContract/OS retenu, puis JVM directe
+-Xcheck:jni rgn.JniVolumeContract <DLL/SO> callbacks sur chaque OS. Ne pas recompter.
+Avant execution : testJniVolume{Geometry,Contracts,Ownership,Resources,Callbacks}Java.
+Vrai SparseVolumeBuilder et Volume, aucune factory native test/C handle.
+Geometrie conservative/unknown/mixed et cadres locaux doubles ; requetes completees,
+IDs revisions et limites fermees ; partage/fermeture/Thread/Thread virtuel ; quotas
+mesures exacts puis reduits build et query ; premiere cause, null, credits hote,
+annulation et reentrance, valeurs pures dans callbacks, nombreux frames locaux.
+NativeVolume interne uniquement, pas de basculement public/provider externe.
+Windows puis Linux -Xcheck:jni, buildProduct cible rgn_java et rgn_kernel reutilise,
+javac -h, -x generateFfm et configureNative kernel (kernel inchange). Aucun
+buildNative, executable de test natif, SDK copie ou campagne Studio/Paper.
+Support commun inchange : cinq testJniProfile{Composition,Contracts,Ownership,Resources,Consumers}Java
+comme regression directe du graphe JNI/loader/Call/publication. C++ formatter
+22.1.8 write/check ; naming sur les deux TU finales et leurs nouveaux headers,
+non-parses explicites. Java formatter tokens/idempotence/imports.
+
 <!-- Scope courant : T172 P46, proprietaire JNI du profil -->
 Complement types avant operations specialisees : ProfileContracts poids/String
 mal types, SelectionContracts cle non String, CatalogueContracts duree non Double.

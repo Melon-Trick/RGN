@@ -1,0 +1,361 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include "values.h"
+#include "../values.h"
+#include "../../movement/values.h"
+#include "rgn_internal_jni_geometry_volume_NativeVolume.h"
+#include <limits>
+
+namespace rgn_java::jni::volume {
+namespace {
+VolumePeer& peer(jlong handle) {
+    return *reinterpret_cast<VolumePeer*>(static_cast<std::uintptr_t>(handle));
+}
+void reserveLocals(JNIEnv& env) {
+    checked(env, env.EnsureLocalCapacity(128) == JNI_OK ? jboolean{true} : jboolean{false});
+}
+// The callback and JNIEnv are borrowed in the current synchronous entry only.
+// O(1) local references per offer/classification, independently of tree size.
+// Native tree traversal and cooperative host/JVM/allocator costs are excluded.
+template <class Result, class Operation>
+Result callback(JNIEnv& env, Result failure, Operation&& operation) {
+    auto& call = *Call::current();
+    if (call.failed())
+        return failure;
+    LocalFrame frame(env, 64);
+    if (!frame.valid()) {
+        call.capture(frame);
+        return failure;
+    }
+    auto result =
+        invokeValue<std::optional<Result>>(env, [&] { return std::optional<Result>{operation()}; });
+    call.capture(frame);
+    return call.failed() || !result ? failure : *result;
+}
+Kind debit(JNIEnv& env, Record& value, rgn::WorkBudget& work) {
+    const auto status = callbackStatus(env, value.object("status", "Lrgn/support/Status;"));
+    const auto declaredWork = value.wide("work");
+    if (declaredWork < 0)
+        return Kind::callbackFailure;
+    return work.consume(static_cast<std::uint64_t>(declaredWork)) ? status : Kind::workLimit;
+}
+class Classifier final : public rgn::VolumeGeometry {
+public:
+    Classifier(JNIEnv& env, jobject value, rgn::SourceRevision revision)
+        : env_(env), value_(value), revision_(revision) {
+        const auto type =
+            checked(env, env.FindClass("rgn/navigation/volume/VolumeHost$Classifier"));
+        requireInstance(env, value, type);
+        classify_ = checked(
+            env,
+            env.GetMethodID(
+                type,
+                "classify",
+                "(Lrgn/geometry/Bounds;J)Lrgn/navigation/volume/VolumeHost$Classification;"));
+        env.DeleteLocalRef(type);
+    }
+    rgn::SourceRevision revision() const noexcept override {
+        return revision_;
+    }
+    rgn::VolumeCheck classify(const rgn::Aabb& bounds, rgn::WorkContext& context) override {
+        return callback(
+            env_, rgn::VolumeCheck{Kind::callbackFailure, rgn::VolumeRegion::unknown}, [&] {
+                const auto value = env_.CallObjectMethod(
+                    value_,
+                    classify_,
+                    geometry::bounds(env_, bounds),
+                    static_cast<jlong>(context.work.limit() - context.work.used()));
+                pending(env_);
+                required(env_, value);
+                Record result(env_, value);
+                const auto status = debit(env_, result, context.work);
+                return rgn::VolumeCheck{
+                    status,
+                    status == Kind::ready
+                        ? readRegion(
+                              env_,
+                              result.object("region", "Lrgn/navigation/volume/VolumeHost$Region;"))
+                        : rgn::VolumeRegion::unknown};
+            });
+    }
+
+private:
+    JNIEnv& env_;
+    jobject value_;
+    rgn::SourceRevision revision_;
+    jmethodID classify_{};
+};
+class Visitor final : public rgn::VolumeCellSink {
+public:
+    Visitor(JNIEnv& env, jobject value, rgn::SourceRevision revision, rgn::WorkBudget& work)
+        : env_(env), value_(value), revision_(revision), work_(work) {
+        const auto type = checked(env, env.FindClass("rgn/geometry/volume/VolumeGeometry$Visitor"));
+        requireInstance(env, value, type);
+        offer_ = checked(
+            env,
+            env.GetMethodID(
+                type,
+                "offer",
+                "(Lrgn/geometry/volume/VolumeGeometry$Cell;J)Lrgn/geometry/volume/VolumeGeometry$Visit;"));
+        env.DeleteLocalRef(type);
+    }
+    bool offer(const rgn::VolumeCell& value) override {
+        if (status_ != Kind::ready)
+            return false;
+        if (!work_.consume(1)) {
+            status_ = Kind::workLimit;
+            return false;
+        }
+        status_ = callback(env_, Kind::callbackFailure, [&] {
+            const auto output =
+                env_.CallObjectMethod(value_,
+                                      offer_,
+                                      cell(env_, value, revision_),
+                                      static_cast<jlong>(work_.limit() - work_.used()));
+            pending(env_);
+            required(env_, output);
+            Record result(env_, output);
+            return debit(env_, result, work_);
+        });
+        return status_ == Kind::ready;
+    }
+    Kind status() const noexcept {
+        return status_;
+    }
+
+private:
+    JNIEnv& env_;
+    jobject value_;
+    rgn::SourceRevision revision_;
+    rgn::WorkBudget& work_;
+    jmethodID offer_{};
+    Kind status_{Kind::ready};
+};
+jobject build(JNIEnv& env,
+              Kind outcome,
+              std::uint64_t work,
+              const rgn::VolumeBuildStatistics& facts,
+              std::shared_ptr<const rgn::Volume> value = {}) {
+    reserveLocals(env);
+    auto& call = *Call::current();
+    const auto cause = call.cause();
+    if (cause) {
+        outcome = Kind::callbackFailure;
+        value.reset();
+    }
+    const auto report = construct(
+        env,
+        "rgn/internal/jni/geometry/volume/NativeVolume$Report",
+        "(Lrgn/support/Status;Lrgn/geometry/volume/VolumeGeometry$Detail;JLrgn/geometry/volume/VolumeGeometry$Statistics;JLjava/util/Optional;)V",
+        status(env, statusName(outcome)),
+        detail(env, outcome),
+        static_cast<jlong>(work),
+        statistics(env, facts),
+        static_cast<jlong>(sizeof(VolumePeer)),
+        optional(env, cause));
+    const auto finish = [&](jobject owner) {
+        return construct(
+            env,
+            "rgn/internal/jni/geometry/volume/NativeVolume$Build",
+            "(Lrgn/internal/jni/geometry/volume/NativeVolume$Report;Ljava/util/Optional;)V",
+            report,
+            optional(env, owner));
+    };
+    const auto result =
+        value ? publishPeer(
+                    env,
+                    std::make_unique<VolumePeer>(VolumePeer{std::move(value)}),
+                    [&](jlong address) {
+                        return finish(construct(
+                            env, "rgn/internal/jni/geometry/volume/NativeVolume", "(J)V", address));
+                    })
+              : finish(nullptr);
+    call.resultOwnsCause(cause);
+    return result;
+}
+struct Query {
+    Query(Record& input)
+        : work(size(input.wide("work"))), scratch(size(input.wide("scratchBytes"))),
+          context{work, *std::pmr::new_delete_resource()} {}
+    rgn::WorkBudget work;
+    std::size_t scratch;
+    rgn::WorkContext context;
+};
+jobject report(JNIEnv& env,
+               const rgn::Volume& volume,
+               Kind outcome,
+               const rgn::VolumeQueryStatistics& facts,
+               const rgn::WorkBudget& work,
+               Kind callbackStatus = Kind::ready) {
+    reserveLocals(env);
+    const auto cause = Call::current()->cause();
+    if (cause) {
+        outcome = Kind::callbackFailure;
+        callbackStatus = Kind::callbackFailure;
+    }
+    return construct(
+        env,
+        "rgn/internal/jni/geometry/volume/NativeVolume$QueryReport",
+        "(Lrgn/support/Status;Lrgn/geometry/volume/VolumeGeometry$Detail;Lrgn/support/Revision;JJJJLrgn/support/Status;Ljava/util/Optional;)V",
+        status(env, statusName(outcome)),
+        detail(env, outcome),
+        movement::revision(env, volume.revision()),
+        static_cast<jlong>(work.used()),
+        static_cast<jlong>(facts.peakTemporaryBytes),
+        static_cast<jlong>(facts.visitedCells),
+        static_cast<jlong>(facts.offeredCells),
+        status(env, statusName(callbackStatus)),
+        optional(env, cause));
+}
+jobject cellResult(JNIEnv& env,
+                   const rgn::Volume& volume,
+                   const rgn::VolumeCellResult& value,
+                   const rgn::WorkBudget& work) {
+    return construct(
+        env,
+        "rgn/internal/jni/geometry/volume/NativeVolume$CellResult",
+        "(Lrgn/internal/jni/geometry/volume/NativeVolume$QueryReport;Ljava/util/Optional;)V",
+        report(env, volume, value.status, value.statistics, work),
+        optional(env,
+                 value.status == Kind::ready && value.cell
+                     ? cell(env, *value.cell, volume.revision())
+                     : nullptr));
+}
+}
+}
+
+using namespace rgn_java::jni;
+namespace volume = rgn_java::jni::volume;
+namespace geometry = rgn_java::jni::geometry;
+namespace movement = rgn_java::jni::movement;
+using volume::Kind;
+
+JNIEXPORT jobject JNICALL Java_rgn_internal_jni_geometry_volume_NativeVolume_buildValue(
+    JNIEnv* env, jclass, jobject revision, jobject domain, jobject classifier, jobject limits) {
+    return invoke<jobject>(*env, [&] {
+        volume::reserveLocals(*env);
+        Record bounded(*env, limits);
+        if (volume::size(bounded.wide("maximumHandleBytes")) < sizeof(volume::VolumePeer))
+            return volume::build(*env, Kind::retainedMemoryLimit, 0, {});
+        rgn::WorkBudget work(volume::size(bounded.wide("work")));
+        const rgn::VolumeBuildLimits caps{volume::size(bounded.wide("temporaryBytes")),
+                                          volume::size(bounded.wide("retainedBytes")),
+                                          volume::size(bounded.wide("cells"))};
+        Record configured(*env, domain);
+        const auto source = movement::readRevision(*env, revision);
+        // Preserve the public geometry binding's nonzero provenance contract.
+        if (!source.identity || !source.revision)
+            return volume::build(*env, Kind::invalidInput, work.used(), {});
+        const auto bounds =
+            geometry::bounds(*env, configured.object("localBounds", "Lrgn/geometry/Bounds;"));
+        if (!bounds || configured.integer("maximumDepth") < 0)
+            return volume::build(*env, Kind::invalidInput, work.used(), {});
+        const auto origin =
+            geometry::vector(*env, configured.object("origin", "Lrgn/geometry/Vec3;"));
+        volume::Classifier geometry(*env, classifier, source);
+        auto result = rgn::SparseVolumeBuilder{}.build(
+            geometry,
+            {*bounds, origin, source},
+            rgn::VolumeSettings(static_cast<std::uint32_t>(configured.integer("maximumDepth"))),
+            caps,
+            work,
+            *std::pmr::new_delete_resource());
+        return volume::build(
+            *env, result.status, work.used(), result.statistics, std::move(result.volume));
+    });
+}
+JNIEXPORT jobject JNICALL Java_rgn_internal_jni_geometry_volume_NativeVolume_shareValue(
+    JNIEnv* env, jclass, jlong handle, jlong maximumHandleBytes) {
+    return invoke<jobject>(*env, [&] {
+        if (volume::size(maximumHandleBytes) < sizeof(volume::VolumePeer))
+            return volume::build(*env, Kind::retainedMemoryLimit, 0, {});
+        const auto value = volume::peer(handle).value;
+        return volume::build(*env, Kind::ready, 0, value->statistics(), value);
+    });
+}
+JNIEXPORT jobject JNICALL
+Java_rgn_internal_jni_geometry_volume_NativeVolume_inspectValue(JNIEnv* env, jclass, jlong handle) {
+    return invoke<jobject>(*env, [&] {
+        volume::reserveLocals(*env);
+        return volume::info(*env, *volume::peer(handle).value);
+    });
+}
+JNIEXPORT jobject JNICALL Java_rgn_internal_jni_geometry_volume_NativeVolume_locateValue(
+    JNIEnv* env, jclass, jlong handle, jobject point, jobject limits) {
+    return invoke<jobject>(*env, [&] {
+        volume::reserveLocals(*env);
+        Record bounded(*env, limits);
+        volume::Query query(bounded);
+        const auto& value = *volume::peer(handle).value;
+        const auto result = value.locate(geometry::vector(*env, point), query.context);
+        return volume::cellResult(*env, value, result, query.work);
+    });
+}
+JNIEXPORT jobject JNICALL Java_rgn_internal_jni_geometry_volume_NativeVolume_cellValue(
+    JNIEnv* env, jclass, jlong handle, jobject reference, jobject limits) {
+    return invoke<jobject>(*env, [&] {
+        volume::reserveLocals(*env);
+        Record bounded(*env, limits), input(*env, reference);
+        volume::Query query(bounded);
+        const auto& value = *volume::peer(handle).value;
+        const auto revision =
+            movement::readRevision(*env, input.object("revision", "Lrgn/support/Revision;"));
+        const auto id = input.wide("value");
+        rgn::VolumeCellResult result{Kind::invalidInput, {}, {}};
+        if (revision != value.revision())
+            result.status = Kind::stale;
+        else if (id >= 0
+                 && static_cast<std::uint64_t>(id) <= std::numeric_limits<std::uint32_t>::max())
+            result = value.cell({static_cast<std::uint32_t>(id)}, query.scratch, query.context);
+        return volume::cellResult(*env, value, result, query.work);
+    });
+}
+JNIEXPORT jobject JNICALL Java_rgn_internal_jni_geometry_volume_NativeVolume_classifyValue(
+    JNIEnv* env, jclass, jlong handle, jobject bounds, jobject limits) {
+    return invoke<jobject>(*env, [&] {
+        volume::reserveLocals(*env);
+        Record bounded(*env, limits);
+        volume::Query query(bounded);
+        const auto& value = *volume::peer(handle).value;
+        const auto local = geometry::bounds(*env, bounds);
+        const auto result =
+            local ? value.classify(*local, query.scratch, query.context)
+                  : rgn::VolumeRegionResult{{Kind::invalidInput, rgn::VolumeRegion::unknown}, {}};
+        return construct(
+            *env,
+            "rgn/internal/jni/geometry/volume/NativeVolume$RegionResult",
+            "(Lrgn/internal/jni/geometry/volume/NativeVolume$QueryReport;Ljava/util/Optional;)V",
+            volume::report(*env, value, result.check.status, result.statistics, query.work),
+            optional(*env,
+                     result.check.status == Kind::ready ? volume::region(*env, result.check.region)
+                                                        : nullptr));
+    });
+}
+JNIEXPORT jobject JNICALL Java_rgn_internal_jni_geometry_volume_NativeVolume_visitValue(
+    JNIEnv* env, jclass, jlong handle, jobject bounds, jobject callback, jobject limits) {
+    return invoke<jobject>(*env, [&] {
+        volume::reserveLocals(*env);
+        Record bounded(*env, limits);
+        volume::Query query(bounded);
+        const auto& value = *volume::peer(handle).value;
+        const auto local = geometry::bounds(*env, bounds);
+        volume::Visitor visitor(*env, callback, value.revision(), query.work);
+        auto result = local ? value.visit(*local, visitor, query.scratch, query.context)
+                            : rgn::VolumeVisitResult{Kind::invalidInput, {}};
+        const auto callbackStatus = visitor.status();
+        if (callbackStatus == Kind::workLimit)
+            result.status = Kind::workLimit;
+        else if (callbackStatus != Kind::ready && callbackStatus != Kind::stopped)
+            result.status = Kind::callbackFailure;
+        const auto output = volume::report(
+            *env, value, result.status, result.statistics, query.work, callbackStatus);
+        Call::current()->resultOwnsCause(Call::current()->cause());
+        return output;
+    });
+}
+JNIEXPORT void JNICALL
+Java_rgn_internal_jni_geometry_volume_NativeVolume_destroyValue(JNIEnv* env, jclass, jlong handle) {
+    invoke<bool>(*env, [&] {
+        delete &volume::peer(handle);
+        return true;
+    });
+}

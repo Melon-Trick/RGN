@@ -1,5 +1,9 @@
 # Travail restant — refonte depuis zéro
 
+Le [volume sparse JNI](docs/build.md#jni-volume-owner) et ses vraies requêtes
+passent 20/20 contrôles ciblés Windows/Linux avec les régressions profils.
+Contextes et providers restent à porter.
+
 La [refonte JNI du binding](docs/architecture.md#jni-binding-refoundation) raccorde
 les [valeurs publiques et le chargeur](docs/build.md#jni-public-values), avec
 32/32 validations ciblées Windows/Linux. Les autres familles restent FFM/ABI25.

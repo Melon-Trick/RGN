@@ -28,7 +28,11 @@ Le [support JNI commun](docs/architecture.md#jni-common-support), les
 [profils](docs/build.md#jni-profile-owner) sont disponibles dans leur périmètre.
 Le profil possède les vraies configurations/requêtes C++ et capture les mêmes
 modèles/variants ; sa qualification interne ne ferme ni les contextes ni le DSL.
-Sa [politique externe](docs/architecture.md#native-profile-request-policy) est
+Le [volume sparse JNI](docs/build.md#jni-volume-owner) possède maintenant le
+vrai shared_ptr<const Volume> et ses requêtes, avec callbacks synchrones et quotas.
+Sa factory publique/provider externe restent à porter. Ce propriétaire est la
+dépendance à utiliser dans NavigationBuilder::volume ; ne pas recréer sa géométrie.
+La [politique externe du profil](docs/architecture.md#native-profile-request-policy) est
 native. Les [types de collections](docs/architecture.md#jni-erased-input-types)
 sont vérifiés avant opérations JNI spécialisées, sans coercition.
 

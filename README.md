@@ -16,6 +16,9 @@ partagent et dérivent les vraies configurations C++, avec inspection copiée et
 captures explicites de modèles/choix ; leur lot interne passe 40/40 contrôles
 ciblés Windows/Linux. Le [contrôle des types de collections](docs/build.md#jni-erased-input-types)
 protège les conversions JNI partagées.
+Le [volume sparse JNI](docs/build.md#jni-volume-owner) possède sa vraie géométrie
+partagée et ses requêtes ; son lot ciblé passe 20/20 contrôles Windows/Linux avec
+les régressions profils. Le raccord des contextes et des providers reste ouvert.
 Les contextes/plans/sessions et le basculement cohérent des factories/du DSL
 public restent à migrer. Les autres familles restent FFM/ABI25 dans la même
 bibliothèque ; cette refonte ne constitue pas encore un SDK JNI complet.
