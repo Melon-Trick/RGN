@@ -177,6 +177,9 @@ public final class JniSteeringExecutionContract {
     static final class World implements NativeWorldBindings.Provider,
                                         NativeWorldBindings.SteeringHost,
                                         NativeWorldBindings.CoastingHost {
+        private final long expectedBody;
+        World() { this(BODY); }
+        World(long expectedBody) { this.expectedBody = expectedBody; }
         boolean coast = true, boundary = true, blocked, overdraw, staleFrame;
         int checks, coasts, boundaries, resolves;
         QueryContext borrowed;
@@ -244,8 +247,8 @@ public final class JniSteeringExecutionContract {
             try {
                 require(model.supportsAdvance(0, input.duration()), "actual supportsAdvance");
                 var prediction = model.predict(
-                    new MovementModel.Request(input.observation().state(), endpoint(input), BODY,
-                                              input.duration()),
+                    new MovementModel.Request(input.observation().state(), endpoint(input),
+                                              expectedBody, input.duration()),
                     ZERO);
                 require(prediction.detail() == MovementStatus.READY &&
                             prediction.program().orElseThrow().extension() == 73,
@@ -272,7 +275,7 @@ public final class JniSteeringExecutionContract {
             return physical(candidate, path);
         }
         private Check physical(MovementModel.Candidate candidate, MovementTrajectory path) {
-            require(candidate.body() == BODY && candidate.phase().model().equals(MODEL),
+            require(candidate.body() == expectedBody && candidate.phase().model().equals(MODEL),
                     "actual body/model");
             var bounds = path.bounds(0, path.duration()).value().orElseThrow();
             var a = path.sample(0).value().orElseThrow();

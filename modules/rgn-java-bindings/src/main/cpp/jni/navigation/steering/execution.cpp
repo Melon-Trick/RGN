@@ -21,6 +21,7 @@ void prepare(JNIEnv& env,
              jobject input,
              jobject limits,
              jobject avoidanceInput,
+             bool coordinated,
              Facts& facts,
              Function&& function) {
     owner.begin();
@@ -36,7 +37,7 @@ void prepare(JNIEnv& env,
             env, attempt.object("observed", "Lrgn/movement/Observation;"));
         const auto duration = attempt.number("duration");
         const auto permit = boundary(env, attempt);
-        avoidance::Independent independent(env, avoidanceInput);
+        avoidance::Input phaseInput(env, avoidanceInput, coordinated, owner.work, conversion);
         if (auto* world = owner.capable()) {
             steering::Request request(
                 env,
@@ -57,9 +58,11 @@ void prepare(JNIEnv& env,
                                     duration,
                                     permit,
                                     attempt,
-                                    independent.get());
+                                    phaseInput.get());
         } else
             facts.capability = rgn::MovementStatus::unsupported;
+    } catch (const avoidance::Refusal&) {
+        facts.input = rgn::SteeringStatus::invalidInput;
     } catch (const steering::Refusal& error) {
         facts.input = error.status;
     } catch (const TextError& error) {
@@ -91,7 +94,8 @@ jobject create(JNIEnv* env,
                jobject attempt,
                jobject limits,
                jobject inputs,
-               jobject avoidanceInput) {
+               jobject avoidanceInput,
+               bool coordinated = false) {
     navigation::reserveLocals(*env);
     local::Facts facts;
     std::unique_ptr<local::Peer> owner;
@@ -121,6 +125,7 @@ jobject create(JNIEnv* env,
                        attempt,
                        inputs,
                        avoidanceInput,
+                       coordinated,
                        facts,
                        [&](auto& capable,
                            const auto& selected,
@@ -180,7 +185,8 @@ jobject continued(JNIEnv* env,
                   jobject model,
                   jobject next,
                   jobject limits,
-                  jobject avoidanceInput) {
+                  jobject avoidanceInput,
+                  bool coordinated = false) {
     navigation::reserveLocals(*env);
     auto& owner = local::peer(handle);
     local::Facts facts;
@@ -191,6 +197,7 @@ jobject continued(JNIEnv* env,
                    next,
                    limits,
                    avoidanceInput,
+                   coordinated,
                    facts,
                    [&](auto& world,
                        const auto& selected,
@@ -285,4 +292,35 @@ Java_rgn_internal_jni_navigation_steering_NativeSteeringExecution_continueAvoidi
     jobject avoidanceInput) {
     return invoke<jobject>(
         *env, [&] { return local::continued(env, handle, model, next, limits, avoidanceInput); });
+}
+
+JNIEXPORT jobject JNICALL
+Java_rgn_internal_jni_navigation_steering_NativeSteeringExecution_createCoordinatedValue(
+    JNIEnv* env,
+    jclass,
+    jobject profile,
+    jobject registry,
+    jobject model,
+    jobject world,
+    jobject attempt,
+    jobject limits,
+    jobject inputs,
+    jobject avoidanceInput) {
+    return invoke<jobject>(*env, [&] {
+        return local::create(
+            env, profile, registry, model, world, attempt, limits, inputs, avoidanceInput, true);
+    });
+}
+JNIEXPORT jobject JNICALL
+Java_rgn_internal_jni_navigation_steering_NativeSteeringExecution_continueCoordinatedValue(
+    JNIEnv* env,
+    jclass,
+    jlong handle,
+    jobject model,
+    jobject next,
+    jobject limits,
+    jobject avoidanceInput) {
+    return invoke<jobject>(*env, [&] {
+        return local::continued(env, handle, model, next, limits, avoidanceInput, true);
+    });
 }

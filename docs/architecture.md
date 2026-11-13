@@ -9953,3 +9953,75 @@ sans spawn inobservé. Il ne prouve ni arrivée ORCA générale ni coopération.
 sources NeighborSource custom, engagements/contingencies/permis coordonnés, autres
 consumers et cutover public du DSL restent à raccorder avant parité P46 complète.
 [Qualification ciblée](build.md#jni-avoidance-population).
+
+
+<a id="jni-coordinated-inputs"></a>
+## Inputs coordonnés JNI : engagements scellés et alternatives hôtes
+
+T172/P46, U02/U03/U04/U06/U07/U14/U25. NativeAvoidance.Coordinated compose le
+vrai AvoidancePhaseInput ; les terminaux build/continue de NativeSteeringExecution
+le consomment dans les mêmes propriétaires, World, registre, modèles, PMR et grant.
+Independent conserve son contrat et ses signatures. Les quinze entrées JNI
+existantes sont conservées ; deux variantes nommées sont additives, JNI2/C25.
+Aucun calcul ORCA, vérificateur continu ou algorithme Java n'est ajouté/modifié.
+
+Le reader non déplaçable copie les vrais MovementEngagement depuis
+NativeEngagement après contrôle NativeOwner/Thread/closed/busy sous Call.
+L'engagement reste scellé par l'autorité après reçu appliqué ; observation, modèle,
+programme et receiptSequence ne sont pas reconstruits depuis un candidat Java.
+La population partage son vrai source/PMR. Les indices des commitments et les
+lignes du permis sont conservés dans l'ordre fourni : le noyau vérifie ordre,
+observation complète, séquence, révisions, couverture, durée et séparation.
+Une connaissance de vitesse ou un owner seul n'implique aucune coopération.
+
+NativeContingencies fournit Description/Branch/Window/Source, simples déclarations
+hôtes. Chaque Branch adapte MovementContingency ; sa description est copiée une
+fois, ses méthodes de métadonnées sont O(1), sans rappel Java. Window adapte le
+vrai ensemble fini de branches avec sa révision propre et ses pointeurs stables.
+La vérification native conserve les frontières de changement et contrôle chaque
+alternative éligible séparément ; pas de remplacement par une branche par défaut.
+L'hôte garantit l'immuabilité des listes et du comportement pendant le borrow.
+
+Pour P engagements, B branches et au plus P fenêtres, conversion O(P+B), espace
+temporaire PMR O(P+B), O(1) références JNI locales par ligne. Un reserve unique
+stabilise le tableau des engagements ; des listes PMR stabilisent les adaptateurs
+et leurs tableaux de références, sans second parcours de listes Java mutables.
+MaximumPeers/maximumBranches bornent les captures ; maximumInputBytes précompte
+les deux records fixes de phase/permis, puis borne les tableaux et nœuds réels.
+Le PMR de conversion reste sous le PMR agrégé de l'autorité. Les contrôles PMR,
+shared_ptr/allocateur et allocations VM/hôte sont exclus des compteurs de payload.
+La part fixe précomptée est une limite logique, pas une allocation résidente.
+
+Bounds emprunte le WorkContext natif : un crédit de dispatch, payload fixe
+précompté et scratch enfant sous maximumCallbackBytes, sans nouveau grant.
+QueryScope masque un éventuel parent et restaure sa vue après destruction enfant.
+NativeQueryContext ferme ses vues avant libération C++ des allocations. Tout
+échec de crédit/scratch ignoré par le callback reste un refus ; une vraie exception
+hôte conserve sa première identité dans Call, distincte des refus de ressources.
+Le dispatch garde seulement les références de callback nécessaires au borrow,
+portant JavaVM, jamais un JNIEnv durable ni un registre de racines. RAII retire
+adapters/références sur succès comme refus ; aucun callback au cleanup.
+Les coûts de calcul de bounds, de vérification native et de VM sont exclus des
+complexités de conversion. Les types des collections/Optional effacés sont contrôlés
+avant utilisation des éléments. Aucune copie de trajectoire ou autorité par pair.
+
+NativeAvoidance.Permit est une déclaration émise par l'hôte, pas un certificat ni
+une registration physique. Le noyau vérifie ses peers contre les engagements et
+ne transporte ensuite que sa révision dans commandes/reçus. L'hôte doit maintenir
+le programme nominal ou les alternatives admises jusqu'au règlement physique,
+y compris pendant UNKNOWN. Les snapshots peuvent fermer après le borrow ; cela
+ne règle aucun effet. Le raccord du vrai CoordinationPermitRegistration, puis
+des autres terminaux propose/follow, reste requis avant coopération JNI complète.
+Les factories/DSL publics, sources custom et retrait FFM/C restent aussi ouverts.
+
+Alternatives écartées : engagement fabriqué depuis un DTO, permis déduit
+automatiquement, pointeurs C/FFM comme identité, captures non bornées, branches
+ignorées, copie de l'index par agent et grant renouvelé par callback. Trois travaux
+primaires indépendants reconsultés le 13 novembre 2026 :
+[Oracle JNI design](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+(références, threads, signatures et exceptions),
+[draft ISO shared_ptr](https://eel.is/c++draft/util.smartptr.shared)
+(partage/destruction du vrai propriétaire),
+[C++ Core Guidelines RAII/interfaces](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii)
+(contrats et durée de vie). Ils motivent le binding, pas une nouvelle preuve ORCA.
+[Qualification ciblée et limites](build.md#jni-coordinated-inputs).

@@ -80,6 +80,28 @@ public final class NativeSteeringExecution extends NativeOwner implements Native
                                    Objects.requireNonNull(limits), Objects.requireNonNull(inputs),
                                    Objects.requireNonNull(avoidance));
     }
+    public static Build create(NativeProfile profile, NativeRegistry registry, MovementModel model,
+                               MovementWorld world, Attempt attempt, Limits limits,
+                               NativeInputs.Limits inputs, NativeAvoidance.Coordinated avoidance) {
+        return createCoordinatedValue(
+            Objects.requireNonNull(profile), Objects.requireNonNull(registry),
+            Objects.requireNonNull(model), Objects.requireNonNull(world),
+            Objects.requireNonNull(attempt), Objects.requireNonNull(limits),
+            Objects.requireNonNull(inputs), Objects.requireNonNull(avoidance));
+    }
+    public Continued continueWith(MovementModel model, Next next, NativeInputs.Limits inputs,
+                                  NativeAvoidance.Coordinated avoidance) {
+        Objects.requireNonNull(model);
+        Objects.requireNonNull(next);
+        Objects.requireNonNull(inputs);
+        Objects.requireNonNull(avoidance);
+        long handle = enter();
+        try {
+            return continueCoordinatedValue(handle, model, next, inputs, avoidance);
+        } finally {
+            leave();
+        }
+    }
     /** Same grant, immutable configuration and actual authority. A committed transition stays pending. */
     public Continued continueWith(MovementModel model, Next next, NativeInputs.Limits inputs) {
         Objects.requireNonNull(model);
@@ -220,6 +242,14 @@ public final class NativeSteeringExecution extends NativeOwner implements Native
     private static native Continued continueAvoidingValue(long handle, MovementModel model,
                                                           Next next, NativeInputs.Limits inputs,
                                                           NativeAvoidance.Independent avoidance);
+    private static native Build createCoordinatedValue(NativeProfile profile,
+                                                       NativeRegistry registry, MovementModel model,
+                                                       MovementWorld world, Attempt attempt,
+                                                       Limits limits, NativeInputs.Limits inputs,
+                                                       NativeAvoidance.Coordinated avoidance);
+    private static native Continued continueCoordinatedValue(long handle, MovementModel model,
+                                                             Next next, NativeInputs.Limits inputs,
+                                                             NativeAvoidance.Coordinated avoidance);
     private static native Optional<Observation> frontierValue(long handle);
     private static native Resources resourcesValue(long handle);
     private static native NativeExecution.Result executionValue(long handle);

@@ -1,3 +1,16 @@
+<!-- Scope courant T172 P46 : inputs coordonnes/engagements/contingencies JNI -->
+Avant execution : testJniCoordinated{Composition,Contracts,Ownership,Resources,Consumers}Java.
+Cinq categories : vrais engagements apres BEGIN applique ; branches simples/fenetres
+et bounds continus ; stale/ordre/coverage/permis ; captures, scopes expires,
+Thread/reentrance et premiere cause ; caps pairs/branches/input/callback/grant ;
+echo coordination, UNKNOWN et continuation avec population rafraichie.
+Regressions directes : cinq JniPopulation et cinq JniSteeringExecution.
+Windows puis Linux JDK25/-Xcheck:jni. Main modifie : compileJava/javac -h
+sequentiel et rgn_java seul ; fixtures seules : javac/JVM directs sur les produits
+retenus. Aucun SDK/archive/binaire de test natif supplementaire.
+Le DTO de permis ne remplace pas la future registration physique JNI ; les autres
+terminaux et le basculement public restent requis pour P46. Pas de campagne globale.
+
 <!-- Scope qualifie T172 P46 : populations/index/queries et steering independent JNI -->
 Avant execution : testJniPopulation{Composition,Contracts,Ownership,Resources,Consumers}Java.
 Vrai NeighborSource et AvoidancePopulation, aliases PMR sans cycle/copie,

@@ -71,7 +71,7 @@ Les anciennes signatures JNI et constructeurs restent compatibles ; variantes
 nouvelles additives, sans type privé de builder exposé ou transport C/FFM réutilisé.
 Ne pas ajouter d'algorithme Java ni modifier les calculs natifs pour passer une fixture.
 
-Inscrire chaque décision avant code avec contexte, coûts/quota, duration de vie,
+Inscrire chaque décision avant code avec contexte, coûts/quota, durée de vie,
 commit/rollback, alternatives et limites ; reconsulter trois travaux primaires
 indépendants : [Oracle JNI design](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [draft ISO shared_ptr/PMR](https://eel.is/c++draft/util.smartptr.shared),
@@ -79,6 +79,38 @@ indépendants : [Oracle JNI design](https://docs.oracle.com/en/java/javase/25/do
 Ils motivent le binding, pas une nouvelle politique ORCA. Reconsulter les travaux
 algorithmiques correspondants si un calcul/hypothèse change. Architecture déléguée :
 implémenter sans nouvelle validation étape par étape.
+
+Décisions du lot en cours, après lecture des contrats et des trois sources ci-dessus :
+
+- Ajouter des inputs JNI coordonnés typés, en conservant Independent et toutes
+  ses signatures. Chaque engagement est copié du vrai NativeEngagement scellé ;
+  les DTO hôte décrivent seulement branches et permis. Le noyau vérifie indices
+  ordonnés, observations complètes, séquences, révisions, durée et couverture.
+  Déduire un permis ou reconstruire un engagement depuis un candidat est exclu.
+- Le convertisseur non déplaçable possède population, engagements et tableaux
+  de références jusqu'au retour synchrone. Les adaptateurs de branches/fenêtres
+  ont des adresses stables dans des listes PMR ; leur description est figée une
+  fois et leurs bounds délèguent au callback hôte sous QueryScope expirant.
+  Conversion O(P+B), espace temporaire O(P+B), pour P pairs et B branches ;
+  limites explicites pairs/branches/input/callback sous le PMR et crédit du
+  propriétaire. Les coûts des requêtes hôte/VM sont exclus de cette estimation.
+  Une copie du graphe physique, des grants par pair ou un registre de racines
+  global sont exclus ; un second passage sur des listes Java mutables est évité.
+- Les callbacks empruntent le vrai WorkContext ; cap enfant sans renouvellement
+  du crédit, parent masqué pendant le scope enfant, échecs de ressources ignorés
+  observés et première exception hôte conservée. Les métadonnées virtuelles sont
+  O(1) et ne rappellent pas Java. RAII retire toutes les références après borrow,
+  y compris lors d'un refus avant publication. Aucun callback au cleanup.
+- Raccorder build/continue steering d'abord, puis les autres terminaux dans les
+  mêmes propriétaires. Ce lot ne clôt pas le protocole : le vrai propriétaire
+  CoordinationPermitRegistration, son commit avec commande pending et son
+  règlement physique restent à raccorder avant de déclarer la coopération JNI
+  complète. Un DTO de permis seul ne protège aucun mouvement dans l'hôte.
+
+Apport des sources reconsultées : Oracle impose les règles de références,
+threads et exceptions ; le draft ISO fixe partage/destruction des vrais owners ;
+les Core Guidelines motivent RAII, interfaces et absence de transfert implicite.
+Ce sont trois travaux indépendants, sans modification d'ORCA ou de sa preuve.
 
 Fixer les tâches exactes avant exécution dans tools/test/DEVELOPMENT.md : trois à
 cinq catégories significatives, vrais engagements/modèles/receipts, callbacks et

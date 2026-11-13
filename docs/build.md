@@ -17062,3 +17062,88 @@ qualification générale de sweeps tournants, acteurs imprévisibles hors bornes
 arrivée ORCA ou coopération. Sources NeighborSource custom, engagements,
 contingencies/permis coordonnés, autres consumers et cutover factories/DSL public
 restent requis. JNI2/C25 additifs ; P46 reste ouvert, backlog **17/22**.
+
+
+<a id="jni-coordinated-inputs"></a>
+## Engagements, branches et inputs coordonnés JNI
+
+T172/P46, 13 novembre 2026. [Contrats, coûts, ownership, alternatives et trois sources](architecture.md#jni-coordinated-inputs).
+**30/30 catégories distinctes passent**, quinze par OS sous JDK25/-Xcheck:jni :
+cinq Coordinated, cinq Population et cinq SteeringExecution. Les répétitions
+pendant mise au point ne sont pas ajoutées au décompte. Aucune campagne globale,
+qualification Studio/Paper ou modification d'un calcul du kernel.
+
+Composition : vrai peer après BEGIN physiquement appliqué et reçu confirmé,
+capture scellée par NativeEngagement ; input nominal, branche simple puis fenêtre
+à deux frontières. Les callbacks de chaque branche éligible sont réellement
+appelés par le vérificateur continu natif, puis le corps hôte exécute sa phase.
+Un troisième acteur indépendant reste présent ; la coopération ne s'étend pas
+implicitement aux acteurs sans engagement. Les identifiants de corps uint64
+conservent leurs bits dans Java, y compris des long négatifs.
+
+Contrats : absence de permis, mauvaise version d'observation, receiptSequence
+incohérent, indices dupliqués, branche de couverture insuffisante, fenêtre
+non ordonnée, branche/fenêtre simultanées, collection de type effacé incorrect
+et alternative qui chevauche le passage. Les refus conservent les statuts natifs,
+sans déplacement de l'hôte ni faux owner publié. La fixture contient assez
+d'acteurs pour tester l'ordre des commitments sans rencontrer d'abord la limite
+native de pairs ; aucun contrôle natif n'a été contourné pour isoler ce test.
+
+Ownership : capture fermée refusée avant emprunt ; contrôle du Thread Java,
+première exception hôte conservée par identité, réentrance d'un autre owner
+refusée ; contexte et MemorySegment expirés à la sortie du callback. Les façades
+de population/engagement ferment après la préparation, avant les effets ; cela
+ne libère pas l'autorité, et les reçus physiques restent nécessaires.
+
+Ressources : caps pairs, branches, staging input et payload callback nuls ;
+metadata d'entrée refusée même pour listes vides ; dépassement de crédit ignoré
+et échec d'allocation scratch ignoré par le callback restent WORK_LIMIT et
+MEMORY_LIMIT, sans exception hôte fabriquée. La fixture a été corrigée pour ne
+pas lancer elle-même un assert après épuisement volontaire : elle retourne READY
+et vérifie que le scope natif détecte malgré tout le dépassement. Pas de retry,
+capacité cachée ou crédit renouvelé.
+
+Consumers : écho du permis dans la commande native, reçu UNKNOWN gardant le
+pending et reçu appliqué avec coordination erronée incapable de le régler. Le
+vrai reçu concordant règle ensuite l'effet. Une continuation à frontière retenue
+rafraîchit observations/population et engagement du peer à la même horloge,
+utilise une nouvelle révision de permis et conserve l'autorité/grant cumulatif.
+Les hôtes intègrent réellement les corps ; ils ne recopient pas les états cibles
+dans les observations. La fixture maintient le programme nominal du peer jusqu'au
+règlement ; le DTO ne prétend pas installer une protection physique.
+
+Commandes : Windows `gradlew.bat :rgn-java-bindings:buildProduct
+-x :rgn-java-bindings:generateFfm -x :rgn-kernel:configureNative --offline
+--console=plain -Prgn.jobs=2` ; Linux même tâche avec `JAVA_HOME` JDK25,
+`--no-daemon --project-cache-dir build/gradle/root/cache`. javac -h séquentiel,
+rgn_java seul, kernel inchangé et réutilisé. Après les dernières protections C++,
+rebuild Windows de ce seul target par CMake. Un essai lancé avant fin de liaison
+Windows a échoué à charger la DLL incomplète ; après fin confirmée du même build,
+les quinze catégories passent. Aucun nouveau build/SDK n'a remplacé cet essai.
+Linux a recompilé 44 unités JNI après émission des headers ; l'écriture
+conditionnelle observée dans RFUI reste un correctif de build non livré.
+
+Les seules fixtures modifiées sont compilées directement via javac avec le
+classpath `classes/java/bindingContract/<OS>:classes/java/main/<OS>` (séparateur
+`;` sous Windows), puis JVM `--enable-native-access=ALL-UNNAMED -Xcheck:jni`
+`rgn.Jni{Coordinated,Population,SteeringExecution}Contract <bibliothèque> <catégorie>`.
+Les tâches Gradle équivalentes enregistrées sont
+`:rgn-java-bindings:testJni{Coordinated,Population,SteeringExecution}{Composition,Contracts,Ownership,Resources,Consumers}Java`.
+Les tests seuls n'ont pas relancé Gradle. Objets, classes, bibliothèques et outils
+existants réutilisés ; pas de SDK copié, archive, profil, nouveau binaire natif de
+test ou writer runtime ajouté.
+
+Qualité : clang-format22.1.8 write/check, **678 C++ propres** ; six Java vérifiés
+format/tokens/idempotence/imports. Naming sur **trois TU**, **68 fichiers parsés**,
+zéro diagnostic, **modifiés non parsés []**, **610 autres hors scope**, commandes
+CMake Linux et headers finaux. Scope DB existante réutilisée, rapport JSON consommé
+en mémoire. Les quinze signatures JNI antérieures et les constructeurs des records
+Independent/VelocityPlane sont vérifiés inchangés ; deux entrées additives.
+Pas de mesure CPU/RSS revendiquée. steering.txt utilisateur, licences, worktrees,
+stashes et test/integrations/foxglove préservés.
+
+Limites : cuboïde/orientation constants et modèles connus ; absence de preuve
+générale pour rotations, hôtes arbitraires, hypothèses de population violées ou
+arrivée ORCA. La registration physique native CoordinationPermitRegistration,
+les autres terminaux coordonnés, sources custom et basculement factories/DSL
+restent requis. JNI2/C25 additifs ; P46 reste ouvert, backlog **17/22**.
