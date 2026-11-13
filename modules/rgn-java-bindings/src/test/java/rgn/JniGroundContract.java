@@ -427,6 +427,15 @@ public final class JniGroundContract {
                         .mesh()
                         .isEmpty(),
                     "import conversion cap");
+            var constrained = new Sampler();
+            try (var context = context(
+                     mesh, constrained,
+                     new NativeContext.GroundSetup(new GroundSource(100, 1, 64, 500), BYTES))) {
+                var result = refusal(open(context));
+                require(result.status() == Status.MEMORY_LIMIT && result.failure().isEmpty() &&
+                            constrained.calls > 0,
+                        "native sink growth refusal remains native, not a Java OOME: " + result);
+            }
             var sampler = new Sampler();
             try (var context = context(mesh, sampler, SOURCE);
                  var registries = NativeRegistries.integrated(BYTES).registries().orElseThrow()) {

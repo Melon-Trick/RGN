@@ -16189,3 +16189,25 @@ historique n'est pas prétendu multi-états ; ses consumers actifs restent en pl
 Mixed/providers/sources/custom registries, sessions/autorité/smoothing/suivi et DSL
 public demeurent requis. Aucune mesure CPU/RSS ni certification Minecraft/production.
 Les licences Recast, steering.txt utilisateur et le stash ABI26 sont préservés.
+
+<a id="jni-ground-sink-refusal"></a>
+## T172/P46 — conserver les refus du sink Ground
+
+Le 13 novembre 2026, correction du [passage natif/Java](architecture.md#jni-ground-sink-refusal).
+Les cinq categories JniGroundContract geometry/contracts/ownership/resources/
+consumers passent sur Windows et Linux, **10/10**. Le test resources ajoute un
+GroundSource.bytes=500 : le sampler a bien commence, la croissance du vrai sink
+PMR est refusee, resultat MEMORY_LIMIT sans Throwable Java fabrique. Le test mixte
+a initialement reproduit CALLBACK_FAILURE avec une OOME fabriquee ; ce symptome
+a motive la correction generique, aucune exception de fixture dans le produit.
+
+Apres recompilation ciblee rgn_java, les cinq categories Ground sont rejouees.
+Le dernier ajout resources est compile seul avec javac -cp <classes:jar> -d
+<classes> JniGroundContract.java, puis JVM directe -Xcheck:jni, native access
+explicite, rgn.JniGroundContract <rgn_java.dll|librgn_java.so> resources.
+Sous Windows, separateur de classpath point-virgule ; Linux deux-points.
+JDK25, memes arbres/classes/libs que le lot Ground precedent, aucun SDK copie,
+exe de test natif, regeneration FFM ou campagne generale. Les replays ne sont
+pas des categories supplementaires. Aucune mesure CPU/RSS revendiquee.
+Le vrai OOME explicite de l'hote est aussi verifie dans le lot composition ;
+il n'est pas absorbe par ce catch limite au sink C++.

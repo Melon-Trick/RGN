@@ -8983,3 +8983,30 @@ Trois travaux primaires relus le 13 novembre 2026 :
 [C++ Core Guidelines R.1/R.20/R.21](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii).
 Ils motivent références/threads/exceptions, partage effectif et RAII ; les calculs
 sont ceux du kernel conservé et leur usage est qualifié dans docs/build.md.
+
+<a id="jni-ground-sink-refusal"></a>
+## Ground JNI : refus d'allocation du sink natif
+
+T172/P46, U04/U07/U14. Un test de limite basse du graphe compose a revele
+qu'une exception QuotaResource::LimitExceeded issue de GroundStateSink::offer
+traversait invokeValue : elle devenait une OutOfMemoryError Java, ensuite classee
+comme cause hote. Le refus natif MEMORY_LIMIT etait masque par CALLBACK_FAILURE.
+
+SampleScope intercepte uniquement l'execution du sink C++ : quota -> memoryLimit,
+std::bad_alloc -> allocationFailure. Il latche l'arret, retourne false puis transmet
+le refus au SearchSourceStatus. Le decodage des donnees et les callbacks Java
+restent hors de ce catch ; Call conserve la premiere vraie exception hote.
+Aucun changement du kernel, de son grant ou du mapping global d'exceptions.
+O(1) temps/espace additionnel, hors allocation du sink et conversion d'etat.
+
+Alternatives ecartees : absorber toutes les OOME Java (perd les vraies causes),
+modifier globalement invokeValue (confond valeurs et operations proprietaires),
+augmenter les quotas (masque la panne). La classification allocationFailure est
+preservee, sans pretendre provoquer de facon deterministe une panne systeme.
+
+Sources primaires, relues le 13 novembre 2026 :
+[Oracle JNI design](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+(exceptions et frontiere VM), [draft ISO exceptions](https://eel.is/c++draft/except.handle)
+(selection des handlers) et [C++ Core Guidelines E.15/E.17](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Re-exception-ref)
+(capture par reference et refus d'intercepter sans traitement possible).
+Le test du code reste distinct de ces recommandations.

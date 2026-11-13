@@ -1,3 +1,10 @@
+<!-- Scope correctif T172 P46 : refus du sink Ground -->
+Cinq JniGroundContract geometry/contracts/ownership/resources/consumers sur Windows
+et Linux, -Xcheck:jni. Le test resources reproduit un refus PMR du sink apres
+premier appel sampler (source bytes=500), MEMORY_LIMIT sans cause Java fabriquee.
+Reutiliser rgn_java/JAR/classes ; javac du seul test modifie puis JVM resources.
+Aucune campagne complete, nouveau SDK ou exe natif. Replays non additionnes.
+
 <!-- Scope courant : T172 P46, Ground JNI / dispatch commun -->
 Complement de parite : GroundSampling.View inspect/vertex/polygon/corner sur vrai
 mesh, credits par lookup, invalides sans donnees, epuisement ignore toujours refuse,

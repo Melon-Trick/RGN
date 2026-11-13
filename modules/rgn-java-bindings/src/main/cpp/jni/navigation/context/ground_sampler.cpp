@@ -46,9 +46,24 @@ public:
                 flag = false;
             }
         } leave{offering_};
-        const bool accepted = sink_.offer(state);
-        stopped_ = !accepted;
-        return accepted;
+        // The kernel sink can refuse retained PMR growth by throwing. Keep that
+        // native resource outcome local instead of manufacturing a Java OOME.
+        // Only sink execution is caught; input/host exceptions retain Call's cause.
+        try {
+            const bool accepted = sink_.offer(state);
+            stopped_ = !accepted;
+            return accepted;
+        } catch (const rgn::QuotaResource::LimitExceeded&) {
+            failure_ = ResourceFailure::memoryLimit;
+        } catch (const std::bad_alloc&) {
+            failure_ = ResourceFailure::allocationFailure;
+        }
+        stopped_ = true;
+        return false;
+    }
+    ResourceFailure failure() const noexcept {
+        const auto queryFailure = query.failure();
+        return queryFailure == ResourceFailure::none ? failure_ : queryFailure;
     }
     QueryScope query;
     const rgn::GroundMesh& mesh;
@@ -57,6 +72,7 @@ private:
     rgn::GroundStateSink& sink_;
     SampleScope* previous_;
     bool stopped_{}, offering_{};
+    ResourceFailure failure_{ResourceFailure::none};
     static thread_local SampleScope* active;
 };
 thread_local SampleScope* SampleScope::active{};
@@ -120,7 +136,7 @@ public:
                     required(env, value);
                     return readAvailability(env, value);
                 });
-            switch (scope.query.failure()) {
+            switch (scope.failure()) {
                 case ResourceFailure::workLimit:
                     return Status::workLimit;
                 case ResourceFailure::memoryLimit:
