@@ -35,8 +35,11 @@ coasting/frontière JNI](docs/build.md#jni-steering-execution) partagent mainten
 les commandes, modèles et grant conservé ; 80/80 catégories ciblées passent avec
 leurs régressions directes. Les [populations/requêtes JNI et le steering indépendant](docs/build.md#jni-avoidance-population)
 partagent maintenant l’index et son PMR, avec 30/30 catégories ciblées passant.
-Engagements/contingencies/permis coopératifs, sources de voisinage custom, autres
-consumers, recherche custom et DSL public restent ouverts.
+Les [engagements/alternatives et inputs coordonnés JNI](docs/build.md#jni-coordinated-inputs)
+composent branches et fenêtres dans build/continue steering ; 30/30 catégories
+ciblées passent avec leurs régressions directes Windows/Linux. Registration
+physique des permis, autres terminaux coordonnés, sources de voisinage custom,
+recherche custom et DSL public restent ouverts.
 
 La [refonte JNI du binding](docs/architecture.md#jni-binding-refoundation) raccorde
 les [valeurs publiques et le chargeur](docs/build.md#jni-public-values), avec

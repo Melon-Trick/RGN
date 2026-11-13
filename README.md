@@ -54,7 +54,10 @@ ses régressions directes passent 80/80 catégories ciblées Windows/Linux.
 Les [populations/index et requêtes JNI](docs/build.md#jni-avoidance-population)
 partagent leurs vrais owners et alimentent maintenant le steering indépendant ;
 30/30 catégories ciblées passent avec leurs régressions directes.
-Évitement/coordination, registres de recherche custom, autres terminaux et
+Les [engagements/alternatives et inputs coordonnés JNI](docs/build.md#jni-coordinated-inputs)
+raccordent les branches et fenêtres natives à build/continue steering, avec
+30/30 catégories ciblées passant sur les deux OS. La registration physique des
+permis, les autres terminaux coordonnés, registres de recherche custom et
 basculement du DSL public restent requis.
 Les autres familles restent FFM/ABI25 dans la même bibliothèque ; cette refonte
 ne constitue pas encore un SDK JNI complet.
