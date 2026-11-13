@@ -10363,3 +10363,62 @@ pour les références, threads et exceptions ;
 [draft ISO shared_ptr](https://eel.is/c++draft/util.smartptr.shared) pour le
 partage et la destruction du dernier propriétaire. Ces sources motivent les
 politiques ; seules les validations RGN établissent leur implémentation locale.
+<a id="generated-execution-probe"></a>
+## Fermeture générée et autorité native non réglée
+
+T172/P46, 13 novembre 2026, U03/U07/U25. Après les valeurs, callbacks et profils,
+le même banc éprouve le refus de détruire un owner conservant une vraie autorité.
+ExecutionAssembly est une fixture hôte : elle possède MovementExecution, son
+upstream et ses grants, avec ForceHost/SceneWorld du Studio. Aucun simulateur,
+mouvement de démonstration ou runner Studio ne devient dépendance du produit.
+[Validation et limites](build.md#generated-execution-probe).
+
+Le binding existant définit déjà requireReleased : présence d'une commande
+pending ou autorité différente de notOwned interdit la destruction. Ce garde et
+sa fonction view passent inline dans leur header existant ; leurs corps restent
+identiques, sans état ou protocole supplémentaire. La politique de destructeur
+SWIG appelle ce même garde avant delete, sous le mécanisme invoke. NativeOwner
+ne consomme déjà son handle qu'après retour normal de destroy : un refus garde
+le peer, ses captures, sa commande et ses crédits accessibles au même thread.
+Le destructeur C++ reste normal et non lançant ; pas de callback hôte au cleanup.
+
+La fixture propose puis soumet explicitement les commandes natives. Une perte de
+reçu est injectée après submit ; une exception de transport peut aussi survenir
+après cette même opération. Aucun état engagé n'est inventé. La réconciliation
+lit le ledger existant de ForceHost sans second submit. Une interruption est
+demandée explicitement, puis freinée par les ticks physiques de l'hôte jusqu'au
+reçu observé. L'observation, l'autorité, la commande pending et le résultat natif
+restent distincts ; close ne simule ni arrêt ni succès.
+
+Les settings, rapports et observations Java viennent des champs de l'AST Clang.
+MovementExecutionSettings demande une politique de construction explicite : son
+constructeur historique prend cinq champs, puis le champ public recovery est
+affecté. Les six champs et leurs types sont lus dans le header ; un changement
+de cette forme provoque un refus. Le test fournit une recovery invalide et
+observe son refus par le vrai propose natif, afin de détecter sa perte silencieuse.
+La validation différée du kernel n'est pas déplacée au constructeur.
+
+Le runner de valeurs est partagé avec les profils : javac, headers possédés et
+liaison utilisent le même protocole, sans second publisher. Les quatre petites
+unités physiques Studio nécessaires au banc sont compilées PIC dans son arbre
+existant : les objets d'exécutable du Studio ne sont pas PIC. Aucun SDK ni archive
+du Studio n'est recopié et aucun build global n'est déclenché.
+
+Alternatives écartées : finalizer/Cleaner exécutant le cleanup, exception dans
+le destructeur C++, booléen engaged de test, deuxième automate Java, copie du
+garde ou auto-stop au close. L'abandon d'un wrapper non fermé ne constitue pas
+un arrêt et n'est pas une stratégie de libération automatique. Cette preuve
+ne remplace pas la registration physique coordonnée des permis, l'export de tous
+les terminaux, les collections générales ou l'intégration du générateur au SDK.
+
+Sources indépendantes relues :
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+pour références, confinement et propagation des exceptions ;
+[SWIG Java](https://www.swig.org/Doc4.5/Java.html) pour les proxies et la politique
+de destruction personnalisée ;
+[C++ Core Guidelines R.1/R.3](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#S-resource)
+pour propriété/RAII et [C.36](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rc-dtor-fail)
+pour l'interdiction d'une exception sortant du destructeur ;
+[Clang AST](https://clang.llvm.org/docs/IntroductionToTheClangAST.html) pour les
+déclarations réelles. Le refus lié à un effet physique reste un contrat RGN,
+pas une garantie apportée automatiquement par ces outils.

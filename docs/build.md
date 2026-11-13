@@ -17446,3 +17446,84 @@ les autres sous-chaînes, collections générales, packaging et backend Rust res
 steering.txt utilisateur conserve son SHA256
 611e43b7e3431198402d001069d207b261fe963e78d66bcf9c530bc280428bae ;
 licences, worktrees, stashes, Studio, FlameGraph et foxglove sont préservés.
+<a id="generated-execution-probe"></a>
+## Autorité native : fermeture générée refusée avant règlement
+
+13 novembre 2026, T172/P46. [Décisions et sources](architecture.md#generated-execution-probe).
+Le banc réutilise MovementExecution et l'hôte physique du Studio. Les deux corps
+view/requireReleased passent du .cpp au header JNI existant, avec comparaison de
+tokens identiques. Le kernel, ses algorithmes et les déclarations JNI2/C25 ne
+changent pas. Les fonctions de cleanup générées contrôlent l'état réel avant
+delete ; aucun getter de fixture ne peut fabriquer un engagement.
+
+**60/60 catégories ciblées passent**, trente par OS sous JDK25/-Xcheck:jni :
+
+- Autorité générée : generation/engagements/ownership/resources/settlement,
+  cinq par OS. Owner technique existant et valeurs issues de l'AST ; vrai BEGIN,
+  ADVANCE puis intégration indépendante Ground/free-space ; close refusé avant
+  submit et après engagement, même commande/grants/état après deux refus ; thread
+  virtuel étranger refusé ; reçu perdu et exception de transport après effet,
+  réconciliation sans replay ; arrêt demandé puis freinage et release observés,
+  fermeture normale et répétée après règlement. Un owner jamais engagé ou refusé
+  avant effet peut aussi fermer normalement.
+- Runner/conversions communs : profils, callbacks et WorkBudget, quinze
+  catégories par OS. Trois familles inchangées au runtime, même bibliothèque
+  du banc, reconfigurations annonçant ninja: no work to do après sa liaison.
+- Garde JNI partagé : JniExecutionContract et JniStaticExecutionContract,
+  cinq catégories chacun par OS. Le seul produit rgn_java est reconstruit puis
+  chargé après fin de liaison ; classes conservées, aucune campagne générale.
+
+Les tests de ressources conservent littéralement les grants et caps nuls.
+Une recovery invalide dans le record non agrégat est bien transmise au kernel :
+son premier propose produit invalidSettings sans commande. Le premier essai du
+banc attendait ce refus dès la construction ; il a été corrigé selon le contrat
+de validation différée existant, sans changement du kernel ou retrait du cas.
+Le cleanup refusé ne débite aucun crédit et n'applique aucune commande.
+L'exception après submit est un incident de transport de fixture C++ ; la preuve
+de première exception Java dans les callbacks reste celle du lot précédent.
+
+Un ajout d'opération non classée dans une copie du header du banc est refusé
+avant génération des valeurs ; l'original reste intact. 31 fichiers générés
+et leur manifest occupent **158 607 octets**. Les signatures, champs, enums et
+conversions sont issus des headers, la politique spécifique de fermeture compte
+**47 lignes** dans execution.i/execution_codegen.py. Aucune suppression de glue
+de production ou adoption globale n'est annoncée par ce prototype.
+
+```powershell
+$env:PATH = 'C:\Program Files\JetBrains\CLion 2025.3\bin\mingw\bin;' + $env:PATH
+python -B platform-test/bindings-generation/execution.py --swig build/tools/swig/4.5.1/swig.exe --java-home 'C:\Users\riege\.jdks\temurin-25.0.3+9'
+```
+
+```sh
+JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64 python3 -B platform-test/bindings-generation/execution.py
+```
+
+La première commande régénère explicitement les quatre familles après une
+modification du publisher commun. Les runners profiles.py/callbacks.py/run.py
+sans --swig rejouent les régressions sur les mêmes sorties. Le producteur reste
+SWIG Windows/Clang22 WSL ; Linux compile les mêmes sources, sans prétendre
+qualifier un producteur Linux. La fixture n'exporte pas encore toute l'API
+MovementExecution ou les commandes aux hôtes Java ; elle éprouve la politique
+de propriété et ses résultats réels. Ground est une plateforme simple et Volume
+un espace libre ; ni campagne de navigation ni qualification MAPF.
+
+Qualité : clang-format22.1.8 write/check, **689 fichiers C++ propres**, zéro à
+modifier ; audit naming sur les deux TU changées, **60 fichiers parsés, zéro
+diagnostic, modifiés non parsés [], 629 autres hors scope**. Les commandes
+finales exactes du banc et du produit sont réunies dans un unique petit fichier
+compile_commands réutilisé ; rapport naming consommé en mémoire. Java possédé
+et sorties générées : format/tokens/idempotence/imports ; huit scripts Python
+parsés, aucun pycache ajouté aux sources. Stages retirés, aucun rapport brut.
+
+Disque : emplacement du banc réutilisé, environ **80,9 Mo** avec objets/classes/
+bibliothèques actives des deux OS, slots de dérive fixes et input naming. Les
+quatre objets de physique PIC sont nécessaires à cette bibliothèque ; aucun
+nouveau SDK, exécutable de test natif, profil ou writer runtime. steering.txt
+utilisateur reste hors staging et conserve son SHA256
+611e43b7e3431198402d001069d207b261fe963e78d66bcf9c530bc280428bae.
+Worktrees, stashes, licences, Studio, FlameGraph et foxglove sont préservés.
+
+Restent les collections générales, le packaging/outillage portable, l'adoption
+par des familles du produit et leur retrait effectif de glue remplacé, la
+registration coordonnée des permis et la parité publique complète. **P46,
+le backlog 17/22 et l'objectif global restent ouverts.**

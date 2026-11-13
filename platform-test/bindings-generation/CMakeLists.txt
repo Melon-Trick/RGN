@@ -38,6 +38,20 @@ if(DEFINED RGN_PROFILE_GENERATED)
     target_compile_options(rgn_generated_probe PRIVATE
         "SHELL:-include \"${profileHeaders}/rgn_generated_probe_ProfilesJni.h\"")
 endif()
+if(DEFINED RGN_EXECUTION_GENERATED)
+    file(TO_CMAKE_PATH "${RGN_EXECUTION_HEADERS}" executionHeaders)
+    target_sources(rgn_generated_probe PRIVATE "${RGN_EXECUTION_GENERATED}/execution_wrap.cpp"
+        cpp/execution_probe.cpp)
+    target_include_directories(rgn_generated_probe PRIVATE "${RGN_EXECUTION_GENERATED}"
+        "${RGN_STUDIO_SOURCE}")
+    # Studio's existing executable-only objects are not PIC. Compile only the
+    # four physical host support units required by this opt-in shared fixture.
+    foreach(unit player_input force_player_input yaw_boxes yaw_phase)
+        target_sources(rgn_generated_probe PRIVATE "${RGN_STUDIO_SOURCE}/simulation/${unit}.cpp")
+    endforeach()
+    target_compile_options(rgn_generated_probe PRIVATE
+        "SHELL:-include \"${executionHeaders}/rgn_generated_probe_ExecutionJni.h\"")
+endif()
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     file(TO_CMAKE_PATH "${RGN_GENERATED_HEADERS}" ownerHeaders)
     target_compile_options(rgn_generated_probe PRIVATE -fno-strict-aliasing

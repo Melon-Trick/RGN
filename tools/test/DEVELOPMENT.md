@@ -1,3 +1,20 @@
+<!-- Scope qualifie T172 P46 : fermeture generee d'autorite native -->
+Avant execution : cinq categories generation/engagements/ownership/resources/settlement,
+Windows puis Linux JDK25/-Xcheck:jni, meme banc et bibliotheque reutilises.
+Vrai MovementExecution, hote physique Studio Ground/Volume, commandes/receptions/
+perte de recu/exception apres effet puis reconciliation sans replay, garde JNI
+requireReleased partage sans changement de condition. Close refuse conserve peer,
+grants/captures/commande ; seul un reglement observe autorise destruction.
+Regressions directes du garde : JniExecutionContract et JniStaticExecutionContract,
+cinq categories chacun par OS, rgn_java seul. Rejouer les seules familles generees
+affectees par le publisher/runner commun, sans SWIG sous Linux ni campagne globale.
+Pas de nouvel SDK, writer ou executable natif ; aucun test de permis coordonne
+suppose passe par cette preuve d'autorite simple.
+60/60 categories distinctes passent (30/OS) : autorite generee, trois familles
+generees en regression et deux familles JNI partageant le garde. Preuves et
+limites : docs/build.md#generated-execution-probe. Aucun basculement SDK ou
+fermeture de P46/backlog global par cette qualification ciblee.
+
 <!-- Scope qualifie T172 P46 : vues du vrai profile builder et snapshots -->
 Avant execution : banc generation profils, cinq categories generation/composition/
 ownership/resources/consumers, Windows puis Linux JDK25/-Xcheck:jni.

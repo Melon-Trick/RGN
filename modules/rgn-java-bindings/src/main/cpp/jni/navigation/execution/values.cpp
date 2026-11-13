@@ -231,21 +231,10 @@ jobject admission(JNIEnv& env,
         Call::current()->resultOwnsCause(Call::current()->cause());
     return output;
 }
-View view(const std::optional<rgn::MovementExecution>& owner) {
-    return owner ? View{owner->report(),
-                        owner->arrival(),
-                        owner->pending() ? &*owner->pending() : nullptr}
-                 : View{};
-}
 std::optional<rgn::ExecutionUpdate> current(const View& owner) {
     return owner.report
                ? std::optional{rgn::ExecutionUpdate{rgn::ExecutionEvent::none, *owner.report}}
                : std::nullopt;
-}
-void requireReleased(const View& owner) {
-    if (owner.pending
-        || (owner.report && owner.report->authority != rgn::ExecutionAuthority::notOwned))
-        throw std::logic_error("Resolve physical authority before closing navigation");
 }
 
 }

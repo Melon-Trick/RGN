@@ -90,6 +90,13 @@ class Values:
                 fields.append((getter, "rgn::Vec3"))
             if methods["fromCorners"]["type"]["qualType"] != "std::optional<Aabb> (Vec3, Vec3) noexcept":
                 raise RuntimeError("Aabb factory contract changed")
+        if name == "rgn::MovementExecutionSettings":
+            # This non-aggregate retains a five-field compatibility constructor;
+            # its public recovery field is assigned afterwards, never dropped.
+            constructors = [n for n in node["inner"] if n["kind"] == "CXXConstructorDecl" and not n.get("isImplicit")]
+            parameters = [[qualify(p["type"]["qualType"]) for p in n.get("inner", []) if p["kind"] == "ParmVarDecl"] for n in constructors]
+            if len(fields) != 6 or fields[-1][0] != "recovery" or parameters != [[t for _,t in fields[:-1]]]:
+                raise RuntimeError("Execution settings constructor policy changed")
         if not fields or len(fields) > 32:
             raise RuntimeError("Unsupported/oversized value record: " + name)
         for _, field_type in fields:
@@ -134,6 +141,8 @@ class Values:
                     expressions.append(expression)
                 if name == "rgn::Aabb":
                     read += "auto result=rgn::Aabb::fromCorners(" + ",".join(expressions) + ');\nif(!result) throw std::invalid_argument("Invalid Aabb corners");\nreturn *result;\n'
+                elif name == "rgn::MovementExecutionSettings":
+                    read += name + " result{" + ",".join(expressions[:-1]) + "};\nresult." + fields[-1][0] + "=" + expressions[-1] + ";\nreturn result;\n"
                 else:
                     read += "return {" + ",".join(expressions) + "};\n"
                 copied = []

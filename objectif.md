@@ -63,6 +63,31 @@ frontières et d'outillage, sans déplacer le DSL ou son contrat vers Java.
 
 #### Qualification et critères de poursuite
 
+Décision du lot avant code : éprouver un owner de fixture ExecutionAssembly
+contenant le vrai MovementExecution, son grant, upstream et hôte ForceHost/SceneWorld
+du Studio. Aucune dépendance Studio du kernel ou du SDK ; fixture uniquement.
+Les commandes sont proposées puis soumises/acknowledged explicitement ; perte de
+reçu et exception de transport après effet utilisent le ledger réel de l'hôte,
+suivi d'une réconciliation explicite, jamais d'un second submit automatique.
+Les rapports/observations/limites typés viennent des headers via Clang.
+Le garde JNI requireReleased et sa vue native sont rendus inline dans leur
+header existant, sans nouveau protocole/état ou modification de leur condition.
+La politique SWIG de destructeur appelle ce garde avant delete, sous invoke ;
+NativeOwner conserve déjà son handle si destroy échoue. Le destructeur C++ reste
+normal et non lançant, sans callback. Alternatives écartées : throws au destructeur,
+finalizer, setter engaged fictif, copie du garde et auto-stop au close.
+Sources relues : Oracle JNI, SWIG Java et C++ Core Guidelines R.1/R.3 ci-dessus.
+Leur portée ne couvre pas la sûreté physique, qui vient des contrats/tests RGN.
+MovementExecutionSettings n'est pas un agrégat : son constructeur conserve cinq
+paramètres et recovery est un champ public ajouté ensuite. La conversion lit
+tous les champs depuis l'AST, contrôle ce constructeur et affecte aussi recovery ;
+ne pas ignorer ce champ pour satisfaire un initialiseur devenu incompatible.
+Le runner de valeurs est partagé entre profils/autorité, sans duplication javac/
+publication des headers. Les quatre petites unités du support physique Studio
+sont recompilées PIC dans le banc ; ses anciens objets d'exécutable ne le sont pas.
+La registration coordonnée des permis et l'export complet de l'autorité restent
+requis après cette preuve ; ne pas les confondre avec un simple owner réglé.
+
 Fixer le scope exact dans tools/test/DEVELOPMENT.md avant exécution. Cinq
 catégories : génération/dérive ; vrais engagements ; refus et conservation du
 peer ; erreurs/quota/UNKNOWN ; règlement observé et fermeture terminale.

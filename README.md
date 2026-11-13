@@ -65,8 +65,10 @@ dispose d'une [première preuve owner/uint64 ciblée](docs/build.md#generated-ow
 Une [preuve valeurs/callbacks empruntés](docs/build.md#generated-callback-probe)
 passe maintenant 20/20 catégories ciblées avec ses régressions. Le
 [chaînage natif et partage des profils](docs/build.md#generated-profile-probe)
-passe 30/30 catégories ciblées avec ses régressions directes. Fermeture vérifiée
-d'autorité, autres sous-chaînes et adoption du générateur restent à qualifier.
+passe 30/30 catégories ciblées avec ses régressions directes. La
+[fermeture vérifiée d'autorité](docs/build.md#generated-execution-probe) passe
+60/60 catégories ciblées avec ses régressions directes. Collections, autres
+sous-chaînes et adoption du générateur dans le SDK restent à qualifier.
 Les autres familles restent FFM/ABI25 dans la même bibliothèque ; cette refonte
 ne constitue pas encore un SDK JNI complet.
 La cible est une API de builders C++ haut niveau : l'hôte décrit corps,

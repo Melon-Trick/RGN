@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
 #include "../values.h"
+#include <stdexcept>
 
 namespace rgn_java::jni::navigation::execution {
 // O(1) copied diagnostics/stack plus one callback-local native command pointer.
@@ -11,9 +12,18 @@ struct View {
     std::optional<rgn::MovementObservation> arrival;
     const rgn::MovementCommand* pending{};
 };
-View view(const std::optional<rgn::MovementExecution>&);
+inline View view(const std::optional<rgn::MovementExecution>& owner) {
+    return owner ? View{owner->report(),
+                        owner->arrival(),
+                        owner->pending() ? &*owner->pending() : nullptr}
+                 : View{};
+}
 std::optional<rgn::ExecutionUpdate> current(const View&);
-void requireReleased(const View&);
+inline void requireReleased(const View& owner) {
+    if (owner.pending
+        || (owner.report && owner.report->authority != rgn::ExecutionAuthority::notOwned))
+        throw std::logic_error("Resolve physical authority before closing navigation");
+}
 rgn::ExecutionReceipt readReceipt(JNIEnv&, jobject);
 jobject snapshot(JNIEnv&, const View&, const rgn::ExecutionUpdate&);
 jobject command(JNIEnv&, const rgn::MovementCommand&);

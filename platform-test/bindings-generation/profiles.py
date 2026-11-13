@@ -49,45 +49,14 @@ def main():
     common.verify(generated, family="profile")
     common.verify(common.PRODUCT / "generated-callbacks", family="callback")
     common.verify(common.PRODUCT / "generated")
-    system = platform.system()
-    binding = common.ROOT / "build/gradle/products/rgn-java-bindings"
-    native = binding / "native" / system
-    settings = common.cache(native / "CMakeCache.txt")
-    java = args.java_home.resolve() / "bin"
-    executable = lambda name: java / (name + (".exe" if os.name == "nt" else ""))
-    main_classes = binding / "classes/java/main" / system
-    # This additive technical Java helper has no native declarations: no javac-h
-    # regeneration or product relink is needed for unchanged JNI entrypoints.
-    common.run([executable("javac"), "-d", main_classes, common.ROOT / "modules/rgn-java-bindings/src/main/java/rgn/internal/jni/support/NativeOwner.java"])
-    classes = common.PRODUCT / "profile-classes" / system
-    headers = common.PRODUCT / "profile-headers" / system
-    stage = common.owned(common.PRODUCT / "profile-header-stage" / system)
-    for path in (classes, headers, stage):
-        path.mkdir(parents=True, exist_ok=True)
-    if any(stage.iterdir()):
-        raise RuntimeError("Unfinished profile header stage")
-    sources = sorted(generated.glob("*.java")) + [common.SOURCE / "java/rgn/generated/probe/Unsigned64.java",
-                                                 common.SOURCE / "java/rgn/generated/probe/ProfileContract.java"]
-    try:
-        common.run([executable("javac"), "-cp", main_classes, "-h", stage, "-d", classes, *sources])
-        common.sync_headers(stage, headers)
-    finally:
-        for path in stage.iterdir():
-            if path.is_file() and not path.is_symlink(): path.unlink()
-        stage.rmdir()
-    objects = list((native / "CMakeFiles/rgn_java_jni.dir/src/main/cpp/jni/support").glob("text.cpp.*"))
-    objects = [p for p in objects if p.suffix in (".o", ".obj")]
+    native = common.ROOT / "build/gradle/products/rgn-java-bindings/native" / platform.system()
+    objects = [p for p in (native / "CMakeFiles/rgn_java_jni.dir/src/main/cpp/jni/support").glob("text.cpp.*") if p.suffix in (".o", ".obj")]
     if len(objects) != 1:
         raise RuntimeError("Build the actual text support object before this consumer")
-    binary = common.PRODUCT / "native" / system
-    common.run([settings["CMAKE_COMMAND"], "-S", common.SOURCE, "-B", binary,
-                "-DRGN_PROFILE_GENERATED=" + str(generated), "-DRGN_PROFILE_HEADERS=" + str(headers),
-                "-DRGN_TEXT_OBJECT=" + str(objects[0])])
-    common.run([settings["CMAKE_COMMAND"], "--build", binary, "--target", "rgn_generated_probe", "--parallel", "2"])
-    library = binary / ("rgn_generated_probe.dll" if os.name == "nt" else "librgn_generated_probe.so")
-    for category in ("generation", "composition", "ownership", "resources", "consumers"):
-        common.run([executable("java"), "--enable-native-access=ALL-UNNAMED", "-Xcheck:jni", "-cp",
-                    os.pathsep.join(map(str, (classes, main_classes))), "rgn.generated.probe.ProfileContract", library, category])
+    common.consume_values(Path(args.java_home), generated, "profile", "ProfileContract",
+                          ("generation", "composition", "ownership", "resources", "consumers"),
+                          ["-DRGN_TEXT_OBJECT=" + str(objects[0])])
+
 
 
 if __name__ == "__main__":

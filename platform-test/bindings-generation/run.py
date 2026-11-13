@@ -34,7 +34,7 @@ def owned(path):
 
 
 def inputs(family="budget"):
-    if family not in ("budget", "callback", "profile"):
+    if family not in ("budget", "callback", "profile", "execution"):
         raise ValueError("Unknown generation family")
     paths = [Path(__file__), SOURCE / "budget.i", SOURCE / "policies/java_owner.i",
              ROOT / "modules/rgn-kernel/include/rgn/support/work_budget.h"]
@@ -50,6 +50,11 @@ def inputs(family="budget"):
         paths += [ROOT / "modules/rgn-kernel/include/rgn" / name for name in
                   ("navigation/profile.h", "navigation/configuration.h", "navigation/domain.h",
                    "planning/search.h", "movement/movement_catalogue.h")]
+        paths += [ROOT / ".clang-format", ROOT / ".clang-format-version"]
+    if family == "execution":
+        paths += [SOURCE / name for name in ("execution.i", "execution_codegen.py", "values.py", "cpp/execution_probe.h", "cpp/value_policy.h")]
+        paths += [ROOT / "modules/rgn-kernel/include/rgn" / name for name in
+                  ("navigation/execution.h", "movement/movement.h")]
         paths += [ROOT / ".clang-format", ROOT / ".clang-format-version"]
     return {p.relative_to(ROOT).as_posix(): digest(p) for p in paths}
 
@@ -140,7 +145,11 @@ def generate(swig, output, interface=None, alias="WorkBudget", include=None, fam
         command = [swig, "-c++", "-java", "-Werror", "-package", "rgn.generated.probe"]
         if include:
             command += ["-I" + str(include)]
-        if family == "profile":
+        if family == "execution":
+            import execution_codegen
+            allowed = execution_codegen.emit(stage, include) | {"execution_wrap.cpp", "ExecutionJni.java", "ExecutionBindings.java", "ExecutionAssembly.java"}
+            wrapper, selected = "execution_wrap.cpp", SOURCE / "execution.i"
+        elif family == "profile":
             import profile_codegen
             allowed = profile_codegen.emit(stage) | {"profile_wrap.cpp", "ProfilesJni.java", "ProfileBindings.java",
                                                      "ProfileBuilder.java", "ProfileRouting.java", "ProfileAssembly.java", "ProfileResult.java"}
@@ -273,6 +282,41 @@ def cache(path):
     return {line.split(":", 1)[0]: line.split("=", 1)[1]
             for line in path.read_text(encoding="utf-8").splitlines()
             if line and not line.startswith(("//", "#")) and ":" in line and "=" in line}
+
+
+def consume_values(java_home, generated, stem, contract, categories, definitions):
+    """Compile one generated owner family against the existing probe, then run its exact scope."""
+    system = platform.system()
+    binding = ROOT / "build/gradle/products/rgn-java-bindings"
+    settings = cache(binding / "native" / system / "CMakeCache.txt")
+    java = java_home.resolve() / "bin"
+    executable = lambda name: java / (name + (".exe" if os.name == "nt" else ""))
+    main_classes = binding / "classes/java/main" / system
+    # Additive Java support only; no native declaration/header/product regeneration.
+    run([executable("javac"), "-d", main_classes, ROOT / "modules/rgn-java-bindings/src/main/java/rgn/internal/jni/support/NativeOwner.java"])
+    classes = PRODUCT / (stem + "-classes") / system
+    headers = PRODUCT / (stem + "-headers") / system
+    stage = owned(PRODUCT / (stem + "-header-stage") / system)
+    for path in (classes, headers, stage):
+        path.mkdir(parents=True, exist_ok=True)
+    if any(stage.iterdir()):
+        raise RuntimeError("Unfinished owner header stage")
+    sources = sorted(generated.glob("*.java")) + [SOURCE / "java/rgn/generated/probe/Unsigned64.java", SOURCE / ("java/rgn/generated/probe/" + contract + ".java")]
+    try:
+        run([executable("javac"), "-cp", main_classes, "-h", stage, "-d", classes, *sources])
+        sync_headers(stage, headers)
+    finally:
+        for path in stage.iterdir():
+            if path.is_file() and not path.is_symlink(): path.unlink()
+        stage.rmdir()
+    binary = PRODUCT / "native" / system
+    run([settings["CMAKE_COMMAND"], "-S", SOURCE, "-B", binary,
+         "-DRGN_" + stem.upper() + "_GENERATED=" + str(generated),
+         "-DRGN_" + stem.upper() + "_HEADERS=" + str(headers), *definitions])
+    run([settings["CMAKE_COMMAND"], "--build", binary, "--target", "rgn_generated_probe", "--parallel", "2"])
+    library = binary / ("rgn_generated_probe.dll" if os.name == "nt" else "librgn_generated_probe.so")
+    for category in categories:
+        run([executable("java"), "--enable-native-access=ALL-UNNAMED", "-Xcheck:jni", "-cp", os.pathsep.join(map(str, (classes, main_classes))), "rgn.generated.probe." + contract, library, category])
 
 
 def sync_headers(stage, destination):

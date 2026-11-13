@@ -44,7 +44,8 @@ recherche custom et DSL public restent ouverts.
 La [génération multilangue demandée](docs/architecture.md#generated-language-bindings)
 est prioritaire avant d'étendre le glue manuscrit : source C++ commune et
 politiques explicites. Le [chaînage/profils partagés](docs/build.md#generated-profile-probe)
-passe sa qualification ciblée ; autorité engagée et adoption restent à qualifier.
+passe sa qualification ciblée ; la [fermeture d'autorité](docs/build.md#generated-execution-probe)
+est également éprouvée. Collections et adoption dans le produit restent à qualifier.
 La parité complète et le retrait
 FFM/C restent requis ; aucun point global clos par cette étude.
 
