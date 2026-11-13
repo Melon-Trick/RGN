@@ -11,7 +11,7 @@ JNI_PACKAGE = PACKAGE.replace(".", "/")
 PREAMBLE = "// Generated from the real C++ AST; do not edit.\n"
 
 
-def declaration(name, include=None):
+def declaration(name, include=None, header="callback_probe.h"):
     root = common.clang_root()
     command = ["clang++-22", "-std=c++20", "-fsyntax-only",
                "-I" + root + "/modules/rgn-kernel/include",
@@ -24,7 +24,7 @@ def declaration(name, include=None):
         command[3:3] = ["-I" + root + "/" + include.relative_to(common.ROOT).as_posix()]
     if os.name == "nt":
         command = ["wsl.exe", "--exec", *command]
-    result = subprocess.run(command, input='#include "callback_probe.h"\n',
+    result = subprocess.run(command, input='#include "' + header + '"\n',
                             text=True, capture_output=True, check=True, timeout=30)
     if len(result.stdout.encode()) > 8 << 20:
         raise RuntimeError("Value AST exceeds 8 MiB after capture")
@@ -41,7 +41,7 @@ def declaration(name, include=None):
 
 
 def qualify(name):
-    if name in ("double", "bool", "std::uint64_t"):
+    if name in ("double", "bool", "std::uint64_t", "std::size_t"):
         return name
     if name.startswith("std::optional<"):
         return "std::optional<" + qualify(name[14:-1]) + ">"
@@ -53,18 +53,19 @@ def qualify(name):
 
 
 class Values:
-    def __init__(self, include=None):
+    def __init__(self, include=None, header="callback_probe.h"):
         self.nodes = {}
         self.include = include
+        self.header = header
 
     def add(self, name):
         name = qualify(name)
         if name.startswith("std::optional<"):
             self.add(name[14:-1])
             return
-        if name in ("double", "bool", "std::uint64_t") or name in self.nodes:
+        if name in ("double", "bool", "std::uint64_t", "std::size_t") or name in self.nodes:
             return
-        node = declaration(name, self.include)
+        node = declaration(name, self.include, self.header)
         if node["kind"] == "EnumDecl":
             self.nodes[name] = ("enum", [n["name"] for n in node["inner"] if n["kind"] == "EnumConstantDecl"])
             return
@@ -98,19 +99,19 @@ class Values:
     def java_type(self, name):
         if name.startswith("std::optional<"):
             return "Optional<" + self.java_type(name[14:-1]) + ">"
-        return {"double": "double", "bool": "boolean", "std::uint64_t": "BigInteger"}.get(name, name.split("::")[-1])
+        return {"double": "double", "bool": "boolean", "std::uint64_t": "BigInteger", "std::size_t": "BigInteger"}.get(name, name.split("::")[-1])
 
     def descriptor(self, name):
         if name in ("double", "bool"):
             return "D" if name == "double" else "Z"
-        if name == "std::uint64_t":
+        if name in ("std::uint64_t", "std::size_t"):
             return "Ljava/math/BigInteger;"
         if name.startswith("std::optional<"):
             return "Ljava/util/Optional;"
         return "L" + JNI_PACKAGE + "/" + name.split("::")[-1] + ";"
 
     def emit(self, directory):
-        native = [PREAMBLE, '#pragma once\n#include "value_policy.h"\n#include "callback_probe.h"\nnamespace rgn_probe {\n']
+        native = [PREAMBLE, '#pragma once\n#include "value_policy.h"\n#include "' + self.header + '"\nnamespace rgn_probe {\n']
         for name, (kind, fields) in self.nodes.items():
             short = name.split("::")[-1]
             if kind == "enum":
@@ -160,9 +161,8 @@ class Values:
                            f'%typemap(jstype) {form} "{short}";', f'%typemap(javain) {form} "$javainput";',
                            f'%typemap(out) {form} {{ $result = rgn_java::jni::invokeValue<jobject>(*jenv,[&] {{ return rgn_probe::copyValue<{name}>(*jenv,' + ("*$1" if "&" in form else "$1") + "); }); }"]
                 # Only aggregate roots cross downcalls in this probe. Aabb is nested and uses its native factory.
-                if name != "rgn::Aabb" and self.nodes[name][0] != "enum":
-                    local = f"({name} temporary)" if "&" in form else ""
-                    assign = "temporary" if "&" in form else "$1"
-                    result.append(f'%typemap(in) {form} {local} {{ {assign} = rgn_java::jni::invokeValue<{name}>(*jenv,[&] {{ return rgn_probe::readValue<{name}>(*jenv,$input); }}); if(jenv->ExceptionCheck()) return $null; ' + ("$1=&temporary;" if "&" in form else "") + " }")
+                if name != "rgn::Aabb":
+                    local = f"(std::optional<{name}> temporary)"
+                    result.append(f'%typemap(in) {form} {local} {{ temporary = rgn_java::jni::invokeValue<std::optional<{name}>>(*jenv,[&] {{ return std::optional<{name}>{{rgn_probe::readValue<{name}>(*jenv,$input)}}; }}); if(jenv->ExceptionCheck()) return $null; ' + ("$1=&*temporary;" if "&" in form else "$1=std::move(*temporary);") + " }")
                 result.append(f'%typemap(javaout) {form} {{ enter(); try {{ return $jnicall; }} finally {{ leave(); }} }}')
         return "\n".join(result) + "\n"

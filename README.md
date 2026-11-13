@@ -63,8 +63,10 @@ La priorité demandée est maintenant une [génération multilangue depuis les c
 avant d'ajouter davantage de glue manuscrit. L'audit est documenté ; le générateur
 dispose d'une [première preuve owner/uint64 ciblée](docs/build.md#generated-owner-probe).
 Une [preuve valeurs/callbacks empruntés](docs/build.md#generated-callback-probe)
-passe maintenant 20/20 catégories ciblées avec ses régressions. Propriétaires
-partagés, autorités et chaînage restent à qualifier avant adoption.
+passe maintenant 20/20 catégories ciblées avec ses régressions. Le
+[chaînage natif et partage des profils](docs/build.md#generated-profile-probe)
+passe 30/30 catégories ciblées avec ses régressions directes. Fermeture vérifiée
+d'autorité, autres sous-chaînes et adoption du générateur restent à qualifier.
 Les autres familles restent FFM/ABI25 dans la même bibliothèque ; cette refonte
 ne constitue pas encore un SDK JNI complet.
 La cible est une API de builders C++ haut niveau : l'hôte décrit corps,

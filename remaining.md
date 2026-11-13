@@ -42,8 +42,10 @@ physique des permis, autres terminaux coordonnés, sources de voisinage custom,
 recherche custom et DSL public restent ouverts.
 
 La [génération multilangue demandée](docs/architecture.md#generated-language-bindings)
-est prioritaire avant d'étendre le glue manuscrit : source C++ commune,
-politiques explicites et prototype à qualifier. La parité complète et le retrait
+est prioritaire avant d'étendre le glue manuscrit : source C++ commune et
+politiques explicites. Le [chaînage/profils partagés](docs/build.md#generated-profile-probe)
+passe sa qualification ciblée ; autorité engagée et adoption restent à qualifier.
+La parité complète et le retrait
 FFM/C restent requis ; aucun point global clos par cette étude.
 
 La [refonte JNI du binding](docs/architecture.md#jni-binding-refoundation) raccorde

@@ -30,6 +30,14 @@ if(DEFINED RGN_CALLBACK_GENERATED)
     target_compile_options(rgn_generated_probe PRIVATE
         "SHELL:-include \"${callbackHeaders}/rgn_generated_probe_CallbacksJni.h\"")
 endif()
+if(DEFINED RGN_PROFILE_GENERATED)
+    file(TO_CMAKE_PATH "${RGN_PROFILE_HEADERS}" profileHeaders)
+    target_sources(rgn_generated_probe PRIVATE "${RGN_PROFILE_GENERATED}/profile_wrap.cpp"
+        cpp/profile_probe.cpp cpp/profile_fixture.cpp "${RGN_TEXT_OBJECT}")
+    target_include_directories(rgn_generated_probe PRIVATE cpp "${RGN_PROFILE_GENERATED}")
+    target_compile_options(rgn_generated_probe PRIVATE
+        "SHELL:-include \"${profileHeaders}/rgn_generated_probe_ProfilesJni.h\"")
+endif()
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     file(TO_CMAKE_PATH "${RGN_GENERATED_HEADERS}" ownerHeaders)
     target_compile_options(rgn_generated_probe PRIVATE -fno-strict-aliasing

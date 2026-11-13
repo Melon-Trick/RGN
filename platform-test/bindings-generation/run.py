@@ -33,14 +33,23 @@ def owned(path):
     return path
 
 
-def inputs(callback=False):
+def inputs(family="budget"):
+    if family not in ("budget", "callback", "profile"):
+        raise ValueError("Unknown generation family")
     paths = [Path(__file__), SOURCE / "budget.i", SOURCE / "policies/java_owner.i",
              ROOT / "modules/rgn-kernel/include/rgn/support/work_budget.h"]
-    if callback:
+    if family == "callback":
         paths += [SOURCE / name for name in ("callbacks.i", "callback_codegen.py", "values.py",
                   "cpp/callback_probe.h", "cpp/value_policy.h")]
         paths += [ROOT / "modules/rgn-kernel/include/rgn" / name for name in
                   ("motion/avoidance.h", "movement/movement.h", "world/geometry.h", "support/source_revision.h")]
+        paths += [ROOT / ".clang-format", ROOT / ".clang-format-version"]
+    if family == "profile":
+        paths += [SOURCE / name for name in ("profiles.i", "profile_codegen.py", "values.py",
+                  "cpp/profile_probe.h", "cpp/profile_binding.h", "cpp/value_policy.h")]
+        paths += [ROOT / "modules/rgn-kernel/include/rgn" / name for name in
+                  ("navigation/profile.h", "navigation/configuration.h", "navigation/domain.h",
+                   "planning/search.h", "movement/movement_catalogue.h")]
         paths += [ROOT / ".clang-format", ROOT / ".clang-format-version"]
     return {p.relative_to(ROOT).as_posix(): digest(p) for p in paths}
 
@@ -116,8 +125,8 @@ def format_java(data):
     return result
 
 
-def generate(swig, output, interface=None, alias="WorkBudget", include=None, callback=False):
-    methods = owner_surface(include) if not callback else None
+def generate(swig, output, interface=None, alias="WorkBudget", include=None, family="budget"):
+    methods = owner_surface(include) if family == "budget" else None
     output = owned(output)
     output.mkdir(parents=True, exist_ok=True)
     stage = owned(output / "stage")
@@ -131,7 +140,12 @@ def generate(swig, output, interface=None, alias="WorkBudget", include=None, cal
         command = [swig, "-c++", "-java", "-Werror", "-package", "rgn.generated.probe"]
         if include:
             command += ["-I" + str(include)]
-        if callback:
+        if family == "profile":
+            import profile_codegen
+            allowed = profile_codegen.emit(stage) | {"profile_wrap.cpp", "ProfilesJni.java", "ProfileBindings.java",
+                                                     "ProfileBuilder.java", "ProfileRouting.java", "ProfileAssembly.java", "ProfileResult.java"}
+            wrapper, selected = "profile_wrap.cpp", SOURCE / "profiles.i"
+        elif family == "callback":
             import callback_codegen
             allowed = callback_codegen.emit(stage, include) | {"callback_wrap.cpp", "CallbacksJni.java", "CallbackBindings.java", "CallbackOwner.java"}
             wrapper, selected = "callback_wrap.cpp", SOURCE / "callbacks.i"
@@ -160,7 +174,7 @@ def generate(swig, output, interface=None, alias="WorkBudget", include=None, cal
             # output bytes; formatter/process costs excluded, no speed claim.
             if path.suffix == ".java":
                 path.write_bytes(format_java(path.read_bytes()))
-            elif callback and path.suffix == ".h":
+            elif family != "budget" and path.suffix == ".h":
                 path.write_bytes(formatted(path.read_bytes(), cpp=True))
         if alias:
             surface = (stage / (alias + ".java")).read_text(encoding="utf-8")
@@ -177,10 +191,10 @@ def generate(swig, output, interface=None, alias="WorkBudget", include=None, cal
         for name in allowed:
             if (output / name).exists() and name not in old:
                 raise RuntimeError("Refusing to replace an unowned file: " + name)
-        source_inputs = inputs(callback)
+        source_inputs = inputs(family)
         if interface:
             source_inputs[interface.relative_to(ROOT).as_posix()] = digest(interface)
-        if callback and include:
+        if family == "callback" and include:
             header = include / "callback_probe.h"
             source_inputs[header.relative_to(ROOT).as_posix()] = digest(header)
         manifest = dict(generator=GENERATOR_VERSION, generator_sha256=digest(swig), inputs=source_inputs,
@@ -210,9 +224,9 @@ def generate(swig, output, interface=None, alias="WorkBudget", include=None, cal
         stage.rmdir()
 
 
-def verify(output, callback=False):
+def verify(output, family="budget"):
     manifest = json.loads((output / "manifest.json").read_text(encoding="utf-8"))
-    if manifest["generator"] != GENERATOR_VERSION or manifest["inputs"] != inputs(callback):
+    if manifest["generator"] != GENERATOR_VERSION or manifest["inputs"] != inputs(family):
         raise RuntimeError("Generated source is stale; regenerate explicitly")
     for name, expected in manifest["outputs"].items():
         if Path(name).name != name or digest(owned(output / name)) != expected:

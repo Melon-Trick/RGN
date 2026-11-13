@@ -10288,3 +10288,78 @@ Sources indépendantes reconsultées : [Clang AST](https://clang.llvm.org/docs/I
 (typemaps et limites des directors). La documentation ne prouve pas ce code ;
 les [résultats ciblés](build.md#generated-callback-probe) distinguent les preuves
 du banc des propriétaires partagés, autorités physiques et chaînes restant requis.
+<a id="generated-profile-probe"></a>
+## Génération des sous-chaînes natives et profils partagés
+
+T172/P46, 13 novembre 2026. Suite à la demande de bindings multilangues faciles
+à maintenir (U04/U07/U25), le banc de génération travaille sur les vrais
+NavigationProfileBuilder::Routing et NavigationProfileBuild. Les méthodes
+domains/search/commonRepair/repair/end et status/statistics/build restent celles
+du kernel. Aucun résolveur Java ou builder fictif ne remplace leur comportement.
+Les autres familles de sous-chaînes sont explicitement différées, pas déclarées
+couvertes par cette tranche. [Qualification ciblée](build.md#generated-profile-probe).
+
+### Propriété et composition
+
+ProfileAssembly est une enveloppe technique du banc : upstream PMR, grant de
+setup, builder réel puis un proxy Routing. Clang vérifie que ce proxy ne porte
+qu'une référence au builder, sans base ni état supplémentaire. Les vues Java
+réutilisent exactement enter/leave du NativeOwner parent via NativeOwner.View ;
+elles ne possèdent ni peer destructible, ni finalizer, ni registre de racines.
+end vérifie le parent C++ et rend la même instance de builder Java. Chaque setter
+et build appelle C++, sous le même grant et les limites fournies à l'assemblage.
+
+Le résultat publié possède le vrai NavigationProfileBuild et conserve uniquement
+son upstream, dans un ordre garantissant la destruction des snapshots avant
+l'allocateur. Il ne retient pas le builder ou son grant. share copie les snapshots
+C++ et vérifie l'identité du bloc de configuration partagé. Cela évite une copie
+des tables ; les allocations de wrappers et de contrôleurs restent distinctes du
+payload PMR. Les vues sont confinées au thread Java propriétaire ; le partage
+immuable C++ ne leur confère pas automatiquement des droits concurrents.
+
+La publication réutilise publishPeer jusqu'à construction complète du peer Java.
+Un refus libère les valeurs non publiées, sans restituer le crédit consommé ou
+rouvrir le builder scellé. Les limites de publication sont explicites. Le fixture
+fournit seulement l'entrée commune C++ et un petit graphe consommateur ; la
+politique d'override est une entrée explicite. Les droits stratégie/incrémental
+nécessaires à la dérivation d'un profil de réparation ne sont pas accordés
+implicitement. Les clés UTF-8 passent par le lecteur existant, borné par la
+limite de clé, le grant et le même upstream.
+
+### Frontend et alternatives
+
+SWIG4.5.1 ne lit pas certains champs groupés à initialisation uniforme présents
+dans search.h. Les headers du kernel restent inchangés : Clang projette les
+déclarations sélectionnées, sans corps ni initialiseur, pour le frontend SWIG.
+Les types, champs, paramètres et qualificatifs viennent de l'AST ; le wrapper
+C++ compile toujours les vrais headers avec les déclarations javac -h. Ce n'est
+ni un second contrat manuscrit ni une nouvelle couche runtime. Une opération
+publique non classée ou un proxy devenu stateful provoque un refus explicite.
+
+Les retours natifs non constructibles par défaut utilisent valuewrapper. SWIG
+peut alors allouer un temporaire natif de taille constante : cette tranche ne
+promet pas zéro allocation par setter. Le mode optimal, incompatible avec le
+chemin %exception retenu, n'est pas activé au prix des contrôles d'erreur. Ni coût
+CPU/RSS ni gain global de taille ne sont annoncés. Alternatives écartées : peer
+alloué à chaque vue, copie Java du profil, nouveau shared_ptr autour du profil
+entier, signature/DTO recopiés à la main ou adaptation du kernel au parseur.
+
+La relecture locale de bindings/README.md et gradle/java-native.gradle de RFUI
+confirme l'intérêt de ses frontières produit/binding/application et du nettoyage
+des sorties dérivées. Son gdx-jnigen prend Java et des fragments C++ en entrée ;
+ce mécanisme ne suffit pas à générer plusieurs API depuis les contrats C++ de RGN.
+Le prototype ne qualifie pas encore la fermeture refusée d'une autorité engagée,
+les collections générales, toutes les sous-chaînes ou un backend Rust. Aucun
+glue produit remplacé et aucune adoption globale du générateur à ce stade.
+
+Sources indépendantes revérifiées :
+[Clang AST](https://clang.llvm.org/docs/IntroductionToTheClangAST.html) pour les
+déclarations réelles et leurs limites de représentation ;
+[SWIG Java](https://www.swig.org/Doc4.5/Java.html) et
+[typemaps/optimal](https://www.swig.org/Doc4.5/Typemaps.html#Typemaps_optimal) pour
+la génération, les proxies et ses temporaires ;
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+pour les références, threads et exceptions ;
+[draft ISO shared_ptr](https://eel.is/c++draft/util.smartptr.shared) pour le
+partage et la destruction du dernier propriétaire. Ces sources motivent les
+politiques ; seules les validations RGN établissent leur implémentation locale.

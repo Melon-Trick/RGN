@@ -36,6 +36,30 @@ créé uniquement pour le générateur. Les setters/builds/résolutions restent 
 Préparer ensuite la fermeture refusée d'une vraie autorité ; ces trois formes
 sont des critères d'adoption, pas des options à supprimer pour clore le jalon.
 
+Décisions avant implémentation du lot : exporter la vraie sous-chaîne Routing
+(domains/search/commonRepair/repair/end), status/statistics/build du builder ;
+classer explicitement les autres sous-chaînes comme différées. Un hôte fixture
+C++ fournit l'entrée commune capturée, sans défaut ajouté au kernel ou au SDK.
+Les configurations de routage, révisions et quotas du lot restent des entrées
+Java typées venant des headers. Les vues Java délèguent enter/leave au même
+NativeOwner parent, sans pointeur public, registry de racines ou état de close
+par vue. L'enveloppe native conserve une seule copie du proxy Routing (sa seule
+donnée est la référence au parent) ; la génération refuse un proxy devenu stateful.
+Le résultat possède le vrai NavigationProfileBuild et le propriétaire de son
+upstream, sans retenir le builder ou son crédit. share copie les vrais snapshots
+C++ et vérifie leur partage de configuration, pas une reconstruction Java.
+La publication réutilise publishPeer jusqu'à construction Java complète ; une
+publication refusée ne déscelle pas le builder et ne renouvelle pas son grant.
+Alternatives écartées : owner natif alloué par sous-chaîne, finalizer, conservation
+d'un proxy sans parent, remise à zéro des budgets ou nouveau shared_ptr du profil
+entier. Sources : Clang AST, SWIG Java, Oracle JNI et ISO shared_ptr ci-dessous.
+Ce lot ne qualifie ni tout le DSL ni close d'autorité, qui restent obligatoires.
+SWIG4.5.1 refuse les déclarations de compteurs avec plusieurs initialiseurs {}.
+Ne pas changer les headers du kernel pour son parseur : émettre depuis l'AST
+Clang une projection de déclarations sélectionnées, sans corps ni initialiseurs,
+pour son frontend. Le C++ produit inclut toujours les vrais headers et javac -h.
+Cette projection est générée, pas une seconde API manuscrite ou du code runtime.
+
 Questions techniques à trancher avec preuves avant code : graphe des types et
 collections nécessaires ; string_view et copie bornée des clés ; retours self,
 proxies de sous-chaîne et parent fermé/scellé ; ownership des entrées capturées,

@@ -3,6 +3,18 @@ package rgn.internal.jni.support;
 
 /** Confined JNI peer protocol. Subclasses own the typed native operation, never public pointers. */
 public abstract class NativeOwner implements AutoCloseable {
+    /** Borrowed views reuse this owner's exact checks; they own no peer or cleanup state. */
+    public abstract static class View {
+        private final NativeOwner parent;
+        protected View(NativeOwner parent) {
+            if (parent == null)
+                throw new NullPointerException("Missing native parent");
+            this.parent = parent;
+        }
+        protected final long enter() { return parent.enter(); }
+        protected final void leave() { parent.leave(); }
+    }
+
     private final Thread owner = Thread.currentThread();
     private long handle;
     private boolean engaged;

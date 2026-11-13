@@ -1,3 +1,18 @@
+<!-- Scope qualifie T172 P46 : vues du vrai profile builder et snapshots -->
+Avant execution : banc generation profils, cinq categories generation/composition/
+ownership/resources/consumers, Windows puis Linux JDK25/-Xcheck:jni.
+Vrais Routing/build/snapshots, champs de quotas derives des headers, UTF-8 borne,
+parent ferme et end identique, publication refusee sans reset, partage sans copie
+de configuration et query C++ apres destruction du parent. Source commune du
+fixture C++ seulement ; pas de nouveaux defauts du produit. Autorites et autres
+sous-chaines restent hors qualification. Regressions directes budget et callbacks
+(cinq categories chacune) si NativeOwner.View/publisher/values communs changent.
+Une seule DLL par JVM ; pas de buildNative, nouveau SDK ou campagne generale.
+30/30 categories distinctes passent (15/OS), dont budget et callbacks ; derive
+refusee pour operation non classee et proxy devenu stateful. Preuves/limites :
+docs/build.md#generated-profile-probe. Autorite engagee et autres sous-chaines
+restent requises ; aucune adoption globale ou fermeture du jalon par ce lot.
+
 <!-- Scope qualifie T172 P46 : callback genere MovementContingency -->
 Avant execution : platform-test/bindings-generation/callbacks.py, cinq categories
 generation/values/scopes/resources/consumers, Windows puis Linux JDK25/-Xcheck:jni.

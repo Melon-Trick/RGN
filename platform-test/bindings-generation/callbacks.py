@@ -16,14 +16,14 @@ def drift(swig):
     output = directory / "generated"
     for field in ("verificationTag", "replacementTag"):
         header.write_text(baseline.replace("struct QueryLimits {", "struct QueryLimits {\nstd::uint64_t " + field + ";", 1), encoding="utf-8")
-        common.generate(swig, output, alias=None, include=include, callback=True)
+        common.generate(swig, output, alias=None, include=include, family="callback")
         if field not in (output / "QueryLimits.java").read_text(encoding="utf-8"):
             raise RuntimeError("Added C++ field was not generated")
     if "verificationTag" in (output / "QueryLimits.java").read_text(encoding="utf-8"):
         raise RuntimeError("Retired C++ field survived regeneration")
     header.write_text(baseline.replace("struct QueryLimits {", "struct QueryLimits {\nvoid* unsupportedBorrow;", 1), encoding="utf-8")
     try:
-        common.generate(swig, output, alias=None, include=include, callback=True)
+        common.generate(swig, output, alias=None, include=include, family="callback")
     except RuntimeError as error:
         if "Unsupported value type" not in str(error):
             raise
@@ -41,10 +41,10 @@ def main():
         parser.error("Windows/Linux and JAVA_HOME required")
     generated = common.PRODUCT / "generated-callbacks"
     if args.swig:
-        common.generate(args.swig.resolve(), generated, alias=None, callback=True)
+        common.generate(args.swig.resolve(), generated, alias=None, family="callback")
         common.generate(args.swig.resolve(), common.PRODUCT / "generated")
         drift(args.swig.resolve())
-    common.verify(generated, callback=True)
+    common.verify(generated, family="callback")
     common.verify(common.PRODUCT / "generated")
     system = platform.system()
     binding = common.ROOT / "build/gradle/products/rgn-java-bindings"

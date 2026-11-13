@@ -17366,3 +17366,83 @@ close refusé d'autorité, chaînage natif et publication complète restent requ
 Le coût VM/objets Java n'est pas couvert par les quotas PMR ; aucun résultat
 CPU/RSS n'est avancé. Aucun glue produit supprimé, backend Rust ou adoption
 générale de SWIG déclaré. **P46 et le backlog 17/22 restent ouverts.**
+<a id="generated-profile-probe"></a>
+## Chaînage généré du vrai builder et partage des profils
+
+13 novembre 2026, T172/P46. [Contrats, alternatives et sources](architecture.md#generated-profile-probe).
+Le même banc opt-in consomme NavigationProfileBuilder::Routing, les valeurs de
+configuration réelles et NavigationProfileBuild. Seul NativeOwner.View est ajouté
+au support Java du produit ; le kernel, ses algorithmes, les entrées JNI2/C25 et
+la bibliothèque rgn_java restent inchangés. Aucun basculement de factory du SDK.
+
+**30/30 catégories ciblées passent**, quinze par OS, JDK25/-Xcheck:jni :
+
+- Profils : generation/composition/ownership/resources/consumers, cinq par OS.
+  Retour self/end identique ; A*/Dijkstra avec LPA*/D* Lite/D* configurés, priorité
+  explicite sur commonRepair, révisions et politique de dérivation réellement
+  vérifiées par C++ ; refus d'override sans droit et scellement natif après build.
+  Profils partagés indépendants du parent, absence de copie du bloc de configuration,
+  conservation/libération de l'upstream, vues fermées et threads virtuels ; refus
+  de publication sans reset du grant ou du scellement, budgets nuls et conversions
+  invalides ; vrai consommateur SearchRegistry après fermeture du builder.
+- Régressions directes des mécanismes communs : les cinq catégories callbacks
+  et cinq catégories WorkBudget passent sur chaque OS. Les reconfigurations
+  annoncent ninja: no work to do ; aucun autre lot du produit n'est relancé.
+
+La génération dérive 28 fichiers et leur manifest depuis les headers réels,
+**146 897 octets au total**. Les signatures Routing sont projetées par Clang pour
+le frontend SWIG, puis compilées contre les vrais headers et javac -h. Un nouveau
+membre public non classé et un état ajouté au proxy Routing dans des copies du
+header natif sont explicitement refusés ; les originaux restent inchangés.
+Les changements de champs et le retrait des sorties sont couverts par le
+publisher partagé et son lot précédent. Pas de remplacement d'un échec par une
+ancienne sortie ni de miroir manuscrit des signatures/champs.
+
+Le graphe consommateur a trois états et deux routes de coûts 3 et 2. A* et
+Dijkstra retrouvent coût 2/trois états depuis la configuration publiée, avec une
+seule avance et un grant explicite. Crédit nul avec expansions autorisées donne
+workLimit ; zéro expansion avec crédit disponible donne inProgress sans travail.
+Le banc a été corrigé pour exposer ces deux entrées distinctes, conformément au
+contrat natif ; aucun changement du solveur ou de ses contrôles. Les configurations
+de réparation ne qualifient pas ici une exécution de réparation physique.
+
+```powershell
+$env:PATH = 'C:\Program Files\JetBrains\CLion 2025.3\bin\mingw\bin;' + $env:PATH
+python -B platform-test/bindings-generation/profiles.py --swig build/tools/swig/4.5.1/swig.exe --java-home 'C:\Users\riege\.jdks\temurin-25.0.3+9'
+python -B platform-test/bindings-generation/callbacks.py --java-home 'C:\Users\riege\.jdks\temurin-25.0.3+9'
+python -B platform-test/bindings-generation/run.py --java-home 'C:\Users\riege\.jdks\temurin-25.0.3+9'
+```
+
+```sh
+JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64 python3 -B platform-test/bindings-generation/profiles.py
+JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64 python3 -B platform-test/bindings-generation/callbacks.py
+JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64 python3 -B platform-test/bindings-generation/run.py
+```
+
+Producteur Windows SWIG4.5.1/Clang22 WSL ; consommateurs Windows/Linux sur les
+mêmes fichiers vérifiés. size_t/uint64 qualifiés sur ces hôtes 64 bits uniquement.
+Les arbres déjà configurés, support JNI, objets query_values/text, classes et
+bibliothèques sont réutilisés ; seul le banc est lié avant lancement des JVM.
+L'aide Java additive est compilée directement, sans nouvelle déclaration native
+ou reconstruction globale. Ni buildNative ni installation/copie SDK par essai.
+
+Qualité : formatter22.1.8 write/check, **687 fichiers C++**, trois remis en forme,
+zéro restant ; naming sur **trois TU, 44 fichiers parsés, zéro diagnostic,
+modifiés non parsés [], 643 autres hors scope**. JSON consommé en mémoire.
+Deux Java possédés et toutes les sorties générées contrôlés pour format, tokens,
+idempotence et imports ; six scripts Python parsés sans pycache. Aucun fichier
+brut de validation ajouté. L'emplacement réutilisé du banc occupe environ
+**65,5 Mo** avec les objets, classes et deux bibliothèques actives ; les slots de
+dérive sont fixes et bornés, les stages temporaires sont retirés. Aucun profil,
+rapport, writer runtime ou nouvel exécutable de test natif ajouté.
+
+Les politiques spécifiques de génération des profils comptent 195 lignes
+(profiles.i/profile_codegen.py), en plus des fixtures et mécanismes partagés.
+**Aucun glue de production retiré dans ce lot** ; ce coût expérimental est explicite,
+sans pourcentage supposé d'automatisation ou gain CPU/RSS. La VM et les temporaires
+valuewrapper de SWIG restent hors payload PMR. La fermeture refusée d'une autorité,
+les autres sous-chaînes, collections générales, packaging et backend Rust restent
+à qualifier avant adoption. P46 et le backlog **17/22** restent ouverts.
+steering.txt utilisateur conserve son SHA256
+611e43b7e3431198402d001069d207b261fe963e78d66bcf9c530bc280428bae ;
+licences, worktrees, stashes, Studio, FlameGraph et foxglove sont préservés.
