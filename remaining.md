@@ -26,7 +26,10 @@ raccorde les preuves natives aux mêmes builders/sessions et connecteurs physiqu
 intégrées/custom aux vrais plans/sessions ; [preuves et limites](docs/build.md#jni-smoothing).
 Le [registre de steering JNI](docs/architecture.md#jni-steering-registry) raccorde
 les six axes, validateurs, observations complètes et consumers de profils au
-même noyau. Suivi physique, registres de recherche custom et DSL public restent ouverts.
+même noyau. Le [suivi physique de session JNI](docs/architecture.md#jni-following-world)
+partage le même monde capable, registre, modèles et autorité, avec acquisition
+de la seule branche de programme choisie. Son terminal statique, les consumers
+steering avancés, les registres de recherche custom et le DSL public restent ouverts.
 
 La [refonte JNI du binding](docs/architecture.md#jni-binding-refoundation) raccorde
 les [valeurs publiques et le chargeur](docs/build.md#jni-public-values), avec
