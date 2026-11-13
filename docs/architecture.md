@@ -9716,3 +9716,88 @@ Les consumers steering/coasting/boundary, évitement/coordination, registres de
 recherche custom et factories/DSL publics restent ouverts. JNI2/C25 sont additifs,
 les constructeurs existants sont conservés ; ce contrat interne n'est pas un SDK
 achevé. [Qualification, commandes et limites](build.md#jni-static-execution).
+
+<a id="rfui-binding-comparison"></a>
+## Comparaison des bindings RFUI et RGN
+
+Le 13 novembre 2026, l'utilisateur demande d'examiner RFUI comme référence
+d'organisation. Revue en lecture seule du checkout voisin RFUI :
+bindings/README.md, README.md, gradle/java-modules.json,
+gradle/java-native.gradle, bindings/java/build.gradle et CMakeLists.txt,
+Rfui.java, binding/RfuiStruct.java, support/jni_references.h,
+scripts/native/portable-jni.py, jni_boundary.py et
+docs/renderer-first/native-binding-parity.md. Ces observations décrivent le
+code consulté, pas une qualification de RFUI ni une dépendance du build RGN.
+
+### Frontières à conserver
+
+RFUI sépare le produit C++ autonome (kernel, extensions, adapters), son binding
+bas niveau (API Java, JNI, conversions, packaging) et ses services applicatifs
+Java (application, glfw, desktop). Les outils de build/audit ne constituent pas
+un autre runtime. Les identités Gradle/Maven sont indépendantes des chemins.
+RGN conserve ces mêmes frontières par responsabilités : rgn-kernel,
+rgn-java-bindings, Studio et platform-test. Aucune logique de navigation ne doit
+migrer dans Java ou dans un convertisseur pour simplifier sa liaison. Un futur
+binding consommera le produit C++ sans dépendre du Java.
+
+Le contrat public C++ reste l'autorité ; les façades Java expriment ses opérations,
+options, callbacks, diagnostics et durées de vie. La documentation RFUI distingue
+explicitement accord déclarations/exports et parité sémantique : largeur signée/
+non signée, nullabilité, overloads, paramètres de sortie et ownership doivent
+encore être vérifiés. Le même critère s'applique à P46 : des probes internes ou
+un export compilé ne terminent pas la migration du DSL public RGN.
+
+### Génération observée et limites
+
+RFUI emploie gdx-jnigen 2.5.2 comme outil de développement : ses méthodes Java
+native portent des fragments C++ en commentaires, dont le glue est généré,
+adapté par portable-jni.py puis compilé contre le runtime C++. Ce n'est pas une
+génération de toute l'API Java depuis les headers C++. Des conversions, callbacks
+et règles de durée de vie restent écrits dans le support du binding.
+
+Pour RGN, générer les parties mécaniques est pertinent après identification du
+contrat à générer. Reprendre ce mécanisme entier placerait les fragments natifs
+dans Java et ajouterait un parser/réécrivain intermédiaire ; cela ne réalise pas
+à lui seul U25, qui définit le DSL en C++. Aucun nouveau générateur ou framework
+n'est donc ajouté sur la seule base de cette comparaison. Les headers javac -h
+existants restent l'autorité des signatures JNI ; les opérations et garanties
+restent celles des API natives. Une génération supplémentaire doit retirer du
+glue réellement répétitif et posséder un contrôle de dérive, sans recopier les
+algorithmes ni inventer des paramètres/capacités absents.
+
+RFUI reconstruit un inventaire complet de headers javac dans un dossier temporaire,
+ne remplace les headers stables que si leurs octets diffèrent, et retire les
+headers devenus sans déclaration. Ses sources portables suivent aussi une écriture
+conditionnelle et retirent les unités disparues. C'est une piste concrète pour
+le build RGN : éviter une recompilation induite par de seuls timestamps et les
+headers orphelins. Elle reste à implémenter et qualifier sur les arbres existants ;
+aucun gain CPU/disque n'est déduit de sa seule lecture.
+
+### Propriété et suite de migration
+
+RFUI distingue les vues empruntées et les propriétaires destructibles. Ses vues
+bas niveau exposent encore des pointeurs bruts ; elles ne sont pas un modèle à
+copier pour les owners RGN confinés et leurs grants/PMR non déplaçables. Le
+LocalReference/GlobalReference consulté est un RAII portant JNIEnv ; sa portée
+d'usage importe. RGN conserve son GlobalReference portant JavaVM, qui obtient le
+JNIEnv du thread courant au cleanup, ses scopes de query expirables et les
+publications atomiques existantes. Aucun emprunt callback n'est rendu durable
+par une simple valeur de pointeur.
+
+Le principal écart actuel dans RGN demeure la coexistence transitoire des façades
+publiques FFM/C et des nouveaux owners JNI internes. P46 doit raccorder les
+factories/DSL et consommateurs, puis retirer ensemble anciens glue, registrations,
+headers et launchers devenus sans consumer. Ajouter des owners internes seuls
+ne clôt pas cette tâche. Le raccord steering déjà engagé reste à qualifier ;
+la comparaison n'autorise ni retour à l'ancien moteur ni nouveau backend
+sélectionnable. Pas de déplacement cosmétique global des dossiers ou nouveau
+module applicatif vide.
+
+Fondements indépendants reconsultés :
+[Oracle JNI design](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+(signatures, références, thread/scopes et exceptions),
+[draft ISO shared_ptr](https://eel.is/c++draft/util.smartptr.shared)
+(partage et destruction du vrai propriétaire) et
+[C++ Core Guidelines, interfaces et RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii)
+(contrats et ressources). Ces travaux motivent les frontières et précautions ;
+ils ne prouvent pas la parité ni une meilleure performance de l'un des projets.

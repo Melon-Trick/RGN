@@ -33,6 +33,14 @@ vraie rupture publique requiert son garde de compatibilité.
 
 #### Étape active — terminaux steering, coasting et boundary JNI
 
+Direction utilisateur du 13 novembre : examiner RFUI avant de poursuivre. La
+[comparaison du binding](docs/architecture.md#rfui-binding-comparison) décrit les
+frontières, la vraie génération par fragments JNI, la synchronisation conditionnelle
+des headers et les limites de propriété/parité observées. Reprendre les frontières
+utiles ; pas de framework ni génération Java faisant autorité sur le DSL C++.
+Le cutover public et la suppression des chemins remplacés restent requis, sans
+nouvelle validation d'architecture ni réorganisation cosmétique du dépôt.
+
 Le [contrat de commandes et l'exécution statique](docs/architecture.md#jni-static-execution)
 partagent désormais les conversions et permissions avec les sessions ; leurs
 [preuves et limites](docs/build.md#jni-static-execution) sont archivées. Ne pas
@@ -83,6 +91,59 @@ en reconsultant trois travaux primaires indépendants :
 Ils motivent le raccord, pas de nouveaux calculs physiques ; consulter les travaux
 primaires correspondants si un calcul devait changer. Architecture déléguée :
 implémenter sans nouvelle validation étape par étape.
+
+Décision locale avant code : un NativeSteeringExecution possède configuration
+immuable, registre partagé, monde capable, corps, grant et PMR, puis le seul slot
+MovementExecution en dernier champ. Il appelle buildSteeringExecution et
+continueSteeringExecution publics ; le modèle demandé est copié du vrai peer et
+le slot/pending en retient le propriétaire nécessaire. Aucun PreparedSteeringPhase
+privé exposé ou candidat reconstruit. Avant publication initiale, un slot non
+démarré n'a ni pending ni effet et peut être détruit si la publication échoue.
+Après publication, close exige pending absent et autorité libérée ; continuation
+adopte la transition native avant résultat Java, sans renouveler le crédit.
+
+Le contrat NativeExecution.Owner, View et sampling/receipts/engagement/stop sont
+réutilisés. Le PMR observé par opération de SessionPeer devient un mécanisme
+navigation/detail partagé, sans reset du cap/résident/peak ou du WorkBudget.
+Le rapport conserve counters natifs, provenance/branche/préférence, refus, cause
+et refus de ressource observé ; aucune étape non entrée n'est annoncée mesurée.
+L'acquittement de cause attend le graphe résultat entier, aussi en continuation.
+
+Les inputs sont des données : composition, table de programme, source synchrone,
+conditions ou forêt de guards. Les choix de profil restent les vrais snapshots.
+Les sélecteurs publics selectSteeringBranch évaluent les conditions/guards, puis
+seule la composition choisie est convertie. Un programme de profil ne peut pas
+être contourné avec une sélection éphémère. Les tables/sources utilisent le vrai
+SteeringProgramQuery et recipe.bind ; extraire les convertisseurs/table/rapports
+déjà utilisés, sans recopier les calculs. La source reçoit observed/epoch/durée,
+branche/axes/settings et renvoie un snapshot vérifié corps/source/version/epoch.
+
+Chaque conversion a caps explicites entrées/clés/bytes/source et le même grant.
+PMR temporaire et callbacks sont bornés dans le cap agrégé de l'owner ; les
+contrôles fixes/descripteurs et payloads VM/hôte sont identifiés séparément.
+Les entrées empruntées expirent avant retour ; aucune façade source ou JNIEnv
+retenu par l'exécution. Le registre/monde/configuration partagent leurs vrais
+owners. Le type de monde doit réellement offrir SteeringMovementWorld ; les
+rôles coasting/boundary manquants conservent leurs refus natifs.
+
+Alternatives écartées : interprétation/physique Java, modèle ou recette par DTO,
+copie des branches inactives, seconde autorité, source/grant sur stack retenu,
+reset de budget à la frontière, nouveaux sélecteurs/guards parallèles, interface
+avec opérations factices. Les trois travaux primaires ci-dessus ont été reconsultés
+pour les scopes/références/exceptions, ownership/destruction et RAII/interfaces.
+Le raccord avoidance/coordination et le cutover public restent requis en P46 ;
+une section configurée sans input ne devient jamais un succès de substitution.
+
+Précision du diagnostic avant raccord : Preparation est absent tant que le
+terminal natif n'a pas retourné. Son detail/refusal/counters sont ceux du C++ ;
+la préférence est absente avant la liaison native au profil. Un refus de
+conversion possède inputIssue distinct, sans fabriquer un MovementStatus natif.
+Report expose delta/total de travail, résident/pic agrégés, pic de conversion,
+contrôles fixes et refus de ressource observé. Continued contient le résultat de
+commandes commun, et committed signifie une nouvelle transition native pending.
+frontier copie seulement le frontier réellement confirmé ; resources n'efface ni
+refus ni compteur. Les payloads du monde/registre/profil/modèles déjà possédés,
+métadonnées shared_ptr/allocateur et données VM/hôte restent exclus de ces tailles.
 
 #### Contrats communs et parité restante
 
