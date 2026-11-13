@@ -20,7 +20,8 @@ jobject command(JNIEnv&, const rgn::MovementCommand&);
 jobject result(JNIEnv&,
                const View&,
                const std::optional<rgn::ExecutionUpdate>&,
-               const rgn::MovementCommand* = nullptr);
+               const rgn::MovementCommand* = nullptr,
+               bool acknowledgeCause = true);
 jobject admission(JNIEnv&,
                   const View&,
                   const rgn::NavigationAdmission&,

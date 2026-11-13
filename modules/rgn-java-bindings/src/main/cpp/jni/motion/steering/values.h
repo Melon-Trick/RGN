@@ -2,6 +2,7 @@
 #pragma once
 #include "../../support/objects.h"
 #include <rgn/motion/steering.h>
+#include <rgn/motion/steering_recipe.h>
 #include <rgn/support/work_budget.h>
 #include <list>
 #include <vector>
@@ -31,6 +32,15 @@ struct CompositionData {
     std::optional<rgn::SteeringFrameObservation> frame;
     std::optional<double> planeResponse, rendezvousResponse;
 };
+void requireCompatible(const CompositionData&, const rgn::SteeringSettings&);
+jobject preferenceValue(JNIEnv&, const rgn::SteeringEvaluation&, bool measured);
+rgn::SteeringRecipeBinding readBinding(JNIEnv&,
+                                       Record&,
+                                       const rgn::SteeringRecipe&,
+                                       const rgn::SteeringSettings&,
+                                       rgn::WorkBudget&,
+                                       std::pmr::memory_resource&,
+                                       std::size_t keys);
 class Reader {
 public:
     Reader(JNIEnv&, rgn::WorkBudget&, std::pmr::memory_resource&, std::size_t keys);

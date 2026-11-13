@@ -16920,3 +16920,78 @@ pour chaque refus ; pas de diagnostic inventé. Préférences et transferts ne
 prouvent pas un effet hôte. Steering/coasting/boundary, évitement/coordination,
 recherche custom et factories/DSL publics restent ouverts. JNI2/C25 additifs,
 constructeurs préexistants conservés ; P46 ouvert, backlog **17/22**.
+
+<a id="jni-steering-execution"></a>
+## Steering, coasting et frontière retenue JNI
+
+T172/P46, 13 novembre 2026. [Contrats, ownership, alternatives et trois travaux
+primaires](architecture.md#jni-steering-execution). **80/80 catégories distinctes
+passent**, 40 par OS, sous JDK25/-Xcheck:jni. Cinq nouvelles catégories
+SteeringExecution et 35 régressions directes : Steering, Choice, Execution,
+Session, Following, StaticExecution et ModelOwners. Les corrections et replays
+de fixture n'ajoutent pas de catégories. Aucune campagne générale exécutée.
+
+La qualification exerce les six axes via de vraies extensions/validateurs,
+recettes/programmes natifs, table avec branche inactive illisible, conditions et
+forêt all/not, refus sélectionné sans fallback. Source synchrone : seuls les axes
+choisis sont acquis, paramètres et observations complets, révision/corps/version/
+epoch exacts, périmètres expirés et première cause conservée. Configuration
+avoidance sans input garde MISSING_DATA avant mesure de préférence ; monde
+ordinaire reste incapable de steering, avec préparation absente plutôt que
+rapport natif fabriqué. Le monde steering-only exécute les phases sans following.
+
+Les commandes sont appliquées par le même ExecutionDriver que les plans et
+sessions, par intégration de leurs accélérations ; les samples ne sont pas
+transformés directement en reçus. Début, avancées, arrivée, interruption et arrêt
+physiquement observé sont vérifiés. Un mauvais écho de permis laisse l'effet
+pending/UNKNOWN ; le bon reçu peut ensuite résoudre ce même effet. Correction du
+banc : les reçus de ses effets appliqués conservent maintenant coordination et
+steeringBoundary, auparavant omis ; les cas sans permis gardent leurs valeurs.
+Le check natif d'écho n'a pas été affaibli.
+
+La frontière confirmée garde l'autorité. Continuation sans nouveau permis puis
+arrivée libérée ; continuation avec permis plus récent puis nouvel endpoint et
+arrêt ; refus d'un renouvellement identique ; aucune substitution d'un pending.
+Un témoin mesuré dépense le crédit nécessaire au premier endpoint, puis ouvre
+une exécution avec ce crédit plus une unité : la continuation refuse WORK_LIMIT,
+le cumul reste sous ce plafond, aucun grant/transition supplémentaire apparaît,
+et l'arrêt explicite reste possible. Caps work, PMR agrégé, handle, input, clés/
+entrées/source et surconsommation hôte ignorée restent des refus observables.
+
+Le coasting utilise un véritable modèle hôte passif, sa révision et son programme.
+supportsAdvance et predict masquent la query parente, predict reçoit son vrai
+contexte enfant, puis le parent redevient utilisable. Modèle/vue/contextes et
+scratch expirés sont vérifiés ; l'exécution survit à la fermeture du modèle
+source. Capacité coasting absente et modèle actif pour un coast sont refusés.
+Captures profil/registre/modèle fermées, réentrance refusée, owner sur Thread
+virtuel, close bloqué tant que pending/autorité subsistent et preuve d'arrêt
+native contrôlés. Preference native reste distincte des compteurs du wrapper ;
+les constructeurs Evaluation existants restent disponibles.
+
+Hypothèses physiques du banc : cuboïde et orientation constants, modèles immuables
+connus, cubiques à accélération constante ou translation passive rectiligne.
+Enveloppe continue élargie au corps, supports/contact et actuation sont vérifiés ;
+le fallback de frontière utilise le freinage rectiligne borné du banc. Ce n'est
+pas une qualification des sweeps tournants, de tous les mouvements hôtes, du
+multi-agent ou de l'arrivée ORCA. Une préférence ne constitue pas un certificat.
+
+Commandes : `:rgn-java-bindings:testJni{SteeringExecution,Steering,Choice,Execution,Session,Following,StaticExecution}{Composition,Contracts,Ownership,Resources,Consumers}Java`
+et `testJniModelOwners{Creation,Captures,Physics,Resources,Diagnostics}Java` dans ce
+module. Options `--offline --console=plain --continue '-Prgn.jobs=2'`, exclusions
+`-x :rgn-java-bindings:generateFfm -x :rgn-kernel:configureNative`. Linux ajoute
+`--no-daemon --project-cache-dir build/gradle/root/cache`. Windows puis Linux,
+javac -h séquentiel, rgn_java seul, arbres/objets/libs/classes réutilisés. Aucun
+SDK/archive/profil/exécutable de test natif ou writer runtime supplémentaire.
+
+Qualité : clang-format22.1.8 write/check, **669** fichiers C++ propres. Naming sur
+**13 TU**, **84 fichiers parsés**, zéro diagnostic, **modifiés non parsés []**,
+**585 autres hors scope**, depuis commandes CMake Linux et headers JNI finaux.
+Base de scope réutilisée ; JSON consommé en mémoire. Java : sept sources vérifiées
+format/tokens/idempotence/imports ; après tests, seuls deux imports inutilisés et
+le commentaire du contrat Owner ont été corrigés. Aucun calcul natif changé,
+aucune mesure CPU/RSS revendiquée. steering.txt utilisateur, licences, worktrees,
+stashes et test/integrations/foxglove préservés.
+
+Évitement/coordination, recherche custom, autres terminaux et basculement public
+cohérent des factories/DSL restent requis. JNI2/C25 restent additifs ; ce lot est
+un raccord interne qualifié, pas un SDK complet. P46 reste ouvert, total **17/22**.

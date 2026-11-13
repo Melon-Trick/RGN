@@ -21,11 +21,11 @@ import rgn.navigation.execution.NavigationRecovery;
 import rgn.support.Revision;
 import rgn.support.Status;
 
-/** Exact copied execution values. Authority remains inside the actual plan/session owner.
+/** Exact copied execution values. Authority remains inside its actual native owner.
  * No command is applied or replayed by these records. Public factory cutover remains open. */
 public final class NativeExecution {
     private NativeExecution() {}
-    /** Common command surface of the actual static-plan and incremental-session owners.
+    /** Common command surface of static-plan, incremental-session and steering owners.
      * Values do not apply effects; calls use the existing NativeOwner scope. */
     public interface Owner extends AutoCloseable {
         Result execution();

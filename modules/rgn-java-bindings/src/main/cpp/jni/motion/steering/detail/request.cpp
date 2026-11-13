@@ -1,0 +1,181 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include "request.h"
+#include "guards.h"
+#include <algorithm>
+
+namespace rgn_java::jni::steering {
+namespace {
+using Kind = rgn::SteeringStatus;
+bool instance(JNIEnv& env, jobject value, const char* name) {
+    const auto type = checked(env, env.FindClass(name));
+    const auto result = env.IsInstanceOf(value, type);
+    pending(env);
+    env.DeleteLocalRef(type);
+    return result;
+}
+const rgn::SteeringSettings& settings(const rgn::NavigationConfiguration& config) {
+    if (!config.values().steering)
+        throw Refusal{Kind::invalidSettings};
+    return *config.values().steering;
+}
+jint count(JNIEnv& env, Sequence& list, jobject value, std::size_t maximum, bool fallback) {
+    const auto size = list.count(value);
+    if (size < 0)
+        throw Refusal{Kind::invalidInput};
+    if (static_cast<std::size_t>(size) > maximum
+        || (fallback && static_cast<std::size_t>(size) == maximum))
+        throw Refusal{Kind::termLimit};
+    return size;
+}
+jobject selected(JNIEnv& env,
+                 jobject input,
+                 bool guarded,
+                 std::size_t maximum,
+                 std::size_t bytes,
+                 const rgn::MovementState& observed,
+                 rgn::WorkBudget& work,
+                 std::pmr::memory_resource& memory,
+                 std::optional<std::size_t>& branch) {
+    Record data(env, input);
+    Sequence list(env);
+    const auto branches = data.object("branches", "Ljava/util/List;");
+    const auto size = count(env, list, branches, maximum, true);
+    rgn::SteeringBranchSelection selection;
+    if (guarded) {
+        Record limits(env, data.object("limits", "Lrgn/motion/steering/SteeringGuard$Limits;"));
+        rgn::SteeringGuardLimits bounded{amount(limits.wide("maximumConditions")),
+                                         amount(limits.wide("maximumNodes")),
+                                         amount(limits.wide("maximumDepth")),
+                                         bytes};
+        if (static_cast<std::size_t>(size) > bounded.maximumConditions)
+            throw Refusal{Kind::termLimit};
+        rgn::SteeringGuardBuilder builder(bounded, work, memory);
+        std::size_t nodes{};
+        for (jint i = 0; i < size; ++i) {
+            LocalFrame frame(env, 32);
+            if (!frame.valid())
+                throw JavaException{};
+            const auto item = list.at(branches, i);
+            const auto type =
+                checked(env, env.FindClass("rgn/motion/steering/SteeringGuard$Branch"));
+            requireInstance(env, item, type);
+            Record row(env, item);
+            readGuard(env,
+                      row.object("guard", "Lrgn/motion/steering/SteeringGuard;"),
+                      builder,
+                      bounded,
+                      nodes,
+                      work,
+                      memory);
+        }
+        const auto built = builder.build();
+        if (!built.guards)
+            throw Refusal{built.status};
+        selection = rgn::selectSteeringBranch(
+            built.guards->view(), size, bounded.maximumConditions, observed, work);
+    } else {
+        if (!work.consume(size))
+            throw Refusal{Kind::workLimit};
+        std::pmr::vector<rgn::SteeringCondition> conditions(&memory);
+        conditions.reserve(size);
+        for (jint i = 0; i < size; ++i) {
+            LocalFrame frame(env, 32);
+            if (!frame.valid())
+                throw JavaException{};
+            const auto item = list.at(branches, i);
+            const auto type = checked(env, env.FindClass("rgn/motion/steering/Steering$Branch"));
+            requireInstance(env, item, type);
+            Record row(env, item);
+            conditions.push_back(readCondition(
+                env, row.object("condition", "Lrgn/motion/steering/Steering$Condition;")));
+        }
+        selection = rgn::selectSteeringBranch(
+            conditions, amount(data.wide("maximumConditions")), observed, work);
+    }
+    branch = selection.branch;
+    if (!branch)
+        throw Refusal{selection.status};
+    // N conditions or G nodes: O(N)/O(G) native selection and temporary PMR.
+    // Only ONE composition is read, after native validation/selection. No
+    // branch fallthrough or cloned trajectory; host/VM/allocator costs excluded.
+    if (*branch == static_cast<std::size_t>(size))
+        return data.object("fallback", "Lrgn/motion/steering/Steering$ExtendedComposition;");
+    Record row(env, list.at(branches, static_cast<jint>(*branch)));
+    return row.object("composition", "Lrgn/motion/steering/Steering$ExtendedComposition;");
+}
+}
+Request::Request(JNIEnv& env,
+                 jobject input,
+                 const rgn::NavigationConfiguration& config,
+                 rgn::SteeringMovementWorld& world,
+                 const rgn::MovementObservation& observed,
+                 double duration,
+                 jobject limits,
+                 rgn::WorkBudget& work,
+                 std::pmr::memory_resource& conversion,
+                 std::pmr::memory_resource& callback,
+                 std::optional<std::size_t>& branch)
+    : reader_(env, work, conversion, amount(Record(env, limits).wide("maximumKeyBytes"))) {
+    required(env, input);
+    Record values(env, input), bounded(env, limits);
+    const auto& configured = settings(config);
+    const auto maximum = amount(bounded.wide("maximumEntries"));
+    if (instance(env, input, "rgn/internal/jni/motion/steering/NativeInputs$Table")) {
+        const auto inputs = values.object("values", "Ljava/util/List;");
+        Sequence list(env);
+        const auto size = count(env, list, inputs, maximum, false);
+        table_.emplace(env, inputs, reader_, configured);
+        value_ = rgn::SteeringProgramQuery{static_cast<std::size_t>(size), *table_};
+        return;
+    }
+    if (instance(env, input, "rgn/internal/jni/motion/steering/NativeInputs$Dynamic")) {
+        const auto size = amount(values.wide("choices"));
+        if (size > maximum)
+            throw Refusal{Kind::termLimit};
+        const auto source =
+            values.object("source", "Lrgn/internal/jni/motion/steering/NativeInputs$Source;");
+        source_.emplace(env,
+                        source,
+                        world,
+                        observed,
+                        duration,
+                        configured,
+                        amount(bounded.wide("maximumSourceBytes")),
+                        amount(bounded.wide("maximumKeyBytes")),
+                        callback);
+        value_ = rgn::SteeringProgramQuery{size, *source_};
+        return;
+    }
+    const auto simple =
+        instance(env, input, "rgn/internal/jni/motion/steering/NativeInputs$Selected");
+    const auto guarded =
+        instance(env, input, "rgn/internal/jni/motion/steering/NativeInputs$Guarded");
+    jobject composition{};
+    if (simple || guarded) {
+        if (config.values().steeringChoice
+            && std::holds_alternative<rgn::SteeringProgram>(*config.values().steeringChoice))
+            throw Refusal{Kind::invalidInput};
+        composition =
+            selected(env,
+                     values.object("value",
+                                   guarded ? "Lrgn/motion/steering/SteeringGuard$Selection;"
+                                           : "Lrgn/motion/steering/Steering$Selection;"),
+                     guarded,
+                     maximum,
+                     amount(bounded.wide("maximumBytes")),
+                     observed.state,
+                     work,
+                     conversion,
+                     branch);
+    } else {
+        if (!instance(env, input, "rgn/internal/jni/motion/steering/NativeInputs$Composition"))
+            throw Refusal{Kind::invalidInput};
+        if (!maximum)
+            throw Refusal{Kind::termLimit};
+        composition = values.object("value", "Lrgn/motion/steering/Steering$ExtendedComposition;");
+    }
+    reader_.composition(composition, composition_);
+    requireCompatible(composition_, configured);
+    value_ = composition_.value;
+}
+}

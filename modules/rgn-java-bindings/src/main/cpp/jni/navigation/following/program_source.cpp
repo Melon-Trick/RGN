@@ -84,29 +84,12 @@ rgn::PathSteeringRecipeObservation ProgramSource::acquire(const rgn::PathSteerin
                               checked(env,
                                       env.CallStaticObjectMethod(
                                           type, acquire_, source, input, scope.query().token())));
-                const auto kind = steering::readDetail(
-                    env,
-                    output.object("detail",
-                                  "Lrgn/internal/jni/motion/steering/NativeRegistry$Detail;"));
-                if (kind != Kind::ready)
-                    return failure(kind);
-                const auto composition =
-                    optionalValue(env, output.object("composition", "Ljava/util/Optional;"));
-                required(env, composition);
-                const auto expected =
-                    checked(env, env.FindClass("rgn/motion/steering/Steering$ExtendedComposition"));
-                requireInstance(env, composition, expected);
-                env.DeleteLocalRef(expected);
-                steering::Reader reader(env, context.work, memory, maximumKeys_);
-                steering::CompositionData data;
-                reader.composition(composition, data);
-                if (data.planeResponse
-                        != (settings_.plane ? std::optional{settings_.plane->responseTime}
-                                            : std::nullopt)
-                    || data.rendezvousResponse != settings_.rendezvousResponseTime)
-                    return failure(Kind::invalidSettings);
+                auto binding = steering::readBinding(
+                    env, output, recipe, settings_, context.work, memory, maximumKeys_);
+                if (binding.status != Kind::ready)
+                    return failure(binding.status);
                 return rgn::PathSteeringRecipeObservation{
-                    recipe.bind(data.value, context.work),
+                    std::move(binding),
                     {std::bit_cast<std::uint64_t>(output.wide("body"))},
                     movement::readRevision(env, output.object("source", "Lrgn/support/Revision;")),
                     std::bit_cast<std::uint64_t>(output.wide("version")),

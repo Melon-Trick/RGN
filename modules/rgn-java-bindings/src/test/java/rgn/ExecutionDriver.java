@@ -133,7 +133,8 @@ final class ExecutionDriver {
                                   state, owner);
         return new Receipt(command.execution(), command.sequence(), Disposition.APPLIED, Issue.NONE,
                            Status.READY, Optional.of(current), command.regionalRevision(),
-                           command.regionalContinuation());
+                           command.regionalContinuation(), command.coordination(),
+                           command.steeringBoundary());
     }
 
     private static State changeVelocity(State state, Vec3 change) {

@@ -9801,3 +9801,90 @@ Fondements indépendants reconsultés :
 [C++ Core Guidelines, interfaces et RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii)
 (contrats et ressources). Ces travaux motivent les frontières et précautions ;
 ils ne prouvent pas la parité ni une meilleure performance de l'un des projets.
+
+<a id="jni-steering-execution"></a>
+## Terminaux de steering JNI, coasting et frontière retenue
+
+T172/P46, U03/U04/U05/U06/U07/U14/U25. NativeSteeringExecution appelle les
+terminaux publics NavigationBuilder::buildSteeringExecution et
+continueSteeringExecution. Le PreparedSteeringPhase privé n'est pas exposé ;
+aucun candidat, modèle, trajectoire ou autorité n'est reconstruit depuis un DTO.
+La façade implémente le même NativeExecution.Owner que plan et session, avec
+View, conversions commandes/reçus, sampling, engagement et arrêt communs.
+
+Le peer non déplaçable possède configuration immuable, vrai registre partagé,
+World capable et corps, grant cumulatif et OwnerMemory, puis un unique optional
+MovementExecution détruit en premier. Le modèle initial est capturé du vrai
+ModelPeer ; slot/pending retiennent les modèles dont ils ont besoin. Pas de pin
+inutile du premier modèle après transition. Le World doit réellement fournir
+SteeringMovementWorld ; un monde ordinaire est refusé avant entrée du terminal,
+sans faux rapport de préparation. Steering seul suffit, sans rôle following.
+Les rôles coasting/boundary absents conservent leurs refus natifs.
+
+Limits sépare travail, payload PMR agrégé et contrôles fixes du peer/World.
+Les allocations de conversion et callbacks utilisent des quotas enfants sous
+ce même PMR, avec caps entrées/clés/input/source. Les owners partagés hérités,
+blocs de contrôle shared_ptr, métadonnées allocateur et données VM/hôte sont
+exclus des tailles de payload ; les compteurs ne sont ni RSS ni CPU. OwnerMemory
+factorise l'observation par opération déjà utilisée par SessionPeer : begin
+efface l'observation du dernier refus, sans remettre à zéro quota, résident,
+pic ou grant. resources lit sans reset ; l'épuisement de travail est cumulatif.
+La continuation emprunte exclusivement le grant original de MovementExecution.
+
+La préparation initiale ne déplace pas l'hôte. Avant publication Java, son slot
+est non démarré, libre, sans pending/effet : rollback jusqu'au graphe Build entier.
+Une fois publié, close refuse tout pending ou autorité non libérée. Une
+continuation commise adopte sa transition dans le même pending avant résultat
+Java ; une erreur de publication ne retire pas ce commit et ne crée aucun grant.
+Les causes sont acquittées seulement après construction du graphe résultat entier.
+
+NativeInputs contient les données de composition, table, source synchrone,
+conditions ou forêt de guards. Les sélecteurs et GuardBuilder C++ choisissent,
+puis seule la composition choisie est décodée. Table et source utilisent le vrai
+SteeringProgramQuery/recipe.bind ; les tables n'itèrent pas les branches inactives.
+Les programmes de profil ne sont pas contournables par une sélection éphémère.
+Les convertisseurs de guards, compatibilité, binding et table sont partagés avec
+les choix/évaluations/suivi existants ; aucun second interpréteur Java.
+
+Une source reçoit observed/epoch/durée, branche, axes et settings complets, puis
+retourne un snapshot vérifié contre corps/source/version/epoch. Clés et payload
+logique sortants sont précomptés avant allocation Java ; conversion et requêtes
+dépensent le même grant. Le scope et ses vues expirent au retour. Le coasting
+reçoit le modèle réellement sélectionné : révision/passivité, supportsAdvance
+et predict. La query parente est masquée aussi pendant le callback pur
+supportsAdvance, comme pendant la query enfant de predict, puis restaurée.
+Une vue sauvée par l'hôte ne devient pas un modèle durable.
+
+Report distingue refus de conversion, refus de ressource observé et Preparation
+réellement retournée par le terminal. Preference copie les valeurs/statistiques
+natives ; elle n'invente pas de compteurs de wrapper à zéro. Le registre conserve
+son Evaluation et son constructeur initial, projetant ce même snapshot avec ses
+propres coûts réellement mesurés. La préférence physique est absente avant sa
+liaison native au profil. work/totalWork et résident/pic/conversion/contrôles du
+rapport physique restent distincts de cette préférence et de preparation.work.
+
+Le boundary est une permission hôte avec fallback physique borné. Commande et
+reçu doivent en porter l'écho exact ; UNKNOWN ou mauvais écho ne résout pas un
+effet. frontier copie seulement l'endpoint confirmé sous l'autorité retenue.
+continueWith garde cette autorité, vérifie l'observation et le renouvellement du
+permis, et propose une transition. Sans nouveau permis, la phase suivante libère
+normalement ; un permis de même identité doit avoir une révision plus récente.
+Interruption et arrêt exigent toujours leurs commandes/reçus physiques.
+
+Alternatives écartées : PreparedSteeringPhase privé comme ABI, recette/modèle
+fabriqué par DTO, copie de toutes les branches, source ou grant stack retenu,
+autorité parallèle, reset à une frontière, validation translation substituée au
+sweep orienté, succès pour une section configurée sans input. Les trois travaux
+primaires indépendants reconsultés le 13 novembre 2026 sont
+[Oracle JNI design](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+(références/scopes/exceptions), [draft ISO shared_ptr](https://eel.is/c++draft/util.smartptr.shared)
+(ownership et destruction) et [C++ Core Guidelines RAII/interfaces](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii).
+Ils motivent ce raccord ; aucun algorithme de navigation/physique du kernel n'a changé.
+
+La physique générale du sweep appartient à l'hôte. La fixture qualifie un cuboïde
+à orientation constante, des cubiques à accélération constante et un modèle
+passif rectiligne connus ; elle refuse les autres mouvements/rotations. Sa preuve
+utilise enveloppe continue, corps, contact et actuation, pas deux points seuls.
+Évitement/coordination, recherche custom, autres terminaux et cutover public du
+DSL/factories restent requis. Ce raccord interne n'est pas un SDK public complet.
+[Qualifications ciblées et limites](build.md#jni-steering-execution).

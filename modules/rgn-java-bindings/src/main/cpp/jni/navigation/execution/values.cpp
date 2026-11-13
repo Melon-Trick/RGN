@@ -178,7 +178,8 @@ jobject command(JNIEnv& env, const rgn::MovementCommand& value) {
 jobject result(JNIEnv& env,
                const View& owner,
                const std::optional<rgn::ExecutionUpdate>& update,
-               const rgn::MovementCommand* pending) {
+               const rgn::MovementCommand* pending,
+               bool acknowledgeCause) {
     reserveLocals(env);
     const auto facts = update ? snapshot(env, owner, *update) : nullptr;
     const auto value = pending ? command(env, *pending) : nullptr;
@@ -188,7 +189,8 @@ jobject result(JNIEnv& env,
                                   optional(env, facts),
                                   optional(env, value),
                                   optional(env, Call::current()->cause()));
-    Call::current()->resultOwnsCause(Call::current()->cause());
+    if (acknowledgeCause)
+        Call::current()->resultOwnsCause(Call::current()->cause());
     return output;
 }
 jobject admission(JNIEnv& env,

@@ -1,3 +1,30 @@
+<!-- Scope qualifie T172 P46 : terminaux steering/coasting/boundary JNI -->
+Avant execution : testJniSteeringExecution{Composition,Contracts,Ownership,Resources,Consumers}Java.
+Vrai builder et slot MovementExecution, six axes/callbacks natifs, composition,
+programme/table/source et selections/guards, validation continue du corps,
+modele passif selectionne et scopes enfants, boundary/echo/frontier/transition,
+receipts/stop, captures fermees, erreurs et quotas sans nouveau grant.
+Regressions directes : cinq categories de chacun des lots JniSteering, JniChoice,
+JniExecution, JniSession, JniFollowing, JniStaticExecution (Composition,Contracts,
+Ownership,Resources,Consumers), et cinq JniModelOwners (Creation,Captures,Physics,
+Resources,Diagnostics) pour le scope supportsAdvance corrige. Aucun autre lot.
+Windows puis Linux, JDK25/-Xcheck:jni, javac -h sequentiel, rgn_java seul ;
+generateFfm/configureNative kernel exclus, objets/classes/arbres reutilises.
+Format CPP write/check, naming cible et modifies non parses explicites ; Java
+format/tokens/idempotence/imports. Aucun SDK/archive/profil/exe natif nouveau.
+Les fixtures sans rotation refusent cette capacite : aucune preuve generale de
+sweep tournant ni parite publique complete deduite. Avoidance/coordination ensuite.
+ExecutionDriver doit echo les permis coordination/boundary dans les recus de
+ses effets appliques ; les cas sans permis conservent exactement leurs valeurs.
+Les lots JNI Execution/Following/StaticExecution couvrent les consumers directs
+du meme driver. L'echo incorrect reste un vrai refus natif, sans contourner le check.
+Resultat : 80/80 categories distinctes, 40 par OS. Corps et fallback continus
+bornes, vrai modele passif et contexts masques/expires, continuation/permis/grant
+conserves. CPP 669 propres ; naming 13 TU/84 fichiers, zero diagnostic, modifies
+non parses [], 585 hors scope ; sept Java format/tokens/idempotence/imports.
+Deux imports inutilises et commentaire Owner seuls corriges apres les tests.
+Preuves/limites : docs/build.md#jni-steering-execution. P46 reste ouvert.
+
 <!-- Scope qualifie T172 P46 : execution et suivi statiques JNI -->
 Avant execution : testJniStaticExecution{Composition,Contracts,Ownership,Resources,Consumers}Java.
 Vrai slot MovementExecution dans le plan, transfert unique, grant d'origine

@@ -20,6 +20,9 @@ add_library(rgn_java_jni OBJECT
     src/main/cpp/jni/geometry/values.cpp src/main/cpp/jni/geometry/operations.cpp
     src/main/cpp/jni/geometry/rotation.cpp src/main/cpp/jni/motion/controls.cpp
     src/main/cpp/jni/motion/steering/choice.cpp
+    src/main/cpp/jni/motion/steering/detail/guards.cpp
+    src/main/cpp/jni/motion/steering/detail/input_source.cpp
+    src/main/cpp/jni/motion/steering/detail/request.cpp
     src/main/cpp/jni/motion/steering/values.cpp src/main/cpp/jni/motion/steering/callbacks.cpp
     src/main/cpp/jni/motion/steering/registry.cpp src/main/cpp/jni/motion/steering/evaluation.cpp
     src/main/cpp/jni/motion/smoothing/registry.cpp src/main/cpp/jni/motion/smoothing/pass.cpp
@@ -33,6 +36,9 @@ add_library(rgn_java_jni OBJECT
     src/main/cpp/jni/navigation/context/context.cpp src/main/cpp/jni/navigation/context/agent.cpp
     src/main/cpp/jni/navigation/plan/plan.cpp
     src/main/cpp/jni/navigation/plan/execution.cpp
+    src/main/cpp/jni/navigation/steering/execution.cpp
+    src/main/cpp/jni/navigation/steering/commands.cpp
+    src/main/cpp/jni/navigation/steering/values.cpp
     src/main/cpp/jni/navigation/smoothing.cpp
     src/main/cpp/jni/navigation/detail/permissions.cpp
     src/main/cpp/jni/navigation/following/program_source.cpp

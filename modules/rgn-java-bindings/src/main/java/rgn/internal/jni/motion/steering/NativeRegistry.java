@@ -79,12 +79,26 @@ public final class NativeRegistry extends NativeOwner {
             Objects.requireNonNull(settings);
         }
     }
+    /** Native preference only. Wrapper conversion/dispatch counters belong to their caller. */
+    public record Preference(Status status, Detail detail, Optional<Vec3> velocity,
+                             Optional<Vec3> angularVelocity, boolean passiveTranslation,
+                             OptionalDouble terminalSpeedLimit, OptionalLong branch,
+                             Optional<Revision> configuration, Optional<Steering.Epoch> epoch,
+                             Optional<Statistics> statistics) {}
     public record Evaluation(Status status, Detail detail, Optional<Vec3> velocity,
                              Optional<Vec3> angularVelocity, boolean passiveTranslation,
                              OptionalDouble terminalSpeedLimit, OptionalLong branch,
                              Optional<Revision> configuration, Optional<Steering.Epoch> epoch,
                              long work, long conversionPeakBytes, long scratchPeakBytes,
-                             Optional<Statistics> statistics, Optional<Throwable> failure) {}
+                             Optional<Statistics> statistics, Optional<Throwable> failure) {
+        public Evaluation(Preference value, long work, long conversionPeakBytes,
+                          long scratchPeakBytes, Optional<Throwable> failure) {
+            this(value.status(), value.detail(), value.velocity(), value.angularVelocity(),
+                 value.passiveTranslation(), value.terminalSpeedLimit(), value.branch(),
+                 value.configuration(), value.epoch(), work, conversionPeakBytes, scratchPeakBytes,
+                 value.statistics(), failure);
+        }
+    }
     public record Statistics(long work, long peakBytes) {}
     private NativeRegistry(long handle) { super(handle); }
     private static void nonnegative(long... values) {

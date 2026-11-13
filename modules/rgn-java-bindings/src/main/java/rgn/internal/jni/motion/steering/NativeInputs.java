@@ -1,0 +1,64 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+package rgn.internal.jni.motion.steering;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import rgn.motion.steering.Steering;
+import rgn.motion.steering.SteeringGuard;
+import rgn.motion.steering.SteeringRecipe.Axes;
+import rgn.movement.Observation;
+import rgn.navigation.configuration.NavigationSections.SteeringSettings;
+import rgn.support.QueryContext;
+import rgn.support.Revision;
+
+/** Borrowed synchronous requests; selection, binding and calculations remain native. */
+public final class NativeInputs {
+    private NativeInputs() {}
+    public sealed interface Request permits Composition, Table, Dynamic, Selected, Guarded {}
+    public record Composition(Steering.ExtendedComposition value) implements Request {
+        public Composition { Objects.requireNonNull(value); }
+    }
+    /** Size and only the selected entry are read. Keep the table stable through the call. */
+    public record Table(List<Steering.ExtendedComposition> values) implements Request {
+        public Table { Objects.requireNonNull(values); }
+    }
+    public record Dynamic(long choices, Source source) implements Request {
+        public Dynamic {
+            if (choices < 0)
+                throw new IllegalArgumentException("Negative choice count");
+            Objects.requireNonNull(source);
+        }
+    }
+    public record Selected(Steering.Selection value) implements Request {
+        public Selected { Objects.requireNonNull(value); }
+    }
+    public record Guarded(SteeringGuard.Selection value) implements Request {
+        public Guarded { Objects.requireNonNull(value); }
+    }
+    /** Conversion and callback payload caps; fixed controls and host/VM payloads are separate. */
+    public record Limits(long maximumEntries, long maximumKeyBytes, long maximumBytes,
+                         long maximumSourceBytes) {
+        public Limits {
+            if (maximumEntries < 0 || maximumKeyBytes < 0 || maximumBytes < 0 ||
+                maximumSourceBytes < 0)
+                throw new IllegalArgumentException("Negative steering input limit");
+        }
+    }
+    public record Query(Observation observed, Steering.Epoch epoch, double duration, long branch,
+                        Axes recipe, SteeringSettings settings) {}
+    public record
+        Response(NativeRegistry.Detail detail, Optional<Steering.ExtendedComposition> composition,
+                 long body, Revision source, long version, Steering.Epoch epoch) {
+        public Response {
+            Objects.requireNonNull(detail);
+            Objects.requireNonNull(composition);
+            Objects.requireNonNull(source);
+            Objects.requireNonNull(epoch);
+        }
+    }
+    @FunctionalInterface
+    public interface Source {
+        Response acquire(Query query, QueryContext context);
+    }
+}

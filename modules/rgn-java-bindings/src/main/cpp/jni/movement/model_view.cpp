@@ -51,7 +51,13 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_movement_NativeModelView_infoVal
 JNIEXPORT jboolean JNICALL Java_rgn_internal_jni_movement_NativeModelView_advanceValue(
     JNIEnv* env, jclass, jlong token, jdouble begin, jdouble end) {
     return invokeValue<jboolean>(*env, [&] {
-        return movement::ModelScope::find(*env, token).selectedModel().supportsAdvance(begin, end);
+        auto& scope = movement::ModelScope::find(*env, token);
+        const auto& model = scope.selectedModel();
+        // A pure host capability callback has no child grant. Mask the parent
+        // throughout it, just as predict masks it during its scoped child query.
+        // O(1) time/stack, no new credits or retained view; host cost excluded.
+        SuspendedQueryScope suspended(scope.query());
+        return model.supportsAdvance(begin, end);
     });
 }
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_movement_NativeModelView_predictValue(

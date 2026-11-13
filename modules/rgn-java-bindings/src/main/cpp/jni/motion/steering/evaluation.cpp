@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "registry.h"
+#include "detail/observation_table.h"
 #include "../../navigation/profile/profile.h"
 #include "../../navigation/profile/values.h"
 #include "../../navigation/values.h"
@@ -17,12 +18,14 @@ using Kind = rgn::SteeringStatus;
 RegistryState& state(jlong handle) {
     return *reinterpret_cast<RegistryPeer*>(static_cast<std::uintptr_t>(handle))->state;
 }
-void compatible(const CompositionData& data, const rgn::SteeringSettings& settings) {
+}
+void requireCompatible(const CompositionData& data, const rgn::SteeringSettings& settings) {
     if (data.planeResponse
             != (settings.plane ? std::optional{settings.plane->responseTime} : std::nullopt)
         || data.rendezvousResponse != settings.rendezvousResponseTime)
         throw Refusal{Kind::invalidSettings};
 }
+namespace {
 std::optional<rgn::SteeringEpoch> epoch(JNIEnv& env, jobject input) {
     if (const auto value = optionalValue(env, input)) {
         const auto type = checked(env, env.FindClass("rgn/motion/steering/Steering$Epoch"));
@@ -32,18 +35,13 @@ std::optional<rgn::SteeringEpoch> epoch(JNIEnv& env, jobject input) {
     }
     return {};
 }
-jobject report(JNIEnv& env,
-               const rgn::SteeringEvaluation& value,
-               std::uint64_t work,
-               std::size_t conversion,
-               std::size_t scratch,
-               bool measured) {
+}
+jobject preferenceValue(JNIEnv& env, const rgn::SteeringEvaluation& value, bool measured) {
     navigation::reserveLocals(env);
-    const auto cause = Call::current()->cause();
     const auto result = construct(
         env,
-        "rgn/internal/jni/motion/steering/NativeRegistry$Evaluation",
-        "(Lrgn/support/Status;Lrgn/internal/jni/motion/steering/NativeRegistry$Detail;Ljava/util/Optional;Ljava/util/Optional;ZLjava/util/OptionalDouble;Ljava/util/OptionalLong;Ljava/util/Optional;Ljava/util/Optional;JJJLjava/util/Optional;Ljava/util/Optional;)V",
+        "rgn/internal/jni/motion/steering/NativeRegistry$Preference",
+        "(Lrgn/support/Status;Lrgn/internal/jni/motion/steering/NativeRegistry$Detail;Ljava/util/Optional;Ljava/util/Optional;ZLjava/util/OptionalDouble;Ljava/util/OptionalLong;Ljava/util/Optional;Ljava/util/Optional;Ljava/util/Optional;)V",
         status(env, statusName(value.status)),
         detailValue(env, value.status),
         optional(env, value.velocity ? geometry::vector(env, *value.velocity) : nullptr),
@@ -56,16 +54,31 @@ jobject report(JNIEnv& env,
         optional(env,
                  value.configuration ? movement::revision(env, *value.configuration) : nullptr),
         optional(env, value.epoch ? epochValue(env, *value.epoch) : nullptr),
-        static_cast<jlong>(work),
-        static_cast<jlong>(conversion),
-        static_cast<jlong>(scratch),
         optional(env,
                  measured ? construct(env,
                                       "rgn/internal/jni/motion/steering/NativeRegistry$Statistics",
                                       "(JJ)V",
                                       static_cast<jlong>(value.statistics.work),
                                       static_cast<jlong>(value.statistics.peakBytes))
-                          : nullptr),
+                          : nullptr));
+    return result;
+}
+namespace {
+jobject evaluationValue(JNIEnv& env,
+                        const rgn::SteeringEvaluation& value,
+                        std::uint64_t work,
+                        std::size_t conversion,
+                        std::size_t scratch,
+                        bool measured) {
+    const auto cause = Call::current()->cause();
+    const auto result = construct(
+        env,
+        "rgn/internal/jni/motion/steering/NativeRegistry$Evaluation",
+        "(Lrgn/internal/jni/motion/steering/NativeRegistry$Preference;JJJLjava/util/Optional;)V",
+        preferenceValue(env, value, measured),
+        static_cast<jlong>(work),
+        static_cast<jlong>(conversion),
+        static_cast<jlong>(scratch),
         optional(env, cause));
     Call::current()->resultOwnsCause(cause);
     return result;
@@ -103,54 +116,8 @@ jobject evaluate(JNIEnv& env, jobject limits, Function&& function) {
     } catch (const std::bad_alloc&) {
         result.status = Kind::allocationFailure;
     }
-    return report(env, result, work.used(), conversion.peak(), scratch.peak(), measured);
+    return evaluationValue(env, result, work.used(), conversion.peak(), scratch.peak(), measured);
 }
-// A complete input table is not permission to read inactive entries. This
-// stack adapter reads/binds only the native program's selected branch. O(1)
-// owner state plus O(K) selected keys in the existing conversion cap; no table,
-// input graph or recipe copies retained. VM/List producer costs excluded.
-class ChoiceTable final : public rgn::SteeringObservationSource {
-public:
-    ChoiceTable(JNIEnv& env, jobject inputs, Reader& reader, const rgn::SteeringSettings& settings)
-        : env_(env), inputs_(inputs), reader_(reader), settings_(settings) {}
-    rgn::SteeringRecipeBinding
-    acquire(std::size_t branch, const rgn::SteeringRecipe& recipe, rgn::WorkBudget& work) override {
-        LocalFrame frame(env_, 192);
-        auto* call = Call::current();
-        if (!frame.valid()) {
-            call->capture(frame);
-            return {Kind::callbackFailure, {}, {}};
-        }
-        auto result = invokeValue<rgn::SteeringRecipeBinding>(env_, [&] {
-            try {
-                Sequence list(env_);
-                CompositionData data;
-                reader_.composition(list.at(inputs_, static_cast<jint>(branch)), data);
-                compatible(data, settings_);
-                return recipe.bind(data.value, work);
-            } catch (const Refusal& error) {
-                return rgn::SteeringRecipeBinding{error.status, {}, {}};
-            } catch (const TextError& error) {
-                return rgn::SteeringRecipeBinding{
-                    error.failure == TextFailure::workLimit     ? Kind::workLimit
-                    : error.failure == TextFailure::memoryLimit ? Kind::memoryLimit
-                                                                : Kind::invalidInput,
-                    {},
-                    {}};
-            } catch (const rgn::QuotaResource::LimitExceeded&) {
-                return rgn::SteeringRecipeBinding{Kind::memoryLimit, {}, {}};
-            }
-        });
-        call->capture(frame);
-        return call->failed() ? rgn::SteeringRecipeBinding{Kind::callbackFailure, {}, {}} : result;
-    }
-
-private:
-    JNIEnv& env_;
-    jobject inputs_;
-    Reader& reader_;
-    const rgn::SteeringSettings& settings_;
-};
 }
 }
 using namespace rgn_java::jni;
@@ -194,7 +161,7 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_motion_steering_NativeRegistry_c
                     movement::readState(*env, v.object("observed", "Lrgn/movement/State;"));
                 steering::CompositionData data;
                 reader.composition(composition, data);
-                steering::compatible(data, settings);
+                steering::requireCompatible(data, settings);
                 return steering::state(handle).value.compose(
                     data.value,
                     observed,
@@ -248,7 +215,7 @@ Java_rgn_internal_jni_motion_steering_NativeRegistry_profileValue(JNIEnv* env,
                 if (configuration.values().steeringChoice
                     && std::holds_alternative<rgn::SteeringProgram>(
                         *configuration.values().steeringChoice)) {
-                    steering::ChoiceTable table(*env, inputs, reader, *settings);
+                    steering::ObservationTable table(*env, inputs, reader, *settings);
                     return builder.composeSteering(
                         steering::state(handle).value,
                         rgn::SteeringProgramQuery{static_cast<std::size_t>(count), table},
@@ -262,7 +229,7 @@ Java_rgn_internal_jni_motion_steering_NativeRegistry_profileValue(JNIEnv* env,
                     throw steering::Refusal{rgn::SteeringStatus::invalidInput};
                 steering::CompositionData data;
                 reader.composition(list.at(inputs, 0), data);
-                steering::compatible(data, *settings);
+                steering::requireCompatible(data, *settings);
                 return builder.composeSteering(steering::state(handle).value,
                                                data.value,
                                                observed,

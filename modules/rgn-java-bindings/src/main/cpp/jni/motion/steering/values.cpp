@@ -577,4 +577,28 @@ jobject inputValue(JNIEnv& env, const rgn::SteeringInput& v) {
         frame,
         lead);
 }
+rgn::SteeringRecipeBinding readBinding(JNIEnv& env,
+                                       Record& output,
+                                       const rgn::SteeringRecipe& recipe,
+                                       const rgn::SteeringSettings& settings,
+                                       rgn::WorkBudget& work,
+                                       std::pmr::memory_resource& memory,
+                                       std::size_t keys) {
+    const auto kind = readDetail(
+        env, output.object("detail", "Lrgn/internal/jni/motion/steering/NativeRegistry$Detail;"));
+    if (kind != rgn::SteeringStatus::ready)
+        return {kind, {}, 0};
+    const auto value = optionalValue(env, output.object("composition", "Ljava/util/Optional;"));
+    required(env, value);
+    const auto type =
+        checked(env, env.FindClass("rgn/motion/steering/Steering$ExtendedComposition"));
+    requireInstance(env, value, type);
+    env.DeleteLocalRef(type);
+    Reader reader(env, work, memory, keys);
+    CompositionData data;
+    reader.composition(value, data);
+    requireCompatible(data, settings);
+    return recipe.bind(data.value, work);
+}
+
 }
