@@ -48,8 +48,11 @@ avec snapshots complets et quotas partagés. Le [suivi physique JNI de session](
 compose ces mêmes propriétaires avec les capacités réellement fournies par l'hôte,
 les permissions et le grant d'exécution retenu. L'[exécution statique JNI](docs/architecture.md#jni-static-execution)
 partage les mêmes conversions et commandes avec la session, en conservant le grant
-d'origine du plan. Les consumers steering avancés, les registres de recherche
-custom et le basculement du DSL public restent requis.
+d'origine du plan. Les [terminaux steering/coasting/frontière JNI](docs/architecture.md#jni-steering-execution)
+utilisent ce même contrat et les vrais modèles/programmes natifs ; leur lot et
+ses régressions directes passent 80/80 catégories ciblées Windows/Linux.
+Évitement/coordination, registres de recherche custom, autres terminaux et
+basculement du DSL public restent requis.
 Les autres familles restent FFM/ABI25 dans la même bibliothèque ; cette refonte
 ne constitue pas encore un SDK JNI complet.
 La cible est une API de builders C++ haut niveau : l'hôte décrit corps,

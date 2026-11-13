@@ -31,119 +31,71 @@ L'essai ABI26 non qualifié reste au stash b4fde60a02a142a1d5426a5faf1cb0bd23f39
 ne pas le réappliquer. Les constructeurs JNI2 existants restent compatibles ; une
 vraie rupture publique requiert son garde de compatibilité.
 
-#### Étape active — terminaux steering, coasting et boundary JNI
+#### Étape active — population et requêtes d’évitement JNI
 
-Direction utilisateur du 13 novembre : examiner RFUI avant de poursuivre. La
-[comparaison du binding](docs/architecture.md#rfui-binding-comparison) décrit les
-frontières, la vraie génération par fragments JNI, la synchronisation conditionnelle
-des headers et les limites de propriété/parité observées. Reprendre les frontières
-utiles ; pas de framework ni génération Java faisant autorité sur le DSL C++.
-Le cutover public et la suppression des chemins remplacés restent requis, sans
-nouvelle validation d'architecture ni réorganisation cosmétique du dépôt.
+Le [raccord steering/coasting/frontière](docs/architecture.md#jni-steering-execution)
+partage désormais le vrai slot, les commandes/reçus et les convertisseurs avec
+plans/sessions ; ses [preuves et limites](docs/build.md#jni-steering-execution)
+sont archivées. Ne pas recopier son journal ici. Le [comparatif RFUI](docs/architecture.md#rfui-binding-comparison)
+conserve les frontières utiles : produit C++ autonome, binding technique, services
+applicatifs séparés, contrôle de dérive et retrait des chemins remplacés.
 
-Le [contrat de commandes et l'exécution statique](docs/architecture.md#jni-static-execution)
-partagent désormais les conversions et permissions avec les sessions ; leurs
-[preuves et limites](docs/build.md#jni-static-execution) sont archivées. Ne pas
-recopier leur journal ici. Les façades gardent leurs vrais owners/grants ; leur
-contrat interne ne constitue pas encore la parité publique complète.
+**Prochaine action concrète : auditer NeighborPopulationBuilder, NeighborSource::query,
+AvoidancePopulation::prepare, AvoidancePhaseInput et leurs consumers dans
+avoidance_snapshot.cpp, steering_phase.cpp, following et coordination_phase.cpp.**
+Partir des vrais propriétaires/rapports publics C++, pas des handles C ni des
+layouts FFM existants. Le résultat requis reste la parité publique complète P46 ;
+un nouveau snapshot interne seul ne suffit pas à terminer cette action globale.
 
-**Prochaine action concrète : auditer NavigationBuilder::buildSteeringExecution
-et continueSteeringExecution, les consumers de steering_phase.cpp, les modèles
-natifs et les callbacks World déjà raccordés.** Le PreparedSteeringPhase du builder
-est privé : ne pas l'exposer comme ABI ni reconstruire un candidat/autorité pour
-simplifier un binding. Partir des terminaux publics et du vrai slot non déplaçable.
+Définir avant code l'owner JNI de la population observée/indexée et de sa préparation
+avoidance : monde/population/frame, temps/coverage, observations et géométrie du
+corps, connaissance de vitesse, politique réciproque seulement explicitement
+fournie, réglages, quotas et diagnostics natifs. Rendre l'héritage de PMR explicite
+jusqu'à la destruction des dernières références fortes/faibles du NeighborSource.
+Partager de vrais snapshots immuables ; chaque query garde son propre crédit et
+output. Pas de copie d'index par agent, nouveau répertoire de racines, JNIEnv
+retenu ou pseudo-snapshot fabriqué depuis un DTO de preuve.
 
-Définir avant code l'owner JNI qui retient configuration/modèle/registre/monde,
-PMR et grant jusqu'à résolution physique. Réutiliser NativeOwner, les conversions
-View/sampling/receipts/engagement/stop et le contrat Java NativeExecution.Owner ;
-aucune seconde autorité, copie de modèle/trajectoire ou protocole par famille.
-Préciser contrôle et payload, destruction, publication/commit, révisions et
-limites. Le budget de continuation reste celui de l'exécution existante.
+Raccorder les requêtes publiques réellement fournies par NeighborSource : indices
+locaux à la population/version, AABB fermées, exclusion, count/requiredCount et
+statistiques, erreurs et output inchangé sous refus. Respecter limites acteur/
+feuille/payload, travail/PMR agrégés, doublons, précision double et identités uint64.
+Le budget est cumulatif ; un retry, refresh ou partage ne l'augmente jamais.
 
-Raccorder les six axes et les requêtes réellement acceptées par les builders :
-recette/programme et acquisition de la seule branche choisie, settings natifs
-complets, corps/observation/frame, durée et séquence/révision d'exécution. Réutiliser
-les vrais snapshots/choix ; pas de parser ou calculateur de steering Java.
-Les sections configurées ne sont jamais ignorées. Une capacité ou un input
-avoidance manquant garde le refus natif ; son raccord complet demeure requis
-dans la famille correspondante, sans préférence ou certificat fabriqué.
+Puis composer les vrais inputs d'évitement avec les terminaux et owners existants,
+sans Java ORCA ni deuxième autorité : selfIndex, couverture continue du hull,
+plan de vitesse optionnel, engagements/commitments et permis réellement disponibles.
+Leur ownership exact doit être audité avant décision. Les callbacks bornés et
+vues expirées réutilisent QueryContext/ModelScope/TrajectoryScope. Les calculs,
+projections et certifications demeurent natifs ; une préférence n'est ni une
+preuve de séparation ni une arrivée garantie. Garder refus explicites pour une
+capacité ou un input requis encore absent, plutôt que masquer la section configurée.
+Les autres terminaux/coordination et le cutover public restent à réaliser.
 
-Exercer les rôles SteeringMovementWorld, coasting et boundary avec de vrais
-terminaux, pas des probes. Le monde ordinaire doit rester incapable de steering,
-le steering-only doit suffire quand following n'est pas nécessaire. Le modèle
-de coasting est celui réellement sélectionné : revision/passivité/supportsAdvance/
-predict, contexte enfant masquant son parent et vues expirées. Le contrôle hôte
-couvre corps/pose, contacts et actuation sur tout le sweep continu ; translation
-simple ou deux samples seuls ne remplacent pas cette preuve.
+Qualifier les hypothèses de population complète, région couverte, freshness,
+horizon et enveloppes, acteurs coopératifs ou indépendants, connaissance absente
+et observations obsolètes. Une région absente ne signifie pas espace libre ;
+une politique réciproque n'est jamais déduite d'un owner de mouvement. Les
+preuves incluent vrais modèles/trajectoires/receipts sur les consumers raccordés,
+pas seulement taille d'index ou retour READY d'une query.
 
-Un boundary est une permission hôte pour garder le contrôle à l'endpoint, avec
-fallback physique borné. Préserver son écho dans la commande ET le reçu, le
-frontier confirmé et l'autorité existante pour continuer ; aucun effet hôte
-implicite, renouvellement de grant, reprise de pending ou remplacement de slot.
-Les cas non supportés et les hypothèses de fixtures sont explicites.
-
-Reconsulter les contrats/implémentations avant de décider l'ownership exact.
-Inscrire ici chaque décision avec raisons, alternatives et limites avant code,
-en reconsultant trois travaux primaires indépendants :
-[Oracle JNI design](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
-[draft ISO shared_ptr/PMR](https://eel.is/c++draft/util.smartptr.shared),
+Inscrire ici chaque décision avant code : contexte, contrat, durée de vie,
+rollback/commit, coûts/caps, alternative et limites, en reconsultant trois travaux
+primaires indépendants : [Oracle JNI design](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[draft ISO shared_ptr/PMR](https://eel.is/c++draft/util.smartptr.shared) et
 [C++ Core Guidelines RAII/interfaces](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii).
-Ils motivent le raccord, pas de nouveaux calculs physiques ; consulter les travaux
-primaires correspondants si un calcul devait changer. Architecture déléguée :
-implémenter sans nouvelle validation étape par étape.
+Ils motivent le raccord. Si un calcul ou une hypothèse de voisinage/ORCA change,
+reconsulter ses travaux primaires correspondants avant de l'implémenter ; ne pas
+transformer un détail de transport en nouvelle politique de navigation.
+Architecture déléguée : pas de nouvelle validation étape par étape.
 
-Décision locale avant code : un NativeSteeringExecution possède configuration
-immuable, registre partagé, monde capable, corps, grant et PMR, puis le seul slot
-MovementExecution en dernier champ. Il appelle buildSteeringExecution et
-continueSteeringExecution publics ; le modèle demandé est copié du vrai peer et
-le slot/pending en retient le propriétaire nécessaire. Aucun PreparedSteeringPhase
-privé exposé ou candidat reconstruit. Avant publication initiale, un slot non
-démarré n'a ni pending ni effet et peut être détruit si la publication échoue.
-Après publication, close exige pending absent et autorité libérée ; continuation
-adopte la transition native avant résultat Java, sans renouveler le crédit.
-
-Le contrat NativeExecution.Owner, View et sampling/receipts/engagement/stop sont
-réutilisés. Le PMR observé par opération de SessionPeer devient un mécanisme
-navigation/detail partagé, sans reset du cap/résident/peak ou du WorkBudget.
-Le rapport conserve counters natifs, provenance/branche/préférence, refus, cause
-et refus de ressource observé ; aucune étape non entrée n'est annoncée mesurée.
-L'acquittement de cause attend le graphe résultat entier, aussi en continuation.
-
-Les inputs sont des données : composition, table de programme, source synchrone,
-conditions ou forêt de guards. Les choix de profil restent les vrais snapshots.
-Les sélecteurs publics selectSteeringBranch évaluent les conditions/guards, puis
-seule la composition choisie est convertie. Un programme de profil ne peut pas
-être contourné avec une sélection éphémère. Les tables/sources utilisent le vrai
-SteeringProgramQuery et recipe.bind ; extraire les convertisseurs/table/rapports
-déjà utilisés, sans recopier les calculs. La source reçoit observed/epoch/durée,
-branche/axes/settings et renvoie un snapshot vérifié corps/source/version/epoch.
-
-Chaque conversion a caps explicites entrées/clés/bytes/source et le même grant.
-PMR temporaire et callbacks sont bornés dans le cap agrégé de l'owner ; les
-contrôles fixes/descripteurs et payloads VM/hôte sont identifiés séparément.
-Les entrées empruntées expirent avant retour ; aucune façade source ou JNIEnv
-retenu par l'exécution. Le registre/monde/configuration partagent leurs vrais
-owners. Le type de monde doit réellement offrir SteeringMovementWorld ; les
-rôles coasting/boundary manquants conservent leurs refus natifs.
-
-Alternatives écartées : interprétation/physique Java, modèle ou recette par DTO,
-copie des branches inactives, seconde autorité, source/grant sur stack retenu,
-reset de budget à la frontière, nouveaux sélecteurs/guards parallèles, interface
-avec opérations factices. Les trois travaux primaires ci-dessus ont été reconsultés
-pour les scopes/références/exceptions, ownership/destruction et RAII/interfaces.
-Le raccord avoidance/coordination et le cutover public restent requis en P46 ;
-une section configurée sans input ne devient jamais un succès de substitution.
-
-Précision du diagnostic avant raccord : Preparation est absent tant que le
-terminal natif n'a pas retourné. Son detail/refusal/counters sont ceux du C++ ;
-la préférence est absente avant la liaison native au profil. Un refus de
-conversion possède inputIssue distinct, sans fabriquer un MovementStatus natif.
-Report expose delta/total de travail, résident/pic agrégés, pic de conversion,
-contrôles fixes et refus de ressource observé. Continued contient le résultat de
-commandes commun, et committed signifie une nouvelle transition native pending.
-frontier copie seulement le frontier réellement confirmé ; resources n'efface ni
-refus ni compteur. Les payloads du monde/registre/profil/modèles déjà possédés,
-métadonnées shared_ptr/allocateur et données VM/hôte restent exclus de ces tailles.
+Fixer le scope exact dans tools/test/DEVELOPMENT.md avant exécution : trois à cinq
+catégories significatives de population/requêtes et consumers effectivement
+raccordés, puis leurs seules régressions directes. Windows puis Linux, même noyau,
+JDK25/-Xcheck:jni, javac -h séquentiel et rgn_java seul. Réutiliser builds/objets/
+classes/outils ; pas de campagne globale, archive brute, SDK copié ou writer runtime.
+Parité factories/DSL, recherche/incrémental custom, sampler indépendant et retrait
+FFM/C demeurent requis en P46 ; ne pas fermer le backlog 17/22 sur ce seul lot.
 
 #### Contrats communs et parité restante
 
