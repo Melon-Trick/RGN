@@ -9010,3 +9010,62 @@ Sources primaires, relues le 13 novembre 2026 :
 (selection des handlers) et [C++ Core Guidelines E.15/E.17](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Re-exception-ref)
 (capture par reference et refus d'intercepter sans traitement possible).
 Le test du code reste distinct de ces recommandations.
+
+<a id="jni-source-composition"></a>
+## Composition JNI Ground/Volume et acquisition du sampler par corps
+
+T172/P46, U03/U04/U07/U14/U25. NativeContext.composition utilise le vrai
+NavigationBuilder::composition/capture, puis les mêmes NativeAgentRequest et
+NativePlan que les domaines simples. NativeComposition décrit seulement les
+owners, variants, rôles, ports, transferts, domaines initial/terminal et limites.
+Le binding ne calcule ni graphe, ni trajectoire, ni permission. Les mouvements
+restent des déclarations hôtes ; aucune action de jeu n'est ajoutée au kernel.
+
+Les entrées Java sont empruntées pendant la factory. Reader convertit sous PMR
+et WorkBudget cumulatif, puis capture copie les tables et clés dans le contexte.
+Géométries et registres réels sont partagés, sans façade fermable conservée ou
+liste de racines par consumer. Les ports Ground sont WORLD et Volume LOCAL ;
+le placement natif produit la séquence COMMON/WORLD. Le convertisseur de rotation
+est partagé avec NativeRotation : cardinal/quaternion et tolérances explicites
+sont transmis au kernel sans seconde normalisation Java/JNI.
+
+GroundSampling.Provider reçoit le corps complet uint64 et le QueryContext actif,
+puis retourne Availability et un éventuel vrai GroundSampling. Le provider C++
+implémente GroundSamplerProvider avec le CallbackDispatch commun ; le sampler
+retourné utilise captureGroundSampler existant. Pas de token de politique ou de
+liste d'états intermédiaire. Une acquisition par domaine Ground utilisé/opening,
+aucune à la capture et aucune si la politique Volume n'utilise pas Ground.
+Scopes/scratch expirent au retour ; l'adaptateur possède ses références JNI,
+sans JNIEnv conservé ou callback au nettoyage. L'identité Java Thread est vérifiée.
+
+Les contrôles provider/sampler ont chacun un cap explicite et un sizeof
+inspectable : refus avant le callback concerné. Le contexte partage son provider ;
+le graphe d'ouverture possède son sampler acquis. callbackControlBytes décrit
+le contrôle du provider retenu, pas la somme des samplers de toutes les ouvertures.
+PMR exclut ces contrôles, shared_ptr, VM et payload hôte ; les statistiques ne
+sont pas une mesure RSS. Aucun grant n'est implicitement renouvelé.
+
+Pour P ports, T transferts, V variants, N clés et K octets UTF-8, conversion et
+stockage temporaire sont O(P+T+V+N+K), hors coûts VM/hôte/allocateur et capture
+native. La taille des collections est vérifiée avant get ; frames JNI bornées
+par élément. Les clés de rôles et de chaque transfert consomment les mêmes caps
+agrégées. Les buffers PMR vector<char> n'ont pas de SSO ; leurs moves sous le
+même allocator préservent les données lors de la croissance de la table externe.
+Les string_view expirent seulement après la copie native. Aucun tableau de clés
+par agent n'est retenu par le binding. Les refus/cause et la publication utilisent
+Call/publishPeer communs ; les compteurs de composition inspectent le vrai plan.
+
+Alternatives écartées : Ground figé pour tous les corps, ancien provider unitaire
+avec listes copiées, composition/rotation Java, prêts C, strings à vues invalidées,
+registre reconstruit par agent et façades gardées jusqu'à open. L'ancienne API FFM
+reste seulement pour ses consumers actifs jusqu'au raccord public cohérent.
+Providers géométriques externes, source physique custom, registres personnalisés,
+sessions/autorité, admission/smoothing/suivi et DSL restent à porter.
+
+Trois travaux primaires relus le 13 novembre 2026 :
+[Oracle JNI design](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+(références/threads/exceptions), [draft ISO containers](https://eel.is/c++draft/container.reqmts)
+(moves et garanties des références sous allocator compatible),
+[C++ Core Guidelines R.1/R.20/R.21](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii)
+(RAII et partage explicite). Ce sont les raisons du binding, pas la preuve de ses
+résultats ; les calculs géométriques/physiques sont ceux du kernel conservé.

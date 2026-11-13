@@ -2,6 +2,7 @@
 package rgn.navigation.ground;
 
 import java.util.Optional;
+import java.util.Objects;
 import rgn.geometry.Vec3;
 import rgn.geometry.ground.GroundFrame;
 import rgn.geometry.ground.GroundMesh.Corner;
@@ -18,6 +19,18 @@ import rgn.support.Status;
  * Revision covers physical geometry/body/sampling policy, remains coherent during an operation.
  * READY promises all variants for the declared policy, not continuous reachability. */
 public interface GroundSampling {
+    record Acquisition(Availability status, Optional<GroundSampling> sampler) {
+        public Acquisition {
+            Objects.requireNonNull(status);
+            Objects.requireNonNull(sampler);
+        }
+    }
+    @FunctionalInterface
+    interface Provider {
+        /** One acquisition per used Ground domain/opening. Body preserves all uint64 bits.
+         * Context expires at return; returned policy/host payload has its own lifetime. */
+        Acquisition acquire(long body, QueryContext context);
+    }
     record Mesh(Revision revision, GroundFrame frame, Settings settings, long vertices,
                 long polygons, long corners) {}
     record Lookup<T>(Status status, Optional<T> value) {}

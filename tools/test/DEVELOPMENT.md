@@ -1,9 +1,9 @@
-<!-- Scope correctif T172 P46 : refus du sink Ground -->
-Cinq JniGroundContract geometry/contracts/ownership/resources/consumers sur Windows
-et Linux, -Xcheck:jni. Le test resources reproduit un refus PMR du sink apres
-premier appel sampler (source bytes=500), MEMORY_LIMIT sans cause Java fabriquee.
-Reutiliser rgn_java/JAR/classes ; javac du seul test modifie puis JVM resources.
-Aucune campagne complete, nouveau SDK ou exe natif. Replays non additionnes.
+<!-- Scope courant T172 P46 : prochaine étape Volume externe JNI -->
+Le lot composition et ses 34/34 catégories ciblées sont archivés dans
+ docs/build.md#jni-source-composition ; ne pas les relancer par défaut.
+Avant nouveaux tests : audit du contrat Volume/provider hôte et des consumers,
+puis consigner ici les noms exacts, catégories et régressions directes.
+Réutiliser arbres/objets/libs/classes ; aucune campagne générale ou SDK copié.
 
 <!-- Scope courant : T172 P46, Ground JNI / dispatch commun -->
 Complement de parite : GroundSampling.View inspect/vertex/polygon/corner sur vrai

@@ -14,5 +14,12 @@ struct RequestPeer {
     // Same World as the native request, retained here only for reset/error diagnostics.
     std::shared_ptr<movement::World> current;
 };
+jobject buildContext(JNIEnv&,
+                     rgn::NavigationProblem,
+                     std::uint64_t work,
+                     std::size_t conversionPeak,
+                     const rgn::NavigationContextStatistics&,
+                     std::optional<rgn::NavigationContext> = {},
+                     std::size_t callbackBytes = 0);
 RequestPeer& requestPeer(jlong);
 }

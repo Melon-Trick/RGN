@@ -118,6 +118,26 @@ Java_rgn_internal_jni_navigation_plan_NativePlan_cancelValue(JNIEnv* env, jclass
         return navigation::ownedReport(*env, value);
     });
 }
+JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_plan_NativePlan_compositionValue(
+    JNIEnv* env, jclass, jlong handle) {
+    return invoke<jobject>(*env, [&] {
+        navigation::reserveLocals(*env);
+        const auto statistics = navigation::peer(handle).value->report().sourceComposition;
+        if (!statistics)
+            return optional(*env, nullptr);
+        const auto& value = *statistics;
+        return optional(*env,
+                        construct(*env,
+                                  "rgn/navigation/context/NavigationSourceComposition$Statistics",
+                                  "(JJJJJJ)V",
+                                  static_cast<jlong>(value.work),
+                                  static_cast<jlong>(value.ports),
+                                  static_cast<jlong>(value.transfers),
+                                  static_cast<jlong>(value.retainedBytes),
+                                  static_cast<jlong>(value.peakRetainedBytes),
+                                  static_cast<jlong>(value.peakScratchBytes)));
+    });
+}
 JNIEXPORT jobject JNICALL
 Java_rgn_internal_jni_navigation_plan_NativePlan_sequenceValue(JNIEnv* env, jclass, jlong handle) {
     return invoke<jobject>(*env, [&] {

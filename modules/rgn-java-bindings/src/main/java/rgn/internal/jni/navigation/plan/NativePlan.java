@@ -7,6 +7,7 @@ import rgn.internal.jni.support.NativeOwner;
 import rgn.movement.MovementModel.Candidate;
 import rgn.movement.State;
 import rgn.navigation.search.SearchQuery;
+import rgn.navigation.context.NavigationSourceComposition.Statistics;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -64,6 +65,15 @@ public final class NativePlan extends NativeOwner {
             leave();
         }
     }
+    /** Actual opening composition counters, absent for non-composed sources. */
+    public Optional<Statistics> composition() {
+        long handle = enter();
+        try {
+            return compositionValue(handle);
+        } finally {
+            leave();
+        }
+    }
     public Optional<Sequence> sequence() {
         long handle = enter();
         try {
@@ -89,6 +99,7 @@ public final class NativePlan extends NativeOwner {
     private static native Report reportValue(long handle);
     private static native Report advanceValue(long handle, long maximumExpansions);
     private static native Report cancelValue(long handle);
+    private static native Optional<Statistics> compositionValue(long handle);
     private static native Optional<Sequence> sequenceValue(long handle);
     private static native Optional<PreparedPhase> phaseValue(long handle, long index);
     private static native void destroyValue(long handle);

@@ -15,7 +15,8 @@ import rgn.navigation.context.NavigationContext.VolumeSource;
 import rgn.navigation.volume.VolumeRequest.Variant;
 import rgn.support.Status;
 
-/** Actual captured NavigationContext. Ground/mixed/custom-source migration remains open. */
+/** Actual captured NavigationContext for Ground, Volume and composed domains.
+ * External geometry/custom sources and the coherent public factory cutover remain open. */
 public final class NativeContext extends NativeOwner {
     public record Limits(long maximumChoices, long maximumDurations, long maximumVariants,
                          long maximumBytes, long inputBytes, long work, long maximumHandleBytes) {
@@ -55,6 +56,11 @@ public final class NativeContext extends NativeOwner {
             leave();
         }
     }
+    public static Build composition(NativeComposition.Input input, NativeRegistries registries,
+                                    Limits limits) {
+        return compositionValue(Objects.requireNonNull(input), Objects.requireNonNull(registries),
+                                Objects.requireNonNull(limits));
+    }
     public static Build volume(NativeVolume geometry, List<Variant> variants, VolumeSource source,
                                NativeRegistries registries, Limits limits) {
         return volumeValue(Objects.requireNonNull(geometry), Objects.requireNonNull(variants),
@@ -89,6 +95,8 @@ public final class NativeContext extends NativeOwner {
                                             GroundSetup source, NativeRegistries registries,
                                             Limits limits);
     private static native long callbackControlValue(long handle);
+    private static native Build compositionValue(NativeComposition.Input input,
+                                                 NativeRegistries registries, Limits limits);
     private static native Build volumeValue(NativeVolume geometry, List<Variant> variants,
                                             VolumeSource source, NativeRegistries registries,
                                             Limits limits);

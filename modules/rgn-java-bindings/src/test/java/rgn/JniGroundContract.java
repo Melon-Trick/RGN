@@ -84,7 +84,7 @@ public final class JniGroundContract {
                                                     new Corner(2, OptionalLong.empty()),
                                                     new Corner(3, OptionalLong.empty()))));
     }
-    private static NativeGroundMesh imported() {
+    static NativeGroundMesh imported() {
         var result = NativeGroundMesh.importTopology(topology(ZERO, Up.POSITIVE_Y), IMPORT);
         require(result.report().status() == Status.READY, "import " + result.report());
         return result.mesh().orElseThrow();
@@ -96,7 +96,7 @@ public final class JniGroundContract {
         require(result.report().status() == Status.READY, "raster " + result.report());
         return result.mesh().orElseThrow();
     }
-    private static class Sampler implements GroundSampling {
+    static class Sampler implements GroundSampling {
         Revision revision = new Revision(7, 2);
         QueryContext borrowed;
         GroundSampling.View borrowedView;

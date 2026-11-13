@@ -6,8 +6,11 @@ La [chaîne JNI Volume/profil/contexte/requête/plan statique](docs/build.md#jni
 prépare ses vraies séquences physiques avec 30/30 contrôles ciblés Windows/Linux.
 Le [raccord Ground JNI](docs/build.md#jni-ground-owners) utilise maintenant les mêmes
 contextes/plans : vraie géométrie et sampler multi-états/vue sous quotas,
-34/34 catégories ciblées Windows/Linux. Mixte/providers, registres custom,
-sessions/autorité et DSL public restent ouverts.
+34/34 catégories ciblées Windows/Linux. La [composition JNI Ground/Volume](docs/build.md#jni-source-composition)
+capture ports/transferts/placements et acquiert le sampler par corps dans la même
+chaîne ; 34/34 catégories ciblées passent avec ses régressions directes.
+Providers géométriques externes, sources/registres custom, sessions/autorité et
+DSL public restent ouverts.
 
 La [refonte JNI du binding](docs/architecture.md#jni-binding-refoundation) raccorde
 les [valeurs publiques et le chargeur](docs/build.md#jni-public-values), avec

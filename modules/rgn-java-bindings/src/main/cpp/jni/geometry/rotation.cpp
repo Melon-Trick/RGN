@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "values.h"
+#include "rotation_values.h"
 #include "../support/objects.h"
 #include "rgn_internal_jni_geometry_NativeRotation.h"
 #include <rgn/world/rigid_rotation.h>
@@ -22,7 +23,9 @@ rgn::CardinalAxis axis(JNIEnv& env, jobject value) {
             return result;
     geo::invalid(env);
 }
-std::optional<rgn::RigidRotation> rotation(JNIEnv& env, jobject value) {
+}
+namespace rgn_java::jni::geometry {
+std::optional<rgn::RigidRotation> readRotation(JNIEnv& env, jobject value) {
     required(env, value);
     const auto type = checked(env, env.FindClass("rgn/geometry/Rotation$Cardinal"));
     const bool cardinal = env.IsInstanceOf(value, type);
@@ -48,7 +51,7 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_geometry_NativeRotation_inspect(
                                                                                 jclass,
                                                                                 jobject value) {
     return invokeValue<jobject>(*env, [&] {
-        const auto result = rotation(*env, value);
+        const auto result = geo::readRotation(*env, value);
         return construct(*env,
                          "rgn/geometry/Rotation$Inspection",
                          "(Lrgn/support/Status;Z)V",
@@ -60,7 +63,7 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_geometry_NativeRotation_apply(
     JNIEnv* env, jclass, jobject value, jobject point, jboolean inverse) {
     return invokeValue<jobject>(*env, [&] {
         const auto input = geo::vector(*env, point);
-        const auto configured = rotation(*env, value);
+        const auto configured = geo::readRotation(*env, value);
         const char* detail = "INVALID";
         jobject output{};
         if (configured && input.finite()) {

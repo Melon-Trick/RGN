@@ -16211,3 +16211,68 @@ exe de test natif, regeneration FFM ou campagne generale. Les replays ne sont
 pas des categories supplementaires. Aucune mesure CPU/RSS revendiquee.
 Le vrai OOME explicite de l'hote est aussi verifie dans le lot composition ;
 il n'est pas absorbe par ce catch limite au sink C++.
+
+<a id="jni-source-composition"></a>
+## T172/P46 — composition JNI des domaines et sampler par corps
+
+Lot du 13 novembre 2026, [contrats et trois sources](architecture.md#jni-source-composition).
+**34/34 catégories distinctes passent**, dix-sept sur chaque OS : cinq
+JniCompositionContract composition/contracts/ownership/resources/consumers, cinq
+JniGroundContract geometry/contracts/ownership/resources/consumers, cinq
+JniContextContract composition/contracts/ownership/resources/consumers et deux
+RotationContract axes/values. Les replays et le correctif Ground inclus ne sont
+pas additionnés à ce total. JNI2/C25 inchangés, kernel réutilisé sans modification.
+
+- Composition : vrais owners Ground/Volume, trois phases physiques via transfert
+  hôte explicite, trajets dans les deux directions. Placement cardinal et quaternion
+  avec translation, endpoints/trajectoire/bornes WORLD. Le modèle de transfert
+  satisfait ses contraintes physiques sans être limité par le rayon de génération
+  automatique des voisins. Aucun calcul de chemin dans les fixtures Java.
+- Contrats : indices/domaines/rotation invalides, clé inconnue, mouvement présent
+  au catalogue mais absent de la sélection, durée non autorisée et collection
+  trop grande avant get. Permissions/générations restent résolues par le kernel.
+- Ownership : sources fermées et listes modifiées avant utilisation du contexte
+  partagé/plan ; snapshots natifs réels. Provider acquis une fois par ouverture
+  avec deux corps dont le bit uint64 haut est positionné ; aucun appel à capture.
+  Thread et Thread virtuel suspendu, QueryContext/scratch expirés après acquisition.
+- Ressources : capture/context/peer/conversion/work mesurés exacts puis réduits ;
+  graphes sous leurs caps retained/scratch exactes puis moins un. Contrôles
+  provider/sampler refusés avant callbacks, work/scratch de l'acquisition conservés.
+  Trente transferts avec clés NUL/UTF-8 survivent à la croissance des buffers et
+  produisent le vrai graphe de trente transferts, puis une séquence physique.
+- Consumers : première cause hôte identique, vraie OutOfMemoryError hôte conservée,
+  MISSING_DATA, READY sans sampler -> INVALID, Optional pollué -> ClassCastException
+  sûre sous -Xcheck:jni. Réentrée propriétaire refusée puis nouvel open fonctionnel.
+  Domaine Ground fourni mais inutilisé par la politique Volume : aucune acquisition,
+  même avec cap sampler nul et provider qui jetterait s'il était appelé.
+
+Les caps basses ont révélé le [défaut de refus du sink Ground](#jni-ground-sink-refusal),
+corrigé séparément. Le test initial attendait MEMORY_LIMIT mais observait une OOME
+Java fabriquée. Après correction générique, Composition/Ground sont rejoués sur
+Windows ; les Context/Rotation inchangés conservent leurs passages du même lot.
+Linux rejoue les dix-sept catégories avec les sources finales. L'ajout autonome
+Ground resources est recompilé/rejoué seul sur chaque OS. Aucune assertion de
+succès n'est obtenue en augmentant un quota de production ou affaiblissant la physique.
+
+Commandes Gradle : les cinq `testJniComposition…Java`, cinq `testJniGround…Java`,
+cinq `testJniContext…Java`, `testRotationAxesJava`, `testRotationValuesJava` de
+:rgn-java-bindings ; --offline --console=plain --continue '-Prgn.jobs=2',
+-x :rgn-java-bindings:generateFfm -x :rgn-kernel:configureNative. Linux ajoute
+--no-daemon --project-cache-dir build/gradle/root/cache. JDK25, mêmes arbres que
+le lot Ground, buildProduct/rgn_java uniquement, javac -h séquentiel Windows/Linux.
+Les derniers tests Java seuls utilisent javac avec classes/JAR conservés, puis
+JVM directe -Xcheck:jni et accès natif explicite. Aucun buildNative, exécutable
+de test natif, SDK copié ou campagne Studio/Paper.
+
+Qualité : clang-format22.1.8 write/check, **619** fichiers possédés, zéro à modifier.
+Naming sur cinq TU finales (rotation, context, composition, ground_sampler, plan),
+headers Linux finaux : **62** fichiers analysés, zéro diagnostic, zéro modifié
+non analysé ; **557** autres hors scope. Base naming/current réutilisée, petit
+JSON temporaire supprimé après bilan. Sept fichiers Java : tokens et idempotence
+du formateur vérifiés, imports/types qualifiés et UTF-8 contrôlés. Aucune mesure
+CPU/RSS ou qualification du produit complet déduite de ces contrôles.
+
+Ce raccord interne ne bascule aucune factory publique isolée. Providers
+géométriques externes/sources custom, extensions de registres, sessions/autorité,
+admission/smoothing/suivi et DSL public restent requis. P46 et **17/22** restent
+ouverts. steering.txt utilisateur, stash ABI26 et licences sont préservés.

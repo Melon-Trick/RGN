@@ -16,13 +16,14 @@ namespace {
 ContextPeer& peer(jlong handle) {
     return *reinterpret_cast<ContextPeer*>(static_cast<std::uintptr_t>(handle));
 }
-jobject build(JNIEnv& env,
-              rgn::NavigationProblem issue,
-              std::uint64_t work,
-              std::size_t conversionPeak,
-              const rgn::NavigationContextStatistics& facts,
-              std::optional<rgn::NavigationContext> value = {},
-              std::size_t callbackBytes = 0) {
+}
+jobject buildContext(JNIEnv& env,
+                     rgn::NavigationProblem issue,
+                     std::uint64_t work,
+                     std::size_t conversionPeak,
+                     const rgn::NavigationContextStatistics& facts,
+                     std::optional<rgn::NavigationContext> value,
+                     std::size_t callbackBytes) {
     reserveLocals(env);
     const auto statistics =
         construct(env,
@@ -64,7 +65,6 @@ jobject build(JNIEnv& env,
         });
 }
 }
-}
 using namespace rgn_java::jni;
 namespace navigation = rgn_java::jni::navigation;
 using rgn::NavigationIssue;
@@ -82,7 +82,7 @@ Java_rgn_internal_jni_navigation_context_NativeContext_groundValue(JNIEnv* env,
         if (navigation::size(bounded.wide("maximumHandleBytes")) < sizeof(navigation::ContextPeer)
             || navigation::size(configured.wide("maximumSamplerBytes"))
                    < navigation::groundSamplerControlBytes())
-            return navigation::build(*env, {NavigationIssue::memoryLimit}, 0, 0, {});
+            return navigation::buildContext(*env, {NavigationIssue::memoryLimit}, 0, 0, {});
         const auto mesh = readPeer<ground::MeshPeer>(
                               *env, geometry, "rgn/internal/jni/geometry/ground/NativeGroundMesh")
                               .value;
@@ -90,7 +90,7 @@ Java_rgn_internal_jni_navigation_context_NativeContext_groundValue(JNIEnv* env,
             *env, registries, "rgn/internal/jni/navigation/search/NativeRegistries");
         rgn::WorkBudget work(navigation::size(bounded.wide("work")));
         if (!work.consume(1))
-            return navigation::build(*env, {NavigationIssue::workLimit}, work.used(), 0, {});
+            return navigation::buildContext(*env, {NavigationIssue::workLimit}, work.used(), 0, {});
         auto callback = navigation::captureGroundSampler(*env, sampler);
         Record settings(
             *env,
@@ -110,13 +110,13 @@ Java_rgn_internal_jni_navigation_context_NativeContext_groundValue(JNIEnv* env,
                                          navigation::size(bounded.wide("maximumBytes"))},
                                         work,
                                         *std::pmr::new_delete_resource());
-        return navigation::build(*env,
-                                 captured.problem,
-                                 work.used(),
-                                 0,
-                                 captured.statistics,
-                                 std::move(captured.context),
-                                 navigation::groundSamplerControlBytes());
+        return navigation::buildContext(*env,
+                                        captured.problem,
+                                        work.used(),
+                                        0,
+                                        captured.statistics,
+                                        std::move(captured.context),
+                                        navigation::groundSamplerControlBytes());
     });
 }
 JNIEXPORT jlong JNICALL Java_rgn_internal_jni_navigation_context_NativeContext_callbackControlValue(
@@ -136,7 +136,7 @@ Java_rgn_internal_jni_navigation_context_NativeContext_volumeValue(JNIEnv* env,
         navigation::reserveLocals(*env);
         Record bounded(*env, limits);
         if (navigation::size(bounded.wide("maximumHandleBytes")) < sizeof(navigation::ContextPeer))
-            return navigation::build(*env, {NavigationIssue::memoryLimit}, 0, 0, {});
+            return navigation::buildContext(*env, {NavigationIssue::memoryLimit}, 0, 0, {});
         const auto geometryOwner =
             readPeer<volume::VolumePeer>(
                 *env, geometry, "rgn/internal/jni/geometry/volume/NativeVolume")
@@ -154,10 +154,10 @@ Java_rgn_internal_jni_navigation_context_NativeContext_volumeValue(JNIEnv* env,
             Sequence sequence(*env);
             const auto count = sequence.count(input);
             if (count < 0 || static_cast<std::size_t>(count) > caps.maximumVariants)
-                return navigation::build(
+                return navigation::buildContext(
                     *env, {NavigationIssue::memoryLimit}, work.used(), conversion.peak(), {});
             if (!work.consume(static_cast<std::uint64_t>(count)))
-                return navigation::build(
+                return navigation::buildContext(
                     *env, {NavigationIssue::workLimit}, work.used(), conversion.peak(), {});
             std::pmr::vector<rgn::VolumeMovementVariant> variants(&conversion);
             variants.reserve(static_cast<std::size_t>(count));
@@ -180,14 +180,14 @@ Java_rgn_internal_jni_navigation_context_NativeContext_volumeValue(JNIEnv* env,
                 .search(selection.search)
                 .repair(selection.repair);
             const auto captured = builder.capture(caps, work, *std::pmr::new_delete_resource());
-            return navigation::build(*env,
-                                     captured.problem,
-                                     work.used(),
-                                     conversion.peak(),
-                                     captured.statistics,
-                                     captured.context);
+            return navigation::buildContext(*env,
+                                            captured.problem,
+                                            work.used(),
+                                            conversion.peak(),
+                                            captured.statistics,
+                                            captured.context);
         } catch (const rgn::QuotaResource::LimitExceeded&) {
-            return navigation::build(
+            return navigation::buildContext(
                 *env, {NavigationIssue::memoryLimit}, work.used(), conversion.peak(), {});
         }
     });
@@ -196,11 +196,11 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_context_NativeContext
     JNIEnv* env, jclass, jlong handle, jlong maximumHandleBytes) {
     return invoke<jobject>(*env, [&] {
         if (navigation::size(maximumHandleBytes) < sizeof(navigation::ContextPeer))
-            return navigation::build(*env, {NavigationIssue::memoryLimit}, 0, 0, {});
+            return navigation::buildContext(*env, {NavigationIssue::memoryLimit}, 0, 0, {});
         const auto& input = navigation::peer(handle);
         // O(1) real context snapshot; capture statistics describe the source construction.
         // No variants/geometry/registry copy, excluding final-owner retirement costs.
-        return navigation::build(
+        return navigation::buildContext(
             *env, {}, 0, 0, input.capture, input.value, input.callbackControlBytes);
     });
 }

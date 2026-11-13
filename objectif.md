@@ -55,18 +55,21 @@ avec refus work/scratch, frames WORLD et durées de vie. Le
 [dispatch technique](docs/build.md#jni-common-callback-dispatch) est partagé avec
 les modèles ; aucune autorité ou factory publique complète n'est prétendue.
 
-**Prochaine action concrète : porter NavigationSourceComposition dans
-NativeContext**, avec les propriétaires Ground/Volume et GroundSampling existants,
-ports/transferts/frames/caps et clés de mouvements capturés sous les vrais builders.
-Lire source_composition.h et ses consumers C/Java, puis documenter captures,
-permissions/provenance, erreurs, mémoire/travail et trois sources avant code.
-Réutiliser NativeAgentRequest/NativePlan, sans composition calculée en Java,
-prêt C ou nouveau protocole. Garder les transferts fournis par l'hôte, pas de
-comportements walk/jump/dash dans le kernel. Porter ensuite providers/source
-physique/custom registries, sessions et autorité, admission/suivi/smoothing et
-DSL jusqu'à parité publique. Les registres intégrés JNI existent mais leurs
-extensions custom restent à migrer ; aucune factory isolée ne doit emprunter
-une capacité C temporaire.
+La [composition JNI Ground/Volume](docs/build.md#jni-source-composition) capture
+maintenant ports/transferts/placements et acquiert GroundSampling par corps dans
+la même chaîne ; 34/34 catégories ciblées passent avec ses régressions directes.
+Le [refus mémoire du sink Ground](docs/build.md#jni-ground-sink-refusal) conserve
+son statut natif, tandis que la vraie cause hôte reste identique.
+
+**Prochaine action concrète : porter le Volume externe fourni par l'hôte** dans
+NativeVolume, pour que NativeContext Volume/composition accepte le même contrat
+Volume C++ que le sparse intégré. Auditer Volume/HostVolume, callbacks/public
+consumers, conversions et refus ; documenter le portage et trois sources avant
+code. Réutiliser QueryScope, CallbackDispatch et NativeOwner, sans carte de prêts,
+proxy C ou second moteur. Porter ensuite source physique/custom registries,
+sessions et autorité, admission/suivi/smoothing et DSL jusqu'à parité publique.
+Les registres intégrés JNI existent mais leurs extensions custom restent à migrer ;
+aucune factory isolée ne doit emprunter une capacité C temporaire.
 
 Les inputs des contextes capturent les snapshots C++ par le protocole commun,
 avec owned geometry/model/profile/registry et callbacks auprès de leurs vrais
@@ -96,6 +99,27 @@ Fondements à relire pour les détails nouveaux : [Oracle JNI](https://docs.orac
 [C++ Core Guidelines](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii),
 [SWIG Java/directors](https://www.swig.org/Doc4.4/Java.html).
 Plusieurs pages Oracle ne constituent pas trois travaux indépendants.
+
+#### Étape à instruire — Volume externe JNI
+
+Le contrat Volume du kernel et les consumers HostVolume C/Java existent déjà.
+Cette étape doit porter ce contrat et ses vrais diagnostics, pas inventer une
+seconde représentation géométrique. Le contexte conserve shared_ptr<const Volume> ;
+le provider doit donc avoir une durée de vie native explicite après fermeture de
+sa façade source, avec références hôtes auprès de leur adaptateur réel.
+
+Avant code : lire les interfaces/niveaux de query et visit, stabilité des IDs,
+révisions/frames/units et tous les statuts ; distinguer métadonnées copiées et vues
+empruntées. Fixer le périmètre public, contrôles natifs/PMR/work, ownership des
+callbacks, premier refus/cause et publication sous le support commun. Comparer
+les alternatives et relire au moins trois travaux primaires indépendants.
+Aucune nouvelle architecture n'est considérée décidée par ce simple contexte.
+
+Puis déclarer dans tools/test/DEVELOPMENT.md trois à cinq catégories sur vrais
+providers et consumers NativeContext/NativePlan simples/composés, plus seulement
+leurs régressions directes. Ne pas relancer la campagne globale ni reconstruire
+le kernel inchangé. Les sources/custom/session/autorité et le raccord public
+complet restent les étapes suivantes du même P46.
 
 #### Contrats de migration à appliquer
 

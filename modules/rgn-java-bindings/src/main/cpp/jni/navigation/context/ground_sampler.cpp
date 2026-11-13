@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "ground_sampler.h"
+#include <bit>
 #include "../values.h"
 #include "../../support/callback_dispatch.h"
 #include "../../support/query_context.h"
@@ -160,11 +161,87 @@ private:
     CallbackDispatch dispatch_;
     jmethodID revision_{}, sample_{};
 };
+class SamplerProvider final : public rgn::GroundSamplerProvider {
+public:
+    SamplerProvider(JNIEnv& env, jobject callback, std::size_t maximumSamplerBytes)
+        : dispatch_(
+              env, callback, "rgn/internal/jni/navigation/context/NativeCompositionCallbacks", 128),
+          maximumSamplerBytes_(maximumSamplerBytes) {
+        acquire_ = dispatch_.method(
+            env,
+            "acquire",
+            "(Lrgn/navigation/ground/GroundSampling$Provider;JJ)Lrgn/navigation/ground/GroundSampling$Acquisition;");
+    }
+    rgn::GroundSamplerAcquisition acquire(rgn::MovementBody body,
+                                          rgn::WorkContext& context) override {
+        using Status = rgn::SearchSourceStatus;
+        if (maximumSamplerBytes_ < groundSamplerControlBytes())
+            return {Status::memoryLimit, {}};
+        try {
+            QueryScope scope(context);
+            auto result = dispatch_.call(
+                rgn::GroundSamplerAcquisition{Status::callbackFailure, {}},
+                [&](JNIEnv& env, jclass type, jobject callback) -> rgn::GroundSamplerAcquisition {
+                    const auto value = env.CallStaticObjectMethod(
+                        type, acquire_, callback, std::bit_cast<jlong>(body.value), scope.token());
+                    pending(env);
+                    required(env, value);
+                    Record acquired(env, value);
+                    const auto status = readAvailability(
+                        env,
+                        acquired.object("status",
+                                        "Lrgn/navigation/search/SearchSpace$Availability;"));
+                    if (status != Status::ready)
+                        return {status, {}};
+                    const auto sampler =
+                        optionalValue(env, acquired.object("sampler", "Ljava/util/Optional;"));
+                    if (!sampler)
+                        return {Status::invalid, {}};
+                    if (!context.work.consume(1))
+                        return {Status::workLimit, {}};
+                    return {Status::ready, captureGroundSampler(env, sampler)};
+                });
+            switch (scope.failure()) {
+                case ResourceFailure::workLimit:
+                    return {Status::workLimit, {}};
+                case ResourceFailure::memoryLimit:
+                    return {Status::memoryLimit, {}};
+                case ResourceFailure::allocationFailure:
+                    return {Status::allocationFailure, {}};
+                case ResourceFailure::none:
+                    return result;
+            }
+        } catch (const rgn::QuotaResource::LimitExceeded&) {
+            return {Status::memoryLimit, {}};
+        } catch (const std::bad_alloc&) {
+            return {Status::allocationFailure, {}};
+        } catch (...) {
+            return {Status::callbackFailure, {}};
+        }
+        return {Status::callbackFailure, {}};
+    }
+
+private:
+    CallbackDispatch dispatch_;
+    std::size_t maximumSamplerBytes_;
+    jmethodID acquire_{};
+};
+
+}
+std::size_t groundProviderControlBytes() noexcept {
+    return sizeof(SamplerProvider);
+}
+std::shared_ptr<rgn::GroundSamplerProvider>
+captureGroundProvider(JNIEnv& env, jobject callback, std::size_t maximumSamplerBytes) {
+    return std::make_shared<SamplerProvider>(env, callback, maximumSamplerBytes);
 }
 std::size_t groundSamplerControlBytes() noexcept {
     return sizeof(Sampler);
 }
 std::shared_ptr<rgn::GroundStateSampler> captureGroundSampler(JNIEnv& env, jobject callback) {
+    const auto type = checked(env, env.FindClass("rgn/navigation/ground/GroundSampling"));
+    requireInstance(env, callback, type);
+    env.DeleteLocalRef(type);
     return std::make_shared<Sampler>(env, callback);
 }
 }
