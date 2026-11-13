@@ -1,3 +1,10 @@
+<!-- Scope courant T172 P46 : audit steering JNI et suivi -->
+Auditer proprietaire SteeringRegistry, extensions/validateurs et evaluations,
+puis consumers du meme builder et contrats/capacites reelles du suivi.
+Fixer decision et trois sources dans objectif.md, puis cinq categories exactes
+et regressions directes AVANT execution. Aucune campagne nouvelle par cet audit,
+pas de noyau/Studio/Paper ou SDK/archive/exe natif nouveau. Reutiliser produits/outils.
+
 <!-- Scope qualifie T172 P46 : smoothing JNI -->
 Avant execution : testJniSmoothing{Composition,Contracts,Ownership,Resources,Consumers}Java.
 Registre natif/custom, UTF8 exact, chaines et snapshots, callbacks/reshape/courbes,
