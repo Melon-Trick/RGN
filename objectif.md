@@ -31,71 +31,72 @@ L'essai ABI26 non qualifié reste au stash b4fde60a02a142a1d5426a5faf1cb0bd23f39
 ne pas le réappliquer. Les constructeurs JNI2 existants restent compatibles ; une
 vraie rupture publique requiert son garde de compatibilité.
 
-#### Étape active — population et requêtes d’évitement JNI
+#### Étape active — engagements et permis de phase d’évitement JNI
 
-Le [raccord steering/coasting/frontière](docs/architecture.md#jni-steering-execution)
-partage désormais le vrai slot, les commandes/reçus et les convertisseurs avec
-plans/sessions ; ses [preuves et limites](docs/build.md#jni-steering-execution)
-sont archivées. Ne pas recopier son journal ici. Le [comparatif RFUI](docs/architecture.md#rfui-binding-comparison)
-conserve les frontières utiles : produit C++ autonome, binding technique, services
-applicatifs séparés, contrôle de dérive et retrait des chemins remplacés.
+Les [populations/requêtes et le steering indépendant](docs/architecture.md#jni-avoidance-population)
+partagent désormais le vrai index et son PMR, et composent les inputs sans
+coopération implicite ; leurs [preuves et limites](docs/build.md#jni-avoidance-population)
+sont archivées. Ne pas recopier leur journal ici. Garder les frontières du
+[comparatif RFUI](docs/architecture.md#rfui-binding-comparison) : produit C++
+autonome, binding technique et services applicatifs distincts.
 
-**Prochaine action concrète : auditer NeighborPopulationBuilder, NeighborSource::query,
-AvoidancePopulation::prepare, AvoidancePhaseInput et leurs consumers dans
-avoidance_snapshot.cpp, steering_phase.cpp, following et coordination_phase.cpp.**
-Partir des vrais propriétaires/rapports publics C++, pas des handles C ni des
-layouts FFM existants. Le résultat requis reste la parité publique complète P46 ;
-un nouveau snapshot interne seul ne suffit pas à terminer cette action globale.
+**Prochaine action concrète : auditer MovementEngagement, AvoidanceCommitment,
+MovementContingency/Window, MovementPhasePeer/Permit, leurs validations natives
+et les consumers coordination_phase.cpp/permit_protection.cpp/steering/following.**
+Réutiliser NativeEngagement scellé et les vrais captures/trajectoires. Ne pas
+reconstruire un engagement depuis un candidat ou une observation Java, ni
+présenter un DTO de permis comme un certificat produit par le kernel.
 
-Définir avant code l'owner JNI de la population observée/indexée et de sa préparation
-avoidance : monde/population/frame, temps/coverage, observations et géométrie du
-corps, connaissance de vitesse, politique réciproque seulement explicitement
-fournie, réglages, quotas et diagnostics natifs. Rendre l'héritage de PMR explicite
-jusqu'à la destruction des dernières références fortes/faibles du NeighborSource.
-Partager de vrais snapshots immuables ; chaque query garde son propre crédit et
-output. Pas de copie d'index par agent, nouveau répertoire de racines, JNIEnv
-retenu ou pseudo-snapshot fabriqué depuis un DTO de preuve.
+Définir avant code les inputs coordonnés : indices locaux strictement ordonnés,
+révisions/population/frame, observation/receiptSequence réellement confirmés,
+trackingError, branches/offsets/coverage et durée ; propriétaire exact de chaque
+modèle/engagement/source callback/PMR pendant le borrow. Le permis est émis et
+maintenu par l'hôte jusqu'au règlement physique. Les checks natifs restent seuls
+juges de cohérence et séparation ; aucune coopération déduite du propriétaire
+ou de la seule présence d'une politique réciproque.
 
-Raccorder les requêtes publiques réellement fournies par NeighborSource : indices
-locaux à la population/version, AABB fermées, exclusion, count/requiredCount et
-statistiques, erreurs et output inchangé sous refus. Respecter limites acteur/
-feuille/payload, travail/PMR agrégés, doublons, précision double et identités uint64.
-Le budget est cumulatif ; un retry, refresh ou partage ne l'augmente jamais.
+Les callbacks de bounds/contingency réutilisent WorkContext, QueryContext et les
+scopes expirables, crédit/scratch de l'appel, caps logiques et observation des
+échecs ignorés. Préserver première cause, réentrance et Thread réels, scopes enfants
+masquant le parent, destruction/publication sans callbacks au cleanup. Aucune
+racine globale, trajectoire copiée ou nouveau grant/autorité par famille.
+Prévoir les fenêtres de branches réellement prévues par C++ ; ne pas créer une
+entrée promettant des variantes qui sont ignorées ou remplacées par défaut.
 
-Puis composer les vrais inputs d'évitement avec les terminaux et owners existants,
-sans Java ORCA ni deuxième autorité : selfIndex, couverture continue du hull,
-plan de vitesse optionnel, engagements/commitments et permis réellement disponibles.
-Leur ownership exact doit être audité avant décision. Les callbacks bornés et
-vues expirées réutilisent QueryContext/ModelScope/TrajectoryScope. Les calculs,
-projections et certifications demeurent natifs ; une préférence n'est ni une
-preuve de séparation ni une arrivée garantie. Garder refus explicites pour une
-capacité ou un input requis encore absent, plutôt que masquer la section configurée.
-Les autres terminaux/coordination et le cutover public restent à réaliser.
+Composer les inputs complets avec les terminaux build/continue/propose/follow
+concernés, dans leurs propriétaires existants. Les commandes et reçus conservent
+l'écho de coordination ; UNKNOWN et permis incohérent gardent l'effet pending.
+Les fermetures de snapshots après leur emprunt ne règlent pas un effet physique.
+Les anciennes signatures JNI et constructeurs restent compatibles ; variantes
+nouvelles additives, sans type privé de builder exposé ou transport C/FFM réutilisé.
+Ne pas ajouter d'algorithme Java ni modifier les calculs natifs pour passer une fixture.
 
-Qualifier les hypothèses de population complète, région couverte, freshness,
-horizon et enveloppes, acteurs coopératifs ou indépendants, connaissance absente
-et observations obsolètes. Une région absente ne signifie pas espace libre ;
-une politique réciproque n'est jamais déduite d'un owner de mouvement. Les
-preuves incluent vrais modèles/trajectoires/receipts sur les consumers raccordés,
-pas seulement taille d'index ou retour READY d'une query.
-
-Inscrire ici chaque décision avant code : contexte, contrat, durée de vie,
-rollback/commit, coûts/caps, alternative et limites, en reconsultant trois travaux
-primaires indépendants : [Oracle JNI design](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
-[draft ISO shared_ptr/PMR](https://eel.is/c++draft/util.smartptr.shared) et
+Inscrire chaque décision avant code avec contexte, coûts/quota, duration de vie,
+commit/rollback, alternatives et limites ; reconsulter trois travaux primaires
+indépendants : [Oracle JNI design](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[draft ISO shared_ptr/PMR](https://eel.is/c++draft/util.smartptr.shared),
 [C++ Core Guidelines RAII/interfaces](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii).
-Ils motivent le raccord. Si un calcul ou une hypothèse de voisinage/ORCA change,
-reconsulter ses travaux primaires correspondants avant de l'implémenter ; ne pas
-transformer un détail de transport en nouvelle politique de navigation.
-Architecture déléguée : pas de nouvelle validation étape par étape.
+Ils motivent le binding, pas une nouvelle politique ORCA. Reconsulter les travaux
+algorithmiques correspondants si un calcul/hypothèse change. Architecture déléguée :
+implémenter sans nouvelle validation étape par étape.
 
-Fixer le scope exact dans tools/test/DEVELOPMENT.md avant exécution : trois à cinq
-catégories significatives de population/requêtes et consumers effectivement
-raccordés, puis leurs seules régressions directes. Windows puis Linux, même noyau,
-JDK25/-Xcheck:jni, javac -h séquentiel et rgn_java seul. Réutiliser builds/objets/
-classes/outils ; pas de campagne globale, archive brute, SDK copié ou writer runtime.
-Parité factories/DSL, recherche/incrémental custom, sampler indépendant et retrait
-FFM/C demeurent requis en P46 ; ne pas fermer le backlog 17/22 sur ce seul lot.
+Fixer les tâches exactes avant exécution dans tools/test/DEVELOPMENT.md : trois à
+cinq catégories significatives, vrais engagements/modèles/receipts, callbacks et
+bornes, stale/coverage/refus, quotas, captures fermées et protocole de permis.
+Seulement le composant modifié et ses régressions directes, Windows puis Linux,
+JDK25/-Xcheck:jni, javac -h séquentiel, rgn_java seul, builds/objets/classes réutilisés.
+**Main inchangé : compiler uniquement la fixture modifiée via javac et lancer
+la JVM contre classes/JAR/bibliothèque conservés ; ne pas relancer Gradle**, dont
+le changement de plateforme a effectivement régénéré les headers et reconstruit
+42 unités JNI pour un test seul. La synchronisation conditionnelle des headers
+observée dans RFUI reste une piste de build à qualifier, pas un correctif livré.
+
+Sources NeighborSource custom, autres terminaux, recherche/incrémental custom,
+sampler indépendant, factories/DSL et retrait FFM/C restent requis en P46.
+Équiper cette seule famille ne termine pas la parité publique ni le backlog 17/22.
+Aucun SDK copié, archive brute, profil/exécutable natif supplémentaire ou writer
+runtime implicite. Préserver steering.txt utilisateur, licences et matériaux Studio/
+FlameGraph ; ne pas modifier test/integrations/foxglove.
 
 #### Contrats communs et parité restante
 

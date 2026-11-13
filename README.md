@@ -51,6 +51,9 @@ partage les mêmes conversions et commandes avec la session, en conservant le gr
 d'origine du plan. Les [terminaux steering/coasting/frontière JNI](docs/architecture.md#jni-steering-execution)
 utilisent ce même contrat et les vrais modèles/programmes natifs ; leur lot et
 ses régressions directes passent 80/80 catégories ciblées Windows/Linux.
+Les [populations/index et requêtes JNI](docs/build.md#jni-avoidance-population)
+partagent leurs vrais owners et alimentent maintenant le steering indépendant ;
+30/30 catégories ciblées passent avec leurs régressions directes.
 Évitement/coordination, registres de recherche custom, autres terminaux et
 basculement du DSL public restent requis.
 Les autres familles restent FFM/ABI25 dans la même bibliothèque ; cette refonte

@@ -33,8 +33,10 @@ rejoint ce contrat commun avec son unique slot et son grant d'origine : 44/44
 catégories ciblées passent avec les régressions directes. Les [terminaux steering/
 coasting/frontière JNI](docs/build.md#jni-steering-execution) partagent maintenant
 les commandes, modèles et grant conservé ; 80/80 catégories ciblées passent avec
-leurs régressions directes. Évitement/coordination, registres de recherche custom,
-autres terminaux et DSL public restent ouverts.
+leurs régressions directes. Les [populations/requêtes JNI et le steering indépendant](docs/build.md#jni-avoidance-population)
+partagent maintenant l’index et son PMR, avec 30/30 catégories ciblées passant.
+Engagements/contingencies/permis coopératifs, sources de voisinage custom, autres
+consumers, recherche custom et DSL public restent ouverts.
 
 La [refonte JNI du binding](docs/architecture.md#jni-binding-refoundation) raccorde
 les [valeurs publiques et le chargeur](docs/build.md#jni-public-values), avec
