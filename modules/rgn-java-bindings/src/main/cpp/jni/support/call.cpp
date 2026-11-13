@@ -33,6 +33,7 @@ Call::Call(JNIEnv& env) noexcept : env_(env) {
     activeCall = this;
 }
 Call::~Call() {
+    cause_.reset();
     activeCall = nullptr;
 }
 Call* Call::current() noexcept {
@@ -61,21 +62,33 @@ void Call::capture(LocalFrame& frame) noexcept {
             return;
         }
     }
-    if (!cause_)
-        cause_ = error;
-    else
-        env_.DeleteLocalRef(error);
+    if (!cause_ && !referenceFailure_) {
+        // A callback can enter another JNI method before returning here. Its
+        // local refs expire at THAT return, even after PopLocalFrame promotion.
+        // One RAII global keeps the first cause valid across all nested frames.
+        // O(1) retained refs on failure only; VM allocation costs are excluded.
+        try {
+            cause_.emplace(env_, error);
+        } catch (...) {
+            referenceFailure_ = true;
+        }
+    }
+    if (referenceFailure_) {
+        // No storage for a durable ref: keep the original pending and disable
+        // dispatch/publication. Do not replace it with NewGlobalRef's OOME or
+        // retry allocation while unwinding. The top JNI boundary propagates it.
+        env_.ExceptionClear();
+        env_.Throw(error);
+    }
+    env_.DeleteLocalRef(error);
 }
 void Call::rethrow() noexcept {
     if (cause_)
-        env_.Throw(cause_);
+        env_.Throw(cause());
 }
 void Call::resultOwnsCause(jthrowable expected) {
-    if (env_.ExceptionCheck() || expected != cause_)
+    if (env_.ExceptionCheck() || referenceFailure_ || expected != cause())
         throw std::logic_error("Java result did not capture the active native cause");
-    if (cause_) {
-        env_.DeleteLocalRef(cause_);
-        cause_ = nullptr;
-    }
+    cause_.reset();
 }
 }

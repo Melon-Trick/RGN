@@ -1,9 +1,11 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
+#include "global_reference.h"
 #include <jni.h>
 #include <exception>
 #include <new>
 #include <utility>
+#include <optional>
 
 namespace rgn_java::jni {
 void raise(JNIEnv&, const char* type, const char* message) noexcept;
@@ -38,10 +40,10 @@ public:
         return env_;
     }
     bool failed() const noexcept {
-        return cause_ != nullptr;
+        return cause_.has_value() || referenceFailure_;
     }
     jthrowable cause() const noexcept {
-        return cause_;
+        return cause_ ? static_cast<jthrowable>(cause_->get()) : nullptr;
     }
     // Only after checked construction of a Java result retaining THIS cause.
     // On construction failure keep the saved cause for the exception boundary.
@@ -51,7 +53,8 @@ public:
 
 private:
     JNIEnv& env_;
-    jthrowable cause_{};
+    std::optional<GlobalReference> cause_;
+    bool referenceFailure_{};
 };
 namespace detail {
 template <class Result, class Function>

@@ -15,6 +15,7 @@ set(jniRoot "${CMAKE_CURRENT_SOURCE_DIR}/../../../main/cpp/jni")
 add_library(rgn_jni_foundation SHARED foundation.cpp
     "${jniRoot}/support/call.cpp" "${jniRoot}/support/global_reference.cpp" "${jniRoot}/support/query_context.cpp"
     "${jniRoot}/geometry/values.cpp" "${jniRoot}/geometry/operations.cpp"
+    "${jniRoot}/geometry/ground/values.cpp"
     "${jniRoot}/movement/values.cpp" "${jniRoot}/movement/context.cpp" "${jniRoot}/movement/callbacks.cpp")
 target_link_libraries(rgn_jni_foundation PRIVATE RGN::Kernel)
 target_link_libraries(rgn_jni_foundation PRIVATE Threads::Threads)

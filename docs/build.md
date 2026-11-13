@@ -16276,3 +16276,42 @@ Ce raccord interne ne bascule aucune factory publique isolée. Providers
 géométriques externes/sources custom, extensions de registres, sessions/autorité,
 admission/smoothing/suivi et DSL public restent requis. P46 et **17/22** restent
 ouverts. steering.txt utilisateur, stash ABI26 et licences sont préservés.
+
+<a id="jni-nested-exception-owner"></a>
+## T172/P46 — durée de vie de la première exception JNI imbriquée
+
+Le 13 novembre 2026, [correction du support Call](architecture.md#jni-nested-exception-owner).
+Le test visit imbriqué du Volume externe a reproduit un crash de JVM sous
+-Xcheck:jni, puis a passé après conservation de la cause dans GlobalReference.
+Une régression autonome est ajoutée à JniModelOwnersContract diagnostics : le
+sampler lève la première exception pendant une requête de trajectoire JNI appelée
+par World.validate ; le parent intercepte cette exception identique, puis en lève
+une seconde. NativePrepared publie la première cause identique sans préparation,
+puis un nouvel appel indépendant prépare et échantillonne normalement.
+
+Windows et Linux : les cinq catégories modèles creation/captures/physics/resources/
+diagnostics et les cinq Foundation values/ownership/errors/resources/scopes
+passent sur chaque OS, **20/20** au total. Foundation vérifie liveReferences==0
+à la fin de chaque catégorie ; aucune conclusion RSS n'en découle.
+Le premier relink Foundation a révélé sa liste CMake périmée après extraction
+des convertisseurs Ground : ajouter geometry/ground/values.cpp au même target,
+puis relier et vérifier les cinq catégories. Aucun convertisseur dupliqué.
+
+Windows : cmake --build <native/Windows> --target rgn_java --parallel 2, puis
+javac des seuls tests modifiés avec classes/JAR existants et JVM directe
+-Xcheck:jni --enable-native-access=ALL-UNNAMED. Foundation : cmake --build
+<jni-foundation/Windows> --target rgn_jni_foundation --parallel 2, JVM directe
+rgn.jni.FoundationContract <catégorie>, propriété rgn.jni.library explicite.
+Linux : tâches ciblées testJniModelOwners…Java et testJniFoundation… dans le même
+passage que le Volume externe, JDK25, --offline --no-daemon --project-cache-dir
+build/gradle/root/cache --console=plain --continue '-Prgn.jobs=2', génération FFM
+et configureNative kernel exclus. Arbres/libs/objets/classes réutilisés.
+
+Le test ne simule pas une panne de NewGlobalRef ; les limites du secours VM sont
+documentées dans l'architecture. Pas de nouveau SDK, exécutable natif ou archive
+brute ; le crash JNI n'a laissé aucun hs_err/minidump dans le dépôt vérifié.
+Qualité commune : clang-format22.1.8 write/check, 621 fichiers, zéro changement
+restant. Audit de nommage sous headers Linux finaux : sept TU, 67 fichiers
+analysés, zéro diagnostic et zéro modifié non analysé ; 554 autres hors scope.
+Le rapport est traité en mémoire, pas d'archive brute supplémentaire. Les trois
+fixtures Java finales ont passé tokens/idempotence ; imports et UTF-8 vérifiés.

@@ -1,3 +1,12 @@
+<!-- Scope correctif T172 P46 : causes JNI imbriquees -->
+Cinq JniModelOwners creation/captures/physics/resources/diagnostics et cinq
+Foundation values/ownership/errors/resources/scopes sur Windows puis Linux.
+Premiere cause dans sample JNI imbrique, seconde dans callback parent ; premiere
+identique publiee puis appel suivant independant. Fondation liveReferences==0
+apres chaque categorie. Reutiliser rgn_java/rgn_jni_foundation, pas de SDK copie,
+exe natif, generation FFM ou campagne globale. Source Java seule modifiee : javac
+cible et JVM -Xcheck:jni. Format write/check et naming sous headers finaux.
+
 <!-- Scope courant T172 P46 : prochaine étape Volume externe JNI -->
 Le lot composition et ses 34/34 catégories ciblées sont archivés dans
  docs/build.md#jni-source-composition ; ne pas les relancer par défaut.

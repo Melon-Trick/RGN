@@ -9069,3 +9069,41 @@ Trois travaux primaires relus le 13 novembre 2026 :
 [C++ Core Guidelines R.1/R.20/R.21](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii)
 (RAII et partage explicite). Ce sont les raisons du binding, pas la preuve de ses
 résultats ; les calculs géométriques/physiques sont ceux du kernel conservé.
+
+<a id="jni-nested-exception-owner"></a>
+## JNI : première cause possédée à travers les appels imbriqués
+
+T172/P46, U07/U14/U25. Le test Volume externe visit → sink natif → visiteur
+Java → offre JNI imbriquée a reproduit un crash « Bad global or local ref » sous
+-Xcheck:jni. Call conservait une cause locale promue par PopLocalFrame seulement
+au frame JNI immédiatement parent. Cette référence mourait lors du retour de
+cette entrée intermédiaire, avant la publication dans le Call propriétaire.
+
+Call conserve maintenant sa première cause dans l'unique GlobalReference RAII
+existante. Au plus une référence par appel en échec, aucune sur le chemin nominal ;
+O(1) contrôle et références, hors coûts VM/allocateur. Les causes suivantes ne
+remplacent pas la première. resultOwnsCause ne libère qu'après construction
+vérifiée du graphe Java qui la contient ; le destructeur libère aussi lors d'une
+sortie par exception. Aucun JNIEnv inter-appels, table de racines ou protocole
+par famille ajouté. Le filtre ResourceRefusal reste limité à notre exception
+technique lorsque le vrai scope a déjà refusé son quota.
+
+Si NewGlobalRef échoue, la cause reste en attente et tout dispatch/publication
+est refusé ; pas de retry de référence durant le déroulement. Ce secours ne peut
+garantir la première cause si Java l'intercepte puis la remplace alors que la VM
+n'a pas pu conserver sa référence durable. Cette panne VM n'est pas qualifiée
+par injection ; aucune prétention de récupération complète d'une VM épuisée.
+
+Alternatives écartées : simple NewLocalRef/PopLocalFrame (même durée insuffisante),
+table globale de Throwables ou slot par consumer (ownership diffus), copie des
+messages d'exception (perte d'identité), stockage global préalloué à chaque Call
+(coût imposé au chemin nominal). Le contrôle appartient au support technique.
+
+Trois sources indépendantes relues le 13 novembre 2026 :
+[Oracle, références JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/functions.html#global-and-local-references)
+(portée locale et libération explicite globale),
+[SWIG, exceptions de directors](https://www.swig.org/Doc4.4/Java.html)
+(conservation et retour de l'exception originale à travers C++),
+[C++ Core Guidelines, RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii)
+(propriété et libération déterministes). SWIG motive l'obligation d'identité,
+sans être introduit comme dépendance ou génération du produit.

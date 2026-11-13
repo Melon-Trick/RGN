@@ -468,6 +468,45 @@ public final class JniModelOwnersContract {
                 "trace conversion scratch");
     }
     private static void diagnostics() {
+        var first = new IllegalArgumentException("first nested sample failure");
+        var second = new IllegalStateException("later parent failure");
+        boolean[] insideValidation = {false};
+        var nestedHost = new Host() {
+            @Override
+            public HostMovementModel.Result<MovementModel.Sample> sample(
+                MovementModel.Candidate candidate, double elapsed, QueryContext context) {
+                if (insideValidation[0])
+                    throw first;
+                return super.sample(candidate, elapsed, context);
+            }
+        };
+        var nestedWorld = new World() {
+            @Override
+            public Check validate(MovementModel.Candidate candidate,
+                                  MovementTrajectory trajectory) {
+                insideValidation[0] = true;
+                try {
+                    trajectory.sample(1);
+                    throw new AssertionError("nested sample must throw its original cause");
+                } catch (IllegalArgumentException error) {
+                    require(error == first, "same nested cause through intermediate JNI return");
+                } finally {
+                    insideValidation[0] = false;
+                }
+                throw second;
+            }
+        };
+        try (var model = NativeModel.hosted(MODEL, false, BYTES, nestedHost,
+                                            HostMovementModel.Capabilities.NONE)) {
+            var failed = NativePrepared.prepare(model, request(), CHECKS, PREPARE, nestedWorld);
+            require(failed.report().status() == Status.CALLBACK_FAILURE &&
+                        failed.cause().orElseThrow() == first && failed.prepared().isEmpty(),
+                    "first nested cause survives later parent exception and frame cleanup");
+            try (var recovered = prepare(model, new World())) {
+                require(recovered.sample(1, SAMPLE).status() == Status.READY,
+                        "next owner call has no stale exception root");
+            }
+        }
         var host = new Host();
         try (var model = NativeModel.hosted(MODEL, false, BYTES, host,
                                             HostMovementModel.Capabilities.NONE)) {
