@@ -1,3 +1,10 @@
+<!-- Scope courant T172 P46 : audit World et suivi physique JNI -->
+Auditer capacites/propriete du World actuel, steering/following worlds et sources
+d'observation, puis terminaux follow et grants conserves. Inscrire la decision
+sourcée dans objectif.md et fixer cinq categories/regressions directes AVANT
+execution. Aucune nouvelle campagne par cet audit ; rgn_java/arbres/classes
+reutilises, pas de noyau/Studio/Paper ou SDK/archive/exe natif nouveau.
+
 <!-- Scope qualifie T172 P46 : registre steering JNI et consumers profil -->
 Avant execution : testJniSteering{Composition,Contracts,Ownership,Resources,Consumers}Java.
 Vrais modes/registre/validateurs six axes, snapshot integral des options,

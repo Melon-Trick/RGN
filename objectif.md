@@ -32,106 +32,75 @@ L'essai ABI26 non qualifié reste au stash b4fde60a02a142a1d5426a5faf1cb0bd23f39
 ne pas le réappliquer. Les constructeurs JNI2 existants restent compatibles ; une
 vraie rupture publique requiert son garde de compatibilité.
 
-#### Étape active — registre de steering JNI et dépendances du suivi
+#### Étape active — capacités du monde et suivi physique JNI
 
-Le [smoothing natif](docs/build.md#jni-smoothing) rejoint les mêmes plans/sessions,
-avec registre intégré/custom et publication physique. Contexte, décisions,
-sources, résultats et limites sont archivés dans docs/ ; ne pas les répéter ici.
-La parité publique reste ouverte, notamment le contrôle WorkContext complet des
-extensions Java, à vérifier lors du basculement cohérent des contrats publics.
+Le [registre de steering JNI](docs/build.md#jni-steering-registry) partage le vrai
+service, ses extensions/validateurs et quotas, et utilise le même NavigationBuilder
+pour les profils/choix natifs. Les snapshots sont complets ; diagnostics et
+statistiques natives restent distincts des compteurs wrapper. Contexte, décisions,
+sources, preuves et limites sont archivés en docs/ ; ne pas les répéter ici.
+Ce service produit une préférence, pas une autorisation ou une preuve physique.
 
-Le suivi exige un vrai shared_ptr<const SteeringRegistry>, des permissions liées
-à la séquence, puis les capacités physiques/orientées du monde courant et, si
-configuré, PathSteeringProgramSource. Les profils et NativeChoice possèdent déjà
-réglages/recettes/programmes natifs. Il manque le registre de calcul JNI et le
-raccord du suivi à ces propriétaires ; ne pas réimplémenter les modes en Java.
+**Prochaine action concrète : auditer l'ownership/capacité World et les consumers
+follow existants, puis inscrire la décision locale avant code.** World JNI est
+actuellement final et implémente MovementWorld ; NativeContext/Request/Plan/Session
+possèdent des shared_ptr vers ce type concret et utilisent ses observers/reset.
+Le suivi orienté exige SteeringMovementWorld/SteeringFollowingWorld et parfois
+PathSteeringProgramSource. Ne pas déclarer ces interfaces avec des observations
+ou vérifications factices pour restaurer une compilation.
 
-**Prochaine action concrète : auditer SteeringRegistry et ses consumers existants,
-puis inscrire la décision locale avant code.** Lire motion/steering.h, les
-implémentations de registre/évaluation/composition/validation, les consumers
-transport/Java, NavigationBuilder::steer/composeSteering et les contrats
-NavigationFollowingInput/PathFollowingBuilder. Identifier l'ownership mutable du
-setup et celui capturé par le suivi, les validateurs par stratégie, les axes,
-poids, révisions, grants, causes et limites de partage/concurrence.
+Lire steering_execution.h, path_following.h, les implémentations du suivi et de
+NavigationPlan::follow / NavigationSession::follow, le World JNI/support commun,
+les consumers transport, les contrats hôtes Java existants et leurs tests. Préparer
+un raccord polymorphe avec une seule propriété des callbacks/ressources et les
+capacités explicitement fournies par l'hôte, compatible avec le monde de planning
+et le monde courant distincts. Les snapshots/peers existants doivent conserver
+leurs durées de vie, première cause et observations de quotas ; pas d'adaptateur
+physique parallèle, downcast permissif ou hiérarchie offrant de fausses capacités.
 
-Définir et implémenter le vrai propriétaire du registre, ses extensions et
-évaluations natives sous quotas, puis son raccord au même builder/owner. Les
-choix NativeChoice existants doivent rester capturés immédiatement ; aucune table
-de racines, façades différées, registre factice ou calcul de steering Java.
-Partager les convertisseurs de réglages déjà possédés et QueryScope/CallbackDispatch.
-Un résultat de vitesse est une préférence, pas une autorisation de mouvement.
+Raccorder réellement les contrats nécessaires : frame et observation de steering,
+endpoint/guide, physique complète orientée/contacts, pose/forecast, et variantes
+coasting/boundary uniquement sous capacités correspondantes. Le contrôle de
+translation simple ne remplace pas un sweep orienté continu. Une observation
+Java ou une préférence ne fabrique pas de preuve ; les checks gardent leurs
+révisions, corps, crédit/scratch et refus natifs. Aucun effet hôte dans ces queries.
 
-Auditer les capacités du World avant le suivi orienté : le World JNI courant
-implémente MovementWorld, pas SteeringFollowingWorld. Ne pas déclarer une interface
-plus forte avec des opérations factices ni inventer une observation/cible. Le
-raccord doit transmettre les capacités réelles de l'hôte et conserver l'unique
-autorité de NativeSession. Une ancienne commande engagée ne peut pas disparaître
-lors d'une nouvelle préparation. Évitement/coordination gardent leurs dépendances
-et contrats explicites ; aucun fallback vers le transport C temporaire.
+Puis composer le suivi dans les mêmes builders/plans/sessions : partager le
+RegistryState natif déjà possédé (alias shared_ptr standard), les choix et modèles
+réels, les permissions liées à l'exacte séquence et l'unique MovementExecution.
+Auditer quel grant est conservé par chaque terminal avant de choisir sa durée de
+vie ; ne pas présumer que follow emprunte seulement son budget comme smooth.
+Adopter sur committed avant publication Java, sans renouveler/remplacer une
+ancienne autorité ou perdre une commande en attente. Préparation, admission,
+commande et reçu doivent garder leurs responsabilités existantes.
+
+Les programmes acquièrent uniquement la branche choisie, via les vrais bind et
+sources synchrones ; raccorder les observations différées hôtes avec les mêmes
+mécanismes JNI et quotas, sans conversion des branches inactives ou fallback.
+Les settings/permissions du profil restent la source native, pas un masque ou
+algorithme Java. Statistiques, causes, refus et scopes expirés restent inspectables.
 
 Avant chaque nouveau contrat, documenter ici propriété/conversions/quotas/
-publication/erreurs/concurrence, raisons, alternatives et limites. Reconsulter au
-moins trois travaux primaires indépendants :
+publication/erreurs/concurrence, raisons, alternatives et limites. Reconsulter
+au moins trois travaux primaires indépendants :
 [Oracle JNI design](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
 (références, threads, exceptions), [draft ISO shared_ptr/PMR](https://eel.is/c++draft/util.smartptr.shared)
-(ownership/ressources), [C++ Core Guidelines RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii)
-(durées de vie). Pour tout calcul changé, utiliser aussi les travaux propres à
-l'algorithme ; cette migration doit réutiliser les calculs natifs existants.
-Architecture déléguée : aucune nouvelle validation étape par étape dans ce périmètre.
+(ownership/ressources), [C++ Core Guidelines RAII et interfaces](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii)
+(durées de vie/capacités). Les contrats physiques et calculs restent ceux du noyau
+existant ; consulter leurs travaux primaires si un calcul devait changer.
+Architecture déléguée : pas de nouvelle validation étape par étape dans ce périmètre.
+
+La parité publique demeure requise, dont contrôle WorkContext complet des
+extensions et basculement cohérent factories/DSL/consumers. Cette étape ne ferme
+ni l'évitement/coordination JNI ni les registres de recherche custom.
 
 #### Contrats communs à appliquer
 
-Décision locale avant code (13 novembre), après audit des contrats :
-NativeSteeringRegistry possède un shared_ptr du vrai SteeringRegistry, ses caps
-et counters de setup ; les fermetures natives retiennent leurs CallbackDispatch
-et validateurs, pas une liste Java parallèle. Six axes natifs conservés ; pas de
-remplacement de clé. N entrées/K UTF-8/payload logique sont bornés, contrôles et
-conversion séparés, coûts arbres/allocateur/VM/hôte explicitement distingués.
-Les callbacks reçoivent tous les blocs de SteeringInput et réglages existants,
-pas seulement position/cible. Le Context Java délègue au vrai QueryScope,
-crédits/scratch et expiration compris ; premier refus ignoré reste effectif.
-Le validateur passe par le même dispatch et s'exécute aussi à poids zéro.
-
-Évaluation pondérée et composition étendue passent aux vraies fonctions natives.
-Un convertisseur local possède clés UTF-8/target motion/blocs pointés pendant
-l'appel, sous PMR/travail publics ; collections effacées vérifiées avant lecture.
-Partager les convertisseurs de settings du profil plutôt que les reproduire.
-Le résultat expose aussi un détail natif complet : l'ancien Steering.Issue n'a
-pas un membre pour chaque SteeringStatus et ne doit pas en effacer le diagnostic.
-Capturer première cause avec Call et valeurs avant acquittement ; aucun callback
-de cleanup ou environnement JNI retenu. Un résultat de préférence ne prépare
-pas un mouvement ni un certificat de collision.
-
-Les mêmes opérations doivent être consommées par NavigationBuilder configuré
-depuis le vrai NativeProfile, pour conserver provenance/choix natifs et refus de
-contournement de programme. La composition programmée accepte la table explicite
-complète des observations ; l'acquisition différée par ObservationSource reste
-à raccorder au même protocole lors du suivi. Ne pas reconstruire une recette
-depuis son inspection. La capture future du suivi doit partager ce même registre,
-sans nouveau répertoire propriétaire ou algorithmes copiés.
-Précision de parité avant réalisation des consumers : une table de programme
-vérifie son nombre d'entrées, mais seul l'input sélectionné est lu, via le vrai
-SteeringProgramQuery/acquire ; ne pas convertir les branches inactives. Les
-réglages de composition du DTO doivent correspondre aux réglages natifs explicites
-de l'évaluation/profil ; refuser la divergence plutôt que les ignorer ou relâcher
-une configuration de profil. Le futur consumer public assemblera ces valeurs
-depuis son unique contrat, sans source concurrente de configuration.
-
-Alternatives écartées : wrapper C/FFM, état d'agent dans le registre, réduction
-des entrées à Vec3, omission des validateurs/axes/options, indices ordinaux publics,
-runtime Java d'algorithmes, façade retenue jusqu'au terminal et grant renouvelé
-par callback. Trois travaux primaires ci-dessus reconsultés : JNI pour refs/threads/
-exceptions, ISO pour ownership partagé et Core Guidelines pour RAII/emprunts.
-Ils justifient la frontière du binding ; les algorithmes existants ne changent pas.
-Audit de complétude avant publication : exposer séparément MovementStatistics
-natives (work/peakBytes) et compteurs totaux du wrapper (conversion incluse).
-Une validation refusée avant l'entrée native n'a pas de statistiques natives
-mesurées : Optional absent, pas un zéro présenté comme mesure. Ce contrôle évite
-de perdre l'information de profilage derrière une enveloppe JNI plus large.
-
 NativeOwner enter/leave, readPeer sous Call et publishPeer sont les mécanismes
 uniques. Copier le vrai owner natif avant fin d'emprunt ; rollback jusqu'au graphe
-résultat Java entièrement construit. Pas de begin/end ou prêt spécifique par famille.
+résultat Java entièrement construit pour un nouveau peer. Une mutation native
+déjà commise conserve son ownership même si la publication Java échoue ; ne pas
+simuler un rollback ou libérer un grant adopté. Pas de begin/end ou prêt par famille.
 Call/invoke protège les opérations propriétaires ; invokeValue autorise les
 valeurs pures dans un callback. Première cause hôte et premier refus conservés,
 acquittement seulement après publication vérifiée. Ne pas confondre cause hôte
