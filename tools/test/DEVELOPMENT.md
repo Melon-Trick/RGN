@@ -1,8 +1,9 @@
-<!-- Scope courant T172 P46 : prochaine etape source physique hote JNI -->
-Le Volume externe et ses 60/60 categories ciblees sont archives dans
- docs/build.md#jni-external-volume ; ne pas relancer par defaut.
-Avant execution : audit de MovementSource/NavigationBuilder::source et consumers,
-puis consigner les noms exacts, trois a cinq categories et regressions directes.
+<!-- Scope courant T172 P46 : prochaine etape sessions JNI -->
+Le raccord source physique hote et ses 40/40 categories ciblees sont archives dans
+ docs/build.md#jni-movement-source ; ne pas les relancer par defaut.
+Avant execution : audit du vrai NavigationSession et consumers C/Java, puis fixer
+noms exacts, trois a cinq categories et regressions directes. presence/incoming
+ne sont pas qualifies par un plan statique ; il faut les exercer via la reparation.
 Reutiliser arbres/objets/libs/classes ; aucun SDK copie, exe ou campagne globale.
 
 <!-- Scope courant : T172 P46, Ground JNI / dispatch commun -->

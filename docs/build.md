@@ -16385,3 +16385,73 @@ ne prétend pas qualifier un SDK JNI complet. Source physique custom, extensions
 de registres, sessions/autorité, admission/smoothing/suivi et DSL restent à porter.
 P46 et le total **17/22** restent ouverts ; steering.txt, licences et stash ABI26
 préservés. Les résultats de ce lot ne qualifient pas toute la navigation multi-agent.
+
+<a id="jni-movement-source"></a>
+## T172/P46 — topologie physique hôte par JNI
+
+Le 13 novembre 2026, [contrats et trois sources](architecture.md#jni-movement-source).
+**40/40 catégories ciblées passent**, vingt par OS : cinq
+JniMovementSourceContract composition/contracts/ownership/resources/consumers,
+cinq JniContextContract et cinq JniProfileContract dans les mêmes catégories,
+cinq JniModelOwnersContract creation/captures/physics/resources/diagnostics.
+Les replays ne sont pas de nouvelles catégories. JNI2/C25 inchangés ; le kernel
+et ses solveurs sont réutilisés sans modification, aucune factory publique isolée
+ne bascule sur une capacité C empruntée.
+
+- Composition : vrai catalogue trié puis fermé, IDs 0/bit haut/uint64 maximal et
+  action zéro, A*/Dijkstra natifs, deux phases physiques, endpoints/corps/modèle
+  exacts et coût natif 6. Les requests hôtes de durée 1 et distance 1 restent
+  admissibles malgré les presets de génération .25/.1 : pas de filtre indu.
+  La capture ne consulte ni état ni révision de la topologie hôte.
+- Contrats : modèle hors directory/négatif, état absent/non fini, origine de
+  transition incohérente, Optional pollué contrôlé sous -Xcheck:jni. Le profil
+  généré avec sélection est UNSUPPORTED avant callback ; la source ne reçoit
+  pas de reconfiguration de ses propres transitions.
+- Ownership : catalogue/contexte/profil fermés avant avance du plan, alias réel,
+  scopes/sink/scratch expirés, thread étrangère refusée et thread virtuel suspendu
+  encore utilisable. Pas de façade source gardée jusqu'à build/open.
+- Ressources : contrôles natifs et tailles logiques inspectables, capture exacte
+  sous caps choices/durations/variants/input nuls, grant/PMR/peer du plan exacts
+  puis work réduit, contrôle source réduit avant metadata. Refus de work/scratch/
+  visites de conversion latchés même si le producteur ignore stop ; aucune cause
+  Java fabriquée pour ces refus. Aucun grant implicite ou reconstruction SDK.
+- Consumers : vraies validations de trajectoire/sample/bounds imbriquées ; accès
+  parent suspendu et réémission aval absorbée refusée ; collision -> NO_PATH.
+  Causes state/expand/describe originales puis nouvelle demande explicite valide ;
+  vraie cause metadata persistante sans rappeler le producteur. Métadonnée nulle
+  fatale sans faux changement de version ; mutation de topologie -> STALE.
+  Épuisement incomplet -> MISSING_DATA/UNSUPPORTED, complet -> NO_PATH ; une route
+  connue réussit sans lire exhaustion. NativeModel hébergé → catalogue → source :
+  façades modèle/catalogue fermées, vrais callbacks predict/sample/bounds conservés,
+  cause du modèle aval puis nouvelle demande réussie. Même vérification pour World.
+
+Les compléments ont reproduit trois défauts du nouvel adaptateur avant son commit :
+l'offre initiale rendait true après un refus imbriqué pourtant latched ; une révision
+(22,0) était retournée une fois avant le sentinel nul et fabriquait STALE ; un
+dispatch de revision masqué par une cause d'expansion existante était pris pour un
+échec fatal de metadata. Corrections locales, puis cinq Source rejoués sur les deux
+OS ; les quinze régressions par OS de sources inchangées restent acquises. Le
+dernier complément de fixture World a nécessité l'ajout de son champ error avant
+javac ; aucun changement de comportement produit n'est issu de cette erreur de test.
+
+Commandes : testJniMovementSource…Java, testJniContext…Java, testJniProfile…Java et
+testJniModelOwners…Java de :rgn-java-bindings, noms/catégories ci-dessus ; --offline
+--console=plain --continue '-Prgn.jobs=2', -x :rgn-java-bindings:generateFfm et
+-x :rgn-kernel:configureNative. Linux ajoute --no-daemon --project-cache-dir
+build/gradle/root/cache ; JDK25 des deux OS, javac -h séquentiel. rgn_java uniquement,
+kernel réutilisé. Les corrections source.cpp relient ce seul target dans les arbres
+existants, puis JVM directe -Xcheck:jni avec accès natif explicite. Les compléments
+Java seuls compilent JniMovementSourceContract.java avec classes/JAR existants,
+puis cinq JVM directes, sans reconstruire main/FFM ou copier un SDK.
+
+Qualité : clang-format22.1.8 write/check, **622** fichiers possédés, zéro restant.
+Naming avec headers Linux finaux sur quatre TU (source/context/agent et callbacks
+modèles) : **62** fichiers analysés, zéro diagnostic, zéro modifié non analysé ;
+**560** autres hors scope. JSON traité en mémoire. Trois Java : tokens/idempotence,
+imports et UTF-8 vérifiés. Pas de mesure CPU/RSS, profil brut, exe natif ou campagne
+Studio/Paper déduite. steering.txt utilisateur, licences et stash ABI26 préservés.
+
+presence/incoming sont portés mais leur consumer incrémental Java n'est pas qualifié
+par ces plans statiques : prochain raccord des sessions requis. Extensions de
+registres, sessions/autorité, admission/smoothing/suivi et basculement du DSL public
+restent ouverts. P46 n'est pas terminé ; compteur global **17/22** inchangé.

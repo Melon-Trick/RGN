@@ -9171,3 +9171,80 @@ Trois travaux primaires relus le 13 novembre 2026 :
 [C++ Core Guidelines R.1/R.20/R.21](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii)
 (RAII et partage explicite). Les contraintes géométriques viennent du contrat
 Volume existant ; ces sources ne constituent pas une preuve de son implémentation.
+
+<a id="jni-movement-source"></a>
+## Source physique hôte JNI et catalogue natif partagé
+
+T172/P46, U03/U04/U07/U14/U25. NativeContext.source capture MovementSource et
+le vrai NativeCatalogue dans un adaptateur C++ MovementSource. Il utilise
+NavigationBuilder::source/search/repair/capture, les mêmes requêtes/plans et le
+même World que Ground/Volume. Aucun graphe Java, prêt C ou second moteur.
+Le directory de modèles reste celui du catalogue immuable trié ; la transition
+porte un index dans ce directory, jamais l'ID du modèle. Chaque offre copie
+seulement un shared_ptr réel et une request physique, sans clone par arc.
+
+Les IDs d'états/actions/corps conservent tous leurs bits uint64, zéro inclus.
+Le modèle valide la proposition complète ; ses presets de génération de voisins
+ne filtrent pas les requests que l'hôte propose explicitement. La source possède
+ses transitions : une sélection résolue de mouvements est incompatible avec
+ce chemin et refusée avant callback. Le profil source n'a pas de sélection ou
+de politique de mouvements fantôme. Le kernel conserve h=0, ses contrôles d'état
+canonique et sa préparation physique ; Java ne déduit ni faisabilité ni coût.
+
+L'adaptateur possède catalogue et CallbackDispatch commun, sans façade fermable
+retenue ou liste de racines par consumer. Capture ne consulte pas la topologie ;
+fermer catalogue/contexte/profil sources ne retire pas les captures C++. La
+progression de chaque demande reste dans son NativePlan avec WorkBudget/PMR
+possédés. Thread Java vérifiée, y compris virtuel ; pas de JNIEnv conservé ou
+callback au nettoyage. NativeSourceCallbacks adapte uniquement les types publics.
+Son Context privé délègue le marqueur SearchSpace.Context au NativeQueryContext
+existant, sans second token, protocole ou grant.
+
+Contrôle natif, scratch hôte et visites de conversion ont des caps distincts.
+Les tailles de contrôle et des résultats natifs sont inspectables avant setup.
+Une opération/émission consomme un crédit, en plus du travail hôte explicite.
+Le cap logique compte le résultat fixe et la somme des MovementTransition
+visités ; il n'annonce ni mémoire JVM ni DTO C. Le scratch hôte est imbriqué dans
+la resource de la demande. Pour E offres : O(E) conversion/visites, O(1) contrôle
+retenu et références, aucun cache d'arcs. VM/hôte/allocateur, payload du catalogue,
+recherche/physique natives et retirement final sont exclus de ces compteurs.
+
+Le sink est sur stack et expire avec le contexte/arène du callback. Stop/refus
+sont latchés. La validation physique aval utilise SuspendedQueryScope existant :
+les opérations par token du parent sont masquées, ses allocations et crédits
+restent vivants puis sont restaurés. Pas de renouvellement de budget. Une offre
+depuis le validateur est refusée avant résolution du token suspendu et latche
+invalid, même si Java intercepte l'exception ; l'offre initiale retourne aussi
+false dès ce refus constaté. La mémoire brute du scratch reste vivante jusqu'au
+retour du callback ; aucun droit d'en forger un alias durable n'en découle.
+
+Node/Lookup/Presence gardent leurs statuts et optional : types effacés vérifiés,
+états non finis/modèles hors directory refusés, données absentes distinctes de
+succès complet. Un défaut de revision invalide ce snapshot : le même sentinel
+est renvoyé dès le premier constat et les opérations sont bloquées. Pour une
+exception de métadonnée, sa première cause est possédée une fois par le vrai
+adaptateur via GlobalReference RAII commune ; les demandes suivantes restituent
+le diagnostic sans retry hôte. Les autres causes restent propres au Call.
+Une cause déjà présente avant revision() masque son dispatch ; ce fallback ne
+prouve pas une lecture de métadonnée en échec et ne doit pas invalider la source.
+
+exhaustion est une métadonnée de complétude de la topologie déclarée : seul READY
+autorise NO_PATH après épuisement ; une route connue peut réussir sans la lire.
+Ni partition, complétude ni stabilité arbitraires ne sont prouvées par le binding.
+presence/incoming sont raccordés avec UNSUPPORTED conservé ; leur consumer
+incrémental Java reste à qualifier lors du portage des sessions. Ce lot qualifie
+le terminal statique, pas une session ou l'admission d'une commande.
+
+Alternatives écartées : catalogue/graphes recopiés par source ou requête, transport
+C intermédiaire, progression dans le provider, protocole d'emprunt supplémentaire
+ou simple verrou interdisant la physique imbriquée légitime. La factory publique
+FFM reste pour ses consumers actifs jusqu'au basculement cohérent de P46.
+
+Trois travaux primaires relus le 13 novembre 2026 :
+[Oracle JNI design](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+(threads, références et retours imbriqués),
+[draft ISO shared_ptr](https://eel.is/c++draft/util.smartptr.shared)
+(partage et dernier propriétaire),
+[C++ Core Guidelines RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii)
+(propriété et restauration de scope). Ils motivent le portage ; les validations
+physiques restent celles du kernel existant et les preuves sont dans docs/build.md.

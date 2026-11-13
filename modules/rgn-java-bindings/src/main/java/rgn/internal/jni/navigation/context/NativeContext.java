@@ -14,10 +14,30 @@ import rgn.internal.jni.support.NativeOwner;
 import rgn.navigation.context.NavigationContext.VolumeSource;
 import rgn.navigation.volume.VolumeRequest.Variant;
 import rgn.support.Status;
+import rgn.internal.jni.movement.catalogue.NativeCatalogue;
+import rgn.navigation.source.MovementSource;
 
 /** Actual captured NavigationContext for Ground, Volume and composed domains.
- * External geometry/custom sources and the coherent public factory cutover remain open. */
+ * The coherent public factory cutover remains open. */
 public final class NativeContext extends NativeOwner {
+    /** Native control and logical conversion sizes, excluding JVM/host/allocator storage. */
+    public record SourceControls(long controlBytes, long nodeBytes, long lookupBytes,
+                                 long presenceBytes, long statusBytes, long transitionBytes) {}
+    public record SourceLimits(long maximumControlBytes, long maximumScratchBytes,
+                               long maximumCallbackBytes) {
+        public SourceLimits {
+            if (maximumControlBytes < 0 || maximumScratchBytes < 0 || maximumCallbackBytes < 0)
+                throw new IllegalArgumentException("Negative source limit");
+        }
+    }
+    public record SourceSetup(MovementSource topology, NativeCatalogue models, long initial,
+                              long terminal, SourceLimits limits) {
+        public SourceSetup {
+            Objects.requireNonNull(topology);
+            Objects.requireNonNull(models);
+            Objects.requireNonNull(limits);
+        }
+    }
     public record Limits(long maximumChoices, long maximumDurations, long maximumVariants,
                          long maximumBytes, long inputBytes, long work, long maximumHandleBytes) {
         public Limits {
@@ -41,6 +61,11 @@ public final class NativeContext extends NativeOwner {
         }
     }
     private NativeContext(long handle) { super(handle); }
+    public static SourceControls sourceControls() { return sourceControlsValue(); }
+    public static Build source(SourceSetup setup, NativeRegistries registries, Limits limits) {
+        return sourceValue(Objects.requireNonNull(setup), Objects.requireNonNull(registries),
+                           Objects.requireNonNull(limits));
+    }
     public static Build ground(NativeGroundMesh geometry, GroundSampling sampler,
                                GroundSetup source, NativeRegistries registries, Limits limits) {
         return groundValue(Objects.requireNonNull(geometry), Objects.requireNonNull(sampler),
@@ -91,6 +116,9 @@ public final class NativeContext extends NativeOwner {
     protected void destroy(long handle) {
         destroyValue(handle);
     }
+    private static native SourceControls sourceControlsValue();
+    private static native Build sourceValue(SourceSetup setup, NativeRegistries registries,
+                                            Limits limits);
     private static native Build groundValue(NativeGroundMesh geometry, GroundSampling sampler,
                                             GroundSetup source, NativeRegistries registries,
                                             Limits limits);

@@ -67,12 +67,19 @@ avec IDs hôtes et callbacks possédés, contrôles séparés et 60/60 catégori
 passant sur les deux OS avec leurs régressions directes. Le
 [support des causes imbriquées](docs/build.md#jni-nested-exception-owner) est commun.
 
-**Prochaine action concrète : porter la source physique hôte MovementSource** dans
-NativeContext, avec états/actions/requests et le catalogue natif possédé. Auditer
-planning/movement_search.h, NavigationBuilder::source et consumers C/Java ;
-documenter le raccord, ses trois sources et son scope avant code. Réutiliser
-QueryScope, CallbackDispatch et NativeOwner, sans carte de prêts, proxy C ou
-second moteur. Porter ensuite les registres custom, sessions et autorité,
+La [source physique hôte JNI](docs/build.md#jni-movement-source) partage maintenant
+le catalogue natif dans les mêmes contextes/requests/plans : 40/40 catégories
+ciblées passent sur les deux OS, physique imbriquée et causes hôtes comprises.
+presence/incoming sont portés ; leur consumer incrémental reste à qualifier.
+
+**Prochaine action concrète : raccorder la vraie NavigationSession C++** depuis
+NativeAgentRequest, pour qualifier la réparation avec Ground/Volume/source hôte
+et les capabilities optionnelles de cette dernière. Auditer navigation.h/session.cpp,
+les consumers C/Java et les vrais owners de grants/worlds/graphes ; documenter
+ownership/quotas/rapports et trois sources avant code. Même NativeOwner/Call,
+QueryScope/CallbackDispatch, aucune session parallèle ou capacité C empruntée.
+Conserver le contrat approuvé : planning et au plus une autorité existante,
+jamais renouvelée ou remplacée implicitement. Porter aussi registres custom,
 admission/suivi/smoothing et DSL jusqu'à parité publique.
 Les registres intégrés JNI existent mais leurs extensions custom restent à migrer ;
 aucune factory isolée ne doit emprunter une capacité C temporaire.
@@ -106,29 +113,35 @@ Fondements à relire pour les détails nouveaux : [Oracle JNI](https://docs.orac
 [SWIG Java/directors](https://www.swig.org/Doc4.4/Java.html).
 Plusieurs pages Oracle ne constituent pas trois travaux indépendants.
 
-#### Étape à instruire — source physique hôte JNI
+#### Étape à instruire — sessions JNI et réparation physique
 
-MovementSource décrit une topologie physique hôte dans un frame commun : états
-canoniques complets, actions stables et requests de modèles. Le kernel et ses
-consumers C/Java existent ; les porter sans calcul Java ou deuxième moteur.
-NavigationBuilder::source possède déjà son chemin de capture. Le catalogue et
-les modèles JNI possédés sont les dépendances à réutiliser, pas des prêts C.
+La source physique hôte expose désormais les callbacks optionnels, mais les plans
+statiques ne consomment pas presence/incoming. Le raccord du vrai terminal
+NavigationSession est donc la prochaine dépendance pour les qualifier et avancer
+vers la parité, avant de prétendre une factory publique complète.
 
-Avant code : lire planning/movement_search.h, navigation/navigation.h et les
-consumers transport/movement_source.cpp, MovementSource/MovementSourceWire et
-NavigationContext.source. Auditer state/expand/describe/presence/incoming/exhaustion,
-provenance, IDs uint64, directory de modèles et génération/permissions. Distinguer
-la source immuable partagée de la progression de requête ; aucune réparation ou
-complétude inventée. Préserver le grant cumulatif et les diagnostics complets.
+Auditer navigation/navigation.h, navigation/session.cpp, MovementSearchGraph,
+les consumers C et navigation/session/NavigationSession.java. Réutiliser les
+NativeContext/Profile/AgentRequest/World/Registries et l'ordre de destruction de
+PlanPeer : objets natifs avant PMR/grants/inputs. Les révisions source/graph/request
+et les mondes planning/live doivent rester distincts ; l'update accepté conserve
+son vrai grant, même si la préparation échoue ensuite. Source topologique partagée,
+progression et quotas isolés ; pas de graphe ou algorithme Java.
 
-Fixer ownership/captures/scopes, conversion et caps de contrôle/scratch/staging,
-premier refus/cause et publication via le support commun. Documenter alternatives,
-limites et au moins trois travaux primaires indépendants avant implémentation.
-Puis fixer trois à cinq catégories et leurs noms exacts dans
- tools/test/DEVELOPMENT.md : vrais providers et plans physiques, refus et captures,
-pas uniquement une probe ou snapshots. Régressions directes seulement, Windows
-puis Linux, sans campagne globale ou duplication SDK. Les registres custom,
-sessions/autorité et le raccord du DSL public complet restent dans le même P46.
+Le contrat d'autorité est déjà approuvé. Le même owner doit conserver la session
+et au plus une MovementExecution existante ; planifier/réparer n'actue rien et
+ne remplace ni ne renouvelle une autorité engagée. Une tranche interne de planning
+ne doit pas implémenter une interface publique de session avec commandes factices.
+Identifier le chemin de raccord à l'admission et aux reçus, sans dupliquer leurs
+machines d'état. Les registres custom et le DSL public restent aussi requis.
+
+Avant code : décision locale sourcée (au moins trois travaux indépendants),
+alternatives/limites, ownership et quotas de conversion/contrôle/payload, erreurs,
+versions et publication via le support commun. Puis noms exacts et trois à cinq
+catégories dans tools/test/DEVELOPMENT.md : vrais terminaux et réparations sous
+quotas avec Ground/Volume/source hôte, capacités absentes refusées honnêtement,
+captures/fermetures et échecs, plus régressions directes seulement. Réutiliser
+arbres/objets/libs/classes, javac -h séquentiel, aucun SDK copie ou campagne globale.
 
 #### Contrats de migration à appliquer
 

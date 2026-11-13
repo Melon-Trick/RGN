@@ -29,8 +29,10 @@ raster/import/reuse/pages, sampler multi-états et vue de topologie sous budget 
 34/34 catégories ciblées passent. La [composition JNI Ground/Volume](docs/build.md#jni-source-composition)
 partage ces propriétaires, capture ports/transferts/placements et acquiert le sampler
 par corps ; son lot passe 34/34 catégories ciblées avec ses régressions directes.
-Sources/registres custom, sessions/autorité et
-basculement du DSL public restent requis.
+La [source physique hôte JNI](docs/build.md#jni-movement-source) partage le catalogue
+natif et prépare ses vrais parcours avec 40/40 catégories ciblées passant sur les
+deux OS. Son consumer incrémental reste à qualifier avec les sessions.
+Registres custom, sessions/autorité et basculement du DSL public restent requis.
 Les autres familles restent FFM/ABI25 dans la même bibliothèque ; cette refonte
 ne constitue pas encore un SDK JNI complet.
 La cible est une API de builders C++ haut niveau : l'hôte décrit corps,

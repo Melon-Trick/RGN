@@ -23,6 +23,7 @@ add_library(rgn_java_jni OBJECT
     src/main/cpp/jni/geometry/ground/values.cpp src/main/cpp/jni/geometry/ground/mesh.cpp
     src/main/cpp/jni/navigation/context/ground_sampler.cpp
     src/main/cpp/jni/navigation/context/composition.cpp
+    src/main/cpp/jni/navigation/context/source.cpp
     src/main/cpp/jni/geometry/volume/volume.cpp src/main/cpp/jni/geometry/volume/values.cpp
     src/main/cpp/jni/geometry/volume/external.cpp
     src/main/cpp/jni/navigation/values.cpp src/main/cpp/jni/navigation/search/registry.cpp

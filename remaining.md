@@ -11,8 +11,10 @@ capture ports/transferts/placements et acquiert le sampler par corps dans la mê
 chaîne ; 34/34 catégories ciblées passent avec ses régressions directes.
 Le [Volume externe JNI](docs/build.md#jni-external-volume) rejoint ces mêmes owners
 et consumers, avec ses IDs hôtes conservés et 60/60 catégories ciblées passant
-sur les deux OS avec régressions directes. Sources/registres custom, sessions/autorité et
-DSL public restent ouverts.
+sur les deux OS avec régressions directes. La [source physique hôte JNI](docs/build.md#jni-movement-source)
+partage le catalogue et prépare ses vrais parcours, avec 40/40 catégories ciblées
+passant ; son consumer incrémental reste à qualifier lors du raccord des sessions.
+Registres custom, sessions/autorité et DSL public restent ouverts.
 
 La [refonte JNI du binding](docs/architecture.md#jni-binding-refoundation) raccorde
 les [valeurs publiques et le chargeur](docs/build.md#jni-public-values), avec
