@@ -1,3 +1,20 @@
+<!-- Scope actif T172 P46 : lecture commune des valeurs avant registres custom -->
+Changement d'outillage seulement : tools/bindings/cpp_values.py et son consumer
+changes.py. Verifier les vrais records/enums de recherche statique et incrementale
+sans JDK, les refus de formes C++ non classees, la derive de champs et les feuilles
+explicitement selectionnees ; pas de records/signatures de production recopies.
+Commandes : test_cpp_values.py --wsl ; regeneration changes.py avec les outils
+epingles, puis test_changes_generation.py --wsl --clang-java-home
+/usr/lib/jvm/java-25-openjdk-amd64 et changes.py --verify sur Windows et Linux.
+Les quatre sources generees doivent conserver EXACTEMENT leurs empreintes
+qualifiees. Si identiques : controles Gradle/CMake de verification seulement,
+pas de relink, nouvelle JVM, campagne ou copie SDK. Si changement d'octets :
+examiner le diff et qualifier les consumers affectes avant adoption.
+Ce lot ne qualifie pas les factories custom, workspace, delegation ou Rust.
+Quatre categories du lecteur et regressions du generateur passent ; quatre
+SHA256 de sources produit strictement inchanges. Verification Gradle et CMake
+Windows/Linux passent sans compilation/relink. Resultats : docs/build.md#binding-cpp-values.
+
 <!-- Scope qualifie T172 P46 : generation produit des changements partages -->
 Qualification a venir : cinq categories generation/collections/ownership/resources/consumers,
 Windows puis Linux JDK25/-Xcheck:jni, vrai rgn_java uniquement. Types/DTO/signatures

@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 import subprocess
 from common import ROOT, Frontend, digest, owned, publish, verify
+from cpp_values import ValueGraph
 
 CPP = "rgn_java::jni::navigation::"
 HEADER = "jni/navigation/search/changes.h"
@@ -23,7 +24,7 @@ SPAN = "std::span<const rgn::SearchState>"
 
 
 def inputs():
-    paths = [Path(__file__).resolve(), ROOT / "tools/bindings/common.py", ROOT / "tools/bindings/changes.i",
+    paths = [Path(__file__).resolve(), ROOT / "tools/bindings/common.py", ROOT / "tools/bindings/cpp_values.py", ROOT / "tools/bindings/changes.i",
              ROOT / "modules/rgn-java-bindings/src/main/cpp" / HEADER,
              ROOT / "modules/rgn-java-bindings/src/main/cpp/jni/support/generated_values.h",
              ROOT / "modules/rgn-java-bindings/src/main/java/rgn/support/Revision.java",
@@ -39,7 +40,6 @@ def upper(name):
 
 class Projection:
     def __init__(self, frontend):
-        self.frontend, self.nodes = frontend, {}
         owner = frontend.declaration(CPP + "ChangesPeer", HEADER)
         methods = {n["name"] for n in owner["inner"] if n["kind"] == "CXXMethodDecl"
                    and not n.get("isImplicit") and not n.get("explicitlyDeleted")}
@@ -49,44 +49,17 @@ class Projection:
         state = frontend.declaration("rgn::SearchState", HEADER)
         if [(n["name"], n["type"]["qualType"]) for n in state["inner"] if n["kind"] == "FieldDecl"] != [("value", "std::uint64_t")]:
             raise RuntimeError("State ID array policy changed")
-        for name in NAMES:
-            self.add(name)
-
-    def qualify(self, name):
-        if name.startswith("std::optional<"):
-            return "std::optional<" + self.qualify(name[14:-1]) + ">"
-        if name in (*SCALARS, SPAN, "rgn::SearchChangeSet") or name in NAMES:
-            return name
-        choices = [key for key in NAMES if key.split("::")[-1] == name]
-        if len(choices) != 1:
-            raise RuntimeError("Unclassified binding value: " + name)
-        return choices[0]
-
-    def add(self, name):
-        name = self.qualify(name)
-        if name.startswith("std::optional<"):
-            self.add(name[14:-1]); return
-        if name in self.nodes or name in (*SCALARS, SPAN, "rgn::SearchChangeSet"):
-            return
-        node = self.frontend.declaration(name, HEADER)
-        if node["kind"] == "EnumDecl":
-            values = [n["name"] for n in node["inner"] if n["kind"] == "EnumConstantDecl"]
-            expected = BUILD_STATUS if name == "rgn::SearchChangeStatus" else PAGE_STATUS
-            if set(values) != set(expected):
+        graph = ValueGraph(frontend, {name: HEADER for name in NAMES},
+                           (*SCALARS, SPAN, "rgn::SearchChangeSet")).load()
+        self.nodes = graph.nodes
+        for name, expected in (("rgn::SearchChangeStatus", BUILD_STATUS),
+                               (CPP + "ChangesPageStatus", PAGE_STATUS)):
+            if self.nodes[name][0] != "enum" or set(self.nodes[name][1]) != set(expected):
                 raise RuntimeError("Unclassified status mapping: " + name)
-            self.nodes[name] = ("enum", values); return
-        if node.get("bases") or node.get("tagUsed") != "struct":
-            raise RuntimeError("Expected a public value record: " + name)
-        fields = [(n["name"], self.qualify(n["type"]["qualType"])) for n in node["inner"] if n["kind"] == "FieldDecl"]
-        if not fields or len(fields) > 32:
-            raise RuntimeError("Invalid value fields")
-        if name == "rgn::SourceRevision" and fields != [("identity", "std::uint64_t"), ("revision", "std::uint64_t")]:
+        if self.nodes["rgn::SourceRevision"] != ("record", [("identity", "std::uint64_t"), ("revision", "std::uint64_t")]):
             raise RuntimeError("External Revision identity policy changed")
-        if name == CPP + "ChangesPage" and fields != [("status", CPP + "ChangesPageStatus"), ("work", "std::uint64_t"), ("states", SPAN)]:
+        if self.nodes[CPP + "ChangesPage"] != ("record", [("status", CPP + "ChangesPageStatus"), ("work", "std::uint64_t"), ("states", SPAN)]):
             raise RuntimeError("Page lifetime/cap policy changed")
-        for _, field_type in fields:
-            self.add(field_type)
-        self.nodes[name] = ("record", fields)
 
     def java_type(self, name):
         if name in SCALARS: return "long"

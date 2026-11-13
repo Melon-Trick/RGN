@@ -26,6 +26,7 @@ def publisher(directory):
     sentinel.write_text("test-created unowned sentinel\n")
     (stage / "Before.java").write_text("class Before {}\n")
     publish(output, stage, inputs, tools)
+    assert b"\r\n" not in (output / "manifest.json").read_bytes()
     before = (output / "Before.java").stat().st_mtime_ns
     (stage / "Before.java").write_text("class Before {}\n")
     publish(output, stage, inputs, tools)
@@ -63,7 +64,14 @@ def main():
         assert "auditTag" in expanded.records() and "value.auditTag" in expanded.codec()
         header.write_text(baseline.replace(marker, marker + "\n    void* unsupportedBorrow;", 1))
         refused(lambda: changes.Projection(frontend), "Unclassified binding value")
-        print("Real Clang declarations: added field follows source; unknown owner/borrow refused")
+        header.write_text(baseline.replace("enum class ChangesPageStatus {",
+                                          "enum class ChangesPageStatus {\n    unknownStatus,", 1))
+        refused(lambda: changes.Projection(frontend), "Unclassified status mapping")
+        # Reading common structural values must not weaken the family's policies.
+        header.write_text(baseline.replace("    ChangesPageStatus status;",
+                                          "    ChangesPageStatus status;\n    std::uint64_t extra;", 1))
+        refused(lambda: changes.Projection(frontend), "Page lifetime/cap policy changed")
+        print("Real Clang declarations: added field follows source; unknown owner/borrow/status/page refused")
         publisher(directory)
         # The verifier must be independent of the caller's cwd and ../ spelling,
         # matching the command used by direct CMake configuration.

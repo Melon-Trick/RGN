@@ -28,11 +28,12 @@ dans rgn_java ; la migration publique complète et le retrait FFM/C restent requ
 
 #### Étape active — registres et extensions de recherche consommées
 
-**Prochaine action concrète : inventorier SearchRegistry/SearchFactory,
-IncrementalSearchRegistry/IncrementalSearchFactory, leurs requêtes et sessions,
-NativeRegistries, puis les extensions publiques SearchAlgorithm/IncrementalAlgorithm
-et leurs consumers C/FFM. Tracer les durées de vie et caps avant d'étendre la
-génération aux factories et callbacks effectivement consommés.**
+**Prochaine action concrète : terminer la lecture des protocoles workspace,
+délégation et retirement de search_registry.cpp/search_delegation.cpp et de leurs
+consumers Java, puis implémenter l'adaptation générée SearchFactory/SearchQuery
+dans la chaîne JNI réelle. Traiter explicitement le cleanup d'un état retourné
+avant exception, même si Call conserve déjà une cause ; ne pas supposer que
+CallbackDispatch autorise ce chemin. Réutiliser la lecture commune des valeurs.**
 
 NativeRegistries JNI ne fournit actuellement que les registres intégrés.
 Les registres publics custom passent encore par C/FFM ; SearchAlgorithm.Workspace
@@ -54,6 +55,11 @@ et leurs garanties ; ne pas déplacer un algorithme vers le support ou Java.
   et le backend SWIG/JNI qualifié. Extraire les conversions réellement communes
   lors de cette deuxième famille : pas de copie complète de changes.py par famille,
   de parseur C++ maison ou de deuxième inventaire de champs/signatures.
+  Le [lecteur commun de valeurs](docs/architecture.md#binding-cpp-values) et sa
+  [qualification](docs/build.md#binding-cpp-values) servent de base : aucun nom
+  Java, signature JNI ou protocole d'owner dans son graphe. Les politiques JVM
+  gardent enums fermés, identités et publication ; cette base ne livre pas les
+  factories custom. Éviter une IDL de champs parallèle ou une IR universelle.
 - Réutiliser NativeOwner, Call, CallbackDispatch, PMR et grants existants.
   La factory est conservée aussi longtemps que nécessaire ; chaque query possède
   son état distinct. Tracer les captures après fermeture du registre selon le

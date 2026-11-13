@@ -15,12 +15,12 @@ def digest(path):
 
 
 class Frontend:
-    def __init__(self, clang, java_home, wsl=False):
+    def __init__(self, clang, java_home=None, wsl=False):
         self.prefix = ["wsl.exe", "--exec"] if wsl else []
         self.clang = clang
         self.root = (subprocess.check_output(self.prefix + ["wslpath", "-a", str(ROOT)], text=True, timeout=15).strip()
                      if wsl else str(ROOT))
-        self.java_home = str(java_home).replace("\\", "/")
+        self.java_home = str(java_home).replace("\\", "/") if java_home else None
         self.platform = "linux" if wsl or os.name != "nt" else "win32"
         version = self.run([clang, "--version"], text=True).stdout
         if not re.search(r"\bversion 22\.", version):
@@ -34,10 +34,12 @@ class Frontend:
     def declaration(self, name, header):
         command = [self.clang, "-std=c++20", "-fsyntax-only",
                    "-I" + self.root + "/modules/rgn-kernel/include",
-                   "-I" + self.root + "/modules/rgn-java-bindings/src/main/cpp",
-                   "-I" + self.java_home + "/include", "-I" + self.java_home + "/include/" + self.platform,
                    "-Xclang", "-ast-dump=json", "-Xclang", "-ast-dump-filter=" + name,
                    "-x", "c++", "-"]
+        if self.java_home:
+            command[1:1] = ["-I" + self.root + "/modules/rgn-java-bindings/src/main/cpp",
+                            "-I" + self.java_home + "/include",
+                            "-I" + self.java_home + "/include/" + self.platform]
         result = self.run(command, input='#include "' + header + '"\n', text=True).stdout
         if len(result.encode()) > 8 << 20:
             raise RuntimeError("AST exceeds 8 MiB after capture (not a compiler RAM bound)")
@@ -120,7 +122,7 @@ def publish(directory, stage, inputs, tools):
                 parent = parent.parent
     encoded = json.dumps(dict(inputs=inputs, tools=tools, outputs=current), indent=2) + "\n"
     if not manifest.exists() or manifest.read_text() != encoded:
-        manifest.write_text(encoded, encoding="utf-8")
+        manifest.write_text(encoded, encoding="utf-8", newline="\n")
 
 
 def verify(directory, inputs):

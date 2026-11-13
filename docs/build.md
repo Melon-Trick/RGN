@@ -17629,3 +17629,57 @@ Licences, worktrees, stashes, FlameGraph, Studio et foxglove préservés.
 La génération est adoptée pour cette famille interne seulement. Autres familles,
 callbacks, collections restantes, factories publiques, DSL et retrait final FFM
 restent requis. **P46, le backlog 17/22 et l'objectif global restent ouverts.**
+
+<a id="binding-cpp-values"></a>
+## Valeurs C++ communes : préparation des registres générés
+
+13 novembre 2026, T172/P46. [Décision et limites](architecture.md#binding-cpp-values).
+Le générateur produit changes utilise maintenant ValueGraph ; la découverte des
+valeurs n'est plus mêlée aux règles Java/JNI. Clang22 lit aussi les vrais contrats
+de recherche sans chemin JDK ou include du binding.
+
+Quatre catégories ciblées de test_cpp_values.py passent avec Clang WSL :
+
+- Lecture de **16 types réels**, records/enums de recherche statique/incrémentale :
+  types imbriqués, champs groupés, optional et limites à constructeur conservés.
+- Sélection explicite : type dépendant absent, nom ambigu et collection non
+  classée refusés ; aucun type de transport déduit silencieusement.
+- Dérive : nouveau champ et nouvel enum lus par Clang dans une copie du vrai
+  header, sans liste de champs dans le catalogue d'export.
+- Formes refusées : pointeur, champ privé, bitfield nommé/anonyme et record trop
+  large. Ces contrôles portent sur la projection, pas sur le moteur de recherche.
+
+Les régressions test_changes_generation.py passent : champ propagé au Java/codec,
+owner et borrow inconnus refusés, nouvelle valeur de statut et modification de
+page refusées par les politiques JNI. Publisher : timestamps conservés, retrait
+des sorties possédées, fichier non possédé préservé, limite d'inventaire et entrées
+périmées refusées. Le manifest est maintenant écrit explicitement en LF ; son
+test direct passe après ce dernier ajustement. Pas de pycache ou archive brute.
+
+La régénération avec SWIG4.5.1/Clang22.1.8 conserve **exactement les quatre SHA256
+de sorties du commit 4941005d3**, soit les mêmes 33 782 octets de sources que le
+lot produit qualifié. Seules les dépendances du manifest changent, dont le nouveau
+cpp_values.py. Les générateurs et cinq fichiers Python modifiés/nouveaux passent
+le parsing Python. Aucun C++/Java produit modifié ; pas de nouveau garde ABI,
+compilation ou relink. JNI3/C25 restent inchangés.
+
+verifyGeneratedChanges Gradle passe sur Windows et Linux, avec une seule tâche
+exécutée par OS, en mode offline. Le vérificateur Python et la reconfiguration
+CMake directe passent aussi sur les deux arbres existants, y compris après
+l'ajustement LF final. Aucune campagne JNI/kernel/Studio n'est rejouée pour des
+sources produit identiques. La génération reste Windows/Clang WSL ; ces contrôles
+ne prétendent pas qualifier un producteur SWIG Linux.
+
+```powershell
+python -B tools/bindings/test_cpp_values.py --wsl
+python -B tools/bindings/changes.py --swig build/tools/swig/4.5.1/swig.exe --wsl --clang-java-home /usr/lib/jvm/java-25-openjdk-amd64
+python -B tools/bindings/test_changes_generation.py --wsl --clang-java-home /usr/lib/jvm/java-25-openjdk-amd64
+python -B tools/bindings/changes.py --verify
+.\gradlew.bat :rgn-java-bindings:verifyGeneratedChanges --offline --console=plain
+cmake -S modules/rgn-java-bindings -B build/gradle/products/rgn-java-bindings/native/Windows
+```
+
+Les seuls headers copiés pour les tests et stages de génération sont retirés après
+contrôle de leurs chemins possédés. Aucun nouveau binaire, SDK, profil ou rapport.
+Les factories custom, leur workspace/délégation/cleanup et la migration publique
+restent à réaliser ; cette préparation ne clôt pas P46 ou un point global.

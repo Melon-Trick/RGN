@@ -10561,3 +10561,50 @@ Les notices du générateur restent dans ses sorties ; [provenance](../third_par
 Ni backend Rust, ni génération Linux, ni migration complète du SDK ne sont
 qualifiés par cette première famille. Les callbacks et autres familles restent
 requis, ainsi que la bascule publique cohérente et le retrait des chemins FFM.
+
+<a id="binding-cpp-values"></a>
+## Lecture commune des valeurs C++ avant les registres custom
+
+T172/P46, U05/U07/U25. Pour poursuivre les registres sans recopier le générateur
+changes par famille, tools/bindings/cpp_values.py extrait leur mécanisme de lecture
+des valeurs. Clang reste le parseur ; ValueGraph reçoit une sélection de symboles
+qualifiés et leurs headers, ainsi que les types feuilles explicitement classés.
+Les noms et types de champs et les membres d'enums viennent exclusivement de
+l'AST. Les dépendances record/optional sont parcourues avant l'émission ; une
+forme inconnue, ambiguë, privée, héritée ou à bitfield est refusée.
+
+Cette représentation ne contient ni nom Java, ni signature JNI, ni protocole
+d'owner, ni liste de champs parallèle. Elle n'est pas un schéma ABI universel :
+elle ne traduit pas à elle seule les méthodes, factories ou durées de vie.
+Le backend garde les représentations et politiques sémantiques : identités uint64,
+statuts fermés, copie de page empruntée, publication d'un owner et close vérifié.
+Le frontend peut lire les seuls headers du kernel sans chemin ou include JDK/JNI.
+Les outils de développement et les mécanismes JVM existants restent inchangés
+dans leur rôle ; aucun runtime commun multilangue supplémentaire n'est introduit.
+
+Le générateur produit changes consomme effectivement ce lecteur. Ses quatre
+sorties conservent exactement les empreintes qualifiées ; le manifest suit aussi
+le nouveau module Python, et sa publication est LF explicite. Il n'y a donc ni
+nouveau symbole JNI ni changement du protocole **JNI3/C25** pour cette extraction.
+[Qualification ciblée](build.md#binding-cpp-values).
+
+L'audit des prochains consumers distingue le scratch de QueryScope, qui expire
+au retour du callback, du workspace de SearchAlgorithm.Workspace, qui survit
+jusqu'à la fermeture de la query. Les enfants de SearchDelegation partagent
+source, grant et limites sous leur parent. CallbackDispatch bloque actuellement
+les appels après erreur : il ne faut donc pas supposer qu'il couvre déjà le
+cleanup obligatoire d'un état de factory partiellement créé. Ces points restent
+à implémenter et qualifier avec les extensions statiques/incrémentales réelles.
+Le seul lecteur de valeurs ne livre pas les registres custom ou la parité P46.
+
+Alternatives écartées : parser C++ avec des regex, recopier les champs dans une
+IDL, dupliquer le générateur par famille, ou inférer des lifetimes depuis les types.
+Sources primaires indépendantes :
+[Clang AST](https://clang.llvm.org/docs/IntroductionToTheClangAST.html) pour la
+lecture des déclarations,
+[SWIG Java](https://www.swig.org/Doc4.5/Java.html) pour les politiques de conversion
+du backend, et
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+pour les contraintes de références/threads/erreurs qui restent spécifiques à JVM.
+Les [contrats ISO des factories](https://eel.is/c++draft/func.wrap.func) et
+[ressources](https://eel.is/c++draft/mem.res) complètent l'audit de leur conservation.
