@@ -90,7 +90,9 @@ Chemin explicite : `--formatter`, variable `RGN_CLANG_FORMAT` ou propriété Gra
 `rgn.clangFormat`. Version différente refusée ; aucun téléchargement automatique.
 Ces tâches de développement ne sont pas une dépendance du build du produit.
 
-Périmètre : include/src/tests C++ RGN des deux produits. Recast repris, vendor,
+Périmètre : include/src/tests C++ RGN, ainsi que les seules sources possédées dans
+platform-test/bindings-generation/cpp (également inventoriées pour le nommage).
+Les autres intégrations restent exclues. Recast repris, vendor,
 références, intégrations, templates et fichiers générés sont exclus. Parmi 132
 fichiers sélectionnés, 129 sont reformattés ; leur séquence de caractères non
 blancs reste identique à Git. Ce garde-fou et l'idempotence ne prouvent pas à eux
