@@ -36,6 +36,19 @@ JNIEXPORT void JNICALL Java_rgn_internal_jni_navigation_context_NativeAgentReque
         return true;
     });
 }
+JNIEXPORT void JNICALL Java_rgn_internal_jni_navigation_context_NativeAgentRequest_planningValue(
+    JNIEnv* env, jclass, jlong handle, jobject input) {
+    invoke<bool>(*env, [&] {
+        auto world = std::make_shared<movement::World>(*env, input);
+        if (Call::current()->failed())
+            return false;
+        auto& peer = navigation::requestPeer(handle);
+        const auto previous = peer.snapshot;
+        peer.value.planning(world);
+        peer.snapshot = std::move(world);
+        return true;
+    });
+}
 JNIEXPORT void JNICALL Java_rgn_internal_jni_navigation_context_NativeAgentRequest_endpointValue(
     JNIEnv* env, jclass, jlong handle, jobject input, jobject domain, jboolean goal) {
     invoke<bool>(*env, [&] {

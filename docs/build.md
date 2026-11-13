@@ -16455,3 +16455,73 @@ presence/incoming sont portés mais leur consumer incrémental Java n'est pas qu
 par ces plans statiques : prochain raccord des sessions requis. Extensions de
 registres, sessions/autorité, admission/smoothing/suivi et basculement du DSL public
 restent ouverts. P46 n'est pas terminé ; compteur global **17/22** inchangé.
+
+<a id="jni-physical-session"></a>
+## Sessions physiques JNI et lots de changements partagés
+
+T172/P46, 13 novembre 2026. [Contrat, alternatives et trois travaux primaires](architecture.md#jni-physical-session).
+NativeAgentRequest.planning/openSession raccorde la vraie NavigationSession C++,
+avec World courant et snapshot de planning distincts, grant/PMR possédés et
+adoption du grant de remplacement uniquement si committed. NativeChanges possède
+le vrai SearchChangeSet partagé ; aucun delta/solveur/graphe Java, prêt C ou
+second propriétaire du mouvement. Les séquences/reports partagent les conversions
+de NativePlan ; les dispositions et créations incrémentales conservent leurs enums.
+
+**40/40 catégories distinctes passent**, 20 par OS, JDK25 et `-Xcheck:jni` :
+JniSessionContract composition/contracts/ownership/resources/consumers et les
+mêmes cinq catégories de JniContextContract, JniMovementSourceContract et
+JniCompositionContract comme régressions directes. Pas de campagne générale.
+
+- Composition : vrais LPA*, D* Lite et D*, callbacks presence/incoming et physique
+  du planning/live, fermeture des entrées capturées, source/graph/request séparés,
+  IDs uint64, action zéro distincte de l'action absente, séquences/phases copiées.
+- Contrats : nouvelle requête nécessaire pour changer l'épisode ; LPA* refuse
+  le départ mobile que D* Lite/D* réancrent réellement ; prédécesseurs absents
+  UNSUPPORTED, planning snapshot obligatoire, terminal statique refusant de
+  l'ignorer, révision de delta invalide et solveur incrémental inconnu explicites.
+- Ownership : fermeture réentrante refusée, Thread virtuel distinct refusé,
+  cause hôte identique conservée après succès d'une sœur, deltas triés/uniques
+  partagés après fermeture des façades. Deux sessions du même contexte/source
+  consomment le même batch et restent indépendantes. Échec physique après commit :
+  graph/world/grant acceptés restent possédés, sans rollback ou nouveau grant.
+- Ressources : contrôles de handle exacts/réduits, update refusée sans remplacer
+  le grant actif, remplacement sans work refusé, staging/builder/pages bornés,
+  refus avant exécution NOT_STARTED et absence de sortie partielle. PMR zéro
+  refusée au premier avancement pour la source hôte paresseuse, dès préparation
+  de source pour le Volume généré. Copie de chemin bornée, annulation terminale.
+- Consumers : obstacle ajouté puis retiré dans source hôte, Ground importé/samplé
+  et Volume sparse réels ; transitions READY → NO_PATH → READY et coût rétabli.
+  Tous les IDs incidents de ces petits graphes sont déclarés. Seul le Ground
+  publie un range canonique dense ; le Volume de fixture a exactement ses deux
+  anchors et le centre d'une seule feuille libre, sans généraliser ce range.
+
+Les premiers tests ont corrigé deux hypothèses de fixture : le solveur source
+alloue paresseusement et Volume ne publie pas de range dense. Le test négatif
+du solveur inconnu a détecté un vrai diagnostic de frontière : NavigationProblem
+porte une création statique, distincte du résultat incrémental. Le binding utilise
+désormais ce dernier pour le statut d'ouverture, sans caster ses ordinals. La
+copie d'une session terminale conserve aussi son statut, sans allocation de path.
+
+Commandes : vingt tâches `:rgn-java-bindings:testJni{Session,Context,MovementSource,Composition}{Composition,Contracts,Ownership,Resources,Consumers}Java`
+(produit cartésien), `--offline --console=plain --continue '-Prgn.jobs=2'`,
+`-x :rgn-java-bindings:generateFfm -x :rgn-kernel:configureNative`. Linux ajoute
+`--no-daemon --project-cache-dir build/gradle/root/cache`. javac -h séquentiel
+Windows puis Linux ; buildProduct ne cible que rgn_java, kernel existant réutilisé.
+Les compléments locaux relient uniquement rgn_java dans chaque arbre, compilent
+JniSessionContract.java avec les classes/JAR conservés et rejouent les cinq JVM
+sessions. Deux owners Java finaux compilés explicitement avec -h sous Linux ;
+classpath des classes/JAR conservés, aucun nouveau SDK ou profil brut.
+
+Qualité : clang-format22.1.8 write/check, **626** fichiers possédés ; six Java
+formatés avec tokens/idempotence/imports vérifiés. tools/check_cpp_naming.py sur
+six TU des commandes CMake Linux et leurs headers JNI : **64** fichiers parsés,
+zéro diagnostic, **modifiés non parsés []**, **562** autres hors scope.
+Base de scope existante réutilisée, JSON consommé en mémoire. La dernière correction
+de mapping a aussi été auditée dans sa seule TU, sans diagnostic. Pas de mesure CPU/RSS
+ou campagne Studio/Paper déduite ; aucun test exe natif/SDK/archive ajouté.
+steering.txt utilisateur, licences, worktrees et stash ABI26 préservés.
+
+Ce lot qualifie le planning/réparation interne et le consumer presence/incoming,
+pas encore admission/reçus/smoothing/suivi JNI. Même session C++ à prolonger,
+extensions de registres et DSL public à raccorder avant retrait des derniers
+consumers FFM/C. JNI2/C25 inchangés, P46 ouvert, backlog global **17/22**.

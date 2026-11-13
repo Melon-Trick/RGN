@@ -125,44 +125,14 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_plan_NativePlan_compo
         const auto statistics = navigation::peer(handle).value->report().sourceComposition;
         if (!statistics)
             return optional(*env, nullptr);
-        const auto& value = *statistics;
-        return optional(*env,
-                        construct(*env,
-                                  "rgn/navigation/context/NavigationSourceComposition$Statistics",
-                                  "(JJJJJJ)V",
-                                  static_cast<jlong>(value.work),
-                                  static_cast<jlong>(value.ports),
-                                  static_cast<jlong>(value.transfers),
-                                  static_cast<jlong>(value.retainedBytes),
-                                  static_cast<jlong>(value.peakRetainedBytes),
-                                  static_cast<jlong>(value.peakScratchBytes)));
+        return optional(*env, navigation::compositionStatistics(*env, *statistics));
     });
 }
 JNIEXPORT jobject JNICALL
 Java_rgn_internal_jni_navigation_plan_NativePlan_sequenceValue(JNIEnv* env, jclass, jlong handle) {
     return invoke<jobject>(*env, [&] {
         navigation::reserveLocals(*env);
-        const auto* value = navigation::peer(handle).value->prepared();
-        if (!value)
-            return optional(*env, nullptr);
-        const auto& input = value->request();
-        return optional(
-            *env,
-            construct(
-                *env,
-                "rgn/internal/jni/navigation/plan/NativePlan$Sequence",
-                "(Lrgn/support/Revision;Lrgn/support/Revision;Ljava/util/Optional;Lrgn/movement/State;Lrgn/movement/State;JJDD)V",
-                movement::revision(*env, value->revision()),
-                movement::revision(*env, value->sourceRevision()),
-                optional(*env,
-                         value->queryRevision() ? movement::revision(*env, *value->queryRevision())
-                                                : nullptr),
-                movement::state(*env, input.initial),
-                movement::state(*env, input.terminal),
-                std::bit_cast<jlong>(input.body.value),
-                static_cast<jlong>(value->phases().size()),
-                value->duration(),
-                value->cost()));
+        return navigation::preparedSequence(*env, navigation::peer(handle).value->prepared());
     });
 }
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_plan_NativePlan_phaseValue(JNIEnv* env,
@@ -171,18 +141,8 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_plan_NativePlan_phase
                                                                                       jlong index) {
     return invoke<jobject>(*env, [&] {
         navigation::reserveLocals(*env);
-        const auto* sequence = navigation::peer(handle).value->prepared();
-        const auto position = navigation::size(index);
-        if (!sequence || position >= sequence->phases().size())
-            return optional(*env, nullptr);
-        const auto& value = sequence->phases()[position];
-        return optional(*env,
-                        construct(*env,
-                                  "rgn/internal/jni/navigation/plan/NativePlan$PreparedPhase",
-                                  "(Lrgn/movement/MovementModel$Candidate;DD)V",
-                                  movement::candidate(*env, value.candidate),
-                                  value.begin,
-                                  value.end));
+        return navigation::preparedPhase(
+            *env, navigation::peer(handle).value->prepared(), navigation::size(index));
     });
 }
 JNIEXPORT void JNICALL Java_rgn_internal_jni_navigation_plan_NativePlan_destroyValue(JNIEnv* env,

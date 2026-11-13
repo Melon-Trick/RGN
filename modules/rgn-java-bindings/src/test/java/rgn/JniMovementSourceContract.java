@@ -32,6 +32,7 @@ import rgn.navigation.configuration.NavigationSections.Checks;
 import rgn.navigation.configuration.NavigationSections.Execution;
 import rgn.navigation.configuration.NavigationSections.Sequence;
 import rgn.navigation.profile.ProfileComposition;
+import rgn.navigation.profile.NavigationProfile.RepairSelection;
 import rgn.navigation.search.SearchSpace.Availability;
 import rgn.navigation.search.SearchSpace.Context;
 import rgn.navigation.source.MovementSource;
@@ -66,10 +67,10 @@ public final class JniMovementSourceContract {
         }
         throw new AssertionError("Expected " + type.getSimpleName());
     }
-    private static State state(double x) {
+    static State state(double x) {
         return new State(new Vec3(x, 0, 0), VELOCITY, OptionalLong.empty(), 8);
     }
-    private static class Host implements MovementSource {
+    static class Host implements MovementSource {
         long version = 1, revisions, states, expands, describes, exhaustions, model = 1;
         long body = BODY;
         boolean empty, missing, nonfinite, wrongFrom, repeat, overdraw, allocate, oversized,
@@ -206,18 +207,25 @@ public final class JniMovementSourceContract {
             .orElseThrow();
     }
     private static NativeProfile profile(String strategy) {
+        return profile(strategy, Optional.empty());
+    }
+    static NativeProfile repairProfile(String strategy) {
+        return profile("rgn.astar",
+                       Optional.of(new RepairSelection(strategy, BYTES, 64, new Revision(14, 1))));
+    }
+    private static NativeProfile profile(String strategy, Optional<RepairSelection> repair) {
         var settings = new NativeProfile.Settings(
             strategy, new NavigationRequest.Search(64, 128, BYTES), new Checks(BYTES, 1e-6, 1e-6),
             new Sequence(16, BYTES, BYTES),
             new Execution(1e-6, 1e-6, 1e-6, .25, BYTES, Optional.empty()), BYTES, Optional.empty(),
             Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
             Optional.empty(), NativeProfile.Domains.GROUND_AND_VOLUME);
-        var input = new NativeProfile.Input(
-            settings, NativeProfile.Overrides.none(),
-            new ProfileComposition.Revisions(new Revision(10, 1), new Revision(11, 1),
-                                             new Revision(12, 1)),
-            Optional.empty(), Optional.empty(), POLICY, Optional.of(POLICY), Optional.empty(),
-            Optional.empty());
+        var input = new NativeProfile.Input(settings, NativeProfile.Overrides.none(),
+                                            new ProfileComposition.Revisions(new Revision(10, 1),
+                                                                             new Revision(11, 1),
+                                                                             new Revision(12, 1)),
+                                            Optional.empty(), Optional.empty(), POLICY,
+                                            Optional.of(POLICY), repair, Optional.empty());
         var result = NativeProfile.create(
             input, new NativeProfile.SetupLimits(
                        WORK, BYTES, new NativeProfile.ConversionLimits(BYTES, 4096, 16, 16),
@@ -236,7 +244,7 @@ public final class JniMovementSourceContract {
                 limits);
         }
     }
-    private static NativeContext context(Host source) {
+    static NativeContext context(Host source) {
         var result = capture(source, SOURCE, CAPTURE);
         require(result.report().status() == Status.READY, "context " + result.report());
         return result.context().orElseThrow();

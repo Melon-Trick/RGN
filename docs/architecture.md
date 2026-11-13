@@ -9231,9 +9231,10 @@ prouve pas une lecture de métadonnée en échec et ne doit pas invalider la sou
 exhaustion est une métadonnée de complétude de la topologie déclarée : seul READY
 autorise NO_PATH après épuisement ; une route connue peut réussir sans la lire.
 Ni partition, complétude ni stabilité arbitraires ne sont prouvées par le binding.
-presence/incoming sont raccordés avec UNSUPPORTED conservé ; leur consumer
-incrémental Java reste à qualifier lors du portage des sessions. Ce lot qualifie
-le terminal statique, pas une session ou l'admission d'une commande.
+presence/incoming sont raccordés avec UNSUPPORTED conservé. Ce lot qualifiait
+le terminal statique ; les [sessions physiques JNI](#jni-physical-session)
+qualifient désormais leur consumer incrémental. L'admission de commandes reste
+à porter dans la même session.
 
 Alternatives écartées : catalogue/graphes recopiés par source ou requête, transport
 C intermédiaire, progression dans le provider, protocole d'emprunt supplémentaire
@@ -9248,3 +9249,73 @@ Trois travaux primaires relus le 13 novembre 2026 :
 [C++ Core Guidelines RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii)
 (propriété et restauration de scope). Ils motivent le portage ; les validations
 physiques restent celles du kernel existant et les preuves sont dans docs/build.md.
+
+<a id="jni-physical-session"></a>
+## Sessions physiques JNI et changements immuables
+
+T172/P46, U03/U04/U07/U14/U25. NativeAgentRequest.planning capture immédiatement
+un vrai World possédé, distinct de in/live. openSession appelle le builder C++
+existant et possède son unique NavigationSession : même source, profil, registres,
+requête physique et futur propriétaire MovementExecution. Les algorithmes LPA*,
+D* Lite et D* restent entièrement natifs. NativeSession est un owner interne,
+pas une implémentation partielle de l'interface publique avec commandes factices.
+Admission/reçus/smoothing/suivi doivent prolonger cette même instance.
+
+L'ordre des membres détruit la session avant sa PMR, son grant et ses entrées.
+update/reanchor préparent le nouveau WorkBudget et, pour update, le World avant
+l'appel. Ils les adoptent si et seulement si le natif retourne committed, même
+en cas d'échec ultérieur. L'adoption précède toute allocation/publication du
+résultat Java. Un refus conserve le grant et le graphe précédents ; pas de retry,
+remboursement ou croissance implicite. Les révisions source, graph, request,
+planning capturé et live observé sont distinctes. Le publisher reste responsable
+de l'immuabilité du snapshot et de la liste complète des états incidents modifiés.
+
+NativeChanges possède le vrai SearchChangeSet, trié/dédoublonné par son builder
+C++. Pour N entrées et U IDs uniques : conversion O(N), staging borné O(N),
+tri natif O(N log N), payload retenu O(U). Le builder possède ses caps work/PMR,
+la conversion ses caps input/work et chaque façade son cap de contrôle. Partage
+et capture O(1), sans copie de batch par agent. L'upstream global new/delete vit
+plus longtemps que tous les partages. Pages copiées bornées, IDs uint64 préservés.
+
+La PMR de session borne les allocations de recherche/préparation/copie de chemin
+qui lui sont effectivement confiées. La création du solveur est paresseuse : un
+owner peut être construit avec zéro payload et refuser sa première allocation à
+l'avancement. Les métriques ne prétendent pas couvrir les objets hôtes, les
+géométries/modèles partagés, la VM ou les métadonnées d'allocateur. Les caps de
+contrôle distinguent owner/grant, remplacement World/grant et reanchor/grant ;
+les blocs de contrôle shared_ptr restent exclus. Aucun graphe copié par session.
+
+QuotaResource conserve ses compteurs et flags latched. SessionMemory délègue
+en O(1) et observe la dernière cause d'allocation par opération, sans reset du
+quota ni du grant : un refus d'update ne doit pas transformer un snapshot READY
+conservé en session échouée. Une cause mémoire d'échec terminal reste attribuée
+à cet échec. Les reports copient statuts, dispositions, committed, épisodes,
+métriques et première cause hôte après lecture de toutes les métadonnées.
+IncrementalCreationStatus reste distinct de SearchCreationStatus.
+
+advance/cancel/path/ports et séquences préparées utilisent le même owner.
+La copie du chemin utilise le grant natif courant ; son tampon PMR est borné et
+temporaire, sa liste Java immuable. L'action absente de la racine reste distincte
+de l'action zéro. Une session terminale ne prétend pas planifier une copie.
+Les ports/pages ont des grants d'inspection explicites, jamais un renouvellement
+de recherche. Les convertisseurs de séquence, recherche et composition sont
+partagés avec NativePlan. La fermeture refuse une autorité non résolue avant le
+futur raccord des commandes. Thread Java réelle et protocole NativeOwner/Call
+communs, pas de JNIEnv durable, prêt C ou registre de racines par consumer.
+
+Alternatives écartées : requêtes/graphes stockés en Java, deltas recopiés par
+session, grant temporaire sur stack, adaptation des ordinals de création statique,
+effacement des flags du quota, second propriétaire d'exécution ou classe publique
+annonçant une parité absente. Les IDs Volume restent implicites : pas de range
+dense inventé ; un Ground généré peut décrire son range canonique exact. Le
+remplacement d'une source sans mapping d'identités exige un nouveau départ.
+
+Trois travaux primaires relus le 13 novembre 2026 :
+[Oracle JNI design](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+(durées de vie des références, threads et exceptions),
+[draft ISO shared_ptr et memory_resource](https://eel.is/c++draft/util.smartptr.shared)
+(dernier propriétaire et upstream ; [PMR](https://eel.is/c++draft/mem.res.public)
+appartient au même travail, pas une quatrième source),
+[C++ Core Guidelines R.1/R.20/R.21](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii)
+(RAII et propriété explicite). Ils justifient ce raccord de propriétaires, pas de
+nouveaux algorithmes. La qualification physique est consignée dans docs/build.md.

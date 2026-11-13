@@ -38,6 +38,7 @@ import rgn.navigation.configuration.NavigationSections.Execution;
 import rgn.navigation.configuration.NavigationSections.Sequence;
 import rgn.navigation.context.NavigationContext.VolumeSource;
 import rgn.navigation.profile.ProfileComposition;
+import rgn.navigation.profile.NavigationProfile.RepairSelection;
 import rgn.navigation.volume.VolumeHost.Classification;
 import rgn.navigation.volume.VolumeHost.Region;
 import rgn.navigation.volume.VolumeRequest;
@@ -89,7 +90,7 @@ public final class JniContextContract {
             .volume()
             .orElseThrow();
     }
-    private static NativeContext context() {
+    static NativeContext context() {
         try (var volume = volume();
              var registries = NativeRegistries.integrated(BYTES).registries().orElseThrow()) {
             var result = NativeContext.volume(volume, VARIANTS, SOURCE, registries, CAPTURE);
@@ -99,6 +100,10 @@ public final class JniContextContract {
     }
     static NativeProfile profile(String strategy) { return profile(strategy, description(false)); }
     static NativeProfile profile(String strategy, MovementDescription movement) {
+        return profile(strategy, movement, Optional.empty());
+    }
+    static NativeProfile profile(String strategy, MovementDescription movement,
+                                 Optional<RepairSelection> repair) {
         try (var catalogue =
                  NativeCatalogue
                      .create(new Revision(90, 1),
@@ -121,13 +126,13 @@ public final class JniContextContract {
                 Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
                 Optional.empty(), Optional.empty(), NativeProfile.Domains.GROUND_AND_VOLUME);
             var result = NativeProfile.create(
-                new NativeProfile.Input(
-                    settings, NativeProfile.Overrides.none(),
-                    new ProfileComposition.Revisions(new Revision(10, 1), new Revision(11, 1),
-                                                     new Revision(12, 1)),
-                    Optional.of(selection),
-                    Optional.of(new MovementRequest.Policy(true, true, true)), POLICY,
-                    Optional.of(POLICY), Optional.empty(), Optional.empty()),
+                new NativeProfile.Input(settings, NativeProfile.Overrides.none(),
+                                        new ProfileComposition.Revisions(new Revision(10, 1),
+                                                                         new Revision(11, 1),
+                                                                         new Revision(12, 1)),
+                                        Optional.of(selection),
+                                        Optional.of(new MovementRequest.Policy(true, true, true)),
+                                        POLICY, Optional.of(POLICY), repair, Optional.empty()),
                 new NativeProfile.SetupLimits(
                     WORK, BYTES, new NativeProfile.ConversionLimits(BYTES, 4096, 16, 16),
                     new ProfileComposition.CaptureLimits(4096, 16, 16, 16, 16, BYTES),

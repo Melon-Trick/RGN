@@ -1,10 +1,21 @@
-<!-- Scope courant T172 P46 : prochaine etape sessions JNI -->
-Le raccord source physique hote et ses 40/40 categories ciblees sont archives dans
- docs/build.md#jni-movement-source ; ne pas les relancer par defaut.
-Avant execution : audit du vrai NavigationSession et consumers C/Java, puis fixer
-noms exacts, trois a cinq categories et regressions directes. presence/incoming
-ne sont pas qualifies par un plan statique ; il faut les exercer via la reparation.
-Reutiliser arbres/objets/libs/classes ; aucun SDK copie, exe ou campagne globale.
+<!-- Scope courant T172 P46 : sessions JNI / lots immuables -->
+Avant execution : testJniSession{Composition,Contracts,Ownership,Resources,Consumers}Java.
+Vraies sessions C++, LPA*/D* Lite/D*, presence/incoming, changement de depart,
+obstacle ajoute/retire en Ground/Volume/source hote, deltas natifs partages,
+IDs/actions uint64, planning/current distincts, fermeture des facades capturees,
+causes hote, reentrance/thread virtuel, refus work/PMR/controles/copies et grants.
+Regressions directes : cinq testJniContext...Java, cinq testJniMovementSource...Java,
+cinq testJniComposition...Java (memes cinq suffixes). Conversions sequence/stats
+partagees, RequestPeer enrichi ; pas de campagne noyau/Studio/Paper/ABI/FFM.
+Windows puis Linux : javac -h, rgn_java seul, kernel/arbres/classes reutilises,
+--offline --console=plain --continue '-Prgn.jobs=2', -x generateFfm et
+-x :rgn-kernel:configureNative. JNI2/C25 inchanges, -Xcheck:jni. CPP write/check,
+naming cible et Java format/tokens/idempotence ; aucun SDK/archive/exe natif cree.
+Resultat : 40/40 categories distinctes, 20 par OS. Complements sessions seulement
+apres diagnostic de creation incrementale et copie terminale, puis cinq repassees
+par OS. 626 CPP propres ; naming six TU / 64 fichiers, zero diagnostic,
+modifies non parses [], 562 hors scope ; derniere TU session reverifiee seule.
+Six Java tokens/idempotence/imports. Preuves/limites : docs/build.md#jni-physical-session.
 
 <!-- Scope courant : T172 P46, Ground JNI / dispatch commun -->
 Complement de parite : GroundSampling.View inspect/vertex/polygon/corner sur vrai

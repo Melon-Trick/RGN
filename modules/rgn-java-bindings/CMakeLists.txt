@@ -29,6 +29,8 @@ add_library(rgn_java_jni OBJECT
     src/main/cpp/jni/navigation/values.cpp src/main/cpp/jni/navigation/search/registry.cpp
     src/main/cpp/jni/navigation/context/context.cpp src/main/cpp/jni/navigation/context/agent.cpp
     src/main/cpp/jni/navigation/plan/plan.cpp
+    src/main/cpp/jni/navigation/search/changes.cpp
+    src/main/cpp/jni/navigation/session/session.cpp
     src/main/cpp/jni/navigation/profile/profile.cpp
     src/main/cpp/jni/navigation/profile/values.cpp src/main/cpp/jni/navigation/profile/values_output.cpp
     src/main/cpp/jni/movement/values.cpp src/main/cpp/jni/movement/context.cpp

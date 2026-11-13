@@ -13,6 +13,7 @@ struct RequestPeer {
     rgn::AgentPlanRequest value;
     // Same World as the native request, retained here only for reset/error diagnostics.
     std::shared_ptr<movement::World> current;
+    std::shared_ptr<movement::World> snapshot;
 };
 jobject buildContext(JNIEnv&,
                      rgn::NavigationProblem,

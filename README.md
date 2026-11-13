@@ -31,8 +31,11 @@ partage ces propriétaires, capture ports/transferts/placements et acquiert le s
 par corps ; son lot passe 34/34 catégories ciblées avec ses régressions directes.
 La [source physique hôte JNI](docs/build.md#jni-movement-source) partage le catalogue
 natif et prépare ses vrais parcours avec 40/40 catégories ciblées passant sur les
-deux OS. Son consumer incrémental reste à qualifier avec les sessions.
-Registres custom, sessions/autorité et basculement du DSL public restent requis.
+deux OS. Les [sessions physiques JNI](docs/build.md#jni-physical-session) raccordent
+maintenant LPA*/D* Lite/D*, les changements de graphe partagés et les vraies
+réparations Ground/Volume/source hôte ; leur lot et ses régressions directes
+passent 40/40 catégories Windows/Linux. Admission/reçus/suivi, registres custom
+et basculement du DSL public restent requis.
 Les autres familles restent FFM/ABI25 dans la même bibliothèque ; cette refonte
 ne constitue pas encore un SDK JNI complet.
 La cible est une API de builders C++ haut niveau : l'hôte décrit corps,

@@ -11,4 +11,12 @@ jobject problem(JNIEnv&, const rgn::NavigationProblem&);
 jobject statusValue(JNIEnv&, const rgn::NavigationProblem&);
 jobject statusValue(JNIEnv&, const rgn::NavigationReport&);
 jobject snapshot(JNIEnv&, const rgn::NavigationReport&);
+jobject searchSnapshot(JNIEnv&, const rgn::SearchReport&);
+jobject searchStatusValue(JNIEnv&, rgn::SearchStatus);
+jobject searchPhaseValue(JNIEnv&, rgn::SearchStatus);
+jobject sequenceStatistics(JNIEnv&, const rgn::MovementSequenceStatistics&);
+jobject preparedSequence(JNIEnv&, const rgn::MovementSequence*);
+jobject preparedPhase(JNIEnv&, const rgn::MovementSequence*, std::size_t);
+jobject compositionStatistics(JNIEnv&, const rgn::NavigationSourceCompositionStatistics&);
+
 }

@@ -4,6 +4,7 @@ package rgn.internal.jni.navigation.context;
 import java.util.Objects;
 import java.util.Optional;
 import rgn.internal.jni.navigation.plan.NativePlan;
+import rgn.internal.jni.navigation.session.NativeSession;
 import rgn.internal.jni.navigation.profile.NativeProfile;
 import rgn.internal.jni.support.NativeOwner;
 import rgn.movement.MovementWorld;
@@ -37,6 +38,16 @@ public final class NativeAgentRequest extends NativeOwner {
             leave();
         }
     }
+    public NativeAgentRequest planning(MovementWorld snapshot) {
+        Objects.requireNonNull(snapshot);
+        long handle = enter();
+        try {
+            planningValue(handle, snapshot);
+            return this;
+        } finally {
+            leave();
+        }
+    }
     public NativeAgentRequest from(State state) { return endpoint(state, Optional.empty(), false); }
     public NativeAgentRequest from(Domain domain, State state) {
         return endpoint(state, Optional.of(Objects.requireNonNull(domain)), false);
@@ -65,12 +76,26 @@ public final class NativeAgentRequest extends NativeOwner {
             leave();
         }
     }
+    public NativeSession.Build openSession(NativeSession.Revisions revisions,
+                                           NativeSession.Limits limits) {
+        Objects.requireNonNull(revisions);
+        Objects.requireNonNull(limits);
+        long handle = enter();
+        try {
+            return sessionValue(handle, revisions, limits);
+        } finally {
+            leave();
+        }
+    }
     @Override
     protected void destroy(long handle) {
         destroyValue(handle);
     }
     private static native void profileValue(long handle, NativeProfile profile);
     private static native void worldValue(long handle, MovementWorld world);
+    private static native void planningValue(long handle, MovementWorld snapshot);
+    private static native NativeSession.Build
+    sessionValue(long handle, NativeSession.Revisions revisions, NativeSession.Limits limits);
     private static native void endpointValue(long handle, State state, Optional<Domain> domain,
                                              boolean goal);
     private static native NativePlan.Build openValue(long handle, Revision revision,
