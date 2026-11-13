@@ -41,7 +41,7 @@ leur migration. Aucun backend de production sélectionnable ou mux FFM/JNI.
 L'essai ABI26 non qualifié reste au stash b4fde60a02a142a1d5426a5faf1cb0bd23f39e3c ;
 provenance dans docs/build.md. Ne pas le réappliquer aveuglément.
 
-#### Étape active — autorité JNI et raccord du graphe public
+#### Étape active — reprise après arrêt JNI et raccord du graphe public
 
 Le [raccord JNI Volume/profil/contexte/requête/plan statique](docs/build.md#jni-context-plan-owners)
 utilise maintenant NavigationBuilder::capture et les vrais propriétaires C++,
@@ -75,15 +75,20 @@ ce consumer incrémental et les réparations Ground/Volume/source hôte, 40/40
 catégories ciblées Windows/Linux avec régressions directes. Admission/reçus/suivi
 et le basculement public restent requis.
 
-**Prochaine action concrète : prolonger NativeSession par la vraie autorité C++**.
-Auditer admit/follow/execution/engagement/propose/acknowledge/interruption/pending,
-les consumers C/Java et les grants/PMR retenus par MovementExecution. La session
-possède déjà le planning et au plus une autorité native ; aucune classe Java
-ne doit recréer sa machine d'état. Documenter ownership, conversions, quotas,
-causes, publication et trois sources avant code. Même NativeOwner/Call,
-QueryScope/CallbackDispatch ; aucune capacité C empruntée. Qualifier commandes
-et reçus réels avant d'annoncer une session publique complète. Porter aussi
-registres custom, smoothing/suivi et DSL jusqu'à parité publique.
+L'[autorité JNI](docs/build.md#jni-execution-authority) raccorde désormais admission,
+commandes/reçus, interruption et captures natives, avec 30/30 catégories ciblées
+Windows/Linux et ancien consumer JNI2 qualifié. Le même owner possède planning
+et exécution ; suivre ce raccord sans recréer une autorité ou un protocole.
+
+**Prochaine action concrète : raccorder la reprise après arrêt au même noyau**.
+Auditer AgentPlanRequest::afterStop et NavigationSession::reanchorFromStop,
+NavigationStop, les observations fraîches et les connecteurs canoniques existants.
+Capturer la vraie preuve/les vrais modèles immédiatement via les owners JNI,
+sans reconstruction depuis un DTO ou prêt C. Documenter contrats/quotas/sources
+avant code, puis qualifier stop → nouveau planning → nouvelle admission avec
+mêmes builders, identités explicites et refus honnêtes. Aucun effet ou renouvellement
+implicite. Follow/smoothing/avoidance/coordination, registres custom et DSL public
+restent requis ; leurs capacités rejoindront ce même owner.
 Les registres intégrés JNI existent mais leurs extensions custom restent à migrer ;
 aucune factory isolée ne doit emprunter une capacité C temporaire.
 
@@ -116,93 +121,47 @@ Fondements à relire pour les détails nouveaux : [Oracle JNI](https://docs.orac
 [SWIG Java/directors](https://www.swig.org/Doc4.4/Java.html).
 Plusieurs pages Oracle ne constituent pas trois travaux indépendants.
 
-#### Action active — admission et autorité d'exécution JNI
+#### Action active — reprise après arrêt observé JNI
 
-U03/U04/U07/U14/U25. Le planning/réparation et les changements immuables sont
-raccordés au même noyau ; [contexte, décisions, sources, résultats et limites](docs/architecture.md#jni-physical-session)
-sont archivés avec leurs [preuves ciblées](docs/build.md#jni-physical-session).
-La prochaine dépendance est l'admission et les commandes de cette même session.
-Ne pas revenir à un wrapper C, reconstruire le profil ou copier une séquence
-pour produire une seconde autorité.
+U03/U04/U07/U14/U25. L'autorité, les grants et les captures natives sont raccordés ;
+[contexte/décisions/sources](docs/architecture.md#jni-execution-authority) et
+[preuves/limites](docs/build.md#jni-execution-authority) sont archivés. La preuve
+NativeStop possède le vrai NavigationStop ; NativeEngagement garde seulement le
+modèle et les faits de sa phase. Les terminaux de reprise restent à raccorder,
+pour fermer le cycle observé sans contrôleur parallèle ou chemin C temporaire.
 
-Auditer navigation/navigation.h, navigation/execution.h, navigation/session.cpp,
-les consumers transport/incremental_navigation.cpp et Java NavigationSession /
-MovementExecution. Le contrat approuvé reste : planifier/réparer ne remplace ni
-ne renouvelle une autorité engagée ; la fermeture refuse les effets ou commandes
-non résolus. Les grants référencés doivent rester possédés même après un échec
-post-commit ; la publication du graphe résultat Java n'est pas une autorisation
-d'effet hôte. Ne pas libérer un grant sur un simple statut terminal.
+Auditer navigation/navigation.h et les implémentations de AgentPlanRequest::afterStop,
+NavigationSession::reanchorFromStop/change, detail/stopped_observation.h, puis
+leurs consumers transport/Java. Le natif exige une observation fraîche et un
+état physique cohérent ; une nouvelle révision de monde demande le connecteur
+validé approprié. Un remesh sans mapping impose toujours un nouveau départ.
+L'anchor/action canonique et la stratégie restent explicites ; ne pas déduire
+une présence, un ancrage ou un range Volume fictif.
 
-Décider et documenter avant code le stockage des grants/PMR d'admission/suivi,
-les conversions observations/commandes/reçus/engagement et leur comptabilité,
-les accès empruntés pendant callback, les tableaux copiés et la première cause.
-Réutiliser les convertisseurs mouvement/plan et les mécanismes de support réels ;
-aucune liste de racines Java par consumer, aucun JNIEnv durable, aucun retry ou
-réémission implicite d'une commande incertaine. Conserver les unités et IDs exacts.
-Le nouveau portage doit exposer chaque refus/capacité honnêtement, sans interface
-publique aux méthodes factices ou accès à un owner C temporaire.
+Décider avant code la capture immédiate de NativeStop/NativeModel et de
+l'observation, l'ordre des mutations du builder, le transfert/retour de grant sur
+committed, les caps du connecteur et les diagnostics. Réutiliser les convertisseurs
+observation/révision/refus et NativeOwner/Call/readPeer/publishPeer, la PMR et les
+World actuels. Ne pas reconstituer un NavigationStop à partir de son Info Java.
+Une nouvelle admission possède une identité explicite ; aucune reprise implicite
+de l'ancien grant. Préserver la commande/autorité non résolue et les données hôtes.
 
-Fondements primaires relus le 13 novembre 2026 :
-[Oracle JNI design](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
-(références, threads, exceptions), [draft ISO shared_ptr](https://eel.is/c++draft/util.smartptr.shared)
-(dernier propriétaire), [C++ Core Guidelines RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii)
-(durée de vie et responsabilité). Ces trois travaux motivent le support ; préciser
-les décisions locales et leurs alternatives/limites après audit avant réalisation.
-Pas de nouvelle revue utilisateur pour ce raccord déjà autorisé.
-
-Décision locale après audit, avant code :
-
-- NativeSession conserve un unique grant d'exécution séparé du grant de planning,
-  avant le membre session pour sa destruction. admit prépare un grant possédé,
-  ne l'adopte que si committed, avant publication Java, même en cas de refus
-  post-commit. Contrôle fixe explicitement borné ; même PMR agrégée de session.
-  Identités d'exécution nulles refusées avant transfert, comme la frontière C.
-  Controls conserve son constructeur à trois longs ; admissionBytes lit le
-  contrôle natif par méthode additive. Ne pas casser le producteur/consumer
-  JNI2 pour exposer une taille (signature JNI exacte, [compatibilité des records
-  JLS](https://docs.oracle.com/javase/specs/jls/se25/html/jls-13.html#jls-13.4.27),
-  sizeof/ownership selon ISO et Core Guidelines cités plus bas).
-- Les méthodes execution/propose/acknowledge/interruption/pending délèguent à
-  cette même session C++. Aucun nouvel owner MovementExecution, état Java,
-  resoumission ou effet hôte automatique. Report/event/authority/issue et
-  MovementStatus/Refusal complets sont copiés. NativeExecution ne contient que
-  des valeurs : l'ancien DTO public de reçu/report perd des détails natifs ;
-  ne pas convertir par son Status appauvri ou annoncer une parité publique.
-- Les commandes copient candidate complet et stamps/flags exacts ; la session
-  conserve le modèle de la commande en attente. samplePending utilise le vrai
-  sampleMovement, sous grant d'inspection indépendant et scratch borné, sur la
-  commande ADVANCE du bon numéro et du monde courant. Aucun crédit d'exécution
-  renouvelé. Deux samples complets (contact/accélération compris), pas de courbe
-  Java. L'hôte applique atomiquement puis transmet son vrai reçu.
-- Engagement et stop sont des captures natives explicites à contrôle borné :
-  vrai MovementEngagement (modèle partagé, bounds sous quotas), vrai NavigationStop
-  scellé par le natif. Ni plan, monde ou grant retenu par ces preuves. Copie O(1),
-  métadonnées VM/allocateur et payload hôte exclus. Pas de reconstruction depuis
-  une observation Java forgeable. Le stop reste absent sans interruption appliquée.
-- Convertisseurs observation/révision/refus communs, optional effacés vérifiés,
-  IDs uint64 conservés. NativeOwner/Call/readPeer/publishPeer/QueryScope existants,
-  premier Throwable après résultat complet, Thread Java réelle, pas de JNIEnv
-  durable ni callbacks au nettoyage. Les valeurs pures ne créent aucune autorité.
-
-Alternatives écartées : wrapper C, mouvement appliqué depuis JNI, grant sur stack
-ou repris sur un statut plutôt que committed, seconde machine d'état Java,
-commande assimilée à un reçu, conversion via les DTO publics moins précis,
-preuve de stop reconstruite, capture conservant tous les inputs du plan.
-Follow/smoothing/avoidance/coordination et les registres qui les composent doivent
-encore rejoindre ce même owner ; ne pas créer de méthode factice en leur absence.
-
-Les trois sources primaires ci-dessus ont été reconsultées : Oracle pour les
-références/threads et la publication des exceptions, ISO pour les captures
-shared_ptr et leur dernier propriétaire, Core Guidelines pour RAII et grants
-possédés. Le protocole commande/reçu et les limites viennent du contrat C++
-existant, pas d'un nouvel algorithme proposé par le binding.
+Les trois fondements primaires restent
+[Oracle JNI design](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[draft ISO shared_ptr](https://eel.is/c++draft/util.smartptr.shared) et
+[C++ Core Guidelines RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii).
+Reconsulter les passages pertinents pour les nouveaux détails, puis inscrire ici
+la décision locale, alternatives/limites et sources avant réalisation ; pas de
+nouvelle validation utilisateur pour ce raccord déjà autorisé. Conserver les
+constructeurs/formats existants lors des ajouts JNI2 ; une vraie rupture publique
+nécessite son garde de compatibilité.
 
 Fixer avant exécution trois à cinq catégories explicites dans tools/test/DEVELOPMENT.md :
-admission sans effet, commandes/reçus exacts et interruption, planning/réparation
-pendant autorité existante sans remplacement, refus/causes/quotas/lifetimes et
-propriétaire/thread/fermeture. Choisir les régressions directement affectées par
-les convertisseurs réutilisés ; pas de campagne globale. Réutiliser arbres,
-libs/objets/classes/outils, javac -h séquentiel, aucun SDK ou profil brut nouveau.
+reprise réelle depuis une observation d'arrêt avec/sans connecteur, fraîcheur et
+identités, refus sous autorité ou stratégie incompatible, grants/caps/causes et
+captures fermées, puis consommateurs physiques Ground/Volume/source selon les
+capacités natives. Régressions directes seulement. Réutiliser arbres/libs/objets/
+classes/outils ; aucun SDK/rapport brut nouveau, javac -h séquentiel entre OS.
 
 #### Contrats de migration à appliquer
 

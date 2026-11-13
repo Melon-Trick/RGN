@@ -1,4 +1,12 @@
-<!-- Scope courant T172 P46 : execution JNI / preuves natives -->
+<!-- Scope courant T172 P46 : prochaine etape reprise observee JNI -->
+Autorite/commandes/recus et preuves natives : 30/30 categories ciblees archivees
+ dans docs/build.md#jni-execution-authority ; ne pas les relancer par defaut.
+Avant code : auditer afterStop/reanchorFromStop/observations/connecteurs du noyau,
+fixer les captures de vrais owners, grants, refus et trois sources dans objectif.md.
+Puis nommer trois a cinq categories et les seules regressions directement touchees.
+Pas de second automate, SDK copie, campagne generale ou preuve Java reconstruite.
+
+<!-- Scope qualifie T172 P46 : execution JNI / preuves natives -->
 Avant execution : testJniExecution{Composition,Contracts,Ownership,Resources,Consumers}Java.
 Vraie admission sans effets, propositions/recus du noyau, inconnus/doublons/permits
 et types effaces, intentions recovery distinctes du stop observe,
