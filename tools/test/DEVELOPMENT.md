@@ -1,3 +1,26 @@
+<!-- Scope qualifie T172 P46 : populations/index/queries et steering independent JNI -->
+Avant execution : testJniPopulation{Composition,Contracts,Ownership,Resources,Consumers}Java.
+Vrai NeighborSource et AvoidancePopulation, aliases PMR sans cycle/copie,
+observations/knowledge/politiques explicites, queries native count/requiredCount,
+absence de publication partielle, corps uint64/doubles, couverture/freshness,
+credits setup partages et grants de lecture explicites, Thread/scopes/erreurs.
+Consumer : vrai builder steering independent, parcours admis/refus natif sur
+acteur independant et continuation sans remplacer autorite/grant. Engagements/
+contingencies/permis coordonnes et autres terminaux restent requis en P46.
+Regressions directes : cinq JniSteeringExecution (memes suffixes) et cinq
+JniModelOwners (Creation,Captures,Physics,Resources,Diagnostics) pour les
+conversions observation/geometry communes. Aucun autre lot/campagne generale.
+Windows puis Linux, JDK25/-Xcheck:jni, javac -h sequentiel, rgn_java seul,
+generateFfm/configureNative kernel exclus ; objets/classes/arbres reutilises.
+Format CPP write/check/naming cible, Java format/tokens/idempotence/imports.
+Aucun SDK/archive/profil/exe de test natif nouveau ou writer runtime.
+Resultat : 30/30 categories distinctes, quinze par OS. Index 150/empty, closed
+AABB/uint64, publication atomique et credit setup non renouvele ; vrais parcours
+steering/continuation et projection contrainte. CPP 675 propres ; naming cinq
+TU/68 fichiers, zero diagnostic, modifies non parses [], 607 hors scope ; six Java
+format/tokens/idempotence/imports. Preuves : docs/build.md#jni-avoidance-population.
+Cooperation/custom sources/autres consumers et cutover public restent ouverts.
+
 <!-- Scope qualifie T172 P46 : terminaux steering/coasting/boundary JNI -->
 Avant execution : testJniSteeringExecution{Composition,Contracts,Ownership,Resources,Consumers}Java.
 Vrai builder et slot MovementExecution, six axes/callbacks natifs, composition,

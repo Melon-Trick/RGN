@@ -1,0 +1,417 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+package rgn;
+
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.OptionalLong;
+import java.util.concurrent.atomic.AtomicReference;
+import rgn.geometry.Bounds;
+import rgn.geometry.Vec3;
+import rgn.internal.jni.motion.avoidance.NativeAvoidance;
+import rgn.internal.jni.motion.avoidance.NativeNeighbors;
+import rgn.internal.jni.motion.avoidance.NativePopulation;
+import rgn.internal.jni.motion.steering.NativeInputs;
+import rgn.internal.jni.navigation.steering.NativeSteeringExecution;
+import rgn.internal.runtime.NativeLibrary;
+import rgn.movement.Observation;
+import rgn.movement.MovementRefusal;
+import rgn.movement.State;
+import rgn.support.Revision;
+import rgn.support.Status;
+
+/** Native index, resources and actual physical avoidance consumers; no Java spatial algorithm. */
+public final class JniPopulationContract {
+    private static final long BYTES = 1 << 20, WORK = 1000000, BODY = Long.MIN_VALUE + 42;
+    private static final Revision WORLD = new Revision(7, 2), FRAME = new Revision(99, 1),
+                                  POP = new Revision(Long.MIN_VALUE + 1, 3),
+                                  EXECUTION = new Revision(500, 1);
+    private static final Vec3 ZERO = new Vec3(0, 0, 0);
+    private static final NativeNeighbors.Limits LIMITS =
+        new NativeNeighbors.Limits(WORK, BYTES, BYTES, 512, 8, BYTES, BYTES);
+    private static final NativeNeighbors.QueryLimits QUERY =
+        new NativeNeighbors.QueryLimits(WORK, BYTES);
+    private static final NativePopulation.Settings SETTINGS =
+        new NativePopulation.Settings(1, 1, 1, 0, new Vec3(0, 0, 1), 1e-8, 1e-8, 1e-8);
+    private static void require(boolean value, String message) {
+        if (!value)
+            throw new AssertionError(message);
+    }
+    private static void expect(Class<? extends Throwable> type, Runnable action) {
+        try {
+            action.run();
+        } catch (Throwable error) {
+            if (type.isInstance(error))
+                return;
+            throw error;
+        }
+        throw new AssertionError("Expected " + type.getSimpleName());
+    }
+    private static Bounds bounds(double x, double y, double z, double radius) {
+        return new Bounds(new Vec3(x - radius, y - radius, z - radius),
+                          new Vec3(x + radius, y + radius, z + radius));
+    }
+    private static NativeNeighbors.Description description(Optional<Bounds> coverage) {
+        return new NativeNeighbors.Description(POP, FRAME, 0, 2, coverage);
+    }
+    private static NativeNeighbors.Description description() {
+        return description(Optional.of(bounds(0, 0, 0, 100)));
+    }
+    private static NativeNeighbors.Actor actor(long body, double x, boolean known) {
+        return new NativeNeighbors.Actor(
+            new Observation(body, WORLD, 1, 0,
+                            new State(new Vec3(x, 0, 0), ZERO, OptionalLong.empty(), 42),
+                            Optional.empty()),
+            bounds(x, 0, 0, .3),
+            known ? NativeNeighbors.Knowledge.LINEAR_VELOCITY
+                  : NativeNeighbors.Knowledge.POSITION_ONLY,
+            Optional.empty());
+    }
+    private static NativeNeighbors neighbors(NativeNeighbors.Build build) {
+        require(build.report().status() == Status.READY && build.report().failure().isEmpty(),
+                "index " + build.report());
+        return build.neighbors().orElseThrow();
+    }
+    private static NativePopulation prepared(NativePopulation.Build build) {
+        require(build.report().status() == Status.READY, "prepared " + build.report());
+        return build.population().orElseThrow();
+    }
+    private static NativeNeighbors.Query query(Bounds bounds) {
+        return new NativeNeighbors.Query(POP, FRAME, 1, bounds, OptionalLong.empty());
+    }
+    private static void unchanged(NativeNeighbors.QueryResult report, long[] actual,
+                                  long[] expected, Status status, NativeNeighbors.Detail detail) {
+        require(report.status() == status && !report.published() &&
+                    Arrays.equals(actual, expected) &&
+                    report.nativeResult().orElseThrow().detail() == detail,
+                "atomic refusal " + report);
+    }
+    private static void composition() {
+        var actors = new ArrayList<NativeNeighbors.Actor>();
+        for (int i = 0; i < 150; i++)
+            actors.add(actor(i == 0 ? BODY : i, i - 75, true));
+        try (var source = neighbors(NativeNeighbors.build(description(), actors, LIMITS))) {
+            require(source.inspect().statistics().actors() == 150 &&
+                        source.inspect().statistics().nodes() > 1,
+                    "real BVH");
+            actors.clear();
+            require(source.actor(149).orElseThrow().observation().body() == 149,
+                    "immutable owned observations");
+            var output = new long[160];
+            Arrays.fill(output, -91);
+            var result = source.query(query(bounds(0, 0, 0, 90)), output, QUERY);
+            var nativeResult = result.nativeResult().orElseThrow();
+            require(result.status() == Status.READY && result.published() &&
+                        nativeResult.count() == 150 && nativeResult.requiredCount() == 150 &&
+                        output[150] == -91,
+                    "all overlaps and untouched suffix " + result);
+            var found = new HashSet<Long>();
+            for (int i = 0; i < 150; i++)
+                found.add(output[i]);
+            require(found.size() == 150 && found.contains(0L) && found.contains(149L),
+                    "local index identities, no distance order promised");
+            var excluded = new NativeNeighbors.Query(POP, FRAME, 1, bounds(0, 0, 0, 90),
+                                                     OptionalLong.of(BODY));
+            result = source.query(excluded, output, QUERY);
+            require(result.nativeResult().orElseThrow().count() == 149, "uint64 body exclusion");
+            var edge = source.query(query(new Bounds(new Vec3(.3, -.3, -.3), new Vec3(.3, .3, .3))),
+                                    output, QUERY);
+            require(edge.status() == Status.READY && edge.nativeResult().orElseThrow().count() >= 1,
+                    "closed AABB touching boundary");
+            require(source.actor(150).isEmpty(), "out of range inspection absent");
+        }
+        try (var empty = neighbors(NativeNeighbors.build(description(), List.of(), LIMITS))) {
+            var result = empty.query(query(bounds(0, 0, 0, 1)), new long[0], QUERY);
+            require(result.status() == Status.READY &&
+                        result.nativeResult().orElseThrow().count() == 0,
+                    "actual empty index");
+        }
+    }
+    private static void contracts() {
+        var list = List.of(actor(BODY, 0, true), actor(-1, 3, false));
+        try (var source = neighbors(NativeNeighbors.build(description(), list, LIMITS))) {
+            var output = new long[] {71};
+            var original = output.clone();
+            unchanged(source.query(query(bounds(0, 0, 0, 10)), output, QUERY), output, original,
+                      Status.MEMORY_LIMIT, NativeNeighbors.Detail.OUTPUT_LIMIT);
+            var stale = new NativeNeighbors.Query(new Revision(POP.identity(), 4), FRAME, 1,
+                                                  bounds(0, 0, 0, 10), OptionalLong.empty());
+            unchanged(source.query(stale, output, QUERY), output, original, Status.STALE,
+                      NativeNeighbors.Detail.STALE);
+            var frame = new NativeNeighbors.Query(POP, new Revision(99, 2), 1, bounds(0, 0, 0, 10),
+                                                  OptionalLong.empty());
+            unchanged(source.query(frame, output, QUERY), output, original, Status.INVALID,
+                      NativeNeighbors.Detail.INCOMPATIBLE_FRAME);
+            unchanged(source.query(query(bounds(150, 0, 0, 1)), output, QUERY), output, original,
+                      Status.MISSING_DATA, NativeNeighbors.Detail.MISSING_COVERAGE);
+            var expired =
+                new NativeNeighbors.Query(POP, FRAME, 3, bounds(0, 0, 0, 10), OptionalLong.empty());
+            unchanged(source.query(expired, output, QUERY), output, original, Status.STALE,
+                      NativeNeighbors.Detail.STALE);
+            require(source.actor(1).orElseThrow().knowledge() ==
+                            NativeNeighbors.Knowledge.POSITION_ONLY &&
+                        source.actor(1).orElseThrow().reciprocalPolicy().isEmpty(),
+                    "unknown is not cooperative or known velocity");
+        }
+        try (var source =
+                 neighbors(NativeNeighbors.build(description(Optional.empty()), list, LIMITS))) {
+            var prepared = source.prepare(SETTINGS, BYTES);
+            require(prepared.report().detail() == NativeNeighbors.Detail.MISSING_COVERAGE &&
+                        prepared.population().isEmpty(),
+                    "missing coverage never empty space");
+        }
+        var duplicate = NativeNeighbors.build(
+            description(), List.of(actor(1, 0, true), actor(1, 2, true)), LIMITS);
+        require(duplicate.report().detail() == NativeNeighbors.Detail.DUPLICATE_BODY &&
+                    duplicate.neighbors().isEmpty(),
+                "native duplicate detection");
+        var base = actor(3, 0, false);
+        var forged = new NativeNeighbors.Actor(base.observation(), base.envelope(),
+                                               base.knowledge(), Optional.of(new Revision(4, 1)));
+        require(NativeNeighbors.build(description(), List.of(forged), LIMITS).report().status() ==
+                    Status.INVALID,
+                "unknown velocity cannot advertise reciprocity");
+    }
+    private static void ownership() throws Exception {
+        var source =
+            neighbors(NativeNeighbors.build(description(), List.of(actor(BODY, 0, true)), LIMITS));
+        var shared = neighbors(source.share(BYTES));
+        var population = prepared(source.prepare(SETTINGS, BYTES));
+        source.close();
+        shared.close();
+        var second = prepared(population.share(BYTES));
+        population.close();
+        require(second.inspect().statistics().actors() == 1 &&
+                    second.inspect().description().revision().equals(POP),
+                "prepared captures source and PMR after raw facade closes");
+        var failure = new AtomicReference<Throwable>();
+        Thread.ofVirtual()
+            .start(() -> {
+                try {
+                    second.inspect();
+                } catch (Throwable error) {
+                    failure.set(error);
+                }
+            })
+            .join();
+        require(failure.get() instanceof WrongThreadException, "Java Thread confinement");
+        second.close();
+        expect(IllegalStateException.class, second::inspect);
+        var virtual = new AtomicReference<Throwable>();
+        Thread.ofVirtual()
+            .start(() -> {
+                try (var index = neighbors(NativeNeighbors.build(
+                         description(), List.of(actor(BODY, 0, true)), LIMITS));
+                     var p = prepared(index.prepare(SETTINGS, BYTES))) {
+                    Thread.sleep(1);
+                    require(p.inspect().settings().equals(SETTINGS), "virtual owner snapshot");
+                } catch (Throwable error) {
+                    virtual.set(error);
+                }
+            })
+            .join();
+        require(virtual.get() == null, "virtual native owner " + virtual.get());
+    }
+    private static void resources() {
+        var actors = List.of(actor(BODY, 0, true));
+        for (var limits :
+             List.of(new NativeNeighbors.Limits(0, BYTES, BYTES, 8, 1, BYTES, BYTES),
+                     new NativeNeighbors.Limits(WORK, 0, BYTES, 8, 1, BYTES, BYTES),
+                     new NativeNeighbors.Limits(WORK, BYTES, 0, 8, 1, BYTES, BYTES),
+                     new NativeNeighbors.Limits(WORK, BYTES, BYTES, 0, 1, BYTES, BYTES),
+                     new NativeNeighbors.Limits(WORK, BYTES, BYTES, 8, 1, 0, BYTES),
+                     new NativeNeighbors.Limits(WORK, BYTES, BYTES, 8, 1, BYTES, 0))) {
+            var refused = NativeNeighbors.build(description(), actors, limits);
+            require(refused.neighbors().isEmpty() &&
+                        (refused.report().status() == Status.WORK_LIMIT ||
+                         refused.report().status() == Status.MEMORY_LIMIT),
+                    "bounded setup " + refused.report());
+        }
+        long exact;
+        try (var source = neighbors(NativeNeighbors.build(description(), actors, LIMITS))) {
+            exact = source.inspect().setupWork();
+            var output = new long[] {73};
+            for (var limits : List.of(new NativeNeighbors.QueryLimits(0, BYTES),
+                                      new NativeNeighbors.QueryLimits(WORK, 0))) {
+                var refusal = source.query(query(bounds(0, 0, 0, 1)), output, limits);
+                require(!refusal.published() && output[0] == 73 && refusal.nativeResult().isEmpty(),
+                        "query preflight cannot publish or invent measurement");
+            }
+            var measured = source.query(query(bounds(0, 0, 0, 1)), output, QUERY);
+            long exactQuery = 2 + measured.nativeResult().orElseThrow().statistics().work();
+            output[0] = 73;
+            var conversionRefusal =
+                source.query(query(bounds(0, 0, 0, 1)), output,
+                             new NativeNeighbors.QueryLimits(exactQuery, BYTES));
+            require(conversionRefusal.status() == Status.WORK_LIMIT &&
+                        !conversionRefusal.published() && output[0] == 73 &&
+                        conversionRefusal.nativeResult().orElseThrow().detail() ==
+                            NativeNeighbors.Detail.READY,
+                    "post-query conversion refuses atomically without rewriting native result");
+            require(source.inspect().setupWork() == exact,
+                    "read grants do not debit or reset setup");
+            var refused = source.prepare(
+                new NativePopulation.Settings(1, 1, .01, 0, new Vec3(0, 0, 1), 0, 0, 0), BYTES);
+            require(refused.report().status() == Status.INVALID, "native radius settings");
+        }
+        try (var source = neighbors(NativeNeighbors.build(
+                 description(), actors,
+                 new NativeNeighbors.Limits(exact, BYTES, BYTES, 512, 8, BYTES, BYTES)))) {
+            require(source.prepare(SETTINGS, BYTES).report().status() == Status.WORK_LIMIT,
+                    "setup grant is exact and cumulative");
+            try (var share = neighbors(source.share(BYTES))) {
+                require(share.prepare(SETTINGS, BYTES).report().status() == Status.WORK_LIMIT &&
+                            share.inspect().setupWork() == exact,
+                        "sharing cannot renew exhausted setup grant");
+            }
+        }
+    }
+    private static void consumers() {
+        for (boolean blocked : List.of(false, true)) {
+            var actorList = List.of(actor(BODY, 0, true), actor(-1, blocked ? .4 : 20, false));
+            var source = neighbors(NativeNeighbors.build(description(), actorList, LIMITS));
+            var population = prepared(source.prepare(SETTINGS, BYTES));
+            source.close();
+            try (population; var registry = JniSteeringExecutionContract.registry();
+                 var profile = JniSteeringExecutionContract.profile(Optional.empty(), true);
+                 var model = JniSteeringExecutionContract.model()) {
+                var driver = JniSteeringExecutionContract.driver(false);
+                var input = JniSteeringExecutionContract.direct("rgn.seek", driver.current);
+                var built = NativeSteeringExecution.create(
+                    profile, registry, model, new JniSteeringExecutionContract.World(),
+                    new NativeSteeringExecution.Attempt(driver.current, 1, EXECUTION,
+                                                        Optional.empty(), input),
+                    new NativeSteeringExecution.Limits(WORK, BYTES, BYTES),
+                    new NativeInputs.Limits(16, 4096, BYTES, BYTES),
+                    new NativeAvoidance.Independent(population, 0, true, Optional.empty()));
+                if (blocked)
+                    require(built.execution().isEmpty() &&
+                                built.report().status() == Status.UNSUPPORTED &&
+                                built.report().preparation().orElseThrow().refusal() ==
+                                    MovementRefusal.COVERAGE,
+                            "independent overlapping body lacks a separation certificate " +
+                                built.report());
+                else
+                    try (var execution = JniSteeringExecutionContract.owner(built)) {
+                        population.close();
+                        JniExecutionContract.begin(execution, driver);
+                        JniExecutionContract.finish(execution, driver);
+                        require(driver.effects > 1, "real motion after borrowed population closes");
+                    }
+            }
+        }
+    }
+    private static NativePopulation refreshed(Observation self) {
+        var peer = actor(-1, 20, false);
+        var observed = new Observation(peer.observation().body(), WORLD, 1, self.time(),
+                                       peer.observation().state(), Optional.empty());
+        var current =
+            new NativeNeighbors.Actor(self, bounds(self.state().position().x(), 0, 0, .3),
+                                      NativeNeighbors.Knowledge.LINEAR_VELOCITY, Optional.empty());
+        var next = new NativeNeighbors.Actor(observed, peer.envelope(), peer.knowledge(),
+                                             Optional.empty());
+        var info =
+            new NativeNeighbors.Description(new Revision(POP.identity(), 4), FRAME, self.time(),
+                                            self.time() + 2, description().coverage());
+        try (var source = neighbors(NativeNeighbors.build(info, List.of(current, next), LIMITS))) {
+            return prepared(source.prepare(SETTINGS, BYTES));
+        }
+    }
+    private static void continuation() {
+        var source = neighbors(NativeNeighbors.build(
+            description(), List.of(actor(BODY, 0, true), actor(-1, 20, false)), LIMITS));
+        try (source; var population = prepared(source.prepare(SETTINGS, BYTES));
+             var registry = JniSteeringExecutionContract.registry();
+             var profile = JniSteeringExecutionContract.profile(Optional.empty(), true);
+             var model = JniSteeringExecutionContract.model()) {
+            var driver = JniSteeringExecutionContract.driver(false);
+            var inputs = new NativeInputs.Limits(16, 4096, BYTES, BYTES);
+            var built = NativeSteeringExecution.create(
+                profile, registry, model, new JniSteeringExecutionContract.World(),
+                new NativeSteeringExecution.Attempt(
+                    driver.current, 1, EXECUTION, Optional.of(new Revision(800, 1)),
+                    JniSteeringExecutionContract.direct("rgn.seek", driver.current)),
+                new NativeSteeringExecution.Limits(WORK, BYTES, BYTES), inputs,
+                new NativeAvoidance.Independent(population, 0, true, Optional.empty()));
+            try (var execution = JniSteeringExecutionContract.owner(built)) {
+                JniExecutionContract.begin(execution, driver);
+                for (int i = 0; execution.frontier().isEmpty() && i < 8; i++) {
+                    var command =
+                        JniExecutionContract.command(execution.propose(driver.current, .25));
+                    execution.acknowledge(JniExecutionContract.apply(execution, driver, command));
+                }
+                var confirmed = execution.frontier().orElseThrow();
+                var before = execution.resources().work();
+                try (var current = refreshed(confirmed)) {
+                    var next = execution.continueWith(
+                        model,
+                        new NativeSteeringExecution.Next(
+                            confirmed, 1, Optional.empty(),
+                            JniSteeringExecutionContract.direct("rgn.seek", confirmed)),
+                        inputs,
+                        new NativeAvoidance.Independent(current, 0, true, Optional.empty()));
+                    require(next.report().status() == Status.READY && next.report().committed() &&
+                                next.report().totalWork() > before,
+                            "actual refreshed population continuation " + next.report());
+                    current.close();
+                    var transition = JniExecutionContract.command(next.outcome());
+                    execution.acknowledge(
+                        JniExecutionContract.apply(execution, driver, transition));
+                    JniExecutionContract.finish(execution, driver);
+                }
+            }
+        }
+    }
+    private static void velocityPlane() {
+        try (var source = neighbors(NativeNeighbors.build(
+                 description(), List.of(actor(BODY, 0, true), actor(-1, 20, false)), LIMITS));
+             var population = prepared(source.prepare(SETTINGS, BYTES));
+             var registry = JniSteeringExecutionContract.registry();
+             var profile = JniSteeringExecutionContract.profile(Optional.empty(), true);
+             var model = JniSteeringExecutionContract.model()) {
+            var driver = JniSteeringExecutionContract.driver(false);
+            var built = NativeSteeringExecution.create(
+                profile, registry, model, new JniSteeringExecutionContract.World(),
+                new NativeSteeringExecution.Attempt(
+                    driver.current, 1, EXECUTION, Optional.empty(),
+                    JniSteeringExecutionContract.direct("rgn.seek", driver.current)),
+                new NativeSteeringExecution.Limits(WORK, BYTES, BYTES),
+                new NativeInputs.Limits(16, 4096, BYTES, BYTES),
+                new NativeAvoidance.Independent(
+                    population, 0, true,
+                    Optional.of(new NativeAvoidance.VelocityPlane(new Vec3(1, 0, 0), 0, 0))));
+            try (var execution = JniSteeringExecutionContract.owner(built)) {
+                require(built.report()
+                                .preparation()
+                                .orElseThrow()
+                                .avoidedVelocity()
+                                .orElseThrow()
+                                .x() == 0,
+                        "native projection retains literal zero residual plane");
+                JniExecutionContract.begin(execution, driver);
+                JniExecutionContract.finish(execution, driver);
+                require(driver.current.state().position().equals(ZERO),
+                        "host actually applies the plane-constrained phase");
+            }
+        }
+    }
+    public static void main(String[] args) throws Exception {
+        NativeLibrary.load(Path.of(args[0]));
+        switch (args[1]) {
+        case "composition" -> composition();
+        case "contracts" -> contracts();
+        case "ownership" -> ownership();
+        case "resources" -> resources();
+        case "consumers" -> {
+            consumers();
+            continuation();
+            velocityPlane();
+        }
+        default -> throw new IllegalArgumentException(args[1]);
+        }
+        System.out.println("JNI population " + args[1] + " passed");
+    }
+}

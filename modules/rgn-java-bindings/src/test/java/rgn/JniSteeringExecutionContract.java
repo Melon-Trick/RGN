@@ -88,16 +88,16 @@ public final class JniSteeringExecutionContract {
     private static State state(Vec3 position, Vec3 velocity) {
         return new State(position, velocity, OptionalLong.empty(), 42);
     }
-    private static ExecutionDriver driver(boolean passive) {
+    static ExecutionDriver driver(boolean passive) {
         return new ExecutionDriver(BODY, WORLD, state(ZERO, passive ? X : ZERO));
     }
-    private static NativeRegistry registry() {
+    static NativeRegistry registry() {
         return NativeRegistry
             .create(new NativeRegistry.Setup(16, 4096, BYTES, BYTES, BYTES, WORK, BYTES))
             .registry()
             .orElseThrow();
     }
-    private static NativeModel model() {
+    static NativeModel model() {
         return (NativeModel)NativeModel
             .declared(MODEL, JniModelOwnersContract.description(false), null,
                       new NativeModel.CreationLimits(BYTES, BYTES, BYTES, WORK))
@@ -107,7 +107,7 @@ public final class JniSteeringExecutionContract {
     private static NativeProfile profile(Optional<NativeChoice> choice) {
         return profile(choice, false);
     }
-    private static NativeProfile profile(Optional<NativeChoice> choice, boolean avoidance) {
+    static NativeProfile profile(Optional<NativeChoice> choice, boolean avoidance) {
         var settings = new NavigationSections.SteeringSettings(
             new Steering.Settings(1, 100, 0, 2, OptionalDouble.empty(),
                                   new Steering.PredictionSettings(2, OptionalDouble.of(10)),
@@ -150,7 +150,7 @@ public final class JniSteeringExecutionContract {
             passive ? new Steering.Drive("rgn.coast", epoch, new Steering.Coast()) : null,
             OptionalDouble.empty(), null, null, null, null, COMPOSITION);
     }
-    private static NativeInputs.Composition direct(String key, Observation observed) {
+    static NativeInputs.Composition direct(String key, Observation observed) {
         return new NativeInputs.Composition(
             composition(key, new Steering.Epoch(FRAME, observed.time()), false));
     }
@@ -163,7 +163,7 @@ public final class JniSteeringExecutionContract {
             new NativeSteeringExecution.Attempt(observed, 1, EXECUTION, permit, input), limits,
             conversion);
     }
-    private static NativeSteeringExecution owner(NativeSteeringExecution.Build build) {
+    static NativeSteeringExecution owner(NativeSteeringExecution.Build build) {
         require(build.report().status() == Status.READY && build.report().committed() &&
                     build.report().failure().isEmpty(),
                 "phase " + build.report());
@@ -174,9 +174,9 @@ public final class JniSteeringExecutionContract {
                     build.execution().isEmpty(),
                 "refusal " + expected + " " + build.report());
     }
-    private static final class World implements NativeWorldBindings.Provider,
-                                                NativeWorldBindings.SteeringHost,
-                                                NativeWorldBindings.CoastingHost {
+    static final class World implements NativeWorldBindings.Provider,
+                                        NativeWorldBindings.SteeringHost,
+                                        NativeWorldBindings.CoastingHost {
         boolean coast = true, boundary = true, blocked, overdraw, staleFrame;
         int checks, coasts, boundaries, resolves;
         QueryContext borrowed;

@@ -16995,3 +16995,70 @@ stashes et test/integrations/foxglove préservés.
 Évitement/coordination, recherche custom, autres terminaux et basculement public
 cohérent des factories/DSL restent requis. JNI2/C25 restent additifs ; ce lot est
 un raccord interne qualifié, pas un SDK complet. P46 reste ouvert, total **17/22**.
+
+<a id="jni-avoidance-population"></a>
+## Populations, requêtes et steering indépendant JNI
+
+T172/P46, 13 novembre 2026. [Contrats, ownership et trois travaux primaires](architecture.md#jni-avoidance-population).
+**30/30 catégories distinctes passent**, quinze par OS sous JDK25/-Xcheck:jni :
+cinq Population, cinq SteeringExecution et cinq ModelOwners, composant modifié
+et régressions directes. Aucun test global, Studio/Paper ou nouvel algorithme.
+
+Les preuves utilisent le vrai index C++ : 150 observations, chemin de query à
+plus de 64 acteurs, index vide, AABB fermée au contact, exclusion d'un body uint64,
+indices locaux sans ordre de distance, compteurs natifs et suffixe non modifié.
+La liste d'entrée peut être vidée après publication. Position seule reste une
+connaissance distincte ; annoncer une politique réciproque avec cette connaissance
+est refusé. Doublon, révision/frame/temps périmés, coverage absente ou insuffisante
+restent les motifs natifs. L'absence de couverture ne devient pas un espace vide.
+
+Sous OUTPUT_LIMIT, work/mémoire insuffisants ou refus de fraîcheur, le long[]
+initial reste intact. Un témoin réserve exactement conversion initiale + query
+native, puis refuse le dernier débit de publication : le résultat natif reste
+READY, le rapport global WORK_LIMIT/published=false et le tableau est inchangé.
+Préflight refusé n'invente pas de résultat natif. Budget setup exact puis prepare
+refusée, partage après cet épuisement puis nouvelle prepare encore refusée ; les
+lectures à grant explicite ne débitent ni ne remettent à zéro ce setup.
+
+Les aliases raw/prepared survivent aux fermetures de leurs façades source et
+préservent index, réglages, métadonnées et PMR. Fermeture répétée, owner fermé,
+mauvais Thread et Thread virtuel après suspension sont exercés. Caps handle,
+acteurs/input/payload retenu/agrégé et paramètres de rayon restent des refus.
+Le reader de phase emprunte une véritable population, jamais un handle C/FFM.
+
+Le consumer steering exécute une phase réellement admise avec un acteur
+indépendant distant. Sa population peut fermer avant les effets ; le slot natif
+ne la retient pas. Un acteur indépendant superposé conserve le refus natif exact
+UNSUPPORTED/COVERAGE, sans retirer ou contourner la certification. Le premier
+assert de fixture attendait REFUSED ; seule cette attente a été corrigée après
+inspection du contrat natif. Une continuation à frontière retenue reçoit une
+population fraîche correspondant à l'observation confirmée, conserve autorité et
+crédit cumulatif, puis exécute transition/arrivée. Un plan de vitesse à résidu
+zéro est réellement projeté et appliqué par l'hôte. Les vieux terminaux sans
+input conservent les mêmes méthodes et signatures JNI ; leurs régressions passent.
+
+Commandes : `:rgn-java-bindings:testJni{Population,SteeringExecution}{Composition,Contracts,Ownership,Resources,Consumers}Java`
+et `testJniModelOwners{Creation,Captures,Physics,Resources,Diagnostics}Java` dans ce
+module, `--offline --console=plain --continue '-Prgn.jobs=2'`, exclusions
+`-x :rgn-java-bindings:generateFfm -x :rgn-kernel:configureNative`. Linux ajoute
+`--no-daemon --project-cache-dir build/gradle/root/cache`. Windows puis Linux,
+javac -h séquentiel, rgn_java seul ; builds/objets/libs/classes et outils réutilisés.
+Pas de SDK, archive, profil, exécutable natif de test ou writer runtime ajouté.
+Complément Resources après ajout du plafond d'acteurs nul : cette seule catégorie
+est rejouée sur chaque OS, sans l'ajouter au décompte. Gradle Windows a relancé
+inutilement main/JNI après le changement de plateforme ; Linux utilise javac/JVM
+directs, une seule fixture contre les classes/JAR/bibliothèque conservés. Aucun
+changement de code main ou nouvelle qualification générale déduit de ce replay.
+
+Qualité : clang-format22.1.8 write/check, **675** C++ propres ; six Java vérifiés
+format/tokens/idempotence/imports. Naming sur **cinq TU**, **68 fichiers parsés**,
+zéro diagnostic, **modifiés non parsés []**, **607 autres hors scope**, depuis
+commandes CMake Linux et headers finaux. Scope DB réutilisée et JSON consommé en
+mémoire. Aucune mesure CPU/RSS revendiquée. steering.txt utilisateur, licences,
+worktrees, stashes et test/integrations/foxglove préservés.
+
+Limites : fixture cuboïde/orientation constants et modèle physique connu ; aucune
+qualification générale de sweeps tournants, acteurs imprévisibles hors bornes,
+arrivée ORCA ou coopération. Sources NeighborSource custom, engagements,
+contingencies/permis coordonnés, autres consumers et cutover factories/DSL public
+restent requis. JNI2/C25 additifs ; P46 reste ouvert, backlog **17/22**.

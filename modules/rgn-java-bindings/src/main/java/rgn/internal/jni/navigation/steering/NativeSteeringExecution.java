@@ -7,6 +7,7 @@ import java.util.OptionalLong;
 import rgn.geometry.Vec3;
 import rgn.internal.jni.motion.steering.NativeInputs;
 import rgn.internal.jni.motion.steering.NativeRegistry;
+import rgn.internal.jni.motion.avoidance.NativeAvoidance;
 import rgn.internal.jni.movement.NativeEngagement;
 import rgn.internal.jni.navigation.execution.NativeExecution;
 import rgn.internal.jni.navigation.execution.NativeStop;
@@ -70,6 +71,15 @@ public final class NativeSteeringExecution extends NativeOwner implements Native
                            Objects.requireNonNull(attempt), Objects.requireNonNull(limits),
                            Objects.requireNonNull(inputs));
     }
+    public static Build create(NativeProfile profile, NativeRegistry registry, MovementModel model,
+                               MovementWorld world, Attempt attempt, Limits limits,
+                               NativeInputs.Limits inputs, NativeAvoidance.Independent avoidance) {
+        return createAvoidingValue(Objects.requireNonNull(profile),
+                                   Objects.requireNonNull(registry), Objects.requireNonNull(model),
+                                   Objects.requireNonNull(world), Objects.requireNonNull(attempt),
+                                   Objects.requireNonNull(limits), Objects.requireNonNull(inputs),
+                                   Objects.requireNonNull(avoidance));
+    }
     /** Same grant, immutable configuration and actual authority. A committed transition stays pending. */
     public Continued continueWith(MovementModel model, Next next, NativeInputs.Limits inputs) {
         Objects.requireNonNull(model);
@@ -78,6 +88,19 @@ public final class NativeSteeringExecution extends NativeOwner implements Native
         long handle = enter();
         try {
             return continueValue(handle, model, next, inputs);
+        } finally {
+            leave();
+        }
+    }
+    public Continued continueWith(MovementModel model, Next next, NativeInputs.Limits inputs,
+                                  NativeAvoidance.Independent avoidance) {
+        Objects.requireNonNull(model);
+        Objects.requireNonNull(next);
+        Objects.requireNonNull(inputs);
+        Objects.requireNonNull(avoidance);
+        long handle = enter();
+        try {
+            return continueAvoidingValue(handle, model, next, inputs, avoidance);
         } finally {
             leave();
         }
@@ -189,6 +212,14 @@ public final class NativeSteeringExecution extends NativeOwner implements Native
                                             NativeInputs.Limits inputs);
     private static native Continued continueValue(long handle, MovementModel model, Next next,
                                                   NativeInputs.Limits inputs);
+    private static native Build createAvoidingValue(NativeProfile profile, NativeRegistry registry,
+                                                    MovementModel model, MovementWorld world,
+                                                    Attempt attempt, Limits limits,
+                                                    NativeInputs.Limits inputs,
+                                                    NativeAvoidance.Independent avoidance);
+    private static native Continued continueAvoidingValue(long handle, MovementModel model,
+                                                          Next next, NativeInputs.Limits inputs,
+                                                          NativeAvoidance.Independent avoidance);
     private static native Optional<Observation> frontierValue(long handle);
     private static native Resources resourcesValue(long handle);
     private static native NativeExecution.Result executionValue(long handle);

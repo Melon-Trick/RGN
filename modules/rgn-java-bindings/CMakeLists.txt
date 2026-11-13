@@ -20,6 +20,10 @@ add_library(rgn_java_jni OBJECT
     src/main/cpp/jni/geometry/values.cpp src/main/cpp/jni/geometry/operations.cpp
     src/main/cpp/jni/geometry/rotation.cpp src/main/cpp/jni/motion/controls.cpp
     src/main/cpp/jni/motion/steering/choice.cpp
+    src/main/cpp/jni/motion/avoidance/values.cpp
+    src/main/cpp/jni/motion/avoidance/neighbors.cpp
+    src/main/cpp/jni/motion/avoidance/query.cpp
+    src/main/cpp/jni/motion/avoidance/population.cpp
     src/main/cpp/jni/motion/steering/detail/guards.cpp
     src/main/cpp/jni/motion/steering/detail/input_source.cpp
     src/main/cpp/jni/motion/steering/detail/request.cpp

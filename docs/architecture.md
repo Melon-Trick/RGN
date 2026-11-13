@@ -9888,3 +9888,68 @@ utilise enveloppe continue, corps, contact et actuation, pas deux points seuls.
 Évitement/coordination, recherche custom, autres terminaux et cutover public du
 DSL/factories restent requis. Ce raccord interne n'est pas un SDK public complet.
 [Qualifications ciblées et limites](build.md#jni-steering-execution).
+
+<a id="jni-avoidance-population"></a>
+## Voisinage, population préparée et steering indépendant JNI
+
+T172/P46, U02/U03/U04/U06/U07/U14/U25. NativeNeighbors et NativePopulation
+respectent les deux contrats C++ NeighborSource et AvoidancePopulation. Le
+premier contient les observations immuables et leur vrai index ; le second
+contient les réglages préparés et partage cet index. Les descriptions, boîtes,
+observations, connaissance de vitesse et politique réciproque explicite sont
+copiées par les convertisseurs communs, sans tri/détection de voisins Java.
+Coverage absente reste une absence de couverture, pas un monde vide.
+
+SourceState possède crédit de setup, OwnerMemory puis vrai NeighborSource détruit
+avant son PMR. Seul un shared_ptr alias sur SourceState est donné aux consumers ;
+le contrôle original alloué par le builder n'échappe pas sans son upstream.
+PopulationPeer possède le vrai AvoidancePopulation et son SourceState. SourceState
+ne possède aucune population préparée : pas de boucle d'ownership. Les aliases
+et weak aliases utilisent le contrôle standard de SourceState ; l'index original
+et son quota se retirent avant l'upstream. Partage O(1), sans copie de graphe ni
+répertoire de racines. NativeOwner/readPeer/publishPeer restent les seuls scopes.
+
+La construction borne contrôles fixes, input, acteurs/feuilles, payload retenu et
+PMR agrégé. Les contrôles shared_ptr/allocateur et données VM/hôte sont exclus
+explicitement. Préparer plusieurs populations, même via un autre alias, consomme
+le même crédit setup ; partager ne le renouvelle pas. Un alias de lecture reste
+possible après épuisement du setup et ne rend pas une préparation à nouveau valide.
+Statistiques natives et compteurs de conversion/owner sont distincts, sans mesure
+fabriquée avant entrée du builder. Publication du graphe résultat atomique.
+
+Chaque query reçoit un grant de lecture et un cap temporaire explicitement
+fournis, séparés du setup. Les indices sont locaux à la révision, sans ordre de
+distance promis. Population/frame/temps/enveloppe fermée/exclusion sont transmis
+à NeighborSource::query ; count, requiredCount et statistiques restent natifs.
+Le buffer size_t natif ne peut pas aliaser un long[] JVM. Pour C slots et K
+résultats, l'adaptateur utilise O(C+K) travail et O(C) scratch borné, en plus de la
+query native et des coûts VM. Il construit le résultat complet avant copie du
+préfixe ; tout refus rapporté laisse le tableau Java intact. Un manque de crédit
+après READY natif reste un refus de publication, sans réécrire le résultat natif.
+Les alias n'ajoutent pas de mémoire permanente par agent/query.
+
+NativeAvoidance.Independent est un input de phase explicitement sans engagements,
+contingencies ou permis coordonné. Il transmet population, selfIndex, attestation
+du hull continu et plan de vitesse optionnel au vrai AvoidancePhaseInput. Les
+terminaux build/continue de steering l'empruntent pendant la préparation seulement.
+L'exécution ne retient pas la population, ni un nouveau grant/owner. Une continuation
+nécessite une population fraîche correspondant exactement à l'observation confirmée.
+Les points d'entrée JNI précédents gardent leurs signatures ; les variantes
+évitement sont additives, avec helpers de préparation/publication communs.
+
+Alternatives écartées : index copié par agent, source PMR sortie seule, cycle
+source/population, pointeur C/FFM comme identité native, buffer partiellement écrit,
+coopération inférée d'un owner et API générique promettant les engagements non
+raccordés. Trois travaux primaires indépendants reconsultés le 13 novembre 2026 :
+[Oracle JNI design](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+(scopes/références/signatures), [draft ISO shared_ptr](https://eel.is/c++draft/util.smartptr.shared)
+(aliases, contrôles et destruction), [C++ Core Guidelines RAII/interfaces](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii)
+(durées de vie et séparation des contrats). Aucun calcul BVH/ORCA du kernel modifié.
+
+Limites : les façades JNI restent confinées au Thread Java propriétaire ; leur
+partage ne prouve pas une extension hôte thread-safe. Le contrôle indépendant
+repose sur les hypothèses natives de complétude, horizon et bornes de déplacement,
+sans spawn inobservé. Il ne prouve ni arrivée ORCA générale ni coopération. Les
+sources NeighborSource custom, engagements/contingencies/permis coordonnés, autres
+consumers et cutover public du DSL restent à raccorder avant parité P46 complète.
+[Qualification ciblée](build.md#jni-avoidance-population).
