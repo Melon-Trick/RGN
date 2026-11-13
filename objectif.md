@@ -43,14 +43,20 @@ provenance dans docs/build.md. Ne pas le réappliquer aveuglément.
 
 #### Étape active — contextes JNI et raccord du graphe public
 
-**Prochaine action concrète : faire consommer NativeProfile par le vrai
-NavigationContextBuilder**, puis agents/plans/sessions/engagements et suivi.
-Lire ses dépendances C++ et les consumers C/Java existants avant de choisir le
-prochain propriétaire à porter. Examiner géométries Ground/Volume/providers,
-sources physiques, mondes/observations et registres statiques/incrémentaux/
-steering/smoothing/avoidance. Porter les vrais owners nécessaires, pas des prêts
-Rgn* ni des copies DTO servant à recalculer. Le graphe Ground/Volume/mixte et les
-registres personnalisés restent requis même si une première tranche est ciblée.
+Le [raccord JNI Volume/profil/contexte/requête/plan statique](docs/build.md#jni-context-plan-owners)
+utilise maintenant NavigationBuilder::capture et les vrais propriétaires C++,
+avec grant/PMR possédés par le plan et séquences physiques copiées. Ses 30/30
+catégories ciblées ne qualifient pas les terminaux publics ou l'admission.
+
+**Prochaine action concrète : porter le propriétaire Ground et son sampler dans
+le même NativeContext**, puis la composition Ground/Volume et les providers,
+sources physiques et registres personnalisés ; réutiliser NativeAgentRequest et
+NativePlan sans nouveau protocole, grants ou duplication de recherche. Lire les
+contrats géométriques/samplers et leurs consumers C/Java avant de coder, documenter
+les captures et limites avec trois sources. Porter ensuite sessions et autorité
+existantes, admission/suivi/smoothing et DSL jusqu'à parité publique. Les registres
+intégrés JNI existent mais leurs extensions custom restent à migrer ; aucune
+bascule de factory isolée ne doit emprunter une capacité C temporaire.
 
 Les inputs des contextes capturent les snapshots C++ par le protocole commun,
 avec owned geometry/model/profile/registry et callbacks auprès de leurs vrais

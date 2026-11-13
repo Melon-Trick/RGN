@@ -8811,3 +8811,70 @@ Sources primaires relues le 13 novembre 2026 :
 [C++ Core Guidelines R.1/R.20/R.21](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii)
 (RAII et choix explicite unique/shared). Ce sont trois travaux indépendants ;
 ils motivent les contrats, ils ne remplacent pas la qualification du code.
+
+
+<a id="jni-context-plan-owners"></a>
+## Chaîne JNI de contexte et plan statique
+
+T172/P46, U03/U04/U07/U14/U25. Le portage utilise NavigationBuilder::capture,
+NavigationContext::agent, AgentPlanRequest et NavigationPlan existants. Le kernel
+ne change pas et Java ne réimplémente aucune recherche/préparation. Le contexte
+Volume est raccordé aux profils et aux modèles JNI déjà possédés. Les classes
+internes restent organisées par rôle : navigation/search, context, profile, plan ;
+les valeurs diagnostiques communes sont à la racine navigation.
+
+NativeRegistries possède les deux vrais registres intégrés statique/repair,
+explicitement fournis au contexte. Les clés A*/Dijkstra restent celles du profil ;
+un nom absent est refusé, sans fallback. Le contexte partage les registres et le
+Volume réels, copie les variantes sous quota input puis sous capture native.
+share() partage ce même snapshot en O(1), sans reconstruction de géométrie ou
+maps par agent ; statistiques de capture héritées, work de partage nul. Le coût
+de dernier-owner/allocateur et les données héritées restent séparés.
+
+NativeAgentRequest contient le vrai AgentPlanRequest. usingProfile capture les
+snapshots au setter sous readPeer ; in capture le World JNI existant ; from/goal
+copient états et tags. Il ne conserve ni NativeProfile/NativeContext fermables
+Java ni une liste de racines. Le World conserve ses propres callbacks par JavaVM/
+GlobalReference, jamais JNIEnv. Échec de capture avant mutation, précédent world
+conservé jusqu'à publication des deux références natives. Requête réutilisable ;
+ce n'est pas encore le builder public de profils et son protocole de seal.
+
+open crée PlanPeer avec copie O(1) de la requête et de ses shared owners, World,
+WorkBudget cumulatif, QuotaResource puis NavigationPlan. Leur ordre de destruction
+est contractualisé dans le header : plan avant resource/grant/inputs. Une fois
+ouvert, le plan survit aux fermetures des façades sources et aux nouvelles mutations
+de la requête. Un advance utilise le grant existant ; aucun reset/renouvellement.
+Le wrapper World est réinitialisé pour ses seuls diagnostics d'opération, pas le
+budget, le monde ou l'état de plan. Les mêmes inputs sont sérialisés par Call ;
+le partage ne déclare pas les callbacks hôtes thread-safe.
+
+report/advance/cancel renvoient snapshots et codes spécifiques natifs, statistiques
+recherche/séquence, work total et mémoire PMR actuelle/pic. sequence et phase
+copient les vrais candidats préparés en taille fixe, sans nouveau modèle caché
+ou effet hôte. Une observation copiée ne certifie pas sa validité future et
+n'autorise aucune actuation. Ouverture READY signifie owner ouvert, avec phase
+PLANNING explicite ; seule la préparation terminée produit une phase READY.
+Cause hôte conservée jusqu'au résultat complet, sous Call/publishPeer commun ;
+les refus PMR sont distingués des allocations système. Aucun wire fictif.
+
+Les caps peer, input, capture et payload plan sont distincts des quotas de chaque
+service du profil. Les registres intégrés ont cardinalité fixe ; leur contrôle
+sizeof est rapporté, maps/noms std::allocator, contrôles shared_ptr, JVM/hôte et
+métadonnées d'allocateur restent hors compteurs PMR, sans prétention de RSS.
+Le token SourceRevision des requêtes conserve aussi zéro : c'est le contrat du
+kernel et de l'ancien terminal C ; ne pas en déduire une validation universelle
+de provenance non nulle comme celle exigée pour les sources géométriques.
+
+Alternatives écartées : anciens prêts RgnPlan/RgnNavigationContext, replay de
+façades Java à open, grant stack dont la durée de vie expire, budget neuf par
+advance, registres recréés par agent et implémentation partielle d'interfaces
+publiques. Ground/mixte/providers/custom registries, sessions, admission/autorité,
+smoothing/suivi et DSL publics restent requis avant basculement cohérent. Ce lot
+ne retire aucun ancien consumer encore actif et n'annonce pas la migration finie.
+
+Sources primaires relues le 13 novembre 2026 :
+[Oracle JNI design](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[draft ISO shared_ptr](https://eel.is/c++draft/util.smartptr.shared),
+[C++ Core Guidelines R.1/R.20/R.21](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii).
+Références/threads/exceptions, partage effectif, puis RAII motivent le cycle de
+vie ; ces trois travaux ne prouvent pas les résultats, qualifiés séparément.

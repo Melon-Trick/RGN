@@ -18,10 +18,13 @@ ciblés Windows/Linux. Le [contrôle des types de collections](docs/build.md#jni
 protège les conversions JNI partagées.
 Le [volume sparse JNI](docs/build.md#jni-volume-owner) possède sa vraie géométrie
 partagée et ses requêtes ; son lot ciblé passe 20/20 contrôles Windows/Linux avec
-les régressions profils. Le raccord des contextes et des providers reste ouvert.
-Les contextes/plans/sessions et le basculement cohérent des factories/du DSL
-public restent à migrer. Les autres familles restent FFM/ABI25 dans la même
-bibliothèque ; cette refonte ne constitue pas encore un SDK JNI complet.
+les régressions profils. Le raccord de ses providers externes reste ouvert.
+La [chaîne JNI Volume/profil/contexte/requête/plan statique](docs/build.md#jni-context-plan-owners)
+prépare maintenant de vraies séquences physiques ; 30/30 catégories ciblées
+Windows/Linux passent avec les régressions directes. Ground/mixte/providers,
+registres custom, sessions/autorité et basculement du DSL public restent requis.
+Les autres familles restent FFM/ABI25 dans la même bibliothèque ; cette refonte
+ne constitue pas encore un SDK JNI complet.
 La cible est une API de builders C++ haut niveau : l'hôte décrit corps,
 mouvements et monde 2D/2,5D/3D ; RGN compose recherche, smoothing, steering,
 évitement/ORCA et coordination. Dijkstra, A*, LPA*, D* Lite et D* font partie

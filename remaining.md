@@ -2,7 +2,9 @@
 
 Le [volume sparse JNI](docs/build.md#jni-volume-owner) et ses vraies requêtes
 passent 20/20 contrôles ciblés Windows/Linux avec les régressions profils.
-Contextes et providers restent à porter.
+La [chaîne JNI Volume/profil/contexte/requête/plan statique](docs/build.md#jni-context-plan-owners)
+prépare ses vraies séquences physiques avec 30/30 contrôles ciblés Windows/Linux.
+Ground/mixte/providers, registres custom, sessions/autorité et DSL public restent ouverts.
 
 La [refonte JNI du binding](docs/architecture.md#jni-binding-refoundation) raccorde
 les [valeurs publiques et le chargeur](docs/build.md#jni-public-values), avec
@@ -14,8 +16,9 @@ est qualifié dans ce périmètre interne. La [sélection possédée](docs/build
 et le [choix de steering](docs/build.md#jni-steering-choice-owner) sont capturés
 par les [profils JNI natifs](docs/build.md#jni-profile-owner), avec configurations,
 requêtes et consommateurs de modèles réels. Leur qualification interne passe
-40/40 contrôles ciblés Windows/Linux ; le propriétaire de contexte, les registres/
-plans/sessions et le basculement des factories/du DSL publics restent requis.
+40/40 contrôles ciblés Windows/Linux ; les contextes/plans statiques Volume
+sont maintenant raccordés dans leur périmètre interne. Leurs extensions et les
+sessions/autorité ainsi que le basculement des factories/du DSL publics restent requis.
 La [politique externe des profils](docs/build.md#native-profile-request-policy)
 appartient au kernel ; aucune nouvelle interprétation Java n'est introduite.
 La migration complète et la parité restent ouvertes : le total reste **17/22**.

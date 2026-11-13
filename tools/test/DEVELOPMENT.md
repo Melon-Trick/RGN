@@ -1,3 +1,23 @@
+<!-- Scope courant : T172 P46, contextes/requetes/plans statiques JNI -->
+Complement Java seul apres passage 30/30 : capture d'un profil deja ferme et
+world setter jetant dans poseSampler, valeurs precedentes intactes. Recompiler
+JniContextContract.java seul avec javac/JAR/classes retenus par OS, puis rejouer
+ownership/consumers en JVM directe -Xcheck:jni. Main/headers natifs inchanges,
+aucune regeneration inter-OS ni nouveau comptage de validations.
+Avant execution : testJniContext{Composition,Contracts,Ownership,Resources,Consumers}Java.
+Registres integres explicites, vrai NativeVolume -> Context -> AgentPlanRequest avec
+NativeProfile/World -> NavigationPlan/sequence physique. A*/Dijkstra et egalite exacte,
+phases preparees copiees, fermetures avant usages, requetes isolees, callbacks/Thread,
+quotas peer/conversion/capture/plan/work exacts puis reduits, refus physique et stale.
+Pas d'admission/commande ni bascule factory publique ; Ground/mixte/provider/custom
+restent requis. Regressions directes : cinq testJniVolume{Geometry,Contracts,Ownership,Resources,Callbacks}Java
+et cinq testJniProfile{Composition,Contracts,Ownership,Resources,Consumers}Java.
+Windows puis Linux -Xcheck:jni, javac -h, buildProduct uniquement (rgn_java et kernel
+reutilise inchange), --offline '-Prgn.jobs=2', -x generateFfm/configureNative kernel.
+C++ formatter write/check ; naming cinq TU finales et nouveaux headers, non-parses
+explicites. Java tokens/idempotence/imports. Aucun buildNative, test exe natif,
+SDK copie ou campagne complete. Ne pas recompter les replays.
+
 <!-- Scope courant : T172 P46, owner JNI du volume sparse -->
 Complement Java seul apres passage 20/20 : null visitor et region inutilisee
 apres refus work, dans Callbacks. Main/JAR/headers inchanges : javac explicite

@@ -21,6 +21,9 @@ add_library(rgn_java_jni OBJECT
     src/main/cpp/jni/geometry/rotation.cpp src/main/cpp/jni/motion/controls.cpp
     src/main/cpp/jni/motion/steering/choice.cpp
     src/main/cpp/jni/geometry/volume/volume.cpp src/main/cpp/jni/geometry/volume/values.cpp
+    src/main/cpp/jni/navigation/values.cpp src/main/cpp/jni/navigation/search/registry.cpp
+    src/main/cpp/jni/navigation/context/context.cpp src/main/cpp/jni/navigation/context/agent.cpp
+    src/main/cpp/jni/navigation/plan/plan.cpp
     src/main/cpp/jni/navigation/profile/profile.cpp
     src/main/cpp/jni/navigation/profile/values.cpp src/main/cpp/jni/navigation/profile/values_output.cpp
     src/main/cpp/jni/movement/values.cpp src/main/cpp/jni/movement/context.cpp

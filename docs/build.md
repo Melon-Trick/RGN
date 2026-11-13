@@ -16009,3 +16009,75 @@ utilisateur, inchangée ; le stash ABI26 b4fde60a02a142a1d5426a5faf1cb0bd23f39e3
 n'a pas été appliqué. Ce lot ne bascule pas la factory VolumeGeometry publique,
 ne porte pas encore son provider externe, ni Ground/mixte ou les contextes/plans.
 P46 et le backlog global restent ouverts.
+
+
+<a id="jni-context-plan-owners"></a>
+## T172/P46 — contextes, requêtes et plans statiques JNI
+
+Le 13 novembre 2026, **30/30 catégories distinctes** passent, quinze par OS
+Windows/Linux, JDK25 et -Xcheck:jni. Cinq JniContextContract
+composition/contracts/ownership/resources/consumers, cinq JniVolumeContract
+geometry/contracts/ownership/resources/callbacks, cinq JniProfileContract
+composition/contracts/ownership/resources/consumers. Les deux derniers lots
+sont les régressions directes des inputs réellement capturés. Les replays ne
+s'ajoutent pas au total. [Architecture et sources](architecture.md#jni-context-plan-owners).
+
+La chaîne main testée est : NativeRegistries + NativeVolume → NavigationBuilder
+capture → NativeContext → vrai AgentPlanRequest capturant NativeProfile et World
+→ NavigationPlan → vraie séquence et candidats physiques. Aucun probe natif
+spécial ou prêt Rgn* ; le kernel et ses algorithmes restent inchangés.
+
+- Composition : A* et Dijkstra sélectionnés par le profil, aucune avance à open,
+  états exacts, corps/modèle/monde conservés, vraie trajectoire échantillonnée et
+  enveloppe intégrale depuis le callback physique, égalité coûts et comptes de
+  phases, copie des candidats, chemin vide seulement pour égalité de l'état complet.
+- Contrats : paramètres manquants refusés, domaine explicite incorrect puis bon,
+  état invalide, stratégie inconnue sans fallback, cap variantes avant get du
+  producteur. SourceRevision requête nulle conservée jusque dans la séquence.
+- Propriété : fermeture registre/géométrie par helper après capture, fermeture
+  contextes/profils avant open, fermeture requête avant advances, deux snapshots
+  de goal isolés, mauvais Thread, Thread virtuel suspendu, copie après cancel.
+  Une nouvelle capture d'un profil fermé échoue sans perdre le snapshot précédent.
+- Ressources : caps peers registres/requête/contexte/plan, conversion/capture
+  et work exacts admis puis réduits refusés ; mémoire PMR et grant du plan mesurés
+  jusqu'à préparation, limite totale exacte admise puis une unité en moins refusée.
+  Slices 0/1/1 conservent le work cumulatif ; inspection ne recharge ni ne débite.
+- Consumers : première exception physique identique dans le résultat, views de
+  trajectoire expirées après callback, réentrée vers autre owner rejetée puis
+  nouvel appel valide ; collision hôte → NO_PATH, monde révisé → STALE. Échec du
+  setter World dans poseSampler conserve sa première cause et le précédent World
+  utilisable. Aucun mouvement n'est commandé/admis par ces inspections.
+
+Au premier passage Windows, le test supposait à tort qu'une révision de requête
+nulle était interdite. Lecture de SourceRevision et des terminaux C++/C : seule
+l'égalité exprime la provenance ici. La fixture vérifie désormais le trajet
+complet et le token nul exact, sans ajouter une restriction au kernel/binding.
+Le filtre non nul des sources géométriques demeure son contrat propre.
+
+Exécution avec quinze tâches nommées `:rgn-java-bindings:testJniContext…Java`,
+`testJniVolume…Java`, `testJniProfile…Java` (suffixes des catégories ci-dessus),
+`--offline --console=plain --continue '-Prgn.jobs=2'`,
+`-x :rgn-java-bindings:generateFfm -x :rgn-kernel:configureNative`.
+Linux ajoute `--no-daemon --project-cache-dir build/gradle/root/cache`,
+JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64. Windows JAVA_HOME temurin-25.0.3+9
+et MinGW CLion 2025.3 dans PATH. BuildProduct rgn_java seulement avec kernel
+réutilisé ; javac -h avant configuration JNI. Les cas supplémentaires ownership/
+consumers ont ensuite été compilés par javac sur JniContextContract.java seul et
+rejoués directement, JAR/main/headers retenus inchangés, sans compilation inter-OS
+inutile. Aucun buildNative ou nouveau test exécutable natif, Studio/Paper/SDK copie.
+
+Naming sur la base réelle finale Linux, cinq unités navigation/{values,
+search/registry,context/context,context/agent,plan/plan}.cpp : **58 fichiers
+analysés, zéro diagnostic, zéro modifié non analysé** ; 553 autres fichiers hors
+scope. Base bornée naming/current réutilisée, pas de rapport brut accumulé.
+Java clang-format22.1.8 avec tokens/idempotence/imports et UTF-8 vérifiés.
+Format C++ épinglé write/check : **611 fichiers possédés, zéro changement restant**.
+JNI2/C25 inchangés,
+aucune revendication CPU/RSS et aucun calcul nouveau en Java.
+
+Ce lot interne ne porte pas encore Ground/mixte/providers/custom registries,
+sessions ni admission/exécution/smoothing/suivi/public DSL. L'interface publique
+NavigationPlan n'est pas implémentée avec des stubs pour masquer ces manques.
+Les anciens consumers restent en place tant que leurs remplaçants ne sont pas
+raccordés. P46 reste ouvert, backlog global 17/22. steering.txt utilisateur et
+stash ABI26 b4fde60a02a142a1d5426a5faf1cb0bd23f39e3c préservés.

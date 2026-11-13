@@ -1,0 +1,217 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include "values.h"
+#include "../movement/values.h"
+#include <array>
+#include <limits>
+
+namespace rgn_java::jni::navigation {
+std::size_t size(jlong value) {
+    if (value < 0 || static_cast<std::uint64_t>(value) > std::numeric_limits<std::size_t>::max())
+        throw std::invalid_argument("Invalid native navigation quota");
+    return static_cast<std::size_t>(value);
+}
+void reserveLocals(JNIEnv& env) {
+    checked(env, env.EnsureLocalCapacity(256) == JNI_OK ? jboolean{true} : jboolean{false});
+}
+jobject problem(JNIEnv& env, const rgn::NavigationProblem& value) {
+    constexpr std::array issues{"NONE",
+                                "INVALID_SETTINGS",
+                                "INVALID_INPUT",
+                                "SOURCE",
+                                "STRATEGY",
+                                "SEARCH",
+                                "PATH",
+                                "MOVEMENT",
+                                "STALE",
+                                "WORK_LIMIT",
+                                "MEMORY_LIMIT",
+                                "ALLOCATION_FAILURE",
+                                "CALLBACK_FAILURE",
+                                "UNSUPPORTED"};
+    constexpr std::array sources{"READY",
+                                 "MISSING_DATA",
+                                 "UNSUPPORTED",
+                                 "INVALID",
+                                 "WORK_LIMIT",
+                                 "MEMORY_LIMIT",
+                                 "STATE_LIMIT",
+                                 "STALE",
+                                 "ALLOCATION_FAILURE",
+                                 "CALLBACK_FAILURE",
+                                 "NUMERIC_RANGE"};
+    constexpr std::array creations{
+        "READY", "UNKNOWN_STRATEGY", "INVALID_FACTORY", "ALLOCATION_FAILURE", "CALLBACK_FAILURE"};
+    return construct(
+        env,
+        "rgn/internal/jni/navigation/NavigationValues$Problem",
+        "(Lrgn/internal/jni/navigation/NavigationValues$Issue;Lrgn/navigation/search/SearchSpace$Availability;Lrgn/internal/jni/navigation/NavigationValues$Creation;Lrgn/movement/MovementStatus;Lrgn/movement/MovementRefusal;)V",
+        enumValue(env,
+                  "rgn/internal/jni/navigation/NavigationValues$Issue",
+                  issues.at(static_cast<std::size_t>(value.issue)),
+                  "Lrgn/internal/jni/navigation/NavigationValues$Issue;"),
+        enumValue(env,
+                  "rgn/navigation/search/SearchSpace$Availability",
+                  sources.at(static_cast<std::size_t>(value.source)),
+                  "Lrgn/navigation/search/SearchSpace$Availability;"),
+        enumValue(env,
+                  "rgn/internal/jni/navigation/NavigationValues$Creation",
+                  creations.at(static_cast<std::size_t>(value.strategy)),
+                  "Lrgn/internal/jni/navigation/NavigationValues$Creation;"),
+        movement::movementStatus(env, value.movement),
+        movement::refusal(env, value.refusal));
+}
+jobject statusValue(JNIEnv& env, const rgn::NavigationProblem& value) {
+    using enum rgn::NavigationIssue;
+    switch (value.issue) {
+        case none:
+            return status(env, "READY");
+        case invalidSettings:
+        case invalidInput:
+            return status(env, "INVALID");
+        case source: {
+            constexpr std::array codes{"INVALID",
+                                       "MISSING_DATA",
+                                       "UNSUPPORTED",
+                                       "INVALID",
+                                       "WORK_LIMIT",
+                                       "MEMORY_LIMIT",
+                                       "MEMORY_LIMIT",
+                                       "STALE",
+                                       "ALLOCATION_FAILURE",
+                                       "CALLBACK_FAILURE",
+                                       "NUMERIC_RANGE"};
+            return status(env, codes.at(static_cast<std::size_t>(value.source)));
+        }
+        case strategy: {
+            constexpr std::array codes{"NATIVE_FAILURE",
+                                       "UNSUPPORTED",
+                                       "NATIVE_FAILURE",
+                                       "ALLOCATION_FAILURE",
+                                       "CALLBACK_FAILURE"};
+            return status(env, codes.at(static_cast<std::size_t>(value.strategy)));
+        }
+        case movement:
+            return value.movement == rgn::MovementStatus::ready
+                       ? status(env, "NATIVE_FAILURE")
+                       : movement::publicStatus(env, value.movement);
+        case stale:
+            return status(env, "STALE");
+        case workLimit:
+            return status(env, "WORK_LIMIT");
+        case memoryLimit:
+            return status(env, "MEMORY_LIMIT");
+        case allocationFailure:
+            return status(env, "ALLOCATION_FAILURE");
+        case callbackFailure:
+            return status(env, "CALLBACK_FAILURE");
+        case unsupported:
+            return status(env, "UNSUPPORTED");
+        case search:
+        case path:
+            return status(env, "NATIVE_FAILURE");
+    }
+    throw std::logic_error("Unknown navigation issue");
+}
+jobject statusValue(JNIEnv& env, const rgn::NavigationReport& value) {
+    switch (value.phase) {
+        case rgn::NavigationPhase::planning:
+            return status(env, "PLANNING");
+        case rgn::NavigationPhase::ready:
+            return status(env, "READY");
+        case rgn::NavigationPhase::cancelled:
+            return status(env, "CANCELLED");
+        case rgn::NavigationPhase::failed:
+            break;
+    }
+    if (value.problem.issue != rgn::NavigationIssue::search)
+        return statusValue(env, value.problem);
+    constexpr std::array codes{"PLANNING",
+                               "READY",
+                               "NO_PATH",
+                               "WORK_LIMIT",
+                               "MEMORY_LIMIT",
+                               "MEMORY_LIMIT",
+                               "MEMORY_LIMIT",
+                               "MISSING_DATA",
+                               "STALE",
+                               "UNSUPPORTED",
+                               "INVALID",
+                               "CANCELLED",
+                               "ALLOCATION_FAILURE",
+                               "CALLBACK_FAILURE",
+                               "NUMERIC_RANGE"};
+    return status(env, codes.at(static_cast<std::size_t>(value.search.status)));
+}
+jobject snapshot(JNIEnv& env, const rgn::NavigationReport& value) {
+    const auto& search = value.search;
+    const auto& counters = search.statistics;
+    constexpr std::array phases{"PLANNING", "READY", "FAILED", "CANCELLED"};
+    constexpr std::array searchPhases{"IN_PROGRESS",
+                                      "FOUND",
+                                      "NO_PATH",
+                                      "WORK_LIMIT",
+                                      "MEMORY_LIMIT",
+                                      "STATE_LIMIT",
+                                      "FRONTIER_LIMIT",
+                                      "MISSING_DATA",
+                                      "STALE",
+                                      "UNSUPPORTED",
+                                      "INVALID_SOURCE",
+                                      "CANCELLED",
+                                      "ALLOCATION_FAILURE",
+                                      "CALLBACK_FAILURE",
+                                      "NUMERIC_RANGE"};
+    const auto stats = construct(env,
+                                 "rgn/navigation/search/SearchQuery$Statistics",
+                                 "(JJJJJJJJJJ)V",
+                                 static_cast<jlong>(counters.work),
+                                 static_cast<jlong>(counters.sourceCalls),
+                                 static_cast<jlong>(counters.expansions),
+                                 static_cast<jlong>(counters.generated),
+                                 static_cast<jlong>(counters.staleEntries),
+                                 static_cast<jlong>(counters.states),
+                                 static_cast<jlong>(counters.queued),
+                                 static_cast<jlong>(counters.residentBytes),
+                                 static_cast<jlong>(counters.peakBytes),
+                                 static_cast<jlong>(counters.controlBytes));
+    const auto searchValue = construct(
+        env,
+        "rgn/internal/jni/navigation/plan/NativePlan$Search",
+        "(Lrgn/support/Revision;Lrgn/navigation/search/SearchQuery$Phase;JDLrgn/navigation/search/SearchQuery$Statistics;)V",
+        movement::revision(env, search.revision),
+        enumValue(env,
+                  "rgn/navigation/search/SearchQuery$Phase",
+                  searchPhases.at(static_cast<std::size_t>(search.status)),
+                  "Lrgn/navigation/search/SearchQuery$Phase;"),
+        static_cast<jlong>(search.pathSize),
+        search.cost,
+        stats);
+    const auto& sequence = value.sequence;
+    const auto sequenceValue =
+        construct(env,
+                  "rgn/internal/jni/navigation/plan/NativePlan$SequenceStatistics",
+                  "(JJJJJJ)V",
+                  static_cast<jlong>(sequence.work),
+                  static_cast<jlong>(sequence.preparedPhases),
+                  static_cast<jlong>(sequence.peakScratchBytes),
+                  static_cast<jlong>(sequence.residentBytes),
+                  static_cast<jlong>(sequence.peakRetainedBytes),
+                  static_cast<jlong>(sequence.controlBytes));
+    return construct(
+        env,
+        "rgn/internal/jni/navigation/plan/NativePlan$Snapshot",
+        "(Lrgn/internal/jni/navigation/plan/NativePlan$Phase;Lrgn/internal/jni/navigation/plan/NativePlan$Search;Lrgn/internal/jni/navigation/plan/NativePlan$SequenceStatistics;JJJJJJ)V",
+        enumValue(env,
+                  "rgn/internal/jni/navigation/plan/NativePlan$Phase",
+                  phases.at(static_cast<std::size_t>(value.phase)),
+                  "Lrgn/internal/jni/navigation/plan/NativePlan$Phase;"),
+        searchValue,
+        sequenceValue,
+        static_cast<jlong>(value.peakPathBytes),
+        static_cast<jlong>(value.peakAssemblyBytes),
+        static_cast<jlong>(value.sourceResidentBytes),
+        static_cast<jlong>(value.sourcePeakBytes),
+        static_cast<jlong>(value.sourceControlBytes),
+        static_cast<jlong>(value.controlBytes));
+}
+}

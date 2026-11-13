@@ -1,0 +1,79 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+package rgn.internal.jni.navigation.context;
+
+import java.util.Objects;
+import java.util.Optional;
+import rgn.internal.jni.navigation.plan.NativePlan;
+import rgn.internal.jni.navigation.profile.NativeProfile;
+import rgn.internal.jni.support.NativeOwner;
+import rgn.movement.MovementWorld;
+import rgn.movement.State;
+import rgn.support.Revision;
+import rgn.support.Status;
+
+/** Existing C++ AgentPlanRequest setters capture immediately, never defer Java facades to open.
+ * This request is reusable; the public profile DSL/seal and session terminals remain separate. */
+public final class NativeAgentRequest extends NativeOwner {
+    public enum Domain { GROUND, VOLUME }
+    public record Build(Status status, long handleBytes, Optional<NativeAgentRequest> request) {}
+    private NativeAgentRequest(long handle) { super(handle); }
+    public NativeAgentRequest usingProfile(NativeProfile profile) {
+        Objects.requireNonNull(profile);
+        long handle = enter();
+        try {
+            profileValue(handle, profile);
+            return this;
+        } finally {
+            leave();
+        }
+    }
+    public NativeAgentRequest in(MovementWorld world) {
+        Objects.requireNonNull(world);
+        long handle = enter();
+        try {
+            worldValue(handle, world);
+            return this;
+        } finally {
+            leave();
+        }
+    }
+    public NativeAgentRequest from(State state) { return endpoint(state, Optional.empty(), false); }
+    public NativeAgentRequest from(Domain domain, State state) {
+        return endpoint(state, Optional.of(Objects.requireNonNull(domain)), false);
+    }
+    public NativeAgentRequest goal(State state) { return endpoint(state, Optional.empty(), true); }
+    public NativeAgentRequest goal(Domain domain, State state) {
+        return endpoint(state, Optional.of(Objects.requireNonNull(domain)), true);
+    }
+    private NativeAgentRequest endpoint(State state, Optional<Domain> domain, boolean goal) {
+        Objects.requireNonNull(state);
+        long handle = enter();
+        try {
+            endpointValue(handle, state, domain, goal);
+            return this;
+        } finally {
+            leave();
+        }
+    }
+    public NativePlan.Build open(Revision revision, NativePlan.Limits limits) {
+        Objects.requireNonNull(revision);
+        Objects.requireNonNull(limits);
+        long handle = enter();
+        try {
+            return openValue(handle, revision, limits);
+        } finally {
+            leave();
+        }
+    }
+    @Override
+    protected void destroy(long handle) {
+        destroyValue(handle);
+    }
+    private static native void profileValue(long handle, NativeProfile profile);
+    private static native void worldValue(long handle, MovementWorld world);
+    private static native void endpointValue(long handle, State state, Optional<Domain> domain,
+                                             boolean goal);
+    private static native NativePlan.Build openValue(long handle, Revision revision,
+                                                     NativePlan.Limits limits);
+    private static native void destroyValue(long handle);
+}
