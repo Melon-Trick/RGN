@@ -178,6 +178,11 @@ leurs objectifs et les mouvements que l’hôte sait réellement exécuter.
   ultérieurement au-dessus du même contrat.
   Le 9 novembre, l’utilisateur réaffirme que le DSL doit être de base en
   C++ : Java expose ce contrat et ne le définit pas séparément.
+  Le 13 novembre, l'utilisateur demande une méthode réellement maintenable
+  pour plusieurs langages, notamment Rust, en citant la génération de RFUI.
+  Réduire la ressaisie des signatures/conversions et faire découler les bindings
+  du contrat C++ commun. Le choix d'un générateur reste une décision technique
+  à documenter et qualifier ; cette demande ne valide pas un outil particulier.
 
 ### Portée du brainstorm conservée
 

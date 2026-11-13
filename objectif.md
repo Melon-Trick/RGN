@@ -31,77 +31,72 @@ L'essai ABI26 non qualifié reste au stash b4fde60a02a142a1d5426a5faf1cb0bd23f39
 ne pas le réappliquer. Les constructeurs JNI2 existants restent compatibles ; une
 vraie rupture publique requiert son garde de compatibilité.
 
-#### Étape active — registration physique des permis et terminaux coordonnés JNI
+#### Étape active — génération des bindings depuis les contrats C++
 
-Les [inputs coordonnés et alternatives hôtes](docs/architecture.md#jni-coordinated-inputs)
-composent désormais les vrais engagements et vérifications continues dans
-build/continue steering ; [preuves et limites](docs/build.md#jni-coordinated-inputs)
-sont archivées. Leur DTO de permis ne protège aucun mouvement à lui seul.
-Conserver les frontières du [comparatif RFUI](docs/architecture.md#rfui-binding-comparison) :
-produit C++ autonome, binding technique et services applicatifs distincts.
-Ne pas recopier le journal des lots précédents dans ce fichier.
+L'utilisateur demande maintenant une méthode réellement maintenable pour plusieurs
+langages, en prenant RFUI comme référence. Cette priorité remplace l'ajout de
+registration JNI manuscrite ; la registration physique et les autres terminaux
+restent requis en P46. Le début manuel non qualifié a été retiré, pas livré ni
+compté comme validation. Les [inputs coordonnés déjà qualifiés](docs/build.md#jni-coordinated-inputs)
+restent acquis. Aucun contrat du produit ou critère de parité n'est réduit.
 
-**Prochaine action concrète : raccorder le vrai CoordinationPermitRegistration
-aux commandes pending des propriétaires JNI existants.** Lire le contrat et son
-implémentation, puis les consumers permit_protection.cpp et execution::View.
-Définir avant code ownership, caps, crédit, rollback/publication et règlement.
-Offre/commit/révocation, état/deadline, correspondance, endpoint et interruption
-vérifiée doivent déléguer à l'objet C++ non déplaçable. L'hôte vérifie ses peers
-et appelle commit dans la même transaction que le premier effet, après les
-checks faillibles. Offrir un permis ne vérifie pas ces preuves à sa place.
+**Prochaine action concrète : qualifier une génération depuis les headers C++
+sur des valeurs, un propriétaire non copiable et un callback à contexte emprunté,
+avant de reprendre des exports opération par opération.** Comparer la quantité
+réelle de glue écrite/retirée, les garanties conservées et les types refusés.
+Les résultats et choix doivent rejoindre docs/architecture.md et docs/build.md,
+pas un nouveau document de stratégie parallèle.
 
-La sélection d'effet doit emprunter la vraie commande pending par clé
-execution/sequence, via NativeOwner/readPeer sous Call, sans pointeur C/FFM ou
-commande reconstruite depuis un DTO. Factoriser cette lecture pour les vrais
-owners plan/session/steering ; une implémentation Java arbitraire de Owner ne
-peut pas devenir une autorité native. Ne retenir ni source d'autorité, ni grant,
-ni root/borrow global dans la registration. La propriété appartient au Thread
-Java réel, y compris virtuel ; l'ancien std::thread::id appartient au transport
-C, pas au contrat natif CoordinationPermitRegistration.
+Frontière retenue pour cette étude : un contrat public C++ faisant autorité,
+une surface exportable et des politiques de binding communes (valeur copiée,
+owner unique, partage immuable, vue à scope, callback synchrone), puis un backend
+par langage. Les algorithmes et règles métier restent dans leurs propriétaires
+natifs. Une façade n'est admissible que pour représenter une forme C++ non
+traduisible ; elle appelle les contrats réels sans recréer leur automate.
+Les signatures viennent des headers ; la configuration du générateur ajoute
+seulement sélection/noms/politiques, pas une deuxième définition des champs/API.
+Une forme non supportée doit échouer explicitement, jamais disparaître du binding.
 
-La fermeture refuse un état offert ou physiquement protégé. UNKNOWN, reçu avec
-mauvais permis, révocation après commit et publication Java échouée ne libèrent
-pas l'effet. Appeler complete au vrai endpoint observé qui nomme encore son
-owner, dans la transaction physique avant libération ; aucun endpoint fabriqué
-depuis le candidat pour satisfaire cette précondition. L'interruption doit
-régler le vrai pending INTERRUPT et son reçu APPLIED avec tous les échos corrects.
-Les snapshots et callbacks de branches peuvent fermer après borrow, mais l'hôte
-maintient les programmes admis jusqu'au règlement physique.
+RFUI génère JNI via gdx-jnigen à partir de déclarations Java et fragments C++ ;
+son packaging, ses contrôles et le retrait des sorties obsolètes sont utiles,
+mais ce mécanisme seul n'est ni une génération depuis C++ ni un backend Rust.
+Le reproduire entièrement serait contraire à la source de vérité native U25.
+Le transport C/FFM existant n'est pas promu API universelle ; ses consommateurs
+seront migrés puis son code/registrations retirés. Ne pas créer un nouveau mux.
 
-Composer ensuite les inputs coordonnés complets avec propose/follow et autres
-terminaux concernés dans les mêmes propriétaires, sans copie de trajectoire ou
-nouvelle autorité. Conserver scopes/caps/grants/causes communs, refus natifs et
-signatures/constructeurs existants ; variantes JNI additives, JNI2/C25.
-Aucun algorithme Java, appel au transport C/FFM ou calcul du kernel changé pour
-faire passer une fixture. Ne pas annoncer une coopération complète avant ce
-protocole et ses consumers réellement raccordés.
+Évaluer d'abord SWIG pour Java/JNI depuis les headers, avec politiques communes
+confinement/close vérifié/erreurs/borrows ; ses proxies par défaut ne sont pas
+une preuve de sûreté pour une autorité physique. Rust devra consommer le même
+contrat via un backend adapté, pas JNI : comparer CXX/autocxx et une surface C
+générée. Le backend C SWIG consulté est documenté en développement ; ne pas
+le déclarer viable pour Rust sans preuve. Aucun module Rust vide, nouveau
+runtime de transport, générateur maison généraliste ou dépendance de production
+à un projet GitHub sur la seule base de cette étude.
 
-Inscrire chaque décision avant code : contexte, coûts/quotas, durée de vie,
-commit/rollback, alternatives, limites et trois travaux primaires indépendants
-reconsultés : [Oracle JNI design](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
-[draft ISO shared_ptr](https://eel.is/c++draft/util.smartptr.shared),
-[C++ Core Guidelines RAII/interfaces](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii).
-Ils motivent le binding, pas une politique ORCA. Reconsulter les travaux
-algorithmiques si un calcul/hypothèse change. Architecture déléguée, sans nouvelle
-validation étape par étape.
+Sources indépendantes à consulter pour chaque choix et ses limites :
+[SWIG Java](https://www.swig.org/Doc4.5/Java.html),
+[gdx-jnigen](https://github.com/libgdx/gdx-jnigen),
+[Rust FFI](https://doc.rust-lang.org/nomicon/ffi.html),
+[CXX](https://cxx.rs/), [autocxx](https://google.github.io/autocxx/),
+[Clang LibTooling](https://clang.llvm.org/docs/LibTooling.html).
+Ces sources décrivent des mécanismes, pas la parité de RGN. Distinguer exigences
+utilisateur, recommandation sourcée et outil réellement qualifié.
 
-Fixer les tâches exactes avant exécution dans tools/test/DEVELOPMENT.md : trois à
-cinq catégories significatives, vrais pending/modèles/receipts, ouverture/commit,
-révocation/UNKNOWN, endpoint/interruption observés, refus et quotas/lifetimes.
-Seulement le composant modifié et ses régressions directes, Windows puis Linux,
-JDK25/-Xcheck:jni, javac -h séquentiel, rgn_java seul ; arbres/classes réutilisés.
-Attendre la fin confirmée de la liaison avant tout chargement de la bibliothèque.
-**Main inchangé : compiler uniquement les fixtures modifiées via javac/JVM directs ;
-ne pas relancer Gradle.** Les headers réémis après un changement de plateforme
-recompilent inutilement des unités JNI ; l'écriture conditionnelle RFUI reste
-une piste de build à implémenter/qualifier, pas un correctif livré.
+Avant essai, fixer les tâches et trois à cinq catégories ciblées dans
+tools/test/DEVELOPMENT.md : génération/dérive, représentations (double/uint64/
+optional/collections), owner/close, callbacks/scopes/causes et consumers réels.
+Un test de scalaires seul ne qualifie pas les autres familles. Préserver
+NativeOwner/Call, les vrais grants/PMR et captures tant qu'un remplacement n'est
+pas démontré. Aucun contrôle supprimé pour faciliter la génération.
 
-Sources NeighborSource custom, recherche/incrémental custom, sampler indépendant,
-factories/DSL et retrait FFM/C restent requis en P46. Équiper cette famille ne
-termine pas la parité publique ou le backlog 17/22. Aucun SDK copié, archive brute,
-profil/exécutable natif supplémentaire ou writer runtime implicite. Préserver
-steering.txt utilisateur, licences et matériaux Studio/FlameGraph ; ne pas modifier
-test/integrations/foxglove.
+Utiliser les outils déjà installés en priorité. Toute installation de développement
+est explicite, épinglée, vérifiée, bornée et hors runtime ; sorties sous build,
+sans SDK par essai ni archives brutes. Ne pas intégrer un prototype non qualifié
+dans le produit, ni laisser un lanceur utiliser les artefacts du lot manuel retiré.
+Tester seulement le composant et ses régressions directes, Windows puis Linux ;
+main inchangé : javac/JVM directs et bibliothèque dont la liaison est terminée.
+Sources custom, recherche/incrémental custom, sampler, coordination complète,
+factories/DSL et retrait FFM/C restent requis, backlog 17/22 et objectif actifs.
 
 #### Contrats communs et parité restante
 

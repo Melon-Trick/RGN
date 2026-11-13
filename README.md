@@ -59,6 +59,9 @@ raccordent les branches et fenêtres natives à build/continue steering, avec
 30/30 catégories ciblées passant sur les deux OS. La registration physique des
 permis, les autres terminaux coordonnés, registres de recherche custom et
 basculement du DSL public restent requis.
+La priorité demandée est maintenant une [génération multilangue depuis les contrats C++](docs/architecture.md#generated-language-bindings),
+avant d'ajouter davantage de glue manuscrit. L'audit est documenté ; le générateur
+et ses politiques de durée de vie restent à qualifier sur une vraie tranche.
 Les autres familles restent FFM/ABI25 dans la même bibliothèque ; cette refonte
 ne constitue pas encore un SDK JNI complet.
 La cible est une API de builders C++ haut niveau : l'hôte décrit corps,

@@ -17147,3 +17147,53 @@ générale pour rotations, hôtes arbitraires, hypothèses de population violée
 arrivée ORCA. La registration physique native CoordinationPermitRegistration,
 les autres terminaux coordonnés, sources custom et basculement factories/DSL
 restent requis. JNI2/C25 additifs ; P46 reste ouvert, backlog **17/22**.
+
+
+<a id="binding-generation-audit"></a>
+## Audit de génération multilangue et retrait du début manuel non qualifié
+
+13 novembre 2026, T172/P46. L'utilisateur demande une méthode maintenable pour
+plusieurs langages ; [frontière proposée, alternatives et sources](architecture.md#generated-language-bindings).
+Le début de NativePermitRegistration/pending JNI, non qualifié et non commité,
+est retiré pour traiter cette priorité avant d'ajouter d'autres adaptations
+manuelles. La registration reste au backlog. Les sources du lot coordonné
+qualifié d3b4e0f83 sont conservées sans modification. Aucun nouveau générateur,
+binding Rust ou SDK n'est déclaré livré par cet audit.
+
+Revue read-only de RFUI b99ec963f et des documentations primaires SWIG,
+gdx-jnigen, Rust FFI, CXX/autocxx et Clang. Inventaire du checkout : 92 fichiers
+transport historique, 126 C++/headers JNI et 52 Java internal/jni avant retrait
+du début manuel ; 124/51 dans le périmètre JNI qualifié après retrait. Ce comptage ne prouve ni dette individuelle ni performances ;
+il identifie les surfaces dont la duplication doit être réduite.
+
+Lecture structurée avec clang++-22 installé, C++20 et includes du produit Linux :
+WorkBudget, MovementEngagement, MovementContingency et CoordinationPermitRegistration
+parsés avec succès. Respectivement 7/5/3/11 déclarations publiques explicites,
+avec signatures réelles, références/const/noexcept, copies/assignations supprimées
+et méthodes virtuelles ; aucune signature ressaisie. JSON limité à 8 Mio par
+contrat, consommé en mémoire. Ce n'est pas une qualification de génération,
+propriété/scopes, Java/Rust ou parité. Aucun fichier de rapport, outil installé
+ou nouvel exécutable de test pour cette inspection.
+
+Après retrait des seules modifications du début manuel, dix sorties propres
+identifiées sont retirées (classes Java, header JNI et deux objets C++), avec
+chemins absolus vérifiés dans le produit de build. Les sources et dossiers
+nouveaux devenus vides sont retirés. CMake Windows reconstruit uniquement rgn_java
+sur l'arbre existant ; liaison terminée avant chargement. L'inventaire nm confirme
+l'absence des exports NativePermitRegistration et la présence de l'export coordonné
+qualifié. Aucun launcher n'est laissé sur une bibliothèque de ce lot retiré.
+Linux n'avait pas construit le début non qualifié et reste inchangé.
+
+**5/5 catégories du lot coordonné passent de nouveau sous Windows**, JDK25 et
+-Xcheck:jni : composition/contracts/ownership/resources/consumers. JVM directe
+contre classes conservées et rgn_java.dll relinkée, sans Gradle pour les tests.
+Ce rejeu vérifie la restauration du produit local ; il ne s'ajoute pas aux
+30/30 catégories distinctes du lot antérieur et ne qualifie aucun générateur.
+Pas de campagne globale, profil, SDK copié ou archive brute. steering.txt,
+licences, worktrees, stashes et test/integrations/foxglove préservés.
+
+La prochaine preuve doit générer une vraie tranche depuis C++, puis mesurer le
+glue manuscrit retiré et exercer valeurs, owner/close, callback/scope, dérive et
+consumer. Les politiques par défaut d'un générateur ne remplacent pas les
+contrôles d'autorité, de crédit/PMR et de première cause. P46 reste ouvert,
+backlog **17/22** ; les choix d'outils n'ont pas encore leur qualification.

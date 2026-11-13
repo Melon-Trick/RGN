@@ -1,3 +1,15 @@
+<!-- Scope courant T172 P46 : etude de generation multilangue -->
+Audit read-only Clang AST : vrais WorkBudget, MovementEngagement,
+MovementContingency, CoordinationPermitRegistration. Capture JSON bornee en
+memoire, aucun nouveau runtime/SDK/generateur ou fichier de preuve.
+Le debut manuel de registration non qualifie est retire avec ses sorties propres ;
+rgn_java Windows reconstruit seul, fin de liaison confirmee avant chargement.
+Verification de restauration : JniCoordinatedContract
+{composition,contracts,ownership,resources,consumers}, JVM directe JDK25/-Xcheck:jni,
+classes et bibliotheque conservees. Ce replay ne qualifie aucun generateur.
+Avant futur prototype : scope distinct de 3-5 categories avec valeurs/IDs,
+owner/close, callback/scope, generation/derive et consumer reels ; pas de campagne globale.
+
 <!-- Scope qualifie T172 P46 : inputs coordonnes/engagements/contingencies JNI -->
 Avant execution : testJniCoordinated{Composition,Contracts,Ownership,Resources,Consumers}Java.
 Cinq categories : vrais engagements apres BEGIN applique ; branches simples/fenetres

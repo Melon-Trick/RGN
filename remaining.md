@@ -41,6 +41,11 @@ ciblées passent avec leurs régressions directes Windows/Linux. Registration
 physique des permis, autres terminaux coordonnés, sources de voisinage custom,
 recherche custom et DSL public restent ouverts.
 
+La [génération multilangue demandée](docs/architecture.md#generated-language-bindings)
+est prioritaire avant d'étendre le glue manuscrit : source C++ commune,
+politiques explicites et prototype à qualifier. La parité complète et le retrait
+FFM/C restent requis ; aucun point global clos par cette étude.
+
 La [refonte JNI du binding](docs/architecture.md#jni-binding-refoundation) raccorde
 les [valeurs publiques et le chargeur](docs/build.md#jni-public-values), avec
 32/32 validations ciblées Windows/Linux. Les autres familles restent FFM/ABI25.

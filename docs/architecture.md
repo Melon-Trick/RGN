@@ -10025,3 +10025,108 @@ primaires indépendants reconsultés le 13 novembre 2026 :
 [C++ Core Guidelines RAII/interfaces](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii)
 (contrats et durée de vie). Ils motivent le binding, pas une nouvelle preuve ORCA.
 [Qualification ciblée et limites](build.md#jni-coordinated-inputs).
+
+
+<a id="generated-language-bindings"></a>
+## Générer les bindings multilangues depuis les contrats C++
+
+Le 13 novembre 2026, l'utilisateur demande de rendre l'ajout et la maintenance de
+plusieurs langages réellement simples, en citant RFUI. Cette priorité intervient
+pendant P46 : poursuivre une adaptation manuscrite opération par opération ne
+répondrait pas à cette demande. Le début non qualifié de registration JNI est
+retiré ; la fonctionnalité reste requise. Le lot coordonné qualifié ne change pas.
+Aucun nouveau backend de production ou générateur n'est déclaré livré ici.
+
+### Diagnostic concret
+
+Le transport historique C/FFM contient 92 fichiers. Le répertoire JNI qualifié contient
+124 fichiers C++/headers et 51 fichiers Java internal/jni après retrait du début
+manuel non qualifié (respectivement 126/52 lors de l'inventaire initial). Ces nombres décrivent une organisation, pas une métrique de qualité ou
+de performance. Le problème de maintenance est la ressaisie des opérations,
+records, signatures JNI, accès aux champs, callbacks et publications dans plusieurs
+sources. Ajouter Rust en recopiant cette adaptation multiplierait cette charge.
+Le transport C/FFM existant n'est pas promu contrat universel ; sa suppression
+après migration des derniers consumers reste un critère de P46.
+
+RFUI a été relu au commit b99ec963f : bindings/README.md, gradle/java-native.gradle,
+portable-jni.py/jni_boundary.py, RfuiFont.java et jni_references.h. Son entrée
+gdx-jnigen est Java avec fragments C++ ; le glue est généré, puis les contrôles
+sont appliqués par des passes possédées. Ses frontières produit/binding/application,
+le packaging, les vérifications et le retrait des sorties orphelines sont utiles.
+Son mécanisme ne produit pas les façades Java depuis les headers C++ et ne
+constitue pas à lui seul un backend Rust. L'autorité C++ de RGN doit être conservée.
+
+### Frontière recommandée et critères d'adoption
+
+Conserver une seule définition typée des opérations dans les headers publics C++.
+Un catalogue d'export sélectionne des symboles et ajoute leurs politiques ; il
+ne redéfinit ni signatures ni champs. Les backends génèrent DTO, déclarations,
+appels, conversions répétitives et façades techniques par langage. Le DSL reste
+composé par C++, y compris le retour du builder lui-même dans un chaînage ; Java
+ou Rust n'implémentent pas sa résolution. Une surface d'interop n'est ajoutée que
+pour représenter une forme native non traduisible, sans reproduire l'algorithme ou
+l'automate d'autorité. Le kernel et son support restent indépendants des langages.
+
+Les politiques à déclarer une fois couvrent six formes : valeur copiée, owner
+unique, partage immuable, vue empruntée à scope, callback synchrone et retour
+fluent self. Elles précisent nullabilité, identité/largeur des scalaires, durée de
+vie, confinement, réentrance, erreurs, quotas et close vérifié. Le générateur ne
+peut pas déduire l'interdiction de libérer un effet physique inconnu à partir
+d'un simple pointeur. Ces règles restent dans des contrats C++/mécanismes communs,
+avec les détails JVM seulement dans le backend JNI. Les cas non représentables
+font échouer la génération avec un diagnostic ; aucun paramètre ignoré, API
+silencieusement absente, champ JSON ou opération générique non typée à la place.
+
+Générer avec un outil éprouvé est préférable à écrire un parseur C++ ou un runtime
+générique maison. SWIG est le premier candidat à qualifier pour Java/JNI : il
+part de C/C++ et propose proxies, typemaps et directors. Les politiques par défaut
+de destruction/GC ne suffisent pas pour nos autorités et emprunts ; les politiques
+communes doivent démontrer conservation des contrôles existants. Aucune adoption
+fondée sur un simple exemple de scalaires ou un comptage de symboles compilés.
+
+Rust doit utiliser le même contrat exportable sans dépendre de Java/JNI. CXX et
+autocxx sont des candidats adaptés à comparer ; CXX demande une déclaration de
+frontière, autocxx automatise davantage l'import C++. Une surface C générée est
+une autre possibilité à tester, sans restaurer notre ancien C25 comme API commune.
+Le backend C SWIG consulté est documenté en développement et ses limitations
+interdisent de le présenter comme une solution Rust déjà qualifiée. Il n'est pas
+nécessaire de créer un module Rust vide pour préparer ces frontières.
+
+L'adoption exige un prototype sur les vraies formes difficiles : représentations
+(double/IDs uint64/optional/collections), owner non copiable et close refusé avant
+règlement, callback/scopes expirants/exception et quota ignoré, chaînage natif,
+puis dérive (ajout/changement/suppression) et retrait des sorties obsolètes.
+Mesurer code manuscrit effectivement supprimé, code/politiques ajoutés et coûts
+observés ; ne pas promettre un pourcentage de génération sans mesure. Le build
+ne télécharge pas de projet GitHub en production ; outils de développement
+épinglés, licences préservées et sorties bornées sous build. Les mécanismes
+NativeOwner/Call/PMR/grants ne sont retirés qu'après preuve de remplacement.
+
+### Evidence obtenue, limites et sources
+
+Clang22, déjà installé, a parsé directement quatre headers réels avec les options
+C++20 et includes du produit Linux : WorkBudget (7 déclarations publiques
+explicites), MovementEngagement (5), MovementContingency (3) et
+CoordinationPermitRegistration (11). L'AST expose copies/assignations supprimées,
+méthodes const/noexcept, références, types de résultats et méthodes virtuelles.
+Résultats JSON limités à 8 Mio par contrat et consommés en mémoire, aucune archive
+ou signature ressaisie. Cela démontre la disponibilité de ces informations
+structurelles, pas la sûreté d'un backend, la génération de Java/Rust ou la parité
+P46. Les politiques sémantiques restent à qualifier. Aucun outil installé pour
+cette lecture ; SWIG n'est pas présent, CXX1.0.197 est en cache de développement.
+
+Travaux indépendants consultés :
+[SWIG Java](https://www.swig.org/Doc4.5/Java.html)
+(génération C++/JNI, typemaps, directors et limites de propriété),
+[gdx-jnigen](https://github.com/libgdx/gdx-jnigen)
+(entrée Java et fragments C++ observés dans RFUI),
+[Rust FFI](https://doc.rust-lang.org/nomicon/ffi.html)
+(représentations, contrats unsafe et enveloppe sûre),
+[CXX](https://cxx.rs/) et [autocxx](https://google.github.io/autocxx/)
+(frontières et automatisation Rust/C++),
+[Clang LibTooling](https://clang.llvm.org/docs/LibTooling.html)
+(lecture structurelle des sources),
+[SWIG C](https://www.swig.org/Doc4.4/C.html)
+(backend encore en développement).
+Ces sources motivent les mécanismes et alternatives ; elles ne prouvent pas leur
+implémentation dans RGN. [Etat du retrait du lot manuel](build.md#binding-generation-audit).
