@@ -31,79 +31,58 @@ L'essai ABI26 non qualifié reste au stash b4fde60a02a142a1d5426a5faf1cb0bd23f39
 ne pas le réappliquer. Les constructeurs JNI2 existants restent compatibles ; une
 vraie rupture publique requiert son garde de compatibilité.
 
-#### Étape active — suivi statique et terminaux de steering JNI
+#### Étape active — terminaux steering, coasting et boundary JNI
 
-**Prochaine action concrète : auditer le transfert du plan statique vers
-MovementExecution et ses grants avant de choisir le propriétaire JNI commun.**
-Lire NavigationPlan::execution/follow, leur implémentation dans navigation.cpp,
-PlanPeer, les conversions d'exécution actuellement liées à SessionPeer, les
-consumers transport et les terminaux prepareSteering/coasting/boundary.
+Le [contrat de commandes et l'exécution statique](docs/architecture.md#jni-static-execution)
+partagent désormais les conversions et permissions avec les sessions ; leurs
+[preuves et limites](docs/build.md#jni-static-execution) sont archivées. Ne pas
+recopier leur journal ici. Les façades gardent leurs vrais owners/grants ; leur
+contrat interne ne constitue pas encore la parité publique complète.
 
-Le contrat natif du plan est distinct de celui de la session : follow utilise le
-grant fourni pour préparer la politique, mais l'exécution retient le grant
-d'origine du plan. Le slot optional de MovementExecution est non déplaçable et
-doit être vide ; aucune autorité, même terminale ou pas encore démarrée, ne peut
-être remplacée implicitement. PlanPeer détruit actuellement plan puis PMR/grant/
-inputs. Lier leurs durées de vie au véritable slot d'exécution ; aucun emprunt
-sur stack, copie de trajectoire, seconde autorité ou grant silencieusement renouvelé.
+**Prochaine action concrète : auditer NavigationBuilder::buildSteeringExecution
+et continueSteeringExecution, les consumers de steering_phase.cpp, les modèles
+natifs et les callbacks World déjà raccordés.** Le PreparedSteeringPhase du builder
+est privé : ne pas l'exposer comme ABI ni reconstruire un candidat/autorité pour
+simplifier un binding. Partir des terminaux publics et du vrai slot non déplaçable.
 
-Raccorder admission, suivi, commandes/reçus, pending/sampling, interruption et
-captures au même protocole propriétaire. Factoriser les conversions communes
-sans recopier le comportement de NavigationSession ni fabriquer une interface
-dont certaines opérations ne font rien. Préserver source/monde de planning et
-monde courant distincts, observations de quotas, première cause et publication
-après commit. Les permissions et ProgramSource réutilisent leurs services JNI
-communs, les vraies recettes et la seule branche sélectionnée.
+Définir avant code l'owner JNI qui retient configuration/modèle/registre/monde,
+PMR et grant jusqu'à résolution physique. Réutiliser NativeOwner, les conversions
+View/sampling/receipts/engagement/stop et le contrat Java NativeExecution.Owner ;
+aucune seconde autorité, copie de modèle/trajectoire ou protocole par famille.
+Préciser contrôle et payload, destruction, publication/commit, révisions et
+limites. Le budget de continuation reste celui de l'exécution existante.
 
-Puis exercer les rôles coasting/boundary et la vue du modèle avec leurs vrais
-terminaux natifs, pas des probes physiques factices. L'hôte fournit ses données,
-observations, pose et sweep continu corps/contact/actuation. Une préférence ou un
-endpoint Java ne remplace jamais cette preuve. Déclarer les capacités manquantes
-et refuser les cas non supportés, sans fallback caché.
+Raccorder les six axes et les requêtes réellement acceptées par les builders :
+recette/programme et acquisition de la seule branche choisie, settings natifs
+complets, corps/observation/frame, durée et séquence/révision d'exécution. Réutiliser
+les vrais snapshots/choix ; pas de parser ou calculateur de steering Java.
+Les sections configurées ne sont jamais ignorées. Une capacité ou un input
+avoidance manquant garde le refus natif ; son raccord complet demeure requis
+dans la famille correspondante, sans préférence ou certificat fabriqué.
 
-Avant le code de ce nouveau propriétaire : inscrire ici la décision précise,
-propriété/destruction, caps/publication, erreur/concurrence, alternatives et
-limites. Reconsulter trois travaux primaires indépendants :
+Exercer les rôles SteeringMovementWorld, coasting et boundary avec de vrais
+terminaux, pas des probes. Le monde ordinaire doit rester incapable de steering,
+le steering-only doit suffire quand following n'est pas nécessaire. Le modèle
+de coasting est celui réellement sélectionné : revision/passivité/supportsAdvance/
+predict, contexte enfant masquant son parent et vues expirées. Le contrôle hôte
+couvre corps/pose, contacts et actuation sur tout le sweep continu ; translation
+simple ou deux samples seuls ne remplacent pas cette preuve.
+
+Un boundary est une permission hôte pour garder le contrôle à l'endpoint, avec
+fallback physique borné. Préserver son écho dans la commande ET le reçu, le
+frontier confirmé et l'autorité existante pour continuer ; aucun effet hôte
+implicite, renouvellement de grant, reprise de pending ou remplacement de slot.
+Les cas non supportés et les hypothèses de fixtures sont explicites.
+
+Reconsulter les contrats/implémentations avant de décider l'ownership exact.
+Inscrire ici chaque décision avec raisons, alternatives et limites avant code,
+en reconsultant trois travaux primaires indépendants :
 [Oracle JNI design](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [draft ISO shared_ptr/PMR](https://eel.is/c++draft/util.smartptr.shared),
 [C++ Core Guidelines RAII/interfaces](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii).
-Ils motivent le raccord, pas un nouvel algorithme. Architecture déléguée :
+Ils motivent le raccord, pas de nouveaux calculs physiques ; consulter les travaux
+primaires correspondants si un calcul devait changer. Architecture déléguée :
 implémenter sans nouvelle validation étape par étape.
-
-Décision locale avant code, après audit : PlanPeer retient un seul optional de
-MovementExecution, en dernier champ pour le détruire AVANT plan/PMR/grant/inputs.
-L'admission appelle le vrai NavigationPlan::execution(slot, revision), follow le
-vrai terminal avec ce même slot ; il n'est jamais remplacé, même terminal. Close
-est refusé pour une commande pending ou une autorité non libérée. Aucun nouveau
-peer d'exécution ou déplacement du grant : le propriétaire du plan reste celui
-des ressources retenues. La taille inline du slot entre dans sizeof(PlanPeer),
-donc dans le cap/report existant de création ; admission simple n'alloue pas de
-contrôle additionnel et ne prend pas de nouveau crédit.
-
-Le suivi statique expose ses propres limites de préparation/input/source, sans
-champ de contrôle de grant ignoré : son budget de préparation est local au call,
-son exécution retient le grant d'origine. Le suivi de session conserve son contrat
-distinct et adopte son grant iff committed. Un lecteur d'inputs commun possède
-modèles/permissions/source et recrée ses spans au terminal ; la configuration et
-les rôles physiques restent natifs. Les sources partagées utilisent le PMR retenu
-du propriétaire correspondant, pas une ressource locale au call.
-
-Les conversions d'exécution prennent une vue de valeurs native (report, arrivée,
-pending), sans interface virtuelle ou owner concurrent. Sampling et validation
-des deux références utilisent une même fonction et le vrai MovementWorld. Les
-façades Java implémentent un contrat interne de commandes complet : report,
-propose/acknowledge/interruption/pending/sampling/engagement/stop. Il compose les
-propriétaires existants ; aucune méthode par défaut, logique de mouvement Java,
-copie d'autorité ou nouveau protocole enter/leave. Snapshot/cause sont publiés
-avant acquittement ; une admission commise reste dans le slot si Java échoue.
-
-Alternatives rejetées : peer détaché empruntant plan/grant, shared owner supplémentaire
-pour permettre une fermeture indépendante prématurée, reconstruction via takeSequence,
-duplication des conversions/boucles de permissions, grant temporaire retenu, ou
-champ de budget public silencieusement ignoré. Trois travaux primaires ci-dessus
-reconsultés : JNI pour références/scopes/exceptions, ISO pour ownership/destruction,
-Core Guidelines pour RAII/interfaces cohérentes. Les calculs restent inchangés ;
-le raccord des terminaux steering/coasting/boundary suit après ce propriétaire.
 
 #### Contrats communs et parité restante
 
