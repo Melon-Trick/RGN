@@ -40,4 +40,5 @@ private:
 // Preflight aggregate copied payload before any Java result graph allocation.
 void inspectLimits(const rgn::NavigationSettings&, ConversionCaps, rgn::WorkBudget&);
 jobject settingsValue(JNIEnv&, const rgn::NavigationSettings&);
+jobject smoothingValue(JNIEnv&, const rgn::SmoothingSettings&);
 }

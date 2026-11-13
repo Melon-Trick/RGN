@@ -39,7 +39,10 @@ raccorde aussi admission, commandes/reçus, interruption et preuves natives dans
 cette même session, avec 30/30 catégories ciblées passant. La
 [reprise après arrêt JNI](docs/build.md#jni-stop-recovery) utilise les preuves natives
 et les connecteurs physiques existants ; 30/30 catégories ciblées passent avec
-ses régressions directes. Suivi/smoothing, registres custom et basculement du DSL public restent requis.
+ses régressions directes. Le [smoothing JNI](docs/architecture.md#jni-smoothing)
+raccorde maintenant registre, passes intégrées/custom et publication physique
+aux mêmes plans/sessions. Sa qualification ciblée figure dans [docs/build.md](docs/build.md#jni-smoothing).
+Suivi, registres de recherche custom et basculement du DSL public restent requis.
 Les autres familles restent FFM/ABI25 dans la même bibliothèque ; cette refonte
 ne constitue pas encore un SDK JNI complet.
 La cible est une API de builders C++ haut niveau : l'hôte décrit corps,

@@ -2,6 +2,10 @@
 package rgn.internal.jni.navigation.plan;
 
 import java.util.Optional;
+import java.util.Objects;
+import rgn.internal.jni.motion.smoothing.NativeSmoothing;
+import rgn.internal.jni.motion.smoothing.NativeSmoothingRegistry;
+import rgn.motion.smoothing.PlanSmoothing;
 import rgn.internal.jni.navigation.NavigationValues.Problem;
 import rgn.internal.jni.support.NativeOwner;
 import rgn.movement.MovementModel.Candidate;
@@ -92,6 +96,19 @@ public final class NativePlan extends NativeOwner {
             leave();
         }
     }
+    public NativeSmoothing.Report smooth(NativeSmoothingRegistry registry,
+                                         PlanSmoothing.Input input) {
+        Objects.requireNonNull(registry);
+        Objects.requireNonNull(input);
+        long handle = enter();
+        try {
+            return smoothValue(handle, registry, input);
+        } finally {
+            leave();
+        }
+    }
+    private static native NativeSmoothing.Report
+    smoothValue(long handle, NativeSmoothingRegistry registry, PlanSmoothing.Input input);
     @Override
     protected void destroy(long handle) {
         destroyValue(handle);

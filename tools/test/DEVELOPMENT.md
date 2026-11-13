@@ -1,9 +1,20 @@
-<!-- Scope courant T172 P46 : audit smoothing JNI -->
-Auditer registre/pass/permissions et smooth plan/session avant implementation.
-Aucune nouvelle campagne autorisee par ce simple audit : definir les cinq
-categories exactes et regressions directes une fois le contrat local inscrit
-dans objectif.md. Reutiliser arbres/classes et rgn_java seulement ; pas de
-campagne noyau/Studio/Paper, SDK/archive/exe natif nouveau.
+<!-- Scope qualifie T172 P46 : smoothing JNI -->
+Avant execution : testJniSmoothing{Composition,Contracts,Ownership,Resources,Consumers}Java.
+Registre natif/custom, UTF8 exact, chaines et snapshots, callbacks/reshape/courbes,
+publication physique statique/session et permissions/protected junctions,
+causes originales/vues expirees/Thread virtuel, refus work/conversion/setup,
+strategies integrees puis admission et vrai trajet. Regressions directes : cinq
+testJniSession...Java, cinq testJniExecution...Java, cinq testJniMovementSource...Java
+(memes suffixes : convertisseurs/captures/fixtures partages). Pas de campagne globale.
+Windows puis Linux, javac -h sequentiel, rgn_java seul et kernel/arbres/classes
+reutilises ; --offline --console=plain --continue '-Prgn.jobs=2', -x generateFfm
+et -x :rgn-kernel:configureNative. JNI2/C25 additifs, -Xcheck:jni, CPP write/check
+et naming cible, Java tokens/idempotence/imports. Aucun SDK/archive/exe natif nouveau.
+Resultat : 40/40 categories distinctes, vingt par OS. Quinze regressions Windows
+passees ; cinq smoothing rejouees apres complements, puis vingt Linux sources
+finales. 637 CPP propres ; naming quatre TU / 61 fichiers, zero diagnostic,
+modifies non parses [], 576 hors scope ; sept Java format/tokens/idempotence/imports.
+Preuves et limites : docs/build.md#jni-smoothing. Aucun SDK public complet deduit.
 
 <!-- Scope qualifie T172 P46 : reprise observee JNI -->
 Avant execution : testJniStopRecovery{Composition,Contracts,Ownership,Resources,Consumers}Java.

@@ -16665,3 +16665,76 @@ JNI2/C25 restent additifs. La parité publique/DSL, les registres custom,
 le suivi/smoothing/évitement/coordination restent à porter dans la même chaîne.
 Le banc intègre les références des modèles et rapporte les observations ; il ne
 qualifie pas l'atomicité d'un hôte de production. P46 reste ouvert, total **17/22**.
+
+<a id="jni-smoothing"></a>
+## Registre et publication physique du smoothing JNI
+
+T172/P46, 13 novembre 2026. [Contrat, alternatives et trois travaux primaires](architecture.md#jni-smoothing).
+NativeSmoothingRegistry possède le vrai registre C++ intégré/extensible ; la vue
+callback utilise QueryScope/CallbackDispatch communs. Les mêmes NativePlan et
+NativeSession publient via smoothPrepared, permissions explicites et travail/PMR
+bornés, sans nouvelle autorité. JNI2/C25 restent additifs.
+
+**40/40 catégories distinctes passent**, vingt par OS, JDK25 et -Xcheck:jni :
+JniSmoothingContract composition/contracts/ownership/resources/consumers et les
+quinze régressions directes JniSessionContract, JniExecutionContract et
+JniMovementSourceContract aux mêmes suffixes. Le helper de profils de la source
+hôte accepte une configuration de smoothing ; ses consommateurs précédents
+conservent leurs valeurs. Aucun test d'algorithme noyau, Studio ou Paper ajouté.
+
+- Composition : chaîne custom puis greedyShortcut sur plan statique et session
+  incrémentale ; configuration inspectée avec clé UTF-8 contenant accent/NUL,
+  vrais candidats, inputs fermés avant smoothing, deux passes complètes et
+  publication d'une phase physique de coût non accru dans le même owner.
+- Contrats : indice effacé non Long refusé avant unboxing/publication ; révision
+  d'entrée périmée refusée sans changer la proposition ; jonction protégée gardée,
+  publication committed sans changed ; remplacement de clé intégrée refusé.
+  Un callback ignorant le refus d'un trial invalide ne publie rien.
+- Ownership : close réentrant refusé sans perdre le registre ; vraie cause hôte
+  conservée dans le résultat, vue expirée inaccessible et mauvais Thread virtuel
+  refusé. Exception puis guards de révisions invérifiables : session périmée ;
+  nouvelle tentative explicitement ouverte avec le même registre réussie,
+  sans modifier la cause du premier résultat ou redémarrer l'ancien owner.
+- Ressources : handle, clés, nombre de stratégies, crédit et conversion natifs
+  bornés. Le cap Java d'Input vérifie déjà les indices longs ; un cap de huit
+  octets accepte cet indice mais refuse le vrai shared_ptr temporaire natif.
+  Inspection de configuration refusée puis ignorée : memoryLimit latché,
+  proposition initiale conservée. Une seconde fixture reprend le pic de planning
+  mesuré comme cap exact ; smoothing refuse le PMR agrégé sans confondre panne
+  allocateur, remplacer la proposition ou renouveler le grant de planning.
+- Consumers : greedyShortcut, Catmull–Rom, gradientDescent et spline cubique
+  naturelle passent dans le même service, puis admission et trajet réellement
+  intégré/reçu jusqu'à l'arrivée. Une extension transmet des knots et contraintes
+  du cubic réalisé au vrai reshape ; aucune interpolation Java. Ces parcours
+  smoothing utilisent une source physique hôte ; les régressions Session/Execution
+  conservent aussi leurs consommateurs Ground/Volume existants sans prétendre
+  requalifier toute leur famille de lissage.
+
+Le premier build a trouvé un throws manquant dans le main de la fixture, corrigé
+avant son exécution. Deux attentes de fixture ont ensuite été corrigées : reprise
+du même owner après échec de fraîcheur, et cap zéro refusé dès le constructeur
+Java plutôt que par l'allocation native. Le contrat natif n'a pas été affaibli.
+Après ajout du diagnostic de quota agrégé, les cinq catégories smoothing finales
+sont rejouées sur Windows ; les quinze régressions déjà passées n'ont pas changé
+de calcul. Linux exécute les vingt catégories sur les sources finales.
+
+Commandes : `:rgn-java-bindings:testJni{Smoothing,Session,Execution,MovementSource}{Composition,Contracts,Ownership,Resources,Consumers}Java`,
+`--offline --console=plain --continue '-Prgn.jobs=2'`, exclusions
+`-x :rgn-java-bindings:generateFfm -x :rgn-kernel:configureNative`.
+Linux ajoute `--no-daemon --project-cache-dir build/gradle/root/cache`.
+Compléments Java seuls : javac des tests changés contre classes/JAR conservés,
+puis JVM directe -Xcheck:jni. javac -h Windows puis Linux séquentiels ; rgn_java
+seul, kernel/arbres/libs/classes réutilisés. Pas de copie SDK, archive brute,
+profil, exe de test natif ou writer runtime ajouté.
+
+Qualité : clang-format22.1.8 write/check, **637** fichiers possédés propres ;
+sept Java format/tokens/idempotence/imports vérifiés. Naming, quatre TU des vraies
+commandes CMake Linux et headers JNI finaux : **61** fichiers parsés, zéro
+diagnostic, **modifiés non parsés []**, **576** autres hors scope. Base existante
+réutilisée, JSON consommé en mémoire. Aucun gain CPU/RSS revendiqué ;
+steering.txt utilisateur, licences, worktrees et stash ABI26 préservés.
+
+La parité publique/DSL reste ouverte, dont l'audit du contrôle WorkContext complet
+des extensions Java. Suivi/évitement/coordination et registres de recherche custom
+doivent rejoindre les mêmes owners ; conserver leurs chemins FFM tant que leurs
+consommateurs restent actifs. P46 et le total global **17/22** ne sont pas clos.

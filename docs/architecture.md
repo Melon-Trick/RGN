@@ -9445,3 +9445,73 @@ Trois travaux primaires reconsultés le 13 novembre 2026 :
 (ressources possédées et nettoyage). Ils motivent ce raccord de propriété ; les
 contraintes de fraîcheur et de connecteur sont celles du noyau existant, pas un
 nouvel algorithme. Qualification ciblée dans [docs/build.md](build.md#jni-stop-recovery).
+
+<a id="jni-smoothing"></a>
+## Smoothing JNI dans les plans et sessions existants
+
+T172/P46, U03/U04/U05/U07/U14/U25. NativeSmoothingRegistry possède directement
+SmoothingRegistry. Ses quatre passes intégrées restent dans les fichiers
+algorithms/ du noyau ; aucune courbe ou validation physique n'est reproduite en
+Java/JNI. Une extension capture un CallbackDispatch via la fermeture native
+enregistrée, sans liste de racines par consumer. Pas de remplacement de clé,
+d'historique d'agent, d'IO ou de propriétaire d'exécution dans ce registre.
+
+Setup borne N extensions, K octets UTF-8 et payload logique string/function/
+dispatch. Contrôle fixe et tampon temporaire ont leurs caps séparés. Les entrées
+intégrées, noeuds d'arbre, métadonnées shared_ptr/allocateur, références VM et
+payload hôte restent distincts du compteur logique ; les limites N/K bornent sa
+croissance. Le champ historique maximumWireBytes borne ici la conversion JNI,
+pas une sérialisation C. Codec UTF-8 commun, y compris NUL et caractères non ASCII.
+Un refus conserve les insertions précédentes ; le travail consommé n'est pas rendu.
+
+La vue callback utilise le token QueryScope existant et la vraie Thread Java.
+Elle expire avant la fin du scope natif, sans adresse publique, nouveau registre
+de prêts ou protocole begin/end. inspect/configuration/phase/keep/shortcut/reshape
+opèrent sur le vrai SmoothingPass. Les contraintes de courbe sont transmises au
+noyau. Les snapshots consomment du travail, les knots du scratch ; un refus de
+conversion reste latché même si le callback l'ignore. Les trials physiques masquent
+le parent QueryScope pendant les callbacks enfants, sans supprimer ses allocations
+ou renouveler ses crédits. Une inspection constate un état, pas une preuve future.
+
+Le contrat Strategy Java existant déclare au retour uniquement son travail externe
+aux opérations natives ; il est soustrait au même grant. Les allocations Java et
+le temps de calcul hôte ne deviennent pas une mémoire native bornée ni un timeout
+préemptif. L'accès direct à tout WorkContext C++ reste un point de l'audit du
+contrat public lors du basculement ; cette tranche ne prétend pas qualifier le
+nouveau DSL public ou rendre les allocations VM incluses dans le quota PMR.
+
+NativePlan::smooth et NativeSession::smooth partagent une seule conversion des
+permissions : les indices de phases capturent leurs vrais modèles C++ ; frontières,
+input et output sont explicitement versionnés. Leurs spans sont empruntés pendant
+le vrai smoothPrepared. M modèles/F frontières : O(M+F) temps/payload temporaire
+natif borné, sans copie de graphe ou modèle. Les modèles sélectionnés sont une
+permission hôte de transformation ; sélectionner une phase n'ajoute pas une
+capacité physique au modèle. Le noyau conserve les protections et contrôles.
+
+Le grant de préparation est local car le noyau ne le retient pas. Planning et
+exécution conservent leurs grants propres. Publication/committed reste la décision
+native, distincte de changed ou d'un statut après retrait de l'ancienne proposition.
+Un guard post-commit peut encore échouer : pas de rollback Java fictif. Rapports
+copient problème, MovementStatus/Refusal, révisions/configuration, coûts, toutes
+statistiques et première cause originale avant acquittement dans Call. Work du
+wrapper inclut conversion/guards ; statistics.work reste celui du compilateur.
+Le refus du PMR agrégé est identifié depuis son propriétaire, sans le confondre
+avec une panne allocateur et sans réinitialiser son quota.
+
+Une exception hôte rend les révisions invérifiables pendant cet appel ; les guards
+natifs peuvent rendre la session périmée. Préserver cette décision, garder la cause
+et ouvrir explicitement une nouvelle tentative plutôt que réessayer tacitement.
+Le lissage d'une proposition ne change pas l'ancienne autorité/commande engagée.
+
+Alternatives écartées : prêts C/FFM, calculs de passes dupliqués, DTO comme modèle,
+façades différées, nouveau budget par trial, changed assimilé à committed, retry
+après epoch inconnu ou second automate d'exécution. JNI2/C25 restent additifs.
+Suivi/évitement/coordination, registres de recherche custom, factories et DSL public
+restent à raccorder avant retrait de leurs derniers consumers FFM/C.
+
+Trois travaux primaires reconsultés le 13 novembre 2026 :
+[Oracle JNI design](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+(références, threads, exceptions), [draft ISO shared_ptr](https://eel.is/c++draft/util.smartptr.shared)
+(ownership partagé) et [C++ Core Guidelines RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii)
+(durées de vie/ressources explicites). Ils motivent ce raccord de propriété et
+d'emprunts ; aucun calcul d'algorithme ne change. [Qualification ciblée](build.md#jni-smoothing).

@@ -25,6 +25,7 @@ import rgn.movement.MovementTrajectory;
 import rgn.movement.MovementWorld;
 import rgn.movement.HostMovementModel;
 import rgn.geometry.Bounds;
+import rgn.motion.smoothing.PlanSmoothing;
 import rgn.movement.State;
 import rgn.movement.catalogue.MovementCatalogue;
 import rgn.navigation.configuration.NavigationRequest;
@@ -214,12 +215,27 @@ public final class JniMovementSourceContract {
                        Optional.of(new RepairSelection(strategy, BYTES, 64, new Revision(14, 1))));
     }
     private static NativeProfile profile(String strategy, Optional<RepairSelection> repair) {
+        return profile(strategy, repair, Optional.empty());
+    }
+    static NativeProfile smoothingProfile(List<String> chain, boolean repair) {
+        var smoothing = new PlanSmoothing.Configuration(
+            chain, 8, 32, 16, 16, 16, BYTES, BYTES,
+            Optional.of(new PlanSmoothing.Gradient(1, .1, 1, 1e-6, 16)),
+            Optional.of(new PlanSmoothing.Natural(1, 1e-6)));
+        return profile(
+            "rgn.astar",
+            repair ? Optional.of(new RepairSelection("rgn.lpastar", BYTES, 64, new Revision(14, 1)))
+                   : Optional.empty(),
+            Optional.of(smoothing));
+    }
+    private static NativeProfile profile(String strategy, Optional<RepairSelection> repair,
+                                         Optional<PlanSmoothing.Configuration> smoothing) {
         var settings = new NativeProfile.Settings(
             strategy, new NavigationRequest.Search(64, 128, BYTES), new Checks(BYTES, 1e-6, 1e-6),
             new Sequence(16, BYTES, BYTES),
             new Execution(1e-6, 1e-6, 1e-6, .25, BYTES, Optional.empty()), BYTES, Optional.empty(),
-            Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
-            Optional.empty(), NativeProfile.Domains.GROUND_AND_VOLUME);
+            Optional.empty(), smoothing, Optional.empty(), Optional.empty(), Optional.empty(),
+            NativeProfile.Domains.GROUND_AND_VOLUME);
         var input = new NativeProfile.Input(settings, NativeProfile.Overrides.none(),
                                             new ProfileComposition.Revisions(new Revision(10, 1),
                                                                              new Revision(11, 1),

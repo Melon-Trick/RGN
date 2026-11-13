@@ -76,6 +76,54 @@ pas de nouvelle validation à chaque étape dans le périmètre déjà autorisé
 
 #### Contrats communs à appliquer
 
+Décision locale avant code, après audit (13 novembre) : un NativeSmoothingRegistry
+possède directement le vrai SmoothingRegistry mutable et ses limites/counters de
+setup. Les passes intégrées restent celles du noyau ; add capture un CallbackDispatch
+par extension, sans liste parallèle de racines. Setup borne N stratégies custom,
+K octets UTF-8 et payload logique string/function/dispatch ; contrôles fixes,
+conversion temporaire, arbres/allocateur/VM/hôte sont explicitement distingués.
+Pas de remplacement de clé. La fermeture suit NativeOwner et aucun callback de
+cleanup. Les clés utilisent le codec commun ; les échecs ne comptent pas comme
+insertion mais le travail déjà consommé reste consommé.
+
+Le callback utilise l'identité QueryScope existante : vue SmoothingPass locale,
+Thread réel et fermeture Java avant fin de scope C++. Les méthodes invokeValue
+vérifient ce même token actif ; aucun registre d'adresses ou begin/end propriétaire.
+La vue expose phases/cursor/settings/keep/shortcut/reshape, avec les mêmes
+contraintes de courbe. Les conversions et snapshots consomment le vrai crédit et
+scratch ; le premier refus de conversion est latché même si le callback l'ignore.
+Les trials physiques masquent le parent QueryScope pendant leurs callbacks enfants,
+sans nouveau grant. Le travail déclaré par Strategy.Result ne compte que le calcul
+Java extérieur aux opérations de la passe et se déduit à son retour. La cause hôte
+originale est publiée par Call ; exception/refus ne publient pas une séquence partielle.
+
+Les terminaux smooth partagent une conversion des permissions : IDs de phases
+sélectionnent leurs vrais modèles natifs, jamais des copies Java ; frontières et
+séquence d'entrée restent exactes. Un grant temporaire de préparation est permis
+car le noyau ne le conserve pas ; les grants planning/exécution restent inchangés.
+Le résultat copie status/refusal/committed, révisions, coûts et toutes statistiques,
+cause comprise. Publier committed sans rollback fictif si un guard ultérieur échoue.
+Les deux owners utilisent le même convertisseur et le vrai smoothPrepared, pas un
+chemin de préparation JNI distinct. Les permissions sont empruntées pendant l'appel.
+
+Alternatives écartées : réutiliser les prêts C/FFM, garder les façades jusqu'au
+terminal, remplacer un callback par nom de comportement, calculer les courbes ou
+la physique dans Java, donner un nouveau budget à chaque trial, assimiler changed
+à committed, ajouter un autre owner d'exécution. Les trois sources ci-dessus ont
+été reconsultées : JNI pour références/threads/exceptions, ISO pour ownership et
+RAII pour scopes/ressources. Aucun calcul d'algorithme n'est changé par ce raccord.
+
+Observation des premiers tests : une exception callback empêche les guards de
+revérifier les révisions ; la session native devient périmée sans publication.
+Préserver cette décision, pas de reset/retry du même owner. Qualifier la cause
+originale retenue puis une nouvelle tentative de planning explicite utilisant le
+même registre. Le cap Input Java préflight déjà les indices Long ; tester le
+refus natif avec un cap acceptant ces indices mais inférieur aux shared_ptr réels.
+Conserver aussi la cause mémoire du PMR agrégé : si le noyau rapporte une
+allocationFailure et que le quota du propriétaire atteste memoryLimit, exposer
+memoryLimit ; un véritable échec allocateur reste allocationFailure. La session
+utilise son observateur par opération, jamais une remise à zéro de son quota.
+
 NativeOwner enter/leave, readPeer sous Call et publishPeer sont les mécanismes
 uniques. Copier le vrai owner natif avant fin d'emprunt ; rollback jusqu'au graphe
 résultat Java entièrement construit. Pas de begin/end ou prêt spécifique par famille.
