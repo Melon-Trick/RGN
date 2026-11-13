@@ -10056,6 +10056,57 @@ le packaging, les vérifications et le retrait des sorties orphelines sont utile
 Son mécanisme ne produit pas les façades Java depuis les headers C++ et ne
 constitue pas à lui seul un backend Rust. L'autorité C++ de RGN doit être conservée.
 
+<a id="rfui-binding-review"></a>
+### Ce que reprendre de RFUI
+
+Relecture de l'arbre local RFUI le 13 novembre 2026, à la demande de l'utilisateur :
+bindings/README.md, bindings/java/CMakeLists.txt, gradle/java-modules.json,
+gradle/java-native.gradle, scripts/native/portable-jni.py et
+NativeArithmeticBinding.java. Cette inspection porte sur ces sources, sans
+qualification de RFUI ni modification de son dépôt.
+
+| Observation dans RFUI | Application à RGN |
+| --- | --- |
+| Le produit natif possède ses cibles ; le binding les consomme. | Garder algorithmes, profils et DSL dans rgn-kernel ; aucune dépendance JNI dans ce module. |
+| bindings/java possède transport, conversions et packaging ; java/application possède les aides applicatives. | rgn-java-bindings possède l'adaptation JVM ; platform-test héberge les intégrations. Le nom et l'organisation approuvés des modules ne changent pas. |
+| generateNativeSources dérive le glue depuis les méthodes native Java et leurs fragments C++. | Dériver les déclarations Java et le glue depuis les déclarations C++ et leurs politiques d'export, pour conserver l'autorité native demandée. |
+| preparePortableNative applique les contrôles de frontière et publie leurs empreintes. | Centraliser les règles de référence, erreur, emprunt, collection et publication dans le backend ; vérifier les sorties dérivées. |
+| La génération retire les anciennes unités ; la passe portable retire les sorties orphelines. | Retirer seulement les sorties possédées devenues obsolètes, sans effacer les arbres réutilisables ou les modifications utilisateur. |
+
+La direction retenue est donc : **contrats C++ → sélection et politiques explicites
+→ génération par backend → API du langage → même kernel**. La sélection ne
+ressaisit pas les champs ou signatures. Les règles de copie, partage, emprunt,
+callback, erreur et fermeture sont nécessaires : ni Clang ni un générateur ne
+déduisent l'effet physique ou la durée de vie de l'hôte depuis un type pointeur.
+Les mécanismes techniques réutilisables sont communs ; JNI et ses références
+restent propres au backend Java. Un futur backend Rust partira des mêmes contrats
+natifs avec ses propres représentations, sans dépendre de JNI ou du transport C25.
+
+La première famille NativeChanges générée dans le produit est maintenant
+[qualifiée dans son périmètre](build.md#generated-change-bindings). Cela ne rend
+pas encore le générateur indépendant du langage : changes.py et changes.i portent
+des politiques JNI spécifiques, et common.py fournit seulement les mécanismes de
+frontend, formatage et publication. Le prochain lot doit réutiliser et extraire
+les conversions réellement communes à une deuxième famille, sans dupliquer un
+générateur complet par fonctionnalité. Ne pas créer un framework universel ou
+des modules de langages vides avant un besoin démontré.
+
+Alternatives écartées : recopier l'entrée Java de gdx-jnigen comme contrat RGN,
+faire dépendre Rust de l'adaptation JVM, ou réécrire tout le binding à la main.
+La suppression du C/FFM existant attend la migration cohérente de ses consumers ;
+la coexistence actuelle n'est pas l'architecture finale. Aucune promesse de
+binding arbitraire sans travail de backend, de zéro copie ou de parité complète.
+
+Sources primaires indépendantes relues :
+[gdx-jnigen](https://github.com/libgdx/gdx-jnigen) pour son entrée Java/C++,
+[Clang AST](https://clang.llvm.org/docs/IntroductionToTheClangAST.html) pour les
+déclarations natives,
+[SWIG Java](https://www.swig.org/Doc4.5/Java.html) pour la génération des proxies et
+appels JNI, et
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+pour les contraintes de threads, références et exceptions. Ces travaux motivent
+les frontières ; leur disponibilité ne prouve pas la couverture du binding RGN.
+
 ### Frontière recommandée et critères d'adoption
 
 Conserver une seule définition typée des opérations dans les headers publics C++.
