@@ -335,18 +335,7 @@ rgn::MovementDescription description(JNIEnv& env, jobject value) {
 rgn::MovementBodyCheck bodyCheck(JNIEnv& env, jobject value) {
     Record input(env, value);
     const auto refusalObject = input.object("refusal", "Lrgn/movement/MovementRefusal;");
-    std::optional<rgn::MovementRefusal> reason;
-    for (const auto& [name, kind] : refusals)
-        if (enumMatches(env,
-                        refusalObject,
-                        "rgn/movement/MovementRefusal",
-                        name,
-                        "Lrgn/movement/MovementRefusal;")) {
-            reason = kind;
-            break;
-        }
-    if (!reason)
-        throw std::invalid_argument("Unknown movement refusal");
+    const auto reason = readRefusal(env, refusalObject);
     const auto coverage = input.object("coverage", "Lrgn/movement/MovementCoverage;");
     const auto whole = enumMatches(env,
                                    coverage,
@@ -361,9 +350,43 @@ rgn::MovementBodyCheck bodyCheck(JNIEnv& env, jobject value) {
                         "Lrgn/movement/MovementCoverage;"))
         throw std::invalid_argument("Unknown movement coverage");
     return {movementStatus(env, input.object("detail", "Lrgn/movement/MovementStatus;")),
-            *reason,
+            reason,
             whole ? rgn::MovementCoverage::wholeMovement : rgn::MovementCoverage::endpoints,
             readRevision(env, input.object("source", "Lrgn/support/Revision;"))};
+}
+rgn::MovementRefusal readRefusal(JNIEnv& env, jobject value) {
+    for (const auto& [name, kind] : refusals)
+        if (enumMatches(
+                env, value, "rgn/movement/MovementRefusal", name, "Lrgn/movement/MovementRefusal;"))
+            return kind;
+    throw std::invalid_argument("Unknown movement refusal");
+}
+rgn::MovementObservation readObservation(JNIEnv& env, jobject value) {
+    Record input(env, value);
+    const auto owner = optionalValue(env, input.object("owner", "Ljava/util/Optional;"));
+    std::optional<rgn::SourceRevision> revision;
+    if (owner) {
+        const auto type = checked(env, env.FindClass("rgn/support/Revision"));
+        requireInstance(env, owner, type);
+        revision = readRevision(env, owner);
+    }
+    return {{std::bit_cast<std::uint64_t>(input.wide("body"))},
+            readRevision(env, input.object("source", "Lrgn/support/Revision;")),
+            std::bit_cast<std::uint64_t>(input.wide("version")),
+            input.number("time"),
+            readState(env, input.object("state", "Lrgn/movement/State;")),
+            revision};
+}
+jobject observation(JNIEnv& env, const rgn::MovementObservation& value) {
+    return construct(env,
+                     "rgn/movement/Observation",
+                     "(JLrgn/support/Revision;JDLrgn/movement/State;Ljava/util/Optional;)V",
+                     std::bit_cast<jlong>(value.body.value),
+                     revision(env, value.source),
+                     std::bit_cast<jlong>(value.version),
+                     value.time,
+                     state(env, value.state),
+                     optional(env, value.owner ? revision(env, *value.owner) : nullptr));
 }
 jobject refusal(JNIEnv& env, rgn::MovementRefusal value) {
     for (const auto& [name, kind] : refusals)

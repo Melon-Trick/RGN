@@ -9,8 +9,12 @@ import java.util.OptionalLong;
 import rgn.internal.jni.navigation.NavigationValues.Problem;
 import rgn.internal.jni.navigation.plan.NativePlan;
 import rgn.internal.jni.navigation.search.NativeChanges;
+import rgn.internal.jni.navigation.execution.NativeExecution;
+import rgn.internal.jni.navigation.execution.NativeStop;
+import rgn.internal.jni.movement.NativeEngagement;
 import rgn.internal.jni.support.NativeOwner;
 import rgn.movement.MovementWorld;
+import rgn.movement.Observation;
 import rgn.navigation.context.NavigationSourceComposition.Statistics;
 import rgn.navigation.search.IncrementalQuery.Disposition;
 import rgn.navigation.search.SearchQuery;
@@ -18,8 +22,8 @@ import rgn.navigation.session.NavigationSession.PathStep;
 import rgn.support.Revision;
 import rgn.support.Status;
 
-/** Actual NavigationSession planning/repair owner. No public-interface stand-in or actuation.
- * Admission/receipts will use this same C++ session; public cutover remains open. */
+/** Actual C++ planning, repair and execution owner. Host effects require explicit receipts.
+ * Public factory cutover and configured following/smoothing remain open. */
 public final class NativeSession extends NativeOwner {
     public enum Phase { PLANNING, READY, NO_PATH, FAILED, CANCELLED }
     public enum Creation {
@@ -45,7 +49,9 @@ public final class NativeSession extends NativeOwner {
                 throw new IllegalArgumentException("Negative session limit");
         }
     }
-    public record Controls(long handleBytes, long updateBytes, long reanchorBytes) {}
+    public record Controls(long handleBytes, long updateBytes, long reanchorBytes) {
+        public long admissionBytes() { return admissionBytesValue(); }
+    }
     public record MutationLimits(long work, long maximumControlBytes) {
         public MutationLimits {
             if (work < 0 || maximumControlBytes < 0)
@@ -165,11 +171,95 @@ public final class NativeSession extends NativeOwner {
             leave();
         }
     }
+    public NativeExecution.Admission admit(Revision execution, MutationLimits limits) {
+        Objects.requireNonNull(execution);
+        Objects.requireNonNull(limits);
+        long handle = enter();
+        try {
+            return admitValue(handle, execution, limits);
+        } finally {
+            leave();
+        }
+    }
+    public NativeExecution.Result execution() {
+        long handle = enter();
+        try {
+            return executionValue(handle);
+        } finally {
+            leave();
+        }
+    }
+    public NativeExecution.Result propose(Observation current, double step) {
+        Objects.requireNonNull(current);
+        long handle = enter();
+        try {
+            return proposeValue(handle, current, step);
+        } finally {
+            leave();
+        }
+    }
+    public NativeExecution.Result acknowledge(NativeExecution.Receipt receipt) {
+        Objects.requireNonNull(receipt);
+        long handle = enter();
+        try {
+            return acknowledgeValue(handle, receipt);
+        } finally {
+            leave();
+        }
+    }
+    public NativeExecution.Result requestInterruption() {
+        long handle = enter();
+        try {
+            return interruptValue(handle);
+        } finally {
+            leave();
+        }
+    }
+    public NativeExecution.Result pending() {
+        long handle = enter();
+        try {
+            return pendingValue(handle);
+        } finally {
+            leave();
+        }
+    }
+    public NativeExecution.Samples samplePending(long sequence, Revision source,
+                                                 NativeExecution.SamplingLimits limits) {
+        Objects.requireNonNull(source);
+        Objects.requireNonNull(limits);
+        long handle = enter();
+        try {
+            return samplePendingValue(handle, sequence, source, limits);
+        } finally {
+            leave();
+        }
+    }
+    public NativeEngagement.Build engagement(long maximumHandleBytes) {
+        if (maximumHandleBytes < 0)
+            throw new IllegalArgumentException("Negative engagement cap");
+        long handle = enter();
+        try {
+            return engagementValue(handle, maximumHandleBytes);
+        } finally {
+            leave();
+        }
+    }
+    public NativeStop.Build stopped(long maximumHandleBytes) {
+        if (maximumHandleBytes < 0)
+            throw new IllegalArgumentException("Negative stop cap");
+        long handle = enter();
+        try {
+            return stoppedValue(handle, maximumHandleBytes);
+        } finally {
+            leave();
+        }
+    }
     @Override
     protected void destroy(long handle) {
         destroyValue(handle);
     }
     private static native Controls controlsValue();
+    private static native long admissionBytesValue();
     private static native Report reportValue(long handle);
     private static native Report advanceValue(long handle, long maximumSteps);
     private static native Report cancelValue(long handle);
@@ -182,5 +272,20 @@ public final class NativeSession extends NativeOwner {
     private static native Optional<NativePlan.PreparedPhase> phaseValue(long handle, long index);
     private static native Path pathValue(long handle, long maximumSteps, long maximumBytes);
     private static native Ports portsValue(long handle, long work, long maximumOutputBytes);
+    private static native NativeExecution.Admission admitValue(long handle, Revision execution,
+                                                               MutationLimits limits);
+    private static native NativeExecution.Result executionValue(long handle);
+    private static native NativeExecution.Result proposeValue(long handle, Observation current,
+                                                              double step);
+    private static native NativeExecution.Result acknowledgeValue(long handle,
+                                                                  NativeExecution.Receipt receipt);
+    private static native NativeExecution.Result interruptValue(long handle);
+    private static native NativeExecution.Result pendingValue(long handle);
+    private static native NativeExecution.Samples
+    samplePendingValue(long handle, long sequence, Revision source,
+                       NativeExecution.SamplingLimits limits);
+    private static native NativeEngagement.Build engagementValue(long handle,
+                                                                 long maximumHandleBytes);
+    private static native NativeStop.Build stoppedValue(long handle, long maximumHandleBytes);
     private static native void destroyValue(long handle);
 }

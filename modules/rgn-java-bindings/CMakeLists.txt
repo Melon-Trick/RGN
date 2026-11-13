@@ -31,12 +31,15 @@ add_library(rgn_java_jni OBJECT
     src/main/cpp/jni/navigation/plan/plan.cpp
     src/main/cpp/jni/navigation/search/changes.cpp
     src/main/cpp/jni/navigation/session/session.cpp
+    src/main/cpp/jni/navigation/session/execution.cpp
+    src/main/cpp/jni/navigation/execution/values.cpp src/main/cpp/jni/navigation/execution/stop.cpp
     src/main/cpp/jni/navigation/profile/profile.cpp
     src/main/cpp/jni/navigation/profile/values.cpp src/main/cpp/jni/navigation/profile/values_output.cpp
     src/main/cpp/jni/movement/values.cpp src/main/cpp/jni/movement/context.cpp
     src/main/cpp/jni/movement/callbacks.cpp src/main/cpp/jni/movement/model.cpp
     src/main/cpp/jni/movement/world.cpp src/main/cpp/jni/movement/trajectory.cpp
     src/main/cpp/jni/movement/prepared.cpp
+    src/main/cpp/jni/movement/engagement.cpp
     src/main/cpp/jni/movement/catalogue/catalogue.cpp
     src/main/cpp/jni/movement/catalogue/values.cpp src/main/cpp/jni/movement/catalogue/selection.cpp)
 target_link_libraries(rgn_java_jni PRIVATE RGN::Kernel)

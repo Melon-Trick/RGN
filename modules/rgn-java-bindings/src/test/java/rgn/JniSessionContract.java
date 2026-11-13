@@ -63,7 +63,7 @@ public final class JniSessionContract {
         }
         throw new AssertionError("Expected " + type.getSimpleName());
     }
-    private static final class Host extends JniMovementSourceContract.Host {
+    static final class Host extends JniMovementSourceContract.Host {
         int incomingCalls, presenceCalls;
         boolean noIncoming, absent;
         RuntimeException incomingError, presenceError;
@@ -91,10 +91,12 @@ public final class JniSessionContract {
             return Availability.READY;
         }
     }
-    private static final class World implements MovementWorld {
+    static final class World implements MovementWorld {
         Revision revision = WORLD;
         boolean blocked;
         RuntimeException error;
+        RuntimeException metadataError;
+        Runnable metadataCallback;
         Runnable callback;
         int calls;
         World() {}
@@ -104,6 +106,10 @@ public final class JniSessionContract {
         }
         @Override
         public Metadata metadata() {
+            if (metadataError != null)
+                throw metadataError;
+            if (metadataCallback != null)
+                metadataCallback.run();
             return new Metadata(revision, new Vec3(0, 0, 0));
         }
         @Override
@@ -122,14 +128,14 @@ public final class JniSessionContract {
                              MovementCoverage.WHOLE_MOVEMENT, revision);
         }
     }
-    private static NativeSession.Report finish(NativeSession session) {
+    static NativeSession.Report finish(NativeSession session) {
         var report = session.report();
         for (int slices = 0; report.status() == Status.PLANNING && slices < 32; slices++)
             report = session.advance(1024);
         require(report.status() != Status.PLANNING, "bounded fixture must settle: " + report);
         return report;
     }
-    private static final class Fixture implements AutoCloseable {
+    static final class Fixture implements AutoCloseable {
         final Host host;
         final NativeContext context;
         final NativeProfile profile;
@@ -494,7 +500,7 @@ public final class JniSessionContract {
                         "repaired optimum equals original unchanged geometry");
         }
     }
-    private static NativeProfile generatedProfile(boolean ground) {
+    static NativeProfile generatedProfile(boolean ground) {
         var description = JniModelOwnersContract.description(false);
         if (ground)
             description = new MovementDescription(

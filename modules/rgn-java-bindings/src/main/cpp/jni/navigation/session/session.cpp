@@ -10,10 +10,10 @@
 #include <vector>
 
 namespace rgn_java::jni::navigation {
-namespace {
-SessionPeer& peer(jlong handle) {
+SessionPeer& sessionPeer(jlong handle) {
     return *reinterpret_cast<SessionPeer*>(static_cast<std::uintptr_t>(handle));
 }
+namespace {
 constexpr std::size_t handleBytes = sizeof(SessionPeer) + sizeof(rgn::WorkBudget);
 constexpr std::size_t updateBytes = sizeof(movement::World) + sizeof(rgn::WorkBudget);
 constexpr std::size_t reanchorBytes = sizeof(rgn::WorkBudget);
@@ -260,15 +260,19 @@ Java_rgn_internal_jni_navigation_session_NativeSession_controlsValue(JNIEnv* env
                          static_cast<jlong>(navigation::reanchorBytes));
     });
 }
+JNIEXPORT jlong JNICALL
+Java_rgn_internal_jni_navigation_session_NativeSession_admissionBytesValue(JNIEnv* env, jclass) {
+    return invokeValue<jlong>(*env, [] { return static_cast<jlong>(sizeof(rgn::WorkBudget)); });
+}
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_session_NativeSession_reportValue(
     JNIEnv* env, jclass, jlong handle) {
-    return invoke<jobject>(*env,
-                           [&] { return navigation::ownedReport(*env, navigation::peer(handle)); });
+    return invoke<jobject>(
+        *env, [&] { return navigation::ownedReport(*env, navigation::sessionPeer(handle)); });
 }
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_session_NativeSession_advanceValue(
     JNIEnv* env, jclass, jlong handle, jlong steps) {
     return invoke<jobject>(*env, [&] {
-        auto& owner = navigation::peer(handle);
+        auto& owner = navigation::sessionPeer(handle);
         owner.begin();
         owner.value->advance(navigation::size(steps));
         owner.settled();
@@ -278,7 +282,7 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_session_NativeSession
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_session_NativeSession_cancelValue(
     JNIEnv* env, jclass, jlong handle) {
     return invoke<jobject>(*env, [&] {
-        auto& owner = navigation::peer(handle);
+        auto& owner = navigation::sessionPeer(handle);
         owner.value->cancel();
         owner.settled();
         return navigation::ownedReport(*env, owner);
@@ -295,7 +299,7 @@ Java_rgn_internal_jni_navigation_session_NativeSession_updateValue(JNIEnv* env,
                                                                    jobject limits) {
     return invoke<jobject>(*env, [&] {
         navigation::reserveLocals(*env);
-        auto& owner = navigation::peer(handle);
+        auto& owner = navigation::sessionPeer(handle);
         owner.begin();
         Record bounded(*env, limits);
         if (navigation::size(bounded.wide("maximumControlBytes")) < navigation::updateBytes)
@@ -339,7 +343,7 @@ Java_rgn_internal_jni_navigation_session_NativeSession_updateValue(JNIEnv* env,
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_session_NativeSession_reanchorValue(
     JNIEnv* env, jclass, jlong handle, jlong initial, jobject request, jobject limits) {
     return invoke<jobject>(*env, [&] {
-        auto& owner = navigation::peer(handle);
+        auto& owner = navigation::sessionPeer(handle);
         owner.begin();
         Record bounded(*env, limits);
         if (navigation::size(bounded.wide("maximumControlBytes")) < navigation::reanchorBytes)
@@ -358,7 +362,8 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_session_NativeSession
     JNIEnv* env, jclass, jlong handle) {
     return invoke<jobject>(*env, [&] {
         navigation::reserveLocals(*env);
-        return navigation::preparedSequence(*env, navigation::peer(handle).value->prepared());
+        return navigation::preparedSequence(*env,
+                                            navigation::sessionPeer(handle).value->prepared());
     });
 }
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_session_NativeSession_phaseValue(
@@ -366,14 +371,14 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_session_NativeSession
     return invoke<jobject>(*env, [&] {
         navigation::reserveLocals(*env);
         return navigation::preparedPhase(
-            *env, navigation::peer(handle).value->prepared(), navigation::size(index));
+            *env, navigation::sessionPeer(handle).value->prepared(), navigation::size(index));
     });
 }
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_session_NativeSession_pathValue(
     JNIEnv* env, jclass, jlong handle, jlong maximumSteps, jlong maximumBytes) {
     return invoke<jobject>(*env, [&] {
         navigation::reserveLocals(*env);
-        auto& owner = navigation::peer(handle);
+        auto& owner = navigation::sessionPeer(handle);
         owner.begin();
         const auto requiredSteps = owner.value->report().search.search.pathSize;
         auto outcome = status(*env, "PLANNING");
@@ -446,7 +451,7 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_session_NativeSession
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_session_NativeSession_portsValue(
     JNIEnv* env, jclass, jlong handle, jlong credits, jlong bytes) {
     return invoke<jobject>(*env, [&] {
-        const auto ports = navigation::peer(handle).value->sourcePorts();
+        const auto ports = navigation::sessionPeer(handle).value->sourcePorts();
         rgn::WorkBudget work(navigation::size(credits));
         const bool memory =
             ports.size() <= navigation::size(bytes) / sizeof(jlong)
@@ -476,7 +481,7 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_session_NativeSession
 JNIEXPORT void JNICALL Java_rgn_internal_jni_navigation_session_NativeSession_destroyValue(
     JNIEnv* env, jclass, jlong handle) {
     invoke<bool>(*env, [&] {
-        auto& owner = navigation::peer(handle);
+        auto& owner = navigation::sessionPeer(handle);
         const auto execution = owner.value->execution();
         if (owner.value->pending()
             || (execution && execution->authority != rgn::ExecutionAuthority::notOwned))

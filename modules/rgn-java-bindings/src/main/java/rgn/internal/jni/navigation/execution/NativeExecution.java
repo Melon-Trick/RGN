@@ -1,0 +1,76 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+package rgn.internal.jni.navigation.execution;
+
+import java.util.Objects;
+import java.util.Optional;
+import java.util.OptionalLong;
+import rgn.internal.jni.navigation.NavigationValues.Problem;
+import rgn.movement.MovementModel.Candidate;
+import rgn.movement.MovementModel.Sample;
+import rgn.movement.MovementRefusal;
+import rgn.movement.MovementStatus;
+import rgn.movement.Observation;
+import rgn.navigation.execution.MovementExecution.Authority;
+import rgn.navigation.execution.MovementExecution.CommandKind;
+import rgn.navigation.execution.MovementExecution.Disposition;
+import rgn.navigation.execution.MovementExecution.Event;
+import rgn.navigation.execution.MovementExecution.Issue;
+import rgn.navigation.execution.MovementExecution.Phase;
+import rgn.navigation.execution.NavigationRecovery;
+import rgn.support.Revision;
+import rgn.support.Status;
+
+/** Exact copied execution values. The authority remains inside NativeSession.
+ * No command is applied or replayed by these records. Public factory cutover remains open. */
+public final class NativeExecution {
+    private NativeExecution() {}
+    public enum AdmissionDisposition { READY, NOT_READY, AUTHORITY_UNRESOLVED, REFUSED }
+    public record Policy(Revision revision, long phase, MovementStatus detail,
+                         boolean targetChanged, long work, long peakBytes) {}
+    public record
+        Snapshot(Event event, Phase phase, Authority authority, Issue issue, MovementStatus detail,
+                 MovementRefusal refusal, double elapsed, boolean interruptionRequested, long work,
+                 long peakSamplingBytes, long movementIndex, double movementElapsed,
+                 long peakPreparationBytes, Optional<Policy> policy, boolean recoveryNeeded,
+                 Optional<NavigationRecovery.Report> recovery, Optional<Observation> arrival,
+                 OptionalLong pendingSequence) {}
+    public record Command(Revision execution, long sequence, CommandKind kind, Observation before,
+                          Candidate candidate, double begin, double end, boolean phaseFinal,
+                          boolean releasesAtPhaseEnd, Optional<Revision> regionalRevision,
+                          Optional<Revision> regionalContinuation, Optional<Revision> coordination,
+                          Optional<Revision> steeringBoundary) {}
+    public record
+        Receipt(Revision execution, long sequence, Disposition disposition, Issue issue,
+                MovementStatus detail, MovementRefusal refusal, Optional<Observation> observation,
+                Optional<Revision> regionalRevision, Optional<Revision> regionalContinuation,
+                Optional<Revision> coordination, Optional<Revision> steeringBoundary) {
+        public Receipt {
+            Objects.requireNonNull(execution);
+            Objects.requireNonNull(disposition);
+            Objects.requireNonNull(issue);
+            Objects.requireNonNull(detail);
+            Objects.requireNonNull(refusal);
+            Objects.requireNonNull(observation);
+            Objects.requireNonNull(regionalRevision);
+            Objects.requireNonNull(regionalContinuation);
+            Objects.requireNonNull(coordination);
+            Objects.requireNonNull(steeringBoundary);
+        }
+    }
+    /** Empty execution means no admitted authority. Inspect phase/event for native outcome;
+     * a proposal is never evidence of an applied effect. */
+    public record Result(Optional<Snapshot> execution, Optional<Command> command,
+                         Optional<Throwable> failure) {}
+    public record Admission(Status status, AdmissionDisposition disposition, boolean committed,
+                            Problem problem, long work, long controlBytes,
+                            Optional<Snapshot> execution, Optional<Throwable> failure) {}
+    public record SamplingLimits(long work, long scratchBytes) {
+        public SamplingLimits {
+            if (work < 0 || scratchBytes < 0)
+                throw new IllegalArgumentException("Negative sampling limit");
+        }
+    }
+    public record
+        Samples(Status status, MovementStatus detail, long work, long peakBytes,
+                Optional<Sample> begin, Optional<Sample> end, Optional<Throwable> failure) {}
+}

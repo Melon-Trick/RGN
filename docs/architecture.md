@@ -9319,3 +9319,78 @@ appartient au même travail, pas une quatrième source),
 [C++ Core Guidelines R.1/R.20/R.21](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii)
 (RAII et propriété explicite). Ils justifient ce raccord de propriétaires, pas de
 nouveaux algorithmes. La qualification physique est consignée dans docs/build.md.
+
+<a id="jni-execution-authority"></a>
+## Autorité d'exécution JNI et captures de preuves
+
+T172/P46, U03/U04/U07/U14/U25. NativeSession prolonge sa seule NavigationSession
+C++ par admit/execution/propose/acknowledge/interruption/pending. Le noyau possède
+déjà MovementExecution ; aucun owner ou automate concurrent n'est créé en Java.
+Une admission transfère une proposition, sans effet hôte. Une commande reste une
+intention jusqu'au reçu : l'hôte compare atomiquement observation, owner, révisions,
+ordre et permis avant effet, puis rapporte son véritable résultat. Unknown ne
+prouve ni absence d'effet ni arrêt ; une commande incertaine n'est pas réémise.
+
+SessionPeer possède un grant d'exécution distinct du grant de planning, avant le
+membre session dans l'ordre de destruction. admit prépare ce grant sous cap de
+contrôle explicite et l'adopte uniquement sur committed, avant publication Java,
+même en cas d'échec après transfert. Le refus garde le grant précédent. L'identité
+d'exécution nulle reste interdite, comme à la frontière C. Les allocations
+d'exécution utilisent la PMR agrégée existante. Une réparation ne renouvelle pas
+ce grant, ne remplace pas son autorité et ne retire pas sa commande en attente.
+Fermer reste refusé sous commande incertaine ou autorité physique non résolue.
+Controls conserve ses trois composants/son constructeur JNI existants ; une
+méthode additive lit la taille du grant d'admission. Ajouter un quota ne doit
+pas changer la signature attendue par les anciens consumers JNI2. Les règles
+de [compatibilité des records JLS](https://docs.oracle.com/javase/specs/jls/se25/html/jls-13.html#jls-13.4.27)
+complètent les sources JNI/ISO/RAII ci-dessous ; la preuve binaire utilise l'ancien
+owner compilé depuis Git avec la bibliothèque actuelle, sans nouveau SDK.
+
+NativeExecution ne contient que des valeurs copiées : event, phase, authority,
+issue, MovementStatus/Refusal, compteurs, policy/recovery, arrivée et sequence en
+attente. Les commandes conservent candidate complet, priorité/programme/extension,
+bits uint64, intervalle, flags et stamps. Les reçus exposent les mêmes détails
+natifs. Les anciens DTO publics réduisent notamment les détails de refus ; on
+ne les utilise pas comme protocole JNI intermédiaire. La parité publique reste
+à effectuer, sans annoncer ces owners internes comme SDK achevé. Les valeurs
+construites par l'utilisateur ne fabriquent pas de capacité ou de preuve native.
+
+samplePending lit uniquement l'ADVANCE du bon numéro et du monde courant, via
+le vrai sampleMovement. Il copie ses deux samples complets, contact/accélération
+compris, ou aucun résultat. Travail et scratch d'inspection sont explicites,
+indépendants des crédits d'exécution ; pas de renouvellement d'autorité. Temps et
+mémoire de conversion sont O(1), hors coût du modèle/hôte/VM/allocateur. Le cap
+d'inspection borne ses allocations temporaires ; il ne modifie pas les caps
+configurés de préparation/sampling interne de MovementExecution.
+
+NativeEngagement possède le vrai MovementEngagement : O(1) de faits et partage du
+modèle, sans plan, monde ou grant retenu. Ses bounds utilisent le vrai noyau sous
+grant/scratch bornés, avec refus ignorés latchés et première cause hôte conservée.
+La capture ne prolonge pas l'autorité ni la promesse d'une trajectoire future.
+NativeStop possède le vrai NavigationStop scellé par capture native ; aucun reçu
+Java/observation seule n'est converti en preuve. Le stop reste absent avant une
+interruption appliquée, même après annulation d'une exécution non commencée.
+Les caps de capture comptent les contrôles natifs fixes ; données partagées du
+modèle/programme, stockage hôte/VM et métadonnées d'allocateur sont séparés.
+
+Observations/révisions/refus utilisent les convertisseurs mouvement communs.
+Les optional effacés sont vérifiés avant lecture spécialisée ; NativeOwner,
+Call, publishPeer, QueryScope et CallbackDispatch restent les seuls mécanismes.
+Résultats et première cause sont publiés ensemble, sans JNIEnv conservé, nouveau
+protocole de prêt ou callback au nettoyage. Les captures fonctionnent après
+fermeture des entrées/session, avec le contrat de durée de vie des données hôtes.
+
+Alternatives écartées : wrapper C, automate ou intégration physique dans Java/JNI,
+grant emprunté sur stack, reprise de grant sur un statut terminal plutôt que commit,
+DTO public appauvri comme intermédiaire, stop reconstruit depuis une observation,
+capture conservant tous les inputs d'un plan. Follow/smoothing/avoidance/coordination
+et leurs registres doivent encore rejoindre ce même owner ; aucune méthode factice
+n'est ajoutée pour ces capacités. La reprise depuis stop demande encore le raccord
+des terminaux existants afterStop/reanchorFromStop, sans nouvelle autorité parallèle.
+
+Trois travaux primaires reconsultés le 13 novembre 2026 :
+[Oracle JNI design](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+(références, threads, exceptions), [draft ISO shared_ptr](https://eel.is/c++draft/util.smartptr.shared)
+(captures et dernier propriétaire), [C++ Core Guidelines RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii)
+(propriété des ressources). Le protocole d'effets/reçus et ses limites sont ceux du
+kernel existant, pas un nouvel algorithme de binding. Preuves dans docs/build.md.

@@ -16525,3 +16525,88 @@ Ce lot qualifie le planning/réparation interne et le consumer presence/incoming
 pas encore admission/reçus/smoothing/suivi JNI. Même session C++ à prolonger,
 extensions de registres et DSL public à raccorder avant retrait des derniers
 consumers FFM/C. JNI2/C25 inchangés, P46 ouvert, backlog global **17/22**.
+
+<a id="jni-execution-authority"></a>
+## Admission, commandes et preuves natives JNI
+
+T172/P46, 13 novembre 2026. [Contrat et trois travaux primaires](architecture.md#jni-execution-authority).
+La même NativeSession possède maintenant admission, report, propositions, reçus,
+interruption et commande en attente du vrai MovementExecution C++. Le grant
+d'exécution est possédé séparément et adopté sur committed avant publication.
+Captures natives NativeEngagement/NativeStop et sampling de commande sous quotas ;
+aucun prêt C, automate Java ou effet hôte depuis le binding. JNI2/C25 inchangés.
+
+**30/30 catégories distinctes passent**, 15 par OS, JDK25 et `-Xcheck:jni` :
+JniExecutionContract composition/contracts/ownership/resources/consumers ; cinq
+régressions directes JniSessionContract aux mêmes noms et cinq JniModelOwnersContract
+creation/captures/physics/resources/diagnostics. Aucun test d'algorithme noyau,
+campagne Studio/Paper ou SDK complet n'est déduit de ce passage ciblé.
+
+- Composition : admission sans effet, source native à deux phases, fermeture des
+  inputs capturés, BEGIN/ADVANCE/TRANSITION jusqu'au reçu final d'arrivée ; une seule
+  autorité. Attente de reçu sans réémission, doublon ignoré, remplacement refusé.
+- Contrats : inconnus et mauvais numéros, faux écho de permis, optional pollué,
+  refus physique COLLISION conservé avec son MovementStatus/Refusal, annulation
+  non commencée sans preuve d'arrêt. Policies recovery natives : déviation →
+  stopThenReplan, monde périmé → waitForObservation ; stopObserved uniquement
+  après reçu d'interruption appliquée, jamais après la seule décision.
+- Ownership : fermeture sous commande/autorité refusée et fermeture réentrante
+  bloquée ; cause originale de metadata conservée. Captures utilisables après
+  fermeture de la session et de ses entrées. Modèle hôte/callback de bounds
+  encore exécutable après fermeture de toutes ses façades sources. Mauvais Thread
+  virtuel refusé ; parcours complet sous propriétaire virtuel réussi.
+- Ressources : contrôles admission/engagement/stop exacts/réduits ; grant zéro
+  d'exécution refusé au premier travail réel sans puiser dans le planning.
+  Sampling séparé, numéro/source vérifiés, sortie tout ou rien. Bounds sous
+  work/scratch, refus ignorés latchés, cause callback exacte, emprunt expiré.
+- Consumers : vrais parcours physiques Ground importé/samplé et Volume sparse,
+  avec ExecutionDriver intégrant les références du modèle puis observant l'état
+  hôte. Réparation en cours d'exécution vers NO_PATH : commande/autorité existantes
+  conservées, nouvel admit refusé, advance périmé décliné avant effet et arrêt
+  réellement appliqué sous le même owner. Planning et arrêt restent distincts.
+
+Le complément de fixture recovery avait omis la révision de réparation exigée
+par validRequestRevisions. Son refus natif est conservé : ajouter la nouvelle
+révision à l'entrée de test, sans relâcher le contrat ou modifier le kernel.
+La catégorie contracts a ensuite été recompilée/rejouée seule sur Windows ; la
+campagne Linux couvre les quinze catégories. Le complément de compatibilité
+Controls a ensuite rejoué uniquement ExecutionResources/SessionResources sur
+chaque OS, puis l'assert de forme binaire dans ExecutionResources. Les autres
+catégories n'ont pas changé de code.
+
+Controls garde ses trois composants et son constructeur (JJJ)V ; admissionBytes
+est une méthode additive. La source NativeSession du commit 24c4772cd est compilée
+dans un probe temporaire, placée avant le JAR courant : JniSessionContract/resources
+passe avec ces anciennes classes et la bibliothèque actuelle, Windows et Linux.
+Même bytecode de probe réutilisé entre OS : **46 527 octets**, cap **256 KiB**,
+sans copie SDK ; source/classes de probe retirées après qualification. Le test
+ressources courant protège également la forme du record contre une modification
+accidentelle, sans changement du protocole JNI2.
+
+Commandes : `:rgn-java-bindings:testJni{Execution,Session}{Composition,Contracts,Ownership,Resources,Consumers}Java`
+et `:rgn-java-bindings:testJniModelOwners{Creation,Captures,Physics,Resources,Diagnostics}Java`,
+`--offline --console=plain --continue '-Prgn.jobs=2'`, exclusions
+`-x :rgn-java-bindings:generateFfm -x :rgn-kernel:configureNative`.
+Linux ajoute `--no-daemon --project-cache-dir build/gradle/root/cache`.
+javac -h séquentiel Windows puis Linux ; rgn_java seul, kernel/arbres/libs/classes
+réutilisés. Le complément Java seul utilise javac, JAR/classes Windows conservés
+et JVM directe -Xcheck:jni. Le complément Controls compile uniquement NativeSession
+avec -h sous Linux, relie rgn_java puis actualise le JAR existant avec jar Gradle
+(compileJava/generateFfm exclus après cette compilation explicite). Les deux
+ressources et le probe historique utilisent ensuite ces classes/JAR, sans rebuild
+global. Aucun nouveau SDK, exe de test natif ou archive brute.
+
+Qualité : clang-format22.1.8 write/check, **633** fichiers possédés propres.
+Six Java format/tokens/idempotence/imports vérifiés ; naming avec l'outil du dépôt,
+six TU CMake Linux et headers JNI finaux : **60** fichiers parsés, zéro diagnostic,
+**modifiés non parsés []**, **573** autres hors scope. Petite base de scope existante
+réutilisée ; JSON traité en mémoire. Dernière TU Controls additive également
+revérifiée seule sans diagnostic. Aucun chiffre CPU/RSS ou gain de performance
+revendiqué. steering.txt utilisateur, licences, worktrees et stash ABI26 préservés.
+
+Limites : interface publique/DSL et factories encore à basculer, afterStop /
+reanchorFromStop, follow/smoothing/avoidance/coordination et extensions de registres
+à porter dans cette même chaîne. La policy de following n'est pas qualifiée par
+ces guides sans policy. L'atomicité des effets dépend du vrai hôte, pas du DTO
+reçu ; le banc ne prétend pas qualifier l'actuation de production. P46 et le
+backlog global **17/22** restent ouverts.

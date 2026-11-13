@@ -53,6 +53,7 @@ struct SessionPeer {
     std::shared_ptr<movement::World> live, snapshot;
     rgn::SourceRevision snapshotRevision;
     std::unique_ptr<rgn::WorkBudget> work;
+    std::unique_ptr<rgn::WorkBudget> executionWork;
     SessionMemory memory;
     rgn::NavigationIssue terminalResource{rgn::NavigationIssue::none};
     std::unique_ptr<rgn::NavigationSession> value;
@@ -69,4 +70,5 @@ struct SessionPeer {
             terminalResource = memory.failure();
     }
 };
+SessionPeer& sessionPeer(jlong);
 }

@@ -1,10 +1,31 @@
-<!-- Scope courant T172 P46 : prochaine etape autorite JNI -->
-Le planning/reparation JNI et ses 40/40 categories ciblees sont archives dans
- docs/build.md#jni-physical-session ; ne pas les relancer par defaut.
-Avant code : audit admit/follow/commandes/recus/engagement du meme NativeSession,
-ownership des grants/PMR et conversions ; decision locale sourcee dans objectif.md.
-Puis fixer noms exacts et trois a cinq categories et leurs regressions directes.
-Pas de nouvelle machine d'etat Java, SDK copie ou campagne globale.
+<!-- Scope courant T172 P46 : execution JNI / preuves natives -->
+Avant execution : testJniExecution{Composition,Contracts,Ownership,Resources,Consumers}Java.
+Vraie admission sans effets, propositions/recus du noyau, inconnus/doublons/permits
+et types effaces, intentions recovery distinctes du stop observe,
+close refuse sous autorite/pending, sources fermees, Thread
+virtuel, causes originales, captures engagement/stop scellees, bounds quotas,
+sampling Pending independant, grants controles, parcours physiques Ground/Volume
+et source hote, reparation pendant mouvement sans remplacement de l'autorite.
+Regressions directes : cinq testJniSession{Composition,Contracts,Ownership,Resources,Consumers}Java
+(controls/peer commun), cinq testJniModelOwners{Creation,Captures,Physics,Resources,Diagnostics}Java
+(convertisseurs de refus/world partages). Pas de campagne globale ou Studio/Paper.
+Windows puis Linux, javac -h sequentiel ; rgn_java seul et kernel/arbres/classes
+reutilises, --offline --console=plain --continue '-Prgn.jobs=2', -x generateFfm
+et -x :rgn-kernel:configureNative, JNI2/C25. -Xcheck:jni, CPP write/check/naming
+cible, Java tokens/idempotence/imports. Aucun SDK/archive/exe natif nouveau.
+Complement compatibilite : Controls garde le constructeur trois longs ; quota
+admission lu par methode additive. Rejouer ExecutionResources/SessionResources
+seulement sur chaque OS apres generation JNI/relink, plus preuve binaire ciblant
+les anciens Controls issus de Git, sans copier de SDK.
+Resultat : 30/30 categories distinctes, quinze par OS. Windows contracts seul
+recompile/rejoue apres correction de revision repair dans la fixture recovery ;
+Linux qualifie les quinze sources finales. 633 CPP propres, naming six TU / 60
+fichiers, zero diagnostic, modifies non parses [], 573 hors scope ; six Java
+format/tokens/idempotence/imports. Preuves : docs/build.md#jni-execution-authority.
+Complement Controls passe : deux ressources repassees par OS ; ancienne session
+compilee depuis 24c4772cd puis resources contre la nouvelle bibliotheque sur les
+deux OS, 46527 octets sous cap 256 KiB. Probe retire apres qualification.
+Assert de forme binaire dans ExecutionResources et TU Controls finale sans diagnostic.
 
 <!-- Scope qualifie T172 P46 : sessions JNI / lots immuables -->
 Avant execution : testJniSession{Composition,Contracts,Ownership,Resources,Consumers}Java.

@@ -150,6 +150,53 @@ Fondements primaires relus le 13 novembre 2026 :
 les décisions locales et leurs alternatives/limites après audit avant réalisation.
 Pas de nouvelle revue utilisateur pour ce raccord déjà autorisé.
 
+Décision locale après audit, avant code :
+
+- NativeSession conserve un unique grant d'exécution séparé du grant de planning,
+  avant le membre session pour sa destruction. admit prépare un grant possédé,
+  ne l'adopte que si committed, avant publication Java, même en cas de refus
+  post-commit. Contrôle fixe explicitement borné ; même PMR agrégée de session.
+  Identités d'exécution nulles refusées avant transfert, comme la frontière C.
+  Controls conserve son constructeur à trois longs ; admissionBytes lit le
+  contrôle natif par méthode additive. Ne pas casser le producteur/consumer
+  JNI2 pour exposer une taille (signature JNI exacte, [compatibilité des records
+  JLS](https://docs.oracle.com/javase/specs/jls/se25/html/jls-13.html#jls-13.4.27),
+  sizeof/ownership selon ISO et Core Guidelines cités plus bas).
+- Les méthodes execution/propose/acknowledge/interruption/pending délèguent à
+  cette même session C++. Aucun nouvel owner MovementExecution, état Java,
+  resoumission ou effet hôte automatique. Report/event/authority/issue et
+  MovementStatus/Refusal complets sont copiés. NativeExecution ne contient que
+  des valeurs : l'ancien DTO public de reçu/report perd des détails natifs ;
+  ne pas convertir par son Status appauvri ou annoncer une parité publique.
+- Les commandes copient candidate complet et stamps/flags exacts ; la session
+  conserve le modèle de la commande en attente. samplePending utilise le vrai
+  sampleMovement, sous grant d'inspection indépendant et scratch borné, sur la
+  commande ADVANCE du bon numéro et du monde courant. Aucun crédit d'exécution
+  renouvelé. Deux samples complets (contact/accélération compris), pas de courbe
+  Java. L'hôte applique atomiquement puis transmet son vrai reçu.
+- Engagement et stop sont des captures natives explicites à contrôle borné :
+  vrai MovementEngagement (modèle partagé, bounds sous quotas), vrai NavigationStop
+  scellé par le natif. Ni plan, monde ou grant retenu par ces preuves. Copie O(1),
+  métadonnées VM/allocateur et payload hôte exclus. Pas de reconstruction depuis
+  une observation Java forgeable. Le stop reste absent sans interruption appliquée.
+- Convertisseurs observation/révision/refus communs, optional effacés vérifiés,
+  IDs uint64 conservés. NativeOwner/Call/readPeer/publishPeer/QueryScope existants,
+  premier Throwable après résultat complet, Thread Java réelle, pas de JNIEnv
+  durable ni callbacks au nettoyage. Les valeurs pures ne créent aucune autorité.
+
+Alternatives écartées : wrapper C, mouvement appliqué depuis JNI, grant sur stack
+ou repris sur un statut plutôt que committed, seconde machine d'état Java,
+commande assimilée à un reçu, conversion via les DTO publics moins précis,
+preuve de stop reconstruite, capture conservant tous les inputs du plan.
+Follow/smoothing/avoidance/coordination et les registres qui les composent doivent
+encore rejoindre ce même owner ; ne pas créer de méthode factice en leur absence.
+
+Les trois sources primaires ci-dessus ont été reconsultées : Oracle pour les
+références/threads et la publication des exceptions, ISO pour les captures
+shared_ptr et leur dernier propriétaire, Core Guidelines pour RAII et grants
+possédés. Le protocole commande/reçu et les limites viennent du contrat C++
+existant, pas d'un nouvel algorithme proposé par le binding.
+
 Fixer avant exécution trois à cinq catégories explicites dans tools/test/DEVELOPMENT.md :
 admission sans effet, commandes/reçus exacts et interruption, planning/réparation
 pendant autorité existante sans remplacement, refus/causes/quotas/lifetimes et
