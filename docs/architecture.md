@@ -10130,3 +10130,88 @@ Travaux indépendants consultés :
 (backend encore en développement).
 Ces sources motivent les mécanismes et alternatives ; elles ne prouvent pas leur
 implémentation dans RGN. [Etat du retrait du lot manuel](build.md#binding-generation-audit).
+
+<a id="generated-owner-probe"></a>
+### Première preuve : owner natif généré et politiques de binding
+
+Le 13 novembre, `platform-test/bindings-generation` éprouve SWIG4.5.1 sur le
+**vrai header WorkBudget**. Ce banc opt-in reste hors modules/SDK et ne change
+aucune factory publique. Il qualifie un owner non copiable et deux représentations
+scalaires, pas encore le générateur pour tout RGN. Le catalogue d'export expérimental
+`budget.i` sélectionne le header et sa politique, sans ressaisir ses signatures.
+Six entrées JNI sont générées : construction, destruction et quatre méthodes.
+L'algorithme de crédit reste celui du header C++ ; aucun budget Java parallèle.
+
+**Choix et raisons.** La génération Java par défaut de SWIG ne démontre pas notre
+confinement, le refus après fermeture ou la fermeture vérifiée d'une autorité.
+La politique d'owner produit donc une classe finale dérivée du NativeOwner
+existant, sans finalizer ni contrôle de durée de vie public. Ses appels font
+enter/leave ; close reste celui du mécanisme commun. Le pointeur intermédiaire
+et la classe JNI sont privés au binding. Le bloc d'exception généré réutilise
+Call/invoke. Cela vaut ici pour des conversions natives primitives sans exception
+et des opérations sans callback, pas pour une publication complexe ou un effet
+physique à régler avant destruction.
+
+Le type C++ uint64 est représenté par un BigInteger Java vérifié dans [0, 2^64−1],
+avec long uniquement au niveau JNI et bit_cast côté C++. On évite ainsi la
+troncature de la moitié supérieure et les upcalls natifs vers BigInteger.
+Alternative : conserver des long publics avec convention unsigned, ou inventer
+un wrapper scalaire ; la première est plus ambiguë, le second ajouterait un type
+à maintenir. Le choix BigInteger n'est pas déclaré optimal pour toutes les API :
+il peut allouer un objet par résultat, et ses coûts ne sont pas profilés ici.
+Les mappings double, optional et collections restent à qualifier séparément.
+
+Un garde lit l'AST Clang22 du vrai header : uniquement constructeur uint64,
+méthodes non virtuelles bool/uint64 et arguments uint64 dans cette preuve.
+Copies/assignations supprimées restent supprimées. Une forme publique hors de
+cette politique arrête l'essai ; le banc injecte notamment un retour pointeur
+dans une copie de test du header pour vérifier ce refus. Ce garde n'est ni un
+parseur C++ maison, ni une définition miroir, ni un validateur universel d'ABI.
+SWIG traite les warnings comme erreurs ; les méthodes exposées sont comparées
+à l'AST, puis le C++ généré est compilé avec le vrai header javac -h inclus pour
+vérifier les prototypes JNI. Le glue SWIG utilise -fno-strict-aliasing conformément
+à sa documentation ; les flags des algorithmes du kernel ne changent pas.
+
+Pour consommer les mécanismes réels, Call, GlobalReference et QueryScope deviennent
+une archive **privée** rgn_java_support, intégrée au même rgn_java de production.
+Le banc lie cette archive déjà construite et RGN::Kernel ; il ne recopie pas leurs
+implémentations. Les trois entrées NativeQueryContext sont déplacées sans changer
+leur calcul dans query_values.cpp, objet direct de rgn_java : les placer dans
+l'archive les masquerait sous --exclude-libs,ALL Linux. Aucun nouveau module
+Gradle, ABI public ou runtime à installer. Chaque JVM expérimentale charge sa
+seule bibliothèque de banc ; mélanger deux copies de Call dans le même parcours
+n'est pas un mode supporté. Une adoption produit devra rester dans rgn_java.
+
+L'inventaire des fichiers générés et celui des headers javac possèdent leurs
+sorties par hash. Une édition externe bloque le remplacement ; un fichier non
+possédé n'est pas écrasé. Les sorties retirées sont supprimées et les octets
+identiques conservent leurs timestamps, sans post-traitement de signatures par
+regex. Les changements passent par un stage dédié ; une erreur interdit le test
+du nouveau résultat. La publication n'est pas une transaction multi-fichier :
+une interruption peut exiger inspection du stage et régénération explicite.
+Les plafonds refusent les sorties excessives avant publication ; ils ne constituent
+pas une limite de mémoire du processus SWIG/Clang/compilateur lui-même.
+
+**Bilan de maintenance mesuré.** Six dispatchs proviennent du header, avec
+13 lignes de sélection, 61 lignes de politique et 20 lignes de conversion uint64.
+Le runner de vérification/build/publication fait 334 lignes, hors fixture Java
+et CMake. Aucune adaptation de production n'a encore été supprimée par cette
+preuve : ce n'est donc pas un gain net de lignes livré, ni une promesse de
+génération complète. Le coût des politiques doit être amorti sur les vraies
+familles, surtout callback/borrow, partage immuable, publication, close refusé
+et chaînage natif. Rust n'est pas implémenté ; le générateur Java n'est pas
+transformé en dépendance pour un autre langage.
+
+Sources primaires indépendantes reconsultées pour ces décisions :
+[SWIG Java](https://www.swig.org/Doc4.5/Java.html)
+(typemaps, proxies, directors, aliasing et limites de propriété),
+[Oracle JNI design](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+(threads, références et exceptions),
+[draft ISO bit_cast](https://eel.is/c++draft/bit.cast)
+(conversion de représentation de même largeur),
+[Clang LibTooling](https://clang.llvm.org/docs/LibTooling.html)
+(information structurelle des sources).
+[BigInteger JDK25](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/math/BigInteger.html)
+précise représentation, conversions et coûts possibles ; cette page Oracle
+n'est pas comptée comme un travail indépendant supplémentaire de JNI.
+Les [preuves, commandes et limites](build.md#generated-owner-probe) gardent P46 ouvert.

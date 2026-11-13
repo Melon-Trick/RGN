@@ -1,3 +1,13 @@
+<!-- Scope courant T172 P46 : prototype SWIG owner/uint64 et support JNI prive -->
+Avant execution : platform-test/bindings-generation/run.py, cinq categories
+(generation,mappings,ownership,resources,consumers), Windows puis Linux, JDK25/-Xcheck:jni.
+Vrai header WorkBudget, NativeOwner et Call partages ; sorties experimentales
+hors SDK. Les callbacks/borrows restent a qualifier avant adoption de SWIG.
+Changement de liaison rgn_java_support : regressions directes JniModelOwners
+{creation,captures,physics,resources,diagnostics} et JniCoordinatedContract
+{composition,contracts,ownership,resources,consumers}, JVMs directes et rgn_java seul.
+Pas de campagne globale ni nouveau SDK. Exactement un runtime JNI par JVM du banc.
+
 <!-- Scope courant T172 P46 : etude de generation multilangue -->
 Audit read-only Clang AST : vrais WorkBudget, MovementEngagement,
 MovementContingency, CoordinationPermitRegistration. Capture JSON bornee en

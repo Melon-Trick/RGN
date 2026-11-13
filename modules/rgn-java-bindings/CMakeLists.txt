@@ -13,9 +13,19 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
 else()
     message(FATAL_ERROR "RGN Java currently qualifies Windows/Linux JNI only")
 endif()
-add_library(rgn_java_jni OBJECT
+# One implementation of JNI ownership/scopes. The private archive also lets
+# opt-in generation benches consume the built support without source copies.
+add_library(rgn_java_support STATIC
     src/main/cpp/jni/support/call.cpp src/main/cpp/jni/support/global_reference.cpp
-    src/main/cpp/jni/support/query_context.cpp src/main/cpp/jni/support/library.cpp
+    src/main/cpp/jni/support/query_context.cpp)
+target_link_libraries(rgn_java_support PUBLIC RGN::Kernel)
+target_include_directories(rgn_java_support PUBLIC src/main/cpp
+    "${RGN_JAVA_HOME}/include" "${RGN_JAVA_HOME}/include/${rgnJniPlatform}"
+    "${RGN_JNI_HEADERS}")
+set_target_properties(rgn_java_support PROPERTIES POSITION_INDEPENDENT_CODE ON CXX_VISIBILITY_PRESET hidden)
+
+add_library(rgn_java_jni OBJECT
+    src/main/cpp/jni/support/library.cpp src/main/cpp/jni/support/query_values.cpp
     src/main/cpp/jni/support/text.cpp
     src/main/cpp/jni/geometry/values.cpp src/main/cpp/jni/geometry/operations.cpp
     src/main/cpp/jni/geometry/rotation.cpp src/main/cpp/jni/motion/controls.cpp
@@ -66,7 +76,7 @@ add_library(rgn_java_jni OBJECT
     src/main/cpp/jni/movement/engagement.cpp
     src/main/cpp/jni/movement/catalogue/catalogue.cpp
     src/main/cpp/jni/movement/catalogue/values.cpp src/main/cpp/jni/movement/catalogue/selection.cpp)
-target_link_libraries(rgn_java_jni PRIVATE RGN::Kernel)
+target_link_libraries(rgn_java_jni PRIVATE rgn_java_support RGN::Kernel)
 target_compile_definitions(rgn_java_jni PRIVATE RGN_JAVA_BUILD)
 target_include_directories(rgn_java_jni PRIVATE src/main/cpp
     "${RGN_JAVA_HOME}/include" "${RGN_JAVA_HOME}/include/${rgnJniPlatform}" "${RGN_JNI_HEADERS}")
@@ -107,7 +117,7 @@ add_library(rgn_java SHARED src/main/cpp/transport/navigation.cpp src/main/cpp/t
     src/main/cpp/transport/regional_route.cpp
     src/main/cpp/transport/regional_plan.cpp
     src/main/cpp/transport/regional_geometry.cpp)
-target_link_libraries(rgn_java PRIVATE RGN::Kernel)
+target_link_libraries(rgn_java PRIVATE rgn_java_support RGN::Kernel)
 target_sources(rgn_java PRIVATE $<TARGET_OBJECTS:rgn_java_jni>)
 target_compile_definitions(rgn_java PRIVATE RGN_JAVA_BUILD)
 target_include_directories(rgn_java PUBLIC src/main/cpp/transport)

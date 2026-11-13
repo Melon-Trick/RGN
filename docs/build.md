@@ -17197,3 +17197,92 @@ glue manuscrit retiré et exercer valeurs, owner/close, callback/scope, dérive 
 consumer. Les politiques par défaut d'un générateur ne remplacent pas les
 contrôles d'autorité, de crédit/PMR et de première cause. P46 reste ouvert,
 backlog **17/22** ; les choix d'outils n'ont pas encore leur qualification.
+
+<a id="generated-owner-probe"></a>
+## Banc de génération JNI depuis un vrai owner C++
+
+13 novembre 2026, T172/P46, U03/U04/U05/U06/U07/U14/U25.
+[Décisions, alternatives et sources](architecture.md#generated-owner-probe).
+Prototype opt-in `platform-test/bindings-generation`, hors SDK et factories.
+SWIG4.5.1 produit quatre sources communes depuis le vrai header WorkBudget :
+budget_wrap.cpp (13 352 octets), WorkBudget.java (1 917), BudgetJni.java (1 001)
+et BudgetBindings.java (446). Six exports JNI, aucune signature C++ ressaisie.
+Le code généré n'est pas versionné dans les sources du produit ; son inventaire
+est vérifié par hash avant compilation et test.
+
+**30/30 catégories ciblées passent**, quinze par OS sous JDK25/-Xcheck:jni :
+
+- Génération, mappings, ownership, resources et consumers du banc : 5/5 par OS.
+  Vrai owner non copiable, sans finalizer/public pointer, 0/1/Long.MAX/2^63/2^64−1,
+  entrées invalides sans mutation, thread étranger, thread virtuel après suspension,
+  fermeture idempotente/use-after-close, exhaustion latch et consommateur natif.
+- Régressions directes du changement de liaison support : JniModelOwners
+  creation/captures/physics/resources/diagnostics et JniCoordinatedContract
+  composition/contracts/ownership/resources/consumers : 10/10 par OS.
+  Ces tests chargent seulement le vrai rgn_java, pas la bibliothèque expérimentale.
+
+Le producteur SWIG est qualifié **sous Windows**. Linux compile et exécute les
+**mêmes octets générés**, inventaire vérifié ; aucune installation/génération
+SWIG Linux n'a été testée. Les mutations du banc vérifient renommage/retrait
+d'owner, conservation d'un fichier non possédé, refus du nouveau type pointeur
+et timestamps stables des Java identiques. Après réparation de la publication
+javac -h, la répétition Windows annonce aussi `ninja: no work to do` : le header
+identique ne déclenche plus de recompilation C++ inutile. Ce rejeu ne s'ajoute
+pas aux trente catégories distinctes et ne constitue pas un benchmark CPU/RSS.
+
+Commandes, après construction du rgn_java/support et des classes main existants :
+
+```powershell
+$env:PATH = 'C:\Program Files\JetBrains\CLion 2025.3\bin\mingw\bin;' + $env:PATH
+python -B platform-test/bindings-generation/run.py --swig build/tools/swig/4.5.1/swig.exe --java-home 'C:\Users\riege\.jdks\temurin-25.0.3+9'
+```
+
+```sh
+JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64 python3 -B platform-test/bindings-generation/run.py
+```
+
+Sans --swig, le runner refuse un inventaire périmé au lieu de régénérer ou
+télécharger implicitement. Il réutilise les configurations CMake et l'archive
+support du produit ; seul le DLL/.so expérimental est construit. Les régressions
+utilisent javac/JVM directs, classes main/test et rgn_java conservés, sans Gradle
+pour les tests. rgn_java a été reconstruit seul dans chaque arbre existant après
+la séparation mécanique de support ; liaison terminée avant chargement.
+
+L'outil de développement Windows est installé explicitement hors runtime :
+[archive officielle SWIG4.5.1](https://downloads.sourceforge.net/project/swig/swigwin/swigwin-4.5.1/swigwin-4.5.1.zip),
+13 430 173 octets, SHA256
+`6a8662c063ba4d1e72beaecef24da4af3d631d73ffdde958fb42aa50fdefb962`.
+Version vérifiée ; SHA256 du swig.exe conservé
+`3093b5894dac211a703346bbe0b763f7122c8c2e43f946881fd4c3a9c5b72cf1`.
+Pas de bootstrap/téléchargement dans le runner : --swig désigne une installation
+existante de cette version, avec sa Lib. Extraction initiale bornée à 64 Mio,
+archive retirée ensuite. Seuls exe/Lib/licences/notices/README sont conservés :
+**858 fichiers / 8 374 197 octets** après retrait des deux changelogs inutiles.
+Les [licences SWIG](https://www.swig.org/legal.html) sont préservées, ainsi que
+les notices dans le glue généré. Aucun changement de licence/visibilité de RGN.
+
+Sorties opt-in dans le seul emplacement réutilisé
+build/gradle/products/bindings-generation, **2 208 879 octets** mesurés après
+les deux consumers, sans archive cumulative. Chaque génération refuse plus de
+4 Mio par fichier ou 16 Mio d'inventaire ; headers limités à 32 fichiers.
+L'AST est refusé au-delà de 8 Mio après capture. Ces contrôles ne limitent pas
+le pic mémoire interne des outils. Stage nettoyé sans suppression récursive ;
+échec disque plein propagé, pas de repli sur une ancienne sortie. Aucun SDK
+copié, exécutable de test natif, profil ou writer runtime ajouté. Les objets,
+bibliothèques et outils utiles sont réutilisés ; le pycache propre au banc est retiré.
+
+Qualité : clang-format22.1.8 write/check, **679 C++ propres**, zéro changement
+du formatter ; naming sur **deux TU**, **8 fichiers parsés**, zéro diagnostic,
+**modifiés non parsés []**, **671 autres hors scope**, commandes Linux finales.
+Deux Java possédés formatés et contrôlés tokens/idempotence/imports ; les trois
+Java générés passent ces mêmes gardes à chaque génération. Python vérifié par
+exécution des deux parcours, sans cache de compilation ajouté aux sources.
+steering.txt utilisateur inchangé (SHA256 611e43b7e3431198402d001069d207b261fe963e78d66bcf9c530bc280428bae),
+licences, worktrees, stashes et test/integrations/foxglove préservés.
+
+Limites : scalaires bool/uint64 et owner simple seulement ; pas encore de preuve
+sur double/optional/collections, retour partagé, callback/borrow expirant,
+première cause hôte, publication complexe, close refusé d'autorité ou builder
+fluent. Aucune suppression de glue produit ni qualification Rust. Le prototype
+n'autorise pas l'adoption globale de SWIG. Les terminaux et la parité publique
+P46 restent requis ; backlog **17/22**, objectif actif.

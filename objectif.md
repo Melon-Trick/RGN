@@ -82,6 +82,48 @@ Sources indépendantes à consulter pour chaque choix et ses limites :
 Ces sources décrivent des mécanismes, pas la parité de RGN. Distinguer exigences
 utilisateur, recommandation sourcée et outil réellement qualifié.
 
+Décisions préalables au prototype : SWIG 4.5.1 est essayé comme outil de
+développement, distribution officielle Windows (archive SHA256
+6a8662c063ba4d1e72beaecef24da4af3d631d73ffdde958fb42aa50fdefb962),
+32 Mio maximum téléchargés et 64 Mio maximum extraits, uniquement exécutable,
+Lib et notices, sans Docs/Examples. Installation explicite hors runtime sous
+build/tools ; archive retirée après extraction vérifiée. Aucun outil choisi
+définitivement avant résultat des contrats.
+
+Le banc reste dans platform-test/bindings-generation, hors produits core.
+Partir des vrais headers pour les valeurs, WorkBudget non copiable et
+MovementContingency/WorkContext emprunté. Les adaptations de forme du banc
+consomment le vrai kernel et ne contiennent ni JNI ni algorithme de navigation.
+SWIG génère signatures et dispatch ; seules les politiques de type/scopes/
+publication sont écrites. Mesurer aussi le code de politique nécessaire : ne
+pas compter du glue simplement déplacé comme du code supprimé. Garder le
+prototype explicitement hors SDK/assemble, avec cinq catégories ciblées.
+
+Première preuve bornée : WorkBudget est exporté directement depuis son header,
+sans signature miroir. Une politique SWIG d'owner réutilise NativeOwner plutôt
+qu'un second automate Java ; une politique uint64 utilise long au niveau JNI
+et BigInteger vérifié au niveau Java pour préserver tous les bits sans troncature.
+Les types inconnus et warnings sont refusés. Cette première preuve ne clôt pas
+les callbacks/borrows, qui restent obligatoires avant adoption du générateur.
+
+Pour réutiliser le vrai Call/QueryScope dans le banc sans copier leurs sources,
+factoriser leurs trois unités techniques en cible statique privée rgn_java_support,
+liée au même rgn_java produit et consommée comme artefact préconstruit par le banc.
+Pas de module Gradle supplémentaire, nouvel ABI public ou bibliothèque runtime
+à charger en production. Chaque processus du banc charge son seul DLL expérimental,
+hors SDK, et n'utilise pas deux copies de Call dans un même parcours. Le basculement
+produit futur devra rester dans l'unique rgn_java. Rejouer les régressions directes
+de Call/QueryScope/owners après ce changement de liaison.
+Les points d'entrée JNI de QueryContext restent objets directs de rgn_java ;
+seuls leurs mécanismes sont dans l'archive privée, pour conserver leurs exports
+malgré --exclude-libs,ALL sous Linux. Séparation mécanique, pas de calcul modifié.
+
+Sources indépendantes reconsultées pour ce choix : documentation SWIG Java
+(typemaps/directors), Oracle JNI design (threads/références/exceptions) et draft
+ISO shared_ptr (propriété/destruction). Les réglages par défaut du générateur
+restent à confronter aux garanties de RGN ; un refus ou surcoût est une preuve,
+pas un motif pour affaiblir ces garanties.
+
 Avant essai, fixer les tâches et trois à cinq catégories ciblées dans
 tools/test/DEVELOPMENT.md : génération/dérive, représentations (double/uint64/
 optional/collections), owner/close, callbacks/scopes/causes et consumers réels.

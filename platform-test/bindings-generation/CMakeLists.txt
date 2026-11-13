@@ -1,0 +1,32 @@
+# Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+cmake_minimum_required(VERSION 3.23)
+project(RGNGeneratedBindingProbe LANGUAGES CXX)
+find_package(RGNKernel CONFIG REQUIRED)
+foreach(required RGN_GENERATED RGN_JNI_SUPPORT RGN_JAVA_HOME RGN_BINDING_CPP RGN_GENERATED_HEADERS)
+    if(NOT DEFINED ${required})
+        message(FATAL_ERROR "Missing ${required}")
+    endif()
+endforeach()
+if(NOT EXISTS "${RGN_JNI_SUPPORT}" OR NOT EXISTS "${RGN_GENERATED}/budget_wrap.cpp")
+    message(FATAL_ERROR "Generate sources and build the actual JNI support first")
+endif()
+if(WIN32)
+    set(jniPlatform win32)
+else()
+    set(jniPlatform linux)
+endif()
+# Experimental consumer only. It links existing products and is never installed
+# in the SDK or selected by a production factory/backend.
+add_library(rgn_generated_probe SHARED "${RGN_GENERATED}/budget_wrap.cpp")
+target_link_libraries(rgn_generated_probe PRIVATE "${RGN_JNI_SUPPORT}" RGN::Kernel)
+target_include_directories(rgn_generated_probe PRIVATE "${RGN_BINDING_CPP}"
+    "${RGN_JAVA_HOME}/include" "${RGN_JAVA_HOME}/include/${jniPlatform}")
+target_compile_features(rgn_generated_probe PRIVATE cxx_std_20)
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(rgn_generated_probe PRIVATE -fno-strict-aliasing
+        -include "${RGN_GENERATED_HEADERS}/rgn_generated_probe_BudgetJni.h")
+endif()
+if(MINGW)
+    target_link_options(rgn_generated_probe PRIVATE -static -static-libgcc -static-libstdc++)
+    set_target_properties(rgn_generated_probe PROPERTIES PREFIX "")
+endif()
