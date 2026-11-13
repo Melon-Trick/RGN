@@ -9385,8 +9385,8 @@ grant emprunté sur stack, reprise de grant sur un statut terminal plutôt que c
 DTO public appauvri comme intermédiaire, stop reconstruit depuis une observation,
 capture conservant tous les inputs d'un plan. Follow/smoothing/avoidance/coordination
 et leurs registres doivent encore rejoindre ce même owner ; aucune méthode factice
-n'est ajoutée pour ces capacités. La reprise depuis stop demande encore le raccord
-des terminaux existants afterStop/reanchorFromStop, sans nouvelle autorité parallèle.
+n'est ajoutée pour ces capacités. La reprise depuis stop, encore absente dans ce
+lot, est désormais raccordée par les [terminaux natifs existants](#jni-stop-recovery).
 
 Trois travaux primaires reconsultés le 13 novembre 2026 :
 [Oracle JNI design](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
@@ -9394,3 +9394,54 @@ Trois travaux primaires reconsultés le 13 novembre 2026 :
 (captures et dernier propriétaire), [C++ Core Guidelines RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii)
 (propriété des ressources). Le protocole d'effets/reçus et ses limites sont ceux du
 kernel existant, pas un nouvel algorithme de binding. Preuves dans docs/build.md.
+
+<a id="jni-stop-recovery"></a>
+## Reprise JNI depuis un arrêt réellement observé
+
+T172/P46, U03/U04/U07/U14/U25. AgentPlanRequest::afterStop capture immédiatement
+la valeur du vrai NativeStop, l'observation et, si présent, le modèle natif résolu
+avec sa durée. NavigationStop reste une preuve scellée par le noyau : ses valeurs
+Info ne permettent pas de la fabriquer. Les types effacés, owners et conversions
+sont vérifiés avant mutation du request ; une conversion échouée conserve son
+état précédent. La capture est O(1) en temps/métadonnées retenues, hors VM,
+allocateur et retrait des owners ; aucun répertoire de racines Java ou nouveau
+grant. Le request possède les faits et partage le modèle, utilisables après
+fermeture des façades sources. Les données hôtes conservent leurs propres obligations.
+
+Les mêmes terminaux statique/session vérifient la preuve, le corps, l'absence
+d'autorité observée, l'état et la fraîcheur. Une preuve absente est une entrée
+invalide, pas un nouveau départ tacite. Un epoch ultérieur exige une progression
+explicite de la même identité de monde, une observation fraîche et un connecteur.
+Le connecteur rejoint l'état canonique sous travail/PMR du terminal et physique
+réelle ; son coût distinct ne modifie pas le coût canonique de recherche.
+Les requêtes generated Ground/Volume peuvent créer explicitement une nouvelle
+source ancrée sur l'arrêt exact, sans réutilisation tacite d'IDs ordinales.
+Une nouvelle admission doit fournir une nouvelle identité d'exécution.
+
+NativeSession::reanchorFromStop porte observation, ancrage canonique et éventuelle
+action incidente. La session vérifie son propre arrêt appliqué ; aucune preuve
+externe ne remplace cet état. Une commande/autorité non résolue est préservée.
+Sans connecteur, l'état doit égaler exactement l'ancrage. Avec connecteur, l'action
+doit réellement desservir cet ancrage et sa préparation physique reste bornée.
+LPA* peut rafraîchir le même départ ; déplacer le départ requiert une stratégie
+native compatible, sans restart automatique. Snapshot/monde ne changent pas
+implicitement. Le helper commun à reanchor et reanchorFromStop préflight le
+contrôle et adopte le grant uniquement sur committed, avant publication Java,
+y compris après un échec post-commit. L'ancien grant d'exécution demeure distinct.
+
+Alternatives écartées : preuve reconstruite depuis un DTO, façade/modèle résolus
+seulement au terminal, choix d'un ancrage approximatif en Java, abandon d'une
+commande incertaine, renouvellement implicite d'autorité, second automate de
+recovery ou prêt C. JNI2/C25 et les constructeurs existants restent inchangés.
+Le raccord interne ne ferme pas la migration du DSL public, des registres custom,
+du smoothing/suivi, de l'évitement ou de la coordination.
+
+Trois travaux primaires reconsultés le 13 novembre 2026 :
+[Oracle JNI design](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+(références, exceptions et threads),
+[draft ISO shared_ptr](https://eel.is/c++draft/util.smartptr.shared)
+(partage et dernier propriétaire),
+[C++ Core Guidelines RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii)
+(ressources possédées et nettoyage). Ils motivent ce raccord de propriété ; les
+contraintes de fraîcheur et de connecteur sont celles du noyau existant, pas un
+nouvel algorithme. Qualification ciblée dans [docs/build.md](build.md#jni-stop-recovery).

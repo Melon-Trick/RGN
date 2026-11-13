@@ -1,10 +1,20 @@
-<!-- Scope courant T172 P46 : prochaine etape reprise observee JNI -->
-Autorite/commandes/recus et preuves natives : 30/30 categories ciblees archivees
- dans docs/build.md#jni-execution-authority ; ne pas les relancer par defaut.
-Avant code : auditer afterStop/reanchorFromStop/observations/connecteurs du noyau,
-fixer les captures de vrais owners, grants, refus et trois sources dans objectif.md.
-Puis nommer trois a cinq categories et les seules regressions directement touchees.
-Pas de second automate, SDK copie, campagne generale ou preuve Java reconstruite.
+<!-- Scope qualifie T172 P46 : reprise observee JNI -->
+Avant execution : testJniStopRecovery{Composition,Contracts,Ownership,Resources,Consumers}Java.
+Vraies preuves et modeles captures apres fermeture ; afterStop statique/session,
+reanchorFromStop LPA*/D* Lite/D*, connecteurs physiques et absence explicite,
+fraicheur/body/epoch/identites, anciennes commandes preservees, erreurs et types
+effaces, ressources/refus/grants conserves et parcours Ground/Volume/source hote.
+Regressions directes : cinq testJniSession{Composition,Contracts,Ownership,Resources,Consumers}Java
+(transfert de grant factorise), cinq testJniExecution{Composition,Contracts,Ownership,Resources,Consumers}Java
+(helpers reutilises, preuve/autorite precedentes). Pas de campagne globale.
+Windows puis Linux, javac -h sequentiel, rgn_java seul et kernel/arbres/classes
+reutilises ; --offline --console=plain --continue '-Prgn.jobs=2', -x generateFfm
+et -x :rgn-kernel:configureNative. JNI2/C25 additifs, -Xcheck:jni, CPP write/check
+et naming cible, Java tokens/idempotence/imports. Aucun SDK/archive/exe natif nouveau.
+Resultat : 30/30 categories distinctes, quinze par OS, sources finales.
+633 CPP propres ; naming deux TU / 55 fichiers, zero diagnostic,
+modifies non parses [], 578 hors scope ; quatre Java format/tokens/idempotence/imports.
+Preuves et limites : docs/build.md#jni-stop-recovery.
 
 <!-- Scope qualifie T172 P46 : execution JNI / preuves natives -->
 Avant execution : testJniExecution{Composition,Contracts,Ownership,Resources,Consumers}Java.

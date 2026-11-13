@@ -2,6 +2,8 @@
 #include "context.h"
 #include "../profile/profile.h"
 #include "../../movement/values.h"
+#include "../../movement/model.h"
+#include "../execution/stop.h"
 #include "rgn_internal_jni_navigation_context_NativeAgentRequest.h"
 
 namespace rgn_java::jni::navigation {
@@ -46,6 +48,39 @@ JNIEXPORT void JNICALL Java_rgn_internal_jni_navigation_context_NativeAgentReque
         const auto previous = peer.snapshot;
         peer.value.planning(world);
         peer.snapshot = std::move(world);
+        return true;
+    });
+}
+JNIEXPORT void JNICALL Java_rgn_internal_jni_navigation_context_NativeAgentRequest_afterStopValue(
+    JNIEnv* env, jclass, jlong handle, jobject proof, jobject observed, jobject connector) {
+    invoke<bool>(*env, [&] {
+        navigation::reserveLocals(*env);
+        std::optional<rgn::NavigationStop> captured;
+        if (const auto value = optionalValue(*env, proof))
+            captured = readPeer<navigation::execution::StopPeer>(
+                           *env, value, "rgn/internal/jni/navigation/execution/NativeStop")
+                           .value;
+        std::optional<rgn::NavigationStopConnector> selected;
+        if (const auto value = optionalValue(*env, connector)) {
+            const auto type = checked(
+                *env,
+                env->FindClass(
+                    "rgn/internal/jni/navigation/context/NativeAgentRequest$StopConnector"));
+            requireInstance(*env, value, type);
+            Record input(*env, value);
+            const auto model =
+                readPeer<movement::ModelPeer>(*env,
+                                              input.object("model", "Lrgn/movement/MovementModel;"),
+                                              "rgn/internal/jni/movement/NativeModel")
+                    .model;
+            selected = rgn::NavigationStopConnector{model, input.number("duration")};
+        }
+        const auto observation = movement::readObservation(*env, observed);
+        // Fixed metadata and one shared model: O(1) capture, no graph/VM owner
+        // directory. Convert/check every input before replacing the old request.
+        // Kernel checks proof/freshness now, physics under the terminal's grant.
+        navigation::requestPeer(handle).value.afterStop(
+            std::move(captured), observation, std::move(selected));
         return true;
     });
 }

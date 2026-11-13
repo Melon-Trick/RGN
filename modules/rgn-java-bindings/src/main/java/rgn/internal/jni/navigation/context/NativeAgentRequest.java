@@ -6,8 +6,11 @@ import java.util.Optional;
 import rgn.internal.jni.navigation.plan.NativePlan;
 import rgn.internal.jni.navigation.session.NativeSession;
 import rgn.internal.jni.navigation.profile.NativeProfile;
+import rgn.internal.jni.navigation.execution.NativeStop;
 import rgn.internal.jni.support.NativeOwner;
 import rgn.movement.MovementWorld;
+import rgn.movement.MovementModel;
+import rgn.movement.Observation;
 import rgn.movement.State;
 import rgn.support.Revision;
 import rgn.support.Status;
@@ -17,6 +20,9 @@ import rgn.support.Status;
 public final class NativeAgentRequest extends NativeOwner {
     public enum Domain { GROUND, VOLUME }
     public record Build(Status status, long handleBytes, Optional<NativeAgentRequest> request) {}
+    public record StopConnector(MovementModel model, double duration) {
+        public StopConnector { Objects.requireNonNull(model); }
+    }
     private NativeAgentRequest(long handle) { super(handle); }
     public NativeAgentRequest usingProfile(NativeProfile profile) {
         Objects.requireNonNull(profile);
@@ -49,6 +55,21 @@ public final class NativeAgentRequest extends NativeOwner {
         }
     }
     public NativeAgentRequest from(State state) { return endpoint(state, Optional.empty(), false); }
+    /** Captures native proof/model immediately. Missing proof and physical constraints
+     * are diagnosed by the existing C++ terminal, never replaced with an inferred stop. */
+    public NativeAgentRequest afterStop(Optional<NativeStop> proof, Observation observed,
+                                        Optional<StopConnector> connector) {
+        Objects.requireNonNull(proof);
+        Objects.requireNonNull(observed);
+        Objects.requireNonNull(connector);
+        long handle = enter();
+        try {
+            afterStopValue(handle, proof, observed, connector);
+            return this;
+        } finally {
+            leave();
+        }
+    }
     public NativeAgentRequest from(Domain domain, State state) {
         return endpoint(state, Optional.of(Objects.requireNonNull(domain)), false);
     }
@@ -94,6 +115,9 @@ public final class NativeAgentRequest extends NativeOwner {
     private static native void profileValue(long handle, NativeProfile profile);
     private static native void worldValue(long handle, MovementWorld world);
     private static native void planningValue(long handle, MovementWorld snapshot);
+    private static native void afterStopValue(long handle, Optional<NativeStop> proof,
+                                              Observation observed,
+                                              Optional<StopConnector> connector);
     private static native NativeSession.Build
     sessionValue(long handle, NativeSession.Revisions revisions, NativeSession.Limits limits);
     private static native void endpointValue(long handle, State state, Optional<Domain> domain,

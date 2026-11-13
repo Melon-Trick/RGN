@@ -220,6 +220,22 @@ rgn::NavigationSessionUpdate refused(rgn::NavigationIssue issue) {
                             : rgn::SearchStatus::callbackFailure;
     return {{rgn::IncrementalUpdateStatus::refused, search, 0}, false, {issue}, 0};
 }
+template <class Apply>
+jobject reanchorOperation(JNIEnv& env, SessionPeer& owner, jobject limits, Apply&& apply) {
+    reserveLocals(env);
+    owner.begin();
+    Record bounded(env, limits);
+    if (size(bounded.wide("maximumControlBytes")) < reanchorBytes)
+        return mutation(env, owner, refused(rgn::NavigationIssue::memoryLimit));
+    auto work = std::make_unique<rgn::WorkBudget>(size(bounded.wide("work")));
+    const auto result = apply(*work);
+    // Same retained grant protocol for ordinary and observed-stop reanchoring.
+    // Adopt on commit before building Java values, including post-commit failure.
+    if (result.committed)
+        owner.work = std::move(work);
+    owner.settled();
+    return mutation(env, owner, result);
+}
 }
 }
 using namespace rgn_java::jni;
@@ -344,18 +360,40 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_session_NativeSession
     JNIEnv* env, jclass, jlong handle, jlong initial, jobject request, jobject limits) {
     return invoke<jobject>(*env, [&] {
         auto& owner = navigation::sessionPeer(handle);
-        owner.begin();
-        Record bounded(*env, limits);
-        if (navigation::size(bounded.wide("maximumControlBytes")) < navigation::reanchorBytes)
-            return navigation::mutation(
-                *env, owner, navigation::refused(rgn::NavigationIssue::memoryLimit));
-        auto work = std::make_unique<rgn::WorkBudget>(navigation::size(bounded.wide("work")));
-        const auto result = owner.value->reanchor(
-            {std::bit_cast<std::uint64_t>(initial)}, movement::readRevision(*env, request), *work);
-        if (result.committed)
-            owner.work = std::move(work);
-        owner.settled();
-        return navigation::mutation(*env, owner, result);
+        return navigation::reanchorOperation(*env, owner, limits, [&](rgn::WorkBudget& work) {
+            return owner.value->reanchor({std::bit_cast<std::uint64_t>(initial)},
+                                         movement::readRevision(*env, request),
+                                         work);
+        });
+    });
+}
+JNIEXPORT jobject JNICALL
+Java_rgn_internal_jni_navigation_session_NativeSession_reanchorStoppedValue(
+    JNIEnv* env, jclass, jlong handle, jobject departure, jobject request, jobject limits) {
+    return invoke<jobject>(*env, [&] {
+        auto& owner = navigation::sessionPeer(handle);
+        return navigation::reanchorOperation(*env, owner, limits, [&](rgn::WorkBudget& work) {
+            Record input(*env, departure);
+            const auto value = input.object("connector", "Ljava/util/OptionalLong;");
+            const auto type = checked(*env, env->FindClass("java/util/OptionalLong"));
+            const auto present = checked(*env, env->GetMethodID(type, "isPresent", "()Z"));
+            const auto hasConnector = env->CallBooleanMethod(value, present);
+            pending(*env);
+            std::optional<rgn::SearchAction> action;
+            if (hasConnector) {
+                const auto getter = checked(*env, env->GetMethodID(type, "getAsLong", "()J"));
+                const auto id = env->CallLongMethod(value, getter);
+                pending(*env);
+                action = rgn::SearchAction{std::bit_cast<std::uint64_t>(id)};
+            }
+            return owner.value->reanchorFromStop(
+                {movement::readObservation(
+                     *env, input.object("observation", "Lrgn/movement/Observation;")),
+                 {std::bit_cast<std::uint64_t>(input.wide("anchor"))},
+                 action},
+                movement::readRevision(*env, request),
+                work);
+        });
     });
 }
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_session_NativeSession_sequenceValue(

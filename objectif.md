@@ -156,6 +156,34 @@ nouvelle validation utilisateur pour ce raccord déjà autorisé. Conserver les
 constructeurs/formats existants lors des ajouts JNI2 ; une vraie rupture publique
 nécessite son garde de compatibilité.
 
+Décision locale après audit, avant code : afterStop capture dans l'existant
+AgentPlanRequest la valeur du vrai NativeStop et un éventuel modèle déjà résolu
+NativeModel avec durée, puis l'observation copiée. Pas de façade Java conservée,
+lookup de clé, tableau ou allocation additionnelle : O(1) de métadonnées déjà
+comptées dans le contrôle du request, coûts VM/retrait des owners exclus. Les
+types effacés et owners sont tous vérifiés avant mutation ; une conversion
+échouée laisse le request précédent. Une preuve absente reste une entrée native
+invalide explicite, non une preuve reconstituée. Les queries physiques, durées,
+corps, fraîcheur et coût du connecteur restent vérifiés au terminal natif sous
+son grant/PMR. from et afterStop conservent leur ordre/sémantique C++ existants.
+
+reanchorFromStop porte la vraie NavigationStoppedDeparture (observation, ID
+canonique, éventuelle action incidente), sans preuve externe : la session vérifie
+elle-même son interruption appliquée. Même préflight de contrôle et propriétaire
+de grant que reanchor ; factoriser leur transfert sur committed, y compris en
+cas d'échec ultérieur, avant publication Java. Le monde et le graphe ne changent
+pas implicitement ; un changement de snapshot exige update explicite préalable.
+Sans connecteur, seul l'état canonique exact est admissible ; stratégie et source
+ne sont jamais remplacées automatiquement. Aucun owner d'exécution supplémentaire.
+
+Alternatives écartées : refaire un stop depuis Info/Observation, différer le
+modèle/proof fermables jusqu'à open, retrouver un anchor « proche » en Java,
+rafraîchir le monde/grant automatiquement ou dupliquer la réparation. Les trois
+travaux primaires ci-dessus ont été reconsultés : JNI pour références/types et
+publication, ISO pour les copies/shared_ptr réels, Core Guidelines pour RAII et
+grants possédés. Ils motivent le raccord de durées de vie ; les règles physiques
+et les capacités LPA*/D* Lite/D* restent celles du noyau audité.
+
 Fixer avant exécution trois à cinq catégories explicites dans tools/test/DEVELOPMENT.md :
 reprise réelle depuis une observation d'arrêt avec/sans connecteur, fraîcheur et
 identités, refus sous autorité ou stratégie incompatible, grants/caps/causes et

@@ -16604,9 +16604,64 @@ réutilisée ; JSON traité en mémoire. Dernière TU Controls additive égaleme
 revérifiée seule sans diagnostic. Aucun chiffre CPU/RSS ou gain de performance
 revendiqué. steering.txt utilisateur, licences, worktrees et stash ABI26 préservés.
 
-Limites : interface publique/DSL et factories encore à basculer, afterStop /
-reanchorFromStop, follow/smoothing/avoidance/coordination et extensions de registres
+Limites de ce lot : interface publique/DSL et factories encore à basculer ;
+afterStop/reanchorFromStop sont depuis [raccordés](#jni-stop-recovery).
+Follow/smoothing/avoidance/coordination et extensions de registres restent
 à porter dans cette même chaîne. La policy de following n'est pas qualifiée par
 ces guides sans policy. L'atomicité des effets dépend du vrai hôte, pas du DTO
 reçu ; le banc ne prétend pas qualifier l'actuation de production. P46 et le
 backlog global **17/22** restent ouverts.
+
+<a id="jni-stop-recovery"></a>
+## Reprise après arrêt observé JNI
+
+T172/P46, 13 novembre 2026. [Contrat, alternatives et trois travaux primaires](architecture.md#jni-stop-recovery).
+Le même request natif capture la preuve/observation/connecteur pour ses terminaux
+statique ou session. La même session reçoit reanchorFromStop avec observation,
+ID canonique et action incidente optionnelle. Physique, fraîcheur et autorité
+restent celles du noyau ; aucun automate Java ou changement d'epoch implicite.
+
+**30/30 catégories distinctes passent**, quinze par OS, JDK25 et -Xcheck:jni :
+JniStopRecoveryContract composition/contracts/ownership/resources/consumers,
+les cinq régressions directes JniSessionContract (transfert de grant commun),
+et les cinq JniExecutionContract (helpers physiques/proof/autorité réutilisés).
+
+- Composition : arrêt réellement intégré et reçu, fermeture de la preuve/du
+  modèle/de l'ancienne session puis nouvelle session physique et arrivée ;
+  terminal statique avec le même connecteur. Ancienne identité d'exécution refusée.
+- Contrats : absence de preuve, mauvais corps/état/owner, versions/temps périmés,
+  autre identité de monde, durée invalide et connecteur manquant. Nouvelle révision
+  de monde explicitement fournie aux deux worlds : refus sans connecteur puis
+  parcours accepté avec celui-ci. Reanchor refuse BUSY sous pending, sans perdre
+  sa commande ; LPA* déplacé exige restart, aucune stratégie substituée.
+- Ownership : capture utilisable après close, Optional effacé pollué et proof
+  fermé refusés sans écraser la capture précédente ; mauvais Thread virtuel
+  refusé ; vraie cause physique hôte conservée après un appel réussi ultérieur.
+- Ressources : work/PMR nuls refusés au vrai terminal, request réutilisable sous
+  caps suffisants ; contrôle reanchor réduit et travail nul sans remplacement
+  du grant ; contrôle exact accepté et nouvelle admission/parcours complets.
+- Consumers : D* Lite et D* réancrent la même session sur une action réellement
+  incidente avec préparation physique. Ground/Volume générés redémarrent sur
+  l'état arrêté exact avec nouvelle source explicite. Un arrêt sur l'ancrage
+  canonique exact rafraîchit LPA* sans connecteur ni coût artificiel, puis arrive.
+
+Commandes : `:rgn-java-bindings:testJni{StopRecovery,Session,Execution}{Composition,Contracts,Ownership,Resources,Consumers}Java`,
+`--offline --console=plain --continue '-Prgn.jobs=2'`, exclusions
+`-x :rgn-java-bindings:generateFfm -x :rgn-kernel:configureNative`.
+Linux ajoute `--no-daemon --project-cache-dir build/gradle/root/cache`.
+javac -h séquentiel Windows puis Linux, rgn_java seul, kernel/arbres/classes/libs
+réutilisés. Après ajout de cas exact-anchor/fraîcheur, les quinze catégories des
+sources finales passent sur chaque OS. Aucun nouveau SDK, archive brute ou exe
+de test natif ; pas de campagne noyau, Studio ou Paper.
+
+Qualité : clang-format22.1.8 write/check, **633** fichiers possédés propres ;
+quatre Java format/tokens/idempotence/imports vérifiés. Naming via l'outil du
+dépôt, deux TU CMake Linux et headers JNI finaux : **55** fichiers parsés, zéro
+diagnostic, **modifiés non parsés []**, **578** autres hors scope. Base de scope
+existante réutilisée, JSON consommé en mémoire. Aucun gain CPU/RSS revendiqué.
+steering.txt utilisateur, licences, worktrees et stash ABI26 préservés.
+
+JNI2/C25 restent additifs. La parité publique/DSL, les registres custom,
+le suivi/smoothing/évitement/coordination restent à porter dans la même chaîne.
+Le banc intègre les références des modèles et rapporte les observations ; il ne
+qualifie pas l'atomicité d'un hôte de production. P46 reste ouvert, total **17/22**.

@@ -19,8 +19,10 @@ Ground/Volume/source hôte avec des changements immuables partagés ; 40/40 cat�
 ciblées passent avec leurs régressions directes Windows/Linux.
 L'[autorité JNI](docs/build.md#jni-execution-authority) raccorde admission,
 commandes/reçus, interruption et captures engagement/stop, avec 30/30 catégories
-ciblées passant sur les deux OS. Reprise après arrêt, suivi/smoothing, registres
-custom et DSL public restent ouverts.
+ciblées passant sur les deux OS. La [reprise après arrêt JNI](docs/build.md#jni-stop-recovery)
+raccorde les preuves natives aux mêmes builders/sessions et connecteurs physiques ;
+30/30 catégories ciblées passent avec ses régressions directes. Suivi/smoothing,
+registres custom et DSL public restent ouverts.
 
 La [refonte JNI du binding](docs/architecture.md#jni-binding-refoundation) raccorde
 les [valeurs publiques et le chargeur](docs/build.md#jni-public-values), avec

@@ -58,6 +58,13 @@ public final class NativeSession extends NativeOwner {
                 throw new IllegalArgumentException("Negative mutation limit");
         }
     }
+    /** Canonical departure; only the session's own applied interruption can qualify it. */
+    public record StoppedDeparture(Observation observation, long anchor, OptionalLong connector) {
+        public StoppedDeparture {
+            Objects.requireNonNull(observation);
+            Objects.requireNonNull(connector);
+        }
+    }
     public record Incremental(NativePlan.Search search, Revision graph, long episode,
                               long totalWork, long peakScratchBytes, long pendingChangedStates) {}
     public record Memory(long peakPathBytes, long peakAssemblyBytes, long sourceResidentBytes,
@@ -127,6 +134,18 @@ public final class NativeSession extends NativeOwner {
         long handle = enter();
         try {
             return reanchorValue(handle, initial, request, limits);
+        } finally {
+            leave();
+        }
+    }
+    public Mutation reanchorFromStop(StoppedDeparture departure, Revision request,
+                                     MutationLimits limits) {
+        Objects.requireNonNull(departure);
+        Objects.requireNonNull(request);
+        Objects.requireNonNull(limits);
+        long handle = enter();
+        try {
+            return reanchorStoppedValue(handle, departure, request, limits);
         } finally {
             leave();
         }
@@ -268,6 +287,8 @@ public final class NativeSession extends NativeOwner {
                                                OptionalLong initial, MutationLimits limits);
     private static native Mutation reanchorValue(long handle, long initial, Revision request,
                                                  MutationLimits limits);
+    private static native Mutation reanchorStoppedValue(long handle, StoppedDeparture departure,
+                                                        Revision request, MutationLimits limits);
     private static native Optional<NativePlan.Sequence> sequenceValue(long handle);
     private static native Optional<NativePlan.PreparedPhase> phaseValue(long handle, long index);
     private static native Path pathValue(long handle, long maximumSteps, long maximumBytes);

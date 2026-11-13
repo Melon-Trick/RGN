@@ -66,19 +66,19 @@ public final class JniExecutionContract {
         }
         throw new AssertionError("Expected " + type.getSimpleName());
     }
-    private static NativeExecution.Snapshot snapshot(NativeExecution.Result result) {
+    static NativeExecution.Snapshot snapshot(NativeExecution.Result result) {
         require(result.failure().isEmpty(), "unexpected host failure " + result.failure());
         return result.execution().orElseThrow();
     }
-    private static NativeExecution.Command command(NativeExecution.Result result) {
+    static NativeExecution.Command command(NativeExecution.Result result) {
         snapshot(result);
         return result.command().orElseThrow();
     }
-    private static void ready(NativeSession session) {
+    static void ready(NativeSession session) {
         require(JniSessionContract.finish(session).status() == Status.READY,
                 "ready native planning");
     }
-    private static void admit(NativeSession session) {
+    static void admit(NativeSession session) {
         var result = session.admit(EXECUTION, ADMISSION);
         require(result.status() == Status.READY && result.committed() &&
                     result.failure().isEmpty() &&
@@ -110,8 +110,8 @@ public final class JniExecutionContract {
             observation, command.regionalRevision(), command.regionalContinuation(),
             command.coordination(), command.steeringBoundary());
     }
-    private static NativeExecution.Receipt apply(NativeSession session, ExecutionDriver driver,
-                                                 NativeExecution.Command command) {
+    static NativeExecution.Receipt apply(NativeSession session, ExecutionDriver driver,
+                                         NativeExecution.Command command) {
         MovementExecution.References references = null;
         if (command.kind() == CommandKind.ADVANCE) {
             var samples =
@@ -129,12 +129,12 @@ public final class JniExecutionContract {
         }
         return receipt(driver.apply(toHost(command), references));
     }
-    private static NativeExecution.Snapshot begin(NativeSession session, ExecutionDriver driver) {
+    static NativeExecution.Snapshot begin(NativeSession session, ExecutionDriver driver) {
         var command = command(session.propose(driver.current, .25));
         require(command.kind() == CommandKind.BEGIN, "begin command");
         return snapshot(session.acknowledge(apply(session, driver, command)));
     }
-    private static NativeExecution.Snapshot finish(NativeSession session, ExecutionDriver driver) {
+    static NativeExecution.Snapshot finish(NativeSession session, ExecutionDriver driver) {
         var state = snapshot(session.execution());
         for (int step = 0; state.phase() != Phase.COMPLETED && step < 128; step++) {
             var proposal = session.propose(driver.current, .25);
@@ -147,7 +147,7 @@ public final class JniExecutionContract {
                 "completion requires final applied receipt " + state);
         return state;
     }
-    private static NativeExecution.Snapshot stop(NativeSession session, ExecutionDriver driver) {
+    static NativeExecution.Snapshot stop(NativeSession session, ExecutionDriver driver) {
         session.requestInterruption();
         var pending = session.pending().command();
         var command = pending.isPresent() ? pending.orElseThrow()

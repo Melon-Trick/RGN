@@ -36,8 +36,10 @@ maintenant LPA*/D* Lite/D*, les changements de graphe partagés et les vraies
 réparations Ground/Volume/source hôte ; leur lot et ses régressions directes
 passent 40/40 catégories Windows/Linux. L'[autorité JNI](docs/build.md#jni-execution-authority)
 raccorde aussi admission, commandes/reçus, interruption et preuves natives dans
-cette même session, avec 30/30 catégories ciblées passant. Reprise après arrêt,
-suivi/smoothing, registres custom et basculement du DSL public restent requis.
+cette même session, avec 30/30 catégories ciblées passant. La
+[reprise après arrêt JNI](docs/build.md#jni-stop-recovery) utilise les preuves natives
+et les connecteurs physiques existants ; 30/30 catégories ciblées passent avec
+ses régressions directes. Suivi/smoothing, registres custom et basculement du DSL public restent requis.
 Les autres familles restent FFM/ABI25 dans la même bibliothèque ; cette refonte
 ne constitue pas encore un SDK JNI complet.
 La cible est une API de builders C++ haut niveau : l'hôte décrit corps,
