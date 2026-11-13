@@ -14,126 +14,103 @@ ne qualifie ni une famille entière ni le produit.
 U03/U04/U05/U06/U07/U14/U25. L'utilisateur demande des bindings professionnels,
 multilangues et maintenables, avec le même contrôle que le C++, en citant RFUI.
 [Frontière, alternatives et sources](docs/architecture.md#generated-language-bindings).
-Les headers C++ font autorité ; les politiques sélectionnent noms/types/propriété,
-sans miroir de signatures ou d'algorithmes dans Java/Rust. Le DSL et sa résolution
-restent natifs. La génération remplace la poursuite de glue manuel opération par
-opération ; elle ne retire aucune exigence de parité publique.
+Les headers C++ font autorité ; le backend ajoute sélection et politiques de
+propriété/type, sans miroir de champs/API, ni algorithmes ou résolution Java.
+Le résultat requis reste la parité publique complète et le retrait des chemins
+sans consommateur ; une génération expérimentale ne clôt pas P46.
 
-[Première preuve owner/uint64](docs/architecture.md#generated-owner-probe) et
-[qualification ciblée](docs/build.md#generated-owner-probe) archivées. Réutiliser
-le banc platform-test/bindings-generation et le support privé déjà construit.
-Aucun générateur n'est adopté globalement ; les autres formes restent à prouver.
-Ne pas recopier leur journal ici, ni compter ce prototype comme du glue produit
-supprimé ou un point global clos.
+Les preuves [owner/uint64](docs/build.md#generated-owner-probe) et
+[valeurs/callbacks empruntés](docs/build.md#generated-callback-probe), leurs
+[décisions](docs/architecture.md#generated-callback-probe) et limites sont archivées.
+Réutiliser le banc et les mécanismes existants. Aucun générateur n'est adopté
+globalement ; les autres formes et la migration du SDK restent obligatoires.
+Ne pas recopier le journal des lots clos ici.
 
-#### Étape active — callbacks générés et WorkContext emprunté
+#### Étape active — chaînage natif, snapshots partagés et fermeture vérifiée
 
-**Prochaine action concrète : générer le raccord d'un vrai MovementContingency
-et de ses valeurs depuis motion/avoidance.h, avec le vrai WorkContext, puis
-exercer le callback natif→Java→natif sous Call/QueryScope.** Examiner d'abord
-les directors/typemaps réellement produits et les contraintes noexcept ; ne pas
-créer un contrat artificiel plus facile uniquement pour faire réussir le banc.
+**Prochaine action concrète : partir des vrais NavigationProfileBuilder et
+NavigationProfile (navigation/profile.h), inventorier leurs valeurs/captures et
+qualifier une sous-chaîne réelle avec retour au même builder et partage du vrai
+snapshot.** Choisir une tranche cohérente du DSL existant, pas un faux builder
+créé uniquement pour le générateur. Les setters/builds/résolutions restent C++.
+Préparer ensuite la fermeture refusée d'une vraie autorité ; ces trois formes
+sont des critères d'adoption, pas des options à supprimer pour clore le jalon.
 
-Décisions dans le périmètre délégué : SWIG4.5.1 reste le premier candidat Java,
-pas une garantie de résultat. Conserver les mécanismes NativeOwner, Call,
-GlobalReference, QueryScope et NativeQueryContext. La politique du premier lot
-est réservée aux owners/scalaires sans callback ; ne pas l'appliquer telle quelle
-aux emprunts, partages ou autorités physiques. Les signatures et champs viennent
-des vrais headers. Une adaptation de forme peut appeler ces contrats sans recréer
-leurs règles métier ou une seconde famille de quotas.
+Questions techniques à trancher avec preuves avant code : graphe des types et
+collections nécessaires ; string_view et copie bornée des clés ; retours self,
+proxies de sous-chaîne et parent fermé/scellé ; ownership des entrées capturées,
+PMR et budgets de setup/build ; partage immuable réel sans copie des tables ou
+renouvellement de grant ; rollback de publication. Une référence C++ ne dit pas
+à elle seule si Java doit posséder, partager ou emprunter la valeur.
 
-Points à résoudre avant implémentation : génération de valeurs copiées et des
-retours optionnels ; durée de vie du contexte et de ses vues scratch ; masquage
-parent/enfant ; première cause Java avec références JNI valides ; refus mémorisé
-si le callback ignore un dépassement ; synchronisme/confinement/réentrance ;
-publication et destruction sans callback de cleanup. Un noexcept natif ne permet
-pas de propager librement une exception director : expliciter la politique de
-capture/refus et les points de publication, sans affaiblir le contrat du kernel.
-Toute évolution de mécanisme commun doit servir les deux consumers et avoir ses
-régressions directes, sans copie de son implémentation dans le banc.
+Réutiliser NativeOwner/Call/GlobalReference/QueryScope et les contrôles natifs.
+Les sous-chaînes ne doivent jamais conserver un pointeur utilisable après la
+fermeture de leur parent. Capturer le vrai owner natif avant la fin d'emprunt ;
+les snapshots ne retiennent pas de crédit de setup. const/shared_ptr ne prouvent
+pas la sûreté concurrente d'un modèle hôte ; préserver son contrat de thread.
+Les retours typés et les conversions restent dérivés des vrais headers.
 
-Décisions de ce lot avant implémentation : la lecture du director brut révèle
-une référence description() non possédée et une exception possible sous noexcept.
-Un adaptateur de forme natif conservera donc la vraie description copiée ; seul
-bounds hérité sera dispatché. Les records/enum Java et leurs conversions seront
-dérivés des champs publics de l'AST Clang, pas d'une liste de champs manuscrite.
-Aabb gardera sa factory native fromCorners et ses getters publics via une politique
-explicite. Cette extraction bornée n'est pas un nouveau parseur C++ généraliste.
-Le contexte sera ouvert/fermé par la politique native autour de l'upcall, avant
-la conversion du résultat ; Call doit pouvoir capturer l'exception sans dépiler
-le frame qui contient encore le résultat. Réutiliser sa logique de première
-cause, sans second automate. Alternatives écartées : référence director brute,
-contexte à fermer par l'utilisateur ou duplication des DTO/quotas en Java.
-Sources de ces choix : SWIG director typemaps/exception specifications,
-Oracle JNI references/exceptions, ISO except.spec/except.terminate et Clang AST.
-Les callbacks noexcept de métadonnées ne seront pas rendus artificiellement
-throwing ; aucune exception hôte ne sera effacée pour obtenir un succès.
+Pour le close vérifié, examiner CoordinationPermitRegistration et
+MovementExecution : engagement/permis/commande en attente ne disparaissent pas
+par destruction d'un wrapper. Produire le refus à partir de l'état natif et
+prouver un règlement par vraies commandes/reçus/observations, sans setter de test
+qui invente un état engagé. Pas de callback hôte au cleanup, abandon silencieux,
+transition implicite, grant neuf ou faux stop pour libérer un handle.
 
-L'inspection suivante révèle aussi un upcall de destruction et un protocole
-d'ownership propres aux directors. Pour éviter de remplacer nos garanties par
-ces mécanismes, essayer une politique callback dérivée de l'AST Clang et utilisant
-le CallbackDispatch déjà qualifié ; SWIG génère les downcalls du propriétaire.
-Les interfaces/records/conversions et signatures d'override viennent des headers.
-Seules la classification métadonnée figée/calcul emprunté et les politiques de
-types/scopes sont écrites. Ce choix évite un second runtime callback et ne demande
-pas de modifier Call. Refuser les formes hors politique au lieu de produire une
-adaptation JNI par opération. Ce backend expérimental reste à mesurer et qualifier.
-
-Sources primaires indépendantes à reconsulter avant choix de politique :
-[SWIG Java](https://www.swig.org/Doc4.5/Java.html)
-(typemaps, directors, références et exceptions),
-[Oracle JNI design](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
-(threads, références et erreurs),
-[draft ISO shared_ptr](https://eel.is/c++draft/util.smartptr.shared)
-(propriété/destruction),
-[Clang LibTooling](https://clang.llvm.org/docs/LibTooling.html)
-(structure réelle des types).
-Distinguer recommandation, décision et preuve. Consigner ici raisons,
-alternatives et limites avant de coder ; pas de nouvelle validation utilisateur
-pour une étape d'architecture dans le périmètre déjà autorisé.
+Sources indépendantes à reconsulter avant les choix de politique :
+[Clang AST](https://clang.llvm.org/docs/IntroductionToTheClangAST.html),
+[SWIG Java](https://www.swig.org/Doc4.5/Java.html),
+[Oracle JNI design](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[draft ISO shared_ptr](https://eel.is/c++draft/util.smartptr.shared).
+Documenter ici décision, raisons, alternatives et limites avant implémentation.
+La délégation d'architecture s'applique ; pas de nouvelle validation utilisateur
+pour chaque API ou détail technique dans le produit convenu.
 
 #### Qualification et critères de poursuite
 
-Fixer le scope exact dans tools/test/DEVELOPMENT.md avant exécution, trois à cinq
-catégories : génération/valeurs réelles ; callbacks/scopes expirants ; ownership/
-thread/réentrance/première cause ; crédits/scratch et dépassement ignoré ;
-consommateur natif réel. Windows puis Linux JDK25/-Xcheck:jni. Un seul runtime
-JNI par JVM ; une bibliothèque dont la liaison est terminée avant chargement.
-Ne pas qualifier un producteur SWIG Linux par le seul test des sorties Windows.
-Réutiliser objets/libs/classes ; main inchangé : javac/JVM directs, pas de Gradle
-ni campagne globale. Rejouer seulement le composant et ses régressions directes.
+Fixer les scopes exacts dans tools/test/DEVELOPMENT.md avant chaque lot, trois à
+cinq catégories significatives : génération/dérive ; composition/résolution
+réelles ; ownership/parent fermé/publication ; ressources/versions ; consumers
+C++ et Java. Pour une autorité : close refusé, état retenu, règlement observé et
+fermeture terminale, y compris erreurs hôtes. Tester le composant et ses seules
+régressions directes, Windows puis Linux JDK25/-Xcheck:jni. Ne pas compter un
+consommateur Linux comme qualification d'un producteur SWIG Linux.
 
-L'adoption exigera encore valeurs double/uint64/optional/collections, owner partagé,
-close refusé avant règlement physique, publication vérifiée et chaînage fluent
-réel. Mesurer politiques/glue ajoutés et code produit effectivement retiré, sans
-gain CPU/RSS ou pourcentage de génération inventé. Si la politique impose de
-recopier les API/automates, documenter le refus et comparer une alternative
-sourcée plutôt que promouvoir un prototype incomplet.
+Le frontend expérimental actuel combine Clang22 sous WSL et SWIG4.5.1 Windows ;
+sorties partagées/vérifiées. Ne pas intégrer ce banc en production sans régler
+outillage/packaging et ses limitations. Conserver les politiques déjà éprouvées
+pour leurs formes exactes ; refus explicite de types inconnus, pas de handles
+opaques générés silencieusement. Une seule bibliothèque JNI par parcours, dont
+la liaison est terminée avant chargement ; aucun mux FFM/JNI sélectionnable.
 
-Rust doit consommer le même contrat via un backend adapté (CXX/autocxx ou surface
-C générée à comparer), sans JNI, module vide ou promotion de l'ancien C25.
-RFUI reste une référence de packaging/contrôles/retention ; son générateur
-Java→JNI ne remplace pas notre autorité C++. Aucun nouveau mux FFM/JNI.
+Mesurer code de politique/glue ajouté et code produit effectivement retiré.
+Aucune adoption sur le seul nombre d'exports, pourcentage supposé ou benchmark
+non mesuré. Rust doit consommer le contrat C++ via un backend adapté (CXX/autocxx
+ou surface C générée à comparer), sans JNI, module vide ou promotion de C25.
+RFUI reste une référence de packaging/contrôles/retention ; Java ne devient pas
+la définition du DSL. Préserver opérateurs/conditions et les exigences U25.
 
 La registration physique des permis, les autres terminaux coordonnés, sources
-custom, recherche/incrémental custom, sampler et basculement cohérent du DSL/
-factories restent obligatoires en P46. JNI2/C25 dans l'unique rgn_java ; les
-familles historiques restent FFM pendant leur migration. Auditer builds, CI,
-scripts, tests et documentation avant retrait des derniers chemins sans consumer.
-Ne pas réappliquer le stash ABI26 non qualifié ni restaurer le lot manuel retiré.
+custom, recherche/incrémental custom, sampler, factories et basculement cohérent
+du DSL restent requis. JNI2/C25 dans l'unique rgn_java ; les familles historiques
+restent FFM pendant migration. Une rupture publique exige son garde de version ;
+les constructeurs JNI2 existants ne changent pas implicitement. Auditer builds,
+CI, scripts, tests et docs avant retrait des derniers chemins sans consumer.
+Ne pas réappliquer le stash ABI26 non qualifié ni le lot manuel retiré.
 
 #### Cycle et ressources
 
-CPP formatter épinglé write/check puis naming sur commandes finales, modifiés
-non parsés explicites ; Java format/tokens/idempotence/imports. Aucune copie SDK
-par tentative ni archive brute. Outils de développement explicites/épinglés,
-sorties bornées sous build, retrait des seules sorties possédées et chemins
-canoniques contrôlés. Pas d'écriture runtime implicite ou téléchargement produit.
-Conserver FlameGraph, Studio/fixtures utiles, licences, worktrees et stashes.
+Formatter C++ épinglé write/check et naming sur les commandes finales, modifiés
+non parsés explicites ; Java format/tokens/idempotence/imports. Réutiliser les
+arbres/objets/libs/classes et ne relinker que les cibles du scope. Main inchangé :
+javac/JVM directs. Pas de buildNative/campagne/SDK par essai ou archive brute.
+Sorties explicites et bornées sous build, suppression des seules sorties
+possédées après contrôle canonique, erreurs disque propagées. Conserver outils,
+FlameGraph, Studio/fixtures, licences, worktrees et stashes utiles.
 Ne pas modifier/stager docs/edgn/steering.txt ni modifier test/integrations/foxglove.
 
-À chaque unité validée : archiver contexte/décisions/sources/preuves/limites dans
+Après chaque unité validée : archiver contexte/choix/sources/preuves/limites dans
 les docs existantes, commit/push segmentés, puis remplacer le bloc actif entier
-ici. Pas de journal de tâches closes ni document de stratégie parallèle.
+ici. Pas de journal de tâches closes ou document de stratégie parallèle.
 Le jalon P46, le backlog 17/22 et l'objectif global restent ouverts jusqu'à leurs
-vrais critères de fin ; ce lot ne réduit pas leur périmètre.
+vrais critères de fin ; ne pas réduire leur périmètre à la preuve courante.

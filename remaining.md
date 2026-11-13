@@ -264,8 +264,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
 - [ ] Choisir ensemble le contrat et la génération des bindings, leurs coûts,
   durées de vie, callbacks et garanties de parité.
   La [première preuve générée depuis un owner C++](docs/build.md#generated-owner-probe)
-  passe ses catégories ciblées ; callbacks, emprunts, close d'autorité et DSL
-  restent à qualifier avant adoption. Ce prototype ne clôt pas le point.
+  passe ses catégories ciblées ; la [preuve valeurs/callbacks empruntés](docs/build.md#generated-callback-probe)
+  passe aussi avec ses régressions directes. Propriétaires partagés, close
+  d'autorité et DSL restent à qualifier avant adoption ; ce point reste ouvert.
   U25 ajoute le DSL robotique fluide C++ et sa façade Java. Les
   profils, demandes et sessions partagent le même contrat natif.
   La [capture partagée des snapshots C++](docs/build.md#shared-navigation-configuration)

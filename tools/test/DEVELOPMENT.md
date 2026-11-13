@@ -1,4 +1,4 @@
-<!-- Scope courant T172 P46 : callback genere MovementContingency -->
+<!-- Scope qualifie T172 P46 : callback genere MovementContingency -->
 Avant execution : platform-test/bindings-generation/callbacks.py, cinq categories
 generation/values/scopes/resources/consumers, Windows puis Linux JDK25/-Xcheck:jni.
 Vrais headers/records/enum, description native figee et bounds virtuel herite ;
@@ -7,6 +7,11 @@ exacte et refus ignores, consommateur C++ de l'interface sous grants explicites.
 Si Call change : regressions directes JniModelOwners et JniCoordinatedContract,
 cinq categories chacune par OS ; rejeu du premier banc owner/uint64 si son
 runner/publisher commun change. Pas de campagne, nouveau SDK ou deux runtimes JNI.
+20/20 categories distinctes passent (10/OS), callback et regressions owner.
+Call/QueryScope/CallbackDispatch et produit rgn_java inchanges : pas de rejeu
+des dix autres regressions conditionnelles, ni campagne. Preuves/limites :
+docs/build.md#generated-callback-probe. Le prochain lot devra fixer son scope
+avant execution ; ce compteur ne qualifie pas un DSL ou une autorite physique.
 
 <!-- Scope qualifie T172 P46 : prototype SWIG owner/uint64 et support JNI prive -->
 Avant execution : platform-test/bindings-generation/run.py, cinq categories
