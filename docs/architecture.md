@@ -9107,3 +9107,67 @@ Trois sources indépendantes relues le 13 novembre 2026 :
 [C++ Core Guidelines, RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii)
 (propriété et libération déterministes). SWIG motive l'obligation d'identité,
 sans être introduit comme dépendance ou génération du produit.
+
+<a id="jni-external-volume"></a>
+## Volume externe JNI sous le contrat géométrique commun
+
+T172/P46, U03/U04/U07/U14/U25. NativeVolume.attach capture Info EXTERNAL et le
+VolumeProvider existant dans ExternalVolume, une vraie implémentation de Volume
+C++. Les mêmes NativeContext Volume/composition et NativePlan la consomment
+comme la sparse intégrée. Aucun SVO reconstruit, prêt C, algorithme Java ou
+deuxième protocole d'owner. Le provider ne connaît pas les profils ou agents.
+
+L'adaptateur possède ses références JNI par CallbackDispatch ; le peer/capture
+partage shared_ptr<const Volume>. Fermer la façade source ne retire pas une
+géométrie déjà capturée. Pas de JNIEnv retenu ou de callback au nettoyage.
+La thread Java propriétaire est vérifiée, y compris après suspension d'un thread
+virtuel. Les métadonnées sont copiées ; révisions vivantes contrôlées avant/après
+requête, identité nulle/incohérente refusée, changement -> STALE. inspect sans
+rapport refuse les metadata périmées par GeometryException typée ; une véritable
+cause hôte garde son identité par Call commun.
+
+Info exige un domaine LOCAL strictement positif/fini, origine et bornes WORLD
+finies, profondeur et compteurs représentables, provenance non nulle, champs
+build/allocation initialement nuls. Les nombres de cellules et octets externes
+restent des déclarations du producteur ; ils ne deviennent pas une mesure PMR
+ou RSS. Les contrôles adaptateur/peer ont chacun leur cap et leur taille réelle
+inspectable. shared_ptr, VM/allocateur et payload hôte en sont exclus. Le partage
+conserve StorageKind.EXTERNAL et declaredExternalBytes, sans prétendre une SVO.
+
+Les quatre opérations réutilisent les records VolumeProvider et NativeQueryContext.
+Une opération consomme un crédit, chaque offre de cellule aussi, en plus des
+crédits hôtes explicites. Le scratch est borné par le minimum des caps provider,
+requête et resource appelante ; locate respecte aussi QueryLimits.scratchBytes,
+même si la signature native Volume::locate n'a pas ce paramètre. Les arènes Java
+expirent avant libération du scope/resource C++. Le sink stack utilise QueryScope
+commun : arrêt et refus latchés, offres imbriquées refusées, aucune liste de
+cellules ou table de prêts. Un sink natif refusant sa croissance garde un statut
+ressource, tandis qu'une vraie exception hôte reste une cause hôte.
+
+Le binding valide présence selon statut, provenance/ID uint32, domaine positif,
+profondeur/région, leaf pour locate/visit, appartenance du point et intersection
+fermée de visit. Une région UNKNOWN/MIXED_UNKNOWN est incompatible avec metadata
+fullyKnown. Il ne peut prouver la partition ou la complétude d'un provider arbitraire :
+ces garanties synchrones sous révision restent explicitement celles du producteur.
+FREE/BLOCKED certifient la région entière, jamais une inférence depuis l'inconnu.
+Le compteur visitedCells est déclaré ; offeredCells/work/peakScratch sont observés.
+
+O(1) descripteurs et références retenus ; O(K) conversion pour K offres, hors
+traversée/VM/allocateur/payload hôtes. Les frames JNI sont bornées par callback et
+offre, pas par taille de partition. buildVolume et les convertisseurs/statuts
+restent communs. Les résultats cell/classify capturent la cause seulement après
+publication du graphe complet, comme build/visit ; pas d'acquittement précoce.
+
+Alternatives écartées : wrapper du transport C, copie SVO perdant les IDs hôtes,
+topologie calculée en Java, nouvelle interface provider parallèle et racines par
+consumer. La factory publique FFM reste pour ses consumers actifs jusqu'au
+basculement cohérent ; aucune sélection de backend n'est exposée. Les sources
+physiques custom, extensions de registres, sessions/autorité et DSL restent ouverts.
+
+Trois travaux primaires relus le 13 novembre 2026 :
+[Oracle JNI design](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+(threads/références/exceptions), [draft ISO shared_ptr](https://eel.is/c++draft/util.smartptr.shared)
+(durée du dernier propriétaire),
+[C++ Core Guidelines R.1/R.20/R.21](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii)
+(RAII et partage explicite). Les contraintes géométriques viennent du contrat
+Volume existant ; ces sources ne constituent pas une preuve de son implémentation.

@@ -18,7 +18,9 @@ ciblés Windows/Linux. Le [contrôle des types de collections](docs/build.md#jni
 protège les conversions JNI partagées.
 Le [volume sparse JNI](docs/build.md#jni-volume-owner) possède sa vraie géométrie
 partagée et ses requêtes ; son lot ciblé passe 20/20 contrôles Windows/Linux avec
-les régressions profils. Le raccord de ses providers externes reste ouvert.
+les régressions profils. Le [Volume externe JNI](docs/build.md#jni-external-volume)
+utilise maintenant le même contrat C++ et les mêmes contextes/plans, sans SVO
+reconstruite ; son lot passe 60/60 catégories ciblées avec ses régressions directes.
 La [chaîne JNI Volume/profil/contexte/requête/plan statique](docs/build.md#jni-context-plan-owners)
 prépare maintenant de vraies séquences physiques ; 30/30 catégories ciblées
 Windows/Linux passent avec les régressions directes. Le
@@ -27,7 +29,7 @@ raster/import/reuse/pages, sampler multi-états et vue de topologie sous budget 
 34/34 catégories ciblées passent. La [composition JNI Ground/Volume](docs/build.md#jni-source-composition)
 partage ces propriétaires, capture ports/transferts/placements et acquiert le sampler
 par corps ; son lot passe 34/34 catégories ciblées avec ses régressions directes.
-Providers géométriques externes, sources/registres custom, sessions/autorité et
+Sources/registres custom, sessions/autorité et
 basculement du DSL public restent requis.
 Les autres familles restent FFM/ABI25 dans la même bibliothèque ; cette refonte
 ne constitue pas encore un SDK JNI complet.

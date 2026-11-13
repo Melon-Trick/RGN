@@ -44,28 +44,41 @@ const char* statusName(Kind value) {
     }
     throw std::logic_error("Unknown native volume status");
 }
+namespace {
+constexpr std::array details{"READY",
+                             "OUTSIDE",
+                             "INVALID_INPUT",
+                             "INVALID_SETTINGS",
+                             "NUMERIC_RANGE",
+                             "WORK_LIMIT",
+                             "CELL_LIMIT",
+                             "TEMPORARY_MEMORY_LIMIT",
+                             "RETAINED_MEMORY_LIMIT",
+                             "ALLOCATION_FAILURE",
+                             "RESOURCE_FAILURE",
+                             "CALLBACK_FAILURE",
+                             "STALE",
+                             "STOPPED",
+                             "MISSING_DATA",
+                             "UNSUPPORTED"};
+}
 jobject detail(JNIEnv& env, Kind value) {
-    constexpr std::array names{"READY",
-                               "OUTSIDE",
-                               "INVALID_INPUT",
-                               "INVALID_SETTINGS",
-                               "NUMERIC_RANGE",
-                               "WORK_LIMIT",
-                               "CELL_LIMIT",
-                               "TEMPORARY_MEMORY_LIMIT",
-                               "RETAINED_MEMORY_LIMIT",
-                               "ALLOCATION_FAILURE",
-                               "RESOURCE_FAILURE",
-                               "CALLBACK_FAILURE",
-                               "STALE",
-                               "STOPPED",
-                               "MISSING_DATA",
-                               "UNSUPPORTED"};
     return enumValue(env,
                      "rgn/geometry/volume/VolumeGeometry$Detail",
-                     names.at(static_cast<std::size_t>(value)),
+                     details.at(static_cast<std::size_t>(value)),
                      "Lrgn/geometry/volume/VolumeGeometry$Detail;");
 }
+Kind readDetail(JNIEnv& env, jobject value) {
+    for (std::size_t i = 0; i < details.size(); ++i)
+        if (enumMatches(env,
+                        value,
+                        "rgn/geometry/volume/VolumeGeometry$Detail",
+                        details[i],
+                        "Lrgn/geometry/volume/VolumeGeometry$Detail;"))
+            return static_cast<Kind>(i);
+    return Kind::invalidInput;
+}
+
 namespace {
 constexpr std::array regions{"FREE", "BLOCKED", "MIXED", "UNKNOWN", "MIXED_UNKNOWN"};
 }
@@ -136,7 +149,8 @@ jobject cell(JNIEnv& env, const rgn::VolumeCell& value, rgn::SourceRevision revi
         static_cast<jint>(value.depth),
         static_cast<jboolean>(value.leaf));
 }
-jobject info(JNIEnv& env, const rgn::Volume& value) {
+jobject
+info(JNIEnv& env, const rgn::Volume& value, bool external, std::size_t declaredExternalBytes) {
     return construct(
         env,
         "rgn/geometry/volume/VolumeGeometry$Info",
@@ -149,8 +163,8 @@ jobject info(JNIEnv& env, const rgn::Volume& value) {
         statistics(env, value.statistics()),
         enumValue(env,
                   "rgn/geometry/volume/VolumeGeometry$StorageKind",
-                  "NATIVE",
+                  external ? "EXTERNAL" : "NATIVE",
                   "Lrgn/geometry/volume/VolumeGeometry$StorageKind;"),
-        jlong{0});
+        static_cast<jlong>(declaredExternalBytes));
 }
 }

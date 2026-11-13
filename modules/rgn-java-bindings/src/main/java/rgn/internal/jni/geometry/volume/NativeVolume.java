@@ -11,6 +11,7 @@ import rgn.geometry.volume.VolumeGeometry.Detail;
 import rgn.geometry.volume.VolumeGeometry.Info;
 import rgn.geometry.volume.VolumeGeometry.Statistics;
 import rgn.geometry.volume.VolumeGeometry.Visitor;
+import rgn.geometry.volume.VolumeProvider;
 import rgn.internal.jni.support.NativeOwner;
 import rgn.navigation.volume.VolumeHost.Classifier;
 import rgn.navigation.volume.VolumeHost.Region;
@@ -18,10 +19,17 @@ import rgn.navigation.volume.VolumeRequest.Domain;
 import rgn.support.Revision;
 import rgn.support.Status;
 
-/** Owns the actual sparse C++ Volume; public factory/provider cutover remains separate.
+/** Owns the actual C++ Volume; coherent public factory cutover remains separate.
  * All coordinates are local. The classifier is borrowed only during build.
  * Counters exclude JVM/host allocations, shared_ptr control and allocator metadata. */
 public final class NativeVolume extends NativeOwner {
+    public record ExternalLimits(long maximumControlBytes, long maximumScratchBytes,
+                                 long maximumHandleBytes) {
+        public ExternalLimits {
+            if (maximumControlBytes < 0 || maximumScratchBytes < 0 || maximumHandleBytes < 0)
+                throw new IllegalArgumentException("Negative external volume limit");
+        }
+    }
     public record Limits(long work, long temporaryBytes, long retainedBytes, long cells,
                          long maximumHandleBytes) {
         public Limits {
@@ -47,6 +55,12 @@ public final class NativeVolume extends NativeOwner {
     public record RegionResult(QueryReport report, Optional<Region> region) {}
 
     private NativeVolume(long handle) { super(handle); }
+    /** Fixed native adapter size, excluding peer/shared_ptr/JVM/host/allocator costs. */
+    public static long externalControlBytes() { return externalControlValue(); }
+    public static Build attach(Info metadata, VolumeProvider provider, ExternalLimits limits) {
+        return attachValue(Objects.requireNonNull(metadata), Objects.requireNonNull(provider),
+                           Objects.requireNonNull(limits));
+    }
     public static Build build(Revision revision, Domain domain, Classifier classifier,
                               Limits limits) {
         return buildValue(Objects.requireNonNull(revision), Objects.requireNonNull(domain),
@@ -117,6 +131,9 @@ public final class NativeVolume extends NativeOwner {
     protected void destroy(long handle) {
         destroyValue(handle);
     }
+    private static native long externalControlValue();
+    private static native Build attachValue(Info metadata, VolumeProvider provider,
+                                            ExternalLimits limits);
 
     private static native Build buildValue(Revision revision, Domain domain, Classifier classifier,
                                            Limits limits);

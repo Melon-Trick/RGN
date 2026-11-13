@@ -16315,3 +16315,73 @@ restant. Audit de nommage sous headers Linux finaux : sept TU, 67 fichiers
 analysés, zéro diagnostic et zéro modifié non analysé ; 554 autres hors scope.
 Le rapport est traité en mémoire, pas d'archive brute supplémentaire. Les trois
 fixtures Java finales ont passé tokens/idempotence ; imports et UTF-8 vérifiés.
+
+<a id="jni-external-volume"></a>
+## T172/P46 — Volume externe JNI et ses consumers physiques
+
+Le 13 novembre 2026, [contrat et trois sources](architecture.md#jni-external-volume).
+**60/60 catégories ciblées passent**, trente par OS : cinq JniExternalVolumeContract
+geometry/contracts/ownership/resources/consumers, cinq JniVolumeContract geometry/
+contracts/ownership/resources/callbacks, cinq JniContextContract et cinq
+JniCompositionContract composition/contracts/ownership/resources/consumers,
+cinq JniModelOwnersContract creation/captures/physics/resources/diagnostics et
+cinq Foundation values/ownership/errors/resources/scopes. Les vingt catégories
+du correctif commun sont incluses, pas additionnées ; les replays ne sont pas
+de nouvelles validations. JNI2/C25 restent inchangés, kernel réutilisé inchangé.
+
+- Géométrie : provider non-SVO à trois feuilles et IDs 17/203/4097, origine 1e12,
+  coordonnées locales et reproduction par ID ; classification de toute la région,
+  visite directe des feuilles, deux cellules touchant une frontière fermée.
+  Metadata EXTERNAL/12345 octets déclarés conservée, contrôle réel inspecté à part,
+  aucune allocation de payload natif annoncée. UNKNOWN reste inconnu.
+- Contrats : provenance/origine/domaine/profondeur/statistiques/storageKind/octets
+  invalides refusés avant callback. Plage uint32 et révision de référence, ID
+  retourné différent, données READY absentes, révision de cellule fausse, UNKNOWN
+  sous fullyKnown, région présente sur échec. Optional pollué -> ClassCastException
+  contrôlée sous -Xcheck:jni, aucune opération JNI spécialisée sur le mauvais type.
+- Ownership : partage réel puis fermeture source, queries sur l'alias conservé,
+  QueryContext/scratch/sink expirés après retour. Thread étrangère refusée, thread
+  virtuel suspendu encore utilisable. Contextes et plans gardent les vrais owners,
+  sans racines Java par consumer ou source reconstruite.
+- Ressources : contrôles adaptateur/peer exacts puis moins un avant callback ;
+  crédits exacts puis réduits. Scratch réellement mesuré, cap exact puis moins un,
+  limite provider nulle ; locate respecte le cap requête autant que le provider.
+  Les refus gardent MEMORY_LIMIT/WORK_LIMIT sans exception hôte fabriquée.
+- Consumers : source simple, composition Volume et vrai Ground → transfert →
+  Volume orienté, sources fermées avant préparation native ; endpoints et rôle
+  physique de chaque phase vérifiés. Première cause et vrai OOME hôte identiques,
+  révision périmée et changement pendant callback refusés, inspect typé, arrêt
+  latched malgré host ignorant false, offre imbriquée et réentrée rejetées, puis
+  requête suivante utilisable. Le crash imbriqué a motivé le correctif Call commun.
+
+Les premières fixtures physiques utilisaient 42 au lieu du corps uint64 attendu
+par leur World réutilisé : corriger l'entrée, pas le validateur. Le vrai mixte
+atteignait déjà le bon endpoint avec cinq phases : sa partition hôte à trois
+feuilles n'est pas la SVO homogène du test précédent à trois phases. L'oracle
+vérifie donc endpoints et rôle de chaque phase Ground/transfert/Volume, sans
+imposer un nombre provenant d'une autre représentation. Aucun quota de production
+augmenté ou check physique affaibli pour obtenir ce passage.
+
+Windows : tâches Gradle des vingt catégories géométrie/contextes, puis replay
+ciblé après correctif Call ; javac des trois tests modifiés, JVM -Xcheck:jni,
+--enable-native-access=ALL-UNNAMED, classes/JAR/DLL réutilisés. rgn_java reconstruit
+par CMake --target rgn_java ; Foundation relie seulement rgn_jni_foundation.
+Linux : les trente tâches exactes du scope tools/test/DEVELOPMENT.md dans un
+passage Gradle --offline --no-daemon --project-cache-dir build/gradle/root/cache
+--console=plain --continue '-Prgn.jobs=2', -x :rgn-java-bindings:generateFfm et
+-x :rgn-kernel:configureNative. javac -h séquentiel Windows/Linux ; Foundation
+réutilise son arbre et vérifie ses compteurs de références. Aucun buildNative,
+exécutable natif de test, SDK copié ou campagne Studio/Paper.
+
+Qualité finale : clang-format22.1.8 write/check, 621 fichiers, zéro à modifier.
+Naming sur sept TU finales (support/call, volume external/volume/values,
+context/context/composition, movement/callbacks) : 67 fichiers analysés, zéro
+diagnostic, zéro modifié non analysé ; 554 hors scope. JSON traité en mémoire.
+Cinq Java modifiés/nouveaux : tokens/idempotence/imports/UTF-8 vérifiés. Aucune
+mesure CPU/RSS déduite des compteurs, aucun profil brut accumulé.
+
+L'ancienne factory publique/provider FFM reste pour ses consumers actifs ; ce lot
+ne prétend pas qualifier un SDK JNI complet. Source physique custom, extensions
+de registres, sessions/autorité, admission/smoothing/suivi et DSL restent à porter.
+P46 et le total **17/22** restent ouverts ; steering.txt, licences et stash ABI26
+préservés. Les résultats de ce lot ne qualifient pas toute la navigation multi-agent.

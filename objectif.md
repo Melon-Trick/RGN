@@ -30,7 +30,7 @@ Le profil possède les vraies configurations/requêtes C++ et capture les mêmes
 modèles/variants ; sa qualification interne ne ferme ni les contextes ni le DSL.
 Le [volume sparse JNI](docs/build.md#jni-volume-owner) possède maintenant le
 vrai shared_ptr<const Volume> et ses requêtes, avec callbacks synchrones et quotas.
-Sa factory publique/provider externe restent à porter. Ce propriétaire est la
+Sa factory publique reste à porter. Ce propriétaire est la
 dépendance à utiliser dans NavigationBuilder::volume ; ne pas recréer sa géométrie.
 La [politique externe du profil](docs/architecture.md#native-profile-request-policy) est
 native. Les [types de collections](docs/architecture.md#jni-erased-input-types)
@@ -61,13 +61,19 @@ la même chaîne ; 34/34 catégories ciblées passent avec ses régressions dire
 Le [refus mémoire du sink Ground](docs/build.md#jni-ground-sink-refusal) conserve
 son statut natif, tandis que la vraie cause hôte reste identique.
 
-**Prochaine action concrète : porter le Volume externe fourni par l'hôte** dans
-NativeVolume, pour que NativeContext Volume/composition accepte le même contrat
-Volume C++ que le sparse intégré. Auditer Volume/HostVolume, callbacks/public
-consumers, conversions et refus ; documenter le portage et trois sources avant
-code. Réutiliser QueryScope, CallbackDispatch et NativeOwner, sans carte de prêts,
-proxy C ou second moteur. Porter ensuite source physique/custom registries,
-sessions et autorité, admission/suivi/smoothing et DSL jusqu'à parité publique.
+Le [Volume externe JNI](docs/build.md#jni-external-volume) utilise maintenant le
+même contrat Volume C++ et les mêmes contextes/plans que le sparse intégré,
+avec IDs hôtes et callbacks possédés, contrôles séparés et 60/60 catégories ciblées
+passant sur les deux OS avec leurs régressions directes. Le
+[support des causes imbriquées](docs/build.md#jni-nested-exception-owner) est commun.
+
+**Prochaine action concrète : porter la source physique hôte MovementSource** dans
+NativeContext, avec états/actions/requests et le catalogue natif possédé. Auditer
+planning/movement_search.h, NavigationBuilder::source et consumers C/Java ;
+documenter le raccord, ses trois sources et son scope avant code. Réutiliser
+QueryScope, CallbackDispatch et NativeOwner, sans carte de prêts, proxy C ou
+second moteur. Porter ensuite les registres custom, sessions et autorité,
+admission/suivi/smoothing et DSL jusqu'à parité publique.
 Les registres intégrés JNI existent mais leurs extensions custom restent à migrer ;
 aucune factory isolée ne doit emprunter une capacité C temporaire.
 
@@ -100,26 +106,29 @@ Fondements à relire pour les détails nouveaux : [Oracle JNI](https://docs.orac
 [SWIG Java/directors](https://www.swig.org/Doc4.4/Java.html).
 Plusieurs pages Oracle ne constituent pas trois travaux indépendants.
 
-#### Étape à instruire — Volume externe JNI
+#### Étape à instruire — source physique hôte JNI
 
-Le contrat Volume du kernel et les consumers HostVolume C/Java existent déjà.
-Cette étape doit porter ce contrat et ses vrais diagnostics, pas inventer une
-seconde représentation géométrique. Le contexte conserve shared_ptr<const Volume> ;
-le provider doit donc avoir une durée de vie native explicite après fermeture de
-sa façade source, avec références hôtes auprès de leur adaptateur réel.
+MovementSource décrit une topologie physique hôte dans un frame commun : états
+canoniques complets, actions stables et requests de modèles. Le kernel et ses
+consumers C/Java existent ; les porter sans calcul Java ou deuxième moteur.
+NavigationBuilder::source possède déjà son chemin de capture. Le catalogue et
+les modèles JNI possédés sont les dépendances à réutiliser, pas des prêts C.
 
-Avant code : lire les interfaces/niveaux de query et visit, stabilité des IDs,
-révisions/frames/units et tous les statuts ; distinguer métadonnées copiées et vues
-empruntées. Fixer le périmètre public, contrôles natifs/PMR/work, ownership des
-callbacks, premier refus/cause et publication sous le support commun. Comparer
-les alternatives et relire au moins trois travaux primaires indépendants.
-Aucune nouvelle architecture n'est considérée décidée par ce simple contexte.
+Avant code : lire planning/movement_search.h, navigation/navigation.h et les
+consumers transport/movement_source.cpp, MovementSource/MovementSourceWire et
+NavigationContext.source. Auditer state/expand/describe/presence/incoming/exhaustion,
+provenance, IDs uint64, directory de modèles et génération/permissions. Distinguer
+la source immuable partagée de la progression de requête ; aucune réparation ou
+complétude inventée. Préserver le grant cumulatif et les diagnostics complets.
 
-Puis déclarer dans tools/test/DEVELOPMENT.md trois à cinq catégories sur vrais
-providers et consumers NativeContext/NativePlan simples/composés, plus seulement
-leurs régressions directes. Ne pas relancer la campagne globale ni reconstruire
-le kernel inchangé. Les sources/custom/session/autorité et le raccord public
-complet restent les étapes suivantes du même P46.
+Fixer ownership/captures/scopes, conversion et caps de contrôle/scratch/staging,
+premier refus/cause et publication via le support commun. Documenter alternatives,
+limites et au moins trois travaux primaires indépendants avant implémentation.
+Puis fixer trois à cinq catégories et leurs noms exacts dans
+ tools/test/DEVELOPMENT.md : vrais providers et plans physiques, refus et captures,
+pas uniquement une probe ou snapshots. Régressions directes seulement, Windows
+puis Linux, sans campagne globale ou duplication SDK. Les registres custom,
+sessions/autorité et le raccord du DSL public complet restent dans le même P46.
 
 #### Contrats de migration à appliquer
 

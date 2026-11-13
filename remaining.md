@@ -9,7 +9,9 @@ contextes/plans : vraie géométrie et sampler multi-états/vue sous quotas,
 34/34 catégories ciblées Windows/Linux. La [composition JNI Ground/Volume](docs/build.md#jni-source-composition)
 capture ports/transferts/placements et acquiert le sampler par corps dans la même
 chaîne ; 34/34 catégories ciblées passent avec ses régressions directes.
-Providers géométriques externes, sources/registres custom, sessions/autorité et
+Le [Volume externe JNI](docs/build.md#jni-external-volume) rejoint ces mêmes owners
+et consumers, avec ses IDs hôtes conservés et 60/60 catégories ciblées passant
+sur les deux OS avec régressions directes. Sources/registres custom, sessions/autorité et
 DSL public restent ouverts.
 
 La [refonte JNI du binding](docs/architecture.md#jni-binding-refoundation) raccorde

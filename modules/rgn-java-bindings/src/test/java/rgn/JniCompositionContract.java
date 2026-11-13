@@ -218,8 +218,11 @@ public final class JniCompositionContract {
     }
     private static final class Inputs implements AutoCloseable {
         final NativeGroundMesh ground = JniGroundContract.imported();
-        final NativeVolume volume =
-            NativeVolume
+        final NativeVolume volume;
+        Inputs() { this(sparseVolume()); }
+        Inputs(NativeVolume volume) { this.volume = volume; }
+        private static NativeVolume sparseVolume() {
+            return NativeVolume
                 .build(WORLD,
                        new VolumeRequest.Domain(
                            ZERO, new Bounds(new Vec3(-4, -4, -4), new Vec3(4, 4, 4)), 2),
@@ -228,6 +231,7 @@ public final class JniCompositionContract {
                        new NativeVolume.Limits(WORK, BYTES, BYTES, 1000, BYTES))
                 .volume()
                 .orElseThrow();
+        }
         final NativeRegistries registries =
             NativeRegistries.integrated(BYTES).registries().orElseThrow();
         NativeComposition.Input input(Provider provider, PlacementRotation rotation,
@@ -296,6 +300,30 @@ public final class JniCompositionContract {
             }
         }
         return built.report();
+    }
+    static void verifyExternalVolume(NativeVolume volume) {
+        try (var inputs = new Inputs(volume.share(BYTES).volume().orElseThrow());
+             var profile =
+                 profile(NativeProfile.Domains.GROUND_AND_VOLUME, List.of(GROUND, VOLUME, LINK));
+             var context = captured(inputs, inputs.input(new Provider()))) {
+            inputs.close();
+            volume.close();
+            try (var plan = ready(open(context, profile, BODY, false, false, new World(), PLAN))) {
+                finish(plan);
+                var sequence = plan.sequence().orElseThrow();
+                require(sequence.phases() >= 3 && sequence.initial().equals(START) &&
+                            sequence.terminal().position().subtract(new Vec3(10, 5, -2)).length() <
+                                1e-6,
+                        "external Volume in true Ground/transfer/Volume physical sequence"
+                            + ": " + sequence);
+                for (long i = 0; i < sequence.phases(); ++i) {
+                    var expected = i == 0 ? GROUND_MODEL : i == 1 ? LINK_MODEL : VOLUME_MODEL;
+                    require(
+                        plan.phase(i).orElseThrow().candidate().phase().model().equals(expected),
+                        "external partition keeps the declared physical role of each phase");
+                }
+            }
+        }
     }
     private static void composition() {
         for (var rotation :
