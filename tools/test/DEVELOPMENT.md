@@ -1,3 +1,10 @@
+<!-- Scope courant T172 P46 : audit smoothing JNI -->
+Auditer registre/pass/permissions et smooth plan/session avant implementation.
+Aucune nouvelle campagne autorisee par ce simple audit : definir les cinq
+categories exactes et regressions directes une fois le contrat local inscrit
+dans objectif.md. Reutiliser arbres/classes et rgn_java seulement ; pas de
+campagne noyau/Studio/Paper, SDK/archive/exe natif nouveau.
+
 <!-- Scope qualifie T172 P46 : reprise observee JNI -->
 Avant execution : testJniStopRecovery{Composition,Contracts,Ownership,Resources,Consumers}Java.
 Vraies preuves et modeles captures apres fermeture ; afterStop statique/session,
