@@ -22,9 +22,18 @@ target_link_libraries(rgn_generated_probe PRIVATE "${RGN_JNI_SUPPORT}" RGN::Kern
 target_include_directories(rgn_generated_probe PRIVATE "${RGN_BINDING_CPP}"
     "${RGN_JAVA_HOME}/include" "${RGN_JAVA_HOME}/include/${jniPlatform}")
 target_compile_features(rgn_generated_probe PRIVATE cxx_std_20)
+if(DEFINED RGN_CALLBACK_GENERATED)
+    file(TO_CMAKE_PATH "${RGN_CALLBACK_HEADERS}" callbackHeaders)
+    target_sources(rgn_generated_probe PRIVATE "${RGN_CALLBACK_GENERATED}/callback_wrap.cpp"
+        cpp/callback_probe.cpp "${RGN_QUERY_OBJECT}")
+    target_include_directories(rgn_generated_probe PRIVATE cpp "${RGN_CALLBACK_GENERATED}")
+    target_compile_options(rgn_generated_probe PRIVATE
+        "SHELL:-include \"${callbackHeaders}/rgn_generated_probe_CallbacksJni.h\"")
+endif()
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    file(TO_CMAKE_PATH "${RGN_GENERATED_HEADERS}" ownerHeaders)
     target_compile_options(rgn_generated_probe PRIVATE -fno-strict-aliasing
-        -include "${RGN_GENERATED_HEADERS}/rgn_generated_probe_BudgetJni.h")
+        "SHELL:-include \"${ownerHeaders}/rgn_generated_probe_BudgetJni.h\"")
 endif()
 if(MINGW)
     target_link_options(rgn_generated_probe PRIVATE -static -static-libgcc -static-libstdc++)

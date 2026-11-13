@@ -17286,3 +17286,83 @@ première cause hôte, publication complexe, close refusé d'autorité ou builde
 fluent. Aucune suppression de glue produit ni qualification Rust. Le prototype
 n'autorise pas l'adoption globale de SWIG. Les terminaux et la parité publique
 P46 restent requis ; backlog **17/22**, objectif actif.
+
+<a id="generated-callback-probe"></a>
+## Génération des valeurs et du callback MovementContingency
+
+13 novembre 2026, T172/P46. [Décisions et limites](architecture.md#generated-callback-probe).
+Le banc platform-test/bindings-generation utilise le vrai contrat C++, un Source
+Java généré et les mécanismes JNI déjà qualifiés. Les onze records et l'enum
+viennent des champs/constants de l'AST ; les getters/factory Aabb sont sélectionnés
+explicitement. Le kernel, la bibliothèque rgn_java du produit et leurs algorithmes
+n'ont pas changé. Ce n'est pas une migration du SDK ou de ses factories publiques.
+
+**20/20 catégories ciblées passent**, dix par OS sous JDK25/-Xcheck:jni :
+
+- Callback generation/values/scopes/resources/consumers : 5/5 par OS. Description
+  immuable et copié uint64/double/optional, erreurs de type effacé/null/plage/coins,
+  ready sans bounds refusé et enveloppe retirée en cas de refus ; scopes/vues
+  expirés, token non réutilisable, parent restauré, fermeture/réentrance et thread
+  virtuel ; première cause conservée malgré refus de quota, dépassements ignorés,
+  caps nuls littéraux et absence de dispatch hors budget ; consommateur C++ de
+  l'interface, 16 appels partageant le grant, racines libérées après fermeture.
+- Régression du runner/publisher commun : les cinq catégories du premier banc
+  WorkBudget passent sur chaque OS, après les changements de génération, CMake
+  et inventaire de sources. Ce rejeu ne s'ajoute pas à ses anciens 30/30.
+
+Le cas Optional malformé est refusé par ClassCastException avant toute capture
+persistante ; pas de campagne générale. Les mutations de génération
+ajoutent puis remplacent un champ dans une copie possédée du vrai header du banc :
+record/conversions suivent le champ, l'ancien disparaît. Un champ pointeur inconnu
+fait échouer explicitement la génération. Stage nettoyé sur cet échec, pas de
+publication ni de test d'un ancien résultat en remplacement de l'essai refusé.
+
+Production des sources : runner Windows, SWIG4.5.1 Windows et Clang22 installé
+dans WSL ; Linux compile/exécute les mêmes sorties vérifiées. Ni producteur SWIG
+Linux ni générateur Windows autonome sans WSL qualifiés. Le frontend utilise
+actuellement le JDK25 Linux installé pour lire le header de façade du banc ;
+ce chemin d'outil est explicite dans values.py, pas un téléchargement implicite.
+21 sources générées et leur manifest, **71 114 octets** ; une seule génération
+partagée, pas un SDK par OS.
+
+```powershell
+$env:PATH = 'C:\Program Files\JetBrains\CLion 2025.3\bin\mingw\bin;' + $env:PATH
+python -B platform-test/bindings-generation/callbacks.py --swig build/tools/swig/4.5.1/swig.exe --java-home 'C:\Users\riege\.jdks\temurin-25.0.3+9'
+python -B platform-test/bindings-generation/run.py --java-home 'C:\Users\riege\.jdks\temurin-25.0.3+9'
+```
+
+```sh
+JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64 python3 -B platform-test/bindings-generation/callbacks.py
+JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64 python3 -B platform-test/bindings-generation/run.py
+```
+
+Prérequis : produits rgn_java/support, objet query_values et premier banc déjà
+configurés. Les scripts réutilisent ces artefacts ; aucun Gradle ou buildNative
+global. Sans --swig, source/inventaire périmés sont refusés. Les headers javac
+sont publiés conditionnellement ; leurs deux options -include sont groupées pour
+empêcher la déduplication CMake de supprimer l'un des flags. La liaison se termine
+avant chargement, puis le rejeu owner annonce `ninja: no work to do` sur les deux OS.
+
+Qualité : clang-format22.1.8 write/check, **682 C++ propres**, dont les trois
+sources possédées du banc ajoutées au périmètre commun ; les autres intégrations
+restent exclues. Naming avec la vraie base de compilation du banc Linux : **une
+TU, 16 fichiers parsés, zéro diagnostic, modifiés non parsés [], 666 autres hors
+scope**. Rapport JSON consommé en mémoire. Java possédé et généré contrôlé pour
+format/tokens/idempotence/imports ; headers AST formatés au même point de
+publication. Les scripts Python sont parsés/exécutés sans pycache dans les sources.
+
+Disque : emplacement build/gradle/products/bindings-generation réutilisé,
+environ **5,6 Mo** avec objets/classes/libs des deux OS et slots de dérive fixes.
+Pas d'archive brute, nouvel exécutable natif, téléchargement ou copie SDK.
+Les treize fichiers bruts de l'inspection director et leur dossier vide sont
+retirés après contrôle canonique de l'inventaire ; aucun fichier utilisateur,
+licence, worktree, stash, FlameGraph, Studio ou test/integrations/foxglove retiré.
+steering.txt utilisateur reste hors staging, inchangé.
+
+Limites : consommateur de l'interface de bounds, sans qualification de séparation
+physique globale, coordination ou effets hôtes. Le mapping couvre les valeurs
+présentes et ce rôle callback ; collections, autres signatures, owners partagés,
+close refusé d'autorité, chaînage natif et publication complète restent requis.
+Le coût VM/objets Java n'est pas couvert par les quotas PMR ; aucun résultat
+CPU/RSS n'est avancé. Aucun glue produit supprimé, backend Rust ou adoption
+générale de SWIG déclaré. **P46 et le backlog 17/22 restent ouverts.**

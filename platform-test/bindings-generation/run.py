@@ -33,9 +33,15 @@ def owned(path):
     return path
 
 
-def inputs():
+def inputs(callback=False):
     paths = [Path(__file__), SOURCE / "budget.i", SOURCE / "policies/java_owner.i",
              ROOT / "modules/rgn-kernel/include/rgn/support/work_budget.h"]
+    if callback:
+        paths += [SOURCE / name for name in ("callbacks.i", "callback_codegen.py", "values.py",
+                  "cpp/callback_probe.h", "cpp/value_policy.h")]
+        paths += [ROOT / "modules/rgn-kernel/include/rgn" / name for name in
+                  ("motion/avoidance.h", "movement/movement.h", "world/geometry.h", "support/source_revision.h")]
+        paths += [ROOT / ".clang-format", ROOT / ".clang-format-version"]
     return {p.relative_to(ROOT).as_posix(): digest(p) for p in paths}
 
 
@@ -87,8 +93,9 @@ def owner_surface(include=None):
     return methods
 
 
-def format_java(data):
-    command = ["clang-format-22", "--assume-filename=Binding.java", "--style=" + JAVA_STYLE]
+def formatted(data, cpp=False):
+    command = ["clang-format-22", "--assume-filename=" + (clang_root() + "/platform-test/bindings-generation/cpp/generated.h" if cpp else "Binding.java"),
+               "--style=file" if cpp else "--style=" + JAVA_STYLE]
     if os.name == "nt":
         command = ["wsl.exe", "--exec", *command]
     result = subprocess.run(command, input=data, capture_output=True, check=True, timeout=30).stdout
@@ -96,7 +103,12 @@ def format_java(data):
         raise RuntimeError("Formatter changed tokens")
     again = subprocess.run(command, input=result, capture_output=True, check=True, timeout=30).stdout
     if result != again:
-        raise RuntimeError("Java formatting is not idempotent")
+        raise RuntimeError("Formatting is not idempotent")
+    return result
+
+
+def format_java(data):
+    result = formatted(data)
     body = re.sub(r"(?m)^\s*(?:package|import)\s+[^;]+;", "", result.decode("utf-8"))
     body = re.sub(r'/\*.*?\*/|//[^\n]*|"(?:\\.|[^"\\])*"', "", body, flags=re.S)
     if re.search(r"\b(?:java|rgn)\.[a-z]\w*\.", body):
@@ -104,29 +116,36 @@ def format_java(data):
     return result
 
 
-def generate(swig, output, interface=None, alias="WorkBudget", include=None):
-    methods = owner_surface(include)
+def generate(swig, output, interface=None, alias="WorkBudget", include=None, callback=False):
+    methods = owner_surface(include) if not callback else None
     output = owned(output)
     output.mkdir(parents=True, exist_ok=True)
     stage = owned(output / "stage")
     stage.mkdir(exist_ok=True)
     if any(stage.iterdir()):
         raise RuntimeError("Unfinished staging output: inspect before retry")
-    version = subprocess.check_output([str(swig), "-version"], text=True, timeout=15)
-    if f"SWIG Version {GENERATOR_VERSION}" not in version:
-        raise RuntimeError("Wrong generator version")
-    command = [swig, "-c++", "-java", "-Werror", "-package", "rgn.generated.probe"]
-    if include:
-        command += ["-I" + str(include)]
-    command += ["-I" + str(ROOT / "modules/rgn-kernel/include"), "-I" + str(SOURCE),
-                "-outdir", stage, "-o", stage / "budget_wrap.cpp", interface or SOURCE / "budget.i"]
-    allowed = {"budget_wrap.cpp", "BudgetBindings.java", "BudgetJni.java"}
-    if alias:
-        if not re.fullmatch(r"[A-Z][A-Za-z0-9]*", alias):
-            raise ValueError("Invalid generated class name")
-        allowed.add(alias + ".java")
-    previous = output / "manifest.json"
     try:
+        version = subprocess.check_output([str(swig), "-version"], text=True, timeout=15)
+        if f"SWIG Version {GENERATOR_VERSION}" not in version:
+            raise RuntimeError("Wrong generator version")
+        command = [swig, "-c++", "-java", "-Werror", "-package", "rgn.generated.probe"]
+        if include:
+            command += ["-I" + str(include)]
+        if callback:
+            import callback_codegen
+            allowed = callback_codegen.emit(stage, include) | {"callback_wrap.cpp", "CallbacksJni.java", "CallbackBindings.java", "CallbackOwner.java"}
+            wrapper, selected = "callback_wrap.cpp", SOURCE / "callbacks.i"
+        else:
+            allowed = {"budget_wrap.cpp", "BudgetBindings.java", "BudgetJni.java"}
+            wrapper, selected = "budget_wrap.cpp", interface or SOURCE / "budget.i"
+        command += ["-I" + str(ROOT / "modules/rgn-kernel/include"), "-I" + str(SOURCE),
+                    "-I" + str(SOURCE / "cpp"), "-I" + str(stage),
+                    "-outdir", stage, "-o", stage / wrapper, selected]
+        if alias:
+            if not re.fullmatch(r"[A-Z][A-Za-z0-9]*", alias):
+                raise ValueError("Invalid generated class name")
+            allowed.add(alias + ".java")
+        previous = output / "manifest.json"
         run(command)
         files = list(stage.iterdir())
         if {p.name for p in files} != allowed:
@@ -136,8 +155,13 @@ def generate(swig, output, interface=None, alias="WorkBudget", include=None):
         if sum(p.stat().st_size for p in files) > 16 << 20:
             raise RuntimeError("Generated output exceeds 16 MiB")
         for path in files:
+            # A single formatting boundary avoids twice formatting AST-produced
+            # Java. O(B) guard comparisons/O(largest file) temporary bytes for B
+            # output bytes; formatter/process costs excluded, no speed claim.
             if path.suffix == ".java":
                 path.write_bytes(format_java(path.read_bytes()))
+            elif callback and path.suffix == ".h":
+                path.write_bytes(formatted(path.read_bytes(), cpp=True))
         if alias:
             surface = (stage / (alias + ".java")).read_text(encoding="utf-8")
             exposed = set(re.findall(r"public\s+(?:boolean|BigInteger)\s+(\w+)\s*\(", surface))
@@ -153,9 +177,12 @@ def generate(swig, output, interface=None, alias="WorkBudget", include=None):
         for name in allowed:
             if (output / name).exists() and name not in old:
                 raise RuntimeError("Refusing to replace an unowned file: " + name)
-        source_inputs = inputs()
+        source_inputs = inputs(callback)
         if interface:
             source_inputs[interface.relative_to(ROOT).as_posix()] = digest(interface)
+        if callback and include:
+            header = include / "callback_probe.h"
+            source_inputs[header.relative_to(ROOT).as_posix()] = digest(header)
         manifest = dict(generator=GENERATOR_VERSION, generator_sha256=digest(swig), inputs=source_inputs,
                         outputs={p.name: digest(p) for p in files})
         # F files/B bytes: O(B) comparisons and O(F) metadata plus O(largest
@@ -183,9 +210,9 @@ def generate(swig, output, interface=None, alias="WorkBudget", include=None):
         stage.rmdir()
 
 
-def verify(output):
+def verify(output, callback=False):
     manifest = json.loads((output / "manifest.json").read_text(encoding="utf-8"))
-    if manifest["generator"] != GENERATOR_VERSION or manifest["inputs"] != inputs():
+    if manifest["generator"] != GENERATOR_VERSION or manifest["inputs"] != inputs(callback):
         raise RuntimeError("Generated source is stale; regenerate explicitly")
     for name, expected in manifest["outputs"].items():
         if Path(name).name != name or digest(owned(output / name)) != expected:
@@ -299,7 +326,8 @@ def main():
     java = args.java_home.resolve() / "bin"
     executable = lambda name: java / (name + (".exe" if os.name == "nt" else ""))
     main_classes = binding / "classes/java/main" / system
-    sources = sorted(generated.glob("*.java")) + sorted((SOURCE / "java").rglob("*.java"))
+    sources = sorted(generated.glob("*.java")) + [SOURCE / "java/rgn/generated/probe/Contract.java",
+                                                SOURCE / "java/rgn/generated/probe/Unsigned64.java"]
     temporary_headers = owned(PRODUCT / "header-stage" / system)
     temporary_headers.mkdir(parents=True, exist_ok=True)
     if any(temporary_headers.iterdir()):

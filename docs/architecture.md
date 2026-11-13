@@ -10215,3 +10215,76 @@ Sources primaires indépendantes reconsultées pour ces décisions :
 précise représentation, conversions et coûts possibles ; cette page Oracle
 n'est pas comptée comme un travail indépendant supplémentaire de JNI.
 Les [preuves, commandes et limites](build.md#generated-owner-probe) gardent P46 ouvert.
+
+<a id="generated-callback-probe"></a>
+### Valeurs et callbacks dérivés du C++ sans second runtime d'ownership
+
+Le banc de génération couvre maintenant le vrai MovementContingency, son graphe
+de valeurs et le WorkContext emprunté. L'API reste C++ ; le banc est une adaptation
+expérimentale, pas le basculement des bindings publics. U03/U04/U05/U06/U07/U14/U25.
+
+Le director SWIG brut n'est pas retenu pour cette forme : référence description()
+vers une valeur gérée côté Java, exception C++ possible sous noexcept, finalizer,
+changement public d'ownership et upcall de destruction. Une simple désactivation
+des contrôles ne résoudrait pas ces différences. Le backend expérimental utilise
+donc **Clang pour lire les déclarations et émettre la politique callback**, puis
+**SWIG pour les downcalls**. Il réutilise CallbackDispatch/Call/GlobalReference,
+QueryScope et NativeQueryContext existants ; aucune nouvelle implémentation de
+confinement, crédit, PMR, première cause ou cleanup n'est introduite.
+
+La classification explicite distingue métadonnée copiée et calcul synchrone.
+La vraie description est stockée immuablement dans l'adaptateur natif ; son
+getter noexcept n'appelle jamais Java. L'interface Source Java, le bridge Java
+et l'override C++ du calcul viennent de la déclaration Clang, sous une politique
+qui n'accepte ici que deux doubles, un WorkContext et MovementBoundsResult.
+Une nouvelle opération ou forme hors politique arrête la génération. Le code
+de politique connaît les rôles sémantiques ; il ne peut pas déduire automatiquement
+l'absence d'effet physique ou une permission à partir des seuls types C++.
+
+Le graphe des champs publics produit **onze records et un enum**, leurs signatures
+JNI et conversions : doubles, bool, uint64 complet et optional imbriqués. Aucun
+nom/type de champ n'est ressaisi dans un schéma Java. Les méthodes de Vec3 ne
+deviennent pas des algorithmes Java : cette politique exporte une vue valeur,
+pas toutes les méthodes de chaque type. Les classes privées, pointeurs, tableaux,
+collections et autres formes demandent leur politique ; elles ne deviennent
+pas des handles opaques automatiques. Aabb est une exception déclarée : getters
+publics contrôlés dans l'AST, reconstruction par la vraie factory fromCorners,
+sans contourner son invariant de coins finis/ordonnés.
+
+Les records Java sont copiés, sans owner natif par champ. Les types effacés
+d'Optional sont contrôlés avant accès JNI aux champs ; null, uint64 hors plage
+et Aabb invalide sont refusés. Le résultat ready exige une enveloppe présente ;
+un refus ne publie pas d'enveloppe réussie. Ce sont des règles de conversion du
+contrat, pas une nouvelle validation géométrique de la trajectoire ou du corps.
+
+Le bridge Java ouvre le NativeQueryContext réel et ferme ses vues en try-with-
+resources avant le décodage natif du résultat. L'adaptateur masque le scope
+parent, partage son crédit cumulatif et borne le scratch/metadata du callback.
+Un dépassement ignoré reste mémorisé. CallbackDispatch garde son propre frame
+jusqu'au décodage et Call.capture conserve la première cause : **Call n'a pas
+eu besoin de changer**. La destruction libère les GlobalReference existantes,
+sans upcall hôte, finalizer ou transfert public d'ownership.
+
+Le banc consomme l'archive support et l'objet query_values déjà construits ;
+il ne compile pas une copie de leurs sources. Une seule bibliothèque expérimentale
+par JVM, hors SDK. Les downcalls gardent NativeOwner, les conversions avec erreur
+utilisent invokeValue, les deux headers javac -h contrôlent les prototypes C++.
+Le publisher commun protège les hashes, retire les sorties possédées et conserve
+les timestamps identiques. Java et les headers dérivés de l'AST sont formatés une
+seule fois au point de publication ; le parsing du C++ reste celui de Clang.
+
+Coût de maintenance réel : 168 lignes de politique valeur, 112 de politique
+callback, 27 de sélection/typemaps SWIG et 50 de conversions de scalaires/optional,
+auxquelles s'ajoutent runner, fixture et façade native du banc. Ces nombres
+incluent commentaires et espaces. Aucun glue de production n'est encore retiré ;
+le template callback reste spécifique à la forme décrite, pas un backend universel.
+Les adaptations manuelles de production restent utilisées et ne sont pas du dead
+code à supprimer avant leur remplacement. Aucune amélioration CPU/RSS revendiquée.
+
+Sources indépendantes reconsultées : [Clang AST](https://clang.llvm.org/docs/IntroductionToTheClangAST.html)
+(déclarations/champs et types réels), [Oracle JNI design](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+(threads, références, erreurs), [ISO except.spec](https://eel.is/c++draft/except.spec)
+(contrainte noexcept), [SWIG Java](https://www.swig.org/Doc4.5/Java.html)
+(typemaps et limites des directors). La documentation ne prouve pas ce code ;
+les [résultats ciblés](build.md#generated-callback-probe) distinguent les preuves
+du banc des propriétaires partagés, autorités physiques et chaînes restant requis.

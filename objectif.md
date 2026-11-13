@@ -52,6 +52,33 @@ capture/refus et les points de publication, sans affaiblir le contrat du kernel.
 Toute évolution de mécanisme commun doit servir les deux consumers et avoir ses
 régressions directes, sans copie de son implémentation dans le banc.
 
+Décisions de ce lot avant implémentation : la lecture du director brut révèle
+une référence description() non possédée et une exception possible sous noexcept.
+Un adaptateur de forme natif conservera donc la vraie description copiée ; seul
+bounds hérité sera dispatché. Les records/enum Java et leurs conversions seront
+dérivés des champs publics de l'AST Clang, pas d'une liste de champs manuscrite.
+Aabb gardera sa factory native fromCorners et ses getters publics via une politique
+explicite. Cette extraction bornée n'est pas un nouveau parseur C++ généraliste.
+Le contexte sera ouvert/fermé par la politique native autour de l'upcall, avant
+la conversion du résultat ; Call doit pouvoir capturer l'exception sans dépiler
+le frame qui contient encore le résultat. Réutiliser sa logique de première
+cause, sans second automate. Alternatives écartées : référence director brute,
+contexte à fermer par l'utilisateur ou duplication des DTO/quotas en Java.
+Sources de ces choix : SWIG director typemaps/exception specifications,
+Oracle JNI references/exceptions, ISO except.spec/except.terminate et Clang AST.
+Les callbacks noexcept de métadonnées ne seront pas rendus artificiellement
+throwing ; aucune exception hôte ne sera effacée pour obtenir un succès.
+
+L'inspection suivante révèle aussi un upcall de destruction et un protocole
+d'ownership propres aux directors. Pour éviter de remplacer nos garanties par
+ces mécanismes, essayer une politique callback dérivée de l'AST Clang et utilisant
+le CallbackDispatch déjà qualifié ; SWIG génère les downcalls du propriétaire.
+Les interfaces/records/conversions et signatures d'override viennent des headers.
+Seules la classification métadonnée figée/calcul emprunté et les politiques de
+types/scopes sont écrites. Ce choix évite un second runtime callback et ne demande
+pas de modifier Call. Refuser les formes hors politique au lieu de produire une
+adaptation JNI par opération. Ce backend expérimental reste à mesurer et qualifier.
+
 Sources primaires indépendantes à reconsulter avant choix de politique :
 [SWIG Java](https://www.swig.org/Doc4.5/Java.html)
 (typemaps, directors, références et exceptions),
