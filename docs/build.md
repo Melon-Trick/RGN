@@ -17731,3 +17731,18 @@ La lecture est qualifiÃ©e pour ces formes explicites ; elle ne rÃ©sout pas toute
 l'hÃ©rÃ©ditÃ© C++, ne dÃ©duit pas les lifetimes et ne livre pas de factory custom
 JNI. Son cleanup aprÃ¨s exception, le workspace, la dÃ©lÃ©gation et leurs consumers
 restent requis. JNI3/C25, P46 et le backlog **17/22** ne changent pas.
+
+
+<a id="binding-jni-value-emission"></a>
+## Extraction de l'émission commune JNI
+
+14 novembre 2026, T172/P46. [Décision et limites](architecture.md#binding-jni-value-emission).
+`changes.py` utilise désormais les émetteurs de records `jni_values.py`.
+Régénération SWIG4.5.1/Clang22.1.8 : les **quatre empreintes de sources produit
+restent strictement identiques à 4385d143b**, soit **33 782 octets**. Le manifeste
+ajoute la dépendance de génération ; aucun changement de protocole JNI3/C25.
+`test_changes_generation.py --wsl --clang-java-home /usr/lib/jvm/java-25-openjdk-amd64`
+passe : champ ajouté propagé, owner/borrow/enum/page non classés refusés,
+publication bornée, empreintes périmées, retrait possédé et chemins indépendants
+du cwd. `changes.py --verify` passe. Ces preuves ne qualifient pas la nouvelle
+factory de recherche, documentée séparément après ses tests runtime.

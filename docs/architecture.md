@@ -10662,3 +10662,25 @@ durÃ©e de vie. Sources primaires indÃ©pendantes relues :
 et [SWIG directors](https://www.swig.org/Doc4.5/Java.html#Java_directors).
 Ces contraintes guident l'adaptation ; aucune factory custom JNI, nouvelle ABI
 ou migration publique n'est dÃ©clarÃ©e livrÃ©e par cette extraction.
+
+
+<a id="binding-jni-value-emission"></a>
+## Émission commune des records JNI
+
+14 novembre 2026, T172/P46. La deuxième famille de bindings réutilise
+`tools/bindings/jni_values.py` : émission de lecture/copie d'un record et nommage
+d'enum sur le graphe Clang déjà découvert. Les politiques restent fournies par
+chaque propriétaire : identité uint64, nombre non négatif, optionnel, enum fermé,
+publication d'un owner. Aucun inventaire supplémentaire de champs ou parseur C++.
+Ce module est un backend JNI, pas une dépendance du futur backend Rust ;
+`cpp_values.py` et `cpp_callables.py` restent indépendants de Java.
+
+Cette extraction applique les frontières de la [comparaison RFUI](#rfui-binding-review)
+et de la [génération multilangue](#generated-language-bindings). Alternatives :
+copier le codec entier par famille, ou créer une IR universelle avant d'avoir ses
+consommateurs. Les deux augmenteraient les sources d'autorité. La génération ne
+remplace pas les politiques de durée de vie ou la qualification runtime.
+Sources : [Clang AST](https://clang.llvm.org/docs/IntroductionToTheClangAST.html),
+[SWIG Java](https://www.swig.org/Doc4.5/Java.html),
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).
+[Qualification ciblée](build.md#binding-jni-value-emission).

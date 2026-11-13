@@ -7,6 +7,7 @@ import subprocess
 from common import ROOT, Frontend, digest, owned, publish, verify
 from cpp_values import ValueGraph
 from cpp_callables import surface
+from jni_values import copy_record, read_record
 
 CPP = "rgn_java::jni::navigation::"
 HEADER = "jni/navigation/search/changes.h"
@@ -25,7 +26,7 @@ SPAN = "std::span<const rgn::SearchState>"
 
 
 def inputs():
-    paths = [Path(__file__).resolve(), ROOT / "tools/bindings/common.py", ROOT / "tools/bindings/cpp_values.py", ROOT / "tools/bindings/cpp_callables.py", ROOT / "tools/bindings/changes.i",
+    paths = [Path(__file__).resolve(), ROOT / "tools/bindings/common.py", ROOT / "tools/bindings/cpp_values.py", ROOT / "tools/bindings/cpp_callables.py", ROOT / "tools/bindings/jni_values.py", ROOT / "tools/bindings/changes.i",
              ROOT / "modules/rgn-java-bindings/src/main/cpp" / HEADER,
              ROOT / "modules/rgn-java-bindings/src/main/cpp/jni/support/generated_values.h",
              ROOT / "modules/rgn-java-bindings/src/main/java/rgn/support/Revision.java",
@@ -119,20 +120,17 @@ class Projection:
                 output.append('static jobject copy(JNIEnv& env,const ' + name + '& value){\nLocalFrame frame(env,64);checked(env,frame.valid());\nauto report=copyValue(env,value.report);\nauto finish=[&](jobject owner){return construct(env,"' + target + '","(' + self.descriptor(CPP + "ChangesReport") + 'Ljava/util/Optional;)V",report,optional(env,owner));};\nif(!value.changes)return frame.pop(finish(nullptr));\nreturn frame.pop(publishPeer(env,std::make_unique<' + CPP + 'ChangesPeer>(*value.changes),[&](jlong handle){auto owner=construct(env,"' + OWNER + '","(J)V",handle);return finish(owner);}));\n}\n};\n')
                 continue
             if short in ("Revision", "Limits"):
-                output.append('static ' + name + ' read(JNIEnv& env,jobject value){LocalFrame frame(env,64);checked(env,frame.valid());auto type=checked(env,env.FindClass("' + target + '"));requireInstance(env,value,type);Record input(env,value);\nreturn {' + ",".join('std::bit_cast<std::uint64_t>(input.wide("' + f + '"))' if short == "Revision" else 'countValue<' + t + '>(input.wide("' + f + '"))' for f,t in fields) + '};}\n')
-            output.append('static jobject copy(JNIEnv& env,const ' + name + '& value){LocalFrame frame(env,64);checked(env,frame.valid());\n')
-            arguments = []
-            for i, (field, field_type) in enumerate(fields):
+                output.append(read_record(name, target, fields, lambda f, t:
+                    'std::bit_cast<std::uint64_t>(input.wide("' + f + '"))' if short == "Revision"
+                    else 'countValue<' + t + '>(input.wide("' + f + '"))'))
+            def expression(field, field_type):
                 member = "value." + field
                 if field_type in SCALARS:
-                    expression = "std::bit_cast<jlong>(" + member + ")" if short == "Revision" else "countValue(" + member + ")"
-                elif field_type == SPAN:
-                    expression = "copyLongArray(env," + member + ".size(),[&](std::size_t i){return std::bit_cast<jlong>(" + member + "[i].value);})"
-                else:
-                    expression = "copyValue(env," + member + ")"
-                output.append("auto field" + str(i) + "=" + expression + ";\n")
-                arguments.append("field" + str(i))
-            output.append('return frame.pop(construct(env,"' + target + '","(' + "".join(self.descriptor(t) for _,t in fields) + ')V",' + ",".join(arguments) + '));}\n};\n')
+                    return "std::bit_cast<jlong>(" + member + ")" if short == "Revision" else "countValue(" + member + ")"
+                if field_type == SPAN:
+                    return "copyLongArray(env," + member + ".size(),[&](std::size_t i){return std::bit_cast<jlong>(" + member + "[i].value);})"
+                return "copyValue(env," + member + ")"
+            output.append(copy_record(name, target, fields, self.descriptor, expression) + '};\n')
         return "".join(output) + "}\n"
 
     def maps(self):
