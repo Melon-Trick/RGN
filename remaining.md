@@ -4,7 +4,10 @@ Le [volume sparse JNI](docs/build.md#jni-volume-owner) et ses vraies requêtes
 passent 20/20 contrôles ciblés Windows/Linux avec les régressions profils.
 La [chaîne JNI Volume/profil/contexte/requête/plan statique](docs/build.md#jni-context-plan-owners)
 prépare ses vraies séquences physiques avec 30/30 contrôles ciblés Windows/Linux.
-Ground/mixte/providers, registres custom, sessions/autorité et DSL public restent ouverts.
+Le [raccord Ground JNI](docs/build.md#jni-ground-owners) utilise maintenant les mêmes
+contextes/plans : vraie géométrie et sampler multi-états/vue sous quotas,
+34/34 catégories ciblées Windows/Linux. Mixte/providers, registres custom,
+sessions/autorité et DSL public restent ouverts.
 
 La [refonte JNI du binding](docs/architecture.md#jni-binding-refoundation) raccorde
 les [valeurs publiques et le chargeur](docs/build.md#jni-public-values), avec

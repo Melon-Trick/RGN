@@ -23,6 +23,7 @@ import rgn.internal.jni.navigation.search.NativeRegistries;
 import rgn.internal.runtime.NativeLibrary;
 import rgn.movement.MovementCoverage;
 import rgn.movement.MovementModel;
+import rgn.movement.MovementDescription;
 import rgn.movement.MovementRefusal;
 import rgn.movement.MovementStatus;
 import rgn.movement.MovementTrajectory;
@@ -96,13 +97,13 @@ public final class JniContextContract {
             return result.context().orElseThrow();
         }
     }
-    private static NativeProfile profile(String strategy) {
+    static NativeProfile profile(String strategy) { return profile(strategy, description(false)); }
+    static NativeProfile profile(String strategy, MovementDescription movement) {
         try (var catalogue =
                  NativeCatalogue
                      .create(new Revision(90, 1),
                              List.of(new MovementCatalogue.Entry(
-                                 "host.motion",
-                                 new MovementCatalogue.Declared(MODEL, description(false)),
+                                 "host.motion", new MovementCatalogue.Declared(MODEL, movement),
                                  new MovementCatalogue.Generation(100, List.of(2.0)))),
                              new NativeCatalogue.Limits(16, 4096, 16, BYTES, BYTES, WORK, BYTES))
                      .catalogue()
@@ -136,7 +137,7 @@ public final class JniContextContract {
             return result.profile().orElseThrow();
         }
     }
-    private static class World implements MovementWorld {
+    static class World implements MovementWorld {
         Revision revision = WORLD;
         MovementRefusal refusal = MovementRefusal.NONE;
         RuntimeException error;

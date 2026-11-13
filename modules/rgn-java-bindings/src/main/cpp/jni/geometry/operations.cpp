@@ -1,10 +1,9 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "values.h"
+#include "ground/values.h"
 #include "../support/objects.h"
 #include "rgn_internal_jni_geometry_NativeGeometry.h"
 #include <rgn/world/ground.h>
-#include <array>
-#include <utility>
 using namespace rgn_java::jni;
 namespace geo = rgn_java::jni::geometry;
 namespace {
@@ -14,23 +13,7 @@ rgn::Aabb box(JNIEnv& env, jobject value) {
         geo::invalid(env);
     return *result;
 }
-rgn::GroundUpAxis up(JNIEnv& env, jobject value) {
-    using Axis = rgn::GroundUpAxis;
-    constexpr std::array values{std::pair{"POSITIVE_X", Axis::positiveX},
-                                std::pair{"POSITIVE_Y", Axis::positiveY},
-                                std::pair{"POSITIVE_Z", Axis::positiveZ},
-                                std::pair{"NEGATIVE_X", Axis::negativeX},
-                                std::pair{"NEGATIVE_Y", Axis::negativeY},
-                                std::pair{"NEGATIVE_Z", Axis::negativeZ}};
-    for (const auto& [name, axis] : values)
-        if (enumMatches(env,
-                        value,
-                        "rgn/navigation/ground/GroundRequest$Up",
-                        name,
-                        "Lrgn/navigation/ground/GroundRequest$Up;"))
-            return axis;
-    geo::invalid(env);
-}
+
 }
 // Fixed record sizes: O(1) native work/stack and local references; no retained
 // native heap/cache. Kernel scalar math included; JNI metadata/VM allocation
@@ -168,7 +151,7 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_geometry_NativeGeometry_frameVal
         Record input(*env, frame);
         const rgn::GroundFrame value{
             geo::vector(*env, input.object("origin", "Lrgn/geometry/Vec3;")),
-            up(*env, input.object("up", "Lrgn/navigation/ground/GroundRequest$Up;"))};
+            ground::up(*env, input.object("up", "Lrgn/navigation/ground/GroundRequest$Up;"))};
         const auto result = inverse ? value.toLocal(geo::vector(*env, point))
                                     : value.toWorld(geo::vector(*env, point));
         return result ? geo::vector(*env, *result) : nullptr;
@@ -177,20 +160,5 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_geometry_NativeGeometry_frameVal
 JNIEXPORT jboolean JNICALL Java_rgn_internal_jni_geometry_NativeGeometry_valid(JNIEnv* env,
                                                                                jclass,
                                                                                jobject settings) {
-    return invokeValue<jboolean>(*env, [&] {
-        Record s(*env, settings);
-        return rgn::GroundSettings{s.number("cellSize"),
-                                   s.number("cellHeight"),
-                                   s.number("bodyHeight"),
-                                   s.number("bodyRadius"),
-                                   s.number("climb"),
-                                   s.decimal("slopeDegrees"),
-                                   s.decimal("contourErrorCells"),
-                                   s.integer("edgeLengthCells"),
-                                   s.integer("minimumRegionCells"),
-                                   s.integer("mergeRegionCells"),
-                                   s.integer("verticesPerPolygon"),
-                                   s.number("inputError")}
-            .valid();
-    });
+    return invokeValue<jboolean>(*env, [&] { return ground::settings(*env, settings).valid(); });
 }

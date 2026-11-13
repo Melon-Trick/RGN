@@ -16112,3 +16112,80 @@ La qualification de nommage/format du lot englobant couvre les handlers qui
 instancient le nouveau support et ses headers, pas seulement les déclarations.
 Sources primaires et contrat dans docs/architecture.md ; aucune mesure CPU/RSS
 revendiquée. Ce refactor technique ne ferme pas le basculement du DSL public.
+
+
+<a id="jni-ground-owners"></a>
+## T172/P46 — Ground JNI et son sampler complet
+
+Lot du 13 novembre 2026, [contrat et sources](architecture.md#jni-ground-owners).
+**34/34 catégories distinctes passent sur Windows/Linux**, dix-sept par OS :
+JniGroundContract geometry/contracts/ownership/resources/consumers ;
+JniModelOwnersContract creation/captures/physics/resources/diagnostics ;
+JniContextContract composition/contracts/ownership/resources/consumers ;
+GeometryValuesContract frames/contracts. Les vingt contrôles du dispatch commun
+sont inclus, pas additionnés. Les replays de Ground ne créent pas de nouveaux cas.
+
+- Géométrie : vraie rasterisation Recast, topologie valide, pages vertices/
+  polygons/corners, import en doubles locaux et six frames avec origine 1e12,
+  copies indépendantes d'une liste source ensuite modifiée, vraie réutilisation
+  opt-in avec nouveau token de géométrie et topologyReused natif.
+- Contrats : plage/capacité/work de pages, refus atomique sans donnée, variante
+  de réutilisation explicite, provenance géométrique, triangle cap avant get d'un
+  producteur hostile, indices uint32 non représentables refusés sans coercition,
+  vrai diagnostic natif ImportIssue.CORNER pour l'indice représentable invalide.
+- Ownership : mesh share après fermeture source, contexte partagé puis fermé
+  avant avance du plan, mêmes contrôles callback partagés, sampler multi-états,
+  QueryContext/sink/scratch expirés au retour, Thread et Thread virtuel suspendu.
+- Ressources : build raster et import aux caps réellement mesurés exacts, puis
+  réductions de work/input/temp/retained/cells/peer refusées. Pages sous grant
+  exact, sampler control refusé avant appel hôte, ni données ni budgets cachés.
+- Consumers : même contexte/requête/profil/plan C++ que Volume, séquence physique
+  réellement préparée, frames WORLD de six axes jusque dans endpoints et grande
+  origine, raster et import ; première cause identique, refus work/scratch et
+  MISSING_DATA sans fausse cause, invalidation par révision sampler, réentrée owner
+  rejetée, support absent refusé. Un hôte ignorant sink=false ne produit aucun
+  état ni débit supplémentaire ; le refus stateLimit reste MEMORY_LIMIT.
+
+La vue GroundSampling.View lit le vrai mesh pendant le callback : inspect et
+lookups polygon/corner/vertex, copies d'éléments sous crédit natif, indices
+invalides sans donnée/travail, WORK_LIMIT sans renouvellement si grant épuisé.
+Vue/sink et arena expirent ensemble ; metadata inspectée reste un record durable.
+Les cinq catégories Ground sont rejouées après ajout de cette capacité ; les douze
+régressions de sources inchangées restent acquises. Les helpers de fixtures de
+JniContextContract exposent seulement leurs données, sans nouvel algorithme Java.
+
+Le premier passage avait repris les données du vol : anchors sans support et
+modèle EndpointSupport.FORBIDDEN. Ground StateSink exige support ; corriger les
+fixtures et utiliser EndpointSupport.REQUIRED, pas le kernel. Le point transmis au
+sampler est LOCAL, mais les états offerts sont WORLD : documentation et fixtures
+corrigées, puis six frames physiques explicitement vérifiées. L'audit de nommage
+a aussi refusé active_ (champ statique soumis à VariableCase), renommé active sans
+changer .clang-tidy ; Ground rejoué après recompilation ciblée du sampler.
+
+Commandes : `:rgn-java-bindings:testJniGround{Geometry,Contracts,Ownership,Resources,Consumers}Java`,
+les cinq `testJniModelOwners…Java`, cinq `testJniContext…Java` et
+`testGeometryValuesFramesJava` / `testGeometryValuesContractsJava`, accolades comme
+abréviation. --offline --console=plain --continue '-Prgn.jobs=2',
+-x :rgn-java-bindings:generateFfm -x :rgn-kernel:configureNative. Linux ajoute
+--no-daemon --project-cache-dir build/gradle/root/cache, JDK25 /usr/lib/jvm/java-25-openjdk-amd64 ;
+Windows temurin-25.0.3+9 et MinGW CLion 2025.3 dans PATH. BuildProduct rgn_java,
+javac -h, kernel réutilisé inchangé. Le replay après renommage C++ utilise cmake
+--build <arbre existant> --target rgn_java puis cinq JVM directes -Xcheck:jni,
+main/JAR/classes conservés. La vue callback nouvelle nécessite javac -h puis les
+cinq tâches Ground. Aucune génération FFM, exe natif, campagne Studio/Paper ou SDK copie.
+
+Qualité finale : clang-format22.1.8 write/check, 617 fichiers possédés, zéro
+changement restant. Naming sur neuf vraies TU finales (operations ; ground values/
+mesh ; context ground_sampler/context ; navigation values ; mouvement callbacks/
+model/world), headers javac Linux finaux : 68 fichiers analysés, zéro diagnostic,
+zéro modifié non analysé ; 549 autres hors scope. Base naming/current réutilisée,
+JSON conservé en mémoire seulement. Java tokens/idempotence/imports/UTF-8 vérifiés.
+JNI2/C25 inchangés ; aucun compteur n'est présenté comme CPU ou RSS. Les replays
+Ground après la vue callback n'augmentent pas 34/34 ; modèles/contextes/valeurs
+non modifiés conservent leurs passages précédents dans ce lot.
+
+Les propriétaires restent internes avant bascule publique. GroundHost.Sampler
+historique n'est pas prétendu multi-états ; ses consumers actifs restent en place.
+Mixed/providers/sources/custom registries, sessions/autorité/smoothing/suivi et DSL
+public demeurent requis. Aucune mesure CPU/RSS ni certification Minecraft/production.
+Les licences Recast, steering.txt utilisateur et le stash ABI26 sont préservés.

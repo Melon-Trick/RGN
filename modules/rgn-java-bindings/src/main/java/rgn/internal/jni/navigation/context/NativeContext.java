@@ -5,6 +5,9 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import rgn.internal.jni.geometry.volume.NativeVolume;
+import rgn.internal.jni.geometry.ground.NativeGroundMesh;
+import rgn.navigation.ground.GroundSampling;
+import rgn.navigation.profile.NavigationProfile.GroundSource;
 import rgn.internal.jni.navigation.NavigationValues.Problem;
 import rgn.internal.jni.navigation.search.NativeRegistries;
 import rgn.internal.jni.support.NativeOwner;
@@ -29,7 +32,29 @@ public final class NativeContext extends NativeOwner {
                          long handleBytes, Statistics statistics) {}
     public record Build(Report report, Optional<NativeContext> context) {}
 
+    public record GroundSetup(GroundSource source, long maximumSamplerBytes) {
+        public GroundSetup {
+            Objects.requireNonNull(source);
+            if (maximumSamplerBytes < 0)
+                throw new IllegalArgumentException("Negative sampler limit");
+        }
+    }
     private NativeContext(long handle) { super(handle); }
+    public static Build ground(NativeGroundMesh geometry, GroundSampling sampler,
+                               GroundSetup source, NativeRegistries registries, Limits limits) {
+        return groundValue(Objects.requireNonNull(geometry), Objects.requireNonNull(sampler),
+                           Objects.requireNonNull(source), Objects.requireNonNull(registries),
+                           Objects.requireNonNull(limits));
+    }
+    /** Native callback adapter/control only; JNI/VM and inherited payload are excluded. */
+    public long callbackControlBytes() {
+        long handle = enter();
+        try {
+            return callbackControlValue(handle);
+        } finally {
+            leave();
+        }
+    }
     public static Build volume(NativeVolume geometry, List<Variant> variants, VolumeSource source,
                                NativeRegistries registries, Limits limits) {
         return volumeValue(Objects.requireNonNull(geometry), Objects.requireNonNull(variants),
@@ -60,6 +85,10 @@ public final class NativeContext extends NativeOwner {
     protected void destroy(long handle) {
         destroyValue(handle);
     }
+    private static native Build groundValue(NativeGroundMesh geometry, GroundSampling sampler,
+                                            GroundSetup source, NativeRegistries registries,
+                                            Limits limits);
+    private static native long callbackControlValue(long handle);
     private static native Build volumeValue(NativeVolume geometry, List<Variant> variants,
                                             VolumeSource source, NativeRegistries registries,
                                             Limits limits);

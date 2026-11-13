@@ -8908,3 +8908,78 @@ Sources primaires relues le 13 novembre 2026 :
 [C++ Core Guidelines R.1/R.20/R.21](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii).
 Les premières fixent références/threads/exceptions, le partage et RAII définissent
 la propriété. Les preuves de callbacks et consumers restent dans docs/build.md.
+
+
+<a id="jni-ground-owners"></a>
+## Ground JNI, géométrie partagée et sampling complet
+
+T172/P46, U03/U04/U07/U14/U25. NativeGroundMesh possède le vrai
+shared_ptr<const GroundMesh> : rasterisation RecastGroundBuilder, importGroundMesh,
+réutilisation opt-in, inspection et pages bornées. Aucun calcul géométrique Java,
+prêt RgnGroundMesh, source dupliquée ou transfert implicite de capacité physique.
+Les conversions up/settings sont communes aux opérations géométriques JNI et au
+mesh. Les sources Recast locales et leurs licences restent inchangées.
+
+Les triangles/topologies sont empruntés seulement pendant la conversion sous cap
+input/éléments/work O(N), puis la construction native conserve sa copie sous ses
+caps retained/temp/cells. Les frames locales sont bornées par élément. Les phases
+Raster/Imported sont optionnelles : absentes quand la phase native n'a pas tourné,
+jamais un zéro présenté comme mesure. Les indices non représentables sont refusés
+avant appel natif sans coercition ; les indices représentables mais invalides
+reçoivent les vrais diagnostics ImportIssue/element. share garde les faits de
+construction, son work/conversion sont nuls et la géométrie est partagée O(1).
+
+Les données retenues restent des doubles locaux ; origin/up et paramètres sont
+inspectables. Les pages préflightent index/capacité/travail avant toute sortie et
+renvoient O(K) copies immuables, O(1) stack/références locales par élément, sans
+cursor ou copie de tout le mesh. La mémoire JVM et l'allocateur sont exclus des
+compteurs natifs. Adjacence/import ne prouvent ni convexité/manifold ni clearance
+physique ; rasterisation garde ses limites de discrétisation/erreur d'entrée.
+
+GroundSampling expose le vrai contrat multi-états du GroundStateSampler : metadata
+cohérente, mesh/frame/settings copiés, polygon uint32, **point local** et sink.
+Les **états offerts sont en WORLD**, avec support explicite, comme StateSink
+natif. Le sampler appartient à la politique géométrie/corps déclarée par l'hôte ;
+son partage ne promet pas une compatibilité automatique avec tous les corps.
+La validation physique de chaque mouvement reste le rôle du World et du modèle.
+Ni marche/saut/dash ni un singleton d'état n'est inventé par le kernel/binding.
+
+La vue GroundSampling.View permet aussi inspect/vertex/polygon/corner pendant
+le callback, sans table Java dupliquée ni opération NativeOwner réentrante. Un
+lookup valide copie un élément des spans réels et consomme un crédit existant ;
+index invalide renvoie INVALID sans donnée/travail, grant épuisé WORK_LIMIT sans
+remplacement. La vue expire avec l'arena et le token QueryScope ; les métadonnées
+inspectées sont un record copié durable. O(1) stockage/références par lookup,
+aucun handle, cursor ou prêt C. Le C++ reçoit le mesh complet : exposer seulement
+metadata/point aurait réduit le contrôle de l'hôte Java.
+
+NativeGroundCallbacks ne fait que dispatcher vers le sampler. SampleScope sur
+stack associe le QueryScope commun au GroundStateSink réel ; son token est vérifié,
+les offres imbriquées refusées, false latched sans nouvelle offre ni débit si
+l'hôte insiste. La mémoire/sink/context expirent au retour. NativeQueryContext
+ferme son arena Java avant que le scope C++ libère ses allocations ; pas d'adresse
+publique/registre de prêts. Les refus techniques de crédits/scratch gardent leurs
+codes et les vraies causes hôtes restent identiques sous Call jusqu'au résultat.
+Le dispatch/Thread/références est le [support commun](#jni-common-callback-dispatch).
+
+NativeContext.ground utilise NavigationBuilder::ground/search/repair/capture,
+puis les mêmes NativeAgentRequest/NativePlan que Volume, sans nouveau moteur,
+protocole ou grant. GroundSetup.maximumSamplerBytes borne le contrôle callback
+avant création ; callbackControlBytes l'expose séparément du peer et des tables
+PMR. Le contexte et ses copies partagent ce même contrôle ; les GlobalReference
+appartiennent au sampler réel et ne conservent ni JNIEnv ni façade fermable source.
+Pas de callback au cleanup. Corps/états/modèles restent ceux des configurations
+capturées au setter, budgets de préparation conservés dans le plan.
+
+Alternatives écartées : seul ancien callback unitaire GroundHost.Sampler (contrôle
+incomplet), listes non bornées d'états, deuxième dispatch, racines par consumer,
+prêt C ou recalcul Java. L'ancienne factory publique et ses consumers restent
+jusqu'au raccord mixed/providers/source/custom/session/exécution et du DSL.
+Cette tranche ne prétend pas certifier une autorité ou une intégration Minecraft.
+
+Trois travaux primaires relus le 13 novembre 2026 :
+[Oracle JNI design](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[draft ISO shared_ptr](https://eel.is/c++draft/util.smartptr.shared),
+[C++ Core Guidelines R.1/R.20/R.21](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii).
+Ils motivent références/threads/exceptions, partage effectif et RAII ; les calculs
+sont ceux du kernel conservé et leur usage est qualifié dans docs/build.md.

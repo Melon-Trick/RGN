@@ -1,13 +1,27 @@
-<!-- Scope T172 P46 : extraction du dispatch JNI commun -->
-Avant execution : cinq testJniModelOwners{Creation,Captures,Physics,Resources,Diagnostics}Java
-et cinq testJniContext{Composition,Contracts,Ownership,Resources,Consumers}Java.
-Vrais handlers/classe heritee NativeCallback, ModelScope/QueryScope inchanges,
-Thread virtuel, premiere cause, captures et consommateurs physiques. Windows puis
-Linux -Xcheck:jni, buildProduct rgn_java, kernel inchange reutilise ; javac -h,
---offline '-Prgn.jobs=2', -x generateFfm/configureNative kernel. Pas de campagne
-complete/SDK copie/exe natif. Nommage handlers reels + header support, format
-Cpp epingle write/check et Java tokens/idempotence/imports. Ce lot n'annonce
-ni nouveau calcul ni migration complete des factories publiques.
+<!-- Scope courant : T172 P46, Ground JNI / dispatch commun -->
+Complement de parite : GroundSampling.View inspect/vertex/polygon/corner sur vrai
+mesh, credits par lookup, invalides sans donnees, epuisement ignore toujours refuse,
+vue expiree et metadata copiee durable. Nouveau contrat callback non encore publie :
+javac -h puis rgn_java et cinq Ground par OS ; les douze regressions directes
+ont deja passe, leurs sources sont inchangees. Pas de comparaison C fake.
+Complement Ground consumers : six frames cardinales et grande origine jusque
+sequence physique WORLD, support absent refuse, et sink false/credits preserves
+si l'hote ignore l'arret. Rejouer Ground uniquement pour ces changements de fixture.
+Les fixtures initiales avaient repris un profil vol sans support ; corriger les
+donnees (support requis et modele compatible), jamais StateSink natif.
+Avant execution : testJniGround{Geometry,Contracts,Ownership,Resources,Consumers}Java.
+Vrais raster/import/reuse/pages et GroundSampling multi-etats/QueryScope/sink ;
+memes NativeContext/Agent/Plan, corps reel, callbacks source fermes/revisions/quotas.
+Regressions directes extraction CallbackDispatch : cinq
+ testJniModelOwners{Creation,Captures,Physics,Resources,Diagnostics}Java ; cinq
+ testJniContext{Composition,Contracts,Ownership,Resources,Consumers}Java ;
+ testGeometryValuesFramesJava et testGeometryValuesContractsJava (up/settings
+partages). Aucun alias ad hoc ou campagne complete.
+BuildProduct rgn_java uniquement, rgn_kernel inchange reutilise, javac -h,
+Windows puis Linux -Xcheck:jni --offline '-Prgn.jobs=2', -x generateFfm/configureNative kernel.
+Pas de buildNative, exe natif, SDK copie ou profil brut. Format C++ write/check,
+naming TU modifiees avec headers finaux et non-parses explicites ; Java tokens/
+idempotence/imports. Les replays ne s'ajoutent pas aux categories distinctes.
 
 <!-- Scope courant : T172 P46, contextes/requetes/plans statiques JNI -->
 Complement Java seul apres passage 30/30 : capture d'un profil deja ferme et

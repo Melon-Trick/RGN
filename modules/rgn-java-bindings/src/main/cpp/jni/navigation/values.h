@@ -6,6 +6,7 @@
 namespace rgn_java::jni::navigation {
 std::size_t size(jlong);
 void reserveLocals(JNIEnv&);
+rgn::SearchSourceStatus readAvailability(JNIEnv&, jobject);
 jobject problem(JNIEnv&, const rgn::NavigationProblem&);
 jobject statusValue(JNIEnv&, const rgn::NavigationProblem&);
 jobject statusValue(JNIEnv&, const rgn::NavigationReport&);

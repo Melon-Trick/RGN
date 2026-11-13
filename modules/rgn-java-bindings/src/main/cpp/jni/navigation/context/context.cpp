@@ -1,5 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "context.h"
+#include "ground_sampler.h"
+#include "../../geometry/ground/values.h"
 #include "../search/registry.h"
 #include "../../geometry/volume/volume.h"
 #include "../../geometry/values.h"
@@ -19,7 +21,8 @@ jobject build(JNIEnv& env,
               std::uint64_t work,
               std::size_t conversionPeak,
               const rgn::NavigationContextStatistics& facts,
-              std::optional<rgn::NavigationContext> value = {}) {
+              std::optional<rgn::NavigationContext> value = {},
+              std::size_t callbackBytes = 0) {
     reserveLocals(env);
     const auto statistics =
         construct(env,
@@ -54,7 +57,7 @@ jobject build(JNIEnv& env,
         return finish(nullptr);
     return publishPeer(
         env,
-        std::make_unique<ContextPeer>(ContextPeer{std::move(*value), facts}),
+        std::make_unique<ContextPeer>(ContextPeer{std::move(*value), facts, callbackBytes}),
         [&](jlong address) {
             return finish(construct(
                 env, "rgn/internal/jni/navigation/context/NativeContext", "(J)V", address));
@@ -65,6 +68,62 @@ jobject build(JNIEnv& env,
 using namespace rgn_java::jni;
 namespace navigation = rgn_java::jni::navigation;
 using rgn::NavigationIssue;
+JNIEXPORT jobject JNICALL
+Java_rgn_internal_jni_navigation_context_NativeContext_groundValue(JNIEnv* env,
+                                                                   jclass,
+                                                                   jobject geometry,
+                                                                   jobject sampler,
+                                                                   jobject source,
+                                                                   jobject registries,
+                                                                   jobject limits) {
+    return invoke<jobject>(*env, [&] {
+        navigation::reserveLocals(*env);
+        Record bounded(*env, limits), configured(*env, source);
+        if (navigation::size(bounded.wide("maximumHandleBytes")) < sizeof(navigation::ContextPeer)
+            || navigation::size(configured.wide("maximumSamplerBytes"))
+                   < navigation::groundSamplerControlBytes())
+            return navigation::build(*env, {NavigationIssue::memoryLimit}, 0, 0, {});
+        const auto mesh = readPeer<ground::MeshPeer>(
+                              *env, geometry, "rgn/internal/jni/geometry/ground/NativeGroundMesh")
+                              .value;
+        const auto selection = readPeer<navigation::RegistryPeer>(
+            *env, registries, "rgn/internal/jni/navigation/search/NativeRegistries");
+        rgn::WorkBudget work(navigation::size(bounded.wide("work")));
+        if (!work.consume(1))
+            return navigation::build(*env, {NavigationIssue::workLimit}, work.used(), 0, {});
+        auto callback = navigation::captureGroundSampler(*env, sampler);
+        Record settings(
+            *env,
+            configured.object("source", "Lrgn/navigation/profile/NavigationProfile$GroundSource;"));
+        rgn::NavigationBuilder builder;
+        builder
+            .ground(mesh,
+                    std::move(callback),
+                    {settings.number("edgeSpacing"), settings.number("projectionDistance")},
+                    {navigation::size(settings.wide("states")),
+                     navigation::size(settings.wide("bytes"))})
+            .search(selection.search)
+            .repair(selection.repair);
+        auto captured = builder.capture({navigation::size(bounded.wide("maximumChoices")),
+                                         navigation::size(bounded.wide("maximumDurations")),
+                                         navigation::size(bounded.wide("maximumVariants")),
+                                         navigation::size(bounded.wide("maximumBytes"))},
+                                        work,
+                                        *std::pmr::new_delete_resource());
+        return navigation::build(*env,
+                                 captured.problem,
+                                 work.used(),
+                                 0,
+                                 captured.statistics,
+                                 std::move(captured.context),
+                                 navigation::groundSamplerControlBytes());
+    });
+}
+JNIEXPORT jlong JNICALL Java_rgn_internal_jni_navigation_context_NativeContext_callbackControlValue(
+    JNIEnv* env, jclass, jlong handle) {
+    return invoke<jlong>(
+        *env, [&] { return static_cast<jlong>(navigation::peer(handle).callbackControlBytes); });
+}
 JNIEXPORT jobject JNICALL
 Java_rgn_internal_jni_navigation_context_NativeContext_volumeValue(JNIEnv* env,
                                                                    jclass,
@@ -141,7 +200,8 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_context_NativeContext
         const auto& input = navigation::peer(handle);
         // O(1) real context snapshot; capture statistics describe the source construction.
         // No variants/geometry/registry copy, excluding final-owner retirement costs.
-        return navigation::build(*env, {}, 0, 0, input.capture, input.value);
+        return navigation::build(
+            *env, {}, 0, 0, input.capture, input.value, input.callbackControlBytes);
     });
 }
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_context_NativeContext_agentValue(

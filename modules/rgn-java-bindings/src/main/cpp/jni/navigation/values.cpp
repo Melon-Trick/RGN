@@ -13,6 +13,27 @@ std::size_t size(jlong value) {
 void reserveLocals(JNIEnv& env) {
     checked(env, env.EnsureLocalCapacity(256) == JNI_OK ? jboolean{true} : jboolean{false});
 }
+rgn::SearchSourceStatus readAvailability(JNIEnv& env, jobject value) {
+    constexpr std::array names{"READY",
+                               "MISSING_DATA",
+                               "UNSUPPORTED",
+                               "INVALID",
+                               "WORK_LIMIT",
+                               "MEMORY_LIMIT",
+                               "STATE_LIMIT",
+                               "STALE",
+                               "ALLOCATION_FAILURE",
+                               "CALLBACK_FAILURE",
+                               "NUMERIC_RANGE"};
+    for (std::size_t index = 0; index < names.size(); ++index)
+        if (enumMatches(env,
+                        value,
+                        "rgn/navigation/search/SearchSpace$Availability",
+                        names[index],
+                        "Lrgn/navigation/search/SearchSpace$Availability;"))
+            return static_cast<rgn::SearchSourceStatus>(index);
+    throw std::invalid_argument("Unknown source availability");
+}
 jobject problem(JNIEnv& env, const rgn::NavigationProblem& value) {
     constexpr std::array issues{"NONE",
                                 "INVALID_SETTINGS",

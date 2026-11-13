@@ -21,8 +21,11 @@ partagée et ses requêtes ; son lot ciblé passe 20/20 contrôles Windows/Linux
 les régressions profils. Le raccord de ses providers externes reste ouvert.
 La [chaîne JNI Volume/profil/contexte/requête/plan statique](docs/build.md#jni-context-plan-owners)
 prépare maintenant de vraies séquences physiques ; 30/30 catégories ciblées
-Windows/Linux passent avec les régressions directes. Ground/mixte/providers,
-registres custom, sessions/autorité et basculement du DSL public restent requis.
+Windows/Linux passent avec les régressions directes. Le
+[raccord Ground JNI](docs/build.md#jni-ground-owners) réutilise cette même chaîne :
+raster/import/reuse/pages, sampler multi-états et vue de topologie sous budget ;
+34/34 catégories ciblées passent. Mixte/providers, registres custom,
+sessions/autorité et basculement du DSL public restent requis.
 Les autres familles restent FFM/ABI25 dans la même bibliothèque ; cette refonte
 ne constitue pas encore un SDK JNI complet.
 La cible est une API de builders C++ haut niveau : l'hôte décrit corps,

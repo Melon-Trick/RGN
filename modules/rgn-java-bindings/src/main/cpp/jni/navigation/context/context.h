@@ -7,6 +7,7 @@ namespace rgn_java::jni::navigation {
 struct ContextPeer {
     rgn::NavigationContext value;
     rgn::NavigationContextStatistics capture;
+    std::size_t callbackControlBytes{};
 };
 struct RequestPeer {
     rgn::AgentPlanRequest value;

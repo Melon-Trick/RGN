@@ -48,15 +48,25 @@ utilise maintenant NavigationBuilder::capture et les vrais propriétaires C++,
 avec grant/PMR possédés par le plan et séquences physiques copiées. Ses 30/30
 catégories ciblées ne qualifient pas les terminaux publics ou l'admission.
 
-**Prochaine action concrète : porter le propriétaire Ground et son sampler dans
-le même NativeContext**, puis la composition Ground/Volume et les providers,
-sources physiques et registres personnalisés ; réutiliser NativeAgentRequest et
-NativePlan sans nouveau protocole, grants ou duplication de recherche. Lire les
-contrats géométriques/samplers et leurs consumers C/Java avant de coder, documenter
-les captures et limites avec trois sources. Porter ensuite sessions et autorité
-existantes, admission/suivi/smoothing et DSL jusqu'à parité publique. Les registres
-intégrés JNI existent mais leurs extensions custom restent à migrer ; aucune
-bascule de factory isolée ne doit emprunter une capacité C temporaire.
+Le [raccord Ground JNI](docs/build.md#jni-ground-owners) ajoute les vrais mesh
+raster/import/reuse/pages et GroundSampling multi-états/vue topologique empruntée
+au même NativeContext et aux mêmes requêtes/plans. 34/34 catégories ciblées passent,
+avec refus work/scratch, frames WORLD et durées de vie. Le
+[dispatch technique](docs/build.md#jni-common-callback-dispatch) est partagé avec
+les modèles ; aucune autorité ou factory publique complète n'est prétendue.
+
+**Prochaine action concrète : porter NavigationSourceComposition dans
+NativeContext**, avec les propriétaires Ground/Volume et GroundSampling existants,
+ports/transferts/frames/caps et clés de mouvements capturés sous les vrais builders.
+Lire source_composition.h et ses consumers C/Java, puis documenter captures,
+permissions/provenance, erreurs, mémoire/travail et trois sources avant code.
+Réutiliser NativeAgentRequest/NativePlan, sans composition calculée en Java,
+prêt C ou nouveau protocole. Garder les transferts fournis par l'hôte, pas de
+comportements walk/jump/dash dans le kernel. Porter ensuite providers/source
+physique/custom registries, sessions et autorité, admission/suivi/smoothing et
+DSL jusqu'à parité publique. Les registres intégrés JNI existent mais leurs
+extensions custom restent à migrer ; aucune factory isolée ne doit emprunter
+une capacité C temporaire.
 
 Les inputs des contextes capturent les snapshots C++ par le protocole commun,
 avec owned geometry/model/profile/registry et callbacks auprès de leurs vrais
