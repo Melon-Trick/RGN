@@ -1,4 +1,12 @@
-<!-- Scope courant T172 P46 : sessions JNI / lots immuables -->
+<!-- Scope courant T172 P46 : prochaine etape autorite JNI -->
+Le planning/reparation JNI et ses 40/40 categories ciblees sont archives dans
+ docs/build.md#jni-physical-session ; ne pas les relancer par defaut.
+Avant code : audit admit/follow/commandes/recus/engagement du meme NativeSession,
+ownership des grants/PMR et conversions ; decision locale sourcee dans objectif.md.
+Puis fixer noms exacts et trois a cinq categories et leurs regressions directes.
+Pas de nouvelle machine d'etat Java, SDK copie ou campagne globale.
+
+<!-- Scope qualifie T172 P46 : sessions JNI / lots immuables -->
 Avant execution : testJniSession{Composition,Contracts,Ownership,Resources,Consumers}Java.
 Vraies sessions C++, LPA*/D* Lite/D*, presence/incoming, changement de depart,
 obstacle ajoute/retire en Ground/Volume/source hote, deltas natifs partages,

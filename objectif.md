@@ -41,7 +41,7 @@ leur migration. Aucun backend de production sélectionnable ou mux FFM/JNI.
 L'essai ABI26 non qualifié reste au stash b4fde60a02a142a1d5426a5faf1cb0bd23f39e3c ;
 provenance dans docs/build.md. Ne pas le réappliquer aveuglément.
 
-#### Étape active — contextes JNI et raccord du graphe public
+#### Étape active — autorité JNI et raccord du graphe public
 
 Le [raccord JNI Volume/profil/contexte/requête/plan statique](docs/build.md#jni-context-plan-owners)
 utilise maintenant NavigationBuilder::capture et les vrais propriétaires C++,
@@ -70,17 +70,20 @@ passant sur les deux OS avec leurs régressions directes. Le
 La [source physique hôte JNI](docs/build.md#jni-movement-source) partage maintenant
 le catalogue natif dans les mêmes contextes/requests/plans : 40/40 catégories
 ciblées passent sur les deux OS, physique imbriquée et causes hôtes comprises.
-presence/incoming sont portés ; leur consumer incrémental reste à qualifier.
+Les [sessions physiques JNI](docs/build.md#jni-physical-session) qualifient désormais
+ce consumer incrémental et les réparations Ground/Volume/source hôte, 40/40
+catégories ciblées Windows/Linux avec régressions directes. Admission/reçus/suivi
+et le basculement public restent requis.
 
-**Prochaine action concrète : raccorder la vraie NavigationSession C++** depuis
-NativeAgentRequest, pour qualifier la réparation avec Ground/Volume/source hôte
-et les capabilities optionnelles de cette dernière. Auditer navigation.h/session.cpp,
-les consumers C/Java et les vrais owners de grants/worlds/graphes ; documenter
-ownership/quotas/rapports et trois sources avant code. Même NativeOwner/Call,
-QueryScope/CallbackDispatch, aucune session parallèle ou capacité C empruntée.
-Conserver le contrat approuvé : planning et au plus une autorité existante,
-jamais renouvelée ou remplacée implicitement. Porter aussi registres custom,
-admission/suivi/smoothing et DSL jusqu'à parité publique.
+**Prochaine action concrète : prolonger NativeSession par la vraie autorité C++**.
+Auditer admit/follow/execution/engagement/propose/acknowledge/interruption/pending,
+les consumers C/Java et les grants/PMR retenus par MovementExecution. La session
+possède déjà le planning et au plus une autorité native ; aucune classe Java
+ne doit recréer sa machine d'état. Documenter ownership, conversions, quotas,
+causes, publication et trois sources avant code. Même NativeOwner/Call,
+QueryScope/CallbackDispatch ; aucune capacité C empruntée. Qualifier commandes
+et reçus réels avant d'annoncer une session publique complète. Porter aussi
+registres custom, smoothing/suivi et DSL jusqu'à parité publique.
 Les registres intégrés JNI existent mais leurs extensions custom restent à migrer ;
 aucune factory isolée ne doit emprunter une capacité C temporaire.
 
@@ -113,83 +116,46 @@ Fondements à relire pour les détails nouveaux : [Oracle JNI](https://docs.orac
 [SWIG Java/directors](https://www.swig.org/Doc4.4/Java.html).
 Plusieurs pages Oracle ne constituent pas trois travaux indépendants.
 
-#### Décision active — sessions JNI et réparation physique
+#### Action active — admission et autorité d'exécution JNI
 
-La source physique hôte expose désormais les callbacks optionnels, mais les plans
-statiques ne consomment pas presence/incoming. Le raccord du vrai terminal
-NavigationSession est donc la prochaine dépendance pour les qualifier et avancer
-vers la parité, avant de prétendre une factory publique complète.
+U03/U04/U07/U14/U25. Le planning/réparation et les changements immuables sont
+raccordés au même noyau ; [contexte, décisions, sources, résultats et limites](docs/architecture.md#jni-physical-session)
+sont archivés avec leurs [preuves ciblées](docs/build.md#jni-physical-session).
+La prochaine dépendance est l'admission et les commandes de cette même session.
+Ne pas revenir à un wrapper C, reconstruire le profil ou copier une séquence
+pour produire une seconde autorité.
 
-Auditer navigation/navigation.h, navigation/session.cpp, MovementSearchGraph,
-les consumers C et navigation/session/NavigationSession.java. Réutiliser les
-NativeContext/Profile/AgentRequest/World/Registries et l'ordre de destruction de
-PlanPeer : objets natifs avant PMR/grants/inputs. Les révisions source/graph/request
-et les mondes planning/live doivent rester distincts ; l'update accepté conserve
-son vrai grant, même si la préparation échoue ensuite. Source topologique partagée,
-progression et quotas isolés ; pas de graphe ou algorithme Java.
+Auditer navigation/navigation.h, navigation/execution.h, navigation/session.cpp,
+les consumers transport/incremental_navigation.cpp et Java NavigationSession /
+MovementExecution. Le contrat approuvé reste : planifier/réparer ne remplace ni
+ne renouvelle une autorité engagée ; la fermeture refuse les effets ou commandes
+non résolus. Les grants référencés doivent rester possédés même après un échec
+post-commit ; la publication du graphe résultat Java n'est pas une autorisation
+d'effet hôte. Ne pas libérer un grant sur un simple statut terminal.
 
-Le contrat d'autorité est déjà approuvé. Le même owner doit conserver la session
-et au plus une MovementExecution existante ; planifier/réparer n'actue rien et
-ne remplace ni ne renouvelle une autorité engagée. Une tranche interne de planning
-ne doit pas implémenter une interface publique de session avec commandes factices.
-Identifier le chemin de raccord à l'admission et aux reçus, sans dupliquer leurs
-machines d'état. Les registres custom et le DSL public restent aussi requis.
+Décider et documenter avant code le stockage des grants/PMR d'admission/suivi,
+les conversions observations/commandes/reçus/engagement et leur comptabilité,
+les accès empruntés pendant callback, les tableaux copiés et la première cause.
+Réutiliser les convertisseurs mouvement/plan et les mécanismes de support réels ;
+aucune liste de racines Java par consumer, aucun JNIEnv durable, aucun retry ou
+réémission implicite d'une commande incertaine. Conserver les unités et IDs exacts.
+Le nouveau portage doit exposer chaque refus/capacité honnêtement, sans interface
+publique aux méthodes factices ou accès à un owner C temporaire.
 
-Avant code : décision locale sourcée (au moins trois travaux indépendants),
-alternatives/limites, ownership et quotas de conversion/contrôle/payload, erreurs,
-versions et publication via le support commun. Puis noms exacts et trois à cinq
-catégories dans tools/test/DEVELOPMENT.md : vrais terminaux et réparations sous
-quotas avec Ground/Volume/source hôte, capacités absentes refusées honnêtement,
-captures/fermetures et échecs, plus régressions directes seulement. Réutiliser
-arbres/objets/libs/classes, javac -h séquentiel, aucun SDK copie ou campagne globale.
-
-Audit effectué : AgentPlanRequest::planning/openSession compose les snapshots
-séparés et le vrai NavigationSession. update/reanchor indiquent committed, même
-en cas d'échec post-adoption ; le grant référencé doit rester vivant. Le natif
-possède déjà sa seule MovementExecution, aucun contrôleur Java n'est nécessaire.
-
-- NativeChanges possède le vrai SearchChangeSet immuable. Factory native sous
-  caps input/work/PMR/peer, copie d'IDs uint64 par blocs fixes, tri/dédoublonnage
-  uniquement par le builder C++. Partages et captures O(1), pas de batch reconstruit
-  par agent. Pages copiées bornées explicites, aucune racine ou prêt C.
-- NativeAgentRequest.planning capture immédiatement un vrai World possédé,
-  distinct de in/live. NativeSession possède requête/config/context, live/snapshot,
-  grant courant et PMR avant son unique session C++ dans l'ordre de destruction.
-  Le grant de remplacement est préparé avant update/reanchor puis adopté si et
-  seulement si committed, avant publication Java ; l'ancien n'est jamais remboursé.
-- Le lot porte report/advance/cancel, update/reanchor, path/ports et séquence
-  préparée réels. NativeSession reste un owner JNI interne, pas une implémentation
-  factice de l'interface publique NavigationSession. La même instance C++ recevra
-  ensuite admission/reçus/smoothing/suivi ; aucun owner d'exécution concurrent.
-  Fermeture devra refuser une autorité non résolue avant tout futur raccord.
-- Rapports copiés : statuts d'opération/disposition/committed séparés du snapshot
-  courant, source/graph/request, épisode, métriques réelles, planning/live distincts.
-  Les changements complets restent une obligation du publisher, pas une inférence.
-  Source presence/incoming exercés par les vrais solveurs ; UNSUPPORTED conservé.
-- QuotaResource garde ses flags latched. Pour un owner persistant, un petit
-  adaptateur PMR local observe la cause de la dernière opération sans réinitialiser
-  le quota, ses compteurs ou les grants. Sinon un refus de préflight temporaire
-  pourrait polluer les rapports suivants. Il délègue chaque allocation/libération
-  au même quota, conserve le type LimitExceeded vs bad_alloc, O(1) contrôle, aucune
-  table d'allocations ou nouvelle politique d'allocation. Refus terminal mémorisé
-  seulement si le vrai terminal est failed ; une update refusée garde l'ancien état.
-- Même NativeOwner/readPeer/Call/publishPeer et convertisseurs mouvement/plan,
-  World/QueryScope existants. Les sources ne sont pas clonées. Premier refus/cause,
-  fermeture/reentrance/Thread et budgets explicites, aucun callback au nettoyage.
-
-Alternatives écartées : tableaux Java de deltas par session, grant sur stack ou
-libéré après commit, snapshot assimilé au live, nouvelle machine d'état Java,
-inspection qui renouvelle le budget, fake interface publique partielle, reset des
-flags du quota pour masquer un refus. Le lot de planning ne qualifie pas encore
-commandes/autorité ou DSL public ; ces obligations restent dans le même P46.
-
-Trois travaux indépendants relus le 13 novembre 2026 :
+Fondements primaires relus le 13 novembre 2026 :
 [Oracle JNI design](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
-(références/threads/publication), [draft ISO shared_ptr et memory_resource](https://eel.is/c++draft/util.smartptr.shared)
-(partage et upstream ; section mem.res.public consultée pour la délégation),
-[C++ Core Guidelines RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii)
-(durée de vie et responsabilité). Aucun nouvel algorithme : LPA*/D* Lite/D* et
-leurs limites sont ceux du kernel déjà qualifié. Fixer scope exact avant tests.
+(références, threads, exceptions), [draft ISO shared_ptr](https://eel.is/c++draft/util.smartptr.shared)
+(dernier propriétaire), [C++ Core Guidelines RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii)
+(durée de vie et responsabilité). Ces trois travaux motivent le support ; préciser
+les décisions locales et leurs alternatives/limites après audit avant réalisation.
+Pas de nouvelle revue utilisateur pour ce raccord déjà autorisé.
+
+Fixer avant exécution trois à cinq catégories explicites dans tools/test/DEVELOPMENT.md :
+admission sans effet, commandes/reçus exacts et interruption, planning/réparation
+pendant autorité existante sans remplacement, refus/causes/quotas/lifetimes et
+propriétaire/thread/fermeture. Choisir les régressions directement affectées par
+les convertisseurs réutilisés ; pas de campagne globale. Réutiliser arbres,
+libs/objets/classes/outils, javac -h séquentiel, aucun SDK ou profil brut nouveau.
 
 #### Contrats de migration à appliquer
 

@@ -16451,9 +16451,9 @@ modèles) : **62** fichiers analysés, zéro diagnostic, zéro modifié non anal
 imports et UTF-8 vérifiés. Pas de mesure CPU/RSS, profil brut, exe natif ou campagne
 Studio/Paper déduite. steering.txt utilisateur, licences et stash ABI26 préservés.
 
-presence/incoming sont portés mais leur consumer incrémental Java n'est pas qualifié
-par ces plans statiques : prochain raccord des sessions requis. Extensions de
-registres, sessions/autorité, admission/smoothing/suivi et basculement du DSL public
+presence/incoming n'étaient pas qualifiés par ce lot statique ; leur consumer
+incrémental l'est désormais par les [sessions physiques JNI](#jni-physical-session).
+Extensions de registres, autorité/admission/smoothing/suivi et basculement du DSL public
 restent ouverts. P46 n'est pas terminé ; compteur global **17/22** inchangé.
 
 <a id="jni-physical-session"></a>
