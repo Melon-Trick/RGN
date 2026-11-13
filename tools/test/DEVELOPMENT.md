@@ -1,3 +1,14 @@
+<!-- Scope T172 P46 : extraction du dispatch JNI commun -->
+Avant execution : cinq testJniModelOwners{Creation,Captures,Physics,Resources,Diagnostics}Java
+et cinq testJniContext{Composition,Contracts,Ownership,Resources,Consumers}Java.
+Vrais handlers/classe heritee NativeCallback, ModelScope/QueryScope inchanges,
+Thread virtuel, premiere cause, captures et consommateurs physiques. Windows puis
+Linux -Xcheck:jni, buildProduct rgn_java, kernel inchange reutilise ; javac -h,
+--offline '-Prgn.jobs=2', -x generateFfm/configureNative kernel. Pas de campagne
+complete/SDK copie/exe natif. Nommage handlers reels + header support, format
+Cpp epingle write/check et Java tokens/idempotence/imports. Ce lot n'annonce
+ni nouveau calcul ni migration complete des factories publiques.
+
 <!-- Scope courant : T172 P46, contextes/requetes/plans statiques JNI -->
 Complement Java seul apres passage 30/30 : capture d'un profil deja ferme et
 world setter jetant dans poseSampler, valeurs precedentes intactes. Recompiler

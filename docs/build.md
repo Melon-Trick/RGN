@@ -16081,3 +16081,34 @@ NavigationPlan n'est pas implémentée avec des stubs pour masquer ces manques.
 Les anciens consumers restent en place tant que leurs remplaçants ne sont pas
 raccordés. P46 reste ouvert, backlog global 17/22. steering.txt utilisateur et
 stash ABI26 b4fde60a02a142a1d5426a5faf1cb0bd23f39e3c préservés.
+
+
+<a id="jni-common-callback-dispatch"></a>
+## T172/P46 — extraction du dispatch JNI commun
+
+Le 13 novembre 2026, **20/20 catégories de régression directe** passent sur
+Windows/Linux : JniModelOwnersContract creation/captures/physics/resources/
+diagnostics et JniContextContract composition/contracts/ownership/resources/
+consumers, cinq par lot et par OS. C'est un sous-ensemble du lot Ground 34/34,
+**pas vingt validations supplémentaires**. Les calculs kernel sont inchangés.
+
+CallbackDispatch extrait la mécanique actuelle de movement/detail/dispatch.h ;
+NativeCallback partage les helpers Thread hérités, les noms/signatures JNI
+existants sont conservés. Les mêmes vrais modèles, samplers, World, préparations,
+contextes, requêtes et plans sont utilisés. Les catégories vérifient notamment
+première cause identique, fermetures avant usage, accès/arena expirés, budgets
+refusés sans fake succès, mauvais Thread et propriétaires virtuels suspendus.
+[Choix et limites](architecture.md#jni-common-callback-dispatch).
+
+Tâches `:rgn-java-bindings:testJniModelOwners{Creation,Captures,Physics,Resources,Diagnostics}Java`
+et `:rgn-java-bindings:testJniContext{Composition,Contracts,Ownership,Resources,Consumers}Java`,
+accolades comme abréviation des cinq noms, -Xcheck:jni, JDK25, --offline,
+--console=plain --continue '-Prgn.jobs=2', -x generateFfm et configureNative kernel.
+Linux --no-daemon --project-cache-dir build/gradle/root/cache. BuildProduct rgn_java,
+kernel et arbres réutilisés, javac -h ; aucun test exe natif, SDK copie ou campagne
+complète. Les maps de racines et chemins de prêt ne sont pas réintroduits.
+
+La qualification de nommage/format du lot englobant couvre les handlers qui
+instancient le nouveau support et ses headers, pas seulement les déclarations.
+Sources primaires et contrat dans docs/architecture.md ; aucune mesure CPU/RSS
+revendiquée. Ce refactor technique ne ferme pas le basculement du DSL public.

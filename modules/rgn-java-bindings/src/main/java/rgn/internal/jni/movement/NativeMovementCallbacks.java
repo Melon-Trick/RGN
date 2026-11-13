@@ -2,6 +2,7 @@
 package rgn.internal.jni.movement;
 
 import java.util.Objects;
+import rgn.internal.jni.support.NativeCallback;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.movement.HostMovementModel.Callbacks;
@@ -18,13 +19,8 @@ import rgn.motion.following.OrientedFollowing;
 import rgn.support.Revision;
 
 /** Typed dispatch only. No model, interpolation, validation or root registry lives here. */
-public final class NativeMovementCallbacks {
+public final class NativeMovementCallbacks extends NativeCallback {
     private NativeMovementCallbacks() {}
-    private static Thread currentThread() { return Thread.currentThread(); }
-    private static void requireOwner(Thread owner) {
-        if (Thread.currentThread() != owner)
-            throw new WrongThreadException("Movement callback belongs to another Java thread");
-    }
     private static MovementPoseSampler.Sample pose(MovementPoseSampler callback, Revision model,
                                                    Request request, double elapsed, long token) {
         try (var context = new NativeMovementCall(token)) {

@@ -8878,3 +8878,33 @@ Sources primaires relues le 13 novembre 2026 :
 [C++ Core Guidelines R.1/R.20/R.21](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii).
 Références/threads/exceptions, partage effectif, puis RAII motivent le cycle de
 vie ; ces trois travaux ne prouvent pas les résultats, qualifiés séparément.
+
+
+<a id="jni-common-callback-dispatch"></a>
+## Dispatch JNI commun aux callbacks propriétaires
+
+T172/P46 : les callbacks Ground et mouvement ont besoin des mêmes références
+JavaVM, de l'identité Thread Java, des frames locales bornées et de la première
+cause sous Call. CallbackDispatch extrait ces mécanismes de movement/detail ;
+NativeCallback porte les deux helpers Thread Java hérités par les bridges typés.
+Le wrapper Dispatch mouvement conserve ModelScope/scoped et son mapping d'erreurs,
+le support ne connaît ni navigation ni algorithmes. Aucun nouveau peer, prêt,
+registre de racines ou JNIEnv conservé. Trois GlobalReference restent possédées
+par chaque callback natif : classe de bridge, callback réel et Thread Java.
+
+Le nom de classe et la capacité locale sont structurels et fournis par chaque
+convertisseur : 96 slots mouvement, 128 Ground avec métadonnées. O(1) références
+retenues et stack par dispatch ; callbacks/VM/allocateur sont exclus, mémoire de
+QueryScope garde son quota réel. Hériter les helpers Thread conserve leurs noms/
+signatures JNI résolues via GetStaticMethodID ; aucune nouvelle ABI C ni protocole
+JNI propriétaire. Les handlers restent purement typés, jamais des algorithmes Java.
+
+Alternatives écartées : deuxième dispatch Ground, stockage de JNIEnv, Thread natif
+pour des owners Java virtuels, root map par consumer. Cette extraction est une
+mécanique commune ; un partage de références ne rend pas l'hôte thread-safe.
+Sources primaires relues le 13 novembre 2026 :
+[Oracle JNI design](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[draft ISO shared_ptr](https://eel.is/c++draft/util.smartptr.shared),
+[C++ Core Guidelines R.1/R.20/R.21](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii).
+Les premières fixent références/threads/exceptions, le partage et RAII définissent
+la propriété. Les preuves de callbacks et consumers restent dans docs/build.md.
