@@ -79,7 +79,8 @@ jobject issue(JNIEnv& env, Kind kind) {
     return enumValue(
         env, "rgn/motion/steering/Steering$Issue", name, "Lrgn/motion/steering/Steering$Issue;");
 }
-jobject report(JNIEnv& env, Kind kind, const ChoiceFacts& facts) {
+jobject
+report(JNIEnv& env, Kind kind, const ChoiceFacts& facts, const char* statusOverride = nullptr) {
     if (env.EnsureLocalCapacity(64) != JNI_OK) {
         pending(env);
         throw std::bad_alloc();
@@ -108,15 +109,16 @@ jobject report(JNIEnv& env, Kind kind, const ChoiceFacts& facts) {
         env,
         "rgn/internal/jni/motion/steering/NativeChoice$Report",
         "(Lrgn/support/Status;Lrgn/motion/steering/Steering$Issue;Lrgn/internal/jni/motion/steering/NativeChoice$Statistics;)V",
-        status(env, outcome(kind)),
+        status(env, statusOverride ? statusOverride : outcome(kind)),
         issue(env, kind),
         stats);
 }
 jobject build(JNIEnv& env,
               Kind kind,
               const ChoiceFacts& facts,
-              std::optional<rgn::SteeringChoice> value = {}) {
-    const auto copied = report(env, kind, facts);
+              std::optional<rgn::SteeringChoice> value = {},
+              const char* statusOverride = nullptr) {
+    const auto copied = report(env, kind, facts, statusOverride);
     const auto finish = [&](jobject owner) {
         return construct(
             env,
@@ -370,6 +372,17 @@ jobject read(JNIEnv& env, Kind kind, std::uint64_t work, jobject snapshot = null
                      optional(env, snapshot),
                      static_cast<jlong>(work));
 }
+}
+jobject captureChoice(JNIEnv& env,
+                      const std::optional<rgn::SteeringChoice>& value,
+                      std::size_t maximumHandleBytes) {
+    if (!value)
+        return build(env, Kind::ready, {}, {}, "ABSENT");
+    if (maximumHandleBytes < sizeof(ChoicePeer))
+        return build(env, Kind::memoryLimit, {});
+    // Fixed variant/shared handles only: O(1) time/state. No new builder phase
+    // runs, so its phase-memory measurements remain unreported, not fabricated.
+    return build(env, Kind::ready, {}, value);
 }
 }
 using namespace rgn_java::jni;

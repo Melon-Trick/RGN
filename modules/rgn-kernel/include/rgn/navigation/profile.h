@@ -194,6 +194,10 @@ public:
     Execution execution(const MovementExecutionSettings&) & noexcept;
     Execution execution(const MovementExecutionSettings&) && = delete;
     NavigationCompositionStatistics compositionStatistics() const noexcept;
+    // Latched setup failure only; ready does not promise a valid final build.
+    [[nodiscard]] ConfigurationStatus status() const noexcept {
+        return compositionStatus_;
+    }
     // Legacy snapshots keep their original resolution contract. Composition
     // resolves input and repair under the same work/table limits. A published
     // profile retains neither work grant.

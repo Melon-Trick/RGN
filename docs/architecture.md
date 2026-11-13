@@ -8643,14 +8643,94 @@ métier est notre choix : JNI ne prescrit pas ce modèle de permissions.
 [Preuves et limites](build.md#native-profile-request-policy). Le propriétaire de
 profil JNI et le basculement public complet restent à terminer.
 
+
+<a id="jni-profile-owner"></a>
+## Profil JNI possédé, résolution et captures explicites
+
+T172/P46, U03/U04/U07/U14/U25. NativeProfile possède le vrai NavigationProfile ;
+aucun RgnNavigationProfile, DTO C, prêt temporaire de modèle ou résolveur Java
+n'intervient. L'entrée atomique décrit les NavigationSettings/NavigationOverrides
+complets avec révisions, domaines, politiques explicites et réparations common/
+profile. Les records de réglages existants sont réutilisés. Le smoothing accepte
+des clés extensibles et ses paramètres gradient/naturelle, sans confondre le
+choix d'une clé avec sa disponibilité dans un registre.
+
+La sélection optionnelle capture MovementSelection par readPeer ; ses vues
+stables alimentent NavigationConfigurationBuilder, puis capture produit un vrai
+NavigationConfigurationInput. NavigationProfileBuilder compose et résout ce
+snapshot. Le catalogue et les modèles restent leurs propriétaires C++ partagés ;
+les choix capturent le variant SteeringRecipe/SteeringProgram réel. Aucun consumer
+ne conserve des façades Java ou une liste de racines de callbacks. Sans sélection,
+la politique de mouvements peut être absente : les profils de source physique
+n'acquièrent pas de catalogue implicite. La sélection explicite demeure un rôle
+distinct, traité par le résolveur existant.
+
+Un seul WorkBudget explicite couvre conversion, capture, composition et résolution.
+Le scratch de conversion est local à l'appel. Les snapshots utilisent l'upstream
+PMR global durable, jamais ce scratch. Les vues de poids/axes restent valides
+jusqu'à capture/resolve seulement ; les résultats possèdent leurs données. Le
+profil publié ne garde ni builder mutable, travail, monde ni autorité. Le getter
+status du builder expose uniquement son refus de setup latched ; ready ne promet
+pas un build valide. Le transport vérifie ce statut avant de convertir une autre
+déclaration de réparation.
+
+request délègue au même profil : politiques externes, révisions, restrictions de
+génération et permissions de mouvements restent C++. Une réparation héritée ne
+requiert pas son droit de remplacement ; une requête résolue ne devient pas une
+nouvelle base. Le contrôle des tags externes autorisés et des révisions précède
+le décodage d'un payload refusé. Une sélection capturée peut fournir seulement
+ses patches ou remplacer explicitement les clés ; elle ne donne jamais le droit
+d'ajouter une définition physique ou une durée absente de la génération permise.
+Les erreurs ConfigurationIssue et MovementRequest.Issue gardent leur détail et
+leur mapping partagé avec catalogue/sélection.
+
+read retourne des valeurs copiées, origines par section, lignées de configuration/
+mouvements, permissions et diagnostics de suivi. Un choix y est identifié par
+son genre, sans owner caché. model(index) et choice sont des captures explicites
+à fermer, partageant les vrais modèles/recettes/programmes après fermeture des
+sources. L'inspection de mouvement utilise la génération résolue, pas celle de
+l'entrée catalogue avant surcharges. Le peer JNI reste confiné au Thread Java,
+y compris virtuel ; share donne une fermeture indépendante et ne certifie pas
+la sûreté concurrente des extensions hôtes.
+
+Pour K octets de clés, P passes et W poids : conversion/inspection O(K+P+W), avec
+références JNI bornées par item. Les raw buffers/axes/poids utilisent le quota
+PMR de conversion ; valeurs C++ standard et métadonnées JVM/allocateur sont
+séparées, leurs volumes bornés par les caps de collections/clés. Capture,
+composition et payload publié possèdent leurs compteurs natifs distincts, pas un
+prétendu budget RSS total. Une phase non exécutée est absente du rapport ; les
+compteurs d'une phase achevée n'indiquent pas sa résidence après retour. share
+copie O(1) handles/snapshots et conserve les métriques d'origine. La capture d'un
+modèle par indice coûte O(1) hors callback revision ; elle ne reconstitue pas un
+modèle depuis les métadonnées. La publication garde le propriétaire jusqu'au
+graphe Java complet, avec rollback et première cause via le support commun.
+
+NativeProfile reste interne, sans implémenter les méthodes de contexte/session
+publiques avec des stubs. L'entrée atomique n'est pas la qualification du builder
+fluent : celui-ci doit encore capturer à chaque mutation et consommer le graphe
+JNI complet. Registres personnalisés, recherche physique dans les contextes,
+plans/sessions/engagements et basculement des factories restent à migrer. ABI C25
+et JNI2 sont inchangés pour ces entrées internes additives ; aucun SDK complet
+ou gain CPU/RSS n'est revendiqué.
+
+Sources indépendantes relues : [Oracle JNI, références/appels/erreurs](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/functions.html),
+[draft ISO C++, shared_ptr/PMR](https://eel.is/c++draft/util.smartptr.shared),
+[C++ Core Guidelines R.1/I.4](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii)
+et [SWIG Java, ownership/directors](https://www.swig.org/Doc4.4/Java.html#Java_memory_management).
+Elles fondent les règles de durée de vie, types et nettoyage ; notre découpage
+et nos quotas restent des choix propres. Alternatives écartées : prêts C entre
+backends incompatibles, nouveau modèle Java de résolution, inspection créant des
+owners à fermer implicitement, scratch temporaire conservé, génération SWIG
+considérée suffisante à elle seule pour nos ressources/callbacks. [Qualification](build.md#jni-profile-owner).
+
 <a id="jni-erased-input-types"></a>
 ## Vérifier les types effacés avant une opération JNI spécialisée
 
-L'audit des lecteurs a révélé un défaut partagé : une liste raw peut alimenter une
+Le nouveau lecteur a révélé un défaut partagé : une liste raw peut alimenter une
 List<String>/List<Double> avec le mauvais type malgré List.copyOf. GetStringLength
 et un methodID Double ne doivent jamais recevoir un objet incompatible. Le
 requireInstance commun contrôle la classe locale avant ces appels : readText
-vérifie String, les durées vérifient Double avec la classe déjà résolue pour
+vérifie String, poids et durées vérifient Double avec la classe déjà résolue pour
 le lot. Refus = ClassCastException, null = NullPointerException ; pas de coercition,
 cache global ou succès de remplacement. O(1) métadonnées par item, pas de copie
 de payload ni renouvellement de grant. Les algorithmes de navigation restent

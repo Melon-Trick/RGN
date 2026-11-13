@@ -1,0 +1,696 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include "profile.h"
+#include "values.h"
+#include "../../movement/catalogue/selection.h"
+#include "../../movement/catalogue/values.h"
+#include "../../movement/model.h"
+#include "../../movement/values.h"
+#include "../../motion/steering/choice.h"
+#include "rgn_internal_jni_navigation_profile_NativeProfile.h"
+#include <rgn/support/quota_resource.h>
+#include <limits>
+
+namespace rgn_java::jni::profile {
+namespace {
+namespace catalogue = movement::catalogue;
+ProfilePeer& peer(jlong handle) {
+    return *reinterpret_cast<ProfilePeer*>(static_cast<std::uintptr_t>(handle));
+}
+jobject option(JNIEnv& env, Record& value, const char* field) {
+    return optionalValue(env, value.object(field, "Ljava/util/Optional;"));
+}
+ConversionCaps conversionCaps(Record& limits) {
+    return {
+        size(limits.wide("keyBytes")), size(limits.wide("passes")), size(limits.wide("weights"))};
+}
+jobject
+report(JNIEnv& env, Issue issue, rgn::MovementCatalogueStatus movementIssue, const Facts& facts) {
+    checked(env, env.EnsureLocalCapacity(128) == JNI_OK ? jboolean{true} : jboolean{false});
+    const auto capture = optional(
+        env,
+        facts.capture ? construct(env,
+                                  "rgn/navigation/profile/ProfileComposition$CaptureStatistics",
+                                  "(JJJJJJJJJ)V",
+                                  static_cast<jlong>(facts.capture->work),
+                                  static_cast<jlong>(facts.capture->keyBytes),
+                                  static_cast<jlong>(facts.capture->passes),
+                                  static_cast<jlong>(facts.capture->weights),
+                                  static_cast<jlong>(facts.capture->movementItems),
+                                  static_cast<jlong>(facts.capture->durations),
+                                  static_cast<jlong>(facts.capture->residentBytes),
+                                  static_cast<jlong>(facts.capture->peakBytes),
+                                  static_cast<jlong>(facts.capture->quotaControlBytes))
+                      : nullptr);
+    const auto staging = optional(
+        env,
+        facts.staging ? construct(env,
+                                  "rgn/navigation/profile/ProfileComposition$StagingStatistics",
+                                  "(JJJJJJJ)V",
+                                  static_cast<jlong>(facts.staging->work),
+                                  static_cast<jlong>(facts.staging->keyBytes),
+                                  static_cast<jlong>(facts.staging->passes),
+                                  static_cast<jlong>(facts.staging->residentBytes),
+                                  static_cast<jlong>(facts.staging->peakBytes),
+                                  static_cast<jlong>(facts.staging->quotaControlBytes),
+                                  static_cast<jlong>(facts.staging->followingWeights))
+                      : nullptr);
+    const auto tables = optional(
+        env,
+        facts.tables ? construct(env,
+                                 "rgn/navigation/profile/ProfileComposition$TableStatistics",
+                                 "(JJJJ)V",
+                                 static_cast<jlong>(facts.tables->movementResidentBytes),
+                                 static_cast<jlong>(facts.tables->movementPeakBytes),
+                                 static_cast<jlong>(facts.tables->followingResidentBytes),
+                                 static_cast<jlong>(facts.tables->followingPeakBytes))
+                     : nullptr);
+    const auto stats =
+        construct(env,
+                  "rgn/internal/jni/navigation/profile/NativeProfile$Statistics",
+                  "(JJJLjava/util/Optional;Ljava/util/Optional;Ljava/util/Optional;)V",
+                  static_cast<jlong>(facts.work),
+                  static_cast<jlong>(facts.conversionPeak),
+                  static_cast<jlong>(sizeof(ProfilePeer)),
+                  capture,
+                  staging,
+                  tables);
+    const auto cause = Call::current()->cause();
+    const char* outcome = issue == Issue::movement ? catalogue::statusName(movementIssue)
+                                                   : configuration::statusName(issue);
+    return construct(
+        env,
+        "rgn/internal/jni/navigation/profile/NativeProfile$Report",
+        "(Lrgn/support/Status;Lrgn/navigation/configuration/ConfigurationIssue;Lrgn/navigation/configuration/MovementRequest$Issue;Ljava/util/Optional;Lrgn/internal/jni/navigation/profile/NativeProfile$Statistics;)V",
+        status(env, outcome),
+        configuration::issueValue(env, issue),
+        catalogue::issueValue(env, movementIssue),
+        optional(env, cause),
+        stats);
+}
+jobject build(JNIEnv& env,
+              Issue issue,
+              rgn::MovementCatalogueStatus movementIssue,
+              const Facts& facts,
+              std::optional<rgn::NavigationProfile> value = {}) {
+    const auto cause = Call::current()->cause();
+    if (cause) {
+        issue = Issue::callbackFailure;
+        value.reset();
+    }
+    const auto resultReport = report(env, issue, movementIssue, facts);
+    const auto finish = [&](jobject owner) {
+        return construct(
+            env,
+            "rgn/internal/jni/navigation/profile/NativeProfile$Build",
+            "(Lrgn/internal/jni/navigation/profile/NativeProfile$Report;Ljava/util/Optional;)V",
+            resultReport,
+            optional(env, owner));
+    };
+    const auto result =
+        value ? publishPeer(env,
+                            std::make_unique<ProfilePeer>(ProfilePeer{std::move(*value), facts}),
+                            [&](jlong address) {
+                                return finish(
+                                    construct(env,
+                                              "rgn/internal/jni/navigation/profile/NativeProfile",
+                                              "(J)V",
+                                              address));
+                            })
+              : finish(nullptr);
+    if (cause)
+        Call::current()->resultOwnsCause(cause);
+    return result;
+}
+bool presentLong(JNIEnv& env, Record& input, const char* field) {
+    auto value = input.object(field, "Ljava/util/OptionalLong;");
+    required(env, value);
+    auto type = checked(env, env.FindClass("java/util/OptionalLong"));
+    auto method = checked(env, env.GetMethodID(type, "isPresent", "()Z"));
+    auto result = env.CallBooleanMethod(value, method);
+    pending(env);
+    env.DeleteLocalRef(type);
+    return result;
+}
+rgn::NavigationOverridePolicy requestedSections(JNIEnv& env, Record& input) {
+    // Fixed optional tags only: O(1) time/references. Never decode/copy a denied
+    // string, read a collection, capture a source peer or charge its payload.
+    return {bool(option(env, input, "strategy")),
+            bool(option(env, input, "search")),
+            bool(option(env, input, "checks")),
+            bool(option(env, input, "sequence")),
+            bool(option(env, input, "execution")),
+            presentLong(env, input, "maximumPathBytes"),
+            bool(option(env, input, "incremental")),
+            bool(option(env, input, "steering")),
+            bool(option(env, input, "smoothing")),
+            bool(option(env, input, "following")),
+            bool(option(env, input, "steeringAvoidance")),
+            bool(option(env, input, "steeringChoice"))};
+}
+Issue textIssue(TextFailure value) {
+    switch (value) {
+        case TextFailure::invalid:
+            return Issue::invalidSettings;
+        case TextFailure::workLimit:
+            return Issue::workLimit;
+        case TextFailure::memoryLimit:
+            return Issue::keyLimit;
+    }
+    return Issue::invalidSettings;
+}
+const rgn::NavigationConfiguration* configuration(const ProfilePeer& owner, bool repair) {
+    if (repair)
+        return owner.value.repair ? &*owner.value.repair : nullptr;
+    return &owner.value.configuration;
+}
+void repair(JNIEnv& env,
+            jobject source,
+            bool common,
+            ValuesReader& reader,
+            rgn::NavigationProfileBuilder& builder) {
+    Record v(env, source);
+    auto key = reader.key(v.object("key", "Ljava/lang/String;"));
+    rgn::NavigationIncrementalResources resources{size(v.wide("searchScratchBytes")),
+                                                  size(v.wide("changedStates"))};
+    auto revision = movement::readRevision(env, v.object("revision", "Lrgn/support/Revision;"));
+    if (common)
+        builder.routing().commonRepair(key, resources, revision);
+    else
+        builder.routing().repair(key, resources, revision);
+}
+jobject origins(JNIEnv& env, const rgn::NavigationOrigins& v) {
+    const auto list = construct(env, "java/util/ArrayList", "()V");
+    const auto type = checked(env, env.FindClass("java/util/ArrayList"));
+    const auto add = checked(env, env.GetMethodID(type, "add", "(Ljava/lang/Object;)Z"));
+    const std::array<std::pair<const char*, std::optional<rgn::ConfigurationOrigin>>, 12> values{
+        {{"STRATEGY", v.strategy},
+         {"SEARCH", v.search},
+         {"CHECKS", v.checks},
+         {"SEQUENCE", v.sequence},
+         {"EXECUTION", v.execution},
+         {"PATH", v.path},
+         {"INCREMENTAL", v.incremental},
+         {"STEERING", v.steering},
+         {"SMOOTHING", v.smoothing},
+         {"FOLLOWING", v.following},
+         {"STEERING_AVOIDANCE", v.steeringAvoidance},
+         {"STEERING_CHOICE", v.steeringChoice}}};
+    for (const auto& value : values)
+        if (value.second) {
+            LocalFrame frame(env, 16);
+            if (!frame.valid())
+                throw JavaException{};
+            auto row = construct(
+                env,
+                "rgn/internal/jni/navigation/profile/NativeProfile$SectionOrigin",
+                "(Lrgn/navigation/configuration/NavigationSections$Section;Lrgn/navigation/configuration/NavigationRequest$Origin;)V",
+                enumValue(env,
+                          "rgn/navigation/configuration/NavigationSections$Section",
+                          value.first,
+                          "Lrgn/navigation/configuration/NavigationSections$Section;"),
+                origin(env, *value.second));
+            env.CallBooleanMethod(list, add, row);
+            pending(env);
+        }
+    env.DeleteLocalRef(type);
+    return list;
+}
+jobject movementConfiguration(JNIEnv& env, const rgn::NavigationConfiguration& config) {
+    const auto& p = config.movementProvenance();
+    if (!p)
+        return optional(env, nullptr);
+    const auto s = config.movementStatistics();
+    return optional(
+        env,
+        construct(
+            env,
+            "rgn/navigation/configuration/MovementRequest$Configuration",
+            "(Lrgn/support/Revision;Lrgn/support/Revision;Lrgn/support/Revision;Ljava/util/Optional;Lrgn/navigation/configuration/NavigationRequest$Origin;ZJJJJJJ)V",
+            movement::revision(env, p->effective),
+            movement::revision(env, p->catalogue),
+            movement::revision(env, p->profile),
+            optional(env, p->request ? movement::revision(env, *p->request) : nullptr),
+            origin(env, p->selection),
+            jboolean(s.sharedTable),
+            static_cast<jlong>(s.selected),
+            static_cast<jlong>(s.sharedEntries),
+            static_cast<jlong>(s.changedEntries),
+            static_cast<jlong>(s.residentBytes),
+            static_cast<jlong>(s.peakBytes),
+            static_cast<jlong>(s.quotaControlBytes)));
+}
+jobject info(JNIEnv& env, const ProfilePeer& owner, const rgn::NavigationConfiguration& config) {
+    const auto& p = config.provenance();
+    const auto lineage = construct(
+        env,
+        "rgn/internal/jni/navigation/profile/NativeProfile$Lineage",
+        "(Lrgn/support/Revision;Lrgn/support/Revision;Ljava/util/Optional;Ljava/util/Optional;)V",
+        movement::revision(env, p.effective),
+        movement::revision(env, p.common),
+        optional(env, p.profile ? movement::revision(env, *p.profile) : nullptr),
+        optional(env, p.request ? movement::revision(env, *p.request) : nullptr));
+    return construct(
+        env,
+        "rgn/internal/jni/navigation/profile/NativeProfile$Info",
+        "(Lrgn/internal/jni/navigation/profile/NativeProfile$Values;Ljava/util/List;Lrgn/internal/jni/navigation/profile/NativeProfile$Lineage;JZLrgn/internal/jni/navigation/profile/NativeProfile$Policy;Ljava/util/Optional;Ljava/util/Optional;Ljava/util/Optional;Ljava/util/Optional;Ljava/util/Optional;Lrgn/navigation/configuration/NavigationSections$FollowingStatistics;)V",
+        settingsValue(env, config.values()),
+        origins(env, config.origins()),
+        lineage,
+        static_cast<jlong>(config.movements().size()),
+        jboolean(config.hasMovements()),
+        policy(env, config.requestPolicy()),
+        optional(env,
+                 owner.value.externalRequestPolicy ? policy(env, *owner.value.externalRequestPolicy)
+                                                   : nullptr),
+        optional(env,
+                 owner.value.repairProvenance ? origin(env, owner.value.repairProvenance->origin)
+                                              : nullptr),
+        optional(env,
+                 owner.value.repairProvenance
+                     ? movement::revision(env, owner.value.repairProvenance->revision)
+                     : nullptr),
+        optional(env,
+                 config.movementRequestPolicy()
+                     ? construct(env,
+                                 "rgn/navigation/configuration/MovementRequest$Policy",
+                                 "(ZZZ)V",
+                                 jboolean(config.movementRequestPolicy()->selection),
+                                 jboolean(config.movementRequestPolicy()->objective),
+                                 jboolean(config.movementRequestPolicy()->generation))
+                     : nullptr),
+        movementConfiguration(env, config),
+        construct(env,
+                  "rgn/navigation/configuration/NavigationSections$FollowingStatistics",
+                  "(JJJJZ)V",
+                  static_cast<jlong>(config.followingStatistics().candidates),
+                  static_cast<jlong>(config.followingStatistics().residentBytes),
+                  static_cast<jlong>(config.followingStatistics().peakBytes),
+                  static_cast<jlong>(config.followingStatistics().quotaControlBytes),
+                  jboolean(config.followingStatistics().sharedTable)));
+}
+jobject readResult(JNIEnv& env, const char* outcome, std::uint64_t work, jobject value = nullptr) {
+    return construct(env,
+                     "rgn/internal/jni/navigation/profile/NativeProfile$Read",
+                     "(Lrgn/support/Status;Ljava/util/Optional;J)V",
+                     status(env, outcome),
+                     optional(env, value),
+                     static_cast<jlong>(work));
+}
+jobject
+movementResult(JNIEnv& env, const char* outcome, std::uint64_t work, jobject value = nullptr) {
+    return construct(env,
+                     "rgn/internal/jni/navigation/profile/NativeProfile$MovementRead",
+                     "(Lrgn/support/Status;Ljava/util/Optional;J)V",
+                     status(env, outcome),
+                     optional(env, value),
+                     static_cast<jlong>(work));
+}
+}
+}
+using namespace rgn_java::jni;
+namespace profile = rgn_java::jni::profile;
+namespace movement = rgn_java::jni::movement;
+namespace catalogue = rgn_java::jni::movement::catalogue;
+namespace steering = rgn_java::jni::steering;
+
+JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_profile_NativeProfile_createValue(
+    JNIEnv* env, jclass, jobject source, jobject configuredLimits) {
+    return invoke<jobject>(*env, [&] {
+        Record limits(*env, configuredLimits);
+        rgn::WorkBudget work(profile::size(limits.wide("work")));
+        profile::Facts facts;
+        if (profile::size(limits.wide("maximumHandleBytes")) < sizeof(profile::ProfilePeer))
+            return profile::build(
+                *env, profile::Issue::memoryLimit, rgn::MovementCatalogueStatus::ready, facts);
+        Record conversion(
+            *env,
+            limits.object("conversion",
+                          "Lrgn/internal/jni/navigation/profile/NativeProfile$ConversionLimits;"));
+        rgn::QuotaResource memory(profile::size(conversion.wide("bytes")),
+                                  *std::pmr::new_delete_resource());
+        profile::Issue issue = profile::Issue::ready;
+        auto movementIssue = rgn::MovementCatalogueStatus::ready;
+        std::optional<rgn::NavigationProfile> result;
+        try {
+            profile::charge(work, 1);
+            // The operation's root frame owns any saved host cause. Item loops
+            // have their own bounded frames; never pop the cause before report.
+            checked(*env,
+                    env->EnsureLocalCapacity(512) == JNI_OK ? jboolean{true} : jboolean{false});
+            auto caps = profile::conversionCaps(conversion);
+            Record input(*env, source);
+            Record revisions(
+                *env,
+                input.object("revisions", "Lrgn/navigation/profile/ProfileComposition$Revisions;"));
+            const auto commonRevision =
+                movement::readRevision(*env, revisions.object("common", "Lrgn/support/Revision;"));
+            const auto profileRevision =
+                movement::readRevision(*env, revisions.object("profile", "Lrgn/support/Revision;"));
+            const auto effectiveRevision = movement::readRevision(
+                *env, revisions.object("effective", "Lrgn/support/Revision;"));
+            profile::ValuesReader commonReader(*env, work, memory, caps),
+                profileReader(*env, work, memory, caps);
+            const auto common = commonReader.settings(input.object(
+                "common", "Lrgn/internal/jni/navigation/profile/NativeProfile$Settings;"));
+            const auto selected = profileReader.overrides(input.object(
+                "profile", "Lrgn/internal/jni/navigation/profile/NativeProfile$Overrides;"));
+            const auto internal = profile::policy(
+                *env,
+                input.object("internalPolicy",
+                             "Lrgn/internal/jni/navigation/profile/NativeProfile$Policy;"));
+            auto builder = rgn::NavigationConfigurationBuilder()
+                               .common(common, commonRevision)
+                               .profile(selected, profileRevision)
+                               .requestPolicy(internal);
+            std::optional<rgn::MovementSelection> selection;
+            if (const auto value = profile::option(*env, input, "selection")) {
+                selection = readPeer<catalogue::SelectionPeer>(
+                                *env, value, "rgn/internal/jni/movement/catalogue/NativeSelection")
+                                .value;
+                selection->configure(builder, profileRevision);
+            }
+            if (const auto value = profile::option(*env, input, "movementPolicy")) {
+                Record movementPolicy(*env, value);
+                builder.movementRequestPolicy({movementPolicy.flag("selection"),
+                                               movementPolicy.flag("objective"),
+                                               movementPolicy.flag("generation")});
+            }
+            Record capture(
+                *env,
+                limits.object("capture",
+                              "Lrgn/navigation/profile/ProfileComposition$CaptureLimits;"));
+            auto captured = builder.capture({profile::size(capture.wide("maximumKeyBytes")),
+                                             profile::size(capture.wide("maximumPasses")),
+                                             profile::size(capture.wide("maximumWeights")),
+                                             profile::size(capture.wide("maximumMovementItems")),
+                                             profile::size(capture.wide("maximumDurations")),
+                                             profile::size(capture.wide("maximumBytes"))},
+                                            work,
+                                            *std::pmr::new_delete_resource());
+            facts.capture = captured.statistics;
+            issue = captured.status;
+            if (captured.input) {
+                Record staging(
+                    *env,
+                    limits.object("staging",
+                                  "Lrgn/navigation/profile/ProfileComposition$StagingLimits;"));
+                rgn::NavigationProfileBuilder composed(
+                    std::move(*captured.input),
+                    profileRevision,
+                    effectiveRevision,
+                    {profile::size(staging.wide("maximumKeyBytes")),
+                     profile::size(staging.wide("maximumPasses")),
+                     profile::size(staging.wide("maximumBytes")),
+                     profile::size(staging.wide("maximumFollowingWeights"))},
+                    work,
+                    *std::pmr::new_delete_resource());
+                const auto checkSetup = [&] {
+                    facts.staging = composed.compositionStatistics();
+                    profile::require(composed.status() == profile::Issue::ready, composed.status());
+                };
+                checkSetup();
+                if (const auto value = profile::option(*env, input, "externalPolicy"))
+                    composed.externalRequestPolicy(profile::policy(*env, value));
+                if (const auto value = profile::option(*env, input, "commonRepair")) {
+                    profile::repair(*env, value, true, commonReader, composed);
+                    checkSetup();
+                }
+                if (const auto value = profile::option(*env, input, "repair")) {
+                    profile::repair(*env, value, false, profileReader, composed);
+                    checkSetup();
+                }
+                auto built = composed.build(
+                    profile::resolution(
+                        *env,
+                        limits.object(
+                            "resolution",
+                            "Lrgn/internal/jni/navigation/profile/NativeProfile$ResolutionLimits;")),
+                    work,
+                    *std::pmr::new_delete_resource());
+                facts.staging = composed.compositionStatistics();
+                issue = built.status;
+                movementIssue = built.movementIssue;
+                if (built.profile) {
+                    facts.tables = built.memory;
+                    result = std::move(built.profile);
+                }
+            }
+        } catch (const profile::Refusal& failure) {
+            issue = failure.issue;
+        } catch (const TextError& failure) {
+            issue = profile::textIssue(failure.failure);
+        } catch (const rgn::QuotaResource::LimitExceeded&) {
+            issue = profile::Issue::memoryLimit;
+        } catch (const std::bad_alloc&) {
+            pending(*env);
+            issue = profile::Issue::allocationFailure;
+        }
+        facts.work = work.used();
+        facts.conversionPeak = memory.peak();
+        return profile::build(*env, issue, movementIssue, facts, std::move(result));
+    });
+}
+JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_profile_NativeProfile_shareValue(
+    JNIEnv* env, jclass, jlong handle, jlong maximumHandleBytes) {
+    return invoke<jobject>(*env, [&] {
+        const auto& owner = profile::peer(handle);
+        if (profile::size(maximumHandleBytes) < sizeof(profile::ProfilePeer))
+            return profile::build(
+                *env, profile::Issue::memoryLimit, rgn::MovementCatalogueStatus::ready, {});
+        return profile::build(*env,
+                              profile::Issue::ready,
+                              rgn::MovementCatalogueStatus::ready,
+                              owner.facts,
+                              owner.value);
+    });
+}
+JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_profile_NativeProfile_inspectValue(
+    JNIEnv* env, jclass, jlong handle) {
+    return invoke<jobject>(*env, [&] {
+        return profile::report(*env,
+                               profile::Issue::ready,
+                               rgn::MovementCatalogueStatus::ready,
+                               profile::peer(handle).facts);
+    });
+}
+JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_profile_NativeProfile_requestValue(
+    JNIEnv* env, jclass, jlong handle, jobject source, jobject configuredLimits) {
+    return invoke<jobject>(*env, [&] {
+        const auto& owner = profile::peer(handle);
+        Record limits(*env, configuredLimits);
+        rgn::WorkBudget work(profile::size(limits.wide("work")));
+        profile::Facts facts;
+        if (profile::size(limits.wide("maximumHandleBytes")) < sizeof(profile::ProfilePeer))
+            return profile::build(
+                *env, profile::Issue::memoryLimit, rgn::MovementCatalogueStatus::ready, facts);
+        Record conversion(
+            *env,
+            limits.object("conversion",
+                          "Lrgn/internal/jni/navigation/profile/NativeProfile$ConversionLimits;"));
+        rgn::QuotaResource memory(profile::size(conversion.wide("bytes")),
+                                  *std::pmr::new_delete_resource());
+        profile::Issue issue = profile::Issue::ready;
+        auto movementIssue = rgn::MovementCatalogueStatus::ready;
+        std::optional<rgn::NavigationProfile> result;
+        try {
+            // The operation's root frame owns any saved host cause. Item loops
+            // have their own bounded frames; never pop the cause before report.
+            checked(*env,
+                    env->EnsureLocalCapacity(512) == JNI_OK ? jboolean{true} : jboolean{false});
+            Record input(*env, source);
+            const auto revision =
+                movement::readRevision(*env, input.object("revision", "Lrgn/support/Revision;"));
+            auto caps = profile::conversionCaps(conversion);
+            profile::ValuesReader reader(*env, work, memory, caps);
+            std::optional<rgn::NavigationRepairRequest> repair;
+            jobject repairSettings = nullptr;
+            if (const auto value = profile::option(*env, input, "repair")) {
+                Record row(*env, value);
+                repair = rgn::NavigationRepairRequest{
+                    movement::readRevision(*env, row.object("revision", "Lrgn/support/Revision;")),
+                    {}};
+                repairSettings = profile::option(*env, row, "settings");
+            }
+            const auto rawChanges = input.object(
+                "configuration", "Lrgn/internal/jni/navigation/profile/NativeProfile$Overrides;");
+            Record tags(*env, rawChanges);
+            const auto requested = profile::requestedSections(*env, tags);
+            profile::require(owner.value.validRequestRevisions(
+                                 revision, repair ? std::optional{repair->revision} : std::nullopt)
+                             && !requested.incremental);
+            if (owner.value.externalRequestPolicy) {
+                profile::require(owner.value.permitsRequest(requested)
+                                     && !profile::option(*env, tags, "domains")
+                                     && (!repairSettings
+                                         || owner.value.permitsRequest(
+                                             rgn::NavigationOverridePolicy{.incremental = true})),
+                                 profile::Issue::forbiddenOverride);
+            }
+            std::string repairKey;
+            if (repairSettings) {
+                Record selected(*env, repairSettings);
+                repairKey = reader.key(selected.object("key", "Ljava/lang/String;"));
+                repair->settings =
+                    rgn::NavigationRepairOverride{repairKey,
+                                                  {profile::size(selected.wide("scratchBytes")),
+                                                   profile::size(selected.wide("changedStates"))}};
+            }
+            const auto changes = reader.overrides(rawChanges);
+            std::optional<rgn::MovementSelection> selection;
+            std::optional<rgn::MovementRequestOverrides> movements;
+            if (const auto value = profile::option(*env, input, "movements")) {
+                selection = readPeer<catalogue::SelectionPeer>(
+                                *env, value, "rgn/internal/jni/movement/catalogue/NativeSelection")
+                                .value;
+                movements = rgn::MovementRequestOverrides{
+                    input.flag("replaceKeys") ? std::optional{selection->keys()} : std::nullopt,
+                    selection->overrides()};
+            } else
+                profile::require(!input.flag("replaceKeys"));
+            auto built = owner.value.request(
+                {changes, revision, repair, movements ? &*movements : nullptr},
+                profile::resolution(
+                    *env,
+                    limits.object(
+                        "resolution",
+                        "Lrgn/internal/jni/navigation/profile/NativeProfile$ResolutionLimits;")),
+                work,
+                *std::pmr::new_delete_resource());
+            issue = built.status;
+            movementIssue = built.movementIssue;
+            if (built.profile) {
+                facts.tables = built.memory;
+                result = std::move(built.profile);
+            }
+        } catch (const profile::Refusal& failure) {
+            issue = failure.issue;
+        } catch (const TextError& failure) {
+            issue = profile::textIssue(failure.failure);
+        } catch (const rgn::QuotaResource::LimitExceeded&) {
+            issue = profile::Issue::memoryLimit;
+        } catch (const std::bad_alloc&) {
+            pending(*env);
+            issue = profile::Issue::allocationFailure;
+        }
+        facts.work = work.used();
+        facts.conversionPeak = memory.peak();
+        return profile::build(*env, issue, movementIssue, facts, std::move(result));
+    });
+}
+JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_profile_NativeProfile_readValue(
+    JNIEnv* env, jclass, jlong handle, jboolean repair, jobject configuredLimits) {
+    return invoke<jobject>(*env, [&] {
+        const auto& owner = profile::peer(handle);
+        const auto config = profile::configuration(owner, repair);
+        if (!config)
+            return profile::readResult(*env, "ABSENT", 0);
+        Record limits(*env, configuredLimits);
+        rgn::WorkBudget work(profile::size(limits.wide("work")));
+        try {
+            profile::inspectLimits(config->values(), profile::conversionCaps(limits), work);
+            LocalFrame frame(*env, 256);
+            if (!frame.valid())
+                throw JavaException{};
+            return frame.pop(profile::readResult(
+                *env, "READY", work.used(), profile::info(*env, owner, *config)));
+        } catch (const profile::Refusal& failure) {
+            return profile::readResult(*env, configuration::statusName(failure.issue), work.used());
+        }
+    });
+}
+JNIEXPORT jobject JNICALL
+Java_rgn_internal_jni_navigation_profile_NativeProfile_movementValue(JNIEnv* env,
+                                                                     jclass,
+                                                                     jlong handle,
+                                                                     jboolean repair,
+                                                                     jlong index,
+                                                                     jlong keyBytes,
+                                                                     jlong durationCount,
+                                                                     jlong grant) {
+    return invoke<jobject>(*env, [&] {
+        const auto config = profile::configuration(profile::peer(handle), repair);
+        rgn::WorkBudget work(profile::size(grant));
+        if (!config)
+            return profile::movementResult(*env, "ABSENT", 0);
+        if (index < 0 || static_cast<std::uint64_t>(index) >= config->movements().size())
+            return profile::movementResult(*env, "ABSENT", 0);
+        const auto& row = config->movements()[static_cast<std::size_t>(index)];
+        const auto& choice = config->movementChoices()[static_cast<std::size_t>(index)];
+        if (row.entry->key().size() > profile::size(keyBytes)
+            || choice.durations.size() > profile::size(durationCount)
+            || choice.durations.size() > static_cast<std::size_t>(std::numeric_limits<jint>::max()))
+            return profile::movementResult(*env, "MEMORY_LIMIT", 0);
+        if (!work.consume(1) || !work.consume(row.entry->key().size())
+            || !work.consume(choice.durations.size()))
+            return profile::movementResult(*env, "WORK_LIMIT", work.used());
+        LocalFrame frame(*env, 128);
+        if (!frame.valid())
+            throw JavaException{};
+        const auto result = construct(
+            *env,
+            "rgn/internal/jni/navigation/profile/NativeProfile$MovementInfo",
+            "(Ljava/lang/String;Lrgn/support/Revision;Lrgn/movement/catalogue/MovementCatalogue$Generation;Ljava/util/Optional;Lrgn/navigation/configuration/NavigationRequest$Origin;Lrgn/navigation/configuration/NavigationRequest$Origin;Lrgn/navigation/configuration/NavigationRequest$Origin;)V",
+            textValue(*env, row.entry->key()),
+            movement::revision(*env, row.entry->modelRevision()),
+            construct(*env,
+                      "rgn/movement/catalogue/MovementCatalogue$Generation",
+                      "(DLjava/util/List;)V",
+                      choice.maximumDistance,
+                      catalogue::durations(*env, choice.durations)),
+            optional(*env,
+                     row.entry->description()
+                         ? movement::description(*env, *row.entry->description())
+                         : nullptr),
+            profile::origin(*env, row.origins.definition),
+            profile::origin(*env, row.origins.objective),
+            profile::origin(*env, row.origins.generation));
+        return frame.pop(profile::movementResult(*env, "READY", work.used(), result));
+    });
+}
+JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_profile_NativeProfile_modelValue(
+    JNIEnv* env, jclass, jlong handle, jboolean repair, jlong index, jobject configuredLimits) {
+    return invoke<jobject>(*env, [&] {
+        const auto config = profile::configuration(profile::peer(handle), repair);
+        Record limits(*env, configuredLimits);
+        movement::ModelFacts facts{
+            {}, rgn::MovementStatus::invalidInput, 0, 0, sizeof(movement::ModelPeer), 0};
+        if (!config || index < 0
+            || static_cast<std::uint64_t>(index) >= config->movementChoices().size())
+            return movement::modelFailure(*env, "ABSENT");
+        const auto& model = config->movementChoices()[static_cast<std::size_t>(index)].model;
+        facts.revision =
+            config->movements()[static_cast<std::size_t>(index)].entry->modelRevision();
+        if (profile::size(limits.wide("maximumBytes")) < sizeof(movement::ModelPeer)
+            || profile::size(limits.wide("maximumHandleBytes")) < sizeof(movement::ModelPeer)) {
+            facts.status = rgn::MovementStatus::memoryLimit;
+            return movement::buildModel(*env, facts);
+        }
+        rgn::WorkBudget work(profile::size(limits.wide("work")));
+        if (!work.consume(1)) {
+            facts.status = rgn::MovementStatus::workLimit;
+            return movement::buildModel(*env, facts);
+        }
+        facts.work = work.used();
+        if (!model || model->revision() != facts.revision)
+            return movement::buildModel(*env, facts);
+        facts.status = rgn::MovementStatus::ready;
+        facts.retainedBytes = sizeof(movement::ModelPeer);
+        return movement::buildModel(*env, facts, model);
+    });
+}
+JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_profile_NativeProfile_choiceValue(
+    JNIEnv* env, jclass, jlong handle, jboolean repair, jlong maximumHandleBytes) {
+    return invoke<jobject>(*env, [&] {
+        const auto config = profile::configuration(profile::peer(handle), repair);
+        return steering::captureChoice(*env,
+                                       config ? config->values().steeringChoice : std::nullopt,
+                                       profile::size(maximumHandleBytes));
+    });
+}
+JNIEXPORT void JNICALL Java_rgn_internal_jni_navigation_profile_NativeProfile_destroyValue(
+    JNIEnv* env, jclass, jlong handle) {
+    invoke<jboolean>(*env, [&] {
+        delete &profile::peer(handle);
+        return jboolean{true};
+    });
+}

@@ -7,21 +7,18 @@ Minecraft est le premier hôte d'essai. Son banc consomme le binding
 compilé depuis [platform-test/minecraft](platform-test/minecraft).
 La [refonte JNI directe](docs/architecture.md#jni-binding-refoundation) raccorde
 maintenant les [valeurs publiques et le chargement](docs/build.md#jni-public-values).
-Les [owners JNI de modèles et préparation](docs/build.md#jni-movement-owners)
-sont qualifiés dans leur périmètre interne ; leurs factories publiques attendent
-le raccord cohérent des sélections/profils et consommateurs. Le
-[catalogue JNI réel](docs/build.md#jni-catalogue-owner) crée, dérive, partage et
-capture les modèles natifs ; sa factory publique attend ce même raccord.
-La [sélection JNI possédée](docs/build.md#jni-selection-owner) partage les modèles
-et expose une inspection copiée ; le raccord des profils et factories publiques
-reste requis. Le [choix de steering JNI](docs/build.md#jni-steering-choice-owner)
-possède recettes/programmes et leurs gardes ; il prépare cette capture dans
-les profils, avec ses terminaux publics encore à migrer.
-La [politique de requête des profils](docs/build.md#native-profile-request-policy)
-est désormais possédée par le kernel et utilisée par le transport existant ;
-le propriétaire JNI du profil reste à raccorder.
-Les autres familles restent FFM/ABI25 dans la même bibliothèque ; la migration
-complète des propriétaires et du DSL Java reste en cours.
+Les [owners JNI de modèles et préparation](docs/build.md#jni-movement-owners),
+le [catalogue](docs/build.md#jni-catalogue-owner), la
+[sélection](docs/build.md#jni-selection-owner) et les
+[choix de steering](docs/build.md#jni-steering-choice-owner) sont raccordés aux
+[profils JNI natifs](docs/build.md#jni-profile-owner). Ces profils construisent,
+partagent et dérivent les vraies configurations C++, avec inspection copiée et
+captures explicites de modèles/choix ; leur lot interne passe 40/40 contrôles
+ciblés Windows/Linux. Le [contrôle des types de collections](docs/build.md#jni-erased-input-types)
+protège les conversions JNI partagées.
+Les contextes/plans/sessions et le basculement cohérent des factories/du DSL
+public restent à migrer. Les autres familles restent FFM/ABI25 dans la même
+bibliothèque ; cette refonte ne constitue pas encore un SDK JNI complet.
 La cible est une API de builders C++ haut niveau : l'hôte décrit corps,
 mouvements et monde 2D/2,5D/3D ; RGN compose recherche, smoothing, steering,
 évitement/ORCA et coordination. Dijkstra, A*, LPA*, D* Lite et D* font partie

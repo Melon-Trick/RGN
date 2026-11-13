@@ -15847,6 +15847,85 @@ plus de masque de droits. Aucun gain CPU/RSS ni qualification du graphe JNI
 public, Studio/Paper ou de toute une famille n'est revendiqué. Le profil JNI
 reste le prochain raccord requis ; ces contrôles ne ferment pas P46 ni 17/22.
 
+
+<a id="jni-profile-owner"></a>
+## Profil JNI natif : configuration, requêtes et consommateurs
+
+T172/P46, [architecture, sources et limites](architecture.md#jni-profile-owner).
+Périmètre : **40/40 validations distinctes**, 20 par OS Windows/MinGW et Linux/GCC,
+JDK25 avec -Xcheck:jni et --enable-native-access=ALL-UNNAMED. Les replays après
+corrections de fixtures/guard/getter ne sont pas de nouvelles validations.
+
+Cinq JniProfileContract :
+
+- Composition : sections complètes, doubles/quotas/zéros, douze surcharges et
+  origines PROFILE, révisions/permissions/lignées de mouvements et diagnostics
+  de suivi. Recette/programme réel, axes orientés et sélection native de garde ;
+  chaîne extensible de smoothing/gradient/naturelle avec NUL/Unicode conservés.
+  Source physique sans sélection/politique et sélection vide explicite distinctes.
+  Réparation common -> profile -> request, avec origine/révision externes ; le
+  remplacement sous le seul droit incremental laisse la recherche statique inchangée.
+- Contrats : premier refus avant décodage/travail (clé UTF-16 invalide et grant nul),
+  héritage sans droit de modifier, refus de requête imbriquée, sélection inconnue,
+  définitions physiques et durées nouvelles interdites, objectifs révisés sans
+  changement physique, sources fermées et indices absents. Poids/passes mal typés
+  lèvent ClassCastException avant opération JNI spécialisée, sans crash de la VM.
+- Propriété : sources modèle/catalogue/sélection/choix fermées, partage de profil
+  indépendant, capture explicite d'un vrai choix après fermeture des entrées,
+  refus de mauvais Thread et Thread virtuel après suspension. Inspection copiée
+  et collections immuables, aucun modèle/choix caché à fermer dans les valeurs.
+- Ressources : mesures natives séparées capture/staging/tables ; caps exactes et
+  inférieures d'un octet/crédit pour conversion, capture, staging, peer et travail.
+  Grant nul distinct de métrique absente ; refus de setup conservé avant une
+  réparation malformée ; caps de sortie clés/durées/travail et modèle/share explicites.
+- Consommateurs : modèles déclarés et hôtes résolus, génération restreinte puis
+  capture depuis le snapshot de réparation. Préparation, trajectoire/échantillonnage
+  natifs après fermeture de toutes les sources ; adapter hôte retenu, réentrance
+  d'un owner refusée depuis son callback et première exception conservant son identité.
+  Monde synthétique libre du banc existant, pas un parcours Studio/Paper ou une
+  preuve de recherche/réparation de chemin dans un nouveau contexte JNI.
+
+Quinze régressions directes par OS : cinq catégories composition/contracts/
+ownership/resources/consumers de JniSelection, JniCatalogue et JniChoice. Les
+contrats Catalogue/Selection ajoutent une durée non Double et une clé non String :
+les contrôles communs protègent aussi ces consommateurs préexistants. Les mappings
+ConfigurationIssue/MovementRequest.Issue sont partagés, sans changement de calcul.
+
+Les premiers refus ont révélé des fixtures incompatibles : récupération avec
+évitement, puis look-ahead/récupération dans un suivi orienté qui les exclut.
+Le consommateur demandait aussi une durée nouvelle (4 hors {1,2}) au lieu d'une
+restriction. Données corrigées, contrôles natifs conservés et extension refusée
+explicitement testée. Le lecteur a ensuite été corrigé pour valider les types
+effacés avant GetStringLength/CallDoubleMethod ; aucun cas mal typé n'a été lancé
+sur la version non protégée. Builds/tests échoués exclus du total réussi.
+
+Commandes initiales : cinq tâches testJniProfile{Composition,Contracts,Ownership,
+Resources,Consumers}Java, puis vingt tâches de ces mêmes catégories pour les
+quatre familles ; --offline --console=plain --continue -Prgn.jobs=2,
+-x :rgn-java-bindings:generateFfm -x :rgn-kernel:configureNative. Linux utilise
+--no-daemon --project-cache-dir build/gradle/root/cache. Seuls rgn_kernel et
+rgn_java construits ; les dépendants des headers sont recompilés normalement,
+sans créer les anciens exécutables de tests natifs.
+
+Pour les guards finaux, Linux a réutilisé main/JAR/headers : cmake --build cible
+rgn_java, javac explicite des trois contrats modifiés, puis vingt JVM avec
+classpath classes/java/bindingContract/Linux + JAR Linux et argument librgn_java.so
+puis catégorie. Le dernier complément de Composition utilise seulement javac
+JniProfileContract et cinq JVM par OS sur les produits finaux. Aucun SDK copié,
+archive de validations, campagne Kernel/Studio/Paper, IO runtime ou gain CPU/RSS.
+clang-format 22.1.8 --write puis --check : 598 fichiers, aucun changement final
+ni restant à formater. Nommage : huit TU du vrai compile_commands Linux retenu,
+52 fichiers analysés, 546 hors scope, zéro diagnostic et aucun modifié non analysé.
+Quatre fichiers Java formatés avec tokens/idempotence vérifiés ; aucun type
+qualifié par package hors imports. Après jobs terminés, seul le rapport HTML
+identifié de l'échec de sélection Gradle est retiré (146091 octets), avec chemins
+canoniques, ascendance non liée et absence de suivi Git vérifiés. Objets/libs,
+classes/outils et arbres conservés ; aucun exécutable natif de test recréé.
+Les résultats restent internes : factories publiques, builder à captures par
+mutation, registres/contextes/plans/sessions/engagements sont encore à migrer.
+ABI C25/JNI2 inchangés ; ce lot ne ferme ni P46 ni le backlog **17/22**.
+
+
 <a id="jni-erased-input-types"></a>
 ## Types JNI de collections et issues partagées
 

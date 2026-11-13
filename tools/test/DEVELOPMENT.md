@@ -1,3 +1,41 @@
+<!-- Scope courant : T172 P46, proprietaire JNI du profil -->
+Complement types avant operations specialisees : ProfileContracts poids/String
+mal types, SelectionContracts cle non String, CatalogueContracts duree non Double.
+ClassCastException attendue sous -Xcheck:jni ; ne pas executer ces cas avant
+les guards readText/Double. Rejouer les vingt categories courantes sur chaque OS
+apres le guard commun ; les replays ne changent pas le total distinct du lot.
+Final Linux : main/JAR/headers deja qualifies et inchanges par les guards.
+cmake --build cible rgn_java seule, puis javac JDK25 explicite des trois
+Jni{Profile,Catalogue,Selection}Contract.java dans bindingContract/Linux retenu
+(classpath memes classes + JAR Linux), puis vingt JVM directes. Eviter un autre
+javac main/Gradle inter-OS sans changement Java public ou signature JNI.
+Avant execution : cinq testJniProfile{Composition,Contracts,Ownership,Resources,Consumers}Java.
+Common/profile/requete et douze sections/origines, domaines et reparation,
+patches objectifs/generation sous autorisation, refus de definitions nouvelles,
+choix natifs captures/inspection sans owners caches. Sources fermees avant
+utilisation, share, mauvais Thread/Thread virtuel, reentrance/cause d'hote.
+Caps conversion/capture/composition/resolution/inspection/peer/work exactes et
+reduites ; absence de metrique distinguee de zero mesure. Modeles resolus puis
+prepares physiquement avec les owners JNI reels apres fermeture des entrees.
+Regressions directes : cinq JniSelection, cinq JniCatalogue et cinq JniChoice
+pour les mappings partages et la capture de choix commune. Main javac -h puis
+buildProduct rgn_java, pas de campagne kernel/Studio/Paper/buildNative.
+Windows puis Linux, -Xcheck:jni, objets/libs/outils retenus, aucun SDK ou rapport
+brut ; ABI C25/JNI2 additive inchangee. Format C++ write/check et Java tokens/
+idempotence/imports ; nommage sur DB ciblee apres headers/configuration finis.
+Profil JNI interne ne qualifie pas encore le builder/DSL/contextes publics.
+Completer Composition avec les douze surcharges profile, selection vide
+explicite et reparation common -> profile -> request sous le seul droit
+incremental. Pour ce dernier changement de test, javac du seul JniProfileContract
+puis cinq JVM Profile/OS, libs/main/headers finaux inchanges. Aucun nouveau total
+pour ces replays ; les quinze regressions deja passees ne changent pas de code.
+Commandes de regression : les quinze JniSelection/JniCatalogue/JniChoice peuvent
+utiliser directement JDK25, classes bindingContract/OS et JAR OS existants,
+argument DLL/SO puis categorie ; memes entrees que leurs taches Gradle, sans
+nouveau javac si les sources Java restent inchangees. Kernel : getter setup
+status() seul ajoute, qualifie par refus de staging avant le decodage du choix
+suivant (UTF-16 malforme), pas de campagne native pour un getter passif.
+
 <!-- Scope courant : T172 P46, permissions natives des profils -->
 Avant execution : quatre categories natives navigation-profile-request-{resolution,
 permissions,lifetime,resources}, et navigation-{configuration,selection,validity,resources}

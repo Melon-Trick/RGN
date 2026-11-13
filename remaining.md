@@ -6,15 +6,14 @@ les [valeurs publiques et le chargeur](docs/build.md#jni-public-values), avec
 Les [owners JNI de modèles/préparation](docs/build.md#jni-movement-owners) passent
 leur qualification interne ciblée ; le raccord public des captures/catalogues/
 profils et de leurs consommateurs reste requis. Le [catalogue JNI](docs/build.md#jni-catalogue-owner)
-est qualifié dans ce périmètre interne ; sélection/profil et factories publiques
-restent ouverts. La [sélection JNI possédée](docs/build.md#jni-selection-owner)
-utilise le snapshot C++ et ses modèles ; les profils et le basculement cohérent
-des factories publiques restent requis. Le [choix de steering JNI possédé](docs/build.md#jni-steering-choice-owner)
-partage recettes/programmes ; capture dans les profils, registres et évaluations
-publiques restent à porter.
+est qualifié dans ce périmètre interne. La [sélection possédée](docs/build.md#jni-selection-owner)
+et le [choix de steering](docs/build.md#jni-steering-choice-owner) sont capturés
+par les [profils JNI natifs](docs/build.md#jni-profile-owner), avec configurations,
+requêtes et consommateurs de modèles réels. Leur qualification interne passe
+40/40 contrôles ciblés Windows/Linux ; le propriétaire de contexte, les registres/
+plans/sessions et le basculement des factories/du DSL publics restent requis.
 La [politique externe des profils](docs/build.md#native-profile-request-policy)
-est centralisée dans le kernel et qualifiée via C++/C/Java ; le propriétaire de
-profil JNI reste à implémenter.
+appartient au kernel ; aucune nouvelle interprétation Java n'est introduite.
 La migration complète et la parité restent ouvertes : le total reste **17/22**.
 
 Le [raccord suivi/reprise C/Java](docs/build.md#profile-following-recovery-bindings),

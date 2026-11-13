@@ -1,0 +1,290 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+package rgn.internal.jni.navigation.profile;
+
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.OptionalLong;
+import rgn.internal.jni.support.NativeOwner;
+import rgn.internal.jni.movement.NativeModel.CreationLimits;
+import rgn.internal.jni.movement.catalogue.NativeSelection;
+import rgn.internal.jni.motion.steering.NativeChoice;
+import rgn.movement.MovementDescription;
+import rgn.movement.MovementModel;
+import rgn.movement.catalogue.MovementCatalogue.Generation;
+import rgn.navigation.configuration.ConfigurationIssue;
+import rgn.navigation.configuration.MovementRequest;
+import rgn.navigation.configuration.NavigationRequest;
+import rgn.navigation.configuration.NavigationRequest.Origin;
+import rgn.navigation.configuration.NavigationSections;
+import rgn.navigation.configuration.NavigationSections.Checks;
+import rgn.navigation.configuration.NavigationSections.Sequence;
+import rgn.navigation.configuration.NavigationSections.Execution;
+import rgn.navigation.configuration.NavigationSections.IncrementalResources;
+import rgn.navigation.configuration.NavigationSections.SteeringSettings;
+import rgn.navigation.configuration.NavigationSections.Following;
+import rgn.navigation.configuration.NavigationSections.Avoidance;
+import rgn.navigation.configuration.NavigationSections.Section;
+import rgn.navigation.profile.ProfileComposition;
+import rgn.navigation.profile.NavigationProfile.RepairSelection;
+import rgn.motion.smoothing.PlanSmoothing;
+import rgn.support.Revision;
+import rgn.support.Status;
+
+/** Actual C++ profile. Public DSL/context migration remains a separate coherent cutover. */
+public final class NativeProfile extends NativeOwner {
+    public enum Domains { GROUND, VOLUME, GROUND_AND_VOLUME }
+    public record Policy(boolean strategy, boolean search, boolean checks, boolean sequence,
+                         boolean execution, boolean path, boolean incremental, boolean steering,
+                         boolean smoothing, boolean following, boolean steeringAvoidance,
+                         boolean steeringChoice) {}
+    public record
+        Settings(String strategy, NavigationRequest.Search search, Checks checks, Sequence sequence,
+                 Execution execution, long maximumPathBytes,
+                 Optional<IncrementalResources> incremental, Optional<SteeringSettings> steering,
+                 Optional<PlanSmoothing.Configuration> smoothing, Optional<Following> following,
+                 Optional<Avoidance> steeringAvoidance, Optional<NativeChoice> steeringChoice,
+                 Domains domains) {
+        public Settings {
+            Objects.requireNonNull(strategy);
+            Objects.requireNonNull(search);
+            Objects.requireNonNull(checks);
+            Objects.requireNonNull(sequence);
+            Objects.requireNonNull(execution);
+            Objects.requireNonNull(incremental);
+            Objects.requireNonNull(steering);
+            Objects.requireNonNull(smoothing);
+            Objects.requireNonNull(following);
+            Objects.requireNonNull(steeringAvoidance);
+            Objects.requireNonNull(steeringChoice);
+            Objects.requireNonNull(domains);
+            nonnegative(maximumPathBytes);
+        }
+    }
+    public record
+        Overrides(Optional<String> strategy, Optional<NavigationRequest.Search> search,
+                  Optional<Checks> checks, Optional<Sequence> sequence,
+                  Optional<Execution> execution, OptionalLong maximumPathBytes,
+                  Optional<IncrementalResources> incremental, Optional<SteeringSettings> steering,
+                  Optional<PlanSmoothing.Configuration> smoothing, Optional<Following> following,
+                  Optional<Avoidance> steeringAvoidance, Optional<NativeChoice> steeringChoice,
+                  Optional<Domains> domains) {
+        public Overrides {
+            Objects.requireNonNull(strategy);
+            Objects.requireNonNull(search);
+            Objects.requireNonNull(checks);
+            Objects.requireNonNull(sequence);
+            Objects.requireNonNull(execution);
+            Objects.requireNonNull(maximumPathBytes);
+            Objects.requireNonNull(incremental);
+            Objects.requireNonNull(steering);
+            Objects.requireNonNull(smoothing);
+            Objects.requireNonNull(following);
+            Objects.requireNonNull(steeringAvoidance);
+            Objects.requireNonNull(steeringChoice);
+            Objects.requireNonNull(domains);
+            maximumPathBytes.ifPresent(NativeProfile::nonnegative);
+        }
+        public static Overrides none() {
+            return new Overrides(Optional.empty(), Optional.empty(), Optional.empty(),
+                                 Optional.empty(), Optional.empty(), OptionalLong.empty(),
+                                 Optional.empty(), Optional.empty(), Optional.empty(),
+                                 Optional.empty(), Optional.empty(), Optional.empty(),
+                                 Optional.empty());
+        }
+    }
+    public record ResolutionLimits(long maximumKeyBytes, long maximumMovementEntries,
+                                   long maximumMovementKeyBytes, long maximumDurations,
+                                   long maximumMovementBytes, long maximumFollowingCandidates,
+                                   long maximumFollowingBytes) {
+        public ResolutionLimits {
+            nonnegative(maximumKeyBytes, maximumMovementEntries, maximumMovementKeyBytes,
+                        maximumDurations, maximumMovementBytes, maximumFollowingCandidates,
+                        maximumFollowingBytes);
+        }
+    }
+    /** Conversion payload/collection caps; standard C++ value and JVM overhead are separate. */
+    public record ConversionLimits(long bytes, long keyBytes, long passes, long weights) {
+        public ConversionLimits { nonnegative(bytes, keyBytes, passes, weights); }
+    }
+    public record
+        SetupLimits(long work, long maximumHandleBytes, ConversionLimits conversion,
+                    ProfileComposition.CaptureLimits capture,
+                    ProfileComposition.StagingLimits staging, ResolutionLimits resolution) {
+        public SetupLimits {
+            nonnegative(work, maximumHandleBytes);
+            Objects.requireNonNull(conversion);
+            Objects.requireNonNull(capture);
+            Objects.requireNonNull(staging);
+            Objects.requireNonNull(resolution);
+        }
+    }
+    public record
+        Input(Settings common, Overrides profile, ProfileComposition.Revisions revisions,
+              Optional<NativeSelection> selection, Optional<MovementRequest.Policy> movementPolicy,
+              Policy internalPolicy, Optional<Policy> externalPolicy,
+              Optional<RepairSelection> commonRepair, Optional<RepairSelection> repair) {
+        public Input {
+            Objects.requireNonNull(common);
+            Objects.requireNonNull(profile);
+            Objects.requireNonNull(revisions);
+            Objects.requireNonNull(selection);
+            Objects.requireNonNull(movementPolicy);
+            Objects.requireNonNull(internalPolicy);
+            Objects.requireNonNull(externalPolicy);
+            Objects.requireNonNull(commonRepair);
+            Objects.requireNonNull(repair);
+        }
+    }
+    public record RepairRequest(Revision revision, Optional<NavigationSections.Repair> settings) {
+        public RepairRequest {
+            Objects.requireNonNull(revision);
+            Objects.requireNonNull(settings);
+        }
+    }
+    /** replaceKeys=false applies patches only; definitions are still rejected by the resolver. */
+    public record
+        Request(Overrides configuration, Revision revision, Optional<RepairRequest> repair,
+                Optional<NativeSelection> movements, boolean replaceKeys) {
+        public Request {
+            Objects.requireNonNull(configuration);
+            Objects.requireNonNull(revision);
+            Objects.requireNonNull(repair);
+            Objects.requireNonNull(movements);
+            if (replaceKeys && movements.isEmpty())
+                throw new IllegalArgumentException("Selection replacement needs a snapshot");
+        }
+    }
+    public record RequestLimits(long work, long maximumHandleBytes, ConversionLimits conversion,
+                                ResolutionLimits resolution) {
+        public RequestLimits {
+            nonnegative(work, maximumHandleBytes);
+            Objects.requireNonNull(conversion);
+            Objects.requireNonNull(resolution);
+        }
+    }
+    public record Statistics(long work, long conversionPeakBytes, long handleBytes,
+                             Optional<ProfileComposition.CaptureStatistics> capture,
+                             Optional<ProfileComposition.StagingStatistics> staging,
+                             Optional<ProfileComposition.TableStatistics> tables) {}
+    public record
+        Report(Status status, ConfigurationIssue issue, MovementRequest.Issue movementIssue,
+               Optional<Throwable> cause, Statistics statistics) {}
+    public record Build(Report report, Optional<NativeProfile> profile) {}
+    public record InspectionLimits(long keyBytes, long passes, long weights, long work) {
+        public InspectionLimits { nonnegative(keyBytes, passes, weights, work); }
+    }
+    /** Copied settings; choice kind is metadata, choice() is the explicit owned capture. */
+    public record
+        Values(String strategy, NavigationRequest.Search search, Checks checks, Sequence sequence,
+               Execution execution, long maximumPathBytes,
+               Optional<IncrementalResources> incremental, Optional<SteeringSettings> steering,
+               Optional<PlanSmoothing.Configuration> smoothing, Optional<Following> following,
+               Optional<Avoidance> steeringAvoidance, Optional<NativeChoice.Kind> steeringChoice,
+               Domains domains) {}
+    public record SectionOrigin(Section section, Origin origin) {}
+    public record Lineage(Revision effective, Revision common, Optional<Revision> profile,
+                          Optional<Revision> request) {}
+    public record Info(Values values, List<SectionOrigin> origins, Lineage lineage, long movements,
+                       boolean hasMovements, Policy internalPolicy, Optional<Policy> externalPolicy,
+                       Optional<Origin> repairOrigin, Optional<Revision> repairRevision,
+                       Optional<MovementRequest.Policy> movementPolicy,
+                       Optional<MovementRequest.Configuration> movementConfiguration,
+                       NavigationSections.FollowingStatistics followingStatistics) {
+        public Info { origins = List.copyOf(origins); }
+    }
+    public record Read(Status status, Optional<Info> info, long work) {}
+    public record MovementInfo(String key, Revision model, Generation generation,
+                               Optional<MovementDescription> description, Origin definitionOrigin,
+                               Origin objectiveOrigin, Origin generationOrigin) {}
+    public record MovementRead(Status status, Optional<MovementInfo> movement, long work) {}
+    private NativeProfile(long handle) { super(handle); }
+    public static Build create(Input input, SetupLimits limits) {
+        return createValue(Objects.requireNonNull(input), Objects.requireNonNull(limits));
+    }
+    public Build share(long maximumHandleBytes) {
+        nonnegative(maximumHandleBytes);
+        long handle = enter();
+        try {
+            return shareValue(handle, maximumHandleBytes);
+        } finally {
+            leave();
+        }
+    }
+    public Build request(Request input, RequestLimits limits) {
+        Objects.requireNonNull(input);
+        Objects.requireNonNull(limits);
+        long handle = enter();
+        try {
+            return requestValue(handle, input, limits);
+        } finally {
+            leave();
+        }
+    }
+    public Report inspect() {
+        long handle = enter();
+        try {
+            return inspectValue(handle);
+        } finally {
+            leave();
+        }
+    }
+    public Read read(boolean repair, InspectionLimits limits) {
+        Objects.requireNonNull(limits);
+        long handle = enter();
+        try {
+            return readValue(handle, repair, limits);
+        } finally {
+            leave();
+        }
+    }
+    public MovementRead movement(boolean repair, long index, long keyBytes, long durations,
+                                 long work) {
+        nonnegative(keyBytes, durations, work);
+        long handle = enter();
+        try {
+            return movementValue(handle, repair, index, keyBytes, durations, work);
+        } finally {
+            leave();
+        }
+    }
+    public MovementModel.Build model(boolean repair, long index, CreationLimits limits) {
+        Objects.requireNonNull(limits);
+        long handle = enter();
+        try {
+            return modelValue(handle, repair, index, limits);
+        } finally {
+            leave();
+        }
+    }
+    public NativeChoice.Build choice(boolean repair, long maximumHandleBytes) {
+        nonnegative(maximumHandleBytes);
+        long handle = enter();
+        try {
+            return choiceValue(handle, repair, maximumHandleBytes);
+        } finally {
+            leave();
+        }
+    }
+    @Override
+    protected void destroy(long handle) {
+        destroyValue(handle);
+    }
+    private static void nonnegative(long... values) {
+        for (long value : values)
+            if (value < 0)
+                throw new IllegalArgumentException("Negative profile quota");
+    }
+    private static native Build createValue(Input input, SetupLimits limits);
+    private static native Build shareValue(long handle, long maximumHandleBytes);
+    private static native Build requestValue(long handle, Request input, RequestLimits limits);
+    private static native Report inspectValue(long handle);
+    private static native Read readValue(long handle, boolean repair, InspectionLimits limits);
+    private static native MovementRead movementValue(long handle, boolean repair, long index,
+                                                     long keyBytes, long durations, long work);
+    private static native MovementModel.Build modelValue(long handle, boolean repair, long index,
+                                                         CreationLimits limits);
+    private static native NativeChoice.Build choiceValue(long handle, boolean repair,
+                                                         long maximumHandleBytes);
+    private static native void destroyValue(long handle);
+}
