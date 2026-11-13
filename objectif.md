@@ -28,12 +28,11 @@ dans rgn_java ; la migration publique complète et le retrait FFM/C restent requ
 
 #### Étape active — registres et extensions de recherche consommées
 
-**Prochaine action concrète : terminer la lecture des protocoles workspace,
-délégation et retirement de search_registry.cpp/search_delegation.cpp et de leurs
-consumers Java, puis implémenter l'adaptation générée SearchFactory/SearchQuery
-dans la chaîne JNI réelle. Traiter explicitement le cleanup d'un état retourné
-avant exception, même si Call conserve déjà une cause ; ne pas supposer que
-CallbackDispatch autorise ce chemin. Réutiliser la lecture commune des valeurs.**
+**Prochaine action concrète : implémenter la factory statique et sa query dans
+la chaîne JNI réelle, en réutilisant les lecteurs de valeurs et de signatures.
+Les informations structurelles nécessaires sont disponibles : ne pas prolonger
+le frontend ou ajouter un nouveau prototype à leur place. Traiter le cleanup
+d'un état retourné avant exception, même si Call conserve déjà une cause.**
 
 NativeRegistries JNI ne fournit actuellement que les registres intégrés.
 Les registres publics custom passent encore par C/FFM ; SearchAlgorithm.Workspace
@@ -60,6 +59,11 @@ et leurs garanties ; ne pas déplacer un algorithme vers le support ou Java.
   Java, signature JNI ou protocole d'owner dans son graphe. Les politiques JVM
   gardent enums fermés, identités et publication ; cette base ne livre pas les
   factories custom. Éviter une IDL de champs parallèle ou une IR universelle.
+  La [lecture des signatures](docs/architecture.md#binding-cpp-callables) conserve
+  les références, qualificateurs et propriétés explicites depuis Clang, sans
+  body/adresse AST. Son garde refuse les overloads/membres non classés au lieu
+  d'aplatir les opérations par nom. Réutiliser cette base ; elle ne prouve pas
+  le cleanup runtime ni les garanties d'une extension hôte.
 - Réutiliser NativeOwner, Call, CallbackDispatch, PMR et grants existants.
   La factory est conservée aussi longtemps que nécessaire ; chaque query possède
   son état distinct. Tracer les captures après fermeture du registre selon le
@@ -68,6 +72,11 @@ et leurs garanties ; ne pas déplacer un algorithme vers le support ou Java.
   temporaire. Les vues expirent avec leur owner/scope ; ni JNIEnv ni borrow ne
   traversent silencieusement un thread ou un retour. Les erreurs de callback et
   refus ignorés restent observables ; cleanup sans nouvelle tentative cachée.
+  report() noexcept reste une lecture du snapshot natif, sans upcall hôte.
+  Le résultat initial de State.report appartient au callback de création ; un
+  échec après retour de State doit libérer cet état une fois et préserver la
+  première erreur. Les erreurs de retirement sont contenues et observables :
+  ne jamais lever après delete en laissant NativeOwner conserver un handle libéré.
 - Les enfants délégués partagent les caps/grants natifs prévus, avec profondeur,
   nombre, clés et stockage explicitement bornés. Pas de copie du graphe par agent,
   renouvellement implicite de budget ou résultat partiel présenté comme succès.

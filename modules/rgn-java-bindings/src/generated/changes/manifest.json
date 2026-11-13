@@ -1,8 +1,9 @@
 {
   "inputs": {
-    "tools/bindings/changes.py": "36a61b0eac1c29058db920c5fb1f99f40bac830a2d25ae6970b9504900bb51c6",
-    "tools/bindings/common.py": "bc4a6a0c3fc149fd0ba46cb8c9c555c8a89a74759f1bd126e24f2faf2d288a18",
+    "tools/bindings/changes.py": "b3d05c660381e23384b8e0a0e8f5a1b37449fedc67a095c89eeb9936d5473f0d",
+    "tools/bindings/common.py": "b05aa258c956178cfa9c8374d20a5eda7734c72f79491476ec12b887ed8b66d9",
     "tools/bindings/cpp_values.py": "f4c100d37dcb0af5d721105356d4a04ee25fd2898a1091d8308f402e42ef1f8f",
+    "tools/bindings/cpp_callables.py": "e5606ec841b6c3878eb8070f6fab381df146697b7ce5a751dc11cdec5c12b332",
     "tools/bindings/changes.i": "1568b5143a321fae965e746607f10d07ceb9a0eaaac77fbf74dba39480d0da9b",
     "modules/rgn-java-bindings/src/main/cpp/jni/navigation/search/changes.h": "c36921f1edbdc2bc2b8e9481449fc9d9ad111341e5286d1a90e5f969ca4d3e7e",
     "modules/rgn-java-bindings/src/main/cpp/jni/support/generated_values.h": "2332097424cebf4154ecb4e78e3b3cec136ca6b769a1806a96a4ba0f9c6e90b2",

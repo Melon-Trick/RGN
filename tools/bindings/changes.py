@@ -6,6 +6,7 @@ import re
 import subprocess
 from common import ROOT, Frontend, digest, owned, publish, verify
 from cpp_values import ValueGraph
+from cpp_callables import surface
 
 CPP = "rgn_java::jni::navigation::"
 HEADER = "jni/navigation/search/changes.h"
@@ -24,7 +25,7 @@ SPAN = "std::span<const rgn::SearchState>"
 
 
 def inputs():
-    paths = [Path(__file__).resolve(), ROOT / "tools/bindings/common.py", ROOT / "tools/bindings/cpp_values.py", ROOT / "tools/bindings/changes.i",
+    paths = [Path(__file__).resolve(), ROOT / "tools/bindings/common.py", ROOT / "tools/bindings/cpp_values.py", ROOT / "tools/bindings/cpp_callables.py", ROOT / "tools/bindings/changes.i",
              ROOT / "modules/rgn-java-bindings/src/main/cpp" / HEADER,
              ROOT / "modules/rgn-java-bindings/src/main/cpp/jni/support/generated_values.h",
              ROOT / "modules/rgn-java-bindings/src/main/java/rgn/support/Revision.java",
@@ -40,11 +41,15 @@ def upper(name):
 
 class Projection:
     def __init__(self, frontend):
-        owner = frontend.declaration(CPP + "ChangesPeer", HEADER)
-        methods = {n["name"] for n in owner["inner"] if n["kind"] == "CXXMethodDecl"
-                   and not n.get("isImplicit") and not n.get("explicitlyDeleted")}
-        fields = [(n["name"], n["type"]["qualType"]) for n in owner["inner"] if n["kind"] == "FieldDecl"]
-        if methods != {"create", "inspect", "share", "states"} or fields != [("value", "const rgn::SearchChangeSet")]:
+        owner = surface(frontend, CPP + "ChangesPeer", HEADER)
+        methods = [method.name for method in owner.methods if not method.deleted]
+        fields = [(field.name, field.type) for field in owner.fields]
+        if (len(methods) != 4 or set(methods) != {"create", "inspect", "share", "states"}
+                or fields != [("value", "const rgn::SearchChangeSet")]
+                or owner.bases or owner.static_fields
+                or any(method.access != "public" for method in owner.methods)
+                or any(field.access != "public" for field in owner.fields)
+                or {method.name for method in owner.methods if method.static} != {"create"}):
             raise RuntimeError("Unclassified change owner shape")
         state = frontend.declaration("rgn::SearchState", HEADER)
         if [(n["name"], n["type"]["qualType"]) for n in state["inner"] if n["kind"] == "FieldDecl"] != [("value", "std::uint64_t")]:

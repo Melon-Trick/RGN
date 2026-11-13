@@ -57,6 +57,14 @@ def main():
         changes.HEADER = frontend.root + "/" + header.relative_to(ROOT).as_posix()
         header.write_text(baseline.replace("    static ChangesBuild create", "    void* unsupportedExport();\n    static ChangesBuild create", 1))
         refused(lambda: changes.Projection(frontend), "Unclassified change owner shape")
+        marker = "    ChangesInfo inspect() const noexcept;"
+        assert baseline.count(marker) == 1
+        for member, expected in (
+            ("ChangesInfo inspect(std::uint64_t value) const noexcept;", "Unclassified change owner shape"),
+            ("static std::uint64_t unexpectedState;", "Unclassified change owner shape"),
+            ("template<class T> T unsupported(T value);", "Unclassified member declaration")):
+            header.write_text(baseline.replace(marker, marker + "\n    " + member, 1))
+            refused(lambda: changes.Projection(frontend), expected)
         marker = "    rgn::SearchChangeStatistics statistics;"
         assert baseline.count(marker) == 1
         header.write_text(baseline.replace(marker, marker + "\n    std::uint64_t auditTag;", 1))

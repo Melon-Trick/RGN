@@ -47,7 +47,7 @@ class Frontend:
         remaining = result.lstrip()
         while remaining:
             node, consumed = decoder.raw_decode(remaining)
-            if node.get("name") == name.split("::")[-1] and (node.get("completeDefinition") or node["kind"] == "EnumDecl"):
+            if node.get("name") == name.split("::")[-1] and (node.get("completeDefinition") or node["kind"] in ("EnumDecl", "TypeAliasDecl")):
                 nodes.append(node)
             remaining = remaining[consumed:].lstrip()
         if len(nodes) != 1:

@@ -10608,3 +10608,57 @@ du backend, et
 pour les contraintes de références/threads/erreurs qui restent spécifiques à JVM.
 Les [contrats ISO des factories](https://eel.is/c++draft/func.wrap.func) et
 [ressources](https://eel.is/c++draft/mem.res) complètent l'audit de leur conservation.
+
+<a id="binding-cpp-callables"></a>
+## Signatures de factories et requêtes : source Clang commune
+
+T172/P46, U05/U25. tools/bindings/cpp_callables.py lit les classes sélectionnées
+et aliases std::function réels. Les méthodes conservent leur signature opaque
+Clang, les noms/types de paramètres, l'accès et les propriétés explicites.
+Constructeurs et opérateurs supprimés restent visibles, ainsi que le destructeur
+déclaré, les bases et l'état statique. declared_virtual décrit la déclaration :
+ce lecteur ne reconstruit pas la table virtuelle héritée et n'infère pas une
+destruction sûre d'une classe sans destructeur explicite. Les corps, adresses
+AST et positions source ne sont pas conservés.
+
+Pour std::function, les composants viennent des enfants de FunctionProtoType,
+pas d'un découpage de signature aux parenthèses. Cela distingue le retour et
+les paramètres même lorsqu'un paramètre est lui-même callable. Convention
+d'appel conservée, formes variadiques/aliases non classés refusés. La lecture
+ne traduit pas automatiquement un pointeur ou une référence en owner/emprunt :
+ces choix restent des politiques du backend. Aucune IDL ou signature recopiée.
+
+Le générateur produit changes utilise cette surface dans son vrai garde. Un set
+de noms seul masquait l'ajout d'une surcharge au même nom. Le garde exige maintenant
+les quatre opérations uniques, leur rôle statique/instance, leurs accès publics,
+l'absence de base/état statique et son unique snapshot const. Un membre template
+ou une déclaration using de membres non classée provoque un refus explicite.
+Les quatre sources générées sont identiques ; seule la provenance du manifest
+ajoute le lecteur. [Qualification ciblée](build.md#binding-cpp-callables).
+
+L'audit des vrais SearchQuery/SearchFactory et IncrementalSearchSession/
+IncrementalSearchFactory distingue unique_ptr de query/session, références à
+source/grant/ressource et shared_ptr de graphe immuable. report() noexcept doit
+rester une lecture native de métadonnées conservées ; il ne devient pas un
+nouveau callback hôte à chaque lecture. Les capacités incrémentales optionnelles
+à corps natif ne sont pas confondues avec les méthodes pures. Leurs garanties,
+quotas et substituabilité ne sont pas démontrés par les seules signatures.
+
+La fermeture des états reste un travail runtime, pas une fonctionnalité de ce
+lecteur. L'ancien adapter détruit l'état retourné même si son report échoue,
+contient les erreurs de close et conserve un diagnostic. En JNI, il faut prévoir
+ce chemin après échec de Call ; ne pas ajouter simplement un director dont le
+destructeur appelle le dispatch ordinaire bloqué après erreur. NativeOwner garde
+son handle si destroy lève : une erreur de cleanup ne doit donc pas être propagée
+après avoir déjà détruit le peer. Pas de retry ou de finalizer comme remplacement.
+
+Alternatives écartées : regex de parsing C++, signatures Java faisant autorité,
+aplatissement des overloads par nom et simple director SWIG sans politique de
+durée de vie. Sources primaires indépendantes relues :
+[Clang AST](https://clang.llvm.org/docs/IntroductionToTheClangAST.html),
+[ISO function](https://eel.is/c++draft/func.wrap.func),
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[C++ Core Guidelines RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii)
+et [SWIG directors](https://www.swig.org/Doc4.5/Java.html#Java_directors).
+Ces contraintes guident l'adaptation ; aucune factory custom JNI, nouvelle ABI
+ou migration publique n'est déclarée livrée par cette extraction.

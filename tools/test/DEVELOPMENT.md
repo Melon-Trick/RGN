@@ -1,4 +1,19 @@
-<!-- Scope actif T172 P46 : lecture commune des valeurs avant registres custom -->
+<!-- Scope actif T172 P46 : signatures natives avant factories custom -->
+Changement du producteur seulement : cpp_callables.py, Frontend et garde de changes.
+Commandes : test_cpp_callables.py --wsl ; test_changes_generation.py --wsl
+--clang-java-home /usr/lib/jvm/java-25-openjdk-amd64 ; regeneration changes avec
+outils epingles et verification des quatre empreintes qualifiees.
+Quatre categories : interfaces et proprietes explicites, factories std::function
+statiques/incrementales, derive des methodes/types, formes ambigues/non classees.
+Regressions directes : test_cpp_values.py --wsl et gardes du producteur changes.
+Verifications produit Python/Gradle/CMake Windows/Linux seulement si les quatre
+sorties restent identiques ; aucun relink/JVM/campagne. Cette lecture n'est pas
+une migration de factories, de workspace ou de delegation.
+Quatre categories signatures, quatre regressions valeurs et producteur changes
+passent ; sources generees identiques. Verifications Gradle/CMake Windows/Linux
+passent sans compilation/relink. Preuves : docs/build.md#binding-cpp-callables.
+
+<!-- Scope qualifie T172 P46 : lecture commune des valeurs avant registres custom -->
 Changement d'outillage seulement : tools/bindings/cpp_values.py et son consumer
 changes.py. Verifier les vrais records/enums de recherche statique et incrementale
 sans JDK, les refus de formes C++ non classees, la derive de champs et les feuilles

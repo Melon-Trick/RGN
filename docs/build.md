@@ -17683,3 +17683,51 @@ Les seuls headers copiés pour les tests et stages de génération sont retirés
 contrôle de leurs chemins possédés. Aucun nouveau binaire, SDK, profil ou rapport.
 Les factories custom, leur workspace/délégation/cleanup et la migration publique
 restent à réaliser ; cette préparation ne clôt pas P46 ou un point global.
+
+<a id="binding-cpp-callables"></a>
+## Signatures de factories natives et refus des overloads non classés
+
+13 novembre 2026, T172/P46. [Décision, audit et limites](architecture.md#binding-cpp-callables).
+Quatre catégories de test_cpp_callables.py passent avec le vrai Clang WSL, sans
+JDK ou source JNI :
+
+- Interfaces SearchQuery/IncrementalSearchSession : destructeur virtuel déclaré,
+  copie explicitement supprimée, noms/paramètres anonymes, const/noexcept,
+  méthode pure et capacité incrémentale à implémentation optionnelle distinguées.
+- Factories SearchFactory/IncrementalSearchFactory : unique_ptr de résultat,
+  shared_ptr de graphe const et références de source/grant/ressource conservés.
+- Dérive de méthode : noexcept retiré visible ; overload ambigu refusé lors de
+  la sélection, membre template non classé refusé. Les copies utilisent le vrai
+  header, jamais une seconde définition de l'interface.
+- Dérive de factory : une fonction en paramètre ne masque pas la signature
+  extérieure ; référence remplacée par pointeur visible, alias non classé refusé.
+
+Les quatre catégories de test_cpp_values.py passent en régression directe.
+Le producteur changes passe aussi : champ propagé, owner/borrow/status/page non
+classés refusés ; nouvelles régressions surcharge inspect, état statique et
+membre template refusés. Ses tests de publication bornée, empreintes périmées,
+chemins indépendants du cwd, retrait de sorties et préservation des fichiers
+non possédés passent. Tous les stages et copies temporaires sont retirés.
+
+Les quatre sources générées conservent exactement leurs empreintes du commit
+ea546846e, soit les mêmes **33 782 octets** de sources produit qualifiées. Le
+manifest ajoute cpp_callables.py et les empreintes des deux consumers modifiés.
+Python verify, Gradle verifyGeneratedChanges offline et reconfiguration CMake
+directe passent sur **Windows et Linux** dans leurs arbres existants. Une seule
+tâche Gradle par OS ; aucun compileJava, relink, nouveau binaire ou SDK.
+Les sources Python nouvelles/modifiées sont parsées sans pycache ; nouveaux
+liens/ancrages contrôlés dans les seules sections changées.
+
+```powershell
+python -B tools/bindings/test_cpp_callables.py --wsl
+python -B tools/bindings/test_cpp_values.py --wsl
+python -B tools/bindings/changes.py --swig build/tools/swig/4.5.1/swig.exe --wsl --clang-java-home /usr/lib/jvm/java-25-openjdk-amd64
+python -B tools/bindings/test_changes_generation.py --wsl --clang-java-home /usr/lib/jvm/java-25-openjdk-amd64
+python -B tools/bindings/changes.py --verify
+.\gradlew.bat :rgn-java-bindings:verifyGeneratedChanges --offline --console=plain
+```
+
+La lecture est qualifiée pour ces formes explicites ; elle ne résout pas toute
+l'hérédité C++, ne déduit pas les lifetimes et ne livre pas de factory custom
+JNI. Son cleanup après exception, le workspace, la délégation et leurs consumers
+restent requis. JNI3/C25, P46 et le backlog **17/22** ne changent pas.
