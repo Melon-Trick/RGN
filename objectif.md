@@ -84,6 +84,33 @@ et les règles d'ownership RGN se démontrent par les vrais consumers.
 
 #### Qualification et critères de poursuite
 
+Décisions du lot, après lecture des consumers : conserver SearchChanges public
+FFM jusqu'à la migration de ses consumers ; remplacer NativeChanges interne et
+son adaptation JNI en entier. Son peer garde exactement un SearchChangeSet C++
+partagé, sans nouvel état de navigation. Le header C++ de projection possède les
+caps et métadonnées spécifiques au binding ; Java/records/conversions répétitives
+en découlent. Cette projection JNI n'est pas une ABI universelle ni une dépendance
+du futur backend Rust, qui repart des mêmes contrats C++ du kernel.
+Les tableaux utilisent Get/SetLongArrayRegion par blocs fixes, pas de pin retenu
+ou copie JVM entière implicite. Le préflight précède la staging PMR et le même
+grant couvre copie et build. Une page emprunte le snapshot seulement pendant
+l'appel ; le tableau Java est publié intégralement ou l'appel échoue.
+Les signatures natives générées remplaçant les anciens symboles, avancer
+explicitement le garde JNI (C25 inchangé), sans stubs ou fallback ABI2 silencieux.
+Sources relues : Oracle JNI arrays, draft ISO span, SWIG Java typemaps et Clang AST
+ci-dessus. Alternatives écartées : Java comme contrat, nouveau C ABI commun,
+copie des IDs par session, DTO opaque ou maintien de deux adaptations JNI.
+Extraire les seuls mécanismes de génération réutilisés vers tools/bindings ;
+le build du module ne dépend pas des fixtures platform-test. Outils locaux
+épinglés/paramétrés, aucun téléchargement implicite ; le SDK ne les exécute pas.
+Les sorties C++/Java courantes sont versionnées avec leurs empreintes, dans
+src/generated/changes, et vérifiées par Gradle/CMake. Le stage reste sous build ;
+la régénération est une commande de développement explicite, sans outil à installer
+pour un simple checkout/consumer. Pas d'archive par essai ; une seule génération
+canonique revue, champs/signatures toujours dérivés des headers et sorties périmées
+refusées. Le garde passe à JNI3 ; le constructeur privé de l'owner garde (J)V,
+le readPeer de session capture toujours exactement le même SearchChangeSet.
+
 Fixer le scope exact dans tools/test/DEVELOPMENT.md avant exécution. Cinq
 catégories : génération/dérive ; capture/IDs/révisions/dédoublonnage ; partage/
 parent fermé ; ressources/publication/pages bornées ; réparation native par les

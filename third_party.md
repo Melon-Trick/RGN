@@ -98,3 +98,15 @@ Le wrapper Gradle 9.7.1 est généré par la distribution locale vérifiée et s
 checksum de distribution est épinglé. Ses textes `LICENSE` et `NOTICE` sont
 conservés dans `gradle/wrapper`. Ce composant relève de l’outillage de
 développement, pas des bibliothèques de navigation distribuées au runtime.
+<a id="swig-generation"></a>
+## Génération JNI de développement
+
+SWIG4.5.1 est un outil local de développement, épinglé et contrôlé ; il n'est
+ni lié ni téléchargé par le build/runtime du produit. Les sorties courantes de
+modules/rgn-java-bindings/src/generated/changes gardent son bandeau de génération.
+Le manifest relève version/hash du producteur et les sources d'entrée ; les
+licences/notices de l'outil local restent dans son emplacement build/tools/swig.
+[Texte officiel sur les sorties du générateur](https://www.swig.org/legal.html).
+Les droits des entrées RGN restent ceux de modules/LICENSE ; aucune visibilité
+du dépôt ou licence existante n'est modifiée. Clang22 fournit l'AST de
+développement ; aucun runtime LLVM n'est incorporé au binding par cette lecture.

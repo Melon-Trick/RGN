@@ -1,0 +1,26 @@
+{
+  "inputs": {
+    "tools/bindings/changes.py": "e7638bd74c12557855708f003c6b9c233c997fc74b05d7c6c47ec90c98a42986",
+    "tools/bindings/common.py": "4e93d6082a4ee069514f6f2de0637f24fd004e1dcdcd9f086b298f434f3cc3ec",
+    "tools/bindings/changes.i": "1568b5143a321fae965e746607f10d07ceb9a0eaaac77fbf74dba39480d0da9b",
+    "modules/rgn-java-bindings/src/main/cpp/jni/navigation/search/changes.h": "c36921f1edbdc2bc2b8e9481449fc9d9ad111341e5286d1a90e5f969ca4d3e7e",
+    "modules/rgn-java-bindings/src/main/cpp/jni/support/generated_values.h": "2332097424cebf4154ecb4e78e3b3cec136ca6b769a1806a96a4ba0f9c6e90b2",
+    "modules/rgn-java-bindings/src/main/java/rgn/support/Revision.java": "7b628801ad4d7f0ae995786d60f6816eb8b8ff864ee7eb35fcf6ad1ccc73ebbe",
+    ".clang-format": "78508518e1127f0b30be45692f202fae1da5f71cfbeceb091e1f9a4e7f042733",
+    ".clang-format-version": "b142d5574981f749fa36d1c345f626c01fcebc09cf188a34c33306c5b1119f76",
+    "modules/rgn-kernel/include/rgn/planning/search_graph.h": "5848e32522f499e2694e36c9f246c2d5b56c47e6896ca32d5f1d2d7b82f7aafe",
+    "modules/rgn-kernel/include/rgn/planning/search.h": "247f600955f22bda602538cf0012bc2648ce0f224d45d58b00ad080cdb5ccb38",
+    "modules/rgn-kernel/include/rgn/support/source_revision.h": "09e8cba6209b9a17b7368eba8aa064e2f86cc8e36834ea457154ebba22505e26"
+  },
+  "tools": {
+    "swig": "4.5.1",
+    "swig_sha256": "3093b5894dac211a703346bbe0b763f7122c8c2e43f946881fd4c3a9c5b72cf1",
+    "clang": "Ubuntu clang version 22.1.8 (++20260714014902+ca7933e47d3a-1~exp1~20260714135019.80)"
+  },
+  "outputs": {
+    "cpp/changes_values.h": "809f16350c8740fc828d19fc28ffc617d6bd7fc2bf6029d334ca50e3a623e01f",
+    "cpp/changes_wrap.cpp": "fe32f67da89cfb423a169440541befc4867f399b351901fc1625dcdf109a3ba3",
+    "java/rgn/internal/jni/navigation/search/ChangesJni.java": "b562986a913b3c5ebd09c053db86a437e66d4432b68757f65846fbf802c9f5a5",
+    "java/rgn/internal/jni/navigation/search/NativeChanges.java": "fbc8fb10f1474f3293ce7d5f0ec44abf2f90f1ff6ea535718fe24212932e4154"
+  }
+}

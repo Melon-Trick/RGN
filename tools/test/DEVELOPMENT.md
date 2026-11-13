@@ -1,3 +1,20 @@
+<!-- Scope qualifie T172 P46 : generation produit des changements partages -->
+Qualification a venir : cinq categories generation/collections/ownership/resources/consumers,
+Windows puis Linux JDK25/-Xcheck:jni, vrai rgn_java uniquement. Types/DTO/signatures
+issus des headers ; input modifie apres capture, IDs zero/bit haut, tri/dedup,
+snapshots partages apres fermeture, pages vides/bornees, refus de publication,
+revisions/caps/grants nuls, reparations Ground/Volume/source dans les sessions.
+Regressions directes : JniSessionContract et JniExecutionContract, cinq categories
+chacun par OS. Garde de revision JNI explicite et test d'ancien client refuse ;
+verification de build Gradle/CMake, sorties perimees/inventaire retraite.
+Pas de campagne, nouveau SDK, nouveau runner de navigation ou qualification globale.
+Le SearchChanges public FFM reste consomme par ses propres owners ; aucun melange
+de handles ou suppression d'export C25 encore utilise.
+30/30 categories distinctes passent (15/OS), plus controles de compatibilite
+dans les deux sens, derive/publisher et refus du vrai build sur sortie modifiee.
+Preuves/limites : docs/build.md#generated-change-bindings. JNI3/C25, premiere
+famille interne adoptee seulement ; migration publique et autres familles ouvertes.
+
 <!-- Scope qualifie T172 P46 : fermeture generee d'autorite native -->
 Avant execution : cinq categories generation/engagements/ownership/resources/settlement,
 Windows puis Linux JDK25/-Xcheck:jni, meme banc et bibliotheque reutilises.

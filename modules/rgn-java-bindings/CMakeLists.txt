@@ -1,6 +1,31 @@
 cmake_minimum_required(VERSION 3.23)
 project(RGNJavaNative LANGUAGES C CXX)
 
+# Bind only the checked-in, source-derived projection. Building/installing the
+# product never runs Clang/SWIG or downloads a generator. Reconfigure on each
+# declaration/policy change so a direct CMake build cannot use stale outputs.
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+set(rgnChangesGenerated "${CMAKE_CURRENT_SOURCE_DIR}/src/generated/changes")
+file(READ "${rgnChangesGenerated}/manifest.json" rgnChangesManifest)
+string(JSON rgnChangesInputCount LENGTH "${rgnChangesManifest}" inputs)
+math(EXPR rgnChangesLastInput "${rgnChangesInputCount} - 1")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${rgnChangesGenerated}/manifest.json")
+foreach(index RANGE ${rgnChangesLastInput})
+    string(JSON input MEMBER "${rgnChangesManifest}" inputs ${index})
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../../${input}")
+endforeach()
+string(JSON rgnChangesOutputCount LENGTH "${rgnChangesManifest}" outputs)
+math(EXPR rgnChangesLastOutput "${rgnChangesOutputCount} - 1")
+foreach(index RANGE ${rgnChangesLastOutput})
+    string(JSON output MEMBER "${rgnChangesManifest}" outputs ${index})
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${rgnChangesGenerated}/${output}")
+endforeach()
+execute_process(COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/../../tools/bindings/changes.py" --verify
+    RESULT_VARIABLE rgnChangesVerified OUTPUT_VARIABLE rgnChangesCheck ERROR_VARIABLE rgnChangesFailure)
+if(NOT rgnChangesVerified EQUAL 0)
+    message(FATAL_ERROR "Generated change binding is stale or modified: ${rgnChangesCheck}${rgnChangesFailure}")
+endif()
+
 find_package(RGNKernel CONFIG REQUIRED)
 if(NOT EXISTS "${RGN_JAVA_HOME}/include/jni.h"
     OR NOT EXISTS "${RGN_JNI_HEADERS}/rgn_internal_runtime_NativeLibrary.h")
@@ -25,6 +50,7 @@ target_include_directories(rgn_java_support PUBLIC src/main/cpp
 set_target_properties(rgn_java_support PROPERTIES POSITION_INDEPENDENT_CODE ON CXX_VISIBILITY_PRESET hidden)
 
 add_library(rgn_java_jni OBJECT
+    "${rgnChangesGenerated}/cpp/changes_wrap.cpp"
     src/main/cpp/jni/support/library.cpp src/main/cpp/jni/support/query_values.cpp
     src/main/cpp/jni/support/text.cpp
     src/main/cpp/jni/geometry/values.cpp src/main/cpp/jni/geometry/operations.cpp
@@ -79,6 +105,7 @@ add_library(rgn_java_jni OBJECT
 target_link_libraries(rgn_java_jni PRIVATE rgn_java_support RGN::Kernel)
 target_compile_definitions(rgn_java_jni PRIVATE RGN_JAVA_BUILD)
 target_include_directories(rgn_java_jni PRIVATE src/main/cpp
+    "${rgnChangesGenerated}/cpp"
     "${RGN_JAVA_HOME}/include" "${RGN_JAVA_HOME}/include/${rgnJniPlatform}" "${RGN_JNI_HEADERS}")
 set_target_properties(rgn_java_jni PROPERTIES POSITION_INDEPENDENT_CODE ON CXX_VISIBILITY_PRESET hidden)
 add_library(rgn_java SHARED src/main/cpp/transport/navigation.cpp src/main/cpp/transport/search_query.cpp src/main/cpp/transport/incremental_query.cpp src/main/cpp/transport/incremental_registry.cpp src/main/cpp/transport/search_registry.cpp src/main/cpp/transport/search_delegation.cpp src/main/cpp/transport/execution.cpp

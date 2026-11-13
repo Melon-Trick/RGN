@@ -45,7 +45,9 @@ La [génération multilangue demandée](docs/architecture.md#generated-language-
 est prioritaire avant d'étendre le glue manuscrit : source C++ commune et
 politiques explicites. Le [chaînage/profils partagés](docs/build.md#generated-profile-probe)
 passe sa qualification ciblée ; la [fermeture d'autorité](docs/build.md#generated-execution-probe)
-est également éprouvée. Collections et adoption dans le produit restent à qualifier.
+est également éprouvée. La [première famille générée du produit](docs/build.md#generated-change-bindings)
+remplace maintenant NativeChanges sous JNI3/C25, avec collections bornées et vrais
+consumers natifs. Les autres familles et la migration publique restent ouvertes.
 La parité complète et le retrait
 FFM/C restent requis ; aucun point global clos par cette étude.
 

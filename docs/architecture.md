@@ -10422,3 +10422,91 @@ pour l'interdiction d'une exception sortant du destructeur ;
 [Clang AST](https://clang.llvm.org/docs/IntroductionToTheClangAST.html) pour les
 déclarations réelles. Le refus lié à un effet physique reste un contrat RGN,
 pas une garantie apportée automatiquement par ces outils.
+<a id="generated-change-bindings"></a>
+## Première famille générée dans le produit : changements partagés
+
+T172/P46, 13 novembre 2026, U04/U07/U25. La génération quitte le seul banc de
+preuve pour remplacer NativeChanges dans le vrai module rgn-java-bindings.
+SearchChangeSet/SearchChangeSetBuilder du kernel restent les propriétaires du
+tri, de la déduplication, des révisions et des données partagées. Le peer JNI
+conserve exactement ce snapshot, sans graphe ou grant par agent.
+[Qualification ciblée](build.md#generated-change-bindings).
+
+### Une définition C++ et une adaptation JNI
+
+Le header changes.h du binding possède ses caps et métadonnées techniques.
+Clang22 lit ces déclarations et les trois types publics nécessaires du kernel ;
+SWIG4.5.1 produit les appels depuis les vraies méthodes C++. Champs, types,
+descripteurs de constructeurs et records Java sont dérivés, sans liste de champs
+recopiée dans un DTO Java ou une fonction JNI manuscrite. Le catalogue d'export
+nomme les types et leurs rôles : limites, valeurs copiées, IDs, page empruntée,
+résultat publiant un owner. Il ne définit pas les signatures ou les champs.
+Les cinq anciennes entrées JNI sont retirées, avec leur source Java manuelle.
+
+Les noms de package et le constructeur privé (J)V restent cohérents avec readPeer
+de la session. Les nouvelles déclarations natives/records imposent néanmoins
+un passage explicite à **JNI3**, gardé au chargement ; C25 reste inchangé.
+Les consumers internes compilent la nouvelle famille. SearchChanges public et
+ses consumers FFM restent leur chaîne historique jusqu'à migration cohérente :
+un pointeur JNI n'est jamais converti en handle C25. Pas de stubs ABI2 ou de mux.
+
+Le C++ de projection traite uniquement capture/ressources/résultats JNI, pas
+les algorithmes de navigation. ChangesInput est un argument JVM emprunté ; cette
+projection n'est pas une ABI universelle. Un futur backend Rust consommera les
+mêmes contrats publics du kernel sans dépendre de JNI ou de ces DTO Java.
+
+### Collections, publication et types
+
+GetLongArrayRegion lit des blocs fixes après préflight des caps ; staging PMR et
+build partagent le même grant cumulatif. Aucun pin JVM ou tableau Java n'est
+retenu après retour, et l'appelant conserve une entrée cohérente pendant l'appel.
+Le résultat copie le répertoire natif une fois ; share copie seulement les
+références C++ au même snapshot. L'upstream new_delete_resource du binding a la
+durée de vie nécessaire aux derniers contrôleurs partagés.
+
+La page vérifie la plage par soustraction, le maximum jsize, les octets et le
+travail avant de copier. Le span emprunte son owner à travers enter/leave ; seul
+un tableau Java complet est retourné, vide en cas de refus explicite. Le helper
+de blocs est technique et indépendant des algorithmes. Les IDs des états et
+révisions gardent tous leurs bits uint64 par bit_cast. Les tailles/comptes de
+cette API Java restent des longs non négatifs, vérifiés sans troncature ; ils
+ne sont pas traités comme des IDs signés. Les coûts VM/allocateurs restent hors
+payload PMR et aucun gain CPU/RSS n'est revendiqué.
+
+La conversion d'un build conserve publishPeer jusqu'à construction du résultat
+Java entier, y compris l'Optional de l'owner. Une erreur ne publie ni peer
+partiel, ni objet natif abandonné, ni crédit neuf. Les statuts natifs sont copiés
+par noms symboliques ; les méthodes Java status/phase ne font qu'une projection
+de diagnostic vers les types existants. La présence des statistiques distingue
+un préflight d'un build réellement entré. Formes/états inconnus sont refusés ;
+les formes de Revision externe et de la page sont contrôlées explicitement.
+
+### Build, provenance et alternatives
+
+Les quatre sources dérivées courantes sont versionnées dans src/generated/changes,
+avec empreintes des entrées/sorties et version du producteur. C'est une seule
+génération canonique, pas une archive par essai. Le stage borné reste sous build.
+Gradle et CMake vérifient ces empreintes ; CMake surveille entrées ET sorties,
+donc un build direct refuse aussi un fichier généré modifié. Un simple checkout
+compile sans Clang/SWIG et aucun outil de génération n'entre dans le runtime.
+La commande de régénération de développement est explicite avec outils locaux.
+Les sorties sont LF avant empreintes, conformément aux attributs Git ; le chemin
+du script est normalisé avant le catalogue d'entrées, indépendamment du cwd.
+
+Alternatives écartées : remettre à jour manuellement Java/C++/signatures, adopter
+un transport C comme contrat universel, garder deux adaptations JNI, copier la
+table par session, pin retenu ou download dans le build. Générer à chaque compile
+imposerait aux consumers tout le frontend ; versionner une sortie vérifiée garde
+ces outils dans le workflow de développement. Les anciens bancs restent des
+preuves/reference inputs, sans dépendance de l'outil produit sur platform-test.
+
+Sources indépendantes consultées :
+[Clang AST](https://clang.llvm.org/docs/IntroductionToTheClangAST.html),
+[SWIG Java](https://www.swig.org/Doc4.5/Java.html),
+[Oracle JNI arrays](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/functions.html#array-operations),
+[draft ISO span](https://eel.is/c++draft/views.span),
+[attributs Git/eol](https://git-scm.com/docs/gitattributes#_eol).
+Les notices du générateur restent dans ses sorties ; [provenance](../third_party.md#swig-generation).
+Ni backend Rust, ni génération Linux, ni migration complète du SDK ne sont
+qualifiés par cette première famille. Les callbacks et autres familles restent
+requis, ainsi que la bascule publique cohérente et le retrait des chemins FFM.

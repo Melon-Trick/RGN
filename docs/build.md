@@ -17527,3 +17527,105 @@ Restent les collections générales, le packaging/outillage portable, l'adoption
 par des familles du produit et leur retrait effectif de glue remplacé, la
 registration coordonnée des permis et la parité publique complète. **P46,
 le backlog 17/22 et l'objectif global restent ouverts.**
+<a id="generated-change-bindings"></a>
+## Changements partagés : première génération intégrée au produit
+
+13 novembre 2026, T172/P46. [Choix, alternatives et sources](architecture.md#generated-change-bindings).
+Le vrai rgn_java compile changes_wrap.cpp avec son header javac -h, plus le
+peer C++ conservant SearchChangeSet. NativeChanges et ses records ne sont plus
+écrits à la main ; les cinq anciens exports JNI ont disparu des deux bibliothèques.
+Le loader passe explicitement à **JNI3/C25**. Ce lot ne bascule pas la factory
+publique SearchChanges encore FFM ou les autres familles de bindings.
+
+**30/30 catégories ciblées passent**, quinze par OS JDK25/-Xcheck:jni :
+
+- JniChangesContract : generation/collections/ownership/resources/consumers.
+  Records et appels générés ; 353 IDs avec doublons, zéro/bit haut/max uint64,
+  tri natif et pages traversant plusieurs blocs, array modifié après capture ;
+  parent fermé, snapshot partagé, thread étranger et virtuel ; préflight/build
+  distingués, caps/grants nuls, plages sans overflow, sortie entière ou vide,
+  publication sans cap refusée ; mises à jour réellement consommées par
+  LPA*/D* Lite/D*, après fermeture de tous les handles Java du batch.
+- JniSessionContract et JniExecutionContract : cinq catégories chacun par OS.
+  Ces régressions directes couvrent aussi les sources physiques Ground/Volume,
+  l'update pendant une commande engagée et la conservation de l'autorité.
+
+Quatre contrôles de compatibilité accompagnent ces catégories : loader courant
+avec bibliothèque d'ancienne génération, puis vrai client JNI2 avec rgn_java
+JNI3, sur les deux OS. Le client ancien est compilé dans un emplacement fixe et
+un processus séparé ; aucune DLL ou copie SDK supplémentaire. Les erreurs doivent
+être le refus explicite de version, pas un symbole absent ou un échec de chargement.
+Le petit probe d'ancienne génération refuse avant tout appel C25.
+
+Les tests du producteur interrogent Clang sur des copies du vrai header : champ
+ajouté propagé au record/codec, opération ou pointeur inconnu refusés. Le
+publisher préserve timestamps stables et fichiers non possédés, retire ses
+sorties obsolètes, refuse 33 fichiers et les empreintes périmées. Un appel via
+un autre cwd et un chemin ../../ reproduit le chemin CMake ; les sorties sont LF.
+Les dossiers de test et stages sont nettoyés. Aucun rapport brut n'est conservé.
+
+Le premier build Linux a effectivement refusé un chemin d'entrée non normalisé ;
+Path.resolve corrige le producteur, sans contourner le refus. Les empreintes CRLF
+initiales du générateur Windows auraient changé après checkout : publication LF
+et attributs dédiés évitent ce défaut. Enfin, un vrai build direct CMake sur un
+header généré temporairement modifié est refusé avant compilation ; restauration
+exacte en mémoire, reconfiguration puis ninja: no work to do passent.
+
+```powershell
+python -B tools/bindings/changes.py --swig build/tools/swig/4.5.1/swig.exe --wsl --clang-java-home /usr/lib/jvm/java-25-openjdk-amd64
+python -B tools/bindings/changes.py --verify
+python -B tools/bindings/test_changes_generation.py --wsl --clang-java-home /usr/lib/jvm/java-25-openjdk-amd64
+```
+
+```sh
+python3 -B tools/bindings/changes.py --verify
+```
+
+Gradle expose generateChangesBindings (outils locaux via rgn.swig,
+rgn.bindingClang, rgn.bindingClangJavaHome et rgn.bindingClangWsl) et
+verifyGeneratedChanges. compileJava consomme src/generated/changes/java et
+dépend de la vérification. CMake compile les sorties vérifiées et suit leurs
+entrées/sorties. Les quatre sources font **33 782 octets**, avec leur manifest
+séparé ; une seule sortie partagée entre Windows/Linux, pas une copie par OS.
+Le producteur qualifié reste Windows SWIG4.5.1/Clang22 WSL ; les deux consumers
+compilent le même contenu. Pas de promesse d'un producteur Linux déjà validé.
+
+Qualification : compileJava réel des deux OS, headers JNI3, puis cible rgn_java
+et petit probe de compatibilité seulement. L'extraction FFM est explicitement
+réutilisée (-x generateFfm) car navigation.h/C25 n'a pas changé. L'ajout du chemin
+du C++ généré a recompilé les objets JNI du produit une fois ; aucun test du
+kernel, package SDK, Studio ou campagne globale n'a été reconstruit. Les
+fixtures Java modifiées et leurs deux régressions directes sont recompilées
+contre les nouvelles classes avant lancement, après fin de liaison.
+
+Qualité : formatter22.1.8 write/check, **690 fichiers C++ propres**. Naming sur
+changes.cpp et ses **11 fichiers parsés, zéro diagnostic** ; **679 autres hors
+scope**. generated_values.h est explicitement non parsé dans ce premier scope,
+puis vérifié dans son vrai TU généré avec clang-tidy22 : header inclus, sortie
+0, zéro diagnostic dans le helper possédé. Le wrapper SWIG n'est ni renommé
+ni formaté comme source manuelle. Les Java modifiés/générés passent les gardes
+de format/tokens/idempotence/imports ; Python parsé sans pycache.
+Les nouveaux liens/ancrages documentaires passent leur contrôle ciblé. Le scanner
+global existant confond déjà dans HEAD une ancienne regex ground-import entre
+backticks avec un lien ; ce faux positif n'est pas présenté comme un contrôle
+global vert et ne modifie pas le résultat des builds ou tests du binding.
+
+Coût mesuré en lignes source, sans revendication de performance : la famille
+manuelle précédente (C++ 211+9, Java 73) comptait 293 lignes. La nouvelle projection
+C++ 93+58 et le support générique 60 en comptent 211. L'outillage comporte
+432 lignes de génération/politiques et 90 de tests dédiés ; les sorties automatiques
+ne sont pas comptées comme une suppression de code exécutable. Le bénéfice
+vérifié est la dérivation de champs/appels et le retrait des cinq adaptations,
+pas un taux supposé d'automatisation globale.
+
+Disque : les deux anciennes bibliothèques de preuve rgn_generated_probe sont
+retirées après inspection des runners qui les relient avant exécution :
+**58 695 120 octets libérés**. Leurs objets, sources et outils réutilisables sont
+conservés ; les produits courants restent dans leurs arbres configurés. Aucun
+SDK, profil ou archive supplémentaire. steering.txt utilisateur conserve son
+SHA256 611e43b7e3431198402d001069d207b261fe963e78d66bcf9c530bc280428bae.
+Licences, worktrees, stashes, FlameGraph, Studio et foxglove préservés.
+
+La génération est adoptée pour cette famille interne seulement. Autres familles,
+callbacks, collections restantes, factories publiques, DSL et retrait final FFM
+restent requis. **P46, le backlog 17/22 et l'objectif global restent ouverts.**
