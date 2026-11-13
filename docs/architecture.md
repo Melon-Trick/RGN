@@ -9592,3 +9592,74 @@ publique par ObservationSource restent à raccorder. Factories/DSL publics,
 évitement/coordination et registres de recherche custom restent ouverts.
 JNI2/C25 sont additifs ; cette tranche interne n'est pas un SDK JNI achevé.
 [Qualification ciblée](build.md#jni-steering-registry).
+
+<a id="jni-following-world"></a>
+## Capacités du monde et suivi physique JNI
+
+T172/P46, U03/U04/U05/U06/U07/U14/U25. Le monde de planning reste distinct du
+monde courant. World est le propriétaire technique des callbacks, diagnostics et
+d'un seul adaptateur C++ : MovementWorld, SteeringMovementWorld ou
+SteeringFollowingWorld, selon les rôles explicitement déclarés par l'hôte.
+Le Provider Java fournit une Definition immuable capturée une fois. Le type
+exposé au noyau offre uniquement ses capacités réelles ; un monde ordinaire ne
+passe pas le dynamic_cast du suivi orienté. Aucun diamant, copie de monde,
+observation fabriquée ou validation physique de substitution.
+
+Les shared_ptr alias standard retiennent ce même World dans les builders,
+requests, plans et sessions ; les observers existants inspectent son unique
+état. L'adaptateur est détruit avant callbacks/ressources. controlBytes borne le
+payload du propriétaire et du plus grand adaptateur ; VM et contrôle standard
+de shared_ptr restent distincts. Les contrôles Prepared et update sont ajustés
+au vrai stockage, sans modifier leurs constructeurs Java existants.
+
+Les rôles transmettent frame, endpoint/guide, observation facing/target/motion/
+forecast et contrôle continu corps/contact/actuation. Locomotion conserve settings
+natifs complets, préférences linéaire/angulaire, durée, passivité et limite de
+vitesse terminale. Le candidat et la trajectoire proviennent du noyau ; une
+préférence n'est jamais une preuve. QueryScope/ModelScope/TrajectoryScope et
+NativeQueryContext gardent le vrai crédit/scratch, l'expiration et le masquage
+du parent pendant les queries enfants. Les options coasting/boundary absentes
+renvoient unsupported/capability. La vue de modèle de coasting emprunte le vrai
+modèle sélectionné pour revision/passive/supportsAdvance/predict ; elle ne
+fabrique ni candidat, propriétaire ou autorité.
+
+NativeSession.follow partage le vrai RegistryState et sélectionne les modèles
+de l'exacte séquence préparée. La conversion permissions modèles/jonctions est
+commune avec smooth, dans navigation/detail : O(M+F) travail et payload PMR,
+aucune copie de modèle/graph/trajectoire ; tri, éligibilité et physique restent
+les responsabilités natives. Le noyau prépare la politique et possède le seul
+MovementExecution. Le grant d'exécution est adopté iff committed avant résultat
+Java, y compris après erreur post-commit ; un refus conserve le grant précédent.
+Après transfert de la séquence, la priorité native authority-unresolved/not-ready
+est préservée sans reconstruire les modèles depuis un DTO. L'admission ne
+déplace pas l'hôte : commandes/reçus demeurent obligatoires.
+
+Une source de programme expose sa frame vivante aux guards et acquiert seulement
+la recette sélectionnée. Axes, settings et observations sont convertis sous cap
+source explicite et grant commun ; les clés sortantes et records logiques sont
+précomptés avant création Java, le décodage retour utilise le solde PMR du cap.
+Le vrai recipe.bind possède ensuite son snapshot. Aucun builder de recette,
+table de branches inactive ou fallback n'est reconstruit. Le source/shared-control
+est alloué dans le PMR retenu de la session ; payloads VM/hôte et métadonnées
+d'allocateur sont exclus. Le contrôle du grant, les permissions temporaires et
+la politique ont leurs caps distincts. Le rapport garde révisions/statistiques
+natives, compteurs de conversion et première cause jusqu'au graphe Java complet.
+Le statut natif stale d'un guard peut accompagner une exception hôte originale :
+les deux informations sont conservées, sans réécriture du diagnostic du noyau.
+
+Alternatives écartées : World universel simulant les capacités, second arbre de
+callbacks ou autorité, grant sur stack retenu par l'exécution, algorithme Java,
+conversion des branches inactives et duplication des gardes de permissions.
+Trois travaux primaires indépendants reconsultés le 13 novembre 2026 :
+[Oracle JNI design](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+(références/scopes/threads/exceptions), [draft ISO shared_ptr](https://eel.is/c++draft/util.smartptr.shared)
+(alias et dernier propriétaire) et [C++ Core Guidelines RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii)
+(ownership/interfaces). Ces travaux motivent le raccord ; aucun calcul de
+navigation, steering ou physique n'est modifié.
+
+Limites : ce lot raccorde le suivi à la session interne. Le terminal statique,
+les consumers coasting/boundary, les sweeps tournants hôtes, l'évitement/
+coordination, les registres de recherche custom et le basculement public cohérent
+factories/DSL restent à qualifier/raccorder. Les capacités optionnelles ne sont
+pas annoncées qualifiées par leur seule compilation. JNI2/C25 restent additifs ;
+P46 et le produit complet restent ouverts. [Preuves ciblées](build.md#jni-following-world).

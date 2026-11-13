@@ -26,6 +26,7 @@ rgn::SourceRevision readRevision(JNIEnv&, jobject);
 rgn::MovementState readState(JNIEnv&, jobject);
 rgn::MovementRequest readRequest(JNIEnv&, jobject);
 rgn::MovementContact readContact(JNIEnv&, jobject);
+jobject contactValue(JNIEnv&, rgn::MovementContact);
 rgn::MovementDescription description(JNIEnv&, jobject);
 jobject description(JNIEnv&, const rgn::MovementDescription&);
 rgn::MovementBodyCheck bodyCheck(JNIEnv&, jobject);

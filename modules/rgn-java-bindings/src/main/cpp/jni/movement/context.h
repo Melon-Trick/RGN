@@ -9,7 +9,10 @@ rgn::MovementStatus resourceStatus(ResourceFailure) noexcept;
 // registry, retained world or new grant. QueryScope supplies the checked token.
 class ModelScope {
 public:
-    ModelScope(rgn::WorkContext&, rgn::MovementWorld*, const rgn::MovementCandidate*);
+    ModelScope(rgn::WorkContext&,
+               rgn::MovementWorld*,
+               const rgn::MovementCandidate*,
+               const rgn::MovementModel* = nullptr);
     ~ModelScope();
     ModelScope(const ModelScope&) = delete;
     ModelScope& operator=(const ModelScope&) = delete;
@@ -20,12 +23,15 @@ public:
     rgn::MovementStatus outcome(rgn::MovementStatus) const noexcept;
     rgn::MovementStatus inspect(rgn::SourceRevision&, rgn::Vec3&) noexcept;
     rgn::MovementPoseSample pose(double) noexcept;
+    const rgn::MovementModel& selectedModel() const;
+    rgn::MovementPrediction predict(const rgn::MovementRequest&, rgn::Vec3);
 
 private:
     void latch(rgn::MovementStatus) noexcept;
     QueryScope query_;
     rgn::MovementWorld* world_;
     const rgn::MovementCandidate* candidate_;
+    const rgn::MovementModel* model_;
     ModelScope* previous_;
     rgn::MovementStatus failure_{rgn::MovementStatus::ready};
 };

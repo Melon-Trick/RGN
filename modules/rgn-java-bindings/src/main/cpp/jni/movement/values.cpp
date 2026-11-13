@@ -240,6 +240,9 @@ rgn::MovementRequest readRequest(JNIEnv& env, jobject value) {
 rgn::MovementContact readContact(JNIEnv& env, jobject value) {
     return contact(env, value);
 }
+jobject contactValue(JNIEnv& env, rgn::MovementContact value) {
+    return contact(env, value);
+}
 namespace {
 rgn::MovementInterval interval(JNIEnv& env, jobject value) {
     Record input(env, value);

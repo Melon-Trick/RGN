@@ -15,7 +15,7 @@ SessionPeer& sessionPeer(jlong handle) {
 }
 namespace {
 constexpr std::size_t handleBytes = sizeof(SessionPeer) + sizeof(rgn::WorkBudget);
-constexpr std::size_t updateBytes = sizeof(movement::World) + sizeof(rgn::WorkBudget);
+const std::size_t updateBytes = movement::World::controlBytes() + sizeof(rgn::WorkBudget);
 constexpr std::size_t reanchorBytes = sizeof(rgn::WorkBudget);
 jobject optionalDouble(JNIEnv& env, std::optional<double> value) {
     const auto type = checked(env, env.FindClass("java/util/OptionalDouble"));
@@ -342,8 +342,9 @@ Java_rgn_internal_jni_navigation_session_NativeSession_updateValue(JNIEnv* env,
             anchor = rgn::SearchState{std::bit_cast<std::uint64_t>(id)};
         }
         const auto next = movement::readRevision(*env, request);
-        const auto result = anchor ? owner.value->update(snapshot, batch, *anchor, next, *work)
-                                   : owner.value->update(snapshot, batch, next, *work);
+        const auto interface = movement::shareWorld(snapshot);
+        const auto result = anchor ? owner.value->update(interface, batch, *anchor, next, *work)
+                                   : owner.value->update(interface, batch, next, *work);
         // A committed native episode retains this exact grant even if later
         // preparation fails. Adopt before allocating/publishing any Java result.
         // Old owners stay alive until native update stops borrowing them.

@@ -121,7 +121,7 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_session_NativeSession
                 const auto first = rgn::sampleMovement(*pending->model(),
                                                        pending->candidate(),
                                                        pending->begin(),
-                                                       *owner.live,
+                                                       owner.live->value(),
                                                        cap,
                                                        work,
                                                        memory);
@@ -130,7 +130,7 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_session_NativeSession
                     const auto last = rgn::sampleMovement(*pending->model(),
                                                           pending->candidate(),
                                                           pending->end(),
-                                                          *owner.live,
+                                                          owner.live->value(),
                                                           cap,
                                                           work,
                                                           memory);

@@ -3,7 +3,7 @@
 #include "session/session.h"
 #include "../motion/smoothing/registry.h"
 #include "../movement/values.h"
-#include "../support/sequence.h"
+#include "detail/permissions.h"
 #include "rgn_internal_jni_navigation_plan_NativePlan.h"
 #include "rgn_internal_jni_navigation_session_NativeSession.h"
 
@@ -74,66 +74,28 @@ jobject smooth(JNIEnv& env, Owner& owner, jobject registry, jobject input) {
         else if (!sequence)
             fail(rgn::NavigationIssue::invalidInput, rgn::MovementStatus::invalidInput);
         else {
-            const auto modelsInput = values.object("modelPhases", "Ljava/util/List;");
-            const auto fixedInput = values.object("fixedJunctions", "Ljava/util/List;");
-            Sequence list(env);
-            const auto modelsCount = list.count(modelsInput), fixedCount = list.count(fixedInput);
-            if (modelsCount < 0 || fixedCount < 0)
-                fail(rgn::NavigationIssue::invalidInput, rgn::MovementStatus::invalidInput);
-            else if (static_cast<std::size_t>(modelsCount) > settings->maximumModels
-                     || static_cast<std::size_t>(fixedCount) > settings->maximumFixedJunctions)
-                fail(rgn::NavigationIssue::memoryLimit, rgn::MovementStatus::memoryLimit);
-            else if (!work.consume(static_cast<std::uint64_t>(modelsCount) + fixedCount))
-                fail(rgn::NavigationIssue::workLimit, rgn::MovementStatus::workLimit);
-            else {
-                // M selected models/F boundaries: O(M+F) conversion, exact
-                // temporary PMR payload; no graph/trajectory or Java roots copied.
-                // Tree/host/VM/allocator costs are outside this explicit input cap.
-                std::pmr::vector<std::shared_ptr<const rgn::MovementModel>> models(&memory);
-                std::pmr::vector<std::size_t> fixed(&memory);
-                models.reserve(modelsCount);
-                fixed.reserve(fixedCount);
-                const auto type = checked(env, env.FindClass("java/lang/Long"));
-                const auto unbox = checked(env, env.GetMethodID(type, "longValue", "()J"));
-                bool valid = true;
-                const auto index = [&](jobject source, jint i) {
-                    LocalFrame frame(env, 16);
-                    if (!frame.valid())
-                        throw JavaException{};
-                    const auto item = list.at(source, i);
-                    requireInstance(env, item, type);
-                    const auto value = env.CallLongMethod(item, unbox);
-                    pending(env);
-                    return size(value);
-                };
-                for (jint i = 0; i < modelsCount; ++i) {
-                    const auto position = index(modelsInput, i);
-                    if (position >= sequence->phases().size()) {
-                        valid = false;
-                        break;
-                    }
-                    models.push_back(sequence->phases()[position].model);
-                }
-                for (jint i = 0; i < fixedCount; ++i)
-                    fixed.push_back(index(fixedInput, i));
-                env.DeleteLocalRef(type);
-                if (!valid)
-                    fail(rgn::NavigationIssue::invalidInput, rgn::MovementStatus::invalidInput);
-                else
-                    result = owner.value->smooth(
-                        passes.value,
-                        {movement::readRevision(
-                             env, values.object("permissions", "Lrgn/support/Revision;")),
-                         models,
-                         fixed,
-                         movement::readRevision(
-                             env, values.object("sequence", "Lrgn/support/Revision;")),
-                         values.flag("allowReshape")},
-                        movement::readRevision(env,
-                                               values.object("output", "Lrgn/support/Revision;")),
-                        work);
-            }
+            const auto permitted =
+                detail::readPermissions(env,
+                                        *sequence,
+                                        values.object("modelPhases", "Ljava/util/List;"),
+                                        values.object("fixedJunctions", "Ljava/util/List;"),
+                                        settings->maximumModels,
+                                        settings->maximumFixedJunctions,
+                                        work,
+                                        memory);
+            result = owner.value->smooth(
+                passes.value,
+                {movement::readRevision(env,
+                                        values.object("permissions", "Lrgn/support/Revision;")),
+                 permitted.models,
+                 permitted.fixed,
+                 movement::readRevision(env, values.object("sequence", "Lrgn/support/Revision;")),
+                 values.flag("allowReshape")},
+                movement::readRevision(env, values.object("output", "Lrgn/support/Revision;")),
+                work);
         }
+    } catch (const detail::PermissionRefusal& error) {
+        fail(error.issue, error.detail);
     } catch (const rgn::QuotaResource::LimitExceeded&) {
         fail(rgn::NavigationIssue::memoryLimit, rgn::MovementStatus::memoryLimit);
     } catch (const std::bad_alloc&) {

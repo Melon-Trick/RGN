@@ -1,9 +1,26 @@
-<!-- Scope courant T172 P46 : audit World et suivi physique JNI -->
-Auditer capacites/propriete du World actuel, steering/following worlds et sources
-d'observation, puis terminaux follow et grants conserves. Inscrire la decision
-sourcée dans objectif.md et fixer cinq categories/regressions directes AVANT
-execution. Aucune nouvelle campagne par cet audit ; rgn_java/arbres/classes
-reutilises, pas de noyau/Studio/Paper ou SDK/archive/exe natif nouveau.
+<!-- Scope qualifie T172 P46 : World et suivi physique JNI -->
+Avant execution : testJniFollowing{Composition,Contracts,Ownership,Resources,Consumers}Java.
+Suivi lineaire/custom et programme a acquisition de branche selectionnee, vraie
+session/permissions/autorite/grant ; monde ordinaire vs capacites explicites,
+snapshots observes et checks continus d'un corps a orientation constante,
+versions/refus/cause originale, scopes expires et captures fermees, budgets
+input/source/control/work, vrais begin/advance/receipts/arrivee ou interruption.
+La fixture refuse les rotations qu'elle ne sait pas certifier ; aucune preuve
+generale de sweep tournant ni qualification coasting/boundary deduite.
+Regressions directes : cinq testJniSession...Java, cinq testJniExecution...Java,
+cinq testJniModelOwners{Creation,Captures,Physics,Resources,Diagnostics}Java
+(World polymorphe, preparation et sampling sous le meme proprietaire).
+Ajouter les cinq testJniSmoothing...Java avant execution : le lecteur de
+permissions phases/jonctions est commun, sans changement des calculs natifs.
+Windows puis Linux, javac -h sequentiel, rgn_java seul, kernel/arbres/classes
+reutilises, generateFfm/configureNative kernel exclus, -Xcheck:jni, format/naming
+CPP et Java format/tokens/idempotence/imports. Aucun SDK/archive/exe natif nouveau.
+Resultat : 50/50 categories distinctes, 25 par OS ; refus apres deplacement sur
+une vraie jonction editable, causes/frames/quotas/receipts conserves. CPP 651
+propres ; naming 16 TU/85 fichiers, zero diagnostic, modifies non parses [],
+566 hors scope ; huit Java format/tokens/idempotence/imports. Commandes et
+limites : docs/build.md#jni-following-world. Terminal statique et consumers
+coasting/boundary restent ouverts ; aucune qualification generale deduite.
 
 <!-- Scope qualifie T172 P46 : registre steering JNI et consumers profil -->
 Avant execution : testJniSteering{Composition,Contracts,Ownership,Resources,Consumers}Java.

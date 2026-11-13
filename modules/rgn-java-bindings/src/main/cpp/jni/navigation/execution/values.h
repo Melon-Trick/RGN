@@ -10,5 +10,9 @@ jobject result(JNIEnv&,
                const SessionPeer&,
                const std::optional<rgn::ExecutionUpdate>&,
                const rgn::MovementCommand* = nullptr);
-jobject admission(JNIEnv&, const SessionPeer&, const rgn::NavigationAdmission&, std::uint64_t);
+jobject admission(JNIEnv&,
+                  const SessionPeer&,
+                  const rgn::NavigationAdmission&,
+                  std::uint64_t,
+                  bool acknowledgeCause = true);
 }

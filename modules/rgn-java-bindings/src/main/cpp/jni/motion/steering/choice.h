@@ -18,4 +18,5 @@ struct ChoicePeer {
     rgn::SteeringChoice value;
     ChoiceFacts facts;
 };
+jobject recipeAxesValue(JNIEnv&, const rgn::SteeringRecipe&);
 }

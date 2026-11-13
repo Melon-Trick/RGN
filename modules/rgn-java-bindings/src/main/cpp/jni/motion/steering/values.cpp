@@ -148,6 +148,12 @@ jobject drive(JNIEnv& env, const rgn::SteeringDriveTarget& source) {
         source);
 }
 }
+rgn::SteeringFacingObservation readFacing(JNIEnv& env, jobject value) {
+    return facing(env, value);
+}
+jobject facingValue(JNIEnv& env, const rgn::SteeringFacingObservation& value) {
+    return facing(env, value);
+}
 std::size_t amount(jlong value) {
     if (value < 0 || static_cast<std::uint64_t>(value) > std::numeric_limits<std::size_t>::max())
         throw std::invalid_argument("Invalid steering amount");
@@ -161,6 +167,16 @@ jobject detailValue(JNIEnv& env, Kind value) {
                      "rgn/internal/jni/motion/steering/NativeRegistry$Detail",
                      statuses.at(static_cast<std::size_t>(value)).detail,
                      "Lrgn/internal/jni/motion/steering/NativeRegistry$Detail;");
+}
+Kind readDetail(JNIEnv& env, jobject value) {
+    for (std::size_t i = 0; i < statuses.size(); ++i)
+        if (enumMatches(env,
+                        value,
+                        "rgn/internal/jni/motion/steering/NativeRegistry$Detail",
+                        statuses[i].detail,
+                        "Lrgn/internal/jni/motion/steering/NativeRegistry$Detail;"))
+            return static_cast<Kind>(i);
+    throw Refusal{Kind::invalidInput};
 }
 Kind callbackStatus(JNIEnv& env, jobject status, jobject issue) {
     required(env, status);
@@ -253,6 +269,12 @@ rgn::SteeringTarget Reader::target(jobject input,
                    : rgn::SteeringTargetTimeModel::instantaneous};
     }
     return {vector(env_, v, "position"), motion ? &*motion : nullptr};
+}
+rgn::SteeringTargetObservation Reader::targetObservation(jobject source) {
+    required(env_, source);
+    std::optional<rgn::SteeringTargetMotion> motion;
+    const auto value = target(source, motion);
+    return {value.position, motion};
 }
 std::span<const rgn::SteeringTerm> Reader::terms(jobject source, std::size_t maximum) {
     Sequence list(env_);

@@ -64,6 +64,10 @@ public final class NativeMovementCallbacks extends NativeCallback {
     private static OrientedFollowing.PoseSampler worldPoseProvider(MovementWorld world) {
         return world.poseSampler();
     }
+    private static NativeWorldBindings.Definition worldCapabilities(MovementWorld world) {
+        return world instanceof NativeWorldBindings.Provider provider ? provider.capabilities()
+                                                                      : null;
+    }
     private static OrientedFollowing.PoseSample worldPose(OrientedFollowing.PoseSampler sampler,
                                                           Revision model, Request request,
                                                           double time, long work) {

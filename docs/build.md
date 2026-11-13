@@ -16817,3 +16817,52 @@ SteeringFollowingWorld. Suivi et admission physique via ces capacités restent
 de faisabilité. Acquisition publique par ObservationSource, évitement/coordination,
 registres de recherche custom et factories/DSL publics restent ouverts. JNI2/C25
 additifs, P46 ouvert, backlog global **17/22** ; pas de SDK JNI complet annoncé.
+
+<a id="jni-following-world"></a>
+## Monde capable et suivi de session JNI
+
+T172/P46, 13 novembre 2026. [Contrat, alternatives et trois travaux primaires](architecture.md#jni-following-world).
+**50/50 catégories distinctes passent**, 25 par OS sous JDK25/-Xcheck:jni.
+Cinq catégories Following (composition, contracts, ownership, resources, consumers),
+quinze régressions Session/Execution/ModelOwners, puis cinq Smoothing après
+centralisation du lecteur de permissions. Les rejeux ciblés ne sont pas ajoutés
+au compteur. Ce périmètre ne qualifie pas tout le SDK.
+
+Le banc suit réellement trois phases avec le même owner, les modèles du catalogue
+et les commandes/reçus appliqués par ExecutionDriver. Registre intégré puis custom
+retenu après fermeture, programme acquis sur sa seule branche choisie et snapshot
+lié par la vraie recette. Monde ordinaire et steering-only refusés pour le suivi
+orienté ; monde explicitement capable observé/résolu/vérifié. Sa fixture certifie
+l'enveloppe continue d'un cuboïde à orientation constante et refuse une rotation
+qu'elle ne sait pas vérifier ; elle ne remplace pas un sweep orienté général.
+
+Les refus surviennent aussi après le premier déplacement, à la prochaine jonction
+éditable : obstacle, snapshot/epoch/frame périmés, cause hôte originale et overdraw
+ignoré. Grant réel conservé, interruption appliquée et libération observée ; pas
+de faux reçu ou remise à zéro du crédit. Les premiers scénarios à deux phases
+n'avaient plus de jonction éditable après begin : fixture étendue à trois phases,
+sans modifier la cadence native. Facing indépendant avec translation adaptative
+et clé native face-target corrigés dans la fixture, sans relâcher le contrat.
+Caps work/input/control, source zéro refusée avant callback/effet, fermeture des
+façades capturées, réentrance/Thread virtuel et scopes/segments expirés vérifiés.
+
+Commandes : `:rgn-java-bindings:testJni{Following,Smoothing,Session,Execution}{Composition,Contracts,Ownership,Resources,Consumers}Java`
+et `:rgn-java-bindings:testJniModelOwners{Creation,Captures,Physics,Resources,Diagnostics}Java`.
+Options `--offline --console=plain --continue '-Prgn.jobs=2'`, exclusions
+`-x :rgn-java-bindings:generateFfm -x :rgn-kernel:configureNative`. Linux ajoute
+`--no-daemon --project-cache-dir build/gradle/root/cache`. Les corrections de
+fixture seules utilisent javac/JVM directe avec classes/JAR/bibliothèque conservés.
+Headers JNI générés Windows puis Linux séquentiellement ; rgn_java seul. Aucun
+nouvel SDK/arbre/archive/profil/exécutable de test natif ou writer runtime.
+
+Qualité : clang-format22.1.8 write/check, **651** fichiers propres ; huit Java
+format/tokens/idempotence/imports. Naming sur **16 TU**, **85 fichiers parsés**,
+zéro diagnostic, **modifiés non parsés []**, **566** autres hors scope, à partir
+des commandes CMake Linux et headers JNI finaux. Base de scope réutilisée, rapport
+JSON consommé en mémoire. Pas de nouvelle mesure CPU/RSS ; steering.txt utilisateur,
+licences, worktrees et deux stashes préservés.
+
+Limites : terminal statique, consumers coasting/boundary et sweeps tournants hôtes
+encore ouverts, ainsi que évitement/coordination, recherche custom et factories/DSL
+publics. Les préférences ne sont pas une autorisation de mouvement. JNI2/C25
+additifs, P46 ouvert et total global **17/22**.

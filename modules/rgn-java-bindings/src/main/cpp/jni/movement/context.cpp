@@ -28,8 +28,9 @@ MovementStatus resourceStatus(ResourceFailure value) noexcept {
 }
 ModelScope::ModelScope(rgn::WorkContext& context,
                        rgn::MovementWorld* world,
-                       const rgn::MovementCandidate* candidate)
-    : query_(context), world_(world), candidate_(candidate),
+                       const rgn::MovementCandidate* candidate,
+                       const rgn::MovementModel* model)
+    : query_(context), world_(world), candidate_(candidate), model_(model),
       previous_(std::exchange(activeModel, this)) {}
 ModelScope::~ModelScope() {
     activeModel = previous_;

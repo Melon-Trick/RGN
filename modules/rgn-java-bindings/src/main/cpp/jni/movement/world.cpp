@@ -4,9 +4,105 @@
 #include "values.h"
 #include "../geometry/values.h"
 #include <bit>
+#include <algorithm>
 
 namespace rgn_java::jni::movement {
 using rgn::MovementStatus;
+namespace {
+template <class Contract>
+class Adapter : public Contract {
+public:
+    explicit Adapter(World& owner) : owner_(owner) {}
+    rgn::SourceRevision revision() const noexcept override {
+        return owner_.revision();
+    }
+    rgn::Vec3 gravity() const noexcept override {
+        return owner_.gravity();
+    }
+    rgn::MovementPoseSample samplePose(rgn::SourceRevision model,
+                                       const rgn::MovementRequest& request,
+                                       double time,
+                                       rgn::WorkContext& work) override {
+        return owner_.samplePose(model, request, time, work);
+    }
+    rgn::MovementBodyCheck validate(const rgn::MovementCandidate& candidate,
+                                    rgn::MovementTrajectory& trajectory,
+                                    rgn::WorkContext& work) override {
+        return owner_.validate(candidate, trajectory, work);
+    }
+
+protected:
+    World& owner_;
+};
+template <class Contract>
+class SteeringAdapter : public Adapter<Contract> {
+public:
+    using Adapter<Contract>::Adapter;
+    rgn::SourceRevision steeringFrame() const noexcept override {
+        const auto frame = this->owner_.capabilities()->frame();
+        if (!frame.identity || !frame.revision)
+            this->owner_.accept(MovementStatus::invalidInput);
+        return frame;
+    }
+    rgn::MovementEndpointResult resolveSteering(const rgn::SteeringLocomotionInput& input,
+                                                rgn::WorkContext& context) override {
+        auto result = this->owner_.capabilities()->resolve(input, nullptr, context);
+        result.status = this->owner_.accept(result.status);
+        return result;
+    }
+    rgn::MovementBodyCheck validateSteering(const rgn::SteeringLocomotionInput& input,
+                                            const rgn::MovementCandidate& candidate,
+                                            rgn::MovementTrajectory& trajectory,
+                                            rgn::WorkContext& work) override {
+        return this->owner_.accept(
+            this->owner_.capabilities()->validate(input, candidate, trajectory, work, false));
+    }
+    rgn::MovementEndpointResult resolveCoasting(const rgn::SteeringLocomotionInput& input,
+                                                const rgn::MovementModel& model,
+                                                rgn::WorkContext& context) override {
+        auto result = this->owner_.capabilities()->resolve(input, &model, context);
+        result.status = this->owner_.accept(result.status);
+        return result;
+    }
+    rgn::MovementBodyCheck validateCoasting(const rgn::SteeringLocomotionInput& input,
+                                            const rgn::MovementCandidate& candidate,
+                                            rgn::MovementTrajectory& trajectory,
+                                            rgn::WorkContext& work) override {
+        return this->owner_.accept(
+            this->owner_.capabilities()->validate(input, candidate, trajectory, work, true));
+    }
+    rgn::MovementStatus validateSteeringBoundary(const rgn::SteeringLocomotionInput& input,
+                                                 const rgn::MovementCandidate& candidate,
+                                                 rgn::MovementTrajectory& trajectory,
+                                                 rgn::SourceRevision permit,
+                                                 rgn::WorkContext& context) override {
+        return this->owner_.accept(
+            this->owner_.capabilities()->boundary(input, candidate, trajectory, permit, context));
+    }
+};
+class FollowingAdapter final : public SteeringAdapter<rgn::SteeringFollowingWorld> {
+public:
+    using SteeringAdapter::SteeringAdapter;
+    rgn::PathSteeringObservationResult observeSteering(const rgn::MovementObservation& observed,
+                                                       rgn::WorkContext& work) override {
+        auto result = owner_.capabilities()->observe(observed, work);
+        result.status = owner_.accept(result.status);
+        return result;
+    }
+};
+}
+World::~World() = default;
+std::size_t World::controlBytes() noexcept {
+    return sizeof(World)
+           + std::max({sizeof(Adapter<rgn::MovementWorld>),
+                       sizeof(SteeringAdapter<rgn::SteeringMovementWorld>),
+                       sizeof(FollowingAdapter)});
+}
+std::shared_ptr<rgn::MovementWorld> shareWorld(const std::shared_ptr<World>& world) {
+    // O(1) alias ownership: the same callbacks/observers pin the exact interface.
+    // No geometry/host copies, second world state or callbacks during retirement.
+    return {world, &world->value()};
+}
 World::World(JNIEnv& env, jobject value) : dispatch_(env, value) {
     metadata_ =
         dispatch_.method(env,
@@ -33,6 +129,25 @@ World::World(JNIEnv& env, jobject value) : dispatch_(env, value) {
         });
     if (selected)
         pose_.emplace(std::move(*selected));
+    const auto capabilities = dispatch_.method(
+        env,
+        "worldCapabilities",
+        "(Lrgn/movement/MovementWorld;)Lrgn/internal/jni/movement/NativeWorldBindings$Definition;");
+    auto definition = dispatch_.call(
+        std::optional<GlobalReference>{}, [&](JNIEnv& current, jclass type, jobject callback) {
+            const auto object = current.CallStaticObjectMethod(type, capabilities, callback);
+            pending(current);
+            return object ? std::optional<GlobalReference>{std::in_place, current, object}
+                          : std::nullopt;
+        });
+    if (definition)
+        capabilities_.emplace(env, definition->get());
+    if (!capabilities_)
+        value_ = std::make_unique<Adapter<rgn::MovementWorld>>(*this);
+    else if (capabilities_->following())
+        value_ = std::make_unique<FollowingAdapter>(*this);
+    else
+        value_ = std::make_unique<SteeringAdapter<rgn::SteeringMovementWorld>>(*this);
 }
 void World::reset() noexcept {
     failure_ = MovementStatus::ready;

@@ -13,11 +13,14 @@ struct Refusal {
 std::size_t amount(jlong);
 const char* statusName(rgn::SteeringStatus);
 jobject detailValue(JNIEnv&, rgn::SteeringStatus);
+rgn::SteeringStatus readDetail(JNIEnv&, jobject);
 rgn::SteeringStatus callbackStatus(JNIEnv&, jobject, jobject);
 rgn::SteeringEpoch readEpoch(JNIEnv&, jobject);
 jobject epochValue(JNIEnv&, const rgn::SteeringEpoch&);
 jobject numberValue(JNIEnv&, std::optional<double>);
 jobject inputValue(JNIEnv&, const rgn::SteeringInput&);
+rgn::SteeringFacingObservation readFacing(JNIEnv&, jobject);
+jobject facingValue(JNIEnv&, const rgn::SteeringFacingObservation&);
 std::size_t inputBytes(const rgn::SteeringInput&, const rgn::SteeringSettings&) noexcept;
 struct CompositionData {
     rgn::SteeringComposition value{};
@@ -32,6 +35,7 @@ class Reader {
 public:
     Reader(JNIEnv&, rgn::WorkBudget&, std::pmr::memory_resource&, std::size_t keys);
     void composition(jobject, CompositionData&);
+    rgn::SteeringTargetObservation targetObservation(jobject);
     std::span<const rgn::SteeringTerm> terms(jobject, std::size_t maximum);
 
 private:

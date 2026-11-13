@@ -373,6 +373,9 @@ jobject read(JNIEnv& env, Kind kind, std::uint64_t work, jobject snapshot = null
                      static_cast<jlong>(work));
 }
 }
+jobject recipeAxesValue(JNIEnv& env, const rgn::SteeringRecipe& value) {
+    return axes(env, value);
+}
 jobject captureChoice(JNIEnv& env,
                       const std::optional<rgn::SteeringChoice>& value,
                       std::size_t maximumHandleBytes) {

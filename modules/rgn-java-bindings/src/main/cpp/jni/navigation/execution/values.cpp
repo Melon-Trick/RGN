@@ -194,7 +194,8 @@ jobject result(JNIEnv& env,
 jobject admission(JNIEnv& env,
                   const SessionPeer& owner,
                   const rgn::NavigationAdmission& value,
-                  std::uint64_t work) {
+                  std::uint64_t work,
+                  bool acknowledgeCause) {
     reserveLocals(env);
     constexpr std::array phases{"READY", "NOT_READY", "AUTHORITY_UNRESOLVED", "REFUSED"};
     const auto native = owner.value->execution();
@@ -223,7 +224,8 @@ jobject admission(JNIEnv& env,
         static_cast<jlong>(sizeof(rgn::WorkBudget)),
         optional(env, facts),
         optional(env, Call::current()->cause()));
-    Call::current()->resultOwnsCause(Call::current()->cause());
+    if (acknowledgeCause)
+        Call::current()->resultOwnsCause(Call::current()->cause());
     return output;
 }
 }

@@ -33,7 +33,7 @@ JNIEXPORT void JNICALL Java_rgn_internal_jni_navigation_context_NativeAgentReque
         // The setter captures the exact World immediately. Keep the previous owner
         // until both references agree; no source Java facade or callback-root list.
         const auto previous = peer.current;
-        peer.value.in(world);
+        peer.value.in(movement::shareWorld(world));
         peer.current = std::move(world);
         return true;
     });
@@ -46,7 +46,7 @@ JNIEXPORT void JNICALL Java_rgn_internal_jni_navigation_context_NativeAgentReque
             return false;
         auto& peer = navigation::requestPeer(handle);
         const auto previous = peer.snapshot;
-        peer.value.planning(world);
+        peer.value.planning(movement::shareWorld(world));
         peer.snapshot = std::move(world);
         return true;
     });

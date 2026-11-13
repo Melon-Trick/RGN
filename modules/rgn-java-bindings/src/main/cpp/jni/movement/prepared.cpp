@@ -15,6 +15,9 @@ struct PreparedPeer {
     PreparedPeer(JNIEnv& env, jobject callback, std::shared_ptr<const rgn::MovementModel> value)
         : model(std::move(value)), world(env, callback) {}
 };
+std::size_t preparedBytes() noexcept {
+    return sizeof(PreparedPeer) + World::controlBytes() - sizeof(World);
+}
 std::size_t size(jlong value) {
     if (value < 0)
         throw std::invalid_argument("Negative native preparation quota");
@@ -43,7 +46,7 @@ jobject report(JNIEnv& env,
         optional(env, value.candidate ? candidate(env, *value.candidate) : nullptr),
         optional(env, check ? bodyCheck(env, *check) : nullptr),
         statistics(env, value.statistics),
-        static_cast<jlong>(sizeof(PreparedPeer)),
+        static_cast<jlong>(preparedBytes()),
         jlong{0});
 }
 jobject result(JNIEnv& env,
@@ -93,7 +96,7 @@ Java_rgn_internal_jni_movement_NativePrepared_prepareValue(JNIEnv* env,
         const auto scratch = movement::size(bounded.wide("scratchBytes"));
         rgn::WorkBudget work(movement::size(bounded.wide("work")));
         rgn::MovementPreparation failed{MovementStatus::memoryLimit, {}, {}, {}};
-        if (maximumHandle < sizeof(movement::PreparedPeer))
+        if (maximumHandle < movement::preparedBytes())
             return movement::result(*env, failed, {});
         const auto source =
             readPeer<movement::ModelPeer>(*env, model, "rgn/internal/jni/movement/NativeModel")
@@ -104,7 +107,7 @@ Java_rgn_internal_jni_movement_NativePrepared_prepareValue(JNIEnv* env,
             peer->preparation =
                 rgn::prepareMovement(*peer->model,
                                      movement::readRequest(*env, request),
-                                     peer->world,
+                                     peer->world.value(),
                                      rgn::MovementChecks(scratch,
                                                          configured.number("positionError"),
                                                          configured.number("velocityError")),
@@ -146,7 +149,7 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_movement_NativePrepared_sampleVa
         auto result = rgn::sampleMovement(*peer.model,
                                           *peer.preparation.candidate,
                                           elapsed,
-                                          peer.world,
+                                          peer.world.value(),
                                           movement::size(maximumScratch),
                                           work,
                                           *std::pmr::new_delete_resource());

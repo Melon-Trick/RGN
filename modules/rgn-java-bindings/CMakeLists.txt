@@ -33,6 +33,9 @@ add_library(rgn_java_jni OBJECT
     src/main/cpp/jni/navigation/context/context.cpp src/main/cpp/jni/navigation/context/agent.cpp
     src/main/cpp/jni/navigation/plan/plan.cpp
     src/main/cpp/jni/navigation/smoothing.cpp
+    src/main/cpp/jni/navigation/detail/permissions.cpp
+    src/main/cpp/jni/navigation/following/program_source.cpp
+    src/main/cpp/jni/navigation/following/session.cpp
     src/main/cpp/jni/navigation/search/changes.cpp
     src/main/cpp/jni/navigation/session/session.cpp
     src/main/cpp/jni/navigation/session/execution.cpp
@@ -42,6 +45,7 @@ add_library(rgn_java_jni OBJECT
     src/main/cpp/jni/movement/values.cpp src/main/cpp/jni/movement/context.cpp
     src/main/cpp/jni/movement/callbacks.cpp src/main/cpp/jni/movement/model.cpp
     src/main/cpp/jni/movement/world.cpp src/main/cpp/jni/movement/trajectory.cpp
+    src/main/cpp/jni/movement/world_capabilities.cpp src/main/cpp/jni/movement/model_view.cpp
     src/main/cpp/jni/movement/prepared.cpp
     src/main/cpp/jni/movement/engagement.cpp
     src/main/cpp/jni/movement/catalogue/catalogue.cpp
