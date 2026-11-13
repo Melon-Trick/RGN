@@ -9515,3 +9515,80 @@ Trois travaux primaires reconsultés le 13 novembre 2026 :
 (ownership partagé) et [C++ Core Guidelines RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii)
 (durées de vie/ressources explicites). Ils motivent ce raccord de propriété et
 d'emprunts ; aucun calcul d'algorithme ne change. [Qualification ciblée](build.md#jni-smoothing).
+
+<a id="jni-steering-registry"></a>
+## Registre de steering JNI et consommateurs de profils
+
+T172/P46, U04/U05/U06/U07/U14/U25. NativeRegistry possède un shared_ptr du vrai
+SteeringRegistry et de son setup borné. share partage cette même instance, ses
+counters, ses limites et son travail consommé ; fermer une façade ne retire pas
+les stratégies retenues par une autre. Aucun historique d'agent, autorité ou
+certificat de collision n'est créé. L'owner reste confiné à sa Thread Java ; ce
+partage ne rend pas concurrent un registre C++ ou ses extensions hôtes.
+
+Les six axes natifs sont conservés : linear/radial/tangential/angular/normal/drive.
+Une fermeture native retient un CallbackDispatch portant calculateur et éventuel
+validateur, sans liste de racines Java ou prêt C. Le noyau appelle aussi le
+validateur pour une contribution de poids nul. Aucune clé n'est remplacée ni
+aucun axe coercé. Les calculs restent dans les fichiers algorithms/ existants.
+
+Setup borne N extensions, K octets UTF-8 et des descripteurs logiques string/
+function/dispatch. Noeuds d'arbre, allocations standard de fermeture/contrôle,
+VM et payload hôte restent distincts ; N/K bornent leur croissance. Conversion
+et contrôles ont leurs caps explicites. Les tailles handleBytes/controlBytes
+sont les contrôles requis par l'opération : create requiert peer + State ; share
+requiert seulement peer, pas un nouveau State. Ces tailles ne sont pas du RSS
+et les counters de setup partagé ne se somment pas entre façades.
+
+Le callback reçoit tous les blocs SteeringInput : état/support/hostState, cible
+et mouvement versionné, epoch/intervalle, plans et axes normalisés, facing,
+forecast, attitude/rate, drive variant, rayon/ellipse/frame et lead. Les réglages
+proviennent du même convertisseur que les profils. Les records Java sont des
+copies possédées ; Context et segments natifs expirent à la fin du callback.
+QueryScope/NativeQueryContext fournissent le vrai crédit et scratch, sans nouveau
+grant, JNIEnv retenu ou callback au cleanup. Un dépassement ignoré reste effectif.
+Le refus technique de scratch ne devient pas une fausse cause hôte ; une vraie
+exception hôte survenant après ce refus reste conservée indépendamment.
+
+N termes/K clés : conversion O(N+K) temps/payload, avec noeuds de chaînes stables
+dans la même PMR pour éviter une invalidation par déplacement SSO. Les blocs
+optionnels des compositions sont locaux à l'appel et gardent leurs vues valides.
+Les collections effacées sont vérifiées avant accès JNI spécialisé. Le cap des
+snapshots callback compte les layouts natifs visités, pas les tailles d'objets VM.
+Les settings du DTO de composition doivent correspondre aux settings explicites
+de l'évaluation/profil ; une divergence est refusée, jamais silencieusement ignorée.
+
+evaluate/compose appellent les vrais services du registre. steer/composeSteering
+configurent le même NavigationBuilder avec la vraie configuration NativeProfile,
+sa provenance et son choix possédé ; aucun builder Java concurrent. Une recette
+n'est pas reconstruite depuis son inspection. Un programme reste impossible à
+contourner avec des termes pondérés. Sa table d'observations vérifie sa taille,
+mais seul l'input sélectionné est lu, via SteeringProgramQuery et le vrai bind.
+L'adaptateur de table reste local, avec caps de conversion et grant commun ;
+aucune conversion préalable des branches inactives ou tentative de fallback.
+
+Le résultat conserve les 29 SteeringStatus natifs dans Detail, y compris ceux
+que l'ancien Steering.Issue ne sait pas exprimer. Une combinaison callback
+OTHER/MISSING_DATA ne fabrique pas un diagnostic formation. Vecteurs, translation
+passive, limite terminale, branche, configuration/epoch et première cause sont
+copiés avant acquittement dans Call. Les statistiques natives work/peakBytes sont
+distinctes des compteurs wrapper incluant conversion/dispatch ; elles sont
+absentes lorsque le wrapper refuse avant l'appel natif. Pas de zéro présenté
+comme mesure d'une étape qui n'a pas eu lieu.
+
+Alternatives écartées : runtime Java de modes, wrapper C/FFM, réduction à Vec3,
+omission des validateurs/options, root table par consumer, copie de registre par
+agent, remise à zéro des caps sur share, lecture de toutes les branches ou
+substitution de stratégies après refus. Trois travaux primaires reconsultés le
+13 novembre 2026 : [Oracle JNI design](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+(références, threads, exceptions), [draft ISO shared_ptr](https://eel.is/c++draft/util.smartptr.shared)
+(ownership partagé) et [C++ Core Guidelines RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii)
+(ressources/emprunts). Ils motivent le raccord ; aucun algorithme n'est modifié.
+
+Limites : les préférences ne prouvent pas la faisabilité physique. World JNI
+implémente encore MovementWorld ; les capacités SteeringMovementWorld /
+SteeringFollowingWorld, le suivi/admission sur la même session et l'acquisition
+publique par ObservationSource restent à raccorder. Factories/DSL publics,
+évitement/coordination et registres de recherche custom restent ouverts.
+JNI2/C25 sont additifs ; cette tranche interne n'est pas un SDK JNI achevé.
+[Qualification ciblée](build.md#jni-steering-registry).

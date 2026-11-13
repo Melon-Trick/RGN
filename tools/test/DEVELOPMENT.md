@@ -1,9 +1,26 @@
-<!-- Scope courant T172 P46 : audit steering JNI et suivi -->
-Auditer proprietaire SteeringRegistry, extensions/validateurs et evaluations,
-puis consumers du meme builder et contrats/capacites reelles du suivi.
-Fixer decision et trois sources dans objectif.md, puis cinq categories exactes
-et regressions directes AVANT execution. Aucune campagne nouvelle par cet audit,
-pas de noyau/Studio/Paper ou SDK/archive/exe natif nouveau. Reutiliser produits/outils.
+<!-- Scope qualifie T172 P46 : registre steering JNI et consumers profil -->
+Avant execution : testJniSteering{Composition,Contracts,Ownership,Resources,Consumers}Java.
+Vrais modes/registre/validateurs six axes, snapshot integral des options,
+UTF8 opaque et termes 2D/3D, branche programme seule lue, builder profile et
+provenance/captures fermees. Refus de types/axes/versions/reglages, causes originales,
+Thread virtuel/reentrance/vues expirees, controles/setup/work/PMR/callback caps.
+Regressions directes : cinq testJniProfile...Java et cinq testJniChoice...Java
+(memes cinq suffixes ; convertisseurs de configuration et choices partages).
+Windows puis Linux, javac -h sequentiel ; rgn_java seul et kernel/arbres/classes
+reutilises, --offline --console=plain --continue '-Prgn.jobs=2', -x generateFfm
+et -x :rgn-kernel:configureNative. JNI2/C25 additifs, -Xcheck:jni, CPP write/check
+et naming cible, Java format/tokens/idempotence/imports. Pas de campagne globale,
+noyau/Studio/Paper, SDK/archive/exe natif nouveau ou qualification de suivi deduite.
+Complement de completude des diagnostics : statistiques natives work/peakBytes
+distinctes des compteurs wrapper, absence avant entree native ; sharing sans
+renouveler caps/counters de setup. Apres ajout au DTO interne nouveau, rejouer
+seulement SteeringComposition/SteeringResources sur chaque OS, javac -h/relink
+rgn_java avant JVM, autres categories deja passees et aucun changement de calcul.
+Resultat : 30/30 categories distinctes, quinze par OS, plus complement de deux
+categories deja comptees repassees sur chaque OS. Fixtures corrigees sans
+affaiblissement des axes/conditions ; 643 CPP propres, naming six TU / 60 fichiers,
+zero diagnostic, modifies non parses [], 583 hors scope ; trois Java format/
+tokens/idempotence/imports. Preuves : docs/build.md#jni-steering-registry.
 
 <!-- Scope qualifie T172 P46 : smoothing JNI -->
 Avant execution : testJniSmoothing{Composition,Contracts,Ownership,Resources,Consumers}Java.

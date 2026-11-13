@@ -42,7 +42,10 @@ et les connecteurs physiques existants ; 30/30 catégories ciblées passent avec
 ses régressions directes. Le [smoothing JNI](docs/architecture.md#jni-smoothing)
 raccorde maintenant registre, passes intégrées/custom et publication physique
 aux mêmes plans/sessions. Sa qualification ciblée figure dans [docs/build.md](docs/build.md#jni-smoothing).
-Suivi, registres de recherche custom et basculement du DSL public restent requis.
+Le [registre de steering JNI](docs/architecture.md#jni-steering-registry) et ses
+consommateurs de profils raccordent les six axes, validateurs et programmes natifs,
+avec snapshots complets et quotas partagés. Suivi physique, registres de recherche
+custom et basculement du DSL public restent requis.
 Les autres familles restent FFM/ABI25 dans la même bibliothèque ; cette refonte
 ne constitue pas encore un SDK JNI complet.
 La cible est une API de builders C++ haut niveau : l'hôte décrit corps,

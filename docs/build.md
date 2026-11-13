@@ -16738,3 +16738,82 @@ La parité publique/DSL reste ouverte, dont l'audit du contrôle WorkContext com
 des extensions Java. Suivi/évitement/coordination et registres de recherche custom
 doivent rejoindre les mêmes owners ; conserver leurs chemins FFM tant que leurs
 consommateurs restent actifs. P46 et le total global **17/22** ne sont pas clos.
+
+<a id="jni-steering-registry"></a>
+## Registre de steering JNI et évaluations de profils
+
+T172/P46, 13 novembre 2026. [Contrat, alternatives et trois travaux primaires](architecture.md#jni-steering-registry).
+NativeRegistry partage le vrai registre C++ et ses caps/counters de setup. Ses
+callbacks/validateurs reçoivent les records complets et QueryScope réel ; evaluate
+et compose appellent les services natifs. Les consumers de profils passent au
+même NavigationBuilder, à sa provenance et à ses choix/programmes possédés.
+Le résultat conserve Detail natif, cause originale et statistiques distinctes.
+
+**30/30 catégories distinctes passent**, quinze par OS, JDK25 et -Xcheck:jni :
+JniSteeringContract composition/contracts/ownership/resources/consumers ; cinq
+régressions directes JniProfileContract et cinq JniChoiceContract aux mêmes noms.
+Le complément final de statistiques natives et caps partagés repasse uniquement
+SteeringComposition/SteeringResources sur chaque OS ; ce ne sont pas quatre
+catégories supplémentaires. Aucun calcul de mode ou contrat physique affaibli.
+
+- Composition : vraies directions 2D/3D et préférences régulées, cible/epoch
+  versionnées, UTF-8 exact avec accent/NUL ; calculateur et validateur custom,
+  consommation de travail effective. Poids nul : validation obligatoire sans
+  calcul de la contribution. Configuration absente en service direct, aucune
+  provenance inventée. Statistiques natives présentes et séparées du coût total.
+- Contrats : collection effacée polluée refusée avant lecture du record ; manque
+  de mouvement cible conservé dans Detail, clé intégrée non remplaçable, axe
+  incompatible refusé. Settings de composition divergents refusés ; validateur
+  retournant staleTarget à poids nul empêche toute préférence publiée.
+- Ownership : share garde la vraie extension après fermeture de la source,
+  context/segment expirés refusés, close réentrant refusé sans perdre l'owner,
+  cause originale conservée après un appel réussi ultérieur. Mauvaise Thread
+  virtuelle refusée par le même protocole commun, sans nouvel ID de thread natif.
+- Ressources : contrôles, conversion, travail et descripteurs callback bornés ;
+  refus du callback avant son invocation si sa cap vaut zéro. Dépassement de
+  travail ignoré reste workLimit. Refus scratch technique sans fausse cause ;
+  vraie exception hôte après refus mémoire conservée indépendamment. Setup
+  partagé : admission exacte d'une clé, seconde insertion refusée depuis l'autre
+  façade, counters conservés. Statistiques natives absentes si le wrapper refuse
+  avant l'entrée native, sans présenter zéro comme une étape mesurée.
+- Consumers : six axes avec normale normalisée, orientation et drive passif ;
+  snapshots complets des motions, rayon/ellipse/frame/lead, attitude, forecast,
+  reversal axis et angular rate. Les six variants drive traversent le vrai
+  registre. Un profil utilise sa vraie provenance ; un programme capturé reste
+  utilisable après close des recettes/du programme sources. Sa table jette une
+  erreur à toute lecture de branche inactive : seule la sélection native est
+  acquise. Impossible de contourner ce programme avec des termes pondérés.
+
+La fixture initiale associait seek à radial alors que sa déclaration native est
+linear ; la condition ANY sans seuil était aussi invalide. Corriger ces entrées
+de test, en conservant les refus du noyau. Contracts/Consumers sont recompilés et
+rejoués seuls sous Windows, puis Resources après ajout de la vraie cause hôte
+sur refus mémoire. Linux passe les quinze catégories des fixtures corrigées.
+Le dernier audit a identifié la perte des statistiques natives derrière celles
+du wrapper : nouveau DTO interne complété, avec présence explicite, puis les
+deux catégories touchées repassées Windows/Linux après javac -h/relink. Aucun
+constructeur de record JNI2 préexistant n'est modifié par cette nouvelle famille.
+
+Commandes : `:rgn-java-bindings:testJni{Steering,Profile,Choice}{Composition,Contracts,Ownership,Resources,Consumers}Java`,
+`--offline --console=plain --continue '-Prgn.jobs=2'`, exclusions
+`-x :rgn-java-bindings:generateFfm -x :rgn-kernel:configureNative`.
+Complément : `testJniSteeringCompositionJava testJniSteeringResourcesJava` dans
+le même module. Linux ajoute `--no-daemon --project-cache-dir build/gradle/root/cache`.
+Les corrections de fixtures seules utilisent javac/JVM directe contre classes/
+JAR conservés. Génération JNI Windows puis Linux séquentielle ; rgn_java seul,
+kernel/arbres/libs/classes réutilisés. Pas de SDK copié, archive brute, profil,
+exe de test natif ou writer runtime ajouté. Aucune campagne noyau/Studio/Paper.
+
+Qualité finale : clang-format22.1.8 write/check, **643** fichiers possédés propres ;
+trois Java format/tokens/idempotence/imports vérifiés. Naming sur six TU des
+commandes CMake Linux et headers JNI finaux : **60** fichiers parsés, zéro
+diagnostic, **modifiés non parsés []**, **583** autres hors scope. Base de scope
+existante réutilisée, JSON consommé en mémoire. Aucun gain CPU/RSS revendiqué ;
+steering.txt utilisateur, licences, worktrees et stash ABI26 préservés.
+
+Limites : World JNI n'a pas encore les capacités SteeringMovementWorld /
+SteeringFollowingWorld. Suivi et admission physique via ces capacités restent
+à raccorder au même owner ; les préférences de ce lot ne sont pas des preuves
+de faisabilité. Acquisition publique par ObservationSource, évitement/coordination,
+registres de recherche custom et factories/DSL publics restent ouverts. JNI2/C25
+additifs, P46 ouvert, backlog global **17/22** ; pas de SDK JNI complet annoncé.

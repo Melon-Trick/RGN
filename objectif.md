@@ -81,6 +81,54 @@ Architecture déléguée : aucune nouvelle validation étape par étape dans ce 
 
 #### Contrats communs à appliquer
 
+Décision locale avant code (13 novembre), après audit des contrats :
+NativeSteeringRegistry possède un shared_ptr du vrai SteeringRegistry, ses caps
+et counters de setup ; les fermetures natives retiennent leurs CallbackDispatch
+et validateurs, pas une liste Java parallèle. Six axes natifs conservés ; pas de
+remplacement de clé. N entrées/K UTF-8/payload logique sont bornés, contrôles et
+conversion séparés, coûts arbres/allocateur/VM/hôte explicitement distingués.
+Les callbacks reçoivent tous les blocs de SteeringInput et réglages existants,
+pas seulement position/cible. Le Context Java délègue au vrai QueryScope,
+crédits/scratch et expiration compris ; premier refus ignoré reste effectif.
+Le validateur passe par le même dispatch et s'exécute aussi à poids zéro.
+
+Évaluation pondérée et composition étendue passent aux vraies fonctions natives.
+Un convertisseur local possède clés UTF-8/target motion/blocs pointés pendant
+l'appel, sous PMR/travail publics ; collections effacées vérifiées avant lecture.
+Partager les convertisseurs de settings du profil plutôt que les reproduire.
+Le résultat expose aussi un détail natif complet : l'ancien Steering.Issue n'a
+pas un membre pour chaque SteeringStatus et ne doit pas en effacer le diagnostic.
+Capturer première cause avec Call et valeurs avant acquittement ; aucun callback
+de cleanup ou environnement JNI retenu. Un résultat de préférence ne prépare
+pas un mouvement ni un certificat de collision.
+
+Les mêmes opérations doivent être consommées par NavigationBuilder configuré
+depuis le vrai NativeProfile, pour conserver provenance/choix natifs et refus de
+contournement de programme. La composition programmée accepte la table explicite
+complète des observations ; l'acquisition différée par ObservationSource reste
+à raccorder au même protocole lors du suivi. Ne pas reconstruire une recette
+depuis son inspection. La capture future du suivi doit partager ce même registre,
+sans nouveau répertoire propriétaire ou algorithmes copiés.
+Précision de parité avant réalisation des consumers : une table de programme
+vérifie son nombre d'entrées, mais seul l'input sélectionné est lu, via le vrai
+SteeringProgramQuery/acquire ; ne pas convertir les branches inactives. Les
+réglages de composition du DTO doivent correspondre aux réglages natifs explicites
+de l'évaluation/profil ; refuser la divergence plutôt que les ignorer ou relâcher
+une configuration de profil. Le futur consumer public assemblera ces valeurs
+depuis son unique contrat, sans source concurrente de configuration.
+
+Alternatives écartées : wrapper C/FFM, état d'agent dans le registre, réduction
+des entrées à Vec3, omission des validateurs/axes/options, indices ordinaux publics,
+runtime Java d'algorithmes, façade retenue jusqu'au terminal et grant renouvelé
+par callback. Trois travaux primaires ci-dessus reconsultés : JNI pour refs/threads/
+exceptions, ISO pour ownership partagé et Core Guidelines pour RAII/emprunts.
+Ils justifient la frontière du binding ; les algorithmes existants ne changent pas.
+Audit de complétude avant publication : exposer séparément MovementStatistics
+natives (work/peakBytes) et compteurs totaux du wrapper (conversion incluse).
+Une validation refusée avant l'entrée native n'a pas de statistiques natives
+mesurées : Optional absent, pas un zéro présenté comme mesure. Ce contrôle évite
+de perdre l'information de profilage derrière une enveloppe JNI plus large.
+
 NativeOwner enter/leave, readPeer sous Call et publishPeer sont les mécanismes
 uniques. Copier le vrai owner natif avant fin d'emprunt ; rollback jusqu'au graphe
 résultat Java entièrement construit. Pas de begin/end ou prêt spécifique par famille.

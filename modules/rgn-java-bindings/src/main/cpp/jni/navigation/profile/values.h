@@ -41,4 +41,6 @@ private:
 void inspectLimits(const rgn::NavigationSettings&, ConversionCaps, rgn::WorkBudget&);
 jobject settingsValue(JNIEnv&, const rgn::NavigationSettings&);
 jobject smoothingValue(JNIEnv&, const rgn::SmoothingSettings&);
+rgn::SteeringSettings readSteeringSettings(JNIEnv&, jobject);
+jobject steeringValue(JNIEnv&, const rgn::SteeringSettings&);
 }

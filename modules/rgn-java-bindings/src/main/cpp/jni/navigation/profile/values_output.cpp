@@ -291,6 +291,9 @@ void inspectLimits(const rgn::NavigationSettings& v, ConversionCaps caps, rgn::W
 jobject smoothingValue(JNIEnv& env, const rgn::SmoothingSettings& v) {
     return smoothing(env, v);
 }
+jobject steeringValue(JNIEnv& env, const rgn::SteeringSettings& v) {
+    return steering(env, v);
+}
 jobject settingsValue(JNIEnv& env, const rgn::NavigationSettings& v) {
     const char* domain = nullptr;
     switch (v.routingDomains) {

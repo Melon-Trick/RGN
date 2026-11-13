@@ -24,7 +24,9 @@ raccorde les preuves natives aux mêmes builders/sessions et connecteurs physiqu
 30/30 catégories ciblées passent avec ses régressions directes. Le
 [smoothing JNI](docs/architecture.md#jni-smoothing) raccorde registre et passes
 intégrées/custom aux vrais plans/sessions ; [preuves et limites](docs/build.md#jni-smoothing).
-Suivi, registres de recherche custom et DSL public restent ouverts.
+Le [registre de steering JNI](docs/architecture.md#jni-steering-registry) raccorde
+les six axes, validateurs, observations complètes et consumers de profils au
+même noyau. Suivi physique, registres de recherche custom et DSL public restent ouverts.
 
 La [refonte JNI du binding](docs/architecture.md#jni-binding-refoundation) raccorde
 les [valeurs publiques et le chargeur](docs/build.md#jni-public-values), avec
@@ -37,8 +39,9 @@ et le [choix de steering](docs/build.md#jni-steering-choice-owner) sont capturé
 par les [profils JNI natifs](docs/build.md#jni-profile-owner), avec configurations,
 requêtes et consommateurs de modèles réels. Leur qualification interne passe
 40/40 contrôles ciblés Windows/Linux ; les contextes/plans statiques Volume
-sont maintenant raccordés dans leur périmètre interne. Leurs extensions et les
-sessions/autorité ainsi que le basculement des factories/du DSL publics restent requis.
+sont maintenant raccordés dans leur périmètre interne. Leurs extensions et le
+basculement public cohérent des sessions, de l'autorité, des factories et du DSL
+restent requis ; leurs propriétaires JNI internes sont qualifiés dans les lots ci-dessus.
 La [politique externe des profils](docs/build.md#native-profile-request-policy)
 appartient au kernel ; aucune nouvelle interprétation Java n'est introduite.
 La migration complète et la parité restent ouvertes : le total reste **17/22**.

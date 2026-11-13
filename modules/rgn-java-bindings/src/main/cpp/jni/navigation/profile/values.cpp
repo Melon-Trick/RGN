@@ -189,6 +189,9 @@ rgn::SteeringChoice choice(JNIEnv& env, jobject value) {
         .value;
 }
 }
+rgn::SteeringSettings readSteeringSettings(JNIEnv& env, jobject source) {
+    return steeringSettings(env, source);
+}
 rgn::NavigationOverridePolicy policy(JNIEnv& env, jobject source) {
     Record v(env, source);
     return {v.flag("strategy"),
