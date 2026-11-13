@@ -12,40 +12,6 @@
 
 namespace rgn_java::jni::movement::catalogue {
 namespace {
-constexpr std::array kinds{std::pair{Kind::ready, "NONE"},
-                           std::pair{Kind::invalidSettings, "INVALID"},
-                           std::pair{Kind::duplicateKey, "DUPLICATE_KEY"},
-                           std::pair{Kind::unknownKey, "UNKNOWN_KEY"},
-                           std::pair{Kind::revisionConflict, "REVISION_CONFLICT"},
-                           std::pair{Kind::stale, "STALE"},
-                           std::pair{Kind::unsupported, "UNSUPPORTED"},
-                           std::pair{Kind::entryLimit, "ENTRY_LIMIT"},
-                           std::pair{Kind::keyLimit, "KEY_LIMIT"},
-                           std::pair{Kind::durationLimit, "DURATION_LIMIT"},
-                           std::pair{Kind::workLimit, "WORK_LIMIT"},
-                           std::pair{Kind::memoryLimit, "MEMORY_LIMIT"},
-                           std::pair{Kind::allocationFailure, "ALLOCATION_FAILURE"}};
-const char* outcome(Kind value) {
-    switch (value) {
-        case Kind::ready:
-            return "READY";
-        case Kind::entryLimit:
-        case Kind::keyLimit:
-        case Kind::durationLimit:
-        case Kind::memoryLimit:
-            return "MEMORY_LIMIT";
-        case Kind::workLimit:
-            return "WORK_LIMIT";
-        case Kind::allocationFailure:
-            return "ALLOCATION_FAILURE";
-        case Kind::stale:
-            return "STALE";
-        case Kind::unsupported:
-            return "UNSUPPORTED";
-        default:
-            return "INVALID";
-    }
-}
 Kind textFailure(TextFailure value) {
     switch (value) {
         case TextFailure::invalid:
@@ -75,23 +41,12 @@ jobject report(JNIEnv& env, Kind kind, rgn::SourceRevision revision, const Facts
                                  static_cast<jlong>(facts.work),
                                  static_cast<jlong>(facts.conversionPeak),
                                  static_cast<jlong>(sizeof(Peer)));
-    const char* issue = nullptr;
-    for (const auto& entry : kinds)
-        if (entry.first == kind) {
-            issue = entry.second;
-            break;
-        }
-    if (!issue)
-        throw std::invalid_argument("Unknown catalogue issue");
     return construct(
         env,
         "rgn/movement/catalogue/MovementCatalogue$Report",
         "(Lrgn/support/Status;Lrgn/navigation/configuration/MovementRequest$Issue;Ljava/util/Optional;J)V",
-        status(env, outcome(kind)),
-        enumValue(env,
-                  "rgn/navigation/configuration/MovementRequest$Issue",
-                  issue,
-                  "Lrgn/navigation/configuration/MovementRequest$Issue;"),
+        status(env, statusName(kind)),
+        issueValue(env, kind),
         optional(env, stats),
         jlong{0});
 }
@@ -359,8 +314,8 @@ Java_rgn_internal_jni_movement_catalogue_NativeCatalogue_readValue(JNIEnv* env,
             return found ? catalogue::entry(*env, *found, keyLimit, durationLimit)
                          : catalogue::readResult(*env, "ABSENT");
         } catch (const TextError& error) {
-            return catalogue::readResult(*env,
-                                         catalogue::outcome(catalogue::textFailure(error.failure)));
+            return catalogue::readResult(
+                *env, catalogue::statusName(catalogue::textFailure(error.failure)));
         } catch (const rgn::QuotaResource::LimitExceeded&) {
             return catalogue::readResult(*env, "MEMORY_LIMIT");
         } catch (const std::bad_alloc&) {
@@ -398,10 +353,11 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_movement_catalogue_NativeCatalog
                                          sizeof(movement::ModelPeer)},
                                         found->choice().model);
         } catch (const TextError& error) {
-            return movement::modelFailure(*env,
-                                          catalogue::outcome(catalogue::textFailure(error.failure)),
-                                          revision,
-                                          memory.peak());
+            return movement::modelFailure(
+                *env,
+                catalogue::statusName(catalogue::textFailure(error.failure)),
+                revision,
+                memory.peak());
         } catch (const rgn::QuotaResource::LimitExceeded&) {
             return movement::modelFailure(*env, "MEMORY_LIMIT", revision, memory.peak());
         } catch (const std::bad_alloc&) {

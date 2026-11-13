@@ -103,7 +103,17 @@ public final class JniSelectionContract {
                     "explicit empty snapshot");
         }
     }
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static <T> List<T> wrongItems(Object value) {
+        // Deliberately violate generics to exercise the native type precondition.
+        return (List)List.of(value);
+    }
     private static void contracts() {
+        try (var source = catalogue()) {
+            expect(ClassCastException.class,
+                   () -> source.select(wrongItems(1.0), List.of(), LIMITS));
+        }
+
         try (var catalogue = catalogue()) {
             var bad = description(false);
             var invalid = new MovementDescription(

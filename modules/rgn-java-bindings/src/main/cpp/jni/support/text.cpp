@@ -9,7 +9,9 @@ std::pmr::vector<char> readText(JNIEnv& env,
                                 std::size_t maximum,
                                 rgn::WorkBudget* work,
                                 std::pmr::memory_resource& memory) {
-    required(env, input);
+    const auto stringType = checked(env, env.FindClass("java/lang/String"));
+    requireInstance(env, input, stringType);
+    env.DeleteLocalRef(stringType);
     const auto units = env.GetStringLength(input);
     pending(env);
     if (static_cast<std::size_t>(units) > maximum)

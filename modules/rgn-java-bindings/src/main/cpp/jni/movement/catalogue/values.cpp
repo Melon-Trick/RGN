@@ -1,10 +1,54 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "values.h"
+#include <array>
 #include "../model.h"
 #include "../values.h"
 #include <limits>
 
 namespace rgn_java::jni::movement::catalogue {
+static constexpr std::array kinds{std::pair{Kind::ready, "NONE"},
+                                  std::pair{Kind::invalidSettings, "INVALID"},
+                                  std::pair{Kind::duplicateKey, "DUPLICATE_KEY"},
+                                  std::pair{Kind::unknownKey, "UNKNOWN_KEY"},
+                                  std::pair{Kind::revisionConflict, "REVISION_CONFLICT"},
+                                  std::pair{Kind::stale, "STALE"},
+                                  std::pair{Kind::unsupported, "UNSUPPORTED"},
+                                  std::pair{Kind::entryLimit, "ENTRY_LIMIT"},
+                                  std::pair{Kind::keyLimit, "KEY_LIMIT"},
+                                  std::pair{Kind::durationLimit, "DURATION_LIMIT"},
+                                  std::pair{Kind::workLimit, "WORK_LIMIT"},
+                                  std::pair{Kind::memoryLimit, "MEMORY_LIMIT"},
+                                  std::pair{Kind::allocationFailure, "ALLOCATION_FAILURE"}};
+const char* statusName(Kind value) {
+    switch (value) {
+        case Kind::ready:
+            return "READY";
+        case Kind::entryLimit:
+        case Kind::keyLimit:
+        case Kind::durationLimit:
+        case Kind::memoryLimit:
+            return "MEMORY_LIMIT";
+        case Kind::workLimit:
+            return "WORK_LIMIT";
+        case Kind::allocationFailure:
+            return "ALLOCATION_FAILURE";
+        case Kind::stale:
+            return "STALE";
+        case Kind::unsupported:
+            return "UNSUPPORTED";
+        default:
+            return "INVALID";
+    }
+}
+jobject issueValue(JNIEnv& env, Kind kind) {
+    for (const auto& value : kinds)
+        if (value.first == kind)
+            return enumValue(env,
+                             "rgn/navigation/configuration/MovementRequest$Issue",
+                             value.second,
+                             "Lrgn/navigation/configuration/MovementRequest$Issue;");
+    throw std::invalid_argument("Unknown native movement catalogue issue");
+}
 std::size_t size(jlong value) {
     if (value < 0)
         throw std::invalid_argument("Negative catalogue quota");
@@ -59,6 +103,7 @@ std::pmr::vector<double> durations(JNIEnv& env,
     // before reserve; source callbacks and JVM/allocator metadata are excluded.
     for (jint index = 0; index < count; ++index) {
         const auto boxed = list.at(source, index);
+        requireInstance(env, boxed, type);
         const auto scalar = env.CallDoubleMethod(boxed, method);
         pending(env);
         result.push_back(scalar);

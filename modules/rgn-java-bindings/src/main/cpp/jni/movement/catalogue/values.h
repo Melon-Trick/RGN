@@ -5,6 +5,8 @@
 
 namespace rgn_java::jni::movement::catalogue {
 using Kind = rgn::MovementCatalogueStatus;
+const char* statusName(Kind);
+jobject issueValue(JNIEnv&, Kind);
 struct Refusal {
     Kind kind;
 };

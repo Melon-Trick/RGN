@@ -30,6 +30,17 @@ inline void required(JNIEnv& env, jobject value) {
         throw JavaException{};
     }
 }
+// Erased collection elements need a runtime check before JNI operations whose
+// receiver type is a VM precondition. O(1) metadata, no payload copy or root.
+inline void requireInstance(JNIEnv& env, jobject value, jclass expected) {
+    required(env, value);
+    const bool matches = env.IsInstanceOf(value, expected);
+    pending(env);
+    if (!matches) {
+        raise(env, "java/lang/ClassCastException", "Unexpected native input value type");
+        throw JavaException{};
+    }
+}
 // Synchronous source access under an owner Call. The local Java reference keeps
 // the proxy reachable and Call excludes reentrant destroy; Java checks its Thread
 // (including virtual threads), closed/busy state. Copy the actual native owner

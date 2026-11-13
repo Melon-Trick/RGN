@@ -121,7 +121,17 @@ public final class JniCatalogueContract {
                     "optional physical blocks roundtrip");
         }
     }
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static <T> List<T> wrongItems(Object value) {
+        // Deliberately violate generics to exercise the native type precondition.
+        return (List)List.of(value);
+    }
     private static void contracts() {
+        var wrong = new Entry("wrong", new Declared(MODEL, description(false)),
+                              new Generation(100, wrongItems("not a double")));
+        expect(ClassCastException.class,
+               () -> NativeCatalogue.create(CATALOGUE, List.of(wrong), LIMITS));
+
         var duplicate = NativeCatalogue.create(
             CATALOGUE, List.of(entry("x", MODEL), entry("x", new Revision(5, 1))), LIMITS);
         require(duplicate.report().issue() == Issue.DUPLICATE_KEY &&

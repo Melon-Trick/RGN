@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "selection.h"
+#include "../../navigation/configuration/status.h"
 #include "catalogue.h"
 #include "values.h"
 #include "../model.h"
@@ -12,37 +13,6 @@
 namespace rgn_java::jni::movement::catalogue {
 namespace {
 using Issue = rgn::ConfigurationStatus;
-constexpr std::array issues{std::pair{Issue::ready, "NONE"},
-                            std::pair{Issue::invalidSettings, "INVALID"},
-                            std::pair{Issue::forbiddenOverride, "FORBIDDEN_OVERRIDE"},
-                            std::pair{Issue::keyLimit, "KEY_LIMIT"},
-                            std::pair{Issue::allocationFailure, "ALLOCATION_FAILURE"},
-                            std::pair{Issue::movement, "MOVEMENT"},
-                            std::pair{Issue::resourcesRequired, "RESOURCES_REQUIRED"},
-                            std::pair{Issue::collectionLimit, "COLLECTION_LIMIT"},
-                            std::pair{Issue::workLimit, "WORK_LIMIT"},
-                            std::pair{Issue::memoryLimit, "MEMORY_LIMIT"},
-                            std::pair{Issue::callbackFailure, "CALLBACK_FAILURE"}};
-const char* outcome(Issue issue) {
-    switch (issue) {
-        case Issue::ready:
-            return "READY";
-        case Issue::keyLimit:
-        case Issue::collectionLimit:
-        case Issue::memoryLimit:
-            return "MEMORY_LIMIT";
-        case Issue::workLimit:
-            return "WORK_LIMIT";
-        case Issue::allocationFailure:
-            return "ALLOCATION_FAILURE";
-        case Issue::callbackFailure:
-            return "CALLBACK_FAILURE";
-        case Issue::forbiddenOverride:
-            return "REFUSED";
-        default:
-            return "INVALID";
-    }
-}
 Issue converted(Kind kind) {
     switch (kind) {
         case Kind::ready:
@@ -78,23 +48,12 @@ jobject selectionReport(JNIEnv& env, Issue issue, const SelectionFacts& facts) {
                   static_cast<jlong>(facts.work),
                   static_cast<jlong>(facts.conversionPeak),
                   static_cast<jlong>(sizeof(SelectionPeer)));
-    const char* name = nullptr;
-    for (const auto& entry : issues)
-        if (entry.first == issue) {
-            name = entry.second;
-            break;
-        }
-    if (!name)
-        throw std::invalid_argument("Unknown native configuration issue");
     return construct(
         env,
         "rgn/internal/jni/movement/catalogue/NativeSelection$Report",
         "(Lrgn/support/Status;Lrgn/navigation/configuration/ConfigurationIssue;Lrgn/internal/jni/movement/catalogue/NativeSelection$Statistics;)V",
-        status(env, outcome(issue)),
-        enumValue(env,
-                  "rgn/navigation/configuration/ConfigurationIssue",
-                  name,
-                  "Lrgn/navigation/configuration/ConfigurationIssue;"),
+        status(env, configuration::statusName(issue)),
+        configuration::issueValue(env, issue),
         statistics);
 }
 jobject selectionBuild(JNIEnv& env,

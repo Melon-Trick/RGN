@@ -8642,3 +8642,26 @@ pour références, appels et erreurs du transport. Leur application au découpag
 métier est notre choix : JNI ne prescrit pas ce modèle de permissions.
 [Preuves et limites](build.md#native-profile-request-policy). Le propriétaire de
 profil JNI et le basculement public complet restent à terminer.
+
+<a id="jni-erased-input-types"></a>
+## Vérifier les types effacés avant une opération JNI spécialisée
+
+L'audit des lecteurs a révélé un défaut partagé : une liste raw peut alimenter une
+List<String>/List<Double> avec le mauvais type malgré List.copyOf. GetStringLength
+et un methodID Double ne doivent jamais recevoir un objet incompatible. Le
+requireInstance commun contrôle la classe locale avant ces appels : readText
+vérifie String, les durées vérifient Double avec la classe déjà résolue pour
+le lot. Refus = ClassCastException, null = NullPointerException ; pas de coercition,
+cache global ou succès de remplacement. O(1) métadonnées par item, pas de copie
+de payload ni renouvellement de grant. Les algorithmes de navigation restent
+inchangés. Les cas pollués sont testés uniquement après protection de la VM.
+
+Fondements indépendants : [Oracle JNI IsInstanceOf et préconditions d'appels](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/functions.html#isinstanceof),
+[SEI CERT JNI00-J, validation des wrappers natifs](https://wiki.sei.cmu.edu/confluence/display/java/JNI00-J.+Define+wrappers+around+native+methods),
+[C++ Core Guidelines I.4, types précis](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Ri-typed).
+Les mappings d'issues/statuts de configuration et de catalogue sont partagés
+entre consommateurs natifs, par ensembles fermés ; les erreurs ne sont ni
+reclassées en succès ni transportées par un nouveau protocole de prêt.
+Les seules signatures Java ne protègent pas un type générique effacé ; une
+conversion permissive vers Number/CharSequence changerait le contrat au lieu
+de le faire respecter. Aucun contrôle de sécurité général n'est ajouté.

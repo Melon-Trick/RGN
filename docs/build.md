@@ -15846,3 +15846,17 @@ ABI C25/JNI2 et exports inchangés ; le wrapper opaque C ne possède
 plus de masque de droits. Aucun gain CPU/RSS ni qualification du graphe JNI
 public, Studio/Paper ou de toute une famille n'est revendiqué. Le profil JNI
 reste le prochain raccord requis ; ces contrôles ne ferment pas P46 ni 17/22.
+
+<a id="jni-erased-input-types"></a>
+## Types JNI de collections et issues partagées
+
+[Contexte, décision, trois sources et limites](architecture.md#jni-erased-input-types).
+Sous-ensemble qualifié : **30/30** catégories Windows/Linux de JniCatalogue,
+JniSelection et JniChoice (composition/contracts/ownership/resources/consumers).
+CatalogueContracts transmet une durée non Double, SelectionContracts une clé
+non String ; ClassCastException attendue avant l'opération JNI spécialisée.
+Les catégories existantes conservent UTF-8 exact, quotas, ownership et vrais
+consommateurs physiques. JVM JDK25 -Xcheck:jni, mêmes classes/JAR par OS et DLL/SO
+reconstruites, aucune factory native de test. Les helpers d'issues utilisent les
+enums C++ existants. ABI C25/JNI2 inchangés, pas de campagne générale ou gain perf.
+Ce périmètre ne qualifie pas le DSL public ou toute la migration.
