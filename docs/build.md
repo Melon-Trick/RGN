@@ -16866,3 +16866,57 @@ Limites : terminal statique, consumers coasting/boundary et sweeps tournants hô
 encore ouverts, ainsi que évitement/coordination, recherche custom et factories/DSL
 publics. Les préférences ne sont pas une autorisation de mouvement. JNI2/C25
 additifs, P46 ouvert et total global **17/22**.
+
+<a id="jni-static-execution"></a>
+## Exécution et suivi statiques JNI
+
+T172/P46, 13 novembre 2026. [Propriété, alternatives et trois travaux primaires](architecture.md#jni-static-execution).
+**44/44 catégories distinctes passent**, 22 par OS sous JDK25/-Xcheck:jni : cinq
+StaticExecution, quinze Execution/Following/Context et deux consommateurs directs
+Smoothing/StopRecovery. Les corrections de compilation de fixture n'ajoutent pas
+de catégories et ne réduisent aucun contrôle. Aucune campagne générale exécutée.
+
+Les preuves portent sur les vrais owners : transfert unique du slot, aucune
+autorité avant admission, pending sans replay, reçu UNKNOWN, doublon ignoré,
+interruption derrière un pending, arrêt/libération et arrivée confirmés. Le slot
+terminal ne peut pas être remplacé. Suivi simple et orienté, rapports natifs et
+source de programme liée à la seule recette choisie ; monde ordinaire refusé
+pour une capacité orientée absente. Les parcours statiques Ground et Volume
+consomment les mêmes commandes/reçus, sans algorithme ou trajectoire Java parallèle.
+
+Le budget d'origine est vérifié par un témoin exact : ouvrir avec les seuls crédits
+nécessaires au planning, puis fournir un gros crédit de préparation follow ne
+permet aucun effet supplémentaire. Le premier propose refuse WORK_LIMIT, autorité
+libre, sans commande ni effet. Préparation et exécution conservent leurs compteurs
+distincts. Les lectures bornées du pending utilisent leur propre grant, sans
+modifier celui de l'autorité ni le pending. Caps input/work refusées avant
+transfert, identités/source exactes, première cause hôte conservée.
+
+Les façades source/request/profile/registre ferment après capture. Close du plan
+reste refusé tant que pending/autorité subsistent. Engagement et preuve d'arrêt
+conservent leurs vrais snapshots après fermeture du plan ; scopes hôtes expirés,
+réentrance et parcours sur Thread virtuel vérifiés. Le sampler des fixtures
+conserve les contrats existants ; GroundSource utilise ses vrais champs spacing/
+projection/states/bytes, pas des limites de transport interverties.
+
+Commandes : `:rgn-java-bindings:testJni{StaticExecution,Execution,Following,Context}{Composition,Contracts,Ownership,Resources,Consumers}Java`,
+`testJniSmoothingConsumersJava` et `testJniStopRecoveryConsumersJava` dans ce module.
+Options `--offline --console=plain --continue '-Prgn.jobs=2'`, exclusions
+`-x :rgn-java-bindings:generateFfm -x :rgn-kernel:configureNative`. Linux ajoute
+`--no-daemon --project-cache-dir build/gradle/root/cache`. Windows puis Linux,
+javac -h séquentiel, rgn_java seul ; arbres/objets/libs/classes réutilisés.
+Aucun SDK/arbre/archive/profil/exécutable natif de test ou writer runtime ajouté.
+
+Qualité finale : clang-format22.1.8 write/check, **657** fichiers propres ; sept
+Java format/tokens/idempotence/imports. Naming sur **neuf TU**, **70 fichiers
+parsés**, zéro diagnostic, **modifiés non parsés []**, **587** autres hors scope,
+sur commandes CMake Linux et headers JNI finaux. Base de scope réutilisée et JSON
+consommé en mémoire. Aucune mesure CPU/RSS revendiquée ; steering.txt utilisateur,
+licences, worktrees et deux stashes préservés.
+
+Limites : statique reste conforme au kernel et refuse un planning world explicite,
+réservé aux sessions. Le terminal simple natif bool ne fournit pas un motif fin
+pour chaque refus ; pas de diagnostic inventé. Préférences et transferts ne
+prouvent pas un effet hôte. Steering/coasting/boundary, évitement/coordination,
+recherche custom et factories/DSL publics restent ouverts. JNI2/C25 additifs,
+constructeurs préexistants conservés ; P46 ouvert, backlog **17/22**.

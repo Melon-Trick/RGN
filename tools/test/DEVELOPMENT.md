@@ -1,3 +1,21 @@
+<!-- Scope qualifie T172 P46 : execution et suivi statiques JNI -->
+Avant execution : testJniStaticExecution{Composition,Contracts,Ownership,Resources,Consumers}Java.
+Vrai slot MovementExecution dans le plan, transfert unique, grant d'origine
+distinct du grant de preparation follow, commandes/receipts/arrivee/arret,
+permission/source/registre partages, capabilities physiques, close refuse si
+pending/owned, premiere cause et limites work/input/control/PMR sans renouvellement.
+Regressions directes : cinq testJniExecution...Java, cinq testJniFollowing...Java,
+cinq testJniContext...Java, testJniSmoothingConsumersJava et testJniStopRecoveryConsumersJava
+(conversions/sampling/contrat commandes communs, PlanPeer et helpers de fixture).
+Windows puis Linux, javac -h sequentiel, JDK25/-Xcheck:jni, rgn_java seul ; arbres/
+objets/classes existants, generateFfm/configureNative kernel exclus. Format CPP
+write/check et naming cible, Java format/tokens/idempotence/imports. Aucun SDK,
+archive, profil ou exe de test natif nouveau. Steering/coasting/boundary ensuite.
+Resultat : 44/44 categories distinctes, 22 par OS ; vrais parcours Ground/Volume,
+slot unique et budget d'origine non renouvele par follow. CPP 657 propres ; naming
+neuf TU/70 fichiers, zero diagnostic, modifies non parses [], 587 hors scope ;
+sept Java format/tokens/idempotence/imports. Preuves/limites : docs/build.md#jni-static-execution.
+
 <!-- Scope qualifie T172 P46 : World et suivi physique JNI -->
 Avant execution : testJniFollowing{Composition,Contracts,Ownership,Resources,Consumers}Java.
 Suivi lineaire/custom et programme a acquisition de branche selectionnee, vraie

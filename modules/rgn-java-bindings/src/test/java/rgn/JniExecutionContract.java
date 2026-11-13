@@ -110,7 +110,7 @@ public final class JniExecutionContract {
             observation, command.regionalRevision(), command.regionalContinuation(),
             command.coordination(), command.steeringBoundary());
     }
-    static NativeExecution.Receipt apply(NativeSession session, ExecutionDriver driver,
+    static NativeExecution.Receipt apply(NativeExecution.Owner session, ExecutionDriver driver,
                                          NativeExecution.Command command) {
         MovementExecution.References references = null;
         if (command.kind() == CommandKind.ADVANCE) {
@@ -129,12 +129,12 @@ public final class JniExecutionContract {
         }
         return receipt(driver.apply(toHost(command), references));
     }
-    static NativeExecution.Snapshot begin(NativeSession session, ExecutionDriver driver) {
+    static NativeExecution.Snapshot begin(NativeExecution.Owner session, ExecutionDriver driver) {
         var command = command(session.propose(driver.current, .25));
         require(command.kind() == CommandKind.BEGIN, "begin command");
         return snapshot(session.acknowledge(apply(session, driver, command)));
     }
-    static NativeExecution.Snapshot finish(NativeSession session, ExecutionDriver driver) {
+    static NativeExecution.Snapshot finish(NativeExecution.Owner session, ExecutionDriver driver) {
         var state = snapshot(session.execution());
         for (int step = 0; state.phase() != Phase.COMPLETED && step < 128; step++) {
             var proposal = session.propose(driver.current, .25);
@@ -147,7 +147,7 @@ public final class JniExecutionContract {
                 "completion requires final applied receipt " + state);
         return state;
     }
-    static NativeExecution.Snapshot stop(NativeSession session, ExecutionDriver driver) {
+    static NativeExecution.Snapshot stop(NativeExecution.Owner session, ExecutionDriver driver) {
         session.requestInterruption();
         var pending = session.pending().command();
         var command = pending.isPresent() ? pending.orElseThrow()

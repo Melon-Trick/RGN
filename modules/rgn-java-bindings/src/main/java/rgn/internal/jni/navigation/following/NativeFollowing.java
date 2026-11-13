@@ -41,6 +41,14 @@ public final class NativeFollowing {
                 throw new IllegalArgumentException("Negative following limit");
         }
     }
+    /** Static preparation borrows this work; execution retains the original plan grant.
+     * Its single execution slot is already accounted in the plan's opening handle cap. */
+    public record PreparationLimits(long work, long maximumInputBytes, long maximumSourceBytes) {
+        public PreparationLimits {
+            if (work < 0 || maximumInputBytes < 0 || maximumSourceBytes < 0)
+                throw new IllegalArgumentException("Negative following preparation limit");
+        }
+    }
     public record Report(Revision input, Revision policy, Revision permissions,
                          Revision configuration, MovementStatus detail, long work,
                          long residentBytes, long peakBytes, long controlBytes) {}

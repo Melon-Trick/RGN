@@ -3,6 +3,11 @@ package rgn.internal.jni.navigation.plan;
 
 import java.util.Optional;
 import java.util.Objects;
+import rgn.internal.jni.movement.NativeEngagement;
+import rgn.internal.jni.motion.steering.NativeRegistry;
+import rgn.internal.jni.navigation.execution.NativeExecution;
+import rgn.internal.jni.navigation.execution.NativeStop;
+import rgn.internal.jni.navigation.following.NativeFollowing;
 import rgn.internal.jni.motion.smoothing.NativeSmoothing;
 import rgn.internal.jni.motion.smoothing.NativeSmoothingRegistry;
 import rgn.motion.smoothing.PlanSmoothing;
@@ -10,14 +15,15 @@ import rgn.internal.jni.navigation.NavigationValues.Problem;
 import rgn.internal.jni.support.NativeOwner;
 import rgn.movement.MovementModel.Candidate;
 import rgn.movement.State;
+import rgn.movement.Observation;
 import rgn.navigation.search.SearchQuery;
 import rgn.navigation.context.NavigationSourceComposition.Statistics;
 import rgn.support.Revision;
 import rgn.support.Status;
 
-/** Actual static NavigationPlan with its retained work/PMR/inputs. No admission or host actuation.
- * Public factory cutover requires the full execution/smoothing/session migration. */
-public final class NativePlan extends NativeOwner {
+/** Actual static plan and its single execution slot, sharing the original grant/PMR/inputs.
+ * Host effects require explicit receipts. Public factory/DSL cutover remains open. */
+public final class NativePlan extends NativeOwner implements NativeExecution.Owner {
     public enum Phase { PLANNING, READY, FAILED, CANCELLED }
     public record Limits(long work, long maximumBytes, long maximumHandleBytes) {
         public Limits {
@@ -107,6 +113,110 @@ public final class NativePlan extends NativeOwner {
             leave();
         }
     }
+    public NativeExecution.Admission admit(Revision execution) {
+        Objects.requireNonNull(execution);
+        long handle = enter();
+        try {
+            return admitValue(handle, execution);
+        } finally {
+            leave();
+        }
+    }
+    public NativeFollowing.Result follow(NativeRegistry registry, Revision execution,
+                                         NativeFollowing.Input input,
+                                         NativeFollowing.PreparationLimits limits) {
+        Objects.requireNonNull(registry);
+        Objects.requireNonNull(execution);
+        Objects.requireNonNull(input);
+        Objects.requireNonNull(limits);
+        long handle = enter();
+        try {
+            return followValue(handle, registry, execution, input, limits);
+        } finally {
+            leave();
+        }
+    }
+    @Override
+    public NativeExecution.Result execution() {
+        long handle = enter();
+        try {
+            return executionValue(handle);
+        } finally {
+            leave();
+        }
+    }
+    @Override
+    public NativeExecution.Result propose(Observation observation, double step) {
+        Objects.requireNonNull(observation);
+        long handle = enter();
+        try {
+            return proposeValue(handle, observation, step);
+        } finally {
+            leave();
+        }
+    }
+    @Override
+    public NativeExecution.Result acknowledge(NativeExecution.Receipt receipt) {
+        Objects.requireNonNull(receipt);
+        long handle = enter();
+        try {
+            return acknowledgeValue(handle, receipt);
+        } finally {
+            leave();
+        }
+    }
+    @Override
+    public NativeExecution.Result requestInterruption() {
+        long handle = enter();
+        try {
+            return interruptValue(handle);
+        } finally {
+            leave();
+        }
+    }
+    @Override
+    public NativeExecution.Result pending() {
+        long handle = enter();
+        try {
+            return pendingValue(handle);
+        } finally {
+            leave();
+        }
+    }
+    @Override
+    public NativeExecution.Samples samplePending(long sequence, Revision source,
+                                                 NativeExecution.SamplingLimits limits) {
+        Objects.requireNonNull(source);
+        Objects.requireNonNull(limits);
+        long handle = enter();
+        try {
+            return samplePendingValue(handle, sequence, source, limits);
+        } finally {
+            leave();
+        }
+    }
+    @Override
+    public NativeEngagement.Build engagement(long maximumHandleBytes) {
+        if (maximumHandleBytes < 0)
+            throw new IllegalArgumentException("Negative engagement cap");
+        long handle = enter();
+        try {
+            return engagementValue(handle, maximumHandleBytes);
+        } finally {
+            leave();
+        }
+    }
+    @Override
+    public NativeStop.Build stopped(long maximumHandleBytes) {
+        if (maximumHandleBytes < 0)
+            throw new IllegalArgumentException("Negative stop cap");
+        long handle = enter();
+        try {
+            return stoppedValue(handle, maximumHandleBytes);
+        } finally {
+            leave();
+        }
+    }
     private static native NativeSmoothing.Report
     smoothValue(long handle, NativeSmoothingRegistry registry, PlanSmoothing.Input input);
     @Override
@@ -119,5 +229,22 @@ public final class NativePlan extends NativeOwner {
     private static native Optional<Statistics> compositionValue(long handle);
     private static native Optional<Sequence> sequenceValue(long handle);
     private static native Optional<PreparedPhase> phaseValue(long handle, long index);
+    private static native NativeExecution.Admission admitValue(long handle, Revision execution);
+    private static native NativeFollowing.Result
+    followValue(long handle, NativeRegistry registry, Revision execution,
+                NativeFollowing.Input input, NativeFollowing.PreparationLimits limits);
+    private static native NativeExecution.Result executionValue(long handle);
+    private static native NativeExecution.Result proposeValue(long handle, Observation observation,
+                                                              double step);
+    private static native NativeExecution.Result acknowledgeValue(long handle,
+                                                                  NativeExecution.Receipt receipt);
+    private static native NativeExecution.Result interruptValue(long handle);
+    private static native NativeExecution.Result pendingValue(long handle);
+    private static native NativeExecution.Samples
+    samplePendingValue(long handle, long sequence, Revision source,
+                       NativeExecution.SamplingLimits limits);
+    private static native NativeEngagement.Build engagementValue(long handle,
+                                                                 long maximumHandleBytes);
+    private static native NativeStop.Build stoppedValue(long handle, long maximumHandleBytes);
     private static native void destroyValue(long handle);
 }

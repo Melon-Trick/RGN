@@ -85,8 +85,8 @@ public final class JniFollowingContract {
                                   new Steering.FacingSettings(1, 4, 100)),
             16, BYTES, COMPOSITION, Optional.empty());
     }
-    private static NativeProfile profile(String strategy, boolean oriented,
-                                         Optional<NativeChoice> program) {
+    static NativeProfile profile(String strategy, boolean oriented,
+                                 Optional<NativeChoice> program) {
         var axes = new NavigationSections.Axes(
             Optional.empty(), Optional.empty(), "rgn.face-target", FacingTarget.INDEPENDENT,
             Optional.empty(), Optional.empty(), Optional.empty());
@@ -120,7 +120,7 @@ public final class JniFollowingContract {
     }
     /** Axis-aligned cuboid in a static corridor. Rotation is explicitly unsupported.
      * Bounds cover the continuous translation; padding checks the entire body. */
-    private static final class World
+    static final class World
         implements NativeWorldBindings.Provider, NativeWorldBindings.SteeringHost {
         Revision frame = FRAME;
         int observations, resolves, checks, definitions;
@@ -236,7 +236,7 @@ public final class JniFollowingContract {
         }
     }
     /** Three phases leave a second editable junction AFTER the first applied phase. */
-    private static final class Host extends JniMovementSourceContract.Host {
+    static final class Host extends JniMovementSourceContract.Host {
         private static final long[] IDS = {0, Long.MIN_VALUE + 15, 42, -1};
         private int index(long id) {
             for (int i = 0; i < IDS.length; i++)
@@ -582,7 +582,7 @@ public final class JniFollowingContract {
             .choice()
             .orElseThrow();
     }
-    private static NativeChoice program() {
+    static NativeChoice program() {
         try (var active = recipe("rgn.seek"); var fallback = recipe("rgn.stop")) {
             return NativeChoice
                 .program(

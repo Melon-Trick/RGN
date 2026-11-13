@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
 #include "../context/context.h"
+#include "../execution/values.h"
 #include <rgn/support/quota_resource.h>
 
 namespace rgn_java::jni::navigation {
@@ -57,6 +58,9 @@ struct SessionPeer {
     SessionMemory memory;
     rgn::NavigationIssue terminalResource{rgn::NavigationIssue::none};
     std::unique_ptr<rgn::NavigationSession> value;
+    execution::View executionView() const {
+        return {value->execution(), value->arrival(), value->pending()};
+    }
     void begin() {
         memory.begin();
         if (live)

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "session.h"
+#include "../execution/values.h"
 #include "../search/changes.h"
 #include "../../movement/values.h"
 #include "rgn_internal_jni_navigation_context_NativeAgentRequest.h"
@@ -521,11 +522,7 @@ JNIEXPORT void JNICALL Java_rgn_internal_jni_navigation_session_NativeSession_de
     JNIEnv* env, jclass, jlong handle) {
     invoke<bool>(*env, [&] {
         auto& owner = navigation::sessionPeer(handle);
-        const auto execution = owner.value->execution();
-        if (owner.value->pending()
-            || (execution && execution->authority != rgn::ExecutionAuthority::notOwned))
-            throw std::logic_error(
-                "Resolve physical authority before closing a navigation session");
+        navigation::execution::requireReleased(owner.executionView());
         delete &owner;
         return true;
     });

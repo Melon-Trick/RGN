@@ -1,15 +1,16 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "plan.h"
+#include "../execution/values.h"
 #include <bit>
 #include "../../movement/values.h"
 #include "rgn_internal_jni_navigation_plan_NativePlan.h"
 #include "rgn_internal_jni_navigation_context_NativeAgentRequest.h"
 
 namespace rgn_java::jni::navigation {
-namespace {
-PlanPeer& peer(jlong handle) {
+PlanPeer& planPeer(jlong handle) {
     return *reinterpret_cast<PlanPeer*>(static_cast<std::uintptr_t>(handle));
 }
+namespace {
 jobject
 report(JNIEnv& env, rgn::NavigationProblem issue, const PlanPeer* value, bool opening = false) {
     reserveLocals(env);
@@ -76,6 +77,7 @@ jobject ownedReport(JNIEnv& env, PlanPeer& value) {
 }
 using namespace rgn_java::jni;
 namespace navigation = rgn_java::jni::navigation;
+namespace execution = rgn_java::jni::navigation::execution;
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_context_NativeAgentRequest_openValue(
     JNIEnv* env, jclass, jlong handle, jobject revision, jobject limits) {
     return invoke<jobject>(*env, [&] {
@@ -97,13 +99,13 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_context_NativeAgentRe
 }
 JNIEXPORT jobject JNICALL
 Java_rgn_internal_jni_navigation_plan_NativePlan_reportValue(JNIEnv* env, jclass, jlong handle) {
-    return invoke<jobject>(*env,
-                           [&] { return navigation::ownedReport(*env, navigation::peer(handle)); });
+    return invoke<jobject>(
+        *env, [&] { return navigation::ownedReport(*env, navigation::planPeer(handle)); });
 }
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_plan_NativePlan_advanceValue(
     JNIEnv* env, jclass, jlong handle, jlong maximumExpansions) {
     return invoke<jobject>(*env, [&] {
-        auto& value = navigation::peer(handle);
+        auto& value = navigation::planPeer(handle);
         if (value.world)
             value.world->reset();
         value.value->advance(navigation::size(maximumExpansions));
@@ -113,7 +115,7 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_plan_NativePlan_advan
 JNIEXPORT jobject JNICALL
 Java_rgn_internal_jni_navigation_plan_NativePlan_cancelValue(JNIEnv* env, jclass, jlong handle) {
     return invoke<jobject>(*env, [&] {
-        auto& value = navigation::peer(handle);
+        auto& value = navigation::planPeer(handle);
         value.value->cancel();
         return navigation::ownedReport(*env, value);
     });
@@ -122,7 +124,7 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_plan_NativePlan_compo
     JNIEnv* env, jclass, jlong handle) {
     return invoke<jobject>(*env, [&] {
         navigation::reserveLocals(*env);
-        const auto statistics = navigation::peer(handle).value->report().sourceComposition;
+        const auto statistics = navigation::planPeer(handle).value->report().sourceComposition;
         if (!statistics)
             return optional(*env, nullptr);
         return optional(*env, navigation::compositionStatistics(*env, *statistics));
@@ -132,7 +134,7 @@ JNIEXPORT jobject JNICALL
 Java_rgn_internal_jni_navigation_plan_NativePlan_sequenceValue(JNIEnv* env, jclass, jlong handle) {
     return invoke<jobject>(*env, [&] {
         navigation::reserveLocals(*env);
-        return navigation::preparedSequence(*env, navigation::peer(handle).value->prepared());
+        return navigation::preparedSequence(*env, navigation::planPeer(handle).value->prepared());
     });
 }
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_plan_NativePlan_phaseValue(JNIEnv* env,
@@ -142,14 +144,16 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_plan_NativePlan_phase
     return invoke<jobject>(*env, [&] {
         navigation::reserveLocals(*env);
         return navigation::preparedPhase(
-            *env, navigation::peer(handle).value->prepared(), navigation::size(index));
+            *env, navigation::planPeer(handle).value->prepared(), navigation::size(index));
     });
 }
 JNIEXPORT void JNICALL Java_rgn_internal_jni_navigation_plan_NativePlan_destroyValue(JNIEnv* env,
                                                                                      jclass,
                                                                                      jlong handle) {
     invoke<bool>(*env, [&] {
-        delete &navigation::peer(handle);
+        auto& owner = navigation::planPeer(handle);
+        execution::requireReleased(execution::view(owner.execution));
+        delete &owner;
         return true;
     });
 }

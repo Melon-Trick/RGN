@@ -114,10 +114,10 @@ rgn::ExecutionReceipt readReceipt(JNIEnv& env, jobject value) {
         readRevision(env, input, "regionalContinuation"),
         readRevision(env, input, "steeringBoundary")};
 }
-jobject snapshot(JNIEnv& env, const SessionPeer& owner, const rgn::ExecutionUpdate& update) {
+jobject snapshot(JNIEnv& env, const View& owner, const rgn::ExecutionUpdate& update) {
     const auto& value = update.report;
-    const auto arrival = owner.value->arrival();
-    const auto* pending = owner.value->pending();
+    const auto& arrival = owner.arrival;
+    const auto* pending = owner.pending;
     return construct(
         env,
         "rgn/internal/jni/navigation/execution/NativeExecution$Snapshot",
@@ -176,7 +176,7 @@ jobject command(JNIEnv& env, const rgn::MovementCommand& value) {
         revision(env, value.steeringBoundary()));
 }
 jobject result(JNIEnv& env,
-               const SessionPeer& owner,
+               const View& owner,
                const std::optional<rgn::ExecutionUpdate>& update,
                const rgn::MovementCommand* pending) {
     reserveLocals(env);
@@ -192,13 +192,14 @@ jobject result(JNIEnv& env,
     return output;
 }
 jobject admission(JNIEnv& env,
-                  const SessionPeer& owner,
+                  const View& owner,
                   const rgn::NavigationAdmission& value,
                   std::uint64_t work,
+                  std::size_t controlBytes,
                   bool acknowledgeCause) {
     reserveLocals(env);
     constexpr std::array phases{"READY", "NOT_READY", "AUTHORITY_UNRESOLVED", "REFUSED"};
-    const auto native = owner.value->execution();
+    const auto& native = owner.report;
     const auto facts =
         native ? snapshot(env, owner, {rgn::ExecutionEvent::none, *native}) : nullptr;
     auto code = value.status == rgn::NavigationAdmissionStatus::ready ? status(env, "READY")
@@ -221,11 +222,28 @@ jobject admission(JNIEnv& env,
         static_cast<jboolean>(value.committed),
         problem(env, value.problem),
         static_cast<jlong>(work),
-        static_cast<jlong>(sizeof(rgn::WorkBudget)),
+        static_cast<jlong>(controlBytes),
         optional(env, facts),
         optional(env, Call::current()->cause()));
     if (acknowledgeCause)
         Call::current()->resultOwnsCause(Call::current()->cause());
     return output;
 }
+View view(const std::optional<rgn::MovementExecution>& owner) {
+    return owner ? View{owner->report(),
+                        owner->arrival(),
+                        owner->pending() ? &*owner->pending() : nullptr}
+                 : View{};
+}
+std::optional<rgn::ExecutionUpdate> current(const View& owner) {
+    return owner.report
+               ? std::optional{rgn::ExecutionUpdate{rgn::ExecutionEvent::none, *owner.report}}
+               : std::nullopt;
+}
+void requireReleased(const View& owner) {
+    if (owner.pending
+        || (owner.report && owner.report->authority != rgn::ExecutionAuthority::notOwned))
+        throw std::logic_error("Resolve physical authority before closing navigation");
+}
+
 }

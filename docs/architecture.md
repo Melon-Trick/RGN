@@ -9663,3 +9663,56 @@ coordination, les registres de recherche custom et le basculement public cohére
 factories/DSL restent à qualifier/raccorder. Les capacités optionnelles ne sont
 pas annoncées qualifiées par leur seule compilation. JNI2/C25 restent additifs ;
 P46 et le produit complet restent ouverts. [Preuves ciblées](build.md#jni-following-world).
+
+<a id="jni-static-execution"></a>
+## Exécution statique JNI et contrat de commandes commun
+
+T172/P46, U03/U04/U05/U06/U07/U14/U25. PlanPeer possède désormais un unique
+optional de MovementExecution non déplaçable. Le slot est détruit avant le plan,
+puis PMR/grant/inputs. Il appelle les vrais NavigationPlan::execution et follow,
+sans takeSequence/reconstruction. Aucun slot engagé, même terminal ou pas encore
+démarré, n'est remplacé implicitement. Le cap/report sizeof(PlanPeer) d'ouverture
+inclut ce stockage inline ; admission ne crée ni contrôle supplémentaire ni grant.
+La fermeture est refusée pour un pending ou une autorité non libérée.
+
+Le plan et la session gardent leurs contrats natifs distincts. L'exécution statique
+retient le grant d'origine du plan, déjà débité par le planning ; son follow
+emprunte un crédit séparé de préparation et n'en retient aucune référence.
+PreparationLimits expose work/input/source, sans champ de contrôle de grant
+silencieusement ignoré. Admission.controlBytes vaut zéro pour ce transfert ; son
+work est le coût de l'appel, tandis que le rapport d'exécution garde le cumul
+original. Le booléen du terminal statique simple ne détaille pas tous les refus :
+les problèmes réellement fournis par le plan restent disponibles, sans inventer
+une cause plus précise. Une admission est un transfert, jamais un effet hôte.
+
+NativeExecution.Owner est le contrat interne complet de commandes des deux
+façades : report, propose, acknowledge, interruption, pending, sampling, engagement,
+stop et close. Il réutilise NativeOwner ; aucune méthode par défaut ou protocole
+de prêt par famille. Les effets exigent les vrais reçus. Le convertisseur C++
+consomme une View de report/arrival/pending, indépendante de SessionPeer. Cette
+vue coûte O(1) temps/stack sans allocation, callback ou nouvelle autorité. Les
+deux références d'un pending utilisent une seule fonction de sampling native ;
+leur grant explicite de lecture ne modifie pas celui de l'exécution.
+
+Le lecteur commun de follow possède les permissions et partage le vrai registre
+et la ProgramSource. Il recrée ses spans sur l'objet courant, sans vue conservée
+sur un Input déplacé. Les modèles sont ceux de la séquence exacte ; seule la
+branche native choisie est acquise et liée. Le PMR du propriétaire retient les
+allocations source/politique, la conversion temporaire a son cap distinct. Après
+transfert de la séquence, le terminal natif garde la priorité authority-unresolved/
+not-ready. Snapshot et première cause sont acquittés après publication du graphe
+Java entier ; un commit reste dans le slot si cette publication échoue.
+
+Alternatives écartées : peer détaché empruntant plan/grant, second shared owner
+pour fermer le plan prématurément, reconstruction depuis DTO, copie d'autorité,
+grant local retenu ou remise à zéro du budget, duplications de sampling/permissions.
+Trois travaux primaires indépendants reconsultés le 13 novembre 2026 :
+[Oracle JNI design](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+(références/scopes/exceptions), [draft ISO shared_ptr](https://eel.is/c++draft/util.smartptr.shared)
+(ownership/destruction) et [C++ Core Guidelines RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii)
+(ressources/interfaces). Ils motivent le raccord ; aucun calcul du kernel changé.
+
+Les consumers steering/coasting/boundary, évitement/coordination, registres de
+recherche custom et factories/DSL publics restent ouverts. JNI2/C25 sont additifs,
+les constructeurs existants sont conservés ; ce contrat interne n'est pas un SDK
+achevé. [Qualification, commandes et limites](build.md#jni-static-execution).

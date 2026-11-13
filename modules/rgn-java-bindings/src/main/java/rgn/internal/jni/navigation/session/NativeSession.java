@@ -29,7 +29,7 @@ import rgn.support.Status;
 
 /** Actual C++ planning, repair and execution owner. Host effects require explicit receipts.
  * Public factory/DSL cutover remains open. */
-public final class NativeSession extends NativeOwner {
+public final class NativeSession extends NativeOwner implements NativeExecution.Owner {
     public enum Phase { PLANNING, READY, NO_PATH, FAILED, CANCELLED }
     public enum Creation {
         READY,
@@ -205,6 +205,20 @@ public final class NativeSession extends NativeOwner {
             leave();
         }
     }
+    public NativeFollowing.Result follow(NativeRegistry registry, Revision execution,
+                                         NativeFollowing.Input input,
+                                         NativeFollowing.Limits limits) {
+        Objects.requireNonNull(registry);
+        Objects.requireNonNull(execution);
+        Objects.requireNonNull(input);
+        Objects.requireNonNull(limits);
+        long handle = enter();
+        try {
+            return followValue(handle, registry, execution, input, limits);
+        } finally {
+            leave();
+        }
+    }
     public NativeExecution.Result execution() {
         long handle = enter();
         try {
@@ -326,20 +340,6 @@ public final class NativeSession extends NativeOwner {
     private static native NativeEngagement.Build engagementValue(long handle,
                                                                  long maximumHandleBytes);
     private static native NativeStop.Build stoppedValue(long handle, long maximumHandleBytes);
-    public NativeFollowing.Result follow(NativeRegistry registry, Revision execution,
-                                         NativeFollowing.Input input,
-                                         NativeFollowing.Limits limits) {
-        Objects.requireNonNull(registry);
-        Objects.requireNonNull(execution);
-        Objects.requireNonNull(input);
-        Objects.requireNonNull(limits);
-        long handle = enter();
-        try {
-            return followValue(handle, registry, execution, input, limits);
-        } finally {
-            leave();
-        }
-    }
     private static native NativeFollowing.Result followValue(long handle, NativeRegistry registry,
                                                              Revision execution,
                                                              NativeFollowing.Input input,

@@ -4,6 +4,7 @@ package rgn.internal.jni.navigation.execution;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalLong;
+import rgn.internal.jni.movement.NativeEngagement;
 import rgn.internal.jni.navigation.NavigationValues.Problem;
 import rgn.movement.MovementModel.Candidate;
 import rgn.movement.MovementModel.Sample;
@@ -20,10 +21,23 @@ import rgn.navigation.execution.NavigationRecovery;
 import rgn.support.Revision;
 import rgn.support.Status;
 
-/** Exact copied execution values. The authority remains inside NativeSession.
+/** Exact copied execution values. Authority remains inside the actual plan/session owner.
  * No command is applied or replayed by these records. Public factory cutover remains open. */
 public final class NativeExecution {
     private NativeExecution() {}
+    /** Common command surface of the actual static-plan and incremental-session owners.
+     * Values do not apply effects; calls use the existing NativeOwner scope. */
+    public interface Owner extends AutoCloseable {
+        Result execution();
+        Result propose(Observation observation, double step);
+        Result acknowledge(Receipt receipt);
+        Result requestInterruption();
+        Result pending();
+        Samples samplePending(long sequence, Revision source, SamplingLimits limits);
+        NativeEngagement.Build engagement(long maximumHandleBytes);
+        NativeStop.Build stopped(long maximumHandleBytes);
+        @Override void close();
+    }
     public enum AdmissionDisposition { READY, NOT_READY, AUTHORITY_UNRESOLVED, REFUSED }
     public record Policy(Revision revision, long phase, MovementStatus detail,
                          boolean targetChanged, long work, long peakBytes) {}

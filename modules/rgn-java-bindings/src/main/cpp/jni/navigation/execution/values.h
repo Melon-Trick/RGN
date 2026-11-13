@@ -1,18 +1,36 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
-#include "../session/session.h"
+#include "../values.h"
 
 namespace rgn_java::jni::navigation::execution {
+// O(1) copied diagnostics/stack plus one callback-local native command pointer.
+// No allocation, callback, owner, authority, grant or input root is created;
+// host/VM conversion and actual kernel operations remain separate costs.
+struct View {
+    std::optional<rgn::ExecutionReport> report;
+    std::optional<rgn::MovementObservation> arrival;
+    const rgn::MovementCommand* pending{};
+};
+View view(const std::optional<rgn::MovementExecution>&);
+std::optional<rgn::ExecutionUpdate> current(const View&);
+void requireReleased(const View&);
 rgn::ExecutionReceipt readReceipt(JNIEnv&, jobject);
-jobject snapshot(JNIEnv&, const SessionPeer&, const rgn::ExecutionUpdate&);
+jobject snapshot(JNIEnv&, const View&, const rgn::ExecutionUpdate&);
 jobject command(JNIEnv&, const rgn::MovementCommand&);
 jobject result(JNIEnv&,
-               const SessionPeer&,
+               const View&,
                const std::optional<rgn::ExecutionUpdate>&,
                const rgn::MovementCommand* = nullptr);
 jobject admission(JNIEnv&,
-                  const SessionPeer&,
+                  const View&,
                   const rgn::NavigationAdmission&,
-                  std::uint64_t,
+                  std::uint64_t work,
+                  std::size_t controlBytes,
                   bool acknowledgeCause = true);
+jobject samples(JNIEnv&,
+                rgn::MovementWorld&,
+                const rgn::MovementCommand*,
+                jlong sequence,
+                jobject revision,
+                jobject limits);
 }

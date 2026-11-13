@@ -32,14 +32,18 @@ add_library(rgn_java_jni OBJECT
     src/main/cpp/jni/navigation/values.cpp src/main/cpp/jni/navigation/search/registry.cpp
     src/main/cpp/jni/navigation/context/context.cpp src/main/cpp/jni/navigation/context/agent.cpp
     src/main/cpp/jni/navigation/plan/plan.cpp
+    src/main/cpp/jni/navigation/plan/execution.cpp
     src/main/cpp/jni/navigation/smoothing.cpp
     src/main/cpp/jni/navigation/detail/permissions.cpp
     src/main/cpp/jni/navigation/following/program_source.cpp
+    src/main/cpp/jni/navigation/following/detail/input.cpp
+    src/main/cpp/jni/navigation/following/values.cpp
     src/main/cpp/jni/navigation/following/session.cpp
     src/main/cpp/jni/navigation/search/changes.cpp
     src/main/cpp/jni/navigation/session/session.cpp
     src/main/cpp/jni/navigation/session/execution.cpp
     src/main/cpp/jni/navigation/execution/values.cpp src/main/cpp/jni/navigation/execution/stop.cpp
+    src/main/cpp/jni/navigation/execution/sampling.cpp
     src/main/cpp/jni/navigation/profile/profile.cpp
     src/main/cpp/jni/navigation/profile/values.cpp src/main/cpp/jni/navigation/profile/values_output.cpp
     src/main/cpp/jni/movement/values.cpp src/main/cpp/jni/movement/context.cpp
