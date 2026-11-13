@@ -11,143 +11,130 @@ ne qualifie ni une famille entière ni le produit.
 
 #### Contexte et résultat requis
 
-U03/U04/U05/U06/U07/U14/U25. Les bindings doivent rester complets, maintenables
-et dérivés des contrats C++, avec les mêmes possibilités de composition. RFUI
-sert de référence de frontières/outillage ; Java ne définit pas le kernel ou
-son DSL. [Décisions et alternatives](docs/architecture.md#generated-language-bindings).
-Les headers font autorité ; la sélection d'export ajoute des politiques, sans
-second inventaire manuscrit de champs/signatures ou résolution Java.
-La parité publique et le retrait des chemins remplacés restent requis.
+U03/U04/U05/U06/U07/U14/U25. Le DSL et les services restent C++ ; les bindings
+doivent permettre la même composition sans deuxième moteur ou résolution Java.
+Les headers font autorité. La sélection d'export ajoute des politiques sans
+ressaisir signatures et champs. L'architecture est déléguée : documenter raisons,
+alternatives, limites et au moins trois sources indépendantes pertinentes, puis
+implémenter sans nouvelle approbation étape par étape.
 
-Les preuves [owner](docs/build.md#generated-owner-probe),
-[valeurs/callbacks](docs/build.md#generated-callback-probe),
-[profils partagés](docs/build.md#generated-profile-probe) et
-[fermeture refusée d'autorité](docs/build.md#generated-execution-probe) sont
-archivées avec leurs limites. Les formes éprouvées permettent maintenant une
-première intégration par famille ; aucun SDK généré complet n'est déclaré livré.
-Ne pas prolonger les prototypes sans traiter une forme réellement nécessaire.
+Le [diagnostic multilangue](docs/architecture.md#generated-language-bindings) et la
+[comparaison concrète RFUI](docs/architecture.md#rfui-binding-review) fixent les
+frontières : produit natif, backend du langage, consommateurs applicatifs séparés.
+La [famille des changements partagés](docs/build.md#generated-change-bindings)
+est archivée avec ses preuves et limites ; poursuivre une autre famille réelle
+du produit, sans nouveau prototype scalaire. JNI3 et C25 coexistent actuellement
+dans rgn_java ; la migration publique complète et le retrait FFM/C restent requis.
 
-#### Étape active — première famille du produit : changements partagés et collections
+#### Étape active — registres et extensions de recherche consommées
 
-**Prochaine action concrète : inventorier SearchChangeSet/SearchChangeSetBuilder
-(planning/search_graph.h), NativeChanges et son changes.cpp JNI, leurs consumers
-sessions et le SearchChanges public encore FFM. Tracer les captures, états et
-largeurs de scalaires, puis remplacer l'adaptation JNI de cette famille par la
-génération au sein du produit compilé, avec collections bornées et vrais consumers.**
-Le périmètre est une famille fonctionnelle complète, pas un wrapper scalaire de
-plus ou une nouvelle démo. Garder le même moteur, les mêmes données et snapshots.
+**Prochaine action concrète : inventorier SearchRegistry/SearchFactory,
+IncrementalSearchRegistry/IncrementalSearchFactory, leurs requêtes et sessions,
+NativeRegistries, puis les extensions publiques SearchAlgorithm/IncrementalAlgorithm
+et leurs consumers C/FFM. Tracer les durées de vie et caps avant d'étendre la
+génération aux factories et callbacks effectivement consommés.**
 
-Choix de trajectoire : conserver Clang pour les déclarations et SWIG/JNI avec les
-politiques éprouvées comme premier backend ; intégrer une famille cohérente avant
-d'étendre à tout le SDK. Le backend doit générer les opérations/conversions/valeurs
-répétitives et permettre le retrait concret du glue remplacé. Aucun pourcentage
-ou gain CPU annoncé sans mesure. Les collections et outillage sont traités dans
-cette intégration, sans qualifier par avance toutes les signatures ou Rust.
-Documenter ici les décisions détaillées, raisons, alternatives, sources et limites
-avant leur implémentation. Architecture déléguée : pas d'approbation répétée.
+NativeRegistries JNI ne fournit actuellement que les registres intégrés.
+Les registres publics custom passent encore par C/FFM ; SearchAlgorithm.Workspace
+expose notamment MemorySegment. Une migration doit donc représenter le workspace
+et son expiration explicitement, pas simplement remplacer deux déclarations native.
+Ne pas considérer les formes déjà éprouvées de callback synchrone comme une preuve
+des factories conservées, de leur état par requête ou de leur délégation.
 
-Contraintes à préserver dans ce lot :
+Commencer par une chaîne statique cohérente registre → factory → query → résultat,
+dans le vrai produit, puis réutiliser ses mécanismes pour le registre incrémental
+et ses opérations de mutation. Les deux restent requis par P46 ; aucune réduction
+du produit aux seuls algorithmes intégrés. Définir les décisions précises après
+lecture des owners/consumers, avant code. Préserver les contrats C++ de recherche
+et leurs garanties ; ne pas déplacer un algorithme vers le support ou Java.
 
-- SearchChangeSet partage son répertoire C++ immuable ; pas de copie par agent
-  ou de conversion en table Java servant de seconde source de vérité.
-- L'upstream vit jusqu'au dernier snapshot. Les arrays d'entrée sont capturés
-  sous leurs caps/grants avant retour ; aucun span ou pin JVM conservé par un
-  builder. states() natif emprunte son owner ; les pages Java sont des copies
-  bornées sous limites explicites, sans sortie partielle présentée comme succès.
-- Les IDs gardent tous leurs bits uint64, dont zéro et bit haut. Distinguer leur
-  représentation des comptes/tailles Java limités, sans conversion signée implicite.
-  Les révisions, ordre/dédoublonnage, quotas et résultats viennent du kernel.
-- Préflight, construction, publication et refus restent distincts. Pas de retry,
-  reset de grant, débordement ignoré ou chute sur un ancien résultat. Réutiliser
-  NativeOwner/Call/PMR/publishPeer, sans registre d'owners parallèle.
-- Le contrat C++ n'est pas recopié dans des records/signatures manuscrits à chaque
-  langage. Les politiques sémantiques précisent copie/partage/emprunt et erreurs ;
-  une forme inconnue échoue explicitement. Pas de DTO JSON ou méthode opaque
-  générique pour contourner une opération manquante.
+#### Décisions et contraintes du lot
 
-Auditer les consumers avant bascule : SearchChanges.create public est encore
-FFM ; NativeChanges alimente les sessions JNI internes qualifiées. Un handle
-C25 et un peer JNI ne sont pas interchangeables. Remplacer une chaîne cohérente,
-retirer ses anciennes registrations ensemble, et ne pas aiguiller la factory
-publique vers des consumers incompatibles. L'intégration interne ne clôt pas
-la migration publique. Conserver les familles historiques encore consommées
-jusqu'à leur migration, sans ajouter de mux sélectionnable ou rétablir un stub.
+- Conserver Clang pour lire les déclarations, les politiques d'export explicites
+  et le backend SWIG/JNI qualifié. Extraire les conversions réellement communes
+  lors de cette deuxième famille : pas de copie complète de changes.py par famille,
+  de parseur C++ maison ou de deuxième inventaire de champs/signatures.
+- Réutiliser NativeOwner, Call, CallbackDispatch, PMR et grants existants.
+  La factory est conservée aussi longtemps que nécessaire ; chaque query possède
+  son état distinct. Tracer les captures après fermeture du registre selon le
+  contrat natif, sans GlobalReference oubliée ou racine parallèle.
+- Distinguer contexte de callback, workspace conservé par la query et scratch
+  temporaire. Les vues expirent avec leur owner/scope ; ni JNIEnv ni borrow ne
+  traversent silencieusement un thread ou un retour. Les erreurs de callback et
+  refus ignorés restent observables ; cleanup sans nouvelle tentative cachée.
+- Les enfants délégués partagent les caps/grants natifs prévus, avec profondeur,
+  nombre, clés et stockage explicitement bornés. Pas de copie du graphe par agent,
+  renouvellement implicite de budget ou résultat partiel présenté comme succès.
+- Séparer enregistrement mutable sérialisé et captures des consumers.
+  Les garanties d'un algorithme hôte ne sont pas prouvées par son seul passage du
+  protocole. Les résultats de recherche n'autorisent jamais seuls le mouvement.
+- Ne pas convertir un handle C25 en peer JNI. Ne basculer les factories publiques
+  qu'avec leurs consumers compatibles. Retirer ensemble glue, déclarations,
+  registrations et sorties remplacés ; conserver les chemins encore consommés.
+- Garder les sorties générées versionnées/vérifiées et la génération explicite,
+  hors runtime. Mécanismes communs dans tools/bindings, politiques JVM dans leur
+  backend ; le futur Rust ne dépend pas du header de projection JNI. Pas de module
+  Rust vide, nouveau C ABI universel ou téléchargement implicite.
 
-Sources indépendantes à confronter aux choix précis :
-[Clang AST](https://clang.llvm.org/docs/IntroductionToTheClangAST.html),
-[SWIG Java](https://www.swig.org/Doc4.5/Java.html),
-[Oracle JNI functions/arrays](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/functions.html#array-operations),
-[draft ISO span](https://eel.is/c++draft/views.span).
-Consulter leurs sections pertinentes avant code ; trois pages du même outil
-ne sont pas trois travaux indépendants. Les limites mémoire/temps observées
-et les règles d'ownership RGN se démontrent par les vrais consumers.
+Alternatives écartées : reprendre l'entrée Java de RFUI comme contrat du kernel,
+dupliquer l'adaptation manuscrite C/FFM en JNI, fournir seulement les builtins,
+ou exposer une opération opaque/JSON pour masquer une méthode manquante.
+Les sources ne suppriment pas les politiques de durée de vie à écrire et tester.
 
-#### Qualification et critères de poursuite
+Sources primaires à confronter aux formes précises avant implémentation :
+[Clang AST](https://clang.llvm.org/docs/IntroductionToTheClangAST.html)
+(déclarations réelles), [SWIG Java](https://www.swig.org/Doc4.5/Java.html)
+(typemaps, proxies et limites des directors),
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+(références, threads et exceptions),
+[draft ISO function](https://eel.is/c++draft/func.wrap.func)
+(conservation de la factory et destruction),
+[draft ISO memory_resource](https://eel.is/c++draft/mem.res)
+(allocation et durée de vie de l'upstream).
+L'inspection RFUI est une référence locale de frontières, pas une qualification
+de notre génération multilangue. Trois pages du même outil ne comptent pas comme
+trois travaux indépendants.
 
-Décisions du lot, après lecture des consumers : conserver SearchChanges public
-FFM jusqu'à la migration de ses consumers ; remplacer NativeChanges interne et
-son adaptation JNI en entier. Son peer garde exactement un SearchChangeSet C++
-partagé, sans nouvel état de navigation. Le header C++ de projection possède les
-caps et métadonnées spécifiques au binding ; Java/records/conversions répétitives
-en découlent. Cette projection JNI n'est pas une ABI universelle ni une dépendance
-du futur backend Rust, qui repart des mêmes contrats C++ du kernel.
-Les tableaux utilisent Get/SetLongArrayRegion par blocs fixes, pas de pin retenu
-ou copie JVM entière implicite. Le préflight précède la staging PMR et le même
-grant couvre copie et build. Une page emprunte le snapshot seulement pendant
-l'appel ; le tableau Java est publié intégralement ou l'appel échoue.
-Les signatures natives générées remplaçant les anciens symboles, avancer
-explicitement le garde JNI (C25 inchangé), sans stubs ou fallback ABI2 silencieux.
-Sources relues : Oracle JNI arrays, draft ISO span, SWIG Java typemaps et Clang AST
-ci-dessus. Alternatives écartées : Java comme contrat, nouveau C ABI commun,
-copie des IDs par session, DTO opaque ou maintien de deux adaptations JNI.
-Extraire les seuls mécanismes de génération réutilisés vers tools/bindings ;
-le build du module ne dépend pas des fixtures platform-test. Outils locaux
-épinglés/paramétrés, aucun téléchargement implicite ; le SDK ne les exécute pas.
-Les sorties C++/Java courantes sont versionnées avec leurs empreintes, dans
-src/generated/changes, et vérifiées par Gradle/CMake. Le stage reste sous build ;
-la régénération est une commande de développement explicite, sans outil à installer
-pour un simple checkout/consumer. Pas d'archive par essai ; une seule génération
-canonique revue, champs/signatures toujours dérivés des headers et sorties périmées
-refusées. Le garde passe à JNI3 ; le constructeur privé de l'owner garde (J)V,
-le readPeer de session capture toujours exactement le même SearchChangeSet.
+#### Qualification attendue
 
-Fixer le scope exact dans tools/test/DEVELOPMENT.md avant exécution. Cinq
-catégories : génération/dérive ; capture/IDs/révisions/dédoublonnage ; partage/
-parent fermé ; ressources/publication/pages bornées ; réparation native par les
-sessions consommatrices. Tester Windows puis Linux JDK25/-Xcheck:jni, composant
-changé et seules régressions directes. Une seule bibliothèque JNI par parcours,
-liaison terminée avant chargement ; aucune qualification globale extrapolée.
+Fixer les commandes exactes dans tools/test/DEVELOPMENT.md avant exécution.
+Tester seulement la famille changée et ses régressions directes, Windows puis
+Linux JDK25/-Xcheck:jni, vraie bibliothèque rgn_java. Cinq catégories :
 
-Brancher les sorties et leur retrait dans le build du vrai module, pas uniquement
-le banc platform-test. Outillage de développement épinglé, entrées explicites et
-sorties reproductibles/possédées ; aucune dépendance GitHub ou téléchargement
-implicite du build/runtime. Le frontend expérimental Windows SWIG/Clang WSL et
-son chemin JDK Linux ne sont pas une portabilité déjà acquise : régler les entrées
-et limites nécessaires à l'intégration, distinguer génération et consommation.
-Le produit installé n'exécute pas le générateur. Les coûts VM/temporaires et
-métadonnées hors PMR doivent rester explicites.
+1. Génération/dérive : opérations et DTO issus des headers, forme inconnue refusée,
+   sorties obsolètes retirées, vraies compilations Java/C++ et garde de version.
+2. Composition/consumers : builtin et custom, query réelle après les fermetures
+   permises, sources physiques et résultat natif, sans copie d'algorithme Java.
+3. Ownership/scopes : états distincts, fermeture et erreurs partielles, références
+   libérées, parent/scopes expirés, thread et réentrance refusés.
+4. Ressources/délégation : caps nuls/exacts, workspace et scratch séparés, enfants
+   sous le même crédit et refus ignoré conservé, sans retry ou renouvellement.
+5. Erreurs/réparation : première cause de callback conservée, cleanup observé,
+   mutations incrémentales et changements partagés lorsque ce consumer migre.
 
-Après cette famille, poursuivre les autres opérations/collections, sous-chaînes,
-registres et sources custom, sampler, registration physique des permis et autres
-terminaux coordonnés, puis factories et DSL public. JNI2/C25 restent dans l'unique
-rgn_java pendant migration ; une rupture publique exige son garde de version.
-Ne pas réappliquer le stash ABI26 non qualifié ou le lot manuel retiré. Rust devra
-consommer les contrats C++ via son backend sans JNI ni module vide. La parité
-publique complète et le retrait des consumers obsolètes restent les critères P46.
+Ne pas compter la dernière catégorie incrémentale comme validée par le seul lot
+statique. Les tests attestent le binding et le protocole, pas l'optimalité d'une
+extension arbitraire. Aucune campagne globale ou nouveau SDK par essai.
+Le défaut préexistant du scanner global de liens décrit dans docs/build.md reste
+distinct de la qualification ciblée ; ne pas le déclarer corrigé sans preuve.
 
 #### Cycle et ressources
 
-Formatter C++ épinglé write/check et naming sur les commandes finales, modifiés
-non parsés explicites ; Java format/tokens/idempotence/imports. Réutiliser les
-arbres/objets/libs/classes : seul le composant changé est reconstruit. Pas de
-buildNative, campagne, copie SDK par essai ou archive brute. Sorties bornées
-sous build, erreurs disque propagées ; retirer les seules sorties possédées
-inutiles après contrôle canonique. Préserver outils, FlameGraph, Studio/fixtures,
-licences, worktrees et stashes. Ne pas modifier/stager docs/edgn/steering.txt
-ni modifier test/integrations/foxglove.
+Formatter C++ épinglé write/check et naming sur les commandes finales ; fichiers
+modifiés non parsés explicites. Java format/tokens/idempotence/imports.
+Réutiliser arbres, objets, bibliothèques, classes et outils ; pas de buildNative,
+campagne, copie SDK ou archive brute. Sorties bornées et erreurs disque explicites ;
+retrait des seuls fichiers possédés inutiles après contrôle canonique.
+Préserver FlameGraph, Studio/fixtures, licences, worktrees et stashes.
+Ne pas modifier/stager docs/edgn/steering.txt ni test/integrations/foxglove.
 
-Après chaque unité validée : archiver contexte/choix/sources/preuves/limites dans
-les docs existantes, commit/push segmentés, puis remplacer le bloc actif entier
-ici. Pas de journal de tâches closes ou document de stratégie parallèle.
+Après cette famille : autres collections et sous-chaînes, sources custom/sampler,
+registration physique des permis et autres terminaux coordonnés, puis factories
+et DSL publics. Le retrait FFM/C attend les derniers consumers migrés. Ne pas
+réappliquer le stash ABI26 non qualifié ou le lot manuel retiré.
+
+Après chaque unité validée : archiver contexte, décisions, sources, preuves et
+limites dans les docs existantes, commit/push segmentés, puis remplacer ici le
+bloc actif entier. Pas de journal de tâches closes ou de stratégie parallèle.
 P46, le backlog 17/22 et l'objectif global restent ouverts jusqu'à leurs vrais
-critères de fin, sans réduction au sous-ensemble déjà qualifié.
+critères de fin.
