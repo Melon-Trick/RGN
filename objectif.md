@@ -70,6 +70,41 @@ limites. Reconsulter trois travaux primaires indépendants :
 Ils motivent le raccord, pas un nouvel algorithme. Architecture déléguée :
 implémenter sans nouvelle validation étape par étape.
 
+Décision locale avant code, après audit : PlanPeer retient un seul optional de
+MovementExecution, en dernier champ pour le détruire AVANT plan/PMR/grant/inputs.
+L'admission appelle le vrai NavigationPlan::execution(slot, revision), follow le
+vrai terminal avec ce même slot ; il n'est jamais remplacé, même terminal. Close
+est refusé pour une commande pending ou une autorité non libérée. Aucun nouveau
+peer d'exécution ou déplacement du grant : le propriétaire du plan reste celui
+des ressources retenues. La taille inline du slot entre dans sizeof(PlanPeer),
+donc dans le cap/report existant de création ; admission simple n'alloue pas de
+contrôle additionnel et ne prend pas de nouveau crédit.
+
+Le suivi statique expose ses propres limites de préparation/input/source, sans
+champ de contrôle de grant ignoré : son budget de préparation est local au call,
+son exécution retient le grant d'origine. Le suivi de session conserve son contrat
+distinct et adopte son grant iff committed. Un lecteur d'inputs commun possède
+modèles/permissions/source et recrée ses spans au terminal ; la configuration et
+les rôles physiques restent natifs. Les sources partagées utilisent le PMR retenu
+du propriétaire correspondant, pas une ressource locale au call.
+
+Les conversions d'exécution prennent une vue de valeurs native (report, arrivée,
+pending), sans interface virtuelle ou owner concurrent. Sampling et validation
+des deux références utilisent une même fonction et le vrai MovementWorld. Les
+façades Java implémentent un contrat interne de commandes complet : report,
+propose/acknowledge/interruption/pending/sampling/engagement/stop. Il compose les
+propriétaires existants ; aucune méthode par défaut, logique de mouvement Java,
+copie d'autorité ou nouveau protocole enter/leave. Snapshot/cause sont publiés
+avant acquittement ; une admission commise reste dans le slot si Java échoue.
+
+Alternatives rejetées : peer détaché empruntant plan/grant, shared owner supplémentaire
+pour permettre une fermeture indépendante prématurée, reconstruction via takeSequence,
+duplication des conversions/boucles de permissions, grant temporaire retenu, ou
+champ de budget public silencieusement ignoré. Trois travaux primaires ci-dessus
+reconsultés : JNI pour références/scopes/exceptions, ISO pour ownership/destruction,
+Core Guidelines pour RAII/interfaces cohérentes. Les calculs restent inchangés ;
+le raccord des terminaux steering/coasting/boundary suit après ce propriétaire.
+
 #### Contrats communs et parité restante
 
 NativeOwner enter/leave, readPeer sous Call et publishPeer sont les mécanismes

@@ -28,8 +28,10 @@ Le [registre de steering JNI](docs/architecture.md#jni-steering-registry) raccor
 les six axes, validateurs, observations complètes et consumers de profils au
 même noyau. Le [suivi physique de session JNI](docs/architecture.md#jni-following-world)
 partage le même monde capable, registre, modèles et autorité, avec acquisition
-de la seule branche de programme choisie. Son terminal statique, les consumers
-steering avancés, les registres de recherche custom et le DSL public restent ouverts.
+de la seule branche de programme choisie. L'[exécution statique JNI](docs/build.md#jni-static-execution)
+rejoint ce contrat commun avec son unique slot et son grant d'origine : 44/44
+catégories ciblées passent avec les régressions directes. Les consumers steering
+avancés, les registres de recherche custom et le DSL public restent ouverts.
 
 La [refonte JNI du binding](docs/architecture.md#jni-binding-refoundation) raccorde
 les [valeurs publiques et le chargeur](docs/build.md#jni-public-values), avec
