@@ -1,12 +1,12 @@
 # RGN — refonte depuis zéro
 
-Les [fenêtres régionales JNI](docs/build.md#jni-regional-plan) chargent les sources
-hôtes et passent de vrais relais sous une même autorité, avec successeurs fermés.
-**22/22 catégories ciblées Windows/Linux**, quatre contrôles de compatibilité et
-deux compositions Gradle passent sous JNI13/C25. Le pic PMR partagé du corpus
-reste **2 048 octets sur 4 et 12 fenêtres**, hors contrôles/VM/données hôtes.
-Les façades complètes, route/réparation régionale publique, profils/contextes/DSL
-et le retrait C/FFM restent ouverts ; **global 17/22**.
+Les [opérations JNI communes d'exécution](docs/build.md#jni-common-execution)
+remplacent 24 entrées dupliquées par huit opérations partagées par plan/session/
+steering. **48/48 cellules ciblées Windows/Linux** et quatre gardes de compatibilité
+passent sous JNI14/C25 ; les contrôles de durée de vie et grants sont conservés.
+Les [fenêtres régionales](docs/build.md#jni-regional-plan) gardent leur pic PMR du
+corpus. Façades complètes, permis physiques, route/réparation régionale publique,
+profils/contextes/DSL et retrait C/FFM restent ouverts ; **global 17/22**.
 
 RGN prépare un petit kernel C++ de navigation multi-agent : mouvements fournis
 par l’hôte, comportements naturels, configuration commune et par profil,

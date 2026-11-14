@@ -1,4 +1,4 @@
-<!-- Scope courant T172 P46 : exécution JNI commune aux trois owners -->
+<!-- Scope qualifié T172 P46 : exécution JNI commune aux trois owners -->
 Huit opérations et propositions avec évitement affectées. Cinq catégories ciblées
 composition/contracts/ownership/resources/consumers de JniExecutionContract,
 JniStaticExecutionContract et JniSteeringExecutionContract : effets/reçus réels,
@@ -13,6 +13,8 @@ seules déclarations modifiées. Une composition Gradle/jar par OS. Aucun kernel
 Studio/Paper/SDK ou archive brute ; formatter/naming TU affectées et Java ciblé.
 Avant suppression, inspecter CMake/CI/scripts/docs/fixtures pour les anciennes
 entrées privées et retirer leurs déclarations/exportations ensemble.
+Résultat : 48/48 cellules ciblées passent, quatre gardes de compatibilité et
+exports effectifs vérifiés, deux compositions Gradle, zéro avertissement JNI. [Preuves et limites](../../docs/build.md#jni-common-execution).
 
 <!-- Scope qualifié T172 P46 : fenêtres régionales JNI réelles -->
 JniRegionalPlanContract composition/contracts/ownership/resources/consumers :

@@ -24,7 +24,7 @@ archivés dans [docs/build.md](docs/build.md) restent les dépendances qualifié
 La [configuration physique locale](docs/architecture.md#standalone-steering-configuration)
 et son [raccord JNI](docs/architecture.md#jni-standalone-steering) ne rendent pas
 les façades SteeringRecipe/SteeringProgram/SteeringPhase entièrement migrées.
-Garde actuelle JNI13/C25 ; classes et bibliothèques construites ensemble.
+Garde actuelle JNI14/C25 ; classes et bibliothèques construites ensemble.
 
 #### Prochaine action concrète
 
@@ -95,6 +95,12 @@ anciennes chaînes après le dernier usage. Ne pas réappliquer le stash ABI26,
 restaurer un ancien moteur ou promouvoir C25 comme contrat universel.
 
 #### Décisions, raisons, alternatives et limites
+
+Réutiliser les [opérations communes d'exécution](docs/architecture.md#jni-common-execution)
+pour raccorder la vue publique complète ; aucun nouveau dispatch ou owner par
+façade. La conversion des permis publics doit garder leurs métriques et désigner
+les véritables autorités appliquées. Les écarts régionaux et les autres exigences
+de P46 ci-dessus restent dans cette tâche.
 
 - Une seule définition typée des opérations/valeurs en C++, sélection d'exports
   et politiques explicites ; les lecteurs/émetteurs communs dérivent les formes

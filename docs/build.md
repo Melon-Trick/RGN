@@ -19358,3 +19358,48 @@ Java produit/fixture formaté, tokens/imports/idempotence vérifiés ; trois rec
 et codecs sont les sorties du générateur. Le matériel utilisateur steering.txt
 est intact. Les fabriques/façades publiques complètes et le retrait C/FFM restent
 ouverts ; P46 et le backlog **17/22** restent actifs.
+
+
+<a id="jni-common-execution"></a>
+## Exécution JNI commune aux trois propriétaires
+
+T172/P46, 14 novembre 2026, JNI14/C25. [Contrat et alternatives](architecture.md#jni-common-execution).
+Huit opérations communes remplacent les 24 entrées privées dupliquées. Les trois
+propriétaires réels et leurs grants restent inchangés ; le dispatch commun sert
+aussi aux propositions avec évitement. Les anciens noms/registrations CMake et
+six objets de compilation devenus orphelins (8 127 109 octets) sont retirés ; les
+objets actuels, bibliothèques et outils sont conservés.
+
+**48/48 cellules ciblées passent**, 24 par OS, JDK25/-Xcheck:jni, sans avertissement :
+
+- composition/contrats/ownership/ressources/consommateurs de JniExecutionContract,
+  JniStaticExecutionContract et JniSteeringExecutionContract : admission réelle,
+  commandes/reçus, interruption/arrivée et contrôles exacts/réduits ;
+- les cinq catégories de JniAvoidingExecutionContract : même dispatch avec grant
+  d'origine, causes et refus natifs ;
+- ownership/consommateurs de JniPublicExecutionSnapshotsContract, consommateurs
+  de JniRegionalPlanContract et JniFollowingContract : captures, transferts et suivi
+  réels restent utilisables.
+
+La fixture modifiée refuse un faux NativeExecution.Owner sur les huit opérations.
+Pendant le sampling d'une commande pending, close, execution et checkOpen réentrants
+sont refusés ; le sampling puis le reçu réel aboutissent. Les tests conservent les
+gardes de thread, fermeture, causes et grant distinct de session. Le contrôle de
+plan reste 1 688 octets ; le corpus régional 4/12 fenêtres garde son pic PMR partagé
+2 048 octets, avec les exclusions déjà documentées, sans nouvelle revendication CPU.
+
+Quatre gardes JNI14/13 passent dans les deux sens sur les deux OS. Inspection des
+exports effectifs : 24 anciennes entrées absentes, huit communes présentes.
+Deux compositions passent aussi via les vrais jars/runners Gradle Windows/Linux
+(testJniExecutionCompositionJava), avec compileJava/buildProduct/generateFfm exclus
+car leurs produits sont déjà construits ; le cache Linux existant est réutilisé.
+Les seules cibles natives reconstruites sont rgn_java et rgn_java_abi_mismatch dans
+les arbres existants ; javac -h est limité aux cinq classes de déclarations
+modifiées. Aucun SDK, archive brute, campagne kernel, Studio ou Paper.
+
+clang-format22.1.8 write/check : 726 fichiers, zéro écart final. Nommage ciblé sur
+cinq TU : 73 fichiers couverts, zéro diagnostic, non-parsés du lot [], 653 fichiers
+hors scope. Java : formatage ciblé, tokens/imports/idempotence sur six fichiers.
+steering.txt est préservé. P46 et le global **17/22** restent ouverts : la vue
+publique complète, permis physiques, route/réparation régionale et métadonnées,
+profils/contextes/DSL et retrait des derniers consumers C/FFM restent requis.

@@ -10060,7 +10060,7 @@ constitue pas à lui seul un backend Rust. L'autorité C++ de RGN doit être con
 ### Ce que reprendre de RFUI
 
 Relecture locale du 14 novembre 2026 au commit
-`c348549a6909ceb801f4eb350e1a283735f3e802` : `bindings/README.md`,
+`18657b4516722f0fe1edefd792499e28b89b920f` : `bindings/README.md`,
 `gradle/java-native.gradle`, `bindings/java/build.gradle`,
 `bindings/java/CMakeLists.txt`, `NativeArithmeticBinding.java`,
 `binding/RfuiStruct.java` et `support/jni_borrowed_object.h`.
@@ -12266,3 +12266,41 @@ régions, transfert, résidence, frontière et renouvellement sur NativePlan.
 La route abstraite/réparation et ses métadonnées de destination pour regionalStop,
 la coordination publique, les façades complètes/profils/contextes/DSL et le retrait
 des derniers consommateurs C/FFM restent requis. Aucun terminal vide ne les remplace.
+
+
+<a id="jni-common-execution"></a>
+## Opérations JNI communes d'exécution
+
+T172/P46, JNI14/C25. Les huit opérations de NativeExecution.Owner (lecture,
+proposition, reçu, interruption, pending, sampling, engagement, arrêt) utilisent
+huit entrées communes au lieu de 24 copies dans plan/session/steering. Les noms
+des unités restantes suivent leur responsabilité : plan/admission.cpp,
+session/admission.cpp, steering/owner.cpp. Les propositions avec évitement
+réutilisent le même accès typé.
+
+Le dispatch emprunte seulement PlanPeer, SessionPeer ou steering_execution::Peer.
+NavigationSession conserve ses méthodes et settled ; les slots directs délèguent
+au MovementExecution existant. Aucun nouveau propriétaire, table de handles,
+permission ou grant. Le scope de pile adapte NativeOwner.enter/leave, préserve
+l'exception Java pendante au nettoyage, puis expire avant le retour JNI. Thread,
+fermeture et réentrance sont contrôlés, y compris checkOpen durant les callbacks.
+Les contrôles de conversion et les opérations qui consomment begin restent aux
+mêmes frontières. L'admission, le suivi, les continuations et la destruction
+restent chez leurs propriétaires.
+
+Trois types fixes : temps et pile O(1) pour le choix natif, sans allocation ni
+mémoire native retenue par le dispatch. Les recherches de classes/méthodes JNI,
+références locales et coûts JVM, conversions, callbacks et algorithmes sont
+exclus de cette borne. Ce lot ne revendique aucun gain CPU mesuré. Alternatives :
+garder les trois copies ou créer une autorité universelle ; elles augmentent la
+maintenance ou ajoutent un état inutile. Cette mutualisation ne remplace pas la
+génération depuis les déclarations C++ ni ne fournit un backend Rust.
+
+Sources indépendantes : [Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+(références, threads et exceptions), [SWIG Java](https://www.swig.org/Doc4.5/Java.html)
+(proxies et propriété) et [ISO basic.life](https://eel.is/c++draft/basic.life)
+(durée de vie). Le découpage reprend la séparation observée dans
+[RFUI](#rfui-binding-review), sans recopier ses pointeurs publics. JNI14 refuse
+les classes JNI13 et réciproquement ; C25 reste temporairement présent.
+[Qualification ciblée](build.md#jni-common-execution). La façade publique complète,
+les profils/DSL et le retrait C/FFM restent requis par P46.
