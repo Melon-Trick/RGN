@@ -1,5 +1,9 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "registry.h"
+#include "choice.h"
+#include "controls.h"
+#include "choice_controls.h"
+#include "detail/choice_source.h"
 #include "detail/observation_table.h"
 #include "../../navigation/profile/profile.h"
 #include "../../navigation/profile/values.h"
@@ -10,6 +14,7 @@
 #include "../../support/text.h"
 #include "rgn_internal_jni_motion_steering_NativeRegistry.h"
 #include <rgn/navigation/navigation.h>
+#include <cmath>
 #include <rgn/support/quota_resource.h>
 
 namespace rgn_java::jni::steering {
@@ -237,6 +242,96 @@ Java_rgn_internal_jni_motion_steering_NativeRegistry_profileValue(JNIEnv* env,
                                                work,
                                                scratch,
                                                current);
+            });
+    });
+}
+
+JNIEXPORT jobject JNICALL
+Java_rgn_internal_jni_motion_steering_NativeRegistry_choiceControlsValue(JNIEnv* env, jclass) {
+    return invokeValue<jobject>(*env, [&] {
+        return generated::copyValue(*env,
+                                    steering::Controls{sizeof(steering::ChoicePeer),
+                                                       sizeof(steering::CompositionData),
+                                                       sizeof(rgn::SteeringRecipeAxes)});
+    });
+}
+JNIEXPORT jobject JNICALL
+Java_rgn_internal_jni_motion_steering_NativeRegistry_choiceValue(JNIEnv* env,
+                                                                 jclass,
+                                                                 jlong handle,
+                                                                 jobject selected,
+                                                                 jobject input,
+                                                                 jobject composition,
+                                                                 jobject source,
+                                                                 jobject limits,
+                                                                 jlong maximumSourceBytes) {
+    return invoke<jobject>(*env, [&] {
+        return steering::evaluate(
+            *env,
+            limits,
+            [&](auto& reader, auto& work, auto& conversion, auto& scratch, std::size_t maximum) {
+                using Kind = rgn::SteeringStatus;
+                const auto choice =
+                    readPeer<steering::ChoicePeer>(
+                        *env, selected, "rgn/internal/jni/motion/steering/NativeChoice")
+                        .value;
+                const bool program = std::holds_alternative<rgn::SteeringProgram>(choice);
+                if (program != bool(source) || program == bool(composition))
+                    throw steering::Refusal{Kind::invalidInput};
+                const auto count =
+                    program ? std::get<rgn::SteeringProgram>(choice).statistics().choices : 1;
+                if (count > maximum)
+                    throw steering::Refusal{Kind::termLimit};
+                Record values(*env, input);
+                const auto settings = profile::readSteeringSettings(
+                    *env,
+                    values.object(
+                        "settings",
+                        "Lrgn/navigation/configuration/NavigationSections$SteeringSettings;"));
+                const auto observed =
+                    movement::readState(*env, values.object("observed", "Lrgn/movement/State;"));
+                const auto current =
+                    steering::epoch(*env, values.object("epoch", "Ljava/util/Optional;"));
+                // Reject scalar/settings shape errors before invoking host acquisition;
+                // the registry remains authoritative for strategy/observation validity.
+                const auto interval = values.number("interval");
+                if (!rgn::validSteeringSettings(settings))
+                    throw steering::Refusal{Kind::invalidSettings};
+                if (!observed.position.finite() || !observed.velocity.finite()
+                    || !std::isfinite(interval) || interval <= 0
+                    || (current
+                        && (!current->frame.identity || !current->frame.revision
+                            || !std::isfinite(current->time))))
+                    throw steering::Refusal{Kind::invalidInput};
+                if (!std::isfinite(observed.velocity.length()))
+                    throw steering::Refusal{Kind::numericRange};
+                const auto before = work.used();
+                rgn::SteeringProgramBinding bound{Kind::invalidInput, {}, {}, 0};
+                if (program) {
+                    steering::ChoiceSource observations(*env,
+                                                        source,
+                                                        reader,
+                                                        settings,
+                                                        conversion,
+                                                        steering::amount(maximumSourceBytes));
+                    bound = std::get<rgn::SteeringProgram>(choice).bind(
+                        rgn::SteeringProgramQuery{count, observations}, observed, work);
+                } else {
+                    steering::CompositionData data;
+                    reader.composition(composition, data);
+                    steering::requireCompatible(data, settings);
+                    auto recipe = std::get<rgn::SteeringRecipe>(choice).bind(data.value, work);
+                    bound = {recipe.status, {}, std::move(recipe.composition), recipe.work};
+                }
+                rgn::SteeringEvaluation result{bound.status, {}};
+                if (bound.composition) {
+                    auto data = bound.composition->view();
+                    result = steering::state(handle).value.compose(
+                        data, observed, interval, settings, work, scratch, current);
+                }
+                result.branch = bound.branch;
+                result.statistics.work = work.used() - before;
+                return result;
             });
     });
 }

@@ -5,6 +5,7 @@
 #include "../../support/sequence.h"
 #include "../../support/text.h"
 #include <array>
+#include <algorithm>
 #include <limits>
 #include <type_traits>
 
@@ -228,11 +229,28 @@ Reader::Reader(JNIEnv& env,
                std::size_t keys)
     : env_(env), work_(work), memory_(memory), keys_(keys), strings_(&memory), terms_(&memory),
       motions_(&memory) {}
+void Reader::reserveKeyBytes(std::size_t bytes) {
+    if (bytes > keys_)
+        throw Refusal{rgn::SteeringStatus::memoryLimit};
+    reservePayloadBytes(bytes);
+    keys_ -= bytes;
+}
+void Reader::limitPayloadBytes(std::size_t bytes) {
+    payloadBytes_ = payloadBytes_ ? std::min(*payloadBytes_, bytes) : bytes;
+}
+void Reader::reservePayloadBytes(std::size_t bytes) {
+    if (!payloadBytes_)
+        return;
+    if (bytes > *payloadBytes_)
+        throw Refusal{rgn::SteeringStatus::memoryLimit};
+    *payloadBytes_ -= bytes;
+}
 std::string_view Reader::key(jobject source) {
     if (!source)
         return {};
-    auto bytes = readText(env_, static_cast<jstring>(source), keys_, &work_, memory_);
-    keys_ -= bytes.size();
+    const auto maximum = payloadBytes_ ? std::min(keys_, *payloadBytes_) : keys_;
+    auto bytes = readText(env_, static_cast<jstring>(source), maximum, &work_, memory_);
+    reserveKeyBytes(bytes.size());
     if (bytes.empty())
         strings_.emplace_back();
     else

@@ -32,12 +32,16 @@ EXTERNALS = {
     'rgn::NavigationCompositionStatistics': ('rgn/navigation/profile.h', 'rgn/navigation/profile/ProfileComposition$StagingStatistics'),
     'rgn::NavigationProfileMemory': ('rgn/navigation/profile.h', 'rgn/navigation/profile/ProfileComposition$TableStatistics')}
 SCALARS = ('std::size_t', 'std::uint64_t')
+CHOICE_HEADER = 'jni/motion/steering/controls.h'
+CHOICE_NAME = 'rgn_java::jni::steering::Controls'
+CHOICE_TARGET = 'rgn/internal/jni/motion/steering/ChoiceControls'
 PROJECTIONS = ((HEADER, NAME, TARGET, 'ground_controls.h'),
                (VOLUME_HEADER, VOLUME_NAME, VOLUME_TARGET, 'volume_controls.h'),
                (MODEL_HEADER, MODEL_NAME, MODEL_TARGET, 'model_controls.h'),
                (CATALOGUE_HEADER, CATALOGUE_NAME, CATALOGUE_TARGET, 'catalogue_controls.h'),
                (PROFILE_HEADER, PROFILE_NAME, PROFILE_TARGET, 'profile_controls.h'),
-               (STATISTICS_HEADER, STATISTICS_NAME, STATISTICS_TARGET, 'profile_statistics.h'))
+               (STATISTICS_HEADER, STATISTICS_NAME, STATISTICS_TARGET, 'profile_statistics.h'),
+               (CHOICE_HEADER, CHOICE_NAME, CHOICE_TARGET, 'choice_controls.h'))
 
 def inputs():
     paths = [Path(__file__).resolve(), *[ROOT / 'tools/bindings' / name for name in
@@ -48,6 +52,7 @@ def inputs():
         ROOT / 'modules/rgn-java-bindings/src/main/cpp' / CATALOGUE_HEADER,
         ROOT / 'modules/rgn-java-bindings/src/main/cpp' / PROFILE_HEADER,
         ROOT / 'modules/rgn-java-bindings/src/main/cpp' / STATISTICS_HEADER,
+        ROOT / 'modules/rgn-java-bindings/src/main/cpp' / CHOICE_HEADER,
         ROOT / 'modules/rgn-kernel/include/rgn/navigation/configuration.h',
         ROOT / 'modules/rgn-kernel/include/rgn/navigation/profile.h',
         ROOT / 'modules/rgn-java-bindings/src/main/java/rgn/navigation/profile/ProfileComposition.java',

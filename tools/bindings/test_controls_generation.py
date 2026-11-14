@@ -28,14 +28,15 @@ def main():
             refused(lambda:controls.emit(f,native,name,target),'Unclassified binding value')
         # Optional scalar boxing is not part of this closed projection policy;
         # reject it before publishing invalid Optional<long>/missing codecs.
-        path.write_text(baseline.replace(marker,marker+'\n    std::optional<std::size_t> unclassified;',1))
-        refused(lambda:controls.emit(f,native,name,target),'Unclassified optional value projection')
+        baseline=(ROOT/'modules/rgn-java-bindings/src/main/cpp'/controls.STATISTICS_HEADER).read_text()
+        path.write_text(baseline.replace('struct Statistics {','struct Statistics {\n    std::optional<std::size_t> unclassified;',1))
+        refused(lambda:controls.emit(f,native,controls.STATISTICS_NAME,controls.STATISTICS_TARGET),'Unclassified optional value projection')
         public=ROOT/'modules/rgn-java-bindings/src/main/java/rgn/navigation/profile/ProfileComposition.java'
         java_source=directory/'ProfileComposition.java'
         java_source.write_text(public.read_text().replace('long keyBytes, long passes, long weights,', 'double keyBytes, long passes, long weights,',1))
         refused(lambda:controls.emit(f,controls.STATISTICS_HEADER,controls.STATISTICS_NAME,controls.STATISTICS_TARGET,
             {'rgn/navigation/profile/ProfileComposition':java_source}), 'External record compatibility changed')
-        print('Binding values: six C++ records/codecs follow fields; public drift and unknown owners refused')
+        print('Binding values: seven C++ records/codecs follow fields; public drift and unknown owners refused')
         publisher(directory)
         verify(controls.OUTPUT,controls.inputs())
     finally:

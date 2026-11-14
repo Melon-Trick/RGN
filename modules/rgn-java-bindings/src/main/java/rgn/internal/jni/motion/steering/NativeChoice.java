@@ -62,7 +62,12 @@ public final class NativeChoice extends NativeOwner {
     public record Selection(Status status, Issue issue, OptionalLong branch, long work) {}
     private NativeChoice(long handle) { super(handle); }
     public static Build builtinRecipe(Axes axes, RecipeLimits limits) {
-        return recipeValue(Objects.requireNonNull(axes), Objects.requireNonNull(limits));
+        return recipeValue(Objects.requireNonNull(axes), Objects.requireNonNull(limits), null);
+    }
+    /** Checks keys/roles against the supplied actual registry; retains no registry/callback. */
+    public static Build recipe(Axes axes, RecipeLimits limits, NativeRegistry registry) {
+        return recipeValue(Objects.requireNonNull(axes), Objects.requireNonNull(limits),
+                           Objects.requireNonNull(registry));
     }
     public static Build program(List<Branch> branches, NativeChoice fallback,
                                 ProgramLimits limits) {
@@ -115,7 +120,8 @@ public final class NativeChoice extends NativeOwner {
     protected void destroy(long handle) {
         destroyValue(handle);
     }
-    private static native Build recipeValue(Axes axes, RecipeLimits limits);
+    private static native Build recipeValue(Axes axes, RecipeLimits limits,
+                                            NativeRegistry registry);
     private static native Build programValue(List<Branch> branches, NativeChoice fallback,
                                              ProgramLimits limits);
     private static native Build shareValue(long handle, long maximumHandleBytes);

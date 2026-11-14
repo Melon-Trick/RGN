@@ -89,6 +89,7 @@ add_library(rgn_java_jni OBJECT
     src/main/cpp/jni/motion/avoidance/contingency.cpp
     src/main/cpp/jni/motion/steering/detail/guards.cpp
     src/main/cpp/jni/motion/steering/detail/input_source.cpp
+    src/main/cpp/jni/motion/steering/detail/choice_source.cpp
     src/main/cpp/jni/motion/steering/detail/request.cpp
     src/main/cpp/jni/motion/steering/values.cpp src/main/cpp/jni/motion/steering/callbacks.cpp
     src/main/cpp/jni/motion/steering/registry.cpp src/main/cpp/jni/motion/steering/evaluation.cpp
@@ -140,7 +141,8 @@ set_source_files_properties(
     src/main/cpp/jni/navigation/search/detail/context.cpp
     src/main/cpp/jni/navigation/context/context.cpp
     PROPERTIES INCLUDE_DIRECTORIES "${rgnSearchGenerated}/cpp")
-set_source_files_properties(src/main/cpp/jni/navigation/profile/profile.cpp
+set_source_files_properties(src/main/cpp/jni/motion/steering/evaluation.cpp
+    src/main/cpp/jni/navigation/profile/profile.cpp
     src/main/cpp/jni/geometry/ground/mesh.cpp
     src/main/cpp/jni/geometry/volume/volume.cpp
     src/main/cpp/jni/movement/model.cpp

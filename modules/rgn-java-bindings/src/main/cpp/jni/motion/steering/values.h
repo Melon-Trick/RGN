@@ -45,6 +45,9 @@ class Reader {
 public:
     Reader(JNIEnv&, rgn::WorkBudget&, std::pmr::memory_resource&, std::size_t keys);
     void composition(jobject, CompositionData&);
+    void reserveKeyBytes(std::size_t);
+    void limitPayloadBytes(std::size_t);
+    void reservePayloadBytes(std::size_t);
     rgn::SteeringTargetObservation targetObservation(jobject);
     std::span<const rgn::SteeringTerm> terms(jobject, std::size_t maximum);
 
@@ -55,6 +58,7 @@ private:
     rgn::WorkBudget& work_;
     std::pmr::memory_resource& memory_;
     std::size_t keys_;
+    std::optional<std::size_t> payloadBytes_;
     std::pmr::list<std::pmr::string> strings_;
     std::pmr::vector<rgn::SteeringTerm> terms_;
     std::pmr::vector<std::optional<rgn::SteeringTargetMotion>> motions_;

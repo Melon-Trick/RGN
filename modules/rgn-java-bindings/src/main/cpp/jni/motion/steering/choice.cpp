@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "choice.h"
+#include "registry.h"
 #include "detail/guards.h"
 #include "../../support/objects.h"
 #include "../../support/text.h"
@@ -255,7 +256,7 @@ jobject captureChoice(JNIEnv& env,
 using namespace rgn_java::jni;
 namespace steering = rgn_java::jni::steering;
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_motion_steering_NativeChoice_recipeValue(
-    JNIEnv* env, jclass, jobject input, jobject configuredLimits) {
+    JNIEnv* env, jclass, jobject input, jobject configuredLimits, jobject configuredRegistry) {
     return invoke<jobject>(*env, [&] {
         Record limits(*env, configuredLimits);
         const auto maximumKey = steering::size(limits.wide("maximumKeyBytes"));
@@ -315,11 +316,20 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_motion_steering_NativeChoice_rec
             if (values.flag("normalVelocity"))
                 builder.normalVelocity();
             steering::require(builder.status() == steering::Kind::ready, builder.status());
-            // B integrated registry entries: O(B) transient standard setup,
-            // outside new recipe/conversion payload caps. Registry is neither
-            // retained nor recreated for selection/inspection; no callbacks.
-            rgn::SteeringRegistry registry;
-            auto built = builder.build(registry);
+            // Use the existing registry without cloning entries/callbacks. The
+            // integrated B-entry registry is constructed only for the explicit
+            // builtin factory: O(B) transient standard setup, outside payload caps.
+            // Recipes retain keys only; registry lifetime/validation is per use.
+            std::optional<rgn::SteeringRegistry> integrated;
+            std::shared_ptr<steering::RegistryState> supplied;
+            if (configuredRegistry)
+                supplied =
+                    readPeer<steering::RegistryPeer>(
+                        *env, configuredRegistry, "rgn/internal/jni/motion/steering/NativeRegistry")
+                        .state;
+            else
+                integrated.emplace();
+            auto built = builder.build(supplied ? supplied->value : *integrated);
             facts.recipe = built.statistics;
             facts.recipeReported = true;
             return finish(built.status,

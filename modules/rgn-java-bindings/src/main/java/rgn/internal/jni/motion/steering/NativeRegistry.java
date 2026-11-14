@@ -10,6 +10,7 @@ import rgn.geometry.Vec3;
 import rgn.internal.jni.navigation.profile.NativeProfile;
 import rgn.internal.jni.support.NativeOwner;
 import rgn.motion.steering.Steering;
+import rgn.motion.steering.SteeringProgram;
 import rgn.motion.steering.SteeringAlgorithm;
 import rgn.motion.steering.SteeringRegistry.Axis;
 import rgn.movement.State;
@@ -159,6 +160,34 @@ public final class NativeRegistry extends NativeOwner {
             leave();
         }
     }
+    public static ChoiceControls choiceControls() { return choiceControlsValue(); }
+    /** Same native recipe bind/registry compose, without a fabricated profile. */
+    public Evaluation compose(NativeChoice choice, Input input, Steering.ExtendedComposition value,
+                              Limits limits) {
+        return composeChoice(choice, input, Objects.requireNonNull(value), null, limits, 0);
+    }
+    /** Native guard selection acquires only the selected public observation source. */
+    public Evaluation compose(NativeChoice choice, Input input,
+                              SteeringProgram.ObservationSource source, Limits limits,
+                              long maximumSourceBytes) {
+        return composeChoice(choice, input, null, Objects.requireNonNull(source), limits,
+                             maximumSourceBytes);
+    }
+    private Evaluation composeChoice(NativeChoice choice, Input input,
+                                     Steering.ExtendedComposition value,
+                                     SteeringProgram.ObservationSource source, Limits limits,
+                                     long maximumSourceBytes) {
+        Objects.requireNonNull(choice);
+        Objects.requireNonNull(input);
+        Objects.requireNonNull(limits);
+        nonnegative(maximumSourceBytes);
+        long handle = enter();
+        try {
+            return choiceValue(handle, choice, input, value, source, limits, maximumSourceBytes);
+        } finally {
+            leave();
+        }
+    }
     public Evaluation steer(NativeProfile profile, State observed, double interval,
                             Optional<Steering.Epoch> epoch, List<Steering.Term> terms,
                             Limits limits) {
@@ -196,6 +225,11 @@ public final class NativeRegistry extends NativeOwner {
     protected void destroy(long handle) {
         destroyValue(handle);
     }
+    private static native ChoiceControls choiceControlsValue();
+    private static native Evaluation choiceValue(long handle, NativeChoice choice, Input input,
+                                                 Steering.ExtendedComposition value,
+                                                 SteeringProgram.ObservationSource source,
+                                                 Limits limits, long maximumSourceBytes);
     private static native Build createValue(Setup limits);
     private static native Build shareValue(long handle, long maximumHandleBytes);
     private static native Report addValue(long handle, String key, Axis axis,
