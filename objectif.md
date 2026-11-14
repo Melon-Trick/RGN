@@ -26,9 +26,11 @@ consommateurs trouve NavigationRegistryBindings, qui emprunte ces registres pour
 les fabriques publiques NavigationContext. Un remplacement isolé du registre
 casserait ces contextes ou conduirait à mélanger C25 et JNI.
 
-**Prochaine action concrète : raccorder IncrementalQuery et SearchChanges aux
-owners JNI existants, puis basculer les registres et leurs consommateurs connectés
-de façon cohérente.
+**Prochaine action concrète : raccorder les registres et leurs consommateurs
+publics connectés aux owners JNI existants, puis basculer les fabriques
+IncrementalQuery/SearchChanges et retirer les anciens consumers ensemble.
+Les [adaptateurs incrémentaux et batch](docs/build.md#jni-public-incremental-adapters)
+sont qualifiés sur les interfaces publiques ; leurs fabriques restent FFM.
 Les premières entrées intégrées peuvent avancer indépendamment, mais ne clôturent
 pas cette tâche tant que registres/contextes et suppressions correspondantes ne
 sont pas raccordés. Ne pas repartir dans une étude du frontend.**
@@ -106,6 +108,22 @@ Les façades de géométrie/modèle/catalogue/profil/contexte doivent conserver 
 vrais propriétaires JNI déjà disponibles, sans recopier un algorithme.
 
 #### Qualification et fin de tâche
+
+La [préparation incrémentale](docs/architecture.md#jni-public-incremental-adapters)
+est la dépendance du raccord restant, pas son achèvement. SearchChanges est
+partagé aussi par les queries custom FFM ; pas de fabrique choisie implicitement,
+copie de batch par session, cast JNI/C25 ou nouveau terminal public alternatif.
+Les adaptateurs partagent déjà QueryReports et les tailles/métriques C++ du batch.
+Les fabriques publiques doivent basculer avec leurs consumers de registre/contexte.
+
+La fermeture publique d'un registre refuse encore ses captures actives, alors
+que l'owner JNI interne permet la fermeture d'une racine indépendamment de ses
+snapshots. Examiner explicitement cette différence dans les vrais consommateurs :
+préserver la garantie publique et ses tests sans compteur d'adresses Java,
+deuxième root natif ou changement silencieux des règles de capture internes.
+Les métriques de registre (wire/contrôles, query slots, erreurs de retraite) doivent
+venir de leurs propriétaires réels, sans zéro inventé. Sources JNI/SWIG/PMR
+ci-dessus ; décisions et tests ciblés requis avant le changement de ce contrat.
 
 Avant exécution, fixer les commandes et régressions directes exactes dans
 tools/test/DEVELOPMENT.md. Vrai produit rgn_java, Windows/Linux JDK25/-Xcheck:jni,

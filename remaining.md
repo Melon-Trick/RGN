@@ -56,8 +56,10 @@ ciblées passent sur les deux OS avec leurs régressions directes. Les
 les registres intégrés/custom et les réparations natives ; 30/30 catégories ciblées
 passent avec leurs régressions directes. La [première entrée publique statique](docs/build.md#jni-public-static-query)
 utilise maintenant JNI, avec 30/30 catégories ciblées Windows/Linux et ses
-régressions directes. Autres façades, registres/contextes, DSL et retrait C/FFM
-restent ouverts.
+régressions directes. Les [adaptateurs incrémentaux et batch](docs/build.md#jni-public-incremental-adapters)
+passent les mêmes contrats publics sur JNI et leurs régressions directes, avec
+50/50 catégories ciblées ; leurs fabriques publiques attendent le raccord cohérent
+des registres/contextes. Autres façades, DSL et retrait C/FFM restent ouverts.
 La parité complète et le retrait
 FFM/C restent requis ; aucun point global clos par cette étude.
 
