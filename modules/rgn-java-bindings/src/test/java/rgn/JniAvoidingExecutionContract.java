@@ -8,11 +8,13 @@ import java.util.AbstractList;
 import java.util.Optional;
 import java.util.List;
 import rgn.geometry.Vec3;
+import rgn.coordination.PhaseCoordination;
 import rgn.internal.jni.navigation.following.NativeFollowing;
 import rgn.internal.jni.navigation.plan.NativePlan;
 import rgn.motion.following.OrientedFollowing;
 import rgn.navigation.configuration.NavigationSections;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.CountDownLatch;
 import rgn.internal.jni.motion.avoidance.NativeAvoidance;
 import rgn.internal.jni.navigation.execution.NativeExecution;
 import rgn.internal.jni.navigation.session.NativeSession;
@@ -158,7 +160,203 @@ public final class JniAvoidingExecutionContract {
             peers.close();
         }
     }
+    private static final PhaseCoordination.Limits CONVERSION =
+        new PhaseCoordination.Limits(WORK, BYTES, BYTES);
+    private static NativeAvoidance.Coordinated applied(Fixture fixture,
+                                                       NativeAvoidance.EngagementSource source) {
+        var input = fixture.coordinated();
+        return new NativeAvoidance.Coordinated(
+            input.population(), input.selfIndex(), input.selfHullCoversPhase(),
+            input.velocityPlane(),
+            List.of(
+                new NativeAvoidance.Commitment(1, source, 0, Optional.empty(), Optional.empty())),
+            input.permit(), input.limits());
+    }
+    private static void appliedComposition() throws Exception {
+        for (int kind = 0; kind < 2; ++kind) {
+            try (var f = new Fixture(kind)) {
+                var input = applied(f, f.peers.peer);
+                f.peers.engagement.close();
+                var converted = f.owner.propose(f.driver.current, .25, input, CONVERSION);
+                require(converted.conversionWork() > 0 && converted.conversionPeakBytes() > 0,
+                        "actual conversion counters, independent of the closed snapshot");
+                require(f.driver.effects == 0, "conversion never applies the command");
+                f.apply(f.ready(converted));
+                JniExecutionContract.stop(f.owner, f.driver);
+            }
+        }
+    }
+    private static void appliedContracts() throws Exception {
+        try (var f = new Fixture(1)) {
+            var foreign = new NativeAvoidance.EngagementSource() {};
+            expect(IllegalArgumentException.class,
+                   () -> f.owner.propose(f.driver.current, .25, applied(f, foreign), CONVERSION));
+            expect(IllegalStateException.class,
+                   () -> f.owner.propose(f.driver.current, .25, applied(f, f.owner), CONVERSION));
+            var input = applied(f, f.peers.peer);
+            // The permit still names the first receipt. Its actual owner has advanced.
+            var command =
+                JniExecutionContract.command(f.peers.peer.propose(f.peers.peerDriver.current, .25));
+            var before = f.owner.execution();
+            var unresolved = f.owner.propose(f.driver.current, .25, input, CONVERSION);
+            require(unresolved.status() == Status.STALE &&
+                        unresolved.outcome().command().isEmpty() &&
+                        f.owner.execution().equals(before),
+                    "peer pending receipt cannot grant a coordinated phase or debit physics");
+            f.peers.peer.acknowledge(
+                JniExecutionContract.apply(f.peers.peer, f.peers.peerDriver, command));
+            var result = f.owner.propose(f.driver.current, .25, input, CONVERSION);
+            require(result.outcome().command().isEmpty() && f.driver.effects == 0,
+                    "actual owner state cannot be replaced by an old snapshot/permit");
+            var stopped = JniExecutionContract.snapshot(f.owner.execution());
+            require(stopped.authority() == Authority.FREE, "stale permit never acquires authority");
+        }
+    }
+    private static void appliedOwnership() throws Exception {
+        try (var f = new Fixture(1)) {
+            var input = applied(f, f.peers.peer);
+            var error = new AtomicReference<Throwable>();
+            Thread.ofVirtual()
+                .start(() -> {
+                    try {
+                        f.owner.propose(f.driver.current, .25, input, CONVERSION);
+                    } catch (Throwable failed) {
+                        error.set(failed);
+                    }
+                })
+                .join();
+            require(error.get() instanceof WrongThreadException,
+                    "actual owner and conversion are owner-thread");
+            require(f.driver.effects == 0, "wrong thread has no effects");
+            f.apply(f.ready(f.owner.propose(f.driver.current, .25, input, CONVERSION)));
+        }
+        try (var f = new Fixture(1); var retired = new Fixture(0)) {
+            retired.parent.close();
+            retired.closed = true;
+            expect(IllegalStateException.class,
+                   ()
+                       -> f.owner.propose(f.driver.current, .25, applied(f, retired.owner),
+                                          CONVERSION));
+            require(f.driver.effects == 0, "closed actual peer has no effects");
+        }
+        var foreign = new AtomicReference<NativeExecution.Owner>();
+        var failure = new AtomicReference<Throwable>();
+        var ready = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        var worker = Thread.ofVirtual().start(() -> {
+            try (var source = new JniCoordinatedContract.Fixture()) {
+                foreign.set(source.peer);
+                ready.countDown();
+                release.await();
+            } catch (Throwable error) {
+                failure.set(error);
+                ready.countDown();
+            }
+        });
+        try (var f = new Fixture(1)) {
+            ready.await();
+            require(failure.get() == null && foreign.get() != null, "actual foreign-thread peer");
+            expect(WrongThreadException.class,
+                   ()
+                       -> f.owner.propose(f.driver.current, .25, applied(f, foreign.get()),
+                                          CONVERSION));
+        } finally {
+            release.countDown();
+            worker.join();
+        }
+        require(failure.get() == null, "foreign peer is retired by its original owner thread");
+    }
+    private static void conversionResources() throws Exception {
+        long conversionWork, conversionBytes, physicalWork;
+        try (var f = new Fixture(1)) {
+            var nominal =
+                f.owner.propose(f.driver.current, .25, applied(f, f.peers.peer), CONVERSION);
+            conversionWork = nominal.conversionWork();
+            conversionBytes = nominal.conversionPeakBytes();
+            physicalWork = JniExecutionContract.snapshot(f.ready(nominal)).work();
+            require(conversionWork > 0 && conversionBytes > 0 && physicalWork > 0,
+                    "measured conversion and physical grants");
+            f.apply(nominal.outcome());
+        }
+        try (var f = new Fixture(1)) {
+            var legacy = f.owner.propose(f.driver.current, .25, applied(f, f.peers.peer));
+            require(legacy.conversionWork() == conversionWork &&
+                        legacy.conversionPeakBytes() == conversionBytes,
+                    "legacy metrics exclude the subsequent physical work");
+            require(
+                JniExecutionContract.snapshot(f.ready(legacy)).work() ==
+                    physicalWork + conversionWork,
+                "explicit conversion grant removes only the conversion debit from physical work");
+            f.apply(legacy.outcome());
+        }
+        System.out.println("Explicit conversion: work=" + conversionWork +
+                           ", peak=" + conversionBytes + ", physical grant=" + physicalWork);
+        for (int limit = 0; limit < 4; ++limit) {
+            try (var f = new Fixture(1)) {
+                var before = f.owner.execution();
+                var caps = switch (limit) {
+                    case 0 -> new PhaseCoordination.Limits(conversionWork - 1, BYTES, BYTES);
+                    case 1 ->
+                        new PhaseCoordination.Limits(conversionWork, conversionBytes - 1, BYTES);
+                    case 2 -> new PhaseCoordination.Limits(conversionWork, conversionBytes, 0);
+                    default -> new PhaseCoordination.Limits(conversionWork, conversionBytes, BYTES);
+                };
+                var result = f.owner.propose(f.driver.current, .25, applied(f, f.peers.peer), caps);
+                if (limit < 3) {
+                    require(result.status() ==
+                                    (limit == 0 ? Status.WORK_LIMIT : Status.MEMORY_LIMIT) &&
+                                result.outcome().command().isEmpty() && f.driver.effects == 0,
+                            "conversion cap refuses before command: " + result);
+                    require(f.owner.execution().equals(before),
+                            "conversion refusal does not debit the physical grant");
+                    require(result.conversionWork() <= caps.work() &&
+                                result.conversionPeakBytes() <= caps.maximumBytes(),
+                            "refused conversion counters stay under the supplied grant");
+                    if (limit == 0)
+                        require(result.conversionWork() > 0 && result.conversionPeakBytes() > 0,
+                                "visited conversion work/memory are retained on refusal");
+                } else {
+                    require(result.conversionWork() == conversionWork &&
+                                result.conversionPeakBytes() == conversionBytes,
+                            "exact measured conversion caps");
+                    f.apply(f.ready(result));
+                }
+            }
+        }
+        for (long physical : new long[] {physicalWork - 1, physicalWork}) {
+            try (var f = new Fixture(1, physical)) {
+                if (!f.admitted) {
+                    require(physical < physicalWork && f.admissionStatus == Status.WORK_LIMIT,
+                            "physical admission preserves its own grant");
+                    continue;
+                }
+                var result =
+                    f.owner.propose(f.driver.current, .25, applied(f, f.peers.peer), CONVERSION);
+                require(result.conversionWork() == conversionWork,
+                        "conversion cannot replenish the physical grant");
+                if (physical == physicalWork)
+                    f.apply(f.ready(result));
+                else
+                    require(result.outcome().command().isEmpty(),
+                            "one physical credit short still refuses");
+            }
+        }
+    }
+    private static void appliedConsumers() throws Exception {
+        try (var f = new Fixture(0)) {
+            var input = applied(f, f.peers.peer);
+            var first = f.owner.propose(f.driver.current, .25, input, CONVERSION);
+            f.apply(f.ready(first));
+            var pending = JniExecutionContract.command(
+                f.owner.propose(f.driver.current, .25, f.independent()).outcome());
+            require(pending.sequence() > 1 && f.driver.effects == 1,
+                    "same authority continues after a converted permit");
+            f.owner.acknowledge(JniExecutionContract.apply(f.owner, f.driver, pending));
+            JniExecutionContract.stop(f.owner, f.driver);
+        }
+    }
     private static void composition() throws Exception {
+        appliedComposition();
         for (int kind = 0; kind < 3; ++kind) {
             try (var f = new Fixture(kind)) {
                 var initial = f.driver.current;
@@ -185,6 +383,7 @@ public final class JniAvoidingExecutionContract {
         }
     }
     private static void contracts() throws Exception {
+        appliedContracts();
         for (int kind = 0; kind < 3; ++kind) {
             try (var f = new Fixture(kind)) {
                 var before = f.owner.execution();
@@ -224,6 +423,7 @@ public final class JniAvoidingExecutionContract {
         }
     }
     private static void ownership() throws Exception {
+        appliedOwnership();
         for (int kind = 0; kind < 2; ++kind) {
             try (var f = new Fixture(kind)) {
                 var cause = new IllegalArgumentException("proposal world callback");
@@ -286,6 +486,7 @@ public final class JniAvoidingExecutionContract {
         }
     }
     private static void resources() throws Exception {
+        conversionResources();
         long needed;
         try (var f = new Fixture(1)) {
             var result = f.ready(f.owner.propose(f.driver.current, .25, f.coordinated()));
@@ -340,6 +541,7 @@ public final class JniAvoidingExecutionContract {
         }
     }
     private static void consumers() throws Exception {
+        appliedConsumers();
         for (int kind = 0; kind < 2; ++kind) {
             try (var f = new Fixture(kind)) {
                 var first = f.ready(f.owner.propose(f.driver.current, .25, f.independent()));

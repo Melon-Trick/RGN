@@ -2,6 +2,7 @@
 package rgn.internal.jni.navigation.execution;
 
 import java.util.Objects;
+import rgn.coordination.PhaseCoordination;
 import java.util.Optional;
 import java.util.OptionalLong;
 import rgn.internal.jni.motion.avoidance.NativeAvoidance;
@@ -31,7 +32,7 @@ public final class NativeExecution {
     private NativeExecution() {}
     /** Common command surface of static-plan, incremental-session and steering owners.
      * Values do not apply effects; calls use the existing NativeOwner scope. */
-    public interface Owner extends AutoCloseable {
+    public interface Owner extends AutoCloseable, NativeAvoidance.EngagementSource {
         default Result execution() { return executionValue(this); }
         default Result propose(Observation observation, double step) {
             return proposeValue(this, Objects.requireNonNull(observation), step);
@@ -40,13 +41,21 @@ public final class NativeExecution {
         default Attempt propose(Observation observation, double step,
                                 NativeAvoidance.Independent avoidance) {
             return proposeWithInput(this, Objects.requireNonNull(observation), step,
-                                    Objects.requireNonNull(avoidance), false);
+                                    Objects.requireNonNull(avoidance), false, null);
         }
         /** Native engagements/permits remain borrowed; no new physical authority. */
         default Attempt propose(Observation observation, double step,
                                 NativeAvoidance.Coordinated avoidance) {
             return proposeWithInput(this, Objects.requireNonNull(observation), step,
-                                    Objects.requireNonNull(avoidance), true);
+                                    Objects.requireNonNull(avoidance), true, null);
+        }
+        /** Explicit conversion grant; the existing execution grant still owns physical checks. */
+        default Attempt propose(Observation observation, double step,
+                                NativeAvoidance.Coordinated avoidance,
+                                PhaseCoordination.Limits conversion) {
+            return proposeWithInput(this, Objects.requireNonNull(observation), step,
+                                    Objects.requireNonNull(avoidance), true,
+                                    Objects.requireNonNull(conversion));
         }
         default Result acknowledge(Receipt receipt) {
             return acknowledgeValue(this, Objects.requireNonNull(receipt));
@@ -123,10 +132,12 @@ public final class NativeExecution {
     public record Result(Optional<Snapshot> execution, Optional<Command> command,
                          Optional<Throwable> failure) {}
     /** Conversion status is distinct from the actual execution phase/problem. */
-    public record Attempt(Status status, Result outcome) {}
+    public record
+        Attempt(Status status, Result outcome, long conversionWork, long conversionPeakBytes) {}
     private static native Attempt proposeWithInput(Owner owner, Observation observation,
                                                    double step, Object avoidance,
-                                                   boolean coordinated);
+                                                   boolean coordinated,
+                                                   PhaseCoordination.Limits conversion);
     public record Admission(Status status, AdmissionDisposition disposition, boolean committed,
                             Problem problem, long work, long controlBytes,
                             Optional<Snapshot> execution, Optional<Throwable> failure) {}

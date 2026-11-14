@@ -5,12 +5,14 @@ import java.util.Objects;
 import java.util.Optional;
 import rgn.geometry.Bounds;
 import rgn.internal.jni.support.NativeOwner;
+import rgn.internal.jni.motion.avoidance.NativeAvoidance;
 import rgn.movement.MovementStatus;
 import rgn.movement.Observation;
 import rgn.support.Status;
 
 /** Actual receipt-backed native snapshot. Owns its model, never a session/world/grant. */
-public final class NativeEngagement extends NativeOwner {
+public final class NativeEngagement
+    extends NativeOwner implements NativeAvoidance.EngagementSource {
     public record
         Info(Observation observation, long receiptSequence, double remaining, long handleBytes) {}
     public record Build(Status status, long handleBytes, Optional<NativeEngagement> engagement) {}

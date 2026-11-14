@@ -1,3 +1,18 @@
+<!-- Scope qualifié T172 P46 : peers appliqués et grant explicite de conversion -->
+JniAvoidingExecutionContract : composition/contracts/ownership/resources/consumers,
+peers réels des trois owners, budgets exacts/un court séparés du grant physique,
+mutation/fermeture/thread/réentrance, refus avant effet et métriques après refus.
+JniCoordinatedContract cinq catégories : snapshots/branches/windows inchangés dans
+préparation/continuation. Régressions directes JniExecutionContract,
+JniStaticExecutionContract et JniSteeringExecutionContract composition/ownership ;
+JniPublicExecutionSnapshotsContract consumers. Deux OS JDK25/-Xcheck:jni, JNI15/C25,
+gardes deux sens, une composition Gradle/jar par OS. Cibles rgn_java/mismatch,
+headers des seules déclarations changées, objets réutilisés. Aucun kernel,
+Studio/Paper/SDK/archive ; formatter write/check et naming des TU affectées.
+Résultat : 34/34 cellules ciblées, quatre gardes de compatibilité, deux compositions
+Gradle et consommateurs des jars après nettoyage passent ; zéro avertissement JNI.
+Le contrat supplémentaire pending-peer passe sur les deux OS. [Preuves et limites](../../docs/build.md#jni-applied-peer-conversion).
+
 <!-- Scope qualifié T172 P46 : exécution JNI commune aux trois owners -->
 Huit opérations et propositions avec évitement affectées. Cinq catégories ciblées
 composition/contracts/ownership/resources/consumers de JniExecutionContract,

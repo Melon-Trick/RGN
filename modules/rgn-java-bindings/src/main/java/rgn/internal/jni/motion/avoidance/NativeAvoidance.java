@@ -25,10 +25,17 @@ public final class NativeAvoidance {
                 throw new IllegalArgumentException("Negative self index");
         }
     }
-    /** Borrowed sealed engagement. Branch and window are mutually exclusive, checked natively. */
-    public record Commitment(long neighborIndex, NativeEngagement engagement, double trackingError,
+    /** A sealed snapshot or actual execution owner; native code rejects foreign implementations. */
+    public interface EngagementSource {}
+    /** Borrowed applied engagement. Branch and window are mutually exclusive, checked natively. */
+    public record Commitment(long neighborIndex, EngagementSource engagement, double trackingError,
                              Optional<NativeContingencies.Branch> branch,
                              Optional<NativeContingencies.Window> window) {
+        public Commitment(long neighborIndex, NativeEngagement engagement, double trackingError,
+                          Optional<NativeContingencies.Branch> branch,
+                          Optional<NativeContingencies.Window> window) {
+            this(neighborIndex, (EngagementSource)engagement, trackingError, branch, window);
+        }
         public static Commitment observed(long neighborIndex, MovementEngagement engagement,
                                           double trackingError,
                                           Optional<NativeContingencies.Branch> branch,

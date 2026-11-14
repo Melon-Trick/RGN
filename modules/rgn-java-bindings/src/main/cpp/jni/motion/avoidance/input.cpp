@@ -4,7 +4,9 @@
 #include "../../movement/engagement.h"
 #include "../../movement/values.h"
 #include "../../support/sequence.h"
+#include "../../navigation/execution/access.h"
 #include "../steering/values.h"
+#include <algorithm>
 
 namespace rgn_java::jni::avoidance {
 namespace {
@@ -13,7 +15,7 @@ void typed(JNIEnv& env, jobject value, const char* name) {
     requireInstance(env, value, type);
     env.DeleteLocalRef(type);
 }
-std::size_t inputBytes(JNIEnv& env, jobject value, bool coordinated) {
+std::size_t inputBytes(JNIEnv& env, jobject value, bool coordinated, jobject conversion) {
     if (!value || !coordinated)
         return 0;
     Record input(env, value);
@@ -25,7 +27,34 @@ std::size_t inputBytes(JNIEnv& env, jobject value, bool coordinated) {
     constexpr auto metadata = sizeof(rgn::AvoidancePhaseInput) + sizeof(rgn::MovementPhasePermit);
     if (cap < metadata)
         throw steering::Refusal{rgn::SteeringStatus::memoryLimit};
-    return cap - metadata;
+    if (!conversion)
+        return cap - metadata;
+    Record conversionLimits(env, conversion);
+    const auto wire = amount(conversionLimits.wide("maximumWireBytes"));
+    if (wire < metadata)
+        throw steering::Refusal{rgn::SteeringStatus::memoryLimit};
+    // These are bounded native input records, not C25 wire allocations. The
+    // explicit PMR cap and logical payload cap both apply; neither renews the
+    // physical grant or includes JVM/reference/control overhead.
+    return std::min(
+        {cap - metadata, amount(conversionLimits.wide("maximumBytes")), wire - metadata});
+}
+std::optional<rgn::WorkBudget> conversionWork(JNIEnv& env, jobject value) {
+    if (!value)
+        return {};
+    Record limits(env, value);
+    return std::optional<rgn::WorkBudget>(std::in_place, amount(limits.wide("work")));
+}
+rgn::MovementEngagement appliedEngagement(JNIEnv& env, jobject value) {
+    constexpr auto snapshot = "rgn/internal/jni/movement/NativeEngagement";
+    if (navigation::execution::detail::instance(env, value, snapshot))
+        return readPeer<movement::EngagementPeer>(env, value, snapshot).value;
+    return navigation::execution::detail::withOwner(env, value, [](auto& owner) {
+        auto engagement = navigation::execution::detail::engagement(owner);
+        if (!engagement)
+            throw Refusal{Kind::stale};
+        return std::move(*engagement);
+    });
 }
 void charge(rgn::WorkBudget& work, std::size_t count) {
     if (!work.consume(count))
@@ -51,9 +80,18 @@ Input::Input(JNIEnv& env,
              jobject input,
              bool coordinated,
              rgn::WorkBudget& work,
-             std::pmr::memory_resource& memory)
-    : memory_(inputBytes(env, input, coordinated), memory), engagements_(&memory_),
-      branches_(&memory_), windows_(&memory_), commitments_(&memory_), peers_(&memory_) {
+             std::pmr::memory_resource& memory,
+             jobject conversion,
+             InputMetrics* metrics)
+    : conversionWork_(conversionWork(env, conversion)),
+      memory_(inputBytes(env, input, coordinated, conversion),
+              conversion ? *std::pmr::new_delete_resource() : memory),
+      meter_{conversionWork_ ? *conversionWork_ : work,
+             memory_,
+             metrics,
+             conversionWork_ ? conversionWork_->used() : work.used()},
+      engagements_(&memory_), branches_(&memory_), windows_(&memory_), commitments_(&memory_),
+      peers_(&memory_) {
     if (!input)
         return;
     Record value(env, input);
@@ -80,10 +118,11 @@ Input::Input(JNIEnv& env,
         maximumPeers_ = amount(limits.wide("maximumPeers"));
         maximumBranches_ = amount(limits.wide("maximumBranches"));
         maximumCallbackBytes_ = amount(limits.wide("maximumCallbackBytes"));
-        commitments(env, value.object("commitments", "Ljava/util/List;"), work);
+        auto& grant = conversionWork_ ? *conversionWork_ : work;
+        commitments(env, value.object("commitments", "Ljava/util/List;"), grant);
         if (const auto p = optionalValue(env, value.object("permit", "Ljava/util/Optional;"))) {
             typed(env, p, "rgn/internal/jni/motion/avoidance/NativeAvoidance$Permit");
-            permit(env, p, work);
+            permit(env, p, grant);
         }
     }
     value_.emplace(*population_,
@@ -92,6 +131,9 @@ Input::Input(JNIEnv& env,
                    permit_ ? &*permit_ : nullptr,
                    value.flag("selfHullCoversPhase"),
                    plane);
+    // Seal before any physical proposal uses the same legacy budget. On a
+    // conversion exception, the member meter records only the visited prefix.
+    meter_.finish();
 }
 const Branch& Input::branch(JNIEnv& env, jobject value, rgn::WorkBudget& work) {
     typed(env, value, "rgn/internal/jni/motion/avoidance/NativeContingencies$Branch");
@@ -136,12 +178,10 @@ void Input::commitments(JNIEnv& env, jobject values, rgn::WorkBudget& work) {
         const auto value = sequence.at(values, static_cast<jint>(i));
         typed(env, value, "rgn/internal/jni/motion/avoidance/NativeAvoidance$Commitment");
         Record input(env, value);
-        engagements_.push_back(
-            readPeer<movement::EngagementPeer>(
-                env,
-                input.object("engagement", "Lrgn/internal/jni/movement/NativeEngagement;"),
-                "rgn/internal/jni/movement/NativeEngagement")
-                .value);
+        engagements_.push_back(appliedEngagement(
+            env,
+            input.object("engagement",
+                         "Lrgn/internal/jni/motion/avoidance/NativeAvoidance$EngagementSource;")));
         const auto b = optionalValue(env, input.object("branch", "Ljava/util/Optional;"));
         const auto w = optionalValue(env, input.object("window", "Ljava/util/Optional;"));
         commitments_.push_back({amount(input.wide("neighborIndex")),

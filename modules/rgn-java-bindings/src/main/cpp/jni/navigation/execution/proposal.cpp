@@ -11,57 +11,73 @@ namespace {
 jobject attempt(JNIEnv& env,
                 const char* code,
                 const View& owner,
+                const avoidance::InputMetrics& metrics,
                 const std::optional<rgn::ExecutionProposal>& proposal = {}) {
     const auto cause = Call::current()->cause();
     const auto output = construct(
         env,
         "rgn/internal/jni/navigation/execution/NativeExecution$Attempt",
-        "(Lrgn/support/Status;Lrgn/internal/jni/navigation/execution/NativeExecution$Result;)V",
+        "(Lrgn/support/Status;Lrgn/internal/jni/navigation/execution/NativeExecution$Result;JJ)V",
         status(env, code),
         result(env,
                owner,
                proposal ? std::optional{proposal->update} : current(owner),
                proposal && proposal->command ? &*proposal->command : nullptr,
-               false));
+               false),
+        static_cast<jlong>(metrics.work),
+        static_cast<jlong>(metrics.peakBytes));
     // The enclosing Attempt, not its temporary nested Result, publishes the cause.
     Call::current()->resultOwnsCause(cause);
     return output;
 }
 template <class Owner>
-jobject propose(
-    JNIEnv& env, Owner& owner, jobject observation, double step, jobject input, bool coordinated) {
+jobject propose(JNIEnv& env,
+                Owner& owner,
+                jobject observation,
+                double step,
+                jobject input,
+                bool coordinated,
+                jobject conversion) {
     owner.begin();
+    avoidance::InputMetrics metrics;
     if (!detail::currentView(owner).report)
-        return attempt(env, "ABSENT", detail::currentView(owner));
+        return attempt(env, "ABSENT", detail::currentView(owner), metrics);
     const char* code = "READY";
     std::optional<rgn::ExecutionProposal> proposal;
     try {
         // Constant owner dispatch and borrowed population capture. For P peers
         // and B alternative branches, Input performs O(P+B) conversion work and
-        // temporary PMR under the ORIGINAL execution grant/resource. It retains
-        // no new owner, index, model registry or grant after this call. Kernel
-        // phase checks, callbacks, VM/control overhead are separate costs.
-        avoidance::Input avoidance(env, input, coordinated, detail::work(owner), owner.memory);
+        // temporary PMR under the original grant/resource, or the caller's
+        // explicit conversion grant/PMR when supplied. Kernel verification keeps
+        // its ORIGINAL execution grant. No owner/index/model registry is added;
+        // VM/control and callback/kernel work are separate from conversion.
+        avoidance::Input avoidance(
+            env, input, coordinated, detail::work(owner), owner.memory, conversion, &metrics);
         proposal = detail::propose(
             owner, movement::readObservation(env, observation), step, avoidance.get());
         if (!proposal)
             code = "ABSENT";
     } catch (const steering::Refusal& refusal) {
         code = steering::statusName(refusal.status);
-    } catch (const avoidance::Refusal&) {
-        code = "INVALID";
+    } catch (const avoidance::Refusal& refusal) {
+        code = refusal.status == avoidance::Kind::stale ? "STALE" : "INVALID";
     } catch (const rgn::QuotaResource::LimitExceeded&) {
         code = "MEMORY_LIMIT";
     } catch (const std::bad_alloc&) {
         code = "ALLOCATION_FAILURE";
     }
-    return attempt(env, code, detail::currentView(owner), proposal);
+    return attempt(env, code, detail::currentView(owner), metrics, proposal);
 }
 }
-jobject propose(
-    JNIEnv& env, jobject owner, jobject observation, double step, jobject input, bool coordinated) {
+jobject propose(JNIEnv& env,
+                jobject owner,
+                jobject observation,
+                double step,
+                jobject input,
+                bool coordinated,
+                jobject conversion) {
     return detail::withOwner(env, owner, [&](auto& value) {
-        return propose(env, value, observation, step, input, coordinated);
+        return propose(env, value, observation, step, input, coordinated, conversion);
     });
 }
 }
@@ -74,9 +90,10 @@ Java_rgn_internal_jni_navigation_execution_NativeExecution_proposeWithInput(JNIE
                                                                             jobject observation,
                                                                             jdouble step,
                                                                             jobject input,
-                                                                            jboolean coordinated) {
+                                                                            jboolean coordinated,
+                                                                            jobject conversion) {
     return invoke<jobject>(*env, [&] {
         return navigation::execution::propose(
-            *env, owner, observation, step, input, coordinated != JNI_FALSE);
+            *env, owner, observation, step, input, coordinated != JNI_FALSE, conversion);
     });
 }

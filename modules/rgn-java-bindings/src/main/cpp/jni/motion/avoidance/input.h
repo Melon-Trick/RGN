@@ -7,23 +7,51 @@
 #include <vector>
 
 namespace rgn_java::jni::avoidance {
+struct InputMetrics {
+    std::uint64_t work{};
+    std::size_t peakBytes{};
+};
 // One synchronous borrow. Stable native facts/adapters, never an authority,
 // renewed grant, root registry or copy of the population's spatial index.
 class Input {
 public:
-    Input(JNIEnv&, jobject, bool coordinated, rgn::WorkBudget&, std::pmr::memory_resource&);
+    Input(JNIEnv&,
+          jobject,
+          bool coordinated,
+          rgn::WorkBudget&,
+          std::pmr::memory_resource&,
+          jobject conversion = nullptr,
+          InputMetrics* = nullptr);
     Input(const Input&) = delete;
     const rgn::AvoidancePhaseInput* get() const {
         return value_ ? &*value_ : nullptr;
     }
 
 private:
+    struct Meter {
+        const rgn::WorkBudget& work;
+        const rgn::QuotaResource& memory;
+        InputMetrics* output;
+        std::uint64_t begin;
+        void finish() noexcept {
+            if (output) {
+                output->work = work.used() - begin;
+                output->peakBytes = memory.peak();
+                output = nullptr;
+            }
+        }
+        ~Meter() {
+            finish();
+        }
+    };
     const Branch& branch(JNIEnv&, jobject, rgn::WorkBudget&);
     const Window& window(JNIEnv&, jobject, rgn::WorkBudget&);
     void commitments(JNIEnv&, jobject, rgn::WorkBudget&);
     void permit(JNIEnv&, jobject, rgn::WorkBudget&);
     std::optional<rgn::AvoidancePopulation> population_;
+    std::optional<rgn::WorkBudget> conversionWork_;
     rgn::QuotaResource memory_;
+    Meter meter_;
     std::size_t maximumPeers_{}, maximumBranches_{}, maximumCallbackBytes_{};
     std::pmr::vector<rgn::MovementEngagement> engagements_;
     std::pmr::list<Branch> branches_;
