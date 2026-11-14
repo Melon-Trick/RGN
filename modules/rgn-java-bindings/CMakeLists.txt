@@ -103,6 +103,8 @@ add_library(rgn_java_jni OBJECT
     src/main/cpp/jni/navigation/values.cpp src/main/cpp/jni/navigation/search/registry.cpp
     src/main/cpp/jni/navigation/context/context.cpp src/main/cpp/jni/navigation/context/agent.cpp
     src/main/cpp/jni/navigation/plan/plan.cpp
+    src/main/cpp/jni/navigation/regional/world.cpp
+    src/main/cpp/jni/navigation/regional/execution.cpp
     src/main/cpp/jni/navigation/plan/execution.cpp
     src/main/cpp/jni/navigation/steering/execution.cpp
     src/main/cpp/jni/navigation/steering/commands.cpp
@@ -143,6 +145,7 @@ set_source_files_properties(
     src/main/cpp/jni/navigation/context/context.cpp
     PROPERTIES INCLUDE_DIRECTORIES "${rgnSearchGenerated}/cpp")
 set_source_files_properties(src/main/cpp/jni/navigation/steering/execution.cpp
+    src/main/cpp/jni/navigation/regional/world.cpp
     src/main/cpp/jni/motion/steering/evaluation.cpp
     src/main/cpp/jni/navigation/profile/profile.cpp
     src/main/cpp/jni/geometry/ground/mesh.cpp

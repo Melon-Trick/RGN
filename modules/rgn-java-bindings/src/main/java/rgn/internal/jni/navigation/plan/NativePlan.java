@@ -17,6 +17,8 @@ import rgn.movement.MovementModel.Candidate;
 import rgn.movement.State;
 import rgn.movement.Observation;
 import rgn.navigation.search.SearchQuery;
+import rgn.movement.MovementStatus;
+import rgn.navigation.execution.MovementExecution.RegionalFrontier;
 import rgn.navigation.context.NavigationSourceComposition.Statistics;
 import rgn.support.Revision;
 import rgn.support.Status;
@@ -109,6 +111,48 @@ public final class NativePlan extends NativeOwner implements NativeExecution.Own
         long handle = enter();
         try {
             return smoothValue(handle, registry, input);
+        } finally {
+            leave();
+        }
+    }
+    /** Combined current/staged window payload, or this plan's untransferred window. */
+    public long regionalResidentBytes() {
+        long handle = enter();
+        try {
+            return regionalBytesValue(handle);
+        } finally {
+            leave();
+        }
+    }
+    public Optional<RegionalFrontier> regionalFrontier() {
+        long handle = enter();
+        try {
+            return regionalFrontierValue(handle);
+        } finally {
+            leave();
+        }
+    }
+    /** Commit the native transfer only. Close the consumed successor handle after success;
+     * the authority retains its allocator until the actual sequence retires. */
+    public MovementStatus stageRegional(NativePlan successor, Revision permit, long maximumBytes) {
+        Objects.requireNonNull(successor);
+        Objects.requireNonNull(permit);
+        if (maximumBytes < 0)
+            throw new IllegalArgumentException("Negative regional allowance");
+        long handle = enter();
+        try {
+            return stageRegionalValue(handle, successor, permit, maximumBytes);
+        } finally {
+            leave();
+        }
+    }
+    public NativeExecution.Result proposeRegionalContinuation(Observation current,
+                                                              Revision permit) {
+        Objects.requireNonNull(current);
+        Objects.requireNonNull(permit);
+        long handle = enter();
+        try {
+            return regionalContinuationValue(handle, current, permit);
         } finally {
             leave();
         }
@@ -223,6 +267,12 @@ public final class NativePlan extends NativeOwner implements NativeExecution.Own
     protected void destroy(long handle) {
         destroyValue(handle);
     }
+    private static native long regionalBytesValue(long handle);
+    private static native Optional<RegionalFrontier> regionalFrontierValue(long handle);
+    private static native MovementStatus stageRegionalValue(long handle, NativePlan successor,
+                                                            Revision permit, long maximumBytes);
+    private static native NativeExecution.Result
+    regionalContinuationValue(long handle, Observation current, Revision permit);
     private static native Report reportValue(long handle);
     private static native Report advanceValue(long handle, long maximumExpansions);
     private static native Report cancelValue(long handle);

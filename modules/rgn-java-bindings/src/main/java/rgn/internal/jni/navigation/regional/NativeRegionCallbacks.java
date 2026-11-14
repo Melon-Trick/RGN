@@ -1,0 +1,18 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+package rgn.internal.jni.navigation.regional;
+
+import java.util.Objects;
+import rgn.internal.jni.support.NativeCallback;
+import rgn.internal.jni.support.NativeQueryContext;
+import rgn.support.Revision;
+
+/** Synchronous borrowing only; the same native grant and scope implement every query. */
+public final class NativeRegionCallbacks extends NativeCallback {
+    private NativeRegionCallbacks() {}
+    private static NativeRegionalWorld.Load load(NativeRegionalWorld.Provider provider,
+                                                 Revision requested, long token) {
+        try (var context = NativeQueryContext.open(token)) {
+            return Objects.requireNonNull(provider.load(requested, context));
+        }
+    }
+}

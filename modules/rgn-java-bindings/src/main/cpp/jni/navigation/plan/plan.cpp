@@ -26,7 +26,8 @@ report(JNIEnv& env, rgn::NavigationProblem issue, const PlanPeer* value, bool op
         outcome = status(env, "WORK_LIMIT");
     else if (value && value->memory.exhausted())
         outcome = status(env, "MEMORY_LIMIT");
-    else if (value && value->memory.allocationFailed())
+    else if (value && value->memory.allocationFailed()
+             && issue.issue != rgn::NavigationIssue::memoryLimit)
         outcome = status(env, "ALLOCATION_FAILURE");
     return construct(
         env,
@@ -35,13 +36,14 @@ report(JNIEnv& env, rgn::NavigationProblem issue, const PlanPeer* value, bool op
         outcome,
         problem(env, issue),
         static_cast<jlong>(value ? value->work.used() : 0),
-        static_cast<jlong>(sizeof(PlanPeer)),
+        static_cast<jlong>(PlanPeer::controlBytes()),
         static_cast<jlong>(value ? value->memory.resident() : 0),
         static_cast<jlong>(value ? value->memory.peak() : 0),
         optional(env, native ? snapshot(env, *native) : nullptr),
         optional(env, cause));
 }
-jobject result(JNIEnv& env, rgn::NavigationProblem issue, std::unique_ptr<PlanPeer> value = {}) {
+}
+jobject publishPlan(JNIEnv& env, rgn::NavigationProblem issue, std::unique_ptr<PlanPeer> value) {
     const auto cause = Call::current()->cause();
     const auto facts = report(env, issue, value.get(), true);
     const bool admitted = value && value->value && !cause && !value->work.exhausted()
@@ -67,6 +69,7 @@ jobject result(JNIEnv& env, rgn::NavigationProblem issue, std::unique_ptr<PlanPe
     Call::current()->resultOwnsCause(cause);
     return output;
 }
+namespace {
 jobject ownedReport(JNIEnv& env, PlanPeer& value) {
     const auto cause = Call::current()->cause();
     const auto output = report(env, {}, &value);
@@ -83,8 +86,9 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_context_NativeAgentRe
     return invoke<jobject>(*env, [&] {
         navigation::reserveLocals(*env);
         Record bounded(*env, limits);
-        if (navigation::size(bounded.wide("maximumHandleBytes")) < sizeof(navigation::PlanPeer))
-            return navigation::result(*env, {rgn::NavigationIssue::memoryLimit});
+        if (navigation::size(bounded.wide("maximumHandleBytes"))
+            < navigation::PlanPeer::controlBytes())
+            return navigation::publishPlan(*env, {rgn::NavigationIssue::memoryLimit});
         const auto& request = navigation::requestPeer(handle);
         auto input =
             std::make_unique<navigation::PlanPeer>(request.current,
@@ -95,7 +99,7 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_context_NativeAgentRe
         auto opened =
             request.value.open(movement::readRevision(*env, revision), input->work, input->memory);
         input->value = std::move(opened.plan);
-        return navigation::result(*env, opened.problem, std::move(input));
+        return navigation::publishPlan(*env, opened.problem, std::move(input));
     });
 }
 JNIEXPORT jobject JNICALL

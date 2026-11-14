@@ -2,24 +2,35 @@
 #pragma once
 #include "../context/context.h"
 #include <rgn/support/quota_resource.h>
+#include <array>
 
 namespace rgn_java::jni::navigation {
 struct PlanPeer {
     PlanPeer(std::shared_ptr<movement::World> current,
              std::uint64_t maximumWork,
-             std::size_t maximumBytes)
+             std::size_t maximumBytes,
+             std::pmr::memory_resource& upstream = *std::pmr::new_delete_resource())
         : world(std::move(current)), work(maximumWork),
-          memory(maximumBytes, *std::pmr::new_delete_resource()) {}
+          memoryOwner(std::make_shared<rgn::QuotaResource>(maximumBytes, upstream)),
+          memory(*memoryOwner) {}
     // O(1) control setup, independent of graph/geometry size: open borrows its
     // request only during creation. NavigationPlan owns its resolved config,
     // source/models/geometry and query; keeping AgentPlanRequest here would also
     // retain its unused context/registry roots. No graph traversal or copy.
-    // sizeof(PlanPeer) excludes the shared captures, allocator metadata and JVM.
-    // Destruction: execution slot, then plan, then allocator/grant/world. A
+    // controlBytes() excludes shared_ptr blocks, shared captures, allocator metadata and JVM.
+    // Destruction: execution slot, plan, transferred allocator pins, local allocator/grant/world. A
     // transferred MovementExecution still borrows these three actual roots.
     std::shared_ptr<movement::World> world;
     rgn::WorkBudget work;
-    rgn::QuotaResource memory;
+    std::shared_ptr<rgn::QuotaResource> memoryOwner;
+    rgn::QuotaResource& memory;
+    // At most current + staged sequence allocator pins. No graph/plan chain.
+    // Retired consumed handles must close before their remaining query/path
+    // allocations disappear; zero-resident roots retire before the next stage.
+    std::array<std::shared_ptr<rgn::QuotaResource>, 2> regionalMemory;
+    static constexpr std::size_t controlBytes() noexcept {
+        return sizeof(PlanPeer) + sizeof(rgn::QuotaResource);
+    }
     std::unique_ptr<rgn::NavigationPlan> value;
     std::optional<rgn::MovementExecution> execution;
     void begin() {
@@ -28,4 +39,5 @@ struct PlanPeer {
     }
 };
 PlanPeer& planPeer(jlong);
+jobject publishPlan(JNIEnv&, rgn::NavigationProblem, std::unique_ptr<PlanPeer> = {});
 }

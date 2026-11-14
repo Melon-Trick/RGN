@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "context.h"
+#include "source.h"
 #include "../search/registry.h"
 #include "../../movement/catalogue/catalogue.h"
 #include "../../movement/values.h"
@@ -380,6 +381,22 @@ private:
     bool busy_{};
 };
 }
+std::size_t movementSourceControlBytes() noexcept {
+    return sizeof(Source);
+}
+std::shared_ptr<rgn::MovementSource> captureMovementSource(JNIEnv& env,
+                                                           jobject callback,
+                                                           rgn::MovementCatalogue catalogue,
+                                                           std::size_t scratchBytes,
+                                                           std::size_t callbackBytes,
+                                                           std::pmr::memory_resource& memory) {
+    return std::allocate_shared<Source>(std::pmr::polymorphic_allocator<Source>(&memory),
+                                        env,
+                                        callback,
+                                        std::move(catalogue),
+                                        scratchBytes,
+                                        callbackBytes);
+}
 }
 using namespace rgn_java::jni;
 namespace navigation = rgn_java::jni::navigation;
@@ -422,7 +439,7 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_context_NativeContext
             return navigation::buildContext(
                 *env, {rgn::NavigationIssue::workLimit}, work.used(), 0, {});
         const auto registryBytes = navigation::completeRegistrySelection(selected);
-        auto source = std::make_shared<navigation::Source>(
+        auto source = navigation::captureMovementSource(
             *env,
             configured.object("topology", "Lrgn/navigation/source/MovementSource;"),
             models,
