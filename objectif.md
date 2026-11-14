@@ -24,7 +24,7 @@ archivés dans [docs/build.md](docs/build.md) restent les dépendances qualifié
 La [configuration physique locale](docs/architecture.md#standalone-steering-configuration)
 et son [raccord JNI](docs/architecture.md#jni-standalone-steering) ne rendent pas
 les façades SteeringRecipe/SteeringProgram/SteeringPhase entièrement migrées.
-Garde actuelle JNI12/C25 ; classes et bibliothèques construites ensemble.
+Garde actuelle JNI13/C25 ; classes et bibliothèques construites ensemble.
 
 #### Prochaine action concrète
 
@@ -52,13 +52,14 @@ Les [snapshots publics](docs/architecture.md#jni-public-execution-snapshots) son
 raccordés via Owner.engagement/stopped avec leurs limites publiques ; commitment
 coordonnée et afterStop consomment les vraies captures. Les réutiliser dans la
 vue, sans dupliquer query/close ni recréer une preuve depuis Info.
-Pour les fenêtres régionales, créer l'entrée de planning JNI réellement manquante
-sur le même PlanPeer : le [contrôle minimal qualifié](docs/architecture.md#jni-minimal-plan-captures)
-reçoit déjà le monde/grant/PMR sans AgentPlanRequest artificiel. Réutiliser le
-convertisseur de MovementSource hôte existant et les modèles capturés ; charger
-une vraie fenêtre native, puis exercer le transfert régional réel. Ne pas qualifier
-ce raccord par la seule absence de fenêtre dans un plan ordinaire. Conserver les
-plafonds de chargement, le budget cumulé et la durée de vie des captures.
+Réutiliser le [raccord régional réel](docs/architecture.md#jni-regional-plan) :
+NativeRegionalWorld charge les sources hôtes et NativePlan possède résidence,
+frontière, stage et continuation ; les allocateurs transférés restent protégés.
+Raccorder ces opérations à la vue publique sans reconstruire leurs owners.
+regionalStop exige encore les métadonnées authentiques topologie/destination du
+propriétaire de route ; une fenêtre locale ne suffit pas à les fabriquer. Garder
+ce raccord et les consommateurs régionaux publics dans le périmètre de P46.
+Conserver les plafonds de chargement/agrégat, le budget cumulé et les captures.
 Puis raccorder les choix/phase/registres et profils consommateurs avec toutes
 leurs méthodes. Conserver captures de modèles/monde, causes et publication de
 révision. Ne pas recréer leurs automates ni retirer une méthode publique. Un

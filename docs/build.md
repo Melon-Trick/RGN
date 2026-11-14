@@ -19295,3 +19295,66 @@ lot [], 649 fichiers hors scope. Deux fixtures Java : formatage ciblé, tokens,
 imports et idempotence vérifiés. Matériel utilisateur steering.txt intact.
 Les fenêtres régionales JNI et la bascule entière des fabriques/profils/DSL restent
 à réaliser ; P46 et le backlog global **17/22** restent ouverts.
+
+<a id="jni-regional-plan"></a>
+## Chargement et relais régionaux JNI réels
+
+T172/P46, 14 novembre 2026. [Contrats et limites](architecture.md#jni-regional-plan).
+NativeRegionalWorld charge les sources hôtes via le convertisseur commun, et
+NavigationBuilder::buildRegional ouvre le même NativePlan. Les entrées Anchor,
+Port et Request sont générées depuis les vrais records C++. Aucun algorithme
+Java, transfert C25, nouveau grant d'exécution ou second owner de mouvement.
+
+JniRegionalPlanContract qualifie cinq catégories :
+
+- composition : un vrai chargement local et deux régions avec port/modèle natif,
+  fermetures des entrées avant advance, préparation puis arrivée avec reçus ;
+- contrats : missingData, révision de source/monde changée, collision, fermeture
+  réentrante/self-stage refusée, IDs joints hors 62 bits, mondes natifs distincts
+  malgré leur même révision et annulation réelle ;
+- ownership : scope expiré, thread virtuel propre/étranger, handles d'origine
+  fermés, cause hôte originale conservée malgré le succès d'une autre demande ;
+- ressources : contrôles monde/provider/source et plan exacts/un octet court,
+  work/load/callback/agrégat réduits, erreurs de query ignorées latched, aucune
+  résidence laissée par un chargement refusé et nouveau grant de demande explicite ;
+- consommateurs : 4 puis 12 passages à ancres communes, stage refusé un octet
+  court puis accepté au plafond exact, fermeture immédiate des successeurs,
+  effets observés/reçus inconnus sans replay, frontière canonique ou dérivée sous
+  nouveau permis explicite, même autorité/grant et arrivée physique finale.
+
+Les deux tailles de parcours gardent un **pic PMR partagé de 2 048 octets** sur
+Windows et Linux x64. Ce compteur inclut les allocations PMR des fenêtres et plans
+régionaux ; il exclut contrôles fixes, objets/données hôtes, modèles hérités,
+blocs standard non PMR, JVM, allocateur et RSS. L'égalité des pics sur ce corpus
+n'est pas une borne de production sur toute géométrie. Après fermeture de la
+dernière autorité/du plan initial, la résidence partagée revient à zéro.
+Le contrôle de plan publié est 1 688 octets, incluant l'objet quota séparé ; son
+augmentation de 56 octets depuis le lot précédent finance les captures bornées.
+
+**22/22 cellules famille/catégorie passent**, onze par OS, JDK25/-Xcheck:jni,
+aucun avertissement JNI : cinq régionales ; JniStaticExecutionContract composition,
+ownership/resources ; JniMovementSourceContract ownership/resources ;
+JniPublicExecutionSnapshotsContract consumers. Les scénarios nouveaux de refus
+n'ont pas été obtenus en relâchant les contrôles du kernel. Le banc hôte applique
+les commandes et confirme les observations ; cette qualification ne remplace pas
+les transactions de permis d'un hôte de production.
+
+Quatre contrôles de compatibilité passent : chargeur JNI13/bibliothèque précédente
+refusée avant C ABI, puis chargeur JNI12/bibliothèque JNI13 refusée, sur chaque OS.
+Le chargeur ancien est compilé dans un dossier temporaire possédé sous build,
+supprimé ensuite. Classes, headers ciblés et bibliothèques courantes sont JNI13/C25.
+Deux compositions passent également via le vrai runner/jar Gradle :
+:rgn-java-bindings:testJniRegionalPlanCompositionJava --offline --console=plain,
+avec compileJava/buildProduct/generateFfm explicitement exclus après les builds
+ciblés ; Linux ajoute --no-daemon --project-cache-dir build/gradle/root/cache.
+Le générateur existant passe ses mutations sur onze records, champs inconnus,
+drift public et publication bornée/orpheline ; manifest inputs/outputs vérifié.
+
+Cibles natives explicites rgn_java et rgn_java_abi_mismatch, objets/arbres réutilisés.
+Aucune copie SDK, archive brute, sortie runtime implicite ni campagne noyau/Studio/
+Paper. Clang-format22.1.8 write/check : 724 fichiers, propre ; nommage sept TU,
+86 fichiers parsés, zéro diagnostic, non-parsés du lot [], 638 hors scope.
+Java produit/fixture formaté, tokens/imports/idempotence vérifiés ; trois records
+et codecs sont les sorties du générateur. Le matériel utilisateur steering.txt
+est intact. Les fabriques/façades publiques complètes et le retrait C/FFM restent
+ouverts ; P46 et le backlog **17/22** restent actifs.

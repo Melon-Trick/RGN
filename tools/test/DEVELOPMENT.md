@@ -1,3 +1,22 @@
+<!-- Scope qualifié T172 P46 : fenêtres régionales JNI réelles -->
+JniRegionalPlanContract composition/contracts/ownership/resources/consumers :
+chargement hôte d'une/deux régions et port avec modèles natifs, recherche physique,
+transfert sous une autorité, refus/stale/missingData, causes et scopes expirés,
+fermeture des entrées après capture, thread/réentrance, cap source/provider/plan
+exact/un court et work/loadBytes réduits sans renouvellement, reçus inconnus puis
+règlement et continuation. Régressions directes JniStaticExecutionContract
+composition/ownership/resources et JniMovementSourceContract ownership/resources ;
+JniPublicExecutionSnapshotsContract consumers. Générateur existant controls :
+mutations de déclarations, projections scalaires inchangées, drift/owners inconnus
+refusés et inventaire possédé. JNI13/C25 si nouvelles signatures, garde deux sens.
+Deux OS JDK25/-Xcheck:jni, cible rgn_java et mismatch explicitement ; arbres/objets
+réutilisés, aucun SDK/archive/campagne noyau/Studio/Paper. Format/naming ciblés,
+Java tokens/imports/idempotence. Une composition Gradle/jar par OS après builds.
+Résultat : 22/22 cellules directes, quatre gardes de compatibilité et deux
+compositions Gradle passent. Pic partagé 2 048 octets à 4 et 12 fenêtres ;
+contrôle du plan 1 688 octets. IDs joints hors 62 bits et mondes distincts refusés
+avant effet. [Preuves et limites](../../docs/build.md#jni-regional-plan).
+
 <!-- Scope qualifié T172 P46 : captures minimales du plan JNI -->
 JniStaticExecutionContract composition/contracts/ownership/resources/consumers :
 fermer demande/profil/contexte avant le premier advance ; recherche custom et

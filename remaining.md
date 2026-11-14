@@ -1,11 +1,12 @@
 # Travail restant — refonte depuis zéro
 
-Le [plan JNI sans demande retenue](docs/build.md#jni-minimal-plan-captures)
-conserve ses vrais propriétaires natifs après fermeture des entrées d'origine.
-Son contrôle passe de **2 192 à 1 632 octets** sur Windows/Linux x64 ;
-**16/16 contrôles ciblés** et deux validations Gradle passent sous JNI12/C25.
-Les façades complètes, fenêtres régionales JNI, profils/contextes/DSL et
-le retrait C/FFM restent ouverts ; **global 17/22**.
+Les [fenêtres régionales JNI](docs/build.md#jni-regional-plan) chargent les sources
+hôtes et passent de vrais relais sous une même autorité, avec successeurs fermés.
+**22/22 catégories ciblées Windows/Linux**, quatre contrôles de compatibilité et
+deux compositions Gradle passent sous JNI13/C25. Le pic PMR partagé du corpus
+reste **2 048 octets sur 4 et 12 fenêtres**, hors contrôles/VM/données hôtes.
+Les façades complètes, route/réparation régionale publique, profils/contextes/DSL
+et le retrait C/FFM restent ouverts ; **global 17/22**.
 
 Le [volume sparse JNI](docs/build.md#jni-volume-owner) et ses vraies requêtes
 passent 20/20 contrôles ciblés Windows/Linux avec les régressions profils.

@@ -12195,3 +12195,74 @@ un plan régional ou recopier ses captures. Sources indépendantes :
 ces sources ne les prouvent pas à sa place. [Validation ciblée](build.md#jni-minimal-plan-captures).
 JNI12/C25 inchangé : disposition interne du peer, aucune signature native modifiée.
 La création régionale JNI, les façades complètes et le retrait C/FFM restent ouverts.
+
+<a id="jni-regional-plan"></a>
+## Fenêtres et transferts régionaux sur les plans JNI
+
+T172/P46, U03/U04/U05/U07/U14/U25. NativeRegionalWorld possède uniquement le
+monde et son upstream PMR agrégé ; les plans partagent l'interface native exacte
+par alias shared_ptr. Fermer le handle du monde ne détruit pas les racines encore
+retenues par les plans. Deux wrappers autour d'un même objet hôte ne constituent
+pas cette identité native commune. Le profil et le registre de recherche sont
+les vrais snapshots existants, sans demande/profil de recherche artificiel.
+
+RegionalAnchor/RegionalPort/RegionalRequest et leurs lecteurs dérivent des trois
+records de regional_movement.h dans le générateur controls existant. La sélection
+et les règles JVM sont explicites : uint64 préservé, modèle capturé par son vrai
+owner, références/scopes/fermeture contrôlés. Aucun champ de ces records n'est
+ressaisi en Java. Les callbacks, limites techniques et entrées JNI conventionnelles
+restent propres au backend Java ; ceci ne prétend pas générer tout le SDK ni
+fournir un backend Rust. Aucun nouveau générateur par famille.
+
+Le Provider synchrone utilise QueryScope/NativeQueryContext et le grant cumulé.
+Son résultat capture MovementSource et catalogue via le même adaptateur que les
+contextes ordinaires. Dans une fenêtre, cet adaptateur est allocate_shared sous
+le quota de chargement : son contrôle et bloc partagé comptent réellement dans
+le PMR régional. Les données hôtes et modèles déjà possédés restent partagés.
+Les refus work/scratch ignorés restent latched ; une allocation native refusée
+renvoie memoryLimit/allocationFailure, une véritable exception Java conserve sa
+cause. NavigationBuilder::buildRegional effectue les contrôles de profil, source,
+monde, coordonnées et physique existants, sans reprise ni admission implicite.
+
+Chaque plan conserve son quota, sous l'upstream agrégé du monde régional.
+NativePlan.stageRegional déplace la vraie séquence/fenêtre vers l'autorité déjà
+admise. Deux références bornées aux quotas des séquences courante/stagée gardent
+leurs allocateurs après fermeture des plans successeurs. Aucun ancien plan ou
+graphe n'est conservé dans une chaîne. Avant un nouveau stage, seuls les quotas
+à résidence nulle sont retirés ; les handles consommés doivent donc fermer.
+Le plan initial garde son grant d'exécution ; un budget de préparation successeur
+ne le renouvelle pas. Refus et reçu inconnu ne libèrent aucune autorité présumée.
+
+Setup/transfert des références et balayage de deux slots : O(1) temps/espace,
+hors calcul natif, appels hôtes, VM, allocations et destruction des captures.
+Le contrôle publié du plan vaut maintenant 1 688 octets sur les deux OS x64,
+contre 1 632 avant ajout des protections de transfert (+56). Il inclut l'objet
+quota séparé, exclut les blocs shared_ptr/allocateur/JVM et ne mesure pas le RSS.
+Les pics PMR du corpus glissant sont [mesurés séparément](build.md#jni-regional-plan).
+
+Une frontière canonique continue avec son permis via propose. Si l'observation
+diffère du début préparé tout en restant dans l'enveloppe native admise,
+proposeRegionalContinuation exige un permis renouvelé distinct et reprépare depuis
+l'état observé. Le binding ne réutilise pas silencieusement un permis et ne
+reprojette pas le corps sur l'ancre. Le host vérifie les révisions et permis avant
+les effets, puis les échoe dans les reçus ; un identifiant seul ne prouve pas cette
+transaction physique. Le banc emploie un hôte déterministe, pas un serveur réel.
+
+Alternatives écartées : tableaux C25 recopiés, seconde exécution, monde reconstruit
+par plan, chaîne de plans gardés en vie ou allocateur de successeur détruit après
+transfert. Sources primaires indépendantes relues :
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+(références/threads/exceptions), [SWIG Java](https://www.swig.org/Doc4.5/Java.html)
+(politiques de propriété/conversion) et [ISO basic.life](https://eel.is/c++draft/basic.life)
+(durée de vie). [Clang AST](https://clang.llvm.org/docs/IntroductionToTheClangAST.html)
+fonde la lecture des déclarations, sans déduire l'autorité depuis les types.
+Les contrats physiques restent ceux du kernel, ces sources ne qualifient pas RGN.
+Le JoinedMovementSource réserve deux bits de tag : ses IDs locaux d'état/action
+restent sous 2^62. Le codec préserve les bits entrants ; un dépassement est refusé
+nativement avant le chargement, sans troncature ni remapping silencieux.
+
+JNI13/C25 protège les nouvelles entrées. Ce lot fournit chargement local/deux
+régions, transfert, résidence, frontière et renouvellement sur NativePlan.
+La route abstraite/réparation et ses métadonnées de destination pour regionalStop,
+la coordination publique, les façades complètes/profils/contextes/DSL et le retrait
+des derniers consommateurs C/FFM restent requis. Aucun terminal vide ne les remplace.
