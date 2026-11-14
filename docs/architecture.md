@@ -12515,3 +12515,58 @@ fabriqué à partir des paramètres d'entrée. Sources indépendantes relues :
 smoothing requises par les owners JNI ; il ne rend pas NavigationPlan public,
 la vue MovementExecution, les fabriques/profils/contextes/DSL ou le retrait C/FFM
 complets.
+
+<a id="jni-public-following-inputs"></a>
+## Guide authentique et observations publiques de suivi
+
+T172/P46, JNI19/C25, U05/U07/U08/U25. Les plans et sessions exposent maintenant
+followingGuide depuis leur configuration et leur séquence réelles. Révision et
+nombre de phases viennent de cette séquence, l'épisode du rapport incrémental ;
+un plan statique a l'épisode structurel zéro. Sans configuration de suivi ou après
+transfert de la séquence, le guide est absent. Lecture O(1), sans chemin copié,
+nouveau grant ou autorité. Un guide copié reste une donnée, jamais un permis.
+
+NativeFollowing.Input accepte les permissions publiques et leur guide complet.
+Avant admission, le raccord compare révision, épisode et nombre de phases à
+l'owner courant. Un guide fabriqué/obsolète refuse STALE ; les entrées avancées
+antérieures conservent leur protocole. Les deux sources d'observations, avancée
+et publique, sont exclusives et la source publique exige un profil de programme.
+Les formes nulles ou étrangères ne fabriquent aucune capacité native.
+
+En l'absence de registre choisi, le vrai SteeringRegistry intégré est alloué par
+allocate_shared dans le PMR retenu de l'owner, puis conservé par sa politique.
+Aucun peer Java, registre custom recopié ou grant de setup supplémentaire. Pour
+R stratégies intégrées, setup O(R log R), stockage O(R + octets des clés), hors
+taille du graphe. Le contrôle partagé est sous quota retenu ; allocations internes
+de map/fonctions, métadonnées d'allocateur et VM restent distinctes des compteurs
+PMR. Le registre possède un état mutable de réentrance : le défaut reste possédé
+par cette politique, sans singleton global/TLS de carrier. Un registre explicite
+peut réutiliser son setup selon son contrat de partage et de thread existant.
+Ces coûts ne sont pas annoncés nuls ou optimaux ; aucun gain CPU/RSS revendiqué.
+
+PathFollowing.ProgramSource utilise les callbacks publics originaux, conservés
+par l'owner natif. Sa limite d'observation et celle du terminal s'appliquent toutes
+deux, par leur minimum. Seule la recette sélectionnée est empruntée. Le rôle
+RecipeView auparavant local à ChoiceSource est partagé dans steering/detail ;
+QueryScope et NativeChoiceCallbacks.Acquisition gardent l'identité, le thread,
+l'expiration, la copie unique et le refus latched. Aucun second token/directory,
+snapshot de toutes les branches ou automate Java de sélection.
+
+Avant recipe(), métadonnées fixes O(1) et aucune copie de clé ; à la première
+demande, O(K) travail/copie pour les K octets des six rôles sélectionnés, puis
+valeur mise en cache dans ce seul scope. Un refus de snapshot reste effectif si
+le callback l'intercepte ; le retour nul technique d'un refus reconnu n'est pas
+pris pour une allocation échouée. Les observations de corps/source/version/epoch
+restent validées par le kernel avant commande. Les sources avancées conservent
+leur snapshot anticipé avec settings et leur quota antérieur. Aucun nouveau
+solveur, copier de trajectoire ou définition de steering Java.
+
+Alternatives écartées : registre Java temporaire, cache global mutable, guide ou
+épisode inventé, copie anticipée de recette publique, identité de prêt concurrente.
+Sources indépendantes relues : [Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+(références, threads, exceptions), [SWIG Java](https://www.swig.org/Doc4.5/Java.html)
+(proxies, propriété et callbacks), [ISO basic.life](https://eel.is/c++draft/basic.life)
+(durée des objets et des emprunts).
+[Qualification](build.md#jni-public-following-inputs). Ce raccord est une dépendance
+du plan public complet ; vue MovementExecution, choix/registre publics de steering,
+profils/contextes/DSL, route/réparation et retrait C/FFM restent dans P46.

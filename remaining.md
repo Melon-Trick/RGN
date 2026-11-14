@@ -1,12 +1,12 @@
 # Travail restant — refonte depuis zéro
 
-Les [trois formes de smoothing JNI](docs/build.md#jni-smoothing-forms), intégrée,
-HOST directe et registre public, utilisent les mêmes plans/sessions physiques.
-Les **18/18 cellules ciblées Windows/Linux** étendues à ces formes, quatre gardes
-et deux compositions Gradle passent sous JNI18/C25. Le [guide régional](docs/build.md#jni-regional-guide)
-conserve chemin et destination d'origine. Propriétaires publics complets, vue
-d'exécution, peers/permis publics, route/réparation, profils/contextes/DSL et
-retrait C/FFM restent ouverts ; **global 17/22**.
+Le [suivi avec guide et source publique](docs/build.md#jni-public-following-inputs)
+conserve permissions, épisode et acquisition paresseuse sur les vrais plans/sessions.
+**26/26 cellules ciblées Windows/Linux**, quatre gardes et deux compositions Gradle
+passent sous JNI19/C25. Les [trois formes de smoothing](docs/build.md#jni-smoothing-forms)
+sont raccordées. Propriétaires publics complets, vue d'exécution, choix/registre
+publics de steering, peers/permis, route/réparation, profils/contextes/DSL et retrait
+C/FFM restent ouverts ; **global 17/22**.
 
 Le [volume sparse JNI](docs/build.md#jni-volume-owner) et ses vraies requêtes
 passent 20/20 contrôles ciblés Windows/Linux avec les régressions profils.

@@ -19595,3 +19595,52 @@ du lot []. Cinq fichiers Java : format/tokens/imports/idempotence. Contrôle fix
 du plan toujours 1 712 octets ; aucun gain CPU/RSS revendiqué. steering.txt reste
 préservé. Les propriétaires publics complets, vue d'exécution, profils/contextes/
 DSL, route/réparation et retrait C/FFM restent dans P46 ; global **17/22** ouvert.
+
+<a id="jni-public-following-inputs"></a>
+## Guides, registre intégré et source publique de suivi
+
+T172/P46, 14 novembre 2026, JNI19/C25.
+[Contrats, coûts et limites](architecture.md#jni-public-following-inputs).
+Le même suivi physique accepte maintenant le guide public, un registre intégré
+retenu sous PMR et PathFollowing.ProgramSource avec acquisition paresseuse de la
+recette sélectionnée. Les owners et algorithmes du kernel restent les mêmes.
+
+**26/26 cellules ciblées passent**, treize par OS Windows/Linux sous JDK25/-Xcheck:jni,
+sans avertissement. JniFollowingContract étend ses cinq catégories :
+
+- Composition : guide réel du plan et de la session, épisode exact, absence après
+  transfert, défaut intégré puis vraie arrivée après fermeture des entrées.
+- Contrats : révision/épisode/phaseCount fabriqués refusés avant admission, nonce
+  public d'observation obsolète refusé avant commande ; refus physiques/source/epoch
+  et permissions avancées précédents conservés.
+- Ownership : source publique et programme capturés après fermeture des entrées,
+  fermeture réentrante refusée, même Throwable d'origine, scope expiré et mauvais
+  thread d'acquisition ; scénarios avancés et owner virtuel existants conservés.
+- Ressources : plafond source exact et un octet court dérivés des vraies limites
+  de cette ABI, sans recopier de sizeof en Java ; absence de snapshot de recette
+  autorisée à ce plafond, demande de snapshot refusée et refus intercepté toujours
+  latched. Plafond nul avant callback et overdraw ignoré refusent sans effet.
+- Consumers : arrivée par vraies commandes/reçus avec ou sans inspection de recette,
+  sur plan/session ; seule la branche sélectionnée est acquise. Lire deux fois la
+  recette conserve le même snapshot ; K = 8 octets de clé de fixture coûtent huit
+  crédits au premier accès seulement. Ce n'est pas une mesure CPU ou RSS.
+
+Huit régressions directes par OS passent : JniChoiceCompositionContract
+composition/ownership/resources, JniSteeringAttemptContract composition/ownership,
+JniStaticExecutionContract composition/ownership/resources. Le contrôle fixe du
+plan reste 1 712 octets. La fixture statique ouvre un vrai request sans snapshot
+de planning incrémental ; aucun refus du kernel n'a été affaibli pour l'autoriser.
+
+Quatre gardes JNI19/18 passent dans les deux sens sur les deux OS. Deux
+compositions Gradle/jar testJniFollowingCompositionJava passent, compileJava,
+buildProduct et generateFfm exclus parce que leurs produits sont déjà construits.
+Seuls les headers NativePlan/NativeSession/NativeLibrary sont régénérés ; cibles
+rgn_java/rgn_java_abi_mismatch et arbres/objets/classes/caches existants réutilisés.
+Aucun SDK, archive brute, campagne kernel/Studio/Paper ou collecte de profils.
+
+clang-format22.1.8 write/check : 733 fichiers, zéro écart final. Nommage ciblé sur
+six TU : 75 fichiers couverts, 658 hors scope, zéro diagnostic et non-parsés du lot [].
+Sept fichiers Java : format/tokens/imports/idempotence, fixture finale revérifiée.
+Fichiers temporaires de nommage/compatibilité retirés ; steering.txt préservé.
+Le plan public et la vue d'exécution complets restent à raccorder avec les autres
+consommateurs ; P46 et le global **17/22** restent ouverts.

@@ -24,7 +24,7 @@ archivés dans [docs/build.md](docs/build.md) restent les dépendances qualifié
 La [configuration physique locale](docs/architecture.md#standalone-steering-configuration)
 et son [raccord JNI](docs/architecture.md#jni-standalone-steering) ne rendent pas
 les façades SteeringRecipe/SteeringProgram/SteeringPhase entièrement migrées.
-Garde actuelle JNI18/C25 ; classes et bibliothèques construites ensemble.
+Garde actuelle JNI19/C25 ; classes et bibliothèques construites ensemble.
 
 #### Prochaine action concrète
 
@@ -125,6 +125,16 @@ le registre public et SmoothingValues pour toutes les méthodes du plan public.
 Ne pas créer de registre Java temporaire, nouveau grant ou copie du catalogue.
 Raccorder aussi followingGuide/follow et leur choix de registre/source aux mêmes
 owners avant publication de NavigationPlan et de sa vue d'exécution complète.
+
+Le [guide et les observations publiques de suivi](docs/architecture.md#jni-public-following-inputs)
+sont qualifiés sur plan/session. Réutiliser followingGuide, l'entrée depuis les
+permissions publiques, le défaut intégré et PathFollowing.ProgramSource avec son
+RecipeView paresseux. Le choix d'un registre public de steering reste à raccorder
+à son owner réel avec toutes ses méthodes ; ne pas remplacer un choix explicite
+par les intégrés ni reconstruire les recettes depuis leur inspection. Terminer
+le propriétaire NavigationPlan et la vue MovementExecution entiers avec ces
+dépendances, puis leurs fabriques/consommateurs publics. Pas de seconde identité
+de prêt, grant ajouté ou pont de pointeur C25.
 
 Réutiliser le [raccord des peers appliqués et limites de conversion](docs/architecture.md#jni-applied-peer-conversion)
 pour composer les permis publics : extraire leurs propriétaires effectifs de la
