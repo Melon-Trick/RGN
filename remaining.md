@@ -59,7 +59,10 @@ utilise maintenant JNI, avec 30/30 catégories ciblées Windows/Linux et ses
 régressions directes. Les [adaptateurs incrémentaux et batch](docs/build.md#jni-public-incremental-adapters)
 passent les mêmes contrats publics sur JNI et leurs régressions directes, avec
 50/50 catégories ciblées ; leurs fabriques publiques attendent le raccord cohérent
-des registres/contextes. Autres façades, DSL et retrait C/FFM restent ouverts.
+des registres/contextes. Les [contrats de registres sur JNI](docs/build.md#jni-public-registry-adapters)
+passent aussi 84/84 exécutions ciblées Windows/Linux avec leurs régressions directes,
+dont captures de contexte, refus de scope et diagnostics de retraite. Les fabriques
+publiques attendent encore leurs contextes connectés ; DSL et retrait C/FFM restent ouverts.
 La parité complète et le retrait
 FFM/C restent requis ; aucun point global clos par cette étude.
 

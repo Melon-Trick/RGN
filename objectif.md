@@ -26,14 +26,15 @@ consommateurs trouve NavigationRegistryBindings, qui emprunte ces registres pour
 les fabriques publiques NavigationContext. Un remplacement isolé du registre
 casserait ces contextes ou conduirait à mélanger C25 et JNI.
 
-**Prochaine action concrète : raccorder les registres et leurs consommateurs
-publics connectés aux owners JNI existants, puis basculer les fabriques
-IncrementalQuery/SearchChanges et retirer les anciens consumers ensemble.
-Les [adaptateurs incrémentaux et batch](docs/build.md#jni-public-incremental-adapters)
-sont qualifiés sur les interfaces publiques ; leurs fabriques restent FFM.
-Les premières entrées intégrées peuvent avancer indépendamment, mais ne clôturent
-pas cette tâche tant que registres/contextes et suppressions correspondantes ne
-sont pas raccordés. Ne pas repartir dans une étude du frontend.**
+**Prochaine action concrète : raccorder les fabriques NavigationContext et leurs
+consommateurs publics aux mêmes propriétaires JNI, avec les rôles de registre
+statique et incrémental sélectionnés explicitement. Puis basculer ensemble les
+fabriques SearchRegistry/IncrementalRegistry/IncrementalQuery/SearchChanges et
+retirer leurs anciennes chaînes effectivement remplacées.**
+Les [adaptateurs incrémentaux/batch](docs/build.md#jni-public-incremental-adapters)
+et les [contrats de registres](docs/build.md#jni-public-registry-adapters) sont
+les dépendances qualifiées de ce raccord, pas un SDK public déjà basculé.
+Ne pas repartir dans une étude du frontend ni clore P46 sur ces seuls adaptateurs.
 
 #### Décisions et contraintes
 
@@ -116,14 +117,29 @@ copie de batch par session, cast JNI/C25 ou nouveau terminal public alternatif.
 Les adaptateurs partagent déjà QueryReports et les tailles/métriques C++ du batch.
 Les fabriques publiques doivent basculer avec leurs consumers de registre/contexte.
 
-La fermeture publique d'un registre refuse encore ses captures actives, alors
-que l'owner JNI interne permet la fermeture d'une racine indépendamment de ses
-snapshots. Examiner explicitement cette différence dans les vrais consommateurs :
-préserver la garantie publique et ses tests sans compteur d'adresses Java,
-deuxième root natif ou changement silencieux des règles de capture internes.
-Les métriques de registre (wire/contrôles, query slots, erreurs de retraite) doivent
-venir de leurs propriétaires réels, sans zéro inventé. Sources JNI/SWIG/PMR
-ci-dessus ; décisions et tests ciblés requis avant le changement de ce contrat.
+Les [garanties de capture et diagnostics des registres](docs/architecture.md#jni-public-registry-adapters)
+sont qualifiées : les préserver dans les vrais contextes et leurs descendants.
+L'API publique accepte deux rôles indépendants, alors que NativeContext consomme
+actuellement un bundle NativeRegistries. Raccorder la sélection de ces rôles par
+captures typées des mêmes registres, sans copie de maps ou root de registration
+concurrent. Les rôles absents gardent leur sélection intégrée explicite. Les
+owners JNI internes conservent leur fermeture indépendante ; les façades publiques
+gardent le refus de close tant que des captures subsistent.
+
+Examiner la fermeture de dépendances des fabriques de contexte : géométries
+Ground/Volume/composition/source hôte, modèles/catalogues/profils, agent request,
+plans/sessions et autorités consommés par le DSL. Les propriétaires JNI existent ;
+les façades doivent les composer réellement, sans réutiliser des peers C25 ni
+reconstruire les algorithmes ou les batches. Les getters de diagnostics sont purs,
+les causes par query distinctes de l'historique des registres ; une erreur de
+protocole est latched, pas une route valide après exception ignorée.
+
+Sources indépendantes à appliquer à ce raccord : [ISO shared ownership](https://eel.is/c++draft/util.smartptr.shared.obs),
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[SWIG Java](https://www.swig.org/Doc4.5/Java.html). L'observation des captures par
+use_count appartient au confinement actuel, pas à une synchronisation multithread.
+Alternatives écartées : registre miroir, casts C25/JNI, maps recopiées, propriétaire
+d'algorithme Java ou suppression d'une capacité pour réduire la fermeture à migrer.
 
 Avant exécution, fixer les commandes et régressions directes exactes dans
 tools/test/DEVELOPMENT.md. Vrai produit rgn_java, Windows/Linux JDK25/-Xcheck:jni,
