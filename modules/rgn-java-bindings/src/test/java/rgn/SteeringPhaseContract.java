@@ -90,7 +90,7 @@ final class SteeringPhaseContract {
 
     private SteeringPhaseContract() {}
 
-    private static final class Fixture implements Host {
+    static final class Fixture implements Host {
         final State start, middle, terminal;
         final SampledMovement model;
         Trajectory borrow;
@@ -99,63 +99,62 @@ final class SteeringPhaseContract {
         boolean checkBorrowThread;
         Coverage coverage = Coverage.WHOLE_MOVEMENT;
 
-        Fixture(boolean ground) {
-            this(ground, 0);
-        }
+        Fixture(boolean ground) { this(ground, 0); }
 
         Fixture(boolean ground, double lateralSpeed) {
             var support = ground ? OptionalLong.of(1) : OptionalLong.empty();
             start = new State(ZERO, ZERO, support, 101);
-            middle = new State(
-                new Vec3(.5, 0, lateralSpeed / 4), new Vec3(1, 0, lateralSpeed / 2), support, 102);
+            middle = new State(new Vec3(.5, 0, lateralSpeed / 4), new Vec3(1, 0, lateralSpeed / 2),
+                               support, 102);
             terminal =
                 new State(new Vec3(2, 0, lateralSpeed), new Vec3(2, 0, lateralSpeed), support, 103);
-            model = new SampledMovement(new Revision(24, 1), start,
-                List.of(new SampledMovementStep(
-                            middle, new Bounds(start.position(), middle.position())),
-                    new SampledMovementStep(
-                        terminal, new Bounds(middle.position(), terminal.position()))),
+            model = new SampledMovement(
+                new Revision(24, 1), start,
+                List.of(new SampledMovementStep(middle,
+                                                new Bounds(start.position(), middle.position())),
+                        new SampledMovementStep(
+                            terminal, new Bounds(middle.position(), terminal.position()))),
                 ground ? Contact.CONTINUOUS_SUPPORT : Contact.ENDPOINT_SUPPORT, 2, 0, 2048);
         }
 
-        Observation initial() {
-            return new Observation(1, WORLD, 1, 0, start, Optional.empty());
-        }
+        Observation initial() { return new Observation(1, WORLD, 1, 0, start, Optional.empty()); }
 
         Request request(Observation observed, Epoch facingEpoch, long work) {
             return request(observed, facingEpoch, work, 0);
         }
 
         Request request(Observation observed, Epoch facingEpoch, long work, long conversionBytes) {
-            var facing = new Facing("rgn.face-target",
-                new FacingObservation(FORWARD, ZERO, facingEpoch, UP), UP, null, null, null);
+            var facing =
+                new Facing("rgn.face-target", new FacingObservation(FORWARD, ZERO, facingEpoch, UP),
+                           UP, null, null, null);
             var axes =
                 new Composition(new Target(new Vec3(4, 0, 0), null), null, null, null, facing);
-            var composition = new ExtendedComposition(axes, null, null,
-                new Drive("rgn.move-velocity", EPOCH, new Velocity(VELOCITY)),
+            var composition = new ExtendedComposition(
+                axes, null, null, new Drive("rgn.move-velocity", EPOCH, new Velocity(VELOCITY)),
                 OptionalDouble.empty(), null, null, null, null,
                 new CompositionSettings(OptionalDouble.empty(), OptionalDouble.empty()));
             var settings = new Settings(4, 10, 0, 1, OptionalDouble.empty(), null, null,
-                OptionalDouble.empty(), new FacingSettings(2, 4, 10));
+                                        OptionalDouble.empty(), new FacingSettings(2, 4, 10));
             return new Request(new World(WORLD, FRAME, ZERO), 1, GRANT, new Revision(25, 1),
-                observed, 2, settings, new Limits(2, 32, 4096, conversionBytes, 0, work),
-                new PhysicalLimits(1e-9, 1e-9, 1e-9, 1, 4096, 4096, 4096), new SampledModel(model),
-                composition);
+                               observed, 2, settings,
+                               new Limits(2, 32, 4096, conversionBytes, 0, work),
+                               new PhysicalLimits(1e-9, 1e-9, 1e-9, 1, 4096, 4096, 4096),
+                               new SampledModel(model), composition);
         }
 
         @Override
         public Endpoint resolve(Locomotion input, long available) {
-            require(input.velocity().orElseThrow().equals(terminal.velocity())
-                    && input.frame().equals(FRAME)
-                    && Math.abs(input.angularVelocity().orElseThrow().y() - Math.PI / 4) < 1e-11
-                    && input.facing().orElseThrow().epoch().equals(EPOCH),
-                "host receives both axes");
+            require(input.velocity().orElseThrow().equals(terminal.velocity()) &&
+                        input.frame().equals(FRAME) &&
+                        Math.abs(input.angularVelocity().orElseThrow().y() - Math.PI / 4) < 1e-11 &&
+                        input.facing().orElseThrow().epoch().equals(EPOCH),
+                    "host receives both axes");
             return new Endpoint(Status.READY, terminal, 1);
         }
 
         @Override
-        public Proof validate(
-            Locomotion input, MovementPhase phase, Trajectory trajectory, long available) {
+        public Proof validate(Locomotion input, MovementPhase phase, Trajectory trajectory,
+                              long available) {
             borrow = trajectory;
             ++validations;
             if (checkBorrowThread) {
@@ -164,14 +163,18 @@ final class SteeringPhaseContract {
             }
             var sample = trajectory.sample(1);
             var bounds = trajectory.bounds(0, phase.duration());
-            require(sample.status() == Status.READY
-                    && sample.value().orElseThrow().hostState() == middle.hostState()
-                    && bounds.value().orElseThrow().equals(
-                        new Bounds(start.position(), terminal.position())),
-                "validator queries the middle pose and reference sweep");
+            if (sample.status() != Status.READY || bounds.status() != Status.READY)
+                return new Proof(sample.status() != Status.READY ? sample.status()
+                                                                 : bounds.status(),
+                                 input.observed().source(), Coverage.ENDPOINTS, 0);
+            require(sample.status() == Status.READY &&
+                        sample.value().orElseThrow().hostState() == middle.hostState() &&
+                        bounds.value().orElseThrow().equals(
+                            new Bounds(start.position(), terminal.position())),
+                    "validator queries the middle pose and reference sweep");
             var status = collision && sample.value().orElseThrow().position().x() == .5
-                ? Status.COLLISION
-                : Status.READY;
+                             ? Status.COLLISION
+                             : Status.READY;
             return new Proof(status, input.observed().source(), coverage, 1);
         }
     }

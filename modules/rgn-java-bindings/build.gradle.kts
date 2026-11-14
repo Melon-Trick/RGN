@@ -809,6 +809,7 @@ sourceSets.main {
 // Missing entries must not silently fall into the ordinary test source set.
 val jniBehaviorCategories = listOf("composition", "contracts", "ownership", "resources", "consumers")
 val jniContractFamilies = mapOf(
+    "JniPublicSteeringHost" to jniBehaviorCategories,
     "JniChoiceComposition" to jniBehaviorCategories,
     "JniStandaloneSteering" to jniBehaviorCategories,
     "JniSteeringAttempt" to jniBehaviorCategories,
@@ -843,6 +844,20 @@ val bindingContract = sourceSets.create("bindingContract") {
     java.include(contractSources)
     java.destinationDirectory.set(layout.buildDirectory.dir("classes/java/bindingContract/$platform"))
     compileClasspath += sourceSets.main.get().output
+}
+
+// Treat a new JNI contract as a build input even before someone registers it.
+// Otherwise an omitted fixture can stay outside this source set and its checks.
+val jniContractInventory = fileTree("src/test/java") { include("rgn/Jni*Contract.java") }
+tasks.named<JavaCompile>(bindingContract.compileJavaTaskName) {
+    inputs.files(jniContractInventory).withPropertyName("jniContractInventory")
+    doFirst {
+        val declared = contractSources.toSet()
+        val sourceRoot = file("src/test/java")
+        val missing = jniContractInventory.files.map { it.relativeTo(sourceRoot).invariantSeparatorsPath }
+            .filterNot { it in declared }.sorted()
+        require(missing.isEmpty()) { "JNI contracts missing from bindingContract inventory: $missing" }
+    }
 }
 
 val platformClassifier = "${platform.lowercase()}-x64"

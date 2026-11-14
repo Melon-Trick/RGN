@@ -1,3 +1,27 @@
+<!-- Scope courant T172 P46 : callbacks physiques et valeurs publiques sur JNI -->
+JniPublicSteeringHostContract composition/contracts/ownership/resources/consumers :
+vrai SteeringPhase.Host/Boundary/Trajectory, champs/tolérances/contacts, commandes
+et reçus publics appliqués, source/frame publiés, modèles/authority existants.
+Refus de couverture/source/null/exception, clés de statut fermées et reçus non
+représentables, expiration/thread/réentrance, débit host + queries natifs exact/
+réduit, frontière/continuation et arrêt/reçu inconnu. Régressions directes :
+JniStandaloneSteeringContract et JniSteeringExecutionContract cinq catégories,
+JniExecutionContract composition et JniFollowingContract consumers. Deux OS,
+JDK25/-Xcheck:jni ; Java seul, bibliothèques/classes JNI11/C25 existantes, aucun
+buildNative/générateur/kernel/Studio/Paper ni copie SDK. Format Java et contrôles
+tokens/imports/idempotence ; pas de rapport brut ou cache répété.
+
+Complément build avant exécution : sept fixtures JNI récentes manquaient à
+contractSources ; nouveau Host public ajouté au même inventaire. Catalogue de
+familles/catégories commun aux includes et tâches existantes bindingTest.
+Vérifier compileBindingContractJava Java seul sur Windows/Linux en excluant
+: rgn-java-bindings:generateFfm et toute exécution native ; dry-run d'une tâche
+par famille/catégorie ajoutée. Aucun lancement des autres campagnes. Le nouvel inventaire Jni*Contract.java est
+un input Gradle même lorsqu'une fixture n'est pas encore déclarée : tester le
+refus avec un fichier de probe temporaire, puis le supprimer et compiler le
+source set sans natif. Exécuter seulement la composition Host via la vraie tâche
+Gradle/jar sur les deux OS ; les autres scénarios restent dans la matrice directe.
+
 <!-- Scope courant T172 P46 : registre et recette par tentative de steering -->
 JniSteeringAttemptContract composition/contracts/ownership/resources/consumers :
 registre fourni et initial avec la même clé mais résultats différents, recettes
