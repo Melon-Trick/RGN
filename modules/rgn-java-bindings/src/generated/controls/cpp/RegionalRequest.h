@@ -7,6 +7,7 @@
 #include <rgn/planning/regional_movement.h>
 #include <bit>
 #include "jni/movement/model.h"
+#include "jni/navigation/values.h"
 #include "RegionalAnchor.h"
 #include "RegionalPort.h"
 namespace rgn_java::jni::generated {

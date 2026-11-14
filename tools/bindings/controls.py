@@ -42,8 +42,13 @@ REGIONAL_HEADER = 'rgn/planning/regional_movement.h'
 REGIONAL_INPUTS = {name: 'rgn/internal/jni/navigation/regional/' + target for name, target in (
     ('rgn::RegionalMovementAnchor', 'RegionalAnchor'),
     ('rgn::RegionalMovementPort', 'RegionalPort'),
-    ('rgn::RegionalMovementRequest', 'RegionalRequest'))}
+    ('rgn::RegionalMovementRequest', 'RegionalRequest'),
+    ('rgn::RegionalRouteAnchor', 'RegionalRouteAnchor'),
+    ('rgn::RegionalRouteLink', 'RegionalRouteLink'))}
+REGIONAL_HEADERS = {name: ('rgn/planning/regional_route.h' if 'RegionalRoute' in name else REGIONAL_HEADER)
+                    for name in REGIONAL_INPUTS}
 REGIONAL_LEAVES = {
+    'rgn::SearchSourceStatus': ('rgn/navigation/search/SearchSpace$Availability', 'navigation::readAvailability'),
     'rgn::SourceRevision': ('rgn/support/Revision', 'movement::readRevision'),
     'rgn::SearchState': ('long', None),
     'rgn::MovementBody': ('long', None),
@@ -68,7 +73,7 @@ PROJECTIONS = ((HEADER, NAME, TARGET, 'ground_controls.h'),
                (STATISTICS_HEADER, STATISTICS_NAME, STATISTICS_TARGET, 'profile_statistics.h'),
                (CHOICE_HEADER, CHOICE_NAME, CHOICE_TARGET, 'choice_controls.h'),
                (LOCAL_HEADER, LOCAL_NAME, LOCAL_TARGET, 'steering_configuration.h'),
-               *((REGIONAL_HEADER, name, target, target.rsplit('/', 1)[1] + '.h')
+               *((REGIONAL_HEADERS[name], name, target, target.rsplit('/', 1)[1] + '.h')
                  for name, target in REGIONAL_INPUTS.items()))
 
 def inputs():
@@ -83,6 +88,7 @@ def inputs():
         ROOT / 'modules/rgn-java-bindings/src/main/cpp' / CHOICE_HEADER,
         ROOT / 'modules/rgn-kernel/include/rgn/navigation/steering_configuration.h',
         ROOT / 'modules/rgn-kernel/include' / REGIONAL_HEADER,
+        ROOT / 'modules/rgn-kernel/include/rgn/planning/regional_route.h',
         ROOT / 'modules/rgn-java-bindings/src/main/cpp/jni/movement/model.h',
         ROOT / 'modules/rgn-java-bindings/src/main/cpp/jni/navigation/profile/values.h',
         ROOT / 'modules/rgn-java-bindings/src/main/cpp/jni/motion/steering/choice.h',
@@ -142,7 +148,7 @@ def emit_input(frontend, header, name, target):
                    for _, t in fields if t not in scalars}
         imports = 'import java.util.Objects;\n'
         if any(t.startswith('std::optional<') for _, t in fields): imports += 'import java.util.Optional;\n'
-        imports += ''.join('import ' + value.replace('/', '.').replace('$', '.') + ';\n'
+        imports += ''.join('import ' + value.split('$', 1)[0].replace('/', '.') + ';\n'
                            for value in sorted(targets) if '/' in value
                            and value.rsplit('/', 1)[0] != target.rsplit('/', 1)[0])
     java = ('// Generated from C++ input; do not edit.\npackage ' + target.rsplit('/',1)[0].replace('/','.') + ';\n'
@@ -150,7 +156,7 @@ def emit_input(frontend, header, name, target):
         + ''.join('if('+f+'<0)throw new IllegalArgumentException("Negative input count");' if t in SCALARS else ('' if t == 'double' or leaves.get(t, ('',))[0] == 'long' else 'Objects.requireNonNull('+f+');') for f,t in fields) + '}}\n')
     dependencies = ''
     if regional:
-        dependencies = '#include <bit>\n#include "jni/movement/model.h"\n'
+        dependencies = '#include <bit>\n#include "jni/movement/model.h"\n#include "jni/navigation/values.h"\n'
         dependencies += ''.join('#include "' + target.rsplit('/', 1)[1] + '.h"\n'
                                 for key, target in REGIONAL_INPUTS.items() if key != name
                                 and any(key in t for _, t in fields))

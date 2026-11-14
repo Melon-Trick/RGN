@@ -7,6 +7,7 @@
 #include <rgn/planning/regional_movement.h>
 #include <bit>
 #include "jni/movement/model.h"
+#include "jni/navigation/values.h"
 namespace rgn_java::jni::generated {
 template <>
 struct Codec<rgn::RegionalMovementPort> {
