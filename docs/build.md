@@ -19403,3 +19403,52 @@ hors scope. Java : formatage ciblé, tokens/imports/idempotence sur six fichiers
 steering.txt est préservé. P46 et le global **17/22** restent ouverts : la vue
 publique complète, permis physiques, route/réparation régionale et métadonnées,
 profils/contextes/DSL et retrait des derniers consumers C/FFM restent requis.
+
+
+<a id="jni-applied-peer-conversion"></a>
+## Peers appliqués et budgets de conversion JNI
+
+T172/P46, 14 novembre 2026, JNI15/C25. [Contrats et limites](architecture.md#jni-applied-peer-conversion).
+NativeAvoidance.Commitment emprunte maintenant aussi les vrais propriétaires
+appliqués. La proposition coordonnée accepte les limites publiques du permis,
+avec budget/mémoire temporaires séparés ; Attempt expose leurs compteurs réels.
+Le kernel, ses algorithmes et les autorités/grants physiques ne changent pas.
+
+**34/34 cellules ciblées passent**, 17 par OS, JDK25/-Xcheck:jni, sans avertissement :
+
+- JniAvoidingExecutionContract, cinq catégories : plan/session réels après fermeture
+  de l'ancien snapshot, proposition sans effet puis application/reçu/arrêt ;
+- contrats/ownership : marqueur étranger, self-référence engagée, peer fermé ou
+  d'un autre thread, refus STALE si un reçu est pending, ancien permis après un
+  nouveau reçu refusé, absence d'autorité avant admission et causes conservées ;
+- ressources : plafond de conversion exact et un crédit/octet court, plafond
+  d'entrée nul, préfixe consommé non remboursé, grant physique inchangé après refus
+  de conversion, grant physique exact/un court et anciennes surcharges conservées ;
+- JniCoordinatedContract, cinq catégories, pour snapshots/branches/windows et
+  préparation/continuation ; régressions composition/ownership de JniExecutionContract,
+  JniStaticExecutionContract et JniSteeringExecutionContract, puis consommateurs
+  de JniPublicExecutionSnapshotsContract.
+
+Le banc mesuré utilise **2 crédits et 544 octets de pic PMR de conversion** sur
+Windows/Linux x64. Le grant physique exact y reste **139 crédits** ; l'ancienne
+surcharge utilise 141 crédits, dont les mêmes 2 de conversion. Ces valeurs sont
+propres à cette fixture, sans revendication de budget universel, RSS ou gain CPU.
+Les métriques de conversion excluent bien le calcul physique qui suit ; les tests
+comparent les deux chemins à mêmes entrées. Les grants réduits refusent avant
+commande sans modifier l'autorité ; le noyau continue à refuser une phase directe
+sans politique de suivi capable. Le contrat pending-peer ajouté est rejoué seul
+sur les deux OS après la qualification initiale des cinq catégories.
+
+Quatre gardes JNI15/14 passent dans les deux sens. Deux compositions via les vrais
+jars/runners Gradle passent, compileJava/buildProduct/generateFfm exclus ; objets,
+classes et caches existants sont réutilisés. Après retrait d'un constructeur de
+diagnostic sans consommateur, sa seule classe est compilée/réinsérée dans les jars
+existants et leurs consommateurs sont vérifiés directement sur les deux OS.
+Cibles natives rgn_java/rgn_java_abi_mismatch seulement ; aucun SDK, archive brute,
+campagne kernel/Studio/Paper ou copie de modèles. clang-format22.1.8 write/check :
+726 fichiers, zéro écart final ; nommage trois TU, 80 fichiers couverts, zéro
+diagnostic, non-parsés du lot [], 646 fichiers hors scope. Java : formatage épinglé
+et tokens/imports/idempotence sur cinq fichiers ; steering.txt préservé.
+P46 et le global **17/22** restent ouverts : la vue complète, ses peers publics,
+les permis physiques, route/réparation régionale et métadonnées, profils/contextes/
+DSL et retrait C/FFM restent requis.

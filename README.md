@@ -1,12 +1,12 @@
 # RGN — refonte depuis zéro
 
-Les [opérations JNI communes d'exécution](docs/build.md#jni-common-execution)
-remplacent 24 entrées dupliquées par huit opérations partagées par plan/session/
-steering. **48/48 cellules ciblées Windows/Linux** et quatre gardes de compatibilité
-passent sous JNI14/C25 ; les contrôles de durée de vie et grants sont conservés.
-Les [fenêtres régionales](docs/build.md#jni-regional-plan) gardent leur pic PMR du
-corpus. Façades complètes, permis physiques, route/réparation régionale publique,
-profils/contextes/DSL et retrait C/FFM restent ouverts ; **global 17/22**.
+Le [raccord JNI des peers appliqués et quotas de conversion](docs/build.md#jni-applied-peer-conversion)
+emprunte les autorités réelles et conserve un grant distinct pour le permis.
+**34/34 cellules ciblées Windows/Linux**, quatre gardes et deux compositions
+Gradle passent sous JNI15/C25. Un peer attendant son reçu est refusé avant tout
+débit physique. Vue publique complète, peers publics, permis physiques,
+route/réparation régionale et métadonnées, profils/contextes/DSL et retrait C/FFM
+restent ouverts ; **global 17/22**.
 
 RGN prépare un petit kernel C++ de navigation multi-agent : mouvements fournis
 par l’hôte, comportements naturels, configuration commune et par profil,

@@ -12304,3 +12304,52 @@ Sources indépendantes : [Oracle JNI](https://docs.oracle.com/en/java/javase/25/
 les classes JNI13 et réciproquement ; C25 reste temporairement présent.
 [Qualification ciblée](build.md#jni-common-execution). La façade publique complète,
 les profils/DSL et le retrait C/FFM restent requis par P46.
+
+
+<a id="jni-applied-peer-conversion"></a>
+## Peers appliqués et conversion coordonnée sous grant explicite
+
+T172/P46, JNI15/C25. Le permis public PhaseCoordination désigne des autorités
+appliquées et possède ses propres limites de conversion. Le raccord natif ne
+peut donc pas reconstruire une autorité depuis Info, imposer un snapshot détenu
+par Java ou dépenser silencieusement le grant physique à sa place.
+
+NativeAvoidance.Commitment réutilise un EngagementSource technique : un
+NativeEngagement scellé ou un NativeExecution.Owner réel. Les types concrets sont
+vérifiés nativement ; implémenter ce marqueur ne crée aucune capacité. Le même
+accès typé emprunte plan/session/steering et capture leur engagement natif courant,
+sous leurs contrôles de thread, fermeture et réentrance. Un peer avec une commande
+pending n'a pas d'engagement disponible : la proposition refuse STALE, même si un
+ancien snapshot demeure disponible. Les modèles restent partagés, sans nouveau
+peer JNI, table, grant physique ou autorité. Les références et captures temporaires
+expirent avec l'appel ; la vérification du permis reste dans le kernel existant.
+
+La surcharge coordonnée prenant PhaseCoordination.Limits utilise un WorkBudget
+et un PMR temporaires séparés. Les contrôles physiques continuent à consommer le
+grant initial du propriétaire. maximumBytes borne les allocations de conversion ;
+maximumWireBytes borne la représentation native d'entrée existante, métadonnées
+fixes incluses, sans wire C25 alloué. Le plafond maximumInputBytes et les limites
+de peers/branches d'origine restent applicables. VM/références JNI, modèles partagés,
+contrôles de pile et allocations hôtes sont exclus du compteur PMR. Les anciennes
+surcharges gardent leur consommation du grant physique ; aucun renouvellement
+implicite n'est ajouté.
+
+Attempt publie conversionWork et conversionPeakBytes réels, distincts du résultat
+physique. Le compteur est scellé avant le calcul physique, même quand le budget
+historique est partagé ; sur refus de conversion il conserve le préfixe visité.
+Un échec préalable au compteur publie zéro visite/allocation de conversion. Une
+exception Java reste une exception, avec les règles de cause existantes. Pour P
+peers et B branches, conversion O(P+B) et mémoire native temporaire O(P+B), sans
+résidence ajoutée après l'appel ; vérifications du kernel/cohérence, callbacks,
+VM et modèles partagés exclus de ces bornes. Aucun gain CPU n'est revendiqué.
+
+Alternatives : copier les programmes/modèles, fabriquer des snapshots Java,
+ajouter un propriétaire universel ou confondre les deux grants ; elles ajoutent
+un état ou changent le contrat des permis. Sources indépendantes relues :
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+(références, exceptions, threads), [SWIG Java](https://www.swig.org/Doc4.5/Java.html)
+(proxies et politiques de propriété) et [ISO basic.life](https://eel.is/c++draft/basic.life)
+(durée de vie des objets/emprunts). [Qualification](build.md#jni-applied-peer-conversion).
+Le raccord de la vue publique complète, l'extraction des peers publics, les permis
+physiques et les métadonnées régionales restent à terminer dans P46 ; ce lot
+interne ne bascule pas une fabrique isolée et ne clôture pas le jalon.
