@@ -10059,8 +10059,8 @@ constitue pas à lui seul un backend Rust. L'autorité C++ de RGN doit être con
 <a id="rfui-binding-review"></a>
 ### Ce que reprendre de RFUI
 
-Relecture locale du 14 novembre 2026 au commit
-`18657b4516722f0fe1edefd792499e28b89b920f` : `bindings/README.md`,
+Relecture locale renouvelée à la demande de l'utilisateur le 14 novembre 2026 au
+commit `843d2b663cbec8f9c69987411986525bc6c28e66` : `bindings/README.md`,
 `gradle/java-native.gradle`, `bindings/java/build.gradle`,
 `bindings/java/CMakeLists.txt`, `NativeArithmeticBinding.java`,
 `binding/RfuiStruct.java` et `support/jni_borrowed_object.h`.
@@ -10069,6 +10069,30 @@ RFUI sépare effectivement produit natif, binding et composition applicative.
 puis `preparePortableNative` applique les gardes communs ; la publication retire
 les unités devenues orphelines. Le générateur est une dépendance d'outil seulement.
 Cette inspection ne qualifie pas son runtime et ne modifie pas RFUI.
+
+La différence importante pour la maintenance multilangue est vérifiable dans
+`gradle/java-native.gradle` : gdx-jnigen 2.5.2 reçoit les sources/classes Java,
+pas les headers publics C++. Dans
+`binding/arithmetic/NativeArithmeticBinding.java`, la méthode `info(String)` et
+son fragment `Jni::Arithmetic::Info(env,key)` restent des entrées maintenues.
+Générer leurs wrappers JNI évite du travail répétitif ; cela ne génère ni leur
+contrat depuis le C++, ni un adaptateur Rust. Le fichier
+`scripts/native/portable-jni.py` centralise ensuite les gardes de frontière,
+conversions et retraits des sorties orphelines. Ces mécanismes sont une référence
+d'organisation, sans reprendre leurs passes textuelles comme analyseur C++.
+
+Conséquence pour P46 : réutiliser le frontend Clang, les politiques SWIG et la
+publication déjà présents dans RGN, plutôt que lancer un autre générateur.
+Les déclarations natives possèdent signatures et champs ; la sélection d'exports
+ajoute les politiques de propriété, callbacks et erreurs. Le backend Java possède
+les références JVM et le glue JNI dérivé. Une adaptation future Rust reprend les
+mêmes contrats C++ et les politiques applicables, avec son propre backend ; elle
+ne consomme pas les peers JNI. Aucune promesse d'un backend Rust déjà livré ni
+d'une ABI C++ stable entre compilateurs. Les formes non représentables nécessitent
+une adaptation explicite ; le générateur ne peut inférer les durées de vie.
+La suppression des doubles chemins C/FFM/JNI reste conditionnée au raccord de
+leurs consommateurs réels, sans prolonger leur coexistence comme architecture
+finale ni créer un nouveau lot interne à la place de ce raccord public.
 
 Le cas concret `NativeArithmeticBinding.info` délègue à
 `Jni::Arithmetic::Info` : le fragment adapte un appel, il ne réimplémente pas
