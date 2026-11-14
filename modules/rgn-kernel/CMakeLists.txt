@@ -146,6 +146,7 @@ install(FILES include/rgn/motion/steering.h include/rgn/motion/smoothing.h inclu
 install(FILES include/rgn/motion/neighborhood.h include/rgn/motion/avoidance.h include/rgn/motion/coordination.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/motion")
 install(FILES include/rgn/navigation/execution.h include/rgn/navigation/configuration.h include/rgn/navigation/navigation.h include/rgn/navigation/regional_route.h include/rgn/navigation/coordination_replay.h include/rgn/navigation/coordination_permit.h include/rgn/navigation/waypoint_cursor.h
     include/rgn/navigation/path_following.h include/rgn/navigation/steering_execution.h
+    include/rgn/navigation/steering_configuration.h
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/navigation")
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/RGNKernelConfig.cmake"
     "${CMAKE_CURRENT_BINARY_DIR}/RGNKernelConfigVersion.cmake"
@@ -340,7 +341,8 @@ if(BUILD_TESTING)
     endforeach()
     add_executable(rgn.steering-execution-contracts tests/steering_execution_tests.cpp)
     target_link_libraries(rgn.steering-execution-contracts PRIVATE RGN::Kernel)
-    foreach(category ground volume sweep authority resources configured-recipe owned-program
+    foreach(category standalone-ground standalone-volume standalone-contracts standalone-resources standalone-continuation
+            ground volume sweep authority resources configured-recipe owned-program
             conditional-ground conditional-volume conditional-obstacle conditional-stop guarded-phase
             guided-ground guided-volume guided-sweep guided-junctions guided-observation
             relative-pose-ground relative-pose-volume relative-pose-refusals

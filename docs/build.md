@@ -18863,3 +18863,38 @@ FlameGraph, Studio ou intégration foxglove modifié. docs/edgn/steering.txt con
 son SHA256 611e43b7e3431198402d001069d207b261fe963e78d66bcf9c530bc280428bae.
 Ce lot et les régressions ne qualifient pas le produit complet : façades publiques,
 preparePhase, profils/contextes/DSL et retrait C/FFM restent requis ; global 17/22.
+
+<a id="standalone-steering-configuration"></a>
+## Préparation physique locale sans profil
+
+T172/P46, 14 novembre 2026. [Contrat et décisions](architecture.md#standalone-steering-configuration).
+**28/28 catégories natives ciblées passent**, 14 par OS, dans l'exécutable
+rgn.steering-execution-contracts. Cinq catégories nouvelles : standalone-ground,
+standalone-volume, standalone-contracts, standalone-resources et
+standalone-continuation. Neuf régressions directes : ground, volume, authority,
+resources, continuation-receipts, owned-program, direct-avoidance-configuration,
+coast-contracts et continuation-permits.
+
+Les ouvertures locales exécutent réellement Ground/Volume sans configuration de
+recherche/profil dans le builder. La préparation ne produit aucun effet hôte ;
+les commandes reçues puis confirmées déplacent le corps et libèrent l'autorité.
+Les tests refusent configuration locale mêlée à un profil, révision/tolérances/
+pas invalides avant endpoint et trajectoire avec collision. Crédits exacts et un
+court vérifient le grant original. Le relais conservé prépare la deuxième phase
+sous la même autorité ; son reçu inconnu bloque la continuation sans consommer
+un nouveau grant, puis le reçu confirmé permet la fin et la libération.
+
+Commandes : cmake --build build/gradle/products/rgn-kernel/native/<OS>
+--target rgn.steering-execution-contracts --parallel 2, puis le même exécutable
+avec chacun des quatorze arguments ci-dessus. Aucun autre exécutable de test
+n'est reconstruit ; bibliothèques/objets configurés réutilisés, aucune copie SDK.
+Le premier essai du test de collision local n'atteignait pas le mur ; son intent
+est corrigé en seek explicite vers le mur. Le contrôle physique reste identique.
+
+Audit clang-tidy22 depuis les bases Linux existantes : sept TU modifiées
+(configuration/execution/steering_execution et son test natif ; request.cpp,
+profile/values.cpp et navigation/steering/execution.cpp JNI), 97 sources/headers
+couverts, 623 hors scope, zéro diagnostic, aucun C++ modifié non parsé. Le rapport
+est consommé en mémoire, la sélection temporaire est supprimée. Ce n'est pas un
+audit des branches de plateforme ou de l'ensemble du produit. Les sources Java
+et le nouveau raccord JNI gardent leur qualification distincte ci-dessous.

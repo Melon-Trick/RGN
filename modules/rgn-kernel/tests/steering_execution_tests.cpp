@@ -3942,13 +3942,160 @@ void configuredRecipe() {
     }
 }
 
+SteeringConfiguration standaloneConfiguration(Fixture& f, bool detach = true) {
+    const auto& values = f.configuration->values();
+    SteeringConfiguration result{f.configuration->provenance().effective,
+                                 values.checks,
+                                 values.execution,
+                                 *values.steering,
+                                 values.steeringChoice,
+                                 values.steeringAvoidance};
+    if (detach) {
+        f.builder = NavigationBuilder{};
+        f.builder.body(f.host.current.body, f.host);
+        f.configuration.reset();
+    }
+    return result;
+}
+SteeringExecutionBuild buildStandalone(Fixture& f,
+                                       const SteeringConfiguration& config,
+                                       std::optional<SourceRevision> boundary = {}) {
+    return f.builder.buildSteeringExecution(f.execution,
+                                            config,
+                                            f.host,
+                                            f.model,
+                                            f.registry,
+                                            f.programRequest ? *f.programRequest
+                                                             : SteeringRequest{f.composition},
+                                            f.host.current,
+                                            .5,
+                                            grant,
+                                            f.work,
+                                            f.memory,
+                                            nullptr,
+                                            boundary);
+}
+void standaloneMotion(bool ground) {
+    Fixture f(ground);
+    const auto config = standaloneConfiguration(f);
+    const auto before = f.host.current;
+    require(!f.configuration && buildStandalone(f, config).status == MovementStatus::ready,
+            "local execution needs no route or profile snapshot");
+    require(f.host.current.body.value == before.body.value && f.host.current.source == before.source
+                && f.host.current.version == before.version && f.host.current.time == before.time
+                && f.host.current.state == before.state && !f.host.current.owner,
+            "preparation has no effects before explicit receipt");
+    f.tick(ExecutionEvent::began);
+    f.tick(ExecutionEvent::advanced);
+    f.tick(ExecutionEvent::completed);
+    require(!f.host.current.owner && f.host.current.time == before.time + .5
+                && bool(f.host.current.state.support) == ground
+                && f.host.current.state != before.state,
+            "same physical owner realizes ground/volume local settings");
+}
+void standaloneContracts() {
+    Fixture mixed;
+    const auto input = standaloneConfiguration(mixed, false);
+    require(buildStandalone(mixed, input).status == MovementStatus::invalidSettings
+                && !mixed.execution && mixed.host.resolutions == 0,
+            "local input cannot bypass a configured profile or its movement selection");
+    for (unsigned kind = 0; kind < 3; ++kind) {
+        Fixture f;
+        auto config = standaloneConfiguration(f);
+        if (kind == 0)
+            config.revision = {};
+        if (kind == 1)
+            config.execution.maximumStep = 0;
+        if (kind == 2)
+            config.checks.velocityTolerance = -1;
+        require(buildStandalone(f, config).status == MovementStatus::invalidSettings && !f.execution
+                    && f.host.resolutions == 0,
+                "invalid physical settings fail before endpoint acquisition");
+    }
+    Fixture blocked;
+    seekDirect(blocked);
+    const auto config = standaloneConfiguration(blocked);
+    blocked.host.wall = .99;
+    require(buildStandalone(blocked, config).status == MovementStatus::refused && !blocked.execution
+                && !blocked.host.current.owner,
+            "standalone preparation still checks the full body sweep");
+}
+void standaloneResources() {
+    Fixture measured;
+    const auto config = standaloneConfiguration(measured);
+    require(buildStandalone(measured, config).status == MovementStatus::ready,
+            "local resource baseline");
+    const auto used = measured.work.used();
+    for (bool exact : {true, false}) {
+        Fixture f;
+        const auto values = standaloneConfiguration(f);
+        WorkBudget work(used - (exact ? 0 : 1));
+        const auto built = f.builder.buildSteeringExecution(f.execution,
+                                                            values,
+                                                            f.host,
+                                                            f.model,
+                                                            f.registry,
+                                                            f.composition,
+                                                            f.host.current,
+                                                            .5,
+                                                            grant,
+                                                            work,
+                                                            f.memory);
+        require(built.status == (exact ? MovementStatus::ready : MovementStatus::workLimit)
+                    && bool(f.execution) == exact && !f.host.current.owner,
+                "local work is exact, cumulative and never silently renewed");
+    }
+}
+void standaloneContinuation() {
+    Fixture f;
+    seekDirect(f);
+    const auto config = standaloneConfiguration(f);
+    f.host.authorizedBoundary = boundaryPermit;
+    require(buildStandalone(f, config, boundaryPermit).status == MovementStatus::ready,
+            "local retained opening");
+    f.tick(ExecutionEvent::began);
+    f.tick(ExecutionEvent::advanced);
+    f.tick(ExecutionEvent::advanced);
+    require(f.execution->steeringFrontier() && f.host.current.owner == grant,
+            "local boundary retains the original authority");
+    const auto result = f.builder.continueSteeringExecution(
+        *f.execution, config, f.host, f.model, f.registry, f.composition, f.host.current, .5);
+    require(result.preparation.status == MovementStatus::ready && result.proposal.command,
+            "local continuation prepares under the original work and authority");
+    auto command = *result.proposal.command;
+    const auto unknown = f.execution->acknowledge(
+        {grant, command.sequence(), ExecutionReceiptStatus::unknown, {}, {}});
+    const auto spent = f.work.used();
+    const auto waiting = f.builder.continueSteeringExecution(
+        *f.execution, config, f.host, f.model, f.registry, f.composition, f.host.current, .5);
+    require(unknown.report.authority == ExecutionAuthority::unknown && !waiting.proposal.command
+                && waiting.proposal.update.event == ExecutionEvent::awaitingReceipt
+                && f.work.used() == spent,
+            "unknown local transition receipt cannot create a replacement authority or grant");
+    f.settle(command, ExecutionEvent::began);
+    f.tick(ExecutionEvent::advanced);
+    f.tick(ExecutionEvent::completed);
+    require(!f.host.current.owner && f.execution->report().movementIndex == 1,
+            "the same execution releases after its confirmed second phase");
+}
+
 }
 
 int main(int argc, char** argv) {
     try {
         require(argc == 2, "choose one contract category");
         const std::string_view category(argv[1]);
-        if (category == "owned-program") {
+        if (category == "standalone-ground")
+            standaloneMotion(true);
+        else if (category == "standalone-volume")
+            standaloneMotion(false);
+        else if (category == "standalone-contracts")
+            standaloneContracts();
+        else if (category == "standalone-resources")
+            standaloneResources();
+        else if (category == "standalone-continuation")
+            standaloneContinuation();
+        else if (category == "owned-program") {
             ownedProgram(false);
             ownedProgram(true);
         } else if (category == "configured-recipe")

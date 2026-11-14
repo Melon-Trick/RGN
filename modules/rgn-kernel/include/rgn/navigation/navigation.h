@@ -4,6 +4,7 @@
 #include <rgn/navigation/profile.h>
 #include <rgn/navigation/source_composition.h>
 #include <rgn/navigation/steering_execution.h>
+#include <rgn/navigation/steering_configuration.h>
 #include <rgn/planning/search_registry.h>
 #include <rgn/planning/ground_movement.h>
 #include <rgn/planning/volume_movement.h>
@@ -525,6 +526,22 @@ public:
                            std::pmr::memory_resource&,
                            const AvoidancePhaseInput* = nullptr,
                            std::optional<SourceRevision> boundary = {}) const;
+    // Independent local input: no search settings or profile are fabricated.
+    // Exclusive with configuration(); shares the same physical preparation and slot.
+    SteeringExecutionBuild
+    buildSteeringExecution(std::optional<MovementExecution>&,
+                           const SteeringConfiguration&,
+                           SteeringMovementWorld&,
+                           const std::shared_ptr<const MovementModel>&,
+                           const SteeringRegistry&,
+                           const SteeringRequest&,
+                           const MovementObservation&,
+                           double duration,
+                           SourceRevision execution,
+                           WorkBudget&,
+                           std::pmr::memory_resource&,
+                           const AvoidancePhaseInput* = nullptr,
+                           std::optional<SourceRevision> boundary = {}) const;
     // Select once on the observed state, then prepare exactly that phase
     // with the remaining work. Its refusal never starts a second phase.
     SteeringSelectedExecutionBuild
@@ -546,6 +563,17 @@ public:
     // releases normally. Failed preparation leaves interruption to the host.
     SteeringExecutionContinuation
     continueSteeringExecution(MovementExecution&,
+                              SteeringMovementWorld&,
+                              const std::shared_ptr<const MovementModel>&,
+                              const SteeringRegistry&,
+                              const SteeringRequest&,
+                              const MovementObservation&,
+                              double duration,
+                              const AvoidancePhaseInput* = nullptr,
+                              std::optional<SourceRevision> boundary = {}) const;
+    SteeringExecutionContinuation
+    continueSteeringExecution(MovementExecution&,
+                              const SteeringConfiguration&,
                               SteeringMovementWorld&,
                               const std::shared_ptr<const MovementModel>&,
                               const SteeringRegistry&,
@@ -665,7 +693,36 @@ private:
         std::optional<MovementCandidate> candidate{};
         std::optional<SourceRevision> coordination{};
     };
+    std::optional<SteeringConfiguration> steeringConfiguration() const;
+    SteeringExecutionBuild buildSteeringExecutionImpl(std::optional<MovementExecution>&,
+                                                      const SteeringConfiguration*,
+                                                      const NavigationConfiguration*,
+                                                      SteeringMovementWorld&,
+                                                      const std::shared_ptr<const MovementModel>&,
+                                                      const SteeringRegistry&,
+                                                      const SteeringRequest&,
+                                                      const MovementObservation&,
+                                                      double duration,
+                                                      SourceRevision execution,
+                                                      WorkBudget&,
+                                                      std::pmr::memory_resource&,
+                                                      const AvoidancePhaseInput*,
+                                                      std::optional<SourceRevision> boundary) const;
+    SteeringExecutionContinuation
+    continueSteeringExecutionImpl(MovementExecution&,
+                                  const SteeringConfiguration*,
+                                  const NavigationConfiguration*,
+                                  SteeringMovementWorld&,
+                                  const std::shared_ptr<const MovementModel>&,
+                                  const SteeringRegistry&,
+                                  const SteeringRequest&,
+                                  const MovementObservation&,
+                                  double duration,
+                                  const AvoidancePhaseInput*,
+                                  std::optional<SourceRevision> boundary) const;
     SteeringExecutionBuild prepareSteeringPhase(PreparedSteeringPhase&,
+                                                const SteeringConfiguration*,
+                                                const NavigationConfiguration*,
                                                 SteeringMovementWorld&,
                                                 const SteeringRegistry&,
                                                 const SteeringRequest&,

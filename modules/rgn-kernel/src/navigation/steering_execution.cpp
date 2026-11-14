@@ -2,6 +2,7 @@
 #include <rgn/navigation/navigation.h>
 #include <rgn/support/quota_resource.h>
 #include "detail/steering_world.h"
+#include "detail/execution_settings.h"
 #include "steering_status.h"
 #include <algorithm>
 #include <cmath>
@@ -39,8 +40,85 @@ checkCoastingVelocity(Vec3 initial, Vec3 terminal, double maximumSpeed, double t
 
 }
 
+std::optional<SteeringConfiguration> NavigationBuilder::steeringConfiguration() const {
+    if (!configuration_ || !configuration_->values().steering)
+        return {};
+    const auto& values = configuration_->values();
+    // Fixed value snapshot: O(1) stack/reference counts, no table or payload
+    // clone. A movement catalogue remains in the original profile restriction.
+    return SteeringConfiguration{configuration_->provenance().effective,
+                                 values.checks,
+                                 values.execution,
+                                 *values.steering,
+                                 values.steeringChoice,
+                                 values.steeringAvoidance};
+}
+
 SteeringExecutionBuild NavigationBuilder::buildSteeringExecution(
     std::optional<MovementExecution>& output,
+    SteeringMovementWorld& locomotion,
+    const std::shared_ptr<const MovementModel>& requestedModel,
+    const SteeringRegistry& registry,
+    const SteeringRequest& composition,
+    const MovementObservation& observed,
+    double duration,
+    SourceRevision execution,
+    WorkBudget& work,
+    std::pmr::memory_resource& memory,
+    const AvoidancePhaseInput* avoidanceInput,
+    std::optional<SourceRevision> boundary) const {
+    auto values = steeringConfiguration();
+    return buildSteeringExecutionImpl(output,
+                                      values ? &*values : nullptr,
+                                      configuration_ ? &*configuration_ : nullptr,
+                                      locomotion,
+                                      requestedModel,
+                                      registry,
+                                      composition,
+                                      observed,
+                                      duration,
+                                      execution,
+                                      work,
+                                      memory,
+                                      avoidanceInput,
+                                      boundary);
+}
+
+SteeringExecutionBuild NavigationBuilder::buildSteeringExecution(
+    std::optional<MovementExecution>& output,
+    const SteeringConfiguration& configured,
+    SteeringMovementWorld& locomotion,
+    const std::shared_ptr<const MovementModel>& requestedModel,
+    const SteeringRegistry& registry,
+    const SteeringRequest& composition,
+    const MovementObservation& observed,
+    double duration,
+    SourceRevision execution,
+    WorkBudget& work,
+    std::pmr::memory_resource& memory,
+    const AvoidancePhaseInput* avoidanceInput,
+    std::optional<SourceRevision> boundary) const {
+    const auto snapshot = configured;
+    return buildSteeringExecutionImpl(output,
+                                      configuration_ ? nullptr : &snapshot,
+                                      nullptr,
+                                      locomotion,
+                                      requestedModel,
+                                      registry,
+                                      composition,
+                                      observed,
+                                      duration,
+                                      execution,
+                                      work,
+                                      memory,
+                                      avoidanceInput,
+                                      boundary);
+}
+
+SteeringExecutionBuild NavigationBuilder::buildSteeringExecutionImpl(
+    std::optional<MovementExecution>& output,
+    const SteeringConfiguration* configured,
+    const NavigationConfiguration* restriction,
     SteeringMovementWorld& locomotion,
     const std::shared_ptr<const MovementModel>& requestedModel,
     const SteeringRegistry& registry,
@@ -64,6 +142,8 @@ SteeringExecutionBuild NavigationBuilder::buildSteeringExecution(
     const auto observation = observed;
     PreparedSteeringPhase prepared{requestedModel};
     const auto result = prepareSteeringPhase(prepared,
+                                             configured,
+                                             restriction,
                                              locomotion,
                                              registry,
                                              composition,
@@ -79,14 +159,14 @@ SteeringExecutionBuild NavigationBuilder::buildSteeringExecution(
         output.emplace(std::move(prepared.model),
                        *prepared.candidate,
                        locomotion,
-                       configuration_->values().execution,
+                       configured->execution,
                        execution,
                        work,
                        memory,
                        observation);
         output->coordination_ = prepared.coordination;
         output->steeringBoundary_ = boundary;
-        output->steeringConfiguration_ = configuration_->provenance().effective;
+        output->steeringConfiguration_ = configured->revision;
     }
     return result;
 }
@@ -145,6 +225,57 @@ SteeringExecutionContinuation NavigationBuilder::continueSteeringExecution(
     double duration,
     const AvoidancePhaseInput* avoidanceInput,
     std::optional<SourceRevision> boundary) const {
+    auto values = steeringConfiguration();
+    return continueSteeringExecutionImpl(owner,
+                                         values ? &*values : nullptr,
+                                         configuration_ ? &*configuration_ : nullptr,
+                                         locomotion,
+                                         requestedModel,
+                                         registry,
+                                         composition,
+                                         observed,
+                                         duration,
+                                         avoidanceInput,
+                                         boundary);
+}
+
+SteeringExecutionContinuation NavigationBuilder::continueSteeringExecution(
+    MovementExecution& owner,
+    const SteeringConfiguration& configured,
+    SteeringMovementWorld& locomotion,
+    const std::shared_ptr<const MovementModel>& requestedModel,
+    const SteeringRegistry& registry,
+    const SteeringRequest& composition,
+    const MovementObservation& observed,
+    double duration,
+    const AvoidancePhaseInput* avoidanceInput,
+    std::optional<SourceRevision> boundary) const {
+    const auto snapshot = configured;
+    return continueSteeringExecutionImpl(owner,
+                                         configuration_ ? nullptr : &snapshot,
+                                         nullptr,
+                                         locomotion,
+                                         requestedModel,
+                                         registry,
+                                         composition,
+                                         observed,
+                                         duration,
+                                         avoidanceInput,
+                                         boundary);
+}
+
+SteeringExecutionContinuation NavigationBuilder::continueSteeringExecutionImpl(
+    MovementExecution& owner,
+    const SteeringConfiguration* configured,
+    const NavigationConfiguration* restriction,
+    SteeringMovementWorld& locomotion,
+    const std::shared_ptr<const MovementModel>& requestedModel,
+    const SteeringRegistry& registry,
+    const SteeringRequest& composition,
+    const MovementObservation& observed,
+    double duration,
+    const AvoidancePhaseInput* avoidanceInput,
+    std::optional<SourceRevision> boundary) const {
     if (busy_) {
         fault_ = true;
         return {{MovementStatus::invalidInput}, {owner.update(ExecutionEvent::none), {}}};
@@ -174,7 +305,7 @@ SteeringExecutionContinuation NavigationBuilder::continueSteeringExecution(
         || observation.version != confirmed->version || observation.time != confirmed->time
         || observation.owner != confirmed->owner || observation.state != confirmed->state)
         return reject(MovementStatus::stale, ExecutionIssue::staleObservation);
-    if (!configuration_ || configuration_->provenance().effective != owner.steeringConfiguration_
+    if (!configured || configured->revision != owner.steeringConfiguration_
         || (boundary && boundary->identity == owner.steeringBoundary_->identity
             && boundary->revision <= owner.steeringBoundary_->revision))
         return reject(MovementStatus::stale, ExecutionIssue::movementFailure);
@@ -185,6 +316,8 @@ SteeringExecutionContinuation NavigationBuilder::continueSteeringExecution(
 
     PreparedSteeringPhase prepared{requestedModel};
     result = prepareSteeringPhase(prepared,
+                                  configured,
+                                  restriction,
                                   locomotion,
                                   registry,
                                   composition,
@@ -233,6 +366,8 @@ SteeringExecutionContinuation NavigationBuilder::continueSteeringExecution(
 
 SteeringExecutionBuild
 NavigationBuilder::prepareSteeringPhase(PreparedSteeringPhase& output,
+                                        const SteeringConfiguration* configured,
+                                        const NavigationConfiguration* restriction,
                                         SteeringMovementWorld& locomotion,
                                         const SteeringRegistry& registry,
                                         const SteeringRequest& requestedComposition,
@@ -243,25 +378,31 @@ NavigationBuilder::prepareSteeringPhase(PreparedSteeringPhase& output,
                                         const AvoidancePhaseInput* avoidanceInput,
                                         std::optional<SourceRevision> boundary) const {
     SteeringExecutionBuild result;
-    if (!configuration_ || !configuration_->values().steering || !body_ || world_ != &locomotion)
+    if (!configured || !configured->revision.identity || !configured->revision.revision
+        || !navigation_detail::validMovementChecks(configured->checks)
+        || !navigation_detail::validExecutionSettings(configured->execution)
+        || !validSteeringSettings(configured->steering)
+        || (configured->choice && !navigation_detail::validSteeringChoice(*configured->choice))
+        || (configured->avoidance
+            && !navigation_detail::validPhaseAvoidance(*configured->avoidance))
+        || !body_ || world_ != &locomotion)
         return result;
     auto& model = output.model;
     if (!model || model.use_count() == 0 || observation.body.value != body_->value
         || !std::isfinite(observation.time) || !std::isfinite(duration) || duration <= 0
         || (boundary && (!boundary->identity || !boundary->revision)))
         return {MovementStatus::invalidInput};
-    const auto& config = *configuration_;
-    const auto& values = config.values();
+    const auto& values = *configured;
     const auto endTime = observation.time + duration;
     if (!std::isfinite(endTime) || endTime <= observation.time
         || observation.time + std::min(duration, values.execution.maximumStep) <= observation.time)
         return {MovementStatus::numericRange};
     const auto beforeSelection = work.used();
     std::optional<SourceRevision> selectedRevision;
-    if (config.hasMovements()) {
+    if (restriction && restriction->hasMovements()) {
         // M selected entries: at most O(M) credits and O(1) extra storage.
         // Use the selected profile's owner, excluding host/model setup costs.
-        for (const auto& entry : config.movements()) {
+        for (const auto& entry : restriction->movements()) {
             if (!work.consume(1))
                 break;
             auto choice = entry.entry->choice();
@@ -286,13 +427,13 @@ NavigationBuilder::prepareSteeringPhase(PreparedSteeringPhase& output,
     const auto frame = locomotion.steeringFrame();
     const auto source = locomotion.revision();
     const auto modelRevision = model->revision();
-    if (bool(avoidanceInput) != values.steeringAvoidance.has_value())
+    if (bool(avoidanceInput) != values.avoidance.has_value())
         return {avoidanceInput ? MovementStatus::unsupported : MovementStatus::missingData};
     std::optional<navigation_detail::PhaseAvoidance> avoidance;
     if (avoidanceInput) {
-        if (values.steeringAvoidance->frame != frame)
+        if (values.avoidance->frame != frame)
             return {MovementStatus::stale};
-        avoidance.emplace(*values.steeringAvoidance, *avoidanceInput, observation, true);
+        avoidance.emplace(*values.avoidance, *avoidanceInput, observation, true);
     }
     if (selectedRevision && modelRevision != *selectedRevision) {
         result.status = MovementStatus::stale;
@@ -320,16 +461,16 @@ NavigationBuilder::prepareSteeringPhase(PreparedSteeringPhase& output,
     std::optional<BoundSteeringComposition> bound;
     std::uint64_t bindingWork{};
     std::optional<std::size_t> branch;
-    if (values.steeringChoice) {
-        auto binding = bindSteeringChoice(
-            *values.steeringChoice, requestedComposition, observation.state, work);
+    if (values.choice) {
+        auto binding =
+            bindSteeringChoice(*values.choice, requestedComposition, observation.state, work);
         bindingWork = binding.work;
         branch = binding.branch;
         if (!binding.composition) {
             result.status = navigation_detail::movementStatus(binding.status);
             result.preference.status = binding.status;
             result.preference.statistics.work = bindingWork;
-            result.preference.configuration = config.provenance().effective;
+            result.preference.configuration = values.revision;
             result.preference.branch = branch;
             return result;
         }
@@ -346,13 +487,13 @@ NavigationBuilder::prepareSteeringPhase(PreparedSteeringPhase& output,
     result.preference = registry.compose(composition,
                                          observation.state,
                                          duration,
-                                         *values.steering,
+                                         values.steering,
                                          work,
                                          memory,
                                          SteeringEpoch{frame, observation.time});
     result.preference.statistics.work += bindingWork;
     result.preference.branch = branch;
-    result.preference.configuration = config.provenance().effective;
+    result.preference.configuration = values.revision;
     result.status = health();
     if (result.status != MovementStatus::ready)
         return result;
@@ -371,7 +512,7 @@ NavigationBuilder::prepareSteeringPhase(PreparedSteeringPhase& output,
     }
 
     SteeringLocomotionInput input{observation,
-                                  *values.steering,
+                                  values.steering,
                                   composition.facing ? composition.facing->observed : nullptr,
                                   result.preference.velocity,
                                   result.preference.angularVelocity,

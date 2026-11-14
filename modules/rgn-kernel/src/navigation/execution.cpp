@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/navigation/execution.h>
+#include "detail/execution_settings.h"
 #include <rgn/motion/avoidance.h>
 #include <rgn/support/quota_resource.h>
 #include "detail/guide_recovery.h"
@@ -200,16 +201,8 @@ std::optional<MovementEngagement> MovementExecution::engagement() const noexcept
     return MovementEngagement{*observed_, sequence_, elapsed_, *candidate_, model_};
 }
 bool MovementExecution::validSettings() const noexcept {
-    return std::isfinite(settings_.positionTolerance) && settings_.positionTolerance >= 0
-           && std::isfinite(settings_.velocityTolerance) && settings_.velocityTolerance >= 0
-           && std::isfinite(settings_.timeTolerance) && settings_.timeTolerance >= 0
-           && std::isfinite(settings_.maximumStep) && settings_.maximumStep > 0
-           && (!settings_.recovery || settings_.recovery->valid())
-           && (!junctionChecks_
-               || (std::isfinite(junctionChecks_->positionTolerance)
-                   && junctionChecks_->positionTolerance >= 0
-                   && std::isfinite(junctionChecks_->velocityTolerance)
-                   && junctionChecks_->velocityTolerance >= 0));
+    return navigation_detail::validExecutionSettings(settings_)
+           && (!junctionChecks_ || navigation_detail::validMovementChecks(*junctionChecks_));
 }
 ExecutionProblem MovementExecution::coherent() const noexcept {
     if (regional_ && !regional_->current())

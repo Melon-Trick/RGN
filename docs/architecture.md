@@ -11841,3 +11841,49 @@ C++ et à NativeSteeringPhase existant, conserver les grants/observations/reçus
 l'admission, sans profil fictif ni autorité concurrente. Puis raccorder le profil
 public entier, contextes, demandes, plans/sessions et DSL avant retrait C/FFM.
 P46 et le backlog global 17/22 restent ouverts.
+
+<a id="standalone-steering-configuration"></a>
+## Configuration locale et préparation physique communes
+
+T172/P46, 14 novembre 2026, U03/U04/U05/U07/U14/U25. Le raccord des façades
+SteeringRecipe/SteeringProgram expose une dépendance : la préparation locale
+consommait un profil de navigation alors qu'elle n'utilise ni graphe ni recherche.
+Le transport C25 remplit encore des réglages de recherche artificiels ; il reste
+consommé et n'est pas restauré ni copié dans le nouveau chemin.
+
+Le record public C++ SteeringConfiguration contient seulement révision, checks,
+exécution, steering, choix et avoidance optionnels. NavigationBuilder fournit
+les surcharges buildSteeringExecution/continueSteeringExecution qui reçoivent ce
+record. L'entrée profil dérive une vue fixe et conserve sa restriction de
+catalogue. Les deux entrées appellent le même noyau privé de préparation et le
+même MovementExecution : endpoints, balayage du corps, sources/epochs, capacités,
+ORCA, coasting, permis, commandes et reçus restent ceux du propriétaire existant.
+Un builder déjà configuré par profil refuse l'entrée locale : aucune permission
+ou sélection ne peut ainsi être contournée. Checks/exécution/choix utilisent les
+mêmes prédicats que la configuration et l'autorité ; les valeurs locales invalides
+sont refusées avant acquisition de l'endpoint.
+
+Le snapshot fixe coûte O(1) temps/espace, avec références partagées aux choix,
+sans copie de leur charge utile, nouvelle table ou nouveau grant. Ce coût exclut
+construction des choix, allocateur et callbacks hôtes. La continuation conserve
+le quota cumulé et l'autorité initiale ; un reçu inconnu bloque une nouvelle
+transition, sans libération ou effet implicite. Le record est une configuration,
+pas une preuve de sécurité, admission ou validité pour un autre monde.
+
+Alternatives écartées : faux profil A* avec budgets inutilisés, second exécuteur,
+préparation physique dans le binding ou retrait du terminal public. La séparation
+planificateur/contrôleur de Nav2 motive une configuration locale indépendante,
+sans importer ses réglages ou promettre sa sûreté. Les règles de durée de vie C++
+et JNI imposent de conserver les ressources empruntées et leurs callbacks pendant
+les appels et pendant toute autorité qui les retient. SWIG rappelle que génération
+et politiques de propriété restent deux responsabilités distinctes.
+
+Sources primaires indépendantes relues :
+[Nav2 Controller Server](https://docs.nav2.org/rolling/configuration_and_development/configuration_guide/core_servers/controller_server/),
+[ISO basic.life](https://eel.is/c++draft/basic.life),
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[SWIG Java](https://www.swig.org/Doc4.5/Java.html).
+Ces références motivent les choix ; elles ne prouvent pas le code RGN.
+[Qualification ciblée](build.md#standalone-steering-configuration).
+L'entrée C++ est qualifiée dans ce corpus ; le raccord JNI/public complet et le
+retrait de C/FFM restent requis dans P46, global 17/22.

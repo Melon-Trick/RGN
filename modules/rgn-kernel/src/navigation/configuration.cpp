@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/navigation/configuration.h>
 #include "detail/oriented_following.h"
+#include "detail/execution_settings.h"
 #include "detail/phase_avoidance.h"
 #include <cmath>
 #include <rgn/support/quota_resource.h>
@@ -58,22 +59,6 @@ struct Leave {
 bool nonnegative(double value) {
     return std::isfinite(value) && value >= 0;
 }
-bool valid(const MovementChecks& checks) {
-    return nonnegative(checks.positionTolerance) && nonnegative(checks.velocityTolerance);
-}
-bool valid(const MovementExecutionSettings& settings) {
-    return nonnegative(settings.positionTolerance) && nonnegative(settings.velocityTolerance)
-           && nonnegative(settings.timeTolerance) && std::isfinite(settings.maximumStep)
-           && settings.maximumStep > 0 && (!settings.recovery || settings.recovery->valid());
-}
-// Six fixed axes: O(1) size/shape checks and stack storage; no key copy or
-// registry lookup. Recipe construction owns/charges its immutable payload.
-// shared_ptr control operations and other sections' work/storage are separate.
-bool valid(const SteeringRecipe& recipe) {
-    const auto axes = recipe.axes();
-    return axes.radial || axes.tangential || axes.linear || axes.normal || axes.facing || axes.drive
-           || axes.normalVelocity;
-}
 bool steeringKeysFit(const SteeringRecipe& recipe, std::size_t maximum) {
     const auto axes = recipe.axes();
     for (const auto key :
@@ -82,12 +67,6 @@ bool steeringKeysFit(const SteeringRecipe& recipe, std::size_t maximum) {
             return false;
     }
     return true;
-}
-bool valid(const SteeringChoice& choice) {
-    if (const auto* recipe = std::get_if<SteeringRecipe>(&choice))
-        return valid(*recipe);
-    const auto* program = std::get_if<SteeringProgram>(&choice);
-    return program && program->statistics().choices != 0;
 }
 bool steeringKeysFit(const SteeringChoice& choice, std::size_t maximum) {
     if (const auto* recipe = std::get_if<SteeringRecipe>(&choice))
@@ -100,10 +79,11 @@ bool steeringKeysFit(const SteeringChoice& choice, std::size_t maximum) {
 bool valid(const NavigationOverrides& values, std::size_t maximum) {
     return (!values.strategy || (!values.strategy->empty() && values.strategy->size() <= maximum))
            && (!values.routingDomains || validRoutingDomains(*values.routingDomains))
-           && (!values.checks || valid(*values.checks))
-           && (!values.execution || valid(*values.execution))
+           && (!values.checks || navigation_detail::validMovementChecks(*values.checks))
+           && (!values.execution || navigation_detail::validExecutionSettings(*values.execution))
            && (!values.steering || validSteeringSettings(*values.steering))
-           && (!values.steeringChoice || valid(*values.steeringChoice))
+           && (!values.steeringChoice
+               || navigation_detail::validSteeringChoice(*values.steeringChoice))
            && (!values.steeringAvoidance
                || navigation_detail::validPhaseAvoidance(*values.steeringAvoidance))
            && (!values.smoothing
@@ -287,10 +267,12 @@ NavigationConfigurationBuilder::Draft NavigationConfigurationBuilder::resolveNav
             || (common->steeringChoice && !steeringKeysFit(*common->steeringChoice, maximum))
             || keyLimit(profile_, maximum) || keyLimit(request_, maximum))
             return {ConfigurationStatus::keyLimit, {}};
-        if (common->strategy.empty() || !valid(common->checks) || !valid(common->execution)
+        if (common->strategy.empty() || !navigation_detail::validMovementChecks(common->checks)
+            || !navigation_detail::validExecutionSettings(common->execution)
             || !validRoutingDomains(common->routingDomains)
             || (common->steering && !validSteeringSettings(*common->steering))
-            || (common->steeringChoice && !valid(*common->steeringChoice))
+            || (common->steeringChoice
+                && !navigation_detail::validSteeringChoice(*common->steeringChoice))
             || (common->steeringAvoidance
                 && !navigation_detail::validPhaseAvoidance(*common->steeringAvoidance))
             || (common->smoothing && !validSmoothingSettings(*common->smoothing))
