@@ -10027,6 +10027,55 @@ primaires indépendants reconsultés le 13 novembre 2026 :
 [Qualification ciblée et limites](build.md#jni-coordinated-inputs).
 
 
+<a id="jni-public-phase"></a>
+## T172 P46 — façade de phase et modèles d'entrée (JNI22/C25)
+
+BoundPhase consomme NativeSteeringExecution et son unique BoundExecution. Les
+entrées publiques cubic/sampled restent des paramètres hôtes : conversion vers
+MovementDescription ou SampledMovementInput, puis les interprètes C++ existants.
+Le créateur sampled est commun au modèle propriétaire et à la préparation de
+phase. La phase n'ouvre pas un modèle Java temporaire ou un second grant. Dans
+le rôle profil, la clé UTF-8 désigne l'entrée réellement sélectionnée et partagée
+par la configuration capturée ; une inspection Java ne reconstitue pas ce modèle.
+ConfiguredModel échoue si cette capacité ou cette entrée n'existe pas.
+
+Le budget cumulé et son état d'épuisement appartiennent à l'owner. Resources expose
+son remainingWork, utilisé par frontier même si les limites d'adoption diffèrent.
+L'identité body explicite reste distincte de l'observation, pour que le kernel
+refuse une discordance. Monde publié, observation et frame restent contrôlés.
+Une continuation emploie le registre emprunté de sa tentative ; l'absence publique
+sélectionne explicitement les intégrés, sans hériter d'un callback précédent.
+Ce registre intégré est confiné à l'owner, sans peer Java ni singleton mutable.
+Ses nœuds standard sont hors PMR ; son contrôle inline fait partie de sizeof(Peer).
+
+Le cap maximumWireBytes désigne ici l'entrée logique admise : modèle, conditions/
+gardes et observations sélectionnées s'y ajoutent avec contrôle de débordement.
+Les autres compositions ne sont pas converties. MaximumConversionBytes borne
+la PMR de conversion, maximumModelBytes le modèle retenu ; contrôles fixes, JVM,
+allocateurs et traitements hôtes restent distincts. L'agrégat simultané des caps
+conversion/scratch/check/sampling borne le resource de l'owner ; son addition
+vérifiée refuse un dépassement numérique et ne renouvelle aucun budget. Le
+rapport public de préférence conserve wireBytes=0, car aucun wire C25 n'est
+émis ; ce zéro ne mesure ni l'entrée logique, ni la JVM, ni le modèle. Le pic de
+conversion vient de la préparation réelle, le travail de préférence de son calcul.
+
+Seule l'ouverture locale peut dériver plane/rendezvous de la composition choisie ;
+les réponses explicitement fixes ont priorité. Continuations et profils gardent
+leur configuration physique et les contrôles de compatibilité. Commandes, reçus,
+frontières, engagements et arrêt utilisent l'autorité C++ existante. Une nouvelle
+révision du permis reste requise ; le binding ne l'invente pas.
+
+Décision et alternatives : partager les créateurs, l'owner et ses contrôles plutôt
+que préparer des modèles à part, recopier un profil, une registry ou l'automate
+d'exécution en Java. [Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+documente références/threads/exceptions ; [SWIG Java](https://www.swig.org/Doc4.5/Java.html)
+sépare proxies et politiques de propriété ; [ISO basic.life](https://eel.is/c++draft/basic.life)
+définit les limites des emprunts C++. Ce sont trois sources indépendantes pour
+la frontière, pas une preuve de nos parcours physiques. Les interfaces complètes
+de choix et leur acquisition, puis les profils/contextes/DSL et les fabriques
+globales restent à raccorder ; aucune bascule globale ou parité totale annoncée.
+[Qualification ciblée](build.md#jni-public-phase).
+
 <a id="generated-language-bindings"></a>
 ## Générer les bindings multilangues depuis les contrats C++
 

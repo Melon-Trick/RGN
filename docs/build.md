@@ -19735,3 +19735,64 @@ fichiers, zéro écart final. Nommage des trois TU : 63 fichiers couverts, 670 h
 scope, zéro diagnostic, non-parsés []. Quatorze fichiers Java : format/tokens/
 imports/idempotence ; deux fichiers complétés revérifiés. Temporaires de nommage
 et gardes retirés ; steering.txt préservé. P46 et le global **17/22** restent ouverts.
+
+
+<a id="jni-public-phase"></a>
+## T172 P46 — phase publique et modèles d'entrée (JNI22/C25)
+
+Le 15 novembre 2026, BoundPhase consomme l'owner NativeSteeringExecution et sa
+vue BoundExecution : préparation de paramètres hôtes cubic/sampled, sélection
+native simple/guards, vrai trajet, frontière et continuation. Le créateur sampled
+est partagé avec NativeModel ; pas de peer de modèle ni grant de setup temporaire.
+La clé de profil se résout dans la configuration C++ capturée. Les fabriques
+publiques globales, les façades de choix avec acquisition, les profils/contextes/
+DSL et le retrait C/FFM restent dans P46 ; aucun SDK complet n'est annoncé.
+
+| Scope ciblé | Catégories par OS | Windows/Linux |
+| --- | --- | ---: |
+| JniPublicPhaseContract | composition/contracts/ownership/resources/consumers | 10/10 |
+| JniModelOwnersContract | creation/resources/diagnostics | 6/6 |
+| JniStandaloneSteeringContract | composition/resources | 4/4 |
+| JniSteeringAttemptContract | composition/ownership | 4/4 |
+| JniPublicSteeringHostContract | composition/contracts/ownership/resources/consumers | 10/10 |
+| **Total** | **17 par OS** | **34/34** |
+
+JDK25/-Xcheck:jni : aucun avertissement. Le sampled Ground et Volume atteint ses
+états/ticks déclarés par intégration hôte et reçus publics. La fixture applique
+sa propre accélération entre ticks ; les états de planning ne deviennent pas
+artificiellement des observations physiques. Le parcours cubic enchaîne trois
+phases sous la même autorité, passe à un registre custom, le ferme après capture,
+puis revient aux intégrés sans réutiliser ce callback. Le test emploie une nouvelle
+révision du permis de frontière, comme requis par le kernel ; son premier essai
+avec la même révision était légitimement refusé et ce contrôle est conservé.
+
+Le consommateur profil ferme catalogue, sélection et profil après ouverture,
+refuse une clé absente puis continue avec le modèle réellement capturé. La clé
+contient NUL/Unicode. Le budget restant vient de l'owner, même quand les limites
+d'adoption donnent un autre work. Discordance body/observation, collision avant
+effet, frontier/frame périmé, publication du monde, thread, réentrance, cause
+originale de callback, expiration des trajectoires et fermeture sont exercés.
+
+La préparation sampled mesure **100 crédits cumulés** et **240 octets de pic PMR
+de conversion**, identiques sur les deux OS. Ces deux plafonds exacts passent ;
+un crédit ou un octet de moins refuse. Work, entrée logique, conversion et modèle
+retenu à zéro refusent séparément. Une longue sélection de conditions et un arbre
+de gardes partagé sont refusés par le cap logique agrégé avant résolution hôte.
+Ces nombres sont propres à cette fixture ; ils ne mesurent ni CPU, RSS, JVM,
+contrôles fixes, stockage standard du registre ou allocations externes de l'hôte.
+Le wireBytes public de préférence vaut zéro puisqu'aucun wire C25 n'est produit ;
+ce n'est pas une mesure de ces autres mémoires.
+
+Quatre gardes JNI22/21 passent dans les deux sens avant l'ABI C25, avec les vrais
+loaders et bibliothèques. Windows Gradle/jar passe composition/resources/consumers ;
+Linux Gradle/jar passe composition. compileJava/buildProduct/generateFfm exclus
+après compilation ciblée, mêmes arbres/objets/classes, cibles rgn_java/mismatch.
+Aucun SDK, archive ou campagne kernel/Studio/Paper. Le garde de génération a
+refusé un manifeste périmé, régénéré explicitement depuis les paramètres C++.
+
+clang-format22.1.8 write/check : 735 fichiers, zéro écart final. Nommage des cinq
+TU modifiées : 81 fichiers couverts, 654 hors scope, zéro diagnostic, non-parsés [].
+Six fichiers Java vérifiés : format épinglé/tokens/imports/idempotence. Les
+répertoires temporaires de nommage et gardes sont retirés ; steering.txt préservé.
+[Décisions, sources et limites](architecture.md#jni-public-phase). P46 et le global
+**17/22** restent ouverts.

@@ -1,10 +1,11 @@
 # Travail restant — refonte depuis zéro
 
-Les [plans et la vue d'exécution publics](docs/build.md#jni-public-plan-execution)
-utilisent leurs vrais owners JNI : suivi, smoothing, commandes/reçus, captures,
-évitement/coordination et régions. **34/34 catégories ciblées Windows/Linux**,
-quatre gardes JNI21/20 et compositions Gradle/jar passent. Fabriques, choix/phases,
-plans génériques/sessions complets, profils/contextes/DSL et retrait C/FFM restent ouverts.
+La [façade de phase](docs/build.md#jni-public-phase) prépare les modèles hôtes
+cubic/sampled sous le grant natif conservé, puis exécute et continue via la même
+autorité ; les modèles sélectionnés des profils restent capturés. **34/34 catégories
+ciblées Windows/Linux**, quatre gardes JNI22/21 et compositions Gradle/jar passent.
+Fabriques, choix/acquisition, plans génériques/sessions complets,
+profils/contextes/DSL et retrait C/FFM restent ouverts.
 
 Le backlog global reste **17/22** ; une qualification de ces vues ne qualifie pas
 les fabriques et propriétaires restants.

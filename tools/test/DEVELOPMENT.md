@@ -1,3 +1,18 @@
+<!-- Scope qualifié T172 P46 : phase publique et modèles déclarés sous le grant conservé -->
+JniPublicPhaseContract : composition/contracts/ownership/resources/consumers.
+Préparation sans effet, commandes/reçus réels, modèles sampled et cubic, sélection
+native simple/guards, frontières confirmées, continuation sous le grant initial,
+registre par tentative, révision du monde, scopes, causes, thread/réentrance et caps.
+Régressions directes : JniModelOwnersContract creation/resources/diagnostics ;
+JniStandaloneSteeringContract composition/resources ; JniSteeringAttemptContract
+composition/ownership ; JniPublicSteeringHostContract cinq catégories.
+Windows/Linux JDK25/-Xcheck:jni, gardes JNI22/21 deux sens, composition Gradle/jar.
+Arbres/objets/classes existants, cibles rgn_java/mismatch uniquement ; format/naming
+ciblés. Pas de SDK/archive ni campagne générale. Les fabriques publiques et autres
+façades de choix/profils restent dans P46. Résultat : 34/34 catégories, quatre
+gardes JNI22/21 et compositions Gradle/jar passent, zéro avertissement JNI.
+[Preuves et limites](../../docs/build.md#jni-public-phase).
+
 <!-- Scope qualifié T172 P46 : vues publiques plan/exécution et registre de steering -->
 JniPublicPlanContract : composition/contracts/ownership/resources/consumers.
 Vrais plans/sessions/phases, suivi intégré/registre explicite, smoothing sous ses

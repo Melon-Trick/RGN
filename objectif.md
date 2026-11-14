@@ -24,7 +24,7 @@ archivés dans [docs/build.md](docs/build.md) restent les dépendances qualifié
 La [configuration physique locale](docs/architecture.md#standalone-steering-configuration)
 et son [raccord JNI](docs/architecture.md#jni-standalone-steering) ne rendent pas
 les façades SteeringRecipe/SteeringProgram/SteeringPhase entièrement migrées.
-Garde actuelle JNI21/C25 ; classes et bibliothèques construites ensemble.
+Garde actuelle JNI22/C25 ; classes et bibliothèques construites ensemble.
 
 #### Prochaine action concrète
 
@@ -109,23 +109,18 @@ par façade ni promesse d'une parité encore absente. Sources indépendantes :
 [gdx-jnigen](https://github.com/libgdx/gdx-jnigen),
 [SWIG Java](https://www.swig.org/Doc4.5/Java.html),
 [Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).
-Cette inspection ne valide pas les changements de phase en cours ci-dessous.
+Cette inspection ne constitue pas une qualification du runtime.
 
-Raccord des phases en cours : les modèles cubic/sampled déclarés sont convertis
-dans le grant conservé de NativeSteeringExecution ; la clé de mouvement d'un
-profil est résolue dans sa configuration native capturée. Réutiliser les créateurs
-de modèles existants, sans peer temporaire ou second budget de préparation.
-Le plafond logique d'entrée couvre modèle et observations ; conversion, modèle
-retenu et scratch physique gardent leurs plafonds propres. Le registre intégré
-est propre à l'owner, choisi explicitement en continuation si le contrat public
-ne fournit pas de registre ; pas de singleton mutable partagé entre threads.
-Alternatives écartées : modèles physiques Java, reconstruction du profil depuis
-une inspection, grant neuf à chaque continuation, copie de registry et méthode
-UNSUPPORTED ajoutée pour masquer un raccord absent. Limite : les fabriques
-globales attendent les façades de choix/phase et leurs consommateurs complets.
-Sources indépendantes relues : [Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
-[SWIG Java](https://www.swig.org/Doc4.5/Java.html),
-[ISO basic.life](https://eel.is/c++draft/basic.life).
+Réutiliser le [raccord de phase publique](docs/architecture.md#jni-public-phase)
+avec ses modèles cubic/sampled convertis sous le grant conservé, son registre
+par tentative et sa vue BoundExecution. La clé d'un profil se résout dans sa
+configuration native capturée ; frontier lit le budget restant réel de l'owner.
+Modèle, conditions/gardes et observations partagent le cap logique d'entrée ;
+conversion, modèle retenu et scratch physique restent distincts. Pas de peer de
+modèle temporaire, grant neuf, clone de registry ou singleton mutable. Les refus
+physiques et révisions de permis restent natifs. Les façades entières de choix,
+leur acquisition de programme et les fabriques/profils consommateurs restent
+requis avant bascule globale. [Périmètre vérifié](docs/build.md#jni-public-phase).
 
 Les [vues publiques de plan/exécution](docs/architecture.md#jni-public-plan-execution)
 et le registre adopté BoundSteeringRegistry sont qualifiés dans leur périmètre.
