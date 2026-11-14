@@ -17734,15 +17734,105 @@ restent requis. JNI3/C25, P46 et le backlog **17/22** ne changent pas.
 
 
 <a id="binding-jni-value-emission"></a>
-## Extraction de l'�mission commune JNI
+## Extraction de l'émission commune JNI
 
-14 novembre 2026, T172/P46. [D�cision et limites](architecture.md#binding-jni-value-emission).
-`changes.py` utilise d�sormais les �metteurs de records `jni_values.py`.
-R�g�n�ration SWIG4.5.1/Clang22.1.8 : les **quatre empreintes de sources produit
-restent strictement identiques � 4385d143b**, soit **33 782 octets**. Le manifeste
-ajoute la d�pendance de g�n�ration ; aucun changement de protocole JNI3/C25.
+14 novembre 2026, T172/P46. [Décision et limites](architecture.md#binding-jni-value-emission).
+`changes.py` utilise désormais les émetteurs de records `jni_values.py`.
+Régénération SWIG4.5.1/Clang22.1.8 : les **quatre empreintes de sources produit
+restent strictement identiques à 4385d143b**, soit **33 782 octets**. Le manifeste
+ajoute la dépendance de génération ; aucun changement de protocole JNI3/C25.
 `test_changes_generation.py --wsl --clang-java-home /usr/lib/jvm/java-25-openjdk-amd64`
-passe : champ ajout� propag�, owner/borrow/enum/page non class�s refus�s,
-publication born�e, empreintes p�rim�es, retrait poss�d� et chemins ind�pendants
+passe : champ ajouté propagé, owner/borrow/enum/page non classés refusés,
+publication bornée, empreintes périmées, retrait possédé et chemins indépendants
 du cwd. `changes.py --verify` passe. Ces preuves ne qualifient pas la nouvelle
-factory de recherche, document�e s�par�ment apr�s ses tests runtime.
+factory de recherche, documentée séparément après ses tests runtime.
+
+
+<a id="generated-search-factories"></a>
+## Factories de recherche statiques générées dans le produit JNI
+
+14 novembre 2026, T172/P46. [Architecture, sources et limites](architecture.md#generated-search-factories).
+**30/30 catégories ciblées passent : 15 Windows et 15 Linux**, JDK25,
+`--enable-native-access=ALL-UNNAMED -Xcheck:jni`, vrai rgn_java.
+Cinq catégories JniSearchFactoriesContract par OS :
+
+- Composition : factory Java conservée dans le vrai registre C++, délégation
+  aux vrais A*/Dijkstra, contexte MovementSource, profil custom, deux phases
+  physiquement préparées et coût 6 ; aucun algorithme de recherche Java.
+- Ownership : contexte/profil/registre fermés avant fin du plan, états distincts,
+  thread étranger refusé, thread virtuel après park, scopes/scratch expirés,
+  workspace valide pendant State.close puis expiré. report() natif ne rappelle
+  pas State.report après son snapshot initial.
+- Ressources : plafonds nuls/exacts de contrôles, wire, callbacks et slots VM ;
+  deux queries simultanées sous un seul slot, restitution puis nouvelle query ;
+  réentrance et delegate d'une ancienne query refusés. Travail dépassé,
+  workspace/scratch excessifs et refus dans un consommateur ignorés restent
+  WORK_LIMIT/MEMORY_LIMIT, jamais succès ou simple CALLBACK_FAILURE.
+- Erreurs : exceptions create/report initial/advance/copy/cancel délégué,
+  identité de la première cause dans NativePlan.Report, fermeture de l'état
+  retourné avant erreur, échec de close en diagnostic secondaire, compteurs
+  natifs/VM à zéro sans retry. L'annulation de plan retire directement sa query
+  selon le contrat existant ; le test cancel d'algorithme passe par un enfant.
+- Délégation : custom → custom → builtin, même source/crédit/ressource,
+  refus sur nombre total, profondeur et clé ; création ignorée pendant copie
+  refusée, états enfants et parents retirés une fois.
+
+Régressions directes : JniMovementSourceContract et JniContextContract,
+composition/contracts/ownership/resources/consumers, cinq catégories par OS.
+Le garde de compatibilité accepte le produit courant et refuse l'ancienne
+révision JNI avant C ABI sur les deux OS. JNI3/C25 restent inchangés : ajout
+interne de méthodes, signatures publiques existantes conservées.
+
+Le producteur test_search_generation.py passe quatre catégories : rôles natifs
+et compatibilité Java ; champ ajouté propagé au record/codec ; formes non classées
+refusées (borrow, enum, record externe, export et surcharge) ; publication bornée,
+empreintes périmées et retrait possédé. Le producteur changes passe en régression,
+avec quatre sources identiques, 33 782 octets. Search publie **huit sources,
+82 323 octets** : pas une mesure de mémoire runtime. SearchAlgorithm.java manuel
+est remplacé par le même type généré, sans classe concurrente. Le dernier
+ajustement de commentaires de cette façade conserve exactement ses tokens de
+code et les sept autres SHA256 de sorties ; aucun nouveau comportement à rejouer.
+
+Commandes réutilisées :
+
+```text
+python -B tools/bindings/search.py --swig build/tools/swig/4.5.1/swig.exe --wsl --clang-java-home /usr/lib/jvm/java-25-openjdk-amd64
+python -B tools/bindings/search.py --verify
+python -B tools/bindings/test_search_generation.py --wsl --clang-java-home /usr/lib/jvm/java-25-openjdk-amd64
+python -B tools/bindings/test_changes_generation.py --wsl --clang-java-home /usr/lib/jvm/java-25-openjdk-amd64
+gradlew.bat :rgn-java-bindings:compileJava -x :rgn-java-bindings:generateFfm --offline --console=plain
+cmake --build build/gradle/products/rgn-java-bindings/native/Windows --target rgn_java --parallel 2
+wsl.exe --exec env JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64 ./gradlew :rgn-java-bindings:compileJava -x :rgn-java-bindings:generateFfm --offline --console=plain
+wsl.exe --exec cmake --build build/gradle/products/rgn-java-bindings/native/Linux --target rgn_java --parallel 2
+```
+
+Sous Windows, le répertoire du compilateur lu dans CMakeCache.txt est ajouté au
+PATH du processus de build seulement pour son runtime MinGW. Main/javac -h sont
+terminés avant CMake. Les derniers corps Java seuls sont compilés avec javac
+-cp/-d dans classes/java/main/{Windows,Linux} : FactoryContext, NativeRegistries,
+FactoryCallbacks généré, sans réémettre tous les headers inchangés. Les deux tests
+modifiés sont compilés dans classes/java/bindingContract/{Windows,Linux}, avec
+main et les fixtures existantes au classpath. Une JVM distincte par catégorie,
+après liaison terminée :
+
+```text
+java --enable-native-access=ALL-UNNAMED -Xcheck:jni -cp <main><separateur><bindingContract> rgn.JniSearchFactoriesContract <bibliotheque-absolue> <categorie>
+```
+
+Les deux régressions et JniCompatibilityContract utilisent les mêmes classes et
+bibliothèques. verifyGeneratedSearch/verifyGeneratedChanges Gradle et CMake
+passent avec les manifestes finaux sur les deux OS. La génération reste faite
+avec SWIG Windows/Clang WSL ; aucun producteur SWIG Linux prétendu qualifié.
+
+clang-format22.1.8 write/check : 695 fichiers possédés, zéro à formater.
+clang-tidy22, tools/check_cpp_naming.py et quatre commandes de la base CMake Linux :
+zéro diagnostic, **sept fichiers C++ modifiés parsés**, aucun modifié non parsé.
+52 fichiers couverts, 643 hors scope ; pas d'audit complet ou des branches Windows
+par clang-tidy. Java : format, tokens, imports et idempotence contrôlés. Les
+sources Python changées passent le parsing AST. Les stages et le rapport local
+de nommage sont retirés ; objets, bibliothèques, outils et classes réutilisés.
+Aucun nouveau SDK, archive brute, campagne Studio/kernel ou exécutable de test
+natif recréé. Aucun résultat de performance globale déduit.
+
+Factories incrémentales, queries/DSL publics et retrait C/FFM restent ouverts.
+Ce lot ne ferme ni P46, ni l'objectif global, ni le backlog **17/22**.

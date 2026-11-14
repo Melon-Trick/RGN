@@ -27,6 +27,27 @@ if(NOT rgnChangesVerified EQUAL 0)
 endif()
 
 find_package(RGNKernel CONFIG REQUIRED)
+set(rgnSearchGenerated "${CMAKE_CURRENT_SOURCE_DIR}/src/generated/search")
+file(READ "${rgnSearchGenerated}/manifest.json" rgnSearchManifest)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${rgnSearchGenerated}/manifest.json")
+foreach(group IN ITEMS inputs outputs)
+    string(JSON count LENGTH "${rgnSearchManifest}" ${group})
+    math(EXPR last "${count} - 1")
+    foreach(index RANGE ${last})
+        string(JSON name MEMBER "${rgnSearchManifest}" ${group} ${index})
+        if(group STREQUAL "inputs")
+            set(path "${CMAKE_CURRENT_SOURCE_DIR}/../../${name}")
+        else()
+            set(path "${rgnSearchGenerated}/${name}")
+        endif()
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${path}")
+    endforeach()
+endforeach()
+execute_process(COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/../../tools/bindings/search.py" --verify
+    RESULT_VARIABLE rgnSearchVerified OUTPUT_VARIABLE rgnSearchCheck ERROR_VARIABLE rgnSearchFailure)
+if(NOT rgnSearchVerified EQUAL 0)
+    message(FATAL_ERROR "Generated search binding is stale or modified: ${rgnSearchCheck}${rgnSearchFailure}")
+endif()
 if(NOT EXISTS "${RGN_JAVA_HOME}/include/jni.h"
     OR NOT EXISTS "${RGN_JNI_HEADERS}/rgn_internal_runtime_NativeLibrary.h")
     message(FATAL_ERROR "RGN Java requires explicit RGN_JAVA_HOME and javac -h RGN_JNI_HEADERS")
@@ -51,6 +72,10 @@ set_target_properties(rgn_java_support PROPERTIES POSITION_INDEPENDENT_CODE ON C
 
 add_library(rgn_java_jni OBJECT
     "${rgnChangesGenerated}/cpp/changes_wrap.cpp"
+    "${rgnSearchGenerated}/cpp/factory_wrap.cpp"
+    src/main/cpp/jni/navigation/search/factory.cpp
+    src/main/cpp/jni/navigation/search/detail/query.cpp
+    src/main/cpp/jni/navigation/search/detail/context.cpp
     src/main/cpp/jni/support/library.cpp src/main/cpp/jni/support/query_values.cpp
     src/main/cpp/jni/support/text.cpp
     src/main/cpp/jni/geometry/values.cpp src/main/cpp/jni/geometry/operations.cpp
@@ -108,6 +133,12 @@ target_include_directories(rgn_java_jni PRIVATE src/main/cpp
     "${rgnChangesGenerated}/cpp"
     "${RGN_JAVA_HOME}/include" "${RGN_JAVA_HOME}/include/${rgnJniPlatform}" "${RGN_JNI_HEADERS}")
 set_target_properties(rgn_java_jni PROPERTIES POSITION_INDEPENDENT_CODE ON CXX_VISIBILITY_PRESET hidden)
+set_source_files_properties(
+    "${rgnSearchGenerated}/cpp/factory_wrap.cpp"
+    src/main/cpp/jni/navigation/search/factory.cpp
+    src/main/cpp/jni/navigation/search/detail/query.cpp
+    src/main/cpp/jni/navigation/search/detail/context.cpp
+    PROPERTIES INCLUDE_DIRECTORIES "${rgnSearchGenerated}/cpp")
 add_library(rgn_java SHARED src/main/cpp/transport/navigation.cpp src/main/cpp/transport/search_query.cpp src/main/cpp/transport/incremental_query.cpp src/main/cpp/transport/incremental_registry.cpp src/main/cpp/transport/search_registry.cpp src/main/cpp/transport/search_delegation.cpp src/main/cpp/transport/execution.cpp
     src/main/cpp/transport/navigation_profile.cpp src/main/cpp/transport/movement_catalogue.cpp src/main/cpp/transport/host_movement.cpp src/main/cpp/transport/navigation_request.cpp
     src/main/cpp/transport/navigation_context.cpp src/main/cpp/transport/navigation_stop.cpp

@@ -159,7 +159,7 @@ public final class JniMovementSourceContract {
             return completion;
         }
     }
-    private static class World implements MovementWorld {
+    static class World implements MovementWorld {
         int validates;
         boolean collision, reemit, parentAccess;
         Host source;
@@ -207,9 +207,7 @@ public final class JniMovementSourceContract {
             .catalogue()
             .orElseThrow();
     }
-    private static NativeProfile profile(String strategy) {
-        return profile(strategy, Optional.empty());
-    }
+    static NativeProfile profile(String strategy) { return profile(strategy, Optional.empty()); }
     static NativeProfile repairProfile(String strategy) {
         return profile("rgn.astar",
                        Optional.of(new RepairSelection(strategy, BYTES, 64, new Revision(14, 1))));
@@ -265,8 +263,17 @@ public final class JniMovementSourceContract {
         require(result.report().status() == Status.READY, "context " + result.report());
         return result.context().orElseThrow();
     }
-    private static NativePlan.Build open(NativeContext context, NativeProfile profile, World world,
-                                         NativePlan.Limits limits) {
+    static NativeContext context(Host source, NativeRegistries registries) {
+        try (var models = catalogue()) {
+            return NativeContext
+                .source(new NativeContext.SourceSetup(source, models, 0, GOAL, SOURCE), registries,
+                        CAPTURE)
+                .context()
+                .orElseThrow();
+        }
+    }
+    static NativePlan.Build open(NativeContext context, NativeProfile profile, World world,
+                                 NativePlan.Limits limits) {
         try (var request = context.agent(BODY, BYTES).request().orElseThrow()) {
             request.usingProfile(profile).in(world).from(state(0)).goal(state(2));
             return request.open(new Revision(17, 1), limits);

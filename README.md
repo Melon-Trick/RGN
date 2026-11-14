@@ -71,9 +71,11 @@ passe 30/30 catégories ciblées avec ses régressions directes. La
 [famille générée dans le produit](docs/build.md#generated-change-bindings),
 NativeChanges, passe 30/30 catégories ciblées Windows/Linux et les contrôles de
 compatibilité **JNI3/C25**. Collections bornées et snapshots natifs partagés y
-sont raccordés ; la migration publique et les autres familles restent ouvertes.
-Les autres familles restent FFM/ABI25 dans la même bibliothèque ; cette refonte
-ne constitue pas encore un SDK JNI complet.
+sont raccordés. La [famille des factories statiques](docs/build.md#generated-search-factories)
+réutilise les conversions communes et passe 30/30 catégories ciblées Windows/Linux
+avec ses régressions directes. Les factories incrémentales et le basculement
+public restent ouverts. Les chemins C/FFM encore consommés coexistent dans la
+même bibliothèque ; cette refonte ne constitue pas encore un SDK JNI complet.
 La cible est une API de builders C++ haut niveau : l'hôte décrit corps,
 mouvements et monde 2D/2,5D/3D ; RGN compose recherche, smoothing, steering,
 évitement/ORCA et coordination. Dijkstra, A*, LPA*, D* Lite et D* font partie

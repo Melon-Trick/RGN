@@ -1,4 +1,21 @@
-<!-- Scope actif T172 P46 : signatures natives avant factories custom -->
+<!-- Scope qualifie T172 P46 : registre/factory/query statiques JNI -->
+Produit rgn_java reel, cinq categories JniSearchFactoriesContract : composition,
+ownership, resources, failures, delegation ; Windows puis Linux JDK25/-Xcheck:jni.
+Vrais contextes physiques MovementSource, profils custom, A*/Dijkstra natifs
+delegues, scopes workspace/scratch/consumer, fermeture apres erreur create/report/
+advance/copy/close et parent ferme. Caps publics, aucun reset/retry/fallback.
+Regressions directes JniMovementSourceContract et JniContextContract, cinq
+categories chacune par OS. Le publisher/Call commun reste inchange ; NativePlan
+retient deja la premiere cause et refuse sa publication dans ce cas.
+Outils : verifications de generation search/changes et tests de derive/producteur ;
+sources changes doivent rester identiques. Compiler main Java/headers puis le
+seul rgn_java, liaison terminee avant JVM. Aucun buildNative/package SDK, test
+executable du kernel, campagne Studio ou copie de produit par essai.
+30/30 categories passent sur les deux OS, plus compatibilite et gardes producteurs.
+Preuves : docs/build.md#generated-search-factories. Factories incrementales, raw
+queries publiques et retrait C/FFM restent requis ; P46 reste ouvert.
+
+<!-- Scope qualifie T172 P46 : signatures natives avant factories custom -->
 Changement du producteur seulement : cpp_callables.py, Frontend et garde de changes.
 Commandes : test_cpp_callables.py --wsl ; test_changes_generation.py --wsl
 --clang-java-home /usr/lib/jvm/java-25-openjdk-amd64 ; regeneration changes avec

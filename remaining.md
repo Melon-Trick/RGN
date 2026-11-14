@@ -47,7 +47,10 @@ politiques explicites. Le [chaînage/profils partagés](docs/build.md#generated-
 passe sa qualification ciblée ; la [fermeture d'autorité](docs/build.md#generated-execution-probe)
 est également éprouvée. La [première famille générée du produit](docs/build.md#generated-change-bindings)
 remplace maintenant NativeChanges sous JNI3/C25, avec collections bornées et vrais
-consumers natifs. Les autres familles et la migration publique restent ouvertes.
+consumers natifs. La [famille des factories statiques](docs/build.md#generated-search-factories)
+réutilise les conversions communes et passe 30/30 catégories ciblées Windows/Linux
+avec ses régressions directes. Les factories incrémentales et la migration publique
+restent ouvertes.
 La parité complète et le retrait
 FFM/C restent requis ; aucun point global clos par cette étude.
 

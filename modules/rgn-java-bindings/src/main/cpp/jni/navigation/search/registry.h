@@ -4,8 +4,12 @@
 #include <rgn/planning/incremental_search.h>
 
 namespace rgn_java::jni::navigation {
+namespace factory {
+struct RegistryState;
+}
 struct RegistryPeer {
     std::shared_ptr<const rgn::SearchRegistry> search;
     std::shared_ptr<const rgn::IncrementalSearchRegistry> repair;
+    std::shared_ptr<factory::RegistryState> mutableState;
 };
 }

@@ -10665,22 +10665,101 @@ ou migration publique n'est déclarée livrée par cette extraction.
 
 
 <a id="binding-jni-value-emission"></a>
-## �mission commune des records JNI
+## Émission commune des records JNI
 
-14 novembre 2026, T172/P46. La deuxi�me famille de bindings r�utilise
-`tools/bindings/jni_values.py` : �mission de lecture/copie d'un record et nommage
-d'enum sur le graphe Clang d�j� d�couvert. Les politiques restent fournies par
-chaque propri�taire : identit� uint64, nombre non n�gatif, optionnel, enum ferm�,
-publication d'un owner. Aucun inventaire suppl�mentaire de champs ou parseur C++.
-Ce module est un backend JNI, pas une d�pendance du futur backend Rust ;
-`cpp_values.py` et `cpp_callables.py` restent ind�pendants de Java.
+14 novembre 2026, T172/P46. La deuxième famille de bindings réutilise
+`tools/bindings/jni_values.py` : émission de lecture/copie d'un record et nommage
+d'enum sur le graphe Clang déjà découvert. Les politiques restent fournies par
+chaque propriétaire : identité uint64, nombre non négatif, optionnel, enum fermé,
+publication d'un owner. Aucun inventaire supplémentaire de champs ou parseur C++.
+Ce module est un backend JNI, pas une dépendance du futur backend Rust ;
+`cpp_values.py` et `cpp_callables.py` restent indépendants de Java.
 
-Cette extraction applique les fronti�res de la [comparaison RFUI](#rfui-binding-review)
-et de la [g�n�ration multilangue](#generated-language-bindings). Alternatives :
-copier le codec entier par famille, ou cr�er une IR universelle avant d'avoir ses
-consommateurs. Les deux augmenteraient les sources d'autorit�. La g�n�ration ne
-remplace pas les politiques de dur�e de vie ou la qualification runtime.
+Cette extraction applique les frontières de la [comparaison RFUI](#rfui-binding-review)
+et de la [génération multilangue](#generated-language-bindings). Alternatives :
+copier le codec entier par famille, ou créer une IR universelle avant d'avoir ses
+consommateurs. Les deux augmenteraient les sources d'autorité. La génération ne
+remplace pas les politiques de durée de vie ou la qualification runtime.
 Sources : [Clang AST](https://clang.llvm.org/docs/IntroductionToTheClangAST.html),
 [SWIG Java](https://www.swig.org/Doc4.5/Java.html),
 [Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).
-[Qualification cibl�e](build.md#binding-jni-value-emission).
+[Qualification ciblée](build.md#binding-jni-value-emission).
+
+
+<a id="generated-search-factories"></a>
+## Factories de recherche : contrat C++ et backend JNI généré
+
+14 novembre 2026, T172/P46, U03/U04/U05/U07/U14/U25. À la demande de comparer RFUI,
+la séparation produit/binding/application est de nouveau vérifiée dans ses
+`bindings/README.md`, `bindings/java/CMakeLists.txt` et `gradle/java-native.gradle`.
+RFUI génère son glue depuis des méthodes Java et fragments C++ via gdx-jnigen.
+RGN conserve l'autorité C++ : kernel indépendant, sélection de rôles d'export,
+lecture Clang puis génération SWIG/JNI, intégrations dans platform-test.
+Aucun code RFUI copié, dépendance distante, module Rust vide ou second moteur.
+
+`tools/bindings/search.py` réutilise les lecteurs de valeurs/signatures et
+l'[émission JNI commune](#binding-jni-value-emission). Input/Snapshot et leurs
+conversions viennent de la projection technique C++ `search/factory.h` ; State
+vient des opérations réelles SearchQuery. Les signatures de SearchFactory,
+const/noexcept/destructeur virtuel, identités et valeurs Java déjà consommées
+sont vérifiées. Le catalogue sélectionne les noms/rôles exportés, sans recopier
+les champs/signatures. Un ajout non classé, une surcharge inattendue ou une valeur
+externe incompatible refuse la génération. La façade SearchAlgorithm garde son
+package et ses signatures ; son ancien fichier manuel est retiré, sans doublon.
+La génération explicite publie seulement ses sorties possédées. Gradle et CMake
+en vérifient entrées/empreintes ; le build produit n'exécute pas SWIG/Clang.
+
+Le backend adapte les **vrais** SearchRegistry/SearchQuery. Un état de registre
+partagé conserve définitions et lifecycle Java ; chaque factory capture cet état
+faiblement, les contextes et queries le conservent fortement. Chaque query possède
+sa lease Java distincte, directement référencée sans table de pointeurs. Création
+et report initial sont atomiques côté lifecycle : un état rendu avant exception
+est fermé une fois. report() natif reste un snapshot sans upcall d'algorithme.
+Le retirement typé obligatoire reste possible après une première erreur ; il
+préserve l'exception pending et contient les erreurs de State.close dans un
+compteur saturant et une seule première cause secondaire. NativeOwner/Call et le
+garde de publication NativePlan ne changent pas.
+
+Un scope de callback possède son scratch ; la query possède le workspace et
+sa vue Java contrôlée. Avant d'appeler un service natif susceptible de rappeler
+l'hôte, le token parent est suspendu, puis restauré après expiration du scope
+enfant. Les consommateurs n'ont que Workspace, pas un contexte de recherche.
+Ils partagent le même compteur de conversion/scratch. Leur lease est transmise
+synchroniquement, y compris pendant create avant sa rétention native. Les refus
+ignorés restent latched ; mémoire, travail et exception hôte restent distingués.
+Pas de nouveau grant, retry, fallback ou faux succès après une énumération arrêtée.
+
+La délégation partage source, crédit et quotas hiérarchiques de mémoire,
+réservations d'états/frontière, nombre total créé et profondeur. L'identité d'un
+enfant est locale au parent, pas une adresse publique ; sa lookup O(Q) et les
+agrégats O(1) sont commentés au code, avec coûts exclus. La copie prépare et
+valide P étapes en O(P), O(P) temporaire sous quota, avant d'écrire la destination.
+Navigation prépare ensuite les vrais modèles et vérifie leur admissibilité
+physique : un résultat de recherche seul ne confère aucune autorité de mouvement.
+
+Alternatives écartées : réécrire A*/Dijkstra en Java, copier le transport C/FFM
+pour chaque langage, exposer des pointeurs propriétaires ou déléguer le cleanup
+au GC/directors par défaut. Les interfaces C++ ne suffisent pas à inférer les
+politiques de référence, budget ou destruction ; cette adaptation reste du code
+spécifique JNI. Le futur Rust réutilise les déclarations/lecteurs natifs, pas
+factory.h ni les références JVM. Aucune promesse de backend arbitraire automatique.
+
+Limites : ce lot interne concerne les factories **statiques**. Les factories
+incrémentales, les queries publiques brutes, leur composition DSL et le retrait
+C/FFM restent requis. MemorySegment sert ici de vue mémoire à scope contrôlé,
+sans downcall FFM dans cette chaîne JNI. Les quotas logiques excluent objets VM,
+allocateurs standard du registre et métadonnées shared_ptr ; aucun chiffre RSS.
+Un algorithme hôte peut être incorrect : le binding vérifie son protocole, pas
+son optimalité ni sa complétude algorithmique. Confinement au thread Java propriétaire,
+aucune promesse d'exécution du callback depuis un worker C++ arbitraire.
+
+Sources indépendantes confrontées : [Clang AST](https://clang.llvm.org/docs/IntroductionToTheClangAST.html)
+(déclarations), [SWIG Java](https://www.swig.org/Doc4.5/Java.html)
+(génération/typemaps et limites des directors),
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+(références locales/globales, threads et exceptions),
+[draft ISO function](https://eel.is/c++draft/func.wrap.func) et
+[memory_resource](https://eel.is/c++draft/mem.res)
+(conservation/destruction de captures, ressources et durée de vie de l'upstream ;
+un seul travail ISO, pas deux sources indépendantes).
+[Résultats et périmètre](build.md#generated-search-factories).

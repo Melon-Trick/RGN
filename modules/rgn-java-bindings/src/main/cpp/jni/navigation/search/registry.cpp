@@ -25,7 +25,8 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_search_NativeRegistri
             return finish(nullptr);
         auto peer = std::make_unique<navigation::RegistryPeer>(
             navigation::RegistryPeer{std::make_shared<const rgn::SearchRegistry>(),
-                                     std::make_shared<const rgn::IncrementalSearchRegistry>()});
+                                     std::make_shared<const rgn::IncrementalSearchRegistry>(),
+                                     {}});
         return publishPeer(*env, std::move(peer), [&](jlong address) {
             return finish(construct(
                 *env, "rgn/internal/jni/navigation/search/NativeRegistries", "(J)V", address));

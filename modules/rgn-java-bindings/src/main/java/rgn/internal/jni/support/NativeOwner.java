@@ -46,7 +46,8 @@ public abstract class NativeOwner implements AutoCloseable {
             throw new IllegalStateException("Native owner call has ended");
         engaged = false;
     }
-    /** Destroy consumes the handle only on normal return; no host callbacks during cleanup. */
+    /** Destroy consumes the handle only on normal return. Mandatory retirement callbacks must
+     * contain their failures before freeing the peer; they cannot reenter owner operations. */
     protected abstract void destroy(long handle);
     @Override
     public final void close() {

@@ -7,16 +7,25 @@ import rgn.support.Revision;
 import rgn.support.Status;
 
 /** Host extension of the native static registry. It must honor the source, exact
- * objective, quotas and advertised algorithm guarantees; FOUND is never admission. */
+ * objective, quotas and advertised algorithm guarantees; FOUND is never admission.
+ * Native accounting replaces work/source/expansions/generated/bytes. Snapshot states
+ * and queued include delegated state; staleEntries is a cumulative host counter. */
 @FunctionalInterface
 public interface SearchAlgorithm {
-    record Input(Revision revision, long initial, SearchQuery.Limits limits) {}
-    /** Native accounting replaces work/source/expansions/generated/bytes.
-     * staleEntries is an explicit cumulative host counter. */
-    record Snapshot(Revision revision, SearchQuery.Phase phase, long pathSize, double cost,
-                    long states, long queued, long staleEntries) {
-        public Snapshot { Objects.requireNonNull(revision); Objects.requireNonNull(phase); }
+    public record Input(Revision revision, long initial, SearchQuery.Limits limits) {
+        public Input {
+            Objects.requireNonNull(revision);
+            Objects.requireNonNull(limits);
+        }
     }
+    public record Snapshot(Revision revision, SearchQuery.Phase phase, long pathSize, double cost,
+                           long states, long queued, long staleEntries) {
+        public Snapshot {
+            Objects.requireNonNull(revision);
+            Objects.requireNonNull(phase);
+        }
+    }
+
     interface Workspace extends SearchSpace.Context {
         /** Monotone native storage, valid until State.close returns. No individual free.
          * Returned segments expire on retirement, not on this callback's return. */
@@ -32,7 +41,7 @@ public interface SearchAlgorithm {
         SearchSpace.Availability expand(long state, Consumer consumer);
         SearchSpace.Availability exhaustion();
     }
-    /** Borrowed native query; C owns it until the parent retires. No close/free.
+    /** Borrowed native query; its native parent owns it until retirement. No close/free.
      * Every operation requires a live callback Context of the creating parent.
      * State.cancel/close have no such context: parent cancellation prevents
      * further work and parent retirement releases its children automatically. */
@@ -57,12 +66,10 @@ public interface SearchAlgorithm {
         boolean offer(SearchQuery.Step step);
     }
     interface State extends AutoCloseable {
-        /** Initial snapshot only, consumed within create's callback, never from query.read. */
         Snapshot report();
-        Snapshot advance(Context context, long maximumExpansions);
+        Snapshot advance(Context context, long maxExpansions);
         Status copy(Context context, PathSink output);
         Status cancel();
-        /** Must release host state once. Throwing is recorded, contained, never retried. */
         @Override void close();
     }
     /** Return a distinct state per query. Refuse with SearchException; every returned

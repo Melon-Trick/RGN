@@ -1,0 +1,38 @@
+{
+  "inputs": {
+    "tools/bindings/search.py": "364d251598c7d21b01cbe67e5a7924bcba4881923ebb711c1808162337aceb25",
+    "tools/bindings/common.py": "b05aa258c956178cfa9c8374d20a5eda7734c72f79491476ec12b887ed8b66d9",
+    "tools/bindings/cpp_values.py": "f4c100d37dcb0af5d721105356d4a04ee25fd2898a1091d8308f402e42ef1f8f",
+    "tools/bindings/cpp_callables.py": "e5606ec841b6c3878eb8070f6fab381df146697b7ce5a751dc11cdec5c12b332",
+    "tools/bindings/jni_values.py": "834dbadbcda67c418d747cf0b5fe183cffbf70a7ac50be4f2aed380335ae72c6",
+    "tools/bindings/search.i": "f1907698ca0f387399916b11f81d4191c90afc61f8a76aeb1736f60537d906ca",
+    "tools/bindings/search_algorithm.java.in": "3d25486018ebb90e77bb455086dc29d08ac63ac400380fce40b3c0c8d3f58c6a",
+    "modules/rgn-java-bindings/src/main/cpp/jni/navigation/search/factory.h": "8843452c6ae10b156626f5737e3cbdb7675b3624d30a9348979879e3186fa7ef",
+    "modules/rgn-java-bindings/src/main/cpp/jni/support/generated_values.h": "2332097424cebf4154ecb4e78e3b3cec136ca6b769a1806a96a4ba0f9c6e90b2",
+    ".clang-format": "78508518e1127f0b30be45692f202fae1da5f71cfbeceb091e1f9a4e7f042733",
+    ".clang-format-version": "b142d5574981f749fa36d1c345f626c01fcebc09cf188a34c33306c5b1119f76",
+    "modules/rgn-kernel/include/rgn/planning/search.h": "247f600955f22bda602538cf0012bc2648ce0f224d45d58b00ad080cdb5ccb38",
+    "modules/rgn-kernel/include/rgn/planning/search_registry.h": "0bf3eb7f4fccf399fc3c8acdb04881a50e97bffad8dc5dc5d2fce6c6c9fec99d",
+    "modules/rgn-kernel/include/rgn/support/source_revision.h": "09e8cba6209b9a17b7368eba8aa064e2f86cc8e36834ea457154ebba22505e26",
+    "modules/rgn-java-bindings/src/main/java/rgn/support/Revision.java": "7b628801ad4d7f0ae995786d60f6816eb8b8ff864ee7eb35fcf6ad1ccc73ebbe",
+    "modules/rgn-java-bindings/src/main/java/rgn/support/Status.java": "5d290a12a6c89d9405830768e417afd64bcc66192ef89d360d72614f9f622233",
+    "modules/rgn-java-bindings/src/main/java/rgn/navigation/search/SearchQuery.java": "8950feb9c968af3dabcf75ac28e16db6c6fb4054e90600af40dbcbf0340684f0",
+    "modules/rgn-java-bindings/src/main/java/rgn/navigation/search/SearchRegistry.java": "0e044ff3195370be0339915fb8708e5d150d5422b241689636864fcb41049476",
+    "modules/rgn-java-bindings/src/main/java/rgn/navigation/search/SearchSpace.java": "a16d88b0454addf02855490b791d04da386127f49c1325148decd0d82efed052"
+  },
+  "tools": {
+    "swig": "4.5.1",
+    "swig_sha256": "3093b5894dac211a703346bbe0b763f7122c8c2e43f946881fd4c3a9c5b72cf1",
+    "clang": "Ubuntu clang version 22.1.8 (++20260714014902+ca7933e47d3a-1~exp1~20260714135019.80)"
+  },
+  "outputs": {
+    "cpp/factory_methods.h": "e69f4f6164d7056436de5fcac62a49b808089bf4b296e154485bc8f6af0af8cf",
+    "cpp/factory_values.h": "d7d0c59c642be03c1297a22dd8a36379aa12b5f2e44bb40960bb8643a4f385b0",
+    "cpp/factory_wrap.cpp": "fe0a6b3a065c298ddfd22fea0fb23a6bcce66b8704fab81f9a02367a44d62a00",
+    "java/rgn/internal/jni/navigation/search/FactoryCallbacks.java": "39a137f3907fcb294c26068097bc6c005df45127409957b33d078b3992cc0d90",
+    "java/rgn/internal/jni/navigation/search/FactoryJni.java": "2f3fb3c07495f265923141dda4fda42e3a366ad1c27e3e460b658c33fbddff32",
+    "java/rgn/internal/jni/navigation/search/FactoryNative.java": "a084b38018702e6b248c2eb6a4b888ba5d2e793085cc005a5b8f776d51c75d72",
+    "java/rgn/internal/jni/navigation/search/FactoryValues.java": "add65182b65da0f8d9656d1aa7a1a1a77a4f88c793eeaa6e73f6a0671d5d7b4e",
+    "java/rgn/navigation/search/SearchAlgorithm.java": "8dab624c7e5d47178fcd010696d58ff696e12264ce7b308ab8c3a4651d97799b"
+  }
+}
