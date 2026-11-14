@@ -127,19 +127,23 @@ public final class JniCoordinatedContract {
                                     : new Bounds(new Vec3(2, 0, 0), new Vec3(4, 0, 0))));
         }
     }
-    private static final class Fixture implements AutoCloseable {
+    static final class Fixture implements AutoCloseable {
         final NativeRegistry registry = JniSteeringExecutionContract.registry();
         final NativeModel model = JniSteeringExecutionContract.model();
         final NativeProfile plain = JniSteeringExecutionContract.profile(Optional.empty(), false);
         final NativeProfile avoiding = JniSteeringExecutionContract.profile(Optional.empty(), true);
-        final ExecutionDriver self = JniSteeringExecutionContract.driver(false);
-        final ExecutionDriver peerDriver = new ExecutionDriver(
-            PEER, WORLD, new State(new Vec3(2, 0, 0), ZERO, OptionalLong.empty(), 42));
+        final ExecutionDriver self;
+        final ExecutionDriver peerDriver;
         final NativeSteeringExecution peer;
         final NativeEngagement engagement;
         final NativePopulation population;
         final BoundsSource source = new BoundsSource();
-        Fixture() {
+        Fixture() { this(JniSteeringExecutionContract.driver(false)); }
+        Fixture(ExecutionDriver self) { this(self, new Vec3(2, 0, 0)); }
+        Fixture(ExecutionDriver self, Vec3 peerPosition) {
+            this.self = self;
+            peerDriver = new ExecutionDriver(
+                PEER, WORLD, new State(peerPosition, ZERO, OptionalLong.empty(), 42));
             peer = JniSteeringExecutionContract.owner(NativeSteeringExecution.create(
                 plain, registry, model, new JniSteeringExecutionContract.World(PEER),
                 new NativeSteeringExecution.Attempt(

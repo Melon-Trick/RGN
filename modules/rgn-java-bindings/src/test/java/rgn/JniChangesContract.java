@@ -60,8 +60,8 @@ public final class JniChangesContract {
                     Arrays.stream(declarations).allMatch(m -> Modifier.isNative(m.getModifiers())),
                 "six generated native operations");
         var revision = NativeLibrary.class.getDeclaredField("JNI_REVISION");
-        require(revision.trySetAccessible() && revision.getInt(null) == 11,
-                "explicit JNI11 compatibility gate");
+        require(revision.trySetAccessible() && revision.getInt(null) == 12,
+                "explicit JNI12 compatibility gate");
     }
     private static void collections() {
         long[] input = new long[353];

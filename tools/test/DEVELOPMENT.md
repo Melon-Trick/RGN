@@ -1,3 +1,20 @@
+<!-- Scope courant T172 P46 : proposition avec évitement sous owner JNI existant -->
+JniAvoidingExecutionContract composition/contracts/ownership/resources/consumers :
+plan statique et session avec vrai suivi orienté/ORCA, Independent/Coordinated réels ;
+refus natif conservé pour une phase directe sans politique. Refus de conversion
+avant commande, scopes/thread/fermeture/réentrance/causes, engagements empruntés,
+grant d'exécution exact/un court sans renouvellement, absence d'admission à zéro,
+commandes/reçus inconnus puis règlement et arrêt confirmé. Régressions directes :
+JniStaticExecutionContract et JniExecutionContract composition ; les cinq catégories
+JniCoordinatedContract après paramétrage de sa fixture (valeurs par défaut conservées),
+JniFollowingContract composition après ajout du paramètre de configuration de test,
+JniSteeringExecutionContract resources ; JniChangesContract generation et
+compatibilité JNI12 dans les deux sens. Deux OS, JDK25/-Xcheck:jni, cibles
+rgn_java/rgn_java_abi_mismatch seulement. Formatter/naming TU nouvelle, compilation
+des Java modifiés/consommateurs ciblés, aucun kernel/Studio/Paper/SDK ni archives.
+Les fabriques publiques restent à basculer avec toutes leurs opérations, aucun
+succès SDK déduit du lot.
+
 <!-- Scope courant T172 P46 : callbacks physiques et valeurs publiques sur JNI -->
 JniPublicSteeringHostContract composition/contracts/ownership/resources/consumers :
 vrai SteeringPhase.Host/Boundary/Trajectory, champs/tolérances/contacts, commandes

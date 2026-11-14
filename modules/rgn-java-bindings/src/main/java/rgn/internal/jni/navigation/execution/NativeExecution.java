@@ -4,6 +4,7 @@ package rgn.internal.jni.navigation.execution;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalLong;
+import rgn.internal.jni.motion.avoidance.NativeAvoidance;
 import rgn.internal.jni.movement.NativeEngagement;
 import rgn.internal.jni.navigation.NavigationValues.Problem;
 import rgn.movement.MovementModel.Candidate;
@@ -30,6 +31,18 @@ public final class NativeExecution {
     public interface Owner extends AutoCloseable {
         Result execution();
         Result propose(Observation observation, double step);
+        /** Borrow this population for this proposal only, under the engaged grant. */
+        default Attempt propose(Observation observation, double step,
+                                NativeAvoidance.Independent avoidance) {
+            return proposeWithInput(this, Objects.requireNonNull(observation), step,
+                                    Objects.requireNonNull(avoidance), false);
+        }
+        /** Native engagements/permits remain borrowed; no new physical authority. */
+        default Attempt propose(Observation observation, double step,
+                                NativeAvoidance.Coordinated avoidance) {
+            return proposeWithInput(this, Objects.requireNonNull(observation), step,
+                                    Objects.requireNonNull(avoidance), true);
+        }
         Result acknowledge(Receipt receipt);
         Result requestInterruption();
         Result pending();
@@ -75,6 +88,11 @@ public final class NativeExecution {
      * a proposal is never evidence of an applied effect. */
     public record Result(Optional<Snapshot> execution, Optional<Command> command,
                          Optional<Throwable> failure) {}
+    /** Conversion status is distinct from the actual execution phase/problem. */
+    public record Attempt(Status status, Result outcome) {}
+    private static native Attempt proposeWithInput(Owner owner, Observation observation,
+                                                   double step, Object avoidance,
+                                                   boolean coordinated);
     public record Admission(Status status, AdmissionDisposition disposition, boolean committed,
                             Problem problem, long work, long controlBytes,
                             Optional<Snapshot> execution, Optional<Throwable> failure) {}

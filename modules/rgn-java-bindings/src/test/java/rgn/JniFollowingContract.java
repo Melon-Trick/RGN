@@ -87,12 +87,16 @@ public final class JniFollowingContract {
     }
     static NativeProfile profile(String strategy, boolean oriented,
                                  Optional<NativeChoice> program) {
+        return profile(strategy, oriented, program, Optional.empty());
+    }
+    static NativeProfile profile(String strategy, boolean oriented, Optional<NativeChoice> program,
+                                 Optional<NavigationSections.Avoidance> avoidance) {
         var axes = new NavigationSections.Axes(
             Optional.empty(), Optional.empty(), "rgn.face-target", FacingTarget.INDEPENDENT,
             Optional.empty(), Optional.empty(), Optional.empty());
         var following = new NavigationSections.Following(
             Optional.of(strategy), List.of(1., 0.), 0, 100, 8, 8, 8, 8, 4096, BYTES, BYTES, 0,
-            oriented ? Optional.of(axes) : Optional.empty(), Optional.empty(), program.isPresent());
+            oriented ? Optional.of(axes) : Optional.empty(), avoidance, program.isPresent());
         var common = new NativeProfile.Settings(
             "rgn.astar", new NavigationRequest.Search(64, 128, BYTES),
             new NavigationSections.Checks(BYTES, 1e-6, 1e-6),
