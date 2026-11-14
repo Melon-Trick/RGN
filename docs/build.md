@@ -18670,3 +18670,71 @@ trois formatés puis zéro restant. Naming Linux sur profile.cpp/values.cpp :
 scope. Java format/tokens/imports/idempotence passent. Aucun import JNI vers
 les anciennes déclarations publiques de réparation ne subsiste dans les
 consommateurs inspectés. P46 et global **17/22** restent ouverts.
+
+<a id="jni-profile-smoothing-selection"></a>
+## Sélection de smoothing du profil — JNI7/C25
+
+Lot 1c82a8f9e, 14 novembre 2026 : déclaration partagée builder/JNI, paramètres
+publics et sélection différée ; [contrats et limites](architecture.md#jni-profile-smoothing-selection).
+Les binaires/classes sont reconstruits ensemble dans les arbres Gradle existants.
+
+**38/38 exécutions JVM ciblées**, 19 par OS, JDK25 et -Xcheck:jni :
+
+- JniProfileSmoothingContract : composition/contracts/resources/ownership/consumers.
+- JniProfileContract : ses cinq catégories.
+- JniSmoothingContract : composition/contracts/ownership/resources.
+- JniMovementSourceContract consumers et JniProfileAlgorithmContract resources.
+- JniChangesContract generation et deux vérifications du chargeur.
+
+Le consumer du nouveau contrat appelle JniSmoothingContract consumers et le
+banc public ProfileCompositionContract ; ces appels imbriqués ne sont pas
+comptés comme des JVM supplémentaires. Le second couvre valeurs/couches,
+ownership, permissions, ressources et physique Ground/Volume du DSL existant.
+Ses compteurs restent work=223, nativePeak=6582, wire=1398 sur les deux OS,
+comparables au lot précédent ; aucune mesure de vitesse n'en est déduite.
+
+Les tests vérifient cinq presets canoniques, clés custom/ordre/doublons,
+paramètres gradient/natural, précédence/provenance profile/request et root
+immuable. Famille incorrecte, élément de collection mal typé, UTF-16 invalide,
+permission avant parsing, capture sans toArray, fermeture et mauvais thread
+restent couverts. Les caps locaux d'entrée et agrégés sont testés à zéro,
+exact/un court, dont descripteur publié par C++, UTF-8 NUL/accent/codepoint
+supplémentaire et couches remplacées néanmoins débitées ; le grant n'est pas
+renouvelé. Les intégrés ne demandent pas de buffer UTF-8 PMR, sans prétendre à
+zéro allocation standard/JVM. Les parcours physiques utilisent de vrais modèles,
+registres et plans/sessions, pas une réussite simulée pour une clé sélectionnée.
+
+Commandes et périmètre reproductible :
+
+- javac JDK25 : les sept sources produit modifiées/directement dépendantes et
+  quatre fixtures, classpaths main/bindingContract existants ; headers mis à jour
+  pour NativeProfile/NativeLibrary. La fixture UTF-8 a été recompilée seule après
+  son ajout ; sa catégorie resources est repassée sous Windows avant la matrice Linux.
+- cmake --build build/gradle/products/rgn-java-bindings/native/<OS>
+  --target rgn_java rgn_java_abi_mismatch --parallel 2.
+- java --enable-native-access=ALL-UNNAMED -Xcheck:jni -cp <main><sep><tests>
+  rgn.<fixture> <bibliothèque courante> <catégorie>, selon la liste ci-dessus.
+- JniCompatibilityContract <bibliothèque mismatch> <courante> refuse JNI6 avant
+  l'appel C ABI, y compris au second essai. Une seule classe NativeLibrary
+  temporaire recompilée avec JNI6 refuse le vrai produit JNI7 avant owners via
+  JniChangesContract old-client ; ses fichiers sont supprimés après chaque JVM.
+- python -X utf8 -B tools/bindings/controls.py --wsl
+  --clang-java-home /usr/lib/jvm/java-25-openjdk-amd64, puis
+  test_controls_generation.py avec ces mêmes options : les cinq records suivent
+  l'évolution des champs, owner inconnu refusé ; timestamps/retrait/stale/caps
+  du publisher passent. verifyGeneratedControls Gradle hors ligne passe Windows/Linux.
+- python tools/format_cpp.py --write puis --check : clang-format22.1.8,
+  715 fichiers inventoriés, deux formatés, zéro restant. Java : neuf fichiers
+  modifiés, tokens/imports/idempotence vérifiés ; fixture UTF-8 reformatée seule.
+- check_cpp_naming.py --database <sélection de la base Linux existante> --jobs 2 :
+  profile.cpp, values.cpp et transport/smoothing_callback.cpp passent sans
+  diagnostic. Sept fichiers C++/headers modifiés analysés, aucun modifié non parsé ;
+  67 fichiers couverts et 648 hors de cet audit ciblé. Le petit répertoire de
+  sélection est supprimé, sans archive du rapport brut.
+
+Les objets/bibliothèques réutilisables sont conservés ; pas de copie SDK,
+campagne kernel/Studio, profil ou archive brute supplémentaire. La qualification
+porte sur ce raccord et ses régressions directes. Elle ne qualifie pas tout le
+produit et ne clôt ni P46 ni le retrait C/FFM. Le fichier utilisateur
+docs/edgn/steering.txt conserve son SHA256
+611e43b7e3431198402d001069d207b261fe963e78d66bcf9c530bc280428bae.

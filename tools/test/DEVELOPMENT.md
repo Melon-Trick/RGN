@@ -1,3 +1,20 @@
+<!-- Scope courant T172 P46 : declarations smoothing partagees -->
+JniProfileSmoothingContract composition/contracts/resources/ownership/consumers,
+cinq categories Windows/Linux JDK25/-Xcheck:jni : Parameters + AlgorithmKey,
+ordre/multicopie et familles, gradient/natural, refus avant lecture sous cap,
+plafonds locaux et globaux exacts/un court, permissions avant conversion ;
+vrais consumers smoothing physiques et DSL public. Regressions JniProfileContract
+cinq categories, JniSmoothingContract composition/contracts/ownership/resources,
+JniMovementSourceContract consumers, JniProfileAlgorithmContract resources.
+Le consumer du nouveau lot execute JniSmoothingContract consumers et le banc
+public ProfileCompositionContract ; ne pas dupliquer ces JVM dans la matrice. JniChangesContract
+generation, compatibility/ancien loader dans les deux sens. javac modifies et
+consommateurs directs ; headers NativeProfile/NativeLibrary, cibles rgn_java/
+rgn_java_abi_mismatch uniquement, JNI7/C25. Controls cinq records : mutation
+scalaire, owner inconnu refuse, publication bornee ; verifyGeneratedControls
+Windows/Linux. Les tailles du profil viennent du C++, pas de constantes Java. Formatter/naming cible/Java imports.
+Pas de SDK, executables kernel/Studio ni archives.
+
 <!-- Scope courant T172 P46 : strategies et reparations differees par couche -->
 JniProfileAlgorithmContract values/contracts/resources/ownership/consumers :
 cinq categories etendues Windows/Linux JDK25/-Xcheck:jni. Root/profile/request

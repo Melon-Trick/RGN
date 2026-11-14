@@ -1,5 +1,10 @@
 # RGN — refonte depuis zéro
 
+La [déclaration smoothing commune au builder et à JNI](docs/build.md#jni-profile-smoothing-selection)
+préserve paramètres publics, sélection différée et quotas, avec 38/38 exécutions
+JVM ciblées Windows/Linux sous JNI7/C25. Les contrôles de profil réutilisent le
+producteur C++ commun ; la façade/DSL complète et le retrait C/FFM restent ouverts.
+
 RGN prépare un petit kernel C++ de navigation multi-agent : mouvements fournis
 par l’hôte, comportements naturels, configuration commune et par profil,
 stratégies enregistrables et faible mémoire, y compris à très longue distance.

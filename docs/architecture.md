@@ -11640,3 +11640,68 @@ Sources primaires indépendantes relues :
 [ISO C++ PMR](https://eel.is/c++draft/mem.res) (ressources et durée de vie),
 [SWIG Java](https://www.swig.org/Doc4.3/Java.html) (politiques d'enums et ownership).
 Elles motivent ces frontières, sans prouver les résultats RGN.
+
+<a id="jni-profile-smoothing-selection"></a>
+## Déclarations de smoothing partagées entre builder et JNI
+
+Le 14 novembre 2026, P46 raccorde les passes différées au même lecteur de
+sélections natives que search/repair. U04/U05/U07/U14/U25 restent le périmètre :
+configuration publique, composition C++ et quotas explicites. Le code qualifié
+est 1c82a8f9e ; ce lot ne bascule pas encore toute la façade NavigationProfile.
+
+SmoothingSelection possède les Parameters publics et une liste bornée
+immutable d'AlgorithmKey. Le builder ProfileCompositionState et NativeProfile
+utilisent cette même déclaration, sans résolution de couche Java. Le writer C25
+reste isolé et encore consommé. Configuration reste le diagnostic copié : il
+ne contient pas maximumConfigurationBytes et ne peut donc pas recréer une
+entrée en inventant ce budget. Les consommateurs de tests fournissent désormais
+leurs vraies limites de setup ; aucun convertisseur de compatibilité implicite.
+
+Le lecteur natif conserve ordre, doublons, paramètres gradient/natural et le
+résolveur commun/profile/request existant. Le rôle smoothing accepte ses cinq
+enums publics ; les quatre algorithmes viennent du catalogue C++, HOST de la
+clé technique possédée par le binding, commune aux deux chemins transitoires.
+Sélectionner une clé ne l'enregistre pas : HOST/custom requièrent toujours un
+provider réel lors de leur utilisation. Les familles incompatibles sont refusées.
+Les permissions de requête sont vérifiées avant conversion des clés et des caps.
+
+Pour P passes/K octets UTF-8, la capture Java coûte O(P) références/temps,
+sous le plafond de passes avant allocation et sans toArray du fournisseur.
+Le préflight natif des descripteurs est O(1), sans multiplication débordante ;
+le parcours/copie est O(P+K). maximumConfigurationBytes borne la représentation
+logique d'entrée P*sizeof(string_view)+K, en plus des plafonds locaux/agrégés de
+passes/clés et du grant de travail commun aux couches. La taille du descripteur
+est publiée par sizeof C++, jamais une constante de pointeur Java. Ce plafond
+ne mesure pas la JVM, les métadonnées d'allocateur ou toute la mémoire des
+std::string ; ces valeurs restent également bornées par P/K, mais leur stockage
+ordinaire ne figure pas dans le pic PMR de conversion. Aucun gain CPU/RSS annoncé.
+
+ProfileControls réutilise le producteur Clang de Ground/Volume/Model/Catalogue :
+le cinquième record sélectionne son symbole ; champs, types Java et constructeur
+JNI sont dérivés de sa déclaration C++. Le test modifie chaque record et vérifie
+la propagation automatique d'un scalaire, le refus d'un owner non classifié et
+la publication bornée avec retrait des sorties possédées obsolètes. Les anciennes
+sorties inchangées gardent leurs timestamps. Ce résultat répond au critère RFUI
+sur ces contrôles, pas sur tous les paramètres/owners du binding : ValuesReader
+et les façades ont encore des projections manuscrites à remplacer/raccorder.
+
+Alternatives écartées : copier les noms canoniques en Java, réutiliser le type de
+diagnostic comme entrée avec un budget supposé, cloner le générateur par famille,
+faire dépendre JNI de transport/navigation.h, ou fournir une façade publique
+partielle qui retire ses terminaux. La garde devient JNI7/C25 car l'entrée de
+profil change ; classes/lib doivent être construites ensemble.
+
+Sources indépendantes relues : [Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+pour références, exceptions et confinement ; [ISO PMR](https://eel.is/c++draft/mem.res)
+pour distinguer les allocations réellement liées à une ressource ;
+[SWIG Java](https://www.swig.org/Doc4.5/Java.html) pour les projections/typemaps ;
+[Clang AST](https://clang.llvm.org/docs/IntroductionToTheClangAST.html) pour dériver
+les déclarations au lieu de ressaisir leurs champs. Ces sources motivent les
+frontières et ne prouvent pas le runtime RGN. [Qualification ciblée](build.md#jni-profile-smoothing-selection).
+
+La suite de P46 reste la traduction publique entière des profils/rapports et des
+captures steering, puis les contextes, demandes, plans/sessions et le DSL sous
+les mêmes propriétaires JNI. La génération doit être étendue par les mécanismes
+existants pour les projections répétitives, sans nouveau protocole ni nouvelle
+série de lecteurs manuscrits par langage. Les anciennes chaînes C/FFM ne sont
+retirées qu'après leur dernier consumer. Backlog global inchangé à 17/22.

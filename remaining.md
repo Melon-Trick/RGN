@@ -1,5 +1,10 @@
 # Travail restant — refonte depuis zéro
 
+La [déclaration smoothing commune au builder et à JNI](docs/build.md#jni-profile-smoothing-selection)
+préserve paramètres publics, sélection différée et quotas, avec 38/38 exécutions
+JVM ciblées Windows/Linux sous JNI7/C25. Les contrôles de profil réutilisent le
+producteur C++ commun ; la façade/DSL complète et le retrait C/FFM restent ouverts.
+
 Le [volume sparse JNI](docs/build.md#jni-volume-owner) et ses vraies requêtes
 passent 20/20 contrôles ciblés Windows/Linux avec les régressions profils.
 La [chaîne JNI Volume/profil/contexte/requête/plan statique](docs/build.md#jni-context-plan-owners)
