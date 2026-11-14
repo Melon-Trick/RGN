@@ -21,6 +21,15 @@ public sealed class NativeModel
                 throw new IllegalArgumentException("Negative native model limit");
         }
     }
+    public static ModelControls controls() { return controlsValue(); }
+    public boolean captured() {
+        long handle = enter();
+        try {
+            return capturedValue(handle);
+        } finally {
+            leave();
+        }
+    }
     private final Info facts;
     private final long retainedBytes;
     private NativeModel(long handle, Info facts, long retainedBytes) {
@@ -66,7 +75,9 @@ public sealed class NativeModel
         }
     }
     static NativeModel require(MovementModel model) {
-        if (!(Objects.requireNonNull(model) instanceof NativeModel nativeModel))
+        if (Objects.requireNonNull(model) instanceof BoundModel bound)
+            return bound.ownerValue();
+        if (!(model instanceof NativeModel nativeModel))
             throw new IllegalArgumentException(
                 "Direct JNI movement owner required during migration");
         return nativeModel;
@@ -79,6 +90,8 @@ public sealed class NativeModel
     protected final void destroy(long handle) {
         destroyValue(handle);
     }
+    private static native ModelControls controlsValue();
+    private static native boolean capturedValue(long handle);
     private static native Build declaredValue(Revision revision, MovementDescription description,
                                               MovementPoseSampler sampler, CreationLimits limits);
     private static native HostMovementModel

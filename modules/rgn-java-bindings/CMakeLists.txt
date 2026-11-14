@@ -34,7 +34,7 @@ rgnVerifyGenerated(changes rgnChangesGenerated)
 rgnVerifyGenerated(search rgnSearchGenerated)
 rgnVerifyGenerated(incremental rgnIncrementalGenerated)
 rgnVerifyGenerated(raw rgnRawGenerated)
-rgnVerifyGenerated(geometry rgnGeometryGenerated)
+rgnVerifyGenerated(controls rgnControlsGenerated)
 get_property(rgnGeneratedDependencies DIRECTORY PROPERTY CMAKE_CONFIGURE_DEPENDS)
 list(REMOVE_DUPLICATES rgnGeneratedDependencies)
 set_property(DIRECTORY PROPERTY CMAKE_CONFIGURE_DEPENDS ${rgnGeneratedDependencies})
@@ -142,7 +142,8 @@ set_source_files_properties(
     PROPERTIES INCLUDE_DIRECTORIES "${rgnSearchGenerated}/cpp")
 set_source_files_properties(src/main/cpp/jni/geometry/ground/mesh.cpp
     src/main/cpp/jni/geometry/volume/volume.cpp
-    PROPERTIES INCLUDE_DIRECTORIES "${rgnGeometryGenerated}/cpp")
+    src/main/cpp/jni/movement/model.cpp
+    PROPERTIES INCLUDE_DIRECTORIES "${rgnControlsGenerated}/cpp")
 set_source_files_properties(
     "${rgnIncrementalGenerated}/cpp/incremental_wrap.cpp"
     src/main/cpp/jni/navigation/search/incremental/factory.cpp

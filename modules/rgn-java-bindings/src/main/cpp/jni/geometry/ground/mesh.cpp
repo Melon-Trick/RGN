@@ -1,7 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "values.h"
 #include "controls.h"
-#include "geometry_controls.h"
+#include "ground_controls.h"
 #include "../../navigation/values.h"
 #include "../../movement/values.h"
 #include "../../support/sequence.h"

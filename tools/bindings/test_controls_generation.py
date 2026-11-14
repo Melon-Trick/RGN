@@ -1,7 +1,7 @@
-"""Geometry controls: real C++ drift, classified scalars and bounded publication."""
+"""Binding controls: real C++ drift, classified scalars and bounded publication."""
 import argparse
 from common import ROOT, Frontend, owned, verify
-import geometry
+import controls
 from test_changes_generation import refused, publisher
 
 def main():
@@ -10,25 +10,25 @@ def main():
     parser.add_argument('--clang-java-home',required=True)
     args=parser.parse_args()
     f=Frontend('clang++-22',args.clang_java_home,args.wsl)
-    directory=owned(ROOT/'build/gradle/products/rgn-java-bindings/generated/geometry-tests')
-    if directory.exists():raise RuntimeError('Unfinished geometry tests')
+    directory=owned(ROOT/'build/gradle/products/rgn-java-bindings/generated/controls-tests')
+    if directory.exists():raise RuntimeError('Unfinished controls tests')
     directory.mkdir(parents=True)
     path=directory/'controls.h'
     native=f.root+'/'+path.relative_to(ROOT).as_posix()
     try:
-        for header,name,target,_ in geometry.PROJECTIONS:
+        for header,name,target,_ in controls.PROJECTIONS:
             baseline=(ROOT/'modules/rgn-java-bindings/src/main/cpp'/header).read_text()
-            java,cpp=geometry.emit(f,header,name,target)
+            java,cpp=controls.emit(f,header,name,target)
             assert 'record '+target.rsplit('/',1)[1]+'(' in java and 'countValue(value.peerBytes)' in cpp
             marker='struct Controls {'
             path.write_text(baseline.replace(marker,marker+'\n    std::size_t extraBytes;',1))
-            java,cpp=geometry.emit(f,native,name,target)
+            java,cpp=controls.emit(f,native,name,target)
             assert 'long extraBytes' in java and 'value.extraBytes' in cpp
             path.write_text(baseline.replace(marker,marker+'\n    void* unsafeOwner;',1))
-            refused(lambda:geometry.emit(f,native,name,target),'Unclassified binding value')
-        print('Geometry controls: both C++ records/codecs follow fields; unknown owners refused')
+            refused(lambda:controls.emit(f,native,name,target),'Unclassified binding value')
+        print('Binding controls: all C++ records/codecs follow fields; unknown owners refused')
         publisher(directory)
-        verify(geometry.OUTPUT,geometry.inputs())
+        verify(controls.OUTPUT,controls.inputs())
     finally:
         for p in sorted(directory.rglob('*'),key=lambda p:len(p.parts),reverse=True):
             owned(p)

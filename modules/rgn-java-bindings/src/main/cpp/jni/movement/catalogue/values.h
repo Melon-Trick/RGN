@@ -26,7 +26,8 @@ public:
 
 private:
     JNIEnv& env_;
-    jclass declared_, hosted_;
+    jclass declared_, hosted_, models_;
+    jmethodID requireModel_;
 };
 std::pmr::vector<double>
 durations(JNIEnv&, Sequence&, jobject, std::size_t&, rgn::WorkBudget&, std::pmr::memory_resource&);

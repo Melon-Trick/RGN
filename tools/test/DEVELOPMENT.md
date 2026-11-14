@@ -1,3 +1,18 @@
+<!-- Scope qualifie T172 P46 : modeles publics et controles partages -->
+JniPublicModelContract : creation/ownership/resources/diagnostics/consumers,
+cinq categories Windows/Linux JDK25/-Xcheck:jni. Traces et modeles Hosted reels,
+rapports/caps, captures par preparations/catalogue/selection, close racine refuse,
+retrait unique, causes et refus thread/reentrance/types. Regressions directes :
+JniModelOwnersContract creation/captures/physics/resources/diagnostics ;
+JniCatalogueContract et JniSelectionContract : composition/contracts/ownership/resources/consumers,
+noms et branches confirmes. JniProfileContract ownership/consumers seulement
+pour les captures qui consomment ces definitions. Producteur controls partage : derives trois records, type opaque
+refuse, publication/stale ; verifier controls par OS. Ground/Volume resources
+et consumers seulement, apres renommage outil/sortie commune. Cible rgn_java,
+javac fichiers modifies et -h NativeModel seulement. Arbres/outils reutilises,
+pas de SDK ni campagne generale. Formatter/naming cible/imports/tokens.
+Ce lot ne bascule pas les fabriques publiques avant leurs consumers.
+
 <!-- Scope qualifie T172 P46 : facade Volume partagee -->
 JniPublicVolumeContract : geometry/contracts/resources/ownership/consumers,
 cinq categories Windows/Linux JDK25/-Xcheck:jni. Vrais volumes natifs et externes,

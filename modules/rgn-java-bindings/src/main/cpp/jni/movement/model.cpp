@@ -1,5 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "model.h"
+#include "controls.h"
+#include "model_controls.h"
 #include "callbacks.h"
 #include "values.h"
 #include "../geometry/values.h"
@@ -132,6 +134,29 @@ using namespace rgn_java::jni;
 namespace movement = rgn_java::jni::movement;
 using rgn::MovementStatus;
 
+JNIEXPORT jobject JNICALL Java_rgn_internal_jni_movement_NativeModel_controlsValue(JNIEnv* env,
+                                                                                   jclass) {
+    return invokeValue<jobject>(*env, [&] {
+        // O(1) native layout sizes; no trace/model traversal or payload copy.
+        // JVM, allocator and shared_ptr controls are separate.
+        const movement::Controls controls{sizeof(movement::ModelPeer),
+                                          sizeof(rgn::SampledMovementInput)
+                                              + sizeof(movement::ModelFacts)
+                                              + sizeof(rgn::SourceRevision) + sizeof(std::uint64_t),
+                                          sizeof(rgn::SampledMovementStep)};
+        return generated::copyValue(*env, controls);
+    });
+}
+JNIEXPORT jboolean JNICALL Java_rgn_internal_jni_movement_NativeModel_capturedValue(JNIEnv* env,
+                                                                                    jclass,
+                                                                                    jlong handle) {
+    return invoke<jboolean>(*env, [&] {
+        // O(1) confined observation, no temporary shared_ptr/callback. Not a lock.
+        const auto& peer =
+            *reinterpret_cast<movement::ModelPeer*>(static_cast<std::uintptr_t>(handle));
+        return static_cast<jboolean>(peer.model.use_count() > 1);
+    });
+}
 JNIEXPORT jobject JNICALL
 Java_rgn_internal_jni_movement_NativeModel_declaredValue(JNIEnv* env,
                                                          jclass,

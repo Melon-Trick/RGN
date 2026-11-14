@@ -60,10 +60,18 @@ DefinitionReader::DefinitionReader(JNIEnv& env) : env_(env) {
     // References belong to this call/classloader; no retained global Class cache.
     declared_ = checked(env_, env_.FindClass("rgn/movement/catalogue/MovementCatalogue$Declared"));
     hosted_ = checked(env_, env_.FindClass("rgn/movement/catalogue/MovementCatalogue$Hosted"));
+    models_ = checked(env_, env_.FindClass("rgn/internal/jni/movement/NativeModel"));
+    requireModel_ =
+        checked(env_,
+                env_.GetStaticMethodID(
+                    models_,
+                    "require",
+                    "(Lrgn/movement/MovementModel;)Lrgn/internal/jni/movement/NativeModel;"));
 }
 DefinitionReader::~DefinitionReader() {
     env_.DeleteLocalRef(declared_);
     env_.DeleteLocalRef(hosted_);
+    env_.DeleteLocalRef(models_);
 }
 Definition DefinitionReader::read(jobject value) {
     auto& env = env_;
@@ -72,12 +80,16 @@ Definition DefinitionReader::read(jobject value) {
     if (env.IsInstanceOf(value, declared_))
         result.value = movement::description(
             env, data.object("description", "Lrgn/movement/MovementDescription;"));
-    else if (env.IsInstanceOf(value, hosted_))
-        result.value = readPeer<ModelPeer>(env,
-                                           data.object("model", "Lrgn/movement/MovementModel;"),
-                                           "rgn/internal/jni/movement/NativeModel")
-                           .model;
-    else
+    else if (env.IsInstanceOf(value, hosted_)) {
+        const auto owner = env.CallStaticObjectMethod(
+            models_, requireModel_, data.object("model", "Lrgn/movement/MovementModel;"));
+        pending(env);
+        // The resolver returns a typed Java owner only. readPeer still enforces
+        // role/thread/closed/engaged state under this Call before capture.
+        result.value =
+            readPeer<ModelPeer>(env, owner, "rgn/internal/jni/movement/NativeModel").model;
+        env.DeleteLocalRef(owner);
+    } else
         throw Refusal{Kind::invalidSettings};
     return result;
 }

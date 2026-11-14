@@ -41,7 +41,7 @@ val platform = when {
 val generatedChanges = layout.projectDirectory.dir("src/generated/changes")
 val generatedSearch = layout.projectDirectory.dir("src/generated/search")
 val generatedIncremental = layout.projectDirectory.dir("src/generated/incremental")
-val generatedGeometry = layout.projectDirectory.dir("src/generated/geometry")
+val generatedControls = layout.projectDirectory.dir("src/generated/controls")
 val generatedRaw = layout.projectDirectory.dir("src/generated/raw")
 val bindingPython = providers.gradleProperty("rgn.python").orElse(if (windows) "python" else "python3")
 val verifyGeneratedChanges = tasks.register<Exec>("verifyGeneratedChanges") {
@@ -60,9 +60,9 @@ val verifyGeneratedRaw = tasks.register<Exec>("verifyGeneratedRaw") {
     workingDir(rootProject.projectDir)
     commandLine(bindingPython.get(), "-B", "tools/bindings/raw.py", "--verify")
 }
-tasks.register<Exec>("generateGeometryBindings") {
+tasks.register<Exec>("generateControlBindings") {
     workingDir(rootProject.projectDir)
-    commandLine(bindingPython.get(), "-B", "tools/bindings/geometry.py")
+    commandLine(bindingPython.get(), "-B", "tools/bindings/controls.py")
     doFirst {
         val frontendJava = providers.gradleProperty("rgn.bindingClangJavaHome").orNull
         val wsl = providers.gradleProperty("rgn.bindingClangWsl").orElse("false").get().toBoolean()
@@ -70,9 +70,9 @@ tasks.register<Exec>("generateGeometryBindings") {
         if (wsl) args("--wsl")
     }
 }
-val verifyGeneratedGeometry = tasks.register<Exec>("verifyGeneratedGeometry") {
+val verifyGeneratedControls = tasks.register<Exec>("verifyGeneratedControls") {
     workingDir(rootProject.projectDir)
-    commandLine(bindingPython.get(), "-B", "tools/bindings/geometry.py", "--verify")
+    commandLine(bindingPython.get(), "-B", "tools/bindings/controls.py", "--verify")
 }
 for ((label, family) in listOf("Search" to "search", "Changes" to "changes", "Incremental" to "incremental", "Raw" to "raw")) {
     tasks.register<Exec>("generate${label}Bindings") {
@@ -93,7 +93,7 @@ for ((label, family) in listOf("Search" to "search", "Changes" to "changes", "In
     }
 }
 tasks.named("compileJava") {
-    dependsOn(verifyGeneratedChanges, verifyGeneratedSearch, verifyGeneratedIncremental, verifyGeneratedRaw, verifyGeneratedGeometry)
+    dependsOn(verifyGeneratedChanges, verifyGeneratedSearch, verifyGeneratedIncremental, verifyGeneratedRaw, verifyGeneratedControls)
     doLast {
         // Exact retired javac output from the removed handwritten JNI class.
         // No recursive deletion or removal of any other header inventory.
@@ -797,7 +797,7 @@ val testJextractArguments = tasks.register("testJextractArguments") {
 }
 sourceSets.main {
     java.srcDir(generatedChanges.dir("java"))
-    java.srcDir(generatedGeometry.dir("java"))
+    java.srcDir(generatedControls.dir("java"))
     java.srcDir(generatedSearch.dir("java"))
     java.srcDir(generatedIncremental.dir("java"))
     java.srcDir(generatedRaw.dir("java"))
@@ -805,7 +805,7 @@ sourceSets.main {
     java.srcDir(generateNativeCompatibility)
     java.destinationDirectory.set(layout.buildDirectory.dir("classes/java/main/$platform"))
 }
-val contractSources = listOf("rgn/JniPublicVolumeContract.java", "rgn/JniPublicGroundContract.java", "rgn/JniRegistrySelectionContract.java", "rgn/JniRawQueryContract.java", "rgn/JniIncrementalFactoriesContract.java", "rgn/JniSearchFactoriesContract.java", "rgn/JniChangesContract.java", "rgn/JniCoordinatedContract.java", "rgn/JniPopulationContract.java", "rgn/JniSteeringExecutionContract.java", "rgn/JniStaticExecutionContract.java", "rgn/JniFollowingContract.java", "rgn/JniSteeringContract.java", "rgn/JniSmoothingContract.java", "rgn/JniStopRecoveryContract.java", "rgn/JniExecutionContract.java", "rgn/JniSessionContract.java", "rgn/JniMovementSourceContract.java", "rgn/JniExternalVolumeContract.java", "rgn/JniCompositionContract.java", "rgn/JniGroundContract.java", "rgn/JniContextContract.java", "rgn/JniVolumeContract.java", "rgn/JniProfileContract.java", "rgn/JniChoiceContract.java", "rgn/JniSelectionContract.java", "rgn/JniCompatibilityContract.java", "rgn/JniCatalogueContract.java", "rgn/JniModelOwnersContract.java", "rgn/JniValueIsolationContract.java") + listOf("rgn/PreparedMovementContract.java", "rgn/GenericPreparationContract.java", "rgn/EngagementContract.java", "rgn/TrajectoryContract.java", "rgn/GeometryValuesContract.java", "rgn/PlanarControlsContract.java", "rgn/GroundContract.java", "rgn/GroundParityContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
+val contractSources = listOf("rgn/JniPublicModelContract.java", "rgn/JniPublicVolumeContract.java", "rgn/JniPublicGroundContract.java", "rgn/JniRegistrySelectionContract.java", "rgn/JniRawQueryContract.java", "rgn/JniIncrementalFactoriesContract.java", "rgn/JniSearchFactoriesContract.java", "rgn/JniChangesContract.java", "rgn/JniCoordinatedContract.java", "rgn/JniPopulationContract.java", "rgn/JniSteeringExecutionContract.java", "rgn/JniStaticExecutionContract.java", "rgn/JniFollowingContract.java", "rgn/JniSteeringContract.java", "rgn/JniSmoothingContract.java", "rgn/JniStopRecoveryContract.java", "rgn/JniExecutionContract.java", "rgn/JniSessionContract.java", "rgn/JniMovementSourceContract.java", "rgn/JniExternalVolumeContract.java", "rgn/JniCompositionContract.java", "rgn/JniGroundContract.java", "rgn/JniContextContract.java", "rgn/JniVolumeContract.java", "rgn/JniProfileContract.java", "rgn/JniChoiceContract.java", "rgn/JniSelectionContract.java", "rgn/JniCompatibilityContract.java", "rgn/JniCatalogueContract.java", "rgn/JniModelOwnersContract.java", "rgn/JniValueIsolationContract.java") + listOf("rgn/PreparedMovementContract.java", "rgn/GenericPreparationContract.java", "rgn/EngagementContract.java", "rgn/TrajectoryContract.java", "rgn/GeometryValuesContract.java", "rgn/PlanarControlsContract.java", "rgn/GroundContract.java", "rgn/GroundParityContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
     "rgn/MovementCatalogueFfmContract.java",
     "rgn/VolumeProviderContract.java", "rgn/GroundImportContract.java", "rgn/SharedGeometryContract.java", "rgn/GeometryResourceContract.java", "rgn/MovementSourceFfmContract.java",
     "rgn/MovementSourceContract.java",
@@ -1003,6 +1003,11 @@ for (category in listOf("composition", "ownership", "resources", "failures", "mu
 for (category in listOf("composition", "ownership", "resources", "failures", "mutations")) {
     bindingTest("testJniIncrementalFactories${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.JniIncrementalFactoriesContract", category = category)
+}
+
+for (category in listOf("creation", "ownership", "resources", "diagnostics", "consumers")) {
+    bindingTest("testJniPublicModel${category.replaceFirstChar { it.uppercase() }}Java",
+        "rgn.JniPublicModelContract", category = category)
 }
 
 for (category in listOf("geometry", "contracts", "resources", "ownership", "consumers")) {
