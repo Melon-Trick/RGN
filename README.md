@@ -1,18 +1,10 @@
 # RGN — refonte depuis zéro
 
-La [composition indépendante des choix de steering JNI](docs/build.md#jni-independent-steering-choice)
-réutilise les recettes/programmes C++, avec acquisition différée de la seule
-branche et registre custom sans clone ; 36/36 exécutions JVM ciblées Windows/Linux
-passent sous JNI9/C25. Façades publiques complètes et retrait C/FFM restent ouverts.
-
-Le [rapport de profil généré depuis les records C++](docs/build.md#jni-profile-generated-statistics)
-préserve les mesures et phases optionnelles, avec 32/32 exécutions JVM ciblées
-Windows/Linux sous JNI8/C25. Le raccord public complet et le retrait C/FFM restent ouverts.
-
-La [déclaration smoothing commune au builder et à JNI](docs/build.md#jni-profile-smoothing-selection)
-préserve paramètres publics, sélection différée et quotas, avec 38/38 exécutions
-JVM ciblées Windows/Linux sous JNI7/C25. Les contrôles de profil réutilisent le
-producteur C++ commun ; la façade/DSL complète et le retrait C/FFM restent ouverts.
+La [préparation physique indépendante JNI](docs/build.md#jni-standalone-steering)
+réutilise la configuration C++ générée et l'autorité existante, sans profil ni
+réglages de recherche factices. Le lot passe 28/28 catégories natives et 32/32
+exécutions JVM ciblées Windows/Linux sous JNI10/C25. Façades publiques complètes,
+profils/contextes/DSL et retrait C/FFM restent ouverts ; backlog global **17/22**.
 
 RGN prépare un petit kernel C++ de navigation multi-agent : mouvements fournis
 par l’hôte, comportements naturels, configuration commune et par profil,

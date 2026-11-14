@@ -11887,3 +11887,49 @@ Ces références motivent les choix ; elles ne prouvent pas le code RGN.
 [Qualification ciblée](build.md#standalone-steering-configuration).
 L'entrée C++ est qualifiée dans ce corpus ; le raccord JNI/public complet et le
 retrait de C/FFM restent requis dans P46, global 17/22.
+
+<a id="jni-standalone-steering"></a>
+## Entrée JNI locale dérivée du contrat C++
+
+T172/P46, U03/U04/U05/U07/U14/U25. Le producteur controls existant dérive le record
+Java SteeringConfiguration et son lecteur JNI du vrai record public C++. La
+sélection déclare seulement les types feuilles et leurs politiques : révision,
+checks, exécution, settings et avoidance réutilisent les lecteurs typés existants ;
+Choice capture le vrai SteeringChoice depuis son peer, sans table ou copie de
+payload. Clang dérive les champs, types, ordre et signatures de construction.
+Un champ non classifié refuse l'émission. Aucune seconde liste de champs ou
+configuration de recherche n'est saisie dans le binding.
+
+NativeSteeringExecution.createLocal compose ce record, le modèle, registre,
+monde capable et tentative explicites. Le peer conserve une seule alternative
+profil/local avec le même slot MovementExecution, work et PMR. Un seul dispatch
+appelle les surcharges natives communes. L'entrée profil reste disponible avec
+ses restrictions ; les nouveaux choix ne recréent pas un profil. Le Reader de
+requête dépend seulement des settings et du choix réellement utilisés. Acquired
+réemploie ChoiceSource/QueryScope pour l'ObservationSource public de la seule
+branche sélectionnée. Dynamic, Table, Selected, Guarded et leurs attestations
+existantes restent conservés. L'absence de programme pour Acquired est un input
+invalide, pas une autorisation implicite de sélectionner côté Java.
+
+Le protocole de publication et les causes restent ceux de NativeOwner/Call ;
+pas de nouvel automate, index d'adresses ou compteur de travail. La garde JNI10
+est distincte du C25 encore consommé. Aucun module Rust vide ni backend Rust
+qualifié : la déclaration C++ est réutilisable, les codecs/lecteurs actuels restent
+propres à JVM. Ce lot élimine une dépendance physique au profil dans l'entrée
+JNI ; il ne remplace pas encore les fabriques publiques de SteeringPhase.
+
+La relecture des consommateurs relève des capacités à préserver au prochain
+raccord : NextPhase.usingRegistry et continuePhase(recipe, ...) empruntent les
+valeurs propres à cette tentative ; publishWorld publie une révision, frontier
+vérifie observation/frame et le grant restant, les commandes ont des preuves/
+reçus typés. Le contrat JNI à registre/choix initial conservé ne suffit pas à
+prétendre ces façades entièrement basculées. Préserver aussi les terminaux
+profil et leurs permissions, sans ignorer ces options ou retirer les méthodes.
+
+Alternatives écartées : copier le transport C25, déduire une autorisation d'un
+pointeur, écrire manuellement un second schéma ou remplir un faux profil. Les
+sources indépendantes Oracle JNI, ISO basic.life, SWIG Java et Nav2 sont relues
+et liées dans le [contrat natif](#standalone-steering-configuration). Les garanties
+JVM viennent de ses règles de références/threads/exceptions, les durées de vie du
+C++, les politiques de génération restent explicites. Aucune de ces sources ne
+prouve notre implémentation ; [qualification ciblée](build.md#jni-standalone-steering).

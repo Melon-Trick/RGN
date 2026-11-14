@@ -1,3 +1,20 @@
+<!-- Scope courant T172 P46 : phase physique independante sans profil factice -->
+Kernel rgn.steering-execution-contracts : cinq categories standalone nouvelles
+et regressions ground/volume/authority/resources/continuation-receipts,
+owned-program, direct-avoidance-configuration, coast-contracts, continuation-permits.
+Seule cible de test native modifiee reliee au rgn_kernel ; arbres Windows/Linux
+existants, pas d'install/copie SDK/campagne generale.
+JNI : JniStandaloneSteeringContract composition/contracts/ownership/resources/consumers,
+JniSteeringExecutionContract cinq categories, JniChoiceCompositionContract consumers,
+JniFollowingContract consumers, JniPopulationContract consumers ; JniChangesContract generation, compatibilite JNI10
+chargeur dans les deux sens. JDK25/-Xcheck:jni ; compilation sources modifiees/
+consommateurs directs, headers native modifiees et chargeur ; bibliotheques JNI seules.
+Producteur commun : huit racines, entree generee depuis C++/capture Choice reelle,
+drift scalaire/owner inconnu/derive publique refuses, verification Gradle deux OS.
+Formatter et naming TUs modifies/headers atteints, scopes non parses explicites.
+Les tests ne reduisent pas les exigences : ORCA, coasting, recus, interruption,
+frontiere et absence de budget de recherche fabrique dans la phase locale.
+
 <!-- Scope courant T172 P46 : composition des choix independants JNI -->
 JniChoiceCompositionContract composition/contracts/ownership/resources/consumers :
 cinq categories Windows/Linux JDK25/-Xcheck:jni ; branch native unique, recette

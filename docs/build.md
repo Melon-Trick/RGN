@@ -18898,3 +18898,73 @@ couverts, 623 hors scope, zéro diagnostic, aucun C++ modifié non parsé. Le ra
 est consommé en mémoire, la sélection temporaire est supprimée. Ce n'est pas un
 audit des branches de plateforme ou de l'ensemble du produit. Les sources Java
 et le nouveau raccord JNI gardent leur qualification distincte ci-dessous.
+
+<a id="jni-standalone-steering"></a>
+## Phases indépendantes JNI — JNI10/C25
+
+Le code be9249ca7 consomme la [configuration locale C++](#standalone-steering-configuration)
+introduite par 935cde7de, sans profil ni réglages de recherche artificiels.
+[Décisions et limites](architecture.md#jni-standalone-steering).
+**32/32 exécutions JVM ciblées passent**, seize par OS, JDK25/-Xcheck:jni,
+sans avertissement JNI :
+
+- JniStandaloneSteeringContract : composition/contracts/ownership/resources/consumers.
+- JniSteeringExecutionContract : ses cinq catégories comme régressions directes.
+- JniChoiceCompositionContract, JniFollowingContract et JniPopulationContract :
+  consumers ; JniChangesContract generation.
+- JniCompatibilityContract et JniChangesContract old-client : garde dans les
+  deux sens. La bibliothèque mismatch JNI9 refuse avant C ABI ; une seule classe
+  NativeLibrary temporaire JNI9 refuse la bibliothèque JNI10. Nettoyage confirmé.
+
+Les nouvelles catégories exécutent direct/recette/programme avec acquisition
+publique de la seule branche choisie. Avant les commandes, l'observation hôte
+reste intacte ; les commandes/reçus existants déplacent et libèrent le corps.
+La révision locale est propagée. Configuration invalide, collision et acquisition
+sans programme refusent avant effet. Choix/registre/modèle peuvent fermer après
+capture permise ; scope expiré et close sous autorité engagée refusent.
+
+Le même scénario réutilise les fixtures physiques existantes pour ORCA avec
+population empruntée, puis ferme la population avant les vrais effets ; le
+mouvement passif utilise le vrai modèle hôte, ses vues de modèle/scopes enfants,
+leurs gardes de réentrance et commandes confirmées. Crédits/mémoire/contrôle
+exact et réduits sont vérifiés, ainsi que la consommation excessive ignorée par
+une source. La continuation prépare sans effet sous le même propriétaire après
+frontière confirmée, puis se termine après application et reçus réels. Les reçus
+inconnus restent couverts dans les cinq catégories natives et régressions directes.
+Les nombres ci-dessus comptent des JVM, pas chaque assertion ou consumer imbriqué.
+
+Commandes et contrôles :
+
+- javac JDK25 : seules trois sources produit modifiées, le record généré et les
+  quatre fixtures modifiées/nouvelle, depuis classes main/bindingContract existantes.
+  javac -h pour déclarations natives modifiées et chargeur ; sorties Windows/Linux
+  distinctes, aucune copie SDK.
+- cmake --build build/gradle/products/rgn-java-bindings/native/<OS>
+  --target rgn_java rgn_java_abi_mismatch --parallel 2 ; liaison terminale réussie
+  avant les JVM. Le changement du header public a reconstruit les objets dépendants
+  légitimes de la bibliothèque, sans recréer les autres exécutables de tests.
+- java --enable-native-access=ALL-UNNAMED -Xcheck:jni -cp <main><sep><tests>
+  rgn.<fixture> <bibliothèque> <catégorie>, selon la matrice ci-dessus. La fixture
+  finale est recompilée pour chaque OS ; aucune archive brute n'est conservée.
+- controls.py et test_controls_generation.py --wsl
+  --clang-java-home /usr/lib/jvm/java-25-openjdk-amd64 : huit racines et trois
+  records de phase natifs, Java/codec suivent les mutations C++ ; dérive du record
+  public, owner inconnu et option scalaire non classifiée refusent. Publication
+  stable/retrait possédé/préservation non possédée/stale/caps passent.
+  verifyGeneratedControls Gradle hors ligne passe Windows et Linux.
+- clang-format22.1.8 write/check : 720 fichiers possédés inventoriés ; dix formatés
+  au premier passage, zéro restant au contrôle final. Sept Java modifiés vérifiés
+  pour format/tokens/imports/idempotence ; le record généré l'est par le producteur.
+  Deux imports inutilisés sont retirés de la fixture finale, sans changement de
+  comportement. Python compile en mémoire sans nouveau cache.
+- Le [nommage ciblé des sept TU](#standalone-steering-configuration) couvre toutes
+  les sources/headers C++ modifiés, zéro diagnostic, aucun modifié non parsé.
+  git diff --check passe. Les scripts temporaires de sélection/compatibilité
+  sont supprimés, objets/bibliothèques/outils réutilisés.
+
+Le fichier utilisateur docs/edgn/steering.txt garde le SHA256
+611e43b7e3431198402d001069d207b261fe963e78d66bcf9c530bc280428bae.
+Aucun worktree, licence, FlameGraph, Studio ou intégration foxglove modifié.
+Le cadre actuel est une dépendance qualifiée : les paramètres de continuation
+publics propres à chaque tentative, les façades complètes, profils/contextes/DSL
+et le retrait des chaînes C/FFM restent à raccorder. **P46 reste ouvert, global 17/22.**
