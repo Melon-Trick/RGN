@@ -15,7 +15,8 @@ import java.util.function.Supplier;
 import rgn.internal.transport.BindingFailures;
 import rgn.internal.transport.context.SourceCompositionWire;
 import rgn.internal.transport.profile.ProfileCompositionWire.Input;
-import rgn.internal.transport.search.NavigationAlgorithmKey;
+import rgn.internal.navigation.AlgorithmKey;
+import rgn.internal.transport.search.AlgorithmKeyWire;
 import rgn.internal.transport.steering.NativeSteeringChoice;
 import rgn.internal.transport.steering.SteeringWire;
 import rgn.motion.smoothing.PlanSmoothing;
@@ -45,8 +46,8 @@ final class ProfileCompositionState implements ProfileRouting, ProfileSmoothing,
     final Settings settings;
     private final NativeProfileBuilder parent;
     private final Thread owner = Thread.currentThread();
-    private final List<NavigationAlgorithmKey> passes = new ArrayList<>();
-    private NavigationAlgorithmKey search, repair;
+    private final List<AlgorithmKey> passes = new ArrayList<>();
+    private AlgorithmKey search, repair;
     private int commonDomains, routingDomains;
     private Search searchLimits;
     private long repairScratch, repairChanged, literalBytes;
@@ -185,29 +186,19 @@ final class ProfileCompositionState implements ProfileRouting, ProfileSmoothing,
         if (failure instanceof Error thrown)
             throw thrown;
     }
-    SteeringChoice commonChoice() {
-        return commonChoice;
-    }
-    NavigationSections common() {
-        return common;
-    }
+    SteeringChoice commonChoice() { return commonChoice; }
+    NavigationSections common() { return common; }
     void commonRoutingDomains(Domain[] domains) {
         mutate(() -> commonDomains = SourceCompositionWire.routingDomains(domains));
     }
-    int commonRoutingDomains() {
-        return commonDomains;
-    }
-    int routingDomains() {
-        return routingDomains;
-    }
+    int commonRoutingDomains() { return commonDomains; }
+    int routingDomains() { return routingDomains; }
     @Override
     public ProfileRouting domains(Domain... domains) {
         mutate(() -> routingDomains = SourceCompositionWire.routingDomains(domains));
         return this;
     }
-    NavigationProfile.ConfigurationLimits commonLimits() {
-        return commonLimits;
-    }
+    NavigationProfile.ConfigurationLimits commonLimits() { return commonLimits; }
     void common(NavigationSections value, NavigationProfile.ConfigurationLimits limits) {
         mutate(() -> {
             Objects.requireNonNull(value);
@@ -234,12 +225,8 @@ final class ProfileCompositionState implements ProfileRouting, ProfileSmoothing,
         if (previous != null)
             previous.close();
     }
-    SteeringChoice choice() {
-        return choice;
-    }
-    SteeringChoice steeringChoice() {
-        return steeringChoice;
-    }
+    SteeringChoice choice() { return choice; }
+    SteeringChoice steeringChoice() { return steeringChoice; }
     ProfileSteering steering(SteeringSettings value) {
         mutate(() -> {
             if (steering != null)
@@ -411,30 +398,27 @@ final class ProfileCompositionState implements ProfileRouting, ProfileSmoothing,
             values.execution(execution);
         return values.build();
     }
-    long changedStates() {
-        return repair == null ? 0 : repairChanged;
-    }
-    boolean hasRepair() {
-        return repair != null;
-    }
-    void replaceKey(NavigationAlgorithmKey previous, NavigationAlgorithmKey value) {
-        long retained = literalBytes - (previous == null ? 0 : previous.retainedBytes());
+    long changedStates() { return repair == null ? 0 : repairChanged; }
+    boolean hasRepair() { return repair != null; }
+    void replaceKey(AlgorithmKey previous, AlgorithmKey value) {
+        long retained =
+            literalBytes - (previous == null ? 0 : AlgorithmKeyWire.retainedBytes(previous));
         if (value.minimumRetainedBytes() > settings.staging().maximumKeyBytes() - retained)
             throw BindingFailures.inputLimit();
-        long bytes = value.retainedBytes();
+        long bytes = AlgorithmKeyWire.retainedBytes(value);
         if (bytes > settings.staging().maximumKeyBytes() - retained)
             throw BindingFailures.inputLimit();
         literalBytes = retained + bytes;
     }
     @Override
     public ProfileRouting search(String key, Search limits) {
-        return selectSearch(() -> NavigationAlgorithmKey.of(key), limits);
+        return selectSearch(() -> AlgorithmKey.of(key), limits);
     }
     @Override
     public ProfileRouting search(SearchStrategy strategy, Search limits) {
-        return selectSearch(() -> NavigationAlgorithmKey.of(strategy), limits);
+        return selectSearch(() -> AlgorithmKey.of(strategy), limits);
     }
-    private ProfileRouting selectSearch(Supplier<NavigationAlgorithmKey> selection, Search limits) {
+    private ProfileRouting selectSearch(Supplier<AlgorithmKey> selection, Search limits) {
         mutate(() -> {
             Objects.requireNonNull(limits);
             var key = selection.get();
@@ -446,20 +430,19 @@ final class ProfileCompositionState implements ProfileRouting, ProfileSmoothing,
     }
     @Override
     public ProfileRouting repair(String key, long scratch, long changed, Revision revision) {
-        mutate(() -> selectRepair(NavigationAlgorithmKey.of(key), scratch, changed, revision));
+        mutate(() -> selectRepair(AlgorithmKey.of(key), scratch, changed, revision));
         return this;
     }
     @Override
     public ProfileRouting repair(RepairSettings value) {
         mutate(() -> {
             Objects.requireNonNull(value);
-            selectRepair(NavigationAlgorithmKey.of(value.strategy()), value.searchScratchBytes(),
+            selectRepair(AlgorithmKey.of(value.strategy()), value.searchScratchBytes(),
                          value.changedStates(), value.revision());
         });
         return this;
     }
-    private void selectRepair(NavigationAlgorithmKey key, long scratch, long changed,
-                              Revision revision) {
+    private void selectRepair(AlgorithmKey key, long scratch, long changed, Revision revision) {
         Objects.requireNonNull(revision);
         if (scratch < 0 || changed < 0)
             throw new IllegalArgumentException("Negative repair limits");
@@ -479,13 +462,13 @@ final class ProfileCompositionState implements ProfileRouting, ProfileSmoothing,
     }
     @Override
     public ProfileSmoothing then(String key) {
-        return append(() -> NavigationAlgorithmKey.of(key));
+        return append(() -> AlgorithmKey.of(key));
     }
     @Override
     public ProfileSmoothing then(Strategy strategy) {
-        return append(() -> NavigationAlgorithmKey.of(strategy));
+        return append(() -> AlgorithmKey.of(strategy));
     }
-    private ProfileSmoothing append(Supplier<NavigationAlgorithmKey> selection) {
+    private ProfileSmoothing append(Supplier<AlgorithmKey> selection) {
         mutate(() -> {
             var key = selection.get();
             if (smoothing == null)

@@ -15,7 +15,8 @@ import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.configuration.MovementRequestWire;
 import rgn.internal.transport.configuration.NavigationSectionsWire;
-import rgn.internal.transport.search.NavigationAlgorithmKey;
+import rgn.internal.navigation.AlgorithmKey;
+import rgn.internal.transport.search.AlgorithmKeyWire;
 import rgn.internal.transport.smoothing.SmoothingWire;
 import rgn.internal.transport.steering.SteeringWire;
 import rgn.motion.smoothing.PlanSmoothing.Parameters;
@@ -28,13 +29,11 @@ import rgn.support.Revision;
 /** Data-only codec of the native constructor. No layer merge or algorithm implementation. */
 public final class ProfileCompositionWire {
     private ProfileCompositionWire() {}
-    public record Input(Settings settings, NavigationAlgorithmKey search, Search searchLimits,
-                        NavigationAlgorithmKey repair, long repairScratch, long repairChanged,
-                        Revision repairRevision, Parameters smoothing,
-                        List<NavigationAlgorithmKey> passes, NavigationSections additions) {
-        public Input {
-            passes = List.copyOf(passes);
-        }
+    public record
+        Input(Settings settings, AlgorithmKey search, Search searchLimits, AlgorithmKey repair,
+              long repairScratch, long repairChanged, Revision repairRevision, Parameters smoothing,
+              List<AlgorithmKey> passes, NavigationSections additions) {
+        public Input { passes = List.copyOf(passes); }
     }
     public static MemorySegment additions(SteeringWire wire, Input input) {
         return input.additions() == null
@@ -71,7 +70,8 @@ public final class ProfileCompositionWire {
                                                                 settings.maximumStrategyKeyBytes());
         if (input.search() != null) {
             var selected = RgnNavigationSearchSelection.allocate(wire);
-            input.search().write(RgnNavigationSearchSelection.strategy(selected), wire);
+            AlgorithmKeyWire.write(input.search(), RgnNavigationSearchSelection.strategy(selected),
+                                   wire);
             RgnNavigationSearchSelection.maximumStates(selected, input.searchLimits().states());
             RgnNavigationSearchSelection.maximumQueueEntries(selected,
                                                              input.searchLimits().queueEntries());
@@ -80,7 +80,8 @@ public final class ProfileCompositionWire {
         }
         if (input.repair() != null) {
             var selected = RgnNavigationRepairSelection.allocate(wire);
-            input.repair().write(RgnNavigationRepairSelection.strategy(selected), wire);
+            AlgorithmKeyWire.write(input.repair(), RgnNavigationRepairSelection.strategy(selected),
+                                   wire);
             GeometryWire.write(RgnNavigationRepairSelection.revision(selected),
                                input.repairRevision());
             RgnNavigationRepairSelection.maximumScratchBytes(selected, input.repairScratch());
@@ -93,7 +94,8 @@ public final class ProfileCompositionWire {
                 selected, SmoothingWire.write(wire, input.smoothing()));
             var passes = RgnSteeringKey.allocateArray(input.passes().size(), wire);
             for (int i = 0; i < input.passes().size(); ++i)
-                input.passes().get(i).write(RgnSteeringKey.asSlice(passes, i), wire);
+                AlgorithmKeyWire.write(input.passes().get(i), RgnSteeringKey.asSlice(passes, i),
+                                       wire);
             RgnNavigationSmoothingSelection.passes(selected, passes);
             RgnNavigationSmoothingSelection.passCount(selected, input.passes().size());
             RgnNavigationProfileComposition.smoothing(output, selected);

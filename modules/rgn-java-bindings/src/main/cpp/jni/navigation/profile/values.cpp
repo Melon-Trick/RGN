@@ -5,6 +5,7 @@
 #include "../../movement/values.h"
 #include "../../motion/steering/choice.h"
 #include <limits>
+#include <rgn/planning/search_registry.h>
 #include <type_traits>
 
 namespace rgn_java::jni::profile {
@@ -364,8 +365,42 @@ rgn::NavigationFollowingSettings ValuesReader::following(jobject source) {
 // those owners account their own payload. Models/recipes share existing owners.
 rgn::NavigationSettings ValuesReader::settings(jobject source) {
     Record v(env_, source);
+    Record selection(env_, v.object("strategy", "Lrgn/internal/navigation/AlgorithmKey;"));
+    const auto literal = selection.object("literal", "Ljava/lang/String;");
+    const auto builtin = selection.object("builtin", "Ljava/lang/Enum;");
+    require(bool(literal) != bool(builtin));
+    std::string strategy;
+    if (literal) {
+        strategy = key(literal);
+    } else {
+        const auto type = checked(env_, env_.FindClass("rgn/navigation/search/SearchStrategy"));
+        const bool matches = env_.IsInstanceOf(builtin, type);
+        env_.DeleteLocalRef(type);
+        require(matches);
+        const std::array values{std::pair{"A_STAR", rgn::searchAlgorithms::aStar},
+                                std::pair{"DIJKSTRA", rgn::searchAlgorithms::dijkstra}};
+        std::string_view nativeKey;
+        for (const auto& [name, value] : values)
+            if (enumMatches(env_,
+                            builtin,
+                            "rgn/navigation/search/SearchStrategy",
+                            name,
+                            "Lrgn/navigation/search/SearchStrategy;")) {
+                nativeKey = value;
+                break;
+            }
+        require(!nativeKey.empty());
+        require(nativeKey.size() <= caps_.keys, Issue::keyLimit);
+        // Fixed closed lookup: O(1); copying K native characters costs O(K)
+        // work and value storage, under the aggregate key cap. No Java UTF-8
+        // conversion or PMR buffer exists for a builtin. Standard C++ value
+        // storage/JVM/allocator overhead stay outside conversion PMR metrics.
+        charge(work_, nativeKey.size());
+        caps_.keys -= nativeKey.size();
+        strategy.assign(nativeKey);
+    }
     rgn::NavigationSettings result{
-        key(v.object("strategy", "Ljava/lang/String;")),
+        std::move(strategy),
         search(env_, v.object("search", "Lrgn/navigation/configuration/NavigationRequest$Search;")),
         checks(env_,
                v.object("checks", "Lrgn/navigation/configuration/NavigationSections$Checks;")),

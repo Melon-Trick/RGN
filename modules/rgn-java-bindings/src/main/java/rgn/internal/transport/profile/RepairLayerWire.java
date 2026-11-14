@@ -11,7 +11,8 @@ import rgn.internal.ffm.RgnNavigationRepairProvenance;
 import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.configuration.NavigationRequestWire;
-import rgn.internal.transport.search.NavigationAlgorithmKey;
+import rgn.internal.navigation.AlgorithmKey;
+import rgn.internal.transport.search.AlgorithmKeyWire;
 import rgn.internal.transport.steering.SteeringWire;
 import rgn.motion.steering.Steering.Issue;
 import rgn.navigation.profile.NavigationProfile.RepairChoice;
@@ -21,13 +22,12 @@ import rgn.support.Status;
 /** Only data conversion; native setup validates both layers and chooses the winner. */
 public final class RepairLayerWire {
     private RepairLayerWire() {}
-    public record
-        Selection(NavigationAlgorithmKey key, long scratch, long changed, Revision revision) {}
+    public record Selection(AlgorithmKey key, long scratch, long changed, Revision revision) {}
     public static MemorySegment selection(SteeringWire wire, Selection input) {
         if (input == null)
             return MemorySegment.NULL;
         var output = RgnNavigationRepairSelection.allocate(wire);
-        input.key().write(RgnNavigationRepairSelection.strategy(output), wire);
+        AlgorithmKeyWire.write(input.key(), RgnNavigationRepairSelection.strategy(output), wire);
         GeometryWire.write(RgnNavigationRepairSelection.revision(output), input.revision());
         RgnNavigationRepairSelection.maximumScratchBytes(output, input.scratch());
         RgnNavigationRepairSelection.maximumChangedStates(output, input.changed());

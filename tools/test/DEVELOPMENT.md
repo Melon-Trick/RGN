@@ -1,3 +1,15 @@
+<!-- Scope courant T172 P46 : selection algorithmique commune au builder/JNI -->
+JniProfileAlgorithmContract : values/contracts/resources/ownership/consumers,
+cinq categories Windows/Linux JDK25/-Xcheck:jni. Builder public FFM conserve son
+writer ; valeur differée sans FFM commune au profil JNI, enums/litteraux,
+roles invalides, quotas key/work, consommation physique et provenance.
+Regressions : JniProfileContract et JniProfileSetupContract cinq categories ;
+ProfileCompositionContract categories confirmees dans sa main avant execution.
+JniChangesContract generation et JniCompatibilityContract + ancien loader JNI4
+pour la garde JNI5/C25. javac sources modifiees et headers NativeProfile/NativeLibrary ;
+cibles rgn_java/rgn_java_abi_mismatch uniquement. Formatter/naming cible,
+Java format/tokens/imports. Arbres reutilises, pas de SDK/campagne/archive.
+
 <!-- Scope courant T172 P46 : selection et profil sous grant natif commun -->
 JniProfileSetupContract composition/contracts/ownership/resources/consumers :
 cinq categories Windows/Linux JDK25/-Xcheck:jni. Meme Input et resultats que

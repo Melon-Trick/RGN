@@ -33,7 +33,7 @@ import rgn.navigation.profile.NavigationProfile.RepairSettings;
 import rgn.navigation.profile.NavigationProfile.RepairSelection;
 import rgn.navigation.profile.NavigationProfile.RepairChoice;
 import rgn.internal.transport.profile.RepairLayerWire.Selection;
-import rgn.internal.transport.search.NavigationAlgorithmKey;
+import rgn.internal.navigation.AlgorithmKey;
 import rgn.navigation.profile.NavigationProfile.SetupLimits;
 import rgn.navigation.profile.ProfileComposition;
 import rgn.navigation.search.ProfileRouting;
@@ -253,9 +253,8 @@ final class NativeProfileBuilder implements NavigationProfile.Builder {
     public NativeProfileBuilder repair(RepairSelection value) {
         return change(() -> {
             Objects.requireNonNull(value);
-            var next =
-                new Selection(NavigationAlgorithmKey.of(value.key()), value.searchScratchBytes(),
-                              value.changedStates(), value.revision());
+            var next = new Selection(AlgorithmKey.of(value.key()), value.searchScratchBytes(),
+                                     value.changedStates(), value.revision());
             accountKey(profileRepair, next);
             profileRepair = next;
         });
@@ -264,9 +263,8 @@ final class NativeProfileBuilder implements NavigationProfile.Builder {
     public NativeProfileBuilder commonRepair(RepairSelection value) {
         return change(() -> {
             Objects.requireNonNull(value);
-            var next =
-                new Selection(NavigationAlgorithmKey.of(value.key()), value.searchScratchBytes(),
-                              value.changedStates(), value.revision());
+            var next = new Selection(AlgorithmKey.of(value.key()), value.searchScratchBytes(),
+                                     value.changedStates(), value.revision());
             accountKey(commonRepair, next);
             commonRepair = next;
         });
@@ -275,9 +273,8 @@ final class NativeProfileBuilder implements NavigationProfile.Builder {
     public NativeProfileBuilder commonRepair(RepairSettings value) {
         return change(() -> {
             Objects.requireNonNull(value);
-            var next =
-                new Selection(NavigationAlgorithmKey.of(value.strategy()),
-                              value.searchScratchBytes(), value.changedStates(), value.revision());
+            var next = new Selection(AlgorithmKey.of(value.strategy()), value.searchScratchBytes(),
+                                     value.changedStates(), value.revision());
             accountKey(commonRepair, next);
             commonRepair = next;
         });
