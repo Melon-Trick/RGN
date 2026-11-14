@@ -19452,3 +19452,56 @@ et tokens/imports/idempotence sur cinq fichiers ; steering.txt préservé.
 P46 et le global **17/22** restent ouverts : la vue complète, ses peers publics,
 les permis physiques, route/réparation régionale et métadonnées, profils/contextes/
 DSL et retrait C/FFM restent requis.
+
+<a id="jni-regional-guide"></a>
+## Guide régional JNI et origine de l'arrêt
+
+T172/P46, 14 novembre 2026, JNI16/C25.
+[Contrats, coûts et limites](architecture.md#jni-regional-guide). Le chemin FOUND
+est capturé une fois depuis la recherche native réelle ; aucune projection Java
+du chemin ou copie par fenêtre. Le plan conserve le but abstrait d'origine et
+le restitue seulement après règlement d'une interruption appliquée.
+
+**44/44 cellules ciblées passent**, 22 par OS Windows/Linux, JDK25/-Xcheck:jni,
+sans avertissement JNI :
+
+- JniRegionalPlanContract, cinq catégories composition/contracts/ownership/resources/
+  consumers : vrais parcours A*, ancre locale et port, capture avant FOUND ou depuis
+  source étrangère refusée, révisions obsolètes et mutation pendant load ;
+- fermeture du query puis du guide, scopes expirés, fermeture/checkOpen réentrants,
+  mauvais thread et conservation des causes ; destination authentique après arrêt,
+  puis après stage et fermeture du successeur, IDs uint64 conservés ;
+- caps exacts et un octet/crédit courts du guide, contrôle, lookup, PMR partagé et
+  work ; dépassements ignorés par le callback toujours refusés, sans nouveau grant ;
+- JniRawQueryContract composition/ownership/resources/failures/mutations ;
+  JniStaticExecutionContract composition/ownership/resources ; JniMovementSourceContract
+  ownership/resources ; JniPublicExecutionSnapshotsContract consumers ;
+  JniExecutionContract, JniSteeringExecutionContract et JniAvoidingExecutionContract
+  composition/ownership, pour le scope technique commun extrait sans changer son protocole.
+
+Mesures de cette fixture sur les deux OS x64 : chemin natif **96 octets** pour
+trois pas, contrôle du guide **432 octets**, contrôle du plan **1 712 octets**
+(1 688 auparavant). Pic PMR partagé des fenêtres **2 048 octets** sur quatre et
+douze passages. Le guide a sa propre résidence : ces compteurs ne sont ni leur
+somme, ni la mémoire VM/hôte, ni le RSS. Aucun gain CPU ou budget universel annoncé.
+
+Générateur controls : 13 projections, mutations de déclarations suivies,
+drift public/owners inconnus refusés, publication stable et retrait des seules
+sorties possédées ; vérification finale inputs/outputs réussie. Quatre gardes
+JNI16/15 passent dans les deux sens. Les bibliothèques effectives exportent
+capture/inspection/destruction du guide, openRoute et regionalStop ; les entrées
+provisoires retainRegionalValue et topologyBytesValue sont absentes.
+
+Deux compositions Gradle/jar passent via testJniRegionalPlanCompositionJava,
+compileJava/buildProduct/generateFfm exclus parce que leurs produits sont déjà
+construits. La dernière composition Linux est observée terminée avec BUILD
+SUCCESSFUL. Arbres/classes/objets/caches réutilisés ; seules cibles natives
+rgn_java/rgn_java_abi_mismatch, aucun SDK, archive brute ou campagne kernel/Studio/Paper.
+clang-format22.1.8 write/check : 732 fichiers, zéro écart final. Nommage ciblé
+sur sept TU : 92 fichiers couverts, 640 hors scope, zéro diagnostic et non-parsés
+du lot []. Java : formatage ciblé, tokens/imports/idempotence sur six fichiers
+possédés, plus les deux records générés. steering.txt préservé.
+
+Ce lot ferme le manque de provenance interne de regionalStop. Les consommateurs
+de route/réparation publique et la vue publique entière restent à raccorder ;
+profils/contextes/DSL et retrait C/FFM restent requis. P46 et **17/22** restent ouverts.

@@ -24,7 +24,7 @@ archivés dans [docs/build.md](docs/build.md) restent les dépendances qualifié
 La [configuration physique locale](docs/architecture.md#standalone-steering-configuration)
 et son [raccord JNI](docs/architecture.md#jni-standalone-steering) ne rendent pas
 les façades SteeringRecipe/SteeringProgram/SteeringPhase entièrement migrées.
-Garde actuelle JNI15/C25 ; classes et bibliothèques construites ensemble.
+Garde actuelle JNI16/C25 ; classes et bibliothèques construites ensemble.
 
 #### Prochaine action concrète
 
@@ -56,9 +56,11 @@ Réutiliser le [raccord régional réel](docs/architecture.md#jni-regional-plan)
 NativeRegionalWorld charge les sources hôtes et NativePlan possède résidence,
 frontière, stage et continuation ; les allocateurs transférés restent protégés.
 Raccorder ces opérations à la vue publique sans reconstruire leurs owners.
-regionalStop exige encore les métadonnées authentiques topologie/destination du
-propriétaire de route ; une fenêtre locale ne suffit pas à les fabriquer. Garder
-ce raccord et les consommateurs régionaux publics dans le périmètre de P46.
+Le [guide natif qualifié](docs/architecture.md#jni-regional-guide) fournit maintenant
+les métadonnées authentiques topologie/destination à regionalStop. Réutiliser sa
+capture unique depuis la vraie recherche et son arrêt appliqué, sans projection
+Java du chemin ni recopie par fenêtre. Les consommateurs de route/réparation
+régionale publics restent dans le périmètre de P46.
 Conserver les plafonds de chargement/agrégat, le budget cumulé et les captures.
 Puis raccorder les choix/phase/registres et profils consommateurs avec toutes
 leurs méthodes. Conserver captures de modèles/monde, causes et publication de
@@ -95,6 +97,19 @@ anciennes chaînes après le dernier usage. Ne pas réappliquer le stash ABI26,
 restaurer un ancien moteur ou promouvoir C25 comme contrat universel.
 
 #### Décisions, raisons, alternatives et limites
+
+Lot courant : réaliser la vue MovementExecution publique entière au-dessus des
+owners qualifiés, puis la consommer dans les façades de steering. Report/proposal/
+receipt/samples réutilisent ExecutionValues ; engagement/stopped réutilisent les
+captures publiques existantes ; l'évitement désigne les populations réelles et les
+peers publics leurs autorités effectives. Confronter les opérations régionales
+des plans, sessions et phases aux capacités effectives du kernel et de C25 ;
+aucun refus UNSUPPORTED ou terminal factice pour contourner une méthode absente.
+Préserver les limites et refus applicables ; une vue n'acquiert ni état d'autorité,
+ni grant, ni fermeture indépendante. Les consommateurs publics NavigationPlan et
+AvoidanceSnapshot doivent partager leurs vrais owners, pas un pointeur C25 ou une
+reconstruction depuis leurs valeurs. La fermeture des dépendances doit basculer
+fabriques et consommateurs ensemble. Sources Oracle/SWIG/ISO ci-dessous.
 
 Réutiliser le [raccord des peers appliqués et limites de conversion](docs/architecture.md#jni-applied-peer-conversion)
 pour composer les permis publics : extraire leurs propriétaires effectifs de la

@@ -1,12 +1,12 @@
 # RGN — refonte depuis zéro
 
-Le [raccord JNI des peers appliqués et quotas de conversion](docs/build.md#jni-applied-peer-conversion)
-emprunte les autorités réelles et conserve un grant distinct pour le permis.
-**34/34 cellules ciblées Windows/Linux**, quatre gardes et deux compositions
-Gradle passent sous JNI15/C25. Un peer attendant son reçu est refusé avant tout
-débit physique. Vue publique complète, peers publics, permis physiques,
-route/réparation régionale et métadonnées, profils/contextes/DSL et retrait C/FFM
-restent ouverts ; **global 17/22**.
+Le [guide régional natif et l'origine d'arrêt](docs/build.md#jni-regional-guide)
+conservent le chemin FOUND une seule fois et la destination abstraite authentique,
+sans recopie Java par fenêtre. **44/44 cellules ciblées Windows/Linux**, quatre
+gardes et deux compositions Gradle passent sous JNI16/C25. Les métadonnées internes
+sont raccordées ; vue publique complète, peers publics, permis physiques,
+route/réparation régionale publique, profils/contextes/DSL et retrait C/FFM restent
+ouverts ; **global 17/22**.
 
 RGN prépare un petit kernel C++ de navigation multi-agent : mouvements fournis
 par l’hôte, comportements naturels, configuration commune et par profil,

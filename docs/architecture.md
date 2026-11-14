@@ -12377,3 +12377,52 @@ un état ou changent le contrat des permis. Sources indépendantes relues :
 Le raccord de la vue publique complète, l'extraction des peers publics, les permis
 physiques et les métadonnées régionales restent à terminer dans P46 ; ce lot
 interne ne bascule pas une fabrique isolée et ne clôture pas le jalon.
+
+<a id="jni-regional-guide"></a>
+## Guide régional natif et destination d'arrêt authentique
+
+T172/P46, JNI16/C25, U05/U07/U08/U25. La vue publique d'exécution doit restituer
+la destination abstraite d'origine après un arrêt régional. Une ancre locale
+ne suffit pas : elle ne représente ni la topologie ni le but du parcours entier.
+NativeRegionalGuide capture donc une fois le chemin FOUND de la vraie recherche
+statique, sous le grant de celle-ci et des plafonds explicites de payload, contrôle
+et callbacks. L'identité exacte de la source Java est requise en plus de sa
+révision. Une query non résolue, une source étrangère ou une révision changée
+refuse la capture ; aucun état ou terminal n'est déduit d'une liste fournie par Java.
+
+Le guide possède son chemin PMR immuable, le rapport d'origine et les callbacks
+de topologie. Il ne conserve ni query, registre, graphe copié, ni nouveau grant.
+Pour N pas, capture O(N) en temps et mémoire native retenue ; la copie consomme
+le grant original. Chaque raffinement emprunte ensuite le même span en O(1),
+puis appelle resolveRegionalStep et le builder physique existants. Résolution,
+lookup et chargement consomment le même grant du plan. Cette borne O(1) exclut
+les calculs du kernel, callbacks et chargements : elle décrit seulement l'emprunt
+du chemin, sans promesse de raffinement complet en temps constant.
+
+NativeRegionalWorld réutilise son unique préparation pour fenêtre directe ou
+pas issu du guide. Il vérifie encore la révision après le chargement hôte avant
+publication. Le plan copie seulement deux scalaires authentiques, identité de
+topologie et état terminal, dans une option : +24 octets de contrôle sur les deux
+ABI x64 mesurées. regionalStop exige un arrêt réellement appliqué, pas une demande
+d'interruption. Stager un successeur ne remplace pas la destination d'origine.
+Le query peut fermer après capture et le guide après préparation ; ces fermetures
+n'invalident pas le plan. Une fenêtre directe garde l'absence réelle de destination.
+
+Le prêt de recherche reste privé et synchrone dans raw/detail/path.h ; raw ne
+dépend pas du régional. OwnerScope, extrait du dispatch d'exécution dans support,
+réutilise enter/leave et préserve l'exception pending pendant le cleanup. Aucune
+nouvelle table, autorité ou règle de fermeture. Les résultats de lookup sont
+générés depuis RegionalRouteAnchor/RegionalRouteLink par controls existant ;
+aucun inventaire de champs parallèle ni nouveau frontend.
+
+Alternatives écartées : recopier une liste Java par fenêtre, inventer un but
+depuis l'ancre, retenir tous les plans successifs ou emprunter un pointeur C25.
+Les limites PMR excluent VM, allocations hôtes, contrôles fixes et métadonnées
+d'allocateur ; aucun gain CPU ou borne RSS n'est revendiqué. La capture actuelle
+porte sur une recherche statique FOUND, pas sur une mutation incrémentale implicite.
+Sources indépendantes : [Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+(références, threads, exceptions), [SWIG Java](https://www.swig.org/Doc4.5/Java.html)
+(proxies et propriété), [ISO basic.life](https://eel.is/c++draft/basic.life)
+(durées de vie des objets et emprunts).
+[Qualification ciblée](build.md#jni-regional-guide). Vue publique complète,
+route/réparation publique, profils/contextes/DSL et retrait C/FFM restent dans P46.
