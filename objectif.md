@@ -180,12 +180,29 @@ public (création/dérivation/partage/inspection, requêtes et modèles) sur Nat
 avec ces BoundSelection comme inputs, puis les contextes/demandes/plans/sessions
 de la même fermeture. Réutiliser ses Settings/Overrides/Input/SetupLimits et
 conversions typées ; conserver les paramètres et politiques du DSL C++ existant.
-Déduire explicitement le coût de capture de sélection avant la construction du
-profil, sous les mêmes quotas de mémoire/collection et work : aucun budget
-par défaut ou renouvelé, aucune résolution Java. Vérifier aussi les captures
+Utiliser l'entrée native commune pour débiter la capture de sélection et la
+construction sous le même grant et les quotas explicites ; aucun budget par
+défaut ou renouvelé, aucune résolution Java. Vérifier aussi les captures
 de choix de steering et les registres du profil, sans un second propriétaire.
 Les fabriques restent liées à leurs derniers consumers avant bascule atomique
 et retrait effectif C/FFM. Ne pas clore P46 sur cette façade.
+
+L'[entrée de profil avec setup et grant natif commun](docs/architecture.md#jni-profile-setup-grant)
+est qualifiée. Le convertisseur captureSelection est commun à NativeSelection
+et au constructeur NativeProfile ; utiliser cette surcharge pour le builder
+public afin de ne plus gérer deux grants ou un peer intermédiaire en Java.
+Les caps de snapshot sont explicites et les métriques sont celles des vrais
+propriétaires. La capture séparée reste requise par ses consommateurs actuels.
+
+Prochaine action concrète : confronter NativeProfile.Input/Settings/Overrides
+aux déclarations publiques du builder (ProfileComposition.Settings,
+NavigationSections, choix steering et sélections), puis raccorder leur traduction
+typée et leurs rapports sans recréer la résolution en Java. Préserver tous les
+terminaux de NavigationProfile (requêtes, plans/sessions et steering) dans la
+fermeture de migration ; aucune méthode factice ou capacité retirée pour faciliter
+la bascule. Les contextes et leurs registres doivent recevoir le même profil JNI.
+Ne pas présenter l'entrée de création seule comme une façade publique complète ;
+fabriques/DSL et retrait C/FFM restent les critères entiers de P46.
 
 Avant exécution, fixer les commandes et régressions directes exactes dans
 tools/test/DEVELOPMENT.md. Vrai produit rgn_java, Windows/Linux JDK25/-Xcheck:jni,

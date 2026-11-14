@@ -11485,3 +11485,59 @@ Sources primaires indépendantes :
 nécessitent des politiques, sans inférence du domaine),
 [ISO C++ PMR](https://eel.is/c++draft/mem.res) (ressource et durée de vie).
 Elles motivent les mécanismes ; les preuves RGN restent les tests ciblés ci-dessous.
+
+<a id="jni-profile-setup-grant"></a>
+## Entrée de profil et sélection sous un grant natif commun — P46
+
+Contexte U03/U04/U07/U14/U25, commit bdceada1a. L'interface NavigationProfile
+inclut profils/requêtes, plans/sessions Ground/Volume/mixte et préparation du
+steering ; une façade limitée à create/read ne peut pas la remplacer honnêtement.
+Le raccord de dépendances ajoute donc une entrée typée au propriétaire existant :
+NativeProfile.create(Input, BoundSelection, maximumSelectionBytes, SetupLimits).
+Aucune nouvelle interface de profil, peer de transport ou autorité concurrente.
+
+Le convertisseur captureSelection est extrait du chemin NativeSelection actuel,
+dans la même famille C++. Les deux entrées réutilisent clés/patches/durées,
+DefinitionReader, la capture kernel et leurs refus. L'entrée de profil lit les
+données immuables et le catalogue partagé de BoundSelection sous le Call commun.
+readPeer vérifie le vrai NativeCatalogue (rôle/thread/état) avant utilisation.
+Input.selection et le setup sont mutuellement exclusifs. Les modèles, callbacks
+et choix de steering conservent leurs vrais propriétaires C++.
+
+Une seule instance WorkBudget couvre la capture de sélection, la conversion des
+réglages, capture/staging/résolution de profil. La même QuotaResource temporaire
+couvre les conversions, sans reset. maximumSelectionBytes est une limite explicite
+du snapshot C++ ; les comptes/clé/durées agrégés viennent de SetupLimits.capture.
+Les autres caps de capture, staging, tables et handle restent ceux de SetupLimits.
+Le snapshot brut existe seulement comme valeur C++ pendant la construction :
+aucun SelectionPeer Java n'est créé pour le passer à l'appel suivant.
+L'entrée historique depuis un NativeSelection déjà capturé reste nécessaire ;
+elle emprunte le même constructeur et conserve l'ordre de ses lectures/captures.
+
+Report.statistics.work est le total réellement débité de l'opération, et
+conversionPeakBytes le pic réellement observé de la ressource commune. Les
+sous-compteurs capture/staging/tables restent ceux de leurs phases natives
+existantes ; ce lot n'ajoute pas un compteur public distinct de snapshot brut.
+Les caps locaux ne promettent pas une limite RSS ni une somme des versions
+préexistantes. Les modèles hôtes, VM, contrôles d'allocateur et données partagées
+restent exclus. Le travail de conversion est O(M+K+D), scratch O(M+K+D), pour
+M inputs, K octets et D durées ; les coûts des phases kernel s'ajoutent à ce même
+grant. Aucun gain CPU/RSS mesuré n'est déduit de ce raccord.
+
+Cette entrée remplace, pour le futur builder public, la déduction Java en deux
+appels par un débit natif commun. La capture explicite de snapshot reste utile
+pour ses vrais consommateurs. Alternatives écartées : deux grants renouvelés,
+second parser, second protocole de peer, résolution Java ou méthodes publiques
+UnsupportedOperation pour annoncer une parité inexistante. JNI4/C25 restent
+additifs ; classes et bibliothèque sont construites ensemble.
+Limites : traduction des configurations/builders publics, profils/contextes,
+plans/sessions/steering et retrait final C/FFM restent dans P46.
+[Qualification ciblée](build.md#jni-profile-setup-grant).
+
+Sources primaires indépendantes relues :
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+(références, threads, erreurs),
+[ISO C++ PMR](https://eel.is/c++draft/mem.res) (ressources et durées de vie),
+[SWIG Java](https://www.swig.org/Doc4.3/Java.html) (politiques de marshalling et
+ownership explicites). Ces références motivent les mécanismes ; le résultat RGN
+est éprouvé par ses propres tests ci-dessous.

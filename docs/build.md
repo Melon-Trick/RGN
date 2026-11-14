@@ -18523,3 +18523,48 @@ Six fichiers Java passent format/tokens/imports/idempotence. JNI4/C25 restent
 la garde courante ; aucun SDK ancien ne reçoit une promesse des nouveaux exports.
 P46 et global **17/22** restent ouverts : profils publics/contextes puis fabriques
 et DSL doivent encore consommer cette même chaîne avant retrait C/FFM.
+
+<a id="jni-profile-setup-grant"></a>
+## Profil depuis le setup public, grant C++ partagé — P46
+
+Commit bdceada1a, 14 novembre 2026.
+[Contrat et limites](architecture.md#jni-profile-setup-grant).
+**34/34 exécutions ciblées**, 17 par OS Windows/Linux JDK25,
+--enable-native-access=ALL-UNNAMED et -Xcheck:jni :
+
+| Fixture | Catégories par OS |
+| --- | --- |
+| JniProfileSetupContract | composition/contracts/ownership/resources/consumers : 5 |
+| JniSelectionContract | composition/contracts/ownership/resources/consumers : 5 |
+| JniProfileContract | composition/contracts/ownership/resources/consumers : 5 |
+| JniPublicCatalogueContract | resources/consumers : 2 |
+
+Le nouveau banc compare Info/provenance et le partage aux mêmes inputs capturés
+explicitement puis passés au constructeur antérieur. Les crédits intégrés sont
+exactement la somme des deux phases, et le pic de conversion est le maximum de
+leurs pics lorsque leur scratch ne se chevauche pas. Bornes : crédit cumulé et
+scratch exacts/un court/zéro, snapshot sélection exact/un octet court/zéro,
+comptes agrégés refusés avant allocation des lignes. Un grant suffisant pour
+chaque phase isolée mais inférieur à leur somme refuse WORK_LIMIT : aucun reset.
+
+Contrats/scopes : double source de sélection, null, quota négatif et clé inconnue
+refusés ; source d'origine préservée, mauvais thread, setup fermé et réentrance
+refusés par les vrais mécanismes communs. Les profils survivent à la fermeture
+catalogue/setup. Un modèle Hosted prépare et échantillonne physiquement après
+ces fermetures ; son close racine reste refusé sous capture. Un choix réel de
+steering est conservé et recapturé après fermeture de sa source. Ces cas ne
+qualifient ni une admission de mouvement ni une façade publique entière.
+
+Validation : javac des trois classes Java modifiées/nouvelles vers main et
+bindingContract Windows/Linux existants, -h NativeProfile seulement ; cible
+CMake rgn_java --parallel 2 sur chaque OS, aucun autre exécutable. La catégorie
+resources est enrichie puis rejouée pour la frontière selectionBytes exacte ;
+les replays/compilations ne gonflent pas le total. Pas de SDK, profil, rapports
+bruts ou copies de kernel. JNI4/C25 additifs, sorties dérivées non modifiées.
+
+Formatter C++ 22.1.8 write/check : 713 fichiers possédés, trois formatés puis zéro
+restant. Nommage Linux sur selection.cpp/profile.cpp : 3/3 fichiers modifiés
+parsés, zéro non parsé/diagnostic ; 48 fichiers couverts et 665 hors scope.
+Les trois fichiers Java passent format/tokens/imports/idempotence. Ce résultat
+ne qualifie pas les fichiers/branches exclus. P46 et global **17/22** restent
+ouverts ; le constructeur est une dépendance de leur raccord complet.

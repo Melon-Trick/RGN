@@ -79,7 +79,10 @@ Les [lectures/captures catalogue bornées](docs/build.md#jni-catalogue-projectio
 passent 28/28 exécutions ciblées Windows/Linux, avec garde courante JNI4/C25.
 Les [façades catalogue/sélection JNI](docs/build.md#jni-public-catalogue-adapter)
 passent 36/36 exécutions ciblées avec profils et préparation physique ; les
-profils publics/contextes puis fabriques et DSL restent à raccorder.
+profils publics/contextes puis fabriques et DSL restent à raccorder. L'[entrée de profil
+avec grant natif commun](docs/build.md#jni-profile-setup-grant) passe 34/34
+exécutions ciblées ; elle réutilise le convertisseur de sélection sans peer
+intermédiaire, avant le raccord complet des builders et terminaux publics.
 La parité complète et le retrait
 FFM/C restent requis ; aucun point global clos par cette étude.
 
