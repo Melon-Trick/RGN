@@ -39,9 +39,6 @@ public final class NativeSearchQuery implements SearchQuery {
         this.request = request;
         this.lifetime = lifetime;
     }
-    public static Build open(SearchSpace host, Request request) {
-        return open(host, request, null);
-    }
     static Build open(SearchSpace host, Request request, NativeSearchRegistry.Borrow selected) {
         var lifetime = Arena.ofConfined();
         var result = new NativeSearchQuery(request, lifetime);

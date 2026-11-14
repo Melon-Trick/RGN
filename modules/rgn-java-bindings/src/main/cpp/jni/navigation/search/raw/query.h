@@ -14,9 +14,10 @@ struct Controls {
     std::size_t peerBytes, staticSourceBytes, graphBytes, grantBytes;
 };
 Controls controls() noexcept;
+bool ownerCallActive() noexcept;
 struct Metrics {
     std::uint64_t grantWork;
-    std::size_t outputPeakBytes, controlBytes;
+    std::size_t outputPeakBytes, controlBytes, wireBytes;
 };
 struct StaticReport {
     rgn_java::jni::navigation::factory::OperationStatus status;

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
 #include "navigation.h"
+#include "../support/owner_call.h"
 #include <rgn/movement/movement_builder.h>
 #include <rgn/navigation/navigation.h>
 #include <rgn/navigation/regional_route.h>
@@ -72,17 +73,7 @@ struct NavigationOpenOptions {
 
 std::shared_ptr<const rgn::MovementPoseSampler> followingPoseSampler(NavigationOpenOptions);
 
-class CallGuard {
-public:
-    CallGuard() noexcept;
-    ~CallGuard();
-    CallGuard(const CallGuard&) = delete;
-    CallGuard& operator=(const CallGuard&) = delete;
-    static bool busy() noexcept;
-
-private:
-    bool previous_;
-};
+using CallGuard = support::OwnerCallGuard;
 
 RgnStatus access(const RgnPlan* plan) noexcept;
 rgn::SourceRevision revision(RgnRevision value) noexcept;

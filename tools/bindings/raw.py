@@ -22,7 +22,7 @@ TARGETS={
  'rgn::IncrementalSearchReport':PREFIX+'/RawValues$Incremental',
  **{CPP+name:PREFIX+'/RawValues$'+name for name in ('Limits','Controls','Metrics','StaticReport','IncrementalReport','Operation')}
 }
-EXPORTS=frozenset(('controls','openStatic','openIncremental','staticQuery','incrementalQuery','copyStatic','copyIncremental','mutate','failure','destroy','offerTransition','offerArc'))
+EXPORTS=frozenset(('controls','ownerCallActive','openStatic','openIncremental','staticQuery','incrementalQuery','copyStatic','copyIncremental','mutate','failure','destroy','offerTransition','offerArc'))
 
 
 def inputs():

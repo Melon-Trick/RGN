@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
 #include "global_reference.h"
+#include "../../support/owner_call.h"
 #include <jni.h>
 #include <exception>
 #include <new>
@@ -52,6 +53,7 @@ public:
     void rethrow() noexcept;
 
 private:
+    support::OwnerCallGuard ownerCall_;
     JNIEnv& env_;
     std::optional<GlobalReference> cause_;
     bool referenceFailure_{};
@@ -86,7 +88,7 @@ Result exceptionBoundary(JNIEnv& env, Call* call, Function&& operation) noexcept
 // Owner operations may not start another owner operation from a callback.
 template <class Result, class Function>
 Result invoke(JNIEnv& env, Function&& operation) noexcept {
-    if (Call::current()) {
+    if (support::OwnerCallGuard::busy()) {
         raise(env, "java/lang/IllegalStateException", "Reentrant native owner operation");
         return {};
     }

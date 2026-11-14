@@ -18045,3 +18045,44 @@ rapport brut supplémentaire conservé. steering.txt utilisateur reste intact.
 
 API interne qualifiée. Les façades/DSL publics et leurs autres consumers restent
 à basculer avant retrait C/FFM. P46, l'objectif complet et **17/22** restent ouverts.
+
+<a id="jni-public-static-query"></a>
+## SearchQuery publique raccordée à JNI
+
+14 novembre 2026, T172/P46. [Décisions et limites](architecture.md#jni-public-static-query).
+Le vrai rgn_java passe **30/30 catégories ciblées Windows/Linux**, JDK25 avec
+`--enable-native-access=ALL-UNNAMED -Xcheck:jni` :
+
+- SearchQueryContract : search/contracts/resources/ownership/publication ;
+  backend JNI effectif, quotas et métriques natives, scopes/sink expirants,
+  énumération complète, uint64, causes, copies atomiques et diagnostics purs.
+- SearchRegistryContract : composition/contracts/resources/ownership/publication ;
+  régression directe des factories FFM encore consommées, dont ouverture JNI
+  refusée dans leur callback et valeur JNI pure Vec3 autorisée.
+- JniRawQueryContract : composition/ownership/resources/failures/mutations ;
+  régression du propriétaire partagé, registres custom et sessions réparables.
+
+Le test croisé FFM vers JNI échouait avant extraction du garde commun ; il passe
+après, ainsi que JNI vers FFM et les appels normaux suivants. Le dernier changement
+Java de cache diagnostic rejoue les cinq catégories publiques sur Windows ;
+Linux passe les quinze catégories avec cet état final. Les répétitions ne
+gonflent pas le nombre. JniCompatibilityContract passe sur les deux OS : JNI3/C25
+courants acceptés, ancienne génération JNI refusée avant C ABI.
+
+Les commandes du lot raw précédent sont réutilisées, avec javac ciblé sur les
+façades/tests modifiés et sorties raw, `javac -h` sur RawJni seulement, puis
+`cmake --build .../native/{OS} --target rgn_java --parallel 2`. Le header commun
+impose 149/148 étapes Windows/Linux de recompilation/liaison du binding ; aucune
+campagne kernel/Studio ni copie SDK. La vérification finale Linux ne reconstruit
+rien. Les quatre tâches verifyGeneratedRaw/Search/Incremental/Changes passent
+Windows/Linux en mode offline ; sources search/incremental identiques, seuls
+leurs manifestes suivent l'empreinte de SearchQuery.java. Changes reste inchangé.
+Le garde du producteur raw passe, avec propagation du champ wireBytes.
+
+Formatter C++ épinglé write/check : 709 fichiers possédés, aucun restant à
+formater. Naming ciblé avec les bases existantes : quatre TU, sept fichiers C++
+modifiés parsés, aucun modifié non parsé, zéro diagnostic ; 64 fichiers couverts,
+645 hors scope, sans audit global/branches Windows. Java : formatage épinglé,
+tokens/imports/idempotence. Objets/classes/outils réutilisés, aucune archive brute.
+P46 et **17/22** restent ouverts : cette entrée builtin n'est pas le retrait
+des registres, contextes et DSL C/FFM encore consommés.

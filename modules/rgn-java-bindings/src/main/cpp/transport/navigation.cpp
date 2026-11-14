@@ -379,21 +379,6 @@ MovementBodyCheck HostWorld::validate(const MovementCandidate& candidate,
     }
 }
 
-namespace {
-thread_local bool active{};
-}
-CallGuard::CallGuard() noexcept : previous_(active) {
-    active = true;
-}
-CallGuard::~CallGuard() {
-    // O(1) time/storage per scope; nested native services retain the enclosing
-    // downcall's callback protection. No allocation or counter overflow.
-    active = previous_;
-}
-bool CallGuard::busy() noexcept {
-    return active;
-}
-
 RgnStatus access(const RgnPlan* plan) noexcept {
     if (CallGuard::busy())
         return rgnReentrant;

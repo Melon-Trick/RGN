@@ -28,7 +28,7 @@ def main():
   assert 'failedConversion(static_cast<std::uint64_t>(jarg1))' in model.maps()
   assert 'RawCallbacks' in model.methods() and 'graphRevision' in model.methods() and 'RawNative.offerArc' in model.callbacks()
   print('Real host/source contracts, structured values and contained conversion policies: passed')
-  marker='    std::size_t outputPeakBytes, controlBytes;'
+  marker='    std::size_t outputPeakBytes, controlBytes, wireBytes;'
   assert marker in baseline
   header.write_text(baseline.replace(marker,marker+'\n    std::uint64_t auditTag;',1),encoding='utf-8',newline='\n')
   changed=raw.Projection(frontend)

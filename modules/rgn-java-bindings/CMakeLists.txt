@@ -52,6 +52,7 @@ endif()
 # One implementation of JNI ownership/scopes. The private archive also lets
 # opt-in generation benches consume the built support without source copies.
 add_library(rgn_java_support STATIC
+    src/main/cpp/support/owner_call.cpp
     src/main/cpp/jni/support/call.cpp src/main/cpp/jni/support/global_reference.cpp
     src/main/cpp/jni/support/query_context.cpp)
 target_link_libraries(rgn_java_support PUBLIC RGN::Kernel)

@@ -1,3 +1,27 @@
+<!-- Scope qualifie T172 P46 : facade publique SearchQuery vers JNI -->
+SearchQueryContract existant, cinq categories search/contracts/resources/ownership/
+publication, Windows/Linux JDK25/-Xcheck:jni, vrai rgn_java ; enrichir assertions
+sur backend reel et metriques, conserver les attentes de securite et publication.
+Le garde natif commun est extrait apres echec verifie FFM->JNI ; ajouter la
+regression inverse JNI->FFM aux ownership publics. Valeurs pures/scopes et retour
+a la progression normale couverts. Le header commun impose la recompilation des
+TU dependants, mais seule la cible rgn_java est demandee ; pas de tests globaux.
+Regressions directes : JniRawQueryContract cinq categories et SearchRegistryContract
+cinq categories (custom FFM encore consomme), par OS. Aucun test global/SDK/Studio.
+Generer raw/search/incremental explicitement apres modification de l'input public
+SearchQuery.java ; outputs search/incremental doivent rester identiques hors
+manifestes. Changes reste inchange. Verifier producteurs affectes si leurs
+emissions changent, sinon raw derive seulement. Gradle/CMake verifiers 4 familles.
+Javac -cp/-d sources Java modifiees + sorties raw ; javac -h seulement RawJni
+nouvelle declaration. CMake --target rgn_java --parallel 2, liaison avant JVM.
+Pas de compileJava global, buildNative, regenerateFfm ou campagne kernel.
+Formatter write/check, naming TU raw modifies/CDB existante, Java format/tokens/
+imports/idempotence ; stages/naming temporaires retires apres controle canonique.
+
+30/30 categories passent Windows/Linux, plus compatibilite, quatre verifiers,
+producteur raw et style/nommage cibles ; docs/build.md#jni-public-static-query.
+Le raccord des autres facades, registres/contextes et le retrait C/FFM restent ouverts.
+
 <!-- Scope qualifie T172 P46 : queries JNI brutes et sources hotes -->
 Nouveau JniRawQueryContract : cinq categories composition/ownership/resources/
 failures/mutations, Windows puis Linux JDK25/-Xcheck:jni ; vrai rgn_java seul.

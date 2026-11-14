@@ -27,6 +27,8 @@ final class RawNative {
 
     public static RawValues.Controls controls() { return RawJni.controls(); }
 
+    public static boolean ownerCallActive() { return RawJni.ownerCallActive(); }
+
     public static NativeRawQuery.StaticBuild openStatic(Object registries, Object source,
                                                         String key, long initial,
                                                         SearchQuery.Limits arg4,

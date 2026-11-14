@@ -30,6 +30,14 @@ public final class NativeRawQuery extends NativeOwner {
     private Optional<Throwable> closedFailure = Optional.empty();
     private NativeRawQuery(long handle) { super(handle); }
     public static RawValues.Controls controls() { return RawNative.controls(); }
+    public static boolean ownerCallActive() { return RawNative.ownerCallActive(); }
+    public static StaticBuild openStatic(SearchSpace source, String key, long initial,
+                                         SearchQuery.Limits limits, RawValues.Limits transport) {
+        return RawNative.openStatic(
+            null, Objects.requireNonNull(source), Objects.requireNonNull(key), initial,
+            Objects.requireNonNull(limits), Objects.requireNonNull(transport));
+    }
+
     public static StaticBuild openStatic(NativeRegistries registries, SearchSpace source,
                                          String key, long initial, SearchQuery.Limits limits,
                                          RawValues.Limits transport) {

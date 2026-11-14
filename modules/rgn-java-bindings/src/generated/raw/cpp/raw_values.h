@@ -914,7 +914,8 @@ struct Codec<rgn_java::jni::navigation::raw::Metrics> {
         Record input(env, value);
         return {countValue<std::uint64_t>(input.wide("grantWork")),
                 countValue<std::size_t>(input.wide("outputPeakBytes")),
-                countValue<std::size_t>(input.wide("controlBytes"))};
+                countValue<std::size_t>(input.wide("controlBytes")),
+                countValue<std::size_t>(input.wide("wireBytes"))};
     }
     static jobject copy(JNIEnv& env, const rgn_java::jni::navigation::raw::Metrics& value) {
         LocalFrame frame(env, 64);
@@ -922,12 +923,14 @@ struct Codec<rgn_java::jni::navigation::raw::Metrics> {
         auto field0 = countValue(value.grantWork);
         auto field1 = countValue(value.outputPeakBytes);
         auto field2 = countValue(value.controlBytes);
+        auto field3 = countValue(value.wireBytes);
         return frame.pop(construct(env,
                                    "rgn/internal/jni/navigation/search/RawValues$Metrics",
-                                   "(JJJ)V",
+                                   "(JJJJ)V",
                                    field0,
                                    field1,
-                                   field2));
+                                   field2,
+                                   field3));
     }
 };
 template <>

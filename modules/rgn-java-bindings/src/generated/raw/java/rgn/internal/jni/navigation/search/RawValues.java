@@ -31,7 +31,7 @@ public final class RawValues {
         Controls(long peerBytes, long staticSourceBytes, long graphBytes, long grantBytes) {
         public Controls {}
     }
-    public record Metrics(long grantWork, long outputPeakBytes, long controlBytes) {
+    public record Metrics(long grantWork, long outputPeakBytes, long controlBytes, long wireBytes) {
         public Metrics {}
     }
     public record

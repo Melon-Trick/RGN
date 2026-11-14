@@ -10059,6 +10059,27 @@ constitue pas à lui seul un backend Rust. L'autorité C++ de RGN doit être con
 <a id="rfui-binding-review"></a>
 ### Ce que reprendre de RFUI
 
+Relecture locale du 14 novembre 2026 au commit
+`eef0fac2b5bb40e2d7b7713201fa2e259ef5d116` : `bindings/README.md`,
+`gradle/java-native.gradle`, `bindings/java/build.gradle`,
+`scripts/native/portable-jni.py` et `NativeArithmeticBinding.java`.
+RFUI sépare effectivement produit natif, binding et composition applicative.
+`generateNativeSources` découvre les méthodes native Java, appelle gdx-jnigen,
+puis `preparePortableNative` applique les gardes communs ; la publication retire
+les unités devenues orphelines. Le générateur est une dépendance d'outil seulement.
+Cette inspection ne qualifie pas son runtime et ne modifie pas RFUI.
+
+Le point à reprendre est la propriété claire des couches et des conversions,
+pas une copie de son entrée Java/C++ : `NativeArithmeticBinding` contient encore
+une déclaration Java et un fragment C++ maintenus. Cette méthode génère le JNI,
+pas une API Rust depuis le C++. RGN garde donc ses déclarations natives comme
+autorité ; lecteurs de déclarations et politiques réutilisables restent distincts
+des détails JVM. Ajouter un langage demandera son backend et sa qualification,
+sans reprendre les références JNI ni recopier la logique du transport Java.
+Les sources gdx-jnigen, Clang et SWIG ci-dessous motivent cette distinction.
+Ni un nouveau classement de dossiers ni une génération partielle ne clôturent
+le retrait des anciens consommateurs C/FFM.
+
 Relecture de l'arbre local RFUI le 13 novembre 2026, à la demande de l'utilisateur :
 bindings/README.md, bindings/java/CMakeLists.txt, gradle/java-modules.json,
 gradle/java-native.gradle, scripts/native/portable-jni.py et
@@ -10926,3 +10947,44 @@ restent l'autorité algorithmique. Les sources motivent l'adaptation ; seuls les
 tests ciblés ci-dessous étayent le code RGN, sans prouver un solveur hôte arbitraire.
 [Résultats et commandes](build.md#jni-raw-queries). Façades/DSL publics et retrait
 C/FFM restent requis ; ce lot ne livre pas un SDK JNI complet.
+
+<a id="jni-public-static-query"></a>
+## Première entrée publique de recherche vers JNI
+
+14 novembre 2026, T172/P46, U03/U04/U05/U07/U14/U25. SearchQuery.open utilise
+maintenant BoundSearchQuery et l'unique NativeRawQuery ; la façade adapte les
+valeurs et exceptions publiques, sans solveur, handle ou grant supplémentaire.
+La sélection builtin construit le vrai registre natif local pendant create.
+Les contrôles fixes viennent de controls(), les caps variables de Request ;
+aucun singleton, budget comportemental ajouté ou retry. L'ancien overload FFM
+à deux arguments est supprimé. Celui des registres custom reste consommé.
+
+Les métriques de wire viennent des records logiques et payloads réellement
+visités/bornés en C++, pas d'un layout C simulé ni de la mémoire des objets JVM.
+Le diagnostic Java garde une copie de la première cause pour son getter pur,
+y compris pendant un callback et après fermeture ; il ne réentre pas l'owner.
+Publication complète, copies atomiques, crédits cumulatifs et confinement restent
+ceux du propriétaire existant.
+
+Une régression ajoutée a montré qu'un callback FFM pouvait ouvrir une query JNI :
+les deux gardes indépendants ne voyaient pas l'appel englobant. Le mécanisme
+bool/TLS/RAII de CallGuard est extrait dans support/owner_call ; l'ancien nom
+devient un alias et Call JNI possède le même scope. Le support ne dépend ni
+de JNI ni de C25. NativeOwner et le protocole de première cause ne changent pas.
+Les deux directions refusent maintenant la réentrance ; les valeurs pures,
+scopes et appels normaux après refus restent autorisés. Coût commenté à
+l'implémentation : O(1) par frontière/TLS, O(D) de pile pour D scopes imbriqués,
+sans allocation ; coûts VM, hôte et algorithmes exclus.
+
+Sources indépendantes : [ISO TLS](https://eel.is/c++draft/basic.stc.thread),
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[SWIG Java](https://www.swig.org/Doc4.5/Java.html).
+Le contrat non réentrant appartient à RGN. Alternatives écartées : garde Java
+concurrent, dépendance JNI vers plan.h/C25, détection par texte d'exception,
+second root de registre ou adaptation recopiée. Cette correction rend la
+coexistence transitoire cohérente ; elle ne pérennise pas l'ancien transport.
+
+SearchRegistry/IncrementalRegistry, IncrementalQuery, SearchChanges et leurs
+consommateurs publics de contexte/DSL restent à basculer ensemble avant retrait
+C/FFM. Aucun SDK complet ni progrès du compteur global n'est annoncé.
+[Qualification ciblée](build.md#jni-public-static-query).

@@ -319,6 +319,23 @@ SWIGEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_search_RawJni_contro
 }
 
 
+SWIGEXPORT jboolean JNICALL Java_rgn_internal_jni_navigation_search_RawJni_ownerCallActive(JNIEnv *jenv, jclass jcls) {
+  jboolean jresult = 0 ;
+  bool result;
+
+  (void)jenv;
+  (void)jcls;
+  {
+    const bool completed=rgn_java::jni::invokeValue<bool>(*jenv,[&]{
+      result = (bool)rgn_java::jni::navigation::raw::ownerCallActive(); return true;
+    });
+    if(!completed || jenv->ExceptionCheck())return 0;
+  }
+  jresult = (jboolean)result;
+  return jresult;
+}
+
+
 SWIGEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_search_RawJni_openStatic(JNIEnv *jenv, jclass jcls, jobject jarg2, jobject jarg3, jstring jarg4, jlong jarg5, jobject jarg6, jobject jarg7) {
   jobject jresult = 0 ;
   JNIEnv *arg1 = 0 ;

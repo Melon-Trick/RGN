@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalLong;
-import rgn.internal.runtime.search.NativeSearchQuery;
+import rgn.internal.jni.navigation.search.BoundSearchQuery;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -14,9 +14,21 @@ import rgn.support.Status;
  * Source and callbacks remain reachable until native destruction succeeds. */
 public interface SearchQuery extends AutoCloseable {
     enum Phase {
-        IN_PROGRESS, FOUND, NO_PATH, WORK_LIMIT, MEMORY_LIMIT, STATE_LIMIT, FRONTIER_LIMIT,
-        MISSING_DATA, STALE, UNSUPPORTED, INVALID_SOURCE, CANCELLED, ALLOCATION_FAILURE,
-        CALLBACK_FAILURE, NUMERIC_RANGE
+        IN_PROGRESS,
+        FOUND,
+        NO_PATH,
+        WORK_LIMIT,
+        MEMORY_LIMIT,
+        STATE_LIMIT,
+        FRONTIER_LIMIT,
+        MISSING_DATA,
+        STALE,
+        UNSUPPORTED,
+        INVALID_SOURCE,
+        CANCELLED,
+        ALLOCATION_FAILURE,
+        CALLBACK_FAILURE,
+        NUMERIC_RANGE
     }
     record Limits(long maximumStates, long maximumQueuedEntries, long maximumBytes) {
         public Limits {
@@ -24,9 +36,10 @@ public interface SearchQuery extends AutoCloseable {
                 throw new IllegalArgumentException("Negative search limits");
         }
     }
-    /** Logical wire allocation and evaluation/expansion visited-layout bytes, excluding VM objects,
+    /** Logical binding records/key/output payload and callback visited bytes, excluding VM objects,
      * stubs, allocator metadata, host work and native search/staging. No RSS claim.
-     * Constant revision metadata storage is charged to setup wire, not per evaluation.
+     * JNI record sizes belong to the native projection, not a former C ABI layout.
+     * Fixed native controls are reported separately; callback scratch is also capped.
      * maximumPathSteps bounds Java list elements, separately from native states. */
     record TransportLimits(long maximumWireBytes, long maximumCallbackBytes, int maximumPathSteps) {
         public TransportLimits {
@@ -34,8 +47,8 @@ public interface SearchQuery extends AutoCloseable {
                 throw new IllegalArgumentException("Negative search transport limits");
         }
     }
-    record Request(String strategy, long initial, long work, Limits limits,
-                   long maximumKeyBytes, long maximumOutputBytes, TransportLimits transport) {
+    record Request(String strategy, long initial, long work, Limits limits, long maximumKeyBytes,
+                   long maximumOutputBytes, TransportLimits transport) {
         public Request {
             Objects.requireNonNull(strategy);
             Objects.requireNonNull(limits);
@@ -44,8 +57,9 @@ public interface SearchQuery extends AutoCloseable {
                 throw new IllegalArgumentException("Negative search grant");
         }
     }
-    record Statistics(long work, long sourceCalls, long expansions, long generated, long staleEntries,
-                      long states, long queued, long residentBytes, long peakBytes, long controlBytes) {}
+    record Statistics(long work, long sourceCalls, long expansions, long generated,
+                      long staleEntries, long states, long queued, long residentBytes,
+                      long peakBytes, long controlBytes) {}
     /** status describes this operation; phase is the native query snapshot.
      * A Java refusal before entry preserves the previous native phase and counters. */
     record Report(Status status, Revision revision, Phase phase, long pathSize, double cost,
@@ -66,7 +80,8 @@ public interface SearchQuery extends AutoCloseable {
     }
     /** Selects the existing integrated registry. Unknown keys refuse without fallback. */
     static Build open(SearchSpace source, Request request) {
-        return NativeSearchQuery.open(Objects.requireNonNull(source), Objects.requireNonNull(request));
+        return BoundSearchQuery.open(Objects.requireNonNull(source),
+                                     Objects.requireNonNull(request));
     }
     Report read();
     /** Slices expansions, not callback wall time. Uses the original cumulative grant. */

@@ -18,6 +18,7 @@ import rgn.navigation.search.RevisableSearchGraph;
 
 final class RawJni {
     public final static native RawValues.Controls controls();
+    public final static native boolean ownerCallActive();
     public final static native NativeRawQuery.StaticBuild openStatic(Object jarg2, Object jarg3,
                                                                      String jarg4, long jarg5,
                                                                      SearchQuery.Limits jarg6,

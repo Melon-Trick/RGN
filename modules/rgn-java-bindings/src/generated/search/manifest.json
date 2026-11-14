@@ -17,7 +17,7 @@
     "modules/rgn-kernel/include/rgn/support/source_revision.h": "09e8cba6209b9a17b7368eba8aa064e2f86cc8e36834ea457154ebba22505e26",
     "modules/rgn-java-bindings/src/main/java/rgn/support/Revision.java": "7b628801ad4d7f0ae995786d60f6816eb8b8ff864ee7eb35fcf6ad1ccc73ebbe",
     "modules/rgn-java-bindings/src/main/java/rgn/support/Status.java": "5d290a12a6c89d9405830768e417afd64bcc66192ef89d360d72614f9f622233",
-    "modules/rgn-java-bindings/src/main/java/rgn/navigation/search/SearchQuery.java": "8950feb9c968af3dabcf75ac28e16db6c6fb4054e90600af40dbcbf0340684f0",
+    "modules/rgn-java-bindings/src/main/java/rgn/navigation/search/SearchQuery.java": "69fabc84c5a9f0ed53e65d0c64ff4e436bb807d2c0543ee04de38449d9716efb",
     "modules/rgn-java-bindings/src/main/java/rgn/navigation/search/SearchRegistry.java": "0e044ff3195370be0339915fb8708e5d150d5422b241689636864fcb41049476",
     "modules/rgn-java-bindings/src/main/java/rgn/navigation/search/SearchSpace.java": "a16d88b0454addf02855490b791d04da386127f49c1325148decd0d82efed052"
   },

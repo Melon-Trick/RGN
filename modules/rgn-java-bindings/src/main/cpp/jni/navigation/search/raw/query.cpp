@@ -26,6 +26,8 @@ public:
     }
     rgn::SearchReport stat() const noexcept {
         auto result = query ? query->report() : rgn::SearchReport{};
+        if (!query)
+            result.statistics.work = grant->used();
         if (fault) {
             result.status = *fault;
             result.pathSize = 0;
@@ -44,13 +46,15 @@ public:
         return {grant->used(),
                 output.peak(),
                 sizeof(Peer) + (isIncremental ? sizeof(Graph) : sizeof(Space))
-                    + sizeof(rgn::WorkBudget) + (uncertainGrant ? sizeof(rgn::WorkBudget) : 0)};
+                    + sizeof(rgn::WorkBudget) + (uncertainGrant ? sizeof(rgn::WorkBudget) : 0),
+                wireBytes};
     }
     jobject error() const noexcept {
         return cause ? cause->get() : nullptr;
     }
     RegistryPeer registry;
     const Limits limits;
+    std::size_t wireBytes{};
     std::unique_ptr<rgn::WorkBudget> grant, uncertainGrant;
     std::shared_ptr<Space> space;
     std::shared_ptr<Graph> graph, uncertainGraph;
@@ -62,6 +66,9 @@ public:
     std::unique_ptr<rgn::SearchQuery> query;
     std::unique_ptr<rgn::IncrementalSearchSession> session;
 };
+bool ownerCallActive() noexcept {
+    return support::OwnerCallGuard::busy();
+}
 Controls controls() noexcept {
     return {sizeof(Peer), sizeof(Space), sizeof(Graph), sizeof(rgn::WorkBudget)};
 }
@@ -182,12 +189,20 @@ jobject open(JNIEnv& env,
                    < sizeof(Limits)
                          + (incremental ? sizeof(IncrementalReport) : sizeof(StaticReport)))
             return build(env, {}, Code::memoryLimit, incremental);
-        auto selected = readPeer<RegistryPeer>(
-            env, registry.value, "rgn/internal/jni/navigation/search/NativeRegistries");
+        auto selected =
+            registry.value
+                ? readPeer<RegistryPeer>(
+                      env, registry.value, "rgn/internal/jni/navigation/search/NativeRegistries")
+                : RegistryPeer{};
         auto value = std::make_unique<Peer>(std::move(selected), limits, incremental);
         try {
-            rgn::QuotaResource wire(limits.maximumWireBytes, *std::pmr::new_delete_resource());
+            const auto fixed =
+                sizeof(Limits) + (incremental ? sizeof(IncrementalReport) : sizeof(StaticReport));
+            value->wireBytes = fixed;
+            rgn::QuotaResource wire(limits.maximumWireBytes - fixed,
+                                    *std::pmr::new_delete_resource());
             auto name = readText(env, key.value, limits.maximumKeyBytes, value->grant.get(), wire);
+            value->wireBytes += wire.peak();
             if (name.empty())
                 return build(env, std::move(value), Code::invalid, incremental);
             const auto status = operation(*value, std::string_view(name.data(), name.size()));
@@ -208,6 +223,7 @@ template <bool incrementalQuery>
 jobject query(JNIEnv& env, Handle handle, Operation op, std::uint64_t maximum) {
     return invoke<jobject>(env, [&] {
         auto& value = peer(handle, incrementalQuery);
+        value.wireBytes = incrementalQuery ? sizeof(IncrementalReport) : sizeof(StaticReport);
         if (!value.fault) {
             if constexpr (incrementalQuery) {
                 if (op == Operation::advance)
@@ -229,6 +245,8 @@ template <bool incrementalQuery>
 jobject copy(JNIEnv& env, Handle handle) {
     return invoke<jobject>(env, [&] {
         auto& value = peer(handle, incrementalQuery);
+        value.wireBytes = (incrementalQuery ? sizeof(IncrementalReport) : sizeof(StaticReport))
+                          + sizeof(std::size_t);
         value.capture();
         auto before = incrementalQuery ? value.inc().search : value.stat();
         const auto required = before.pathSize;
@@ -237,7 +255,7 @@ jobject copy(JNIEnv& env, Handle handle) {
         if (before.status == Phase::found) {
             // P steps: O(P) native staging plus Java projection; O(P) temporary
             // native payload under output cap. No partial list or credit renewal.
-            const auto fixed = incrementalQuery ? sizeof(IncrementalReport) : sizeof(StaticReport);
+            const auto fixed = value.wireBytes;
             if (required > static_cast<std::size_t>(value.limits.maximumPathSteps)
                 || value.limits.maximumWireBytes < fixed
                 || required > (value.limits.maximumWireBytes - fixed) / sizeof(rgn::SearchPathStep))
@@ -245,6 +263,7 @@ jobject copy(JNIEnv& env, Handle handle) {
             else
                 try {
                     path.resize(required);
+                    value.wireBytes += required * sizeof(rgn::SearchPathStep);
                     const auto copied = incrementalQuery ? value.session->copyPath(path)
                                                          : value.query->copyPath(path);
                     code = copied == rgn::SearchCopyStatus::copied      ? Code::ready
@@ -298,7 +317,15 @@ jobject openStatic(JNIEnv* env,
                    Limits bounded) {
     return open(*env, registry, key, bounded, false, [&](Peer& value, std::string_view name) {
         value.space = std::make_shared<Space>(*env, source.value, bounded.maximumCallbackBytes);
-        auto built = value.registry.search->create(
+        // B builtin entries/K key bytes: expected O(B+K) setup and temporary
+        // payload under normal hashing, worst O(B^2*L+K) for collisions (L=max
+        // key length). Integrated queries retain no map; factories transfer the
+        // actual algorithm state. Allocator/VM and algorithm costs are separate.
+        std::optional<rgn::SearchRegistry> integrated;
+        if (!value.registry.search)
+            integrated.emplace();
+        const auto& selected = value.registry.search ? *value.registry.search : *integrated;
+        auto built = selected.create(
             name, *value.space, initial, *value.grant, limits, *std::pmr::new_delete_resource());
         value.query = std::move(built.query);
         return created(built.status);
@@ -313,7 +340,11 @@ jobject openIncremental(JNIEnv* env,
                         Limits bounded) {
     return open(*env, registry, key, bounded, true, [&](Peer& value, std::string_view name) {
         value.graph = std::make_shared<Graph>(*env, graph.value, bounded.maximumCallbackBytes);
-        auto built = value.registry.repair->create(
+        std::optional<rgn::IncrementalSearchRegistry> integrated;
+        if (!value.registry.repair)
+            integrated.emplace();
+        const auto& selected = value.registry.repair ? *value.registry.repair : *integrated;
+        auto built = selected.create(
             name, value.graph, request, limits, *value.grant, *std::pmr::new_delete_resource());
         value.session = std::move(built.session);
         return created(built.status);
@@ -340,6 +371,8 @@ jobject mutate(JNIEnv* env,
                std::uint64_t work) {
     return invoke<jobject>(*env, [&] {
         auto& value = peer(handle, true);
+        value.wireBytes =
+            sizeof(IncrementalReport) + sizeof(rgn::IncrementalSearchRequest) + sizeof(work);
         const auto complete = [&](rgn::IncrementalSearchUpdate update, Code code) {
             value.capture(update.accepted());
             if (Call::current()->failed()) {
