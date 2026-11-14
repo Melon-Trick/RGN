@@ -1,3 +1,19 @@
+<!-- Scope qualifié T172 P46 : opérations régionales communes et plafond de sampling -->
+JniRegionalPlanContract, JniExecutionContract, JniStaticExecutionContract et
+JniSteeringExecutionContract : cinq catégories existantes par comportement.
+Rejouer transferts/scopes/quotas/retrait des allocateurs sur la surface Owner
+commune ; vrais refus de session et de phase locale, caps de sampling issus des
+configurations natives et refus des faux owners. Régressions directes
+JniFollowingContract consumers et JniAvoidingExecutionContract ownership/resources.
+Deux OS JDK25/-Xcheck:jni, garde JNI20/19 deux sens et jar/Gradle ciblé par OS.
+Mêmes arbres/objets/classes, cibles rgn_java/mismatch et déclarations modifiées
+uniquement. Aucun SDK/archive/campagne kernel/Studio/Paper. Ce raccord ne bascule
+pas les fabriques publiques et ne clôture pas P46. Inclure la composition
+JniStandaloneSteeringContract pour les plafonds propres aux configurations locales.
+Résultat : 48/48 catégories ciblées Windows/Linux, quatre gardes JNI20/19 et deux
+compositions Gradle/jar passent ; zéro avertissement JNI.
+[Preuves et limites](../../docs/build.md#jni-common-regional-execution).
+
 <!-- Scope qualifié T172 P46 : guide, registre intégré et source publique de suivi -->
 JniFollowingContract cinq catégories composition/contracts/ownership/resources/consumers,
 guides natifs avant/après admission, épisodes/revisions exacts, registre intégré

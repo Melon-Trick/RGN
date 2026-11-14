@@ -19644,3 +19644,46 @@ Sept fichiers Java : format/tokens/imports/idempotence, fixture finale revérifi
 Fichiers temporaires de nommage/compatibilité retirés ; steering.txt préservé.
 Le plan public et la vue d'exécution complets restent à raccorder avec les autres
 consommateurs ; P46 et le global **17/22** restent ouverts.
+
+<a id="jni-common-regional-execution"></a>
+## T172 P46 — opérations régionales et sampling communs (JNI20/C25)
+
+Les entrées régionales passent par les trois owners JNI réels et leur scope
+commun. Les anciens symboles privés de NativePlan sont retirés. La nouvelle
+lecture du plafond de sampling provient des configurations natives, sans grant
+additionnel ni défaut Java. Cette qualification ne livre pas encore la vue
+MovementExecution publique complète ou le basculement des fabriques.
+
+| Scope ciblé | Catégories par OS | Résultat Windows/Linux |
+| --- | ---: | ---: |
+| JniRegionalPlanContract | composition/contracts/ownership/resources/consumers | 10/10 |
+| JniExecutionContract | mêmes cinq catégories | 10/10 |
+| JniStaticExecutionContract | mêmes cinq catégories | 10/10 |
+| JniSteeringExecutionContract | mêmes cinq catégories | 10/10 |
+| JniStandaloneSteeringContract | composition, plafonds distincts par configuration | 2/2 |
+| JniFollowingContract | consumers | 2/2 |
+| JniAvoidingExecutionContract | ownership/resources | 4/4 |
+| **Total** | **24 par OS** | **48/48** |
+
+JDK25 et -Xcheck:jni, aucun avertissement. Les nouveaux contrôles couvrent les
+faux Owner, les refus de rôle des sessions, le stage refusé d'une phase locale
+laissant le vrai successeur intact, les lectures régionales des phases et les
+plafonds de sampling des deux variantes de configuration. Le test de transfert
+vers soi-même a détecté une différence d'exception : le contrôle d'emprunt
+existant a été conservé avant qualification. Aucun fixture n'a été affaibli.
+Les parcours 4/12 fenêtres gardent leur pic partagé mesuré de 2 048 octets ;
+le contrôle du plan reste 1 712 octets. Ce n'est ni le RSS ni une mesure CPU.
+
+Quatre gardes : Java20 refuse native19 et Java19 refuse native20, sur les deux OS,
+avant C25. Arbres/objets et cibles rgn_java/rgn_java_abi_mismatch réutilisés ;
+javac -h uniquement NativeExecution/NativePlan/NativeLibrary. Aucun SDK, archive,
+campagne kernel/Studio/Paper ou profil supplémentaire.
+clang-format22.1.8 write/check : 733 fichiers, zéro écart final. Nommage des deux
+TU modifiées : 65 fichiers couverts, 668 hors scope, zéro diagnostic/non-parsé.
+Huit fichiers Java : format/tokens/imports/idempotence. Bases temporaires de
+nommage et gardes inverses supprimées ; steering.txt préservé.
+Les deux compositions Gradle/jar testJniRegionalPlanCompositionJava passent,
+avec compileJava/buildProduct/generateFfm exclus car déjà construits. Les six
+exports JNI communs sont présents et les cinq anciens exports du plan absents
+dans les deux bibliothèques effectives.
+P46 et le global **17/22** restent ouverts.

@@ -24,7 +24,7 @@ archivés dans [docs/build.md](docs/build.md) restent les dépendances qualifié
 La [configuration physique locale](docs/architecture.md#standalone-steering-configuration)
 et son [raccord JNI](docs/architecture.md#jni-standalone-steering) ne rendent pas
 les façades SteeringRecipe/SteeringProgram/SteeringPhase entièrement migrées.
-Garde actuelle JNI19/C25 ; classes et bibliothèques construites ensemble.
+Garde actuelle JNI20/C25 ; classes et bibliothèques construites ensemble.
 
 #### Prochaine action concrète
 
@@ -98,6 +98,13 @@ restaurer un ancien moteur ou promouvoir C25 comme contrat universel.
 
 #### Décisions, raisons, alternatives et limites
 
+Le [raccord régional commun](docs/architecture.md#jni-common-regional-execution)
+et la lecture du plafond de sampling natif sont qualifiés sous JNI20/C25.
+Les réutiliser dans la vue publique complète, sans nouveau dispatch par façade,
+état d'autorité, plafond Java ou table de handles. Les rôles conservent les
+capacités et refus effectifs ; les deux racines d'allocateur protègent les
+transferts. [Preuves et limites](docs/build.md#jni-common-regional-execution).
+Cela ne remplace pas le raccord des consommateurs et fabriques restant ci-dessous.
 Lot courant : réaliser la vue MovementExecution publique entière au-dessus des
 owners qualifiés, puis la consommer dans les façades de steering. Report/proposal/
 receipt/samples réutilisent ExecutionValues ; engagement/stopped réutilisent les
@@ -145,8 +152,9 @@ restent requises avant bascule des fabriques de steering/profil.
 Réutiliser les [opérations communes d'exécution](docs/architecture.md#jni-common-execution)
 pour raccorder la vue publique complète ; aucun nouveau dispatch ou owner par
 façade. La conversion des permis publics doit garder leurs métriques et désigner
-les véritables autorités appliquées. Les écarts régionaux et les autres exigences
-de P46 ci-dessus restent dans cette tâche.
+les véritables autorités appliquées. Le raccord régional commun est qualifié ;
+sa consommation par la vue publique et les autres exigences de P46 restent dans
+cette tâche.
 
 - Une seule définition typée des opérations/valeurs en C++, sélection d'exports
   et politiques explicites ; les lecteurs/émetteurs communs dérivent les formes

@@ -12570,3 +12570,40 @@ Sources indépendantes relues : [Oracle JNI](https://docs.oracle.com/en/java/jav
 [Qualification](build.md#jni-public-following-inputs). Ce raccord est une dépendance
 du plan public complet ; vue MovementExecution, choix/registre publics de steering,
 profils/contextes/DSL, route/réparation et retrait C/FFM restent dans P46.
+
+<a id="jni-common-regional-execution"></a>
+## Exécution JNI : opérations régionales et sampling communs
+
+La vue MovementExecution publique exige les opérations régionales aussi bien que
+commandes, reçus et captures. Les cinq entrées auparavant privées à NativePlan
+sont déplacées vers NativeExecution.Owner et le dispatch typé existant. Le plan
+hérite de ces méthodes ; leurs anciennes déclarations et exportations JNI sont
+retirées ensemble. JNI20 refuse les anciennes bibliothèques/classes avant usage.
+Il n'y a ni nouvelle identité d'autorité, ni table de handles, ni automate Java.
+
+Les plans conservent leurs vrais compteurs, frontière, continuation et provenance
+de destination. Les phases interrogent leur MovementExecution effectif ; le
+staging d'une phase locale est refusé par le kernel en laissant le successeur
+intact. Les sessions n'exposent pas de fenêtre transférable dans leur contrat
+C++ : résidence/frontière/stage/continuation gardent le refus INVALID du rôle
+public précédent. Session et phase n'inventent pas de destination abstraite à
+partir d'un arrêt physique. Les fonctions ne deviennent pas des terminaux factices.
+
+Un transfert emprunte aussi le successeur via son NativeOwner réel. Les deux
+allocateurs possibles, courant et staged, restent protégés après fermeture du
+plan consommé ; le slot d'exécution est détruit avant ces racines. Le contrôle
+fixe du peer de phase comprend maintenant ces deux shared_ptr et reste compté
+par sizeof dans son plafond d'ouverture. Le balayage et le dispatch sont O(1),
+sans parcours de graphe, copie de plan ni renouvellement de budget. Ces bornes
+n'incluent pas le travail du kernel, les captures partagées, l'allocateur ou la VM.
+
+Owner.maximumSamplingBytes lit la configuration native effective, y compris
+SteeringConfiguration autonome. Aucun réglage Java ne remplace ce plafond ; le
+sampling conserve son grant hôte distinct. Alternatives écartées : dispatch Java
+par rôle, cache d'autorité, plafond reconstruit et seconde gestion des emprunts.
+Sources indépendantes : [Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[SWIG Java](https://www.swig.org/Doc4.3/Java.html),
+[ISO basic.life](https://eel.is/c++draft/basic.life).
+[Qualification ciblée](build.md#jni-common-regional-execution).
+Ce raccord est requis par la vue publique entière ; il ne bascule pas seul ses
+fabriques, les choix/profils/DSL ou les consommateurs C/FFM restants.

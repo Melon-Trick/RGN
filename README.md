@@ -1,5 +1,10 @@
 # RGN — refonte depuis zéro
 
+Les [opérations régionales et le plafond de sampling](docs/build.md#jni-common-regional-execution)
+partagent maintenant la surface commune des owners JNI : **48/48 catégories
+ciblées Windows/Linux**, quatre gardes et deux compositions Gradle passent sous
+JNI20/C25. Le raccord des propriétaires publics complets reste ouvert.
+
 Le [suivi avec guide et source publique](docs/build.md#jni-public-following-inputs)
 conserve permissions, épisode et acquisition paresseuse sur les vrais plans/sessions.
 **26/26 cellules ciblées Windows/Linux**, quatre gardes et deux compositions Gradle
