@@ -12161,3 +12161,37 @@ JNI12/C25 inchangé, Java seul. Ce raccord fournit les snapshots publics à la v
 MovementExecution, sans annoncer ses autres méthodes/fabriques/profils/DSL déjà
 basculés ni retirer C/FFM avant ses derniers consommateurs.
 [Qualification ciblée et limites](build.md#jni-public-execution-snapshots).
+
+<a id="jni-minimal-plan-captures"></a>
+## Captures minimales du plan JNI
+
+T172/P46, U03/U04/U07/U14/U25. Le raccord régional doit pouvoir créer le même
+PlanPeer depuis un vrai NavigationPlan, sans fabriquer AgentPlanRequest. L'audit
+constate que seul open utilisait la copie de demande retenue dans le peer.
+NavigationBuilder::buildStatic capture déjà configuration résolue, source,
+géométrie/sampler, modèles et query dans Plan ; StoppedDeparture possède le
+raccord préparé. AgentPlanRequest::open garde le contexte pendant la construction.
+
+PlanPeer reçoit donc le vrai monde partagé et conserve budget/PMR ; open emprunte
+la demande uniquement pendant l'appel protégé. Exécution, plan, PMR/grant/monde
+se détruisent dans cet ordre : l'exécution transférée emprunte encore ces racines.
+Aucune nouvelle table, autorité ou politique de fermeture. Les queries custom
+conservent leurs propres captures après fermeture des handles de registre/contexte.
+Cette modification ne s'applique pas automatiquement aux sessions incrémentales,
+qui ont d'autres contrats de réparation et de remplacement de ressources.
+
+Le setup du contrôle reste O(1) temps/espace, indépendamment du graphe, sans
+parcours/copie de géométrie. Le contrôle mesuré passe de 2 192 à 1 632 octets par
+plan sur Windows/Linux x64. Les contextes/registres inutiles ne sont plus retenus
+par la demande ; leur mémoire partagée n'est pas incluse dans cette différence.
+Ni un gain CPU, ni une baisse de RSS, ni une borne sur le heap JVM n'en sont déduits.
+
+Alternatives écartées : conserver tout le contexte, créer une demande fictive pour
+un plan régional ou recopier ses captures. Sources indépendantes :
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+(scopes/références), [SWIG Java](https://www.swig.org/Doc4.5/Java.html)
+(politiques de propriété) et [ISO basic.life](https://eel.is/c++draft/basic.life)
+(durée de vie native). Le code effectif du kernel définit les captures requises ;
+ces sources ne les prouvent pas à sa place. [Validation ciblée](build.md#jni-minimal-plan-captures).
+JNI12/C25 inchangé : disposition interne du peer, aucune signature native modifiée.
+La création régionale JNI, les façades complètes et le retrait C/FFM restent ouverts.

@@ -19249,3 +19249,49 @@ qualifie pas toute la coordination ou la qualité d'arrivée de tous les modèle
 Les métadonnées des snapshots ne sont ni une autorité future ni une preuve dans
 un monde courant arbitraire. Façades entières/profils/contextes/DSL et retrait
 C/FFM restent ouverts ; **global 17/22, P46 et objectif actifs**.
+
+<a id="jni-minimal-plan-captures"></a>
+## Plan JNI sans rétention de la demande d'origine
+
+T172/P46, 14 novembre 2026. [Décision et limites](architecture.md#jni-minimal-plan-captures).
+PlanPeer ne conserve plus AgentPlanRequest ; le vrai NavigationPlan possède ses
+captures et le peer garde le monde/grant/PMR nécessaires à l'exécution transférée.
+Aucune opération publique retirée, signature JNI changée, autorité/grant recréé.
+
+Les fixtures ferment demande/profil/contexte avant le premier advance, et non
+seulement après préparation ou admission. Le registre custom ferme aussi avant
+sa première avancée ; son callback est invoqué et sa query détruite exactement
+une fois. Les consommateurs parcourent réellement Ground natif et source hôte,
+puis le raccord après arrêt depuis la pose observée, avec modèle/preuve/demande
+et anciens propriétaires fermés avant la préparation statique. Les commandes et
+reçus terminent ces trajets ; les contraintes d'autorité et de snapshots restent.
+Le plafond de contrôle accepte la taille exacte mesurée et refuse un octet court.
+
+| Mesure x64, même fixture et configuration | Avant | Après |
+| --- | ---: | ---: |
+| PlanPeer Windows, handleBytes | 2 192 | 1 632 |
+| PlanPeer Linux, handleBytes | 2 192 | 1 632 |
+
+560 octets de contrôle évités par plan, plus retrait de la rétention inutile de
+contexte par la demande. Les captures partagées, allocations/JVM et RSS ne sont
+pas mesurés par cette différence ; aucun gain CPU revendiqué.
+
+Avant modification native, les cinq catégories JniStaticExecutionContract et
+JniStopRecoveryContract composition passent sur chaque OS : référence 12 cellules.
+Après modification, ces six cellules plus JniRegistrySelectionContract ownership
+et JniPublicExecutionSnapshotsContract consumers passent : **16/16**, huit par OS,
+JDK25/-Xcheck:jni, aucun avertissement JNI. Puis le vrai runner/jar Gradle
+**testJniStaticExecutionCompositionJava passe sur les deux OS**, séparément.
+Commandes Gradle : :rgn-java-bindings:testJniStaticExecutionCompositionJava
+--offline --console=plain -x :rgn-java-bindings:compileJava
+-x :rgn-java-bindings:buildProduct -x :rgn-java-bindings:generateFfm ; Linux ajoute
+--no-daemon --project-cache-dir build/gradle/root/cache.
+
+Seule cible native rgn_java reconstruite par OS : quatre TU dépendantes et lien,
+objets/bibliothèques/classes réutilisés, aucun javac -h/SDK/archive/campagne globale.
+JNI12/C25 inchangé. clang-format22.1.8 write/check : 721 fichiers, zéro changement
+hors lot ; nommage quatre TU, 72 fichiers parsés, zéro diagnostic et non-parsé du
+lot [], 649 fichiers hors scope. Deux fixtures Java : formatage ciblé, tokens,
+imports et idempotence vérifiés. Matériel utilisateur steering.txt intact.
+Les fenêtres régionales JNI et la bascule entière des fabriques/profils/DSL restent
+à réaliser ; P46 et le backlog global **17/22** restent ouverts.

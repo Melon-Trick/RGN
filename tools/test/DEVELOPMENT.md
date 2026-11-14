@@ -1,4 +1,22 @@
-<!-- Scope courant T172 P46 : engagements et preuves d'arrêt publics JNI -->
+<!-- Scope qualifié T172 P46 : captures minimales du plan JNI -->
+JniStaticExecutionContract composition/contracts/ownership/resources/consumers :
+fermer demande/profil/contexte avant le premier advance ; recherche custom et
+retrait des registres, sources hôtes et Ground natif, admission/commandes/reçus,
+snapshots après fermeture, handleBytes mesuré et cap exact/un octet court,
+grant d'origine conservé. JniStopRecoveryContract composition : fermer preuve,
+modèle de raccord, demande et contexte avant la préparation du plan statique,
+puis parcours réel depuis l'arrêt. Régressions directes JniRegistrySelectionContract
+ownership et JniPublicExecutionSnapshotsContract consumers. Deux OS JDK25/-Xcheck:jni,
+cible rgn_java seulement, arbres existants ; aucun javac -h/SDK/archive/campagne
+noyau/Studio/Paper. Formatter C++ write/check, nommage TU plan avec compilation
+database existante ; Java formatage ciblé, tokens/imports/idempotence.
+Exécuter ensuite seulement testJniStaticExecutionCompositionJava via le vrai
+runner Gradle/jar sur chaque OS, compileJava/buildProduct/generateFfm exclus :
+classes et bibliothèque de ce lot déjà construites, aucun SDK réinstallé.
+Résultat : 16/16 cellules directes et deux compositions Gradle passent ; contrôle
+2 192 → 1 632 octets/plan sur les deux OS. [Preuves et limites](../../docs/build.md#jni-minimal-plan-captures).
+
+<!-- Scope qualifié T172 P46 : engagements et preuves d'arrêt publics JNI -->
 JniPublicExecutionSnapshotsContract composition/contracts/ownership/resources/consumers :
 captures publiques plan/session/steering, bounds natifs après fermeture du parent,
 facts après close, capacités non forgeables, thread/réentrance/causes et scopes,

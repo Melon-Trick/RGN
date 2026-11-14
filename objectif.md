@@ -52,6 +52,13 @@ Les [snapshots publics](docs/architecture.md#jni-public-execution-snapshots) son
 raccordés via Owner.engagement/stopped avec leurs limites publiques ; commitment
 coordonnée et afterStop consomment les vraies captures. Les réutiliser dans la
 vue, sans dupliquer query/close ni recréer une preuve depuis Info.
+Pour les fenêtres régionales, créer l'entrée de planning JNI réellement manquante
+sur le même PlanPeer : le [contrôle minimal qualifié](docs/architecture.md#jni-minimal-plan-captures)
+reçoit déjà le monde/grant/PMR sans AgentPlanRequest artificiel. Réutiliser le
+convertisseur de MovementSource hôte existant et les modèles capturés ; charger
+une vraie fenêtre native, puis exercer le transfert régional réel. Ne pas qualifier
+ce raccord par la seule absence de fenêtre dans un plan ordinaire. Conserver les
+plafonds de chargement, le budget cumulé et la durée de vie des captures.
 Puis raccorder les choix/phase/registres et profils consommateurs avec toutes
 leurs méthodes. Conserver captures de modèles/monde, causes et publication de
 révision. Ne pas recréer leurs automates ni retirer une méthode publique. Un

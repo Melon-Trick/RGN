@@ -1,9 +1,10 @@
 # RGN — refonte depuis zéro
 
-Les [engagements et preuves d'arrêt publics JNI](docs/build.md#jni-public-execution-snapshots)
-utilisent les vrais snapshots natifs et alimentent coordination/reprise ;
-**20/20 catégories ciblées Windows/Linux** passent sous JNI12/C25, plus deux
-validations via Gradle. Les autres façades complètes, profils/contextes/DSL et
+Le [plan JNI sans demande retenue](docs/build.md#jni-minimal-plan-captures)
+conserve ses vrais propriétaires natifs après fermeture des entrées d'origine.
+Son contrôle passe de **2 192 à 1 632 octets** sur Windows/Linux x64 ;
+**16/16 contrôles ciblés** et deux validations Gradle passent sous JNI12/C25.
+Les façades complètes, fenêtres régionales JNI, profils/contextes/DSL et
 le retrait C/FFM restent ouverts ; **global 17/22**.
 
 RGN prépare un petit kernel C++ de navigation multi-agent : mouvements fournis
