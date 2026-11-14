@@ -1,10 +1,10 @@
 # Travail restant — refonte depuis zéro
 
-Les [propositions avec évitement JNI](docs/build.md#jni-avoiding-execution) utilisent
-les mêmes propriétaires et grants pour plan/session/steering ; 34/34 JVM ciblées
-Windows/Linux passent sous JNI12/C25 dans leur périmètre. Le refus natif d'une
-phase directe sans politique de suivi est conservé. Façades complètes,
-profils/contextes/DSL et retrait C/FFM restent ouverts ; **global 17/22**.
+Les [engagements et preuves d'arrêt publics JNI](docs/build.md#jni-public-execution-snapshots)
+utilisent les vrais snapshots natifs et alimentent coordination/reprise ;
+**20/20 catégories ciblées Windows/Linux** passent sous JNI12/C25, plus deux
+validations via Gradle. Les autres façades complètes, profils/contextes/DSL et
+le retrait C/FFM restent ouverts ; **global 17/22**.
 
 Le [volume sparse JNI](docs/build.md#jni-volume-owner) et ses vraies requêtes
 passent 20/20 contrôles ciblés Windows/Linux avec les régressions profils.

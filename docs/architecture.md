@@ -12102,3 +12102,62 @@ JNI12/C25 protège l'entrée privée ajoutée. Ce raccord nécessaire à la vue 
 n'est pas son basculement complet : références publiques des pairs, conversions
 et métriques de permis publics, captures d'engagement/arrêt, fenêtres régionales
 et fabriques/profils/contextes/DSL restent à raccorder. [Qualification ciblée](build.md#jni-avoiding-execution).
+
+<a id="jni-public-execution-snapshots"></a>
+## Engagements et preuves d'arrêt publics sur les owners JNI
+
+T172/P46, U02/U03/U04/U05/U07/U14/U25. BoundEngagement et BoundStop implémentent
+les interfaces publiques entières sur NativeEngagement/NativeStop existants.
+Les surcharges de capture de NativeExecution.Owner possèdent le seul peer créé
+par la capture native existante. La façade ajoute ses facts copiés, pas un second
+peer, modèle, autorité, table de handles ou état de fermeture concurrent. Toute capture refusée ou non publiée
+retire le seul peer acquis ; close/query/thread restent dans NativeOwner.
+
+Les facts restent lisibles après close et indépendants du thread, sans appel
+JNI. Les bounds restent une requête du vrai modèle, sous maximumWork et
+maximumScratchBytes explicites, sans grant d'exécution ajouté. Un engagement
+retient le modèle appliqué après le retrait du plan/session/monde ; ce sont des
+bornes du programme nominal capturé, pas une garantie que l'agent le poursuivra
+ni un certificat de collision dans un monde courant arbitraire. La preuve d'arrêt
+conserve seulement les faits scellés d'une interruption appliquée et réglée ;
+une arrivée normale ne devient pas une preuve d'arrêt.
+
+La réentrance publique est traduite avant JNI vers les exceptions existantes.
+Un refus de statut hôte reste un BoundsResult ; une véritable exception de
+callback est exposée avec sa cause originale dans EngagementException. Les
+erreurs de scratch/travail ignorées par un callback restent latched par le scope
+natif. Un autre appel avec un grant de query explicite est distinct d'une reprise
+ou d'un renouvellement de l'autorité physique.
+
+nativeBytes vient du contrôle réel publié par le peer. wireBytes vaut zéro :
+ces captures JNI n'allouent aucun slot C/FFM. Cela ne signifie ni zéro heap JVM,
+ni zéro mémoire du modèle partagé, ni un plafond de RSS. Les plafonds de capture
+natifs restent contrôlés avant publication. Facts/façade : O(1) mémoire et copie,
+indépendamment de la taille du monde/modèle ; native capture/query, VM et
+métadonnées des allocateurs restent des coûts distincts.
+
+L'extraction typée vers un consommateur réutilise NativeOwner.checkOpen : test
+réussi en O(1), sans allocation/état supplémentaire ; un rejet construit une
+exception/trace dont le coût dépend de la pile. Ni handle ni emprunt ne sort de
+ce test ; readPeer/Call recontrôle la capture native. Cela évite une requête Info
+JNI et son DTO pour simplement vérifier la liveness, sans gain CPU mesuré revendiqué.
+Aucun nouveau protocole de prêt ou registre de durées de vie.
+
+Deux consommateurs sont raccordés : NativeAvoidance.Commitment.observed accepte
+l'engagement public et garde son vrai NativeEngagement ; AgentPlanRequest.afterStop
+accepte NavigationStop et capture le vrai NativeStop. Une implémentation Java
+arbitraire ou une copie d'Info ne suffit pas pour fabriquer ces capacités. Les
+snapshots restent vivants jusqu'à leur capture native synchrone ; les consommateurs
+peuvent ensuite fermer les façades originales, selon les captures déjà possédées.
+
+Alternatives écartées : courbe/modèle recopié en Java, owner natif créé pour un
+cast, facts dépendants d'un handle fermé ou forwarding via C25. Sources
+indépendantes relues : [Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+(références, threads, causes), [SWIG Java](https://www.swig.org/Doc4.5/Java.html)
+(proxies et propriété), [ISO basic.life](https://eel.is/c++draft/basic.life)
+(durée de vie native). Le kernel conserve seul les preuves physiques et grants.
+
+JNI12/C25 inchangé, Java seul. Ce raccord fournit les snapshots publics à la vue
+MovementExecution, sans annoncer ses autres méthodes/fabriques/profils/DSL déjà
+basculés ni retirer C/FFM avant ses derniers consommateurs.
+[Qualification ciblée et limites](build.md#jni-public-execution-snapshots).

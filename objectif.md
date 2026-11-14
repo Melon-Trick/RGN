@@ -48,6 +48,10 @@ l'outcome physique, crédits visités non remboursés. Une phase directe sans
 politique refuse cet input nativement ; la façade garde cette restriction.
 Préserver les limites et métriques publiques des permis, dont les pairs désignent
 une autorité appliquée, sans fabriquer un owner JNI pour satisfaire un cast.
+Les [snapshots publics](docs/architecture.md#jni-public-execution-snapshots) sont
+raccordés via Owner.engagement/stopped avec leurs limites publiques ; commitment
+coordonnée et afterStop consomment les vraies captures. Les réutiliser dans la
+vue, sans dupliquer query/close ni recréer une preuve depuis Info.
 Puis raccorder les choix/phase/registres et profils consommateurs avec toutes
 leurs méthodes. Conserver captures de modèles/monde, causes et publication de
 révision. Ne pas recréer leurs automates ni retirer une méthode publique. Un

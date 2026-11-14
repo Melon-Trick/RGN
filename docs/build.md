@@ -19187,3 +19187,65 @@ profil, copie SDK ou écriture runtime implicite. Steering.txt utilisateur garde
 611e43b7e3431198402d001069d207b261fe963e78d66bcf9c530bc280428bae ; licences,
 worktrees, FlameGraph, Studio et foxglove préservés. **Global 17/22 ; P46 et
 objectif restent actifs**, vue publique/fabriques/profil/DSL et retrait C/FFM ouverts.
+
+<a id="jni-public-execution-snapshots"></a>
+## Captures publiques d'engagement et d'arrêt sur JNI
+
+T172/P46, 14 novembre 2026 ; [décisions et limites](architecture.md#jni-public-execution-snapshots).
+**20/20 catégories ciblées Windows/Linux x64**, dix par OS,
+JDK25 avec --enable-native-access=ALL-UNNAMED et -Xcheck:jni. Aucune alerte JNI
+observée dans les sorties stdout/stderr contrôlées. JNI12/C25 et natif inchangés.
+
+Les cinq catégories JniPublicExecutionSnapshotsContract :
+
+- Composition : captures depuis plan statique, session et steering, facts du reçu
+  réellement appliqué, queries du modèle après fermeture des owners/monde/profil,
+  preuve d'interruption appliquée et métadonnées copiées après close.
+- Contrats : intervalles natifs invalides, nulls, faux engagement/preuve Java et
+  copie des facts refusés comme capacités, usage après fermeture et distinction
+  entre arrivée et arrêt observé. Aucun état hôte reconstruit en Java.
+- Ownership : thread réel/virtuel, réentrance query/close/capture avant effet,
+  scopes de query expirés, cause hôte originale conservée après succès ultérieur,
+  preuve d'arrêt confinée mais facts fermés lisibles depuis un autre thread.
+- Ressources : taille native réelle mesurée, capture exacte et un octet court
+  pour les deux rôles, wire nul sans slots C, grant de query exact/un court,
+  scratch natif mesuré exact/un octet court, allocation ou overspend ignorés
+  refusant la publication, nouveau grant de query explicite après refus.
+- Consommateurs : engagement public utilisé pour une vraie commitment et phase
+  coordonnée, puis fermeture de sa façade et application/règlement natifs ;
+  preuve publique passée à afterStop, fermeture des anciens owners/preuves/modèle,
+  nouveau planning depuis l'arrêt réel et nouvelle autorité explicitement admise,
+  puis arrivée observée au but par les commandes/reçus du vrai hôte.
+
+Régressions directes par OS : JniExecutionContract ownership/resources,
+JniStopRecoveryContract composition/ownership, JniCoordinatedContract consumers.
+Le modèle hôte du test délègue sa physique au Passive préexistant ; seules ses
+queries ajoutent des injections d'erreur/quota/réentrance. Les fixtures de
+production et anciennes règles de validation ne sont pas affaiblies.
+
+Java seulement : javac25 des six sources produit nouvelles/modifiées et de la
+fixture ciblée dans main/bindingContract existants, sans -h. Les sept Java passent
+format épinglé, tokens/imports/idempotence. Aucun C++ modifié, donc pas de formatter/
+nommage natif, génération de headers ou rebuild de bibliothèque/kernel requis.
+Arbres/classes/bibliothèques JNI12/C25 réutilisés ; pas de Studio/Paper ou SDK copié.
+La seule catégorie ressources est complétée par les frontières de scratch mesurées
+puis relancée sur les deux OS ; aucune campagne générale ou archive brute.
+
+Les tâches testJniPublicExecutionSnapshotsCompositionJava passent également via
+Gradle et le jar courant sur les deux OS, soit deux JVM supplémentaires. Elles
+compilent bindingContract et vérifient son inventaire. Commandes :
+:rgn-java-bindings:testJniPublicExecutionSnapshotsCompositionJava --offline
+--console=plain -x :rgn-java-bindings:compileJava
+-x :rgn-java-bindings:buildProduct -x :rgn-java-bindings:generateFfm.
+La compilation principale ciblée est déjà faite ; Linux ajoute --no-daemon
+--project-cache-dir build/gradle/root/cache. Un jar par OS, arbres réutilisés.
+
+Steering.txt utilisateur reste inchangé avec le SHA256
+611e43b7e3431198402d001069d207b261fe963e78d66bcf9c530bc280428bae ; licences,
+worktrees, FlameGraph, Studio et foxglove préservés. git diff --check passe.
+
+Les limites qualifiées sont celles des programmes/fixtures déclarés ; ce lot ne
+qualifie pas toute la coordination ou la qualité d'arrivée de tous les modèles.
+Les métadonnées des snapshots ne sont ni une autorité future ni une preuve dans
+un monde courant arbitraire. Façades entières/profils/contextes/DSL et retrait
+C/FFM restent ouverts ; **global 17/22, P46 et objectif actifs**.
