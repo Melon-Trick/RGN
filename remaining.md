@@ -1,10 +1,10 @@
 # Travail restant — refonte depuis zéro
 
-La [préparation physique indépendante JNI](docs/build.md#jni-standalone-steering)
-réutilise la configuration C++ générée et l'autorité existante, sans profil ni
-réglages de recherche factices. Le lot passe 28/28 catégories natives et 32/32
-exécutions JVM ciblées Windows/Linux sous JNI10/C25. Façades publiques complètes,
-profils/contextes/DSL et retrait C/FFM restent ouverts ; backlog global **17/22**.
+Les [registres et recettes par tentative JNI](docs/build.md#jni-steering-attempt-inputs)
+utilisent les contrats C++ existants sans modifier la configuration ni renouveler
+les crédits. Le lot passe **42/42 exécutions JVM ciblées Windows/Linux** sous
+JNI11/C25, dont les effets physiques, quotas, ownership et reçus. Façades publiques
+complètes, profils/contextes/DSL et retrait C/FFM restent ouverts ; global **17/22**.
 
 Le [volume sparse JNI](docs/build.md#jni-volume-owner) et ses vraies requêtes
 passent 20/20 contrôles ciblés Windows/Linux avec les régressions profils.

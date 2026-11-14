@@ -24,7 +24,7 @@ archivés dans [docs/build.md](docs/build.md) restent les dépendances qualifié
 La [configuration physique locale](docs/architecture.md#standalone-steering-configuration)
 et son [raccord JNI](docs/architecture.md#jni-standalone-steering) ne rendent pas
 les façades SteeringRecipe/SteeringProgram/SteeringPhase entièrement migrées.
-Garde actuelle JNI10/C25 ; classes et bibliothèques construites ensemble.
+Garde actuelle JNI11/C25 ; classes et bibliothèques construites ensemble.
 
 #### Prochaine action concrète
 
@@ -33,15 +33,24 @@ puis le profil public entier, ses contextes, demandes, plans/sessions et DSL.
 Ne pas repartir dans une étude du frontend ni prolonger un lot de projections
 comme substitut à ces consommateurs utilisables par l'application.
 
+Commencer par l'adaptation complète de SteeringPhase.Host/Boundary/Trajectory et
+la vue publique MovementExecution sur NativeWorldBindings/NativeExecution existants,
+puis les choix/registres/profils consommateurs. Traduire valeurs, causes et reçus,
+conserver les captures de modèles/monde et la publication de révision. Ne pas
+recréer leurs automates ni retirer une méthode publique. Un nouvel ajout au
+transport doit répondre à un manque observé de ces consommateurs, pas devenir
+une nouvelle tranche de fonctionnalités internes détachée de leur raccord.
+
 Avant modification, confronter les méthodes de SteeringRecipe/SteeringProgram,
 SteeringPhase et NativeSteeringPhase aux vrais owners NativeChoice/NativeRegistry/
 NativeSteeringExecution. L'inspection relève des capacités précises à conserver :
 
 - NextPhase.usingRegistry emprunte le registre propre à la continuation ;
   continuePhase(recipe, ...) accepte une recette propre à cette tentative.
-  Le peer JNI à registre/choix initial conservé ne couvre pas seul ces options.
-  Les raccorder au propriétaire natif sous le grant initial, sans clone de maps,
-  ignorance de paramètre ou bypass des permissions des profils.
+  Leur [raccord par tentative](docs/architecture.md#jni-steering-attempt-inputs) est
+  qualifié : le réutiliser sous le grant initial, sans clone de maps, ignorance
+  de paramètre ou bypass des permissions des profils. La façade doit sélectionner
+  explicitement les intégrés lorsque son contrat public absent-registre le demande.
 - Préparation directe/selected/guarded/acquired, modèles cubic/sampled et sources
   hôtes, body/frame/world, frontière, ORCA/coasting, publication de révision,
   frontier observation/frame et quota restant doivent conserver leurs contrats.

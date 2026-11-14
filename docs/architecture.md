@@ -11933,3 +11933,59 @@ et liées dans le [contrat natif](#standalone-steering-configuration). Les garan
 JVM viennent de ses règles de références/threads/exceptions, les durées de vie du
 C++, les politiques de génération restent explicites. Aucune de ces sources ne
 prouve notre implémentation ; [qualification ciblée](build.md#jni-standalone-steering).
+
+<a id="jni-steering-attempt-inputs"></a>
+## Registre et recette propres à une tentative de steering
+
+T172/P46, 14 novembre 2026, U03/U04/U05/U07/U14/U25. L'inspection du contrat
+public relève NextPhase.usingRegistry et continuePhase(recipe, ...). Les perdre
+pendant la bascule JNI retirerait des capacités demandées. Les contrats C++
+acceptent déjà registre et composition liés par tentative : aucun ajout au kernel,
+nouveau propriétaire d'exécution ou protocole de commande n'est nécessaire.
+
+NativeSteeringExecution.Next accepte un registre optionnel. Absent, cette entrée
+JNI conserve son registre initial ; fourni, elle capture le vrai RegistryState
+pendant l'appel et passe son SteeringRegistry au builder existant. Le contrat
+public historique choisit les intégrés lorsque son registre est absent : sa
+façade devra donc fournir cette sélection explicitement, sans assimiler les deux
+conventions. Une capture shared_ptr coûte O(1) temps/espace, sans clone des maps,
+mutation du registre conservé ou callbacks d'override retenus par l'autorité.
+La configuration, le slot d'exécution, le monde et les grants restent identiques.
+
+NativeInputs.BoundComposition associe une vraie recette et ses observations.
+Request réutilise Reader/requireCompatible puis SteeringRecipe.bind ; le
+BoundSteeringComposition reste dans le scope exact jusqu'au retour du builder.
+Six axes et snapshots fixes : O(1) temps/espace hors conversion O(B) des octets
+entrants et hors calcul du registre/physique hôte. Les clés et valeurs natives
+restent celles du contrat C++, aucune liaison des axes en Java. Le Reader garde
+ses caps, les crédits sont ceux de l'autorité. Un programme fourni comme recette,
+un axe explicite incompatible ou une recette ajoutée à un choix déjà configuré
+refusent. Cette règle préserve le profil et ses permissions au lieu de remplacer
+son choix par un argument d'interop.
+
+Les propriétaires/types effacés/confinement se vérifient dans readPeer/NativeOwner
+et Call ; aucun nouveau root d'adresses ou garde concurrent. La recette et le
+registre empruntés peuvent fermer après préparation, avant les effets confirmés.
+L'absence d'override aux phases suivantes reprend le registre initial, comme
+l'entrée JNI précédente. JNI11/C25 protège la nouvelle forme privée de Next.
+Le constructeur de confort du type interne, à quatre valeurs, garde un appel avec
+registre absent ; les fabriques publiques restent à raccorder entièrement.
+
+Le comportement de refus natif est conservé : erreur de conversion avant appel
+au builder, aucune adoption ; échec de préparation physique, interruption requise.
+Un appel de continuation ne remet pas cette autorité en service. Il faut confirmer
+l'arrêt puis demander explicitement une autre exécution et un autre grant. Un reçu
+inconnu conserve l'autorité et son pending, sans deuxième calcul/adoption.
+Ni un diagnostic READY de préférence ni une nouvelle recette ne prouve l'effet.
+
+Alternatives écartées : ignorer le paramètre, modifier la configuration ou le
+registre retenus, cloner les callbacks, construire un profil factice, binder en
+Java ou renouveler les crédits lors d'un échec. Sources indépendantes relues :
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+(références, threads, exceptions),
+[SWIG Java](https://www.swig.org/Doc4.5/Java.html)
+(conversions et politiques d'ownership),
+[C++ Core Guidelines R.30/R.37](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-smartptrparam)
+(contrat de partage et lifetime local). Elles motivent les frontières, pas la
+qualification du code RGN. [Preuves et limites](build.md#jni-steering-attempt-inputs).
+Leur raccord par les façades publiques complètes et le retrait C/FFM restent requis.

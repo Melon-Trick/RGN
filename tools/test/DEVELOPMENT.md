@@ -1,3 +1,17 @@
+<!-- Scope courant T172 P46 : registre et recette par tentative de steering -->
+JniSteeringAttemptContract composition/contracts/ownership/resources/consumers :
+registre fourni et initial avec la même clé mais résultats différents, recettes
+liées nativement, absence de mutation retenue, recettes/programmes incompatibles,
+refus avant endpoint/effet, callbacks/scopes/causes, fermeture et thread,
+quotas exact/un court, reçus et continuation sous la même autorité/grant.
+Régressions directes JniStandaloneSteeringContract et JniSteeringExecutionContract
+(cinq catégories chacun), JniChoiceCompositionContract consumers,
+JniFollowingContract et JniPopulationContract consumers, JniChangesContract generation,
+compatibilité JNI11 deux sens. Deux OS, JDK25/-Xcheck:jni ; cibles rgn_java/rgn_java_abi_mismatch,
+classes modifiées et leurs seuls consommateurs directs, pas de kernel/Studio/Paper
+ou copie SDK. Formatter write/check, nommage TU request/execution avec bases
+existantes, Java tokens/imports/idempotence, pas de sortie brute conservée.
+
 <!-- Scope courant T172 P46 : phase physique independante sans profil factice -->
 Kernel rgn.steering-execution-contracts : cinq categories standalone nouvelles
 et regressions ground/volume/authority/resources/continuation-receipts,

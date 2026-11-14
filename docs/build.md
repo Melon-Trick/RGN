@@ -18968,3 +18968,70 @@ Aucun worktree, licence, FlameGraph, Studio ou intégration foxglove modifié.
 Le cadre actuel est une dépendance qualifiée : les paramètres de continuation
 publics propres à chaque tentative, les façades complètes, profils/contextes/DSL
 et le retrait des chaînes C/FFM restent à raccorder. **P46 reste ouvert, global 17/22.**
+
+<a id="jni-steering-attempt-inputs"></a>
+## Emprunts par tentative de steering — JNI11/C25
+
+Le code ec94d8f8f préserve registre/recette propres à une tentative par les
+[contrats C++ existants](architecture.md#jni-steering-attempt-inputs).
+**42/42 exécutions JVM ciblées passent**, vingt et une par OS, JDK25/-Xcheck:jni,
+sans avertissement JNI. Les cinq catégories de JniSteeringAttemptContract couvrent :
+
+- Composition : même clé et deux registres donnant .5/.75, puis autre clé/recette,
+  en entrée locale et profil sans choix ; commandes et reçus réalisent les vitesses.
+  La phase suivante sans override reprend le registre initial, ses callbacks et
+  sa préférence exacte. La vitesse observée est comparée sous la tolérance physique
+  de la fixture : le cubic produit .4999999999999999 pour une préférence .5.
+- Contrats : type de registre effacé forgé, null, programme à la place d'une
+  recette, clé explicite incompatible et recette supplémentaire sur choix hérité
+  refusent ; pas d'endpoint/effet. Clé absente du registre choisi : aucun fallback
+  vers le registre conservé ; le refus natif impose l'interruption explicite.
+- Ownership : mauvais thread de l'exécution et du registre fourni, registre fermé,
+  scope du callback expiré ; fermeture recette/registre après préparation avant
+  application. Le corps termine sous le même propriétaire sans retenir cet override.
+- Ressources : grant cumulé exact/un court, zéro entrées, clés UTF-8 exact/un court,
+  conversion zéro et consommation excessive ignorée par un callback ; aucune
+  croissance implicite du budget ou effet avant adoption. Une réservation ratée
+  peut laisser des crédits inutilisés : used ne signifie pas plafond entièrement brûlé.
+- Consumers : première cause de callback avant adoption ; arrêt confirmé avant
+  une nouvelle exécution explicitement accordée sur le même corps/monde courant.
+  Ce grant neuf garde son identité pendant les continuations. Reçu inconnu,
+  nouvelle adoption bloquée et close refusé, règlement réel puis arrivée/libération.
+  Le diagnostic historique et le travail de l'ancienne autorité restent conservés.
+
+Régressions directes : JniStandaloneSteeringContract et JniSteeringExecutionContract,
+leurs cinq catégories chacun ; consumers de JniChoiceCompositionContract,
+JniFollowingContract et JniPopulationContract ; JniChangesContract generation et
+les deux gardes de compatibilité. Les consumers imbriqués ne comptent pas comme
+JVM supplémentaires. La fixture hôte commune propage désormais les refus natifs
+de bounds/sample, y compris en validation de frontière, au lieu de transformer
+l'absence légitime sous quota en NoSuchElementException. Son refus ne certifie
+aucun balayage ; aucun contrôle de corps ou de physique produit n'est affaibli.
+
+Commandes/périmètre :
+
+- javac JDK25 depuis main/bindingContract existants : trois sources produit et
+  quatre fixtures modifiées/nouvelle ; javac -h sur les déclarations natives
+  modifiées et le chargeur, sorties distinctes Windows/Linux.
+- cmake --build build/gradle/products/rgn-java-bindings/native/<OS>
+  --target rgn_java rgn_java_abi_mismatch --parallel 2 ; sept tâches dépendantes,
+  liaisons terminales réussies avant les JVM, aucun rebuild kernel/Studio/autres tests.
+- java --enable-native-access=ALL-UNNAMED -Xcheck:jni -cp <main><sep><tests>
+  rgn.<fixture> <bibliothèque> <catégorie>, matrice ci-dessus. Le témoin JNI10
+  refuse avant C ABI ; une seule classe NativeLibrary temporaire JNI10 refuse
+  la bibliothèque JNI11 via old-client. Répertoires temporaires supprimés.
+- clang-format22.1.8 write/check : 720 fichiers possédés inventoriés, deux formatés,
+  zéro restant. Sept Java passent format/tokens/imports/idempotence, la fixture
+  révisée est reformatée avant la matrice finale. Aucun générateur modifié.
+- check_cpp_naming.py : request.cpp et navigation/steering/execution.cpp depuis
+  la base Linux existante, jobs=2 ; 73 sources/headers couverts, 647 hors scope,
+  aucun modifié non parsé, zéro diagnostic. Rapport en mémoire et sélection
+  temporaire supprimés. git diff --check passe.
+
+Objets/bibliothèques/classes/outils réutilisés ; aucune archive brute, copie SDK,
+sortie de profilage ou campagne générale. Le fichier utilisateur steering.txt
+conserve son SHA256 611e43b7e3431198402d001069d207b261fe963e78d66bcf9c530bc280428bae.
+Licences, worktrees, FlameGraph, Studio et foxglove préservés. Ce contrat est une
+dépendance des façades physiques publiques complètes, pas un SDK déjà basculé :
+profil/contexte/DSL, autres opérations publiques et retrait C/FFM restent ouverts.
+**P46 et l'objectif global restent actifs, 17/22.**
