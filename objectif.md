@@ -162,6 +162,17 @@ demandes/plans/sessions et DSL dans la même chaîne. Les fabriques publiques ne
 basculent qu'avec leurs consumers, et l'ancienne chaîne disparaît après son
 dernier usage effectif. Ne pas clore P46 sur les deux façades de géométrie.
 
+Le [raccord sampled/Hosted et les captures JNI](docs/architecture.md#jni-public-model-adapter)
+sont qualifiés. Réutiliser BoundModel, le résolveur typé et le producteur controls
+unique, sans recopier modèles ou callbacks. Raccorder maintenant les façades
+MovementCatalogue/Selection puis leurs profils : budgets publics et données
+copiées doivent conserver une borne réelle. NativeCatalogue ne transmet pas
+encore maximumWireBytes de ses InspectionLimits/CaptureLimits ; corriger cette
+frontière avant la bascule, sans fake métrique ou plafond nul illimité. Les
+sélections publiques ont un contrat de setup distinct des quotas de résolution
+de profil : préserver cette séparation et les configurations explicites.
+Les demandes/plans/sessions et le DSL restent dans la même fermeture de P46.
+
 Avant exécution, fixer les commandes et régressions directes exactes dans
 tools/test/DEVELOPMENT.md. Vrai produit rgn_java, Windows/Linux JDK25/-Xcheck:jni,
 seulement la famille modifiée et ses consumers directs ; trois à cinq catégories :

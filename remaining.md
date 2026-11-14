@@ -72,6 +72,9 @@ ses fabriques attendent la même fermeture de dépendances.
 La [façade VolumeGeometry sur JNI](docs/build.md#jni-public-volume-adapter)
 passe 34/34 exécutions ciblées Windows/Linux, dont quotas de provider et captures
 physiques ; ses fabriques restent à basculer avec les contextes publics.
+Les [modèles sampled/Hosted sur JNI](docs/build.md#jni-public-model-adapter)
+passent 52/52 exécutions ciblées Windows/Linux avec leurs captures directes ;
+catalogues/profils, fabriques et retrait de leur ancienne chaîne restent ouverts.
 La parité complète et le retrait
 FFM/C restent requis ; aucun point global clos par cette étude.
 

@@ -18289,11 +18289,11 @@ tente création/page/close réentrants : refus publics observés et plan extéri
 encore valide. Un autre plan s'ouvre après fermeture de la façade du mesh puis
 termine après fermeture du contexte, avec séquence physique et corps échantillonné.
 
-test_geometry_generation.py lit la déclaration réelle : nouveau champ scalaire
+test_controls_generation.py lit la déclaration réelle : nouveau champ scalaire
 suivi dans record/codec, propriétaire opaque refusé, sorties stables, retrait de
 sortie possédée, préservation d'un fichier non possédé, manifeste stale et limites
 de publication. Le record et le codec sont dérivés, les tailles sont calculées
-dans la bibliothèque chargée. verifyGeneratedGeometry passe sous Gradle sur les
+dans la bibliothèque chargée. verifyGeneratedControls passe sous Gradle sur les
 deux OS, hors ligne ; les vérifications CMake des familles existantes passent
 aussi lors de la reconfiguration.
 
@@ -18345,7 +18345,7 @@ retient sa capture, puis les ressources sont retirées dans leur ordre propre.
 Le producteur geometry qualifie désormais les deux records depuis leurs vraies
 déclarations : champ scalaire ajouté suivi, owner opaque refusé, publication
 bornée, timestamps, retrait et préservation non possédée, manifeste stale.
-Les sorties Ground restent identiques. verifyGeneratedGeometry passe sous Gradle
+Les sorties Ground restent identiques. verifyGeneratedControls passe sous Gradle
 Windows/Linux hors ligne, et les contrôles CMake passent lors des deux builds.
 
 Javac ciblé : VolumeControls, NativeVolume, BoundVolume, BoundProvider,
@@ -18363,3 +18363,52 @@ Windows. Répertoire temporaire d'audit supprimé.
 Le lot et ses régressions directes sont qualifiés ; le contrat public par défaut,
 les autres propriétaires et le retrait C/FFM restent à basculer avec leurs
 consumers. P46 et **17/22** restent ouverts.
+
+
+<a id="jni-public-model-adapter"></a>
+## Modèles publics sampled/Hosted sur JNI et producteur de contrôles partagé
+
+T172 P46, 14 novembre 2026. [Contrats et limites](architecture.md#jni-public-model-adapter).
+**52/52 exécutions ciblées** Windows/Linux, JDK25 et -Xcheck:jni :
+
+| Contrat | Catégories par OS | Résultat |
+| --- | --- | --- |
+| JniPublicModelContract | creation, ownership, resources, diagnostics, consumers | 10/10 |
+| JniModelOwnersContract | creation, captures, physics, resources, diagnostics | 10/10 |
+| JniCatalogueContract | composition, contracts, ownership, resources, consumers | 10/10 |
+| JniSelectionContract | mêmes cinq catégories | 10/10 |
+| JniProfileContract | ownership, consumers | 4/4 |
+| JniPublicGroundContract | resources, consumers | 4/4 |
+| JniPublicVolumeContract | resources, consumers | 4/4 |
+
+Le lot propre vérifie création et replay réels d'une trace, modèle Hosted,
+identités opaques, même rapport immuable après fermeture, plafonds exacts/un octet
+trop petits et zéro, work non renouvelé, fermeture étrangère et racine encore
+capturée. La trace reste préparée après fermeture de sa façade ; la racine hôte
+refuse jusqu'à la dernière préparation/sélection/catalogue. Les captures passent
+par les vrais owners et réalisent leurs échantillonnages physiques. Cause hôte
+exacte, candidat refusé, réentrance de close refusée sans invalider le parent et
+modèle Java non propriétaire rejeté avant info() sont observés.
+
+test_controls_generation.py qualifie les trois records réels : ajout de champ
+suivi dans record/codec, owner opaque refusé, publication bornée, stabilité,
+retrait, préservation non possédée et staleness. Les sorties de valeurs Ground/
+Volume restent inchangées ; seuls emplacement commun et nom du codec Ground
+changent. Ancien outil/sortie geometry absents, aucune registration/commande
+active restante. verifyGeneratedControls passe Gradle Windows/Linux offline,
+et CMake vérifie les sorties pendant les builds.
+
+Javac ciblé : ModelControls, NativeModel, BoundModel, JniPublicModelContract ;
+-h seulement NativeModel. Cible unique rgn_java, arbres/objets/classes/outils
+réutilisés. Aucun SDK, campagne kernel/Studio ou archive brute. Le résolveur
+supplémentaire du lecteur de définitions et les include paths du producteur
+renommé sont compilés dans ces mêmes produits, pas dans une bibliothèque parallèle.
+
+Formatter C++ 22.1.8 write/check : 712 fichiers possédés, deux formatés, zéro
+restant. Java : trois fichiers manuels format/tokens/idempotence/imports.
+Naming Linux : trois TU, cinq fichiers C++ modifiés parsés, aucun modifié non
+parsé, zéro diagnostic ; 56 couverts et 656 hors scope, pas d'audit des branches
+Windows. Répertoire temporaire d'audit supprimé.
+
+Cette qualification ne bascule pas les fabriques publiques ni les consumers
+restants de catalogue/profil/DSL. Le retrait C/FFM et P46 restent requis ; **17/22**.

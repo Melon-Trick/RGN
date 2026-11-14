@@ -11170,7 +11170,7 @@ maximumWireBytes demeure un plafond explicite, y compris nul. Pour cette
 projection JNI, il borne l'empreinte logique des arguments/résultats C++ et des
 éléments demandés, sans prétendre allouer un buffer FFM. Le record Controls C++
 déclare les tailles de peer, opérations, metadata et éléments ; les valeurs
-viennent de sizeof sur les types réellement compilés. geometry.py réutilise
+viennent de sizeof sur les types réellement compilés. controls.py réutilise
 ValueGraph, copy_record, le formatter et le publisher possédés pour dériver
 GroundControls et son codec de sortie, sans ressaisir les champs/signatures.
 Ce lot de valeurs n'utilise pas SWIG : aucun wrapper appelable n'y est généré.
@@ -11296,3 +11296,69 @@ nouveau scope concurrent ou interdiction de close pour tous les snapshots intern
 VolumeGeometry restent FFM jusqu'au raccord des contextes et de leurs descendants.
 Modèles/catalogues/profils, demandes/plans/sessions, DSL et retrait C/FFM restent
 requis ; ni P46 ni un point global ne sont clos par cet adaptateur.
+
+
+<a id="jni-public-model-adapter"></a>
+## Modèles publics sampled/Hosted et captures typées JNI
+
+T172 P46, 14 novembre 2026, U03/U04/U07/U25. BoundModel expose le modèle
+échantillonné et la racine de callbacks hôte sur le même NativeModel. Il copie
+seulement les faits publics de création, dont l'empreinte logique pour sampled.
+Le rapport du build et info() partagent la même valeur immuable, lisible après
+fermeture. Aucune trace, prédiction ou validation du corps n'est implémentée en
+Java : préparation/replay et catalogue/sélection consomment le vrai modèle C++.
+
+Pour N steps, le préflight est fixe + N * sizeof(SampledMovementStep), sous
+maximumWireBytes explicite. Les tailles proviennent du record Controls C++
+compilé et de son émetteur commun ; plafond nul et overflow refusent avant
+conversion. La conversion et le work gardent les limites publiques, le peer
+son maximumHandleBytes et la trace son maximumBytes propre. L'enveloppe interne
+peer + trace doit être représentable dans les compteurs Java signés ; un total
+non représentable refuse, sans clamp ou augmentation implicites. Ces empreintes
+restent différentes des layouts C25, hors JVM, allocator metadata et RSS.
+L'API hosted n'a pas de plafond wire ; son champ historique wireBytes reste
+non observé à zéro, ses allocations natives sont rapportées séparément.
+
+La racine Hosted refuse close avec AUTHORITY_UNRESOLVED tant qu'une préparation,
+un catalogue ou une sélection capture son modèle. Le refus conserve les callbacks.
+Les captures ordinaires d'une trace restent indépendantes. La façade ne possède
+ni second peer ni adresse ; NativeOwner/View garde thread, engagement et handle,
+avec seulement une retraite publique après succès. Les getters de faits sont
+des copies et ne deviennent pas des accès au modèle fermé.
+
+NativeModel.require reconnaît une vue BoundModel ou un owner direct et retourne
+uniquement la référence Java typée. Le lecteur de définitions utilise ce même
+résolveur puis readPeer sous le Call courant : rôle réel, thread, fermeture et
+engagement sont encore validés avant toute capture C++. Il ne lit jamais l'Info
+fourni par un modèle Java arbitraire. Le résolveur et ses classes sont obtenus
+une fois par batch, sans cache Class global. Le garde Call/publisher n'est pas
+modifié et aucune autorité physique n'est créée par cette adaptation.
+
+### Un producteur de contrôles partagé
+
+Le besoin n'est plus limité à la géométrie : controls.py, test_controls_generation.py
+et src/generated/controls remplacent leurs noms geometry. Les sorties de valeurs
+Ground/Volume restent identiques ; le codec Ground s'appelle ground_controls.h.
+Le même ValueGraph/copy_record/publisher traite Ground, Volume et modèles, sans
+générateur ou liste de champs Java par fonctionnalité. Les anciennes commandes,
+registrations et sorties possédées sont retirées, sans alias de compatibilité.
+Gradle expose generateControlBindings/verifyGeneratedControls ; CMake vérifie
+la même famille. Les chemins canoniques source/cible sont vérifiés avant le
+déplacement du seul arbre généré, et le publisher protège les sorties éditées.
+Les caps, format et inventaire borné restent ceux du publisher existant.
+
+Sources indépendantes : [ISO shared ownership](https://eel.is/c++draft/util.smartptr.shared.obs),
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[SWIG Java](https://www.swig.org/Doc4.5/Java.html). Elles motivent durées de vie,
+projections, types et rôles des proxies ; seuls les tests qualifient ce code.
+Alternatives rejetées : deuxième modèle, relecture d'un handle C25, copie de
+trace en Java, mutation des faits déjà publiés, suppression du refus de close
+hôte, duplication du producteur et confiance dans une interface Java sans owner.
+use_count est une observation confinée, sans garantie de synchronisation future.
+
+[Qualification ciblée](build.md#jni-public-model-adapter). Les fabriques publiques
+par défaut restent FFM avec leurs consumers actuels ; le catalogue, les sélections
+et les profils doivent maintenant raccorder leurs façades à ces modèles, puis
+les demandes/plans/sessions et le DSL. Les quotas de projection des lectures et
+captures de catalogue restent à raccorder effectivement, pas à remplacer par un
+zéro. P46, le retrait C/FFM et le compteur global restent ouverts.
