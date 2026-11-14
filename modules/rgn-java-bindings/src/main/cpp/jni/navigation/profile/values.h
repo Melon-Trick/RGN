@@ -16,6 +16,10 @@ rgn::NavigationOverridePolicy policy(JNIEnv&, jobject);
 jobject policy(JNIEnv&, rgn::NavigationOverridePolicy);
 rgn::NavigationResolutionLimits resolution(JNIEnv&, jobject);
 jobject origin(JNIEnv&, rgn::ConfigurationOrigin);
+enum class AlgorithmRole {
+    search,
+    repair
+};
 struct ConversionCaps {
     std::size_t keys, passes, weights;
 };
@@ -24,6 +28,7 @@ class ValuesReader {
 public:
     ValuesReader(JNIEnv&, rgn::WorkBudget&, std::pmr::memory_resource&, ConversionCaps&);
     std::string key(jobject);
+    std::string algorithm(jobject, AlgorithmRole);
     rgn::NavigationSettings settings(jobject);
     rgn::NavigationOverrides overrides(jobject);
 

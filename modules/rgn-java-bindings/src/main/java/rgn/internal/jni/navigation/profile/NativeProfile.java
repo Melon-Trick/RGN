@@ -28,7 +28,6 @@ import rgn.navigation.configuration.NavigationSections.Following;
 import rgn.navigation.configuration.NavigationSections.Avoidance;
 import rgn.navigation.configuration.NavigationSections.Section;
 import rgn.navigation.profile.ProfileComposition;
-import rgn.navigation.profile.NavigationProfile.RepairSelection;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.support.Revision;
 import rgn.support.Status;
@@ -76,7 +75,7 @@ public final class NativeProfile extends NativeOwner {
         }
     }
     public record
-        Overrides(Optional<String> strategy, Optional<NavigationRequest.Search> search,
+        Overrides(Optional<AlgorithmKey> strategy, Optional<NavigationRequest.Search> search,
                   Optional<Checks> checks, Optional<Sequence> sequence,
                   Optional<Execution> execution, OptionalLong maximumPathBytes,
                   Optional<IncrementalResources> incremental, Optional<SteeringSettings> steering,
@@ -133,6 +132,28 @@ public final class NativeProfile extends NativeOwner {
             Objects.requireNonNull(resolution);
         }
     }
+    /** Versioned root/profile declaration; key resolution remains native. */
+    public record RepairSelection(AlgorithmKey key, long searchScratchBytes, long changedStates,
+                                  Revision revision) {
+        public RepairSelection(String key, long scratch, long changed, Revision revision) {
+            this(AlgorithmKey.of(key), scratch, changed, revision);
+        }
+        public RepairSelection {
+            Objects.requireNonNull(key);
+            Objects.requireNonNull(revision);
+            nonnegative(searchScratchBytes, changedStates);
+        }
+    }
+    /** Request-only options; request provenance owns the revision separately. */
+    public record Repair(AlgorithmKey key, long scratchBytes, long changedStates) {
+        public Repair(String key, long scratch, long changed) {
+            this(AlgorithmKey.of(key), scratch, changed);
+        }
+        public Repair {
+            Objects.requireNonNull(key);
+            nonnegative(scratchBytes, changedStates);
+        }
+    }
     public record
         Input(Settings common, Overrides profile, ProfileComposition.Revisions revisions,
               Optional<NativeSelection> selection, Optional<MovementRequest.Policy> movementPolicy,
@@ -150,7 +171,7 @@ public final class NativeProfile extends NativeOwner {
             Objects.requireNonNull(repair);
         }
     }
-    public record RepairRequest(Revision revision, Optional<NavigationSections.Repair> settings) {
+    public record RepairRequest(Revision revision, Optional<Repair> settings) {
         public RepairRequest {
             Objects.requireNonNull(revision);
             Objects.requireNonNull(settings);

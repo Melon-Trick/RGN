@@ -38,7 +38,7 @@ import rgn.navigation.configuration.NavigationSections.Checks;
 import rgn.navigation.configuration.NavigationSections.Execution;
 import rgn.navigation.configuration.NavigationSections.Sequence;
 import rgn.navigation.profile.ProfileComposition;
-import rgn.navigation.profile.NavigationProfile.RepairSelection;
+import rgn.internal.jni.navigation.profile.NativeProfile.RepairSelection;
 import rgn.navigation.search.SearchSpace.Availability;
 import rgn.navigation.search.SearchSpace.Context;
 import rgn.navigation.source.MovementSource;

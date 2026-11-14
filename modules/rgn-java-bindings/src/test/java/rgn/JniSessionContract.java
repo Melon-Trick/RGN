@@ -16,6 +16,8 @@ import rgn.internal.jni.navigation.search.NativeChanges;
 import rgn.internal.jni.navigation.search.NativeRegistries;
 import rgn.internal.jni.navigation.session.NativeSession;
 import rgn.internal.runtime.NativeLibrary;
+import rgn.internal.navigation.AlgorithmKey;
+import rgn.navigation.search.IncrementalStrategy;
 import rgn.movement.MovementCoverage;
 import rgn.movement.MovementDescription;
 import rgn.movement.MovementModel;
@@ -26,7 +28,7 @@ import rgn.movement.MovementWorld;
 import rgn.movement.State;
 import rgn.movement.EndpointSupport;
 import rgn.navigation.profile.NavigationProfile.GroundSource;
-import rgn.navigation.profile.NavigationProfile.RepairSelection;
+import rgn.internal.jni.navigation.profile.NativeProfile.RepairSelection;
 import rgn.navigation.search.IncrementalQuery.Disposition;
 import rgn.navigation.search.SearchChanges;
 import rgn.navigation.search.SearchSpace.Availability;
@@ -515,7 +517,8 @@ public final class JniSessionContract {
                 description.transfer());
         return JniContextContract.profile(
             "rgn.astar", description,
-            Optional.of(new RepairSelection("rgn.lpastar", BYTES, 128, new Revision(14, 1))));
+            Optional.of(new RepairSelection(AlgorithmKey.of(IncrementalStrategy.LPA_STAR), BYTES,
+                                            128, new Revision(14, 1))));
     }
     private static void consumers() {
         try (var fixture = new Fixture("rgn.lpastar")) {

@@ -38,7 +38,7 @@ import rgn.navigation.configuration.NavigationSections.Execution;
 import rgn.navigation.configuration.NavigationSections.Sequence;
 import rgn.navigation.context.NavigationContext.VolumeSource;
 import rgn.navigation.profile.ProfileComposition;
-import rgn.navigation.profile.NavigationProfile.RepairSelection;
+import rgn.internal.jni.navigation.profile.NativeProfile.RepairSelection;
 import rgn.navigation.volume.VolumeHost.Classification;
 import rgn.navigation.volume.VolumeHost.Region;
 import rgn.navigation.volume.VolumeRequest;

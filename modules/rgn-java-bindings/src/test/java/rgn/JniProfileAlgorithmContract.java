@@ -10,6 +10,14 @@ import rgn.internal.jni.navigation.profile.NativeProfile;
 import rgn.internal.jni.navigation.profile.NativeProfile.Input;
 import rgn.internal.jni.navigation.profile.NativeProfile.Settings;
 import rgn.internal.jni.navigation.profile.NativeProfile.SetupLimits;
+import rgn.internal.jni.navigation.profile.NativeProfile.Overrides;
+import rgn.internal.jni.navigation.profile.NativeProfile.RepairSelection;
+import rgn.internal.jni.navigation.profile.NativeProfile.Repair;
+import rgn.internal.jni.navigation.profile.NativeProfile.RepairRequest;
+import rgn.navigation.configuration.ConfigurationIssue;
+import rgn.navigation.configuration.NavigationRequest.Origin;
+import rgn.navigation.configuration.NavigationSections.Section;
+import rgn.support.Revision;
 import rgn.internal.runtime.NativeLibrary;
 import rgn.motion.smoothing.PlanSmoothing.Strategy;
 import rgn.navigation.search.IncrementalStrategy;
@@ -32,6 +40,75 @@ public final class JniProfileAlgorithmContract {
         return new Input(values, base.profile(), base.revisions(), Optional.empty(),
                          Optional.empty(), base.internalPolicy(), base.externalPolicy(),
                          base.commonRepair(), base.repair());
+    }
+    private static Overrides strategy(AlgorithmKey key) {
+        var empty = Overrides.none();
+        return new Overrides(Optional.of(key), empty.search(), empty.checks(), empty.sequence(),
+                             empty.execution(), empty.maximumPathBytes(), empty.incremental(),
+                             empty.steering(), empty.smoothing(), empty.following(),
+                             empty.steeringAvoidance(), empty.steeringChoice(), empty.domains());
+    }
+    private static Input layered() {
+        var base = input(AlgorithmKey.of(SearchStrategy.A_STAR));
+        return new Input(
+            base.common(), strategy(AlgorithmKey.of(SearchStrategy.DIJKSTRA)), base.revisions(),
+            base.selection(), base.movementPolicy(), base.internalPolicy(), base.externalPolicy(),
+            Optional.of(new RepairSelection(AlgorithmKey.of(IncrementalStrategy.LPA_STAR), BYTES,
+                                            32, new Revision(14, 1))),
+            Optional.of(new RepairSelection(AlgorithmKey.of(IncrementalStrategy.D_STAR_LITE), BYTES,
+                                            64, new Revision(15, 1))));
+    }
+    private static NativeProfile.Request request(AlgorithmKey search, AlgorithmKey repair) {
+        return new NativeProfile.Request(
+            strategy(search), new Revision(20, 1),
+            Optional.of(
+                new RepairRequest(new Revision(21, 1), Optional.of(new Repair(repair, BYTES, 16)))),
+            Optional.empty(), false);
+    }
+    private static NativeProfile.RequestLimits requestLimits(long work, long scratch, long keys) {
+        var setup = limits(work, scratch, keys);
+        return new NativeProfile.RequestLimits(work, setup.maximumHandleBytes(), setup.conversion(),
+                                               setup.resolution());
+    }
+    private static void layers() {
+        try (var root = profile(NativeProfile.create(layered(), limits(WORK, BYTES, BYTES)))) {
+            var selected = root.read(false, READ).info().orElseThrow();
+            var repair = root.read(true, READ).info().orElseThrow();
+            require(
+                selected.values().strategy().equals("rgn.dijkstra") &&
+                    selected.origins().stream().anyMatch(value
+                                                         -> value.section() == Section.STRATEGY &&
+                                                                value.origin() == Origin.PROFILE),
+                "typed profile search overrides common");
+            require(repair.values().strategy().equals("rgn.dstarlite") &&
+                        repair.repairOrigin().orElseThrow() == Origin.PROFILE &&
+                        repair.repairRevision().orElseThrow().equals(new Revision(15, 1)),
+                    "typed profile repair wins with native revision/provenance");
+            try (var child =
+                     profile(root.request(request(AlgorithmKey.of(SearchStrategy.A_STAR),
+                                                  AlgorithmKey.of(IncrementalStrategy.D_STAR)),
+                                          requestLimits(WORK, BYTES, BYTES)))) {
+                var search = child.read(false, READ).info().orElseThrow();
+                var fixed = child.read(true, READ).info().orElseThrow();
+                require(
+                    search.values().strategy().equals("rgn.astar") &&
+                        search.origins().stream().anyMatch(value
+                                                           -> value.section() == Section.STRATEGY &&
+                                                                  value.origin() == Origin.REQUEST),
+                    "typed request search provenance");
+                require(fixed.values().strategy().equals("rgn.dstar") &&
+                            fixed.repairOrigin().orElseThrow() == Origin.REQUEST &&
+                            fixed.repairRevision().orElseThrow().equals(new Revision(21, 1)),
+                        "typed request repair provenance");
+                require(root.read(true, READ)
+                            .info()
+                            .orElseThrow()
+                            .values()
+                            .strategy()
+                            .equals("rgn.dstarlite"),
+                        "request leaves root immutable");
+            }
+        }
     }
     private static SetupLimits limits(long work, long scratch, long keys) {
         var base = JniProfileContract.setupLimits(work, scratch);
@@ -63,6 +140,7 @@ public final class JniProfileAlgorithmContract {
         throw new AssertionError("Expected " + type.getSimpleName());
     }
     private static void values() {
+        layers();
         var literal = "host.custom\u0000\u00e9";
         var selected = AlgorithmKey.of(literal);
         require(selected.literal() == literal && selected.builtin() == null &&
@@ -100,6 +178,41 @@ public final class JniProfileAlgorithmContract {
         }
     }
     private static void contracts() {
+        var layeredValue = layered();
+        var none = new NativeProfile.Policy(false, false, false, false, false, false, false, false,
+                                            false, false, false, false);
+        var deniedInput = new Input(
+            layeredValue.common(), layeredValue.profile(), layeredValue.revisions(),
+            layeredValue.selection(), layeredValue.movementPolicy(), layeredValue.internalPolicy(),
+            Optional.of(none), layeredValue.commonRepair(), layeredValue.repair());
+        try (var root = profile(NativeProfile.create(deniedInput, limits(WORK, BYTES, BYTES)))) {
+            var denied = root.request(request(AlgorithmKey.of(IncrementalStrategy.LPA_STAR),
+                                              AlgorithmKey.of("bad\ud800")),
+                                      requestLimits(WORK, 0, 0));
+            require(denied.report().issue() == ConfigurationIssue.FORBIDDEN_OVERRIDE &&
+                        denied.profile().isEmpty() &&
+                        denied.report().statistics().conversionPeakBytes() == 0,
+                    "permission refusal precedes wrong-family/UTF-8 decode under zero input caps");
+        }
+        var base = input(AlgorithmKey.of(SearchStrategy.A_STAR));
+        var wrongProfile = new Input(
+            base.common(), strategy(AlgorithmKey.of(IncrementalStrategy.D_STAR)), base.revisions(),
+            base.selection(), base.movementPolicy(), base.internalPolicy(), base.externalPolicy(),
+            Optional.empty(), Optional.empty());
+        var refused = NativeProfile.create(wrongProfile, limits(WORK, BYTES, BYTES));
+        require(refused.report().status() == Status.INVALID && refused.profile().isEmpty(),
+                "wrong profile strategy family has no partial owner");
+        var wrongRepair =
+            new Input(base.common(), base.profile(), base.revisions(), base.selection(),
+                      base.movementPolicy(), base.internalPolicy(), base.externalPolicy(),
+                      Optional.of(new RepairSelection(AlgorithmKey.of(SearchStrategy.A_STAR), BYTES,
+                                                      32, new Revision(14, 1))),
+                      Optional.empty());
+        var repairRefused = NativeProfile.create(wrongRepair, limits(WORK, BYTES, BYTES));
+        require(repairRefused.report().status() == Status.INVALID &&
+                    repairRefused.profile().isEmpty(),
+                "static builtin cannot masquerade as an incremental repair");
+
         expect(NullPointerException.class, () -> AlgorithmKey.of((String)null));
         expect(NullPointerException.class, () -> AlgorithmKey.of((SearchStrategy)null));
         for (var value : IncrementalStrategy.values()) {
@@ -124,6 +237,25 @@ public final class JniProfileAlgorithmContract {
         }
     }
     private static void resources() {
+        var selected = layered();
+        long keys = List.of("rgn.astar", "rgn.dijkstra", "rgn.lpastar", "rgn.dstarlite")
+                        .stream()
+                        .mapToLong(String::length)
+                        .sum();
+        var measuredLayers = NativeProfile.create(selected, limits(WORK, BYTES, BYTES));
+        long totalWork = measuredLayers.report().statistics().work();
+        profile(measuredLayers).close();
+        try (var exact = profile(NativeProfile.create(selected, limits(totalWork, 0, keys)))) {
+            require(exact.read(true, READ).info().isPresent(), "all four typed keys fit exactly");
+        }
+        var shortKeys = NativeProfile.create(selected, limits(WORK, BYTES, keys - 1));
+        require(shortKeys.report().status() == Status.MEMORY_LIMIT && shortKeys.profile().isEmpty(),
+                "aggregate includes superseded common and selected profile repair keys");
+        var shortLayers = NativeProfile.create(selected, limits(totalWork - 1, BYTES, BYTES));
+        require(shortLayers.report().status() == Status.WORK_LIMIT &&
+                    shortLayers.profile().isEmpty(),
+                "layer/repair work remains one grant");
+
         var typed = AlgorithmKey.of(SearchStrategy.A_STAR);
         var measured = create(typed);
         long work = measured.report().statistics().work();
@@ -147,6 +279,17 @@ public final class JniProfileAlgorithmContract {
                 "zero grant unchanged");
     }
     private static void ownership() throws Exception {
+        var root = profile(NativeProfile.create(layered(), limits(WORK, BYTES, BYTES)));
+        var child = profile(root.request(request(AlgorithmKey.of(SearchStrategy.A_STAR),
+                                                 AlgorithmKey.of(IncrementalStrategy.D_STAR)),
+                                         requestLimits(WORK, BYTES, BYTES)));
+        root.close();
+        try (child) {
+            require(
+                child.read(true, READ).info().orElseThrow().values().strategy().equals("rgn.dstar"),
+                "typed request snapshot owns its repair after root close");
+        }
+
         var key = AlgorithmKey.of(SearchStrategy.DIJKSTRA);
         var failure = new AtomicReference<Throwable>();
         Thread.ofPlatform()
@@ -178,6 +321,7 @@ public final class JniProfileAlgorithmContract {
         // Existing whole public DSL fixture includes typed search, incremental,
         // smoothing, quotas, closure and physical Ground/Volume consumers.
         ProfileCompositionContract.main(new String[] {library});
+        JniSessionContract.main(new String[] {library, "consumers"});
     }
     public static void main(String[] args) throws Exception {
         NativeLibrary.load(Path.of(args[0]));

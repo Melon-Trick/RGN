@@ -5,6 +5,7 @@
 #include "../../movement/values.h"
 #include "../../motion/steering/choice.h"
 #include <limits>
+#include <span>
 #include <rgn/planning/search_registry.h>
 #include <type_traits>
 
@@ -231,6 +232,48 @@ std::string ValuesReader::key(jobject source) {
     caps_.keys -= bytes.size();
     return std::string(bytes.begin(), bytes.end());
 }
+std::string ValuesReader::algorithm(jobject source, AlgorithmRole role) {
+    Record selection(env_, source);
+    const auto literal = selection.object("literal", "Ljava/lang/String;");
+    const auto builtin = selection.object("builtin", "Ljava/lang/Enum;");
+    require(bool(literal) != bool(builtin));
+    if (literal)
+        return key(literal);
+    const bool searchRole = role == AlgorithmRole::search;
+    const char* typeName = searchRole ? "rgn/navigation/search/SearchStrategy"
+                                      : "rgn/navigation/search/IncrementalStrategy";
+    const char* signature = searchRole ? "Lrgn/navigation/search/SearchStrategy;"
+                                       : "Lrgn/navigation/search/IncrementalStrategy;";
+    const auto type = checked(env_, env_.FindClass(typeName));
+    const bool matches = env_.IsInstanceOf(builtin, type);
+    env_.DeleteLocalRef(type);
+    require(matches);
+    static constexpr std::array searchKeys{std::pair{"A_STAR", rgn::searchAlgorithms::aStar},
+                                           std::pair{"DIJKSTRA", rgn::searchAlgorithms::dijkstra}};
+    static constexpr std::array repairKeys{
+        std::pair{"LPA_STAR", rgn::searchAlgorithms::lpaStar},
+        std::pair{"D_STAR_LITE", rgn::searchAlgorithms::dStarLite},
+        std::pair{"D_STAR", rgn::searchAlgorithms::dStar}};
+    std::span<const std::pair<const char*, std::string_view>> values(searchKeys);
+    if (!searchRole)
+        values = repairKeys;
+    std::string_view nativeKey;
+    for (const auto& [name, value] : values)
+        if (enumMatches(env_, builtin, typeName, name, signature)) {
+            nativeKey = value;
+            break;
+        }
+    require(!nativeKey.empty());
+    require(nativeKey.size() <= caps_.keys, Issue::keyLimit);
+    // Two/three-entry immutable tables: O(1) retained controls, no per-call
+    // table storage/allocation. Closed lookup: O(1), then O(K) value copy for
+    // K key characters. One aggregate cap/grant across all layers and repairs.
+    // No Java UTF-8/PMR buffer for a builtin. Standard C++ value/JVM/allocator
+    // storage remains outside conversion PMR metrics, as for literal results.
+    charge(work_, nativeKey.size());
+    caps_.keys -= nativeKey.size();
+    return std::string(nativeKey);
+}
 rgn::SmoothingSettings ValuesReader::smoothing(jobject source) {
     Record v(env_, source);
     rgn::SmoothingSettings result{};
@@ -365,42 +408,9 @@ rgn::NavigationFollowingSettings ValuesReader::following(jobject source) {
 // those owners account their own payload. Models/recipes share existing owners.
 rgn::NavigationSettings ValuesReader::settings(jobject source) {
     Record v(env_, source);
-    Record selection(env_, v.object("strategy", "Lrgn/internal/navigation/AlgorithmKey;"));
-    const auto literal = selection.object("literal", "Ljava/lang/String;");
-    const auto builtin = selection.object("builtin", "Ljava/lang/Enum;");
-    require(bool(literal) != bool(builtin));
-    std::string strategy;
-    if (literal) {
-        strategy = key(literal);
-    } else {
-        const auto type = checked(env_, env_.FindClass("rgn/navigation/search/SearchStrategy"));
-        const bool matches = env_.IsInstanceOf(builtin, type);
-        env_.DeleteLocalRef(type);
-        require(matches);
-        const std::array values{std::pair{"A_STAR", rgn::searchAlgorithms::aStar},
-                                std::pair{"DIJKSTRA", rgn::searchAlgorithms::dijkstra}};
-        std::string_view nativeKey;
-        for (const auto& [name, value] : values)
-            if (enumMatches(env_,
-                            builtin,
-                            "rgn/navigation/search/SearchStrategy",
-                            name,
-                            "Lrgn/navigation/search/SearchStrategy;")) {
-                nativeKey = value;
-                break;
-            }
-        require(!nativeKey.empty());
-        require(nativeKey.size() <= caps_.keys, Issue::keyLimit);
-        // Fixed closed lookup: O(1); copying K native characters costs O(K)
-        // work and value storage, under the aggregate key cap. No Java UTF-8
-        // conversion or PMR buffer exists for a builtin. Standard C++ value
-        // storage/JVM/allocator overhead stay outside conversion PMR metrics.
-        charge(work_, nativeKey.size());
-        caps_.keys -= nativeKey.size();
-        strategy.assign(nativeKey);
-    }
     rgn::NavigationSettings result{
-        std::move(strategy),
+        algorithm(v.object("strategy", "Lrgn/internal/navigation/AlgorithmKey;"),
+                  AlgorithmRole::search),
         search(env_, v.object("search", "Lrgn/navigation/configuration/NavigationRequest$Search;")),
         checks(env_,
                v.object("checks", "Lrgn/navigation/configuration/NavigationSections$Checks;")),
@@ -431,7 +441,7 @@ rgn::NavigationOverrides ValuesReader::overrides(jobject source) {
     Record v(env_, source);
     rgn::NavigationOverrides result;
     if (auto value = option(env_, v, "strategy"))
-        result.strategy = key(value);
+        result.strategy = algorithm(value, AlgorithmRole::search);
     if (auto value = option(env_, v, "search"))
         result.search = search(env_, value);
     if (auto value = option(env_, v, "checks"))

@@ -1,3 +1,17 @@
+<!-- Scope courant T172 P46 : strategies et reparations differees par couche -->
+JniProfileAlgorithmContract values/contracts/resources/ownership/consumers :
+cinq categories etendues Windows/Linux JDK25/-Xcheck:jni. Root/profile/request
+search et common/profile/request repair, provenance, permission avant conversion,
+roles invalides, caps agreges et grant non renouvele. consumers inclut le banc
+public ProfileCompositionContract et JniSessionContract consumers (root LPA* type).
+Regressions JniProfileContract cinq categories ; JniProfileSetupContract
+resources/consumers ; JniContextContract, JniMovementSourceContract et
+JniFollowingContract consumers seulement. JniChangesContract generation et
+compatibilite chargeur dans les deux sens. javac seuls fichiers modifies et
+consommateurs directs ; headers NativeProfile/NativeLibrary, cibles rgn_java/
+rgn_java_abi_mismatch, JNI6/C25. Formatter write/check, naming TU modifies,
+Java tokens/imports. Pas de SDK/campagne generale/archives.
+
 <!-- Scope courant T172 P46 : selection algorithmique commune au builder/JNI -->
 JniProfileAlgorithmContract : values/contracts/resources/ownership/consumers,
 cinq categories Windows/Linux JDK25/-Xcheck:jni. Builder public FFM conserve son

@@ -170,7 +170,8 @@ void repair(JNIEnv& env,
             ValuesReader& reader,
             rgn::NavigationProfileBuilder& builder) {
     Record v(env, source);
-    auto key = reader.key(v.object("key", "Ljava/lang/String;"));
+    auto key = reader.algorithm(v.object("key", "Lrgn/internal/navigation/AlgorithmKey;"),
+                                AlgorithmRole::repair);
     rgn::NavigationIncrementalResources resources{size(v.wide("searchScratchBytes")),
                                                   size(v.wide("changedStates"))};
     auto revision = movement::readRevision(env, v.object("revision", "Lrgn/support/Revision;"));
@@ -580,7 +581,9 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_profile_NativeProfile
             std::string repairKey;
             if (repairSettings) {
                 Record selected(*env, repairSettings);
-                repairKey = reader.key(selected.object("key", "Ljava/lang/String;"));
+                repairKey = reader.algorithm(
+                    selected.object("key", "Lrgn/internal/navigation/AlgorithmKey;"),
+                    profile::AlgorithmRole::repair);
                 repair->settings =
                     rgn::NavigationRepairOverride{repairKey,
                                                   {profile::size(selected.wide("scratchBytes")),

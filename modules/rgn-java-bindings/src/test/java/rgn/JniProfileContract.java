@@ -29,6 +29,7 @@ import rgn.internal.jni.movement.catalogue.NativeCatalogue;
 import rgn.internal.jni.movement.catalogue.NativeSelection;
 import rgn.internal.jni.motion.steering.NativeChoice;
 import rgn.internal.runtime.NativeLibrary;
+import rgn.internal.navigation.AlgorithmKey;
 import rgn.motion.steering.Steering;
 import rgn.motion.steering.SteeringGuard;
 import rgn.movement.State;
@@ -53,7 +54,7 @@ import rgn.navigation.configuration.NavigationSections.Section;
 import rgn.navigation.configuration.MovementRequest;
 import rgn.navigation.execution.NavigationRecovery;
 import rgn.navigation.profile.ProfileComposition;
-import rgn.navigation.profile.NavigationProfile.RepairSelection;
+import rgn.internal.jni.navigation.profile.NativeProfile.RepairSelection;
 import rgn.support.Revision;
 import rgn.support.QueryContext;
 import rgn.support.Status;
@@ -154,9 +155,10 @@ public final class JniProfileContract {
     private static Overrides override(Optional<String> strategy,
                                       Optional<NavigationRequest.Search> search, OptionalLong path,
                                       Optional<Following> following, Optional<Domains> domains) {
-        return new Overrides(strategy, search, Optional.empty(), Optional.empty(), Optional.empty(),
-                             path, Optional.empty(), Optional.empty(), Optional.empty(), following,
-                             Optional.empty(), Optional.empty(), domains);
+        return new Overrides(strategy.map(AlgorithmKey::of), search, Optional.empty(),
+                             Optional.empty(), Optional.empty(), path, Optional.empty(),
+                             Optional.empty(), Optional.empty(), following, Optional.empty(),
+                             Optional.empty(), domains);
     }
     private static Input input(Settings settings, Overrides changes,
                                Optional<NativeSelection> selection, Policy external,
@@ -313,7 +315,7 @@ public final class JniProfileContract {
                                .orElseThrow()) {
             var details = settings(Optional.of(program), true);
             var overrides = new Overrides(
-                Optional.of("host.profile-search"),
+                Optional.of(AlgorithmKey.of("host.profile-search")),
                 Optional.of(new NavigationRequest.Search(17, 37, 32768)),
                 Optional.of(new Checks(32768, 2e-6, 3e-6)),
                 Optional.of(new Sequence(7, 32768, 32768)), Optional.of(details.execution()),
@@ -353,7 +355,7 @@ public final class JniProfileContract {
                     Overrides.none(), new Revision(20, 1),
                     Optional.of(new RepairRequest(
                         new Revision(21, 1),
-                        Optional.of(new NavigationSections.Repair("host.request-repair", 0, 1)))),
+                        Optional.of(new NativeProfile.Repair("host.request-repair", 0, 1)))),
                     Optional.empty(), false);
                 var built = profile.request(request, requestLimits(WORK));
                 require(built.report().status() == Status.READY,
@@ -492,7 +494,7 @@ public final class JniProfileContract {
                 new Request(Overrides.none(), new Revision(20, 1),
                             Optional.of(new RepairRequest(
                                 new Revision(21, 1),
-                                Optional.of(new NavigationSections.Repair("host.repair", 0, 3)))),
+                                Optional.of(new NativeProfile.Repair("host.repair", 0, 3)))),
                             Optional.empty(), false);
             require(profile.request(repair, requestLimits(0)).report().status() == Status.REFUSED,
                     "internal repair rights never leak externally");
