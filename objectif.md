@@ -99,7 +99,7 @@ Les getters de valeurs copiées restent purs. Réutiliser ces mécanismes plutô
 que recréer un propriétaire ou détecter les erreurs par texte d'exception.
 
 La [relecture RFUI](docs/architecture.md#rfui-binding-review) au commit local
-eef0fac2b5bb40e2d7b7713201fa2e259ef5d116 confirme les frontières produit natif,
+e73ccd6ca4e53b6b68d95c7e24018d89b0fd293d confirme les frontières produit natif,
 binding et aides applicatives, les conversions/gardes communs et le retrait
 des sorties orphelines. Son entrée Java/fragments C++ ne génère pas une API Rust
 depuis le C++ ; RGN garde donc les contrats/lecteurs natifs et les politiques JVM
@@ -119,8 +119,8 @@ Les fabriques publiques doivent basculer avec leurs consumers de registre/contex
 
 Les [garanties de capture et diagnostics des registres](docs/architecture.md#jni-public-registry-adapters)
 sont qualifiées : les préserver dans les vrais contextes et leurs descendants.
-L'API publique accepte deux rôles indépendants, alors que NativeContext consomme
-actuellement un bundle NativeRegistries. Raccorder la sélection de ces rôles par
+L'API publique accepte deux rôles indépendants, alors que NativeContext consommait
+un bundle NativeRegistries. Préserver la sélection qualifiée par
 captures typées des mêmes registres, sans copie de maps ou root de registration
 concurrent. Les rôles absents gardent leur sélection intégrée explicite. Les
 owners JNI internes conservent leur fermeture indépendante ; les façades publiques
@@ -140,6 +140,12 @@ Sources indépendantes à appliquer à ce raccord : [ISO shared ownership](https
 use_count appartient au confinement actuel, pas à une synchronisation multithread.
 Alternatives écartées : registre miroir, casts C25/JNI, maps recopiées, propriétaire
 d'algorithme Java ou suppression d'une capacité pour réduire la fermeture à migrer.
+
+La [sélection indépendante des registres dans les contextes JNI](docs/architecture.md#jni-context-registry-selection)
+est qualifiée avec ses consumers directs. Réutiliser sa valeur C++/codec généré,
+les captures et métriques réelles ; ne pas recréer cette sélection dans les
+façades. La prochaine action reste le raccord public complet indiqué plus haut,
+puis la bascule des fabriques et le retrait de leurs anciennes chaînes.
 
 Avant exécution, fixer les commandes et régressions directes exactes dans
 tools/test/DEVELOPMENT.md. Vrai produit rgn_java, Windows/Linux JDK25/-Xcheck:jni,

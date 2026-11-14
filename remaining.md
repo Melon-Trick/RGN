@@ -63,6 +63,9 @@ des registres/contextes. Les [contrats de registres sur JNI](docs/build.md#jni-p
 passent aussi 84/84 exécutions ciblées Windows/Linux avec leurs régressions directes,
 dont captures de contexte, refus de scope et diagnostics de retraite. Les fabriques
 publiques attendent encore leurs contextes connectés ; DSL et retrait C/FFM restent ouverts.
+La [sélection indépendante des registres dans les contextes JNI](docs/build.md#jni-context-registry-selection)
+passe 44/44 exécutions ciblées Windows/Linux avec ses consommateurs directs ;
+le raccord des fabriques publiques et du DSL reste requis.
 La parité complète et le retrait
 FFM/C restent requis ; aucun point global clos par cette étude.
 

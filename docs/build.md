@@ -18215,3 +18215,55 @@ zéro modifié par le dernier passage et zéro restant à formater.
 
 Les contextes et leurs consommateurs publics doivent encore basculer avec ces
 registres, puis les anciennes chaînes être supprimées. P46 et **17/22** restent ouverts.
+
+
+<a id="jni-context-registry-selection"></a>
+## Contextes JNI : sélection indépendante des registres
+
+P46, 14 novembre 2026. [Contexte, décisions et limites](architecture.md#jni-context-registry-selection).
+Le produit rgn_java réel consomme maintenant les deux rôles natifs sélectionnés,
+via la valeur et le lecteur dérivés du C++. Les anciens overloads restent des
+sélections explicites du même owner pour les deux rôles.
+
+**44/44 exécutions ciblées** sur Windows et Linux, JDK25, -Xcheck:jni :
+
+| Contrat | Catégories par OS | Résultat total |
+| --- | --- | --- |
+| JniRegistrySelectionContract | composition, ownership, resources, failures, consumers | 10/10 |
+| JniContextContract | composition, contracts, ownership, resources, consumers | 10/10 |
+| JniMovementSourceContract | mêmes cinq catégories | 10/10 |
+| JniCompositionContract | mêmes cinq catégories | 10/10 |
+| JniSessionContract | composition, ownership | 4/4 |
+
+Le lot propre vérifie les deux racines custom distinctes, une même clé dans
+les deux familles, le refus d'une clé située seulement dans le mauvais rôle,
+les rôles intégrés absents un par un ou ensemble, plans et sessions physiques
+réels, worlds distincts et séquences préparées. Les captures survivent à la
+fermeture permise des owners internes ; les deux façades publiques refusent
+close jusqu'au dernier alias. Type effacé erroné, owner fermé, thread étranger
+et réentrance sont refusés. Contrôles fixes réellement créés, partage, work nul
+et owner trop petit sont contrôlés avant les callbacks concernés.
+
+Producteur search : record/lecteur issus de la déclaration, refus des captures
+non classées, rôle ajouté, sortie input-only, drift de callback/enum/record,
+publication bornée, sortie retirée et fichier non possédé préservé. Les sorties
+search sont régénérées ; incremental/raw actualisent uniquement leurs manifestes
+dépendants, changes identique. Les quatre verifiers Gradle et le contrôle CMake
+passent sur les deux OS, hors ligne.
+
+Javac ciblé : FactoryValues, NativeContext, les deux contrats modifiés/ajoutés ;
+header -h seulement NativeContext. Seule cible native rgn_java et ses dépendances
+touchées, mêmes arbres/classes/objets/outils ; pas de SDK, campagne kernel/Studio
+ou archives brutes. CMake déclare le chemin du codec search pour son nouveau
+consumer context.cpp ; les cinq tâches Gradle du contrat sont enregistrées.
+
+Formatter C++ 22.1.8 write/check : 709 fichiers possédés, trois formatés,
+zéro restant. Java : trois sources manuelles, format/tokens/idempotence et imports.
+Naming : quatre TU dans la base Linux existante, six fichiers C++ modifiés parsés,
+aucun modifié non parsé, zéro diagnostic ; 65 fichiers couverts, 644 hors scope,
+sans audit des branches Windows. Répertoire temporaire d'audit supprimé ;
+aucun rapport brut conservé.
+
+Ce lot ne bascule pas les fabriques publiques NavigationContext ni leurs
+dépendances. Le DSL public, les fabriques restantes et le retrait C/FFM restent
+requis ; P46 et **17/22** restent ouverts.

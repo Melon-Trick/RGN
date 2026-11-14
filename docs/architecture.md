@@ -10060,7 +10060,7 @@ constitue pas à lui seul un backend Rust. L'autorité C++ de RGN doit être con
 ### Ce que reprendre de RFUI
 
 Relecture locale du 14 novembre 2026 au commit
-`eef0fac2b5bb40e2d7b7713201fa2e259ef5d116` : `bindings/README.md`,
+`e73ccd6ca4e53b6b68d95c7e24018d89b0fd293d` : `bindings/README.md`,
 `gradle/java-native.gradle`, `bindings/java/build.gradle`,
 `scripts/native/portable-jni.py` et `NativeArithmeticBinding.java`.
 RFUI sépare effectivement produit natif, binding et composition applicative.
@@ -11098,3 +11098,56 @@ tous les snapshots internes, use_count comme verrou, erreur reconnue par texte,
 copie de batch ou tolérance d'une violation de scope. Le raccord des contextes,
 la bascule publique et le retrait C/FFM restent requis.
 [Qualification ciblée](build.md#jni-public-registry-adapters).
+
+
+<a id="jni-context-registry-selection"></a>
+## Sélection des registres capturés par les contextes JNI
+
+P46, 14 novembre 2026, U04/U05/U07/U25. L'API publique permet de choisir
+indépendamment recherche statique et réparation, alors que le contexte JNI
+interne prenait un unique NativeRegistries. Cette asymétrie empêchait son raccord
+sans duplication ou perte d'une capacité publique.
+
+RegistrySelection décrit désormais les deux références C++ immuables. Le lecteur
+Clang et le backend de valeurs existant génèrent FactoryValues.Selection et son
+lecteur JNI : aucune seconde liste de champs Java/C++. Les deux Optional Java
+sont validés, y compris leurs contenus après effacement des génériques. Chaque
+rôle capture le vrai shared_ptr du registre choisi ; aucun nouvel owner de
+registration, table d'adresses, copie des maps ni dépendance du kernel à JNI.
+La politique de capture est explicite et input-only : pas de codec de sortie
+qui fabriquerait une façade propriétaire à partir d'une référence capturée.
+Le producteur refuse une forme non classée ou un rôle ajouté sans politique.
+
+Ground, Volume, composition et source hôte passent par ce lecteur commun.
+Les overloads internes existants sélectionnent les deux rôles du même owner.
+Un Optional vide demande le registre intégré natif de ce rôle, construit à la
+capture. Une clé absente du rôle sélectionné est refusée ; l'autre rôle n'est
+jamais utilisé comme fallback. La sélection de deux registres fournis est O(1)
+en temps/espace auxiliaire, hors validations JNI ; le commentaire local décrit
+séparément la construction des B entrées intégrées et leurs allocations standard.
+
+Le contexte et ses aliases gardent ces captures dans le propriétaire C++ commun,
+puis les demandes/plans/sessions suivent leurs contrats existants. Fermer un owner
+JNI interne laisse ses snapshots vivre ; les façades publiques continuent de
+refuser la fermeture tant qu'un contexte les capture. registryControlBytes décrit
+les seuls contrôles fixes des rôles intégrés créés et retenus par cette capture ;
+la valeur est préservée par share. Les entrées de maps, control blocks shared_ptr,
+allocateur, JVM, géométries et registres fournis sont exclus. Ce n'est ni une
+mesure RSS ni un nouveau quota couvrant toutes ces allocations.
+
+Alternatives écartées : seconde racine mutable regroupant les registres,
+copie des maps, paire de handles non typés, paramètres Java sans déclaration C++,
+repli silencieux entre rôles et sortie reconstruisant des owners.
+Sources indépendantes :
+[ISO shared ownership](https://eel.is/c++draft/util.smartptr.shared),
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[SWIG Java](https://www.swig.org/Doc4.5/Java.html). Elles fondent partage,
+durées de vie, contrôles de types et politiques de projection ; elles ne prouvent
+pas l'implémentation. Cette tranche applique la [séparation RFUI](#rfui-binding-review)
+sans adopter son entrée Java comme autorité multilangue.
+[Qualification ciblée](build.md#jni-context-registry-selection).
+
+Limite : ce raccord concerne les contextes JNI internes. Les façades publiques
+géométrie/modèle/catalogue/profil/contexte et le DSL doivent encore partager ces
+owners avant la bascule cohérente des fabriques de registres et le retrait C/FFM.
+Ni parité intégrale ni backend Rust livré ; P46 et le compteur global restent ouverts.
