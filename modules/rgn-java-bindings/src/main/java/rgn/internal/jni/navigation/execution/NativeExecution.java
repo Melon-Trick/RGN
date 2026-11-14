@@ -32,8 +32,10 @@ public final class NativeExecution {
     /** Common command surface of static-plan, incremental-session and steering owners.
      * Values do not apply effects; calls use the existing NativeOwner scope. */
     public interface Owner extends AutoCloseable {
-        Result execution();
-        Result propose(Observation observation, double step);
+        default Result execution() { return executionValue(this); }
+        default Result propose(Observation observation, double step) {
+            return proposeValue(this, Objects.requireNonNull(observation), step);
+        }
         /** Borrow this population for this proposal only, under the engaged grant. */
         default Attempt propose(Observation observation, double step,
                                 NativeAvoidance.Independent avoidance) {
@@ -46,12 +48,25 @@ public final class NativeExecution {
             return proposeWithInput(this, Objects.requireNonNull(observation), step,
                                     Objects.requireNonNull(avoidance), true);
         }
-        Result acknowledge(Receipt receipt);
-        Result requestInterruption();
-        Result pending();
-        Samples samplePending(long sequence, Revision source, SamplingLimits limits);
-        NativeEngagement.Build engagement(long maximumHandleBytes);
-        NativeStop.Build stopped(long maximumHandleBytes);
+        default Result acknowledge(Receipt receipt) {
+            return acknowledgeValue(this, Objects.requireNonNull(receipt));
+        }
+        default Result requestInterruption() { return interruptValue(this); }
+        default Result pending() { return pendingValue(this); }
+        default Samples samplePending(long sequence, Revision source, SamplingLimits limits) {
+            return samplePendingValue(this, sequence, Objects.requireNonNull(source),
+                                      Objects.requireNonNull(limits));
+        }
+        default NativeEngagement.Build engagement(long maximumHandleBytes) {
+            if (maximumHandleBytes < 0)
+                throw new IllegalArgumentException("Negative engagement cap");
+            return engagementValue(this, maximumHandleBytes);
+        }
+        default NativeStop.Build stopped(long maximumHandleBytes) {
+            if (maximumHandleBytes < 0)
+                throw new IllegalArgumentException("Negative stop cap");
+            return stoppedValue(this, maximumHandleBytes);
+        }
         default Optional<MovementEngagement> engagement(MovementEngagement.Limits limits) {
             return BoundEngagement.capture(this, limits);
         }
@@ -60,6 +75,16 @@ public final class NativeExecution {
         }
         @Override void close();
     }
+    private static native Result executionValue(Owner source);
+    private static native Result proposeValue(Owner source, Observation observation, double step);
+    private static native Result acknowledgeValue(Owner source, Receipt receipt);
+    private static native Result interruptValue(Owner source);
+    private static native Result pendingValue(Owner source);
+    private static native Samples samplePendingValue(Owner owner, long sequence, Revision source,
+                                                     SamplingLimits limits);
+    private static native NativeEngagement.Build engagementValue(Owner source,
+                                                                 long maximumHandleBytes);
+    private static native NativeStop.Build stoppedValue(Owner source, long maximumHandleBytes);
     public enum AdmissionDisposition { READY, NOT_READY, AUTHORITY_UNRESOLVED, REFUSED }
     public record Policy(Revision revision, long phase, MovementStatus detail,
                          boolean targetChanged, long work, long peakBytes) {}

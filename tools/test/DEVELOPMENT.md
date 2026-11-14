@@ -1,3 +1,19 @@
+<!-- Scope courant T172 P46 : exécution JNI commune aux trois owners -->
+Huit opérations et propositions avec évitement affectées. Cinq catégories ciblées
+composition/contracts/ownership/resources/consumers de JniExecutionContract,
+JniStaticExecutionContract et JniSteeringExecutionContract : effets/reçus réels,
+absent avant admission, budgets exacts/réduits, scope/thread/réentrance et causes,
+interruption/fermeture. Régressions directes JniAvoidingExecutionContract cinq
+catégories, JniPublicExecutionSnapshotsContract ownership/consumers,
+JniRegionalPlanContract consumers et JniFollowingContract consumers. Ajouter le
+refus d'un faux Owner aux defaults communs, fermeture réentrante pendant sampling,
+et vérifier la conservation du grant distinct de session. Deux OS JDK25/-Xcheck:jni,
+JNI14/C25 avec gardes deux sens. Cibles rgn_java/rgn_java_abi_mismatch, headers des
+seules déclarations modifiées. Une composition Gradle/jar par OS. Aucun kernel,
+Studio/Paper/SDK ou archive brute ; formatter/naming TU affectées et Java ciblé.
+Avant suppression, inspecter CMake/CI/scripts/docs/fixtures pour les anciennes
+entrées privées et retirer leurs déclarations/exportations ensemble.
+
 <!-- Scope qualifié T172 P46 : fenêtres régionales JNI réelles -->
 JniRegionalPlanContract composition/contracts/ownership/resources/consumers :
 chargement hôte d'une/deux régions et port avec modèles natifs, recherche physique,

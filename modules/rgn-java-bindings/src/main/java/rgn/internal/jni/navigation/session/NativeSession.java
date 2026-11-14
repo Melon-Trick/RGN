@@ -15,8 +15,6 @@ import rgn.internal.jni.navigation.NavigationValues.Problem;
 import rgn.internal.jni.navigation.plan.NativePlan;
 import rgn.internal.jni.navigation.search.NativeChanges;
 import rgn.internal.jni.navigation.execution.NativeExecution;
-import rgn.internal.jni.navigation.execution.NativeStop;
-import rgn.internal.jni.movement.NativeEngagement;
 import rgn.internal.jni.support.NativeOwner;
 import rgn.movement.MovementWorld;
 import rgn.movement.Observation;
@@ -219,79 +217,6 @@ public final class NativeSession extends NativeOwner implements NativeExecution.
             leave();
         }
     }
-    public NativeExecution.Result execution() {
-        long handle = enter();
-        try {
-            return executionValue(handle);
-        } finally {
-            leave();
-        }
-    }
-    public NativeExecution.Result propose(Observation current, double step) {
-        Objects.requireNonNull(current);
-        long handle = enter();
-        try {
-            return proposeValue(handle, current, step);
-        } finally {
-            leave();
-        }
-    }
-    public NativeExecution.Result acknowledge(NativeExecution.Receipt receipt) {
-        Objects.requireNonNull(receipt);
-        long handle = enter();
-        try {
-            return acknowledgeValue(handle, receipt);
-        } finally {
-            leave();
-        }
-    }
-    public NativeExecution.Result requestInterruption() {
-        long handle = enter();
-        try {
-            return interruptValue(handle);
-        } finally {
-            leave();
-        }
-    }
-    public NativeExecution.Result pending() {
-        long handle = enter();
-        try {
-            return pendingValue(handle);
-        } finally {
-            leave();
-        }
-    }
-    public NativeExecution.Samples samplePending(long sequence, Revision source,
-                                                 NativeExecution.SamplingLimits limits) {
-        Objects.requireNonNull(source);
-        Objects.requireNonNull(limits);
-        long handle = enter();
-        try {
-            return samplePendingValue(handle, sequence, source, limits);
-        } finally {
-            leave();
-        }
-    }
-    public NativeEngagement.Build engagement(long maximumHandleBytes) {
-        if (maximumHandleBytes < 0)
-            throw new IllegalArgumentException("Negative engagement cap");
-        long handle = enter();
-        try {
-            return engagementValue(handle, maximumHandleBytes);
-        } finally {
-            leave();
-        }
-    }
-    public NativeStop.Build stopped(long maximumHandleBytes) {
-        if (maximumHandleBytes < 0)
-            throw new IllegalArgumentException("Negative stop cap");
-        long handle = enter();
-        try {
-            return stoppedValue(handle, maximumHandleBytes);
-        } finally {
-            leave();
-        }
-    }
     public NativeSmoothing.Report smooth(NativeSmoothingRegistry registry,
                                          PlanSmoothing.Input input) {
         Objects.requireNonNull(registry);
@@ -327,19 +252,6 @@ public final class NativeSession extends NativeOwner implements NativeExecution.
     private static native Ports portsValue(long handle, long work, long maximumOutputBytes);
     private static native NativeExecution.Admission admitValue(long handle, Revision execution,
                                                                MutationLimits limits);
-    private static native NativeExecution.Result executionValue(long handle);
-    private static native NativeExecution.Result proposeValue(long handle, Observation current,
-                                                              double step);
-    private static native NativeExecution.Result acknowledgeValue(long handle,
-                                                                  NativeExecution.Receipt receipt);
-    private static native NativeExecution.Result interruptValue(long handle);
-    private static native NativeExecution.Result pendingValue(long handle);
-    private static native NativeExecution.Samples
-    samplePendingValue(long handle, long sequence, Revision source,
-                       NativeExecution.SamplingLimits limits);
-    private static native NativeEngagement.Build engagementValue(long handle,
-                                                                 long maximumHandleBytes);
-    private static native NativeStop.Build stoppedValue(long handle, long maximumHandleBytes);
     private static native NativeFollowing.Result followValue(long handle, NativeRegistry registry,
                                                              Revision execution,
                                                              NativeFollowing.Input input,

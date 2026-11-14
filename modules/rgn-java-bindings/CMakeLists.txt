@@ -105,9 +105,9 @@ add_library(rgn_java_jni OBJECT
     src/main/cpp/jni/navigation/plan/plan.cpp
     src/main/cpp/jni/navigation/regional/world.cpp
     src/main/cpp/jni/navigation/regional/execution.cpp
-    src/main/cpp/jni/navigation/plan/execution.cpp
+    src/main/cpp/jni/navigation/plan/admission.cpp
     src/main/cpp/jni/navigation/steering/execution.cpp
-    src/main/cpp/jni/navigation/steering/commands.cpp
+    src/main/cpp/jni/navigation/steering/owner.cpp
     src/main/cpp/jni/navigation/steering/values.cpp
     src/main/cpp/jni/navigation/smoothing.cpp
     src/main/cpp/jni/navigation/detail/permissions.cpp
@@ -117,10 +117,11 @@ add_library(rgn_java_jni OBJECT
     src/main/cpp/jni/navigation/following/session.cpp
     src/main/cpp/jni/navigation/search/changes.cpp
     src/main/cpp/jni/navigation/session/session.cpp
-    src/main/cpp/jni/navigation/session/execution.cpp
+    src/main/cpp/jni/navigation/session/admission.cpp
     src/main/cpp/jni/navigation/execution/values.cpp src/main/cpp/jni/navigation/execution/stop.cpp
     src/main/cpp/jni/navigation/execution/sampling.cpp
     src/main/cpp/jni/navigation/execution/proposal.cpp
+    src/main/cpp/jni/navigation/execution/commands.cpp
     src/main/cpp/jni/navigation/profile/profile.cpp
     src/main/cpp/jni/navigation/profile/values.cpp src/main/cpp/jni/navigation/profile/values_output.cpp
     src/main/cpp/jni/movement/values.cpp src/main/cpp/jni/movement/context.cpp

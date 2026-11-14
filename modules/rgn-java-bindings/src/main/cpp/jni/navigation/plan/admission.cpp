@@ -1,11 +1,9 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "plan.h"
 #include "../execution/values.h"
-#include "../execution/stop.h"
 #include "../following/detail/input.h"
 #include "../following/values.h"
 #include "../../movement/values.h"
-#include "../../movement/engagement.h"
 #include "rgn_internal_jni_navigation_plan_NativePlan.h"
 
 using namespace rgn_java::jni;
@@ -92,85 +90,5 @@ Java_rgn_internal_jni_navigation_plan_NativePlan_followValue(JNIEnv* env,
         // the ORIGINAL plan grant/PMR, including post-commit publication failure.
         return following::report(
             *env, execution::view(owner.execution), result, preparation.used(), memory.peak(), 0);
-    });
-}
-JNIEXPORT jobject JNICALL
-Java_rgn_internal_jni_navigation_plan_NativePlan_executionValue(JNIEnv* env, jclass, jlong handle) {
-    return invoke<jobject>(*env, [&] {
-        const auto observed = execution::view(navigation::planPeer(handle).execution);
-        return execution::result(*env, observed, execution::current(observed));
-    });
-}
-JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_plan_NativePlan_proposeValue(
-    JNIEnv* env, jclass, jlong handle, jobject observation, jdouble step) {
-    return invoke<jobject>(*env, [&] {
-        auto& owner = navigation::planPeer(handle);
-        owner.begin();
-        if (!owner.execution)
-            return execution::result(*env, execution::view(owner.execution), {});
-        const auto proposal =
-            owner.execution->propose(movement::readObservation(*env, observation), step);
-        return execution::result(*env,
-                                 execution::view(owner.execution),
-                                 proposal.update,
-                                 proposal.command ? &*proposal.command : nullptr);
-    });
-}
-JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_plan_NativePlan_acknowledgeValue(
-    JNIEnv* env, jclass, jlong handle, jobject receipt) {
-    return invoke<jobject>(*env, [&] {
-        auto& owner = navigation::planPeer(handle);
-        owner.begin();
-        const auto update =
-            owner.execution
-                ? std::optional{owner.execution->acknowledge(execution::readReceipt(*env, receipt))}
-                : std::nullopt;
-        return execution::result(*env, execution::view(owner.execution), update);
-    });
-}
-JNIEXPORT jobject JNICALL
-Java_rgn_internal_jni_navigation_plan_NativePlan_interruptValue(JNIEnv* env, jclass, jlong handle) {
-    return invoke<jobject>(*env, [&] {
-        auto& owner = navigation::planPeer(handle);
-        const auto update =
-            owner.execution ? std::optional{owner.execution->requestInterruption()} : std::nullopt;
-        return execution::result(*env, execution::view(owner.execution), update);
-    });
-}
-JNIEXPORT jobject JNICALL
-Java_rgn_internal_jni_navigation_plan_NativePlan_pendingValue(JNIEnv* env, jclass, jlong handle) {
-    return invoke<jobject>(*env, [&] {
-        const auto observed = execution::view(navigation::planPeer(handle).execution);
-        return execution::result(*env, observed, execution::current(observed), observed.pending);
-    });
-}
-JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_plan_NativePlan_samplePendingValue(
-    JNIEnv* env, jclass, jlong handle, jlong sequence, jobject revision, jobject limits) {
-    return invoke<jobject>(*env, [&] {
-        auto& owner = navigation::planPeer(handle);
-        owner.begin();
-        const auto observed = execution::view(owner.execution);
-        return execution::samples(
-            *env, owner.world->value(), observed.pending, sequence, revision, limits);
-    });
-}
-JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_plan_NativePlan_engagementValue(
-    JNIEnv* env, jclass, jlong handle, jlong bytes) {
-    return invoke<jobject>(*env, [&] {
-        const auto& owner = navigation::planPeer(handle);
-        return movement::captureEngagement(*env,
-                                           owner.execution ? owner.execution->engagement()
-                                                           : std::nullopt,
-                                           navigation::size(bytes));
-    });
-}
-JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_plan_NativePlan_stoppedValue(
-    JNIEnv* env, jclass, jlong handle, jlong bytes) {
-    return invoke<jobject>(*env, [&] {
-        const auto& owner = navigation::planPeer(handle);
-        return execution::captureStop(
-            *env,
-            owner.execution ? rgn::NavigationStop::capture(*owner.execution) : std::nullopt,
-            navigation::size(bytes));
     });
 }

@@ -212,6 +212,27 @@ public final class JniExecutionContract {
         }
     }
     private static void contracts() {
+        // A Java implementation of the interface never manufactures a typed native peer.
+        NativeExecution.Owner foreign = new NativeExecution.Owner() {
+            @Override
+            public void close() {}
+        };
+        var observed = new ExecutionDriver(BODY, WORLD, JniMovementSourceContract.state(0)).current;
+        var receipt = new NativeExecution.Receipt(
+            EXECUTION, 1, Disposition.UNKNOWN, Issue.NONE, MovementStatus.READY,
+            MovementRefusal.NONE, Optional.empty(), Optional.empty(), Optional.empty(),
+            Optional.empty(), Optional.empty());
+        for (Runnable operation :
+             List.<Runnable>of(foreign::execution, foreign::pending,
+                               ()
+                                   -> foreign.propose(observed, .25),
+                               ()
+                                   -> foreign.acknowledge(receipt),
+                               foreign::requestInterruption,
+                               ()
+                                   -> foreign.samplePending(1, WORLD, SAMPLING),
+                               () -> foreign.engagement(BYTES), () -> foreign.stopped(BYTES)))
+            expect(IllegalArgumentException.class, operation);
         recovery();
         try (var fixture = new JniSessionContract.Fixture("rgn.lpastar")) {
             var session = fixture.open();
@@ -347,6 +368,17 @@ public final class JniExecutionContract {
             require(retained.inspect().observation().equals(driver.current) &&
                         retained.inspect().receiptSequence() == 1,
                     "actual receipt-backed engagement");
+            var pendingSample = command(session.propose(driver.current, .25));
+            fixture.live.metadataCallback = () -> {
+                expect(IllegalStateException.class, session::close);
+                expect(IllegalStateException.class, session::execution);
+                expect(IllegalStateException.class, session::checkOpen);
+            };
+            require(session.samplePending(pendingSample.sequence(), WORLD, SAMPLING).status() ==
+                        Status.READY,
+                    "sampling keeps owner-call exclusion without a second Java loan");
+            fixture.live.metadataCallback = null;
+            snapshot(session.acknowledge(apply(session, driver, pendingSample)));
             var wrongThread = new AtomicReference<Throwable>();
             Thread.ofVirtual()
                 .start(() -> {
