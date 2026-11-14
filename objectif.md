@@ -7,132 +7,110 @@ ne qualifie ni une famille entière ni le produit.
 
 ## Tâche courante — T172 — Composition native et parité Java
 
-### Action courante — P46 — Queries JNI brutes et sources hôtes
+### Action courante — P46 — Basculement public des queries et registres
 
 #### Contexte et résultat requis
 
-U03/U04/U05/U07/U14/U25. Le DSL et les algorithmes restent natifs ; Java compose
-les mêmes services. Les [factories générées et leurs sessions physiques](docs/build.md#generated-incremental-factories)
-constituent la dépendance de cette étape. La [frontière multilangue](docs/architecture.md#generated-language-bindings)
-et la [comparaison RFUI](docs/architecture.md#rfui-binding-review) restent applicables.
-La migration publique et le retrait C/FFM ne sont pas achevés.
+U03/U04/U05/U07/U14/U25. Les [queries JNI et sources hôtes](docs/build.md#jni-raw-queries)
+sont maintenant la dépendance de cette étape. Le DSL, les algorithmes et leur
+configuration restent C++ ; les façades Java composent ces mêmes propriétaires.
+La [frontière multilangue](docs/architecture.md#generated-language-bindings) et
+la [comparaison RFUI](docs/architecture.md#rfui-binding-review) restent applicables.
+La refonte ne constitue pas encore un SDK JNI complet.
 
-Les façades SearchQuery/SearchRegistry/IncrementalQuery/IncrementalRegistry
-consomment encore NativeSearchQuery/NativeSearchRegistry/NativeIncrementalSession/
-NativeIncrementalRegistry du runtime FFM. Elles ne peuvent pas recevoir un peer
-JNI déguisé en handle C25. Les contextes physiques JNI consomment déjà les mêmes
-registries natifs internes ; ne pas reconstruire des registres par terminal.
+SearchQuery.open et IncrementalQuery.open utilisent encore les owners FFM.
+SearchRegistry/IncrementalRegistry.create retournent aussi ces owners ; leurs
+open custom consomment NativeSearchQuery/NativeIncrementalQuery. L'inspection des
+consommateurs trouve NavigationRegistryBindings, qui emprunte ces registres pour
+les fabriques publiques NavigationContext. Un remplacement isolé du registre
+casserait ces contextes ou conduirait à mélanger C25 et JNI.
 
-**Prochaine action concrète : raccorder les queries JNI brutes aux vrais
-SearchSpace/RevisableSearchGraph hôtes, puis aux registres intégrés/custom déjà
-qualifiés. Livrer des recherches et réparations réelles avant de basculer les
-façades/DSL publics et retirer leurs derniers consumers FFM.**
+**Prochaine action concrète : adapter les façades de queries aux owners JNI réels,
+puis basculer les registres et leurs consommateurs connectés de façon cohérente.
+Les premières entrées intégrées peuvent avancer indépendamment, mais ne clôturent
+pas cette tâche tant que registres/contextes et suppressions correspondantes ne
+sont pas raccordés. Ne pas repartir dans une étude du frontend.**
 
-#### Décisions et vérifications de la tranche
+#### Décisions et contraintes
 
-- Inspecter ensemble les interfaces publiques Java, les propriétaires C/FFM encore
-  consommés, les headers planning/search.h, search_graph.h, incremental_search.h,
-  les peers JNI existants et leurs scripts/tests. Conserver les capacités de
-  source, reports, copies, mutation et diagnostics ; pas de réduction au prototype.
-- Adapter SearchSpace et RevisableSearchGraph par leurs contrats C++ réels.
-  Réutiliser Call/CallbackDispatch/QueryScope, budgets et conversions déjà possédés,
-  sans recopier leurs lifecycle, inventaire de champs ou générateur. Les upcalls
-  hôtes ont leurs politiques de borrow/propriété explicites ; les records/codecs
-  partent des déclarations via les lecteurs/émetteurs communs.
-- Chaque query possède source/captures, grant, ressource et vrai query/session
-  dans un ordre de destruction vérifié. Un snapshot révisable est partagé,
-  jamais copié entièrement par agent. Le scope de callback expire, le workspace
-  conservé reste distinct. Pas de JNIEnv conservé ni appel sur un worker arbitraire.
-- Les sources exposent leurs révisions, complétude et erreurs. Une énumération
-  refusée/tronquée ne devient pas NO_PATH. Identités uint64 intactes ; compteurs
-  longs bornés ; coûts exacts, capacités et règles natives conservés. La query
-  ne confère aucune admission ou autorité de mouvement.
-- Garder la publication complète ou vide sous caps de sortie et même crédit,
-  sans retry, renouvellement implicite de grant, résultat partiel ou fallback.
-  Les mutations gardent candidat/ancien état et les règles d'adoption irréversible.
-- Basculer les consommateurs d'un owner ensemble, après preuve réelle. Retirer
-  glue/déclarations/registrations remplacés avec leurs build/tests/docs, sans
-  supprimer les exports C25 encore utilisés. Ne pas réappliquer l'ancien stash
-  ABI26 ou inventer un nouveau transport universel préalable.
+- Réutiliser NativeRawQuery/NativeRegistries, les rapports/codecs/callbacks générés,
+  NativeOwner/Call et leurs grants. Les façades publiques adaptent des valeurs et
+  composent, sans algorithme, résolution de profil ou politique de mouvement Java.
+  Pas de peer JNI déguisé en handle C25, table d'adresses ou root concurrent du
+  même registre. Un objet garde un seul propriétaire natif.
+- Confronter SearchQuery/IncrementalQuery et SearchRegistry/IncrementalRegistry à
+  leurs tests publics et consumers réels avant changement. Préserver sources,
+  révisions/IDs, copies, capacités update/reanchor/refresh, diagnostics, quotas,
+  erreurs, fermeture et thread/réentrance. Distinguer statut d'opération, phase
+  du solveur et erreur historique ; un refus du candidat garde les anciennes
+  données/grant, pas une validité dans un monde physique nouveau.
+- Définir la conversion des caps et métriques publiques depuis la projection JNI.
+  Les tailles fixes viennent des contrôles publiés ; ne pas inventer de valeur
+  comportementale ou confondre un ancien layout C avec la mémoire JVM. Décrire
+  explicitement les champs sans équivalent. Si un contrat est insuffisant,
+  corriger son propriétaire avec sources et tests plutôt que fabriquer un chiffre.
+- Les causes sont transférées seulement après construction entière du résultat
+  Java ; fermeture partielle/secondaire une fois et diagnostic observable.
+  Ne pas changer le publisher/Call partagé pour contourner une façade manquante.
+  Une recherche brute n'accorde ni admission, ni exécution, ni validité du corps.
+- Basculer les consumers d'un registre ensemble. NavigationRegistryBindings et
+  les fabriques NavigationContext exigent les owners JNI de géométrie, modèle,
+  catalogue, profil et contexte correspondants : examiner leur fermeture de
+  dépendances et raccorder les façades utiles sans copie d'algorithme ni détour
+  via les anciens transports. Le DSL doit garder la même composition native.
+- Retirer les anciens fichiers, imports, déclarations/registrations, tests/scripts
+  et exports seulement après leur dernier consumer effectif. Vérifier build/CI/
+  intégrations avant suppression ; aucun launcher vers un ancien binaire.
+  Ne pas réappliquer l'ancien stash ABI26, restaurer un vieux moteur ou annoncer
+  un retrait C/FFM alors qu'il reste consommé.
 
-Raisons : les sources hôtes et le propriétaire de la query doivent survivre aux
-façades créatrices ; un générateur ne déduit pas cette politique. Une seule
-chaîne native évite des algorithmes et protocoles divergents entre bindings.
-Alternatives écartées : wrappers autour de handles C25 pour simuler JNI,
-réécriture d'algorithmes en Java, sérialisation JSON des appels ou duplication
-complète de l'adaptation par famille. Le futur Rust repart des contrats/lecteurs
-natifs, pas de la projection JNI ni d'un module vide créé maintenant.
+Raisons : la parité interne seule ne fournit pas les builders utilisables par
+l'application ; la migration doit faire disparaître les anciennes chaînes
+atteignables. Les références de géométrie/profil/registre doivent partager leurs
+vrais propriétaires natifs. Alternatives écartées : garder deux roots par
+registre pour satisfaire des casts FFM, recopier le transport, reconstruire les
+algorithmes en Java ou remplacer les opérations par du JSON. Les callbacks,
+records et exports nouveaux éventuels repartent des lecteurs/émetteurs communs.
 
-Sources indépendantes à confronter aux formes concrètes :
+Sources indépendantes à confronter aux contrats précis :
 [Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
 (références, exceptions, threads),
 [SWIG Java](https://www.swig.org/Doc4.5/Java.html)
-(typemaps et limites des callbacks/directors),
+(politiques de génération, typemaps et limites),
 [Clang AST](https://clang.llvm.org/docs/IntroductionToTheClangAST.html)
 (déclarations communes) et
 [ISO PMR](https://eel.is/c++draft/mem.res)
-(durée de vie des ressources). Aucune de ces sources ne prouve le runtime RGN.
-Consulter les sources algorithmiques de [docs/kernel.md](docs/kernel.md#incremental-family)
-si la tranche révèle une question de sémantique du solveur.
+(durée de vie des ressources). Aucune source ne prouve le code RGN.
+Les choix d'architecture dans le produit sont délégués, sans nouvelle approbation
+à chaque étape ; demander seulement une intention produit manquante ou un vrai
+changement de périmètre.
 
-#### Projection concrète retenue
+#### Qualification et fin de tâche
 
-Les nouveaux terminaux utilisent un peer JNI de query possédant le vrai
-SearchQuery ou IncrementalSearchSession (exclusifs), les références de source/
-registre, le grant courant et, si une exception rend l'adoption incertaine,
-le grant candidat conservé jusqu'à destruction. Le rapport de chaque famille
-reste typé. RawValues/les codecs viennent des headers ; SWIG émet les signatures
-techniques, avec rôles de résultat/owner explicites. Les publications d'owners,
-causes et listes restent des politiques JNI : construction entière sous le même
-Call, puis transfert de la cause seulement après réussite du résultat Java.
-Aucun nouveau protocole Call/NativeOwner, schéma C ou algorithme.
-Le même producteur émet aussi les callbacks hôtes et leurs descripteurs depuis
-les rôles Source/Graph vérifiés. Le runtime conserve seulement les MethodIds
-sélectionnés ; pas de seconde liste de signatures JNI manuelles dans Host.
+Avant exécution, fixer les commandes et régressions directes exactes dans
+tools/test/DEVELOPMENT.md. Vrai produit rgn_java, Windows/Linux JDK25/-Xcheck:jni,
+seulement la famille modifiée et ses consumers directs ; trois à cinq catégories :
 
-Les deux adaptateurs de source partagent leur metadata, dispatch et scopes.
-Chaque émission est suspendue pendant le sink natif ; les refus du sink et des
-ressources restent latched. La limite callback couvre ensemble visites et scratch.
-La copie complète reste bornée séparément des données du solveur, comme le contrat
-public actuel. Les grants candidats ne deviennent courants qu'après adoption ;
-ils survivent aux enfants déjà adoptés même en cas d'exception opaque.
-Les contrôles publiés donnent les tailles fixes nécessaires à des caps réalistes.
-Une mutation réserve aussi le contrôle du grant candidat et du nouvel adaptateur
-avant allocation. Une erreur du candidat avant adoption conserve le snapshot et
-le grant précédents, avec cause historique observable ; elle ne marque pas
-artificiellement terminal un solveur encore valide dans son ancien graphe.
-Après adoption, une erreur interdit la publication du nouveau résultat.
-Les sources JNI/Clang/SWIG citées plus haut motivent ces politiques ; alternatives
-écartées : changer Call commun, garder un Call éteint pendant le marshalling,
-copier le graphe ou compter sur le GC pour détruire l'état natif.
+1. Composition publique réelle : intégrés/custom, sources, copies et réparations,
+   puis contextes/profils et chaînage natif, aucun consumer reconverti vers C25.
+2. Contrats/compatibilité : types publics, statuts/erreurs/capacités/révisions et
+   métriques documentés ; garde du chargeur et sorties générées vérifiées.
+3. Ownership/scopes : captures après fermeture permise, null/exception et première
+   cause, cleanup une fois, refus thread/réentrance/borrow expirant.
+4. Ressources : caps nuls/exacts, crédit cumulatif, sortie complète ou vide,
+   mémoire bornée sans retry, renouvellement ou reconstruction implicites.
+5. Mutations/consumers : refus avant entrée/adoption, erreur après adoption,
+   grant candidat et batch partagé, résultat physique sans publication périmée.
 
-#### Qualification et fin de tranche
+Réutiliser arbres/objets/bibliothèques/classes/outils ; javac -h seulement pour
+les déclarations native modifiées et seul rgn_java avant les JVM. Pas de nouveau
+SDK par tentative, campagne kernel/Studio ou archives brutes. Formatter C++
+write/check et naming ciblé avec bases existantes ; fichiers modifiés non parsés
+explicites. Java format/tokens/imports/idempotence. Préserver licences, FlameGraph,
+Studio, worktrees, docs/edgn/steering.txt et test/integrations/foxglove.
 
-Avant exécution, fixer les commandes exactes dans tools/test/DEVELOPMENT.md.
-Seulement la famille modifiée et ses régressions directes, vrai rgn_java,
-Windows/Linux JDK25/-Xcheck:jni ; trois à cinq catégories significatives :
-
-1. Génération/compatibilité : champs et signatures issus des headers, formes
-   inconnues refusées, sorties possédées et gardes Gradle/CMake/chargeur.
-2. Composition réelle : statique puis incrémentale, intégrés/custom, graphes
-   hôtes et copies réelles ; aucune copie d'algorithme Java.
-3. Ownership/scopes : captures après fermeture autorisée, exceptions/null,
-   première cause et cleanup une fois ; thread/réentrance/borrow expirant.
-4. Ressources : caps zéro/exacts, budget cumulatif, mémoire/sortie bornées,
-   source incomplète et énumération interrompue sans faux succès.
-5. Réparations : update/reanchor/refresh et refus de capacités, graphe partagé,
-   révisions stables, refus préalable et échec après adoption, aucune route périmée.
-
-Réutiliser les arbres/objets/bibliothèques/classes/outils. javac -h seulement pour
-les nouvelles déclarations natives ; cmake --build --target rgn_java uniquement,
-liaison terminée avant JVM. Pas de campagne kernel/Studio, nouveau SDK par essai
-ou archive brute. Formatter C++ write/check, naming ciblé avec bases existantes,
-fichiers modifiés non parsés explicites ; Java tokens/imports/idempotence.
-Préserver licences, FlameGraph, Studio, worktrees, docs/edgn/steering.txt et
-test/integrations/foxglove. Supprimer seulement les stages/preuves possédés inutiles.
-
-Après qualification : archiver contexte/résultats/limites dans docs/, commit/push
-cohérent, puis remplacer ce bloc. Autres collections/sous-chaînes, sources custom/
-sampler, registration physique des permis, terminaux coordonnés, façades/DSL
-publics et retrait C/FFM restent requis. Ne pas déclarer P46 ou l'objectif complet
-à la seule livraison de ces queries.
+À la fin : documenter contexte/résultats/limites dans docs/, commit/push cohérent,
+puis remplacer ce bloc. Les autres familles/sous-chaînes publiques, sampler,
+registration physique des permis, terminaux coordonnés et retrait final C/FFM
+restent requis. Ne pas déclarer P46 ou l'objectif complet à la livraison d'une
+seule façade ou d'un sous-ensemble facile à qualifier.
