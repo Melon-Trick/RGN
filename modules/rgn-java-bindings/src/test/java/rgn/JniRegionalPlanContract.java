@@ -37,6 +37,7 @@ import rgn.movement.State;
 import rgn.movement.Observation;
 import rgn.movement.catalogue.MovementCatalogue;
 import rgn.navigation.execution.MovementExecution.Authority;
+import rgn.navigation.execution.MovementExecution.ExecutionException;
 import rgn.navigation.execution.MovementExecution.CommandKind;
 import rgn.navigation.execution.MovementExecution.Disposition;
 import rgn.navigation.execution.MovementExecution.Issue;
@@ -649,6 +650,30 @@ public final class JniRegionalPlanContract {
             require(plan.regionalFrontier().isEmpty(), "no fabricated frontier before authority");
             plan.cancel();
             require(plan.advance(1).status() == Status.CANCELLED, "cancelled actual planner");
+        }
+    }
+    /** Same real incoming plan, borrowed by a local-phase owner without a regional frontier. */
+    static void rejectNonregionalStage(NativeExecution.Owner owner) {
+        try (var fixture = new Fixture(); var successor = fixture.passage(1)) {
+            ready(successor);
+            var before = owner.execution();
+            require(
+                owner.stageRegional(successor, new Revision(899, 1), BYTES) !=
+                        MovementStatus.READY &&
+                    successor.sequence().isPresent() && owner.execution().equals(before),
+                "local phase refuses staging through the actual kernel, leaving both owners intact");
+        }
+    }
+    static void rejectSessionStage(NativeExecution.Owner owner) {
+        try (var fixture = new Fixture(); var successor = fixture.passage(1)) {
+            ready(successor);
+            try {
+                owner.stageRegional(successor, new Revision(899, 1), BYTES);
+                throw new AssertionError("Session cannot acquire a regional window");
+            } catch (ExecutionException failure) {
+                require(failure.status() == Status.INVALID && successor.sequence().isPresent(),
+                        "session role rejection leaves the real incoming window unconsumed");
+            }
         }
     }
     private static void ownership() throws Exception {

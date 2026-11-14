@@ -5,7 +5,6 @@ import java.util.Optional;
 import java.util.Objects;
 import rgn.internal.jni.motion.steering.NativeRegistry;
 import rgn.internal.jni.navigation.execution.NativeExecution;
-import rgn.navigation.execution.MovementExecution.RegionalStop;
 import rgn.internal.jni.navigation.following.NativeFollowing;
 import rgn.internal.jni.motion.smoothing.NativeSmoothing;
 import rgn.internal.jni.motion.smoothing.NativeSmoothingRegistry;
@@ -18,10 +17,7 @@ import rgn.internal.jni.navigation.NavigationValues.Problem;
 import rgn.internal.jni.support.NativeOwner;
 import rgn.movement.MovementModel.Candidate;
 import rgn.movement.State;
-import rgn.movement.Observation;
 import rgn.navigation.search.SearchQuery;
-import rgn.movement.MovementStatus;
-import rgn.navigation.execution.MovementExecution.RegionalFrontier;
 import rgn.navigation.context.NavigationSourceComposition.Statistics;
 import rgn.support.Revision;
 import rgn.support.Status;
@@ -134,57 +130,6 @@ public final class NativePlan extends NativeOwner implements NativeExecution.Own
     public NativeSmoothing.Report smooth(SmoothingRegistry registry, PlanSmoothing.Input input) {
         return smooth(BoundSmoothingRegistry.nativeValue(registry), input);
     }
-    /** Combined current/staged window payload, or this plan's untransferred window. */
-    public long regionalResidentBytes() {
-        long handle = enter();
-        try {
-            return regionalBytesValue(handle);
-        } finally {
-            leave();
-        }
-    }
-    public Optional<RegionalFrontier> regionalFrontier() {
-        long handle = enter();
-        try {
-            return regionalFrontierValue(handle);
-        } finally {
-            leave();
-        }
-    }
-    /** Applied stop with the authentic abstract destination, absent for a plain local window. */
-    public Optional<RegionalStop> regionalStop() {
-        long handle = enter();
-        try {
-            return regionalStopValue(handle);
-        } finally {
-            leave();
-        }
-    }
-    /** Commit the native transfer only. Close the consumed successor handle after success;
-     * the authority retains its allocator until the actual sequence retires. */
-    public MovementStatus stageRegional(NativePlan successor, Revision permit, long maximumBytes) {
-        Objects.requireNonNull(successor);
-        Objects.requireNonNull(permit);
-        if (maximumBytes < 0)
-            throw new IllegalArgumentException("Negative regional allowance");
-        long handle = enter();
-        try {
-            return stageRegionalValue(handle, successor, permit, maximumBytes);
-        } finally {
-            leave();
-        }
-    }
-    public NativeExecution.Result proposeRegionalContinuation(Observation current,
-                                                              Revision permit) {
-        Objects.requireNonNull(current);
-        Objects.requireNonNull(permit);
-        long handle = enter();
-        try {
-            return regionalContinuationValue(handle, current, permit);
-        } finally {
-            leave();
-        }
-    }
     public NativeExecution.Admission admit(Revision execution) {
         Objects.requireNonNull(execution);
         long handle = enter();
@@ -234,13 +179,6 @@ public final class NativePlan extends NativeOwner implements NativeExecution.Own
     protected void destroy(long handle) {
         destroyValue(handle);
     }
-    private static native long regionalBytesValue(long handle);
-    private static native Optional<RegionalFrontier> regionalFrontierValue(long handle);
-    private static native Optional<RegionalStop> regionalStopValue(long handle);
-    private static native MovementStatus stageRegionalValue(long handle, NativePlan successor,
-                                                            Revision permit, long maximumBytes);
-    private static native NativeExecution.Result
-    regionalContinuationValue(long handle, Observation current, Revision permit);
     private static native Report reportValue(long handle);
     private static native Report advanceValue(long handle, long maximumExpansions);
     private static native Report cancelValue(long handle);

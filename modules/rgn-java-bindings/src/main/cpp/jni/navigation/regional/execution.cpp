@@ -1,96 +1,161 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-#include "../plan/plan.h"
+#include "../execution/access.h"
+#include "../../movement/values.h"
+#include "rgn_internal_jni_navigation_execution_NativeExecution.h"
 #include <algorithm>
 #include <bit>
-#include "../execution/values.h"
-#include "../../movement/values.h"
-#include "rgn_internal_jni_navigation_plan_NativePlan.h"
 
 using namespace rgn_java::jni;
 namespace navigation = rgn_java::jni::navigation;
 namespace execution = navigation::execution;
-JNIEXPORT jlong JNICALL Java_rgn_internal_jni_navigation_plan_NativePlan_regionalBytesValue(
-    JNIEnv* env, jclass, jlong handle) {
+namespace owner_access = execution::detail;
+namespace {
+[[noreturn]] void invalidRole(JNIEnv& env) {
+    const auto error = construct(env,
+                                 "rgn/navigation/execution/MovementExecution$ExecutionException",
+                                 "(Lrgn/support/Status;Ljava/lang/Throwable;)V",
+                                 status(env, "INVALID"),
+                                 nullptr);
+    env.Throw(static_cast<jthrowable>(error));
+    throw JavaException{};
+}
+}
+JNIEXPORT jlong JNICALL
+Java_rgn_internal_jni_navigation_execution_NativeExecution_regionalBytesValue(JNIEnv* env,
+                                                                              jclass,
+                                                                              jobject source) {
     return invoke<jlong>(*env, [&] {
-        auto& owner = navigation::planPeer(handle);
-        return owner.execution ? owner.execution->regionalResidentBytes()
-                               : owner.value->regionalResidentBytes();
-    });
-}
-JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_plan_NativePlan_regionalFrontierValue(
-    JNIEnv* env, jclass, jlong handle) {
-    return invoke<jobject>(*env, [&] {
-        auto& owner = navigation::planPeer(handle);
-        const auto frontier = owner.execution ? owner.execution->regionalFrontier() : std::nullopt;
-        return optional(
-            *env,
-            frontier ? construct(*env,
-                                 "rgn/navigation/execution/MovementExecution$RegionalFrontier",
-                                 "(Lrgn/support/Revision;Z)V",
-                                 movement::revision(*env, frontier->permit),
-                                 static_cast<jboolean>(frontier->recoveryNeeded))
-                     : nullptr);
-    });
-}
-JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_plan_NativePlan_stageRegionalValue(
-    JNIEnv* env, jclass, jlong handle, jobject input, jobject permit, jlong maximumBytes) {
-    return invoke<jobject>(*env, [&] {
-        auto& owner = navigation::planPeer(handle);
-        auto& successor = readPeer<navigation::PlanPeer>(
-            *env, input, "rgn/internal/jni/navigation/plan/NativePlan");
-        if (&owner == &successor || !owner.execution || successor.execution)
-            return movement::movementStatus(*env, rgn::MovementStatus::refused);
-        owner.begin();
-        successor.begin();
-        // Two sequence roots suffice for the kernel's current/staged windows.
-        // Sweep only actual zero-resident roots: O(1) time/storage, no graph scan,
-        // copied plan, payload directory or budget renewal. Shared_ptr/allocator
-        // bookkeeping is excluded from the native payload counters.
-        for (auto& root : owner.regionalMemory)
-            if (root && root->resident() == 0)
-                root.reset();
-        auto slot = std::find(owner.regionalMemory.begin(), owner.regionalMemory.end(), nullptr);
-        if (slot == owner.regionalMemory.end())
-            return movement::movementStatus(*env, rgn::MovementStatus::memoryLimit);
-        const auto result = successor.value->stageRegional(
-            *owner.execution, movement::readRevision(*env, permit), navigation::size(maximumBytes));
-        if (result == rgn::MovementStatus::ready)
-            *slot = successor.memoryOwner;
-        return movement::movementStatus(*env, result);
+        return owner_access::withOwner(*env, source, [&](auto& owner) -> jlong {
+            using Owner = std::remove_reference_t<decltype(owner)>;
+            if constexpr (std::is_same_v<Owner, navigation::SessionPeer>) {
+                // NavigationSession does not own a transferable regional window.
+                // Preserve the public C25 role restriction, rather than inventing
+                // a zero payload or an unsupported native algorithm.
+                invalidRole(*env);
+            } else {
+                if (const auto& value = owner_access::slot(owner))
+                    return value->regionalResidentBytes();
+                if constexpr (std::is_same_v<Owner, navigation::PlanPeer>)
+                    return owner.value->regionalResidentBytes();
+                invalidRole(*env);
+            }
+        });
     });
 }
 JNIEXPORT jobject JNICALL
-Java_rgn_internal_jni_navigation_plan_NativePlan_regionalContinuationValue(
-    JNIEnv* env, jclass, jlong handle, jobject observation, jobject permit) {
+Java_rgn_internal_jni_navigation_execution_NativeExecution_regionalFrontierValue(JNIEnv* env,
+                                                                                 jclass,
+                                                                                 jobject source) {
     return invoke<jobject>(*env, [&] {
-        auto& owner = navigation::planPeer(handle);
-        owner.begin();
-        if (!owner.execution)
-            return execution::result(*env, execution::view(owner.execution), {});
-        const auto proposal = owner.execution->proposeRegionalContinuation(
-            movement::readObservation(*env, observation), movement::readRevision(*env, permit));
-        return execution::result(*env,
-                                 execution::view(owner.execution),
-                                 proposal.update,
-                                 proposal.command ? &*proposal.command : nullptr);
+        return owner_access::withOwner(*env, source, [&](auto& owner) -> jobject {
+            if constexpr (std::is_same_v<std::remove_reference_t<decltype(owner)>,
+                                         navigation::SessionPeer>) {
+                invalidRole(*env);
+            } else {
+                const auto& value = owner_access::slot(owner);
+                const auto frontier = value ? value->regionalFrontier() : std::nullopt;
+                return optional(
+                    *env,
+                    frontier
+                        ? construct(*env,
+                                    "rgn/navigation/execution/MovementExecution$RegionalFrontier",
+                                    "(Lrgn/support/Revision;Z)V",
+                                    movement::revision(*env, frontier->permit),
+                                    static_cast<jboolean>(frontier->recoveryNeeded))
+                        : nullptr);
+            }
+        });
     });
 }
-
-JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_plan_NativePlan_regionalStopValue(
-    JNIEnv* env, jclass, jlong handle) {
+JNIEXPORT jobject JNICALL
+Java_rgn_internal_jni_navigation_execution_NativeExecution_stageRegionalValue(
+    JNIEnv* env, jclass, jobject source, jobject input, jobject permit, jlong maximumBytes) {
     return invoke<jobject>(*env, [&] {
-        const auto& owner = navigation::planPeer(handle);
-        const auto stopped = owner.execution && owner.regionalDestination
-                                 ? owner.execution->stopped()
-                                 : std::nullopt;
-        return optional(
-            *env,
-            stopped ? construct(*env,
-                                "rgn/navigation/execution/MovementExecution$RegionalStop",
-                                "(Lrgn/movement/Observation;JJ)V",
-                                movement::observation(*env, *stopped),
-                                std::bit_cast<jlong>(owner.regionalDestination->topologyIdentity),
-                                std::bit_cast<jlong>(owner.regionalDestination->state.value))
-                    : nullptr);
+        return owner_access::withOwner(*env, source, [&](auto& owner) -> jobject {
+            if constexpr (std::is_same_v<std::remove_reference_t<decltype(owner)>,
+                                         navigation::SessionPeer>) {
+                invalidRole(*env);
+            } else {
+                // The existing owner scope also rejects self-transfer as a
+                // nested loan. No alternate identity/lifetime check is added.
+                auto& successor = readPeer<navigation::PlanPeer>(
+                    *env, input, "rgn/internal/jni/navigation/plan/NativePlan");
+                OwnerScope scope(*env, input);
+                auto& value = owner_access::slot(owner);
+                if (!value || successor.execution)
+                    return movement::movementStatus(*env, rgn::MovementStatus::refused);
+                owner.begin();
+                successor.begin();
+                // Two sequence roots suffice for current/staged windows. Sweep
+                // actual zero-resident roots: O(1) time/retained storage, no graph
+                // scan, copied plan, payload directory or work renewal. Standard
+                // shared_ptr/allocator metadata and VM costs are separate.
+                for (auto& root : owner.regionalMemory)
+                    if (root && root->resident() == 0)
+                        root.reset();
+                auto slot =
+                    std::find(owner.regionalMemory.begin(), owner.regionalMemory.end(), nullptr);
+                if (slot == owner.regionalMemory.end())
+                    return movement::movementStatus(*env, rgn::MovementStatus::memoryLimit);
+                const auto result = successor.value->stageRegional(
+                    *value, movement::readRevision(*env, permit), navigation::size(maximumBytes));
+                if (result == rgn::MovementStatus::ready)
+                    *slot = successor.memoryOwner;
+                return movement::movementStatus(*env, result);
+            }
+        });
+    });
+}
+JNIEXPORT jobject JNICALL
+Java_rgn_internal_jni_navigation_execution_NativeExecution_regionalContinuationValue(
+    JNIEnv* env, jclass, jobject source, jobject observation, jobject permit) {
+    return invoke<jobject>(*env, [&] {
+        return owner_access::withOwner(*env, source, [&](auto& owner) -> jobject {
+            if constexpr (std::is_same_v<std::remove_reference_t<decltype(owner)>,
+                                         navigation::SessionPeer>) {
+                invalidRole(*env);
+            } else {
+                owner.begin();
+                auto& value = owner_access::slot(owner);
+                if (!value)
+                    return execution::result(*env, owner_access::currentView(owner), {});
+                const auto proposal =
+                    value->proposeRegionalContinuation(movement::readObservation(*env, observation),
+                                                       movement::readRevision(*env, permit));
+                return execution::result(*env,
+                                         owner_access::currentView(owner),
+                                         proposal.update,
+                                         proposal.command ? &*proposal.command : nullptr);
+            }
+        });
+    });
+}
+JNIEXPORT jobject JNICALL
+Java_rgn_internal_jni_navigation_execution_NativeExecution_regionalStopValue(JNIEnv* env,
+                                                                             jclass,
+                                                                             jobject source) {
+    return invoke<jobject>(*env, [&] {
+        return owner_access::withOwner(*env, source, [&](auto& owner) -> jobject {
+            if constexpr (std::is_same_v<std::remove_reference_t<decltype(owner)>,
+                                         navigation::PlanPeer>) {
+                const auto stopped = owner.execution && owner.regionalDestination
+                                         ? owner.execution->stopped()
+                                         : std::nullopt;
+                return optional(
+                    *env,
+                    stopped ? construct(
+                                  *env,
+                                  "rgn/navigation/execution/MovementExecution$RegionalStop",
+                                  "(Lrgn/movement/Observation;JJ)V",
+                                  movement::observation(*env, *stopped),
+                                  std::bit_cast<jlong>(owner.regionalDestination->topologyIdentity),
+                                  std::bit_cast<jlong>(owner.regionalDestination->state.value))
+                            : nullptr);
+            } else {
+                // These owners never capture an abstract regional destination.
+                // An applied physical stop alone cannot manufacture that provenance.
+                return optional(*env, nullptr);
+            }
+        });
     });
 }

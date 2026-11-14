@@ -7,6 +7,7 @@
 #include <rgn/navigation/steering_configuration.h>
 #include <type_traits>
 #include <variant>
+#include <array>
 
 namespace rgn_java::jni::navigation::steering_execution {
 using Configuration = std::variant<rgn::NavigationConfiguration, rgn::SteeringConfiguration>;
@@ -84,6 +85,10 @@ struct Peer {
     const rgn::MovementBody body;
     rgn::WorkBudget work;
     OwnerMemory memory;
+    // The shared execution API may stage at most current + successor windows.
+    // These allocator roots outlive the nonmovable execution slot, including
+    // after the consumed plan closes. No plan/graph chain is retained.
+    std::array<std::shared_ptr<rgn::QuotaResource>, 2> regionalMemory;
     // Nonmovable slot destroyed FIRST, before every borrowed resource/input.
     // Models live in the real candidate/pending; no obsolete initial-model pin.
     std::optional<rgn::MovementExecution> value;

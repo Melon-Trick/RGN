@@ -154,6 +154,11 @@ public final class JniStaticExecutionContract {
                     "no authority before admission");
             long planning = fixture.plan.report().work();
             admitted(fixture.plan.admit(EXECUTION));
+            require(fixture.plan.maximumSamplingBytes() == BYTES &&
+                        fixture.plan.regionalResidentBytes() == 0 &&
+                        fixture.plan.regionalFrontier().isEmpty() &&
+                        fixture.plan.regionalStop().isEmpty(),
+                    "shared owner exposes real settings and nonregional execution facts");
             require(fixture.plan.sequence().isEmpty(), "one-time real sequence transfer");
             require(JniExecutionContract.snapshot(fixture.plan.execution()).work() >= planning,
                     "original grant not reset");

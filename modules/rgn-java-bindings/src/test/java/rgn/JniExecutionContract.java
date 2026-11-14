@@ -231,13 +231,33 @@ public final class JniExecutionContract {
                                foreign::requestInterruption,
                                ()
                                    -> foreign.samplePending(1, WORLD, SAMPLING),
-                               () -> foreign.engagement(BYTES), () -> foreign.stopped(BYTES)))
+                               ()
+                                   -> foreign.engagement(BYTES),
+                               ()
+                                   -> foreign.stopped(BYTES),
+                               foreign::maximumSamplingBytes, foreign::regionalResidentBytes,
+                               foreign::regionalFrontier, foreign::regionalStop,
+                               () -> foreign.proposeRegionalContinuation(observed, EXECUTION)))
             expect(IllegalArgumentException.class, operation);
         recovery();
         try (var fixture = new JniSessionContract.Fixture("rgn.lpastar")) {
             var session = fixture.open();
             ready(session);
             admit(session);
+            require(session.maximumSamplingBytes() == BYTES && session.regionalStop().isEmpty(),
+                    "session exposes its actual sampling cap without inventing a regional goal");
+            JniRegionalPlanContract.rejectSessionStage(session);
+            for (Runnable operation : List.<Runnable>of(
+                     session::regionalResidentBytes, session::regionalFrontier,
+                     () -> session.proposeRegionalContinuation(observed, EXECUTION))) {
+                try {
+                    operation.run();
+                    throw new AssertionError("Session has no transferable regional window");
+                } catch (MovementExecution.ExecutionException failure) {
+                    require(failure.status() == Status.INVALID && failure.getCause() == null,
+                            "native session role refusal");
+                }
+            }
             var driver = new ExecutionDriver(BODY, WORLD, JniMovementSourceContract.state(0));
             var begin = command(session.propose(driver.current, .25));
             var unknown = outcome(begin, Disposition.UNKNOWN, Issue.NONE, MovementStatus.READY,

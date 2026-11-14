@@ -110,9 +110,24 @@ public final class JniStandaloneSteeringContract {
                         return SteeringProgram.Observation.ready(
                             JniSteeringExecutionContract.direct(null, before).value());
                     });
-                var build = create(configuration(selected), registry, model, world, before, request,
+                var base = configuration(selected);
+                var executionSettings = base.execution();
+                long samplingBytes = BYTES - mode;
+                var configured = new SteeringConfiguration(
+                    base.revision(), base.checks(),
+                    new NavigationSections.Execution(
+                        executionSettings.positionError(), executionSettings.velocityError(),
+                        executionSettings.timeError(), executionSettings.maximumStep(),
+                        samplingBytes, executionSettings.recovery()),
+                    base.steering(), base.choice(), base.avoidance());
+                var build = create(configured, registry, model, world, before, request,
                                    Optional.empty(), LIMITS);
                 try (var execution = owner(build)) {
+                    require(execution.maximumSamplingBytes() == samplingBytes &&
+                                execution.regionalFrontier().isEmpty() &&
+                                execution.regionalStop().isEmpty() &&
+                                execution.regionalResidentBytes() == 0,
+                            "standalone owner reads its own configured cap and regional facts");
                     require(driver.current.equals(before) && driver.current.owner().isEmpty(),
                             "no effect before explicit commands");
                     require(build.report()

@@ -9,6 +9,7 @@ import rgn.internal.jni.motion.avoidance.NativeAvoidance;
 import rgn.internal.jni.movement.NativeEngagement;
 import rgn.internal.jni.movement.BoundEngagement;
 import rgn.internal.jni.navigation.NavigationValues.Problem;
+import rgn.internal.jni.navigation.plan.NativePlan;
 import rgn.movement.MovementModel.Candidate;
 import rgn.movement.MovementModel.Sample;
 import rgn.movement.MovementEngagement;
@@ -23,6 +24,8 @@ import rgn.navigation.execution.MovementExecution.Issue;
 import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.navigation.execution.NavigationRecovery;
 import rgn.navigation.execution.NavigationStop;
+import rgn.navigation.execution.MovementExecution.RegionalFrontier;
+import rgn.navigation.execution.MovementExecution.RegionalStop;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -82,6 +85,25 @@ public final class NativeExecution {
         default Optional<NavigationStop> stopped(NavigationStop.Limits limits) {
             return BoundStop.capture(this, limits);
         }
+        /** Configured native sampling cap; reading it grants no work or authority. */
+        default long maximumSamplingBytes() { return samplingBytesValue(this); }
+        default long regionalResidentBytes() { return regionalBytesValue(this); }
+        default Optional<RegionalFrontier> regionalFrontier() {
+            return regionalFrontierValue(this);
+        }
+        default Optional<RegionalStop> regionalStop() { return regionalStopValue(this); }
+        /** Transfer only. The public view closes the consumed plan after READY. */
+        default MovementStatus stageRegional(NativePlan successor, Revision permit,
+                                             long maximumBytes) {
+            if (maximumBytes < 0)
+                throw new IllegalArgumentException("Negative regional allowance");
+            return stageRegionalValue(this, Objects.requireNonNull(successor),
+                                      Objects.requireNonNull(permit), maximumBytes);
+        }
+        default Result proposeRegionalContinuation(Observation current, Revision permit) {
+            return regionalContinuationValue(this, Objects.requireNonNull(current),
+                                             Objects.requireNonNull(permit));
+        }
         @Override void close();
     }
     private static native Result executionValue(Owner source);
@@ -94,6 +116,14 @@ public final class NativeExecution {
     private static native NativeEngagement.Build engagementValue(Owner source,
                                                                  long maximumHandleBytes);
     private static native NativeStop.Build stoppedValue(Owner source, long maximumHandleBytes);
+    private static native long samplingBytesValue(Owner source);
+    private static native long regionalBytesValue(Owner source);
+    private static native Optional<RegionalFrontier> regionalFrontierValue(Owner source);
+    private static native Optional<RegionalStop> regionalStopValue(Owner source);
+    private static native MovementStatus stageRegionalValue(Owner source, NativePlan successor,
+                                                            Revision permit, long maximumBytes);
+    private static native Result regionalContinuationValue(Owner source, Observation current,
+                                                           Revision permit);
     public enum AdmissionDisposition { READY, NOT_READY, AUTHORITY_UNRESOLVED, REFUSED }
     public record Policy(Revision revision, long phase, MovementStatus detail,
                          boolean targetChanged, long work, long peakBytes) {}

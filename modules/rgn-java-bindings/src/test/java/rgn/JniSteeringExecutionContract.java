@@ -479,6 +479,12 @@ public final class JniSteeringExecutionContract {
                     create(profile, registry, model, world, driver.current,
                            new NativeInputs.Composition(input), Optional.empty(), LIMITS, INPUTS);
                 try (var execution = owner(built)) {
+                    require(execution.maximumSamplingBytes() == BYTES &&
+                                execution.regionalResidentBytes() == 0 &&
+                                execution.regionalFrontier().isEmpty() &&
+                                execution.regionalStop().isEmpty(),
+                            "steering owner uses real sampling settings and regional kernel reads");
+                    JniRegionalPlanContract.rejectNonregionalStage(execution);
                     require(calls[0] > 0 && calls[1] > 0 &&
                                 built.report()
                                         .preparation()

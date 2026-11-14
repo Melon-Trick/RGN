@@ -9,6 +9,28 @@ using namespace rgn_java::jni;
 namespace execution = rgn_java::jni::navigation::execution;
 namespace owner_access = execution::detail;
 namespace navigation = rgn_java::jni::navigation;
+JNIEXPORT jlong JNICALL
+Java_rgn_internal_jni_navigation_execution_NativeExecution_samplingBytesValue(JNIEnv* env,
+                                                                              jclass,
+                                                                              jobject source) {
+    return invoke<jlong>(*env, [&] {
+        return owner_access::withOwner(*env, source, [&](auto& owner) -> jlong {
+            using Owner = std::remove_reference_t<decltype(owner)>;
+            if constexpr (std::is_same_v<Owner, navigation::steering_execution::Peer>)
+                return std::visit(
+                    [](const auto& configuration) -> jlong {
+                        using Configuration = std::decay_t<decltype(configuration)>;
+                        if constexpr (std::is_same_v<Configuration, rgn::NavigationConfiguration>)
+                            return configuration.values().execution.maximumSamplingBytes;
+                        else
+                            return configuration.execution.maximumSamplingBytes;
+                    },
+                    owner.configuration);
+            else
+                return owner.value->configuration().values().execution.maximumSamplingBytes;
+        });
+    });
+}
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_execution_NativeExecution_executionValue(
     JNIEnv* env, jclass, jobject source) {
     return invoke<jobject>(*env, [&] {
