@@ -12469,3 +12469,49 @@ Sources indépendantes : [Oracle JNI](https://docs.oracle.com/en/java/javase/25/
 (proxies et règles de propriété), [ISO basic.life](https://eel.is/c++draft/basic.life)
 (emprunt et destruction des objets).
 [Qualification et limites](build.md#jni-public-smoothing-registry).
+
+<a id="jni-smoothing-forms"></a>
+## Smoothing intégré, hôte direct et rapports publics sur les mêmes owners
+
+T172/P46, JNI18/C25, U05/U07/U25. Le contrat public NavigationPlan contient
+smooth(input), smooth(input, host) et smoothWithRegistry. Les owners JNI ne
+couvraient que cette dernière forme. Ils délèguent maintenant les trois au même
+compilateur et aux mêmes captures physiques, sans créer un registre Java
+temporaire ni réécrire les passes. NativeSession réutilise exactement ce raccord.
+
+Le chemin sans registre construit le registre intégré local du kernel. Avec un
+callback, il ajoute uniquement l'entrée technique hostSmoothingKey du catalogue
+de binding existant ; aucune nouvelle clé de production en Java. Le callback est
+emprunté pendant cet appel et ses scopes réutilisent le mécanisme des passes
+existantes. Le chemin intégré n'invente jamais le fournisseur HOST : son absence
+reste UNSUPPORTED lorsqu'un profil le demande. Une source personnalisée autre que
+cette entrée exige toujours le registre explicitement sélectionné.
+
+Lecture des permissions, IDs, révisions, checks physiques, plafond PMR et grant
+de lissage restent communs. Le registre local est créé après conversion des
+permissions. Aucun grant de setup supplémentaire, retry ou augmentation implicite.
+Pour R entrées intégrées du catalogue fixe et au plus une entrée HOST, création
+O(R log R), mémoire native temporaire O(R + octets des clés), indépendamment du
+nombre de phases. Ces contrôles et allocations de registre, coûts VM/hôte et
+métadonnées d'allocateur ne sont pas comptés comme payload PMR des permissions.
+Un registre explicite réutilise son setup ; aucun gain CPU ou RSS n'est annoncé.
+
+SmoothingValues projette les huit champs publics depuis les vrais résultats,
+sans owner ni état conservé : O(1) temps/valeur copiée hors calculs natifs/JVM.
+outputBytes est la résidence de la séquence publiée, distincte du wire, du pic de
+conversion et de la mémoire du registre. Le statut de mouvement est conservé si
+le problème de navigation est absent ; une cause callback reste l'objet Throwable
+d'origine dans l'exception publique. Ni publication ni refus ne sont reconstruits
+depuis une supposition Java.
+
+Alternatives écartées : fabrique temporaire Java consommant un nouveau grant,
+registre personnalisé modifié implicitement, clé HOST recopiée, ou rapport public
+fabriqué à partir des paramètres d'entrée. Sources indépendantes relues :
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+(références, threads, exceptions), [SWIG Java](https://www.swig.org/Doc4.5/Java.html)
+(politiques de proxies et propriété) et [ISO basic.life](https://eel.is/c++draft/basic.life)
+(durée des objets/emprunts).
+[Qualification](build.md#jni-smoothing-forms). Ce raccord ferme les formes de
+smoothing requises par les owners JNI ; il ne rend pas NavigationPlan public,
+la vue MovementExecution, les fabriques/profils/contextes/DSL ou le retrait C/FFM
+complets.

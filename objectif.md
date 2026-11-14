@@ -24,7 +24,7 @@ archivés dans [docs/build.md](docs/build.md) restent les dépendances qualifié
 La [configuration physique locale](docs/architecture.md#standalone-steering-configuration)
 et son [raccord JNI](docs/architecture.md#jni-standalone-steering) ne rendent pas
 les façades SteeringRecipe/SteeringProgram/SteeringPhase entièrement migrées.
-Garde actuelle JNI17/C25 ; classes et bibliothèques construites ensemble.
+Garde actuelle JNI18/C25 ; classes et bibliothèques construites ensemble.
 
 #### Prochaine action concrète
 
@@ -118,6 +118,13 @@ avec toutes les opérations de smoothing ; ne pas reconstruire registre/callback
 ou garder un handle C25. La fabrique globale attend la fermeture des consommateurs.
 Les autres méthodes du propriétaire NavigationPlan et sa vue d'exécution entière
 restent à raccorder : ce registre ne les qualifie pas par transitivité.
+
+Les [trois formes de smoothing](docs/architecture.md#jni-smoothing-forms) sont
+qualifiées sur les owners JNI ; réutiliser smooth(input), smooth(input, host),
+le registre public et SmoothingValues pour toutes les méthodes du plan public.
+Ne pas créer de registre Java temporaire, nouveau grant ou copie du catalogue.
+Raccorder aussi followingGuide/follow et leur choix de registre/source aux mêmes
+owners avant publication de NavigationPlan et de sa vue d'exécution complète.
 
 Réutiliser le [raccord des peers appliqués et limites de conversion](docs/architecture.md#jni-applied-peer-conversion)
 pour composer les permis publics : extraire leurs propriétaires effectifs de la

@@ -19551,3 +19551,47 @@ du lot []. Java : six fichiers, format/tokens/imports/idempotence ; steering.txt
 préservé. P46 et **17/22** restent ouverts : propriétaire public complet du plan,
 vue d'exécution, peers/permis publics, route/réparation régionale, profils/contextes/
 DSL et retrait des derniers chemins C/FFM.
+
+<a id="jni-smoothing-forms"></a>
+## Trois formes de smoothing et projection publique
+
+T172/P46, 14 novembre 2026, JNI18/C25.
+[Contrats et limites](architecture.md#jni-smoothing-forms). Les plans/sessions
+utilisent désormais aussi les intégrés et le callback HOST direct, avec le même
+compilateur, les mêmes permissions et le grant de l'appel. SmoothingValues projette
+le rapport public sans lire un wire C25 ou conserver un propriétaire.
+
+**18/18 cellules ciblées passent**, neuf par OS Windows/Linux, JDK25/-Xcheck:jni,
+sans avertissement : cinq catégories JniSmoothingContract et quatre régressions
+composition/resources de JniStaticExecutionContract et JniSessionContract.
+
+- Composition : formes intégrée, HOST direct et registre explicite, sur les deux
+  owners physiques ; compteur d'appels HOST exact et rapport public comparé aux
+  huit faits natifs, chaîne HOST + shortcut et clé de binding reconnue.
+- Contrats : fournisseur HOST absent refusé sans invention, permissions obsolètes
+  refusées avant le callback ; cas de jonction protégée, type effacé, registre
+  étranger et essai invalide ignoré conservés.
+- Ownership : fermeture réentrante de l'owner refusée pendant le HOST direct,
+  scope expiré à la sortie, même Throwable dans résultat natif et exception publique ;
+  cas de thread/registre/causes précédents conservés.
+- Ressources : grant HOST mesuré puis exact/un crédit court, payload de permissions
+  mesuré puis exact/un octet court avant callback, sur plan et session ; refus et
+  métriques réels sans nouveau setup grant. Contrôles/caps de registre et PMR
+  partagé précédents conservés.
+- Consumers : véritable admission, commandes/reçus et arrivée après la chaîne
+  HOST directe sur plan et session ; shortcut, Catmull–Rom, gradient, naturelle et
+  reshape custom du banc précédent restent exercés.
+
+Quatre gardes JNI18/17 passent dans les deux sens sur les deux OS. Deux
+compositions Gradle/jar testJniSmoothingCompositionJava passent, avec les tâches
+compileJava/buildProduct/generateFfm exclues parce que leurs produits sont déjà
+construits. Seuls les headers NativePlan, NativeSession et NativeLibrary sont
+régénérés ; cibles rgn_java/rgn_java_abi_mismatch dans les arbres existants.
+Pas de SDK, archive brute, campagne kernel/Studio/Paper ou collecte de profils.
+
+clang-format22.1.8 write/check : 732 fichiers, zéro écart final. Nommage de l'unique
+TU C++ modifiée : 60 fichiers couverts, 672 hors scope, zéro diagnostic, non-parsés
+du lot []. Cinq fichiers Java : format/tokens/imports/idempotence. Contrôle fixe
+du plan toujours 1 712 octets ; aucun gain CPU/RSS revendiqué. steering.txt reste
+préservé. Les propriétaires publics complets, vue d'exécution, profils/contextes/
+DSL, route/réparation et retrait C/FFM restent dans P46 ; global **17/22** ouvert.
