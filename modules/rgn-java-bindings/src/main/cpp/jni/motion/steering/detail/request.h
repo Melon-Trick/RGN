@@ -30,6 +30,7 @@ public:
 private:
     Reader reader_;
     CompositionData composition_;
+    std::optional<rgn::BoundSteeringComposition> bound_;
     std::optional<ObservationTable> table_;
     std::optional<InputSource> source_;
     std::optional<ChoiceSource> acquired_;

@@ -207,6 +207,16 @@ jobject continued(JNIEnv* env,
                   bool coordinated = false) {
     navigation::reserveLocals(*env);
     auto& owner = local::peer(handle);
+    auto registry = owner.registry;
+    Record attempt(*env, next);
+    const auto selectedRegistry =
+        optionalValue(*env, attempt.object("registry", "Ljava/util/Optional;"));
+    if (selectedRegistry)
+        registry = readPeer<steering::RegistryPeer>(
+                       *env, selectedRegistry, "rgn/internal/jni/motion/steering/NativeRegistry")
+                       .state;
+    // O(1) shared capture through this synchronous attempt; no map clone,
+    // registry replacement or retained callback after the native phase binds.
     local::Facts facts;
     std::optional<rgn::ExecutionProposal> proposal;
     local::prepare(*env,
@@ -231,7 +241,7 @@ jobject continued(JNIEnv* env,
                                                                         standaloneInput...,
                                                                         world,
                                                                         selected,
-                                                                        owner.registry->value,
+                                                                        registry->value,
                                                                         request,
                                                                         observed,
                                                                         duration,

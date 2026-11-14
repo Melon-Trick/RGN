@@ -16,10 +16,18 @@ import rgn.support.Revision;
 /** Borrowed synchronous requests; selection, binding and calculations remain native. */
 public final class NativeInputs {
     private NativeInputs() {}
-    public sealed interface Request permits Composition, Table, Dynamic, Selected, Guarded,
-        Acquired {}
+    public sealed interface Request permits Composition, BoundComposition, Table, Dynamic, Selected,
+        Guarded, Acquired {}
     public record Composition(Steering.ExtendedComposition value) implements Request {
         public Composition { Objects.requireNonNull(value); }
+    }
+    /** Bind observations to this actual recipe for one attempt, without replacing a profile choice. */
+    public record BoundComposition(NativeChoice recipe, Steering.ExtendedComposition value)
+        implements Request {
+        public BoundComposition {
+            Objects.requireNonNull(recipe);
+            Objects.requireNonNull(value);
+        }
     }
     /** Size and only the selected entry are read. Keep the table stable through the call. */
     public record Table(List<Steering.ExtendedComposition> values) implements Request {

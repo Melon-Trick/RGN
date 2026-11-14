@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "request.h"
 #include "guards.h"
+#include "../choice.h"
 #include <algorithm>
 
 namespace rgn_java::jni::steering {
@@ -115,6 +116,34 @@ Request::Request(JNIEnv& env,
     required(env, input);
     Record values(env, input), bounded(env, limits);
     const auto maximum = amount(bounded.wide("maximumEntries"));
+    if (instance(env, input, "rgn/internal/jni/motion/steering/NativeInputs$BoundComposition")) {
+        if (choice)
+            throw Refusal{Kind::invalidInput};
+        if (!maximum)
+            throw Refusal{Kind::termLimit};
+        const auto& selectedRecipe =
+            readPeer<ChoicePeer>(
+                env,
+                values.object("recipe", "Lrgn/internal/jni/motion/steering/NativeChoice;"),
+                "rgn/internal/jni/motion/steering/NativeChoice")
+                .value;
+        const auto* recipe = std::get_if<rgn::SteeringRecipe>(&selectedRecipe);
+        if (!recipe)
+            throw Refusal{Kind::invalidInput};
+        reader_.composition(
+            values.object("value", "Lrgn/motion/steering/Steering$ExtendedComposition;"),
+            composition_);
+        requireCompatible(composition_, configured);
+        auto result = recipe->bind(composition_.value, work);
+        if (!result.composition)
+            throw Refusal{result.status};
+        // Fixed six-axis native binding: O(1) snapshot/shared references, no
+        // key/payload clone. Reader conversion is O(input bytes) under its
+        // existing caps; registry calculation and host checks are separate.
+        bound_ = std::move(result.composition);
+        value_ = bound_->view();
+        return;
+    }
     if (instance(env, input, "rgn/internal/jni/motion/steering/NativeInputs$Table")) {
         const auto inputs = values.object("values", "Ljava/util/List;");
         Sequence list(env);

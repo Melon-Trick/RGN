@@ -280,9 +280,20 @@ public final class JniSteeringExecutionContract {
         private Check physical(MovementModel.Candidate candidate, MovementTrajectory path) {
             require(candidate.body() == expectedBody && candidate.phase().model().equals(MODEL),
                     "actual body/model");
-            var bounds = path.bounds(0, path.duration()).value().orElseThrow();
-            var a = path.sample(0).value().orElseThrow();
-            var b = path.sample(path.duration()).value().orElseThrow();
+            // Bounded native queries may legitimately exhaust the original grant.
+            // Preserve that diagnostic instead of turning absence into a Java exception.
+            var boundsQuery = path.bounds(0, path.duration());
+            if (boundsQuery.detail() != MovementStatus.READY || boundsQuery.value().isEmpty())
+                return unavailable(boundsQuery);
+            var first = path.sample(0);
+            if (first.detail() != MovementStatus.READY || first.value().isEmpty())
+                return unavailable(first);
+            var last = path.sample(path.duration());
+            if (last.detail() != MovementStatus.READY || last.value().isEmpty())
+                return unavailable(last);
+            var bounds = boundsQuery.value().orElseThrow();
+            var a = first.value().orElseThrow();
+            var b = last.value().orElseThrow();
             // This fixture admits only its immutable linear/cubic model. The active
             // cubic's affine acceleration has equal endpoints, so is constant on
             // the full interval; speed is bounded by its endpoint convex hull.
@@ -302,13 +313,22 @@ public final class JniSteeringExecutionContract {
                                          : MovementRefusal.NONE,
                              MovementCoverage.WHOLE_MOVEMENT, WORLD);
         }
+        private Check unavailable(MovementTrajectory.Query<?> query) {
+            return new Check(query.detail() == MovementStatus.READY ? MovementStatus.INVALID_INPUT
+                                                                    : query.detail(),
+                             MovementRefusal.NONE, MovementCoverage.ENDPOINTS, WORLD);
+        }
         private MovementStatus boundary(NativeWorldBindings.Locomotion input,
                                         MovementModel.Candidate candidate, MovementTrajectory path,
                                         Revision permit) {
             boundaries++;
             trajectory = path;
             require(permit.identity() == PERMIT.identity(), "native boundary identity");
-            var terminal = path.sample(path.duration()).value().orElseThrow().state();
+            var endpoint = path.sample(path.duration());
+            if (endpoint.detail() != MovementStatus.READY || endpoint.value().isEmpty())
+                return endpoint.detail() == MovementStatus.READY ? MovementStatus.INVALID_INPUT
+                                                                 : endpoint.detail();
+            var terminal = endpoint.value().orElseThrow().state();
             var brake = new ExecutionDriver.Braking(terminal);
             var sweep = brake.bounds(0, brake.duration());
             // Explicit fixture fallback: straight braking at acceleration 6,

@@ -40,11 +40,21 @@ public final class NativeSteeringExecution extends NativeOwner implements Native
         }
     }
     public record Next(Observation observed, double duration, Optional<Revision> boundary,
-                       NativeInputs.Request input) {
+                       NativeInputs.Request input, Optional<NativeRegistry> registry) {
+        public Next(Observation observed, double duration, Optional<Revision> boundary,
+                    NativeInputs.Request input) {
+            this(observed, duration, boundary, input, Optional.empty());
+        }
         public Next {
             Objects.requireNonNull(observed);
             Objects.requireNonNull(boundary);
             Objects.requireNonNull(input);
+            Objects.requireNonNull(registry);
+        }
+        /** Borrow this actual registry for this attempt only. The retained registry is unchanged. */
+        public Next usingRegistry(NativeRegistry value) {
+            return new Next(observed, duration, boundary, input,
+                            Optional.of(Objects.requireNonNull(value)));
         }
     }
     /** Present only after the native terminal returned. Native preparation excludes preference. */

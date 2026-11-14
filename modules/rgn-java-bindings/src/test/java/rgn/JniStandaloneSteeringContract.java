@@ -34,13 +34,13 @@ public final class JniStandaloneSteeringContract {
         new NativeInputs.Limits(16, 4096, BYTES, BYTES);
     private static final NativeSteeringExecution.Limits LIMITS =
         new NativeSteeringExecution.Limits(WORK, BYTES, BYTES);
-    private static SteeringConfiguration configuration(Optional<NativeChoice> choice) {
+    static SteeringConfiguration configuration(Optional<NativeChoice> choice) {
         return new SteeringConfiguration(
             CONFIGURATION, new NavigationSections.Checks(BYTES, 1e-6, 1e-6),
             new NavigationSections.Execution(1e-6, 1e-6, 1e-6, .25, BYTES, Optional.empty()),
             JniSteeringExecutionContract.steeringSettings(), choice, Optional.empty());
     }
-    private static NativeChoice recipe(String key) {
+    static NativeChoice recipe(String key) {
         var axes =
             new SteeringRecipe.Axes(Optional.empty(), Optional.empty(), Optional.of(key),
                                     Optional.empty(), Optional.empty(), Optional.empty(), false);
@@ -49,7 +49,7 @@ public final class JniStandaloneSteeringContract {
             .choice()
             .orElseThrow();
     }
-    private static NativeChoice program(NativeChoice active, NativeChoice fallback) {
+    static NativeChoice program(NativeChoice active, NativeChoice fallback) {
         var guard = SteeringGuard.test(
             new Steering.Condition(Steering.SupportCondition.ABSENT, OptionalDouble.empty()));
         return NativeChoice
