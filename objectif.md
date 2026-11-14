@@ -204,6 +204,22 @@ la bascule. Les contextes et leurs registres doivent recevoir le même profil JN
 Ne pas présenter l'entrée de création seule comme une façade publique complète ;
 fabriques/DSL et retrait C/FFM restent les critères entiers de P46.
 
+La [sélection différée partagée](docs/architecture.md#jni-deferred-profile-algorithms)
+est qualifiée : AlgorithmKey sert au builder existant et au profil JNI, les
+clés canoniques restent C++ et le writer FFM est isolé. Réutiliser cette valeur
+pour le raccord de la couche profil/request et des sélections de réparation/
+smoothing ; ne pas recréer un catalogue Java ni un autre descripteur par backend.
+Garde courante JNI5/C25, classes/lib construites ensemble. Les littéraux restent
+extensibles et la famille d'un builtin est vérifiée dans son rôle.
+
+La prochaine action demeure la traduction entière des déclarations/rapports du
+profil public et de leurs captures de steering, puis ses contextes et terminaux,
+sous les propriétaires JNI existants. Settings n'est qu'une dépendance de ce
+raccord : préserver les politiques de profil/request, source/repair/provenance,
+les quotas publics et toutes les opérations de NavigationProfile. Les derniers
+writers/exports C25 sont encore consommés et ne peuvent être supprimés isolément.
+Ni ce lot ni une sélection d'enum ne clôturent P46.
+
 Avant exécution, fixer les commandes et régressions directes exactes dans
 tools/test/DEVELOPMENT.md. Vrai produit rgn_java, Windows/Linux JDK25/-Xcheck:jni,
 seulement la famille modifiée et ses consumers directs ; trois à cinq catégories :

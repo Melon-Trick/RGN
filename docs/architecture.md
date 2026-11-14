@@ -11541,3 +11541,57 @@ Sources primaires indépendantes relues :
 [SWIG Java](https://www.swig.org/Doc4.3/Java.html) (politiques de marshalling et
 ownership explicites). Ces références motivent les mécanismes ; le résultat RGN
 est éprouvé par ses propres tests ci-dessous.
+
+<a id="jni-deferred-profile-algorithms"></a>
+## Sélections différées communes au builder et au profil JNI — P46
+
+Contexte U05/U07/U14/U25, commit d9d4cb61c. Le builder public stockait une
+NavigationAlgorithmKey mêlant valeur différée et writer C/FFM. AlgorithmKey,
+sous internal/navigation, ne conserve désormais qu'un littéral ou un enum
+SearchStrategy/IncrementalStrategy/PlanSmoothing.Strategy. Aucun segment,
+encodeur, catalogue de clés Java, registre ou propriétaire natif. Les quatre
+consommateurs existants utilisent cette même valeur.
+
+AlgorithmKeyWire possède seul l'encodage historique : appels C25, types de
+layout et mesure UTF-8 des littéraux. Le builder historique garde donc son
+comportement et ses budgets, sans prétendre être déjà entièrement indépendant
+de FFM. L'ancien NavigationAlgorithmKey est retiré après inspection des
+imports/builds/scripts/CI ; ses deux sorties class actives sont retirées aussi.
+Le writer et l'export C restent nécessaires à leurs consommateurs effectifs ;
+leur suppression attend la bascule entière, aucun alias de classe obsolète.
+
+NativeProfile.Settings consomme la même sélection différée. Le constructeur
+String existant reste disponible et crée un littéral ; le type canonique est
+AlgorithmKey. Le lecteur C++ conserve le décodage UTF-8 borné des littéraux.
+Pour un enum de recherche statique, il vérifie sa famille puis copie la clé
+depuis searchAlgorithms du kernel. Un builtin incrémental ou smoothing dans ce
+rôle refuse INVALID ; un littéral extensible reste à valider par le registre lors
+de son usage réel. Créer une configuration ne prouve pas qu'une extension est
+enregistrée ni physiquement applicable.
+
+Le lookup fermé est O(1), puis la copie de K caractères natifs est O(K), sous
+le même grant et le plafond agrégé de clés. Aucun buffer UTF-8 Java/PMR n'est
+nécessaire au builtin. Le stockage standard de valeurs C++ reste borné par les
+caps de clés, mais exclu des métriques PMR comme dans le lecteur existant.
+Un pic de conversion nul ne signifie donc pas heap/RSS nul. Les littéraux
+gardent leur vrai scratch UTF-8 et leur débit de conversion. Aucun gain CPU
+global n'est revendiqué à partir de cette différence de représentation.
+
+Le type d'un champ JNI change : garde **JNI5/C25**. Anciennes classes ou ancienne
+bibliothèque refusent avant les opérations propriétaires. Les sources et
+bibliothèques sont bâties ensemble ; aucun ancien SDK ne reçoit ces nouveaux
+contrats. Alternatives écartées : recopier les clés canoniques en Java, faire
+appeler C25 par JNI, exposer les adresses des chaînes natives, ou faire dépendre
+la valeur commune de son writer. Les choix de steering, traductions de sections,
+requêtes et terminaux complets restent requis avant bascule des profils publics,
+contextes, fabriques et retrait C/FFM. P46 demeure entier.
+[Qualification ciblée](build.md#jni-deferred-profile-algorithms).
+
+Sources primaires indépendantes relues :
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+(types/champs, références et erreurs),
+[Clang AST](https://clang.llvm.org/docs/IntroductionToTheClangAST.html)
+(déclarations structurelles, sans déduction de politique),
+[SWIG Java](https://www.swig.org/Doc4.3/Java.html) (projections d'enums et politiques).
+Les clés effectives sont celles de planning/search_registry.h ; les sources
+externes ne prouvent pas le code RGN.

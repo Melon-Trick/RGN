@@ -18568,3 +18568,58 @@ parsés, zéro non parsé/diagnostic ; 48 fichiers couverts et 665 hors scope.
 Les trois fichiers Java passent format/tokens/imports/idempotence. Ce résultat
 ne qualifie pas les fichiers/branches exclus. P46 et global **17/22** restent
 ouverts ; le constructeur est une dépendance de leur raccord complet.
+
+<a id="jni-deferred-profile-algorithms"></a>
+## Sélections du builder réutilisées par le profil JNI — P46
+
+Commit d9d4cb61c, 14 novembre 2026.
+[Contrat et limites](architecture.md#jni-deferred-profile-algorithms).
+**36/36 exécutions JVM ciblées**, 18 par OS Windows/Linux JDK25 avec
+--enable-native-access=ALL-UNNAMED et -Xcheck:jni :
+
+| Fixture | Catégories/exécutions par OS |
+| --- | --- |
+| JniProfileAlgorithmContract | values/contracts/resources/ownership/consumers : 5 |
+| JniProfileContract | composition/contracts/ownership/resources/consumers : 5 |
+| JniProfileSetupContract | composition/contracts/ownership/resources/consumers : 5 |
+| JniChangesContract | generation : 1 |
+| JniCompatibilityContract + JniChangesContract old-client | 2 |
+
+Les cinq catégories nouvelles couvrent les deux builtins statiques et les
+littéraux, la représentation sans FFM, refus de null/surrogate/clé vide et
+builtins de mauvaise famille, noms d'extension préservés, plafonds clé/work
+exacts/un court/zéro, véritable scratch des littéraux, valeurs immuables
+partageables entre threads et profil natif toujours confiné. Les informations
+et provenances sont égales entre builtin et littéral canoniques.
+
+consumers exécute le banc public ProfileCompositionContract existant : ses cinq
+catégories values/layers, ownership, permissions, resources et physique
+Ground/Volume sont incluses dans cette seule JVM et ne gonflent pas le total.
+Les compteurs observés sont 223 crédits, pic natif 6582 et wire 1398 sur les deux
+OS ; le replay Windows après suppression des classes obsolètes donne les mêmes
+valeurs. Cela vérifie cette régression, sans constituer un benchmark CPU/RSS ni
+une comparaison mesurée avec un autre commit.
+
+Garde **JNI5/C25** : le chargeur courant accepte le produit, refuse deux fois la
+fixture JNI4 avant son appel ABI C (qui lèverait AssertionError). Un ancien
+chargeur JNI4 compilé isolément refuse aussi le vrai produit JNI5 avant les
+owners. Seul NativeLibrary est copié dans un petit TemporaryDirectory possédé,
+vérifié sous generated puis supprimé ; aucun SDK/ancien kernel n'est dupliqué.
+
+Validation : javac des classes modifiées et NativeNavigationProfile, consommateur
+direct des signatures des records de composition ; headers NativeProfile et
+NativeLibrary seulement. Les fixtures modifiées sont compilées dans les arbres
+main/bindingContract Windows/Linux existants. CMake --build native/<OS> --target
+rgn_java rgn_java_abi_mismatch --parallel 2 ; pas d'autre exécutable.
+Après mise à jour des consommateurs, retrait des seuls deux
+NavigationAlgorithmKey.class sous classes/java/main/<OS>, avec chemins absolus
+vérifiés sous cette racine. Aucun autre cache/arbre effacé, nouveau SDK,
+profil ou rapport brut créé. Les consommateurs passent sans ces anciens outputs.
+
+Formatter C++ 22.1.8 write/check : 713 fichiers possédés, un formaté puis zéro
+restant. Nommage Linux sur values.cpp : 1/1 fichier C++ modifié parsé, zéro non
+parsé/diagnostic ; 41 couverts et 672 hors scope. Dix fichiers Java passent
+format/tokens/imports/idempotence. Aucun ancien import/type/registration de
+NavigationAlgorithmKey ne subsiste dans les sources/builds/outils/CI inspectés.
+P46 et global **17/22** restent ouverts ; la traduction publique complète et ses
+consommateurs gardent leur périmètre.
