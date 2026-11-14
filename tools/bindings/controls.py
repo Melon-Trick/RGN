@@ -38,6 +38,18 @@ CHOICE_TARGET = 'rgn/internal/jni/motion/steering/ChoiceControls'
 LOCAL_HEADER = 'rgn/navigation/steering_configuration.h'
 LOCAL_NAME = 'rgn::SteeringConfiguration'
 LOCAL_TARGET = 'rgn/internal/jni/navigation/steering/SteeringConfiguration'
+REGIONAL_HEADER = 'rgn/planning/regional_movement.h'
+REGIONAL_INPUTS = {name: 'rgn/internal/jni/navigation/regional/' + target for name, target in (
+    ('rgn::RegionalMovementAnchor', 'RegionalAnchor'),
+    ('rgn::RegionalMovementPort', 'RegionalPort'),
+    ('rgn::RegionalMovementRequest', 'RegionalRequest'))}
+REGIONAL_LEAVES = {
+    'rgn::SourceRevision': ('rgn/support/Revision', 'movement::readRevision'),
+    'rgn::SearchState': ('long', None),
+    'rgn::MovementBody': ('long', None),
+    'std::shared_ptr<const MovementModel>': ('rgn/movement/MovementModel', None),
+    **{name: (target, 'readValue<' + name + '>') for name, target in REGIONAL_INPUTS.items()}}
+
 # Scalar/owner leaf policies, not a second record field inventory. Clang derives
 # the complete root; each selected native leaf reuses its existing typed reader.
 INPUT_LEAVES = {
@@ -55,7 +67,9 @@ PROJECTIONS = ((HEADER, NAME, TARGET, 'ground_controls.h'),
                (PROFILE_HEADER, PROFILE_NAME, PROFILE_TARGET, 'profile_controls.h'),
                (STATISTICS_HEADER, STATISTICS_NAME, STATISTICS_TARGET, 'profile_statistics.h'),
                (CHOICE_HEADER, CHOICE_NAME, CHOICE_TARGET, 'choice_controls.h'),
-               (LOCAL_HEADER, LOCAL_NAME, LOCAL_TARGET, 'steering_configuration.h'))
+               (LOCAL_HEADER, LOCAL_NAME, LOCAL_TARGET, 'steering_configuration.h'),
+               *((REGIONAL_HEADER, name, target, target.rsplit('/', 1)[1] + '.h')
+                 for name, target in REGIONAL_INPUTS.items()))
 
 def inputs():
     paths = [Path(__file__).resolve(), *[ROOT / 'tools/bindings' / name for name in
@@ -68,6 +82,8 @@ def inputs():
         ROOT / 'modules/rgn-java-bindings/src/main/cpp' / STATISTICS_HEADER,
         ROOT / 'modules/rgn-java-bindings/src/main/cpp' / CHOICE_HEADER,
         ROOT / 'modules/rgn-kernel/include/rgn/navigation/steering_configuration.h',
+        ROOT / 'modules/rgn-kernel/include' / REGIONAL_HEADER,
+        ROOT / 'modules/rgn-java-bindings/src/main/cpp/jni/movement/model.h',
         ROOT / 'modules/rgn-java-bindings/src/main/cpp/jni/navigation/profile/values.h',
         ROOT / 'modules/rgn-java-bindings/src/main/cpp/jni/motion/steering/choice.h',
         ROOT / 'modules/rgn-kernel/include/rgn/navigation/configuration.h',
@@ -82,45 +98,71 @@ def source_header(header):
 
 
 def emit_input(frontend, header, name, target):
-    declarations = {name: header, **{leaf: header for leaf in INPUT_LEAVES}}
-    graph = ValueGraph(frontend, declarations, (*SCALARS, *INPUT_LEAVES)).load()
+    regional = name in REGIONAL_INPUTS
+    leaves = {key: value for key, value in (REGIONAL_LEAVES if regional else INPUT_LEAVES).items()
+              if key != name}
+    scalars = (*SCALARS, 'double') if regional else SCALARS
+    declarations = {name: header, **{leaf: header for leaf in leaves}}
+    graph = ValueGraph(frontend, declarations, (*scalars, *leaves)).load()
     kind, fields = graph.nodes[name]
     if kind != 'record': raise RuntimeError('Unclassified input projection')
     def java_type(t):
         if t in SCALARS: return 'long'
         if t.startswith('std::optional<'): return 'Optional<' + java_type(t[14:-1]) + '>'
-        return INPUT_LEAVES[t][0].rsplit('/',1)[-1].replace('$','.')
+        if t == 'double': return 'double'
+        return leaves[t][0].rsplit('/',1)[-1].replace('$','.')
     def descriptor(t):
         if t in SCALARS: return 'J'
         if t.startswith('std::optional<'): return 'Ljava/util/Optional;'
-        return 'L' + INPUT_LEAVES[t][0] + ';'
+        if t == 'double': return 'D'
+        if leaves[t][0] == 'long': return 'J'
+        return 'L' + leaves[t][0] + ';'
     def leaf(t, value):
         if t == 'rgn::SteeringChoice':
             return 'readPeer<steering::ChoicePeer>(env,' + value + ',"rgn/internal/jni/motion/steering/NativeChoice").value'
-        return INPUT_LEAVES[t][1] + '(env,' + value + ')'
+        if t == 'std::shared_ptr<const MovementModel>':
+            return 'readPeer<movement::ModelPeer>(env,' + value + ',"rgn/internal/jni/movement/NativeModel").model'
+        return leaves[t][1] + '(env,' + value + ')'
     def read(f, t):
         if t in SCALARS: return 'countValue<' + t + '>(input.wide("' + f + '"))'
+        if t == 'double': return 'input.number("' + f + '")'
+        if leaves.get(t, ('',))[0] == 'long':
+            return t + '{std::bit_cast<std::uint64_t>(input.wide("' + f + '"))}'
         value = 'input.object("' + f + '","' + descriptor(t) + '")'
         if t.startswith('std::optional<'):
             inner = t[14:-1]
-            if inner not in INPUT_LEAVES: raise RuntimeError('Unclassified optional input projection')
+            if inner not in leaves: raise RuntimeError('Unclassified optional input projection')
             return '[&]()->std::optional<' + inner + '>{auto selected=optionalValue(env,' + value + ');return selected?std::optional<' + inner + '>{' + leaf(inner,'selected') + '}:std::nullopt;}()'
         return leaf(t, value)
     short = target.rsplit('/',1)[-1]
+    imports = ('import java.util.Optional;\nimport java.util.Objects;\nimport rgn.support.Revision;\n'
+               + 'import rgn.navigation.configuration.NavigationSections;\nimport rgn.internal.jni.motion.steering.NativeChoice;\n')
+    if regional:
+        targets = {leaves[t[14:-1] if t.startswith('std::optional<') else t][0]
+                   for _, t in fields if t not in scalars}
+        imports = 'import java.util.Objects;\n'
+        if any(t.startswith('std::optional<') for _, t in fields): imports += 'import java.util.Optional;\n'
+        imports += ''.join('import ' + value.replace('/', '.').replace('$', '.') + ';\n'
+                           for value in sorted(targets) if '/' in value
+                           and value.rsplit('/', 1)[0] != target.rsplit('/', 1)[0])
     java = ('// Generated from C++ input; do not edit.\npackage ' + target.rsplit('/',1)[0].replace('/','.') + ';\n'
-        + 'import java.util.Optional;\nimport java.util.Objects;\nimport rgn.support.Revision;\n'
-        + 'import rgn.navigation.configuration.NavigationSections;\nimport rgn.internal.jni.motion.steering.NativeChoice;\n'
-        + 'public record ' + short + '(' + ','.join(java_type(t) + ' ' + f for f,t in fields) + '){public ' + short + '{'
-        + ''.join('if('+f+'<0)throw new IllegalArgumentException("Negative input count");' if t in SCALARS else 'Objects.requireNonNull('+f+');' for f,t in fields) + '}}\n')
+        + imports + 'public record ' + short + '(' + ','.join(java_type(t) + ' ' + f for f,t in fields) + '){public ' + short + '{'
+        + ''.join('if('+f+'<0)throw new IllegalArgumentException("Negative input count");' if t in SCALARS else ('' if t == 'double' or leaves.get(t, ('',))[0] == 'long' else 'Objects.requireNonNull('+f+');') for f,t in fields) + '}}\n')
+    dependencies = ''
+    if regional:
+        dependencies = '#include <bit>\n#include "jni/movement/model.h"\n'
+        dependencies += ''.join('#include "' + target.rsplit('/', 1)[1] + '.h"\n'
+                                for key, target in REGIONAL_INPUTS.items() if key != name
+                                and any(key in t for _, t in fields))
     cpp = ('// Generated from C++ input; do not edit.\n#pragma once\n#include "jni/support/generated_values.h"\n'
         + '#include "jni/navigation/profile/values.h"\n#include "jni/motion/steering/choice.h"\n#include "jni/movement/values.h"\n#include <' + header + '>\n'
-        + 'namespace rgn_java::jni::generated {template<>struct Codec<' + name + '>{'
+        + dependencies + 'namespace rgn_java::jni::generated {template<>struct Codec<' + name + '>{'
         + read_record(name,target,fields,read) + '};}\n')
     return java, cpp
 
 
 def emit(frontend, header=HEADER, name=NAME, target=TARGET, external_sources=None):
-    if name == LOCAL_NAME:
+    if name == LOCAL_NAME or name in REGIONAL_INPUTS:
         return emit_input(frontend, header, name, target)
     declarations = {name: header}
     if name == STATISTICS_NAME:
