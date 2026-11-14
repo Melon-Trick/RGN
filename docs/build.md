@@ -18086,3 +18086,57 @@ modifiés parsés, aucun modifié non parsé, zéro diagnostic ; 64 fichiers cou
 tokens/imports/idempotence. Objets/classes/outils réutilisés, aucune archive brute.
 P46 et **17/22** restent ouverts : cette entrée builtin n'est pas le retrait
 des registres, contextes et DSL C/FFM encore consommés.
+
+<a id="jni-public-incremental-adapters"></a>
+## Adaptateurs incrémentaux et batch : contrats publics éprouvés sur JNI
+
+14 novembre 2026, T172/P46. [Décisions et limites](architecture.md#jni-public-incremental-adapters).
+**50/50 catégories ciblées passent Windows/Linux**, JDK25/-Xcheck:jni, sur les
+bibliothèques rgn_java réutilisées :
+
+- IncrementalQueryContract, search/contracts/resources/ownership/publication,
+  mode de test interne JNI : mêmes attentes publiques pour LPA*/D* Lite/D*,
+  zéro coût et bits uint64, partage d'un batch entre sessions, fermeture du batch
+  avant fin de réparation, callbacks/scopes, refus avant adoption et épisode adopté
+  qui termine sous budget insuffisant. Assertions de backend effectif et métriques
+  natives ; wire exact du batch accepté, un octet de moins refusé avant conversion.
+- Le même contrat, cinq catégories en mode public FFM courant : régression directe
+  du chemin encore consommé. Le mode JNI est une sélection de fabrique dans le
+  test, pas un nouvel entrypoint du produit ni des attentes de sécurité diminuées.
+- JniChangesContract, generation/collections/ownership/resources/consumers :
+  nouveau record de contrôles et six déclarations techniques générées, snapshots
+  et vrais consumers physiques existants.
+- JniRawQueryContract, composition/ownership/resources/failures/mutations :
+  propriétaires, registres custom et réparations partagés par les adaptateurs.
+- SearchQueryContract, search/contracts/resources/ownership/publication :
+  régression de QueryReports désormais commun aux façades statique/incrémentale.
+
+Commandes JVM ciblées, une JVM par catégorie après liaison :
+
+```text
+java --enable-native-access=ALL-UNNAMED -Xcheck:jni -cp <main><separateur><bindingContract> rgn.IncrementalQueryContract <bibliotheque> <categorie> jni
+java --enable-native-access=ALL-UNNAMED -Xcheck:jni -cp <main><separateur><bindingContract> rgn.IncrementalQueryContract <bibliotheque> <categorie>
+```
+
+Les autres contrats utilisent les mêmes chemins/classes avec leur catégorie.
+JniCompatibilityContract passe sur les deux OS, classes et bibliothèque courantes
+construites ensemble ; aucun SDK JNI3 ancien ne se voit promettre les nouveaux
+exports internes. Seul rgn_java est construit : huit étapes Ninja Windows après
+configuration (dont recompilations/liaison), sept Linux ; aucun exécutable kernel
+ou Studio. Javac ciblé sur les cinq adaptateurs/helpers, NativeChanges/ChangesJni
+générés et les deux tests modifiés ; javac -h uniquement ChangesJni.
+
+Changes est régénéré avec les outils locaux épinglés ; les sorties raw/search/
+incremental restent identiques à Git. test_changes_generation.py passe :
+propagation d'un champ, contrôles de signature, refus de borrow/statut/page/membre
+non classés, publisher borné et retrait des sorties possédées. Les quatre tâches
+Gradle verifyGeneratedChanges/Search/Incremental/Raw passent Windows/Linux offline,
+ainsi que leurs vérifications au build CMake ciblé.
+
+clang-format22.1.8 write/check : 709 fichiers, zéro restant. Naming ciblé : un TU,
+deux fichiers C++ modifiés parsés, aucun modifié non parsé, zéro diagnostic ;
+12 fichiers couverts, 697 hors scope. Java : format/tokens/imports/idempotence.
+Base naming et stages temporaires retirés après contrôle d'emplacement ; objets,
+classes, bibliothèques et outils réutilisés, aucune archive brute ou copie SDK.
+steering.txt utilisateur reste intact. Les fabriques publiques incrémentales,
+registres/contextes, DSL et retrait C/FFM restent ouverts ; **17/22** inchangé.

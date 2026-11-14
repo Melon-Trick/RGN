@@ -1,12 +1,12 @@
 {
   "inputs": {
-    "tools/bindings/changes.py": "e6a5baa5efe3a0b8c06d8266f57fdfc781c77b7cc3153d214ba40b5777fbf8cd",
+    "tools/bindings/changes.py": "40b8503b6dd7424dd0fa484ca7b4f6894756a709ad6fd0917bda10435772302f",
     "tools/bindings/common.py": "b05aa258c956178cfa9c8374d20a5eda7734c72f79491476ec12b887ed8b66d9",
     "tools/bindings/cpp_values.py": "f4c100d37dcb0af5d721105356d4a04ee25fd2898a1091d8308f402e42ef1f8f",
     "tools/bindings/cpp_callables.py": "e5606ec841b6c3878eb8070f6fab381df146697b7ce5a751dc11cdec5c12b332",
     "tools/bindings/jni_values.py": "e70787984359bc60d079af43e3575fc8a60303f94e49271b6eba0d3148d6d53f",
-    "tools/bindings/changes.i": "1568b5143a321fae965e746607f10d07ceb9a0eaaac77fbf74dba39480d0da9b",
-    "modules/rgn-java-bindings/src/main/cpp/jni/navigation/search/changes.h": "c36921f1edbdc2bc2b8e9481449fc9d9ad111341e5286d1a90e5f969ca4d3e7e",
+    "tools/bindings/changes.i": "b3350c5094bffd5fd652e5d03d11073391297196b3effd11c4e59ef05e0aa71b",
+    "modules/rgn-java-bindings/src/main/cpp/jni/navigation/search/changes.h": "f879e11c043d9fa8342d6f2bd77c9c6cb210e41271b82fceb8c391e0d0f1470c",
     "modules/rgn-java-bindings/src/main/cpp/jni/support/generated_values.h": "2332097424cebf4154ecb4e78e3b3cec136ca6b769a1806a96a4ba0f9c6e90b2",
     "modules/rgn-java-bindings/src/main/java/rgn/support/Revision.java": "7b628801ad4d7f0ae995786d60f6816eb8b8ff864ee7eb35fcf6ad1ccc73ebbe",
     ".clang-format": "78508518e1127f0b30be45692f202fae1da5f71cfbeceb091e1f9a4e7f042733",
@@ -21,9 +21,9 @@
     "clang": "Ubuntu clang version 22.1.8 (++20260714014902+ca7933e47d3a-1~exp1~20260714135019.80)"
   },
   "outputs": {
-    "cpp/changes_values.h": "809f16350c8740fc828d19fc28ffc617d6bd7fc2bf6029d334ca50e3a623e01f",
-    "cpp/changes_wrap.cpp": "fe32f67da89cfb423a169440541befc4867f399b351901fc1625dcdf109a3ba3",
-    "java/rgn/internal/jni/navigation/search/ChangesJni.java": "b562986a913b3c5ebd09c053db86a437e66d4432b68757f65846fbf802c9f5a5",
-    "java/rgn/internal/jni/navigation/search/NativeChanges.java": "fbc8fb10f1474f3293ce7d5f0ec44abf2f90f1ff6ea535718fe24212932e4154"
+    "cpp/changes_values.h": "612aa50fdb84b00da30eb4fdc00db772105073d3557cd57fb6ced31d3625758c",
+    "cpp/changes_wrap.cpp": "893ec2f87d2c4bc0e7149953e3d30ac5bd36d1950f5d47bb3a09f30a1c1fd3ac",
+    "java/rgn/internal/jni/navigation/search/ChangesJni.java": "120ca96faa485259663172be5da882201e468c41f4875ac37f5a68fbffa91d8d",
+    "java/rgn/internal/jni/navigation/search/NativeChanges.java": "c7964bdb80f7489ad74e3b0edeac520056d0d73bafb881619fbb7ffc0eb954b7"
   }
 }

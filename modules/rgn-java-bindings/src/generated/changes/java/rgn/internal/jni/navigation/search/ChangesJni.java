@@ -11,6 +11,7 @@ package rgn.internal.jni.navigation.search;
 import rgn.support.Revision;
 
 final class ChangesJni {
+    public final static native NativeChanges.Controls NativeChanges_controls();
     public final static native NativeChanges.Build
     NativeChanges_create(Revision jarg1, Revision jarg2, long[] jarg3, NativeChanges.Limits jarg4);
     public final static native NativeChanges.Info NativeChanges_inspect(long jarg1,

@@ -138,6 +138,24 @@ struct Codec<rgn_java::jni::navigation::ChangesInfo> {
     }
 };
 template <>
+struct Codec<rgn_java::jni::navigation::ChangesControls> {
+    static jobject copy(JNIEnv& env, const rgn_java::jni::navigation::ChangesControls& value) {
+        LocalFrame frame(env, 64);
+        checked(env, frame.valid());
+        auto field0 = countValue(value.peerBytes);
+        auto field1 = countValue(value.createWireBytes);
+        auto field2 = countValue(value.inspectWireBytes);
+        auto field3 = countValue(value.stateBytes);
+        return frame.pop(construct(env,
+                                   "rgn/internal/jni/navigation/search/NativeChanges$Controls",
+                                   "(JJJJ)V",
+                                   field0,
+                                   field1,
+                                   field2,
+                                   field3));
+    }
+};
+template <>
 struct Codec<rgn_java::jni::navigation::ChangesReport> {
     static jobject copy(JNIEnv& env, const rgn_java::jni::navigation::ChangesReport& value) {
         LocalFrame frame(env, 64);
@@ -147,15 +165,17 @@ struct Codec<rgn_java::jni::navigation::ChangesReport> {
         auto field2 = countValue(value.conversionPeakBytes);
         auto field3 = countValue(value.handleBytes);
         auto field4 = copyValue(env, value.statistics);
+        auto field5 = countValue(value.wireBytes);
         return frame.pop(construct(
             env,
             "rgn/internal/jni/navigation/search/NativeChanges$Report",
-            "(Lrgn/internal/jni/navigation/search/NativeChanges$BuildStatus;JJJLjava/util/Optional;)V",
+            "(Lrgn/internal/jni/navigation/search/NativeChanges$BuildStatus;JJJLjava/util/Optional;J)V",
             field0,
             field1,
             field2,
             field3,
-            field4));
+            field4,
+            field5));
     }
 };
 template <>

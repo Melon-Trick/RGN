@@ -1,3 +1,22 @@
+<!-- Scope qualifie T172 P46 : adaptateurs incrementaux des interfaces publiques -->
+IncrementalQueryContract cinq categories search/contracts/resources/ownership/
+publication, mode JNI explicite interne au test ; memes attentes publiques,
+aucune fabrique publique alternative ou modification des attentes FFM custom.
+NativeRawQuery et NativeChanges uniques, changements immuables sans recopie.
+Regressions directes JniRawQueryContract et JniChangesContract, cinq categories
+chacun Windows/Linux JDK25/-Xcheck:jni ; SearchQueryContract cinq categories si
+projection publique commune extraite. Compiler seulement classes modifiees,
+sorties changes et headers ChangesJni ; verifier les quatre familles sans SDK.
+Seule cible rgn_java dans les arbres existants ; aucun kernel/Studio/package.
+Producteur changes si sa projection change ; format C++ write/check, naming
+TU touches, Java format/tokens/imports/idempotence. Tester caps de wire derives
+du C++, refus avant adoption, mutations apres adoption, cause et garde croise.
+Le meme IncrementalQueryContract est rejoue dans son mode public FFM conserve,
+cinq categories par OS, regression directe de sa selection de fabrique de test.
+50/50 categories passent Windows/Linux, plus compatibilite, quatre verifiers,
+producteur changes et nommage cible ; docs/build.md#jni-public-incremental-adapters.
+La preparation ne qualifie pas les fabriques publiques encore sur C/FFM.
+
 <!-- Scope qualifie T172 P46 : facade publique SearchQuery vers JNI -->
 SearchQueryContract existant, cinq categories search/contracts/resources/ownership/
 publication, Windows/Linux JDK25/-Xcheck:jni, vrai rgn_java ; enrichir assertions

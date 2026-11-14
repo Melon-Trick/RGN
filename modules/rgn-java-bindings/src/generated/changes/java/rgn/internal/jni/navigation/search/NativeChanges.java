@@ -84,8 +84,12 @@ public final class NativeChanges extends NativeOwner {
             Objects.requireNonNull(statistics);
         }
     }
+    public record
+        Controls(long peerBytes, long createWireBytes, long inspectWireBytes, long stateBytes) {
+        public Controls {}
+    }
     public record Report(BuildStatus nativeStatus, long work, long conversionPeakBytes,
-                         long handleBytes, Optional<Statistics> statistics) {
+                         long handleBytes, Optional<Statistics> statistics, long wireBytes) {
         public Report {
             Objects.requireNonNull(nativeStatus);
             Objects.requireNonNull(statistics);
@@ -122,6 +126,8 @@ public final class NativeChanges extends NativeOwner {
         }
         public Status status() { return nativeStatus.status(); }
     }
+
+    public static Controls controls() { return ChangesJni.NativeChanges_controls(); }
 
     public static Build create(Revision from, Revision to, long[] input, Limits limits) {
         return ChangesJni.NativeChanges_create(

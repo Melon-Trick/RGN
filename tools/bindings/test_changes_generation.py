@@ -66,6 +66,10 @@ def main():
             header.write_text(baseline.replace(marker, marker + "\n    " + member, 1))
             refused(lambda: changes.Projection(frontend), expected)
         marker = "    rgn::SearchChangeStatistics statistics;"
+        controls = "    static ChangesControls controls() noexcept;"
+        assert baseline.count(controls) == 1
+        header.write_text(baseline.replace(controls, "    static void* controls() noexcept;", 1))
+        refused(lambda: changes.Projection(frontend), "Unclassified change controls policy")
         assert baseline.count(marker) == 1
         header.write_text(baseline.replace(marker, marker + "\n    std::uint64_t auditTag;", 1))
         expanded = changes.Projection(frontend)

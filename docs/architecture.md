@@ -10988,3 +10988,50 @@ SearchRegistry/IncrementalRegistry, IncrementalQuery, SearchChanges et leurs
 consommateurs publics de contexte/DSL restent à basculer ensemble avant retrait
 C/FFM. Aucun SDK complet ni progrès du compteur global n'est annoncé.
 [Qualification ciblée](build.md#jni-public-static-query).
+
+<a id="jni-public-incremental-adapters"></a>
+## Adaptateurs des contrats incrémentaux sur les owners JNI
+
+14 novembre 2026, T172/P46, U03/U04/U05/U07/U14/U25. BoundIncrementalQuery et
+BoundSearchChanges implémentent les interfaces publiques avec NativeRawQuery et
+NativeChanges. Cette préparation ne change pas encore leurs fabriques publiques :
+les queries custom FFM consomment aussi SearchChanges. Les basculer partiellement
+casserait update ou imposerait un cast/second propriétaire C25/JNI. Le raccord des
+registres et de leurs consommateurs NavigationContext reste donc requis avant
+le changement cohérent des entrées publiques. Aucun terminal public parallèle.
+
+La façade incrémentale adapte rapports, états, copies, diagnostics et mutations ;
+le C++ conserve LPA*/D* Lite/D*, les grants, graphes et changements partagés.
+La façade batch conserve un seul NativeChanges, sans tableau d'IDs ni copie par
+session. Les données de création sont copiées pour l'inspection du batch immuable ;
+les statistiques viennent toujours du snapshot natif. Les deux adaptateurs gardent
+le confinement, les refus réentrants et le rollback de publication Java existants.
+Les diagnostics copiés restent lisibles dans un callback et après fermeture.
+
+QueryReports extrait la projection de rapports/phases et de contrôles déjà utilisée
+par la query statique ; les deux familles la consomment. Un update incrémental peut
+retenir ancien et candidat graph/grant : sa capacité fixe est déduite de controls(),
+sans budget comportemental ajouté. Les caps variables appartiennent à la requête.
+Le registre intégré local existant sert aussi l'ouverture incrémentale autonome,
+sans root global ou second cycle de vie.
+
+ChangesPeer expose ses tailles structurelles par controls() readonly/noexcept.
+Le producteur Clang/SWIG génère ce record et l'opération pure, ainsi que wireBytes
+dans le rapport. Le wire logique de create additionne les records natifs visités
+et le pic réel de staging des IDs ; inspect rapporte son record natif propre.
+La façade refuse le dépassement avant conversion et borne le staging avec le reste
+du cap public. Ce ne sont ni un layout C simulé ni des tailles d'objets JVM.
+Le statut public du batch conserve le problème natif d'une création effectivement
+entrée ; NOT_STARTED sert au refus réentrant avant entrée. L'absence de statistiques
+du builder n'efface pas un WORK_LIMIT de conversion.
+
+Alternatives écartées : reconstruire un batch pour chaque session, rediriger les
+factories selon un état implicite du thread, caster un peer JNI en handle C25,
+dupliquer le transport ou déplacer les algorithmes en Java. L'ancienne fabrique
+reste temporairement consommée ; elle n'est pas promue architecture finale.
+Sources indépendantes : [Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+(threads/références/exceptions), [SWIG Java](https://www.swig.org/Doc4.5/Java.html)
+(projections et politiques d'export), [ISO PMR](https://eel.is/c++draft/mem.res)
+(propriété et quotas de staging). Les tests étayent le raccord RGN, pas un solveur
+hôte arbitraire ni la parité de tout le SDK.
+[Qualification ciblée](build.md#jni-public-incremental-adapters).

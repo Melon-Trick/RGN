@@ -4,7 +4,6 @@ import java.util.Objects;
 import java.util.Optional;
 import rgn.navigation.search.SearchQuery;
 import rgn.navigation.search.SearchSpace;
-import rgn.support.Revision;
 import rgn.support.Status;
 /** Public value/exception policy over one JNI owner; no search, native handle or grant here. */
 public final class BoundSearchQuery implements SearchQuery {
@@ -17,16 +16,9 @@ public final class BoundSearchQuery implements SearchQuery {
         Objects.requireNonNull(source);
         Objects.requireNonNull(input);
         if (NativeRawQuery.ownerCallActive())
-            return new Build(refusal(Status.REENTRANT), Optional.empty());
-        var controls = NativeRawQuery.controls();
-        // Structural fixed controls, formerly outside the public payload quota.
-        // No behavioral default or retry: all variable caps come from the request.
-        long fixed = Math.addExact(controls.peerBytes(), Math.addExact(controls.staticSourceBytes(),
-                                                                       controls.grantBytes()));
-        var limits = new RawValues.Limits(
-            input.work(), input.maximumKeyBytes(), input.maximumOutputBytes(),
-            input.transport().maximumCallbackBytes(), input.transport().maximumWireBytes(), fixed,
-            input.transport().maximumPathSteps());
+            return new Build(QueryReports.refusal(Status.REENTRANT), Optional.empty());
+        var limits = QueryReports.limits(input.work(), input.maximumKeyBytes(),
+                                         input.maximumOutputBytes(), input.transport(), false);
         var built = NativeRawQuery.openStatic(source, input.strategy(), input.initial(),
                                               input.limits(), limits);
         boolean transferred = false;
@@ -47,16 +39,8 @@ public final class BoundSearchQuery implements SearchQuery {
                 built.query().ifPresent(NativeRawQuery::close);
         }
     }
-    private static Report refusal(Status code) {
-        return new Report(code, new Revision(0, 0), Phase.INVALID_SOURCE, 0, 0,
-                          new Statistics(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), 0, 0, 0, Optional.empty());
-    }
     private static Report report(RawValues.StaticReport value, Status code) {
-        var search = value.search();
-        var memory = value.metrics();
-        return new Report(code, search.revision(), search.status(), search.pathSize(),
-                          search.cost(), search.statistics(), memory.outputPeakBytes(),
-                          memory.controlBytes(), memory.wireBytes(), value.failure());
+        return QueryReports.report(value.search(), value.metrics(), value.failure(), code);
     }
     private Report observe(RawValues.StaticReport value, Status code) {
         // Synchronous operations are the only cause publishers. Keep a copied
@@ -65,23 +49,6 @@ public final class BoundSearchQuery implements SearchQuery {
         if (diagnostic.isEmpty() && value.failure().isPresent())
             diagnostic = value.failure();
         return report(value, code);
-    }
-    private static Status phase(Phase phase) {
-        return switch (phase) {
-            case IN_PROGRESS -> Status.PLANNING;
-            case FOUND -> Status.READY;
-            case NO_PATH -> Status.NO_PATH;
-            case WORK_LIMIT -> Status.WORK_LIMIT;
-            case MEMORY_LIMIT, STATE_LIMIT, FRONTIER_LIMIT -> Status.MEMORY_LIMIT;
-            case MISSING_DATA -> Status.MISSING_DATA;
-            case STALE -> Status.STALE;
-            case UNSUPPORTED -> Status.UNSUPPORTED;
-            case INVALID_SOURCE -> Status.INVALID;
-            case CANCELLED -> Status.CANCELLED;
-            case ALLOCATION_FAILURE -> Status.ALLOCATION_FAILURE;
-            case CALLBACK_FAILURE -> Status.CALLBACK_FAILURE;
-            case NUMERIC_RANGE -> Status.NUMERIC_RANGE;
-        };
     }
     private void requireOwner() {
         if (Thread.currentThread() != owner)
@@ -105,13 +72,13 @@ public final class BoundSearchQuery implements SearchQuery {
             throw new IllegalArgumentException("Negative expansion slice");
         active();
         var value = peer.advanceStatic(maximum);
-        return observe(value, phase(value.search().status()));
+        return observe(value, QueryReports.phase(value.search().status()));
     }
     @Override
     public Report cancel() {
         active();
         var value = peer.cancelStatic();
-        return observe(value, phase(value.search().status()));
+        return observe(value, QueryReports.phase(value.search().status()));
     }
     @Override
     public Copy copyPath() {

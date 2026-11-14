@@ -13,6 +13,10 @@ import rgn.support.Revision;
     const bool completed = rgn_java::jni::invoke<bool>(*jenv,[&] {$action return true;});
     if(!completed || jenv->ExceptionCheck()) return $null;
 }
+%exception rgn_java::jni::navigation::ChangesPeer::controls {
+    const bool completed = rgn_java::jni::invokeValue<bool>(*jenv,[&] {$action return true;});
+    if(!completed || jenv->ExceptionCheck()) return $null;
+}
 %typemap(jni) std::uint64_t "jlong"
 %typemap(jtype) std::uint64_t "long"
 %typemap(jstype) std::uint64_t "long"

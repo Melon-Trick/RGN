@@ -16,7 +16,7 @@ OWNER = PACKAGE.replace(".", "/") + "/NativeChanges"
 OUTPUT = ROOT / "modules/rgn-java-bindings/src/generated/changes"
 NAMES = {"rgn::SourceRevision": "Revision", "rgn::SearchChangeStatistics": "Statistics",
          "rgn::SearchChangeStatus": "BuildStatus", **{CPP + "Changes" + name: name for name in
-         ("Limits", "Info", "Report", "Build", "Page", "PageStatus")}}
+         ("Limits", "Info", "Controls", "Report", "Build", "Page", "PageStatus")}}
 BUILD_STATUS = dict(ready="READY", invalidRevision="INVALID", stateLimit="MEMORY_LIMIT",
                     workLimit="WORK_LIMIT", memoryLimit="MEMORY_LIMIT", allocationFailure="ALLOCATION_FAILURE",
                     resourceFailure="NATIVE_FAILURE")
@@ -45,13 +45,15 @@ class Projection:
         owner = surface(frontend, CPP + "ChangesPeer", HEADER)
         methods = [method.name for method in owner.methods if not method.deleted]
         fields = [(field.name, field.type) for field in owner.fields]
-        if (len(methods) != 4 or set(methods) != {"create", "inspect", "share", "states"}
+        if (len(methods) != 5 or set(methods) != {"controls", "create", "inspect", "share", "states"}
                 or fields != [("value", "const rgn::SearchChangeSet")]
                 or owner.bases or owner.static_fields
                 or any(method.access != "public" for method in owner.methods)
                 or any(field.access != "public" for field in owner.fields)
-                or {method.name for method in owner.methods if method.static} != {"create"}):
+                or {method.name for method in owner.methods if method.static} != {"create", "controls"}):
             raise RuntimeError("Unclassified change owner shape")
+        if owner.method("controls").type != "ChangesControls () noexcept":
+            raise RuntimeError("Unclassified change controls policy")
         state = frontend.declaration("rgn::SearchState", HEADER)
         if [(n["name"], n["type"]["qualType"]) for n in state["inner"] if n["kind"] == "FieldDecl"] != [("value", "std::uint64_t")]:
             raise RuntimeError("State ID array policy changed")
@@ -146,6 +148,7 @@ class Projection:
             output.append('%typemap(out) ' + name + ' {$result=rgn_java::jni::invokeValue<jobject>(*jenv,[&]{return rgn_java::jni::generated::copyValue(*jenv,$1);});}\n')
             output.append('%typemap(javaout) ' + name + ' {enter();try{return $jnicall;}finally{leave();}}\n')
         output.append('%typemap(javaout) ' + CPP + 'ChangesBuild create {return $jnicall;}\n')
+        output.append('%typemap(javaout) ' + CPP + 'ChangesControls controls {return $jnicall;}\n')
         output.append('%typemap(javacode) ' + CPP + 'ChangesPeer %{\n' + self.records() + '\n%}\n')
         return "".join(output)
 

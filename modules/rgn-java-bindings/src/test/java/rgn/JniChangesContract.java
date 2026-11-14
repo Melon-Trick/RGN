@@ -56,9 +56,9 @@ public final class JniChangesContract {
                 "retired handwritten JNI declarations");
         var declarations =
             Class.forName("rgn.internal.jni.navigation.search.ChangesJni").getDeclaredMethods();
-        require(declarations.length == 5 &&
+        require(declarations.length == 6 &&
                     Arrays.stream(declarations).allMatch(m -> Modifier.isNative(m.getModifiers())),
-                "five generated native operations");
+                "six generated native operations");
         var revision = NativeLibrary.class.getDeclaredField("JNI_REVISION");
         require(revision.trySetAccessible() && revision.getInt(null) == 3,
                 "explicit JNI3 compatibility gate");

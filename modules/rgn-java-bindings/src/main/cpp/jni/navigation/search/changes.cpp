@@ -15,8 +15,17 @@ ChangesBuild result(rgn::SearchChangeStatus status,
                     std::size_t peak,
                     std::optional<rgn::SearchChangeStatistics> statistics = {},
                     std::optional<rgn::SearchChangeSet> changes = {}) {
-    return {{status, work, peak, sizeof(ChangesPeer), statistics}, std::move(changes)};
+    return {{status, work, peak, sizeof(ChangesPeer), statistics, sizeof(ChangesReport) + peak},
+            std::move(changes)};
 }
+}
+ChangesControls ChangesPeer::controls() noexcept {
+    // Logical native records visited by each projection, not JVM object sizes
+    // or an emulated C ABI. Variable ID staging is measured separately.
+    return {sizeof(ChangesPeer),
+            sizeof(ChangesLimits) + 2 * sizeof(rgn::SourceRevision) + sizeof(ChangesReport),
+            sizeof(ChangesInfo),
+            sizeof(rgn::SearchState)};
 }
 ChangesBuild ChangesPeer::create(rgn::SourceRevision from,
                                  rgn::SourceRevision to,
@@ -27,17 +36,26 @@ ChangesBuild ChangesPeer::create(rgn::SourceRevision from,
         throw std::logic_error("Change capture requires a JNI call");
     auto& env = call->environment();
     required(env, input.value);
+    const auto complete = [](rgn::SearchChangeStatus status,
+                             std::uint64_t work,
+                             std::size_t peak,
+                             std::optional<rgn::SearchChangeStatistics> statistics = {},
+                             std::optional<rgn::SearchChangeSet> changes = {}) {
+        auto built = result(status, work, peak, statistics, std::move(changes));
+        built.report.wireBytes = controls().createWireBytes + peak;
+        return built;
+    };
     if (limits.maximumHandleBytes < sizeof(ChangesPeer))
-        return result(rgn::SearchChangeStatus::memoryLimit, 0, 0);
+        return complete(rgn::SearchChangeStatus::memoryLimit, 0, 0);
     const auto n = static_cast<std::size_t>(env.GetArrayLength(input.value));
     pending(env);
     if (n > limits.maximumInputStates)
-        return result(rgn::SearchChangeStatus::stateLimit, 0, 0);
+        return complete(rgn::SearchChangeStatus::stateLimit, 0, 0);
     rgn::WorkBudget work(limits.work);
     rgn::QuotaResource memory(limits.inputBytes, *std::pmr::new_delete_resource());
     try {
         if (!work.consume(n))
-            return result(rgn::SearchChangeStatus::workLimit, work.used(), memory.peak());
+            return complete(rgn::SearchChangeStatus::workLimit, work.used(), memory.peak());
         std::pmr::vector<rgn::SearchState> states(n, &memory);
         // N IDs: O(N) conversion time/O(N) explicitly capped native staging,
         // O(1) stack. Fixed blocks avoid pinning or an unbounded JVM copy.
@@ -58,10 +76,10 @@ ChangesBuild ChangesPeer::create(rgn::SourceRevision from,
             {limits.maximumInputStates, limits.maximumBytes},
             work,
             *std::pmr::new_delete_resource());
-        return result(
+        return complete(
             built.status, work.used(), memory.peak(), built.statistics, std::move(built.changes));
     } catch (const rgn::QuotaResource::LimitExceeded&) {
-        return result(rgn::SearchChangeStatus::memoryLimit, work.used(), memory.peak());
+        return complete(rgn::SearchChangeStatus::memoryLimit, work.used(), memory.peak());
     }
 }
 ChangesInfo ChangesPeer::inspect() const noexcept {

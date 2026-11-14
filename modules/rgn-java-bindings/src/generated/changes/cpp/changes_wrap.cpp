@@ -295,6 +295,27 @@ template <typename T> T SwigValueInit() {
 extern "C" {
 #endif
 
+SWIGEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_search_ChangesJni_NativeChanges_1controls(JNIEnv *jenv, jclass jcls) {
+  jobject jresult = 0 ;
+  rgn_java::jni::navigation::ChangesControls result;
+
+  (void)jenv;
+  (void)jcls;
+  {
+    const bool completed = rgn_java::jni::invokeValue<bool>(*jenv,[&] {
+      result = rgn_java::jni::navigation::ChangesPeer::controls(); return true;
+    });
+    if(!completed || jenv->ExceptionCheck()) return 0;
+  }
+  {
+    jresult=rgn_java::jni::invokeValue<jobject>(*jenv,[&]{
+      return rgn_java::jni::generated::copyValue(*jenv,result);
+    });
+  }
+  return jresult;
+}
+
+
 SWIGEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_search_ChangesJni_NativeChanges_1create(JNIEnv *jenv, jclass jcls, jobject jarg1, jobject jarg2, jlongArray jarg3, jobject jarg4) {
   jobject jresult = 0 ;
   rgn::SourceRevision arg1 ;

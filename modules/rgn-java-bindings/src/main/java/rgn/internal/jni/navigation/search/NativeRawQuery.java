@@ -46,6 +46,15 @@ public final class NativeRawQuery extends NativeOwner {
                                     initial, Objects.requireNonNull(limits),
                                     Objects.requireNonNull(transport));
     }
+    public static IncrementalBuild openIncremental(RevisableSearchGraph graph, String key,
+                                                   IncrementalQuery.Request request,
+                                                   IncrementalQuery.Limits limits,
+                                                   RawValues.Limits transport) {
+        return RawNative.openIncremental(
+            null, Objects.requireNonNull(graph), Objects.requireNonNull(key),
+            Objects.requireNonNull(request), Objects.requireNonNull(limits),
+            Objects.requireNonNull(transport));
+    }
     public static IncrementalBuild openIncremental(NativeRegistries registries,
                                                    RevisableSearchGraph graph, String key,
                                                    IncrementalQuery.Request request,

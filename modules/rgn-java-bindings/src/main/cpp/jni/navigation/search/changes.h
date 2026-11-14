@@ -14,11 +14,15 @@ struct ChangesInfo {
     rgn::SourceRevision from, to;
     rgn::SearchChangeStatistics statistics;
 };
+struct ChangesControls {
+    std::size_t peerBytes, createWireBytes, inspectWireBytes, stateBytes;
+};
 struct ChangesReport {
     rgn::SearchChangeStatus status;
     std::uint64_t work;
     std::size_t conversionPeakBytes, handleBytes;
     std::optional<rgn::SearchChangeStatistics> statistics;
+    std::size_t wireBytes;
 };
 struct ChangesBuild {
     ChangesReport report;
@@ -44,6 +48,7 @@ class ChangesPeer {
 public:
     explicit ChangesPeer(rgn::SearchChangeSet snapshot) : value(std::move(snapshot)) {}
     const rgn::SearchChangeSet value;
+    static ChangesControls controls() noexcept;
     static ChangesBuild create(rgn::SourceRevision from,
                                rgn::SourceRevision to,
                                ChangesInput input,
