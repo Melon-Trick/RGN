@@ -11705,3 +11705,72 @@ les mêmes propriétaires JNI. La génération doit être étendue par les méca
 existants pour les projections répétitives, sans nouveau protocole ni nouvelle
 série de lecteurs manuscrits par langage. Les anciennes chaînes C/FFM ne sont
 retirées qu'après leur dernier consumer. Backlog global inchangé à 17/22.
+
+<a id="jni-profile-generated-statistics"></a>
+## Statistiques de profil dérivées des déclarations C++
+
+P46, 14 novembre 2026, code ee94e6070 : U04/U07/U14/U25. La liste manuscrite des
+champs et signatures JNI du rapport de profil faisait répéter les mêmes données
+natives dans le binding. La projection Statistics décrit maintenant la copie de
+diagnostic : travail, pic de conversion, taille du peer et trois phases optionnelles.
+Elle est distincte de Facts retenu : aucun champ de métrique ni propriétaire
+supplémentaire n'est ajouté à chaque profil. Le remplissage des faits et les
+politiques d'erreur/publication restent explicites dans le propriétaire existant.
+
+Le producteur controls.py existant sélectionne ce sixième record racine. Il
+réutilise ValueGraph/Clang, copy_record et le publisher borné ; aucun nouveau
+parseur, runtime ou générateur par fonctionnalité. ProfileStatistics.java et son
+codec viennent de la déclaration C++, sans inventaire parallèle des champs ou
+des signatures. Les codecs des trois phases sont dérivés des vrais records du
+kernel : NavigationCaptureStatistics, NavigationCompositionStatistics et
+NavigationProfileMemory. Leurs records Java publics ProfileComposition gardent
+leurs identités existantes, encore consommées par C25 ; le producteur vérifie
+leurs champs/types/ordre avant émission. Une modification incompatible est
+refusée à la génération, pas reportée à un futur GetMethodID en production.
+Ces trois records publics ne sont pas annoncés comme générés automatiquement.
+
+Le producteur ne traduit ici que les comptes size_t/uint64 et les options des
+records de phases classifiés. Une référence propriétaire, un type inconnu ou
+une option scalaire dont le boxing n'est pas défini est refusé avant publication.
+La déclaration de valeur et ses conversions suivent un nouveau champ scalaire ;
+l'origine et le sens de sa mesure restent à fournir par le propriétaire C++.
+La sélection JNI de taille de peer est propre au backend, pas une nouvelle ABI
+universelle ni une dépendance imposée à un futur backend Rust. Les records de
+phases du kernel et le frontend restent réutilisables hors de JNI.
+
+Pour les trois phases de taille fixe, la projection est O(1) en pile native et
+références locales, sans table/algorithme/owner recopié et sans nouvelle mémoire
+retenue. Les constructions JVM restent hors des compteurs PMR. Les codecs
+utilisent des frames locales et les conversions de comptes vérifiées existantes.
+Absent signifie phase non mesurée/non exécutée, jamais mesure zéro. Share et
+inspect conservent les mêmes faits sans relancer la composition. Le protocole
+build/Call transfère toujours la cause seulement après publication complète.
+Aucun gain CPU/RSS n'est annoncé par cette extraction de génération.
+
+La signature privée du rapport change : garde JNI8/C25, classes et bibliothèque
+reconstruites ensemble. L'ancien NativeProfile$Statistics est retiré des sources
+et des deux sorties de classes actives ; aucun consommateur compilé de ces
+répertoires ne le référence encore. Les autres sorties de contrôles générées
+restent identiques et gardent leurs timestamps. Alternatives écartées : conserver
+les signatures manuscrites, allonger Facts retenu avec des données calculables,
+héritage Java pour simuler des alias de records, nouveau générateur par famille,
+ou inférer automatiquement la durée de vie d'un owner depuis un type pointeur.
+
+Sources indépendantes appliquées : [Clang AST](https://clang.llvm.org/docs/IntroductionToTheClangAST.html)
+pour extraire les déclarations, [SWIG Java](https://www.swig.org/Doc4.5/Java.html)
+pour séparer projections et politiques de conversion,
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+pour signatures/références/exceptions et [ISO PMR](https://eel.is/c++draft/mem.res)
+pour la portée des ressources mémoire. Ces sources motivent les frontières ;
+elles ne prouvent ni la couverture des bindings ni leur qualification complète.
+[Validation ciblée](build.md#jni-profile-generated-statistics).
+
+La suite de P46 reste le profil public entier et ses captures steering, puis les
+contextes, demandes, plans/sessions et DSL. NativeChoice fournit construction,
+partage, inspection et sélection de gardes ; SteeringRecipe/SteeringProgram
+publics exigent aussi compose/preparePhase et l'acquisition de la branche choisie.
+NativeRegistry.composeSteering consomme un profil et une table d'observations :
+ce n'est pas un remplacement automatique de ces terminaux publics. Confronter
+ces contrats aux sources sélectionnées et aux autorités déjà présentes avant le
+raccord, sans faux profil, méthodes factices ou copie des algorithmes en Java.
+Ce lot ne ferme pas cette dépendance ni le retrait final C/FFM ; global 17/22.

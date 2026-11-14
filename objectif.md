@@ -209,7 +209,7 @@ est qualifiée : AlgorithmKey sert au builder existant et au profil JNI, les
 clés canoniques restent C++ et le writer FFM est isolé. Réutiliser cette valeur
 pour le raccord de la couche profil/request et des sélections de réparation/
 smoothing ; ne pas recréer un catalogue Java ni un autre descripteur par backend.
-Garde courante JNI7/C25, classes/lib construites ensemble. Les littéraux restent
+Garde courante JNI8/C25, classes/lib construites ensemble. Les littéraux restent
 extensibles et la famille d'un builtin est vérifiée dans son rôle.
 
 La prochaine action demeure la traduction entière des déclarations/rapports du
@@ -222,13 +222,13 @@ Ni ce lot ni une sélection d'enum ne clôturent P46.
 
 Les [stratégies/réparations par couche](docs/architecture.md#jni-profile-algorithm-layers)
 utilisent le même ValuesReader.algorithm et AlgorithmKey ; permissions avant
-conversion, provenance et quotas restent natifs. Garde courante JNI7/C25.
+conversion, provenance et quotas restent natifs. Garde courante JNI8/C25.
 Réutiliser ces types et ne pas restaurer les records publics FFM dans l'entrée JNI.
 
 La [déclaration smoothing commune](docs/architecture.md#jni-profile-smoothing-selection)
 est qualifiée avec les vrais consumers et caps. Réutiliser SmoothingSelection,
 Parameters/AlgorithmKey et ProfileControls généré, sans convertir un diagnostic
-en entrée avec un plafond inventé. La garde courante est JNI7/C25.
+en entrée avec un plafond inventé. La garde courante est JNI8/C25.
 
 Prochaine action concrète : poursuivre la traduction entière des déclarations et
 rapports du profil public, avec les captures de steering et tous ses terminaux.
@@ -237,10 +237,28 @@ aux producteurs Clang/valeurs/lecteurs existants et dériver leurs représentati
 avec politiques explicites de copie/owner/borrow. Réutiliser ces mécanismes pour
 la famille profil, sans parser C++ ad hoc, table Java de clés ou deuxième schéma
 qui ressaisit les signatures. Documenter les cas non représentables et les traiter
-au propriétaire. La génération des seuls contrôles ne rend pas la famille entière
+au propriétaire. La génération des valeurs déjà couvertes ne rend pas la famille entière
 générée. Préserver les limites/permissions/causes et l'autorité native ; raccorder
 le profil entier puis contextes/demandes/plans/sessions/DSL, retirer les anciennes
 chaînes après leurs derniers usages. P46 et l'objectif global restent actifs.
+
+La [projection générée des statistiques](docs/architecture.md#jni-profile-generated-statistics)
+est qualifiée. Réutiliser ProfileStatistics et les codecs des phases issus du
+producteur existant, en préservant leurs identités publiques vérifiées ; ne pas
+restaurer NativeProfile.Statistics ni ses listes de champs/signatures JNI.
+La garde courante est JNI8/C25, le profil public entier reste à raccorder.
+
+Prochaine dépendance concrète : captures et terminaux SteeringChoice publics.
+Comparer SteeringRecipe/SteeringProgram à NativeChoice, NativeRegistry,
+NativeInputs et NativeSteeringExecution : construction/partage/inspection/
+sélection ne suffisent pas pour compose/preparePhase et l'acquisition de la
+branche choisie. Réutiliser les conversions/callbacks/autorités et politiques
+générées possibles ; ne pas créer un faux profil, élargir l'acquisition à toutes
+les branches, ni retirer un terminal pour publier une façade partielle. Dériver
+les nouvelles projections de leurs déclarations C++ et borner travail/mémoire/
+causes avec les contrats publics réels. Ensuite raccorder le profil entier et
+ses contextes/demandes/plans/sessions/DSL, puis retirer ses anciennes chaînes
+après leur dernier usage. Ces dépendances ne redéfinissent pas la fin de P46.
 
 Avant exécution, fixer les commandes et régressions directes exactes dans
 tools/test/DEVELOPMENT.md. Vrai produit rgn_java, Windows/Linux JDK25/-Xcheck:jni,

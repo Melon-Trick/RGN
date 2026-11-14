@@ -18738,3 +18738,71 @@ porte sur ce raccord et ses régressions directes. Elle ne qualifie pas tout le
 produit et ne clôt ni P46 ni le retrait C/FFM. Le fichier utilisateur
 docs/edgn/steering.txt conserve son SHA256
 611e43b7e3431198402d001069d207b261fe963e78d66bcf9c530bc280428bae.
+
+<a id="jni-profile-generated-statistics"></a>
+## Rapport de profil généré — JNI8/C25
+
+Le lot ee94e6070 retire la construction JNI manuscrite des statistiques de
+profil. [Décisions, alternatives et limites](architecture.md#jni-profile-generated-statistics).
+**32/32 exécutions JVM ciblées**, 16 par OS, passent avec JDK25 et -Xcheck:jni :
+
+- JniProfileContract : composition/contracts/ownership/resources/consumers.
+- JniProfileSetupContract : ses cinq catégories.
+- JniProfileSmoothingContract : resources/consumers.
+- JniMovementSourceContract consumers et JniChangesContract generation.
+- JniCompatibilityContract et JniChangesContract old-client, garde dans les deux sens.
+
+Le consumer smoothing imbrique le vrai banc de plans/sessions et le banc public
+ProfileCompositionContract ; ils ne sont pas comptés comme des JVM supplémentaires.
+Le DSL Ground/Volume conserve work=223, nativePeak=6582, wire=1398 sur les deux OS.
+Les tests étendus vérifient l'égalité complète des phases entre création,
+inspection et partage après fermeture de la source, la taille réelle du peer
+publiée par C++, et les trois phases absentes sur refus avant composition.
+Les budgets exacts/un court, captures et parcours physiques restent ceux des
+consommateurs natifs existants ; aucune réussite simulée ni grant renouvelé.
+
+Commandes et scope :
+
+- javac JDK25 compile six sources produit (profil et consommateurs directs,
+  chargeur et valeur générée) et seize fixtures référençant le profil/déclaration
+  modifiée. Recherche par mot entier NativeProfile ; seul JniChangesContract
+  est ajouté pour la garde. Les classes main/bindingContract existantes sont
+  réutilisées ; javac -h met à jour les headers des déclarations natives compilées.
+- cmake --build build/gradle/products/rgn-java-bindings/native/<OS>
+  --target rgn_java rgn_java_abi_mismatch --parallel 2 ; terminaux de liaison
+  réussis sur Windows/Linux avant leurs JVM.
+- java --enable-native-access=ALL-UNNAMED -Xcheck:jni -cp <main><sep><tests>
+  rgn.<fixture> <bibliothèque> <catégorie>, selon la liste ci-dessus.
+- La bibliothèque mismatch JNI7 est refusée avant tout appel C ABI, deux essais
+  dans son classloader. Une seule classe NativeLibrary temporaire avec JNI7
+  refuse le produit courant JNI8 avant owners via old-client. Ces répertoires
+  temporaires ont été supprimés après les JVM ; aucune copie SDK.
+- python -X utf8 -B tools/bindings/controls.py --wsl
+  --clang-java-home /usr/lib/jvm/java-25-openjdk-amd64 puis
+  test_controls_generation.py avec ces mêmes options. Six racines testées par
+  mutation de leur vraie déclaration C++ : nouveau scalaire suivi dans Java et
+  codec ; pointeur propriétaire et option scalaire non classifiés refusés.
+  La dérive d'un champ du record public est refusée avant émission. Le publisher
+  conserve timestamps, retrait des seules sorties possédées, fichiers non possédés
+  et refus stale/caps. Les neuf records C++ (six racines et trois phases) sont lus
+  par Clang ; seuls les types Java possédés internes sont générés.
+- verifyGeneratedControls Gradle hors ligne passe sous Windows et Linux.
+- clang-format22.1.8 write/check : 715 fichiers RGN inventoriés, un formaté,
+  zéro restant. Quatre fichiers Java modifiés : tokens/imports/idempotence passent ;
+  le nouveau Java généré est formaté par le producteur commun.
+- check_cpp_naming.py sur profile.cpp via sélection temporaire de la base Linux :
+  unité/header modifiés analysés, aucun modifié non parsé, zéro diagnostic ;
+  49 fichiers couverts, 666 hors scope. La sélection et le rapport en mémoire
+  ne laissent aucune archive brute.
+
+NativeProfile$Statistics.class devenu obsolète est retiré explicitement des deux
+arbres main après vérification des chemins. La recherche binaire de cette ancienne
+identité dans main/bindingContract ne trouve plus de consommateur. Les sorties
+antérieures générées des contrôles sont inchangées. Les objets, bibliothèques
+et outils sont conservés ; pas de campagne kernel/Studio ni artefact de profilage.
+Le fichier utilisateur docs/edgn/steering.txt garde son SHA256
+611e43b7e3431198402d001069d207b261fe963e78d66bcf9c530bc280428bae.
+
+Ce sont les garanties du rapport et de ses consommateurs directs. Le profil
+public complet, les captures de steering, le basculement DSL et le retrait C/FFM
+restent requis ; P46 et l'objectif complet restent actifs à 17/22.

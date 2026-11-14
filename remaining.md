@@ -1,5 +1,9 @@
 # Travail restant — refonte depuis zéro
 
+Le [rapport de profil généré depuis les records C++](docs/build.md#jni-profile-generated-statistics)
+préserve les mesures et phases optionnelles, avec 32/32 exécutions JVM ciblées
+Windows/Linux sous JNI8/C25. Le raccord public complet et le retrait C/FFM restent ouverts.
+
 La [déclaration smoothing commune au builder et à JNI](docs/build.md#jni-profile-smoothing-selection)
 préserve paramètres publics, sélection différée et quotas, avec 38/38 exécutions
 JVM ciblées Windows/Linux sous JNI7/C25. Les contrôles de profil réutilisent le

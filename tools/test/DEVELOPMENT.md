@@ -1,3 +1,16 @@
+<!-- Scope courant T172 P46 : projection generee des statistiques de profil -->
+Producteur controls commun : records scalaires/copies optionnelles, evolution
+C++ suivie par Java/codec, record public incompatible et owner inconnu refuses,
+publication bornee/stale/retrait. verifyGeneratedControls Windows/Linux.
+JniProfileContract et JniProfileSetupContract cinq categories chacun ;
+JniProfileSmoothingContract resources/consumers ; JniMovementSourceContract
+consumers ; JniChangesContract generation ; compatibilite JNI8/C25 deux sens.
+JDK25/-Xcheck:jni ; javac declarations et tous leurs consommateurs directs
+identifies par references NativeProfile, -h NativeProfile/NativeLibrary,
+rgn_java/rgn_java_abi_mismatch seuls. Comparer phases presentes/absentes et
+compteurs, faire passer les vrais owners/callbacks/quotas et DSL Ground/Volume.
+Formatter C++/Java et naming TU modifiees ; ni SDK ni archives/campagne generale.
+
 <!-- Scope courant T172 P46 : declarations smoothing partagees -->
 JniProfileSmoothingContract composition/contracts/resources/ownership/consumers,
 cinq categories Windows/Linux JDK25/-Xcheck:jni : Parameters + AlgorithmKey,
