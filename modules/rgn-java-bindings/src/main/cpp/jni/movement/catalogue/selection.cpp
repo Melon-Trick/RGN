@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "selection.h"
+#include <algorithm>
 #include "../../navigation/configuration/status.h"
 #include "catalogue.h"
 #include "values.h"
@@ -194,10 +195,124 @@ jobject patchInfo(JNIEnv& env, const rgn::MovementOverride& patch) {
                      optional(env, definitionInfo));
 }
 }
+void selectionControls(Controls& value) noexcept {
+    value.selectionBytes = 4 * sizeof(std::size_t) + sizeof(std::span<const std::string_view>)
+                           + sizeof(std::span<const rgn::MovementOverride>);
+    value.selectionKeyBytes = sizeof(std::pmr::vector<char>);
+    value.selectionPatchBytes = sizeof(PatchInput);
+}
 }
 using namespace rgn_java::jni;
 namespace catalogue = rgn_java::jni::movement::catalogue;
 namespace movement = rgn_java::jni::movement;
+JNIEXPORT jobject JNICALL
+Java_rgn_internal_jni_movement_catalogue_NativeSelection_validateSetupValue(
+    JNIEnv* env, jclass, jobject keys, jobject patches, jobject configuredLimits) {
+    return invoke<jobject>(*env, [&] {
+        Record limits(*env, configuredLimits);
+        const auto bytes = catalogue::size(limits.wide("maximumWireBytes"));
+        const auto maximumItems = catalogue::size(limits.wide("maximumEntries"));
+        const auto maximumKey = catalogue::size(limits.wide("maximumKeyBytes"));
+        const auto maximumDurations = catalogue::size(limits.wide("maximumDurations"));
+        catalogue::Controls controls{};
+        catalogue::selectionControls(controls);
+        auto remaining = bytes;
+        const auto reserve = [&](std::size_t count, std::size_t width) {
+            if (count > remaining / width)
+                return false;
+            remaining -= count * width;
+            return true;
+        };
+        if (!reserve(1, controls.selectionBytes))
+            return status(*env, "MEMORY_LIMIT");
+        try {
+            catalogue::Sequence list(*env);
+            const auto keyCount = list.count(keys), patchCount = list.count(patches);
+            if (keyCount < 0 || patchCount < 0)
+                return status(*env, "INVALID");
+            if (static_cast<std::size_t>(keyCount) > maximumItems
+                || static_cast<std::size_t>(patchCount) > maximumItems
+                || !reserve(static_cast<std::size_t>(keyCount), controls.selectionKeyBytes)
+                || !reserve(static_cast<std::size_t>(patchCount), controls.selectionPatchBytes))
+                return status(*env, "MEMORY_LIMIT");
+            // M descriptors/K UTF-8 bytes/D doubles: O(M+K+D) format validation,
+            // O(largest row) transient PMR, O(1) JNI refs per row. The logical
+            // total is charged before the next row; no kernel capture/resolution.
+            // UTF-16 U <= UTF-8 K, so the two text passes consume <=2K credits.
+            // M+D is <= descriptor/double bytes, hence total <=2*caller bytes.
+            // This structural bound is NOT a search grant. Host/VM costs excluded.
+            rgn::WorkBudget work(2 * static_cast<std::uint64_t>(bytes));
+            if (!work.consume(static_cast<std::uint64_t>(keyCount)
+                              + static_cast<std::uint64_t>(patchCount)))
+                return status(*env, "WORK_LIMIT");
+            catalogue::DefinitionReader definitions(*env);
+            for (jint index = 0; index < keyCount; ++index) {
+                LocalFrame frame(*env, 96);
+                if (!frame.valid()) {
+                    Call::current()->capture(frame);
+                    throw JavaException{};
+                }
+                try {
+                    rgn::QuotaResource memory(remaining, *std::pmr::new_delete_resource());
+                    auto available = std::min(maximumKey, remaining);
+                    const auto value = catalogue::key(
+                        *env, static_cast<jstring>(list.at(keys, index)), available, work, memory);
+                    if (value.empty())
+                        return status(*env, "INVALID");
+                    remaining -= value.size();
+                } catch (...) {
+                    Call::current()->capture(frame);
+                    throw;
+                }
+            }
+            for (jint index = 0; index < patchCount; ++index) {
+                LocalFrame frame(*env, 96);
+                if (!frame.valid()) {
+                    Call::current()->capture(frame);
+                    throw JavaException{};
+                }
+                try {
+                    rgn::QuotaResource memory(remaining, *std::pmr::new_delete_resource());
+                    auto keyBytes = std::min(maximumKey, remaining);
+                    auto durationCount = std::min(maximumDurations, remaining / sizeof(double));
+                    const auto value = catalogue::patch(*env,
+                                                        list.at(patches, index),
+                                                        list,
+                                                        definitions,
+                                                        keyBytes,
+                                                        durationCount,
+                                                        work,
+                                                        memory);
+                    if (value.key.empty())
+                        return status(*env, "INVALID");
+                    remaining -= value.key.size();
+                    if (value.times.size() > remaining / sizeof(double))
+                        return status(*env, "MEMORY_LIMIT");
+                    remaining -= value.times.size() * sizeof(double);
+                } catch (...) {
+                    Call::current()->capture(frame);
+                    throw;
+                }
+            }
+            return status(*env,
+                          list.count(keys) == keyCount && list.count(patches) == patchCount
+                              ? "READY"
+                              : "INVALID");
+        } catch (const catalogue::Refusal& error) {
+            return status(*env, catalogue::statusName(error.kind));
+        } catch (const TextError& error) {
+            return status(*env,
+                          error.failure == TextFailure::invalid     ? "INVALID"
+                          : error.failure == TextFailure::workLimit ? "WORK_LIMIT"
+                                                                    : "MEMORY_LIMIT");
+        } catch (const rgn::QuotaResource::LimitExceeded&) {
+            return status(*env, "MEMORY_LIMIT");
+        } catch (const std::bad_alloc&) {
+            pending(*env);
+            return status(*env, "ALLOCATION_FAILURE");
+        }
+    });
+}
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_movement_catalogue_NativeSelection_createValue(
     JNIEnv* env, jclass, jobject source, jobject keys, jobject patches, jobject configuredLimits) {
     return invoke<jobject>(*env, [&] {

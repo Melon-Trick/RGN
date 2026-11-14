@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "catalogue.h"
 #include "controls.h"
+#include "selection.h"
 #include "catalogue_controls.h"
 #include "values.h"
 #include "../model.h"
@@ -16,11 +17,20 @@
 namespace rgn_java::jni::movement::catalogue {
 namespace {
 Controls controls() noexcept {
-    // Fixed logical JNI argument/result shapes, NOT JVM/allocator/RSS bytes.
-    return {sizeof(Peer),
-            sizeof(rgn::MovementCatalogueInput) + sizeof(Kind) + sizeof(std::size_t),
-            sizeof(movement::ModelFacts) + sizeof(movement::ModelPeer) + sizeof(std::string_view),
-            sizeof(double)};
+    // Fixed logical native shapes, never JVM/allocator/RSS measurements.
+    Controls result{};
+    result.peerBytes = sizeof(Peer);
+    result.buildBytes = sizeof(Peer) + sizeof(rgn::MovementCatalogueLimits)
+                        + sizeof(rgn::MovementCatalogueBuild) + sizeof(rgn::SourceRevision)
+                        + 2 * sizeof(std::span<const rgn::MovementCatalogueInput>);
+    result.reportBytes = sizeof(Facts) + sizeof(rgn::SourceRevision) + sizeof(Kind);
+    result.shareBytes = sizeof(Peer) + sizeof(rgn::MovementCatalogue) + result.reportBytes;
+    selectionControls(result);
+    result.readBytes = sizeof(rgn::MovementCatalogueInput) + sizeof(Kind) + sizeof(std::size_t);
+    result.modelBytes =
+        sizeof(movement::ModelFacts) + sizeof(movement::ModelPeer) + sizeof(std::string_view);
+    result.durationBytes = sizeof(double);
+    return result;
 }
 struct Projection {
     std::size_t limit;
@@ -71,7 +81,7 @@ jobject report(JNIEnv& env, Kind kind, rgn::SourceRevision revision, const Facts
         status(env, statusName(kind)),
         issueValue(env, kind),
         optional(env, stats),
-        jlong{0});
+        static_cast<jlong>(facts.projectionBytes));
 }
 jobject build(JNIEnv& env,
               Kind kind,
@@ -206,14 +216,14 @@ jobject entry(JNIEnv& env,
 using namespace rgn_java::jni;
 namespace catalogue = rgn_java::jni::movement::catalogue;
 namespace movement = rgn_java::jni::movement;
-JNIEXPORT jobject JNICALL
-Java_rgn_internal_jni_movement_catalogue_NativeCatalogue_createValue(JNIEnv* env,
-                                                                     jclass,
-                                                                     jobject parent,
-                                                                     jobject revision,
-                                                                     jobject added,
-                                                                     jobject replaced,
-                                                                     jobject limits) {
+namespace {
+jobject createCatalogue(JNIEnv* env,
+                        jobject parent,
+                        jobject revision,
+                        jobject added,
+                        jobject replaced,
+                        jobject limits,
+                        std::optional<jlong> projectionLimit) {
     return invoke<jobject>(*env, [&] {
         std::optional<rgn::MovementCatalogue> base;
         if (parent)
@@ -228,17 +238,26 @@ Java_rgn_internal_jni_movement_catalogue_NativeCatalogue_createValue(JNIEnv* env
         const auto maximumHandle = catalogue::size(cap.wide("maximumHandleBytes"));
         const auto version = movement::readRevision(*env, revision);
         rgn::WorkBudget work(catalogue::size(cap.wide("work")));
-        rgn::QuotaResource memory(catalogue::size(cap.wide("conversionBytes")),
-                                  *std::pmr::new_delete_resource());
+        const auto fixed = catalogue::controls().buildBytes;
+        const auto projection = projectionLimit
+                                    ? std::optional<std::size_t>(catalogue::size(*projectionLimit))
+                                    : std::nullopt;
+        const auto scratch = catalogue::size(cap.wide("conversionBytes"));
+        rgn::QuotaResource memory(
+            projection
+                ? std::min(scratch, *projection >= fixed ? *projection - fixed : std::size_t{0})
+                : scratch,
+            *std::pmr::new_delete_resource());
         catalogue::Facts facts{};
         const auto finish = [&](rgn::MovementCatalogueStatus kind,
                                 std::optional<rgn::MovementCatalogue> value = {}) {
+            facts.projectionBytes = projection && *projection >= fixed ? fixed + memory.peak() : 0;
             facts.work = work.used();
             facts.conversionPeak = memory.peak();
             return catalogue::build(*env, kind, version, facts, std::move(value));
         };
         try {
-            if (maximumHandle < sizeof(catalogue::Peer))
+            if ((projection && *projection < fixed) || maximumHandle < sizeof(catalogue::Peer))
                 return finish(catalogue::Kind::memoryLimit);
             catalogue::Sequence list(*env);
             const auto addCount = list.count(added), replaceCount = list.count(replaced);
@@ -299,6 +318,29 @@ Java_rgn_internal_jni_movement_catalogue_NativeCatalogue_createValue(JNIEnv* env
         }
     });
 }
+}
+JNIEXPORT jobject JNICALL
+Java_rgn_internal_jni_movement_catalogue_NativeCatalogue_createValue(JNIEnv* env,
+                                                                     jclass,
+                                                                     jobject parent,
+                                                                     jobject revision,
+                                                                     jobject added,
+                                                                     jobject replaced,
+                                                                     jobject limits) {
+    return createCatalogue(env, parent, revision, added, replaced, limits, {});
+}
+JNIEXPORT jobject JNICALL
+Java_rgn_internal_jni_movement_catalogue_NativeCatalogue_createProjectedValue(
+    JNIEnv* env,
+    jclass,
+    jobject parent,
+    jobject revision,
+    jobject added,
+    jobject replaced,
+    jobject limits,
+    jlong maximumProjection) {
+    return createCatalogue(env, parent, revision, added, replaced, limits, maximumProjection);
+}
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_movement_catalogue_NativeCatalogue_shareValue(
     JNIEnv* env, jclass, jlong handle, jlong maximumHandle) {
     return invoke<jobject>(*env, [&] {
@@ -318,6 +360,38 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_movement_catalogue_NativeCatalog
     return invoke<jobject>(*env, [&] {
         const auto& peer = catalogue::peer(handle);
         return catalogue::report(*env, catalogue::Kind::ready, peer.value.revision(), peer.facts);
+    });
+}
+JNIEXPORT jobject JNICALL
+Java_rgn_internal_jni_movement_catalogue_NativeCatalogue_shareProjectedValue(
+    JNIEnv* env, jclass, jlong handle, jlong maximumHandle, jlong maximumProjection) {
+    return invoke<jobject>(*env, [&] {
+        const auto& source = catalogue::peer(handle);
+        const auto fixed = catalogue::controls().shareBytes;
+        if (catalogue::size(maximumProjection) < fixed
+            || catalogue::size(maximumHandle) < sizeof(catalogue::Peer))
+            return catalogue::build(
+                *env, catalogue::Kind::memoryLimit, source.value.revision(), {});
+        auto facts = source.facts;
+        facts.work = 0;
+        facts.conversionPeak = 0;
+        facts.projectionBytes = fixed;
+        return catalogue::build(
+            *env, catalogue::Kind::ready, source.value.revision(), facts, source.value);
+    });
+}
+JNIEXPORT jobject JNICALL
+Java_rgn_internal_jni_movement_catalogue_NativeCatalogue_inspectProjectedValue(
+    JNIEnv* env, jclass, jlong handle, jlong maximumProjection) {
+    return invoke<jobject>(*env, [&] {
+        const auto& source = catalogue::peer(handle);
+        const auto fixed = catalogue::controls().reportBytes;
+        if (catalogue::size(maximumProjection) < fixed)
+            return catalogue::report(
+                *env, catalogue::Kind::memoryLimit, source.value.revision(), {});
+        auto facts = source.facts;
+        facts.projectionBytes = fixed;
+        return catalogue::report(*env, catalogue::Kind::ready, source.value.revision(), facts);
     });
 }
 JNIEXPORT jobject JNICALL

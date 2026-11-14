@@ -8,6 +8,7 @@ import rgn.internal.jni.movement.NativeModel.CreationLimits;
 import rgn.internal.jni.support.NativeOwner;
 import rgn.movement.MovementModel;
 import rgn.movement.catalogue.MovementCatalogue.Patch;
+import rgn.movement.catalogue.MovementCatalogue.SelectionLimits;
 import rgn.movement.catalogue.MovementCatalogue.PatchInfo;
 import rgn.navigation.configuration.ConfigurationIssue;
 import rgn.support.Status;
@@ -40,6 +41,12 @@ public final class NativeSelection extends NativeOwner {
                                Limits limits) {
         return createValue(Objects.requireNonNull(catalogue), Objects.requireNonNull(keys),
                            Objects.requireNonNull(patches), Objects.requireNonNull(limits));
+    }
+    /** Setup syntax only: no catalogue membership resolution or native snapshot capture. */
+    public static Status validateSetup(List<String> keys, List<Patch> patches,
+                                       SelectionLimits limits) {
+        return validateSetupValue(Objects.requireNonNull(keys), Objects.requireNonNull(patches),
+                                  Objects.requireNonNull(limits));
     }
     public Build share(long maximumHandleBytes) {
         nonnegative(maximumHandleBytes);
@@ -87,6 +94,8 @@ public final class NativeSelection extends NativeOwner {
     protected void destroy(long handle) {
         destroyValue(handle);
     }
+    private static native Status validateSetupValue(List<String> keys, List<Patch> patches,
+                                                    SelectionLimits limits);
     private static native Build createValue(NativeCatalogue catalogue, List<String> keys,
                                             List<Patch> patches, Limits limits);
     private static native Build shareValue(long handle, long maximumHandleBytes);

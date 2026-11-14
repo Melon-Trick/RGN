@@ -1,3 +1,17 @@
+<!-- Scope courant T172 P46 : facades catalogue et selection -->
+JniPublicCatalogueContract composition/contracts/ownership/resources/consumers :
+cinq categories Windows/Linux JDK25/-Xcheck:jni. Creation/derive/share/inspect,
+selection setup distincte du snapshot, caps nuls/exacts/un court et UTF-8,
+copies immuables, absence/erreurs de type, close/thread/reentrance, vrais modeles,
+capture de selection et profil sous quotas explicites. Regressions directes :
+JniCatalogueContract et JniSelectionContract composition/contracts/ownership/resources/consumers ;
+JniPublicModelContract consumers ; JniProfileContract ownership/consumers.
+Producteur controls quatre records, drift scalaire/owner inconnu/publication,
+verifyGeneratedControls Windows/Linux. Cible rgn_java uniquement, javac fichiers
+modifies et -h NativeCatalogue/NativeSelection seulement, JNI4/C25 additifs.
+Formatter write/check, naming TU modifies et headers; Java format/tokens/imports.
+Arbres et bibliotheques reutilises, pas de SDK/campagne/archives.
+
 <!-- Scope courant T172 P46 : projections catalogue JNI -->
 JniCatalogueContract composition/contracts/ownership/resources/consumers :
 5 categories Windows/Linux JDK25/-Xcheck:jni. Lectures/captures zero/exact/un

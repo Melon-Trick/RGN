@@ -35,6 +35,43 @@ public final class NativeCatalogue extends NativeOwner {
         return createValue(this, Objects.requireNonNull(revision), Objects.requireNonNull(added),
                            Objects.requireNonNull(replaced), Objects.requireNonNull(limits));
     }
+    public static Build createProjected(Revision revision, List<Entry> entries, Limits limits,
+                                        long maximumProjectionBytes) {
+        projection(maximumProjectionBytes);
+        return createProjectedValue(null, Objects.requireNonNull(revision),
+                                    Objects.requireNonNull(entries), List.of(),
+                                    Objects.requireNonNull(limits), maximumProjectionBytes);
+    }
+    public Build deriveProjected(Revision revision, List<Entry> added, List<Entry> replaced,
+                                 Limits limits, long maximumProjectionBytes) {
+        projection(maximumProjectionBytes);
+        return createProjectedValue(this, Objects.requireNonNull(revision),
+                                    Objects.requireNonNull(added), Objects.requireNonNull(replaced),
+                                    Objects.requireNonNull(limits), maximumProjectionBytes);
+    }
+    public Build shareProjected(long maximumHandleBytes, long maximumProjectionBytes) {
+        projection(maximumHandleBytes);
+        projection(maximumProjectionBytes);
+        long handle = enter();
+        try {
+            return shareProjectedValue(handle, maximumHandleBytes, maximumProjectionBytes);
+        } finally {
+            leave();
+        }
+    }
+    public Report inspectProjected(long maximumProjectionBytes) {
+        projection(maximumProjectionBytes);
+        long handle = enter();
+        try {
+            return inspectProjectedValue(handle, maximumProjectionBytes);
+        } finally {
+            leave();
+        }
+    }
+    private static void projection(long value) {
+        if (value < 0)
+            throw new IllegalArgumentException("Negative catalogue projection quota");
+    }
     public Build share(long maximumHandleBytes) {
         if (maximumHandleBytes < 0)
             throw new IllegalArgumentException("Negative catalogue capture quota");
@@ -88,6 +125,12 @@ public final class NativeCatalogue extends NativeOwner {
     }
     private static native Build createValue(NativeCatalogue base, Revision revision,
                                             List<Entry> added, List<Entry> replaced, Limits limits);
+    private static native Build createProjectedValue(NativeCatalogue base, Revision revision,
+                                                     List<Entry> added, List<Entry> replaced,
+                                                     Limits limits, long maximumProjectionBytes);
+    private static native Build shareProjectedValue(long handle, long maximumHandleBytes,
+                                                    long maximumProjectionBytes);
+    private static native Report inspectProjectedValue(long handle, long maximumProjectionBytes);
     private static native Build shareValue(long handle, long maximumHandleBytes);
     private static native Report inspectValue(long handle);
     private static native CatalogueControls controlsValue();

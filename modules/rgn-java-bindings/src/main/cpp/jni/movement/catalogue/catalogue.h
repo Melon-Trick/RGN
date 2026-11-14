@@ -7,6 +7,7 @@ struct Facts {
     rgn::MovementCatalogueStatistics statistics;
     std::uint64_t work{};
     std::size_t conversionPeak{};
+    std::size_t projectionBytes{};
 };
 struct Peer {
     rgn::MovementCatalogue value;

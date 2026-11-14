@@ -173,6 +173,13 @@ public final class JniProfileContract {
                    : Optional.empty(),
             Optional.empty());
     }
+    static NativeProfile.Build profileFromSelection(NativeSelection selection, long work) {
+        var limits = new SetupLimits(work, SETUP.maximumHandleBytes(), SETUP.conversion(),
+                                     SETUP.capture(), SETUP.staging(), SETUP.resolution());
+        return NativeProfile.create(input(settings(Optional.empty(), false), Overrides.none(),
+                                          Optional.of(selection), ALL, false),
+                                    limits);
+    }
     private static NativeProfile create(Input input) {
         var built = NativeProfile.create(input, SETUP);
         require(built.report().status() == Status.READY, "profile " + built.report());
