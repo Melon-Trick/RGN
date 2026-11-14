@@ -77,7 +77,9 @@ passent 52/52 exécutions ciblées Windows/Linux avec leurs captures directes ;
 catalogues/profils, fabriques et retrait de leur ancienne chaîne restent ouverts.
 Les [lectures/captures catalogue bornées](docs/build.md#jni-catalogue-projections)
 passent 28/28 exécutions ciblées Windows/Linux, avec garde courante JNI4/C25.
-Le raccord des façades catalogue/sélection et de leurs consommateurs reste ouvert.
+Les [façades catalogue/sélection JNI](docs/build.md#jni-public-catalogue-adapter)
+passent 36/36 exécutions ciblées avec profils et préparation physique ; les
+profils publics/contextes puis fabriques et DSL restent à raccorder.
 La parité complète et le retrait
 FFM/C restent requis ; aucun point global clos par cette étude.
 

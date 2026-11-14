@@ -18469,3 +18469,57 @@ d'autres branches plateforme. Les cinq fichiers Java modifiés passent format,
 tokens/imports/idempotence. Aucun profil, rapport brut ou snapshot SDK créé.
 P46 reste ouvert, global **17/22** ; le raccord façade catalogue/sélection et ses
 consommateurs reste la suite.
+
+<a id="jni-public-catalogue-adapter"></a>
+## Façades catalogue/sélection et consommateurs natifs — P46
+
+Commit 5ae74d0d5, 14 novembre 2026.
+[Contrats et limites](architecture.md#jni-public-catalogue-adapter).
+**36/36 exécutions ciblées**, 18 par OS Windows/Linux JDK25,
+--enable-native-access=ALL-UNNAMED et -Xcheck:jni :
+
+| Fixture | Catégories par OS |
+| --- | --- |
+| JniPublicCatalogueContract | composition/contracts/ownership/resources/consumers : 5 |
+| JniCatalogueContract | composition/contracts/ownership/resources/consumers : 5 |
+| JniSelectionContract | composition/contracts/ownership/resources/consumers : 5 |
+| JniPublicModelContract | consumers : 1 |
+| JniProfileContract | ownership/consumers : 2 |
+
+Le lot public vérifie création/dérivation/partage/inspection, Unicode/NUL,
+immutabilité des versions et copies, setup avec clé inconnue refusée ensuite
+par le vrai profil, causes de producteurs conservées, surrogate/clé vide/type
+invalide, état fermé, thread et réentrance. Ressources : build zéro/exact/un court,
+pic PMR réellement rapporté, inspect/share bornés, sélection énorme refusée avant
+tout get/copie, caps par liste/clé/génération conservés, plafond agrégé distinct
+du snapshot, zéro work avant allocation de ligne. Les refus n'ont aucun owner
+fantôme et la source reste utilisable.
+
+Le consumer ferme catalogue/setup/snapshot, résout un profil natif avec le reste
+explicite du grant, capture son modèle et prépare/échantillonne un vrai parcours.
+Le close racine Hosted reste refusé sous capture. Le premier essai physique a
+refusé une révision de fixture incohérente avec ses callbacks existants ; la
+fixture fournit désormais leur révision attendue, sans changer un contrôle
+runtime. Le replay n'est pas une nouvelle catégorie dans le total de 36.
+Le helper profileFromSelection réutilise les paramètres du banc profil existant ;
+aucune fabrique native réservée aux tests ni copie d'algorithme.
+
+Validation : javac des cinq classes main et des deux fixtures modifiées vers
+classes/java/main et bindingContract Windows/Linux réutilisés ; -h seulement
+NativeCatalogue/NativeSelection. CMake --build native/<OS> --target rgn_java
+--parallel 2, puis les JVM du tableau avec bibliothèque absolue correspondante.
+Aucun autre exécutable kernel/Studio, copie SDK, profil ou archive brute créée.
+Les sorties Controls sont régénérées avec le producteur commun, puis
+test_controls_generation.py --wsl --clang-java-home
+/usr/lib/jvm/java-25-openjdk-amd64 : quatre records, ajout scalaire,
+owner non classé refusé, publication stable/retrait possédé/stale/bornes.
+verifyGeneratedControls passe via Gradle offline sur les deux OS ; CMake
+vérifie ses inputs. Ground/Volume/Model controls et leurs codecs restent identiques.
+
+Formatter C++ write/check 22.1.8 : 713 fichiers possédés, deux formatés puis
+zéro restant. Nommage Linux sur deux TU catalogue.cpp/selection.cpp : 5/5 fichiers
+modifiés parsés, zéro non parsé/diagnostic ; 45 fichiers couverts, 668 hors scope.
+Six fichiers Java passent format/tokens/imports/idempotence. JNI4/C25 restent
+la garde courante ; aucun SDK ancien ne reçoit une promesse des nouveaux exports.
+P46 et global **17/22** restent ouverts : profils publics/contextes puis fabriques
+et DSL doivent encore consommer cette même chaîne avant retrait C/FFM.

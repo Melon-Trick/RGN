@@ -164,16 +164,28 @@ dernier usage effectif. Ne pas clore P46 sur les deux façades de géométrie.
 
 Le [raccord sampled/Hosted et les captures JNI](docs/architecture.md#jni-public-model-adapter)
 sont qualifiés. Réutiliser BoundModel, le résolveur typé et le producteur controls
-unique, sans recopier modèles ou callbacks. Raccorder maintenant les façades
-MovementCatalogue/Selection puis leurs profils : budgets publics et données
-copiées doivent conserver une borne réelle. Les [lectures/captures catalogue](docs/architecture.md#jni-catalogue-projections)
+unique, sans recopier modèles ou callbacks. Les budgets publics et les données
+copiées restent bornés dans le raccord des profils et de leurs consommateurs. Les [lectures/captures catalogue](docs/architecture.md#jni-catalogue-projections)
 appliquent maintenant les plafonds transmis, avec contrôles générés et garde JNI4.
 Réutiliser ces contrôles et la conversion canonique, sans métrique inventée ni
-plafond nul illimité. Raccorder les bornes publiques build/inspect/share avec leurs
-vrais owners et rapports, puis la sélection de setup. Les
-sélections publiques ont un contrat de setup distinct des quotas de résolution
+plafond nul illimité. Les bornes build/inspect/share et la sélection de setup
+sont raccordées ; poursuivre le profil et ses consommateurs. Les sélections
+publiques ont un contrat de setup distinct des quotas de résolution
 de profil : préserver cette séparation et les configurations explicites.
 Les demandes/plans/sessions et le DSL restent dans la même fermeture de P46.
+
+Le [catalogue/sélection public sur JNI](docs/architecture.md#jni-public-catalogue-adapter)
+est qualifié avec ses consommateurs natifs. Prochaine action : adapter le profil
+public (création/dérivation/partage/inspection, requêtes et modèles) sur NativeProfile,
+avec ces BoundSelection comme inputs, puis les contextes/demandes/plans/sessions
+de la même fermeture. Réutiliser ses Settings/Overrides/Input/SetupLimits et
+conversions typées ; conserver les paramètres et politiques du DSL C++ existant.
+Déduire explicitement le coût de capture de sélection avant la construction du
+profil, sous les mêmes quotas de mémoire/collection et work : aucun budget
+par défaut ou renouvelé, aucune résolution Java. Vérifier aussi les captures
+de choix de steering et les registres du profil, sans un second propriétaire.
+Les fabriques restent liées à leurs derniers consumers avant bascule atomique
+et retrait effectif C/FFM. Ne pas clore P46 sur cette façade.
 
 Avant exécution, fixer les commandes et régressions directes exactes dans
 tools/test/DEVELOPMENT.md. Vrai produit rgn_java, Windows/Linux JDK25/-Xcheck:jni,

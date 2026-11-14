@@ -11419,3 +11419,69 @@ pour références, threads et publication ;
 [Clang AST](https://clang.llvm.org/docs/IntroductionToTheClangAST.html) pour la
 dérivation des champs depuis C++. Ces sources motivent les frontières ; les
 tests du produit, et non les sources seules, éprouvent l'implémentation.
+
+<a id="jni-public-catalogue-adapter"></a>
+## Catalogue et sélection publics composés sur JNI — P46
+
+Contexte U03/U04/U07/U14/U25, commit 5ae74d0d5. BoundCatalogue implémente le
+contrat public sur un unique NativeCatalogue : création, dérivation, partage,
+inspection, lecture/recherche, capture de modèle et sélection. BoundSelection
+possède une part native indépendante du catalogue et les références immuables
+bornées des clés/patches. Les deux réutilisent NativeOwner.View, Call et le
+publisher ; aucun handle C25, index miroir, algorithme ni résolution de profil
+Java. Les fabriques par défaut restent FFM jusqu'au raccord de leurs consumers.
+
+Les contrôles C++ du producteur commun ajoutent les formes build/report/share
+et setup. buildBytes contient Peer, MovementCatalogueLimits,
+MovementCatalogueBuild, SourceRevision et deux spans d'inputs. reportBytes
+contient Facts, SourceRevision et Kind ; shareBytes contient Peer,
+MovementCatalogue et reportBytes. Le peer unique requis est ainsi couvert par
+le plafond public, sans inventer une configuration comportementale. La création
+borne la conversion PMR par min(conversionBytes, maximumWireBytes-buildBytes),
+avec préflight du cadre et zéro refusé ; wireBytes rapporte cadre + pic PMR
+admis, même si le kernel refuse ensuite. Le grant work original couvre conversion
+et build, sans réinitialisation. Les variantes JNI internes sans projection
+restent nécessaires à leurs consommateurs explicites ; ce n'est pas un zéro
+public illimité. Les entrées natives existantes gardent leurs signatures :
+nouveaux exports additifs sous JNI4/C25, classes/bibliothèque bâties ensemble.
+
+La sélection publique reste un setup, pas un snapshot résolu. Ses limites sont
+par liste (clés et patches séparément), par clé et par génération, comme le
+contrat antérieur ; elles ne deviennent pas les limites agrégées du snapshot.
+Avant les copies Java, O(1) contrôle des comptes et descripteurs ; puis O(M)
+références immuables pour M inputs, sans input.toArray non borné. Le partage du
+catalogue et la conversion setup sont deux opérations bornées par le même
+plafond explicite, comme auparavant, pas un grant de recherche renouvelé.
+La syntaxe native réutilise key/patch/DefinitionReader et l'encodage UTF-8 commun.
+L'empreinte setup est quatre size_t + deux spans + M descripteurs + octets de
+clés + doubles de durées. Les tailles viennent uniquement de Controls C++.
+
+Validation format : O(M+K+D), scratch O(plus grande ligne), O(1) références JNI
+par ligne ; les totaux logiques sont débités avant la ligne suivante. Chaque
+passage texte débite U+K, avec U UTF-16 <= K UTF-8 ; descripteurs/doubles couvrent
+les crédits M+D. Le crédit structurel 2*maximumWireBytes borne donc ces seules
+conversions et ne sert jamais à un solveur, à un tri ou à une capture de profil.
+Les callbacks/allocateurs/JVM restent exclus de ce comptage. Ce raisonnement est
+commenté dans l'implémentation, sans promesse de gain CPU mesuré.
+
+capture(NativeSelection.Limits) exige des quotas explicites du consumer. Le
+profil doit déduire le travail de capture du grant disponible avant sa propre
+construction ; le test fait ce raccord réel et vérifie aussi le refus à crédit
+nul. Les clés inconnues peuvent exister dans le setup : c'est le resolver du
+profil qui les refuse. Les modèles des patches restent caller-owned jusqu'à
+capture ; une fermeture anticipée est détectée, jamais remplacée par un modèle.
+Le partage catalogue conserve les modèles déjà publiés et leurs vrais callbacks.
+
+Alternatives écartées : résolution dans select avec budget par défaut, clonage
+du catalogue, autre encodeur Java, cast C25/JNI, nouveau protocole propriétaire,
+publisher/Call spécial ou état d'autorité dans la façade. Limites : profil public,
+contextes, demandes/plans/sessions/DSL et retrait final C/FFM restent dans P46.
+[Qualification du lot](build.md#jni-public-catalogue-adapter).
+
+Sources primaires indépendantes :
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+(références, threads et exceptions),
+[SWIG Java](https://www.swig.org/Doc4.3/Java.html) (marshalling et ownership
+nécessitent des politiques, sans inférence du domaine),
+[ISO C++ PMR](https://eel.is/c++draft/mem.res) (ressource et durée de vie).
+Elles motivent les mécanismes ; les preuves RGN restent les tests ciblés ci-dessous.
