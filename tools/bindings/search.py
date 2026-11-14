@@ -2,11 +2,10 @@
 import argparse
 from pathlib import Path
 import re
-import subprocess
-from common import ROOT, Frontend, digest, owned, publish, verify
+from common import ROOT, Frontend, digest, verify
 from cpp_values import ValueGraph
 from cpp_callables import function, surface
-from jni_values import copy_record, read_record, enum_name
+from jni_values import copy_record, read_record, enum_name, generate_bundle, phase_refusal
 
 CPP = "rgn_java::jni::navigation::factory::"
 HEADER = "jni/navigation/search/factory.h"
@@ -41,15 +40,15 @@ EXPORTS = frozenset(('create', 'add', 'inspect', 'evaluate', 'expand', 'exhausti
                      'advanceDelegate', 'cancelDelegate', 'copyDelegate'))
 
 
-def validate_exports(text):
+def validate_exports(text, exports=EXPORTS):
     names = re.findall(r'\bnative\s+[\w.$<>\[\]]+\s+(\w+)\s*\(', text)
-    if len(names) != len(EXPORTS) or set(names) != EXPORTS:
+    if len(names) != len(exports) or set(names) != exports:
         raise RuntimeError('Unclassified native export/overload policy')
 
 
 def inputs():
     paths = [Path(__file__).resolve(), *[ROOT / 'tools/bindings' / name for name in (
-        'common.py', 'cpp_values.py', 'cpp_callables.py', 'jni_values.py', 'search.i', 'search_algorithm.java.in')],
+        'common.py', 'cpp_values.py', 'cpp_callables.py', 'jni_values.py', 'jni_arguments.i', 'search.i', 'search_algorithm.java.in')],
         ROOT / 'modules/rgn-java-bindings/src/main/cpp' / HEADER,
         ROOT / 'modules/rgn-java-bindings/src/main/cpp/jni/support/generated_values.h',
         ROOT / '.clang-format', ROOT / '.clang-format-version']
@@ -62,8 +61,22 @@ def inputs():
 
 
 class Projection:
+    # JVM rendering policies shared by static/incremental projections. Native
+    # role selection stays with the concrete family, not a universal AST/IDL.
+    targets = TARGETS
+    cpp = CPP
+    prefix = PREFIX
+    package = PACKAGE
+    header = HEADER
+    short_owners = ('SearchAlgorithm', 'FactoryValues')
+    generated_records = None
+    external_sources = {}
+    callback_class = 'FactoryCallbacks'
+    has_lifecycle = True
+    input_values = {'rgn::SearchLimits', 'rgn::SearchPathStep', CPP+'RegistryLimits', CPP+'DelegationLimits'}
+    scoped_values = {'rgn::SearchEvaluation', 'rgn::SearchSourceStatus', CPP+'OperationStatus', CPP+'AlgorithmSnapshot', CPP+'DelegateBuild'}
     def __init__(self, frontend):
-        self.graph = ValueGraph(frontend, {name: HEADER for name in TARGETS}, LEAVES).load()
+        self.graph = ValueGraph(frontend, {name: HEADER for name in self.targets}, LEAVES).load()
         query = surface(frontend, 'rgn::SearchQuery', 'rgn/planning/search.h')
         factory = function(frontend, 'rgn::SearchFactory', 'rgn/planning/search_registry.h')
         if factory.result != 'std::unique_ptr<SearchQuery>' or factory.parameters != (
@@ -94,14 +107,14 @@ class Projection:
         # schema. Compare their simple declarations with the actual Clang model;
         # never emit a codec that only fails at a future GetMethodID/field lookup.
         # Unknown Java declaration forms are refused rather than parsed as C++.
-        generated = {CPP + name for name in ('AlgorithmInput', 'AlgorithmSnapshot',
+        generated = self.generated_records or {self.cpp + name for name in ('AlgorithmInput', 'AlgorithmSnapshot',
                                              'RegistryReport', 'RegistryBuild', 'DelegateBuild')}
         for name, (kind, fields) in self.graph.nodes.items():
-            target = TARGETS[name]
+            target = self.targets[name]
             if name in generated or target == 'J':
                 continue
             owner, _, nested = target.partition('$')
-            path = ROOT / 'modules/rgn-java-bindings/src/main/java' / (owner + '.java')
+            path = self.external_sources.get(owner, ROOT / 'modules/rgn-java-bindings/src/main/java' / (owner + '.java'))
             text = path.read_text(encoding='utf-8')
             short = nested or owner.split('/')[-1]
             if kind == 'enum':
@@ -118,37 +131,39 @@ class Projection:
                     raise RuntimeError('External record compatibility changed: ' + name)
 
     def descriptor(self, name):
-        if name in COUNTS or TARGETS.get(name) == 'J': return 'J'
+        if name in COUNTS or self.targets.get(name) == 'J': return 'J'
         if name in ('double', 'bool', 'int'): return {'double':'D', 'bool':'Z', 'int':'I'}[name]
         if name == ACTION: return 'Ljava/util/OptionalLong;'
-        return 'L' + TARGETS[name] + ';'
+        return 'L' + self.targets[name] + ';'
 
     def java_type(self, name):
-        if name in COUNTS or TARGETS.get(name) == 'J': return 'long'
+        if name in COUNTS or self.targets.get(name) == 'J': return 'long'
         if name in ('double', 'bool', 'int'): return {'double':'double', 'bool':'boolean', 'int':'int'}[name]
         if name == ACTION: return 'OptionalLong'
-        target = TARGETS[name].split('/')[-1].replace('$', '.')
-        return target.removeprefix('SearchAlgorithm.').removeprefix('FactoryValues.')
+        target = self.targets[name].split('/')[-1].replace('$', '.')
+        for owner in self.short_owners:
+            target = target.removeprefix(owner + '.')
+        return target
 
     def records(self, names):
         result = []
         for name in names:
             kind, fields = self.graph.nodes[name]
             if kind != 'record': raise RuntimeError('Expected generated record')
-            short = TARGETS[name].split('$')[-1]
+            short = self.targets[name].split('$')[-1]
             result.append('public record ' + short + '(' + ','.join(self.java_type(t) + ' ' + f for f,t in fields) + '){public ' + short + '{')
             for field, field_type in fields:
-                if field_type not in SCALARS and TARGETS.get(field_type) != 'J':
+                if field_type not in SCALARS and self.targets.get(field_type) != 'J':
                     result.append('Objects.requireNonNull(' + field + ');')
             result.append('}}\n')
         return ''.join(result)
 
     def read_expression(self, name, field, field_type):
         if field_type in COUNTS:
-            if name == 'rgn::SourceRevision' or (name == CPP+'AlgorithmInput' and field == 'initial'):
+            if name == 'rgn::SourceRevision' or (name == self.cpp+'AlgorithmInput' and field == 'initial'):
                 return 'std::bit_cast<std::uint64_t>(input.wide("' + field + '"))'
             return 'countValue<' + field_type + '>(input.wide("' + field + '"))'
-        if TARGETS.get(field_type) == 'J':
+        if self.targets.get(field_type) == 'J':
             return field_type + '{std::bit_cast<std::uint64_t>(input.wide("' + field + '"))}'
         if field_type in ('double', 'bool', 'int'):
             return 'input.' + {'double':'number', 'bool':'flag', 'int':'integer'}[field_type] + '("' + field + '")'
@@ -159,20 +174,20 @@ class Projection:
     def copy_expression(self, name, field, field_type):
         member = 'value.' + field
         if field_type in COUNTS:
-            return 'std::bit_cast<jlong>(' + member + ')' if name == 'rgn::SourceRevision' or (name == CPP+'AlgorithmInput' and field == 'initial') else 'countValue(' + member + ')'
-        if TARGETS.get(field_type) == 'J': return 'std::bit_cast<jlong>(' + member + '.value)'
+            return 'std::bit_cast<jlong>(' + member + ')' if name == 'rgn::SourceRevision' or (name == self.cpp+'AlgorithmInput' and field == 'initial') else 'countValue(' + member + ')'
+        if self.targets.get(field_type) == 'J': return 'std::bit_cast<jlong>(' + member + '.value)'
         if field_type == 'bool': return 'static_cast<jboolean>(' + member + '?JNI_TRUE:JNI_FALSE)'
         if field_type in ('int', 'double'): return member
         if field_type == ACTION: return 'copyAction(env,' + member + ')'
         return 'copyValue(env,' + member + ')'
 
     def codec(self):
-        output = ['// Generated from C++ contracts. Do not edit.\n#pragma once\n#include "jni/support/generated_values.h"\n#include "jni/navigation/search/factory.h"\nnamespace ' + CPP[:-2] + '::values {\nusing rgn_java::jni::generated::countValue;\ntemplate<class T>struct Codec;\ntemplate<class T>T readValue(JNIEnv& env,jobject value){return Codec<T>::read(env,value);}\ntemplate<class T>jobject copyValue(JNIEnv& env,const T& value){return Codec<T>::copy(env,value);}\n',
+        output = ['// Generated from C++ contracts. Do not edit.\n#pragma once\n#include "jni/support/generated_values.h"\n#include "' + self.header + '"\nnamespace ' + self.cpp[:-2] + '::values {\nusing rgn_java::jni::generated::countValue;\ntemplate<class T>struct Codec;\ntemplate<class T>T readValue(JNIEnv& env,jobject value){return Codec<T>::read(env,value);}\ntemplate<class T>jobject copyValue(JNIEnv& env,const T& value){return Codec<T>::copy(env,value);}\n',
             'inline std::optional<rgn::SearchAction> readAction(JNIEnv& env,jobject value){auto type=checked(env,env.FindClass("java/util/OptionalLong"));requireInstance(env,value,type);auto present=checked(env,env.GetMethodID(type,"isPresent","()Z"));auto get=checked(env,env.GetMethodID(type,"getAsLong","()J"));auto has=env.CallBooleanMethod(value,present);pending(env);if(!has)return {};auto bits=env.CallLongMethod(value,get);pending(env);return rgn::SearchAction{std::bit_cast<std::uint64_t>(bits)};}\n',
             'inline jobject copyAction(JNIEnv& env,const std::optional<rgn::SearchAction>& value){auto type=checked(env,env.FindClass("java/util/OptionalLong"));auto method=checked(env,env.GetStaticMethodID(type,value?"of":"empty",value?"(J)Ljava/util/OptionalLong;":"()Ljava/util/OptionalLong;"));return checked(env,value?env.CallStaticObjectMethod(type,method,std::bit_cast<jlong>(value->value)):env.CallStaticObjectMethod(type,method));}\n']
         for name, (kind, fields) in self.graph.nodes.items():
-            if TARGETS[name] == 'J': continue
-            target = TARGETS[name]
+            if self.targets[name] == 'J': continue
+            target = self.targets[name]
             output.append('template<>struct Codec<' + name + '>{\n')
             if kind == 'enum':
                 output.append('static ' + name + ' read(JNIEnv& env,jobject value){' + ''.join(
@@ -180,8 +195,8 @@ class Projection:
                 output.append('static jobject copy(JNIEnv& env,' + name + ' value){switch(value){' + ''.join(
                     'case ' + name + '::' + v + ':return enumValue(env,"' + target + '","' + enum_name(v) + '","L' + target + ';");' for v in fields) + '}throw std::invalid_argument("Unknown native enum");}\n};\n')
                 continue
-            if name == CPP+'RegistryBuild':
-                output.append('static jobject copy(JNIEnv& env,const ' + name + '& value){LocalFrame frame(env,64);checked(env,frame.valid());auto code=copyValue(env,value.status);auto finish=[&](jobject peer){return construct(env,"' + target + '","(Lrgn/support/Status;JJLjava/util/Optional;)V",code,countValue(value.handleBytes),countValue(value.registryControlBytes),optional(env,peer));};if(!value.state)return frame.pop(finish(nullptr));return frame.pop(publishPeer(env,makeRegistryPeer(value.state),[&](jlong handle){return finish(construct(env,"' + PREFIX + '/NativeRegistries","(JL' + PREFIX + '/FactoryLifecycle;)V",handle,lifecycle(value.state)));}));}\n};\n')
+            if name == self.cpp+'RegistryBuild':
+                output.append('static jobject copy(JNIEnv& env,const ' + name + '& value){LocalFrame frame(env,64);checked(env,frame.valid());auto code=copyValue(env,value.status);auto finish=[&](jobject peer){return construct(env,"' + target + '","(Lrgn/support/Status;JJLjava/util/Optional;)V",code,countValue(value.handleBytes),countValue(value.registryControlBytes),optional(env,peer));};if(!value.state)return frame.pop(finish(nullptr));return frame.pop(publishPeer(env,makeRegistryPeer(value.state),[&](jlong handle){return finish(construct(env,"' + self.prefix + '/NativeRegistries","(JL' + self.prefix + '/FactoryLifecycle;)V",handle,lifecycle(value.state)));}));}\n};\n')
                 continue
             output.append(read_record(name, target, fields, lambda f,t: self.read_expression(name,f,t)))
             output.append(copy_record(name, target, fields, self.descriptor, lambda f,t: self.copy_expression(name,f,t)))
@@ -196,27 +211,27 @@ class Projection:
 
     def maps(self):
         output = []
-        inputs = {'rgn::SearchLimits', 'rgn::SearchPathStep', CPP+'RegistryLimits', CPP+'DelegationLimits'}
+        inputs = self.input_values
         for name in self.graph.nodes:
-            if TARGETS[name] == 'J': continue
-            java = TARGETS[name].split('/')[-1].replace('$','.')
+            if self.targets[name] == 'J': continue
+            java = self.targets[name].split('/')[-1].replace('$','.')
             for kind, value in (('jni','jobject'),('jtype',java),('jstype',java)):
                 output.append('%typemap(' + kind + ') ' + name + ' "' + value + '";\n')
             output.append('%typemap(javain) ' + name + ' "Objects.requireNonNull($javainput)";\n')
             output.append('%typemap(javaout) ' + name + ' {return $jnicall;}\n')
             if name in inputs:
-                output.append('%typemap(in) ' + name + ' {auto converted=rgn_java::jni::invokeValue<std::optional<' + name + '>>(*jenv,[&]{return std::optional<' + name + '>{' + CPP+'values::readValue<' + name + '>(*jenv,$input)};});if(jenv->ExceptionCheck() || !converted)return $null;$1=std::move(*converted);}\n')
-            output.append('%typemap(out) ' + name + ' {$result=rgn_java::jni::invokeValue<jobject>(*jenv,[&]{return ' + CPP+'values::copyValue(*jenv,$1);});}\n')
-            if name in ('rgn::SearchEvaluation','rgn::SearchSourceStatus',CPP+'OperationStatus',CPP+'AlgorithmSnapshot',CPP+'DelegateBuild'):
-                output.append('%typemap(out) ' + name + ' {$result=' + CPP+'values::copyScoped(*jenv,static_cast<std::uint64_t>(jarg1),$1);}\n')
+                output.append('%typemap(in) ' + name + ' {auto converted=rgn_java::jni::invokeValue<std::optional<' + name + '>>(*jenv,[&]{return std::optional<' + name + '>{' + self.cpp+'values::readValue<' + name + '>(*jenv,$input)};});if(jenv->ExceptionCheck() || !converted)return $null;$1=std::move(*converted);}\n')
+            output.append('%typemap(out) ' + name + ' {$result=rgn_java::jni::invokeValue<jobject>(*jenv,[&]{return ' + self.cpp+'values::copyValue(*jenv,$1);});}\n')
+            if name in self.scoped_values:
+                output.append('%typemap(out) ' + name + ' {$result=' + self.cpp+'values::copyScoped(*jenv,static_cast<std::uint64_t>(jarg1),$1);}\n')
         return ''.join(output)
 
-    def methods(self):
+    def method_entries(self):
         algorithm = 'Lrgn/navigation/search/SearchAlgorithm;'
-        input_type = self.descriptor(CPP+'AlgorithmInput')
-        snapshot_type = self.descriptor(CPP+'AlgorithmSnapshot')
-        lease = 'L'+PREFIX+'/FactoryLifecycle$Lease;'
-        lifecycle = 'L'+PREFIX+'/FactoryLifecycle;'
+        input_type = self.descriptor(self.cpp+'AlgorithmInput')
+        snapshot_type = self.descriptor(self.cpp+'AlgorithmSnapshot')
+        lease = 'L'+self.prefix+'/FactoryLifecycle$Lease;'
+        lifecycle = 'L'+self.prefix+'/FactoryLifecycle;'
         status = 'Lrgn/support/Status;'
         entries = {
             'create': '('+algorithm+input_type+'J'+lifecycle+')'+lease,
@@ -224,25 +239,32 @@ class Projection:
             'advance': '('+lease+'JJ)'+snapshot_type,
             'cancel': '('+lease+')'+status,
             'copy': '('+lease+'JJ)'+status,
-            'consumer': '(L'+PREFIX+'/FactoryContext$ConsumerTarget;'
+            'consumer': '(L'+self.prefix+'/FactoryContext$ConsumerTarget;'
                         'Lrgn/navigation/search/SearchSpace$Transition;J)Z',
             'sink': '(Lrgn/navigation/search/SearchAlgorithm$PathSink;Lrgn/navigation/search/SearchQuery$Step;)Z'
         }
-        result = ['// Generated callback descriptors; do not edit.\n#pragma once\n#include "jni/support/callback_dispatch.h"\nnamespace '+CPP[:-2]+'::values {\n',
-                  'inline constexpr char callbackClass[]="'+PREFIX+'/FactoryCallbacks";\nstruct MethodIds {\n']
+        return entries
+
+    def methods(self):
+        entries = self.method_entries()
+        result = ['// Generated callback descriptors; do not edit.\n#pragma once\n#include "jni/support/callback_dispatch.h"\nnamespace '+self.cpp[:-2]+'::values {\n',
+                  'inline constexpr char callbackClass[]="'+self.prefix+'/'+self.callback_class+'";\nstruct MethodIds {\n']
         result.append('MethodIds(JNIEnv& env,const CallbackDispatch& dispatch){'+''.join(
             name+'=dispatch.method(env,"'+name+'","'+signature+'");' for name,signature in entries.items())+'}\n')
         result.extend('jmethodID '+name+'{};\n' for name in entries)
-        result.append('};\ninline jmethodID retirementMethod(JNIEnv& env,jobject value){auto type=checked(env,env.GetObjectClass(value));auto result=checked(env,env.GetMethodID(type,"retire","(L'+PREFIX+'/FactoryLifecycle$Storage;)Z"));env.DeleteLocalRef(type);return result;}\n}\n')
+        result.append('};\n')
+        if self.has_lifecycle:
+            result.append('inline jmethodID retirementMethod(JNIEnv& env,jobject value){auto type=checked(env,env.GetObjectClass(value));auto result=checked(env,env.GetMethodID(type,"retire","(L'+self.prefix+'/FactoryLifecycle$Storage;)Z"));env.DeleteLocalRef(type);return result;}\n')
+        result.append('}\n')
         return ''.join(result)
 
     def callbacks(self):
         maximum = self.operations['advance'].parameters[0].name
-        snapshot_fields = self.graph.nodes[CPP+'AlgorithmSnapshot'][1]
+        snapshot_fields = self.graph.nodes[self.cpp+'AlgorithmSnapshot'][1]
         refusal = ','.join('input.revision()' if field == 'revision' else 'phase' if field == 'phase' else '0'
                            for field,_ in snapshot_fields)
         return '''// Generated from the native query roles; do not edit.
-package '''+PACKAGE+''';
+package '''+self.package+''';
 import java.util.Objects;
 import rgn.internal.jni.support.NativeCallback;
 import rgn.navigation.search.SearchAlgorithm;
@@ -251,21 +273,7 @@ import rgn.navigation.search.SearchSpace;
 import rgn.support.Status;
 final class FactoryCallbacks extends NativeCallback {
     private FactoryCallbacks() {}
-    private static SearchQuery.Phase refusal(Status code) {
-        return switch(code) {
-        case WORK_LIMIT -> SearchQuery.Phase.WORK_LIMIT;
-        case MEMORY_LIMIT -> SearchQuery.Phase.MEMORY_LIMIT;
-        case ALLOCATION_FAILURE -> SearchQuery.Phase.ALLOCATION_FAILURE;
-        case CALLBACK_FAILURE -> SearchQuery.Phase.CALLBACK_FAILURE;
-        case MISSING_DATA -> SearchQuery.Phase.MISSING_DATA;
-        case STALE -> SearchQuery.Phase.STALE;
-        case UNSUPPORTED -> SearchQuery.Phase.UNSUPPORTED;
-        case NUMERIC_RANGE -> SearchQuery.Phase.NUMERIC_RANGE;
-        case CANCELLED -> SearchQuery.Phase.CANCELLED;
-        default -> SearchQuery.Phase.INVALID_SOURCE;
-        };
-    }
-    private static SearchAlgorithm.Snapshot failed(SearchAlgorithm.Input input,Status code) {
+'''+phase_refusal()+'''    private static SearchAlgorithm.Snapshot failed(SearchAlgorithm.Input input,Status code) {
         var phase=refusal(code);
         return new SearchAlgorithm.Snapshot('''+refusal+''');
     }
@@ -314,51 +322,23 @@ def main():
         verify(OUTPUT,inputs()); print('Generated JNI search: inputs/outputs verified'); return
     if not args.swig or not args.clang_java_home: parser.error('Explicit local SWIG and frontend JDK required')
     frontend=Frontend(args.clang,args.clang_java_home,args.wsl)
-    version=subprocess.check_output([str(args.swig.resolve()),'-version'],text=True,timeout=15)
-    if 'SWIG Version 4.5.1' not in version: raise RuntimeError('SWIG4.5.1 required')
-    stage=owned(ROOT/'build/gradle/products/rgn-java-bindings/generated/search-stage')
-    if stage.exists(): raise RuntimeError('Unfinished search stage; inspect before retry')
-    stage.mkdir(parents=True)
-    try:
+    def emit():
         model=Projection(frontend)
-        (stage/'factory_values.h').write_text(model.codec(),encoding='utf-8')
-        (stage/'factory_methods.h').write_text(model.methods(),encoding='utf-8')
-        (stage/'factory_maps.i').write_text(model.maps(),encoding='utf-8')
         template=(ROOT/'tools/bindings/search_algorithm.java.in').read_text(encoding='utf-8')
         template=template.replace('@VALUES@',model.records((CPP+'AlgorithmInput',CPP+'AlgorithmSnapshot'))).replace('@STATE@',model.state())
-        (stage/'SearchAlgorithm.java').write_text(template,encoding='utf-8')
-        (stage/'FactoryValues.java').write_text('// Generated from C++ projections; do not edit.\npackage '+PACKAGE+';\n'
-            'import java.util.Objects;\nimport rgn.support.Status;\nimport rgn.navigation.search.SearchAlgorithm.Snapshot;\n'
-            'public final class FactoryValues {private FactoryValues(){}\n'
-            +model.records((CPP+'RegistryReport',CPP+'DelegateBuild'))+'}\n',encoding='utf-8')
-        (stage/'FactoryCallbacks.java').write_text(model.callbacks(),encoding='utf-8')
-        subprocess.run([str(args.swig.resolve()),'-c++','-java','-Werror','-package',PACKAGE,
-            '-I'+str(ROOT/'modules/rgn-java-bindings/src/main/cpp'),'-I'+str(stage),
-            '-outdir',str(stage),'-o',str(stage/'factory_wrap.cpp'),'tools/bindings/search.i'],cwd=ROOT,check=True,timeout=60)
-        expected={'factory_values.h','factory_methods.h','factory_maps.i','SearchAlgorithm.java',
-                  'FactoryValues.java','FactoryCallbacks.java','FactoryNative.java','FactoryJni.java','factory_wrap.cpp'}
-        actual = {path.name for path in stage.iterdir()}
-        if actual != expected:
-            raise RuntimeError('Unexpected factory output inventory: added=' + str(sorted(actual-expected))
-                               + ', missing=' + str(sorted(expected-actual)))
-        validate_exports((stage/'FactoryJni.java').read_text(encoding='utf-8'))
-        for path in list(stage.iterdir()):
-            if path.suffix=='.i':path.unlink();continue
-            data=path.read_bytes().replace(b'\r\n',b'\n')
-            if path.suffix=='.cpp':data=b'\n'.join(line.rstrip(b' \t') for line in data.splitlines()).rstrip()+b'\n'
-            if path.suffix in ('.h','.java'):data=frontend.format(data,cpp=path.suffix=='.h')
-            path.write_bytes(data)
-            package='rgn/navigation/search' if path.name=='SearchAlgorithm.java' else PACKAGE.replace('.','/')
-            folder=stage/('java/'+package if path.suffix=='.java' else 'cpp')
-            folder.mkdir(parents=True,exist_ok=True)
-            path.replace(folder/path.name)
-        publish(OUTPUT,stage,inputs(),dict(swig='4.5.1',swig_sha256=digest(args.swig),clang=frontend.version))
-        print('Generated actual static search binding from C++ contracts')
-    finally:
-        for path in sorted(stage.rglob('*'),key=lambda p:len(p.parts),reverse=True):
-            if path.is_file() and not path.is_symlink():path.unlink()
-            elif path.is_dir():path.rmdir()
-        stage.rmdir()
+        return {
+            'factory_values.h': model.codec(), 'factory_methods.h': model.methods(),
+            'factory_maps.i': model.maps(), 'SearchAlgorithm.java': template,
+            'FactoryValues.java': '// Generated from C++ projections; do not edit.\npackage '+PACKAGE+';\n'
+                'import java.util.Objects;\nimport rgn.support.Status;\nimport rgn.navigation.search.SearchAlgorithm.Snapshot;\n'
+                'public final class FactoryValues {private FactoryValues(){}\n'
+                +model.records((CPP+'RegistryReport',CPP+'DelegateBuild'))+'}\n',
+            'FactoryCallbacks.java': model.callbacks()
+        }
+    generate_bundle(frontend,args.swig,OUTPUT,inputs,'search','tools/bindings/search.i',PACKAGE,emit,
+                    {'factory_wrap.cpp','FactoryNative.java','FactoryJni.java'},
+                    lambda stage: validate_exports((stage/'FactoryJni.java').read_text(encoding='utf-8')))
+    print('Generated actual static search binding from C++ contracts')
 
 
 if __name__=='__main__':main()

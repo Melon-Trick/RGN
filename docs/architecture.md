@@ -10786,3 +10786,70 @@ Sources indépendantes : [Oracle JNI](https://docs.oracle.com/en/java/javase/25/
 [SWIG Java](https://www.swig.org/Doc4.5/Java.html). Les politiques de durée de vie
 restent explicites ; cette extraction ne livre pas une factory incrémentale.
 [Qualification du runtime partagé](build.md#binding-factory-storage).
+
+
+<a id="generated-incremental-factories"></a>
+## Factories incrémentales générées et sessions physiques JNI
+
+14 novembre 2026, T172/P46, U03/U04/U05/U07/U14/U25. Après les factories
+statiques, la même chaîne C++/Clang/SWIG adapte maintenant les vrais
+IncrementalSearchFactory et IncrementalSearchSession. La projection technique
+reste dans le backend JNI ; IncrementalAlgorithm conserve son package et ses
+opérations publiques. Son fichier manuel est remplacé par une sortie générée,
+sans doublon. Aucun solveur LPA*, D* Lite ou D* n'est recopié en Java.
+
+Le producteur incremental.py réutilise Projection, les lecteurs de valeurs et
+signatures, l'émetteur de codecs et le publisher borné communs. Les champs viennent
+des déclarations C++, les opérations et capacités sont classées explicitement ;
+une forme inconnue refuse la génération. Les règles scalaires/arguments JVM sont
+communes aux deux familles. Un uint64 identifiant conserve ses bits ; un compteur
+reste un long non négatif représentable, y compris en valeur de retour. Gradle
+et CMake vérifient les trois familles sans lancer de génération au build produit.
+Les dépendances CMake sont canonisées puis dédupliquées : une sortie search aussi
+entrée de incremental ne doit pas devenir deux entrées Ninja du même fichier.
+
+Les registres utilisent le même RegistryState, la même registration bornée et
+FactoryLifecycle.Storage<S>. Chaque session possède une lease typée, son graphe
+partagé, sa requête, son workspace et ses descendants sous quota. CallbackMemory,
+conversions de statut et retraite sont communs ; les mutations gardent leur
+protocole spécifique à l'incrémental. Une erreur de close reste contenue et
+observable dans les diagnostics Java et natifs, y compris lors d'un release
+explicite. La destruction ne lève pas après libération du peer.
+
+Un callback de mutation reçoit les données candidates et le grant explicite du
+nouvel épisode. Le batch partagé n'est ni recopié en entier ni remplacé par une
+liste Java. Un refus avant adoption conserve l'état précédent ; après adoption
+ou retrait irréversible d'un descendant, le parent ne peut prétendre avoir fait
+rollback. Une contradiction ou exception conduit alors à un épisode adopté mais
+terminal en erreur, sans publication de route. Les descendants restés sur
+l'ancien épisode sont retirés pendant que les deux grants sont encore vivants.
+Une mutation ne donne aucun step de solveur ; advance porte une tranche distincte
+du crédit de travail, sans allocation proportionnelle à sa valeur.
+
+update, reanchor et refresh restent distincts ; movingStart/refresh absents
+requièrent un restart avant l'upcall hôte. Le rapport d'une mutation distingue
+l'adoption de l'état du solveur : NavigationSession peut être PLANNING juste après
+l'adoption ; advance observe ensuite son état terminal et refuse sa publication.
+Les consumers physiques et le propriétaire d'exécution existants restent seuls
+responsables de la préparation et de l'autorité.
+
+Alternatives écartées : recopier un générateur/lifecycle complet par famille,
+réutiliser les handles C25 comme peers JNI, faire un rollback fictif d'état hôte,
+ou remplacer les opérations par JSON. Le futur backend Rust peut repartir des
+contrats/lecteurs natifs, pas des références JVM ni de la projection JNI. Cette
+qualification ne livre pas ce futur backend et n'achève pas le basculement public.
+
+Sources indépendantes confrontées : [Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+pour références, exceptions et confinement ; [SWIG Java](https://www.swig.org/Doc4.5/Java.html)
+pour typemaps/génération et limites des directors ; [ISO PMR](https://eel.is/c++draft/mem.res)
+pour propriété et durée de vie des ressources. Les contrats algorithmiques restent
+ceux de la [famille incrémentale native](kernel.md#incremental-family). Les sources
+motivent les mécanismes, pas une preuve de correction du code RGN.
+
+Limites : contrat de protocole vérifié, optimalité/complétude d'un solveur hôte
+non prouvées ; callbacks sur thread Java propriétaire, pas workers C++ arbitraires.
+Les quotas logiques excluent les objets VM et métadonnées d'allocateurs standard.
+Les rapports empruntés des delegates n'ont ni page de sortie ni wire/owner de
+transport indépendant : ces champs sont explicitement non applicables, zéro.
+Queries brutes, façades/DSL publics et retrait du transport C/FFM restent ouverts.
+[Qualification et commandes ciblées](build.md#generated-incremental-factories).

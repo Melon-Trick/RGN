@@ -38,6 +38,7 @@ enum class OperationStatus {
     allocationFailure,
     callbackFailure,
     unsupported,
+    missingData,
     stale,
     cancelled,
     numericRange

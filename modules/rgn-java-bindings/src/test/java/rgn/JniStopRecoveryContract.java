@@ -55,14 +55,15 @@ public final class JniStopRecoveryContract {
             .model()
             .orElseThrow();
     }
-    private static final class Stopped implements AutoCloseable {
+    static final class Stopped implements AutoCloseable {
         final JniSessionContract.Fixture fixture;
         final NativeSession session;
         final ExecutionDriver driver;
         final NativeStop proof;
         final Observation observed;
-        Stopped(String strategy) {
-            fixture = new JniSessionContract.Fixture(strategy);
+        Stopped(String strategy) { this(strategy, null); }
+        Stopped(String strategy, NativeRegistries registries) {
+            fixture = new JniSessionContract.Fixture(strategy, registries);
             session = fixture.open();
             JniExecutionContract.ready(session);
             JniExecutionContract.admit(session);

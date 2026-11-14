@@ -1,3 +1,28 @@
+<!-- Scope qualifie T172 P46 : factories incrementales generees et consommateurs -->
+Nouveau JniIncrementalFactoriesContract, cinq categories composition/ownership/
+resources/failures/mutations, Windows puis Linux JDK25/-Xcheck:jni, vrai rgn_java.
+Delegation vers LPA*/D* Lite/D* natifs, graphes physiques, changements partages,
+update/reanchor/refresh apres arret confirme, refus avant adoption et erreur
+irreversible apres adoption ; scopes/workspaces, fermeture apres premiere erreur.
+Reutiliser Fixture Session et Stopped, pas de solveur Java ni nouveau runner moteur.
+Regressions directes : JniSearchFactoriesContract cinq categories et
+JniSessionContract cinq categories par OS ; comparer sources changes inchangees.
+Apres generation des trois familles : javac -cp/-d sur main/{OS} pour les seules
+sources Java changees et cinq sorties Java incrementales ; javac -h uniquement
+sur IncrementalJni.java pour son nouveau header. Les autres declarations native
+ne changent pas, donc ne pas reemettre tous leurs headers. Verifier Gradle avec
+verifyGeneratedChanges/verifyGeneratedSearch/verifyGeneratedIncremental --offline.
+Puis cmake --build native/{OS} --target rgn_java --parallel 2 seulement. Liaison
+terminee avant JVM distincte par categorie. Compiler les tests modifies avec
+javac -cp/-d sur bindingContract reutilise ; pas de SDK, package, buildNative ou
+executable kernel/Studio.
+Outils : producteurs/derive des familles incrementale et statique, regression
+changes ; verifier les trois manifestes Gradle/CMake, ABI et sorties possedees.
+Formatter C++ epingle, naming avec bases configurees et TU modifies seulement,
+Java tokens/imports/idempotence. Aucun lot entier suppose qualifie avant resultats.
+30/30 categories distinctes passent Windows/Linux, plus gardes producteurs,
+compatibilite, format et naming cible ; docs/build.md#generated-incremental-factories.
+
 <!-- Scope qualifie T172 P46 : storage de factories commun, raccord incremental -->
 Refactor runtime FactoryLifecycle.Storage<S extends AutoCloseable> utilise par
 la vraie query statique, pas de nouveau protocole d'owner ou factory factice.

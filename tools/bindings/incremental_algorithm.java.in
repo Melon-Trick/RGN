@@ -5,21 +5,12 @@ import java.util.Objects;
 import rgn.support.Revision;
 import rgn.support.Status;
 
-/** Extension of the native incremental registry, not a second solver runtime. */
+/** Extension of the native incremental registry, not a second solver runtime.
+ * Native accounting owns work/bytes/source calls. Snapshot ownSteps,
+ * ownExpansions and ownPendingChangedStates exclude delegated descendants. */
 @FunctionalInterface
 public interface IncrementalAlgorithm {
-    record Capabilities(boolean movingStart, boolean refresh) {}
-    record Input(Revision graph, IncrementalQuery.Request request, IncrementalQuery.Limits limits) {}
-    /** Native accounting owns work/bytes; these counters exclude delegated children. */
-    record Snapshot(SearchAlgorithm.Snapshot search, long ownSteps, long ownExpansions, long ownPendingChangedStates) {
-        public Snapshot { Objects.requireNonNull(search); }
-    }
-    enum Operation { UPDATE, REANCHOR, REFRESH }
-    record Change(Operation operation, Revision graph, IncrementalQuery.Request request, long changedStates) {}
-    /** Refusal promises unchanged opaque host state. Native child adoption cannot be undone. */
-    record Mutation(IncrementalQuery.Disposition disposition, SearchQuery.Phase problem, Snapshot snapshot) {
-        public Mutation { Objects.requireNonNull(disposition); Objects.requireNonNull(problem); Objects.requireNonNull(snapshot); }
-    }
+    @VALUES@
     interface Context extends SearchAlgorithm.Workspace {
         RevisableSearchGraph.Presence presence(long state);
         RevisableSearchGraph.Bound estimate(long from, long to);
@@ -43,15 +34,7 @@ public interface IncrementalAlgorithm {
         /** Explicit release during an allowed callback; no independent close/free. */
         Status release(Context context);
     }
-    interface State extends AutoCloseable {
-        Snapshot report();
-        Snapshot advance(Context context, long maximumSteps);
-        Mutation mutate(Context context, Change change);
-        Status copy(Context context, SearchAlgorithm.PathSink sink);
-        Status cancel();
-        /** Called once, also for a returned partial state whose report throws. */
-        @Override void close();
-    }
+    @STATE@
     /** Return a distinct state per session and honor the declared algorithm/source
      * guarantees. The native bridge validates protocol/resources, not optimality
      * of arbitrary host code. Context is borrowed until this call returns. */

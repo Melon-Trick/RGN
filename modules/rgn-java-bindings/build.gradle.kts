@@ -40,6 +40,7 @@ val platform = when {
 // C++ inputs. Normal consumers need no Clang/SWIG installation or source download.
 val generatedChanges = layout.projectDirectory.dir("src/generated/changes")
 val generatedSearch = layout.projectDirectory.dir("src/generated/search")
+val generatedIncremental = layout.projectDirectory.dir("src/generated/incremental")
 val bindingPython = providers.gradleProperty("rgn.python").orElse(if (windows) "python" else "python3")
 val verifyGeneratedChanges = tasks.register<Exec>("verifyGeneratedChanges") {
     workingDir(rootProject.projectDir)
@@ -49,40 +50,30 @@ val verifyGeneratedSearch = tasks.register<Exec>("verifyGeneratedSearch") {
     workingDir(rootProject.projectDir)
     commandLine(bindingPython.get(), "-B", "tools/bindings/search.py", "--verify")
 }
-tasks.register<Exec>("generateSearchBindings") {
+val verifyGeneratedIncremental = tasks.register<Exec>("verifyGeneratedIncremental") {
     workingDir(rootProject.projectDir)
-    doFirst {
-        val swig = providers.gradleProperty("rgn.swig").orNull
-            ?: throw GradleException("Set -Prgn.swig=<local SWIG4.5.1 executable>")
-        val wsl = providers.gradleProperty("rgn.bindingClangWsl").orElse("false").get().toBoolean()
-        val frontendJava = providers.gradleProperty("rgn.bindingClangJavaHome").orNull
-            ?: if (wsl) throw GradleException("Set -Prgn.bindingClangJavaHome=<JDK path inside WSL>")
-               else javaToolchains.compilerFor(java.toolchain).get().metadata.installationPath.asFile.absolutePath
-        val arguments = mutableListOf(bindingPython.get(), "-B", "tools/bindings/search.py",
-            "--swig", swig, "--clang", providers.gradleProperty("rgn.bindingClang").orElse("clang++-22").get(),
-            "--clang-java-home", frontendJava)
-        if (wsl) arguments.add("--wsl")
-        commandLine(arguments)
-    }
+    commandLine(bindingPython.get(), "-B", "tools/bindings/incremental.py", "--verify")
 }
-tasks.register<Exec>("generateChangesBindings") {
-    workingDir(rootProject.projectDir)
-    doFirst {
-        val swig = providers.gradleProperty("rgn.swig").orNull
-            ?: throw GradleException("Set -Prgn.swig=<local SWIG4.5.1 executable>")
-        val wsl = providers.gradleProperty("rgn.bindingClangWsl").orElse("false").get().toBoolean()
-        val frontendJava = providers.gradleProperty("rgn.bindingClangJavaHome").orNull
-            ?: if (wsl) throw GradleException("Set -Prgn.bindingClangJavaHome=<JDK path inside WSL>")
-               else javaToolchains.compilerFor(java.toolchain).get().metadata.installationPath.asFile.absolutePath
-        val arguments = mutableListOf(bindingPython.get(), "-B", "tools/bindings/changes.py",
-            "--swig", swig, "--clang", providers.gradleProperty("rgn.bindingClang").orElse("clang++-22").get(),
-            "--clang-java-home", frontendJava)
-        if (wsl) arguments.add("--wsl")
-        commandLine(arguments)
+for ((label, family) in listOf("Search" to "search", "Changes" to "changes", "Incremental" to "incremental")) {
+    tasks.register<Exec>("generate${label}Bindings") {
+        workingDir(rootProject.projectDir)
+        doFirst {
+            val swig = providers.gradleProperty("rgn.swig").orNull
+                ?: throw GradleException("Set -Prgn.swig=<local SWIG4.5.1 executable>")
+            val wsl = providers.gradleProperty("rgn.bindingClangWsl").orElse("false").get().toBoolean()
+            val frontendJava = providers.gradleProperty("rgn.bindingClangJavaHome").orNull
+                ?: if (wsl) throw GradleException("Set -Prgn.bindingClangJavaHome=<JDK path inside WSL>")
+                   else javaToolchains.compilerFor(java.toolchain).get().metadata.installationPath.asFile.absolutePath
+            val arguments = mutableListOf(bindingPython.get(), "-B", "tools/bindings/$family.py",
+                "--swig", swig, "--clang", providers.gradleProperty("rgn.bindingClang").orElse("clang++-22").get(),
+                "--clang-java-home", frontendJava)
+            if (wsl) arguments.add("--wsl")
+            commandLine(arguments)
+        }
     }
 }
 tasks.named("compileJava") {
-    dependsOn(verifyGeneratedChanges, verifyGeneratedSearch)
+    dependsOn(verifyGeneratedChanges, verifyGeneratedSearch, verifyGeneratedIncremental)
     doLast {
         // Exact retired javac output from the removed handwritten JNI class.
         // No recursive deletion or removal of any other header inventory.
@@ -787,11 +778,12 @@ val testJextractArguments = tasks.register("testJextractArguments") {
 sourceSets.main {
     java.srcDir(generatedChanges.dir("java"))
     java.srcDir(generatedSearch.dir("java"))
+    java.srcDir(generatedIncremental.dir("java"))
     java.srcDir(generateFfm)
     java.srcDir(generateNativeCompatibility)
     java.destinationDirectory.set(layout.buildDirectory.dir("classes/java/main/$platform"))
 }
-val contractSources = listOf("rgn/JniSearchFactoriesContract.java", "rgn/JniChangesContract.java", "rgn/JniCoordinatedContract.java", "rgn/JniPopulationContract.java", "rgn/JniSteeringExecutionContract.java", "rgn/JniStaticExecutionContract.java", "rgn/JniFollowingContract.java", "rgn/JniSteeringContract.java", "rgn/JniSmoothingContract.java", "rgn/JniStopRecoveryContract.java", "rgn/JniExecutionContract.java", "rgn/JniSessionContract.java", "rgn/JniMovementSourceContract.java", "rgn/JniExternalVolumeContract.java", "rgn/JniCompositionContract.java", "rgn/JniGroundContract.java", "rgn/JniContextContract.java", "rgn/JniVolumeContract.java", "rgn/JniProfileContract.java", "rgn/JniChoiceContract.java", "rgn/JniSelectionContract.java", "rgn/JniCompatibilityContract.java", "rgn/JniCatalogueContract.java", "rgn/JniModelOwnersContract.java", "rgn/JniValueIsolationContract.java") + listOf("rgn/PreparedMovementContract.java", "rgn/GenericPreparationContract.java", "rgn/EngagementContract.java", "rgn/TrajectoryContract.java", "rgn/GeometryValuesContract.java", "rgn/PlanarControlsContract.java", "rgn/GroundContract.java", "rgn/GroundParityContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
+val contractSources = listOf("rgn/JniIncrementalFactoriesContract.java", "rgn/JniSearchFactoriesContract.java", "rgn/JniChangesContract.java", "rgn/JniCoordinatedContract.java", "rgn/JniPopulationContract.java", "rgn/JniSteeringExecutionContract.java", "rgn/JniStaticExecutionContract.java", "rgn/JniFollowingContract.java", "rgn/JniSteeringContract.java", "rgn/JniSmoothingContract.java", "rgn/JniStopRecoveryContract.java", "rgn/JniExecutionContract.java", "rgn/JniSessionContract.java", "rgn/JniMovementSourceContract.java", "rgn/JniExternalVolumeContract.java", "rgn/JniCompositionContract.java", "rgn/JniGroundContract.java", "rgn/JniContextContract.java", "rgn/JniVolumeContract.java", "rgn/JniProfileContract.java", "rgn/JniChoiceContract.java", "rgn/JniSelectionContract.java", "rgn/JniCompatibilityContract.java", "rgn/JniCatalogueContract.java", "rgn/JniModelOwnersContract.java", "rgn/JniValueIsolationContract.java") + listOf("rgn/PreparedMovementContract.java", "rgn/GenericPreparationContract.java", "rgn/EngagementContract.java", "rgn/TrajectoryContract.java", "rgn/GeometryValuesContract.java", "rgn/PlanarControlsContract.java", "rgn/GroundContract.java", "rgn/GroundParityContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
     "rgn/MovementCatalogueFfmContract.java",
     "rgn/VolumeProviderContract.java", "rgn/GroundImportContract.java", "rgn/SharedGeometryContract.java", "rgn/GeometryResourceContract.java", "rgn/MovementSourceFfmContract.java",
     "rgn/MovementSourceContract.java",
@@ -979,6 +971,11 @@ for (category in listOf("composition", "contracts", "ownership", "resources", "c
 for (category in listOf("composition", "contracts", "ownership", "resources", "consumers")) {
     bindingTest("testJniExecution${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.JniExecutionContract", category = category)
+}
+
+for (category in listOf("composition", "ownership", "resources", "failures", "mutations")) {
+    bindingTest("testJniIncrementalFactories${category.replaceFirstChar { it.uppercase() }}Java",
+        "rgn.JniIncrementalFactoriesContract", category = category)
 }
 
 for (category in listOf("composition", "ownership", "resources", "failures", "delegation")) {

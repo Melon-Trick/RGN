@@ -1,0 +1,45 @@
+{
+  "inputs": {
+    "tools/bindings/incremental.py": "2b54f6db62ad81a042fc77593c8d9d6d6f59502b4b19f5179c471366bc550091",
+    "tools/bindings/search.py": "982282c789db4d39aa7f73392eef88f00b2345a23c9864cbe9941ff552dd674e",
+    "tools/bindings/common.py": "b05aa258c956178cfa9c8374d20a5eda7734c72f79491476ec12b887ed8b66d9",
+    "tools/bindings/cpp_values.py": "f4c100d37dcb0af5d721105356d4a04ee25fd2898a1091d8308f402e42ef1f8f",
+    "tools/bindings/cpp_callables.py": "e5606ec841b6c3878eb8070f6fab381df146697b7ce5a751dc11cdec5c12b332",
+    "tools/bindings/jni_values.py": "e70787984359bc60d079af43e3575fc8a60303f94e49271b6eba0d3148d6d53f",
+    "tools/bindings/jni_arguments.i": "be0b57a495a946b0037b4c966f0c23e7d52420bee91196591b2f4a307090ac2d",
+    "tools/bindings/incremental.i": "d7a94048f6d9f7e34d963fdf5c14280e9c99d4298de5498a34d66c9504218aaa",
+    "tools/bindings/incremental_algorithm.java.in": "4cb0ec2e160be34e45e2ab25a466b8c26de7ff6bb6e42e282e64c9888705f0b5",
+    "modules/rgn-java-bindings/src/main/cpp/jni/navigation/search/incremental/factory.h": "701dd4a5224c31be83c493af29b049b12be8f5e94ed46c3c0f938f02b4f467cd",
+    "modules/rgn-java-bindings/src/main/cpp/jni/navigation/search/factory.h": "7111fe4a56efad11f81096b5d2144af6ea7595134de3085fc212f452b5c6aecb",
+    "modules/rgn-java-bindings/src/main/cpp/jni/support/generated_values.h": "2332097424cebf4154ecb4e78e3b3cec136ca6b769a1806a96a4ba0f9c6e90b2",
+    ".clang-format": "78508518e1127f0b30be45692f202fae1da5f71cfbeceb091e1f9a4e7f042733",
+    ".clang-format-version": "b142d5574981f749fa36d1c345f626c01fcebc09cf188a34c33306c5b1119f76",
+    "modules/rgn-kernel/include/rgn/planning/search.h": "247f600955f22bda602538cf0012bc2648ce0f224d45d58b00ad080cdb5ccb38",
+    "modules/rgn-kernel/include/rgn/planning/search_graph.h": "5848e32522f499e2694e36c9f246c2d5b56c47e6896ca32d5f1d2d7b82f7aafe",
+    "modules/rgn-kernel/include/rgn/planning/incremental_search.h": "45b2f9e8022f80d50783794a37aadbbf479dd38c2f07d146ed8f2c9ad9fecbba",
+    "modules/rgn-kernel/include/rgn/support/source_revision.h": "09e8cba6209b9a17b7368eba8aa064e2f86cc8e36834ea457154ebba22505e26",
+    "modules/rgn-java-bindings/src/main/java/rgn/support/Revision.java": "7b628801ad4d7f0ae995786d60f6816eb8b8ff864ee7eb35fcf6ad1ccc73ebbe",
+    "modules/rgn-java-bindings/src/main/java/rgn/support/Status.java": "5d290a12a6c89d9405830768e417afd64bcc66192ef89d360d72614f9f622233",
+    "modules/rgn-java-bindings/src/main/java/rgn/navigation/search/SearchQuery.java": "8950feb9c968af3dabcf75ac28e16db6c6fb4054e90600af40dbcbf0340684f0",
+    "modules/rgn-java-bindings/src/main/java/rgn/navigation/search/SearchSpace.java": "a16d88b0454addf02855490b791d04da386127f49c1325148decd0d82efed052",
+    "modules/rgn-java-bindings/src/main/java/rgn/navigation/search/IncrementalQuery.java": "8e5dccee220f0836009f3f8fdfca10a81596d67d104573a90d763812927e9c76",
+    "modules/rgn-java-bindings/src/main/java/rgn/navigation/search/RevisableSearchGraph.java": "71c47148d006c5c616a8ad3308bd6054524bc0d93d3d2c5be371bec1e8052fee",
+    "modules/rgn-java-bindings/src/generated/search/java/rgn/navigation/search/SearchAlgorithm.java": "8dab624c7e5d47178fcd010696d58ff696e12264ce7b308ab8c3a4651d97799b",
+    "modules/rgn-java-bindings/src/generated/search/java/rgn/internal/jni/navigation/search/FactoryValues.java": "add65182b65da0f8d9656d1aa7a1a1a77a4f88c793eeaa6e73f6a0671d5d7b4e"
+  },
+  "tools": {
+    "swig": "4.5.1",
+    "swig_sha256": "3093b5894dac211a703346bbe0b763f7122c8c2e43f946881fd4c3a9c5b72cf1",
+    "clang": "Ubuntu clang version 22.1.8 (++20260714014902+ca7933e47d3a-1~exp1~20260714135019.80)"
+  },
+  "outputs": {
+    "cpp/incremental_methods.h": "3914b90989e357829d1031ee24b3bd8d4bf418db77fa982e4e7ec90684215e84",
+    "cpp/incremental_values.h": "d60e6b064594c54bc4ad6a51c77335e882016831c04d201545add7c939e46d34",
+    "cpp/incremental_wrap.cpp": "cb5fedf2871def0541c744062460c651bfabb8adc076bac7168d439370ce4eba",
+    "java/rgn/internal/jni/navigation/search/IncrementalCallbacks.java": "1cbb1c0daa8ee8a9baaddcdafc7e8e483fa063091fd3d3ae381eb16d6a7dcda9",
+    "java/rgn/internal/jni/navigation/search/IncrementalJni.java": "8d6a3b114028133ea5fecb2cbf0e3787f5fb9f2a5b6181cb8ecd2675d7830fe1",
+    "java/rgn/internal/jni/navigation/search/IncrementalNative.java": "804abe661aaf08aefb14b8760d876778c682f7359a8d5129bd2a2fcff53765da",
+    "java/rgn/internal/jni/navigation/search/IncrementalValues.java": "2da51b174845c5b35182017764952b2f43254541b0532e54da529b8266f90b59",
+    "java/rgn/navigation/search/IncrementalAlgorithm.java": "d104a08f4c26f9cd50a2f5da58a5f498549051149d22bfb99b396a4936180702"
+  }
+}

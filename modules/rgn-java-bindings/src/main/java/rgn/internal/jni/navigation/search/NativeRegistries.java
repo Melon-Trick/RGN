@@ -5,11 +5,12 @@ import java.util.Objects;
 import java.util.Optional;
 import rgn.internal.jni.support.NativeOwner;
 import rgn.navigation.search.SearchAlgorithm;
+import rgn.navigation.search.IncrementalAlgorithm;
 import rgn.navigation.search.SearchRegistry;
 import rgn.support.Status;
 
 /** Actual C++ registries: integrated, or confined mutable static extensions.
- * Custom incremental factories and public facade migration remain open.
+ * Public facade migration remains open.
  * Builtin map/string and shared_ptr allocations are separate from the peer/control counts. */
 public final class NativeRegistries extends NativeOwner {
     public record Build(Status status, long handleBytes, long registryControlBytes,
@@ -45,6 +46,18 @@ public final class NativeRegistries extends NativeOwner {
         long handle = enter();
         try {
             return FactoryNative.add(handle, key, algorithm);
+        } finally {
+            leave();
+        }
+    }
+    public FactoryValues.Report addIncremental(String key, IncrementalAlgorithm algorithm,
+                                               IncrementalAlgorithm.Capabilities capabilities) {
+        Objects.requireNonNull(key);
+        Objects.requireNonNull(algorithm);
+        Objects.requireNonNull(capabilities);
+        long handle = enter();
+        try {
+            return IncrementalNative.add(handle, key, algorithm, capabilities);
         } finally {
             leave();
         }

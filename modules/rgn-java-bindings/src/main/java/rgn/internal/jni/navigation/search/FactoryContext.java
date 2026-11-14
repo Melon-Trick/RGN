@@ -14,9 +14,26 @@ class FactoryContext implements SearchAlgorithm.Workspace, AutoCloseable {
     // The creating lease exists before C++ can retain create()'s result. Carry
     // it through synchronous consumers too; no additional native global root.
     record ConsumerTarget(SearchAlgorithm.Consumer consumer, FactoryLifecycle.Storage<?> lease) {}
+    interface Access {
+        long workspace(long token, long bytes, long alignment);
+        Status failure(long token);
+        boolean offer(long token, SearchQuery.Step step);
+    }
+    private static final Access STATIC = new Access() {
+        public long workspace(long token, long bytes, long alignment) {
+            return FactoryNative.workspace(token, bytes, alignment);
+        }
+        public Status failure(long token) { return FactoryNative.failure(token); }
+        public boolean offer(long token, SearchQuery.Step step) {
+            return FactoryNative.offer(token, step);
+        }
+    };
     final FactoryLifecycle.Storage<?> lease;
+    private final Access access;
     private final NativeQueryContext scope;
-    FactoryContext(FactoryLifecycle.Storage<?> lease, long token) {
+    FactoryContext(FactoryLifecycle.Storage<?> lease, long token) { this(lease, token, STATIC); }
+    FactoryContext(FactoryLifecycle.Storage<?> lease, long token, Access access) {
+        this.access = access;
         this.lease = lease;
         scope = NativeQueryContext.open(token);
     }
@@ -34,7 +51,7 @@ class FactoryContext implements SearchAlgorithm.Workspace, AutoCloseable {
         try {
             return scope.allocate(bytes, alignment);
         } catch (NativeQueryContext.ResourceRefusal error) {
-            var status = FactoryNative.failure(token());
+            var status = access.failure(token());
             if (status == Status.READY)
                 throw error;
             throw new SearchQuery.SearchException(status);
@@ -45,9 +62,9 @@ class FactoryContext implements SearchAlgorithm.Workspace, AutoCloseable {
         long token = token();
         if (bytes <= 0 || alignment <= 0 || (alignment & (alignment - 1)) != 0)
             throw new IllegalArgumentException("Invalid search workspace size/alignment");
-        long address = FactoryNative.workspace(token, bytes, alignment);
+        long address = access.workspace(token, bytes, alignment);
         if (address == 0) {
-            var status = FactoryNative.failure(token);
+            var status = access.failure(token);
             if (status == Status.READY)
                 throw new IllegalStateException("Missing native workspace");
             throw new SearchQuery.SearchException(status);
@@ -144,7 +161,7 @@ class FactoryContext implements SearchAlgorithm.Workspace, AutoCloseable {
         }
         @Override
         public boolean offer(SearchQuery.Step step) {
-            return FactoryNative.offer(context.token(), Objects.requireNonNull(step));
+            return context.access.offer(context.token(), Objects.requireNonNull(step));
         }
     }
 }

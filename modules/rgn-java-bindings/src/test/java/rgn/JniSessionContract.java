@@ -142,9 +142,11 @@ public final class JniSessionContract {
         final NativeAgentRequest request;
         final World live = new World(), snapshot = new World();
         NativeSession session;
-        Fixture(String strategy) {
+        Fixture(String strategy) { this(strategy, null); }
+        Fixture(String strategy, NativeRegistries registries) {
             host = new Host();
-            context = JniMovementSourceContract.context(host);
+            context = registries == null ? JniMovementSourceContract.context(host)
+                                         : JniMovementSourceContract.context(host, registries);
             profile = JniMovementSourceContract.repairProfile(strategy);
             request = context.agent(BODY, BYTES)
                           .request()
@@ -155,6 +157,7 @@ public final class JniSessionContract {
                           .from(JniMovementSourceContract.state(0))
                           .goal(JniMovementSourceContract.state(2));
         }
+        NativeSession.Build build() { return request.openSession(REVISIONS, LIMITS); }
         NativeSession open() { return open(LIMITS); }
         NativeSession open(NativeSession.Limits limits) {
             var result = request.openSession(REVISIONS, limits);

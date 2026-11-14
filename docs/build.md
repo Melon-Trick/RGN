@@ -17871,3 +17871,87 @@ massif, package, SDK, exécutable de test kernel ou sortie archivée supplément
 Java format/tokens/imports/idempotence passent ; aucun C++ possédé modifié et
 header généré formaté par le producteur épinglé. Les fichiers Python changés
 passent le parsing AST. Le raccord incrémental continue ; P46 et 17/22 ouverts.
+
+
+<a id="generated-incremental-factories"></a>
+## Factories incrémentales générées : qualification ciblée
+
+14 novembre 2026, T172/P46. [Contrat, alternatives, sources et limites](architecture.md#generated-incremental-factories).
+**30/30 catégories distinctes passent**, 15 Windows et 15 Linux, JDK25/-Xcheck:jni :
+
+- JniIncrementalFactoriesContract : composition, ownership, resources, failures,
+  mutations. Factories custom déléguant aux vrais LPA*/D* Lite/D*, parcours
+  physiques de trois états/coût 6, source réelle et IDs uint64 conservés ; création
+  et report atomiques, captures après fermeture des façades, thread virtuel et
+  refus de thread étranger ; workspace/scratch/consommateurs expirants, crédits
+  partagés, caps de slots/bytes/délégation et tranche Long.MAX_VALUE sans allocation
+  proportionnelle. Erreurs create/report/advance/copy et fermeture secondaire,
+  null State/report avec première cause conservée et cleanup une fois.
+- Mutations dans cette même famille : fermeture puis réouverture du graphe,
+  reanchor natif, refresh après vrai arrêt et preuve physique ; batch partagé
+  conservé après fermeture de sa façade d'origine ; refus avant adoption,
+  contradiction/exception après adoption, index de changement hors borne ignoré
+  par l'hôte et close d'enfant défaillant. Aucun ancien chemin publié en erreur.
+  movingStart/refresh non fournis refusent avant callback, sans revival de route.
+- Régressions directes : JniSearchFactoriesContract et JniSessionContract,
+  cinq catégories chacune par OS. Le rapport de mutation distingue adoption,
+  problème du solveur et phase du consumer ; advance observe l'épisode terminal.
+
+Après les ajouts null/capacités, seules failures/mutations sont rejouées sur
+chaque OS ; elles passent. Aucun résultat doublé n'augmente le total de catégories.
+Le garde JniCompatibilityContract accepte le produit courant et refuse l'ancienne
+révision JNI avant C ABI sur les deux OS. JNI3/C25 conservés : méthodes internes
+ajoutées et type public IncrementalAlgorithm conservé, sans nouveau format binaire.
+
+Le producteur test_incremental_generation.py passe les rôles réels factory/session,
+les valeurs externes, la propagation d'un champ ajouté au record/codec/fallback,
+le refus d'un borrow/opération/capacité non classés et les gardes du publisher
+borné. test_search_generation.py et test_changes_generation.py passent en
+régression. Les quatre sources changes restent strictement identiques à Git,
+**33 782 octets**. Search conserve sept SHA256 de sources sur huit ; seul son codec
+ajoute MISSING_DATA. Ses huit sources font **82 693 octets**. Incremental publie
+**huit sources, 111 530 octets**. Ces tailles ne mesurent pas la mémoire runtime.
+
+Commandes de génération explicite et gardes, avec outils locaux épinglés :
+
+```text
+python -B tools/bindings/incremental.py --swig build/tools/swig/4.5.1/swig.exe --wsl --clang-java-home /usr/lib/jvm/java-25-openjdk-amd64
+python -B tools/bindings/incremental.py --verify
+python -B tools/bindings/test_incremental_generation.py --wsl --clang-java-home /usr/lib/jvm/java-25-openjdk-amd64
+python -B tools/bindings/test_search_generation.py --wsl --clang-java-home /usr/lib/jvm/java-25-openjdk-amd64
+python -B tools/bindings/test_changes_generation.py --wsl --clang-java-home /usr/lib/jvm/java-25-openjdk-amd64
+gradlew.bat :rgn-java-bindings:verifyGeneratedChanges :rgn-java-bindings:verifyGeneratedSearch :rgn-java-bindings:verifyGeneratedIncremental --offline --console=plain
+wsl --exec env JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64 ./gradlew :rgn-java-bindings:verifyGeneratedChanges :rgn-java-bindings:verifyGeneratedSearch :rgn-java-bindings:verifyGeneratedIncremental --offline --console=plain
+cmake --build build/gradle/products/rgn-java-bindings/native/Windows --target rgn_java --parallel 2
+wsl --exec cmake --build build/gradle/products/rgn-java-bindings/native/Linux --target rgn_java --parallel 2
+```
+
+Les verifiers Gradle et CMake passent sur les deux OS. Java est compilé par
+javac -cp/-d dans classes/java/main/{OS} : FactoryContext, NativeRegistries,
+IncrementalContext, IncrementalLifecycle et les cinq sources Java incremental
+générées. Seul IncrementalJni.java passe par javac -h ; les autres signatures
+native ne changent pas. Trois tests modifiés compilés dans bindingContract/{OS}.
+Après liaison terminée, une JVM par catégorie utilise main + bindingContract :
+
+```text
+java --enable-native-access=ALL-UNNAMED -Xcheck:jni -cp <main><separateur><bindingContract> rgn.JniIncrementalFactoriesContract <bibliotheque> <categorie>
+```
+
+JniSearchFactoriesContract, JniSessionContract et JniCompatibilityContract utilisent
+ces mêmes classes/bibliothèques. Aucun SDK, buildNative, nouvel exécutable kernel,
+Studio ou campagne globale. Après formatter, seule context.cpp est recompilée
+et la bibliothèque reliée sur chaque OS ; aucun changement de tokens.
+
+clang-format22.1.8 write/check : **703 fichiers possédés**, zéro restant à formater.
+clang-tidy22/tools/check_cpp_naming.py avec sept commandes de la base Linux :
+zéro diagnostic, **12 fichiers C++ modifiés parsés**, aucun modifié non parsé.
+29 fichiers couverts et 674 hors scope ; pas d'audit des branches Windows ou de
+l'ensemble du dépôt. Java : sept sources manuelles modifiées formatées avec
+contrôle des tokens/imports/idempotence ; sorties générées formatées par le
+producteur. Python modifié parsé. Stages producteurs et base de nommage temporaire
+retirés après contrôle de leur emplacement ; objets, bibliothèques, classes et
+outils réutilisés. Aucun rapport brut/SDK supplémentaire conservé.
+
+Les suites restent ciblées. Factories incrémentales internes qualifiées ; queries
+brutes, migration des façades/DSL publics et retrait C/FFM requis. P46 et le
+backlog global **17/22** restent ouverts.

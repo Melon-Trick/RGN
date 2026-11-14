@@ -73,8 +73,10 @@ NativeChanges, passe 30/30 catégories ciblées Windows/Linux et les contrôles 
 compatibilité **JNI3/C25**. Collections bornées et snapshots natifs partagés y
 sont raccordés. La [famille des factories statiques](docs/build.md#generated-search-factories)
 réutilise les conversions communes et passe 30/30 catégories ciblées Windows/Linux
-avec ses régressions directes. Les factories incrémentales et le basculement
-public restent ouverts. Les chemins C/FFM encore consommés coexistent dans la
+avec ses régressions directes. Les [factories incrémentales générées](docs/build.md#generated-incremental-factories)
+raccordent maintenant les vraies mutations aux sessions physiques ; 30/30 catégories
+ciblées passent sur les deux OS avec leurs régressions directes. Queries brutes
+et basculement public restent ouverts. Les chemins C/FFM encore consommés coexistent dans la
 même bibliothèque ; cette refonte ne constitue pas encore un SDK JNI complet.
 La cible est une API de builders C++ haut niveau : l'hôte décrit corps,
 mouvements et monde 2D/2,5D/3D ; RGN compose recherche, smoothing, steering,

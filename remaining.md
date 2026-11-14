@@ -49,8 +49,10 @@ est également éprouvée. La [première famille générée du produit](docs/bui
 remplace maintenant NativeChanges sous JNI3/C25, avec collections bornées et vrais
 consumers natifs. La [famille des factories statiques](docs/build.md#generated-search-factories)
 réutilise les conversions communes et passe 30/30 catégories ciblées Windows/Linux
-avec ses régressions directes. Les factories incrémentales et la migration publique
-restent ouvertes.
+avec ses régressions directes. Les [factories incrémentales générées](docs/build.md#generated-incremental-factories)
+raccordent maintenant les vraies mutations aux sessions physiques ; 30/30 catégories
+ciblées passent sur les deux OS avec leurs régressions directes. Queries brutes
+et basculement public restent ouverts.
 La parité complète et le retrait
 FFM/C restent requis ; aucun point global clos par cette étude.
 

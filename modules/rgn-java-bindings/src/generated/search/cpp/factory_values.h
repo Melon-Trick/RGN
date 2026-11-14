@@ -628,6 +628,8 @@ struct Codec<rgn_java::jni::navigation::factory::OperationStatus> {
             return rgn_java::jni::navigation::factory::OperationStatus::callbackFailure;
         if (enumMatches(env, value, "rgn/support/Status", "UNSUPPORTED", "Lrgn/support/Status;"))
             return rgn_java::jni::navigation::factory::OperationStatus::unsupported;
+        if (enumMatches(env, value, "rgn/support/Status", "MISSING_DATA", "Lrgn/support/Status;"))
+            return rgn_java::jni::navigation::factory::OperationStatus::missingData;
         if (enumMatches(env, value, "rgn/support/Status", "STALE", "Lrgn/support/Status;"))
             return rgn_java::jni::navigation::factory::OperationStatus::stale;
         if (enumMatches(env, value, "rgn/support/Status", "CANCELLED", "Lrgn/support/Status;"))
@@ -656,6 +658,8 @@ struct Codec<rgn_java::jni::navigation::factory::OperationStatus> {
                     env, "rgn/support/Status", "CALLBACK_FAILURE", "Lrgn/support/Status;");
             case rgn_java::jni::navigation::factory::OperationStatus::unsupported:
                 return enumValue(env, "rgn/support/Status", "UNSUPPORTED", "Lrgn/support/Status;");
+            case rgn_java::jni::navigation::factory::OperationStatus::missingData:
+                return enumValue(env, "rgn/support/Status", "MISSING_DATA", "Lrgn/support/Status;");
             case rgn_java::jni::navigation::factory::OperationStatus::stale:
                 return enumValue(env, "rgn/support/Status", "STALE", "Lrgn/support/Status;");
             case rgn_java::jni::navigation::factory::OperationStatus::cancelled:

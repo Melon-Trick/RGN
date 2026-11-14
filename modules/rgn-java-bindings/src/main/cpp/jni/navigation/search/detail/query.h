@@ -1,6 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
-#include "../factory.h"
+#include "factory_state.h"
 #include "../../../support/callback_dispatch.h"
 #include "../../../support/query_context.h"
 #include <rgn/support/quota_resource.h>
@@ -11,47 +11,12 @@ namespace rgn_java::jni::navigation::factory {
 namespace values {
 struct MethodIds;
 }
-struct RegistryState {
-    RegistryState(JNIEnv&, RegistryLimits, DelegationLimits, jobject);
-    ~RegistryState();
-    void retire(jobject) noexcept;
-    RegistryReport report(OperationStatus = OperationStatus::ready) const noexcept;
-    const RegistryLimits limits;
-    const DelegationLimits delegation;
-    rgn::WorkBudget setup;
-    GlobalReference life;
-    jmethodID retireMethod{};
-    rgn::SearchRegistry registry;
-    rgn::IncrementalSearchRegistry repair;
-    std::size_t strategies{}, keyBytes{}, liveQueries{}, definitionBytes{};
-    std::uint64_t retirementFailures{};
-};
 struct Definition {
     Definition(JNIEnv&, jobject);
     ~Definition();
     CallbackDispatch dispatch;
     std::unique_ptr<values::MethodIds> methods;
     static std::size_t controlBytes() noexcept;
-};
-class CallbackMemory final : public std::pmr::memory_resource {
-public:
-    CallbackMemory(std::size_t maximum, std::pmr::memory_resource& upstream)
-        : maximum_(maximum), upstream_(upstream) {}
-    bool visit(std::size_t) noexcept;
-    ResourceFailure failure() const noexcept {
-        return failure_;
-    }
-
-private:
-    void* do_allocate(std::size_t, std::size_t) override;
-    void do_deallocate(void*, std::size_t, std::size_t) override;
-    bool do_is_equal(const std::pmr::memory_resource& other) const noexcept override {
-        return this == &other;
-    }
-    const std::size_t maximum_;
-    std::pmr::memory_resource& upstream_;
-    std::size_t visited_{}, resident_{};
-    ResourceFailure failure_{};
 };
 class Query;
 struct Scope {
@@ -78,10 +43,6 @@ struct Scope {
     std::uint64_t sourceCalls{}, expansions{}, generated{}, maximumExpansions;
     std::span<rgn::SearchPathStep> output;
     std::size_t written{};
-};
-struct Ledger {
-    DelegationLimits limits;
-    std::uint64_t created{};
 };
 struct Delegating {
     Delegating(Ledger&, std::uint64_t depth, std::uint64_t remaining);
@@ -159,7 +120,5 @@ private:
     std::uint64_t nextChild_{1};
     bool retained_{};
 };
-AlgorithmSnapshot snapshot(const rgn::SearchReport&) noexcept;
-rgn::SearchStatus queryStatus(rgn::SearchSourceStatus) noexcept;
-OperationStatus operationStatus(rgn::SearchStatus) noexcept;
+
 }

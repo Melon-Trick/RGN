@@ -8,31 +8,7 @@
 namespace rgn_java::jni::navigation::factory {
 namespace {
 thread_local Scope* activeScope{};
-rgn::SearchStatus fromOperation(OperationStatus status) noexcept {
-    using enum OperationStatus;
-    switch (status) {
-        case ready:
-            return rgn::SearchStatus::inProgress;
-        case workLimit:
-            return rgn::SearchStatus::workLimit;
-        case memoryLimit:
-            return rgn::SearchStatus::memoryLimit;
-        case allocationFailure:
-            return rgn::SearchStatus::allocationFailure;
-        case callbackFailure:
-            return rgn::SearchStatus::callbackFailure;
-        case unsupported:
-            return rgn::SearchStatus::unsupported;
-        case stale:
-            return rgn::SearchStatus::stale;
-        case cancelled:
-            return rgn::SearchStatus::cancelled;
-        case numericRange:
-            return rgn::SearchStatus::numericRange;
-        default:
-            return rgn::SearchStatus::invalidSource;
-    }
-}
+
 }
 Definition::Definition(JNIEnv& env, jobject callback)
     : dispatch(env, callback, values::callbackClass, 64),
@@ -46,40 +22,6 @@ std::size_t Definition::controlBytes() noexcept {
     return sizeof(Definition) + sizeof(values::MethodIds);
 }
 
-bool CallbackMemory::visit(std::size_t bytes) noexcept {
-    if (failure_ != ResourceFailure::none)
-        return false;
-    if (bytes > maximum_ - visited_ - resident_) {
-        failure_ = ResourceFailure::memoryLimit;
-        return false;
-    }
-    visited_ += bytes;
-    return true;
-}
-void* CallbackMemory::do_allocate(std::size_t bytes, std::size_t alignment) {
-    // V visited bytes + R live scratch/metadata share one cap. O(1) accounting
-    // per visit/allocate/free; upstream and VM work are excluded. Releasing
-    // scratch does not refund visited conversion bytes or the work grant.
-    if (failure_ != ResourceFailure::none || bytes > maximum_ - visited_ - resident_) {
-        failure_ = ResourceFailure::memoryLimit;
-        throw rgn::QuotaResource::LimitExceeded{};
-    }
-    try {
-        auto* value = upstream_.allocate(bytes, alignment);
-        resident_ += bytes;
-        return value;
-    } catch (const rgn::QuotaResource::LimitExceeded&) {
-        failure_ = ResourceFailure::memoryLimit;
-        throw;
-    } catch (const std::bad_alloc&) {
-        failure_ = ResourceFailure::allocationFailure;
-        throw;
-    }
-}
-void CallbackMemory::do_deallocate(void* value, std::size_t bytes, std::size_t alignment) {
-    upstream_.deallocate(value, bytes, alignment);
-    resident_ -= bytes;
-}
 Scope::Scope(Query& query, std::uint64_t maximum, std::size_t payload)
     : owner(query), memory(query.callbackBytes(), query.memory()), callbackMemory(memory),
       context{query.work(), callbackMemory}, previous(activeScope), maximumExpansions(maximum) {
@@ -163,73 +105,6 @@ Delegating::~Delegating() {
     current = previous;
 }
 
-AlgorithmSnapshot snapshot(const rgn::SearchReport& value) noexcept {
-    return {value.revision,
-            value.status,
-            value.pathSize,
-            value.cost,
-            value.statistics.states,
-            value.statistics.queued,
-            value.statistics.staleEntries};
-}
-rgn::SearchStatus queryStatus(rgn::SearchSourceStatus status) noexcept {
-    using enum rgn::SearchSourceStatus;
-    switch (status) {
-        case ready:
-            return rgn::SearchStatus::inProgress;
-        case missingData:
-            return rgn::SearchStatus::missingData;
-        case unsupported:
-            return rgn::SearchStatus::unsupported;
-        case invalid:
-            return rgn::SearchStatus::invalidSource;
-        case workLimit:
-            return rgn::SearchStatus::workLimit;
-        case memoryLimit:
-            return rgn::SearchStatus::memoryLimit;
-        case stateLimit:
-            return rgn::SearchStatus::stateLimit;
-        case stale:
-            return rgn::SearchStatus::stale;
-        case allocationFailure:
-            return rgn::SearchStatus::allocationFailure;
-        case callbackFailure:
-            return rgn::SearchStatus::callbackFailure;
-        case numericRange:
-            return rgn::SearchStatus::numericRange;
-    }
-    return rgn::SearchStatus::invalidSource;
-}
-OperationStatus operationStatus(rgn::SearchStatus status) noexcept {
-    using enum rgn::SearchStatus;
-    switch (status) {
-        case inProgress:
-        case found:
-            return OperationStatus::ready;
-        case noPath:
-            return OperationStatus::refused;
-        case workLimit:
-            return OperationStatus::workLimit;
-        case memoryLimit:
-        case stateLimit:
-        case frontierLimit:
-            return OperationStatus::memoryLimit;
-        case allocationFailure:
-            return OperationStatus::allocationFailure;
-        case callbackFailure:
-            return OperationStatus::callbackFailure;
-        case stale:
-            return OperationStatus::stale;
-        case unsupported:
-            return OperationStatus::unsupported;
-        case numericRange:
-            return OperationStatus::numericRange;
-        case cancelled:
-            return OperationStatus::cancelled;
-        default:
-            return OperationStatus::invalid;
-    }
-}
 Query::Query(std::shared_ptr<RegistryState> root,
              std::shared_ptr<Definition> definition,
              rgn::SearchSpace& source,
@@ -424,7 +299,7 @@ void Query::cancel() noexcept {
         });
     fail(code == OperationStatus::ready || code == OperationStatus::cancelled
              ? rgn::SearchStatus::cancelled
-             : fromOperation(code));
+             : queryStatus(code));
 }
 rgn::SearchCopyStatus Query::copyFailure() const noexcept {
     return result_.status == rgn::SearchStatus::workLimit ? rgn::SearchCopyStatus::workLimit
@@ -469,7 +344,7 @@ rgn::SearchCopyStatus Query::copyPath(std::span<rgn::SearchPathStep> output) noe
                 });
             if (code != OperationStatus::ready || scope.written != path.size())
                 fail(code == OperationStatus::ready ? rgn::SearchStatus::invalidSource
-                                                    : fromOperation(code));
+                                                    : queryStatus(code));
             settle(scope);
         }
         if (!healthy() || result_.status != rgn::SearchStatus::found)

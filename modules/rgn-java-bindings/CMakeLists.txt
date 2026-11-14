@@ -5,49 +5,38 @@ project(RGNJavaNative LANGUAGES C CXX)
 # product never runs Clang/SWIG or downloads a generator. Reconfigure on each
 # declaration/policy change so a direct CMake build cannot use stale outputs.
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
-set(rgnChangesGenerated "${CMAKE_CURRENT_SOURCE_DIR}/src/generated/changes")
-file(READ "${rgnChangesGenerated}/manifest.json" rgnChangesManifest)
-string(JSON rgnChangesInputCount LENGTH "${rgnChangesManifest}" inputs)
-math(EXPR rgnChangesLastInput "${rgnChangesInputCount} - 1")
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${rgnChangesGenerated}/manifest.json")
-foreach(index RANGE ${rgnChangesLastInput})
-    string(JSON input MEMBER "${rgnChangesManifest}" inputs ${index})
-    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/../../${input}")
-endforeach()
-string(JSON rgnChangesOutputCount LENGTH "${rgnChangesManifest}" outputs)
-math(EXPR rgnChangesLastOutput "${rgnChangesOutputCount} - 1")
-foreach(index RANGE ${rgnChangesLastOutput})
-    string(JSON output MEMBER "${rgnChangesManifest}" outputs ${index})
-    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${rgnChangesGenerated}/${output}")
-endforeach()
-execute_process(COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/../../tools/bindings/changes.py" --verify
-    RESULT_VARIABLE rgnChangesVerified OUTPUT_VARIABLE rgnChangesCheck ERROR_VARIABLE rgnChangesFailure)
-if(NOT rgnChangesVerified EQUAL 0)
-    message(FATAL_ERROR "Generated change binding is stale or modified: ${rgnChangesCheck}${rgnChangesFailure}")
-endif()
-
-find_package(RGNKernel CONFIG REQUIRED)
-set(rgnSearchGenerated "${CMAKE_CURRENT_SOURCE_DIR}/src/generated/search")
-file(READ "${rgnSearchGenerated}/manifest.json" rgnSearchManifest)
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${rgnSearchGenerated}/manifest.json")
-foreach(group IN ITEMS inputs outputs)
-    string(JSON count LENGTH "${rgnSearchManifest}" ${group})
-    math(EXPR last "${count} - 1")
-    foreach(index RANGE ${last})
-        string(JSON name MEMBER "${rgnSearchManifest}" ${group} ${index})
-        if(group STREQUAL "inputs")
-            set(path "${CMAKE_CURRENT_SOURCE_DIR}/../../${name}")
-        else()
-            set(path "${rgnSearchGenerated}/${name}")
-        endif()
-        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${path}")
+function(rgnVerifyGenerated family outputVariable)
+    set(generated "${CMAKE_CURRENT_SOURCE_DIR}/src/generated/${family}")
+    file(READ "${generated}/manifest.json" manifest)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${generated}/manifest.json")
+    foreach(group IN ITEMS inputs outputs)
+        string(JSON count LENGTH "${manifest}" ${group})
+        math(EXPR last "${count} - 1")
+        foreach(index RANGE ${last})
+            string(JSON name MEMBER "${manifest}" ${group} ${index})
+            if(group STREQUAL "inputs")
+                set(path "${CMAKE_CURRENT_SOURCE_DIR}/../../${name}")
+            else()
+                set(path "${generated}/${name}")
+            endif()
+            file(REAL_PATH "${path}" path)
+            set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${path}")
+        endforeach()
     endforeach()
-endforeach()
-execute_process(COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/../../tools/bindings/search.py" --verify
-    RESULT_VARIABLE rgnSearchVerified OUTPUT_VARIABLE rgnSearchCheck ERROR_VARIABLE rgnSearchFailure)
-if(NOT rgnSearchVerified EQUAL 0)
-    message(FATAL_ERROR "Generated search binding is stale or modified: ${rgnSearchCheck}${rgnSearchFailure}")
-endif()
+    execute_process(COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/../../tools/bindings/${family}.py" --verify
+        RESULT_VARIABLE verified OUTPUT_VARIABLE check ERROR_VARIABLE failure)
+    if(NOT verified EQUAL 0)
+        message(FATAL_ERROR "Generated ${family} binding is stale or modified: ${check}${failure}")
+    endif()
+    set(${outputVariable} "${generated}" PARENT_SCOPE)
+endfunction()
+rgnVerifyGenerated(changes rgnChangesGenerated)
+rgnVerifyGenerated(search rgnSearchGenerated)
+rgnVerifyGenerated(incremental rgnIncrementalGenerated)
+get_property(rgnGeneratedDependencies DIRECTORY PROPERTY CMAKE_CONFIGURE_DEPENDS)
+list(REMOVE_DUPLICATES rgnGeneratedDependencies)
+set_property(DIRECTORY PROPERTY CMAKE_CONFIGURE_DEPENDS ${rgnGeneratedDependencies})
+find_package(RGNKernel CONFIG REQUIRED)
 if(NOT EXISTS "${RGN_JAVA_HOME}/include/jni.h"
     OR NOT EXISTS "${RGN_JNI_HEADERS}/rgn_internal_runtime_NativeLibrary.h")
     message(FATAL_ERROR "RGN Java requires explicit RGN_JAVA_HOME and javac -h RGN_JNI_HEADERS")
@@ -71,6 +60,11 @@ target_include_directories(rgn_java_support PUBLIC src/main/cpp
 set_target_properties(rgn_java_support PROPERTIES POSITION_INDEPENDENT_CODE ON CXX_VISIBILITY_PRESET hidden)
 
 add_library(rgn_java_jni OBJECT
+    "${rgnIncrementalGenerated}/cpp/incremental_wrap.cpp"
+    src/main/cpp/jni/navigation/search/incremental/factory.cpp
+    src/main/cpp/jni/navigation/search/incremental/session.cpp
+    src/main/cpp/jni/navigation/search/incremental/context.cpp
+    src/main/cpp/jni/navigation/search/incremental/delegation.cpp
     "${rgnChangesGenerated}/cpp/changes_wrap.cpp"
     "${rgnSearchGenerated}/cpp/factory_wrap.cpp"
     src/main/cpp/jni/navigation/search/factory.cpp
@@ -139,6 +133,13 @@ set_source_files_properties(
     src/main/cpp/jni/navigation/search/detail/query.cpp
     src/main/cpp/jni/navigation/search/detail/context.cpp
     PROPERTIES INCLUDE_DIRECTORIES "${rgnSearchGenerated}/cpp")
+set_source_files_properties(
+    "${rgnIncrementalGenerated}/cpp/incremental_wrap.cpp"
+    src/main/cpp/jni/navigation/search/incremental/factory.cpp
+    src/main/cpp/jni/navigation/search/incremental/session.cpp
+    src/main/cpp/jni/navigation/search/incremental/context.cpp
+    src/main/cpp/jni/navigation/search/incremental/delegation.cpp
+    PROPERTIES INCLUDE_DIRECTORIES "${rgnIncrementalGenerated}/cpp")
 add_library(rgn_java SHARED src/main/cpp/transport/navigation.cpp src/main/cpp/transport/search_query.cpp src/main/cpp/transport/incremental_query.cpp src/main/cpp/transport/incremental_registry.cpp src/main/cpp/transport/search_registry.cpp src/main/cpp/transport/search_delegation.cpp src/main/cpp/transport/execution.cpp
     src/main/cpp/transport/navigation_profile.cpp src/main/cpp/transport/movement_catalogue.cpp src/main/cpp/transport/host_movement.cpp src/main/cpp/transport/navigation_request.cpp
     src/main/cpp/transport/navigation_context.cpp src/main/cpp/transport/navigation_stop.cpp

@@ -1,11 +1,142 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "factory.h"
 #include "detail/query.h"
+#include "detail/registration.h"
 #include "../../support/text.h"
 #include "factory_methods.h"
 #include <limits>
 
 namespace rgn_java::jni::navigation::factory {
+rgn::SearchStatus queryStatus(OperationStatus status) noexcept {
+    using enum OperationStatus;
+    switch (status) {
+        case ready:
+            return rgn::SearchStatus::inProgress;
+        case workLimit:
+            return rgn::SearchStatus::workLimit;
+        case memoryLimit:
+            return rgn::SearchStatus::memoryLimit;
+        case allocationFailure:
+            return rgn::SearchStatus::allocationFailure;
+        case callbackFailure:
+            return rgn::SearchStatus::callbackFailure;
+        case missingData:
+            return rgn::SearchStatus::missingData;
+        case unsupported:
+            return rgn::SearchStatus::unsupported;
+        case stale:
+            return rgn::SearchStatus::stale;
+        case cancelled:
+            return rgn::SearchStatus::cancelled;
+        case numericRange:
+            return rgn::SearchStatus::numericRange;
+        default:
+            return rgn::SearchStatus::invalidSource;
+    }
+}
+bool CallbackMemory::visit(std::size_t bytes) noexcept {
+    if (failure_ != ResourceFailure::none)
+        return false;
+    if (bytes > maximum_ - visited_ - resident_) {
+        failure_ = ResourceFailure::memoryLimit;
+        return false;
+    }
+    visited_ += bytes;
+    return true;
+}
+void* CallbackMemory::do_allocate(std::size_t bytes, std::size_t alignment) {
+    // V visited bytes + R live scratch/metadata share one cap. O(1) accounting
+    // per visit/allocate/free; upstream and VM work are excluded. Releasing
+    // scratch does not refund visited conversion bytes or the work grant.
+    if (failure_ != ResourceFailure::none || bytes > maximum_ - visited_ - resident_) {
+        failure_ = ResourceFailure::memoryLimit;
+        throw rgn::QuotaResource::LimitExceeded{};
+    }
+    try {
+        auto* value = upstream_.allocate(bytes, alignment);
+        resident_ += bytes;
+        return value;
+    } catch (const rgn::QuotaResource::LimitExceeded&) {
+        failure_ = ResourceFailure::memoryLimit;
+        throw;
+    } catch (const std::bad_alloc&) {
+        failure_ = ResourceFailure::allocationFailure;
+        throw;
+    }
+}
+void CallbackMemory::do_deallocate(void* value, std::size_t bytes, std::size_t alignment) {
+    upstream_.deallocate(value, bytes, alignment);
+    resident_ -= bytes;
+}
+AlgorithmSnapshot snapshot(const rgn::SearchReport& value) noexcept {
+    return {value.revision,
+            value.status,
+            value.pathSize,
+            value.cost,
+            value.statistics.states,
+            value.statistics.queued,
+            value.statistics.staleEntries};
+}
+rgn::SearchStatus queryStatus(rgn::SearchSourceStatus status) noexcept {
+    using enum rgn::SearchSourceStatus;
+    switch (status) {
+        case ready:
+            return rgn::SearchStatus::inProgress;
+        case missingData:
+            return rgn::SearchStatus::missingData;
+        case unsupported:
+            return rgn::SearchStatus::unsupported;
+        case invalid:
+            return rgn::SearchStatus::invalidSource;
+        case workLimit:
+            return rgn::SearchStatus::workLimit;
+        case memoryLimit:
+            return rgn::SearchStatus::memoryLimit;
+        case stateLimit:
+            return rgn::SearchStatus::stateLimit;
+        case stale:
+            return rgn::SearchStatus::stale;
+        case allocationFailure:
+            return rgn::SearchStatus::allocationFailure;
+        case callbackFailure:
+            return rgn::SearchStatus::callbackFailure;
+        case numericRange:
+            return rgn::SearchStatus::numericRange;
+    }
+    return rgn::SearchStatus::invalidSource;
+}
+OperationStatus operationStatus(rgn::SearchStatus status) noexcept {
+    using enum rgn::SearchStatus;
+    switch (status) {
+        case inProgress:
+        case found:
+            return OperationStatus::ready;
+        case noPath:
+            return OperationStatus::refused;
+        case workLimit:
+            return OperationStatus::workLimit;
+        case memoryLimit:
+        case stateLimit:
+        case frontierLimit:
+            return OperationStatus::memoryLimit;
+        case allocationFailure:
+            return OperationStatus::allocationFailure;
+        case callbackFailure:
+            return OperationStatus::callbackFailure;
+        case stale:
+            return OperationStatus::stale;
+        case missingData:
+            return OperationStatus::missingData;
+        case unsupported:
+            return OperationStatus::unsupported;
+        case numericRange:
+            return OperationStatus::numericRange;
+        case cancelled:
+            return OperationStatus::cancelled;
+        default:
+            return OperationStatus::invalid;
+    }
+}
 RegistryState::RegistryState(JNIEnv& env,
                              RegistryLimits input,
                              DelegationLimits delegated,
@@ -16,7 +147,7 @@ RegistryState::~RegistryState() = default;
 void RegistryState::retire(jobject lease) noexcept {
     auto* call = Call::current();
     if (!call) {
-        if (retirementFailures != std::numeric_limits<std::uint64_t>::max())
+        if (retirementFailures != static_cast<std::uint64_t>(std::numeric_limits<jlong>::max()))
             ++retirementFailures;
         return;
     }
@@ -28,12 +159,15 @@ void RegistryState::retire(jobject lease) noexcept {
     auto original = env.ExceptionOccurred();
     if (original)
         env.ExceptionClear();
-    (void)env.CallBooleanMethod(life.get(), retireMethod, lease);
-    if (env.ExceptionCheck()) {
+    const auto retired = env.CallBooleanMethod(life.get(), retireMethod, lease);
+    const bool unexpected = env.ExceptionCheck();
+    if (unexpected)
         env.ExceptionClear();
-        if (retirementFailures != std::numeric_limits<std::uint64_t>::max())
-            ++retirementFailures;
-    }
+    // Explicit child release needs the contained Java failure as an operation
+    // result too, while destruction still cannot throw after freeing its peer.
+    if ((unexpected || retired != JNI_TRUE)
+        && retirementFailures != static_cast<std::uint64_t>(std::numeric_limits<jlong>::max()))
+        ++retirementFailures;
     if (original) {
         env.Throw(original);
         env.DeleteLocalRef(original);
@@ -91,58 +225,23 @@ RegistryReport inspect(RegistryHandle handle) {
     return handle.value->mutableState->report();
 }
 RegistryReport add(RegistryHandle handle, TextInput input, CallbackInput algorithm) {
-    if (!handle.value)
-        throw std::invalid_argument("Missing registry owner");
-    const auto root = handle.value->mutableState;
-    if (!root)
-        return inspect(handle);
-    if (root->strategies >= root->limits.maximumStrategies)
-        return root->report(OperationStatus::memoryLimit);
-    if (root->limits.maximumWireBytes < sizeof(RegistryReport))
-        return root->report(OperationStatus::memoryLimit);
-    auto* call = Call::current();
-    if (!call)
-        throw std::logic_error("Factory registration requires its owner call");
-    try {
-        rgn::QuotaResource staging(root->limits.maximumWireBytes - sizeof(RegistryReport),
-                                   *std::pmr::new_delete_resource());
-        auto key = readText(call->environment(),
-                            input.value,
-                            root->limits.maximumKeyBytes - root->keyBytes,
-                            &root->setup,
-                            staging);
-        if (key.empty())
-            return root->report(OperationStatus::invalid);
-        auto definition = std::make_shared<Definition>(call->environment(), algorithm.value);
-        std::weak_ptr<RegistryState> weak = root;
-        // The map owns definitions, never itself. Queries/captured contexts keep
-        // the strong registry owner. O(S) definitions/key bytes bounded by public
-        // setup caps; map/string/shared_ptr/VM allocator metadata is separate.
-        const auto accepted = root->registry.add(
-            std::string(key.data(), key.size()),
-            [weak, definition](auto& source, auto initial, auto& work, auto limits, auto& upstream)
-                -> std::unique_ptr<rgn::SearchQuery> {
-                auto captured = weak.lock();
-                if (!captured)
-                    return {};
-                return std::make_unique<Query>(
-                    std::move(captured), definition, source, initial, work, limits, upstream);
-            });
-        if (!accepted)
-            return root->report(OperationStatus::invalid);
-        ++root->strategies;
-        root->keyBytes += key.size();
-        root->definitionBytes += Definition::controlBytes();
-        return root->report();
-    } catch (const TextError& error) {
-        return root->report(error.failure == TextFailure::invalid ? OperationStatus::invalid
-                            : error.failure == TextFailure::workLimit
-                                ? OperationStatus::workLimit
-                                : OperationStatus::memoryLimit);
-    } catch (const rgn::QuotaResource::LimitExceeded&) {
-        return root->report(OperationStatus::memoryLimit);
-    } catch (const std::bad_alloc&) {
-        return root->report(OperationStatus::allocationFailure);
-    }
+    return registerFactory(
+        handle, input, Definition::controlBytes(), [&](const auto& root, std::string key) {
+            auto definition =
+                std::make_shared<Definition>(Call::current()->environment(), algorithm.value);
+            std::weak_ptr<RegistryState> weak = root;
+            return root->registry.add(
+                std::move(key),
+                [weak,
+                 definition](auto& source, auto initial, auto& work, auto limits, auto& upstream)
+                    -> std::unique_ptr<rgn::SearchQuery> {
+                    auto captured = weak.lock();
+                    if (!captured)
+                        return {};
+                    return std::make_unique<Query>(
+                        std::move(captured), definition, source, initial, work, limits, upstream);
+                });
+        });
 }
+
 }
