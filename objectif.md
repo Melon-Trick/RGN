@@ -150,10 +150,17 @@ puis la bascule des fabriques et le retrait de leurs anciennes chaînes.
 La [façade GroundMesh complète sur JNI](docs/architecture.md#jni-public-ground-adapter)
 et ses captures physiques sont qualifiées. Réutiliser son owner, ses contrôles
 générés et ses empreintes logiques, sans copier le mesh ni réintroduire C25.
-Prochaine dépendance : même raccord complet de VolumeGeometry, y compris son
-provider externe, ses refus de close sous capture et ses quotas de callbacks ;
-puis modèles/catalogues/profils/demandes/plans/sessions au sein de cette fermeture.
+Ground et Volume composent maintenant leurs vrais owners JNI. Poursuivre la
+fermeture modèles/catalogues/profils/demandes/plans/sessions.
 Les fabriques ne basculent qu'avec leurs consumers ; garder P46 entier.
+
+La [façade VolumeGeometry sur JNI](docs/architecture.md#jni-public-volume-adapter),
+ses quotas de provider et ses captures physiques sont qualifiés. Réutiliser les
+contrôles générés, le vrai QueryContext et le refus de close public sous capture.
+La prochaine dépendance est le raccord modèles/catalogues/sélections puis profils,
+demandes/plans/sessions et DSL dans la même chaîne. Les fabriques publiques ne
+basculent qu'avec leurs consumers, et l'ancienne chaîne disparaît après son
+dernier usage effectif. Ne pas clore P46 sur les deux façades de géométrie.
 
 Avant exécution, fixer les commandes et régressions directes exactes dans
 tools/test/DEVELOPMENT.md. Vrai produit rgn_java, Windows/Linux JDK25/-Xcheck:jni,

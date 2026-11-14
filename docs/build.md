@@ -18312,3 +18312,54 @@ sans audit des branches Windows. Répertoire temporaire d'audit supprimé.
 Cette qualification prépare la bascule des contextes publics ; les fabriques
 GroundMesh par défaut, les autres propriétaires et le retrait C/FFM restent à
 raccorder ensemble. P46 et **17/22** restent ouverts.
+
+
+<a id="jni-public-volume-adapter"></a>
+## Contrat public VolumeGeometry sur le propriétaire JNI commun
+
+T172 P46, 14 novembre 2026. [Contexte et décisions](architecture.md#jni-public-volume-adapter).
+**34/34 exécutions ciblées** Windows/Linux, JDK25 et -Xcheck:jni :
+
+| Contrat | Catégories par OS | Résultat |
+| --- | --- | --- |
+| JniPublicVolumeContract | geometry, contracts, resources, ownership, consumers | 10/10 |
+| JniVolumeContract | geometry, contracts, ownership, resources, callbacks | 10/10 |
+| JniExternalVolumeContract | geometry, contracts, ownership, resources, consumers | 10/10 |
+| JniPublicGroundContract | resources, consumers | 4/4 |
+
+La façade exerce native/external, metadata, IDs/révisions, les quatre requêtes,
+visitor stop, causes exactes, refus d'une cellule invalide et stale. Plafonds
+nuls/exacts/un octet trop petits avant callbacks fonctionnels, contrôle requis
+versus publié, travail non renouvelé et débit cumulatif de trois cellules sont
+observés. Le provider ignore false : seules les cellules autorisées par le cap
+atteignent le visiteur, sans retry, et le résultat reste MEMORY_LIMIT. Le sink
+expiré est refusé après retour tant avec cap exact qu'avec saturation.
+
+Le close public refuse les captures natives, sans appeler un provider dont les
+métadonnées échouent ; les callbacks restent utilisables après refus. Thread,
+réentrance entre owners, contexte expiré, close idempotent et retrait sans callback
+sont vérifiés. Le même provider alimente de vrais plans physiques dans les
+contextes Volume direct et composition ; close reste refusé tant que le plan
+retient sa capture, puis les ressources sont retirées dans leur ordre propre.
+
+Le producteur geometry qualifie désormais les deux records depuis leurs vraies
+déclarations : champ scalaire ajouté suivi, owner opaque refusé, publication
+bornée, timestamps, retrait et préservation non possédée, manifeste stale.
+Les sorties Ground restent identiques. verifyGeneratedGeometry passe sous Gradle
+Windows/Linux hors ligne, et les contrôles CMake passent lors des deux builds.
+
+Javac ciblé : VolumeControls, NativeVolume, BoundVolume, BoundProvider,
+JniExternalVolumeContract et JniPublicVolumeContract ; -h seulement NativeVolume.
+Seule cible rgn_java et ses dépendances touchées, arbres/classes/outils réutilisés ;
+pas de SDK, campagne kernel/Studio, profils ou archives brutes. La fixture
+existante expose son helper de contexte au même package, sans copier de moteur.
+
+Formatter C++ 22.1.8 write/check : 711 fichiers possédés, un formaté, zéro restant.
+Java : cinq fichiers manuels, format/tokens/idempotence/imports. Naming Linux :
+deux TU, quatre fichiers C++ modifiés parsés, aucun modifié non parsé, zéro
+diagnostic ; 23 fichiers couverts, 688 hors scope, pas d'audit des branches
+Windows. Répertoire temporaire d'audit supprimé.
+
+Le lot et ses régressions directes sont qualifiés ; le contrat public par défaut,
+les autres propriétaires et le retrait C/FFM restent à basculer avec leurs
+consumers. P46 et **17/22** restent ouverts.

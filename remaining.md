@@ -69,6 +69,9 @@ le raccord des fabriques publiques et du DSL reste requis.
 La [façade GroundMesh complète sur JNI](docs/build.md#jni-public-ground-adapter)
 passe 30/30 exécutions ciblées Windows/Linux avec les captures physiques directes ;
 ses fabriques attendent la même fermeture de dépendances.
+La [façade VolumeGeometry sur JNI](docs/build.md#jni-public-volume-adapter)
+passe 34/34 exécutions ciblées Windows/Linux, dont quotas de provider et captures
+physiques ; ses fabriques restent à basculer avec les contextes publics.
 La parité complète et le retrait
 FFM/C restent requis ; aucun point global clos par cette étude.
 

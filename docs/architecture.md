@@ -11220,3 +11220,79 @@ jusqu'au raccord cohérent de leurs contextes/profils/plans/DSL. Volume, modèle
 catalogues et la fermeture de dépendances demeurent requis ; aucun point global
 ou P46 n'est clos. L'ancien owner reste effectivement consommé, donc conservé
 jusqu'à son remplacement.
+
+
+<a id="jni-public-volume-adapter"></a>
+## Façade Volume publique, provider externe et captures JNI
+
+T172 P46, 14 novembre 2026, U04/U07/U18/U25. BoundVolume implémente le contrat
+VolumeGeometry sur le même NativeVolume : construction sparse, attachement hôte,
+inspection, locate/cell/classify/visit et captures par les contextes existants.
+Aucune SVO n'est reconstruite pour un provider externe. Le C++ valide toujours
+révisions, IDs, bornes, régions et capacités ; Java ne contient ni parcours
+géométrique ni copie de partition, solveur ou automate d'autorité.
+
+Le second record Controls C++ étend le producteur geometry utilisé par Ground.
+La liste de champs, le record Java VolumeControls et le codec sont dérivés par
+les mêmes lecteurs/émetteurs et le même publisher ; les sorties Ground restent
+identiques. sizeof fournit les contrôles réels et les empreintes logiques des
+arguments/résultats compilés. Comme pour Ground, maximumWireBytes borne une
+projection logique, différente des anciens layouts C25 et des allocations JVM.
+Scratch, travail natif, payload partagé et contrôles publiés demeurent distincts.
+
+### Quotas du provider
+
+BoundProvider possède uniquement la politique de conversion JVM. Avant chaque
+requête fonctionnelle hôte, il préflight son empreinte fixe. Pour visit, le même
+appel débite cumulativement chaque cellule offerte, sans renouvellement ; un
+hôte qui ignore false ne peut obtenir de nouvelle conversion. Le refus mémoire
+reste observable dans le résultat final. Il peut y avoir des observations
+précédentes du visiteur avant le refus ; aucun rollback de ces observations ni
+succès complet n'est promis. Métadonnée revision fixe et payload de requête sont
+distincts, comme dans le contrat existant : un plafond de callback nul ne permet
+aucune requête fonctionnelle, sans empêcher l'attachement et sa validation de
+métadonnées sous le plafond propre à cette opération.
+
+Le sink vérifie le vrai QueryContext natif avant même de traiter son état de
+saturation : un sink gardé après retour est refusé, y compris si son quota était
+épuisé. Aucun second token ou QueryContext n'est créé. Pour K offres, débit et
+vérification O(K), état auxiliaire O(1), aucune cellule retenue par ce mécanisme.
+Les coûts de validation/parcours C++, allocations VM et comportement de l'hôte
+sont exclus. Null, exception ou violation du producteur restent des refus ; les
+causes hôtes traversent le contrat natif et ne sont pas reconnues par leur texte.
+
+Les contrôles immuables sont partagés par la façade et l'adaptateur de provider.
+Les préflights de Q opérations restent O(Q), avec O(F) valeur conservée pour F
+champs fixes ; aucune nouvelle projection de contrôles par requête. Cela décrit
+la structure du code, pas un gain chronométré. Révision, cellules et observations
+ne sont jamais mises en cache par cette décision ; seule la bibliothèque
+canonique reste immuable pour le class loader.
+
+### Fermeture et état réel
+
+Le close public externe lit les captures shared_ptr natives sans callback de
+révision, et refuse AUTHORITY_UNRESOLVED tant qu'un alias/contexte/plan retient
+le provider. Une fermeture refusée garde le même owner et ses callbacks utilisables.
+Un provider stale ou en erreur peut se retirer après la dernière capture sans
+appeler l'hôte. NativeOwner reste le protocole de thread/engagement/handle ; la
+façade mémorise seulement sa retraite publique après fermeture native réussie.
+Les owners JNI internes conservent leur fermeture indépendante et leurs snapshots.
+
+L'observation use_count est O(1), sans copie de shared_ptr, dans le confinement
+actuel. Ce n'est pas un verrou ni une synchronisation future multithread.
+requiredControlBytes rapporte peer + adaptateur requis à l'attachement ; aucun
+contrôle n'est publié sur refus. Les empreintes sont propres à la plateforme,
+hors metadata d'allocateur, JVM/RSS et stockage externe déclaré par l'hôte.
+
+Sources indépendantes : [ISO shared ownership](https://eel.is/c++draft/util.smartptr.shared.obs),
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[SWIG Java](https://www.swig.org/Doc4.5/Java.html). Elles motivent partage,
+références/emprunts et politiques propres au backend ; les tests seuls étayent
+cette implémentation. Alternatives rejetées : compteur de captures Java, second
+owner, copie de SVO, retrait du plafond de callbacks, plafond nul illimité,
+nouveau scope concurrent ou interdiction de close pour tous les snapshots internes.
+
+[Qualification ciblée](build.md#jni-public-volume-adapter). Les fabriques publiques
+VolumeGeometry restent FFM jusqu'au raccord des contextes et de leurs descendants.
+Modèles/catalogues/profils, demandes/plans/sessions, DSL et retrait C/FFM restent
+requis ; ni P46 ni un point global ne sont clos par cet adaptateur.
