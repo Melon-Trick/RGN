@@ -29,7 +29,7 @@ TARGETS={
     CPP+'DelegateReport':PREFIX+'/IncrementalValues$DelegateReport',
     CPP+'DelegateMutation':PREFIX+'/IncrementalValues$DelegateMutation'
 }
-EXPORTS=frozenset(('add','presence','estimate','arcs','exhaustion','workspace','failure','changedState',
+EXPORTS=frozenset(('add','presence','estimate','arcs','exhaustion','workspace','failure','reject','changedState',
     'remainingSteps','offer','delegate','readDelegate','advanceDelegate','cancelDelegate','mutateDelegate','releaseDelegate','copyDelegate'))
 
 

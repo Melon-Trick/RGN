@@ -71,8 +71,14 @@ public final class JniSearchFactoriesContract {
                 return null;
             if (nested != null)
                 nested.run();
-            if (foreign && saved != null)
-                expect(IllegalArgumentException.class, () -> saved.read(context));
+            if (foreign && saved != null) {
+                try {
+                    saved.read(context);
+                    throw new AssertionError("foreign-parent delegate accepted");
+                } catch (SearchQuery.SearchException refused) {
+                    require(refused.status() == Status.INVALID, "foreign-parent protocol refusal");
+                }
+            }
             if (probe) {
                 workspace = context.workspace(32, 8);
                 workspace.set(ValueLayout.JAVA_LONG, 0, MARK);
@@ -264,6 +270,13 @@ public final class JniSearchFactoriesContract {
                 } catch (Throwable error) {
                     failure.set(error);
                 }
+                try {
+                    algorithm.saved.snapshot();
+                    failure.set(new AssertionError("foreign cached delegate snapshot accepted"));
+                } catch (WrongThreadException expected) {
+                } catch (Throwable error) {
+                    failure.set(error);
+                }
             });
             thread.start();
             thread.join();
@@ -315,8 +328,12 @@ public final class JniSearchFactoriesContract {
                         "refusal preserves original state");
                 require(finish(first).status() == Status.READY, "original grant remains usable");
             }
+            require(run(root, concurrent).status() == Status.INVALID && concurrent.closes == 1 &&
+                        root.liveJavaQueries() == 0,
+                    "ignored foreign-parent attempt stays latched and retires its partial slot");
+            concurrent.foreign = false;
             require(run(root, concurrent).status() == Status.READY && concurrent.closes == 2,
-                    "new distinct state after retirement, foreign delegate rejected");
+                    "a fresh valid state remains usable after the refusal");
         }
         require(NativeRegistries.custom(limits(BYTES, 1), CHILDREN, 0).status() ==
                     Status.MEMORY_LIMIT,

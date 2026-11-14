@@ -13,9 +13,10 @@ import rgn.support.Status;
  * Public facade migration remains open.
  * Builtin map/string and shared_ptr allocations are separate from the peer/control counts. */
 public final class NativeRegistries extends NativeOwner {
-    public record Build(Status status, long handleBytes, long registryControlBytes,
-                        Optional<NativeRegistries> registries) {}
+    public record Build(Status status, long handleBytes, long registryControlBytes, long work,
+                        long wireBytes, Optional<NativeRegistries> registries) {}
     private final FactoryLifecycle lifecycle;
+    public static FactoryValues.Controls controls() { return FactoryNative.controls(); }
     private NativeRegistries(long handle) {
         super(handle);
         lifecycle = null;

@@ -20,6 +20,7 @@ struct RegistryState {
     rgn::IncrementalSearchRegistry repair;
     std::size_t strategies{}, keyBytes{}, liveQueries{}, definitionBytes{};
     std::uint64_t retirementFailures{};
+    std::size_t wireBytes{};
 };
 class CallbackMemory final : public std::pmr::memory_resource {
 public:
@@ -49,4 +50,5 @@ AlgorithmSnapshot snapshot(const rgn::SearchReport&) noexcept;
 rgn::SearchStatus queryStatus(rgn::SearchSourceStatus) noexcept;
 rgn::SearchStatus queryStatus(OperationStatus) noexcept;
 OperationStatus operationStatus(rgn::SearchStatus) noexcept;
+[[noreturn]] void raiseScopeRefusal();
 }

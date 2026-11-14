@@ -18,6 +18,7 @@ final class FactoryJni {
     public final static native NativeRegistries.Build create(SearchRegistry.Limits jarg1,
                                                              SearchRegistry.DelegationLimits jarg2,
                                                              Object jarg3, long jarg4);
+    public final static native FactoryValues.Controls controls();
     public final static native FactoryValues.Report add(long jarg1, String jarg2, Object jarg3);
     public final static native FactoryValues.Report inspect(long jarg1);
     public final static native SearchSpace.Evaluation evaluate(long jarg1, long jarg2);
@@ -26,6 +27,7 @@ final class FactoryJni {
     public final static native SearchSpace.Availability exhaustion(long jarg1);
     public final static native long workspace(long jarg1, long jarg2, long jarg3);
     public final static native Status failure(long jarg1);
+    public final static native Status reject(long jarg1);
     public final static native boolean offer(long jarg1, SearchQuery.Step jarg2);
     public final static native FactoryValues.DelegateBuild delegate(long jarg1, String jarg2,
                                                                     SearchQuery.Limits jarg3);

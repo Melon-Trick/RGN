@@ -17,6 +17,7 @@ class FactoryContext implements SearchAlgorithm.Workspace, AutoCloseable {
     interface Access {
         long workspace(long token, long bytes, long alignment);
         Status failure(long token);
+        Status reject(long token);
         boolean offer(long token, SearchQuery.Step step);
     }
     private static final Access STATIC = new Access() {
@@ -24,6 +25,7 @@ class FactoryContext implements SearchAlgorithm.Workspace, AutoCloseable {
             return FactoryNative.workspace(token, bytes, alignment);
         }
         public Status failure(long token) { return FactoryNative.failure(token); }
+        public Status reject(long token) { return FactoryNative.reject(token); }
         public boolean offer(long token, SearchQuery.Step step) {
             return FactoryNative.offer(token, step);
         }
@@ -38,6 +40,9 @@ class FactoryContext implements SearchAlgorithm.Workspace, AutoCloseable {
         scope = NativeQueryContext.open(token);
     }
     final long token() { return scope.token(); }
+    final SearchQuery.SearchException invalidParent() {
+        return new SearchQuery.SearchException(access.reject(token()));
+    }
     @Override
     public long remainingWork() {
         return scope.remainingWork();
@@ -113,12 +118,16 @@ class FactoryContext implements SearchAlgorithm.Workspace, AutoCloseable {
             latest = initial;
         }
         private long token(SearchAlgorithm.Context context) {
-            if (!(context instanceof SearchView view) || view.lease != parent)
+            parent.requireOwner();
+            if (!(context instanceof SearchView view))
                 throw new IllegalArgumentException("Delegate requires its creating query context");
+            if (view.lease != parent)
+                throw view.invalidParent();
             return view.token();
         }
         @Override
         public SearchAlgorithm.Snapshot snapshot() {
+            parent.requireOwner();
             return latest;
         }
         @Override

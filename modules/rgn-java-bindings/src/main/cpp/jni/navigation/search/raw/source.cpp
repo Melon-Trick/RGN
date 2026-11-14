@@ -108,10 +108,18 @@ Host::Host(JNIEnv& env, jobject source, bool graph, std::size_t cap)
     arcs_ = methods.arcs;
 }
 rgn::SourceRevision Host::revision() const noexcept {
-    return dispatch_.call(rgn::SourceRevision{}, [&](JNIEnv& env, jclass type, jobject callback) {
-        return values::readValue<rgn::SourceRevision>(
-            env, checked(env, env.CallStaticObjectMethod(type, revision_, callback)));
-    });
+    auto* call = Call::current();
+    const bool alreadyFailed = call && call->failed();
+    auto result =
+        dispatch_.call(rgn::SourceRevision{}, [&](JNIEnv& env, jclass type, jobject callback) {
+            return values::readValue<rgn::SourceRevision>(
+                env, checked(env, env.CallStaticObjectMethod(type, revision_, callback)));
+        });
+    // Dispatch skips after an unrelated factory failure. Do not misclassify
+    // that fallback as a source-metadata failure or call the host again.
+    if (!alreadyFailed && (!result.identity || !result.revision))
+        invalidMetadata_ = true;
+    return result;
 }
 Status Host::exhaustion() const noexcept {
     return dispatch_.call(Status::callbackFailure, [&](JNIEnv& env, jclass type, jobject callback) {

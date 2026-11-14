@@ -889,6 +889,32 @@ SWIGEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_search_IncrementalJn
 }
 
 
+SWIGEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_search_IncrementalJni_reject(JNIEnv *jenv, jclass jcls, jlong jarg1) {
+  jobject jresult = 0 ;
+  std::uint64_t arg1 ;
+  rgn_java::jni::navigation::factory::OperationStatus result;
+
+  (void)jenv;
+  (void)jcls;
+  {
+    arg1=rgn_java::jni::invokeValue<std::uint64_t>(*jenv,[&]{
+      return rgn_java::jni::generated::countValue<std::uint64_t>(jarg1);
+    });
+    if(jenv->ExceptionCheck())return 0;
+  }
+  {
+    const bool completed=rgn_java::jni::invokeValue<bool>(*jenv,[&]{
+      result = rgn_java::jni::navigation::incremental::reject(arg1); return true;
+    });
+    if(!completed || jenv->ExceptionCheck())return 0;
+  }
+  {
+    jresult=rgn_java::jni::navigation::incremental::values::copyScoped(*jenv,static_cast<std::uint64_t>(jarg1),result);
+  }
+  return jresult;
+}
+
+
 #ifdef __cplusplus
 }
 #endif

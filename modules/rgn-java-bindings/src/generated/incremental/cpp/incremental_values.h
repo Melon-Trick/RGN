@@ -514,7 +514,9 @@ struct Codec<rgn_java::jni::navigation::factory::RegistryReport> {
                 countValue<std::uint64_t>(input.wide("work")),
                 countValue<std::size_t>(input.wide("controlBytes")),
                 countValue<std::size_t>(input.wide("liveQueries")),
-                countValue<std::uint64_t>(input.wide("retirementFailures"))};
+                countValue<std::uint64_t>(input.wide("retirementFailures")),
+                countValue<std::size_t>(input.wide("wireBytes")),
+                input.flag("captured")};
     }
     static jobject copy(JNIEnv& env,
                         const rgn_java::jni::navigation::factory::RegistryReport& value) {
@@ -527,16 +529,20 @@ struct Codec<rgn_java::jni::navigation::factory::RegistryReport> {
         auto field4 = countValue(value.controlBytes);
         auto field5 = countValue(value.liveQueries);
         auto field6 = countValue(value.retirementFailures);
+        auto field7 = countValue(value.wireBytes);
+        auto field8 = static_cast<jboolean>(value.captured ? JNI_TRUE : JNI_FALSE);
         return frame.pop(construct(env,
                                    "rgn/internal/jni/navigation/search/FactoryValues$Report",
-                                   "(Lrgn/support/Status;JJJJJJ)V",
+                                   "(Lrgn/support/Status;JJJJJJJZ)V",
                                    field0,
                                    field1,
                                    field2,
                                    field3,
                                    field4,
                                    field5,
-                                   field6));
+                                   field6,
+                                   field7,
+                                   field8));
     }
 };
 template <>

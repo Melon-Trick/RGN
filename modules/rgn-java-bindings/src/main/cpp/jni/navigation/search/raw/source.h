@@ -8,6 +8,9 @@ class Host {
 public:
     Host(JNIEnv&, jobject, bool graph, std::size_t maximumCallbackBytes);
     rgn::SourceRevision revision() const noexcept;
+    bool invalidMetadata() const noexcept {
+        return invalidMetadata_;
+    }
     rgn::SearchSourceStatus exhaustion() const noexcept;
     rgn::SearchEvaluation evaluate(rgn::SearchState, rgn::WorkContext&);
     rgn::SearchSourceStatus expand(rgn::SearchState, rgn::SearchTransitionSink&, rgn::WorkContext&);
@@ -23,12 +26,16 @@ private:
     const std::size_t callbackBytes_;
     jmethodID revision_{}, exhaustion_{}, evaluate_{}, expand_{}, presence_{}, estimate_{}, arcs_{};
     bool busy_{};
+    mutable bool invalidMetadata_{};
 };
 class Space final : public rgn::SearchSpace {
 public:
     Space(JNIEnv& env, jobject source, std::size_t cap) : host_(env, source, false, cap) {}
     rgn::SourceRevision revision() const noexcept override {
         return host_.revision();
+    }
+    bool invalidMetadata() const noexcept {
+        return host_.invalidMetadata();
     }
     rgn::SearchSourceStatus exhaustionStatus() const noexcept override {
         return host_.exhaustion();
@@ -49,6 +56,9 @@ public:
     Graph(JNIEnv& env, jobject source, std::size_t cap) : host_(env, source, true, cap) {}
     rgn::SourceRevision revision() const noexcept override {
         return host_.revision();
+    }
+    bool invalidMetadata() const noexcept {
+        return host_.invalidMetadata();
     }
     rgn::SearchSourceStatus exhaustionStatus() const noexcept override {
         return host_.exhaustion();

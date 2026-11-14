@@ -5,9 +5,14 @@ import rgn.support.Status;
 import rgn.navigation.search.SearchAlgorithm.Snapshot;
 public final class FactoryValues {
     private FactoryValues() {}
-    public record Report(Status status, long strategies, long keyBytes, long work,
-                         long controlBytes, long liveQueries, long retirementFailures) {
+    public record
+        Report(Status status, long strategies, long keyBytes, long work, long controlBytes,
+               long liveQueries, long retirementFailures, long wireBytes, boolean captured) {
         public Report { Objects.requireNonNull(status); }
+    }
+    public record
+        Controls(long peerBytes, long registryBytes, long createWireBytes, long reportWireBytes) {
+        public Controls {}
     }
     public record DelegateBuild(Status status, long id, Snapshot snapshot) {
         public DelegateBuild {

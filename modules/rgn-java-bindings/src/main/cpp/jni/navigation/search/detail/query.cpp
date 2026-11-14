@@ -48,8 +48,10 @@ Scope::~Scope() {
 Scope* Scope::find(std::uint64_t token) {
     if (!activeScope || activeScope->token() != token
         || QueryScope::current() != &*activeScope->borrow) {
-        if (activeScope)
+        if (activeScope) {
             activeScope->fail(rgn::SearchSourceStatus::invalid);
+            raiseScopeRefusal();
+        }
         throw std::logic_error("Expired, suspended or foreign search scope");
     }
     return activeScope;

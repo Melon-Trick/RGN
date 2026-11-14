@@ -7,6 +7,17 @@
 #include <limits>
 
 namespace rgn_java::jni::navigation::factory {
+void raiseScopeRefusal() {
+    auto* call = Call::current();
+    if (!call)
+        throw std::logic_error("Search callback scope is not active");
+    auto& env = call->environment();
+    const auto code = status(env, "INVALID");
+    const auto refusal = construct(
+        env, "rgn/navigation/search/SearchQuery$SearchException", "(Lrgn/support/Status;)V", code);
+    env.Throw(static_cast<jthrowable>(refusal));
+    throw JavaException{};
+}
 rgn::SearchStatus queryStatus(OperationStatus status) noexcept {
     using enum OperationStatus;
     switch (status) {
@@ -142,7 +153,8 @@ RegistryState::RegistryState(JNIEnv& env,
                              DelegationLimits delegated,
                              jobject lifetime)
     : limits(input), delegation(delegated), setup(input.work), life(env, lifetime),
-      retireMethod(values::retirementMethod(env, lifetime)) {}
+      retireMethod(values::retirementMethod(env, lifetime)), wireBytes(controls().createWireBytes) {
+}
 RegistryState::~RegistryState() = default;
 void RegistryState::retire(jobject lease) noexcept {
     auto* call = Call::current();
@@ -180,22 +192,31 @@ RegistryReport RegistryState::report(OperationStatus status) const noexcept {
             setup.used(),
             sizeof(RegistryPeer) + sizeof(RegistryState) + definitionBytes,
             liveQueries,
-            retirementFailures};
+            retirementFailures,
+            wireBytes};
+}
+RegistryControls controls() noexcept {
+    return {sizeof(RegistryPeer),
+            sizeof(RegistryState),
+            sizeof(RegistryLimits) + sizeof(DelegationLimits) + sizeof(RegistryBuild),
+            sizeof(RegistryHandle) + sizeof(RegistryReport)};
 }
 RegistryBuild create(RegistryLimits input,
                      DelegationLimits delegated,
                      CallbackInput life,
                      std::size_t maximumHandleBytes) {
-    const auto handleBytes = sizeof(RegistryPeer), controls = sizeof(RegistryState);
+    const auto handleBytes = sizeof(RegistryPeer), stateBytes = sizeof(RegistryState);
+    const auto wire =
+        input.maximumWireBytes >= controls().createWireBytes ? controls().createWireBytes : 0;
     const auto refused = [&](OperationStatus status) {
-        return RegistryBuild{status, handleBytes, controls, {}};
+        return RegistryBuild{status, handleBytes, stateBytes, {}, 0, wire};
     };
     if (input.maximumLiveQueries < 0)
         return refused(OperationStatus::invalid);
     if (input.maximumWireBytes
         < sizeof(RegistryLimits) + sizeof(DelegationLimits) + sizeof(RegistryBuild))
         return refused(OperationStatus::memoryLimit);
-    if (maximumHandleBytes < handleBytes || maximumHandleBytes - handleBytes < controls)
+    if (maximumHandleBytes < handleBytes || maximumHandleBytes - handleBytes < stateBytes)
         return refused(OperationStatus::memoryLimit);
     if (!input.work)
         return refused(OperationStatus::workLimit);
@@ -208,7 +229,8 @@ RegistryBuild create(RegistryLimits input,
     env.DeleteLocalRef(type);
     auto state = std::make_shared<RegistryState>(env, input, delegated, life.value);
     (void)state->setup.consume(1);
-    return {OperationStatus::ready, handleBytes, controls, std::move(state)};
+    const auto used = state->setup.used();
+    return {OperationStatus::ready, handleBytes, stateBytes, std::move(state), used, wire};
 }
 std::unique_ptr<RegistryPeer> makeRegistryPeer(const std::shared_ptr<RegistryState>& state) {
     return std::make_unique<RegistryPeer>(
@@ -222,11 +244,23 @@ RegistryReport inspect(RegistryHandle handle) {
         throw std::invalid_argument("Missing registry owner");
     if (!handle.value->mutableState)
         return {OperationStatus::unsupported, 0, 0, 0, sizeof(RegistryPeer), 0, 0};
-    return handle.value->mutableState->report();
+    const auto& peer = *handle.value;
+    const auto& state = peer.mutableState;
+    state->wireBytes = controls().reportWireBytes;
+    auto result = state->report();
+    // Two fixed alias fields and the state root: O(1) time/temporary storage,
+    // no allocation or new shared_ptr. Count owner identity, not pointee identity.
+    // Exact only under the binding's owner-thread confinement and callback guard;
+    // use_count is NOT synchronization for concurrent native readers/workers.
+    long localReferences = 1;
+    localReferences += !state.owner_before(peer.search) && !peer.search.owner_before(state);
+    localReferences += !state.owner_before(peer.repair) && !peer.repair.owner_before(state);
+    result.captured = state.use_count() > localReferences;
+    return result;
 }
 RegistryReport add(RegistryHandle handle, TextInput input, CallbackInput algorithm) {
     return registerFactory(
-        handle, input, Definition::controlBytes(), [&](const auto& root, std::string key) {
+        handle, input, Definition::controlBytes(), 0, [&](const auto& root, std::string key) {
             auto definition =
                 std::make_shared<Definition>(Call::current()->environment(), algorithm.value);
             std::weak_ptr<RegistryState> weak = root;

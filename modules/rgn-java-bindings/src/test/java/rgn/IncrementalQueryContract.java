@@ -134,8 +134,14 @@ public final class IncrementalQueryContract {
         return input(key, 100000, 16384, 4096, 128, 65536);
     }
     static SearchChanges.Build changes(long from, long to, long... states) {
-        return create(new Revision(71, from), new Revision(71, to), states,
-                      new SearchChanges.Limits(64, 512, 65536, 100000, 8192));
+        return changes(jni, from, to, states);
+    }
+    static SearchChanges.Build changes(boolean nativeJni, long from, long to, long... states) {
+        var limits = new SearchChanges.Limits(64, 512, 65536, 100000, 8192);
+        return nativeJni
+            ? BoundSearchChanges.create(new Revision(71, from), new Revision(71, to), states,
+                                        limits)
+            : SearchChanges.create(new Revision(71, from), new Revision(71, to), states, limits);
     }
     static IncrementalQuery.Report run(IncrementalQuery query) {
         var result = query.read();

@@ -1,6 +1,6 @@
 {
   "inputs": {
-    "tools/bindings/search.py": "982282c789db4d39aa7f73392eef88f00b2345a23c9864cbe9941ff552dd674e",
+    "tools/bindings/search.py": "2ce0e1f6fb72fda7ecefb34c8520f2a3b0d8d825f51f36db8f1432d2c6598138",
     "tools/bindings/common.py": "b05aa258c956178cfa9c8374d20a5eda7734c72f79491476ec12b887ed8b66d9",
     "tools/bindings/cpp_values.py": "f4c100d37dcb0af5d721105356d4a04ee25fd2898a1091d8308f402e42ef1f8f",
     "tools/bindings/cpp_callables.py": "e5606ec841b6c3878eb8070f6fab381df146697b7ce5a751dc11cdec5c12b332",
@@ -8,7 +8,7 @@
     "tools/bindings/jni_arguments.i": "be0b57a495a946b0037b4c966f0c23e7d52420bee91196591b2f4a307090ac2d",
     "tools/bindings/search.i": "e1b6a8abcb60a54fb4f1fb824043fdee5276e1e5c72ff85f00d030eb59a9c47f",
     "tools/bindings/search_algorithm.java.in": "3d25486018ebb90e77bb455086dc29d08ac63ac400380fce40b3c0c8d3f58c6a",
-    "modules/rgn-java-bindings/src/main/cpp/jni/navigation/search/factory.h": "7111fe4a56efad11f81096b5d2144af6ea7595134de3085fc212f452b5c6aecb",
+    "modules/rgn-java-bindings/src/main/cpp/jni/navigation/search/factory.h": "2c682e30df7806a004898f8011bee0cf2b1d76d28aea0c7dec066f8922b4f242",
     "modules/rgn-java-bindings/src/main/cpp/jni/support/generated_values.h": "2332097424cebf4154ecb4e78e3b3cec136ca6b769a1806a96a4ba0f9c6e90b2",
     ".clang-format": "78508518e1127f0b30be45692f202fae1da5f71cfbeceb091e1f9a4e7f042733",
     ".clang-format-version": "b142d5574981f749fa36d1c345f626c01fcebc09cf188a34c33306c5b1119f76",
@@ -19,7 +19,8 @@
     "modules/rgn-java-bindings/src/main/java/rgn/support/Status.java": "5d290a12a6c89d9405830768e417afd64bcc66192ef89d360d72614f9f622233",
     "modules/rgn-java-bindings/src/main/java/rgn/navigation/search/SearchQuery.java": "69fabc84c5a9f0ed53e65d0c64ff4e436bb807d2c0543ee04de38449d9716efb",
     "modules/rgn-java-bindings/src/main/java/rgn/navigation/search/SearchRegistry.java": "0e044ff3195370be0339915fb8708e5d150d5422b241689636864fcb41049476",
-    "modules/rgn-java-bindings/src/main/java/rgn/navigation/search/SearchSpace.java": "a16d88b0454addf02855490b791d04da386127f49c1325148decd0d82efed052"
+    "modules/rgn-java-bindings/src/main/java/rgn/navigation/search/SearchSpace.java": "a16d88b0454addf02855490b791d04da386127f49c1325148decd0d82efed052",
+    "modules/rgn-java-bindings/src/main/java/rgn/internal/jni/navigation/search/NativeRegistries.java": "8af0e78549b042f38ed63994ca3a58ab690c813cd5542c9475597b3fccfd8bdb"
   },
   "tools": {
     "swig": "4.5.1",
@@ -28,12 +29,12 @@
   },
   "outputs": {
     "cpp/factory_methods.h": "81909e7735cda267b492a91b775d871b27c5b1b8e6f0572c7016dc018519110f",
-    "cpp/factory_values.h": "335c8254e2212183784707ce8d0569c51af2bf5a5774c4b3c7a943353477116f",
-    "cpp/factory_wrap.cpp": "fe0a6b3a065c298ddfd22fea0fb23a6bcce66b8704fab81f9a02367a44d62a00",
+    "cpp/factory_values.h": "8d248b2c9a6af8ebfba1d623646eb9731ddb8917538af70d7db30fd27973c0e6",
+    "cpp/factory_wrap.cpp": "bec689e475109aeaaf77690650a5d9e61e119785de0c0702b37addbd8193b83e",
     "java/rgn/internal/jni/navigation/search/FactoryCallbacks.java": "39a137f3907fcb294c26068097bc6c005df45127409957b33d078b3992cc0d90",
-    "java/rgn/internal/jni/navigation/search/FactoryJni.java": "2f3fb3c07495f265923141dda4fda42e3a366ad1c27e3e460b658c33fbddff32",
-    "java/rgn/internal/jni/navigation/search/FactoryNative.java": "a084b38018702e6b248c2eb6a4b888ba5d2e793085cc005a5b8f776d51c75d72",
-    "java/rgn/internal/jni/navigation/search/FactoryValues.java": "add65182b65da0f8d9656d1aa7a1a1a77a4f88c793eeaa6e73f6a0671d5d7b4e",
+    "java/rgn/internal/jni/navigation/search/FactoryJni.java": "09dd2ae5a1e9c4089774572648c34c38d6097910f00b28c983e529124923fc1d",
+    "java/rgn/internal/jni/navigation/search/FactoryNative.java": "7841f95eef8d913e9a623524223f99d4bace59e7294145f365afef651b20fb6e",
+    "java/rgn/internal/jni/navigation/search/FactoryValues.java": "db19396aa00bda43fb4fb18921fbc0a1ba1c1d2182aa40e5980bba90a4ebd14d",
     "java/rgn/navigation/search/SearchAlgorithm.java": "8dab624c7e5d47178fcd010696d58ff696e12264ce7b308ab8c3a4651d97799b"
   }
 }

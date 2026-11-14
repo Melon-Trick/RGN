@@ -687,7 +687,9 @@ struct Codec<rgn_java::jni::navigation::factory::RegistryReport> {
                 countValue<std::uint64_t>(input.wide("work")),
                 countValue<std::size_t>(input.wide("controlBytes")),
                 countValue<std::size_t>(input.wide("liveQueries")),
-                countValue<std::uint64_t>(input.wide("retirementFailures"))};
+                countValue<std::uint64_t>(input.wide("retirementFailures")),
+                countValue<std::size_t>(input.wide("wireBytes")),
+                input.flag("captured")};
     }
     static jobject copy(JNIEnv& env,
                         const rgn_java::jni::navigation::factory::RegistryReport& value) {
@@ -700,16 +702,51 @@ struct Codec<rgn_java::jni::navigation::factory::RegistryReport> {
         auto field4 = countValue(value.controlBytes);
         auto field5 = countValue(value.liveQueries);
         auto field6 = countValue(value.retirementFailures);
+        auto field7 = countValue(value.wireBytes);
+        auto field8 = static_cast<jboolean>(value.captured ? JNI_TRUE : JNI_FALSE);
         return frame.pop(construct(env,
                                    "rgn/internal/jni/navigation/search/FactoryValues$Report",
-                                   "(Lrgn/support/Status;JJJJJJ)V",
+                                   "(Lrgn/support/Status;JJJJJJJZ)V",
                                    field0,
                                    field1,
                                    field2,
                                    field3,
                                    field4,
                                    field5,
-                                   field6));
+                                   field6,
+                                   field7,
+                                   field8));
+    }
+};
+template <>
+struct Codec<rgn_java::jni::navigation::factory::RegistryControls> {
+    static rgn_java::jni::navigation::factory::RegistryControls read(JNIEnv& env, jobject value) {
+        LocalFrame frame(env, 64);
+        checked(env, frame.valid());
+        auto type = checked(
+            env, env.FindClass("rgn/internal/jni/navigation/search/FactoryValues$Controls"));
+        requireInstance(env, value, type);
+        Record input(env, value);
+        return {countValue<std::size_t>(input.wide("peerBytes")),
+                countValue<std::size_t>(input.wide("registryBytes")),
+                countValue<std::size_t>(input.wide("createWireBytes")),
+                countValue<std::size_t>(input.wide("reportWireBytes"))};
+    }
+    static jobject copy(JNIEnv& env,
+                        const rgn_java::jni::navigation::factory::RegistryControls& value) {
+        LocalFrame frame(env, 64);
+        checked(env, frame.valid());
+        auto field0 = countValue(value.peerBytes);
+        auto field1 = countValue(value.registryBytes);
+        auto field2 = countValue(value.createWireBytes);
+        auto field3 = countValue(value.reportWireBytes);
+        return frame.pop(construct(env,
+                                   "rgn/internal/jni/navigation/search/FactoryValues$Controls",
+                                   "(JJJJ)V",
+                                   field0,
+                                   field1,
+                                   field2,
+                                   field3));
     }
 };
 template <>
@@ -722,10 +759,12 @@ struct Codec<rgn_java::jni::navigation::factory::RegistryBuild> {
         auto finish = [&](jobject peer) {
             return construct(env,
                              "rgn/internal/jni/navigation/search/NativeRegistries$Build",
-                             "(Lrgn/support/Status;JJLjava/util/Optional;)V",
+                             "(Lrgn/support/Status;JJJJLjava/util/Optional;)V",
                              code,
                              countValue(value.handleBytes),
                              countValue(value.registryControlBytes),
+                             countValue(value.work),
+                             countValue(value.wireBytes),
                              optional(env, peer));
         };
         if (!value.state)

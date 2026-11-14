@@ -8,7 +8,11 @@ factory::RegistryReport add(factory::RegistryHandle handle,
                             factory::CallbackInput algorithm,
                             Capabilities capabilities) {
     return factory::registerFactory(
-        handle, key, Definition::controlBytes(), [&](const auto& root, std::string name) {
+        handle,
+        key,
+        Definition::controlBytes(),
+        sizeof(capabilities),
+        [&](const auto& root, std::string name) {
             auto definition = std::make_shared<Definition>(
                 Call::current()->environment(), algorithm.value, capabilities);
             std::weak_ptr<factory::RegistryState> weak = root;

@@ -27,8 +27,12 @@ public final class NativeRawQuery extends NativeOwner {
         Mutation(Status status, IncrementalQuery.Disposition disposition, SearchQuery.Phase problem,
                  long work, RawValues.IncrementalReport current) {}
     private boolean disposed;
-    private Optional<Throwable> closedFailure = Optional.empty();
-    private NativeRawQuery(long handle) { super(handle); }
+    private Throwable closedFailure;
+    private final FactoryLifecycle lifecycle;
+    private NativeRawQuery(long handle, FactoryLifecycle lifecycle) {
+        super(handle);
+        this.lifecycle = lifecycle;
+    }
     public static RawValues.Controls controls() { return RawNative.controls(); }
     public static boolean ownerCallActive() { return RawNative.ownerCallActive(); }
     public static StaticBuild openStatic(SearchSpace source, String key, long initial,
@@ -134,7 +138,7 @@ public final class NativeRawQuery extends NativeOwner {
     }
     public Optional<Throwable> callbackFailure() {
         if (disposed)
-            return closedFailure;
+            return Optional.ofNullable(closedFailure);
         long h = enter();
         try {
             return RawNative.failure(h);
@@ -144,8 +148,23 @@ public final class NativeRawQuery extends NativeOwner {
     }
     @Override
     protected void destroy(long handle) {
-        closedFailure = RawNative.failure(handle);
-        RawNative.destroy(handle);
-        disposed = true;
+        if (closedFailure == null)
+            closedFailure = RawNative.failure(handle).orElse(null);
+        if (lifecycle != null)
+            lifecycle.beginRetirementCapture();
+        try {
+            RawNative.destroy(handle);
+            disposed = true;
+        } finally {
+            // O(1) reference capture only after retirement. No Optional or other
+            // fallible allocation after C++ has freed the peer: NativeOwner must
+            // consume the handle exactly once even when host close failed.
+            if (lifecycle != null) {
+                var error = lifecycle.endRetirementCapture();
+                if (closedFailure == null)
+                    closedFailure = error;
+            }
+        }
     }
+    Throwable closedFailureValue() { return closedFailure; }
 }

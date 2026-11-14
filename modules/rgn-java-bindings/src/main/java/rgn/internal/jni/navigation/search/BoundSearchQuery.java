@@ -10,17 +10,26 @@ public final class BoundSearchQuery implements SearchQuery {
     private final Thread owner = Thread.currentThread();
     private final NativeRawQuery peer;
     private boolean closed;
-    private Optional<Throwable> diagnostic = Optional.empty();
-    private BoundSearchQuery(NativeRawQuery peer) { this.peer = peer; }
+    private Throwable diagnostic;
+    private BoundSearchQuery(NativeRawQuery peer, Throwable diagnostic) {
+        this.peer = peer;
+        this.diagnostic = diagnostic;
+    }
     public static Build open(SearchSpace source, Request input) {
+        return open(null, source, input);
+    }
+    static Build open(NativeRegistries registries, SearchSpace source, Request input) {
         Objects.requireNonNull(source);
         Objects.requireNonNull(input);
         if (NativeRawQuery.ownerCallActive())
             return new Build(QueryReports.refusal(Status.REENTRANT), Optional.empty());
         var limits = QueryReports.limits(input.work(), input.maximumKeyBytes(),
                                          input.maximumOutputBytes(), input.transport(), false);
-        var built = NativeRawQuery.openStatic(source, input.strategy(), input.initial(),
-                                              input.limits(), limits);
+        var built = registries == null
+                        ? NativeRawQuery.openStatic(source, input.strategy(), input.initial(),
+                                                    input.limits(), limits)
+                        : NativeRawQuery.openStatic(registries, source, input.strategy(),
+                                                    input.initial(), input.limits(), limits);
         boolean transferred = false;
         try {
             var report = report(built.report(),
@@ -30,7 +39,9 @@ public final class BoundSearchQuery implements SearchQuery {
                                     report.pathSize(), report.cost(), report.statistics(),
                                     report.outputPeakBytes(), report.transportControlBytes(),
                                     report.wireBytes(), report.callbackFailure());
-            var query = built.query().map(value -> (SearchQuery) new BoundSearchQuery(value));
+            var query = built.query().map(value
+                                          -> (SearchQuery) new BoundSearchQuery(
+                                              value, built.report().failure().orElse(null)));
             var result = new Build(report, query);
             transferred = true;
             return result;
@@ -46,8 +57,8 @@ public final class BoundSearchQuery implements SearchQuery {
         // Synchronous operations are the only cause publishers. Keep a copied
         // first-cause view for pure inspection, including inside a callback;
         // this owns no native state/grant and never reenters the peer.
-        if (diagnostic.isEmpty() && value.failure().isPresent())
-            diagnostic = value.failure();
+        if (diagnostic == null)
+            diagnostic = value.failure().orElse(null);
         return report(value, code);
     }
     private void requireOwner() {
@@ -93,7 +104,7 @@ public final class BoundSearchQuery implements SearchQuery {
     @Override
     public Optional<Throwable> callbackFailure() {
         requireOwner();
-        return diagnostic;
+        return Optional.ofNullable(diagnostic);
     }
     @Override
     public void close() {
@@ -103,5 +114,7 @@ public final class BoundSearchQuery implements SearchQuery {
         active();
         peer.close();
         closed = true;
+        if (diagnostic == null)
+            diagnostic = peer.closedFailureValue();
     }
 }

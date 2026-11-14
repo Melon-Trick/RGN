@@ -16,6 +16,10 @@ import rgn.internal.jni.navigation.context.NativeContext;
 import rgn.internal.jni.navigation.plan.NativePlan;
 import rgn.internal.jni.navigation.profile.NativeProfile;
 import rgn.internal.jni.navigation.search.NativeRegistries;
+import rgn.internal.jni.navigation.search.BoundRegistry;
+import rgn.internal.jni.navigation.search.BoundSearchRegistry;
+import rgn.navigation.search.SearchRegistry;
+import rgn.navigation.search.SearchQuery.SearchException;
 import rgn.internal.runtime.NativeLibrary;
 import rgn.movement.MovementCoverage;
 import rgn.movement.MovementModel;
@@ -347,6 +351,35 @@ public final class JniMovementSourceContract {
         }
     }
     private static void ownership() throws Exception {
+        try (var registry =
+                 BoundSearchRegistry.create(new SearchRegistry.Limits(0, 0, WORK, BYTES, BYTES, 0))
+                     .registry()
+                     .orElseThrow();
+             var models = catalogue()) {
+            var root = ((BoundRegistry)registry).nativeValue();
+            require(!root.inspect().captured(), "root's own aliases are not external captures");
+            try (var original =
+                     NativeContext
+                         .source(new NativeContext.SourceSetup(new Host(), models, 0, GOAL, SOURCE),
+                                 root, CAPTURE)
+                         .context()
+                         .orElseThrow();
+                 var alias = original.share(BYTES).context().orElseThrow()) {
+                original.close();
+                require(root.inspect().captured(),
+                        "context alias retains the actual registry snapshot");
+                try {
+                    registry.close();
+                    throw new AssertionError(
+                        "public registry closed before captured context alias");
+                } catch (SearchException refused) {
+                    require(refused.status() == Status.AUTHORITY_UNRESOLVED,
+                            "public close retains its native owner");
+                }
+            }
+            require(!root.inspect().captured(),
+                    "last context retirement releases its native captures");
+        }
         var source = new Host();
         source.allocate = true;
         var original = context(source);

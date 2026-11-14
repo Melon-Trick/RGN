@@ -14,6 +14,8 @@ final class FactoryLifecycle {
     private int live;
     private long failures;
     private Throwable failure;
+    private boolean capturingRetirement;
+    private Throwable capturedRetirementFailure;
 
     FactoryLifecycle(int maximum) { this.maximum = maximum; }
     private void requireOwner() {
@@ -33,10 +35,26 @@ final class FactoryLifecycle {
         return failure;
     }
     private void failed(Throwable error) {
+        if (capturingRetirement && capturedRetirementFailure == null)
+            capturedRetirementFailure = error;
         if (failures != Long.MAX_VALUE)
             ++failures;
         if (failure == null)
             failure = error;
+    }
+    void beginRetirementCapture() {
+        requireOwner();
+        if (capturingRetirement)
+            throw new IllegalStateException("Retirement capture already active");
+        capturingRetirement = true;
+        capturedRetirementFailure = null;
+    }
+    Throwable endRetirementCapture() {
+        requireOwner();
+        var error = capturedRetirementFailure;
+        capturedRetirementFailure = null;
+        capturingRetirement = false;
+        return error;
     }
     Lease create(SearchAlgorithm factory, SearchAlgorithm.Input input, long token) {
         requireOwner();
@@ -70,6 +88,7 @@ final class FactoryLifecycle {
         final Arena memory;
         S state;
         private boolean closed;
+        final void requireOwner() { owner.requireOwner(); }
         Storage(FactoryLifecycle owner, boolean refused) {
             owner.requireOwner();
             this.owner = owner;

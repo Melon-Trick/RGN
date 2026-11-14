@@ -12,6 +12,8 @@ import rgn.navigation.search.SearchAlgorithm;
 import rgn.navigation.search.SearchQuery;
 import rgn.navigation.search.SearchQuery.SearchException;
 import rgn.navigation.search.SearchRegistry;
+import rgn.internal.jni.navigation.search.BoundSearchRegistry;
+import rgn.internal.jni.navigation.search.NativeRegistries;
 import rgn.navigation.search.SearchSpace;
 import rgn.support.Revision;
 import rgn.support.Status;
@@ -190,11 +192,19 @@ public final class SearchRegistryContract {
             }
         }
     }
+    private static boolean jni;
+    private static SearchRegistry.Build create(SearchRegistry.Limits limits) {
+        var result = jni ? BoundSearchRegistry.create(limits) : SearchRegistry.create(limits);
+        if (jni && result.registry().isPresent())
+            require(result.registry().orElseThrow() instanceof BoundSearchRegistry,
+                    "actual JNI registry");
+        return result;
+    }
     private static SearchRegistry.Limits limits(int live, long callback) {
         return new SearchRegistry.Limits(2, 128, 4096, 16384, callback, live);
     }
     private static SearchRegistry registry(SearchRegistry.Limits limits, Factory factory) {
-        var build = SearchRegistry.create(limits);
+        var build = create(limits);
         require(build.report().status() == Status.READY && build.registry().isPresent(),
                 "registry creation");
         var registry = build.registry().orElseThrow();
@@ -210,6 +220,10 @@ public final class SearchRegistryContract {
         var built = registry.open(source, request(output));
         require(built.report().status() == Status.READY && built.query().isPresent(),
                 "query owner: " + built.report());
+        if (built.report().callbackFailure().isPresent())
+            require(built.query().orElseThrow().callbackFailure().equals(
+                        built.report().callbackFailure()),
+                    "creation cause is immediately available without native reentry");
         return built.query().orElseThrow();
     }
     private static SearchQuery.Report run(SearchQuery query) {
@@ -299,6 +313,23 @@ public final class SearchRegistryContract {
         }
     }
     private static void resources() {
+        if (jni) {
+            var controls = NativeRegistries.controls();
+            var exact =
+                create(new SearchRegistry.Limits(0, 0, 1, controls.createWireBytes(), 0, 0));
+            try (var registry = exact.registry().orElseThrow()) {
+                require(exact.report().wireBytes() == controls.createWireBytes() &&
+                            exact.report().work() == 1 &&
+                            registry.inspect().wireBytes() == controls.reportWireBytes(),
+                        "registry reports actual structural records and setup work");
+            }
+            var refused =
+                create(new SearchRegistry.Limits(0, 0, 1, controls.createWireBytes() - 1, 0, 0));
+            require(refused.registry().isEmpty() &&
+                        refused.report().status() == Status.MEMORY_LIMIT &&
+                        refused.report().work() == 0,
+                    "one byte short refuses before native setup");
+        }
         var factory = new Factory();
         try (var registry = registry(limits(1, 4096), factory);
              var first = open(registry, new Source(), 65536)) {
@@ -327,7 +358,7 @@ public final class SearchRegistryContract {
                         untouched.created == 0 && registry.inspect().liveJavaQueries() == 0,
                     "pre-publication refusal releases slot");
         }
-        var noWire = SearchRegistry.create(new SearchRegistry.Limits(1, 128, 1000, 0, 4096, 1));
+        var noWire = create(new SearchRegistry.Limits(1, 128, 1000, 0, 4096, 1));
         require(noWire.registry().isEmpty() && noWire.report().status() == Status.MEMORY_LIMIT,
                 "setup wire cap");
         try (var registry = registry(limits(2, 4096), new Factory())) {
@@ -432,8 +463,24 @@ public final class SearchRegistryContract {
         query.close();
         require(query.callbackFailure().orElseThrow() == broken.error &&
                     registry.inspect().javaRetirementFailures() == 1 &&
-                    registry.inspect().nativeRetirementFailures() == 0 && broken.destroyed == 1,
-                "void VM retirement contained/counted separately");
+                    registry.inspect().nativeRetirementFailures() == (jni ? 1 : 0) &&
+                    broken.destroyed == 1,
+                "retirement contained once; JNI also reports the typed failure to native code");
+        var secondary = new Factory();
+        secondary.fault = Fault.DESTROY;
+        require(registry.add("host.retire.two", secondary).status() == Status.READY,
+                "second retirement source");
+        var defaults = request(65536);
+        var input = new SearchQuery.Request("host.retire.two", defaults.initial(), defaults.work(),
+                                            defaults.limits(), defaults.maximumKeyBytes(),
+                                            defaults.maximumOutputBytes(), defaults.transport());
+        var other = registry.open(new Source(), input).query().orElseThrow();
+        other.close();
+        require(other.callbackFailure().orElseThrow() == secondary.error &&
+                    query.callbackFailure().orElseThrow() == broken.error &&
+                    registry.retirementFailure().orElseThrow() == broken.error &&
+                    registry.inspect().javaRetirementFailures() == 2,
+                "each query keeps its own first cleanup cause; registry retains historical first");
         registry.close();
         require(registry.retirementFailure().orElseThrow() == broken.error,
                 "retirement cause survives registry close");
@@ -484,6 +531,7 @@ public final class SearchRegistryContract {
     }
     public static void main(String[] args) throws Exception {
         NavigationContext.load(Path.of(args[0]));
+        jni = args.length == 3 && args[2].equals("jni");
         switch (args[1]) {
         case "composition" -> composition();
         case "contracts" -> contracts();

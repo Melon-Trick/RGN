@@ -43,4 +43,5 @@ final class IncrementalJni {
     public final static native Status releaseDelegate(long jarg1, long jarg2);
     public final static native Status copyDelegate(long jarg1, long jarg2, Object jarg3,
                                                    long jarg4);
+    public final static native Status reject(long jarg1);
 }

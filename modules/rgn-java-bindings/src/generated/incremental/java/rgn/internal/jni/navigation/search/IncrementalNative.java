@@ -100,4 +100,6 @@ final class IncrementalNative {
         return IncrementalJni.copyDelegate(nonnegative(token), nonnegative(id),
                                            Objects.requireNonNull(arg2), nonnegative(expectedSize));
     }
+
+    public static Status reject(long token) { return IncrementalJni.reject(nonnegative(token)); }
 }

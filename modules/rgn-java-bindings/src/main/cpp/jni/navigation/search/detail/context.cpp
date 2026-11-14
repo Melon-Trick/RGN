@@ -434,4 +434,8 @@ copyDelegate(std::uint64_t token, std::uint64_t id, CallbackInput output, std::u
     auto* scope = Scope::find(token);
     return scope->owner.copyChild(*scope, id, output, expected);
 }
+OperationStatus reject(std::uint64_t token) {
+    Scope::find(token)->fail(rgn::SearchSourceStatus::invalid);
+    return OperationStatus::invalid;
+}
 }

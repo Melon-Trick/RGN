@@ -11035,3 +11035,66 @@ Sources indépendantes : [Oracle JNI](https://docs.oracle.com/en/java/javase/25/
 (propriété et quotas de staging). Les tests étayent le raccord RGN, pas un solveur
 hôte arbitraire ni la parité de tout le SDK.
 [Qualification ciblée](build.md#jni-public-incremental-adapters).
+
+<a id="jni-public-registry-adapters"></a>
+## Contrats publics de registres sur les propriétaires JNI
+
+14 novembre 2026, T172/P46, U03/U04/U05/U07/U14/U25. BoundSearchRegistry et
+BoundIncrementalRegistry implémentent leurs interfaces publiques sur un seul
+NativeRegistries ; BoundRegistry partage projection, confinement et fermeture.
+Les queries custom emploient les mêmes BoundSearchQuery/BoundIncrementalQuery
+que les intégrées. Les fabriques publiques restent encore FFM : leurs contextes
+et autres consommateurs doivent basculer ensemble. Aucun terminal public alternatif,
+cast C25/JNI, registre miroir ou algorithme Java n'est ajouté.
+
+La fermeture publique refuse les captures actives, tandis que les owners JNI
+internes peuvent fermer une racine indépendamment de ses snapshots. La projection
+observe les shared_ptr existants sans en copier : seuls les alias appartenant au
+peer sont soustraits, par identité de propriétaire, pas identité du pointeur.
+Queries intégrées/custom et vrais contextes/alias sont ainsi pris en compte sans
+compteur d'adresses Java. Coût commenté : O(1) pour les champs fixes, aucune allocation
+ou référence partagée supplémentaire. Cette observation dépend du confinement et
+du garde d'appel actuels ; use_count n'est pas une synchronisation pour des workers
+concurrents. La fermeture indépendante interne et NativeOwner restent inchangés.
+
+Contrôles, travail de création et wire de create/add/inspect viennent du C++ et
+des records/codecs générés. L'enregistrement borne aussi le staging réel de clé
+avec son reste de wire ; les refus conservent le pic réellement visité. Les tailles
+fixes de peer/état ne sont pas des budgets comportementaux cachés. Les métadonnées
+JVM, allocations standard et corps des callbacks ne deviennent pas une mesure RSS.
+Le producteur refuse un champ de publication d'owner inconnu au lieu de l'ignorer.
+
+Les contrats publics ont révélé cinq catégories en échec au premier raccord,
+puis deux écarts de protocole et une régression directe de métadonnées :
+
+- Une vraie query déjà en échec doit rester inspectable avec sa cause. Une source
+  dont les métadonnées sont invalides doit empêcher sa publication. L'adaptateur
+  source mémorise l'origine de cette invalidité sans réinterroger l'hôte ; un
+  dispatch supprimé après échec de factory ne devient pas une erreur de source.
+- Chaque query conserve sa première cause de nettoyage, distincte de l'historique
+  du registre. Une collecte synchrone dans FactoryLifecycle garde la première
+  référence pendant la destruction, sans allocation après libération du peer.
+  Les descendants se retirent une fois ; Call, NativeOwner et le publisher partagé
+  ne changent pas. Les causes initiales sont immédiatement copiées dans la façade.
+- Les snapshots de delegates vérifient le thread. Un alias d'une autre query et
+  un parent suspendu produisent un refus INVALID latched dans le scope natif ;
+  l'hôte ne peut l'ignorer pour publier une route. Les scopes existants et une
+  opération explicite de rejet sont réutilisés, sans faux ID ni analyse de texte
+  d'exception. Expiration et mémoire empruntée gardent leurs contrôles.
+
+La retraite statique JNI rapporte aussi le refus typé au natif : son compteur
+natif augmente, contrairement au callback void FFM historique qui le contient
+seulement en Java. Le rapport garde la vraie information ; aucun zéro de
+compatibilité n'est inventé. L'ancien test interne qui tolérait une tentative
+d'alias étranger ignorée vérifie maintenant son refus terminal et une nouvelle
+requête valide après refus. Ce renforcement rejoint le contrat public existant.
+
+Sources indépendantes : [ISO shared ownership](https://eel.is/c++draft/util.smartptr.shared.obs),
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[SWIG Java](https://www.swig.org/Doc4.5/Java.html). Elles motivent identité,
+confinement, références, erreurs et projections ; seuls les tests étayent ce code.
+Alternatives écartées : compteur/table Java, second root, fermeture interdite à
+tous les snapshots internes, use_count comme verrou, erreur reconnue par texte,
+copie de batch ou tolérance d'une violation de scope. Le raccord des contextes,
+la bascule publique et le retrait C/FFM restent requis.
+[Qualification ciblée](build.md#jni-public-registry-adapters).

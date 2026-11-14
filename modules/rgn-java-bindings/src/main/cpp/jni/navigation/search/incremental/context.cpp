@@ -54,8 +54,10 @@ Scope::~Scope() {
 Scope& Scope::find(std::uint64_t token) {
     if (!activeScope || activeScope->token() != token
         || QueryScope::current() != &*activeScope->borrow) {
-        if (activeScope)
+        if (activeScope) {
             activeScope->fail(rgn::SearchSourceStatus::invalid);
+            factory::raiseScopeRefusal();
+        }
         throw std::logic_error("Expired, suspended or foreign incremental scope");
     }
     return *activeScope;
@@ -308,5 +310,9 @@ bool offer(std::uint64_t token, rgn::SearchPathStep step) {
 }
 void failedConversion(std::uint64_t token) noexcept {
     Scope::conversionFailed(token);
+}
+factory::OperationStatus reject(std::uint64_t token) {
+    Scope::find(token).fail(rgn::SearchSourceStatus::invalid);
+    return factory::OperationStatus::invalid;
 }
 }

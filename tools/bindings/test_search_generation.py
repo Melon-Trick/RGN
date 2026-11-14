@@ -35,6 +35,10 @@ def main():
         records = expanded.records((search.CPP + 'AlgorithmSnapshot',))
         assert 'auditTag' in records and 'value.auditTag' in expanded.codec()
         print('Added C++ callback field follows its record and codec: passed')
+        owner = '    std::shared_ptr<RegistryState> state;'
+        assert baseline.count(owner) == 1
+        header.write_text(baseline.replace(owner, owner + '\n    std::uint64_t unpublished;', 1))
+        refused(lambda: search.Projection(frontend), 'Registry build publication policy changed')
         header.write_text(baseline.replace(marker, marker + '\n    void* unsupportedBorrow;', 1))
         refused(lambda: search.Projection(frontend), 'Unclassified binding value')
         header.write_text(baseline.replace('enum class OperationStatus {',

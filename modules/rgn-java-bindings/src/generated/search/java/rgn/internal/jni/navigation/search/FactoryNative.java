@@ -31,6 +31,8 @@ final class FactoryNative {
                                  nonnegative(maximumHandleBytes));
     }
 
+    public static FactoryValues.Controls controls() { return FactoryJni.controls(); }
+
     public static FactoryValues.Report add(long arg0, String key, Object algorithm) {
         return FactoryJni.add(arg0, Objects.requireNonNull(key), Objects.requireNonNull(algorithm));
     }
@@ -54,6 +56,8 @@ final class FactoryNative {
     }
 
     public static Status failure(long token) { return FactoryJni.failure(nonnegative(token)); }
+
+    public static Status reject(long token) { return FactoryJni.reject(nonnegative(token)); }
 
     public static boolean offer(long token, SearchQuery.Step arg1) {
         return FactoryJni.offer(nonnegative(token), Objects.requireNonNull(arg1));

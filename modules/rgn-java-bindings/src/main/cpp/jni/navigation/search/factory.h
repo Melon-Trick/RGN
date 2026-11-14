@@ -49,12 +49,19 @@ struct RegistryReport {
     std::uint64_t work;
     std::size_t controlBytes, liveQueries;
     std::uint64_t retirementFailures;
+    std::size_t wireBytes{};
+    bool captured{};
+};
+struct RegistryControls {
+    std::size_t peerBytes, registryBytes, createWireBytes, reportWireBytes;
 };
 struct RegistryState;
 struct RegistryBuild {
     OperationStatus status;
     std::size_t handleBytes, registryControlBytes;
     std::shared_ptr<RegistryState> state;
+    std::uint64_t work{};
+    std::size_t wireBytes{};
 };
 struct DelegateBuild {
     OperationStatus status;
@@ -78,6 +85,7 @@ struct WorkspaceAddress {
 
 RegistryBuild
 create(RegistryLimits, DelegationLimits, CallbackInput lifecycle, std::size_t maximumHandleBytes);
+RegistryControls controls() noexcept;
 RegistryReport add(RegistryHandle, TextInput key, CallbackInput algorithm);
 RegistryReport inspect(RegistryHandle);
 std::unique_ptr<RegistryPeer> makeRegistryPeer(const std::shared_ptr<RegistryState>&);
@@ -89,6 +97,7 @@ rgn::SearchSourceStatus expand(std::uint64_t token, rgn::SearchState, CallbackIn
 rgn::SearchSourceStatus exhaustion(std::uint64_t token);
 WorkspaceAddress workspace(std::uint64_t token, std::size_t bytes, std::size_t alignment);
 OperationStatus failure(std::uint64_t token);
+OperationStatus reject(std::uint64_t token);
 bool offer(std::uint64_t token, rgn::SearchPathStep);
 DelegateBuild delegate(std::uint64_t token, TextInput key, rgn::SearchLimits);
 AlgorithmSnapshot readDelegate(std::uint64_t token, std::uint64_t id);

@@ -18140,3 +18140,78 @@ Base naming et stages temporaires retirés après contrôle d'emplacement ; obje
 classes, bibliothèques et outils réutilisés, aucune archive brute ou copie SDK.
 steering.txt utilisateur reste intact. Les fabriques publiques incrémentales,
 registres/contextes, DSL et retrait C/FFM restent ouverts ; **17/22** inchangé.
+
+<a id="jni-public-registry-adapters"></a>
+## Contrats de registres et captures JNI
+
+14 novembre 2026, T172/P46. [Décisions et limites](architecture.md#jni-public-registry-adapters).
+**84/84 exécutions ciblées passent Windows/Linux**, JDK25 avec native access et
+`-Xcheck:jni`. Ce total distingue OS, contrat, catégorie et backend, sans compter
+les répétitions après correction :
+
+| Périmètre | Catégories | Exécutions |
+| --- | --- | ---: |
+| SearchRegistryContract et IncrementalRegistryContract, JNI puis FFM public conservé | composition/contracts/resources/ownership/publication | 40 |
+| JniSearchFactoriesContract et JniIncrementalFactoriesContract | composition/ownership/resources/failures/delegation ou mutations | 20 |
+| JniRawQueryContract | composition/ownership/resources/failures/mutations | 10 |
+| SearchQueryContract et IncrementalQueryContract JNI | contracts/ownership/publication | 12 |
+| JniMovementSourceContract | ownership, régression directe de contexte | 2 |
+
+Les interfaces publiques existantes servent les deux modes de test ; la sélection
+JNI de leur fabrique reste interne au test, sans nouvel entrypoint produit. Les
+assertions couvrent builtin/custom, délégation, slots/caps, publication/copie,
+update/reanchor/refresh, refus de close puis usage et fermeture réels, scopes,
+thread, causes de création et retraite. Un vrai NativeContext partagé retient
+le registre après fermeture de sa façade d'origine ; sa dernière fermeture libère
+la capture. Les propres alias du root ne sont pas des captures externes.
+
+La création accepte son wire exact publié par C++ et refuse un octet de moins
+avant travail natif. Deux queries aux nettoyages en erreur conservent leurs causes
+distinctes, tandis que le registre garde son historique initial. Les tentatives
+ignorées de parent suspendu/étranger restent INVALID_SOURCE ; une nouvelle query
+valide reste utilisable. Les métadonnées invalides refusent l'owner, sans confondre
+un dispatch supprimé après erreur de factory avec une erreur de source.
+
+Les premières exécutions ont échoué dans cinq catégories ; après correction de
+publication/causes/thread, deux refus de protocole restaient mal classés. La
+régression SearchQueryContract a ensuite détecté la publication d'un owner sur
+source aux métadonnées invalides ; la distinction d'origine corrige ce cas sans
+retry. Ces erreurs sont corrigées génériquement dans les propriétaires/scopes.
+L'ancien test interne d'alias étranger ignoré exige maintenant un refus terminal,
+puis une demande valide ; pas une attente de sécurité affaiblie. La différence de
+compteur de retraite statique JNI/void FFM est explicitée dans l'architecture.
+
+Commandes JVM, une JVM par catégorie après liaison :
+
+```text
+java --enable-native-access=ALL-UNNAMED -Xcheck:jni -cp <main><separateur><bindingContract> rgn.SearchRegistryContract <bibliotheque> <categorie> jni
+java --enable-native-access=ALL-UNNAMED -Xcheck:jni -cp <main><separateur><bindingContract> rgn.IncrementalRegistryContract <bibliotheque> <categorie> jni
+```
+
+Sans l'argument final, ces deux contrats vérifient leurs fabriques publiques FFM.
+Les autres contrats emploient leurs catégories ci-dessus ; IncrementalQueryContract
+garde son argument JNI. JniCompatibilityContract passe séparément sur les deux OS :
+produit courant accepté, ancienne génération JNI refusée avant C ABI. Pas de
+promesse de nouveaux exports dans un ancien binaire JNI3 ; classes/lib sont bâties
+ensemble, aucun nouveau SDK publié.
+
+Search puis incremental/raw sont régénérés depuis leurs déclarations/politiques
+avec les outils locaux épinglés ; changes reste identique. Les gardes producteurs
+search et incremental passent, dont refus d'un champ d'owner non publié et des
+formes non classées. Les quatre verifiers Gradle/CMake passent Windows/Linux
+offline. Les entrées de manifestes sont toutes LF. L'inventaire rejette aussi une
+sortie opaque SWIG inattendue ; le nom C++ qualifié de l'export incremental reject
+est corrigé plutôt que conserver cette sortie.
+
+Javac ciblé sur les dix classes/helpers/owners manuels, cinq sorties Java
+modifiées et cinq tests ; javac -h seulement FactoryJni/IncrementalJni. Seule cible
+rgn_java avec ses dépendances touchées, puis query/source et liaison à la dernière
+correction : arbres, objets, classes et outils réutilisés. Aucun kernel/Studio,
+package/SDK ou rapport brut ajouté. Naming final : huit TU, treize fichiers C++
+modifiés parsés, aucun modifié non parsé, zéro diagnostic ; 64 couverts, 645 hors
+scope, base Linux sans audit des branches Windows. Java : quinze fichiers,
+format/tokens/imports/idempotence. Formatter C++ épinglé write/check : 709 fichiers,
+zéro modifié par le dernier passage et zéro restant à formater.
+
+Les contextes et leurs consommateurs publics doivent encore basculer avec ces
+registres, puis les anciennes chaînes être supprimées. P46 et **17/22** restent ouverts.

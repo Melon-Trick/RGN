@@ -115,9 +115,15 @@ jobject build(JNIEnv& env, std::unique_ptr<Peer> value, Code failure, bool incre
                                  env, IncrementalReport{failure, {}, {}, Call::current()->cause()})
                            : values::copyValue(
                                  env, StaticReport{failure, {}, {}, Call::current()->cause()}));
+    // A real failed query remains an inspectable owner, not a valid route.
+    // Its report already contains the cause; publication still transfers only
+    // after the complete Java result has been constructed successfully.
     const bool admitted =
         value && (incremental ? static_cast<bool>(value->session) : static_cast<bool>(value->query))
-        && !Call::current()->failed();
+        && (incremental ? !value->graph->invalidMetadata() : !value->space->invalidMetadata());
+    const auto life = value && value->registry.mutableState
+                          ? factory::lifecycle(value->registry.mutableState)
+                          : nullptr;
     auto complete = [&](jobject owner) {
         return construct(
             env,
@@ -129,17 +135,18 @@ jobject build(JNIEnv& env, std::unique_ptr<Peer> value, Code failure, bool incre
             facts,
             optional(env, owner));
     };
-    auto result = admitted
-                      ? publishPeer(env,
-                                    std::move(value),
-                                    [&](jlong address) {
-                                        return complete(construct(
-                                            env,
-                                            "rgn/internal/jni/navigation/search/NativeRawQuery",
-                                            "(J)V",
-                                            address));
-                                    })
-                      : complete(nullptr);
+    auto result =
+        admitted ? publishPeer(env,
+                               std::move(value),
+                               [&](jlong address) {
+                                   return complete(construct(
+                                       env,
+                                       "rgn/internal/jni/navigation/search/NativeRawQuery",
+                                       "(JLrgn/internal/jni/navigation/search/FactoryLifecycle;)V",
+                                       address,
+                                       life));
+                               })
+                 : complete(nullptr);
     // On rejected creation, mandatory state retirement precedes cause release.
     value.reset();
     return finish(env, result);

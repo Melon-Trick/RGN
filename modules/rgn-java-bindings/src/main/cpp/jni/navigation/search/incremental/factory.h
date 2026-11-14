@@ -80,4 +80,5 @@ copyDelegate(std::uint64_t token,
              rgn_java::jni::navigation::factory::CallbackInput,
              std::uint64_t expectedSize);
 void failedConversion(std::uint64_t token) noexcept;
+rgn_java::jni::navigation::factory::OperationStatus reject(std::uint64_t token);
 }

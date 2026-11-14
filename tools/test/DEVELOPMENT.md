@@ -1,3 +1,29 @@
+<!-- Scope qualifie T172 P46 : raccord des contrats de registres sur JNI -->
+SearchRegistryContract et IncrementalRegistryContract, cinq categories chacun
+composition/contracts/resources/ownership/publication, selection de fabrique
+interne au test pour JNI puis mode public FFM conserve ; attentes inchangees.
+Captures custom et integrees, close refuse puis utilisable, quotas/retirements,
+publication et mutations ; pas de fabrique publique alternative. Ajouter capture
+de vrai contexte dans les fixtures JNI existantes pour verifier l'observation.
+Regressions directes JniSearchFactoriesContract et JniIncrementalFactoriesContract,
+cinq categories chacun/OS ; JniRawQueryContract si projection/header partage touche.
+Windows/Linux JDK25/-Xcheck:jni, uniquement rgn_java/classes existants. Javac cible,
+headers FactoryJni modifies seulement ; regeneration search puis incremental/raw
+pour leurs entrees partagees, changes doit rester identique. Gardes producteurs
+modifies, verifiers quatre familles ; format C++ write/check et nommage TU touches.
+Aucun SDK/kernel/Studio, rapport brut ou nouveau protocole de handle/lifecycle.
+Apres ecarts publics verifies : causes de creation sur owners echoues, premiere
+cause de close par query et confinement du snapshot de delegate. Regressions
+directes SearchQueryContract et IncrementalQueryContract JNI : contracts/ownership/
+publication seulement, puis ownership de JniMovementSourceContract (capture reelle).
+Call/publisher/NativeOwner restent inchanges ; la collecte de diagnostic de
+retirement ne doit rien allouer apres liberation du peer et ne pas remplacer
+une cause historique par celle d'une autre query.
+
+84/84 executions ciblees passent Windows/Linux, plus compatibilite, verifiers,
+gardes producteurs et nommage/style ; docs/build.md#jni-public-registry-adapters.
+La preparation ne bascule pas les fabriques publiques ni leurs contextes C/FFM.
+
 <!-- Scope qualifie T172 P46 : adaptateurs incrementaux des interfaces publiques -->
 IncrementalQueryContract cinq categories search/contracts/resources/ownership/
 publication, mode JNI explicite interne au test ; memes attentes publiques,

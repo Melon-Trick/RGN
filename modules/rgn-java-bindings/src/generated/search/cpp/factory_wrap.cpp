@@ -343,6 +343,27 @@ SWIGEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_search_FactoryJni_cr
 }
 
 
+SWIGEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_search_FactoryJni_controls(JNIEnv *jenv, jclass jcls) {
+  jobject jresult = 0 ;
+  rgn_java::jni::navigation::factory::RegistryControls result;
+
+  (void)jenv;
+  (void)jcls;
+  {
+    const bool completed=rgn_java::jni::invokeValue<bool>(*jenv,[&]{
+      result = rgn_java::jni::navigation::factory::controls(); return true;
+    });
+    if(!completed || jenv->ExceptionCheck())return 0;
+  }
+  {
+    jresult=rgn_java::jni::invokeValue<jobject>(*jenv,[&]{
+      return rgn_java::jni::navigation::factory::values::copyValue(*jenv,result);
+    });
+  }
+  return jresult;
+}
+
+
 SWIGEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_search_FactoryJni_add(JNIEnv *jenv, jclass jcls, jlong jarg1, jstring jarg2, jobject jarg3) {
   jobject jresult = 0 ;
   rgn_java::jni::navigation::factory::RegistryHandle arg1 ;
@@ -551,6 +572,32 @@ SWIGEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_search_FactoryJni_fa
   {
     const bool completed=rgn_java::jni::invokeValue<bool>(*jenv,[&]{
       result = (rgn_java::jni::navigation::factory::OperationStatus)rgn_java::jni::navigation::factory::failure(arg1); return true;
+    });
+    if(!completed || jenv->ExceptionCheck())return 0;
+  }
+  {
+    jresult=rgn_java::jni::navigation::factory::values::copyScoped(*jenv,static_cast<std::uint64_t>(jarg1),result);
+  }
+  return jresult;
+}
+
+
+SWIGEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_search_FactoryJni_reject(JNIEnv *jenv, jclass jcls, jlong jarg1) {
+  jobject jresult = 0 ;
+  std::uint64_t arg1 ;
+  rgn_java::jni::navigation::factory::OperationStatus result;
+
+  (void)jenv;
+  (void)jcls;
+  {
+    arg1=rgn_java::jni::invokeValue<std::uint64_t>(*jenv,[&]{
+      return rgn_java::jni::generated::countValue<std::uint64_t>(jarg1);
+    });
+    if(jenv->ExceptionCheck())return 0;
+  }
+  {
+    const bool completed=rgn_java::jni::invokeValue<bool>(*jenv,[&]{
+      result = (rgn_java::jni::navigation::factory::OperationStatus)rgn_java::jni::navigation::factory::reject(arg1); return true;
     });
     if(!completed || jenv->ExceptionCheck())return 0;
   }

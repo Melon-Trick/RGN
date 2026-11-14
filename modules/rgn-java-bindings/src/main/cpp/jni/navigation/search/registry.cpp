@@ -1,5 +1,5 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-#include "registry.h"
+#include "factory.h"
 #include "../values.h"
 #include "rgn_internal_jni_navigation_search_NativeRegistries.h"
 
@@ -12,14 +12,17 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_search_NativeRegistri
         const bool admitted =
             navigation::size(maximumHandleBytes) >= sizeof(navigation::RegistryPeer);
         const auto finish = [&](jobject owner) {
-            return construct(*env,
-                             "rgn/internal/jni/navigation/search/NativeRegistries$Build",
-                             "(Lrgn/support/Status;JJLjava/util/Optional;)V",
-                             status(*env, admitted ? "READY" : "MEMORY_LIMIT"),
-                             static_cast<jlong>(sizeof(navigation::RegistryPeer)),
-                             static_cast<jlong>(sizeof(rgn::SearchRegistry)
-                                                + sizeof(rgn::IncrementalSearchRegistry)),
-                             optional(*env, owner));
+            return construct(
+                *env,
+                "rgn/internal/jni/navigation/search/NativeRegistries$Build",
+                "(Lrgn/support/Status;JJJJLjava/util/Optional;)V",
+                status(*env, admitted ? "READY" : "MEMORY_LIMIT"),
+                static_cast<jlong>(sizeof(navigation::RegistryPeer)),
+                static_cast<jlong>(sizeof(rgn::SearchRegistry)
+                                   + sizeof(rgn::IncrementalSearchRegistry)),
+                jlong{0},
+                static_cast<jlong>(sizeof(jlong) + sizeof(navigation::factory::RegistryBuild)),
+                optional(*env, owner));
         };
         if (!admitted)
             return finish(nullptr);

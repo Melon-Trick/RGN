@@ -26,6 +26,7 @@ TARGETS = {
         ('RegistryLimits', 'SearchRegistry$Limits'), ('DelegationLimits', 'SearchRegistry$DelegationLimits'))},
     CPP + 'OperationStatus': 'rgn/support/Status',
     CPP + 'RegistryReport': PREFIX + '/FactoryValues$Report',
+    CPP + 'RegistryControls': PREFIX + '/FactoryValues$Controls',
     CPP + 'RegistryBuild': PREFIX + '/NativeRegistries$Build',
     CPP + 'DelegateBuild': PREFIX + '/FactoryValues$DelegateBuild'
 }
@@ -35,8 +36,8 @@ COUNTS = ('std::size_t', 'std::uint64_t')
 SCALARS = (*COUNTS, 'double', 'bool', 'int')
 ACTION = 'std::optional<rgn::SearchAction>'
 # Export-role selection only; signatures still come from the C++ declarations.
-EXPORTS = frozenset(('create', 'add', 'inspect', 'evaluate', 'expand', 'exhaustion',
-                     'workspace', 'failure', 'offer', 'delegate', 'readDelegate',
+EXPORTS = frozenset(('controls', 'create', 'add', 'inspect', 'evaluate', 'expand', 'exhaustion',
+                     'workspace', 'failure', 'reject', 'offer', 'delegate', 'readDelegate',
                      'advanceDelegate', 'cancelDelegate', 'copyDelegate'))
 
 
@@ -57,6 +58,7 @@ def inputs():
     paths += [ROOT / 'modules/rgn-java-bindings/src/main/java/rgn' / name for name in (
         'support/Revision.java', 'support/Status.java', 'navigation/search/SearchQuery.java',
         'navigation/search/SearchRegistry.java', 'navigation/search/SearchSpace.java')]
+    paths += [ROOT / 'modules/rgn-java-bindings/src/main/java/rgn/internal/jni/navigation/search/NativeRegistries.java']
     return {path.relative_to(ROOT).as_posix(): digest(path) for path in paths}
 
 
@@ -101,6 +103,16 @@ class Projection:
                 ('identity', 'std::uint64_t'), ('revision', 'std::uint64_t')]):
             raise RuntimeError('External Revision identity policy changed')
         self.validate_external_values()
+        # The shared native owner has a specific publication policy; unlike
+        # ordinary generated values, an added owner field must not be dropped.
+        build = self.graph.nodes[CPP+'RegistryBuild'] if CPP+'RegistryBuild' in self.graph.nodes else None
+        if build is not None:
+            shape = [(field, value.replace(CPP+'RegistryState', 'RegistryState')) for field, value in build[1]]
+            if build[0] != 'record' or shape != [
+                ('status', CPP+'OperationStatus'), ('handleBytes', 'std::size_t'),
+                ('registryControlBytes', 'std::size_t'), ('state', 'std::shared_ptr<RegistryState>'),
+                ('work', 'std::uint64_t'), ('wireBytes', 'std::size_t')]:
+                raise RuntimeError('Registry build publication policy changed')
 
     def validate_external_values(self):
         # External Java values are compatibility inputs, not a second native
@@ -108,7 +120,7 @@ class Projection:
         # never emit a codec that only fails at a future GetMethodID/field lookup.
         # Unknown Java declaration forms are refused rather than parsed as C++.
         generated = self.generated_records or {self.cpp + name for name in ('AlgorithmInput', 'AlgorithmSnapshot',
-                                             'RegistryReport', 'RegistryBuild', 'DelegateBuild')}
+                                             'RegistryReport', 'RegistryControls', 'RegistryBuild', 'DelegateBuild')}
         for name, (kind, fields) in self.graph.nodes.items():
             target = self.targets[name]
             if name in generated or target == 'J':
@@ -196,7 +208,7 @@ class Projection:
                     'case ' + name + '::' + v + ':return enumValue(env,"' + target + '","' + enum_name(v) + '","L' + target + ';");' for v in fields) + '}throw std::invalid_argument("Unknown native enum");}\n};\n')
                 continue
             if name == self.cpp+'RegistryBuild':
-                output.append('static jobject copy(JNIEnv& env,const ' + name + '& value){LocalFrame frame(env,64);checked(env,frame.valid());auto code=copyValue(env,value.status);auto finish=[&](jobject peer){return construct(env,"' + target + '","(Lrgn/support/Status;JJLjava/util/Optional;)V",code,countValue(value.handleBytes),countValue(value.registryControlBytes),optional(env,peer));};if(!value.state)return frame.pop(finish(nullptr));return frame.pop(publishPeer(env,makeRegistryPeer(value.state),[&](jlong handle){return finish(construct(env,"' + self.prefix + '/NativeRegistries","(JL' + self.prefix + '/FactoryLifecycle;)V",handle,lifecycle(value.state)));}));}\n};\n')
+                output.append('static jobject copy(JNIEnv& env,const ' + name + '& value){LocalFrame frame(env,64);checked(env,frame.valid());auto code=copyValue(env,value.status);auto finish=[&](jobject peer){return construct(env,"' + target + '","(Lrgn/support/Status;JJJJLjava/util/Optional;)V",code,countValue(value.handleBytes),countValue(value.registryControlBytes),countValue(value.work),countValue(value.wireBytes),optional(env,peer));};if(!value.state)return frame.pop(finish(nullptr));return frame.pop(publishPeer(env,makeRegistryPeer(value.state),[&](jlong handle){return finish(construct(env,"' + self.prefix + '/NativeRegistries","(JL' + self.prefix + '/FactoryLifecycle;)V",handle,lifecycle(value.state)));}));}\n};\n')
                 continue
             output.append(read_record(name, target, fields, lambda f,t: self.read_expression(name,f,t)))
             output.append(copy_record(name, target, fields, self.descriptor, lambda f,t: self.copy_expression(name,f,t)))
@@ -332,7 +344,7 @@ def main():
             'FactoryValues.java': '// Generated from C++ projections; do not edit.\npackage '+PACKAGE+';\n'
                 'import java.util.Objects;\nimport rgn.support.Status;\nimport rgn.navigation.search.SearchAlgorithm.Snapshot;\n'
                 'public final class FactoryValues {private FactoryValues(){}\n'
-                +model.records((CPP+'RegistryReport',CPP+'DelegateBuild'))+'}\n',
+                +model.records((CPP+'RegistryReport',CPP+'RegistryControls',CPP+'DelegateBuild'))+'}\n',
             'FactoryCallbacks.java': model.callbacks()
         }
     generate_bundle(frontend,args.swig,OUTPUT,inputs,'search','tools/bindings/search.i',PACKAGE,emit,

@@ -18,6 +18,7 @@ final class IncrementalContext extends FactoryContext implements IncrementalAlgo
             return IncrementalNative.workspace(token, bytes, alignment);
         }
         public Status failure(long token) { return IncrementalNative.failure(token); }
+        public Status reject(long token) { return IncrementalNative.reject(token); }
         public boolean offer(long token, SearchQuery.Step step) {
             return IncrementalNative.offer(token, step);
         }
@@ -102,9 +103,12 @@ final class IncrementalContext extends FactoryContext implements IncrementalAlgo
             latest = report;
         }
         private long token(IncrementalAlgorithm.Context context) {
-            if (!(context instanceof IncrementalContext view) || view.lease != parent)
+            parent.requireOwner();
+            if (!(context instanceof IncrementalContext view))
                 throw new IllegalArgumentException(
                     "Delegate requires its creating incremental context");
+            if (view.lease != parent)
+                throw view.invalidParent();
             return view.token();
         }
         private IncrementalQuery.Report update(IncrementalValues.DelegateReport value) {
@@ -118,6 +122,7 @@ final class IncrementalContext extends FactoryContext implements IncrementalAlgo
         }
         @Override
         public IncrementalQuery.Report snapshot() {
+            parent.requireOwner();
             return latest;
         }
         @Override

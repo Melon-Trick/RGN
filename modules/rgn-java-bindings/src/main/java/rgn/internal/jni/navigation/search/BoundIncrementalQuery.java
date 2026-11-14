@@ -15,12 +15,18 @@ import rgn.support.Status;
 public final class BoundIncrementalQuery implements IncrementalQuery {
     private final Thread owner = Thread.currentThread();
     private final NativeRawQuery peer;
-    private Optional<Throwable> diagnostic = Optional.empty();
+    private Throwable diagnostic;
     private boolean closed;
 
-    private BoundIncrementalQuery(NativeRawQuery peer) { this.peer = peer; }
+    private BoundIncrementalQuery(NativeRawQuery peer, Throwable diagnostic) {
+        this.peer = peer;
+        this.diagnostic = diagnostic;
+    }
 
     public static Build open(RevisableSearchGraph graph, Open input) {
+        return open(null, graph, input);
+    }
+    static Build open(NativeRegistries registries, RevisableSearchGraph graph, Open input) {
         Objects.requireNonNull(graph);
         Objects.requireNonNull(input);
         if (NativeRawQuery.ownerCallActive())
@@ -29,14 +35,18 @@ public final class BoundIncrementalQuery implements IncrementalQuery {
                              Optional.empty());
         var limits = QueryReports.limits(input.work(), input.maximumKeyBytes(),
                                          input.maximumOutputBytes(), input.transport(), true);
-        var built = NativeRawQuery.openIncremental(graph, input.strategy(), input.request(),
-                                                   input.limits(), limits);
+        var built = registries == null
+                        ? NativeRawQuery.openIncremental(graph, input.strategy(), input.request(),
+                                                         input.limits(), limits)
+                        : NativeRawQuery.openIncremental(registries, graph, input.strategy(),
+                                                         input.request(), input.limits(), limits);
         boolean transferred = false;
         try {
             var report = report(built.report(),
                                 built.query().isPresent() ? Status.READY : built.report().status());
-            var query =
-                built.query().map(value -> (IncrementalQuery) new BoundIncrementalQuery(value));
+            var query = built.query().map(value
+                                          -> (IncrementalQuery) new BoundIncrementalQuery(
+                                              value, built.report().failure().orElse(null)));
             var result = new Build(report, query);
             transferred = true;
             return result;
@@ -54,8 +64,8 @@ public final class BoundIncrementalQuery implements IncrementalQuery {
             facts.pendingChangedStates(), value.metrics().grantWork());
     }
     private Report observe(RawValues.IncrementalReport value, Status status) {
-        if (diagnostic.isEmpty() && value.failure().isPresent())
-            diagnostic = value.failure();
+        if (diagnostic == null)
+            diagnostic = value.failure().orElse(null);
         return report(value, status);
     }
     private void requireOwner() {
@@ -131,7 +141,7 @@ public final class BoundIncrementalQuery implements IncrementalQuery {
     @Override
     public Optional<Throwable> callbackFailure() {
         requireOwner();
-        return diagnostic;
+        return Optional.ofNullable(diagnostic);
     }
     @Override
     public void close() {
@@ -141,5 +151,7 @@ public final class BoundIncrementalQuery implements IncrementalQuery {
         active();
         peer.close();
         closed = true;
+        if (diagnostic == null)
+            diagnostic = peer.closedFailureValue();
     }
 }
