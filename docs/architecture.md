@@ -10060,14 +10060,36 @@ constitue pas à lui seul un backend Rust. L'autorité C++ de RGN doit être con
 ### Ce que reprendre de RFUI
 
 Relecture locale du 14 novembre 2026 au commit
-`e73ccd6ca4e53b6b68d95c7e24018d89b0fd293d` : `bindings/README.md`,
+`c348549a6909ceb801f4eb350e1a283735f3e802` : `bindings/README.md`,
 `gradle/java-native.gradle`, `bindings/java/build.gradle`,
-`scripts/native/portable-jni.py` et `NativeArithmeticBinding.java`.
+`bindings/java/CMakeLists.txt`, `NativeArithmeticBinding.java`,
+`binding/RfuiStruct.java` et `support/jni_borrowed_object.h`.
 RFUI sépare effectivement produit natif, binding et composition applicative.
 `generateNativeSources` découvre les méthodes native Java, appelle gdx-jnigen,
 puis `preparePortableNative` applique les gardes communs ; la publication retire
 les unités devenues orphelines. Le générateur est une dépendance d'outil seulement.
 Cette inspection ne qualifie pas son runtime et ne modifie pas RFUI.
+
+Le cas concret `NativeArithmeticBinding.info` délègue à
+`Jni::Arithmetic::Info` : le fragment adapte un appel, il ne réimplémente pas
+l'algorithme UI. C'est la frontière recherchée pour RGN : conversions, références,
+callbacks et packaging dans le binding ; calculs, profils et DSL dans le produit
+C++ autonome. Une future adaptation Rust consommera ce même produit avec ses
+propres règles de représentation et de durée de vie. Elle ne consommera pas JNI.
+
+Ne pas reprendre automatiquement sa représentation des vues : `RfuiStruct`
+expose un `long ptr` public modifiable ; `BorrowedObject` vérifie nullité, largeur
+et alignement, mais ces vérifications ne prouvent pas que l'objet existe encore.
+Ce constat sur ces deux helpers n'est pas un audit de tous leurs consommateurs.
+RGN conserve ses owners et scopes existants, y compris expiration, thread,
+réentrance et règlement des effets avant fermeture. Sources indépendantes :
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+(références, threads et exceptions),
+[SWIG Java](https://www.swig.org/Doc4.5/Java.html)
+(proxies et politiques de propriété),
+[ISO basic.life](https://eel.is/c++draft/basic.life)
+(durée de vie des objets C++). Ces sources expliquent les contraintes ; elles ne
+certifient ni RFUI ni notre implémentation.
 
 Le point à reprendre est la propriété claire des couches et des conversions,
 pas une copie de son entrée Java/C++ : `NativeArithmeticBinding` contient encore
