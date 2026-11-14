@@ -19,6 +19,16 @@ import rgn.internal.jni.navigation.regional.RegionalAnchor;
 import rgn.internal.jni.navigation.regional.RegionalPort;
 import rgn.internal.jni.navigation.regional.RegionalRequest;
 import rgn.internal.jni.navigation.search.NativeRegistries;
+import rgn.internal.jni.navigation.search.NativeRawQuery;
+import rgn.internal.jni.navigation.search.RawValues;
+import rgn.internal.jni.navigation.regional.NativeRegionalGuide;
+import java.util.ArrayList;
+import rgn.internal.jni.navigation.regional.RegionalRouteAnchor;
+import rgn.internal.jni.navigation.regional.RegionalRouteLink;
+import rgn.navigation.search.SearchQuery;
+import rgn.navigation.search.SearchSpace;
+import java.lang.foreign.MemorySegment;
+import java.lang.foreign.ValueLayout;
 import rgn.internal.runtime.NativeLibrary;
 import rgn.movement.MovementModel;
 import rgn.movement.MovementStatus;
@@ -98,6 +108,7 @@ public final class JniRegionalPlanContract {
         }
     }
     private static final class Fixture implements AutoCloseable, NativeRegionalWorld.Provider {
+        final List<NativeRegionalGuide> guides = new ArrayList<>();
         final NativeCatalogue models;
         final MovementModel portModel =
             NativeModel
@@ -182,6 +193,9 @@ public final class JniRegionalPlanContract {
             return built.plan().orElseThrow();
         }
         void retireInputs() {
+            for (var guide : guides)
+                guide.close();
+            guides.clear();
             portModel.close();
             models.close();
             profile.close();
@@ -210,7 +224,339 @@ public final class JniRegionalPlanContract {
         return new NativeRegionalWorld.Limits(new NativePlan.Limits(work, BYTES, BYTES), load,
                                               provider, callback);
     }
+    private static final Revision TOPOLOGY = new Revision(Long.MIN_VALUE + 700, 1);
+    private static final long FIRST = Long.MIN_VALUE + 800, MIDDLE = FIRST + 1, GOAL = FIRST + 2;
+    private static final long LOOKUP_BYTES = BYTES;
+    private static final class Guide implements NativeRegionalWorld.Topology {
+        final Fixture fixture;
+        final boolean ports;
+        Revision revision = TOPOLOGY;
+        QueryContext borrowed;
+        MemorySegment memory;
+        int lookups;
+        boolean missing, omitPort, overdraw, oversized;
+        RuntimeException error;
+        Runnable nested;
+        Guide(Fixture fixture, boolean ports) {
+            this.fixture = fixture;
+            this.ports = ports;
+        }
+        public Revision revision() { return revision; }
+        public Availability exhaustion() { return Availability.READY; }
+        public Evaluation evaluate(long state, Context context) {
+            context.consume(1);
+            return new Evaluation(Availability.READY, state == GOAL, 0);
+        }
+        public Availability expand(long state, SearchSpace.Sink sink, Context context) {
+            context.consume(1);
+            if (state == FIRST || state == MIDDLE)
+                sink.offer(new SearchSpace.Transition(state + 1, state == FIRST ? 11 : 12, 1, 0));
+            return Availability.READY;
+        }
+        void touch(QueryContext context) {
+            lookups++;
+            borrowed = context;
+            context.consume(1);
+            if (nested != null)
+                nested.run();
+            if (error != null)
+                throw error;
+            if (overdraw)
+                context.consume(context.remainingWork() + 1);
+            try {
+                memory = context.allocate(oversized ? BYTES * 2 : 16, 8);
+            } catch (IllegalStateException ignored) { /* Native scope must retain this refusal. */
+            }
+        }
+        public RegionalRouteAnchor anchor(long state, QueryContext context) {
+            touch(context);
+            if (missing)
+                return new RegionalRouteAnchor(Availability.MISSING_DATA, Optional.empty());
+            if (state < FIRST || state > GOAL)
+                return new RegionalRouteAnchor(Availability.INVALID, Optional.empty());
+            int index = (int)(state - FIRST);
+            return new RegionalRouteAnchor(
+                Availability.READY,
+                Optional.of(new RegionalAnchor(region(ports ? index : 0), ports ? 0 : index)));
+        }
+        public RegionalRouteLink link(long from, long target, long action, QueryContext context) {
+            touch(context);
+            if ((from != FIRST && from != MIDDLE) || target != from + 1 ||
+                action != (from == FIRST ? 11 : 12))
+                return new RegionalRouteLink(Availability.INVALID, Optional.empty());
+            return new RegionalRouteLink(
+                Availability.READY, ports && !omitPort
+                                        ? Optional.of(new RegionalPort(1, 0, fixture.portModel, 1))
+                                        : Optional.empty());
+        }
+        NativeRegionalGuide copy() {
+            var opened = NativeRawQuery.openStatic(
+                fixture.registries, this, "rgn.astar", FIRST,
+                new SearchQuery.Limits(128, 256, BYTES),
+                new RawValues.Limits(WORK, 4096, BYTES, BYTES, BYTES, BYTES, 128));
+            try (var query = opened.query().orElseThrow()) {
+                var report = query.readStatic();
+                for (int step = 0;
+                     report.search().status() == SearchQuery.Phase.IN_PROGRESS && step < 16; ++step)
+                    report = query.advanceStatic(32);
+                require(report.search().status() == SearchQuery.Phase.FOUND,
+                        "actual abstract A* route");
+                var captured = NativeRegionalGuide.capture(
+                    query, this, new NativeRegionalGuide.Limits(BYTES, BYTES, BYTES));
+                require(captured.report().status() == Status.READY && captured.report().work() > 0,
+                        "guide captured once under the original search grant");
+                var copy = captured.guide().orElseThrow();
+                fixture.guides.add(copy);
+                require(copy.inspect().search().pathSize() == 3 &&
+                            copy.inspect().terminal() == GOAL,
+                        "original native guide, no Java path projection");
+                return copy;
+            }
+        }
+        NativePlan.Build open(NativeRegionalGuide guide, long index,
+                              NativeRegionalWorld.Limits limits, long lookupBytes) {
+            return fixture.world.openRoute(fixture.profile, fixture.registries, guide, index, BODY,
+                                           new Revision(1500 + index, 1), fixture, limits,
+                                           lookupBytes);
+        }
+        NativePlan plan(NativeRegionalGuide guide, int index) {
+            var built = open(guide, index, LIMITS, LOOKUP_BYTES);
+            return built.plan().orElseThrow(
+                () -> new AssertionError("resolved plan " + built.report()));
+        }
+    }
+    private static void guideComposition() {
+        for (boolean ports : new boolean[] {false, true}) {
+            try (var f = new Fixture()) {
+                var guide = new Guide(f, ports);
+                var copied = guide.copy();
+                try (var plan = guide.plan(copied, 0)) {
+                    require(guide.lookups == 3 && f.loads == (ports ? 2 : 1),
+                            "selected native step only; no whole-guide lookup/load");
+                    require(plan.regionalStop().isEmpty(), "planning is not stop evidence");
+                    f.retireInputs();
+                    ready(plan);
+                    admit(plan);
+                    var driver = driver();
+                    JniExecutionContract.begin(plan, driver);
+                    plan.requestInterruption();
+                    var interruption =
+                        JniExecutionContract.command(plan.propose(driver.current, .25));
+                    require(plan.regionalStop().isEmpty(),
+                            "pending interruption is not applied stop");
+                    settle(plan, driver, interruption);
+                    var stopped = plan.regionalStop().orElseThrow();
+                    require(stopped.observation().equals(driver.current) &&
+                                stopped.topologyIdentity() == TOPOLOGY.identity() &&
+                                stopped.destination() == GOAL && plan.regionalResidentBytes() == 0,
+                            "actual stop preserves abstract destination after window release");
+                }
+            }
+        }
+        try (var f = new Fixture(); var local = f.open(0)) {
+            ready(local);
+            admit(local);
+            var driver = driver();
+            JniExecutionContract.begin(local, driver);
+            JniExecutionContract.stop(local, driver);
+            require(local.regionalStop().isEmpty(),
+                    "local-only window never invents a destination");
+        }
+    }
+    private static void guideContracts() {
+        try (var f = new Fixture()) {
+            var guide = new Guide(f, true);
+            var copied = guide.copy();
+            var wrong = new Guide(f, true);
+            var opened = NativeRawQuery.openStatic(
+                f.registries, guide, "rgn.astar", FIRST, new SearchQuery.Limits(128, 256, BYTES),
+                new RawValues.Limits(WORK, 4096, BYTES, BYTES, BYTES, BYTES, 128));
+            try (var query = opened.query().orElseThrow()) {
+                require(NativeRegionalGuide
+                                .capture(query, guide,
+                                         new NativeRegionalGuide.Limits(BYTES, BYTES, BYTES))
+                                .report()
+                                .status() == Status.REFUSED,
+                        "no guide published before a found native result");
+                for (int n = 0;
+                     query.readStatic().search().status() == SearchQuery.Phase.IN_PROGRESS &&
+                     n < 16;
+                     ++n)
+                    query.advanceStatic(32);
+                require(NativeRegionalGuide
+                                .capture(query, wrong,
+                                         new NativeRegionalGuide.Limits(BYTES, BYTES, BYTES))
+                                .report()
+                                .status() == Status.INVALID,
+                        "same revision cannot replace the query's actual source object");
+            }
+            require(guide.open(copied, 2, LIMITS, LOOKUP_BYTES).report().status() == Status.INVALID,
+                    "out-of-range guide step refused");
+            guide.revision = new Revision(TOPOLOGY.identity(), 2);
+            require(guide.open(copied, 0, LIMITS, LOOKUP_BYTES).report().status() == Status.STALE,
+                    "stale guide refused");
+            guide.revision = TOPOLOGY;
+            guide.missing = true;
+            require(guide.open(copied, 0, LIMITS, LOOKUP_BYTES).report().status() ==
+                        Status.MISSING_DATA,
+                    "missing topology data stays missing");
+            guide.missing = false;
+            guide.omitPort = true;
+            require(guide.open(copied, 0, LIMITS, LOOKUP_BYTES).report().status() == Status.INVALID,
+                    "inter-region edge requires its actual port");
+            require(f.loads == 0 && f.world.residentBytes() == 0,
+                    "all guide refusals precede loading and retain no payload");
+            guide.omitPort = false;
+            f.nested = () -> guide.revision = new Revision(TOPOLOGY.identity(), 2);
+            require(guide.open(copied, 0, LIMITS, LOOKUP_BYTES).report().status() == Status.STALE &&
+                        f.world.residentBytes() == 0,
+                    "topology changed during load cannot publish a plan");
+        }
+    }
+    private static void guideOwnership() throws Exception {
+        try (var f = new Fixture()) {
+            var guide = new Guide(f, true);
+            var copied = guide.copy();
+            guide.nested = () -> {
+                expect(IllegalStateException.class, f.world::close);
+                expect(IllegalStateException.class, copied::close);
+                expect(IllegalStateException.class, copied::checkOpen);
+            };
+            try (var plan = guide.plan(copied, 0)) {
+                ready(plan);
+            }
+            expect(IllegalStateException.class, () -> guide.borrowed.remainingWork());
+            expect(IllegalStateException.class, () -> guide.memory.get(ValueLayout.JAVA_LONG, 0));
+            guide.nested = null;
+            guide.error = new IllegalStateException("regional lookup failure");
+            var failed = guide.open(copied, 0, LIMITS, LOOKUP_BYTES);
+            require(failed.report().status() == Status.CALLBACK_FAILURE &&
+                        failed.report().failure().orElseThrow() == guide.error &&
+                        f.world.residentBytes() == 0,
+                    "lookup original cause retained; rejected owner is retired");
+            guide.error = null;
+            var otherThread = new AtomicReference<Throwable>();
+            Thread.ofVirtual()
+                .start(() -> {
+                    try {
+                        guide.open(copied, 0, LIMITS, LOOKUP_BYTES);
+                    } catch (Throwable failure) {
+                        otherThread.set(failure);
+                    }
+                })
+                .join();
+            require(otherThread.get() instanceof WrongThreadException,
+                    "regional owner thread enforced");
+            try (var plan = guide.plan(copied, 0)) {
+                ready(plan);
+            }
+            require(failed.report().failure().orElseThrow().getMessage().equals(
+                        "regional lookup failure"),
+                    "later success cannot overwrite the earlier cause");
+        }
+    }
+    private static void guideResources() {
+        try (var f = new Fixture()) {
+            var guide = new Guide(f, true);
+            var copied = guide.copy();
+            long pathBytes = copied.inspect().residentBytes();
+            long controls = NativeRegionalGuide.controlBytes();
+            require(pathBytes > 0 && controls > 0, "measured native path/guide controls");
+            var opened = NativeRawQuery.openStatic(
+                f.registries, guide, "rgn.astar", FIRST, new SearchQuery.Limits(128, 256, BYTES),
+                new RawValues.Limits(WORK, 4096, BYTES, BYTES, BYTES, BYTES, 128));
+            try (var query = opened.query().orElseThrow()) {
+                for (int n = 0;
+                     query.readStatic().search().status() == SearchQuery.Phase.IN_PROGRESS &&
+                     n < 16;
+                     ++n)
+                    query.advanceStatic(32);
+                for (var caps :
+                     List.of(new NativeRegionalGuide.Limits(pathBytes - 1, controls, BYTES),
+                             new NativeRegionalGuide.Limits(pathBytes, controls - 1, BYTES)))
+                    require(NativeRegionalGuide.capture(query, guide, caps).report().status() ==
+                                Status.MEMORY_LIMIT,
+                            "guide capture exact control/path limits, one byte short refused");
+                try (var exact =
+                         NativeRegionalGuide
+                             .capture(query, guide,
+                                      new NativeRegionalGuide.Limits(pathBytes, controls, BYTES))
+                             .guide()
+                             .orElseThrow()) {
+                    require(exact.inspect().residentBytes() == pathBytes &&
+                                exact.inspect().terminal() == GOAL,
+                            "exact guide limits publish the actual native result");
+                }
+            }
+            require(guide.open(copied, 0, LIMITS, 0).report().status() == Status.MEMORY_LIMIT &&
+                        f.world.residentBytes() == 0,
+                    "lookup scratch cap remains per refinement");
+            try (var plan = guide.plan(copied, 0)) {
+                ready(plan);
+                System.out.println("route path bytes " + pathBytes + ", guide controls " +
+                                   controls + ", plan controls " + plan.report().handleBytes());
+            }
+            guide.overdraw = true;
+            require(guide.open(copied, 0, LIMITS, LOOKUP_BYTES).report().status() ==
+                        Status.WORK_LIMIT,
+                    "ignored lookup work refusal latched");
+            guide.overdraw = false;
+            guide.oversized = true;
+            require(guide.open(copied, 0, LIMITS, LOOKUP_BYTES).report().status() ==
+                        Status.MEMORY_LIMIT,
+                    "ignored lookup scratch refusal latched");
+            guide.oversized = false;
+            require(guide.open(copied, 0, limits(0, BYTES, BYTES, BYTES), LOOKUP_BYTES)
+                            .report()
+                            .status() == Status.WORK_LIMIT,
+                    "guide conversion never renews the plan grant");
+        }
+        try (var f = new Fixture(0)) {
+            var guide = new Guide(f, false);
+            require(guide.open(guide.copy(), 0, LIMITS, LOOKUP_BYTES).report().status() ==
+                            Status.MEMORY_LIMIT &&
+                        f.world.residentBytes() == 0,
+                    "shared aggregate cap applies to guide scratch and leaves no payload");
+        }
+    }
+    private static void guideConsumers() {
+        try (var f = new Fixture()) {
+            var guide = new Guide(f, true);
+            var copied = guide.copy();
+            try (var plan = guide.plan(copied, 0)) {
+                ready(plan);
+                admit(plan);
+                var driver = driver();
+                var permit = new Revision(1700, 1);
+                State expected;
+                try (var next = guide.plan(copied, 1)) {
+                    ready(next);
+                    expected = next.sequence().orElseThrow().initial();
+                    require(plan.stageRegional(next, permit, BYTES) == MovementStatus.READY,
+                            "real guide successor staged");
+                }
+                f.retireInputs();
+                for (int step = 0; plan.regionalFrontier().isEmpty() && step < 32; ++step)
+                    settle(plan, driver,
+                           JniExecutionContract.command(plan.propose(driver.current, .25)));
+                require(plan.regionalFrontier().isPresent(), "actual guide frontier reached");
+                var continuation = driver.current.state().equals(expected)
+                                       ? plan.propose(driver.current, .25)
+                                       : plan.proposeRegionalContinuation(
+                                             driver.current, new Revision(permit.identity(), 2));
+                settle(plan, driver, JniExecutionContract.command(continuation));
+                JniExecutionContract.stop(plan, driver);
+                var stopped = plan.regionalStop().orElseThrow();
+                require(stopped.topologyIdentity() == TOPOLOGY.identity() &&
+                            stopped.destination() == GOAL &&
+                            stopped.observation().equals(driver.current) &&
+                            plan.regionalResidentBytes() == 0,
+                        "transferred window keeps original destination after applied stop");
+            }
+        }
+    }
     private static void composition() {
+        guideComposition();
         try (var fixture = new Fixture(); var plan = fixture.open(0)) {
             require(fixture.loads == 1 && plan.regionalResidentBytes() > 0,
                     "one actual region window");
@@ -252,6 +598,7 @@ public final class JniRegionalPlanContract {
         }
     }
     private static void contracts() {
+        guideContracts();
         try (var fixture = new Fixture()) {
             var input = new RegionalRequest(new RegionalAnchor(region(0), Long.MIN_VALUE),
                                             new RegionalAnchor(region(0), 2), Optional.empty(),
@@ -305,6 +652,7 @@ public final class JniRegionalPlanContract {
         }
     }
     private static void ownership() throws Exception {
+        guideOwnership();
         try (var fixture = new Fixture()) {
             fixture.nested = () -> expect(IllegalStateException.class, fixture.world::close);
             var built = fixture.open(0, LIMITS);
@@ -357,6 +705,7 @@ public final class JniRegionalPlanContract {
         require(failure.get() == null, "virtual thread regional owner " + failure.get());
     }
     private static void resources() {
+        guideResources();
         long control = NativeRegionalWorld.controlBytes(), provider =
                                                                NativeRegionalWorld.providerBytes();
         var refused =
@@ -416,6 +765,7 @@ public final class JniRegionalPlanContract {
             plan.acknowledge(JniExecutionContract.apply(plan, driver, command)));
     }
     private static void consumers() {
+        guideConsumers();
         long referencePeak = -1;
         for (int count : List.of(4, 12))
             try (var fixture = new Fixture(); var plan = fixture.passage(0)) {

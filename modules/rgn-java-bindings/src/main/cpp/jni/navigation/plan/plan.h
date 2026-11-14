@@ -5,6 +5,10 @@
 #include <array>
 
 namespace rgn_java::jni::navigation {
+struct RegionalDestination {
+    std::uint64_t topologyIdentity;
+    rgn::SearchState state;
+};
 struct PlanPeer {
     PlanPeer(std::shared_ptr<movement::World> current,
              std::uint64_t maximumWork,
@@ -33,6 +37,9 @@ struct PlanPeer {
     }
     std::unique_ptr<rgn::NavigationPlan> value;
     std::optional<rgn::MovementExecution> execution;
+    // Original abstract goal, copied only from a resolved guide. It is neither
+    // a local anchor nor replaced by a staged window; no guide/route is retained.
+    std::optional<RegionalDestination> regionalDestination;
     void begin() {
         if (world)
             world->reset();

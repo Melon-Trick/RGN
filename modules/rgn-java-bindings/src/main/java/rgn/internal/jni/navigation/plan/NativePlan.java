@@ -5,6 +5,7 @@ import java.util.Optional;
 import java.util.Objects;
 import rgn.internal.jni.motion.steering.NativeRegistry;
 import rgn.internal.jni.navigation.execution.NativeExecution;
+import rgn.navigation.execution.MovementExecution.RegionalStop;
 import rgn.internal.jni.navigation.following.NativeFollowing;
 import rgn.internal.jni.motion.smoothing.NativeSmoothing;
 import rgn.internal.jni.motion.smoothing.NativeSmoothingRegistry;
@@ -130,6 +131,15 @@ public final class NativePlan extends NativeOwner implements NativeExecution.Own
             leave();
         }
     }
+    /** Applied stop with the authentic abstract destination, absent for a plain local window. */
+    public Optional<RegionalStop> regionalStop() {
+        long handle = enter();
+        try {
+            return regionalStopValue(handle);
+        } finally {
+            leave();
+        }
+    }
     /** Commit the native transfer only. Close the consumed successor handle after success;
      * the authority retains its allocator until the actual sequence retires. */
     public MovementStatus stageRegional(NativePlan successor, Revision permit, long maximumBytes) {
@@ -186,6 +196,7 @@ public final class NativePlan extends NativeOwner implements NativeExecution.Own
     }
     private static native long regionalBytesValue(long handle);
     private static native Optional<RegionalFrontier> regionalFrontierValue(long handle);
+    private static native Optional<RegionalStop> regionalStopValue(long handle);
     private static native MovementStatus stageRegionalValue(long handle, NativePlan successor,
                                                             Revision permit, long maximumBytes);
     private static native NativeExecution.Result

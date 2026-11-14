@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "../plan/plan.h"
 #include <algorithm>
+#include <bit>
 #include "../execution/values.h"
 #include "../../movement/values.h"
 #include "rgn_internal_jni_navigation_plan_NativePlan.h"
@@ -72,5 +73,24 @@ Java_rgn_internal_jni_navigation_plan_NativePlan_regionalContinuationValue(
                                  execution::view(owner.execution),
                                  proposal.update,
                                  proposal.command ? &*proposal.command : nullptr);
+    });
+}
+
+JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_plan_NativePlan_regionalStopValue(
+    JNIEnv* env, jclass, jlong handle) {
+    return invoke<jobject>(*env, [&] {
+        const auto& owner = navigation::planPeer(handle);
+        const auto stopped = owner.execution && owner.regionalDestination
+                                 ? owner.execution->stopped()
+                                 : std::nullopt;
+        return optional(
+            *env,
+            stopped ? construct(*env,
+                                "rgn/navigation/execution/MovementExecution$RegionalStop",
+                                "(Lrgn/movement/Observation;JJ)V",
+                                movement::observation(*env, *stopped),
+                                std::bit_cast<jlong>(owner.regionalDestination->topologyIdentity),
+                                std::bit_cast<jlong>(owner.regionalDestination->state.value))
+                    : nullptr);
     });
 }

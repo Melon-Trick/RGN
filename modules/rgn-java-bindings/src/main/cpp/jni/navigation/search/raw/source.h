@@ -8,6 +8,11 @@ class Host {
 public:
     Host(JNIEnv&, jobject, bool graph, std::size_t maximumCallbackBytes);
     rgn::SourceRevision revision() const noexcept;
+    bool matchesSource(jobject source) const {
+        return dispatch_.call(false, [&](JNIEnv& env, jclass, jobject retained) {
+            return env.IsSameObject(retained, source) == JNI_TRUE;
+        });
+    }
     bool invalidMetadata() const noexcept {
         return invalidMetadata_;
     }
@@ -33,6 +38,9 @@ public:
     Space(JNIEnv& env, jobject source, std::size_t cap) : host_(env, source, false, cap) {}
     rgn::SourceRevision revision() const noexcept override {
         return host_.revision();
+    }
+    bool matchesSource(jobject source) const {
+        return host_.matchesSource(source);
     }
     bool invalidMetadata() const noexcept {
         return host_.invalidMetadata();

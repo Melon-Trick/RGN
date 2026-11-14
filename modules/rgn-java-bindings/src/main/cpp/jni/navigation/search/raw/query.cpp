@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "source.h"
+#include "detail/path.h"
 #include "raw_values.h"
 #include "incremental_values.h"
 #include "../../../support/text.h"
@@ -459,5 +460,19 @@ void destroy(JNIEnv* env, Handle handle) {
         delete handle.value;
         return true;
     });
+}
+}
+
+namespace rgn_java::jni::navigation::raw::detail {
+StaticPath path(Handle handle, jobject source) {
+    if (!Call::current())
+        throw std::logic_error("Static path access needs its owner call");
+    auto& value = peer(handle, false);
+    value.capture(false);
+    return {value.query.get(),
+            value.grant.get(),
+            value.stat(),
+            value.error(),
+            value.space && value.space->matchesSource(source)};
 }
 }

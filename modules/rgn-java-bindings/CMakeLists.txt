@@ -104,6 +104,8 @@ add_library(rgn_java_jni OBJECT
     src/main/cpp/jni/navigation/context/context.cpp src/main/cpp/jni/navigation/context/agent.cpp
     src/main/cpp/jni/navigation/plan/plan.cpp
     src/main/cpp/jni/navigation/regional/world.cpp
+    src/main/cpp/jni/navigation/regional/topology.cpp
+    src/main/cpp/jni/navigation/regional/guide.cpp
     src/main/cpp/jni/navigation/regional/execution.cpp
     src/main/cpp/jni/navigation/plan/admission.cpp
     src/main/cpp/jni/navigation/steering/execution.cpp
@@ -147,6 +149,7 @@ set_source_files_properties(
     PROPERTIES INCLUDE_DIRECTORIES "${rgnSearchGenerated}/cpp")
 set_source_files_properties(src/main/cpp/jni/navigation/steering/execution.cpp
     src/main/cpp/jni/navigation/regional/world.cpp
+    src/main/cpp/jni/navigation/regional/topology.cpp
     src/main/cpp/jni/motion/steering/evaluation.cpp
     src/main/cpp/jni/navigation/profile/profile.cpp
     src/main/cpp/jni/geometry/ground/mesh.cpp
@@ -166,6 +169,9 @@ set_source_files_properties(
     src/main/cpp/jni/navigation/search/raw/query.cpp
     src/main/cpp/jni/navigation/search/raw/source.cpp
     PROPERTIES INCLUDE_DIRECTORIES "${rgnRawGenerated}/cpp;${rgnIncrementalGenerated}/cpp")
+set_property(SOURCE src/main/cpp/jni/navigation/regional/guide.cpp APPEND PROPERTY
+    INCLUDE_DIRECTORIES "${rgnRawGenerated}/cpp")
+
 add_library(rgn_java SHARED src/main/cpp/transport/navigation.cpp src/main/cpp/transport/search_query.cpp src/main/cpp/transport/incremental_query.cpp src/main/cpp/transport/incremental_registry.cpp src/main/cpp/transport/search_registry.cpp src/main/cpp/transport/search_delegation.cpp src/main/cpp/transport/execution.cpp
     src/main/cpp/transport/navigation_profile.cpp src/main/cpp/transport/movement_catalogue.cpp src/main/cpp/transport/host_movement.cpp src/main/cpp/transport/navigation_request.cpp
     src/main/cpp/transport/navigation_context.cpp src/main/cpp/transport/navigation_stop.cpp

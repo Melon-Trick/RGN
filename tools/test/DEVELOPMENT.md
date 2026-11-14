@@ -1,3 +1,22 @@
+<!-- Scope qualifié T172 P46 : résolution de guide régional et origine d'arrêt -->
+JniRegionalPlanContract cinq catégories, nouveaux guides A* réels/local/port et
+origine après arrêt/transfert, capture avant FOUND/source étrangère/stale, callbacks/cause/
+scope/thread/réentrance, caps guide/lookup/PMR/work exacts/réduits et
+changement de révision pendant load. Guide capturé une fois sous le grant du query,
+query fermé, puis guide fermé après préparation. Régressions JniRawQueryContract
+composition/ownership/resources/failures/mutations ; JniStaticExecutionContract
+composition/ownership/resources ; JniMovementSourceContract ownership/resources ;
+JniPublicExecutionSnapshotsContract consumers ; JniExecutionContract,
+JniSteeringExecutionContract et JniAvoidingExecutionContract composition/ownership
+pour le scope technique mutualisé. Deux OS JDK25/-Xcheck:jni,
+JNI16/C25 gardes deux sens et composition Gradle/jar par OS. Générateur controls :
+mutations/drift/owners refusés, nouvelles projections réellement consommées ;
+aucun nouveau frontend. Cibles rgn_java/mismatch, mêmes arbres/objets, pas de SDK,
+archive ou campagne kernel/Studio/Paper. Formatter/naming ciblés.
+Résultat : 44/44 cellules ciblées, quatre gardes et deux compositions Gradle/jar
+passent. Guide : payload 96 octets, contrôle 432 ; plan 1 712 ; pic PMR partagé
+des fenêtres 2 048 à 4/12 passages. [Preuves et limites](../../docs/build.md#jni-regional-guide).
+
 <!-- Scope qualifié T172 P46 : peers appliqués et grant explicite de conversion -->
 JniAvoidingExecutionContract : composition/contracts/ownership/resources/consumers,
 peers réels des trois owners, budgets exacts/un court séparés du grant physique,
