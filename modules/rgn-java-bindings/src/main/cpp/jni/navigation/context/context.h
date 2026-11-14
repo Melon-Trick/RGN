@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
 #include "../values.h"
+#include "../search/registry.h"
 #include "../../movement/world.h"
 
 namespace rgn_java::jni::navigation {
@@ -8,6 +9,7 @@ struct ContextPeer {
     rgn::NavigationContext value;
     rgn::NavigationContextStatistics capture;
     std::size_t callbackControlBytes{};
+    std::size_t registryControlBytes{};
 };
 struct RequestPeer {
     rgn::AgentPlanRequest value;
@@ -21,6 +23,8 @@ jobject buildContext(JNIEnv&,
                      std::size_t conversionPeak,
                      const rgn::NavigationContextStatistics&,
                      std::optional<rgn::NavigationContext> = {},
-                     std::size_t callbackBytes = 0);
+                     std::size_t callbackBytes = 0,
+                     std::size_t registryBytes = 0);
+RegistrySelection readRegistries(JNIEnv&, jobject);
 RequestPeer& requestPeer(jlong);
 }

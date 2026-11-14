@@ -12,4 +12,10 @@ struct RegistryPeer {
     std::shared_ptr<const rgn::IncrementalSearchRegistry> repair;
     std::shared_ptr<factory::RegistryState> mutableState;
 };
+// Captured roles, not another mutable registry root or a map copy.
+struct RegistrySelection {
+    std::shared_ptr<const rgn::SearchRegistry> search;
+    std::shared_ptr<const rgn::IncrementalSearchRegistry> repair;
+};
+std::size_t completeRegistrySelection(RegistrySelection&);
 }

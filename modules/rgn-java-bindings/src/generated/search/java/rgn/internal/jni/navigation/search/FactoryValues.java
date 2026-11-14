@@ -1,6 +1,7 @@
 // Generated from C++ projections; do not edit.
 package rgn.internal.jni.navigation.search;
 import java.util.Objects;
+import java.util.Optional;
 import rgn.support.Status;
 import rgn.navigation.search.SearchAlgorithm.Snapshot;
 public final class FactoryValues {
@@ -18,6 +19,12 @@ public final class FactoryValues {
         public DelegateBuild {
             Objects.requireNonNull(status);
             Objects.requireNonNull(snapshot);
+        }
+    }
+    public record Selection(Optional<NativeRegistries> search, Optional<NativeRegistries> repair) {
+        public Selection {
+            Objects.requireNonNull(search);
+            Objects.requireNonNull(repair);
         }
     }
 }

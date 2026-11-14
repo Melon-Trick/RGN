@@ -137,6 +137,7 @@ set_source_files_properties(
     src/main/cpp/jni/navigation/search/factory.cpp
     src/main/cpp/jni/navigation/search/detail/query.cpp
     src/main/cpp/jni/navigation/search/detail/context.cpp
+    src/main/cpp/jni/navigation/context/context.cpp
     PROPERTIES INCLUDE_DIRECTORIES "${rgnSearchGenerated}/cpp")
 set_source_files_properties(
     "${rgnIncrementalGenerated}/cpp/incremental_wrap.cpp"

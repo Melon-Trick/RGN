@@ -1,3 +1,20 @@
+<!-- Scope qualifie T172 P46 : roles de registres dans les contextes JNI -->
+Valeur C++ RegistrySelection, record/codecs generes, quatre fabriques de contexte
+Ground/Volume/composition/source hote. Cinq categories composition/ownership/
+resources/failures/consumers : registres distincts, roles absents, cle inconnue
+sans fallback, captures apres fermeture interne et refus de close public,
+type efface/ferme/thread/reentrance, controles reels et plans/sessions physiques.
+Reutiliser les fixtures JNI ; regressions directes JniContextContract,
+JniMovementSourceContract et JniCompositionContract, cinq categories/OS
+composition/contracts/ownership/resources/consumers, noms et branches confirmes.
+Lot propre : JniRegistrySelectionContract, composition/ownership/resources/failures/consumers.
+Regression session : JniSessionContract composition/ownership seulement.
+Outils : producteur search, verification search/incremental/raw/changes ; seuls
+search et ses dependances generees changent, changes identique. Javac cible et
+header NativeContext seulement ; unique cible rgn_java dans arbres existants.
+Windows/Linux JDK25/-Xcheck:jni, pas de SDK/kernel/Studio ou rapports bruts.
+Formatter C++ write/check, naming TU touches et Java format/tokens/imports.
+
 <!-- Scope qualifie T172 P46 : raccord des contrats de registres sur JNI -->
 SearchRegistryContract et IncrementalRegistryContract, cinq categories chacun
 composition/contracts/resources/ownership/publication, selection de fabrique

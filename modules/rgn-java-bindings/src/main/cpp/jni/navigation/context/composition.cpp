@@ -254,8 +254,7 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_context_NativeContext
         Record bounded(*env, limits);
         if (navigation::size(bounded.wide("maximumHandleBytes")) < sizeof(navigation::ContextPeer))
             return navigation::buildContext(*env, {rgn::NavigationIssue::memoryLimit}, 0, 0, {});
-        const auto selection = readPeer<navigation::RegistryPeer>(
-            *env, registries, "rgn/internal/jni/navigation/search/NativeRegistries");
+        auto selection = navigation::readRegistries(*env, registries);
         Record configured(*env, input);
         Record caps(*env,
                     configured.object(
@@ -277,6 +276,7 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_context_NativeContext
                                       compositionLimits,
                                       navigation::size(bounded.wide("maximumVariants")));
             const auto composition = reader.read(input);
+            const auto registryBytes = navigation::completeRegistrySelection(selection);
             rgn::NavigationBuilder builder;
             builder.composition(composition).search(selection.search).repair(selection.repair);
             auto captured = builder.capture({navigation::size(bounded.wide("maximumChoices")),
@@ -291,7 +291,8 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_context_NativeContext
                                             conversion.peak(),
                                             captured.statistics,
                                             std::move(captured.context),
-                                            reader.callbackControlBytes());
+                                            reader.callbackControlBytes(),
+                                            registryBytes);
         } catch (const navigation::Refusal& failure) {
             return navigation::buildContext(
                 *env, {failure.issue}, work.used(), conversion.peak(), {});

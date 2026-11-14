@@ -5,6 +5,22 @@
 
 using namespace rgn_java::jni;
 namespace navigation = rgn_java::jni::navigation;
+std::size_t navigation::completeRegistrySelection(RegistrySelection& value) {
+    std::size_t controls{};
+    // Two fixed shared references: O(1) selection, no copied entry directory.
+    // An absent role constructs B builtin entries: expected O(B), worst O(B^2*L)
+    // hashing for maximum key length L, O(B) standard retained payload. Reported
+    // controls exclude nodes, shared_ptr control blocks, allocator and VM costs.
+    if (!value.search) {
+        value.search = std::make_shared<const rgn::SearchRegistry>();
+        controls += sizeof(rgn::SearchRegistry);
+    }
+    if (!value.repair) {
+        value.repair = std::make_shared<const rgn::IncrementalSearchRegistry>();
+        controls += sizeof(rgn::IncrementalSearchRegistry);
+    }
+    return controls;
+}
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_search_NativeRegistries_integratedValue(
     JNIEnv* env, jclass, jlong maximumHandleBytes) {
     return invoke<jobject>(*env, [&] {

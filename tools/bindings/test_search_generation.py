@@ -17,6 +17,7 @@ def main():
         raise RuntimeError('Unfinished search test directory; inspect before retry')
     directory.mkdir(parents=True)
     header = directory / 'factory.h'
+    roles = directory / 'registry.h'
     original = search.HEADER
     baseline = (ROOT / 'modules/rgn-java-bindings/src/main/cpp' / original).read_text()
     baseline = baseline.replace('#include "registry.h"', '#include "' + frontend.root +
@@ -27,6 +28,28 @@ def main():
         model = search.Projection(frontend)
         assert 'interface State' in model.state() and 'MethodIds' in model.methods()
         assert 'ConsumerTarget' in model.callbacks()
+        assert 'record Selection(' in model.records((search.SELECTION,))
+        codec = model.codec()
+        assert 'readRegistryRole' in codec and 'RegistryPeer::repair' in codec
+        selected = codec[codec.index('struct Codec<' + search.SELECTION + '>'):]
+        selected = selected[:selected.index('};')]
+        assert ' copy(' not in selected
+        refused(lambda: model.copy_expression(search.SELECTION, 'search',
+            'std::shared_ptr<const rgn::SearchRegistry>'), 'input-only')
+        roles_baseline = (ROOT / 'modules/rgn-java-bindings/src/main/cpp/jni/navigation/search/registry.h').read_text()
+        roles_include = '#include "' + frontend.root + '/modules/rgn-java-bindings/src/main/cpp/jni/navigation/search/registry.h"'
+        local_include = '#include "' + frontend.root + '/' + roles.relative_to(ROOT).as_posix() + '"'
+        header.write_text(baseline.replace(roles_include, local_include))
+        marker_role = 'struct RegistrySelection {'
+        assert roles_baseline.count(marker_role) == 1
+        roles.write_text(roles_baseline.replace(marker_role,
+            marker_role + '\n    std::uint64_t ignoredRole;', 1))
+        refused(lambda: search.Projection(frontend), 'Registry selection ownership policy changed')
+        roles.write_text(roles_baseline.replace(marker_role,
+            marker_role + '\n    void* unsafeBorrow;', 1))
+        refused(lambda: search.Projection(frontend), 'Unclassified binding value')
+        header.write_text(baseline)
+        print('C++ registry roles generated, input-only and unclassified captures refused: passed')
         print('Native SearchFactory/SearchQuery roles and external Java compatibility: passed')
         marker = '    std::size_t pathSize;'
         assert baseline.count(marker) == 1

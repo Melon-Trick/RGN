@@ -416,12 +416,12 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_context_NativeContext
                                   "Lrgn/internal/jni/movement/catalogue/NativeCatalogue;"),
                 "rgn/internal/jni/movement/catalogue/NativeCatalogue")
                 .value;
-        const auto selected = readPeer<navigation::RegistryPeer>(
-            *env, registries, "rgn/internal/jni/navigation/search/NativeRegistries");
+        auto selected = navigation::readRegistries(*env, registries);
         rgn::WorkBudget work(navigation::size(bounded.wide("work")));
         if (!work.consume(1))
             return navigation::buildContext(
                 *env, {rgn::NavigationIssue::workLimit}, work.used(), 0, {});
+        const auto registryBytes = navigation::completeRegistrySelection(selected);
         auto source = std::make_shared<navigation::Source>(
             *env,
             configured.object("topology", "Lrgn/navigation/source/MovementSource;"),
@@ -447,7 +447,8 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_context_NativeContext
                                         0,
                                         captured.statistics,
                                         std::move(captured.context),
-                                        sizeof(navigation::Source));
+                                        sizeof(navigation::Source),
+                                        registryBytes);
     });
 }
 JNIEXPORT jboolean JNICALL Java_rgn_internal_jni_navigation_context_NativeSourceCallbacks_offer(

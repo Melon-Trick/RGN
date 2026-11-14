@@ -39,6 +39,19 @@ inline jobject copyAction(JNIEnv& env, const std::optional<rgn::SearchAction>& v
         value ? env.CallStaticObjectMethod(type, method, std::bit_cast<jlong>(value->value))
               : env.CallStaticObjectMethod(type, method));
 }
+template <class Registry>
+std::shared_ptr<const Registry> readRegistryRole(
+    JNIEnv& env, jobject input, std::shared_ptr<const Registry> RegistryPeer::* member) {
+    auto object = optionalValue(env, input);
+    if (!object)
+        return {};
+    auto value =
+        readPeer<RegistryPeer>(env, object, "rgn/internal/jni/navigation/search/NativeRegistries")
+        .*member;
+    if (!value)
+        throw std::invalid_argument("Missing selected registry role");
+    return value;
+}
 template <>
 struct Codec<rgn::SourceRevision> {
     static rgn::SourceRevision read(JNIEnv& env, jobject value) {
@@ -808,6 +821,21 @@ struct Codec<rgn_java::jni::navigation::factory::DelegateBuild> {
                       field0,
                       field1,
                       field2));
+    }
+};
+template <>
+struct Codec<rgn_java::jni::navigation::RegistrySelection> {
+    static rgn_java::jni::navigation::RegistrySelection read(JNIEnv& env, jobject value) {
+        LocalFrame frame(env, 64);
+        checked(env, frame.valid());
+        auto type = checked(
+            env, env.FindClass("rgn/internal/jni/navigation/search/FactoryValues$Selection"));
+        requireInstance(env, value, type);
+        Record input(env, value);
+        return {readRegistryRole(
+                    env, input.object("search", "Ljava/util/Optional;"), &RegistryPeer::search),
+                readRegistryRole(
+                    env, input.object("repair", "Ljava/util/Optional;"), &RegistryPeer::repair)};
     }
 };
 template <class T>

@@ -12,6 +12,11 @@ HEADER = "jni/navigation/search/factory.h"
 PACKAGE = "rgn.internal.jni.navigation.search"
 PREFIX = PACKAGE.replace('.', '/')
 OUTPUT = ROOT / 'modules/rgn-java-bindings/src/generated/search'
+SELECTION = 'rgn_java::jni::navigation::RegistrySelection'
+REGISTRY_ROLES = {
+    'std::shared_ptr<const rgn::SearchRegistry>': 'search',
+    'std::shared_ptr<const rgn::IncrementalSearchRegistry>': 'repair',
+}
 TARGETS = {
     'rgn::SourceRevision': 'rgn/support/Revision',
     'rgn::SearchState': 'J', 'rgn::SearchAction': 'J',
@@ -30,8 +35,9 @@ TARGETS = {
     CPP + 'RegistryBuild': PREFIX + '/NativeRegistries$Build',
     CPP + 'DelegateBuild': PREFIX + '/FactoryValues$DelegateBuild'
 }
+TARGETS[SELECTION] = PREFIX + '/FactoryValues$Selection'
 LEAVES = ('std::size_t', 'std::uint64_t', 'double', 'bool', 'int',
-          'std::shared_ptr<RegistryState>', 'std::shared_ptr<' + CPP + 'RegistryState>')
+          'std::shared_ptr<RegistryState>', 'std::shared_ptr<' + CPP + 'RegistryState>', *REGISTRY_ROLES)
 COUNTS = ('std::size_t', 'std::uint64_t')
 SCALARS = (*COUNTS, 'double', 'bool', 'int')
 ACTION = 'std::optional<rgn::SearchAction>'
@@ -51,6 +57,7 @@ def inputs():
     paths = [Path(__file__).resolve(), *[ROOT / 'tools/bindings' / name for name in (
         'common.py', 'cpp_values.py', 'cpp_callables.py', 'jni_values.py', 'jni_arguments.i', 'search.i', 'search_algorithm.java.in')],
         ROOT / 'modules/rgn-java-bindings/src/main/cpp' / HEADER,
+        ROOT / 'modules/rgn-java-bindings/src/main/cpp/jni/navigation/search/registry.h',
         ROOT / 'modules/rgn-java-bindings/src/main/cpp/jni/support/generated_values.h',
         ROOT / '.clang-format', ROOT / '.clang-format-version']
     paths += [ROOT / 'modules/rgn-kernel/include/rgn' / name for name in (
@@ -103,6 +110,10 @@ class Projection:
                 ('identity', 'std::uint64_t'), ('revision', 'std::uint64_t')]):
             raise RuntimeError('External Revision identity policy changed')
         self.validate_external_values()
+        if SELECTION in self.graph.nodes and self.graph.nodes[SELECTION] != ('record', [
+            ('search', 'std::shared_ptr<const rgn::SearchRegistry>'),
+            ('repair', 'std::shared_ptr<const rgn::IncrementalSearchRegistry>')]):
+            raise RuntimeError('Registry selection ownership policy changed')
         # The shared native owner has a specific publication policy; unlike
         # ordinary generated values, an added owner field must not be dropped.
         build = self.graph.nodes[CPP+'RegistryBuild'] if CPP+'RegistryBuild' in self.graph.nodes else None
@@ -121,6 +132,7 @@ class Projection:
         # Unknown Java declaration forms are refused rather than parsed as C++.
         generated = self.generated_records or {self.cpp + name for name in ('AlgorithmInput', 'AlgorithmSnapshot',
                                              'RegistryReport', 'RegistryControls', 'RegistryBuild', 'DelegateBuild')}
+        generated = set(generated) | {SELECTION}
         for name, (kind, fields) in self.graph.nodes.items():
             target = self.targets[name]
             if name in generated or target == 'J':
@@ -143,12 +155,14 @@ class Projection:
                     raise RuntimeError('External record compatibility changed: ' + name)
 
     def descriptor(self, name):
+        if name in REGISTRY_ROLES: return 'Ljava/util/Optional;'
         if name in COUNTS or self.targets.get(name) == 'J': return 'J'
         if name in ('double', 'bool', 'int'): return {'double':'D', 'bool':'Z', 'int':'I'}[name]
         if name == ACTION: return 'Ljava/util/OptionalLong;'
         return 'L' + self.targets[name] + ';'
 
     def java_type(self, name):
+        if name in REGISTRY_ROLES: return 'Optional<NativeRegistries>'
         if name in COUNTS or self.targets.get(name) == 'J': return 'long'
         if name in ('double', 'bool', 'int'): return {'double':'double', 'bool':'boolean', 'int':'int'}[name]
         if name == ACTION: return 'OptionalLong'
@@ -171,6 +185,8 @@ class Projection:
         return ''.join(result)
 
     def read_expression(self, name, field, field_type):
+        if field_type in REGISTRY_ROLES:
+            return 'readRegistryRole(env,input.object("'+field+'","Ljava/util/Optional;"),&RegistryPeer::'+REGISTRY_ROLES[field_type]+')'
         if field_type in COUNTS:
             if name == 'rgn::SourceRevision' or (name == self.cpp+'AlgorithmInput' and field == 'initial'):
                 return 'std::bit_cast<std::uint64_t>(input.wide("' + field + '"))'
@@ -184,6 +200,8 @@ class Projection:
         return 'readValue<' + field_type + '>(env,' + value + ')'
 
     def copy_expression(self, name, field, field_type):
+        if field_type in REGISTRY_ROLES:
+            raise RuntimeError('Registry owner captures are input-only')
         member = 'value.' + field
         if field_type in COUNTS:
             return 'std::bit_cast<jlong>(' + member + ')' if name == 'rgn::SourceRevision' or (name == self.cpp+'AlgorithmInput' and field == 'initial') else 'countValue(' + member + ')'
@@ -197,6 +215,8 @@ class Projection:
         output = ['// Generated from C++ contracts. Do not edit.\n#pragma once\n#include "jni/support/generated_values.h"\n#include "' + self.header + '"\nnamespace ' + self.cpp[:-2] + '::values {\nusing rgn_java::jni::generated::countValue;\ntemplate<class T>struct Codec;\ntemplate<class T>T readValue(JNIEnv& env,jobject value){return Codec<T>::read(env,value);}\ntemplate<class T>jobject copyValue(JNIEnv& env,const T& value){return Codec<T>::copy(env,value);}\n',
             'inline std::optional<rgn::SearchAction> readAction(JNIEnv& env,jobject value){auto type=checked(env,env.FindClass("java/util/OptionalLong"));requireInstance(env,value,type);auto present=checked(env,env.GetMethodID(type,"isPresent","()Z"));auto get=checked(env,env.GetMethodID(type,"getAsLong","()J"));auto has=env.CallBooleanMethod(value,present);pending(env);if(!has)return {};auto bits=env.CallLongMethod(value,get);pending(env);return rgn::SearchAction{std::bit_cast<std::uint64_t>(bits)};}\n',
             'inline jobject copyAction(JNIEnv& env,const std::optional<rgn::SearchAction>& value){auto type=checked(env,env.FindClass("java/util/OptionalLong"));auto method=checked(env,env.GetStaticMethodID(type,value?"of":"empty",value?"(J)Ljava/util/OptionalLong;":"()Ljava/util/OptionalLong;"));return checked(env,value?env.CallStaticObjectMethod(type,method,std::bit_cast<jlong>(value->value)):env.CallStaticObjectMethod(type,method));}\n']
+        if SELECTION in self.graph.nodes:
+            output.append('template<class Registry>std::shared_ptr<const Registry> readRegistryRole(JNIEnv& env,jobject input,std::shared_ptr<const Registry> RegistryPeer::*member){auto object=optionalValue(env,input);if(!object)return {};auto value=readPeer<RegistryPeer>(env,object,"'+PREFIX+'/NativeRegistries").*member;if(!value)throw std::invalid_argument("Missing selected registry role");return value;}\n')
         for name, (kind, fields) in self.graph.nodes.items():
             if self.targets[name] == 'J': continue
             target = self.targets[name]
@@ -211,6 +231,9 @@ class Projection:
                 output.append('static jobject copy(JNIEnv& env,const ' + name + '& value){LocalFrame frame(env,64);checked(env,frame.valid());auto code=copyValue(env,value.status);auto finish=[&](jobject peer){return construct(env,"' + target + '","(Lrgn/support/Status;JJJJLjava/util/Optional;)V",code,countValue(value.handleBytes),countValue(value.registryControlBytes),countValue(value.work),countValue(value.wireBytes),optional(env,peer));};if(!value.state)return frame.pop(finish(nullptr));return frame.pop(publishPeer(env,makeRegistryPeer(value.state),[&](jlong handle){return finish(construct(env,"' + self.prefix + '/NativeRegistries","(JL' + self.prefix + '/FactoryLifecycle;)V",handle,lifecycle(value.state)));}));}\n};\n')
                 continue
             output.append(read_record(name, target, fields, lambda f,t: self.read_expression(name,f,t)))
+            if name == SELECTION:
+                output.append('};\n')
+                continue
             output.append(copy_record(name, target, fields, self.descriptor, lambda f,t: self.copy_expression(name,f,t)))
             output.append('};\n')
         output.append('template<class T>jobject copyScoped(JNIEnv& env,std::uint64_t token,const T& value) noexcept{LocalFrame frame(env,64);auto result=frame.valid()?invokeValue<jobject>(env,[&]{return copyValue(env,value);}):nullptr;if(env.ExceptionCheck()){failedConversion(token);if(auto* call=Call::current()){call->capture(frame);call->rethrow();}return nullptr;}return frame.pop(result);}\n}\n')
@@ -231,6 +254,8 @@ class Projection:
                 output.append('%typemap(' + kind + ') ' + name + ' "' + value + '";\n')
             output.append('%typemap(javain) ' + name + ' "Objects.requireNonNull($javainput)";\n')
             output.append('%typemap(javaout) ' + name + ' {return $jnicall;}\n')
+            if name == SELECTION:
+                continue
             if name in inputs:
                 output.append('%typemap(in) ' + name + ' {auto converted=rgn_java::jni::invokeValue<std::optional<' + name + '>>(*jenv,[&]{return std::optional<' + name + '>{' + self.cpp+'values::readValue<' + name + '>(*jenv,$input)};});if(jenv->ExceptionCheck() || !converted)return $null;$1=std::move(*converted);}\n')
             output.append('%typemap(out) ' + name + ' {$result=rgn_java::jni::invokeValue<jobject>(*jenv,[&]{return ' + self.cpp+'values::copyValue(*jenv,$1);});}\n')
@@ -342,9 +367,9 @@ def main():
             'factory_values.h': model.codec(), 'factory_methods.h': model.methods(),
             'factory_maps.i': model.maps(), 'SearchAlgorithm.java': template,
             'FactoryValues.java': '// Generated from C++ projections; do not edit.\npackage '+PACKAGE+';\n'
-                'import java.util.Objects;\nimport rgn.support.Status;\nimport rgn.navigation.search.SearchAlgorithm.Snapshot;\n'
+                'import java.util.Objects;\nimport java.util.Optional;\nimport rgn.support.Status;\nimport rgn.navigation.search.SearchAlgorithm.Snapshot;\n'
                 'public final class FactoryValues {private FactoryValues(){}\n'
-                +model.records((CPP+'RegistryReport',CPP+'RegistryControls',CPP+'DelegateBuild'))+'}\n',
+                +model.records((CPP+'RegistryReport',CPP+'RegistryControls',CPP+'DelegateBuild',SELECTION))+'}\n',
             'FactoryCallbacks.java': model.callbacks()
         }
     generate_bundle(frontend,args.swig,OUTPUT,inputs,'search','tools/bindings/search.i',PACKAGE,emit,

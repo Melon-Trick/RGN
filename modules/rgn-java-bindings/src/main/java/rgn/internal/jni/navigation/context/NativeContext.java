@@ -10,6 +10,7 @@ import rgn.navigation.ground.GroundSampling;
 import rgn.navigation.profile.NavigationProfile.GroundSource;
 import rgn.internal.jni.navigation.NavigationValues.Problem;
 import rgn.internal.jni.navigation.search.NativeRegistries;
+import rgn.internal.jni.navigation.search.FactoryValues.Selection;
 import rgn.internal.jni.support.NativeOwner;
 import rgn.navigation.context.NavigationContext.VolumeSource;
 import rgn.navigation.volume.VolumeRequest.Variant;
@@ -61,13 +62,24 @@ public final class NativeContext extends NativeOwner {
         }
     }
     private NativeContext(long handle) { super(handle); }
+    private static Selection both(NativeRegistries registries) {
+        var owner = Optional.of(Objects.requireNonNull(registries));
+        return new Selection(owner, owner);
+    }
     public static SourceControls sourceControls() { return sourceControlsValue(); }
     public static Build source(SourceSetup setup, NativeRegistries registries, Limits limits) {
+        return source(setup, both(registries), limits);
+    }
+    public static Build source(SourceSetup setup, Selection registries, Limits limits) {
         return sourceValue(Objects.requireNonNull(setup), Objects.requireNonNull(registries),
                            Objects.requireNonNull(limits));
     }
     public static Build ground(NativeGroundMesh geometry, GroundSampling sampler,
                                GroundSetup source, NativeRegistries registries, Limits limits) {
+        return ground(geometry, sampler, source, both(registries), limits);
+    }
+    public static Build ground(NativeGroundMesh geometry, GroundSampling sampler,
+                               GroundSetup source, Selection registries, Limits limits) {
         return groundValue(Objects.requireNonNull(geometry), Objects.requireNonNull(sampler),
                            Objects.requireNonNull(source), Objects.requireNonNull(registries),
                            Objects.requireNonNull(limits));
@@ -81,13 +93,31 @@ public final class NativeContext extends NativeOwner {
             leave();
         }
     }
+    /** Fixed native controls for integrated roles created by this capture.
+     * Excludes registry entries, allocation overhead and inherited custom registries. */
+    public long registryControlBytes() {
+        long handle = enter();
+        try {
+            return registryControlValue(handle);
+        } finally {
+            leave();
+        }
+    }
     public static Build composition(NativeComposition.Input input, NativeRegistries registries,
+                                    Limits limits) {
+        return composition(input, both(registries), limits);
+    }
+    public static Build composition(NativeComposition.Input input, Selection registries,
                                     Limits limits) {
         return compositionValue(Objects.requireNonNull(input), Objects.requireNonNull(registries),
                                 Objects.requireNonNull(limits));
     }
     public static Build volume(NativeVolume geometry, List<Variant> variants, VolumeSource source,
                                NativeRegistries registries, Limits limits) {
+        return volume(geometry, variants, source, both(registries), limits);
+    }
+    public static Build volume(NativeVolume geometry, List<Variant> variants, VolumeSource source,
+                               Selection registries, Limits limits) {
         return volumeValue(Objects.requireNonNull(geometry), Objects.requireNonNull(variants),
                            Objects.requireNonNull(source), Objects.requireNonNull(registries),
                            Objects.requireNonNull(limits));
@@ -117,16 +147,16 @@ public final class NativeContext extends NativeOwner {
         destroyValue(handle);
     }
     private static native SourceControls sourceControlsValue();
-    private static native Build sourceValue(SourceSetup setup, NativeRegistries registries,
-                                            Limits limits);
+    private static native Build sourceValue(SourceSetup setup, Selection registries, Limits limits);
     private static native Build groundValue(NativeGroundMesh geometry, GroundSampling sampler,
-                                            GroundSetup source, NativeRegistries registries,
+                                            GroundSetup source, Selection registries,
                                             Limits limits);
     private static native long callbackControlValue(long handle);
+    private static native long registryControlValue(long handle);
     private static native Build compositionValue(NativeComposition.Input input,
-                                                 NativeRegistries registries, Limits limits);
+                                                 Selection registries, Limits limits);
     private static native Build volumeValue(NativeVolume geometry, List<Variant> variants,
-                                            VolumeSource source, NativeRegistries registries,
+                                            VolumeSource source, Selection registries,
                                             Limits limits);
     private static native Build shareValue(long handle, long maximumHandleBytes);
     private static native NativeAgentRequest.Build agentValue(long handle, long body,

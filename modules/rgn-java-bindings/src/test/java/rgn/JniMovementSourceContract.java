@@ -16,6 +16,7 @@ import rgn.internal.jni.navigation.context.NativeContext;
 import rgn.internal.jni.navigation.plan.NativePlan;
 import rgn.internal.jni.navigation.profile.NativeProfile;
 import rgn.internal.jni.navigation.search.NativeRegistries;
+import rgn.internal.jni.navigation.search.FactoryValues.Selection;
 import rgn.internal.jni.navigation.search.BoundRegistry;
 import rgn.internal.jni.navigation.search.BoundSearchRegistry;
 import rgn.navigation.search.SearchRegistry;
@@ -275,6 +276,16 @@ public final class JniMovementSourceContract {
                 .context()
                 .orElseThrow();
         }
+    }
+    static NativeContext.Build capture(Host source, Selection registries,
+                                       NativeContext.Limits limits) {
+        try (var models = catalogue()) {
+            return NativeContext.source(
+                new NativeContext.SourceSetup(source, models, 0, GOAL, SOURCE), registries, limits);
+        }
+    }
+    static NativeContext context(Host source, Selection registries) {
+        return capture(source, registries, CAPTURE).context().orElseThrow();
     }
     static NativePlan.Build open(NativeContext context, NativeProfile profile, World world,
                                  NativePlan.Limits limits) {
