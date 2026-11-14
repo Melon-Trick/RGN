@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "choice_source.h"
+#include "recipe_view.h"
 #include "../choice.h"
 #include "../../../support/query_context.h"
 #include "../../../support/text.h"
@@ -9,28 +10,7 @@
 namespace rgn_java::jni::steering {
 namespace {
 using Kind = rgn::SteeringStatus;
-struct RecipeView;
 thread_local RecipeView* activeRecipe{};
-// Stack-local role view over an existing QueryScope identity, never an owner,
-// address token, root map or independent grant. The scope ends on every path.
-struct RecipeView {
-    QueryScope& scope;
-    const rgn::SteeringRecipe& recipe;
-    Reader& reader;
-    Kind issue{Kind::ready};
-    bool copied{};
-    RecipeView(QueryScope& query, const rgn::SteeringRecipe& selected, Reader& values)
-        : scope(query), recipe(selected), reader(values) {
-        if (activeRecipe)
-            throw std::logic_error("Nested recipe acquisition");
-        activeRecipe = this;
-    }
-    ~RecipeView() {
-        activeRecipe = nullptr;
-    }
-    RecipeView(const RecipeView&) = delete;
-    RecipeView& operator=(const RecipeView&) = delete;
-};
 RecipeView& view(JNIEnv& env, jlong token) {
     auto* scope = QueryScope::find(env, token);
     if (!scope)
@@ -41,6 +21,15 @@ RecipeView& view(JNIEnv& env, jlong token) {
     }
     return *activeRecipe;
 }
+}
+RecipeView::RecipeView(QueryScope& query, const rgn::SteeringRecipe& selected, Reader& values)
+    : scope(query), recipe(selected), reader(values) {
+    if (activeRecipe)
+        throw std::logic_error("Nested recipe acquisition");
+    activeRecipe = this;
+}
+RecipeView::~RecipeView() {
+    activeRecipe = nullptr;
 }
 ChoiceSource::ChoiceSource(JNIEnv& env,
                            jobject source,
