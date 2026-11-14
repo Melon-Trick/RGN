@@ -79,7 +79,20 @@ struct Peer {
     static std::size_t handleBytes() {
         return sizeof(Peer) + movement::World::controlBytes();
     }
-    const Configuration configuration;
+    rgn::SteeringRegistry& registryValue(const std::shared_ptr<steering::RegistryState>& selected) {
+        if (selected)
+            return selected->value;
+        // One confined integrated registry, constructed on first actual use.
+        // O(R log R) setup/O(R) fixed builtin entries; no Java peer or setup grant.
+        // The inline control is counted by sizeof(Peer); map nodes use standard
+        // allocation, outside PMR payload counts. R is the owned builtin catalogue.
+        if (!integrated)
+            integrated.emplace();
+        return *integrated;
+    }
+    // The standalone opening may resolve its selected composition's two response
+    // values before publication. An engaged phase never replaces this configuration.
+    Configuration configuration;
     const std::shared_ptr<steering::RegistryState> registry;
     const std::shared_ptr<movement::World> world;
     const rgn::MovementBody body;
@@ -89,6 +102,7 @@ struct Peer {
     // These allocator roots outlive the nonmovable execution slot, including
     // after the consumed plan closes. No plan/graph chain is retained.
     std::array<std::shared_ptr<rgn::QuotaResource>, 2> regionalMemory;
+    std::optional<rgn::SteeringRegistry> integrated;
     // Nonmovable slot destroyed FIRST, before every borrowed resource/input.
     // Models live in the real candidate/pending; no obsolete initial-model pin.
     std::optional<rgn::MovementExecution> value;

@@ -9,6 +9,8 @@ import rgn.motion.steering.SteeringProgram;
 import rgn.motion.steering.SteeringGuard;
 import rgn.motion.steering.SteeringRecipe.Axes;
 import rgn.movement.Observation;
+import rgn.movement.MovementDescription;
+import rgn.movement.SampledMovement;
 import rgn.navigation.configuration.NavigationSections.SteeringSettings;
 import rgn.support.QueryContext;
 import rgn.support.Revision;
@@ -16,6 +18,31 @@ import rgn.support.Revision;
 /** Borrowed synchronous requests; selection, binding and calculations remain native. */
 public final class NativeInputs {
     private NativeInputs() {}
+    /** Model data resolved under the existing execution grant, without a Java model peer. */
+    public sealed interface Model permits DeclaredModel, SampledModel, ConfiguredModel {}
+    public record DeclaredModel(Revision revision, MovementDescription description,
+                                long maximumBytes) implements Model {
+        public DeclaredModel {
+            Objects.requireNonNull(revision);
+            Objects.requireNonNull(description);
+            if (maximumBytes < 0)
+                throw new IllegalArgumentException("Negative model cap");
+        }
+    }
+    public record SampledModel(SampledMovement trace, long maximumBytes) implements Model {
+        public SampledModel {
+            Objects.requireNonNull(trace);
+            if (maximumBytes < 0)
+                throw new IllegalArgumentException("Negative model cap");
+        }
+    }
+    public record ConfiguredModel(String key, long maximumKeyBytes) implements Model {
+        public ConfiguredModel {
+            Objects.requireNonNull(key);
+            if (maximumKeyBytes < 0)
+                throw new IllegalArgumentException("Negative movement key cap");
+        }
+    }
     public sealed interface Request permits Composition, BoundComposition, Table, Dynamic, Selected,
         Guarded, Acquired {}
     public record Composition(Steering.ExtendedComposition value) implements Request {
@@ -51,11 +78,23 @@ public final class NativeInputs {
         public Guarded { Objects.requireNonNull(value); }
     }
     /** Conversion and callback payload caps; fixed controls and host/VM payloads are separate. */
-    public record Limits(long maximumEntries, long maximumKeyBytes, long maximumBytes,
-                         long maximumSourceBytes) {
+    public record
+        Limits(long maximumEntries, long maximumKeyBytes, long maximumBytes,
+               long maximumSourceBytes, long maximumInputBytes, boolean deriveCompositionSettings,
+               boolean fixedPlaneResponse, boolean fixedRendezvousResponse) {
+        public Limits(long maximumEntries, long maximumKeyBytes, long maximumBytes,
+                      long maximumSourceBytes) {
+            this(maximumEntries, maximumKeyBytes, maximumBytes, maximumSourceBytes, Long.MAX_VALUE,
+                 false, false, false);
+        }
+        public Limits(long maximumEntries, long maximumKeyBytes, long maximumBytes,
+                      long maximumSourceBytes, long maximumInputBytes) {
+            this(maximumEntries, maximumKeyBytes, maximumBytes, maximumSourceBytes,
+                 maximumInputBytes, false, false, false);
+        }
         public Limits {
             if (maximumEntries < 0 || maximumKeyBytes < 0 || maximumBytes < 0 ||
-                maximumSourceBytes < 0)
+                maximumSourceBytes < 0 || maximumInputBytes < 0)
                 throw new IllegalArgumentException("Negative steering input limit");
         }
     }

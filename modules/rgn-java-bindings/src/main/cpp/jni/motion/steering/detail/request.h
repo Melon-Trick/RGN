@@ -21,7 +21,9 @@ public:
             rgn::WorkBudget&,
             std::pmr::memory_resource& conversion,
             std::pmr::memory_resource& callback,
-            std::optional<std::size_t>& selection);
+            std::optional<std::size_t>& selection,
+            std::size_t previousInputBytes = 0,
+            rgn::SteeringSettings* observationSettings = nullptr);
     Request(const Request&) = delete;
     rgn::SteeringRequest value() const {
         return value_;

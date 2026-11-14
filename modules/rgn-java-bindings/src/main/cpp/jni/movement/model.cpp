@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <bit>
 #include <vector>
+#include <limits>
 
 namespace rgn_java::jni::movement {
 namespace {
@@ -49,19 +50,105 @@ createDeclaredModel(JNIEnv& env,
                     const rgn::MovementDescription& description,
                     jobject sampler,
                     std::size_t maximumBytes,
-                    ModelFacts& facts) {
-    if (maximumBytes < sizeof(ModelPeer)) {
+                    ModelFacts& facts,
+                    std::size_t fixedBytes) {
+    if (maximumBytes < fixedBytes) {
         facts.status = rgn::MovementStatus::memoryLimit;
         return {};
     }
-    auto memory = std::make_shared<rgn::QuotaResource>(maximumBytes - sizeof(ModelPeer),
+    auto memory = std::make_shared<rgn::QuotaResource>(maximumBytes - fixedBytes,
                                                        *std::pmr::new_delete_resource());
     const auto pose = sampler ? makePoseSampler(env, sampler, memory)
                               : std::shared_ptr<const rgn::MovementPoseSampler>{};
     const auto created = rgn::MovementBuilder(description).build(facts.revision, pose, memory);
     facts.status = created.status;
-    facts.retainedBytes = sizeof(ModelPeer) + memory->resident();
+    facts.retainedBytes = fixedBytes + memory->resident();
     return created.model;
+}
+rgn::MovementCreation createSampledModel(JNIEnv& environment,
+                                         rgn::SourceRevision world,
+                                         rgn::MovementBody body,
+                                         jobject trace,
+                                         std::size_t maximumModelBytes,
+                                         std::size_t maximumInputBytes,
+                                         std::size_t maximumConversionBytes,
+                                         rgn::WorkBudget& work,
+                                         rgn::QuotaResource& scratch,
+                                         std::size_t& inputBytes) {
+    JNIEnv* env = &environment;
+    if (maximumInputBytes < sizeof(rgn::SampledMovementInput))
+        return {MovementStatus::memoryLimit, {}};
+    Record source(*env, trace);
+    const auto model =
+        movement::readRevision(*env, source.object("model", "Lrgn/support/Revision;"));
+    const auto inputList = source.object("steps", "Ljava/util/List;");
+    required(*env, inputList);
+    const auto type = checked(*env, env->FindClass("java/util/List"));
+    const auto countMethod = checked(*env, env->GetMethodID(type, "size", "()I"));
+    const auto getMethod = checked(*env, env->GetMethodID(type, "get", "(I)Ljava/lang/Object;"));
+    const auto count = env->CallIntMethod(inputList, countMethod);
+    pending(*env);
+    env->DeleteLocalRef(type);
+    if (count <= 0)
+        return {MovementStatus::invalidInput, {}};
+    if (static_cast<std::size_t>(count) > maximumConversionBytes / sizeof(rgn::SampledMovementStep))
+        return {MovementStatus::memoryLimit, {}};
+    if (static_cast<std::size_t>(count) > (maximumInputBytes - sizeof(rgn::SampledMovementInput))
+                                              / sizeof(rgn::SampledMovementStep))
+        return {MovementStatus::memoryLimit, {}};
+    inputBytes = sizeof(rgn::SampledMovementInput)
+                 + static_cast<std::size_t>(count) * sizeof(rgn::SampledMovementStep);
+    if (!work.consume(static_cast<std::uint64_t>(count)))
+        return {MovementStatus::workLimit, {}};
+    std::pmr::vector<rgn::SampledMovementStep> steps(&scratch);
+    steps.reserve(static_cast<std::size_t>(count));
+    // N steps: O(N) conversion/work and O(N) scratch. One local frame per
+    // element keeps JNI roots O(1). Model's trace copy has its own cap;
+    // Java list/VM/allocator metadata and later body checks are excluded.
+    bool invalidSweep = false;
+    for (jint index = 0; index < count; ++index) {
+        LocalFrame frame(*env, 32);
+        if (!frame.valid()) {
+            Call::current()->capture(frame);
+            throw JavaException{};
+        }
+        try {
+            const auto value = checked(*env, env->CallObjectMethod(inputList, getMethod, index));
+            Record item(*env, value);
+            const auto sweep = rgn_java::jni::geometry::bounds(
+                *env, item.object("sweep", "Lrgn/geometry/Bounds;"));
+            if (!sweep) {
+                invalidSweep = true;
+                break;
+            }
+            steps.push_back(
+                {movement::readState(*env, item.object("terminal", "Lrgn/movement/State;")),
+                 *sweep});
+        } catch (...) {
+            Call::current()->capture(frame);
+            throw;
+        }
+    }
+    if (invalidSweep)
+        return {MovementStatus::invalidInput, {}};
+    const auto finalCount = env->CallIntMethod(inputList, countMethod);
+    pending(*env);
+    if (finalCount != count)
+        return {MovementStatus::invalidInput, {}};
+    const rgn::SampledMovementInput input{
+        world,
+        model,
+        body,
+        movement::readState(*env, source.object("initial", "Lrgn/movement/State;")),
+        steps,
+        movement::readContact(*env, source.object("contact", "Lrgn/movement/Contact;")),
+        source.number("cost"),
+        source.integer("priority")};
+    const auto modelLimit =
+        std::min(movement::nonnegative(source.wide("maximumBytes")), maximumModelBytes);
+    const auto created =
+        rgn::makeSampledMovement(input, modelLimit, work, *std::pmr::new_delete_resource());
+    return created;
 }
 jobject buildModel(JNIEnv& env,
                    ModelFacts info,
@@ -279,71 +366,18 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_movement_NativeModel_sampledValu
             return movement::buildModel(*env, info, std::move(model));
         };
         try {
-            const auto inputList = source.object("steps", "Ljava/util/List;");
-            required(*env, inputList);
-            const auto type = checked(*env, env->FindClass("java/util/List"));
-            const auto countMethod = checked(*env, env->GetMethodID(type, "size", "()I"));
-            const auto getMethod =
-                checked(*env, env->GetMethodID(type, "get", "(I)Ljava/lang/Object;"));
-            const auto count = env->CallIntMethod(inputList, countMethod);
-            pending(*env);
-            env->DeleteLocalRef(type);
-            if (count <= 0)
-                return finish(MovementStatus::invalidInput);
-            if (static_cast<std::size_t>(count)
-                > bounded.conversionBytes / sizeof(rgn::SampledMovementStep))
-                return finish(MovementStatus::memoryLimit);
-            if (!work.consume(static_cast<std::uint64_t>(count)))
-                return finish(MovementStatus::workLimit);
-            std::pmr::vector<rgn::SampledMovementStep> steps(&scratch);
-            steps.reserve(static_cast<std::size_t>(count));
-            // N steps: O(N) conversion/work and O(N) scratch. One local frame per
-            // element keeps JNI roots O(1). Model's trace copy has its own cap;
-            // Java list/VM/allocator metadata and later body checks are excluded.
-            bool invalidSweep = false;
-            for (jint index = 0; index < count; ++index) {
-                LocalFrame frame(*env, 32);
-                if (!frame.valid()) {
-                    Call::current()->capture(frame);
-                    throw JavaException{};
-                }
-                try {
-                    const auto value =
-                        checked(*env, env->CallObjectMethod(inputList, getMethod, index));
-                    Record item(*env, value);
-                    const auto sweep = rgn_java::jni::geometry::bounds(
-                        *env, item.object("sweep", "Lrgn/geometry/Bounds;"));
-                    if (!sweep) {
-                        invalidSweep = true;
-                        break;
-                    }
-                    steps.push_back(
-                        {movement::readState(*env, item.object("terminal", "Lrgn/movement/State;")),
-                         *sweep});
-                } catch (...) {
-                    Call::current()->capture(frame);
-                    throw;
-                }
-            }
-            if (invalidSweep)
-                return finish(MovementStatus::invalidInput);
-            const auto finalCount = env->CallIntMethod(inputList, countMethod);
-            pending(*env);
-            if (finalCount != count)
-                return finish(MovementStatus::invalidInput);
-            const rgn::SampledMovementInput input{
-                movement::readRevision(*env, world),
-                info.revision,
-                {std::bit_cast<std::uint64_t>(body)},
-                movement::readState(*env, source.object("initial", "Lrgn/movement/State;")),
-                steps,
-                movement::readContact(*env, source.object("contact", "Lrgn/movement/Contact;")),
-                source.number("cost"),
-                source.integer("priority")};
-            const auto modelLimit = std::min(movement::nonnegative(source.wide("maximumBytes")),
-                                             bounded.bytes - sizeof(movement::ModelPeer));
+            std::size_t inputBytes{};
             const auto created =
-                rgn::makeSampledMovement(input, modelLimit, work, *std::pmr::new_delete_resource());
+                movement::createSampledModel(*env,
+                                             movement::readRevision(*env, world),
+                                             {std::bit_cast<std::uint64_t>(body)},
+                                             trace,
+                                             bounded.bytes - sizeof(movement::ModelPeer),
+                                             std::numeric_limits<std::size_t>::max(),
+                                             bounded.conversionBytes,
+                                             work,
+                                             scratch,
+                                             inputBytes);
             return finish(created.status, created.model);
         } catch (const rgn::QuotaResource::LimitExceeded&) {
             return finish(MovementStatus::memoryLimit);

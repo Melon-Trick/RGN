@@ -3,6 +3,7 @@
 #include "guards.h"
 #include "../choice.h"
 #include <algorithm>
+#include <limits>
 
 namespace rgn_java::jni::steering {
 namespace {
@@ -23,6 +24,11 @@ jint count(JNIEnv& env, Sequence& list, jobject value, std::size_t maximum, bool
         throw Refusal{Kind::termLimit};
     return size;
 }
+void reserveItems(Reader& reader, std::size_t count, std::size_t width) {
+    if (count > std::numeric_limits<std::size_t>::max() / width)
+        throw Refusal{Kind::memoryLimit};
+    reader.reservePayloadBytes(count * width);
+}
 jobject selected(JNIEnv& env,
                  jobject input,
                  bool guarded,
@@ -31,6 +37,7 @@ jobject selected(JNIEnv& env,
                  const rgn::MovementState& observed,
                  rgn::WorkBudget& work,
                  std::pmr::memory_resource& memory,
+                 Reader& reader,
                  std::optional<std::size_t>& branch) {
     Record data(env, input);
     Sequence list(env);
@@ -38,6 +45,7 @@ jobject selected(JNIEnv& env,
     const auto size = count(env, list, branches, maximum, true);
     rgn::SteeringBranchSelection selection;
     if (guarded) {
+        reader.reservePayloadBytes(sizeof(rgn::SteeringGuardLimits));
         Record limits(env, data.object("limits", "Lrgn/motion/steering/SteeringGuard$Limits;"));
         rgn::SteeringGuardLimits bounded{amount(limits.wide("maximumConditions")),
                                          amount(limits.wide("maximumNodes")),
@@ -56,13 +64,13 @@ jobject selected(JNIEnv& env,
                 checked(env, env.FindClass("rgn/motion/steering/SteeringGuard$Branch"));
             requireInstance(env, item, type);
             Record row(env, item);
-            readGuard(env,
-                      row.object("guard", "Lrgn/motion/steering/SteeringGuard;"),
-                      builder,
-                      bounded,
-                      nodes,
-                      work,
-                      memory);
+            const auto guard = row.object("guard", "Lrgn/motion/steering/SteeringGuard;");
+            // N immutable guard occurrences: O(1) logical-size preflight before
+            // the shared O(N) parser/PMR builder; no second tree traversal/copy.
+            // Aggregate model + selection + selected observations share this cap.
+            reserveItems(
+                reader, amount(Record(env, guard).wide("nodes")), sizeof(rgn::SteeringGuardNode));
+            readGuard(env, guard, builder, bounded, nodes, work, memory);
         }
         const auto built = builder.build();
         if (!built.guards)
@@ -70,6 +78,7 @@ jobject selected(JNIEnv& env,
         selection = rgn::selectSteeringBranch(
             built.guards->view(), size, bounded.maximumConditions, observed, work);
     } else {
+        reserveItems(reader, static_cast<std::size_t>(size), sizeof(rgn::SteeringCondition));
         if (!work.consume(size))
             throw Refusal{Kind::workLimit};
         std::pmr::vector<rgn::SteeringCondition> conditions(&memory);
@@ -111,10 +120,22 @@ Request::Request(JNIEnv& env,
                  rgn::WorkBudget& work,
                  std::pmr::memory_resource& conversion,
                  std::pmr::memory_resource& callback,
-                 std::optional<std::size_t>& branch)
+                 std::optional<std::size_t>& branch,
+                 std::size_t previousInputBytes,
+                 rgn::SteeringSettings* observationSettings)
     : reader_(env, work, conversion, amount(Record(env, limits).wide("maximumKeyBytes"))) {
     required(env, input);
     Record values(env, input), bounded(env, limits);
+    const auto payload = amount(bounded.wide("maximumInputBytes"));
+    if (previousInputBytes > payload)
+        throw Refusal{Kind::memoryLimit};
+    reader_.limitPayloadBytes(payload - previousInputBytes);
+    const auto acceptSettings = [&](const CompositionData& data) {
+        if (observationSettings)
+            applyObservationSettings(data, *observationSettings);
+        else
+            requireCompatible(data, configured);
+    };
     const auto maximum = amount(bounded.wide("maximumEntries"));
     if (instance(env, input, "rgn/internal/jni/motion/steering/NativeInputs$BoundComposition")) {
         if (choice)
@@ -133,7 +154,7 @@ Request::Request(JNIEnv& env,
         reader_.composition(
             values.object("value", "Lrgn/motion/steering/Steering$ExtendedComposition;"),
             composition_);
-        requireCompatible(composition_, configured);
+        acceptSettings(composition_);
         auto result = recipe->bind(composition_.value, work);
         if (!result.composition)
             throw Refusal{result.status};
@@ -205,6 +226,7 @@ Request::Request(JNIEnv& env,
                      observed.state,
                      work,
                      conversion,
+                     reader_,
                      branch);
     } else {
         if (!instance(env, input, "rgn/internal/jni/motion/steering/NativeInputs$Composition"))
@@ -214,7 +236,7 @@ Request::Request(JNIEnv& env,
         composition = values.object("value", "Lrgn/motion/steering/Steering$ExtendedComposition;");
     }
     reader_.composition(composition, composition_);
-    requireCompatible(composition_, configured);
+    acceptSettings(composition_);
     value_ = composition_.value;
 }
 }

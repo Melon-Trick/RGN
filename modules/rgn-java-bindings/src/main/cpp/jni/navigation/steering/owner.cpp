@@ -8,6 +8,11 @@ namespace navigation = rgn_java::jni::navigation;
 namespace local = rgn_java::jni::navigation::steering_execution;
 namespace execution = rgn_java::jni::navigation::execution;
 namespace movement = rgn_java::jni::movement;
+JNIEXPORT jlong JNICALL
+Java_rgn_internal_jni_navigation_steering_NativeSteeringExecution_controlBytesValue(JNIEnv* env,
+                                                                                    jclass) {
+    return invokeValue<jlong>(*env, [&] { return static_cast<jlong>(local::Peer::handleBytes()); });
+}
 JNIEXPORT jobject JNICALL
 Java_rgn_internal_jni_navigation_steering_NativeSteeringExecution_frontierValue(JNIEnv* env,
                                                                                 jclass,
@@ -27,11 +32,13 @@ Java_rgn_internal_jni_navigation_steering_NativeSteeringExecution_resourcesValue
         return construct(
             *env,
             "rgn/internal/jni/navigation/steering/NativeSteeringExecution$Resources",
-            "(JJJLjava/util/Optional;)V",
+            "(JJJLjava/util/Optional;J)V",
             static_cast<jlong>(owner.work.used()),
             static_cast<jlong>(owner.memory.resident()),
             static_cast<jlong>(owner.memory.peak()),
-            optional(*env, refusal ? movement::movementStatus(*env, *refusal) : nullptr));
+            optional(*env, refusal ? movement::movementStatus(*env, *refusal) : nullptr),
+            static_cast<jlong>(owner.work.exhausted() ? 0
+                                                      : owner.work.limit() - owner.work.used()));
     });
 }
 JNIEXPORT void JNICALL

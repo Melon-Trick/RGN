@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "owner.h"
+#include "model_input.h"
 #include "steering_configuration.h"
 #include "../../motion/steering/detail/request.h"
 #include "../../motion/avoidance/input.h"
@@ -7,6 +8,7 @@
 #include "../../movement/values.h"
 #include "../profile/profile.h"
 #include "../../support/text.h"
+#include <bit>
 #include "rgn_internal_jni_navigation_steering_NativeSteeringExecution.h"
 
 namespace rgn_java::jni::navigation::steering_execution {
@@ -30,23 +32,37 @@ void prepare(JNIEnv& env,
     Record bounded(env, limits);
     rgn::QuotaResource conversion(size(bounded.wide("maximumBytes")), owner.memory);
     try {
-        const auto selected =
-            readPeer<movement::ModelPeer>(env, model, "rgn/internal/jni/movement/NativeModel")
-                .model;
         Record attempt(env, input);
         const auto observed = movement::readObservation(
             env, attempt.object("observed", "Lrgn/movement/Observation;"));
         const auto duration = attempt.number("duration");
+        auto selected = resolveModel(env,
+                                     owner,
+                                     model,
+                                     observed,
+                                     size(bounded.wide("maximumInputBytes")),
+                                     size(bounded.wide("maximumBytes")),
+                                     conversion);
+        if (!selected.creation.model) {
+            facts.capability = selected.creation.status;
+            facts.conversion = conversion.peak();
+            return;
+        }
         const auto permit = boundary(env, attempt);
         avoidance::Input phaseInput(env, avoidanceInput, coordinated, owner.work, conversion);
         if (auto* world = owner.capable()) {
             const auto* configured = owner.steeringSettings();
             if (!configured)
                 throw steering::Refusal{rgn::SteeringStatus::invalidSettings};
+            auto effective = *configured;
+            const bool derive =
+                !owner.value
+                && std::holds_alternative<rgn::SteeringConfiguration>(owner.configuration)
+                && bounded.flag("deriveCompositionSettings");
             steering::Request request(
                 env,
                 attempt.object("input", "Lrgn/internal/jni/motion/steering/NativeInputs$Request;"),
-                *configured,
+                effective,
                 owner.choice(),
                 *world,
                 observed,
@@ -55,9 +71,18 @@ void prepare(JNIEnv& env,
                 owner.work,
                 conversion,
                 owner.memory,
-                facts.branch);
+                facts.branch,
+                selected.inputBytes,
+                derive ? &effective : nullptr);
+            if (derive) {
+                if (bounded.flag("fixedPlaneResponse"))
+                    effective.plane = configured->plane;
+                if (bounded.flag("fixedRendezvousResponse"))
+                    effective.rendezvousResponseTime = configured->rendezvousResponseTime;
+                std::get<rgn::SteeringConfiguration>(owner.configuration).steering = effective;
+            }
             facts.native = function(*world,
-                                    selected,
+                                    selected.creation.model,
                                     request.value(),
                                     observed,
                                     duration,
@@ -119,18 +144,19 @@ jobject create(JNIEnv* env,
                     readPeer<rgn_java::jni::profile::ProfilePeer>(
                         *env, profile, "rgn/internal/jni/navigation/profile/NativeProfile")
                         .value.configuration);
-            auto state = readPeer<steering::RegistryPeer>(
-                             *env, registry, "rgn/internal/jni/motion/steering/NativeRegistry")
-                             .state;
+            std::shared_ptr<steering::RegistryState> state;
+            if (registry)
+                state = readPeer<steering::RegistryPeer>(
+                            *env, registry, "rgn/internal/jni/motion/steering/NativeRegistry")
+                            .state;
             Record input(*env, attempt);
-            const auto observed = movement::readObservation(
-                *env, input.object("observed", "Lrgn/movement/Observation;"));
-            owner = std::make_unique<local::Peer>(std::move(*configuration),
-                                                  std::move(state),
-                                                  std::make_shared<movement::World>(*env, world),
-                                                  observed.body,
-                                                  navigation::size(bounded.wide("work")),
-                                                  navigation::size(bounded.wide("maximumBytes")));
+            owner = std::make_unique<local::Peer>(
+                std::move(*configuration),
+                std::move(state),
+                std::make_shared<movement::World>(*env, world),
+                rgn::MovementBody{std::bit_cast<std::uint64_t>(input.wide("body"))},
+                navigation::size(bounded.wide("work")),
+                navigation::size(bounded.wide("maximumBytes")));
             local::prepare(
                 *env,
                 *owner,
@@ -154,7 +180,7 @@ jobject create(JNIEnv* env,
                             standaloneInput...,
                             capable,
                             selected,
-                            owner->registry->value,
+                            owner->registryValue(owner->registry),
                             request,
                             observation,
                             duration,
@@ -211,6 +237,8 @@ jobject continued(JNIEnv* env,
     Record attempt(*env, next);
     const auto selectedRegistry =
         optionalValue(*env, attempt.object("registry", "Ljava/util/Optional;"));
+    if (attempt.flag("integratedRegistry"))
+        registry.reset();
     if (selectedRegistry)
         registry = readPeer<steering::RegistryPeer>(
                        *env, selectedRegistry, "rgn/internal/jni/motion/steering/NativeRegistry")
@@ -219,38 +247,38 @@ jobject continued(JNIEnv* env,
     // registry replacement or retained callback after the native phase binds.
     local::Facts facts;
     std::optional<rgn::ExecutionProposal> proposal;
-    local::prepare(*env,
-                   owner,
-                   model,
-                   next,
-                   limits,
-                   avoidanceInput,
-                   coordinated,
-                   facts,
-                   [&](auto& world,
-                       const auto& selected,
-                       const auto& request,
-                       const auto& observed,
-                       double duration,
-                       auto permit,
-                       auto&,
-                       const rgn::AvoidancePhaseInput* phase) {
-                       auto result =
-                           owner.withBuilder([&](auto& builder, const auto&... standaloneInput) {
-                               return builder.continueSteeringExecution(*owner.value,
-                                                                        standaloneInput...,
-                                                                        world,
-                                                                        selected,
-                                                                        registry->value,
-                                                                        request,
-                                                                        observed,
-                                                                        duration,
-                                                                        phase,
-                                                                        permit);
-                           });
-                       proposal = std::move(result.proposal);
-                       return result.preparation;
-                   });
+    local::prepare(
+        *env,
+        owner,
+        model,
+        next,
+        limits,
+        avoidanceInput,
+        coordinated,
+        facts,
+        [&](auto& world,
+            const auto& selected,
+            const auto& request,
+            const auto& observed,
+            double duration,
+            auto permit,
+            auto&,
+            const rgn::AvoidancePhaseInput* phase) {
+            auto result = owner.withBuilder([&](auto& builder, const auto&... standaloneInput) {
+                return builder.continueSteeringExecution(*owner.value,
+                                                         standaloneInput...,
+                                                         world,
+                                                         selected,
+                                                         owner.registryValue(registry),
+                                                         request,
+                                                         observed,
+                                                         duration,
+                                                         phase,
+                                                         permit);
+            });
+            proposal = std::move(result.proposal);
+            return result.preparation;
+        });
     const auto cause = Call::current()->cause();
     const auto view = navigation::execution::view(owner.value);
     const auto reported =

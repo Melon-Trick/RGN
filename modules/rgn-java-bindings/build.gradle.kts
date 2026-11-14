@@ -810,6 +810,7 @@ sourceSets.main {
 val jniBehaviorCategories = listOf("composition", "contracts", "ownership", "resources", "consumers")
 val jniContractFamilies = mapOf(
     "JniPublicPlan" to jniBehaviorCategories,
+    "JniPublicPhase" to jniBehaviorCategories,
     "JniRegionalPlan" to jniBehaviorCategories,
     "JniPublicExecutionSnapshots" to jniBehaviorCategories,
     "JniAvoidingExecution" to jniBehaviorCategories,

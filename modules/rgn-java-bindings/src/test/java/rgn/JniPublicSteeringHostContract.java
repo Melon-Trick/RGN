@@ -53,7 +53,7 @@ public final class JniPublicSteeringHostContract {
         }
         throw new AssertionError("Expected " + type.getSimpleName());
     }
-    private static final class Host implements SteeringPhase.Host {
+    static final class Host implements SteeringPhase.Host {
         final SteeringPhaseContract.Fixture body;
         long resolveWork = 3, validationWork = 5;
         Status endpoint = Status.READY, validation = Status.READY;

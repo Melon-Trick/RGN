@@ -109,6 +109,7 @@ add_library(rgn_java_jni OBJECT
     src/main/cpp/jni/navigation/regional/execution.cpp
     src/main/cpp/jni/navigation/plan/admission.cpp
     src/main/cpp/jni/navigation/steering/execution.cpp
+    src/main/cpp/jni/navigation/steering/model_input.cpp
     src/main/cpp/jni/navigation/steering/owner.cpp
     src/main/cpp/jni/navigation/steering/values.cpp
     src/main/cpp/jni/navigation/smoothing.cpp

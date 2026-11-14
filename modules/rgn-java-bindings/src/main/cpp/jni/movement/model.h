@@ -2,6 +2,7 @@
 #pragma once
 #include <jni.h>
 #include <rgn/movement/movement_builder.h>
+#include <rgn/support/quota_resource.h>
 
 namespace rgn_java::jni::movement {
 struct ModelFacts {
@@ -16,11 +17,23 @@ struct ModelPeer {
 };
 // Shared declared interpreter allocation. Callers admit the peer/work first;
 // this helper never substitutes a grant. Existing sampler/VM payload is separate.
-std::shared_ptr<const rgn::MovementModel> createDeclaredModel(JNIEnv&,
-                                                              const rgn::MovementDescription&,
-                                                              jobject sampler,
-                                                              std::size_t maximumBytes,
-                                                              ModelFacts&);
+std::shared_ptr<const rgn::MovementModel>
+createDeclaredModel(JNIEnv&,
+                    const rgn::MovementDescription&,
+                    jobject sampler,
+                    std::size_t maximumBytes,
+                    ModelFacts&,
+                    std::size_t fixedBytes = sizeof(ModelPeer));
+rgn::MovementCreation createSampledModel(JNIEnv&,
+                                         rgn::SourceRevision,
+                                         rgn::MovementBody,
+                                         jobject trace,
+                                         std::size_t maximumModelBytes,
+                                         std::size_t maximumInputBytes,
+                                         std::size_t maximumConversionBytes,
+                                         rgn::WorkBudget&,
+                                         rgn::QuotaResource&,
+                                         std::size_t& inputBytes);
 jobject buildModel(JNIEnv&,
                    ModelFacts,
                    std::shared_ptr<const rgn::MovementModel> = {},
