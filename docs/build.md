@@ -17822,7 +17822,9 @@ java --enable-native-access=ALL-UNNAMED -Xcheck:jni -cp <main><separateur><bindi
 Les deux régressions et JniCompatibilityContract utilisent les mêmes classes et
 bibliothèques. verifyGeneratedSearch/verifyGeneratedChanges Gradle et CMake
 passent avec les manifestes finaux sur les deux OS. La génération reste faite
-avec SWIG Windows/Clang WSL ; aucun producteur SWIG Linux prétendu qualifié.
+avec SWIG Windows/Clang WSL ; aucun producteur SWIG Linux prétendu qualifié. Le template Java .java.in possède
+une règle LF explicite dans .gitattributes : son blob Git et ses octets de travail
+sont identiques, afin qu'un checkout Windows ne périme pas le manifeste.
 
 clang-format22.1.8 write/check : 695 fichiers possédés, zéro à formater.
 clang-tidy22, tools/check_cpp_naming.py et quatre commandes de la base CMake Linux :
