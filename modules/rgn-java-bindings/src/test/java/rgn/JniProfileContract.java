@@ -673,7 +673,17 @@ public final class JniProfileContract {
             var result = NativeProfile.create(input, SETUP);
             require(result.report().status() == Status.READY, "resource baseline");
             var stats = result.report().statistics();
-            result.profile().orElseThrow().close();
+            var owner = result.profile().orElseThrow();
+            require(owner.inspect().statistics().equals(stats) &&
+                        stats.handleBytes() == NativeProfile.controls().peerBytes(),
+                    "inspection copies every phase and actual peer shape without new planning");
+            var shared = owner.share(BYTES);
+            try (var copy = shared.profile().orElseThrow()) {
+                owner.close();
+                require(shared.report().statistics().equals(stats) &&
+                            copy.inspect().statistics().equals(stats),
+                        "all copied phase values survive source close and share unchanged");
+            }
             require(stats.capture().isPresent() && stats.staging().isPresent() &&
                         stats.tables().isPresent() && stats.work() > 0 &&
                         stats.conversionPeakBytes() > 0,
@@ -715,7 +725,9 @@ public final class JniProfileContract {
             var zero = NativeProfile.create(input, quotas(0, BYTES, BYTES, BYTES, BYTES));
             require(zero.report().status() == Status.WORK_LIMIT &&
                         zero.report().statistics().work() == 0 &&
-                        zero.report().statistics().capture().isEmpty(),
+                        zero.report().statistics().capture().isEmpty() &&
+                        zero.report().statistics().staging().isEmpty() &&
+                        zero.report().statistics().tables().isEmpty(),
                     "zero grant and unreported phase remain distinct");
             try (var profile = create(input(settings(Optional.empty(), false), Overrides.none(),
                                             Optional.of(selection), ALL, false))) {

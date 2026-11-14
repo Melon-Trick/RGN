@@ -200,13 +200,9 @@ public final class NativeProfile extends NativeOwner {
             Objects.requireNonNull(resolution);
         }
     }
-    public record Statistics(long work, long conversionPeakBytes, long handleBytes,
-                             Optional<ProfileComposition.CaptureStatistics> capture,
-                             Optional<ProfileComposition.StagingStatistics> staging,
-                             Optional<ProfileComposition.TableStatistics> tables) {}
     public record
         Report(Status status, ConfigurationIssue issue, MovementRequest.Issue movementIssue,
-               Optional<Throwable> cause, Statistics statistics) {}
+               Optional<Throwable> cause, ProfileStatistics statistics) {}
     public record Build(Report report, Optional<NativeProfile> profile) {}
     public record InspectionLimits(long keyBytes, long passes, long weights, long work) {
         public InspectionLimits { nonnegative(keyBytes, passes, weights, work); }

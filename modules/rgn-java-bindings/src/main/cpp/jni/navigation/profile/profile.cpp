@@ -2,6 +2,7 @@
 #include "profile.h"
 #include "controls.h"
 #include "profile_controls.h"
+#include "profile_statistics.h"
 #include "values.h"
 #include "../../movement/catalogue/selection.h"
 #include "../../movement/catalogue/catalogue.h"
@@ -28,62 +29,24 @@ ConversionCaps conversionCaps(Record& limits) {
 }
 jobject
 report(JNIEnv& env, Issue issue, rgn::MovementCatalogueStatus movementIssue, const Facts& facts) {
-    checked(env, env.EnsureLocalCapacity(128) == JNI_OK ? jboolean{true} : jboolean{false});
-    const auto capture = optional(
-        env,
-        facts.capture ? construct(env,
-                                  "rgn/navigation/profile/ProfileComposition$CaptureStatistics",
-                                  "(JJJJJJJJJ)V",
-                                  static_cast<jlong>(facts.capture->work),
-                                  static_cast<jlong>(facts.capture->keyBytes),
-                                  static_cast<jlong>(facts.capture->passes),
-                                  static_cast<jlong>(facts.capture->weights),
-                                  static_cast<jlong>(facts.capture->movementItems),
-                                  static_cast<jlong>(facts.capture->durations),
-                                  static_cast<jlong>(facts.capture->residentBytes),
-                                  static_cast<jlong>(facts.capture->peakBytes),
-                                  static_cast<jlong>(facts.capture->quotaControlBytes))
-                      : nullptr);
-    const auto staging = optional(
-        env,
-        facts.staging ? construct(env,
-                                  "rgn/navigation/profile/ProfileComposition$StagingStatistics",
-                                  "(JJJJJJJ)V",
-                                  static_cast<jlong>(facts.staging->work),
-                                  static_cast<jlong>(facts.staging->keyBytes),
-                                  static_cast<jlong>(facts.staging->passes),
-                                  static_cast<jlong>(facts.staging->residentBytes),
-                                  static_cast<jlong>(facts.staging->peakBytes),
-                                  static_cast<jlong>(facts.staging->quotaControlBytes),
-                                  static_cast<jlong>(facts.staging->followingWeights))
-                      : nullptr);
-    const auto tables = optional(
-        env,
-        facts.tables ? construct(env,
-                                 "rgn/navigation/profile/ProfileComposition$TableStatistics",
-                                 "(JJJJ)V",
-                                 static_cast<jlong>(facts.tables->movementResidentBytes),
-                                 static_cast<jlong>(facts.tables->movementPeakBytes),
-                                 static_cast<jlong>(facts.tables->followingResidentBytes),
-                                 static_cast<jlong>(facts.tables->followingPeakBytes))
-                     : nullptr);
-    const auto stats =
-        construct(env,
-                  "rgn/internal/jni/navigation/profile/NativeProfile$Statistics",
-                  "(JJJLjava/util/Optional;Ljava/util/Optional;Ljava/util/Optional;)V",
-                  static_cast<jlong>(facts.work),
-                  static_cast<jlong>(facts.conversionPeak),
-                  static_cast<jlong>(sizeof(ProfilePeer)),
-                  capture,
-                  staging,
-                  tables);
+    // Fixed phase records: O(1) native stack/local references; no retained
+    // payload/owner copy. The generated codecs own field order and signatures.
+    // VM allocation is outside native PMR counters; copy failures still unwind
+    // through the existing build/Call publication and cause protocol.
+    const auto stats = generated::copyValue(env,
+                                            Statistics{facts.work,
+                                                       facts.conversionPeak,
+                                                       sizeof(ProfilePeer),
+                                                       facts.capture,
+                                                       facts.staging,
+                                                       facts.tables});
     const auto cause = Call::current()->cause();
     const char* outcome = issue == Issue::movement ? catalogue::statusName(movementIssue)
                                                    : configuration::statusName(issue);
     return construct(
         env,
         "rgn/internal/jni/navigation/profile/NativeProfile$Report",
-        "(Lrgn/support/Status;Lrgn/navigation/configuration/ConfigurationIssue;Lrgn/navigation/configuration/MovementRequest$Issue;Ljava/util/Optional;Lrgn/internal/jni/navigation/profile/NativeProfile$Statistics;)V",
+        "(Lrgn/support/Status;Lrgn/navigation/configuration/ConfigurationIssue;Lrgn/navigation/configuration/MovementRequest$Issue;Ljava/util/Optional;Lrgn/internal/jni/navigation/profile/ProfileStatistics;)V",
         status(env, outcome),
         configuration::issueValue(env, issue),
         catalogue::issueValue(env, movementIssue),

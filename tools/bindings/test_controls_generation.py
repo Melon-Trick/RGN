@@ -19,14 +19,23 @@ def main():
         for header,name,target,_ in controls.PROJECTIONS:
             baseline=(ROOT/'modules/rgn-java-bindings/src/main/cpp'/header).read_text()
             java,cpp=controls.emit(f,header,name,target)
-            assert 'record '+target.rsplit('/',1)[1]+'(' in java and 'countValue(value.peerBytes)' in cpp
-            marker='struct Controls {'
+            assert 'record '+target.rsplit('/',1)[1]+'(' in java and ('countValue(value.peerBytes)' if name != controls.STATISTICS_NAME else 'countValue(value.handleBytes)') in cpp
+            marker='struct ' + name.rsplit('::',1)[-1] + ' {'
             path.write_text(baseline.replace(marker,marker+'\n    std::size_t extraBytes;',1))
             java,cpp=controls.emit(f,native,name,target)
             assert 'long extraBytes' in java and 'value.extraBytes' in cpp
             path.write_text(baseline.replace(marker,marker+'\n    void* unsafeOwner;',1))
             refused(lambda:controls.emit(f,native,name,target),'Unclassified binding value')
-        print('Binding controls: all C++ records/codecs follow fields; unknown owners refused')
+        # Optional scalar boxing is not part of this closed projection policy;
+        # reject it before publishing invalid Optional<long>/missing codecs.
+        path.write_text(baseline.replace(marker,marker+'\n    std::optional<std::size_t> unclassified;',1))
+        refused(lambda:controls.emit(f,native,name,target),'Unclassified optional value projection')
+        public=ROOT/'modules/rgn-java-bindings/src/main/java/rgn/navigation/profile/ProfileComposition.java'
+        java_source=directory/'ProfileComposition.java'
+        java_source.write_text(public.read_text().replace('long keyBytes, long passes, long weights,', 'double keyBytes, long passes, long weights,',1))
+        refused(lambda:controls.emit(f,controls.STATISTICS_HEADER,controls.STATISTICS_NAME,controls.STATISTICS_TARGET,
+            {'rgn/navigation/profile/ProfileComposition':java_source}), 'External record compatibility changed')
+        print('Binding values: six C++ records/codecs follow fields; public drift and unknown owners refused')
         publisher(directory)
         verify(controls.OUTPUT,controls.inputs())
     finally:
