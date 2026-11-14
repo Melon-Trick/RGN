@@ -32,7 +32,7 @@ Limits limits(JNIEnv& env, jobject value) {
             nonnegative(input.wide("conversionBytes")),
             nonnegative(input.wide("work"))};
 }
-jobject facts(JNIEnv& env, const ModelFacts& value) {
+jobject facts(JNIEnv& env, const ModelFacts& value, std::size_t projectionBytes = 0) {
     return construct(env,
                      "rgn/movement/MovementModel$Info",
                      "(Lrgn/support/Revision;Lrgn/movement/MovementStatus;JJJJ)V",
@@ -41,7 +41,7 @@ jobject facts(JNIEnv& env, const ModelFacts& value) {
                      static_cast<jlong>(value.work),
                      static_cast<jlong>(value.conversionPeak),
                      static_cast<jlong>(value.handleBytes),
-                     jlong{0});
+                     static_cast<jlong>(projectionBytes));
 }
 }
 std::shared_ptr<const rgn::MovementModel>
@@ -63,8 +63,11 @@ createDeclaredModel(JNIEnv& env,
     facts.retainedBytes = sizeof(ModelPeer) + memory->resident();
     return created.model;
 }
-jobject buildModel(JNIEnv& env, ModelFacts info, std::shared_ptr<const rgn::MovementModel> model) {
-    const auto copied = facts(env, info);
+jobject buildModel(JNIEnv& env,
+                   ModelFacts info,
+                   std::shared_ptr<const rgn::MovementModel> model,
+                   std::size_t projectionBytes) {
+    const auto copied = facts(env, info, projectionBytes);
     const auto finish = [&](jobject owner) {
         return construct(
             env,
@@ -110,7 +113,8 @@ jobject modelFailure(JNIEnv& env,
                      const char* outcome,
                      rgn::SourceRevision model,
                      std::size_t conversionPeak,
-                     std::size_t handleBytes) {
+                     std::size_t handleBytes,
+                     std::size_t projectionBytes) {
     const auto unavailable = construct(
         env,
         "rgn/movement/MovementModel$Info",
@@ -121,7 +125,7 @@ jobject modelFailure(JNIEnv& env,
         jlong{0},
         static_cast<jlong>(conversionPeak),
         static_cast<jlong>(handleBytes),
-        jlong{0});
+        static_cast<jlong>(projectionBytes));
     return construct(env,
                      "rgn/movement/MovementModel$Build",
                      "(Lrgn/support/Status;Lrgn/movement/MovementModel$Info;Ljava/util/Optional;)V",

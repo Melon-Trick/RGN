@@ -26,6 +26,7 @@ public final class NativeCatalogue extends NativeOwner {
     }
     public record Build(Report report, Optional<NativeCatalogue> catalogue) {}
     private NativeCatalogue(long handle) { super(handle); }
+    public static CatalogueControls controls() { return controlsValue(); }
     public static Build create(Revision revision, List<Entry> entries, Limits limits) {
         return createValue(null, Objects.requireNonNull(revision), Objects.requireNonNull(entries),
                            List.of(), Objects.requireNonNull(limits));
@@ -61,7 +62,7 @@ public final class NativeCatalogue extends NativeOwner {
         long handle = enter();
         try {
             return readValue(handle, index, key, limits.maximumKeyBytes(),
-                             limits.maximumDurations());
+                             limits.maximumDurations(), limits.maximumWireBytes());
         } finally {
             leave();
         }
@@ -75,7 +76,8 @@ public final class NativeCatalogue extends NativeOwner {
         Objects.requireNonNull(limits);
         long handle = enter();
         try {
-            return modelValue(handle, key, limits.maximumKeyBytes(), limits.maximumHandleBytes());
+            return modelValue(handle, key, limits.maximumKeyBytes(), limits.maximumHandleBytes(),
+                              limits.maximumWireBytes());
         } finally {
             leave();
         }
@@ -88,9 +90,12 @@ public final class NativeCatalogue extends NativeOwner {
                                             List<Entry> added, List<Entry> replaced, Limits limits);
     private static native Build shareValue(long handle, long maximumHandleBytes);
     private static native Report inspectValue(long handle);
+    private static native CatalogueControls controlsValue();
     private static native Read readValue(long handle, long index, String key, long maximumKeyBytes,
-                                         long maximumDurations);
-    private static native MovementModel.Build
-    modelValue(long handle, String key, long maximumKeyBytes, long maximumHandleBytes);
+                                         long maximumDurations, long maximumWireBytes);
+    private static native MovementModel.Build modelValue(long handle, String key,
+                                                         long maximumKeyBytes,
+                                                         long maximumHandleBytes,
+                                                         long maximumWireBytes);
     private static native void destroyValue(long handle);
 }

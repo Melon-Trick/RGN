@@ -246,7 +246,7 @@ public final class JniPublicModelContract {
                 .orElseThrow();
         try (model; var catalogue = catalogue(model);
              var capture =
-                 catalogue.model("host.motion", new MovementModel.CaptureLimits(BYTES, 4096, 0))
+                 catalogue.model("host.motion", new MovementModel.CaptureLimits(BYTES, 4096, BYTES))
                      .model()
                      .orElseThrow()) {
             model.close();

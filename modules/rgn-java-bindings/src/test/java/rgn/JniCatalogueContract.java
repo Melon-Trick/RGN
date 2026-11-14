@@ -42,9 +42,9 @@ public final class JniCatalogueContract {
                                   MODEL = new Revision(Long.MIN_VALUE + 3, 9);
     private static final NativeCatalogue.Limits LIMITS =
         new NativeCatalogue.Limits(8, 256, 16, BYTES, BYTES, WORK, BYTES);
-    private static final InspectionLimits READ = new InspectionLimits(256, 16, 0);
+    private static final InspectionLimits READ = new InspectionLimits(256, 16, BYTES);
     private static final MovementModel.CaptureLimits CAPTURE =
-        new MovementModel.CaptureLimits(BYTES, 256, 0);
+        new MovementModel.CaptureLimits(BYTES, 256, BYTES);
     private static Entry entry(String key, Revision model) {
         return new Entry(key, new Declared(model, description(false)),
                          new Generation(100, List.of(1.0, 2.0)));
@@ -80,7 +80,7 @@ public final class JniCatalogueContract {
                     "copied native counts");
             require(catalogue.entry(0, READ).entry().orElseThrow().key().equals("a"),
                     "native byte sort");
-            var found = catalogue.find(unicode, new InspectionLimits(7, 2, 0));
+            var found = catalogue.find(unicode, new InspectionLimits(7, 2, BYTES));
             require(found.status() == Status.READY &&
                         found.entry().orElseThrow().key().equals(unicode),
                     "exact Unicode key roundtrip");
@@ -330,7 +330,79 @@ public final class JniCatalogueContract {
                                                  long peer) {
         return new NativeCatalogue.Limits(8, 256, 16, bytes, conversion, work, peer);
     }
+    private static void projections() {
+        var controls = NativeCatalogue.controls();
+        require(controls.peerBytes() > 0 && controls.readBytes() > 0 && controls.modelBytes() > 0 &&
+                    controls.durationBytes() == Double.BYTES,
+                "controls derive actual native shapes");
+        var unicode = "\u00e9\ud83d\ude80\u0000";
+        var keyBytes = Utf8.length(unicode);
+        var output = controls.readBytes() + keyBytes + 2 * controls.durationBytes();
+        var lookup = output + keyBytes;
+        try (var catalogue = create(List.of(entry(unicode, MODEL)))) {
+            var zero = catalogue.entry(0, new InspectionLimits(256, 16, 0));
+            require(zero.status() == Status.MEMORY_LIMIT && zero.entry().isEmpty() &&
+                        zero.wireBytes() == 0,
+                    "zero refuses before frame admission");
+            var exact = catalogue.entry(0, new InspectionLimits(keyBytes, 2, output));
+            require(exact.status() == Status.READY && exact.wireBytes() == output &&
+                        exact.entry().orElseThrow().key().equals(unicode),
+                    "indexed exact fixed/key/durations projection");
+            var shortOutput = catalogue.entry(0, new InspectionLimits(keyBytes, 2, output - 1));
+            require(shortOutput.status() == Status.MEMORY_LIMIT && shortOutput.entry().isEmpty() &&
+                        shortOutput.wireBytes() <= output - 1,
+                    "no partially published output");
+            var found = catalogue.find(unicode, new InspectionLimits(keyBytes, 2, lookup));
+            require(found.status() == Status.READY && found.wireBytes() == lookup,
+                    "lookup key and output share one cap");
+            var shortLookup =
+                catalogue.find(unicode, new InspectionLimits(keyBytes, 2, lookup - 1));
+            require(shortLookup.status() == Status.MEMORY_LIMIT && shortLookup.entry().isEmpty() &&
+                        shortLookup.wireBytes() <= lookup - 1,
+                    "combined cap one short");
+            var inputShort = catalogue.find(
+                unicode, new InspectionLimits(keyBytes, 2, controls.readBytes() + keyBytes - 1));
+            require(inputShort.status() == Status.MEMORY_LIMIT && inputShort.entry().isEmpty(),
+                    "supplementary UTF-8 and NUL input bounded before allocation");
+            var absent = catalogue.find("missing", READ);
+            require(absent.status() == Status.ABSENT && absent.entry().isEmpty() &&
+                        absent.wireBytes() == controls.readBytes() + Utf8.length("missing"),
+                    "absent lookup reports admitted input without output");
+            var invalid = catalogue.find("bad\ud800", READ);
+            require(invalid.status() == Status.INVALID && invalid.entry().isEmpty(),
+                    "invalid scalar refuses rather than bypassing UTF-8 accounting");
+            var captureBytes = controls.modelBytes() + keyBytes;
+            var zeroCapture =
+                catalogue.model(unicode, new MovementModel.CaptureLimits(BYTES, keyBytes, 0));
+            require(zeroCapture.status() == Status.MEMORY_LIMIT && zeroCapture.model().isEmpty() &&
+                        zeroCapture.info().wireBytes() == 0 &&
+                        zeroCapture.info().conversionPeakBytes() == 0,
+                    "no model or key allocation for refused frame");
+            var shortCapture = catalogue.model(
+                unicode, new MovementModel.CaptureLimits(BYTES, keyBytes, captureBytes - 1));
+            require(shortCapture.status() == Status.MEMORY_LIMIT &&
+                        shortCapture.model().isEmpty() &&
+                        shortCapture.info().wireBytes() <= captureBytes - 1,
+                    "capture combined projection one short");
+            var capture = catalogue.model(
+                unicode, new MovementModel.CaptureLimits(BYTES, keyBytes, captureBytes));
+            require(capture.status() == Status.READY &&
+                        capture.info().wireBytes() == captureBytes &&
+                        capture.info().conversionPeakBytes() == keyBytes,
+                    "exact capture reports actual UTF-8 conversion");
+            var model = capture.model().orElseThrow();
+            require(model.info() == capture.info(), "single copied native info publication");
+            model.close();
+            require(model.info().wireBytes() == captureBytes, "copied info remains after close");
+            var missingModel = catalogue.model("missing", CAPTURE);
+            require(missingModel.status() == Status.ABSENT && missingModel.model().isEmpty() &&
+                        missingModel.info().wireBytes() ==
+                            controls.modelBytes() + Utf8.length("missing"),
+                    "absent capture has no owner and truthful projection");
+        }
+    }
     private static void resources() {
+        projections();
         var input = List.of(entry("move", MODEL));
         var noWork = NativeCatalogue.create(CATALOGUE, input, limits(BYTES, BYTES, 0, BYTES));
         require(noWork.report().status() == Status.WORK_LIMIT &&
@@ -356,13 +428,13 @@ public final class JniCatalogueContract {
             var captured = catalogue.model("move", CAPTURE);
             var handle = captured.info().handleBytes();
             captured.model().orElseThrow().close();
-            require(catalogue.model("move", new MovementModel.CaptureLimits(handle - 1, 256, 0))
+            require(catalogue.model("move", new MovementModel.CaptureLimits(handle - 1, 256, BYTES))
                             .status() == Status.MEMORY_LIMIT,
                     "model peer one short");
-            require(catalogue.find("move", new InspectionLimits(3, 16, 0)).status() ==
+            require(catalogue.find("move", new InspectionLimits(3, 16, BYTES)).status() ==
                         Status.MEMORY_LIMIT,
                     "key quota");
-            require(catalogue.entry(0, new InspectionLimits(256, 1, 0)).status() ==
+            require(catalogue.entry(0, new InspectionLimits(256, 1, BYTES)).status() ==
                         Status.MEMORY_LIMIT,
                     "output durations quota");
         }

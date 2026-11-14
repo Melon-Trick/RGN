@@ -1,3 +1,20 @@
+<!-- Scope courant T172 P46 : projections catalogue JNI -->
+JniCatalogueContract composition/contracts/ownership/resources/consumers :
+5 categories Windows/Linux JDK25/-Xcheck:jni. Lectures/captures zero/exact/un
+octet court, UTF-8 supplementaire/NUL/malforme, plafond entree+sortie cumulatif,
+durations, absence sans owner, info copiee et retention physique independante.
+Regressions directes JniPublicModelContract consumers et JniSelectionContract
+ownership/consumers, JniModelOwnersContract creation/resources/diagnostics
+pour le publisher Info commun. Producteur controls : quatre declarations C++,
+derivee de champ, type opaque refuse, publication/stale ; verifyGeneratedControls
+sur les deux OS. javac fichiers modifies + -h NativeCatalogue/NativeLibrary seulement, cible
+native rgn_java et fixture rgn_java_abi_mismatch seulement. JniChangesContract
+generation + JniCompatibilityContract sur chaque OS : JNI4/C25, ancien JNI3
+refuse avant entree ABI C, chargement courant et refus repetes. Formatter C++ write/check, naming des TU modifies,
+Java format/tokens/imports/idempotence. Pas de SDK, campagne generale ou archive.
+Les anciennes fixtures qui passaient wire=0 pour ce champ ignore donnent
+desormais une borne explicite ; les nouveaux refus zero sont testes.
+
 <!-- Scope qualifie T172 P46 : modeles publics et controles partages -->
 JniPublicModelContract : creation/ownership/resources/diagnostics/consumers,
 cinq categories Windows/Linux JDK25/-Xcheck:jni. Traces et modeles Hosted reels,

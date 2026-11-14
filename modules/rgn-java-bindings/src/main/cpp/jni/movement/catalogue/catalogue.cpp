@@ -1,5 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "catalogue.h"
+#include "controls.h"
+#include "catalogue_controls.h"
 #include "values.h"
 #include "../model.h"
 #include "../values.h"
@@ -8,10 +10,31 @@
 #include "rgn_internal_jni_movement_catalogue_NativeCatalogue.h"
 #include <rgn/support/quota_resource.h>
 #include <array>
+#include <algorithm>
 #include <limits>
 
 namespace rgn_java::jni::movement::catalogue {
 namespace {
+Controls controls() noexcept {
+    // Fixed logical JNI argument/result shapes, NOT JVM/allocator/RSS bytes.
+    return {sizeof(Peer),
+            sizeof(rgn::MovementCatalogueInput) + sizeof(Kind) + sizeof(std::size_t),
+            sizeof(movement::ModelFacts) + sizeof(movement::ModelPeer) + sizeof(std::string_view),
+            sizeof(double)};
+}
+struct Projection {
+    std::size_t limit;
+    std::size_t bytes{};
+    bool reserve(std::size_t count) noexcept {
+        if (count > limit - bytes)
+            return false;
+        bytes += count;
+        return true;
+    }
+    std::size_t remaining() const noexcept {
+        return limit - bytes;
+    }
+};
 Kind textFailure(TextFailure value) {
     switch (value) {
         case TextFailure::invalid:
@@ -136,22 +159,31 @@ void inputs(JNIEnv& env,
 Peer& peer(jlong handle) {
     return *reinterpret_cast<Peer*>(static_cast<std::uintptr_t>(handle));
 }
-jobject readResult(JNIEnv& env, const char* outcome, jobject value = nullptr) {
+jobject
+readResult(JNIEnv& env, const char* outcome, std::size_t projectionBytes, jobject value = nullptr) {
     return construct(env,
                      "rgn/movement/catalogue/MovementCatalogue$Read",
                      "(Lrgn/support/Status;Ljava/util/Optional;J)V",
                      status(env, outcome),
                      optional(env, value),
-                     jlong{0});
+                     static_cast<jlong>(projectionBytes));
 }
 jobject entry(JNIEnv& env,
               const rgn::CatalogueMovement& value,
               std::size_t maximumKey,
-              std::size_t maximumDurations) {
+              std::size_t maximumDurations,
+              Projection& projection) {
     const auto choice = value.choice();
     if (value.key().size() > maximumKey || choice.durations.size() > maximumDurations
         || choice.durations.size() > static_cast<std::size_t>(std::numeric_limits<jint>::max()))
-        return readResult(env, "MEMORY_LIMIT");
+        return readResult(env, "MEMORY_LIMIT", projection.bytes);
+    // K output bytes/D durations: O(1) overflow-safe preflight before O(K+D)
+    // copying and Java allocation. Fixed frame + lookup key + result share ONE
+    // explicit caller cap. O(1) retained accounting; JVM/allocator costs excluded.
+    if (!projection.reserve(value.key().size())
+        || choice.durations.size() > projection.remaining() / sizeof(double))
+        return readResult(env, "MEMORY_LIMIT", projection.bytes);
+    projection.reserve(choice.durations.size() * sizeof(double));
     const auto numbers = catalogue::durations(env, choice.durations);
     const auto generation = construct(env,
                                       "rgn/movement/catalogue/MovementCatalogue$Generation",
@@ -167,7 +199,7 @@ jobject entry(JNIEnv& env,
         generation,
         optional(env,
                  value.description() ? movement::description(env, *value.description()) : nullptr));
-    return readResult(env, "READY", copy);
+    return readResult(env, "READY", projection.bytes, copy);
 }
 }
 }
@@ -289,61 +321,89 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_movement_catalogue_NativeCatalog
     });
 }
 JNIEXPORT jobject JNICALL
+Java_rgn_internal_jni_movement_catalogue_NativeCatalogue_controlsValue(JNIEnv* env, jclass) {
+    return invokeValue<jobject>(*env,
+                                [&] { return generated::copyValue(*env, catalogue::controls()); });
+}
+JNIEXPORT jobject JNICALL
 Java_rgn_internal_jni_movement_catalogue_NativeCatalogue_readValue(JNIEnv* env,
                                                                    jclass,
                                                                    jlong handle,
                                                                    jlong index,
                                                                    jstring key,
                                                                    jlong maximumKey,
-                                                                   jlong maximumDurations) {
+                                                                   jlong maximumDurations,
+                                                                   jlong maximumWire) {
     return invoke<jobject>(*env, [&] {
         const auto& peer = catalogue::peer(handle);
         const auto keyLimit = catalogue::size(maximumKey);
         const auto durationLimit = catalogue::size(maximumDurations);
+        catalogue::Projection projection{catalogue::size(maximumWire)};
+        if (!projection.reserve(catalogue::controls().readBytes))
+            return catalogue::readResult(*env, "MEMORY_LIMIT", 0);
         try {
             std::shared_ptr<const rgn::CatalogueMovement> found;
             if (key) {
-                rgn::QuotaResource memory(keyLimit, *std::pmr::new_delete_resource());
-                const auto bytes = readText(*env, key, keyLimit, nullptr, memory);
+                const auto inputLimit = std::min(keyLimit, projection.remaining());
+                rgn::QuotaResource memory(inputLimit, *std::pmr::new_delete_resource());
+                const auto bytes = readText(*env, key, inputLimit, nullptr, memory);
+                projection.reserve(bytes.size());
                 if (bytes.empty())
-                    return catalogue::readResult(*env, "INVALID");
+                    return catalogue::readResult(*env, "INVALID", projection.bytes);
                 found = peer.value.find({bytes.data(), bytes.size()});
             } else if (index >= 0
                        && static_cast<std::uint64_t>(index) < peer.value.entries().size())
                 found = peer.value.entries()[static_cast<std::size_t>(index)];
-            return found ? catalogue::entry(*env, *found, keyLimit, durationLimit)
-                         : catalogue::readResult(*env, "ABSENT");
+            return found ? catalogue::entry(*env, *found, keyLimit, durationLimit, projection)
+                         : catalogue::readResult(*env, "ABSENT", projection.bytes);
         } catch (const TextError& error) {
             return catalogue::readResult(
-                *env, catalogue::statusName(catalogue::textFailure(error.failure)));
+                *env,
+                catalogue::statusName(catalogue::textFailure(error.failure)),
+                projection.bytes);
         } catch (const rgn::QuotaResource::LimitExceeded&) {
-            return catalogue::readResult(*env, "MEMORY_LIMIT");
+            return catalogue::readResult(*env, "MEMORY_LIMIT", projection.bytes);
         } catch (const std::bad_alloc&) {
             pending(*env);
-            return catalogue::readResult(*env, "ALLOCATION_FAILURE");
+            return catalogue::readResult(*env, "ALLOCATION_FAILURE", projection.bytes);
         }
     });
 }
-JNIEXPORT jobject JNICALL Java_rgn_internal_jni_movement_catalogue_NativeCatalogue_modelValue(
-    JNIEnv* env, jclass, jlong handle, jstring key, jlong maximumKey, jlong maximumHandle) {
+JNIEXPORT jobject JNICALL
+Java_rgn_internal_jni_movement_catalogue_NativeCatalogue_modelValue(JNIEnv* env,
+                                                                    jclass,
+                                                                    jlong handle,
+                                                                    jstring key,
+                                                                    jlong maximumKey,
+                                                                    jlong maximumHandle,
+                                                                    jlong maximumWire) {
     return invoke<jobject>(*env, [&] {
         const auto& peer = catalogue::peer(handle);
-        rgn::QuotaResource memory(catalogue::size(maximumKey), *std::pmr::new_delete_resource());
+        catalogue::Projection projection{catalogue::size(maximumWire)};
+        if (!projection.reserve(catalogue::controls().modelBytes))
+            return movement::modelFailure(*env, "MEMORY_LIMIT");
+        const auto inputLimit = std::min(catalogue::size(maximumKey), projection.remaining());
+        rgn::QuotaResource memory(inputLimit, *std::pmr::new_delete_resource());
         rgn::SourceRevision revision;
+        const auto failure = [&](const char* outcome, std::size_t handleBytes = 0) {
+            return movement::modelFailure(
+                *env, outcome, revision, memory.peak(), handleBytes, projection.bytes);
+        };
         try {
-            const auto bytes = readText(*env, key, catalogue::size(maximumKey), nullptr, memory);
+            const auto bytes = readText(*env, key, inputLimit, nullptr, memory);
+            projection.reserve(bytes.size());
             if (bytes.empty())
-                return movement::modelFailure(*env, "INVALID");
+                return failure("INVALID");
             const auto found = peer.value.find({bytes.data(), bytes.size()});
             if (!found)
-                return movement::modelFailure(*env, "ABSENT", {}, memory.peak());
+                return failure("ABSENT");
             revision = found->modelRevision();
             if (catalogue::size(maximumHandle) < sizeof(movement::ModelPeer))
-                return movement::modelFailure(
-                    *env, "MEMORY_LIMIT", revision, memory.peak(), sizeof(movement::ModelPeer));
-            // O(K log C) lookup; O(1) new peer retains only this shared model,
-            // never the directory or borrowed key/durations. Prior storage and
-            // VM/refcount costs are excluded from the capture's native bytes.
+                return failure("MEMORY_LIMIT", sizeof(movement::ModelPeer));
+            // K UTF-8 bytes/C entries: O(K log C) lookup and O(K) bounded scratch;
+            // O(1) new peer retains only this model, never directory/key/durations.
+            // Fixed+key projection is admitted BEFORE Java publication. Shared
+            // prior storage, VM and reference-count control costs are excluded.
             return movement::buildModel(*env,
                                         {revision,
                                          rgn::MovementStatus::ready,
@@ -351,18 +411,15 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_movement_catalogue_NativeCatalog
                                          memory.peak(),
                                          sizeof(movement::ModelPeer),
                                          sizeof(movement::ModelPeer)},
-                                        found->choice().model);
+                                        found->choice().model,
+                                        projection.bytes);
         } catch (const TextError& error) {
-            return movement::modelFailure(
-                *env,
-                catalogue::statusName(catalogue::textFailure(error.failure)),
-                revision,
-                memory.peak());
+            return failure(catalogue::statusName(catalogue::textFailure(error.failure)));
         } catch (const rgn::QuotaResource::LimitExceeded&) {
-            return movement::modelFailure(*env, "MEMORY_LIMIT", revision, memory.peak());
+            return failure("MEMORY_LIMIT");
         } catch (const std::bad_alloc&) {
             pending(*env);
-            return movement::modelFailure(*env, "ALLOCATION_FAILURE", revision, memory.peak());
+            return failure("ALLOCATION_FAILURE");
         }
     });
 }

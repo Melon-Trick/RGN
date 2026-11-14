@@ -60,8 +60,8 @@ public final class JniChangesContract {
                     Arrays.stream(declarations).allMatch(m -> Modifier.isNative(m.getModifiers())),
                 "six generated native operations");
         var revision = NativeLibrary.class.getDeclaredField("JNI_REVISION");
-        require(revision.trySetAccessible() && revision.getInt(null) == 3,
-                "explicit JNI3 compatibility gate");
+        require(revision.trySetAccessible() && revision.getInt(null) == 4,
+                "explicit JNI4 compatibility gate");
     }
     private static void collections() {
         long[] input = new long[353];
@@ -232,7 +232,7 @@ public final class JniChangesContract {
             } catch (IOException error) {
                 throw new AssertionError(error);
             }
-            System.out.println("JNI2 client refuses JNI3 product before owner calls");
+            System.out.println("Older JNI client refuses current product before owner calls");
             return;
         }
         NativeLibrary.load(Path.of(args[0]));

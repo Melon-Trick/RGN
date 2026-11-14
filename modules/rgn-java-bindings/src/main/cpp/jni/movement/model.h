@@ -21,10 +21,14 @@ std::shared_ptr<const rgn::MovementModel> createDeclaredModel(JNIEnv&,
                                                               jobject sampler,
                                                               std::size_t maximumBytes,
                                                               ModelFacts&);
-jobject buildModel(JNIEnv&, ModelFacts, std::shared_ptr<const rgn::MovementModel> = {});
+jobject buildModel(JNIEnv&,
+                   ModelFacts,
+                   std::shared_ptr<const rgn::MovementModel> = {},
+                   std::size_t projectionBytes = 0);
 jobject modelFailure(JNIEnv&,
                      const char* outcome,
                      rgn::SourceRevision = {},
                      std::size_t conversionPeak = 0,
-                     std::size_t handleBytes = 0);
+                     std::size_t handleBytes = 0,
+                     std::size_t projectionBytes = 0);
 }
