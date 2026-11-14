@@ -304,7 +304,7 @@ public final class JniPopulationContract {
             }
         }
     }
-    private static NativePopulation refreshed(Observation self) {
+    static NativePopulation refreshed(Observation self) {
         var peer = actor(-1, 20, false);
         var observed = new Observation(peer.observation().body(), WORLD, 1, self.time(),
                                        peer.observation().state(), Optional.empty());

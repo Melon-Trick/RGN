@@ -1,6 +1,6 @@
 {
   "inputs": {
-    "tools/bindings/controls.py": "b628250545aa2ed33c36e64814a113a2ec9f1f34fe6b90e2b2ab836a65ad81ef",
+    "tools/bindings/controls.py": "667d45879f4b1198ebf69b55cf540ff7a0ea8c703fef108210e53d6c48b30560",
     "tools/bindings/common.py": "b05aa258c956178cfa9c8374d20a5eda7734c72f79491476ec12b887ed8b66d9",
     "tools/bindings/cpp_values.py": "f4c100d37dcb0af5d721105356d4a04ee25fd2898a1091d8308f402e42ef1f8f",
     "tools/bindings/jni_values.py": "e70787984359bc60d079af43e3575fc8a60303f94e49271b6eba0d3148d6d53f",
@@ -11,6 +11,9 @@
     "modules/rgn-java-bindings/src/main/cpp/jni/navigation/profile/controls.h": "8a78be819dd38327786e63e85cf7d75135e09f5b1fbc8b204a83ca225bab7272",
     "modules/rgn-java-bindings/src/main/cpp/jni/navigation/profile/profile.h": "e6ddc7d2ee170027b75b95bca88e23c29a71d51529923d90e0a393f354831693",
     "modules/rgn-java-bindings/src/main/cpp/jni/motion/steering/controls.h": "f81e39e89c30794149bd6324ef0b80b5d6005cc613a2f2a1d202b6d94ede3894",
+    "modules/rgn-kernel/include/rgn/navigation/steering_configuration.h": "07383bc708b3a4dc7e6d151f796447ebcd85bc13fa13dfb9fe95679821003c07",
+    "modules/rgn-java-bindings/src/main/cpp/jni/navigation/profile/values.h": "075a23e38dae0b1f913eaa2deb2df56cf025578253630912066ae368b51bc639",
+    "modules/rgn-java-bindings/src/main/cpp/jni/motion/steering/choice.h": "4cacafcaec635fcc9b2d813d1ce6c70cebe4696f148342b0435f33461dc7ec32",
     "modules/rgn-kernel/include/rgn/navigation/configuration.h": "75cedbb09663b3e04fa92a98fdc165c22b130aecf8c31c6a229ec657668260c7",
     "modules/rgn-kernel/include/rgn/navigation/profile.h": "7522f92c2c1e49a5cede7bd281e8475d2664499c106d8a243b66d4028e9cc53e",
     "modules/rgn-java-bindings/src/main/java/rgn/navigation/profile/ProfileComposition.java": "7036532d8ebf713a5189ceee6a7a494f15140fb6ec20bcc08336c59da1c296c0",
@@ -28,6 +31,7 @@
     "cpp/model_controls.h": "d6be4b684601361338a6593ba9f04c88586596d82f10eb0c8a27c2e5caf53e7e",
     "cpp/profile_controls.h": "781f434ba96dc2e03657b5ae6dbb687dd1ef100e3169e54b365f26be8e9efbbe",
     "cpp/profile_statistics.h": "2fd52b14cdb7655a6b533aad688728def71df1a5d495bd0f606c95a4736d0034",
+    "cpp/steering_configuration.h": "65a0e11817cde7bb23505c985044aa66d32f9e515411badf1229d6b10f724551",
     "cpp/volume_controls.h": "4db37e0c7633f5c6a404739bebeaa684d51a90452953cb2664f8ab093f0bb088",
     "java/rgn/internal/jni/geometry/ground/GroundControls.java": "b723c967fb6d15106da0c1132e25e49d0f0ab901933d825501cbac367a48b4ba",
     "java/rgn/internal/jni/geometry/volume/VolumeControls.java": "0098f6983f676e483f59375b4611ee44d40e901e4c7348520620fbf0fc086f33",
@@ -35,6 +39,7 @@
     "java/rgn/internal/jni/movement/ModelControls.java": "89d5700ee50e18fe065f4a3923ee946fef30ae20bf11575c029532fb3c611a6f",
     "java/rgn/internal/jni/movement/catalogue/CatalogueControls.java": "46b40743dd6695a21581c74c1be64fee0fe9593f1194c37c56f7d170bd391a4c",
     "java/rgn/internal/jni/navigation/profile/ProfileControls.java": "12ee3269ee75dc6d98186dd3ce37c57659a2cece0a451bbca4762bd30ee99eb5",
-    "java/rgn/internal/jni/navigation/profile/ProfileStatistics.java": "0226e512d49cb1910626a0fec9d16f6955c03eecd55d5ca58d524cc4e3377c02"
+    "java/rgn/internal/jni/navigation/profile/ProfileStatistics.java": "0226e512d49cb1910626a0fec9d16f6955c03eecd55d5ca58d524cc4e3377c02",
+    "java/rgn/internal/jni/navigation/steering/SteeringConfiguration.java": "9f97b9a2476e70522c6706915389446ce0f62fd722ecbfda23a4e734d6ead754"
   }
 }

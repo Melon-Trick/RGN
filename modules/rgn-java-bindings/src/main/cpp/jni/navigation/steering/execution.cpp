@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "owner.h"
+#include "steering_configuration.h"
 #include "../../motion/steering/detail/request.h"
 #include "../../motion/avoidance/input.h"
 #include "../../movement/model.h"
@@ -39,10 +40,14 @@ void prepare(JNIEnv& env,
         const auto permit = boundary(env, attempt);
         avoidance::Input phaseInput(env, avoidanceInput, coordinated, owner.work, conversion);
         if (auto* world = owner.capable()) {
+            const auto* configured = owner.steeringSettings();
+            if (!configured)
+                throw steering::Refusal{rgn::SteeringStatus::invalidSettings};
             steering::Request request(
                 env,
                 attempt.object("input", "Lrgn/internal/jni/motion/steering/NativeInputs$Request;"),
-                owner.configuration,
+                *configured,
+                owner.choice(),
                 *world,
                 observed,
                 duration,
@@ -95,7 +100,8 @@ jobject create(JNIEnv* env,
                jobject limits,
                jobject inputs,
                jobject avoidanceInput,
-               bool coordinated = false) {
+               bool coordinated = false,
+               jobject standalone = nullptr) {
     navigation::reserveLocals(*env);
     local::Facts facts;
     std::unique_ptr<local::Peer> owner;
@@ -103,54 +109,66 @@ jobject create(JNIEnv* env,
     if (navigation::size(bounded.wide("maximumHandleBytes")) < local::Peer::handleBytes())
         facts.resource = rgn::MovementStatus::memoryLimit;
     else {
-        const auto configuration =
-            readPeer<rgn_java::jni::profile::ProfilePeer>(
-                *env, profile, "rgn/internal/jni/navigation/profile/NativeProfile")
-                .value.configuration;
-        auto state = readPeer<steering::RegistryPeer>(
-                         *env, registry, "rgn/internal/jni/motion/steering/NativeRegistry")
-                         .state;
-        Record input(*env, attempt);
-        const auto observed =
-            movement::readObservation(*env, input.object("observed", "Lrgn/movement/Observation;"));
-        owner = std::make_unique<local::Peer>(configuration,
-                                              std::move(state),
-                                              std::make_shared<movement::World>(*env, world),
-                                              observed.body,
-                                              navigation::size(bounded.wide("work")),
-                                              navigation::size(bounded.wide("maximumBytes")));
-        local::prepare(*env,
-                       *owner,
-                       model,
-                       attempt,
-                       inputs,
-                       avoidanceInput,
-                       coordinated,
-                       facts,
-                       [&](auto& capable,
-                           const auto& selected,
-                           const auto& request,
-                           const auto& observation,
-                           double duration,
-                           auto permit,
-                           auto& values,
-                           const rgn::AvoidancePhaseInput* phase) {
-                           auto builder = owner->builder();
-                           return builder.buildSteeringExecution(
-                               owner->value,
-                               capable,
-                               selected,
-                               owner->registry->value,
-                               request,
-                               observation,
-                               duration,
-                               movement::readRevision(
-                                   *env, values.object("execution", "Lrgn/support/Revision;")),
-                               owner->work,
-                               owner->memory,
-                               phase,
-                               permit);
-                       });
+        try {
+            std::optional<local::Configuration> configuration;
+            if (standalone)
+                configuration.emplace(
+                    generated::readValue<rgn::SteeringConfiguration>(*env, standalone));
+            else
+                configuration.emplace(
+                    readPeer<rgn_java::jni::profile::ProfilePeer>(
+                        *env, profile, "rgn/internal/jni/navigation/profile/NativeProfile")
+                        .value.configuration);
+            auto state = readPeer<steering::RegistryPeer>(
+                             *env, registry, "rgn/internal/jni/motion/steering/NativeRegistry")
+                             .state;
+            Record input(*env, attempt);
+            const auto observed = movement::readObservation(
+                *env, input.object("observed", "Lrgn/movement/Observation;"));
+            owner = std::make_unique<local::Peer>(std::move(*configuration),
+                                                  std::move(state),
+                                                  std::make_shared<movement::World>(*env, world),
+                                                  observed.body,
+                                                  navigation::size(bounded.wide("work")),
+                                                  navigation::size(bounded.wide("maximumBytes")));
+            local::prepare(
+                *env,
+                *owner,
+                model,
+                attempt,
+                inputs,
+                avoidanceInput,
+                coordinated,
+                facts,
+                [&](auto& capable,
+                    const auto& selected,
+                    const auto& request,
+                    const auto& observation,
+                    double duration,
+                    auto permit,
+                    auto& values,
+                    const rgn::AvoidancePhaseInput* phase) {
+                    return owner->withBuilder([&](auto& builder, const auto&... standaloneInput) {
+                        return builder.buildSteeringExecution(
+                            owner->value,
+                            standaloneInput...,
+                            capable,
+                            selected,
+                            owner->registry->value,
+                            request,
+                            observation,
+                            duration,
+                            movement::readRevision(
+                                *env, values.object("execution", "Lrgn/support/Revision;")),
+                            owner->work,
+                            owner->memory,
+                            phase,
+                            permit);
+                    });
+                });
+        } catch (const profile::Refusal&) {
+            facts.input = rgn::SteeringStatus::invalidSettings;
+        }
     }
     const auto cause = Call::current()->cause();
     const bool committed = owner && owner->value;
@@ -207,16 +225,19 @@ jobject continued(JNIEnv* env,
                        auto permit,
                        auto&,
                        const rgn::AvoidancePhaseInput* phase) {
-                       auto builder = owner.builder();
-                       auto result = builder.continueSteeringExecution(*owner.value,
-                                                                       world,
-                                                                       selected,
-                                                                       owner.registry->value,
-                                                                       request,
-                                                                       observed,
-                                                                       duration,
-                                                                       phase,
-                                                                       permit);
+                       auto result =
+                           owner.withBuilder([&](auto& builder, const auto&... standaloneInput) {
+                               return builder.continueSteeringExecution(*owner.value,
+                                                                        standaloneInput...,
+                                                                        world,
+                                                                        selected,
+                                                                        owner.registry->value,
+                                                                        request,
+                                                                        observed,
+                                                                        duration,
+                                                                        phase,
+                                                                        permit);
+                           });
                        proposal = std::move(result.proposal);
                        return result.preparation;
                    });
@@ -322,5 +343,34 @@ Java_rgn_internal_jni_navigation_steering_NativeSteeringExecution_continueCoordi
     jobject avoidanceInput) {
     return invoke<jobject>(*env, [&] {
         return local::continued(env, handle, model, next, limits, avoidanceInput, true);
+    });
+}
+
+JNIEXPORT jobject JNICALL
+Java_rgn_internal_jni_navigation_steering_NativeSteeringExecution_createStandaloneValue(
+    JNIEnv* env,
+    jclass,
+    jobject configuration,
+    jobject registry,
+    jobject model,
+    jobject world,
+    jobject attempt,
+    jobject limits,
+    jobject inputs,
+    jobject avoidanceInput,
+    jboolean coordinated) {
+    return invoke<jobject>(*env, [&] {
+        required(*env, configuration);
+        return local::create(env,
+                             nullptr,
+                             registry,
+                             model,
+                             world,
+                             attempt,
+                             limits,
+                             inputs,
+                             avoidanceInput,
+                             coordinated,
+                             configuration);
     });
 }

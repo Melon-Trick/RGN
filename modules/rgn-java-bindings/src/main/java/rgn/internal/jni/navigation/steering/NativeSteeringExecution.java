@@ -89,6 +89,38 @@ public final class NativeSteeringExecution extends NativeOwner implements Native
             Objects.requireNonNull(attempt), Objects.requireNonNull(limits),
             Objects.requireNonNull(inputs), Objects.requireNonNull(avoidance));
     }
+    /** Explicit local-control values; owns the same physical slot/grant as profile calls. */
+    public static Build createLocal(SteeringConfiguration configuration, NativeRegistry registry,
+                                    MovementModel model, MovementWorld world, Attempt attempt,
+                                    Limits limits, NativeInputs.Limits inputs) {
+        return createStandalone(configuration, registry, model, world, attempt, limits, inputs,
+                                null, false);
+    }
+    public static Build createLocal(SteeringConfiguration configuration, NativeRegistry registry,
+                                    MovementModel model, MovementWorld world, Attempt attempt,
+                                    Limits limits, NativeInputs.Limits inputs,
+                                    NativeAvoidance.Independent avoidance) {
+        return createStandalone(configuration, registry, model, world, attempt, limits, inputs,
+                                Objects.requireNonNull(avoidance), false);
+    }
+    public static Build createLocal(SteeringConfiguration configuration, NativeRegistry registry,
+                                    MovementModel model, MovementWorld world, Attempt attempt,
+                                    Limits limits, NativeInputs.Limits inputs,
+                                    NativeAvoidance.Coordinated avoidance) {
+        return createStandalone(configuration, registry, model, world, attempt, limits, inputs,
+                                Objects.requireNonNull(avoidance), true);
+    }
+    private static Build createStandalone(SteeringConfiguration configuration,
+                                          NativeRegistry registry, MovementModel model,
+                                          MovementWorld world, Attempt attempt, Limits limits,
+                                          NativeInputs.Limits inputs, Object avoidance,
+                                          boolean coordinated) {
+        return createStandaloneValue(
+            Objects.requireNonNull(configuration), Objects.requireNonNull(registry),
+            Objects.requireNonNull(model), Objects.requireNonNull(world),
+            Objects.requireNonNull(attempt), Objects.requireNonNull(limits),
+            Objects.requireNonNull(inputs), avoidance, coordinated);
+    }
     public Continued continueWith(MovementModel model, Next next, NativeInputs.Limits inputs,
                                   NativeAvoidance.Coordinated avoidance) {
         Objects.requireNonNull(model);
@@ -228,6 +260,11 @@ public final class NativeSteeringExecution extends NativeOwner implements Native
     protected void destroy(long handle) {
         destroyValue(handle);
     }
+    private static native Build createStandaloneValue(SteeringConfiguration configuration,
+                                                      NativeRegistry registry, MovementModel model,
+                                                      MovementWorld world, Attempt attempt,
+                                                      Limits limits, NativeInputs.Limits inputs,
+                                                      Object avoidance, boolean coordinated);
     private static native Build createValue(NativeProfile profile, NativeRegistry registry,
                                             MovementModel model, MovementWorld world,
                                             Attempt attempt, Limits limits,

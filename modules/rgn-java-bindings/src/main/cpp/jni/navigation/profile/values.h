@@ -49,5 +49,8 @@ void inspectLimits(const rgn::NavigationSettings&, ConversionCaps, rgn::WorkBudg
 jobject settingsValue(JNIEnv&, const rgn::NavigationSettings&);
 jobject smoothingValue(JNIEnv&, const rgn::SmoothingSettings&);
 rgn::SteeringSettings readSteeringSettings(JNIEnv&, jobject);
+rgn::MovementChecks readChecks(JNIEnv&, jobject);
+rgn::MovementExecutionSettings readExecution(JNIEnv&, jobject);
+rgn::AvoidancePhaseSettings readAvoidance(JNIEnv&, jobject);
 jobject steeringValue(JNIEnv&, const rgn::SteeringSettings&);
 }

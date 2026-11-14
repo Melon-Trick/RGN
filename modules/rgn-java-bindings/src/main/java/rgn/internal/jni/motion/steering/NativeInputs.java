@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import rgn.motion.steering.Steering;
+import rgn.motion.steering.SteeringProgram;
 import rgn.motion.steering.SteeringGuard;
 import rgn.motion.steering.SteeringRecipe.Axes;
 import rgn.movement.Observation;
@@ -15,7 +16,8 @@ import rgn.support.Revision;
 /** Borrowed synchronous requests; selection, binding and calculations remain native. */
 public final class NativeInputs {
     private NativeInputs() {}
-    public sealed interface Request permits Composition, Table, Dynamic, Selected, Guarded {}
+    public sealed interface Request permits Composition, Table, Dynamic, Selected, Guarded,
+        Acquired {}
     public record Composition(Steering.ExtendedComposition value) implements Request {
         public Composition { Objects.requireNonNull(value); }
     }
@@ -29,6 +31,10 @@ public final class NativeInputs {
                 throw new IllegalArgumentException("Negative choice count");
             Objects.requireNonNull(source);
         }
+    }
+    /** Public standalone source; selection and metadata scope stay native. */
+    public record Acquired(SteeringProgram.ObservationSource source) implements Request {
+        public Acquired { Objects.requireNonNull(source); }
     }
     public record Selected(Steering.Selection value) implements Request {
         public Selected { Objects.requireNonNull(value); }

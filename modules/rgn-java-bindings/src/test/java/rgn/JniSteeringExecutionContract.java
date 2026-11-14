@@ -104,16 +104,19 @@ public final class JniSteeringExecutionContract {
             .model()
             .orElseThrow();
     }
-    private static NativeProfile profile(Optional<NativeChoice> choice) {
-        return profile(choice, false);
-    }
-    static NativeProfile profile(Optional<NativeChoice> choice, boolean avoidance) {
-        var settings = new NavigationSections.SteeringSettings(
+    static NavigationSections.SteeringSettings steeringSettings() {
+        return new NavigationSections.SteeringSettings(
             new Steering.Settings(1, 100, 0, 2, OptionalDouble.empty(),
                                   new Steering.PredictionSettings(2, OptionalDouble.of(10)),
                                   new Steering.RangeSettings(1, 2, 4, 1), OptionalDouble.of(1),
                                   new Steering.FacingSettings(1, 4, 100)),
             16, BYTES, COMPOSITION, Optional.empty());
+    }
+    private static NativeProfile profile(Optional<NativeChoice> choice) {
+        return profile(choice, false);
+    }
+    static NativeProfile profile(Optional<NativeChoice> choice, boolean avoidance) {
+        var settings = steeringSettings();
         var common = new NativeProfile.Settings(
             "rgn.astar", new NavigationRequest.Search(64, 128, BYTES),
             new NavigationSections.Checks(BYTES, 1e-6, 1e-6),
@@ -141,8 +144,8 @@ public final class JniSteeringExecutionContract {
         require(result.report().status() == Status.READY, "profile " + result.report());
         return result.profile().orElseThrow();
     }
-    private static Steering.ExtendedComposition composition(String key, Steering.Epoch epoch,
-                                                            boolean passive) {
+    static Steering.ExtendedComposition composition(String key, Steering.Epoch epoch,
+                                                    boolean passive) {
         return new Steering.ExtendedComposition(
             new Steering.Composition(new Steering.Target(new Vec3(10, 0, 0), null), null, null,
                                      null, null),
@@ -315,7 +318,7 @@ public final class JniSteeringExecutionContract {
             return safe ? MovementStatus.READY : MovementStatus.REFUSED;
         }
     }
-    private static final class Passive implements HostMovementModel.Callbacks {
+    static final class Passive implements HostMovementModel.Callbacks {
         QueryContext parent, child;
         MemorySegment memory;
         int maskedAdvance, maskedPredict;

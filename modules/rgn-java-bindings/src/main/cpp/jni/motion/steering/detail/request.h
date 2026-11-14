@@ -2,6 +2,7 @@
 #pragma once
 #include "observation_table.h"
 #include "input_source.h"
+#include "choice_source.h"
 #include <rgn/navigation/configuration.h>
 
 namespace rgn_java::jni::steering {
@@ -11,7 +12,8 @@ class Request {
 public:
     Request(JNIEnv&,
             jobject,
-            const rgn::NavigationConfiguration&,
+            const rgn::SteeringSettings&,
+            const std::optional<rgn::SteeringChoice>&,
             rgn::SteeringMovementWorld&,
             const rgn::MovementObservation&,
             double,
@@ -30,6 +32,7 @@ private:
     CompositionData composition_;
     std::optional<ObservationTable> table_;
     std::optional<InputSource> source_;
+    std::optional<ChoiceSource> acquired_;
     rgn::SteeringRequest value_{rgn::SteeringComposition{}};
 };
 }

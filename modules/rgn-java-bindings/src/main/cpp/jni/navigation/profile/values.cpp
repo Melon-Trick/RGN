@@ -526,4 +526,14 @@ rgn::NavigationOverrides ValuesReader::overrides(jobject source) {
         result.routingDomains = domains(env_, value);
     return result;
 }
+rgn::MovementChecks readChecks(JNIEnv& env, jobject source) {
+    return checks(env, source);
+}
+rgn::MovementExecutionSettings readExecution(JNIEnv& env, jobject source) {
+    return execution(env, source);
+}
+rgn::AvoidancePhaseSettings readAvoidance(JNIEnv& env, jobject source) {
+    return avoidance(env, source);
+}
+
 }

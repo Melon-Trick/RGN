@@ -4,10 +4,14 @@
 #include "../execution/values.h"
 #include "../../motion/steering/registry.h"
 #include "../../movement/world.h"
+#include <rgn/navigation/steering_configuration.h>
+#include <type_traits>
+#include <variant>
 
 namespace rgn_java::jni::navigation::steering_execution {
+using Configuration = std::variant<rgn::NavigationConfiguration, rgn::SteeringConfiguration>;
 struct Peer {
-    Peer(rgn::NavigationConfiguration config,
+    Peer(Configuration config,
          std::shared_ptr<steering::RegistryState> registry,
          std::shared_ptr<movement::World> world,
          rgn::MovementBody body,
@@ -22,10 +26,45 @@ struct Peer {
     rgn::SteeringMovementWorld* capable() const {
         return dynamic_cast<rgn::SteeringMovementWorld*>(&world->value());
     }
-    rgn::NavigationBuilder builder() const {
+    // One builder and physical kernel. The local alternative contributes one
+    // explicit argument; it never installs a synthetic route/profile snapshot.
+    template <class Function>
+    decltype(auto) withBuilder(Function&& operation) const {
         rgn::NavigationBuilder result;
-        result.configuration(configuration).body(body, world->value());
-        return result;
+        result.body(body, world->value());
+        return std::visit(
+            [&](const auto& input) -> decltype(auto) {
+                if constexpr (std::is_same_v<std::decay_t<decltype(input)>,
+                                             rgn::NavigationConfiguration>) {
+                    result.configuration(input);
+                    return operation(result);
+                } else {
+                    return operation(result, input);
+                }
+            },
+            configuration);
+    }
+    const rgn::SteeringSettings* steeringSettings() const {
+        return std::visit(
+            [](const auto& input) -> const rgn::SteeringSettings* {
+                if constexpr (std::is_same_v<std::decay_t<decltype(input)>,
+                                             rgn::NavigationConfiguration>)
+                    return input.values().steering ? &*input.values().steering : nullptr;
+                else
+                    return &input.steering;
+            },
+            configuration);
+    }
+    const std::optional<rgn::SteeringChoice>& choice() const {
+        return std::visit(
+            [](const auto& input) -> const std::optional<rgn::SteeringChoice>& {
+                if constexpr (std::is_same_v<std::decay_t<decltype(input)>,
+                                             rgn::NavigationConfiguration>)
+                    return input.values().steeringChoice;
+                else
+                    return input.choice;
+            },
+            configuration);
     }
     std::optional<rgn::MovementStatus> resource() const {
         if (work.exhausted())
@@ -39,7 +78,7 @@ struct Peer {
     static std::size_t handleBytes() {
         return sizeof(Peer) + movement::World::controlBytes();
     }
-    const rgn::NavigationConfiguration configuration;
+    const Configuration configuration;
     const std::shared_ptr<steering::RegistryState> registry;
     const std::shared_ptr<movement::World> world;
     const rgn::MovementBody body;

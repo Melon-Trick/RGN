@@ -13,11 +13,6 @@ bool instance(JNIEnv& env, jobject value, const char* name) {
     env.DeleteLocalRef(type);
     return result;
 }
-const rgn::SteeringSettings& settings(const rgn::NavigationConfiguration& config) {
-    if (!config.values().steering)
-        throw Refusal{Kind::invalidSettings};
-    return *config.values().steering;
-}
 jint count(JNIEnv& env, Sequence& list, jobject value, std::size_t maximum, bool fallback) {
     const auto size = list.count(value);
     if (size < 0)
@@ -106,7 +101,8 @@ jobject selected(JNIEnv& env,
 }
 Request::Request(JNIEnv& env,
                  jobject input,
-                 const rgn::NavigationConfiguration& config,
+                 const rgn::SteeringSettings& configured,
+                 const std::optional<rgn::SteeringChoice>& choice,
                  rgn::SteeringMovementWorld& world,
                  const rgn::MovementObservation& observed,
                  double duration,
@@ -118,7 +114,6 @@ Request::Request(JNIEnv& env,
     : reader_(env, work, conversion, amount(Record(env, limits).wide("maximumKeyBytes"))) {
     required(env, input);
     Record values(env, input), bounded(env, limits);
-    const auto& configured = settings(config);
     const auto maximum = amount(bounded.wide("maximumEntries"));
     if (instance(env, input, "rgn/internal/jni/motion/steering/NativeInputs$Table")) {
         const auto inputs = values.object("values", "Ljava/util/List;");
@@ -126,6 +121,22 @@ Request::Request(JNIEnv& env,
         const auto size = count(env, list, inputs, maximum, false);
         table_.emplace(env, inputs, reader_, configured);
         value_ = rgn::SteeringProgramQuery{static_cast<std::size_t>(size), *table_};
+        return;
+    }
+    if (instance(env, input, "rgn/internal/jni/motion/steering/NativeInputs$Acquired")) {
+        if (!choice || !std::holds_alternative<rgn::SteeringProgram>(*choice))
+            throw Refusal{Kind::invalidInput};
+        const auto size = std::get<rgn::SteeringProgram>(*choice).statistics().choices;
+        if (size > maximum)
+            throw Refusal{Kind::termLimit};
+        acquired_.emplace(
+            env,
+            values.object("source", "Lrgn/motion/steering/SteeringProgram$ObservationSource;"),
+            reader_,
+            configured,
+            callback,
+            amount(bounded.wide("maximumSourceBytes")));
+        value_ = rgn::SteeringProgramQuery{size, *acquired_};
         return;
     }
     if (instance(env, input, "rgn/internal/jni/motion/steering/NativeInputs$Dynamic")) {
@@ -152,8 +163,7 @@ Request::Request(JNIEnv& env,
         instance(env, input, "rgn/internal/jni/motion/steering/NativeInputs$Guarded");
     jobject composition{};
     if (simple || guarded) {
-        if (config.values().steeringChoice
-            && std::holds_alternative<rgn::SteeringProgram>(*config.values().steeringChoice))
+        if (choice && std::holds_alternative<rgn::SteeringProgram>(*choice))
             throw Refusal{Kind::invalidInput};
         composition =
             selected(env,
