@@ -11,6 +11,7 @@ import rgn.internal.jni.motion.smoothing.NativeSmoothing;
 import rgn.internal.jni.motion.smoothing.NativeSmoothingRegistry;
 import rgn.internal.jni.motion.smoothing.BoundSmoothingRegistry;
 import rgn.motion.smoothing.SmoothingRegistry;
+import rgn.motion.smoothing.SmoothingPass;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.internal.jni.navigation.NavigationValues.Problem;
 import rgn.internal.jni.support.NativeOwner;
@@ -108,10 +109,22 @@ public final class NativePlan extends NativeOwner implements NativeExecution.Own
     public NativeSmoothing.Report smooth(NativeSmoothingRegistry registry,
                                          PlanSmoothing.Input input) {
         Objects.requireNonNull(registry);
+        return smooth(registry, input, null);
+    }
+    /** Same native compiler using only its integrated strategies. */
+    public NativeSmoothing.Report smooth(PlanSmoothing.Input input) {
+        return smooth(null, input, null);
+    }
+    /** Synchronously borrowed HOST pass; no registry owner or additional setup grant. */
+    public NativeSmoothing.Report smooth(PlanSmoothing.Input input, SmoothingPass.Strategy host) {
+        return smooth(null, input, Objects.requireNonNull(host));
+    }
+    private NativeSmoothing.Report smooth(NativeSmoothingRegistry registry,
+                                          PlanSmoothing.Input input, SmoothingPass.Strategy host) {
         Objects.requireNonNull(input);
         long handle = enter();
         try {
-            return smoothValue(handle, registry, input);
+            return smoothValue(handle, registry, input, host);
         } finally {
             leave();
         }
@@ -194,8 +207,10 @@ public final class NativePlan extends NativeOwner implements NativeExecution.Own
             leave();
         }
     }
-    private static native NativeSmoothing.Report
-    smoothValue(long handle, NativeSmoothingRegistry registry, PlanSmoothing.Input input);
+    private static native NativeSmoothing.Report smoothValue(long handle,
+                                                             NativeSmoothingRegistry registry,
+                                                             PlanSmoothing.Input input,
+                                                             SmoothingPass.Strategy host);
     @Override
     protected void destroy(long handle) {
         destroyValue(handle);

@@ -1,3 +1,16 @@
+<!-- Scope qualifié T172 P46 : formes intégrées/hôte et rapports publics de smoothing -->
+JniSmoothingContract cinq catégories : mêmes plans/sessions physiques, trois formes
+intégrée/hôte/registre, clé HOST commune, rapport public réel, absence de registre
+JNI temporaire ou nouveau grant. Refus de permissions/source/physique, causes et
+scopes, callback unique/thread/réentrance, budgets exacts/réduits et compteurs.
+Régressions directes JniStaticExecutionContract et JniSessionContract composition/resources.
+Deux OS JDK25/-Xcheck:jni, garde JNI18/17 dans les deux sens et un jar/Gradle par OS.
+Seuls javac -h NativePlan/NativeSession/NativeLibrary, cibles rgn_java/mismatch,
+arbres/objets/classes existants. Formatter/naming ciblés ; pas de SDK/archive/campagne
+kernel/Studio/Paper. Le propriétaire public entier et la fabrique restent dans P46.
+Résultat : 18/18 cellules ciblées étendues aux trois formes, quatre gardes JNI18/17
+et deux compositions Gradle/jar passent ; zéro avertissement JNI. [Preuves et limites](../../docs/build.md#jni-smoothing-forms).
+
 <!-- Scope qualifié T172 P46 : registre public de smoothing et consommateurs JNI -->
 JniSmoothingContract cinq catégories composition/contracts/ownership/resources/consumers :
 adaptateur SmoothingRegistry entier, ajouts et métriques natifs, vrais plans/sessions,

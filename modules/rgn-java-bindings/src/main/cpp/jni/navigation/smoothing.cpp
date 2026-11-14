@@ -2,6 +2,7 @@
 #include "plan/plan.h"
 #include "session/session.h"
 #include "../motion/smoothing/registry.h"
+#include "../../motion/smoothing/keys.h"
 #include "../movement/values.h"
 #include "detail/permissions.h"
 #include "rgn_internal_jni_navigation_plan_NativePlan.h"
@@ -52,10 +53,17 @@ smoothingReport(JNIEnv& env, const rgn::NavigationSmoothing& result, std::size_t
     return output;
 }
 template <class Owner>
-jobject smooth(JNIEnv& env, Owner& owner, jobject registry, jobject input) {
+jobject smooth(JNIEnv& env, Owner& owner, jobject registry, jobject input, jobject host) {
     reserveLocals(env);
-    auto& passes = readPeer<smoothing::RegistryPeer>(
-        env, registry, "rgn/internal/jni/motion/smoothing/NativeSmoothingRegistry");
+    if (registry && host) {
+        raise(env, "java/lang/IllegalArgumentException", "Choose a registry or a HOST pass");
+        throw JavaException{};
+    }
+    const auto* selected =
+        registry ? &readPeer<smoothing::RegistryPeer>(
+                        env, registry, "rgn/internal/jni/motion/smoothing/NativeSmoothingRegistry")
+                        .value
+                 : nullptr;
     Record values(env, input);
     rgn::WorkBudget work(size(values.wide("work")));
     rgn::QuotaResource memory(size(values.wide("maximumInputBytes")),
@@ -83,16 +91,34 @@ jobject smooth(JNIEnv& env, Owner& owner, jobject registry, jobject input) {
                                         settings->maximumFixedJunctions,
                                         work,
                                         memory);
-            result = owner.value->smooth(
-                passes.value,
-                {movement::readRevision(env,
-                                        values.object("permissions", "Lrgn/support/Revision;")),
-                 permitted.models,
-                 permitted.fixed,
-                 movement::readRevision(env, values.object("sequence", "Lrgn/support/Revision;")),
-                 values.flag("allowReshape")},
-                movement::readRevision(env, values.object("output", "Lrgn/support/Revision;")),
-                work);
+            // R integrated entries and at most one HOST entry: O(R log R)
+            // registry setup, O(R + key bytes) transient native storage, no
+            // dependence on phase count. R is the owned fixed catalogue. No
+            // Java peer, copied registry or additional setup grant. Registry,
+            // VM/allocator controls and callbacks/compilation are excluded from
+            // permission PMR counters. An explicit registry can reuse its setup.
+            std::optional<rgn::SmoothingRegistry> fallback;
+            if (!selected) {
+                fallback.emplace();
+                if (host
+                    && !fallback->add(std::string(rgn_java::hostSmoothingKey),
+                                      smoothing::callback(env, host))) {
+                    fail(rgn::NavigationIssue::invalidInput, rgn::MovementStatus::invalidInput);
+                } else
+                    selected = &*fallback;
+            }
+            if (selected)
+                result = owner.value->smooth(
+                    *selected,
+                    {movement::readRevision(env,
+                                            values.object("permissions", "Lrgn/support/Revision;")),
+                     permitted.models,
+                     permitted.fixed,
+                     movement::readRevision(env,
+                                            values.object("sequence", "Lrgn/support/Revision;")),
+                     values.flag("allowReshape")},
+                    movement::readRevision(env, values.object("output", "Lrgn/support/Revision;")),
+                    work);
         }
     } catch (const detail::PermissionRefusal& error) {
         fail(error.issue, error.detail);
@@ -125,19 +151,19 @@ jobject smooth(JNIEnv& env, Owner& owner, jobject registry, jobject input) {
 using namespace rgn_java::jni;
 namespace navigation = rgn_java::jni::navigation;
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_plan_NativePlan_smoothValue(
-    JNIEnv* env, jclass, jlong handle, jobject registry, jobject input) {
+    JNIEnv* env, jclass, jlong handle, jobject registry, jobject input, jobject host) {
     return invoke<jobject>(*env, [&] {
         auto& owner = *reinterpret_cast<navigation::PlanPeer*>(static_cast<std::uintptr_t>(handle));
         if (owner.world)
             owner.world->reset();
-        return navigation::smooth(*env, owner, registry, input);
+        return navigation::smooth(*env, owner, registry, input, host);
     });
 }
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_session_NativeSession_smoothValue(
-    JNIEnv* env, jclass, jlong handle, jobject registry, jobject input) {
+    JNIEnv* env, jclass, jlong handle, jobject registry, jobject input, jobject host) {
     return invoke<jobject>(*env, [&] {
         auto& owner = navigation::sessionPeer(handle);
         owner.begin();
-        return navigation::smooth(*env, owner, registry, input);
+        return navigation::smooth(*env, owner, registry, input, host);
     });
 }

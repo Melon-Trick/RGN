@@ -7,6 +7,8 @@ import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 import rgn.internal.jni.motion.smoothing.NativeSmoothingRegistry;
 import rgn.internal.jni.motion.smoothing.BoundSmoothingRegistry;
+import rgn.internal.jni.motion.smoothing.NativeSmoothing;
+import rgn.internal.jni.motion.smoothing.SmoothingValues;
 import rgn.internal.jni.navigation.context.NativeAgentRequest;
 import rgn.internal.jni.navigation.context.NativeContext;
 import rgn.internal.jni.navigation.plan.NativePlan;
@@ -24,6 +26,7 @@ public final class JniSmoothingContract {
     private static final long BYTES = 1 << 20, WORK = 1000000, BODY = Long.MIN_VALUE + 42;
     private static final Revision WORLD = new Revision(7, 2);
     private static final String CUSTOM = "host.é\u0000pass";
+    private static final String HOST = "rgn.binding-host";
     private static void require(boolean condition, String message) {
         if (!condition)
             throw new AssertionError(message);
@@ -122,7 +125,50 @@ public final class JniSmoothingContract {
             require(pass.keep() == Status.READY, "keep");
         return new SmoothingPass.Result(Status.READY, 1);
     }
+    private static NativeSmoothing.Report local(Fixture fixture, PlanSmoothing.Input input,
+                                                SmoothingPass.Strategy host) {
+        return fixture.session != null
+            ? host == null ? fixture.session.smooth(input) : fixture.session.smooth(input, host)
+        : host == null ? fixture.plan.smooth(input)
+                       : fixture.plan.smooth(input, host);
+    }
+    private static NativePlan.Sequence prepare(Fixture fixture, boolean repair) {
+        return repair ? fixture.session().sequence().orElseThrow()
+                      : fixture.plan().sequence().orElseThrow();
+    }
+    private static void publicReport(NativeSmoothing.Report nativeReport) {
+        var report = SmoothingValues.report(nativeReport);
+        require(report.status() == nativeReport.status() &&
+                    report.committed() == nativeReport.committed() &&
+                    report.changed() == nativeReport.changed() &&
+                    report.work() == nativeReport.work() &&
+                    report.attempts() == nativeReport.statistics().attempts() &&
+                    report.completedPasses() == nativeReport.statistics().completedPasses() &&
+                    report.peakScratchBytes() == nativeReport.statistics().peakScratchBytes() &&
+                    report.outputBytes() == nativeReport.statistics().sequence().retainedBytes(),
+                "public report preserves every real native counter");
+    }
     private static void composition() {
+        for (boolean repair : List.of(false, true)) {
+            for (boolean host : List.of(false, true)) {
+                try (var fixture = new Fixture(host ? List.of(HOST, "rgn.greedy-shortcut")
+                                                    : List.of("rgn.greedy-shortcut"),
+                                               repair)) {
+                    var sequence = prepare(fixture, repair);
+                    int[] calls = {0};
+                    var result = local(fixture, input(sequence, false, WORK, BYTES, List.of()),
+                                       host ? (pass, work) -> {
+                                           calls[0]++;
+                                           return keep(pass);
+                                       } : null);
+                    require(result.status() == Status.READY && result.committed() &&
+                                result.statistics().completedPasses() == (host ? 2 : 1) &&
+                                calls[0] == (host ? 1 : 0),
+                            "default/HOST use the same physical compiler: " + result);
+                    publicReport(result);
+                }
+            }
+        }
         for (boolean repair : List.of(false, true)) {
             try (var registry = publicRegistry();
                  var fixture = new Fixture(List.of(CUSTOM, "rgn.greedy-shortcut"), repair)) {
@@ -171,6 +217,28 @@ public final class JniSmoothingContract {
         }
     }
     private static void contracts() {
+        for (boolean repair : List.of(false, true)) {
+            try (var fixture = new Fixture(List.of(HOST), repair)) {
+                var sequence = prepare(fixture, repair);
+                var refused = local(fixture, input(sequence, false, WORK, BYTES, List.of()), null);
+                require(refused.status() == Status.UNSUPPORTED && !refused.committed(),
+                        "HOST is never manufactured by the integrated path: " + refused);
+                publicReport(refused);
+                var stale =
+                    new PlanSmoothing.Input(new Revision(sequence.revision().identity(),
+                                                         sequence.revision().revision() + 1),
+                                            new Revision(44, 1), new Revision(99, 2), List.of(0L),
+                                            List.of(), false, WORK, BYTES);
+                int[] calls = {0};
+                var result = local(fixture, stale, (pass, work) -> {
+                    calls[0]++;
+                    return keep(pass);
+                });
+                require(!result.committed() && result.status() == Status.STALE && calls[0] == 0,
+                        "HOST cannot bypass stale permissions: " + result);
+                publicReport(result);
+            }
+        }
         SmoothingRegistry foreign = new SmoothingRegistry() {
             @Override
             public Report add(String key, SmoothingPass.Strategy strategy) {
@@ -233,6 +301,29 @@ public final class JniSmoothingContract {
         }
     }
     private static void ownership() {
+        for (boolean repair : List.of(false, true)) {
+            try (var fixture = new Fixture(List.of(HOST), repair)) {
+                var sequence = prepare(fixture, repair);
+                var captured = new AtomicReference<SmoothingPass>();
+                var cause = new IllegalArgumentException("direct HOST smoothing cause");
+                var result =
+                    local(fixture, input(sequence, false, WORK, BYTES, List.of()), (pass, work) -> {
+                        captured.set(pass);
+                        expect(IllegalStateException.class,
+                               repair ? fixture.session::close : fixture.plan::close);
+                        throw cause;
+                    });
+                require(!result.committed() && result.failure().orElseThrow() == cause,
+                        "direct HOST retains the actual cause");
+                expect(IllegalStateException.class, () -> captured.get().inspect());
+                try {
+                    SmoothingValues.report(result);
+                    throw new AssertionError("Public report discarded the callback cause");
+                } catch (IllegalStateException error) {
+                    require(error.getCause() == cause, "same public HOST cause");
+                }
+            }
+        }
         var retained = new AtomicReference<SmoothingPass>();
         var first = new IllegalArgumentException("original smoothing cause");
         try (var registry = publicRegistry(); var fixture = new Fixture(List.of(CUSTOM), true)) {
@@ -293,6 +384,44 @@ public final class JniSmoothingContract {
         expect(IllegalStateException.class, () -> BoundSmoothingRegistry.nativeValue(closed));
     }
     private static void resources() {
+        for (boolean repair : List.of(false, true)) {
+            long exactWork, exactBytes;
+            try (var fixture = new Fixture(List.of(HOST, "rgn.greedy-shortcut"), repair)) {
+                var sequence = prepare(fixture, repair);
+                var result = local(fixture, input(sequence, false, WORK, BYTES, List.of()),
+                                   (pass, work) -> keep(pass));
+                require(result.committed(), "direct HOST baseline");
+                exactWork = result.work();
+                exactBytes = result.conversionPeakBytes();
+                require(exactWork > 0 && exactBytes > 0, "real HOST work/permission payload");
+            }
+            for (int deficit : List.of(0, 1)) {
+                try (var fixture = new Fixture(List.of(HOST, "rgn.greedy-shortcut"), repair)) {
+                    var sequence = prepare(fixture, repair);
+                    var result = local(
+                        fixture, input(sequence, false, exactWork - deficit, exactBytes, List.of()),
+                        (pass, work) -> keep(pass));
+                    require(deficit == 0
+                                ? result.committed() && result.work() == exactWork
+                                : !result.committed() && result.status() == Status.WORK_LIMIT,
+                            "HOST exact/one short work: " + result);
+                    publicReport(result);
+                }
+            }
+            try (var fixture = new Fixture(List.of(HOST), repair)) {
+                var sequence = prepare(fixture, repair);
+                int[] calls = {0};
+                var result = local(fixture, input(sequence, false, WORK, exactBytes - 1, List.of()),
+                                   (pass, work) -> {
+                                       calls[0]++;
+                                       return keep(pass);
+                                   });
+                require(!result.committed() && result.status() == Status.MEMORY_LIMIT &&
+                            calls[0] == 0,
+                        "HOST permission cap checked before callback");
+                publicReport(result);
+            }
+        }
         long peak;
         try (var probe = new Fixture(List.of("rgn.greedy-shortcut"), true)) {
             peak = probe.session().report().peakBytes();
@@ -378,6 +507,26 @@ public final class JniSmoothingContract {
         }
     }
     private static void consumers() {
+        for (boolean repair : List.of(false, true)) {
+            try (var fixture = new Fixture(List.of(HOST, "rgn.greedy-shortcut"), repair)) {
+                var sequence = prepare(fixture, repair);
+                var result = local(fixture, input(sequence, true, WORK, BYTES, List.of()),
+                                   (pass, work) -> keep(pass));
+                require(result.committed() &&
+                            SmoothingValues.report(result).status() == Status.READY,
+                        "HOST physical result");
+                var driver = new ExecutionDriver(BODY, WORLD, JniMovementSourceContract.state(0));
+                if (repair) {
+                    JniExecutionContract.admit(fixture.session);
+                    JniExecutionContract.finish(fixture.session, driver);
+                } else {
+                    require(fixture.plan.admit(new Revision(71, 1)).committed(), "static admit");
+                    JniExecutionContract.finish(fixture.plan, driver);
+                }
+                require(driver.current.state().position().x() == 2,
+                        "actual arrival after direct HOST smoothing");
+            }
+        }
         for (var algorithm : List.of("rgn.greedy-shortcut", "rgn.catmull-rom",
                                      "rgn.gradient-descent", "rgn.natural-cubic")) {
             try (var registry = publicRegistry();
