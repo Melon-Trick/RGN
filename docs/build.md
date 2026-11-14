@@ -19505,3 +19505,49 @@ possédés, plus les deux records générés. steering.txt préservé.
 Ce lot ferme le manque de provenance interne de regionalStop. Les consommateurs
 de route/réparation publique et la vue publique entière restent à raccorder ;
 profils/contextes/DSL et retrait C/FFM restent requis. P46 et **17/22** restent ouverts.
+
+<a id="jni-public-smoothing-registry"></a>
+## Registre public de smoothing et consommateurs JNI
+
+T172/P46, 14 novembre 2026, JNI17/C25.
+[Contrats et alternatives](architecture.md#jni-public-smoothing-registry).
+BoundSmoothingRegistry expose toute l'interface publique et raccorde le même
+registre aux plans et sessions JNI, sans recopier les callbacks ou leurs entrées.
+La fabrique publique globale reste C25 avant fermeture de ses consommateurs.
+
+**18/18 cellules ciblées passent**, neuf par OS Windows/Linux sous JDK25/-Xcheck:jni,
+sans avertissement JNI :
+
+- composition : interface publique, clé Unicode/NUL, chaîne custom + shortcut,
+  modèles et sources capturés après fermeture des entrées ;
+- contrats : registre étranger refusé avant effet, permissions obsolètes,
+  jonctions protégées, type effacé incorrect et essai invalide ignoré refusés ;
+- ownership : thread, fermeture réentrante, inspection réentrante, scope de passe
+  expiré, première cause conservée et nouveau plan distinct ; close idempotent,
+  add/inspect/extraction refusés après fermeture ;
+- ressources : taille de contrôle mesurée et un octet court, crédits de création
+  exacts/un court, capacités d'entrées/clé, caps PMR partagés et conversion, compteurs
+  publics comparés aux vrais rapports natifs, aucun grant agrandi ou retry ;
+- consumers : shortcut, Catmull–Rom, gradient et naturelle puis vraie arrivée,
+  reshape custom ; quatre régressions directes composition/resources des contrats
+  JniStaticExecutionContract et JniSessionContract.
+
+Ces cinq catégories sont celles de JniSmoothingContract, complétées dans le même
+banc ; aucun nouveau runner ou inventaire de fixtures. La majorité des chemins
+de composition utilise désormais le type public SmoothingRegistry. Les essais
+natifs de ressources directs restent présents. Le contrôle fixe du plan reste
+1 712 octets ; aucun gain CPU, RSS ou budget général n'est revendiqué.
+
+Quatre gardes JNI17/16 passent dans les deux sens Windows/Linux. Les fichiers
+temporaires de compatibilité et de nommage sont retirés dans leur emplacement possédé.
+Deux compositions Gradle/jar testJniSmoothingCompositionJava passent, avec
+compileJava/buildProduct/generateFfm exclus parce que leurs produits sont déjà
+construits. Cibles rgn_java/rgn_java_abi_mismatch seulement, arbres/objets/classes
+et cache existants réutilisés ; aucun SDK, archive brute ou campagne kernel/Studio/Paper.
+
+clang-format22.1.8 write/check : 732 fichiers, zéro écart final. Nommage de la seule
+TU C++ modifiée : 47 fichiers couverts, 685 hors scope, zéro diagnostic et non-parsés
+du lot []. Java : six fichiers, format/tokens/imports/idempotence ; steering.txt
+préservé. P46 et **17/22** restent ouverts : propriétaire public complet du plan,
+vue d'exécution, peers/permis publics, route/réparation régionale, profils/contextes/
+DSL et retrait des derniers chemins C/FFM.

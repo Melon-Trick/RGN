@@ -24,7 +24,7 @@ archivés dans [docs/build.md](docs/build.md) restent les dépendances qualifié
 La [configuration physique locale](docs/architecture.md#standalone-steering-configuration)
 et son [raccord JNI](docs/architecture.md#jni-standalone-steering) ne rendent pas
 les façades SteeringRecipe/SteeringProgram/SteeringPhase entièrement migrées.
-Garde actuelle JNI16/C25 ; classes et bibliothèques construites ensemble.
+Garde actuelle JNI17/C25 ; classes et bibliothèques construites ensemble.
 
 #### Prochaine action concrète
 
@@ -110,6 +110,14 @@ ni grant, ni fermeture indépendante. Les consommateurs publics NavigationPlan e
 AvoidanceSnapshot doivent partager leurs vrais owners, pas un pointeur C25 ou une
 reconstruction depuis leurs valeurs. La fermeture des dépendances doit basculer
 fabriques et consommateurs ensemble. Sources Oracle/SWIG/ISO ci-dessous.
+
+Le [registre public de smoothing](docs/architecture.md#jni-public-smoothing-registry)
+est maintenant un consommateur qualifié des plans/sessions JNI. Réutiliser
+BoundSmoothingRegistry et leurs surcharges typées dans NavigationPlan public,
+avec toutes les opérations de smoothing ; ne pas reconstruire registre/callbacks
+ou garder un handle C25. La fabrique globale attend la fermeture des consommateurs.
+Les autres méthodes du propriétaire NavigationPlan et sa vue d'exécution entière
+restent à raccorder : ce registre ne les qualifie pas par transitivité.
 
 Réutiliser le [raccord des peers appliqués et limites de conversion](docs/architecture.md#jni-applied-peer-conversion)
 pour composer les permis publics : extraire leurs propriétaires effectifs de la

@@ -12426,3 +12426,46 @@ Sources indépendantes : [Oracle JNI](https://docs.oracle.com/en/java/javase/25/
 (durées de vie des objets et emprunts).
 [Qualification ciblée](build.md#jni-regional-guide). Vue publique complète,
 route/réparation publique, profils/contextes/DSL et retrait C/FFM restent dans P46.
+
+<a id="jni-public-smoothing-registry"></a>
+## Contrat public de registre de smoothing sur JNI
+
+T172/P46, JNI17/C25, U05/U07/U25. La vue MovementExecution doit consommer un
+NavigationPlan public authentique pour stageRegional. Ce propriétaire public
+doit aussi conserver toutes ses opérations de smoothing : un registre public
+ne peut pas rester un handle C25 injecté dans une transaction JNI.
+
+BoundSmoothingRegistry implémente le contrat SmoothingRegistry entier,
+create/add/inspect/close, autour de l'unique NativeSmoothingRegistry existant.
+Les surcharges de plan/session empruntent ce propriétaire réel. Elles ne copient
+ni entrées ni callbacks et n'installent pas un second registre. Un registre
+étranger, notamment C25, est refusé avant publication. Thread, fermeture et
+réentrance réutilisent NativeOwner et Call ; les diagnostics publics de thread
+et réentrance sont RegistryException avec leurs statuts exacts. Une fermeture
+réentrante conserve l'owner ; close reste idempotent après une fermeture réussie.
+
+La taille du contrôle fixe vient directement de sizeof(RegistryPeer), sans
+création préalable, refus exploratoire ou retry avec un grant agrandi. Les
+plafonds et crédits publics vont inchangés au registre natif. Rapports publics :
+compteurs réels d'entrées, clés, octets logiques et crédits cumulés ; wireBytes
+mesure ici le pic réel du payload de conversion JNI de l'appel. Aucun wire C25
+n'est alloué : ce champ n'est pas une taille fictive d'anciens records. Contrôles
+fixes, VM/hôte et métadonnées d'allocateur restent exclus de ce pic.
+
+L'adaptation ajoute O(1) temps/état Java hors appels natifs, sans nouvelle mémoire
+native retenue, copie de registre ou liste de stubs. Création native, lookup des
+clés, conversion UTF-8, calcul des passes, callbacks et coûts JVM sont exclus de
+cette borne. Pas de gain CPU revendiqué. Les essais utilisent les mêmes plans/
+sessions physiques, dont leurs passes intégrées et custom, puis l'exécution réelle.
+
+Alternatives écartées : un pointeur C25 universel, reconstruire les callbacks à
+chaque plan, élargir implicitement les limites ou basculer seulement la fabrique
+publique alors que ses consommateurs C25 n'ont pas migré. Cette fabrique reste
+donc explicitement à raccorder avec les autres propriétaires publics. Le nouvel
+adaptateur est consommé et qualifié via l'interface publique entière ; cela ne
+qualifie pas encore le propriétaire NavigationPlan public ni la vue d'exécution.
+Sources indépendantes : [Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+(références, threads, exceptions), [SWIG Java](https://www.swig.org/Doc4.5/Java.html)
+(proxies et règles de propriété), [ISO basic.life](https://eel.is/c++draft/basic.life)
+(emprunt et destruction des objets).
+[Qualification et limites](build.md#jni-public-smoothing-registry).

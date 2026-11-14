@@ -1,12 +1,12 @@
 # RGN — refonte depuis zéro
 
-Le [guide régional natif et l'origine d'arrêt](docs/build.md#jni-regional-guide)
-conservent le chemin FOUND une seule fois et la destination abstraite authentique,
-sans recopie Java par fenêtre. **44/44 cellules ciblées Windows/Linux**, quatre
-gardes et deux compositions Gradle passent sous JNI16/C25. Les métadonnées internes
-sont raccordées ; vue publique complète, peers publics, permis physiques,
-route/réparation régionale publique, profils/contextes/DSL et retrait C/FFM restent
-ouverts ; **global 17/22**.
+Le [registre public de smoothing sur JNI](docs/build.md#jni-public-smoothing-registry)
+raccorde son interface entière aux vrais plans/sessions, avec **18/18 cellules
+ciblées Windows/Linux**, quatre gardes et deux compositions Gradle sous JNI17/C25.
+Le [guide régional](docs/build.md#jni-regional-guide) conserve le chemin une fois
+et la destination d'origine. Propriétaires publics complets, vue d'exécution,
+peers/permis publics, route/réparation régionale, profils/contextes/DSL et retrait
+C/FFM restent ouverts ; **global 17/22**.
 
 RGN prépare un petit kernel C++ de navigation multi-agent : mouvements fournis
 par l’hôte, comportements naturels, configuration commune et par profil,
