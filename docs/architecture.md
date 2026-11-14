@@ -12052,3 +12052,53 @@ Ces adaptateurs sont qualifiés avec les vrais callbacks publics et propriétair
 JNI, mais ne constituent pas encore la vue MovementExecution entière ni le
 basculement des fabriques SteeringPhase/profil/DSL. Ce raccord et le retrait des
 derniers consommateurs C/FFM restent requis. [Qualification](build.md#jni-public-steering-host).
+
+<a id="jni-avoiding-execution"></a>
+## Proposition avec évitement sur les propriétaires JNI existants
+
+T172/P46, U02/U03/U04/U05/U07/U14/U25. La vue publique MovementExecution requiert
+proposeAvoiding/proposeCoordinated. Les owners JNI avaient déjà la proposition
+simple et la préparation/continuation locale avec évitement, mais pas ce raccord
+pour la proposition d'un plan statique ou d'une session. Les deux surcharges de
+NativeExecution.Owner passent maintenant par une unique entrée JNI privée.
+Elle capture l'un des trois vrais propriétaires plan/session/steering avec
+readPeer/Call et réutilise le convertisseur NativeAvoidance.Input existant.
+Aucun peer, table d'adresses, index de population, automate ou registre de
+callbacks supplémentaire ; aucun calcul de navigation Java et aucun appel C25.
+
+Le plan garde son grant original ; la session utilise executionWork adopté par
+admit/follow, distinct de son planning ; le steering garde son grant local.
+Les engagements/alternatives et permis restent empruntés à l'appel. Dispatch
+sur trois classes : O(1) ; pour P pairs et B branches, conversion et PMR temporaire
+O(P+B), sous les limites existantes. Préparation native, queries physiques,
+callbacks, VM et métadonnées des allocateurs sont des coûts distincts.
+
+Attempt distingue le statut de conversion de l'outcome physique. READY à la
+frontière ne signifie pas commande admise ou effet appliqué : phase, problème,
+commande éventuelle et reçus restent ceux du kernel. Un refus de conversion
+n'adopte aucune commande/autorité et ne remplace pas le pending ; les crédits
+consommés pour les entrées déjà visitées ne sont pas remboursés. Le résultat
+imbriqué ne libère la cause du Call qu'après construction de l'Attempt complet,
+pour préserver l'exception hôte si cette publication échoue.
+
+La restriction native est conservée : un MovementExecution sans politique de
+suivi refuse un nouvel AvoidancePhaseInput à propose, y compris une phase locale
+dont le premier mouvement a déjà été préparé avec évitement. Cette phase choisit
+son entrée lors de build/continue ; la proposition ne la reconfigure pas. Les
+cas positifs utilisent une vraie politique de suivi orientée avec ORCA et la
+population/les engagements hôtes. Aucun paramètre ignoré pour contourner le refus.
+
+Alternatives écartées : trois convertisseurs concurrents, forwarding C25, nouveau
+grant par proposition, pointeur public ou ajout d'UNSUPPORTED dans l'adaptateur
+pour masquer une opération manquante. Sources indépendantes relues :
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+(threads, références, exceptions), [SWIG Java](https://www.swig.org/Doc4.5/Java.html)
+(conversions et règles de propriété),
+[C++ Core Guidelines R.37](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-smartptrget)
+(lifetime des emprunts). Le refus physique, les quotas et les effets sont définis
+par le kernel RGN ; ces références ne qualifient pas son implémentation.
+
+JNI12/C25 protège l'entrée privée ajoutée. Ce raccord nécessaire à la vue publique
+n'est pas son basculement complet : références publiques des pairs, conversions
+et métriques de permis publics, captures d'engagement/arrêt, fenêtres régionales
+et fabriques/profils/contextes/DSL restent à raccorder. [Qualification ciblée](build.md#jni-avoiding-execution).

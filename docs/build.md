@@ -19109,3 +19109,81 @@ Steering.txt utilisateur garde son SHA256
 Les callbacks publics et valeurs copiées sont raccordés ; la vue MovementExecution
 entière, les fabriques/consommateurs SteeringPhase et profils/contextes/DSL et le
 retrait C/FFM restent ouverts. **Global 17/22, P46 et objectif actifs.**
+
+<a id="jni-avoiding-execution"></a>
+## Propositions Independent/Coordinated sous le même owner JNI
+
+T172/P46, 14 novembre 2026, JNI12/C25. [Décision](architecture.md#jni-avoiding-execution).
+**34/34 JVM ciblées Windows/Linux x64**, 17 par OS, JDK25 avec
+--enable-native-access=ALL-UNNAMED et -Xcheck:jni.
+
+Les cinq catégories JniAvoidingExecutionContract :
+
+- Composition : owners de plan statique et de session avec vrai suivi orienté,
+  ORCA configuré, population et engagements natifs ; proposition coordonnée puis
+  indépendante, commandes/reçus réellement appliqués et arrêt confirmé. Le
+  troisième owner, steering direct, conserve son refus natif UNSUPPORTED sans
+  effet : fournir un input à propose n'installe pas une politique absente.
+- Contrats : limites de pairs et métadonnées avant commande, engagement fermé
+  capturé dans un input déjà construit, faux owner Java refusé, null, absence
+  réelle d'autorité avant admission. Le travail déjà visité n'est pas remboursé.
+- Ownership : thread Java réel/virtuel, fermeture et proposition réentrantes
+  refusées pendant la lecture synchrone d'une liste, un seul passage de cette
+  liste, cause originale du callback conservée par le résultat enveloppant,
+  fermeture et refus d'usage après fermeture sur les trois sortes d'owner.
+- Ressources : mesure des crédits réellement utilisés par l'admission et la
+  première proposition, limite exacte et un court, absence d'admission avec
+  zéro, refus explicite sans commande ni grant renouvelé au second appel,
+  limite mémoire des métadonnées. Un BEGIN non appliqué est explicitement
+  décliné avec une observation réelle et un diagnostic cohérent.
+- Consommateurs : BEGIN réellement appliqué, reçu temporairement inconnu,
+  nouvelle proposition sans replay ni adoption, close refusé, règlement avec
+  le vrai reçu puis arrêt physique confirmé sous la même autorité.
+
+Les fixtures physiques préexistantes sont réutilisées : configuration de suivi
+rendue paramétrable pour le test et position initiale des deux corps explicite.
+Leurs valeurs par défaut ne changent pas. Les cas positifs gardent un pair à
+l'écart du segment testé ; ce lot qualifie le raccord de proposition, pas une
+preuve d'arrivée générale en congestion ou toutes les re-préparations futures.
+L'état initial du host reste exactement celui du modèle et le snapshot distinct
+est utilisé uniquement par la session ; aucun modèle/proof produit n'est affaibli.
+
+Régressions directes par OS : JniStaticExecutionContract composition,
+JniExecutionContract composition, les cinq catégories JniCoordinatedContract,
+JniFollowingContract composition, JniSteeringExecutionContract resources,
+JniChangesContract generation et compatibilité JNI12 dans les deux sens.
+Le témoin natif JNI11 est refusé avant C ABI ; un petit NativeLibrary Java JNI11
+compilé temporairement refuse le produit JNI12 avant tout owner. Répertoires
+clients temporaires supprimés, aucun SDK copié.
+
+Compilation : javac25 pour NativeExecution/NativeLibrary avec leurs seuls headers
+JNI modifiés, puis fixtures et consommateurs ciblés dans les sorties existantes
+Windows/Linux. cmake --build build/gradle/products/rgn-java-bindings/native/<OS>
+--target rgn_java rgn_java_abi_mismatch --parallel 2 ; liaisons terminales réussies.
+Une première invocation Windows sans le répertoire MinGW dans le PATH de son
+processus a échoué sans diagnostic ; la même cible passe avec ce PATH local.
+Les dépendances JNI invalidées par les headers sont reconstruites ; aucun kernel,
+Studio/Paper ou exécutable de test retiré n'est reconstruit, aucun générateur modifié.
+
+Les tâches réelles testJniAvoidingExecutionCompositionJava passent ensuite via
+Gradle et le jar produit sur les deux OS, soit deux JVM supplémentaires. Elles
+compilent le source set bindingContract et son garde d'inventaire. Commandes :
+:rgn-java-bindings:testJniAvoidingExecutionCompositionJava --offline --console=plain
+-x :rgn-java-bindings:compileJava -x :rgn-java-bindings:buildProduct
+-x :rgn-java-bindings:generateFfm. La compilation principale ciblée est déjà faite
+avec javac ; les headers JNI ne sont pas tous réémis. Linux ajoute --no-daemon
+--project-cache-dir build/gradle/root/cache. Un jar par OS réutilisé, aucun SDK.
+
+Qualité : clang-format22.1.8 write/check, 721 fichiers C++ possédés inventoriés et
+zéro restant ; Java format/tokens/imports/idempotence, scopes Fixture/profile
+seulement dans les deux grands contrats historiques. check_cpp_naming.py sur
+proposal.cpp depuis la base Linux existante : 63 fichiers/headers couverts,
+658 hors scope, aucune unité modifiée non parsée et zéro diagnostic. Sélection
+temporaire supprimée et rapport consommé en mémoire. git diff --check passe.
+Pas de benchmark ou gain de performance revendiqué à partir de ces contrats.
+
+Owners, classes, objets et bibliothèques réutilisés ; pas d'archive brute,
+profil, copie SDK ou écriture runtime implicite. Steering.txt utilisateur garde
+611e43b7e3431198402d001069d207b261fe963e78d66bcf9c530bc280428bae ; licences,
+worktrees, FlameGraph, Studio et foxglove préservés. **Global 17/22 ; P46 et
+objectif restent actifs**, vue publique/fabriques/profil/DSL et retrait C/FFM ouverts.

@@ -1,10 +1,10 @@
 # RGN — refonte depuis zéro
 
-Les [callbacks publics de steering et valeurs d'exécution JNI](docs/build.md#jni-public-steering-host)
-utilisent les propriétaires et crédits natifs existants ; 34/34 JVM ciblées
-Windows/Linux passent dans leur périmètre. Le raccord des façades entières,
-profils/contextes/DSL et le retrait C/FFM restent ouverts. **Global 17/22** ; ce lot
-ne constitue pas un SDK public entièrement migré.
+Les [propositions avec évitement JNI](docs/build.md#jni-avoiding-execution) utilisent
+les mêmes propriétaires et grants pour plan/session/steering ; 34/34 JVM ciblées
+Windows/Linux passent sous JNI12/C25 dans leur périmètre. Le refus natif d'une
+phase directe sans politique de suivi est conservé. Façades complètes,
+profils/contextes/DSL et retrait C/FFM restent ouverts ; **global 17/22**.
 
 RGN prépare un petit kernel C++ de navigation multi-agent : mouvements fournis
 par l’hôte, comportements naturels, configuration commune et par profil,

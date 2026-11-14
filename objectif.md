@@ -24,7 +24,7 @@ archivés dans [docs/build.md](docs/build.md) restent les dépendances qualifié
 La [configuration physique locale](docs/architecture.md#standalone-steering-configuration)
 et son [raccord JNI](docs/architecture.md#jni-standalone-steering) ne rendent pas
 les façades SteeringRecipe/SteeringProgram/SteeringPhase entièrement migrées.
-Garde actuelle JNI11/C25 ; classes et bibliothèques construites ensemble.
+Garde actuelle JNI12/C25 ; classes et bibliothèques construites ensemble.
 
 #### Prochaine action concrète
 
@@ -41,6 +41,13 @@ requises par les propriétaires consommateurs. Examiner les contrats effectifs d
 kernel et des façades C25 avant toute adaptation : une opération JNI absente ne
 justifie ni un terminal factice ni un refus UNSUPPORTED ajouté pour contourner
 la parité. Les règles de fermeture et l'autorité restent dans les owners natifs.
+Le [raccord de proposition avec évitement](docs/architecture.md#jni-avoiding-execution)
+est qualifié sur plan/session avec une vraie politique de suivi. Réutiliser
+NativeExecution.Owner.propose et son Attempt : statut de conversion distinct de
+l'outcome physique, crédits visités non remboursés. Une phase directe sans
+politique refuse cet input nativement ; la façade garde cette restriction.
+Préserver les limites et métriques publiques des permis, dont les pairs désignent
+une autorité appliquée, sans fabriquer un owner JNI pour satisfaire un cast.
 Puis raccorder les choix/phase/registres et profils consommateurs avec toutes
 leurs méthodes. Conserver captures de modèles/monde, causes et publication de
 révision. Ne pas recréer leurs automates ni retirer une méthode publique. Un
