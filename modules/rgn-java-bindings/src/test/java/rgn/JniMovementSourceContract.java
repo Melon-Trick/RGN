@@ -5,6 +5,8 @@ import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
 import java.nio.file.Path;
 import java.util.List;
+import rgn.internal.navigation.AlgorithmKey;
+import rgn.internal.navigation.SmoothingSelection;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicReference;
@@ -221,10 +223,12 @@ public final class JniMovementSourceContract {
         return profile(strategy, repair, Optional.empty());
     }
     static NativeProfile smoothingProfile(List<String> chain, boolean repair) {
-        var smoothing = new PlanSmoothing.Configuration(
-            chain, 8, 32, 16, 16, 16, BYTES, BYTES,
-            Optional.of(new PlanSmoothing.Gradient(1, .1, 1, 1e-6, 16)),
-            Optional.of(new PlanSmoothing.Natural(1, 1e-6)));
+        var smoothing = new SmoothingSelection(
+            new PlanSmoothing.Parameters(
+                new PlanSmoothing.Limits(8, BYTES, 32, 16, 16, 16, BYTES, BYTES),
+                Optional.of(new PlanSmoothing.Gradient(1, .1, 1, 1e-6, 16)),
+                Optional.of(new PlanSmoothing.Natural(1, 1e-6))),
+            chain.stream().map(AlgorithmKey::of).toList());
         return profile(
             "rgn.astar",
             repair ? Optional.of(new RepairSelection("rgn.lpastar", BYTES, 64, new Revision(14, 1)))
@@ -232,7 +236,7 @@ public final class JniMovementSourceContract {
             Optional.of(smoothing));
     }
     private static NativeProfile profile(String strategy, Optional<RepairSelection> repair,
-                                         Optional<PlanSmoothing.Configuration> smoothing) {
+                                         Optional<SmoothingSelection> smoothing) {
         var settings = new NativeProfile.Settings(
             strategy, new NavigationRequest.Search(64, 128, BYTES), new Checks(BYTES, 1e-6, 1e-6),
             new Sequence(16, BYTES, BYTES),

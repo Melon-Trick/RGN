@@ -4,6 +4,7 @@
 #include "../../support/text.h"
 #include <rgn/navigation/profile.h>
 #include <array>
+#include <optional>
 namespace rgn_java::jni::profile {
 using configuration::Issue;
 struct Refusal {
@@ -18,7 +19,8 @@ rgn::NavigationResolutionLimits resolution(JNIEnv&, jobject);
 jobject origin(JNIEnv&, rgn::ConfigurationOrigin);
 enum class AlgorithmRole {
     search,
-    repair
+    repair,
+    smoothing
 };
 struct ConversionCaps {
     std::size_t keys, passes, weights;
@@ -27,8 +29,8 @@ struct ConversionCaps {
 class ValuesReader {
 public:
     ValuesReader(JNIEnv&, rgn::WorkBudget&, std::pmr::memory_resource&, ConversionCaps&);
-    std::string key(jobject);
-    std::string algorithm(jobject, AlgorithmRole);
+    std::string key(jobject, std::optional<std::size_t> localBytes = {});
+    std::string algorithm(jobject, AlgorithmRole, std::optional<std::size_t> localBytes = {});
     rgn::NavigationSettings settings(jobject);
     rgn::NavigationOverrides overrides(jobject);
 

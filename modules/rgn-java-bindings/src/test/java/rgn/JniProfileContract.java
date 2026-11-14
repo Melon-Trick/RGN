@@ -30,6 +30,7 @@ import rgn.internal.jni.movement.catalogue.NativeSelection;
 import rgn.internal.jni.motion.steering.NativeChoice;
 import rgn.internal.runtime.NativeLibrary;
 import rgn.internal.navigation.AlgorithmKey;
+import rgn.internal.navigation.SmoothingSelection;
 import rgn.motion.steering.Steering;
 import rgn.motion.steering.SteeringGuard;
 import rgn.movement.State;
@@ -118,6 +119,17 @@ public final class JniProfileContract {
             .choice()
             .orElseThrow();
     }
+    private static PlanSmoothing.Configuration diagnostic(SmoothingSelection selection) {
+        var values = selection.parameters();
+        var caps = values.limits();
+        // This fixture deliberately uses literals only. Output diagnostics do not
+        // reconstruct the input-only configuration byte cap.
+        return new PlanSmoothing.Configuration(
+            selection.strategies().stream().map(AlgorithmKey::literal).toList(),
+            caps.maximumPasses(), caps.maximumAttempts(), caps.maximumSpan(), caps.maximumModels(),
+            caps.maximumFixedJunctions(), caps.maximumScratchBytes(), caps.maximumOutputBytes(),
+            values.gradient(), values.natural());
+    }
     private static Settings settings(Optional<NativeChoice> choice, boolean extras) {
         var recovery =
             new NavigationRecovery(Optional.of(new NavigationRecovery.DeviationLimits(2, 3)),
@@ -132,12 +144,16 @@ public final class JniProfileContract {
                                   new Steering.FacingSettings(1, 2, 3)),
             8, BYTES, new Steering.CompositionSettings(OptionalDouble.of(1), OptionalDouble.of(2)),
             Optional.of(new Steering.SpringSettings(4, 2, .1, OptionalDouble.of(1))));
-        var smoothing = new PlanSmoothing.Configuration(
+        var smoothing = new SmoothingSelection(
+            new PlanSmoothing.Parameters(
+                new PlanSmoothing.Limits(8, BYTES, 32, 16, 8, 16, BYTES, BYTES),
+                Optional.of(new PlanSmoothing.Gradient(2, .1, 1, .001, 8)),
+                Optional.of(new PlanSmoothing.Natural(1, .1))),
             List.of("rgn.greedy-shortcut", "rgn.catmull-rom", "rgn.gradient-descent",
-                    "rgn.natural-cubic", "host.pass\u0000é"),
-            8, 32, 16, 8, 16, BYTES, BYTES,
-            Optional.of(new PlanSmoothing.Gradient(2, .1, 1, .001, 8)),
-            Optional.of(new PlanSmoothing.Natural(1, .1)));
+                    "rgn.natural-cubic", "host.pass\u0000é")
+                .stream()
+                .map(AlgorithmKey::of)
+                .toList());
         var following =
             new Following(Optional.of("rgn.seek"), List.of(.75, .25), 2, 100, 4, 4, 8, 4, 256,
                           BYTES, BYTES, 0, Optional.empty(), Optional.of(avoiding));
@@ -237,7 +253,8 @@ public final class JniProfileContract {
                             values.execution().equals(common.execution()),
                         "all checks/sequence/recovery fields copied");
                 require(values.steering().equals(common.steering()) &&
-                            values.smoothing().equals(common.smoothing()) &&
+                            values.smoothing().equals(
+                                common.smoothing().map(JniProfileContract::diagnostic)) &&
                             values.following().equals(common.following()) &&
                             values.steeringAvoidance().equals(common.steeringAvoidance()),
                         "full optional sections roundtrip");
@@ -340,7 +357,8 @@ public final class JniProfileContract {
                 require(data.values().checks().equals(overrides.checks().orElseThrow()) &&
                             data.values().sequence().equals(overrides.sequence().orElseThrow()) &&
                             data.values().steering().equals(overrides.steering()) &&
-                            data.values().smoothing().equals(overrides.smoothing()) &&
+                            data.values().smoothing().equals(
+                                overrides.smoothing().map(JniProfileContract::diagnostic)) &&
                             data.values().steeringChoice().orElseThrow() ==
                                 NativeChoice.Kind.PROGRAM &&
                             data.values().incremental().orElseThrow().equals(
@@ -433,8 +451,11 @@ public final class JniProfileContract {
                    -> NativeProfile.create(input(settings(Optional.empty(), true), wrongWeights,
                                                  Optional.empty(), ALL, false),
                                            SETUP));
-        var wrongPasses = new PlanSmoothing.Configuration(
-            wrongItems(1.0), 4, 4, 4, 4, 4, BYTES, BYTES, Optional.empty(), Optional.empty());
+        var wrongPasses =
+            new SmoothingSelection(new PlanSmoothing.Parameters(
+                                       new PlanSmoothing.Limits(4, BYTES, 4, 4, 4, 4, BYTES, BYTES),
+                                       Optional.empty(), Optional.empty()),
+                                   wrongItems(1.0));
         var wrongKeys =
             new Overrides(Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
                           Optional.empty(), OptionalLong.empty(), Optional.empty(),

@@ -16,6 +16,7 @@ import rgn.internal.transport.BindingFailures;
 import rgn.internal.transport.context.SourceCompositionWire;
 import rgn.internal.transport.profile.ProfileCompositionWire.Input;
 import rgn.internal.navigation.AlgorithmKey;
+import rgn.internal.navigation.SmoothingSelection;
 import rgn.internal.transport.search.AlgorithmKeyWire;
 import rgn.internal.transport.steering.NativeSteeringChoice;
 import rgn.internal.transport.steering.SteeringWire;
@@ -485,8 +486,9 @@ final class ProfileCompositionState implements ProfileRouting, ProfileSmoothing,
         return this;
     }
     Input input() {
-        return new Input(settings, search, searchLimits, repair, repairScratch, repairChanged,
-                         repairRevision, smoothing, passes, additions());
+        return new Input(
+            settings, search, searchLimits, repair, repairScratch, repairChanged, repairRevision,
+            smoothing == null ? null : new SmoothingSelection(smoothing, passes), additions());
     }
     @Override
     public NavigationProfile.Builder end() {

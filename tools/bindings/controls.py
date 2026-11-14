@@ -18,10 +18,14 @@ MODEL_TARGET = 'rgn/internal/jni/movement/ModelControls'
 CATALOGUE_HEADER = 'jni/movement/catalogue/controls.h'
 CATALOGUE_NAME = 'rgn_java::jni::movement::catalogue::Controls'
 CATALOGUE_TARGET = 'rgn/internal/jni/movement/catalogue/CatalogueControls'
+PROFILE_HEADER = 'jni/navigation/profile/controls.h'
+PROFILE_NAME = 'rgn_java::jni::profile::Controls'
+PROFILE_TARGET = 'rgn/internal/jni/navigation/profile/ProfileControls'
 PROJECTIONS = ((HEADER, NAME, TARGET, 'ground_controls.h'),
                (VOLUME_HEADER, VOLUME_NAME, VOLUME_TARGET, 'volume_controls.h'),
                (MODEL_HEADER, MODEL_NAME, MODEL_TARGET, 'model_controls.h'),
-               (CATALOGUE_HEADER, CATALOGUE_NAME, CATALOGUE_TARGET, 'catalogue_controls.h'))
+               (CATALOGUE_HEADER, CATALOGUE_NAME, CATALOGUE_TARGET, 'catalogue_controls.h'),
+               (PROFILE_HEADER, PROFILE_NAME, PROFILE_TARGET, 'profile_controls.h'))
 
 def inputs():
     paths = [Path(__file__).resolve(), *[ROOT / 'tools/bindings' / name for name in
@@ -30,6 +34,7 @@ def inputs():
         ROOT / 'modules/rgn-java-bindings/src/main/cpp' / VOLUME_HEADER,
         ROOT / 'modules/rgn-java-bindings/src/main/cpp' / MODEL_HEADER,
         ROOT / 'modules/rgn-java-bindings/src/main/cpp' / CATALOGUE_HEADER,
+        ROOT / 'modules/rgn-java-bindings/src/main/cpp' / PROFILE_HEADER,
         ROOT / '.clang-format', ROOT / '.clang-format-version']
     return {path.relative_to(ROOT).as_posix(): digest(path) for path in paths}
 

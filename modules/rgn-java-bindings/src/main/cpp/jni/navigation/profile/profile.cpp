@@ -1,5 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "profile.h"
+#include "controls.h"
+#include "profile_controls.h"
 #include "values.h"
 #include "../../movement/catalogue/selection.h"
 #include "../../movement/catalogue/catalogue.h"
@@ -488,6 +490,14 @@ jobject createProfile(JNIEnv* env,
         return profile::build(*env, issue, movementIssue, facts, std::move(result));
     });
 }
+}
+JNIEXPORT jobject JNICALL
+Java_rgn_internal_jni_navigation_profile_NativeProfile_controlsValue(JNIEnv* env, jclass) {
+    using namespace rgn_java::jni;
+    return invokeValue<jobject>(*env, [&] {
+        return generated::copyValue(
+            *env, profile::Controls{sizeof(profile::ProfilePeer), sizeof(std::string_view)});
+    });
 }
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_profile_NativeProfile_createValue(
     JNIEnv* env, jclass, jobject source, jobject configuredLimits) {

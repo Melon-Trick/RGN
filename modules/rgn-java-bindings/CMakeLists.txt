@@ -140,7 +140,8 @@ set_source_files_properties(
     src/main/cpp/jni/navigation/search/detail/context.cpp
     src/main/cpp/jni/navigation/context/context.cpp
     PROPERTIES INCLUDE_DIRECTORIES "${rgnSearchGenerated}/cpp")
-set_source_files_properties(src/main/cpp/jni/geometry/ground/mesh.cpp
+set_source_files_properties(src/main/cpp/jni/navigation/profile/profile.cpp
+    src/main/cpp/jni/geometry/ground/mesh.cpp
     src/main/cpp/jni/geometry/volume/volume.cpp
     src/main/cpp/jni/movement/model.cpp
     src/main/cpp/jni/movement/catalogue/catalogue.cpp

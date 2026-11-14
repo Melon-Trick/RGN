@@ -5,7 +5,9 @@
 #include "../../movement/values.h"
 #include "../../motion/steering/choice.h"
 #include <limits>
+#include <algorithm>
 #include <span>
+#include "../../../motion/smoothing/keys.h"
 #include <rgn/planning/search_registry.h>
 #include <type_traits>
 
@@ -227,36 +229,65 @@ ValuesReader::ValuesReader(JNIEnv& env,
       axes_{std::pmr::vector<char>(&memory),
             std::pmr::vector<char>(&memory),
             std::pmr::vector<char>(&memory)} {}
-std::string ValuesReader::key(jobject source) {
-    auto bytes = readText(env_, static_cast<jstring>(source), caps_.keys, &work_, memory_);
+std::string ValuesReader::key(jobject source, std::optional<std::size_t> localBytes) {
+    const auto maximum = localBytes ? std::min(caps_.keys, *localBytes) : caps_.keys;
+    auto bytes = readText(env_, static_cast<jstring>(source), maximum, &work_, memory_);
     caps_.keys -= bytes.size();
     return std::string(bytes.begin(), bytes.end());
 }
-std::string ValuesReader::algorithm(jobject source, AlgorithmRole role) {
+std::string
+ValuesReader::algorithm(jobject source, AlgorithmRole role, std::optional<std::size_t> localBytes) {
+    required(env_, source);
+    const auto expected = checked(env_, env_.FindClass("rgn/internal/navigation/AlgorithmKey"));
+    const bool selectedType = env_.IsInstanceOf(source, expected);
+    env_.DeleteLocalRef(expected);
+    if (!selectedType) {
+        raise(env_, "java/lang/ClassCastException", "AlgorithmKey required");
+        throw JavaException{};
+    }
     Record selection(env_, source);
     const auto literal = selection.object("literal", "Ljava/lang/String;");
     const auto builtin = selection.object("builtin", "Ljava/lang/Enum;");
     require(bool(literal) != bool(builtin));
     if (literal)
-        return key(literal);
-    const bool searchRole = role == AlgorithmRole::search;
-    const char* typeName = searchRole ? "rgn/navigation/search/SearchStrategy"
-                                      : "rgn/navigation/search/IncrementalStrategy";
-    const char* signature = searchRole ? "Lrgn/navigation/search/SearchStrategy;"
-                                       : "Lrgn/navigation/search/IncrementalStrategy;";
-    const auto type = checked(env_, env_.FindClass(typeName));
-    const bool matches = env_.IsInstanceOf(builtin, type);
-    env_.DeleteLocalRef(type);
-    require(matches);
+        return key(literal, localBytes);
     static constexpr std::array searchKeys{std::pair{"A_STAR", rgn::searchAlgorithms::aStar},
                                            std::pair{"DIJKSTRA", rgn::searchAlgorithms::dijkstra}};
     static constexpr std::array repairKeys{
         std::pair{"LPA_STAR", rgn::searchAlgorithms::lpaStar},
         std::pair{"D_STAR_LITE", rgn::searchAlgorithms::dStarLite},
         std::pair{"D_STAR", rgn::searchAlgorithms::dStar}};
-    std::span<const std::pair<const char*, std::string_view>> values(searchKeys);
-    if (!searchRole)
-        values = repairKeys;
+    static constexpr std::array smoothingKeys{
+        std::pair{"GREEDY_SHORTCUT", rgn::smoothingAlgorithms::greedyShortcut},
+        std::pair{"CATMULL_ROM", rgn::smoothingAlgorithms::catmullRom},
+        std::pair{"GRADIENT_DESCENT", rgn::smoothingAlgorithms::gradientDescent},
+        std::pair{"HOST", rgn_java::hostSmoothingKey},
+        std::pair{"NATURAL_CUBIC", rgn::smoothingAlgorithms::naturalCubic}};
+    const char* typeName = nullptr;
+    const char* signature = nullptr;
+    std::span<const std::pair<const char*, std::string_view>> values;
+    switch (role) {
+        case AlgorithmRole::search:
+            typeName = "rgn/navigation/search/SearchStrategy";
+            signature = "Lrgn/navigation/search/SearchStrategy;";
+            values = searchKeys;
+            break;
+        case AlgorithmRole::repair:
+            typeName = "rgn/navigation/search/IncrementalStrategy";
+            signature = "Lrgn/navigation/search/IncrementalStrategy;";
+            values = repairKeys;
+            break;
+        case AlgorithmRole::smoothing:
+            typeName = "rgn/motion/smoothing/PlanSmoothing$Strategy";
+            signature = "Lrgn/motion/smoothing/PlanSmoothing$Strategy;";
+            values = smoothingKeys;
+            break;
+    }
+    require(typeName && signature);
+    const auto type = checked(env_, env_.FindClass(typeName));
+    const bool matches = env_.IsInstanceOf(builtin, type);
+    env_.DeleteLocalRef(type);
+    require(matches);
     std::string_view nativeKey;
     for (const auto& [name, value] : values)
         if (enumMatches(env_, builtin, typeName, name, signature)) {
@@ -264,8 +295,9 @@ std::string ValuesReader::algorithm(jobject source, AlgorithmRole role) {
             break;
         }
     require(!nativeKey.empty());
-    require(nativeKey.size() <= caps_.keys, Issue::keyLimit);
-    // Two/three-entry immutable tables: O(1) retained controls, no per-call
+    require(nativeKey.size() <= caps_.keys && (!localBytes || nativeKey.size() <= *localBytes),
+            Issue::keyLimit);
+    // Fixed family tables: O(1) retained controls, no per-call
     // table storage/allocation. Closed lookup: O(1), then O(K) value copy for
     // K key characters. One aggregate cap/grant across all layers and repairs.
     // No Java UTF-8/PMR buffer for a builtin. Standard C++ value/JVM/allocator
@@ -275,30 +307,51 @@ std::string ValuesReader::algorithm(jobject source, AlgorithmRole role) {
     return std::string(nativeKey);
 }
 rgn::SmoothingSettings ValuesReader::smoothing(jobject source) {
-    Record v(env_, source);
+    Record declaration(env_, source);
+    Record parameters(
+        env_, declaration.object("parameters", "Lrgn/motion/smoothing/PlanSmoothing$Parameters;"));
+    Record limits(env_, parameters.object("limits", "Lrgn/motion/smoothing/PlanSmoothing$Limits;"));
     rgn::SmoothingSettings result{};
-    result.maximumAttempts = amount(v, "maximumAttempts");
-    result.maximumSpan = amount(v, "maximumSpan");
-    result.maximumModels = amount(v, "maximumModels");
-    result.maximumFixedJunctions = amount(v, "maximumFixedJunctions");
-    result.maximumScratchBytes = amount(v, "scratchBytes");
-    result.maximumOutputBytes = amount(v, "outputBytes");
-    result.maximumPasses = amount(v, "maximumPasses");
-    auto strategies = v.object("strategies", "Ljava/util/List;");
+    result.maximumAttempts = amount(limits, "maximumAttempts");
+    result.maximumSpan = amount(limits, "maximumSpan");
+    result.maximumModels = amount(limits, "maximumModels");
+    result.maximumFixedJunctions = amount(limits, "maximumFixedJunctions");
+    result.maximumScratchBytes = amount(limits, "maximumScratchBytes");
+    result.maximumOutputBytes = amount(limits, "maximumOutputBytes");
+    result.maximumPasses = amount(limits, "maximumPasses");
+    auto strategies = declaration.object("strategies", "Ljava/util/List;");
     Sequence list(env_);
-    auto count = list.count(strategies);
+    const auto count = list.count(strategies);
     require(count >= 0);
-    require(static_cast<std::size_t>(count) <= caps_.passes, Issue::collectionLimit);
-    caps_.passes -= count;
-    charge(work_, count);
-    result.chain.reserve(count);
+    const auto passes = static_cast<std::size_t>(count);
+    const auto localBytes = amount(limits, "maximumConfigurationBytes");
+    require(passes <= caps_.passes && passes <= result.maximumPasses, Issue::collectionLimit);
+    // P input key views/K bytes: O(1) overflow-safe descriptor preflight before
+    // O(P+K) traversal/value copy. Local descriptor+key cap and shared key/pass
+    // caps apply BEFORE reserve/copy; no reset of work or other layer credits.
+    // Retained value strings/records, VM and allocator costs are not PMR scratch.
+    require(passes <= localBytes / sizeof(std::string_view), Issue::memoryLimit);
+    auto remaining = localBytes - passes * sizeof(std::string_view);
+    caps_.passes -= passes;
+    charge(work_, passes);
+    result.chain.reserve(passes);
     for (jint index = 0; index < count; ++index) {
-        LocalFrame frame(env_, 16);
-        if (!frame.valid())
+        LocalFrame frame(env_, 32);
+        if (!frame.valid()) {
+            Call::current()->capture(frame);
             throw JavaException{};
-        result.chain.push_back(key(list.at(strategies, index)));
+        }
+        try {
+            auto value = algorithm(list.at(strategies, index), AlgorithmRole::smoothing, remaining);
+            remaining -= value.size();
+            result.chain.push_back(std::move(value));
+        } catch (...) {
+            Call::current()->capture(frame);
+            throw;
+        }
     }
-    if (auto value = option(env_, v, "gradient")) {
+    require(list.count(strategies) == count);
+    if (auto value = option(env_, parameters, "gradient")) {
         Record input(env_, value);
         result.gradient = rgn::SmoothingGradientSettings{input.number("fidelityWeight"),
                                                          input.number("step"),
@@ -306,7 +359,7 @@ rgn::SmoothingSettings ValuesReader::smoothing(jobject source) {
                                                          input.number("convergenceDistance"),
                                                          amount(input, "maximumIterations")};
     }
-    if (auto value = option(env_, v, "natural")) {
+    if (auto value = option(env_, parameters, "natural")) {
         Record input(env_, value);
         result.natural = rgn::SmoothingNaturalSettings{input.number("maximumDisplacement"),
                                                        input.number("maximumAccelerationError")};

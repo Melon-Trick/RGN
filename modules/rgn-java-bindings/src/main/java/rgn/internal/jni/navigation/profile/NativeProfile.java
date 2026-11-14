@@ -7,6 +7,7 @@ import java.util.Optional;
 import java.util.OptionalLong;
 import rgn.internal.jni.support.NativeOwner;
 import rgn.internal.navigation.AlgorithmKey;
+import rgn.internal.navigation.SmoothingSelection;
 import rgn.internal.jni.movement.NativeModel.CreationLimits;
 import rgn.internal.jni.movement.catalogue.NativeSelection;
 import rgn.internal.jni.movement.catalogue.BoundSelection;
@@ -34,6 +35,8 @@ import rgn.support.Status;
 
 /** Actual C++ profile. Public DSL/context migration remains a separate coherent cutover. */
 public final class NativeProfile extends NativeOwner {
+    public static ProfileControls controls() { return controlsValue(); }
+    private static native ProfileControls controlsValue();
     public enum Domains { GROUND, VOLUME, GROUND_AND_VOLUME }
     public record Policy(boolean strategy, boolean search, boolean checks, boolean sequence,
                          boolean execution, boolean path, boolean incremental, boolean steering,
@@ -43,15 +46,14 @@ public final class NativeProfile extends NativeOwner {
         Settings(AlgorithmKey strategy, NavigationRequest.Search search, Checks checks,
                  Sequence sequence, Execution execution, long maximumPathBytes,
                  Optional<IncrementalResources> incremental, Optional<SteeringSettings> steering,
-                 Optional<PlanSmoothing.Configuration> smoothing, Optional<Following> following,
+                 Optional<SmoothingSelection> smoothing, Optional<Following> following,
                  Optional<Avoidance> steeringAvoidance, Optional<NativeChoice> steeringChoice,
                  Domains domains) {
         /** Existing literal callers retain their constructor; resolution stays native. */
         public Settings(String strategy, NavigationRequest.Search search, Checks checks,
                         Sequence sequence, Execution execution, long maximumPathBytes,
                         Optional<IncrementalResources> incremental,
-                        Optional<SteeringSettings> steering,
-                        Optional<PlanSmoothing.Configuration> smoothing,
+                        Optional<SteeringSettings> steering, Optional<SmoothingSelection> smoothing,
                         Optional<Following> following, Optional<Avoidance> steeringAvoidance,
                         Optional<NativeChoice> steeringChoice, Domains domains) {
             this(AlgorithmKey.of(strategy), search, checks, sequence, execution, maximumPathBytes,
@@ -79,7 +81,7 @@ public final class NativeProfile extends NativeOwner {
                   Optional<Checks> checks, Optional<Sequence> sequence,
                   Optional<Execution> execution, OptionalLong maximumPathBytes,
                   Optional<IncrementalResources> incremental, Optional<SteeringSettings> steering,
-                  Optional<PlanSmoothing.Configuration> smoothing, Optional<Following> following,
+                  Optional<SmoothingSelection> smoothing, Optional<Following> following,
                   Optional<Avoidance> steeringAvoidance, Optional<NativeChoice> steeringChoice,
                   Optional<Domains> domains) {
         public Overrides {

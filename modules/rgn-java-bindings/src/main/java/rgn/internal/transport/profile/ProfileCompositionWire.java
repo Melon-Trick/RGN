@@ -2,7 +2,6 @@
 package rgn.internal.transport.profile;
 
 import java.lang.foreign.MemorySegment;
-import java.util.List;
 import rgn.internal.ffm.RgnNavigationCaptureLimits;
 import rgn.internal.ffm.RgnNavigationCompositionLimits;
 import rgn.internal.ffm.RgnNavigationCompositionReport;
@@ -16,10 +15,10 @@ import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.configuration.MovementRequestWire;
 import rgn.internal.transport.configuration.NavigationSectionsWire;
 import rgn.internal.navigation.AlgorithmKey;
+import rgn.internal.navigation.SmoothingSelection;
 import rgn.internal.transport.search.AlgorithmKeyWire;
 import rgn.internal.transport.smoothing.SmoothingWire;
 import rgn.internal.transport.steering.SteeringWire;
-import rgn.motion.smoothing.PlanSmoothing.Parameters;
 import rgn.navigation.configuration.NavigationRequest.Search;
 import rgn.navigation.configuration.NavigationSections;
 import rgn.navigation.profile.ProfileComposition;
@@ -31,10 +30,8 @@ public final class ProfileCompositionWire {
     private ProfileCompositionWire() {}
     public record
         Input(Settings settings, AlgorithmKey search, Search searchLimits, AlgorithmKey repair,
-              long repairScratch, long repairChanged, Revision repairRevision, Parameters smoothing,
-              List<AlgorithmKey> passes, NavigationSections additions) {
-        public Input { passes = List.copyOf(passes); }
-    }
+              long repairScratch, long repairChanged, Revision repairRevision,
+              SmoothingSelection smoothing, NavigationSections additions) {}
     public static MemorySegment additions(SteeringWire wire, Input input) {
         return input.additions() == null
             ? MemorySegment.NULL
@@ -91,13 +88,14 @@ public final class ProfileCompositionWire {
         if (input.smoothing() != null) {
             var selected = RgnNavigationSmoothingSelection.allocate(wire);
             RgnNavigationSmoothingSelection.parameters(
-                selected, SmoothingWire.write(wire, input.smoothing()));
-            var passes = RgnSteeringKey.allocateArray(input.passes().size(), wire);
-            for (int i = 0; i < input.passes().size(); ++i)
-                AlgorithmKeyWire.write(input.passes().get(i), RgnSteeringKey.asSlice(passes, i),
-                                       wire);
+                selected, SmoothingWire.write(wire, input.smoothing().parameters()));
+            var passes = RgnSteeringKey.allocateArray(input.smoothing().strategies().size(), wire);
+            for (int i = 0; i < input.smoothing().strategies().size(); ++i)
+                AlgorithmKeyWire.write(input.smoothing().strategies().get(i),
+                                       RgnSteeringKey.asSlice(passes, i), wire);
             RgnNavigationSmoothingSelection.passes(selected, passes);
-            RgnNavigationSmoothingSelection.passCount(selected, input.passes().size());
+            RgnNavigationSmoothingSelection.passCount(selected,
+                                                      input.smoothing().strategies().size());
             RgnNavigationProfileComposition.smoothing(output, selected);
         }
         return output;
