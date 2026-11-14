@@ -1,3 +1,19 @@
+<!-- Scope qualifié T172 P46 : vues publiques plan/exécution et registre de steering -->
+JniPublicPlanContract : composition/contracts/ownership/resources/consumers.
+Vrais plans/sessions/phases, suivi intégré/registre explicite, smoothing sous ses
+3 formes, commandes/références/reçus, coordination et transferts régionaux.
+Quotas input/PMR/work distincts, causes, thread/réentrance, fermeture et compteurs.
+Régressions directes : JniSteeringContract cinq catégories ;
+JniChoiceCompositionContract composition/ownership/resources ;
+JniSteeringAttemptContract composition/ownership ; JniFollowingContract consumers ;
+JniRegionalPlanContract consumers. Deux OS JDK25/-Xcheck:jni, JNI21/20 gardes
+2 sens et composition Gradle/jar par OS. Mêmes arbres/objets/classes, cibles
+rgn_java/mismatch, déclarations modifiées seulement ; format/naming ciblés.
+Pas de SDK/archive/campagne kernel/Studio/Paper. Fabriques et choix/phases/profils
+publics restent dans P46 ; la qualification des vues ne clôture pas la migration.
+Résultat : 34/34 catégories Windows/Linux, quatre gardes et les compositions
+Gradle/jar passent, zéro avertissement JNI. [Preuves](../../docs/build.md#jni-public-plan-execution).
+
 <!-- Scope qualifié T172 P46 : opérations régionales communes et plafond de sampling -->
 JniRegionalPlanContract, JniExecutionContract, JniStaticExecutionContract et
 JniSteeringExecutionContract : cinq catégories existantes par comportement.

@@ -1,17 +1,13 @@
 # Travail restant — refonte depuis zéro
 
-Les [opérations régionales et le plafond de sampling](docs/build.md#jni-common-regional-execution)
-partagent maintenant la surface commune des owners JNI : **48/48 catégories
-ciblées Windows/Linux**, quatre gardes et deux compositions Gradle passent sous
-JNI20/C25. Le raccord des propriétaires publics complets reste ouvert.
+Les [plans et la vue d'exécution publics](docs/build.md#jni-public-plan-execution)
+utilisent leurs vrais owners JNI : suivi, smoothing, commandes/reçus, captures,
+évitement/coordination et régions. **34/34 catégories ciblées Windows/Linux**,
+quatre gardes JNI21/20 et compositions Gradle/jar passent. Fabriques, choix/phases,
+plans génériques/sessions complets, profils/contextes/DSL et retrait C/FFM restent ouverts.
 
-Le [suivi avec guide et source publique](docs/build.md#jni-public-following-inputs)
-conserve permissions, épisode et acquisition paresseuse sur les vrais plans/sessions.
-**26/26 cellules ciblées Windows/Linux**, quatre gardes et deux compositions Gradle
-passent sous JNI19/C25. Les [trois formes de smoothing](docs/build.md#jni-smoothing-forms)
-sont raccordées. Propriétaires publics complets, vue d'exécution, choix/registre
-publics de steering, peers/permis, route/réparation, profils/contextes/DSL et retrait
-C/FFM restent ouverts ; **global 17/22**.
+Le backlog global reste **17/22** ; une qualification de ces vues ne qualifie pas
+les fabriques et propriétaires restants.
 
 Le [volume sparse JNI](docs/build.md#jni-volume-owner) et ses vraies requêtes
 passent 20/20 contrôles ciblés Windows/Linux avec les régressions profils.

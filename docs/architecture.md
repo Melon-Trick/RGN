@@ -12607,3 +12607,52 @@ Sources indépendantes : [Oracle JNI](https://docs.oracle.com/en/java/javase/25/
 [Qualification ciblée](build.md#jni-common-regional-execution).
 Ce raccord est requis par la vue publique entière ; il ne bascule pas seul ses
 fabriques, les choix/profils/DSL ou les consommateurs C/FFM restants.
+
+<a id="jni-public-plan-execution"></a>
+## Vues publiques de plan et d'exécution JNI
+
+BoundPlan implémente NavigationPlan sur les vrais plans statiques/régionaux.
+BoundExecution implémente MovementExecution sur NativeExecution.Owner, commun
+aux plans, sessions et phases. La vue n'a ni autorité, grant, fermeture propre
+ou automate Java. Elle réutilise les commandes, reçus, sampling et captures
+BoundEngagement/BoundStop. Les faits de préparation copiés survivent au transfert ;
+l'adoption interne précède ce transfert pour ne pas inventer les faits manquants.
+Le rapport générique reste absent pour ces terminaux search/régionaux ; le terminal
+de préparation générique reste à migrer.
+
+Le plan utilise les trois formes de smoothing, guide/suivi et registre explicite
+ou intégré. Le sampling lit le plafond configuré natif et garde son grant hôte.
+Le stage READY ferme le successeur consommé après transfert ; les allocateurs
+restent protégés par l'autorité. La continuation régionale demeure explicite,
+depuis l'observation réelle de l'hôte.
+
+NativePopulation satisfait directement AvoidanceSnapshot. Les peers publics
+désignent leurs véritables owners appliqués. Deux AbstractList empruntent le même
+input immuable : O(1) stockage Java, conversion native O(P) pour P peers après
+préflight sous quotas. Accès à la liste hôte, VM et travail physique restent des
+coûts séparés. Aucune preuve n'est reconstruite depuis ses valeurs.
+
+BoundSteeringRegistry adapte le registre existant. Son lecteur commun borne le
+payload logique, les clés, le PMR et le work séparément. Le champ historique
+wireBytes de l'évaluation publique décrit le payload natif visité, sans wire C25
+ou taille JVM inventés. La révision déclarée de l'entrée est vérifiée non nulle
+en C++ puis publiée comme métadonnée de préférence ; elle n'accorde aucune
+capacité physique. Les Issue viennent du catalogue C++ existant.
+
+Pour l'évaluation publique, planeResponse/rendezvousResponse viennent de la seule
+composition sélectionnée ; spring et les autres réglages viennent de l'entrée.
+maximumTerms borne cette composition, tandis que les choix immuables sont bornés
+à la création du programme. Sélection et conversion restent sous work/input/PMR.
+Les consommateurs physiques/profils conservent requireCompatible. L'accès typé
+NativeChoice.Binding exige toujours un vrai NativeChoice ; les façades publiques
+de choix restent à migrer. Aucune fabrique globale ne bascule isolément.
+
+Alternatives écartées : autorité Java, copie anticipée des branches/peers, mélange
+input/PMR/RSS, révision reconstruite depuis un profil absent, fallback silencieux
+vers les intégrés. Sources indépendantes relues :
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[SWIG Java](https://www.swig.org/Doc4.5/Java.html),
+[ISO basic.life](https://eel.is/c++draft/basic.life).
+[Qualification ciblée](build.md#jni-public-plan-execution).
+Fabriques, choix/phases, plans génériques/sessions complets, profils/contextes/DSL,
+route/réparation et retrait C/FFM restent dans P46 ; ces vues ne livrent pas le SDK.

@@ -24,7 +24,7 @@ archivés dans [docs/build.md](docs/build.md) restent les dépendances qualifié
 La [configuration physique locale](docs/architecture.md#standalone-steering-configuration)
 et son [raccord JNI](docs/architecture.md#jni-standalone-steering) ne rendent pas
 les façades SteeringRecipe/SteeringProgram/SteeringPhase entièrement migrées.
-Garde actuelle JNI20/C25 ; classes et bibliothèques construites ensemble.
+Garde actuelle JNI21/C25 ; classes et bibliothèques construites ensemble.
 
 #### Prochaine action concrète
 
@@ -33,11 +33,12 @@ puis le profil public entier, ses contextes, demandes, plans/sessions et DSL.
 Ne pas repartir dans une étude du frontend ni prolonger un lot de projections
 comme substitut à ces consommateurs utilisables par l'application.
 
-Réutiliser les [callbacks publics et valeurs d'exécution qualifiés](docs/architecture.md#jni-public-steering-host)
-(PhaseWorld/ExecutionValues) pour réaliser la vue publique MovementExecution
-entière : commandes/reçus/rapports, samples sous grant explicite, engagements et
-preuves d'arrêt, puis opérations d'évitement/coordination et fenêtres régionales
-requises par les propriétaires consommateurs. Examiner les contrats effectifs du
+Réutiliser [BoundPlan et BoundExecution](docs/architecture.md#jni-public-plan-execution)
+avec PhaseWorld/ExecutionValues pour les façades de choix/phase, puis les autres
+propriétaires complets. Les plans statiques/régionaux et la vue d'exécution
+consomment commandes/reçus/rapports, sampling, captures, suivi, smoothing,
+évitement/coordination et opérations régionales. Préparation générique et façade
+propriétaire complète de session restent à migrer. Examiner les contrats effectifs du
 kernel et des façades C25 avant toute adaptation : une opération JNI absente ne
 justifie ni un terminal factice ni un refus UNSUPPORTED ajouté pour contourner
 la parité. Les règles de fermeture et l'autorité restent dans les owners natifs.
@@ -98,6 +99,16 @@ restaurer un ancien moteur ou promouvoir C25 comme contrat universel.
 
 #### Décisions, raisons, alternatives et limites
 
+Les [vues publiques de plan/exécution](docs/architecture.md#jni-public-plan-execution)
+et le registre adopté BoundSteeringRegistry sont qualifiés dans leur périmètre.
+Réutiliser leurs owners, listes empruntées, métadonnées et grants distincts pour
+les façades de steering. NativeChoice.Binding exige encore des façades de choix
+complètes sur de vrais NativeChoice, dont la préparation physique. Garder les
+réponses de composition de la seule observation sélectionnée pour la préférence
+publique et requireCompatible pour les politiques physiques. Ne pas recréer
+d'autorité/fermeture Java ou de copie anticipée des branches/peers.
+[Preuves et limites](docs/build.md#jni-public-plan-execution).
+
 Le [raccord régional commun](docs/architecture.md#jni-common-regional-execution)
 et la lecture du plafond de sampling natif sont qualifiés sous JNI20/C25.
 Les réutiliser dans la vue publique complète, sans nouveau dispatch par façade,
@@ -105,8 +116,8 @@ Les réutiliser dans la vue publique complète, sans nouveau dispatch par façad
 capacités et refus effectifs ; les deux racines d'allocateur protègent les
 transferts. [Preuves et limites](docs/build.md#jni-common-regional-execution).
 Cela ne remplace pas le raccord des consommateurs et fabriques restant ci-dessous.
-Lot courant : réaliser la vue MovementExecution publique entière au-dessus des
-owners qualifiés, puis la consommer dans les façades de steering. Report/proposal/
+Lot courant : consommer les vues qualifiées dans les façades de steering entières.
+Report/proposal/
 receipt/samples réutilisent ExecutionValues ; engagement/stopped réutilisent les
 captures publiques existantes ; l'évitement désigne les populations réelles et les
 peers publics leurs autorités effectives. Confronter les opérations régionales
@@ -123,38 +134,38 @@ est maintenant un consommateur qualifié des plans/sessions JNI. Réutiliser
 BoundSmoothingRegistry et leurs surcharges typées dans NavigationPlan public,
 avec toutes les opérations de smoothing ; ne pas reconstruire registre/callbacks
 ou garder un handle C25. La fabrique globale attend la fermeture des consommateurs.
-Les autres méthodes du propriétaire NavigationPlan et sa vue d'exécution entière
-restent à raccorder : ce registre ne les qualifie pas par transitivité.
+BoundPlan consomme ces méthodes sur les plans statiques/régionaux. La bascule des
+fabriques attend les autres propriétaires et leurs consommateurs complets.
 
 Les [trois formes de smoothing](docs/architecture.md#jni-smoothing-forms) sont
 qualifiées sur les owners JNI ; réutiliser smooth(input), smooth(input, host),
 le registre public et SmoothingValues pour toutes les méthodes du plan public.
 Ne pas créer de registre Java temporaire, nouveau grant ou copie du catalogue.
-Raccorder aussi followingGuide/follow et leur choix de registre/source aux mêmes
-owners avant publication de NavigationPlan et de sa vue d'exécution complète.
+BoundPlan raccorde aussi followingGuide/follow avec le même owner et registre ;
+réutiliser ce raccord lors de la fermeture des fabriques/consommateurs.
 
 Le [guide et les observations publiques de suivi](docs/architecture.md#jni-public-following-inputs)
 sont qualifiés sur plan/session. Réutiliser followingGuide, l'entrée depuis les
 permissions publiques, le défaut intégré et PathFollowing.ProgramSource avec son
-RecipeView paresseux. Le choix d'un registre public de steering reste à raccorder
-à son owner réel avec toutes ses méthodes ; ne pas remplacer un choix explicite
-par les intégrés ni reconstruire les recettes depuis leur inspection. Terminer
-le propriétaire NavigationPlan et la vue MovementExecution entiers avec ces
-dépendances, puis leurs fabriques/consommateurs publics. Pas de seconde identité
+RecipeView paresseux. Le registre adopté est maintenant BoundSteeringRegistry ;
+les choix doivent encore disposer de façades complètes sur les captures natives.
+Ne pas remplacer un choix explicite par les intégrés ou reconstruire ses axes.
+Réutiliser BoundPlan/BoundExecution pour les fabriques et consommateurs publics
+restants. Pas de seconde identité
 de prêt, grant ajouté ou pont de pointeur C25.
 
 Réutiliser le [raccord des peers appliqués et limites de conversion](docs/architecture.md#jni-applied-peer-conversion)
 pour composer les permis publics : extraire leurs propriétaires effectifs de la
 vue publique, garder les métriques conversion/physique distinctes et ne pas
-reconstruire de snapshot depuis Info. Les opérations régionales et la vue entière
-restent requises avant bascule des fabriques de steering/profil.
+reconstruire de snapshot depuis Info. BoundExecution consomme ce raccord ; les
+fabriques de steering/profil restent à migrer avec leurs consommateurs.
 
 Réutiliser les [opérations communes d'exécution](docs/architecture.md#jni-common-execution)
-pour raccorder la vue publique complète ; aucun nouveau dispatch ou owner par
+consommées par BoundExecution ; aucun nouveau dispatch ou owner par
 façade. La conversion des permis publics doit garder leurs métriques et désigner
 les véritables autorités appliquées. Le raccord régional commun est qualifié ;
-sa consommation par la vue publique et les autres exigences de P46 restent dans
-cette tâche.
+sa consommation publique est maintenant dans BoundPlan/BoundExecution. Les autres
+exigences de P46 restent dans cette tâche.
 
 - Une seule définition typée des opérations/valeurs en C++, sélection d'exports
   et politiques explicites ; les lecteurs/émetteurs communs dérivent les formes

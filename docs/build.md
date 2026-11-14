@@ -19687,3 +19687,51 @@ avec compileJava/buildProduct/generateFfm exclus car déjà construits. Les six
 exports JNI communs sont présents et les cinq anciens exports du plan absents
 dans les deux bibliothèques effectives.
 P46 et le global **17/22** restent ouverts.
+
+<a id="jni-public-plan-execution"></a>
+## T172 P46 — vues publiques de plan/exécution (JNI21/C25)
+
+NavigationPlan/MovementExecution sont exercés à travers BoundPlan/BoundExecution
+sur les vrais owners JNI, avec BoundSteeringRegistry et NativePopulation.
+Cette qualification ne bascule pas les fabriques globales ou les façades de
+choix/phases/profils et ne migre pas le terminal générique de préparation.
+
+| Scope ciblé | Catégories par OS | Windows/Linux |
+| --- | --- | ---: |
+| JniPublicPlanContract | composition/contracts/ownership/resources/consumers | 10/10 |
+| JniSteeringContract | mêmes cinq catégories | 10/10 |
+| JniChoiceCompositionContract | composition/ownership/resources | 6/6 |
+| JniSteeringAttemptContract | composition/ownership | 4/4 |
+| JniFollowingContract et JniRegionalPlanContract | consumers chacun | 4/4 |
+| **Total** | **17 par OS** | **34/34** |
+
+JDK25/-Xcheck:jni, aucun avertissement. Les tests publics appliquent réellement
+commandes/références/reçus sur plan statique, suivi intégré/registre fermé après
+capture, session et phase autonome. Ils couvrent cancellation, admission refusée,
+transfert unique, faits de préparation, thread/réentrance, première cause de
+callback, engagements/stop après fermeture, trois formes de smoothing, évitement
+indépendant et coordination avec peers appliqués et métriques séparées. Un refus
+de bytes intervient avant get sur une liste instrumentée, sans effet physique.
+
+Le parcours régional ferme le successeur consommé, atteint sa frontière, demande
+explicitement la continuation depuis l'observation intégrée puis arrive. Son
+premier essai proposait directement après une déviation numérique à cette frontière :
+le refus natif a été conservé et le test utilise maintenant le protocole public
+explicite. Aucun retry implicite ou sûreté réduite. Les régressions 4/12 fenêtres
+restent à un pic partagé de 2 048 octets.
+
+Sur les deux OS, un terme seek mesure **400 octets d'input logique**, **208 de pic
+PMR de conversion**, **21 crédits**. Cap input exact accepté et un octet court
+refusé ; conversion zéro et work zéro refusés séparément. Cela ne mesure ni RSS,
+VM, contrôles fixes, registre partagé ou CPU. Réponses/spring propres à l'appel
+et sélection d'une branche sous maximumTerms=1 sont vérifiées.
+
+Quatre gardes JNI21/20 passent dans les deux sens avant C25. Les compositions
+Gradle/jar passent sur les deux OS ; Windows vérifie aussi resources et consumers
+depuis le jar. compileJava/buildProduct/generateFfm exclus après compilation
+ciblée. Mêmes arbres/objets/classes et cibles rgn_java/mismatch ; aucun SDK,
+archive ou campagne kernel/Studio/Paper. clang-format22.1.8 write/check : 733
+fichiers, zéro écart final. Nommage des trois TU : 63 fichiers couverts, 670 hors
+scope, zéro diagnostic, non-parsés []. Quatorze fichiers Java : format/tokens/
+imports/idempotence ; deux fichiers complétés revérifiés. Temporaires de nommage
+et gardes retirés ; steering.txt préservé. P46 et le global **17/22** restent ouverts.
