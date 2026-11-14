@@ -18,15 +18,17 @@ La [frontière multilangue](docs/architecture.md#generated-language-bindings) et
 la [comparaison RFUI](docs/architecture.md#rfui-binding-review) restent applicables.
 La refonte ne constitue pas encore un SDK JNI complet.
 
-SearchQuery.open et IncrementalQuery.open utilisent encore les owners FFM.
+SearchQuery.open utilise maintenant l'owner JNI ; son [raccord et sa qualification](docs/build.md#jni-public-static-query) sont archivés.
+IncrementalQuery.open et SearchChanges utilisent encore les owners FFM.
 SearchRegistry/IncrementalRegistry.create retournent aussi ces owners ; leurs
 open custom consomment NativeSearchQuery/NativeIncrementalQuery. L'inspection des
 consommateurs trouve NavigationRegistryBindings, qui emprunte ces registres pour
 les fabriques publiques NavigationContext. Un remplacement isolé du registre
 casserait ces contextes ou conduirait à mélanger C25 et JNI.
 
-**Prochaine action concrète : adapter les façades de queries aux owners JNI réels,
-puis basculer les registres et leurs consommateurs connectés de façon cohérente.
+**Prochaine action concrète : raccorder IncrementalQuery et SearchChanges aux
+owners JNI existants, puis basculer les registres et leurs consommateurs connectés
+de façon cohérente.
 Les premières entrées intégrées peuvent avancer indépendamment, mais ne clôturent
 pas cette tâche tant que registres/contextes et suppressions correspondantes ne
 sont pas raccordés. Ne pas repartir dans une étude du frontend.**
@@ -84,6 +86,24 @@ Sources indépendantes à confronter aux contrats précis :
 Les choix d'architecture dans le produit sont délégués, sans nouvelle approbation
 à chaque étape ; demander seulement une intention produit manquante ou un vrai
 changement de périmètre.
+
+#### Frontières pour le raccord restant
+
+Le [raccord statique et le garde commun](docs/architecture.md#jni-public-static-query)
+sont les dépendances qualifiées de la suite : garder une seule autorité de
+réentrance entre chemins transitoires, sans dépendance JNI vers plan.h/C25.
+Les getters de valeurs copiées restent purs. Réutiliser ces mécanismes plutôt
+que recréer un propriétaire ou détecter les erreurs par texte d'exception.
+
+La [relecture RFUI](docs/architecture.md#rfui-binding-review) au commit local
+eef0fac2b5bb40e2d7b7713201fa2e259ef5d116 confirme les frontières produit natif,
+binding et aides applicatives, les conversions/gardes communs et le retrait
+des sorties orphelines. Son entrée Java/fragments C++ ne génère pas une API Rust
+depuis le C++ ; RGN garde donc les contrats/lecteurs natifs et les politiques JVM
+dans son backend. Les sources gdx-jnigen, Clang et SWIG motivent cette distinction.
+Un classement de dossiers seul ne remplace pas le retrait des anciens consumers.
+Les façades de géométrie/modèle/catalogue/profil/contexte doivent conserver leurs
+vrais propriétaires JNI déjà disponibles, sans recopier un algorithme.
 
 #### Qualification et fin de tâche
 

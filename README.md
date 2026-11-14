@@ -78,7 +78,9 @@ raccordent maintenant les vraies mutations aux sessions physiques ; 30/30 catég
 ciblées passent sur les deux OS avec leurs régressions directes. Les
 [queries JNI brutes et sources hôtes](docs/build.md#jni-raw-queries) composent aussi
 les registres intégrés/custom et les réparations natives ; 30/30 catégories ciblées
-passent avec leurs régressions directes. Façades/DSL publics et retrait C/FFM
+passent avec leurs régressions directes. La [première entrée publique statique](docs/build.md#jni-public-static-query)
+utilise maintenant JNI, avec 30/30 catégories ciblées Windows/Linux et ses
+régressions directes. Autres façades, registres/contextes, DSL et retrait C/FFM
 restent ouverts. Les chemins C/FFM encore consommés coexistent dans la
 même bibliothèque ; cette refonte ne constitue pas encore un SDK JNI complet.
 La cible est une API de builders C++ haut niveau : l'hôte décrit corps,
