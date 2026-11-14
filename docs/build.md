@@ -18412,3 +18412,60 @@ Windows. Répertoire temporaire d'audit supprimé.
 
 Cette qualification ne bascule pas les fabriques publiques ni les consumers
 restants de catalogue/profil/DSL. Le retrait C/FFM et P46 restent requis ; **17/22**.
+
+<a id="jni-catalogue-projections"></a>
+## Lectures et captures catalogue bornées — P46
+
+Correctif 357a26747, 14 novembre 2026.
+[Contrat, empreintes et limites](architecture.md#jni-catalogue-projections).
+**28/28 exécutions JVM ciblées** passent, 14 par OS, Windows/Linux JDK25 avec
+--enable-native-access=ALL-UNNAMED et -Xcheck:jni. Ce compte ne comprend ni
+génération, ni compilation, ni replays :
+
+| Contrat | Catégories / exécutions par OS |
+| --- | --- |
+| JniCatalogueContract | composition, contracts, ownership, resources, consumers : 5 |
+| JniPublicModelContract | consumers : 1 |
+| JniSelectionContract | ownership, consumers : 2 |
+| JniModelOwnersContract | creation, resources, diagnostics : 3 |
+| JniChangesContract | generation : 1 |
+| JniCompatibilityContract + JniChangesContract old-client | 2 |
+
+Le catalogue vérifie zéro/exact/un octet court pour lecture indexée, find et
+capture, le cumul clé entrée + clé résultat + durées, Unicode supplémentaire/NUL,
+surrogate invalide, absence sans objet, plafonds key/durations/handle conservés,
+Info identique entre Build/model et lisible après close. Ses consumers préparent
+et échantillonnent physiquement après fermeture catalogue/modèle ; le changement
+du monde reste détecté. Les tests de scopes/confinement et de sélection native
+gardent les vrais owners/callbacks. Les anciennes fixtures wire=0 du champ
+jusqu'ici ignoré ont reçu une borne explicite ; les refus zéro sont dédiés.
+
+Garde **JNI4/C25** : nouveau chargeur + fixture native JNI3 refuse deux fois avant
+l'appel ABI C (qui lèverait AssertionError). Ancien chargeur JNI3 + vrai rgn_java
+JNI4 refuse aussi avant les owners. Ce dernier compile seulement NativeLibrary
+modifié en révision 3 dans un petit TemporaryDirectory sous generated, vérifié
+dans son parent et supprimé à la fin. Aucun ancien SDK/kernel/transport copié.
+
+Commandes et périmètre : javac incrémental explicite de NativeCatalogue,
+NativeLibrary, CatalogueControls et des trois fixtures modifiées, -h sur les
+deux déclarants natifs seulement, vers classes/java/main et bindingContract
+Windows/Linux existants. CMake --build native/<OS> --target rgn_java
+rgn_java_abi_mismatch --parallel 2. Invocations JVM avec les catégories du tableau,
+bibliothèque absolue native/<OS>/rgn_java.dll ou librgn_java.so, et classes
+main + bindingContract correspondantes. Aucun build SDK ni campagne kernel/Studio.
+
+Le producteur partagé test_controls_generation.py --wsl
+--clang-java-home /usr/lib/jvm/java-25-openjdk-amd64 passe sur les quatre records :
+champ scalaire ajouté suit record/constructeur/codec, owner inconnu refusé,
+publication stable, retrait possédé, fichier étranger préservé et stale refusé.
+verifyGeneratedControls passe via Gradle offline Windows/Linux ; CMake vérifie
+aussi ses entrées. Les trois précédents records/codecs sont inchangés.
+
+Formatter C++ 22.1.8 write/check : 713 fichiers possédés, 3 formatés puis zéro
+restant. Nommage sur la base Linux réutilisée, filtrée aux deux TU model.cpp et
+catalogue.cpp : 4/4 fichiers C++ modifiés parsés, zéro non parsé, zéro diagnostic ;
+26 fichiers couverts, 687 hors scope. Cela ne qualifie pas ces 687 fichiers ni
+d'autres branches plateforme. Les cinq fichiers Java modifiés passent format,
+tokens/imports/idempotence. Aucun profil, rapport brut ou snapshot SDK créé.
+P46 reste ouvert, global **17/22** ; le raccord façade catalogue/sélection et ses
+consommateurs reste la suite.

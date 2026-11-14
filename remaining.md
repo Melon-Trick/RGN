@@ -75,6 +75,9 @@ physiques ; ses fabriques restent à basculer avec les contextes publics.
 Les [modèles sampled/Hosted sur JNI](docs/build.md#jni-public-model-adapter)
 passent 52/52 exécutions ciblées Windows/Linux avec leurs captures directes ;
 catalogues/profils, fabriques et retrait de leur ancienne chaîne restent ouverts.
+Les [lectures/captures catalogue bornées](docs/build.md#jni-catalogue-projections)
+passent 28/28 exécutions ciblées Windows/Linux, avec garde courante JNI4/C25.
+Le raccord des façades catalogue/sélection et de leurs consommateurs reste ouvert.
 La parité complète et le retrait
 FFM/C restent requis ; aucun point global clos par cette étude.
 

@@ -11362,3 +11362,60 @@ et les profils doivent maintenant raccorder leurs façades à ces modèles, puis
 les demandes/plans/sessions et le DSL. Les quotas de projection des lectures et
 captures de catalogue restent à raccorder effectivement, pas à remplacer par un
 zéro. P46, le retrait C/FFM et le compteur global restent ouverts.
+
+<a id="jni-catalogue-projections"></a>
+## Plafonds des lectures et captures catalogue JNI — P46
+
+Contexte U04/U07/U14/U25, correctif 357a26747 : InspectionLimits et
+CaptureLimits possédaient maximumWireBytes, mais NativeCatalogue ne le transmettait
+pas. Cela devait être corrigé avant le raccord public. Le producteur controls
+existant dérive maintenant aussi CatalogueControls depuis le seul record C++ ;
+aucune nouvelle liste de champs Java ni générateur par catalogue.
+
+Le contrat JNI utilise une empreinte logique des arguments/résultats natifs,
+distincte du layout C25, du heap JVM, des contrôles d'allocateur et du RSS :
+
+| Opération | Empreinte admise |
+| --- | --- |
+| entry | readBytes + clé UTF-8 résultat + D × durationBytes |
+| find | entry + clé UTF-8 de recherche |
+| model | modelBytes + clé UTF-8 de recherche |
+
+readBytes est sizeof(MovementCatalogueInput) + sizeof(MovementCatalogueStatus)
++ sizeof(size_t). modelBytes est sizeof(ModelFacts) + sizeof(ModelPeer)
++ sizeof(string_view). Les deux sont propres à la plateforme compilée ;
+durationBytes est sizeof(double). peerBytes publie sizeof(catalogue::Peer).
+Ce sont des formes logiques fixes, y compris la variante de description, pas des
+comptages d'objets Java ni une promesse de zéro allocation.
+
+Un seul maximumWireBytes couvre toute l'opération. Zéro refuse ; l'entrée UTF-8
+est bornée par le reste avant allocation PMR, puis la sortie par soustractions
+et division avant toute liste/entrée Java. Les métriques comptent les phases
+admises, y compris le cadre fixe, même si une phase ultérieure refuse ; aucun
+résultat partiel ni owner n'est publié lors du refus. Le conteneur de diagnostic
+Java lui-même reste disponible sous plafond nul. maximumKeyBytes,
+maximumDurations et maximumHandleBytes continuent de s'appliquer séparément.
+Une capture conserve uniquement le vrai modèle partagé et la même Info copiée
+dans Build et son owner ; elle n'emporte ni catalogue ni durées empruntées.
+
+La conversion canonique UTF-8 reste native/JNI, y compris scalaire supplémentaire,
+NUL et refus d'un surrogate isolé. Recherche : O(K log C), scratch O(K), nouveau
+peer O(1), pour K octets et C entrées. Copie : O(K+D), contrôle arithmétique O(1).
+JVM, allocations préexistantes et contrôles de partage sont exclus. Le correctif
+ne promet aucun gain CPU mesuré.
+
+La signature JNI change : garde **JNI4/C25**, classes et bibliothèque bâties
+ensemble. Le chargeur refuse JNI3 avant l'entrée ABI C. Alternatives écartées :
+zéro illimité, deux plafonds indépendants entrée/sortie, constantes de layout
+Java, encodeur concurrent, reconstruction des modèles. Limites : les fabriques
+publiques, build/inspect/share, profils/contextes/DSL et retrait C/FFM restent
+dans P46 ; les valeurs wireBytes historiques des autres opérations ne sont pas
+requalifiées par ce lot. [Qualification ciblée](build.md#jni-catalogue-projections).
+
+Sources primaires indépendantes relues :
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+pour références, threads et publication ;
+[ISO C++ PMR](https://eel.is/c++draft/mem.res) pour les allocations sous ressource ;
+[Clang AST](https://clang.llvm.org/docs/IntroductionToTheClangAST.html) pour la
+dérivation des champs depuis C++. Ces sources motivent les frontières ; les
+tests du produit, et non les sources seules, éprouvent l'implémentation.

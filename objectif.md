@@ -166,9 +166,11 @@ Le [raccord sampled/Hosted et les captures JNI](docs/architecture.md#jni-public-
 sont qualifiés. Réutiliser BoundModel, le résolveur typé et le producteur controls
 unique, sans recopier modèles ou callbacks. Raccorder maintenant les façades
 MovementCatalogue/Selection puis leurs profils : budgets publics et données
-copiées doivent conserver une borne réelle. NativeCatalogue ne transmet pas
-encore maximumWireBytes de ses InspectionLimits/CaptureLimits ; corriger cette
-frontière avant la bascule, sans fake métrique ou plafond nul illimité. Les
+copiées doivent conserver une borne réelle. Les [lectures/captures catalogue](docs/architecture.md#jni-catalogue-projections)
+appliquent maintenant les plafonds transmis, avec contrôles générés et garde JNI4.
+Réutiliser ces contrôles et la conversion canonique, sans métrique inventée ni
+plafond nul illimité. Raccorder les bornes publiques build/inspect/share avec leurs
+vrais owners et rapports, puis la sélection de setup. Les
 sélections publiques ont un contrat de setup distinct des quotas de résolution
 de profil : préserver cette séparation et les configurations explicites.
 Les demandes/plans/sessions et le DSL restent dans la même fermeture de P46.
