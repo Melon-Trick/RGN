@@ -1,3 +1,15 @@
+<!-- Scope courant T172 P46 : engagements et preuves d'arrêt publics JNI -->
+JniPublicExecutionSnapshotsContract composition/contracts/ownership/resources/consumers :
+captures publiques plan/session/steering, bounds natifs après fermeture du parent,
+facts après close, capacités non forgeables, thread/réentrance/causes et scopes,
+contrôles exact/un court, travail/scratch explicitement bornés, puis commitment
+coordonnée et nouvelle recherche après arrêt via les vrais owners existants.
+Régressions directes JniExecutionContract ownership/resources, JniStopRecoveryContract
+composition/ownership et JniCoordinatedContract consumers ; deux OS JDK25/-Xcheck:jni.
+Java seulement : six sources produit nouvelles/modifiées et fixture ciblée,
+bibliothèques/classes JNI12/C25 existantes, aucun javac -h/build natif/générateur,
+SDK, kernel, Studio ou Paper. Format Java/tokens/imports/idempotence ; pas d'archive.
+
 <!-- Scope courant T172 P46 : proposition avec évitement sous owner JNI existant -->
 JniAvoidingExecutionContract composition/contracts/ownership/resources/consumers :
 plan statique et session avec vrai suivi orienté/ORCA, Independent/Coordinated réels ;

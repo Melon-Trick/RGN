@@ -40,6 +40,11 @@ public abstract class NativeOwner implements AutoCloseable {
             throw new IllegalStateException("Native owner is closed or engaged");
         return handle;
     }
+    /** Successful check: O(1) time, no allocation or additional retained state/handle exposure.
+     * This grants no loan: native consumers still capture/recheck through readPeer/Call.
+     * Rejection allocates an exception/stack trace (depth-dependent); native work,
+     * global reentrance checks and VM costs are separate. */
+    public final void checkOpen() { peerValue(); }
     protected final void leave() {
         requireOwner();
         if (!engaged)

@@ -4,6 +4,8 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.List;
 import rgn.internal.jni.movement.NativeEngagement;
+import rgn.internal.jni.movement.BoundEngagement;
+import rgn.movement.MovementEngagement;
 import rgn.support.Revision;
 import rgn.geometry.Vec3;
 
@@ -27,6 +29,13 @@ public final class NativeAvoidance {
     public record Commitment(long neighborIndex, NativeEngagement engagement, double trackingError,
                              Optional<NativeContingencies.Branch> branch,
                              Optional<NativeContingencies.Window> window) {
+        public static Commitment observed(long neighborIndex, MovementEngagement engagement,
+                                          double trackingError,
+                                          Optional<NativeContingencies.Branch> branch,
+                                          Optional<NativeContingencies.Window> window) {
+            return new Commitment(neighborIndex, BoundEngagement.nativeSnapshot(engagement),
+                                  trackingError, branch, window);
+        }
         public Commitment {
             Objects.requireNonNull(engagement);
             Objects.requireNonNull(branch);

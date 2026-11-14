@@ -7,6 +7,8 @@ import rgn.internal.jni.navigation.plan.NativePlan;
 import rgn.internal.jni.navigation.session.NativeSession;
 import rgn.internal.jni.navigation.profile.NativeProfile;
 import rgn.internal.jni.navigation.execution.NativeStop;
+import rgn.internal.jni.navigation.execution.BoundStop;
+import rgn.navigation.execution.NavigationStop;
 import rgn.internal.jni.support.NativeOwner;
 import rgn.movement.MovementWorld;
 import rgn.movement.MovementModel;
@@ -55,6 +57,11 @@ public final class NativeAgentRequest extends NativeOwner {
         }
     }
     public NativeAgentRequest from(State state) { return endpoint(state, Optional.empty(), false); }
+    /** Use the same sealed public proof; no native owner is created for this adaptation. */
+    public NativeAgentRequest afterStop(NavigationStop proof, Observation observed,
+                                        Optional<StopConnector> connector) {
+        return afterStop(Optional.of(BoundStop.nativeProof(proof)), observed, connector);
+    }
     /** Captures native proof/model immediately. Missing proof and physical constraints
      * are diagnosed by the existing C++ terminal, never replaced with an inferred stop. */
     public NativeAgentRequest afterStop(Optional<NativeStop> proof, Observation observed,

@@ -6,9 +6,11 @@ import java.util.Optional;
 import java.util.OptionalLong;
 import rgn.internal.jni.motion.avoidance.NativeAvoidance;
 import rgn.internal.jni.movement.NativeEngagement;
+import rgn.internal.jni.movement.BoundEngagement;
 import rgn.internal.jni.navigation.NavigationValues.Problem;
 import rgn.movement.MovementModel.Candidate;
 import rgn.movement.MovementModel.Sample;
+import rgn.movement.MovementEngagement;
 import rgn.movement.MovementRefusal;
 import rgn.movement.MovementStatus;
 import rgn.movement.Observation;
@@ -19,6 +21,7 @@ import rgn.navigation.execution.MovementExecution.Event;
 import rgn.navigation.execution.MovementExecution.Issue;
 import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.navigation.execution.NavigationRecovery;
+import rgn.navigation.execution.NavigationStop;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -49,6 +52,12 @@ public final class NativeExecution {
         Samples samplePending(long sequence, Revision source, SamplingLimits limits);
         NativeEngagement.Build engagement(long maximumHandleBytes);
         NativeStop.Build stopped(long maximumHandleBytes);
+        default Optional<MovementEngagement> engagement(MovementEngagement.Limits limits) {
+            return BoundEngagement.capture(this, limits);
+        }
+        default Optional<NavigationStop> stopped(NavigationStop.Limits limits) {
+            return BoundStop.capture(this, limits);
+        }
         @Override void close();
     }
     public enum AdmissionDisposition { READY, NOT_READY, AUTHORITY_UNRESOLVED, REFUSED }
