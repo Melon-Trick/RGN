@@ -9,6 +9,7 @@ import rgn.internal.jni.motion.steering.NativeRegistry.Detail;
 import rgn.internal.jni.navigation.execution.NativeExecution;
 import rgn.motion.steering.Steering;
 import rgn.motion.steering.SteeringRecipe.Axes;
+import rgn.motion.following.PathFollowing;
 import rgn.movement.MovementStatus;
 import rgn.movement.Observation;
 import rgn.navigation.configuration.NavigationSections.SteeringSettings;
@@ -18,9 +19,22 @@ import rgn.support.Revision;
 /** Data for the existing native following policy and execution authority. */
 public final class NativeFollowing {
     private NativeFollowing() {}
-    public record
-        Input(Revision sequence, Revision permissions, Revision policy, List<Long> modelPhases,
-              List<Long> fixedJunctions, Optional<Source> source) {
+    public record Input(Revision sequence, Revision permissions, Revision policy,
+                        List<Long> modelPhases, List<Long> fixedJunctions, Optional<Source> source,
+                        Optional<PathFollowing.Guide> guide,
+                        Optional<PathFollowing.ProgramSource> programSource) {
+        public Input(Revision sequence, Revision permissions, Revision policy,
+                     List<Long> modelPhases, List<Long> fixedJunctions, Optional<Source> source) {
+            this(sequence, permissions, policy, modelPhases, fixedJunctions, source,
+                 Optional.empty(), Optional.empty());
+        }
+        /** Real public guide/episode and callback source; no path or branch selection in Java. */
+        public Input(PathFollowing.Permissions permissions, Revision policy,
+                     Optional<PathFollowing.ProgramSource> source) {
+            this(permissions.guide().revision(), permissions.revision(), policy,
+                 permissions.modelPhases(), permissions.fixedJunctions(), Optional.empty(),
+                 Optional.of(permissions.guide()), source);
+        }
         public Input {
             Objects.requireNonNull(sequence);
             Objects.requireNonNull(permissions);
@@ -28,6 +42,10 @@ public final class NativeFollowing {
             modelPhases = List.copyOf(modelPhases);
             fixedJunctions = List.copyOf(fixedJunctions);
             Objects.requireNonNull(source);
+            Objects.requireNonNull(guide);
+            Objects.requireNonNull(programSource);
+            if (source.isPresent() && programSource.isPresent())
+                throw new IllegalArgumentException("Choose one following observation source");
         }
     }
     /** Work funds preparation AND the admitted execution. Input bytes bound temporary permissions;

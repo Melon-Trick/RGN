@@ -12,6 +12,7 @@ import rgn.internal.jni.motion.smoothing.NativeSmoothingRegistry;
 import rgn.internal.jni.motion.smoothing.BoundSmoothingRegistry;
 import rgn.motion.smoothing.SmoothingRegistry;
 import rgn.motion.smoothing.SmoothingPass;
+import rgn.motion.following.PathFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.internal.jni.navigation.NavigationValues.Problem;
 import rgn.internal.jni.support.NativeOwner;
@@ -197,6 +198,24 @@ public final class NativePlan extends NativeOwner implements NativeExecution.Own
                                          NativeFollowing.Input input,
                                          NativeFollowing.PreparationLimits limits) {
         Objects.requireNonNull(registry);
+        return followWith(registry, execution, input, limits);
+    }
+    /** Integrated strategies are retained by the actual policy, without a Java registry owner. */
+    public NativeFollowing.Result follow(Revision execution, NativeFollowing.Input input,
+                                         NativeFollowing.PreparationLimits limits) {
+        return followWith(null, execution, input, limits);
+    }
+    public Optional<PathFollowing.Guide> followingGuide() {
+        long handle = enter();
+        try {
+            return followingGuideValue(handle);
+        } finally {
+            leave();
+        }
+    }
+    private NativeFollowing.Result followWith(NativeRegistry registry, Revision execution,
+                                              NativeFollowing.Input input,
+                                              NativeFollowing.PreparationLimits limits) {
         Objects.requireNonNull(execution);
         Objects.requireNonNull(input);
         Objects.requireNonNull(limits);
@@ -232,5 +251,6 @@ public final class NativePlan extends NativeOwner implements NativeExecution.Own
     private static native NativeFollowing.Result
     followValue(long handle, NativeRegistry registry, Revision execution,
                 NativeFollowing.Input input, NativeFollowing.PreparationLimits limits);
+    private static native Optional<PathFollowing.Guide> followingGuideValue(long handle);
     private static native void destroyValue(long handle);
 }

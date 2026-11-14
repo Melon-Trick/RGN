@@ -1,7 +1,24 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "values.h"
 #include "../../movement/values.h"
+#include <bit>
 namespace rgn_java::jni::navigation::following {
+jobject guide(JNIEnv& env,
+              const rgn::NavigationConfiguration& configuration,
+              const rgn::MovementSequence* sequence,
+              std::uint64_t episode) {
+    if (!configuration.values().following || !sequence)
+        return optional(env, nullptr);
+    // O(1) actual metadata; no path inspection, phase/model copy or new grant.
+    // Java/VM construction is excluded from native work/payload counters.
+    return optional(env,
+                    construct(env,
+                              "rgn/motion/following/PathFollowing$Guide",
+                              "(Lrgn/support/Revision;JJ)V",
+                              movement::revision(env, sequence->revision()),
+                              static_cast<jlong>(sequence->phases().size()),
+                              std::bit_cast<jlong>(episode)));
+}
 jobject report(JNIEnv& env,
                const execution::View& owner,
                const rgn::NavigationAdmission& result,

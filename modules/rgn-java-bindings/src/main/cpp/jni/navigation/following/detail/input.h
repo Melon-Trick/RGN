@@ -28,5 +28,6 @@ Input readInput(JNIEnv&,
                 Record& limits,
                 rgn::WorkBudget&,
                 std::pmr::memory_resource& conversion,
-                std::pmr::memory_resource& retained);
+                std::pmr::memory_resource& retained,
+                std::uint64_t episode = 0);
 }

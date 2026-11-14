@@ -1,3 +1,18 @@
+<!-- Scope qualifié T172 P46 : guide, registre intégré et source publique de suivi -->
+JniFollowingContract cinq catégories composition/contracts/ownership/resources/consumers,
+guides natifs avant/après admission, épisodes/revisions exacts, registre intégré
+retenu sous PMR, source PathFollowing.ProgramSource réelle et acquisition paresseuse.
+Scopes/thread/réentrance, causes, caps exacts/réduits et refus ignorés latched ;
+vraie exécution/réparation après fermeture des entrées. Régressions directes du
+RecipeView partagé : JniChoiceCompositionContract composition/ownership/resources ;
+JniSteeringAttemptContract composition/ownership ; JniStaticExecutionContract
+composition/ownership/resources. Total attendu : 26 cellules ciblées Windows/Linux.
+Deux OS JDK25/-Xcheck:jni, JNI19/18 gardes deux sens et jar/Gradle par OS.
+Mêmes arbres/objets/classes, cibles rgn_java/mismatch, javac -h seulement déclarations
+changées ; formatter/naming ciblés. Aucun SDK/archive/campagne kernel/Studio/Paper.
+Résultat : 26/26 cellules ciblées, quatre gardes JNI19/18 et deux compositions
+Gradle/jar passent ; zéro avertissement JNI. [Preuves et limites](../../docs/build.md#jni-public-following-inputs).
+
 <!-- Scope qualifié T172 P46 : formes intégrées/hôte et rapports publics de smoothing -->
 JniSmoothingContract cinq catégories : mêmes plans/sessions physiques, trois formes
 intégrée/hôte/registre, clé HOST commune, rapport public réel, absence de registre

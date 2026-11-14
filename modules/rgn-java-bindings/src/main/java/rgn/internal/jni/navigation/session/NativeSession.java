@@ -11,6 +11,7 @@ import rgn.internal.jni.motion.smoothing.NativeSmoothingRegistry;
 import rgn.internal.jni.motion.smoothing.BoundSmoothingRegistry;
 import rgn.motion.smoothing.SmoothingRegistry;
 import rgn.motion.smoothing.SmoothingPass;
+import rgn.motion.following.PathFollowing;
 import rgn.internal.jni.motion.steering.NativeRegistry;
 import rgn.internal.jni.navigation.following.NativeFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
@@ -210,6 +211,23 @@ public final class NativeSession extends NativeOwner implements NativeExecution.
                                          NativeFollowing.Input input,
                                          NativeFollowing.Limits limits) {
         Objects.requireNonNull(registry);
+        return followWith(registry, execution, input, limits);
+    }
+    public NativeFollowing.Result follow(Revision execution, NativeFollowing.Input input,
+                                         NativeFollowing.Limits limits) {
+        return followWith(null, execution, input, limits);
+    }
+    public Optional<PathFollowing.Guide> followingGuide() {
+        long handle = enter();
+        try {
+            return followingGuideValue(handle);
+        } finally {
+            leave();
+        }
+    }
+    private NativeFollowing.Result followWith(NativeRegistry registry, Revision execution,
+                                              NativeFollowing.Input input,
+                                              NativeFollowing.Limits limits) {
         Objects.requireNonNull(execution);
         Objects.requireNonNull(input);
         Objects.requireNonNull(limits);
@@ -276,5 +294,6 @@ public final class NativeSession extends NativeOwner implements NativeExecution.
                                                              Revision execution,
                                                              NativeFollowing.Input input,
                                                              NativeFollowing.Limits limits);
+    private static native Optional<PathFollowing.Guide> followingGuideValue(long handle);
     private static native void destroyValue(long handle);
 }

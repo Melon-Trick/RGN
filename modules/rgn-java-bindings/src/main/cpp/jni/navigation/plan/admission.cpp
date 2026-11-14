@@ -12,6 +12,13 @@ namespace execution = rgn_java::jni::navigation::execution;
 namespace following = rgn_java::jni::navigation::following;
 namespace movement = rgn_java::jni::movement;
 namespace steering = rgn_java::jni::steering;
+JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_plan_NativePlan_followingGuideValue(
+    JNIEnv* env, jclass, jlong handle) {
+    return invoke<jobject>(*env, [&] {
+        const auto& owner = navigation::planPeer(handle);
+        return following::guide(*env, owner.value->configuration(), owner.value->prepared(), 0);
+    });
+}
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_plan_NativePlan_admitValue(
     JNIEnv* env, jclass, jlong handle, jobject revision) {
     return invoke<jobject>(*env, [&] {
@@ -53,9 +60,11 @@ Java_rgn_internal_jni_navigation_plan_NativePlan_followValue(JNIEnv* env,
     return invoke<jobject>(*env, [&] {
         auto& owner = navigation::planPeer(handle);
         owner.begin();
-        auto state = readPeer<steering::RegistryPeer>(
-                         *env, registry, "rgn/internal/jni/motion/steering/NativeRegistry")
-                         .state;
+        auto state = registry
+                         ? readPeer<steering::RegistryPeer>(
+                               *env, registry, "rgn/internal/jni/motion/steering/NativeRegistry")
+                               .state
+                         : nullptr;
         Record bounded(*env, limits), values(*env, input);
         rgn::WorkBudget preparation(navigation::size(bounded.wide("work")));
         rgn::QuotaResource memory(navigation::size(bounded.wide("maximumInputBytes")),

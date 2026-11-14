@@ -2,6 +2,7 @@
 #include "program_source.h"
 #include "../../motion/steering/choice.h"
 #include "../../motion/steering/values.h"
+#include "../../motion/steering/detail/recipe_view.h"
 #include "../../movement/context.h"
 #include "../../movement/values.h"
 #include "../../geometry/values.h"
@@ -16,17 +17,22 @@ ProgramSource::ProgramSource(JNIEnv& env,
                              jobject source,
                              const rgn::SteeringSettings& settings,
                              std::size_t bytes,
-                             std::size_t keys)
+                             std::size_t keys,
+                             bool publicSource)
     : dispatch_(env, source, "rgn/internal/jni/navigation/following/NativeFollowingCallbacks", 192),
-      settings_(settings), maximumBytes_(bytes), maximumKeys_(keys) {
+      settings_(settings), maximumBytes_(bytes), maximumKeys_(keys), publicSource_(publicSource) {
     frame_ = dispatch_.method(
         env,
-        "frame",
-        "(Lrgn/internal/jni/navigation/following/NativeFollowing$Source;)Lrgn/support/Revision;");
+        publicSource ? "publicFrame" : "frame",
+        publicSource
+            ? "(Lrgn/motion/following/PathFollowing$ProgramSource;)Lrgn/support/Revision;"
+            : "(Lrgn/internal/jni/navigation/following/NativeFollowing$Source;)Lrgn/support/Revision;");
     acquire_ = dispatch_.method(
         env,
-        "acquire",
-        "(Lrgn/internal/jni/navigation/following/NativeFollowing$Source;Lrgn/internal/jni/navigation/following/NativeFollowing$Query;J)Lrgn/internal/jni/navigation/following/NativeFollowing$Response;");
+        publicSource ? "publicAcquire" : "acquire",
+        publicSource
+            ? "(Lrgn/motion/following/PathFollowing$ProgramSource;Lrgn/internal/jni/navigation/following/NativeFollowing$Query;J)Lrgn/motion/following/PathFollowing$ProgramObservation;"
+            : "(Lrgn/internal/jni/navigation/following/NativeFollowing$Source;Lrgn/internal/jni/navigation/following/NativeFollowing$Query;J)Lrgn/internal/jni/navigation/following/NativeFollowing$Response;");
 }
 rgn::SourceRevision ProgramSource::frame() const noexcept {
     return dispatch_.call(rgn::SourceRevision{}, [&](JNIEnv& env, jclass type, jobject source) {
@@ -40,31 +46,45 @@ rgn::PathSteeringRecipeObservation ProgramSource::acquire(const rgn::PathSteerin
     const auto failure = [](Kind kind) {
         return rgn::PathSteeringRecipeObservation{{kind, {}, 0}, {}, {}, 0, {}};
     };
-    // Only six axis keys of the selected recipe are inspected: O(K) UTF-8
-    // conversion/work, O(K) returned key storage, O(1) observation records.
-    // The fixed snapshot + key payload is preflighted before Java allocation;
-    // returned PMR storage uses the remaining cap and the SAME work/upstream.
-    // VM/host payloads, allocator metadata and native bind computation excluded.
+    // Advanced native sources receive the selected six keys eagerly, as before.
+    // Public sources borrow the existing RecipeView: O(1) query metadata and
+    // O(K) charged key copy only on recipe(), cached once in that Java scope.
+    // Fixed metadata is preflighted before Java allocation. The same work/PMR
+    // and remaining payload cap apply; VM/host/allocator costs are excluded.
     const auto axes = recipe.axes();
     std::size_t bytes = sizeof(rgn::MovementObservation) + sizeof(rgn::SteeringEpoch)
                         + sizeof(rgn::Vec3) + sizeof(double) + 2 * sizeof(std::size_t)
-                        + sizeof(rgn::SteeringRecipeAxes) + sizeof(settings_)
                         + sizeof(steering::CompositionData);
+    if (publicSource_)
+        bytes += sizeof(rgn::MovementBody) + sizeof(rgn::SourceRevision) + sizeof(std::uint64_t)
+                 + sizeof(rgn::SteeringEpoch);
+    else
+        bytes += sizeof(rgn::SteeringRecipeAxes) + sizeof(settings_);
     if (bytes > maximumBytes_)
         return failure(Kind::memoryLimit);
-    for (const auto key :
-         {axes.radial, axes.tangential, axes.linear, axes.normal, axes.facing, axes.drive}) {
-        if (!key)
-            continue;
-        if (key->size() > maximumBytes_ - bytes)
-            return failure(Kind::memoryLimit);
-        bytes += key->size();
-    }
+    if (!publicSource_)
+        for (const auto key :
+             {axes.radial, axes.tangential, axes.linear, axes.normal, axes.facing, axes.drive}) {
+            if (!key)
+                continue;
+            if (key->size() > maximumBytes_ - bytes)
+                return failure(Kind::memoryLimit);
+            bytes += key->size();
+        }
     if (!context.work.consume(bytes))
         return failure(Kind::workLimit);
     rgn::QuotaResource memory(maximumBytes_ - bytes, context.memory);
     rgn::WorkContext bounded{context.work, memory};
     movement::ModelScope scope(bounded, nullptr, nullptr);
+    const auto* owner = Call::current();
+    if (!owner)
+        return failure(Kind::callbackFailure);
+    steering::Reader reader(owner->environment(), context.work, memory, maximumKeys_);
+    std::optional<steering::RecipeView> selected;
+    if (publicSource_) {
+        reader.limitPayloadBytes(maximumBytes_ - bytes);
+        selected.emplace(scope.query(), recipe, reader);
+    }
     auto result = dispatch_.call(
         failure(Kind::callbackFailure), [&](JNIEnv& env, jclass type, jobject source) {
             try {
@@ -78,14 +98,36 @@ rgn::PathSteeringRecipeObservation ProgramSource::acquire(const rgn::PathSteerin
                     query.duration,
                     static_cast<jlong>(query.phase),
                     static_cast<jlong>(query.branch),
-                    steering::recipeAxesValue(env, recipe),
-                    profile::steeringValue(env, settings_));
-                Record output(env,
-                              checked(env,
-                                      env.CallStaticObjectMethod(
-                                          type, acquire_, source, input, scope.query().token())));
-                auto binding = steering::readBinding(
-                    env, output, recipe, settings_, context.work, memory, maximumKeys_);
+                    publicSource_ ? nullptr : steering::recipeAxesValue(env, recipe),
+                    publicSource_ ? nullptr : profile::steeringValue(env, settings_));
+                const auto returned = env.CallStaticObjectMethod(
+                    type, acquire_, source, input, scope.query().token());
+                pending(env);
+                if (selected && selected->issue != Kind::ready)
+                    return failure(selected->issue);
+                Record output(env, checked(env, returned));
+                rgn::SteeringRecipeBinding binding;
+                if (publicSource_) {
+                    Record observation(
+                        env,
+                        output.object("value",
+                                      "Lrgn/motion/steering/SteeringProgram$Observation;"));
+                    const auto status = steering::callbackStatus(
+                        env,
+                        observation.object("status", "Lrgn/support/Status;"),
+                        observation.object("issue", "Lrgn/motion/steering/Steering$Issue;"));
+                    if (status != Kind::ready)
+                        return failure(status);
+                    steering::CompositionData data;
+                    reader.composition(
+                        observation.object("composition",
+                                           "Lrgn/motion/steering/Steering$ExtendedComposition;"),
+                        data);
+                    steering::requireCompatible(data, settings_);
+                    binding = recipe.bind(data.value, context.work);
+                } else
+                    binding = steering::readBinding(
+                        env, output, recipe, settings_, context.work, memory, maximumKeys_);
                 if (binding.status != Kind::ready)
                     return failure(binding.status);
                 return rgn::PathSteeringRecipeObservation{

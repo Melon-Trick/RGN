@@ -9,6 +9,7 @@ import java.util.OptionalDouble;
 import java.util.concurrent.atomic.AtomicReference;
 import rgn.geometry.Vec3;
 import rgn.internal.jni.motion.steering.NativeChoice;
+import rgn.internal.jni.motion.steering.NativeChoiceCallbacks;
 import rgn.internal.jni.motion.steering.NativeRegistry;
 import rgn.internal.jni.movement.NativeWorldBindings;
 import rgn.internal.jni.navigation.context.NativeAgentRequest;
@@ -17,6 +18,9 @@ import rgn.internal.jni.navigation.execution.NativeExecution;
 import rgn.internal.jni.navigation.following.NativeFollowing;
 import rgn.internal.jni.navigation.profile.NativeProfile;
 import rgn.internal.jni.navigation.session.NativeSession;
+import rgn.internal.jni.navigation.plan.NativePlan;
+import rgn.motion.following.PathFollowing;
+import rgn.motion.steering.SteeringProgram;
 import rgn.internal.runtime.NativeLibrary;
 import rgn.motion.following.OrientedFollowing.FacingTarget;
 import rgn.motion.steering.Steering;
@@ -300,9 +304,12 @@ public final class JniFollowingContract {
         final NativeAgentRequest request;
         final NativeSession session;
         final World world;
+        final MovementWorld live;
         final Revision guide;
+        NativePlan plan;
         Fixture(String strategy, boolean oriented, MovementWorld live,
                 Optional<NativeChoice> program) {
+            this.live = live;
             world = live instanceof World value ? value : null;
             profile = profile(strategy, oriented, program);
             request = context.agent(BODY, BYTES)
@@ -336,8 +343,53 @@ public final class JniFollowingContract {
         NativeFollowing.Result follow(NativeRegistry registry) {
             return follow(registry, Optional.empty(), LIMITS);
         }
+        NativeExecution.Owner owner(boolean repair) {
+            if (repair)
+                return session;
+            if (plan == null) {
+                // Static requests have one current world. The session's distinct
+                // planning snapshot is an incremental-only capability.
+                try (var staticRequest = context.agent(BODY, BYTES)
+                                             .request()
+                                             .orElseThrow()
+                                             .usingProfile(profile)
+                                             .in(live)
+                                             .from(JniMovementSourceContract.state(0))
+                                             .goal(JniMovementSourceContract.state(3))) {
+                    var built = staticRequest.open(new Revision(17, 1),
+                                                   new NativePlan.Limits(WORK, BYTES, BYTES));
+                    require(built.plan().isPresent(), "static follow opening " + built.report());
+                    plan = built.plan().orElseThrow();
+                }
+                var report = plan.report();
+                for (int slice = 0; report.status() == Status.PLANNING && slice < 32; slice++)
+                    report = plan.advance(1024);
+                require(report.status() == Status.READY, "real static follow plan " + report);
+            }
+            return plan;
+        }
+        PathFollowing.Guide publicGuide(boolean repair) {
+            owner(repair);
+            return (repair ? session.followingGuide() : plan.followingGuide()).orElseThrow();
+        }
+        NativeFollowing.Result publicFollow(boolean repair, PathFollowing.Guide current,
+                                            Optional<PathFollowing.ProgramSource> source,
+                                            NativeFollowing.Limits limits) {
+            owner(repair);
+            var permissions = new PathFollowing.Permissions(current, new Revision(700, 1),
+                                                            List.of(0L), List.of());
+            var input = new NativeFollowing.Input(permissions, new Revision(701, 1), source);
+            return repair
+                ? session.follow(EXECUTION, input, limits)
+                : plan.follow(EXECUTION, input,
+                              new NativeFollowing.PreparationLimits(limits.work(),
+                                                                    limits.maximumInputBytes(),
+                                                                    limits.maximumSourceBytes()));
+        }
         @Override
         public void close() {
+            if (plan != null)
+                plan.close();
             session.close();
             request.close();
             profile.close();
@@ -355,31 +407,134 @@ public final class JniFollowingContract {
         driver.acceptRetarget = true;
         return driver;
     }
-    private static void journey(Fixture fixture) {
+    private static void journey(Fixture fixture) { journey(fixture.session); }
+    private static void journey(NativeExecution.Owner owner) {
         var driver = driver();
-        JniExecutionContract.begin(fixture.session, driver);
-        var result = JniExecutionContract.finish(fixture.session, driver);
+        JniExecutionContract.begin(owner, driver);
+        var result = JniExecutionContract.finish(owner, driver);
         require(result.phase() == Phase.COMPLETED && driver.current.state().position().x() == 3 &&
                     driver.effects > 0,
                 "receipt-backed arrival");
     }
+    private static final class PublicSource implements PathFollowing.ProgramCallbacks {
+        int calls;
+        boolean inspect = true, overdraw, ignoreRecipeFailure, stale;
+        int snapshotFailures;
+        Runnable nested;
+        RuntimeException error;
+        SteeringProgram.Acquisition retained;
+        long snapshotWork;
+        @Override
+        public Revision frame() {
+            return FRAME;
+        }
+        @Override
+        public PathFollowing.ProgramObservation acquire(PathFollowing.ProgramQuery query,
+                                                        SteeringProgram.Acquisition input) {
+            calls++;
+            retained = input;
+            require(input.branch() == 0, "only the selected public branch");
+            if (nested != null)
+                nested.run();
+            if (error != null)
+                throw error;
+            if (inspect) {
+                long before = input.remainingWork();
+                try {
+                    var axes = input.recipe();
+                    snapshotWork = before - input.remainingWork();
+                    require(axes.linear().orElseThrow().equals("rgn.seek") &&
+                                input.recipe() == axes &&
+                                before - input.remainingWork() == snapshotWork && snapshotWork == 8,
+                            "selected axes copied once, with exact UTF-8 work");
+                } catch (NativeChoiceCallbacks.RecipeRefusal error) {
+                    snapshotFailures++;
+                    if (!ignoreRecipeFailure)
+                        throw error;
+                }
+            }
+            if (overdraw)
+                require(!input.consume(input.remainingWork() + 1), "overdraw refused");
+            var composition = new Steering.ExtendedComposition(
+                new Steering.Composition(new Steering.Target(query.guidePoint(), null), null, null,
+                                         null, null),
+                null, null, null, OptionalDouble.empty(), null, null, null, null, COMPOSITION);
+            return new PathFollowing.ProgramObservation(
+                SteeringProgram.Observation.ready(composition), query.observed().body(),
+                query.observed().source(), query.observed().version() + (stale ? 1 : 0),
+                query.epoch());
+        }
+    }
+    private record PublicProbe(MovementStatus status, int callbacks, int snapshotFailures) {}
+    private static PublicProbe probePublicSource(long bytes, boolean inspect, boolean ignore,
+                                                 boolean repair) {
+        try (var program = program();
+             var fixture =
+                 new Fixture("", false, new JniSessionContract.World(), Optional.of(program))) {
+            var owner = fixture.owner(repair);
+            var source = new PublicSource();
+            source.inspect = inspect;
+            source.ignoreRecipeFailure = ignore;
+            admitted(fixture.publicFollow(
+                repair, fixture.publicGuide(repair),
+                Optional.of(new PathFollowing.ProgramSource(source, bytes)), LIMITS));
+            var driver = driver();
+            var result = owner.propose(driver.current, .25);
+            var status = result.execution().orElseThrow().policy().orElseThrow().detail();
+            if (result.command().isPresent()) {
+                owner.acknowledge(
+                    JniExecutionContract.apply(owner, driver, result.command().orElseThrow()));
+                JniExecutionContract.stop(owner, driver);
+            }
+            require(result.failure().isEmpty(), "a quota refusal is not a callback exception");
+            return new PublicProbe(status, source.calls, source.snapshotFailures);
+        }
+    }
     private static NativeExecution.Result nextPolicyRefusal(Fixture fixture,
+                                                            ExecutionDriver driver) {
+        return nextPolicyRefusal(fixture.session, driver);
+    }
+    private static NativeExecution.Result nextPolicyRefusal(NativeExecution.Owner owner,
                                                             ExecutionDriver driver) {
         // A prepared phase stays valid until its next policy boundary. Move the
         // host with actual accepted commands; never manufacture a later receipt.
         for (int step = 0; step < 16; step++) {
-            var result = fixture.session.propose(driver.current, .25);
+            var result = owner.propose(driver.current, .25);
             if (result.failure().isPresent() || result.command().isEmpty() ||
                 result.command().orElseThrow().kind() == CommandKind.INTERRUPT)
                 return result;
-            var observed = JniExecutionContract.snapshot(
-                fixture.session.acknowledge(JniExecutionContract.apply(
-                    fixture.session, driver, result.command().orElseThrow())));
+            var observed = JniExecutionContract.snapshot(owner.acknowledge(
+                JniExecutionContract.apply(owner, driver, result.command().orElseThrow())));
             require(observed.phase() != Phase.COMPLETED, "expected refusal before arrival");
         }
         throw new AssertionError("Fixture did not reach a policy refusal");
     }
     private static void composition() {
+        for (boolean repair : List.of(false, true)) {
+            try (var fixture = new Fixture(false, new JniSessionContract.World())) {
+                var owner = fixture.owner(repair);
+                var guide = fixture.publicGuide(repair);
+                var sequence = repair ? fixture.session.sequence().orElseThrow()
+                                      : fixture.plan.sequence().orElseThrow();
+                require(guide.revision().equals(sequence.revision()) &&
+                            guide.phaseCount() == sequence.phases() &&
+                            (repair ? guide.episode() == fixture.session.report()
+                                                             .snapshot()
+                                                             .orElseThrow()
+                                                             .search()
+                                                             .episode()
+                                    : guide.episode() == 0),
+                        "authentic guide metadata");
+                admitted(fixture.publicFollow(repair, guide, Optional.empty(), LIMITS));
+                require((repair ? fixture.session.followingGuide() : fixture.plan.followingGuide())
+                            .isEmpty(),
+                        "guide absent after actual transfer");
+                fixture.request.close();
+                fixture.profile.close();
+                fixture.context.close();
+                journey(owner);
+            }
+        }
         try (var registry = registry();
              var fixture = new Fixture(false, new JniSessionContract.World())) {
             var result = fixture.follow(registry);
@@ -407,6 +562,44 @@ public final class JniFollowingContract {
         }
     }
     private static void contracts() {
+        for (boolean repair : List.of(false, true)) {
+            try (var program = program();
+                 var fixture =
+                     new Fixture("", false, new JniSessionContract.World(), Optional.of(program))) {
+                var owner = fixture.owner(repair);
+                var source = new PublicSource();
+                source.stale = true;
+                admitted(fixture.publicFollow(
+                    repair, fixture.publicGuide(repair),
+                    Optional.of(new PathFollowing.ProgramSource(source, BYTES)), LIMITS));
+                var result = owner.propose(driver().current, .25);
+                require(result.command().isEmpty() && result.failure().isEmpty() &&
+                            result.execution().orElseThrow().policy().orElseThrow().detail() ==
+                                MovementStatus.STALE,
+                        "public observation version must match the real body before any effect");
+            }
+        }
+        for (boolean repair : List.of(false, true)) {
+            try (var fixture = new Fixture(false, new JniSessionContract.World())) {
+                var guide = fixture.publicGuide(repair);
+                for (var stale :
+                     List.of(new PathFollowing.Guide(guide.revision(), guide.phaseCount(),
+                                                     guide.episode() + 1),
+                             new PathFollowing.Guide(guide.revision(), guide.phaseCount() + 1,
+                                                     guide.episode()),
+                             new PathFollowing.Guide(new Revision(guide.revision().identity(),
+                                                                  guide.revision().revision() + 1),
+                                                     guide.phaseCount(), guide.episode()))) {
+                    var result = fixture.publicFollow(repair, stale, Optional.empty(), LIMITS);
+                    require(!result.admission().committed() &&
+                                result.admission().status() == Status.STALE &&
+                                fixture.publicGuide(repair).equals(guide),
+                            "public guide revision/episode/count cannot be forged: " + result);
+                }
+                admitted(fixture.publicFollow(repair, guide, Optional.empty(), LIMITS));
+                journey(fixture.owner(repair));
+            }
+        }
         for (MovementWorld world : List.of(new JniSessionContract.World(), steeringOnly()))
             try (var registry = registry(); var fixture = new Fixture(true, world)) {
                 var result = fixture.follow(registry);
@@ -486,6 +679,56 @@ public final class JniFollowingContract {
         return world;
     }
     private static void ownership() {
+        for (boolean repair : List.of(false, true)) {
+            try (var program = program();
+                 var fixture =
+                     new Fixture("", false, new JniSessionContract.World(), Optional.of(program))) {
+                var owner = fixture.owner(repair);
+                var source = new PublicSource();
+                source.nested = () -> expect(IllegalStateException.class, owner::close);
+                admitted(fixture.publicFollow(
+                    repair, fixture.publicGuide(repair),
+                    Optional.of(new PathFollowing.ProgramSource(source, BYTES)), LIMITS));
+                program.close();
+                fixture.request.close();
+                fixture.profile.close();
+                fixture.context.close();
+                journey(owner);
+                expect(IllegalStateException.class, () -> source.retained.recipe());
+                var error = new AtomicReference<Throwable>();
+                var thread = Thread.ofVirtual().start(() -> {
+                    try {
+                        source.retained.branch();
+                    } catch (Throwable failure) {
+                        error.set(failure);
+                    }
+                });
+                try {
+                    thread.join();
+                } catch (InterruptedException failure) {
+                    throw new AssertionError(failure);
+                }
+                require(error.get() instanceof WrongThreadException,
+                        "acquisition thread preserved");
+            }
+            try (var program = program();
+                 var fixture =
+                     new Fixture("", false, new JniSessionContract.World(), Optional.of(program))) {
+                var owner = fixture.owner(repair);
+                var source = new PublicSource();
+                admitted(fixture.publicFollow(
+                    repair, fixture.publicGuide(repair),
+                    Optional.of(new PathFollowing.ProgramSource(source, BYTES)), LIMITS));
+                var driver = driver();
+                JniExecutionContract.begin(owner, driver);
+                var cause = new IllegalStateException("public following source failure");
+                source.error = cause;
+                var failed = nextPolicyRefusal(owner, driver);
+                require(failed.failure().orElseThrow() == cause, "original public source cause");
+                source.error = null;
+                JniExecutionContract.stop(owner, driver);
+            }
+        }
         var world = new World();
         try (var registry = registry(); var fixture = new Fixture(true, world)) {
             world.nested = () -> expect(IllegalStateException.class, fixture.session::close);
@@ -519,6 +762,55 @@ public final class JniFollowingContract {
         require(error.get() == null, "virtual-thread owner " + error.get());
     }
     private static void resources() {
+        for (boolean repair : List.of(false, true)) {
+            // Derive this ABI's actual fixed source boundary, without duplicating
+            // native layout sizes in Java. Fresh owners/grants are explicit tests.
+            long refusedBytes = 0, acceptedBytes = BYTES;
+            require(probePublicSource(acceptedBytes, false, false, repair).status() ==
+                        MovementStatus.READY,
+                    "public source upper bound");
+            while (refusedBytes + 1 < acceptedBytes) {
+                long middle = refusedBytes + (acceptedBytes - refusedBytes) / 2;
+                var probe = probePublicSource(middle, false, false, repair);
+                if (probe.status() == MovementStatus.READY)
+                    acceptedBytes = middle;
+                else {
+                    require(probe.status() == MovementStatus.MEMORY_LIMIT,
+                            "exact source cap refusal");
+                    refusedBytes = middle;
+                }
+            }
+            var exact = probePublicSource(acceptedBytes, false, false, repair);
+            var shortCap = probePublicSource(acceptedBytes - 1, false, false, repair);
+            var ignored = probePublicSource(acceptedBytes, true, true, repair);
+            require(exact.status() == MovementStatus.READY && exact.callbacks() == 1 &&
+                        shortCap.status() == MovementStatus.MEMORY_LIMIT &&
+                        shortCap.callbacks() == 0 &&
+                        ignored.status() == MovementStatus.MEMORY_LIMIT &&
+                        ignored.callbacks() == 1 && ignored.snapshotFailures() == 1,
+                    "recipe is lazy and caught inspection refusal remains latched: " + ignored);
+            for (boolean overdraw : List.of(false, true)) {
+                try (var program = program();
+                     var fixture = new Fixture("", false, new JniSessionContract.World(),
+                                               Optional.of(program))) {
+                    var owner = fixture.owner(repair);
+                    var source = new PublicSource();
+                    source.inspect = false;
+                    source.overdraw = overdraw;
+                    admitted(fixture.publicFollow(
+                        repair, fixture.publicGuide(repair),
+                        Optional.of(new PathFollowing.ProgramSource(source, overdraw ? BYTES : 0)),
+                        LIMITS));
+                    var result = owner.propose(driver().current, .25);
+                    require(result.command().isEmpty() && result.failure().isEmpty() &&
+                                result.execution().orElseThrow().policy().orElseThrow().detail() ==
+                                    (overdraw ? MovementStatus.WORK_LIMIT
+                                              : MovementStatus.MEMORY_LIMIT) &&
+                                source.calls == (overdraw ? 1 : 0),
+                            "public source cap/ignored overdraw before effect: " + result);
+                }
+            }
+        }
         for (var limits : List.of(new NativeFollowing.Limits(0, BYTES, BYTES, BYTES),
                                   new NativeFollowing.Limits(WORK, 0, BYTES, BYTES),
                                   new NativeFollowing.Limits(WORK, BYTES, 0, BYTES)))
@@ -601,6 +893,23 @@ public final class JniFollowingContract {
         }
     }
     private static void consumers() {
+        for (boolean repair : List.of(false, true)) {
+            for (boolean inspect : List.of(false, true)) {
+                try (var program = program();
+                     var fixture = new Fixture("", false, new JniSessionContract.World(),
+                                               Optional.of(program))) {
+                    var source = new PublicSource();
+                    source.inspect = inspect;
+                    admitted(fixture.publicFollow(
+                        repair, fixture.publicGuide(repair),
+                        Optional.of(new PathFollowing.ProgramSource(source, BYTES)), LIMITS));
+                    program.close();
+                    journey(fixture.owner(repair));
+                    require(source.calls > 0 && source.snapshotWork == (inspect ? 8 : 0),
+                            "real public source, with optional once-only recipe inspection");
+                }
+            }
+        }
         int[] calls = {0};
         try (var registry = registry();
              var fixture = new Fixture("host.follow", false, new JniSessionContract.World(),

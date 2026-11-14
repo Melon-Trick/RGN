@@ -11,6 +11,18 @@ namespace following = rgn_java::jni::navigation::following;
 namespace steering = rgn_java::jni::steering;
 namespace movement = rgn_java::jni::movement;
 JNIEXPORT jobject JNICALL
+Java_rgn_internal_jni_navigation_session_NativeSession_followingGuideValue(JNIEnv* env,
+                                                                           jclass,
+                                                                           jlong handle) {
+    return invoke<jobject>(*env, [&] {
+        const auto& owner = navigation::sessionPeer(handle);
+        return following::guide(*env,
+                                owner.value->configuration(),
+                                owner.value->prepared(),
+                                owner.value->report().search.episode);
+    });
+}
+JNIEXPORT jobject JNICALL
 Java_rgn_internal_jni_navigation_session_NativeSession_followValue(JNIEnv* env,
                                                                    jclass,
                                                                    jlong handle,
@@ -21,9 +33,11 @@ Java_rgn_internal_jni_navigation_session_NativeSession_followValue(JNIEnv* env,
     return invoke<jobject>(*env, [&] {
         auto& owner = navigation::sessionPeer(handle);
         owner.begin();
-        auto state = readPeer<steering::RegistryPeer>(
-                         *env, registry, "rgn/internal/jni/motion/steering/NativeRegistry")
-                         .state;
+        auto state = registry
+                         ? readPeer<steering::RegistryPeer>(
+                               *env, registry, "rgn/internal/jni/motion/steering/NativeRegistry")
+                               .state
+                         : nullptr;
         Record bounded(*env, limits), values(*env, input);
         rgn::QuotaResource memory(navigation::size(bounded.wide("maximumInputBytes")),
                                   *std::pmr::new_delete_resource());
@@ -47,7 +61,8 @@ Java_rgn_internal_jni_navigation_session_NativeSession_followValue(JNIEnv* env,
                                                   bounded,
                                                   *work,
                                                   memory,
-                                                  owner.memory);
+                                                  owner.memory,
+                                                  owner.value->report().search.episode);
                 result = owner.value->follow(
                     movement::readRevision(*env, execution), input.view(), *work);
             }

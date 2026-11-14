@@ -10,7 +10,9 @@ import rgn.support.Status;
 /** Callback-local policy only; native bind selects and snapshots the composition. */
 public final class NativeChoiceCallbacks extends NativeCallback {
     private NativeChoiceCallbacks() {}
-    private static final class RecipeRefusal extends IllegalStateException {}
+    public static final class RecipeRefusal extends IllegalStateException {
+        private RecipeRefusal() {}
+    }
     private static final class Acquisition implements SteeringProgram.Acquisition {
         private final NativeQueryContext context;
         private final long branch;
@@ -34,6 +36,11 @@ public final class NativeChoiceCallbacks extends NativeCallback {
         }
         public long remainingWork() { return remainingValue(context.token()); }
         public boolean consume(long credits) { return consumeValue(context.token(), credits); }
+    }
+    /** Same scoped native recipe role for a following observation callback. */
+    public static SteeringProgram.Acquisition acquisition(NativeQueryContext context, long branch) {
+        Objects.requireNonNull(context).token();
+        return new Acquisition(context, branch);
     }
     private static SteeringProgram.Observation acquire(SteeringProgram.ObservationSource source,
                                                        long branch, long token) {
