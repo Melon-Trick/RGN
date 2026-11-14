@@ -5,12 +5,18 @@
 
 namespace rgn_java::jni::navigation {
 struct PlanPeer {
-    PlanPeer(const RequestPeer& request, std::uint64_t maximumWork, std::size_t maximumBytes)
-        : input(request.value), world(request.current), work(maximumWork),
+    PlanPeer(std::shared_ptr<movement::World> current,
+             std::uint64_t maximumWork,
+             std::size_t maximumBytes)
+        : world(std::move(current)), work(maximumWork),
           memory(maximumBytes, *std::pmr::new_delete_resource()) {}
-    // Destruction: execution slot, then plan, then allocator/grant/inputs.
-    // The request pins the exact context/configuration and World snapshots.
-    rgn::AgentPlanRequest input;
+    // O(1) control setup, independent of graph/geometry size: open borrows its
+    // request only during creation. NavigationPlan owns its resolved config,
+    // source/models/geometry and query; keeping AgentPlanRequest here would also
+    // retain its unused context/registry roots. No graph traversal or copy.
+    // sizeof(PlanPeer) excludes the shared captures, allocator metadata and JVM.
+    // Destruction: execution slot, then plan, then allocator/grant/world. A
+    // transferred MovementExecution still borrows these three actual roots.
     std::shared_ptr<movement::World> world;
     rgn::WorkBudget work;
     rgn::QuotaResource memory;

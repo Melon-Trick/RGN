@@ -85,14 +85,15 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_context_NativeAgentRe
         Record bounded(*env, limits);
         if (navigation::size(bounded.wide("maximumHandleBytes")) < sizeof(navigation::PlanPeer))
             return navigation::result(*env, {rgn::NavigationIssue::memoryLimit});
+        const auto& request = navigation::requestPeer(handle);
         auto input =
-            std::make_unique<navigation::PlanPeer>(navigation::requestPeer(handle),
+            std::make_unique<navigation::PlanPeer>(request.current,
                                                    navigation::size(bounded.wide("work")),
                                                    navigation::size(bounded.wide("maximumBytes")));
         if (input->world)
             input->world->reset();
         auto opened =
-            input->input.open(movement::readRevision(*env, revision), input->work, input->memory);
+            request.value.open(movement::readRevision(*env, revision), input->work, input->memory);
         input->value = std::move(opened.plan);
         return navigation::result(*env, opened.problem, std::move(input));
     });

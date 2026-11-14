@@ -155,11 +155,21 @@ public final class JniStopRecoveryContract {
                 request.open(new Revision(17, 3), new NativePlan.Limits(WORK, BYTES, BYTES));
             require(opened.plan().isPresent(), "static stopped terminal " + opened);
             try (var plan = opened.plan().orElseThrow()) {
+                stopped.proof.close();
+                connector.close();
+                request.close();
+                stopped.fixture.close();
                 require(
                     plan.advance(1024).status() == Status.READY &&
                         plan.sequence().orElseThrow().phases() == 3 &&
                         plan.sequence().orElseThrow().initial().equals(stopped.observed.state()),
                     "same static physical preparation");
+                var admission = plan.admit(NEXT);
+                require(admission.committed() && admission.status() == Status.READY,
+                        "fresh static authority after original inputs retire");
+                JniExecutionContract.finish(plan, stopped.driver);
+                require(stopped.driver.current.state().position().equals(new Vec3(2, 0, 0)),
+                        "static connector and route reach the goal after original roots retire");
             }
         }
     }

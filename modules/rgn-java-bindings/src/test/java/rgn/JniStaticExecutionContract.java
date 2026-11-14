@@ -19,6 +19,7 @@ import rgn.internal.jni.navigation.following.NativeFollowing;
 import rgn.internal.jni.navigation.plan.NativePlan;
 import rgn.internal.jni.navigation.profile.NativeProfile;
 import rgn.internal.jni.navigation.search.NativeRegistries;
+import rgn.internal.jni.navigation.search.FactoryValues.Selection;
 import rgn.internal.runtime.NativeLibrary;
 import rgn.motion.steering.Steering;
 import rgn.motion.steering.SteeringRecipe;
@@ -37,6 +38,7 @@ import rgn.navigation.execution.MovementExecution.Event;
 import rgn.navigation.execution.MovementExecution.Issue;
 import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.navigation.profile.NavigationProfile.GroundSource;
+import rgn.navigation.search.SearchRegistry;
 import rgn.support.QueryContext;
 import rgn.support.Revision;
 import rgn.support.Status;
@@ -108,6 +110,9 @@ public final class JniStaticExecutionContract {
                 request.open(new Revision(17, 1), new NativePlan.Limits(work, BYTES, BYTES));
             require(opened.plan().isPresent(), "static owner " + opened.report());
             plan = opened.plan().orElseThrow();
+            request.close();
+            profile.close();
+            context.close();
             ready(plan);
             guide = plan.sequence().orElseThrow().revision();
         }
@@ -242,6 +247,42 @@ public final class JniStaticExecutionContract {
         }
     }
     private static void ownership() throws Exception {
+        try (var search = NativeRegistries
+                              .custom(new SearchRegistry.Limits(8, 4096, WORK, BYTES, BYTES, 8),
+                                      new SearchRegistry.DelegationLimits(16, 4, 128), BYTES)
+                              .registries()
+                              .orElseThrow()) {
+            var proxy = new JniSearchFactoriesContract.Proxy("rgn.astar");
+            require(search.add("host.captured", proxy).status() == Status.READY,
+                    "custom static algorithm registered");
+            try (var context = JniMovementSourceContract.context(
+                     new JniFollowingContract.Host(),
+                     new Selection(Optional.of(search), Optional.empty()));
+                 var profile = JniMovementSourceContract.profile("host.captured");
+                 var request = context.agent(BODY, BYTES).request().orElseThrow()) {
+                request.usingProfile(profile)
+                    .in(new JniSessionContract.World())
+                    .from(JniMovementSourceContract.state(0))
+                    .goal(JniMovementSourceContract.state(3));
+                try (
+                    var plan =
+                        request.open(new Revision(17, 1), new NativePlan.Limits(WORK, BYTES, BYTES))
+                            .plan()
+                            .orElseThrow()) {
+                    require(proxy.creates == 1 && proxy.advances == 0 && proxy.closes == 0,
+                            "actual query exists but has never advanced");
+                    request.close();
+                    profile.close();
+                    context.close();
+                    search.close();
+                    ready(plan);
+                    require(proxy.advances > 0, "retained native query invokes custom algorithm");
+                    admitted(plan.admit(EXECUTION));
+                    journey(plan, driver(), 3);
+                }
+                require(proxy.closes == 1, "query retires once after all original roots");
+            }
+        }
         var world = new JniFollowingContract.World();
         try (var registry = registry(); var fixture = new Fixture(true, true, world)) {
             admitted(fixture.follow(registry).admission());
@@ -283,6 +324,35 @@ public final class JniStaticExecutionContract {
         require(failure.get() == null, "virtual static owner " + failure.get());
     }
     private static void resources() {
+        long handleBytes;
+        try (var fixture = new Fixture(false, false, new JniSessionContract.World())) {
+            handleBytes = fixture.plan.report().handleBytes();
+        }
+        System.out.println("JNI static plan control bytes " + handleBytes);
+        try (var context = JniMovementSourceContract.context(new JniFollowingContract.Host());
+             var profile = JniMovementSourceContract.profile("rgn.astar");
+             var request = context.agent(BODY, BYTES).request().orElseThrow()) {
+            request.usingProfile(profile)
+                .in(new JniSessionContract.World())
+                .from(JniMovementSourceContract.state(0))
+                .goal(JniMovementSourceContract.state(3));
+            var refused = request.open(new Revision(17, 1),
+                                       new NativePlan.Limits(WORK, BYTES, handleBytes - 1));
+            require(refused.plan().isEmpty() && refused.report().status() == Status.MEMORY_LIMIT,
+                    "one byte short of the actual plan control refuses");
+            var opened =
+                request.open(new Revision(17, 1), new NativePlan.Limits(WORK, BYTES, handleBytes));
+            require(opened.report().handleBytes() == handleBytes && opened.plan().isPresent(),
+                    "exact actual plan control cap accepts");
+            try (var plan = opened.plan().orElseThrow()) {
+                request.close();
+                profile.close();
+                context.close();
+                ready(plan);
+                admitted(plan.admit(EXECUTION));
+                journey(plan, driver(), 3);
+            }
+        }
         try (var fixture = new Fixture(false, false, new JniSessionContract.World())) {
             admitted(fixture.plan.admit(EXECUTION));
             var driver = driver();
@@ -382,6 +452,9 @@ public final class JniStaticExecutionContract {
                      request.open(new Revision(17, 1), new NativePlan.Limits(WORK, BYTES, BYTES))
                          .plan()
                          .orElseThrow()) {
+                request.close();
+                profile.close();
+                context.close();
                 ready(plan);
                 admitted(plan.admit(EXECUTION));
                 journey(plan, new ExecutionDriver(BODY, WORLD, start), 2);
@@ -411,6 +484,11 @@ public final class JniStaticExecutionContract {
                      request.open(new Revision(17, 1), new NativePlan.Limits(WORK, BYTES, BYTES))
                          .plan()
                          .orElseThrow()) {
+                request.close();
+                context.close();
+                profile.close();
+                geometry.close();
+                registries.close();
                 ready(plan);
                 admitted(plan.admit(EXECUTION));
                 var driver = new ExecutionDriver(BODY, WORLD, start);
