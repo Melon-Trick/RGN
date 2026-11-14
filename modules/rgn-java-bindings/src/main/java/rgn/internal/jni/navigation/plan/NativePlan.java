@@ -9,6 +9,8 @@ import rgn.navigation.execution.MovementExecution.RegionalStop;
 import rgn.internal.jni.navigation.following.NativeFollowing;
 import rgn.internal.jni.motion.smoothing.NativeSmoothing;
 import rgn.internal.jni.motion.smoothing.NativeSmoothingRegistry;
+import rgn.internal.jni.motion.smoothing.BoundSmoothingRegistry;
+import rgn.motion.smoothing.SmoothingRegistry;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.internal.jni.navigation.NavigationValues.Problem;
 import rgn.internal.jni.support.NativeOwner;
@@ -113,6 +115,10 @@ public final class NativePlan extends NativeOwner implements NativeExecution.Own
         } finally {
             leave();
         }
+    }
+    /** Uses the public registry's actual owner; no second registry or callback copy. */
+    public NativeSmoothing.Report smooth(SmoothingRegistry registry, PlanSmoothing.Input input) {
+        return smooth(BoundSmoothingRegistry.nativeValue(registry), input);
     }
     /** Combined current/staged window payload, or this plan's untransferred window. */
     public long regionalResidentBytes() {

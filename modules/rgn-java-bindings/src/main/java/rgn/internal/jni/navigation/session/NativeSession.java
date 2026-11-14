@@ -8,6 +8,8 @@ import java.util.OptionalDouble;
 import java.util.OptionalLong;
 import rgn.internal.jni.motion.smoothing.NativeSmoothing;
 import rgn.internal.jni.motion.smoothing.NativeSmoothingRegistry;
+import rgn.internal.jni.motion.smoothing.BoundSmoothingRegistry;
+import rgn.motion.smoothing.SmoothingRegistry;
 import rgn.internal.jni.motion.steering.NativeRegistry;
 import rgn.internal.jni.navigation.following.NativeFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
@@ -227,6 +229,10 @@ public final class NativeSession extends NativeOwner implements NativeExecution.
         } finally {
             leave();
         }
+    }
+    /** The public registry borrows its sole native owner for this transaction. */
+    public NativeSmoothing.Report smooth(SmoothingRegistry registry, PlanSmoothing.Input input) {
+        return smooth(BoundSmoothingRegistry.nativeValue(registry), input);
     }
     private static native NativeSmoothing.Report
     smoothValue(long handle, NativeSmoothingRegistry registry, PlanSmoothing.Input input);

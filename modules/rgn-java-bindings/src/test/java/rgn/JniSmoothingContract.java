@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 import rgn.internal.jni.motion.smoothing.NativeSmoothingRegistry;
+import rgn.internal.jni.motion.smoothing.BoundSmoothingRegistry;
 import rgn.internal.jni.navigation.context.NativeAgentRequest;
 import rgn.internal.jni.navigation.context.NativeContext;
 import rgn.internal.jni.navigation.plan.NativePlan;
@@ -46,6 +47,14 @@ public final class JniSmoothingContract {
             new SmoothingRegistry.Limits(8, 4096, BYTES, WORK, BYTES), BYTES);
         require(result.report().status() == Status.READY, "registry " + result);
         return result.registry().orElseThrow();
+    }
+    private static SmoothingRegistry publicRegistry() {
+        var result = BoundSmoothingRegistry.create(
+            new SmoothingRegistry.Limits(8, 4096, BYTES, WORK, BYTES));
+        require(result.report().status() == Status.READY, "public registry " + result);
+        var registry = result.registry().orElseThrow();
+        require(registry.inspect().equals(result.report()), "actual public opening counters");
+        return registry;
     }
     private static final class Fixture implements AutoCloseable {
         final NativeContext context =
@@ -115,7 +124,7 @@ public final class JniSmoothingContract {
     }
     private static void composition() {
         for (boolean repair : List.of(false, true)) {
-            try (var registry = registry();
+            try (var registry = publicRegistry();
                  var fixture = new Fixture(List.of(CUSTOM, "rgn.greedy-shortcut"), repair)) {
                 int[] calls = {0};
                 require(
@@ -162,7 +171,29 @@ public final class JniSmoothingContract {
         }
     }
     private static void contracts() {
-        try (var registry = registry();
+        SmoothingRegistry foreign = new SmoothingRegistry() {
+            @Override
+            public Report add(String key, SmoothingPass.Strategy strategy) {
+                throw new AssertionError("A foreign callback owner must not be invoked");
+            }
+            @Override
+            public Report inspect() {
+                throw new AssertionError("A foreign registry must not be inspected");
+            }
+            @Override
+            public void close() {
+                throw new AssertionError("A foreign registry must not be consumed");
+            }
+        };
+        try (var fixture = new Fixture(List.of("rgn.greedy-shortcut"), false)) {
+            var plan = fixture.plan();
+            var before = plan.sequence().orElseThrow();
+            expect(IllegalArgumentException.class,
+                   () -> plan.smooth(foreign, input(before, false, WORK, BYTES, List.of())));
+            require(plan.sequence().orElseThrow().equals(before),
+                    "foreign registry rejected before publication");
+        }
+        try (var registry = publicRegistry();
              var fixture = new Fixture(List.of("rgn.greedy-shortcut"), true)) {
             var session = fixture.session();
             var original = session.sequence().orElseThrow();
@@ -188,7 +219,7 @@ public final class JniSmoothingContract {
             require(duplicate.status() == Status.INVALID && duplicate.strategies() == 0,
                     "no builtin replacement");
         }
-        try (var registry = registry(); var fixture = new Fixture(List.of(CUSTOM), true)) {
+        try (var registry = publicRegistry(); var fixture = new Fixture(List.of(CUSTOM), true)) {
             require(registry.add(CUSTOM, (pass, work) -> {
                                 pass.shortcut(99);
                                 return new SmoothingPass.Result(Status.READY, 0);
@@ -204,11 +235,17 @@ public final class JniSmoothingContract {
     private static void ownership() {
         var retained = new AtomicReference<SmoothingPass>();
         var first = new IllegalArgumentException("original smoothing cause");
-        try (var registry = registry(); var fixture = new Fixture(List.of(CUSTOM), true)) {
+        try (var registry = publicRegistry(); var fixture = new Fixture(List.of(CUSTOM), true)) {
             int[] calls = {0};
             registry.add(CUSTOM, (pass, work) -> {
                 retained.set(pass);
-                expect(IllegalStateException.class, registry::close);
+                try {
+                    registry.close();
+                    throw new AssertionError("Reentrant close accepted");
+                } catch (SmoothingRegistry.RegistryException refused) {
+                    require(refused.status() == Status.REENTRANT, "public reentrant status");
+                }
+                expect(SmoothingRegistry.RegistryException.class, registry::inspect);
                 if (calls[0]++ == 0)
                     throw first;
                 return keep(pass);
@@ -244,8 +281,16 @@ public final class JniSmoothingContract {
             } catch (InterruptedException interrupted) {
                 throw new AssertionError(interrupted);
             }
-            require(error.get() instanceof WrongThreadException, "real Java Thread confinement");
+            require(error.get() instanceof SmoothingRegistry.RegistryException refused &&
+                        refused.status() == Status.WRONG_THREAD,
+                    "public Thread confinement");
         }
+        var closed = publicRegistry();
+        closed.close();
+        closed.close();
+        expect(IllegalStateException.class, closed::inspect);
+        expect(IllegalStateException.class, () -> closed.add(CUSTOM, (pass, work) -> keep(pass)));
+        expect(IllegalStateException.class, () -> BoundSmoothingRegistry.nativeValue(closed));
     }
     private static void resources() {
         long peak;
@@ -270,6 +315,35 @@ public final class JniSmoothingContract {
             new SmoothingRegistry.Limits(1, 1, BYTES, WORK, BYTES), 0);
         require(cap.report().status() == Status.MEMORY_LIMIT && cap.registry().isEmpty(),
                 "handle cap");
+        long control = NativeSmoothingRegistry.controlBytes();
+        require(control == cap.report().handleBytes() && control > 0,
+                "structural size without creating an owner or consuming a grant");
+        var shortControl = NativeSmoothingRegistry.create(
+            new SmoothingRegistry.Limits(0, 0, 0, 1, 0), control - 1);
+        require(shortControl.report().status() == Status.MEMORY_LIMIT &&
+                    shortControl.report().work() == 0 && shortControl.registry().isEmpty(),
+                "one byte short fixed control");
+        var noWork = BoundSmoothingRegistry.create(new SmoothingRegistry.Limits(0, 0, 0, 0, 0));
+        require(noWork.report().status() == Status.WORK_LIMIT && noWork.registry().isEmpty(),
+                "public creation does not grow the setup grant");
+        try (var exact = BoundSmoothingRegistry.create(new SmoothingRegistry.Limits(0, 0, 0, 1, 0))
+                             .registry()
+                             .orElseThrow()) {
+            require(exact.inspect().work() == 1 && exact.inspect().wireBytes() == 0,
+                    "one setup credit, no synthetic C25 wire");
+            require(exact.add(CUSTOM, (pass, work) -> keep(pass)).status() == Status.MEMORY_LIMIT &&
+                        exact.inspect().work() == 1,
+                    "zero entry cap cannot be bypassed by the public view");
+        }
+        try (var exact = publicRegistry()) {
+            var result = exact.add(CUSTOM, (pass, work) -> keep(pass));
+            var nativeReport = BoundSmoothingRegistry.nativeValue(exact).inspect();
+            require(result.status() == Status.READY && result.strategies() == 1 &&
+                        result.keyBytes() == nativeReport.keyBytes() &&
+                        result.logicalBytes() == nativeReport.logicalBytes() &&
+                        result.work() == nativeReport.work() && result.wireBytes() > 0,
+                    "public reports use the real native counters");
+        }
         try (var registry = registry(); var fixture = new Fixture(List.of(CUSTOM), true)) {
             registry.add(CUSTOM, (pass, work) -> {
                 pass.configuration(new SmoothingPass.InspectionLimits(0, 0, 0));
@@ -306,7 +380,8 @@ public final class JniSmoothingContract {
     private static void consumers() {
         for (var algorithm : List.of("rgn.greedy-shortcut", "rgn.catmull-rom",
                                      "rgn.gradient-descent", "rgn.natural-cubic")) {
-            try (var registry = registry(); var fixture = new Fixture(List.of(algorithm), true)) {
+            try (var registry = publicRegistry();
+                 var fixture = new Fixture(List.of(algorithm), true)) {
                 var session = fixture.session();
                 var sequence = session.sequence().orElseThrow();
                 var smoothed =

@@ -14,6 +14,8 @@ public final class NativeSmoothingRegistry extends NativeOwner {
                          long work, long conversionBytes, long handleBytes) {}
     public record Build(Report report, Optional<NativeSmoothingRegistry> registry) {}
     private NativeSmoothingRegistry(long handle) { super(handle); }
+    /** Actual fixed native control; does not allocate a registry or consume setup work. */
+    public static long controlBytes() { return controlBytesValue(); }
     public static Build create(SmoothingRegistry.Limits limits, long maximumHandleBytes) {
         Objects.requireNonNull(limits);
         if (maximumHandleBytes < 0)
@@ -44,6 +46,7 @@ public final class NativeSmoothingRegistry extends NativeOwner {
     }
     private static native Build createValue(SmoothingRegistry.Limits limits,
                                             long maximumHandleBytes);
+    private static native long controlBytesValue();
     private static native Report addValue(long handle, String key, SmoothingPass.Strategy strategy);
     private static native Report inspectValue(long handle);
     private static native void destroyValue(long handle);

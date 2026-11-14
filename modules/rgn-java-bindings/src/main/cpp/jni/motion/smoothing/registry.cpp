@@ -27,6 +27,10 @@ report(JNIEnv& env, const char* result, const RegistryPeer* owner, std::size_t c
 }
 using namespace rgn_java::jni;
 namespace smoothing = rgn_java::jni::smoothing;
+JNIEXPORT jlong JNICALL
+Java_rgn_internal_jni_motion_smoothing_NativeSmoothingRegistry_controlBytesValue(JNIEnv*, jclass) {
+    return sizeof(smoothing::RegistryPeer);
+}
 JNIEXPORT jobject JNICALL
 Java_rgn_internal_jni_motion_smoothing_NativeSmoothingRegistry_createValue(
     JNIEnv* env, jclass, jobject limits, jlong maximumHandleBytes) {

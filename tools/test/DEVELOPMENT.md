@@ -1,3 +1,16 @@
+<!-- Scope qualifié T172 P46 : registre public de smoothing et consommateurs JNI -->
+JniSmoothingContract cinq catégories composition/contracts/ownership/resources/consumers :
+adaptateur SmoothingRegistry entier, ajouts et métriques natifs, vrais plans/sessions,
+clé Unicode/NUL, capacités étrangères refusées, thread/fermeture/réentrance et causes,
+caps exacts/réduits et contrôle mesuré sans retry. Régressions directes
+JniStaticExecutionContract composition/resources et JniSessionContract composition/resources.
+Deux OS JDK25/-Xcheck:jni ; garde JNI17/16 dans les deux sens si signature ajoutée ;
+une composition Gradle/jar par OS. Mêmes arbres/objets, cibles rgn_java/mismatch,
+formatter/naming ciblés ; aucun SDK, archive ou campagne kernel/Studio/Paper.
+La fabrique publique C25 ne bascule pas avant fermeture de ses consommateurs.
+Résultat : 18/18 cellules ciblées, quatre gardes JNI17/16 et deux compositions
+Gradle/jar passent ; zéro avertissement JNI. [Preuves et limites](../../docs/build.md#jni-public-smoothing-registry).
+
 <!-- Scope qualifié T172 P46 : résolution de guide régional et origine d'arrêt -->
 JniRegionalPlanContract cinq catégories, nouveaux guides A* réels/local/port et
 origine après arrêt/transfert, capture avant FOUND/source étrangère/stale, callbacks/cause/
