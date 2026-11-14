@@ -2,6 +2,7 @@
 #include "profile.h"
 #include "values.h"
 #include "../../movement/catalogue/selection.h"
+#include "../../movement/catalogue/catalogue.h"
 #include "../../movement/catalogue/values.h"
 #include "../../movement/model.h"
 #include "../../movement/values.h"
@@ -313,8 +314,12 @@ namespace movement = rgn_java::jni::movement;
 namespace catalogue = rgn_java::jni::movement::catalogue;
 namespace steering = rgn_java::jni::steering;
 
-JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_profile_NativeProfile_createValue(
-    JNIEnv* env, jclass, jobject source, jobject configuredLimits) {
+namespace {
+jobject createProfile(JNIEnv* env,
+                      jobject source,
+                      jobject configuredLimits,
+                      jobject setup,
+                      jlong maximumSelectionBytes) {
     return invoke<jobject>(*env, [&] {
         Record limits(*env, configuredLimits);
         rgn::WorkBudget work(profile::size(limits.wide("work")));
@@ -339,6 +344,42 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_profile_NativeProfile
                     env->EnsureLocalCapacity(512) == JNI_OK ? jboolean{true} : jboolean{false});
             auto caps = profile::conversionCaps(conversion);
             Record input(*env, source);
+            Record capture(
+                *env,
+                limits.object("capture",
+                              "Lrgn/navigation/profile/ProfileComposition$CaptureLimits;"));
+            std::optional<rgn::MovementSelection> selection;
+            const auto existing = profile::option(*env, input, "selection");
+            if (setup) {
+                profile::require(!existing);
+                Record data(*env, setup);
+                const auto& directory =
+                    readPeer<catalogue::Peer>(
+                        *env,
+                        data.object("catalogue",
+                                    "Lrgn/internal/jni/movement/catalogue/NativeCatalogue;"),
+                        "rgn/internal/jni/movement/catalogue/NativeCatalogue")
+                        .value;
+                // M items/K bytes/D durations: reuse the sole native converter.
+                // Its O(M+K+D) work and bounded PMR peak debit THIS operation,
+                // before configuration capture/staging/resolution. No JNI
+                // SelectionPeer or renewed grant. Retained snapshot bytes use
+                // the caller's explicit cap; VM/shared/allocator costs excluded.
+                auto captured = catalogue::captureSelection(
+                    *env,
+                    directory,
+                    data.object("keys", "Ljava/util/List;"),
+                    data.object("patches", "Ljava/util/List;"),
+                    {profile::size(capture.wide("maximumMovementItems")),
+                     profile::size(capture.wide("maximumKeyBytes")),
+                     profile::size(capture.wide("maximumDurations")),
+                     profile::size(maximumSelectionBytes)},
+                    work,
+                    memory);
+                profile::require(captured.status == profile::Issue::ready, captured.status);
+                selection = std::move(captured.selection);
+            }
+
             Record revisions(
                 *env,
                 input.object("revisions", "Lrgn/navigation/profile/ProfileComposition$Revisions;"));
@@ -362,23 +403,19 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_profile_NativeProfile
                                .common(common, commonRevision)
                                .profile(selected, profileRevision)
                                .requestPolicy(internal);
-            std::optional<rgn::MovementSelection> selection;
-            if (const auto value = profile::option(*env, input, "selection")) {
-                selection = readPeer<catalogue::SelectionPeer>(
-                                *env, value, "rgn/internal/jni/movement/catalogue/NativeSelection")
-                                .value;
+            if (!setup && existing)
+                selection =
+                    readPeer<catalogue::SelectionPeer>(
+                        *env, existing, "rgn/internal/jni/movement/catalogue/NativeSelection")
+                        .value;
+            if (selection)
                 selection->configure(builder, profileRevision);
-            }
             if (const auto value = profile::option(*env, input, "movementPolicy")) {
                 Record movementPolicy(*env, value);
                 builder.movementRequestPolicy({movementPolicy.flag("selection"),
                                                movementPolicy.flag("objective"),
                                                movementPolicy.flag("generation")});
             }
-            Record capture(
-                *env,
-                limits.object("capture",
-                              "Lrgn/navigation/profile/ProfileComposition$CaptureLimits;"));
             auto captured = builder.capture({profile::size(capture.wide("maximumKeyBytes")),
                                              profile::size(capture.wide("maximumPasses")),
                                              profile::size(capture.wide("maximumWeights")),
@@ -449,6 +486,20 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_profile_NativeProfile
         facts.conversionPeak = memory.peak();
         return profile::build(*env, issue, movementIssue, facts, std::move(result));
     });
+}
+}
+JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_profile_NativeProfile_createValue(
+    JNIEnv* env, jclass, jobject source, jobject configuredLimits) {
+    return createProfile(env, source, configuredLimits, nullptr, 0);
+}
+JNIEXPORT jobject JNICALL
+Java_rgn_internal_jni_navigation_profile_NativeProfile_createSetupValue(JNIEnv* env,
+                                                                        jclass,
+                                                                        jobject source,
+                                                                        jobject setup,
+                                                                        jlong maximumSelectionBytes,
+                                                                        jobject configuredLimits) {
+    return createProfile(env, source, configuredLimits, setup, maximumSelectionBytes);
 }
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_profile_NativeProfile_shareValue(
     JNIEnv* env, jclass, jlong handle, jlong maximumHandleBytes) {

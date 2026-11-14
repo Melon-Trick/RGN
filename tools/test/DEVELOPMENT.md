@@ -1,3 +1,15 @@
+<!-- Scope courant T172 P46 : selection et profil sous grant natif commun -->
+JniProfileSetupContract composition/contracts/ownership/resources/consumers :
+cinq categories Windows/Linux JDK25/-Xcheck:jni. Meme Input et resultats que
+capture explicite + create ; quotas cumules exacts/un court/zero, cap selection
+et conversion du profil ; refus double input, source fermee/thread/reentrance ;
+choix steering partage, fermeture des setup/catalogue et vraie preparation.
+Regressions directes : JniSelectionContract cinq categories, JniProfileContract
+cinq categories, JniPublicCatalogueContract resources/consumers.
+javac classes/fixtures modifiees, -h NativeProfile seulement ; cible rgn_java.
+Formatter write/check, nommage TU modifies et headers, Java tokens/imports.
+JNI4/C25 additifs, pas de nouveau SDK, executables kernel/Studio ou archives.
+
 <!-- Scope courant T172 P46 : facades catalogue et selection -->
 JniPublicCatalogueContract composition/contracts/ownership/resources/consumers :
 cinq categories Windows/Linux JDK25/-Xcheck:jni. Creation/derive/share/inspect,

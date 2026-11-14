@@ -173,6 +173,19 @@ public final class JniProfileContract {
                    : Optional.empty(),
             Optional.empty());
     }
+    static Input setupInput(Optional<NativeChoice> choice) {
+        var base = input(settings(choice, false), Overrides.none(), Optional.empty(), ALL, false);
+        return new Input(base.common(), base.profile(), base.revisions(), Optional.empty(),
+                         Optional.of(new MovementRequest.Policy(true, true, true)),
+                         base.internalPolicy(), base.externalPolicy(), base.commonRepair(),
+                         base.repair());
+    }
+    static SetupLimits setupLimits(long work, long conversion) {
+        return new SetupLimits(work, SETUP.maximumHandleBytes(),
+                               new ConversionLimits(conversion, CONVERSION.keyBytes(),
+                                                    CONVERSION.passes(), CONVERSION.weights()),
+                               SETUP.capture(), SETUP.staging(), SETUP.resolution());
+    }
     static NativeProfile.Build profileFromSelection(NativeSelection selection, long work) {
         var limits = new SetupLimits(work, SETUP.maximumHandleBytes(), SETUP.conversion(),
                                      SETUP.capture(), SETUP.staging(), SETUP.resolution());

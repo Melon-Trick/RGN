@@ -8,6 +8,7 @@ import java.util.OptionalLong;
 import rgn.internal.jni.support.NativeOwner;
 import rgn.internal.jni.movement.NativeModel.CreationLimits;
 import rgn.internal.jni.movement.catalogue.NativeSelection;
+import rgn.internal.jni.movement.catalogue.BoundSelection;
 import rgn.internal.jni.motion.steering.NativeChoice;
 import rgn.movement.MovementDescription;
 import rgn.movement.MovementModel;
@@ -202,6 +203,19 @@ public final class NativeProfile extends NativeOwner {
     public static Build create(Input input, SetupLimits limits) {
         return createValue(Objects.requireNonNull(input), Objects.requireNonNull(limits));
     }
+    /** Capture setup and resolve under one native work/conversion grant.
+     * The selection-byte cap is explicit; capture collections use limits.capture(). */
+    public static Build create(Input input, BoundSelection selection, long maximumSelectionBytes,
+                               SetupLimits limits) {
+        Objects.requireNonNull(input);
+        Objects.requireNonNull(selection);
+        Objects.requireNonNull(limits);
+        nonnegative(maximumSelectionBytes);
+        if (input.selection().isPresent())
+            throw new IllegalArgumentException(
+                "Choose either a captured selection or setup inputs");
+        return createSetupValue(input, selection, maximumSelectionBytes, limits);
+    }
     public Build share(long maximumHandleBytes) {
         nonnegative(maximumHandleBytes);
         long handle = enter();
@@ -276,6 +290,8 @@ public final class NativeProfile extends NativeOwner {
                 throw new IllegalArgumentException("Negative profile quota");
     }
     private static native Build createValue(Input input, SetupLimits limits);
+    private static native Build createSetupValue(Input input, BoundSelection selection,
+                                                 long maximumSelectionBytes, SetupLimits limits);
     private static native Build shareValue(long handle, long maximumHandleBytes);
     private static native Build requestValue(long handle, Request input, RequestLimits limits);
     private static native Report inspectValue(long handle);

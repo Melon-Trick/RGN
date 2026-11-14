@@ -195,6 +195,86 @@ jobject patchInfo(JNIEnv& env, const rgn::MovementOverride& patch) {
                      optional(env, definitionInfo));
 }
 }
+rgn::MovementSelectionBuild captureSelection(JNIEnv& env,
+                                             const rgn::MovementCatalogue& directory,
+                                             jobject keys,
+                                             jobject patches,
+                                             rgn::MovementSelectionLimits caps,
+                                             rgn::WorkBudget& work,
+                                             std::pmr::memory_resource& memory) {
+    const auto failure = [](Issue issue) { return rgn::MovementSelectionBuild{issue, {}, {}}; };
+    try {
+        Sequence list(env);
+        const auto keyCount = list.count(keys), patchCount = list.count(patches);
+        if (keyCount < 0 || patchCount < 0)
+            return failure(Issue::invalidSettings);
+        const auto total =
+            static_cast<std::size_t>(keyCount) + static_cast<std::size_t>(patchCount);
+        if (total > caps.maximumItems)
+            return failure(Issue::collectionLimit);
+        if (!work.consume(total))
+            return failure(Issue::workLimit);
+        std::pmr::vector<std::pmr::vector<char>> names(&memory);
+        std::pmr::vector<PatchInput> inputs(&memory);
+        names.reserve(static_cast<std::size_t>(keyCount));
+        inputs.reserve(static_cast<std::size_t>(patchCount));
+        auto keyBytes = caps.maximumKeyBytes, durationCount = caps.maximumDurations;
+        DefinitionReader definitions(env);
+        // M items/K UTF-8 bytes/D durations: O(M+K+D) conversion work/PMR
+        // scratch, O(1) JNI refs per item. Reserve credits before O(M)
+        // allocation. Kernel capture charges the SAME grant, with its own
+        // storage cap. JVM, host collection callbacks and inherited models
+        // are excluded; no source Java facade or borrowed span escapes.
+        for (jint index = 0; index < keyCount; ++index) {
+            const auto value = static_cast<jstring>(list.at(keys, index));
+            names.push_back(key(env, value, keyBytes, work, memory));
+            env.DeleteLocalRef(value);
+        }
+        for (jint index = 0; index < patchCount; ++index) {
+            LocalFrame frame(env, 96);
+            if (!frame.valid()) {
+                Call::current()->capture(frame);
+                throw JavaException{};
+            }
+            try {
+                inputs.push_back(patch(env,
+                                       list.at(patches, index),
+                                       list,
+                                       definitions,
+                                       keyBytes,
+                                       durationCount,
+                                       work,
+                                       memory));
+            } catch (...) {
+                Call::current()->capture(frame);
+                throw;
+            }
+        }
+        if (list.count(keys) != keyCount || list.count(patches) != patchCount)
+            return failure(Issue::invalidSettings);
+        std::pmr::vector<std::string_view> selected(&memory);
+        std::pmr::vector<rgn::MovementOverride> overrides(&memory);
+        selected.reserve(names.size());
+        overrides.reserve(inputs.size());
+        for (const auto& name : names)
+            selected.emplace_back(name.data(), name.size());
+        for (const auto& input : inputs)
+            overrides.push_back(input.view());
+        return rgn::captureMovementSelection(
+            directory, selected, overrides, caps, work, *std::pmr::new_delete_resource());
+    } catch (Refusal error) {
+        return failure(converted(error.kind));
+    } catch (const TextError& error) {
+        return failure(error.failure == TextFailure::workLimit     ? Issue::workLimit
+                       : error.failure == TextFailure::memoryLimit ? Issue::keyLimit
+                                                                   : Issue::invalidSettings);
+    } catch (const rgn::QuotaResource::LimitExceeded&) {
+        return failure(Issue::memoryLimit);
+    } catch (const std::bad_alloc&) {
+        pending(env);
+        return failure(Issue::allocationFailure);
+    }
+}
 void selectionControls(Controls& value) noexcept {
     value.selectionBytes = 4 * sizeof(std::size_t) + sizeof(std::span<const std::string_view>)
                            + sizeof(std::span<const rgn::MovementOverride>);
@@ -339,75 +419,10 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_movement_catalogue_NativeSelecti
             if (catalogue::size(limits.wide("maximumHandleBytes"))
                 < sizeof(catalogue::SelectionPeer))
                 return finish(catalogue::Issue::memoryLimit);
-            catalogue::Sequence list(*env);
-            const auto keyCount = list.count(keys), patchCount = list.count(patches);
-            if (keyCount < 0 || patchCount < 0)
-                return finish(catalogue::Issue::invalidSettings);
-            const auto total =
-                static_cast<std::size_t>(keyCount) + static_cast<std::size_t>(patchCount);
-            if (total > caps.maximumItems)
-                return finish(catalogue::Issue::collectionLimit);
-            if (!work.consume(total))
-                return finish(catalogue::Issue::workLimit);
-            std::pmr::vector<std::pmr::vector<char>> names(&memory);
-            std::pmr::vector<catalogue::PatchInput> inputs(&memory);
-            names.reserve(static_cast<std::size_t>(keyCount));
-            inputs.reserve(static_cast<std::size_t>(patchCount));
-            auto keyBytes = caps.maximumKeyBytes, durationCount = caps.maximumDurations;
-            catalogue::DefinitionReader definitions(*env);
-            // M items/K UTF-8 bytes/D durations: O(M+K+D) conversion work/PMR
-            // scratch, O(1) JNI refs per item. Reserve credits before O(M)
-            // allocation. Kernel capture charges the SAME grant, with its own
-            // storage cap. JVM, host collection callbacks and inherited models
-            // are excluded; no source Java facade or borrowed span escapes.
-            for (jint index = 0; index < keyCount; ++index) {
-                const auto value = static_cast<jstring>(list.at(keys, index));
-                names.push_back(catalogue::key(*env, value, keyBytes, work, memory));
-                env->DeleteLocalRef(value);
-            }
-            for (jint index = 0; index < patchCount; ++index) {
-                LocalFrame frame(*env, 96);
-                if (!frame.valid()) {
-                    Call::current()->capture(frame);
-                    throw JavaException{};
-                }
-                try {
-                    inputs.push_back(catalogue::patch(*env,
-                                                      list.at(patches, index),
-                                                      list,
-                                                      definitions,
-                                                      keyBytes,
-                                                      durationCount,
-                                                      work,
-                                                      memory));
-                } catch (...) {
-                    Call::current()->capture(frame);
-                    throw;
-                }
-            }
-            if (list.count(keys) != keyCount || list.count(patches) != patchCount)
-                return finish(catalogue::Issue::invalidSettings);
-            std::pmr::vector<std::string_view> selected(&memory);
-            std::pmr::vector<rgn::MovementOverride> overrides(&memory);
-            selected.reserve(names.size());
-            overrides.reserve(inputs.size());
-            for (const auto& name : names)
-                selected.emplace_back(name.data(), name.size());
-            for (const auto& input : inputs)
-                overrides.push_back(input.view());
-            auto captured = rgn::captureMovementSelection(
-                directory, selected, overrides, caps, work, *std::pmr::new_delete_resource());
+            auto captured =
+                catalogue::captureSelection(*env, directory, keys, patches, caps, work, memory);
             facts.statistics = captured.statistics;
             return finish(captured.status, std::move(captured.selection));
-        } catch (catalogue::Refusal error) {
-            return finish(catalogue::converted(error.kind));
-        } catch (const TextError& error) {
-            return finish(error.failure == TextFailure::workLimit ? catalogue::Issue::workLimit
-                          : error.failure == TextFailure::memoryLimit
-                              ? catalogue::Issue::keyLimit
-                              : catalogue::Issue::invalidSettings);
-        } catch (const rgn::QuotaResource::LimitExceeded&) {
-            return finish(catalogue::Issue::memoryLimit);
         } catch (const std::bad_alloc&) {
             pending(*env);
             return finish(catalogue::Issue::allocationFailure);
