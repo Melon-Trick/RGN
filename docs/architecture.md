@@ -11595,3 +11595,48 @@ Sources primaires indépendantes relues :
 [SWIG Java](https://www.swig.org/Doc4.3/Java.html) (projections d'enums et politiques).
 Les clés effectives sont celles de planning/search_registry.h ; les sources
 externes ne prouvent pas le code RGN.
+
+<a id="jni-profile-algorithm-layers"></a>
+## Sélections typées sur les couches de profil et réparation — P46
+
+Contexte U05/U07/U14/U25, commit 861eeba88. Overrides.strategy, les déclarations
+de réparation common/profile et les options de réparation de requête consomment
+AlgorithmKey. ValuesReader.algorithm est l'unique lecteur search/repair :
+littéraux UTF-8 bornés ou enums de la bonne famille, clés canoniques depuis
+searchAlgorithms du kernel. Aucune table de clés Java, résolution de couches
+ou capture propriétaire n'est ajoutée.
+
+La déclaration versionnée NativeProfile.RepairSelection et l'option request
+NativeProfile.Repair sont des valeurs JNI typées ; la révision de requête reste
+sur RepairRequest. Leurs constructeurs String créent des littéraux. Les cinq
+consommateurs directs du record JNI sont migrés ; les records publics FFM restent
+consommés par leur backend, sans shim les faisant passer pour des owners JNI.
+
+Les priorités common/profile/request et les origines/révisions restent celles du
+builder/resolver C++. La requête vérifie les permissions avant conversion de ses
+descripteurs, y compris s'ils sont de mauvaise famille ou portent un surrogate
+invalide. Tous les noms fournis, même une déclaration common remplacée ensuite,
+partagent le même plafond de clés et le grant de l'opération. Un snapshot request
+conserve les données après close de sa racine et ne modifie pas cette dernière.
+
+Les tables immuables de deux/trois entrées sont des contrôles constants : O(1)
+retenu, sans table temporaire allouée par appel ; lookup O(1), puis O(K) copie et
+travail pour K caractères natifs. Littéraux : conversion UTF-8 sous le scratch
+PMR existant. Le stockage standard des valeurs C++/JVM/allocateurs n'est pas une
+métrique PMR. Aucun compteur nul de conversion ne signifie mémoire totale nulle,
+et aucun gain CPU n'est revendiqué.
+
+Le contenu typé des records change : garde **JNI6/C25**, classes/lib construites
+ensemble. Alternatives écartées : duplication des parsers par couche, clés
+canoniques Java, lecture avant permission, budget renouvelé ou record public
+ancien accepté comme nouveau contrat. JNI ne prend aucune dépendance C25.
+Les autres sections, smoothing, captures de steering et terminaux publics
+restent requis ; P46 ne se réduit pas à ce raccord.
+[Qualification ciblée](build.md#jni-profile-algorithm-layers).
+
+Sources primaires indépendantes relues :
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+(types/champs, références, erreurs),
+[ISO C++ PMR](https://eel.is/c++draft/mem.res) (ressources et durée de vie),
+[SWIG Java](https://www.swig.org/Doc4.3/Java.html) (politiques d'enums et ownership).
+Elles motivent ces frontières, sans prouver les résultats RGN.

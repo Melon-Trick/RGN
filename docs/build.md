@@ -18623,3 +18623,50 @@ format/tokens/imports/idempotence. Aucun ancien import/type/registration de
 NavigationAlgorithmKey ne subsiste dans les sources/builds/outils/CI inspectés.
 P46 et global **17/22** restent ouverts ; la traduction publique complète et ses
 consommateurs gardent leur périmètre.
+
+<a id="jni-profile-algorithm-layers"></a>
+## Stratégies et réparations typées par couche — P46
+
+Commit 861eeba88, 14 novembre 2026.
+[Contrat et limites](architecture.md#jni-profile-algorithm-layers).
+**36/36 exécutions JVM ciblées**, 18 par OS Windows/Linux JDK25,
+--enable-native-access=ALL-UNNAMED et -Xcheck:jni :
+
+| Fixture | Catégories/exécutions par OS |
+| --- | --- |
+| JniProfileAlgorithmContract | values/contracts/resources/ownership/consumers : 5 |
+| JniProfileContract | composition/contracts/ownership/resources/consumers : 5 |
+| JniProfileSetupContract | resources/consumers : 2 |
+| JniContextContract / JniMovementSourceContract / JniFollowingContract | consumers : 3 |
+| JniChangesContract | generation : 1 |
+| JniCompatibilityContract + JniChangesContract old-client | 2 |
+
+Le banc algorithmique existant est étendu, sans nouveau fichier par cas :
+common A*/profile Dijkstra/request A*, common LPA*/profile D* Lite/request D*,
+résultats/origines/révisions natifs et racine immuable. Un snapshot request survit
+au close racine. Mauvaise famille et littéral invalide refusent sans owner partiel ;
+FORBIDDEN_OVERRIDE précède les deux sous caps de conversion/key nuls. Les quatre
+noms common/profile/repair partagent des plafonds exacts/un court et le même grant.
+
+consumers inclut dans une seule JVM le banc public ProfileCompositionContract
+(cinq catégories Ground/Volume) et JniSessionContract consumers, dont la racine
+LPA* est désormais déclarée par enum. Aucun doublon n'est ajouté au total de 36.
+Les trois consumers supplémentaires qualifient les sources physiques/contextes
+et following après migration des imports de déclarations. Le DSL public observe
+encore 223 crédits, pic natif 6582 et wire 1398 sur les deux OS ; aucune mesure
+CPU/RSS ou qualification du produit entier n'en est déduite.
+
+Garde **JNI6/C25** : chargeur courant + fixture JNI5 refuse deux fois avant
+l'appel ABI C ; ancien chargeur JNI5 + produit courant refuse avant owners.
+Seul NativeLibrary est compilé dans un petit TemporaryDirectory sous generated,
+chemin propriétaire vérifié puis supprimé, sans SDK/kernel copié.
+
+Validation : javac des neuf fichiers Java modifiés et headers NativeProfile/
+NativeLibrary seulement ; CMake rgn_java/rgn_java_abi_mismatch --parallel 2 dans
+les arbres Windows/Linux réutilisés. Aucun exécutable kernel/Studio, nouveau SDK,
+profil ou archive brute. Formatter C++ 22.1.8 write/check : 713 fichiers possédés,
+trois formatés puis zéro restant. Naming Linux sur profile.cpp/values.cpp :
+3/3 fichiers modifiés parsés, zéro non parsé/diagnostic, 50 couverts et 663 hors
+scope. Java format/tokens/imports/idempotence passent. Aucun import JNI vers
+les anciennes déclarations publiques de réparation ne subsiste dans les
+consommateurs inspectés. P46 et global **17/22** restent ouverts.

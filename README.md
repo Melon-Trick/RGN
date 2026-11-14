@@ -97,8 +97,10 @@ avec grant natif commun](docs/build.md#jni-profile-setup-grant) passe 34/34
 exécutions ciblées ; elle réutilise le convertisseur de sélection sans peer
 intermédiaire, avant le raccord complet des builders et terminaux publics. Les
 [sélections différées communes](docs/build.md#jni-deferred-profile-algorithms)
-passent 36/36 exécutions ciblées avec le DSL public Ground/Volume ; garde courante
-JNI5/C25. Le raccord entier des profils et consommateurs reste ouvert.
+passent 36/36 exécutions ciblées avec le DSL public Ground/Volume. Le raccord entier des profils et consommateurs reste ouvert. Les
+[stratégies/réparations par couche](docs/build.md#jni-profile-algorithm-layers)
+passent 36/36 exécutions ciblées avec les consumers physiques ; garde courante
+JNI6/C25. Autres déclarations et bascule publique complète restent dans P46.
 La cible est une API de builders C++ haut niveau : l'hôte décrit corps,
 mouvements et monde 2D/2,5D/3D ; RGN compose recherche, smoothing, steering,
 évitement/ORCA et coordination. Dijkstra, A*, LPA*, D* Lite et D* font partie
