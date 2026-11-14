@@ -1,5 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "values.h"
+#include "controls.h"
+#include "volume_controls.h"
 #include "external.h"
 #include "../values.h"
 #include "../../movement/values.h"
@@ -242,6 +244,48 @@ namespace geometry = rgn_java::jni::geometry;
 namespace movement = rgn_java::jni::movement;
 using volume::Kind;
 
+JNIEXPORT jobject JNICALL
+Java_rgn_internal_jni_geometry_volume_NativeVolume_controlsValue(JNIEnv* env, jclass) {
+    return invokeValue<jobject>(*env, [&] {
+        // O(1) size calculation, no traversal/copy of a volume or host partition.
+        // Logical native footprints include compiler padding, exclude allocations
+        // for VM objects, shared_ptr controls and allocator metadata.
+        const auto infoBytes = sizeof(rgn::SourceRevision) + sizeof(rgn::Vec3) + sizeof(rgn::Aabb)
+                               + sizeof(rgn::VolumeSettings) + 2 * sizeof(bool)
+                               + sizeof(rgn::VolumeBuildStatistics) + sizeof(std::size_t);
+        const auto locateBytes =
+            sizeof(rgn::Vec3) + sizeof(rgn::VolumeCellResult) + sizeof(rgn::SourceRevision);
+        const auto cellBytes =
+            sizeof(rgn::VolumeCellId) + sizeof(rgn::VolumeCellResult) + sizeof(rgn::SourceRevision);
+        const auto classifyBytes = sizeof(rgn::Aabb) + sizeof(rgn::VolumeRegionResult);
+        const auto visitBytes = sizeof(rgn::Aabb) + sizeof(rgn::VolumeVisitResult);
+        const volume::Controls controls{
+            sizeof(volume::VolumePeer),
+            volume::externalControlBytes(),
+            sizeof(rgn::VolumeBuildInput) + sizeof(rgn::VolumeSettings)
+                + sizeof(rgn::VolumeBuildLimits) + sizeof(rgn::VolumeBuildResult),
+            infoBytes + sizeof(volume::VolumePeer) + 2 * sizeof(std::size_t),
+            infoBytes,
+            locateBytes,
+            cellBytes,
+            classifyBytes,
+            visitBytes,
+            locateBytes,
+            cellBytes,
+            classifyBytes,
+            visitBytes,
+            sizeof(rgn::VolumeCell) + sizeof(rgn::SourceRevision)};
+        return generated::copyValue(*env, controls);
+    });
+}
+JNIEXPORT jboolean JNICALL Java_rgn_internal_jni_geometry_volume_NativeVolume_capturedValue(
+    JNIEnv* env, jclass, jlong handle) {
+    return invoke<jboolean>(*env, [&] {
+        // Confined immutable snapshots only: O(1), no copied shared_ptr or
+        // callback. This observer is not a multithread synchronization primitive.
+        return static_cast<jboolean>(volume::peer(handle).value.use_count() > 1);
+    });
+}
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_geometry_volume_NativeVolume_buildValue(
     JNIEnv* env, jclass, jobject revision, jobject domain, jobject classifier, jobject limits) {
     return invoke<jobject>(*env, [&] {

@@ -324,7 +324,7 @@ public final class JniExternalVolumeContract {
                     "provider scratch cap");
         }
     }
-    private static NativeContext context(NativeVolume volume, boolean composed) {
+    static NativeContext context(NativeVolume volume, boolean composed) {
         try (var registries = NativeRegistries.integrated(BYTES).registries().orElseThrow()) {
             var variants = List.of(new Variant(VELOCITY, 8));
             var source = new VolumeSource(BYTES, BYTES, 1000);

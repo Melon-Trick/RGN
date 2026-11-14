@@ -1,3 +1,16 @@
+<!-- Scope qualifie T172 P46 : facade Volume partagee -->
+JniPublicVolumeContract : geometry/contracts/resources/ownership/consumers,
+cinq categories Windows/Linux JDK25/-Xcheck:jni. Vrais volumes natifs et externes,
+quatre requetes, caps exacts/zero, callback visit cumulatif et refus ignore,
+captures/contextes physiques et fermeture publique refusee, statuts/causes et
+thread/reentrance. Regressions directes JniVolumeContract : geometry/contracts/ownership/resources/callbacks ;
+JniExternalVolumeContract : geometry/contracts/ownership/resources/consumers ;
+JniPublicGroundContract resources et consumers (producteur de controles partage).
+Producteur geometry et verifier geometry sur les deux OS ; autres familles
+inchangees. Javac classes touchees et -h NativeVolume seulement ; cible rgn_java
+dans les arbres reutilises. Formatter/naming cible, imports/tokens Java.
+Aucun SDK, campagne generale, rapport brut ou duplication de partition.
+
 <!-- Scope qualifie T172 P46 : facade Ground partagee -->
 Premier consumer GroundMesh complet : raster/import/reuse/inspection/pages et
 capture reelle Ground dans NativeContext. JniPublicGroundContract : topology,

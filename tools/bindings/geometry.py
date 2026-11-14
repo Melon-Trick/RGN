@@ -9,28 +9,34 @@ OUTPUT = ROOT / 'modules/rgn-java-bindings/src/generated/geometry'
 HEADER = 'jni/geometry/ground/controls.h'
 NAME = 'rgn_java::jni::ground::Controls'
 TARGET = 'rgn/internal/jni/geometry/ground/GroundControls'
+VOLUME_HEADER = 'jni/geometry/volume/controls.h'
+VOLUME_NAME = 'rgn_java::jni::volume::Controls'
+VOLUME_TARGET = 'rgn/internal/jni/geometry/volume/VolumeControls'
+PROJECTIONS = ((HEADER, NAME, TARGET, 'geometry_controls.h'),
+               (VOLUME_HEADER, VOLUME_NAME, VOLUME_TARGET, 'volume_controls.h'))
 
 def inputs():
     paths = [Path(__file__).resolve(), *[ROOT / 'tools/bindings' / name for name in
         ('common.py', 'cpp_values.py', 'jni_values.py')],
         ROOT / 'modules/rgn-java-bindings/src/main/cpp' / HEADER,
+        ROOT / 'modules/rgn-java-bindings/src/main/cpp' / VOLUME_HEADER,
         ROOT / '.clang-format', ROOT / '.clang-format-version']
     return {path.relative_to(ROOT).as_posix(): digest(path) for path in paths}
 
-def emit(frontend, header=HEADER):
-    graph = ValueGraph(frontend, {NAME: header}, ('std::size_t',)).load()
-    kind, fields = graph.nodes[NAME]
+def emit(frontend, header=HEADER, name=NAME, target=TARGET):
+    graph = ValueGraph(frontend, {name: header}, ('std::size_t',)).load()
+    kind, fields = graph.nodes[name]
     if kind != 'record' or any(t != 'std::size_t' for _, t in fields):
         raise RuntimeError('Unclassified geometry control value')
     # The C++ declaration is the only field list. A new scalar follows the
     # record/constructor/codec; owner-bearing or other unclassified types fail.
     java = ('// Generated from C++ controls; do not edit.\npackage ' +
-        TARGET.rsplit('/', 1)[0].replace('/', '.') + ';\npublic record GroundControls(' +
+        target.rsplit('/', 1)[0].replace('/', '.') + ';\npublic record ' + target.rsplit('/', 1)[1] + '(' +
         ','.join('long ' + field for field, _ in fields) + '){}\n')
     cpp = ('// Generated from C++ controls; do not edit.\n#pragma once\n' +
-        '#include "jni/support/generated_values.h"\n#include "' + HEADER + '"\n' +
-        'namespace rgn_java::jni::generated {\ntemplate<>struct Codec<' + NAME + '>{\n' +
-        copy_record(NAME, TARGET, fields, lambda t: 'J',
+        '#include "jni/support/generated_values.h"\n#include "' + header + '"\n' +
+        'namespace rgn_java::jni::generated {\ntemplate<>struct Codec<' + name + '>{\n' +
+        copy_record(name, target, fields, lambda t: 'J',
                     lambda f,t: 'countValue(value.' + f + ')') + '};\n}\n')
     return java, cpp
 
@@ -50,13 +56,13 @@ def main():
         raise RuntimeError('Unfinished geometry stage; inspect before retry')
     parent.mkdir(parents=True)
     try:
-        java, cpp = emit(frontend)
-        for name, text, cxx in ((TARGET+'.java', java, False),
-                                ('cpp/geometry_controls.h', cpp, True)):
-            relative = ('java/' + name) if not cxx else name
-            path = owned(parent / relative)
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(frontend.format(text.encode(), cpp=cxx))
+        for header, name, target, output in PROJECTIONS:
+            java, cpp = emit(frontend, header, name, target)
+            for relative, text, cxx in (('java/'+target+'.java', java, False),
+                                       ('cpp/'+output, cpp, True)):
+                path = owned(parent / relative)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(frontend.format(text.encode(), cpp=cxx))
         publish(OUTPUT, parent, inputs(), {'clang':frontend.version, 'format':'22.1.8'})
     finally:
         # Only the owned bounded stage, not another product/build tree.

@@ -14,18 +14,19 @@ def main():
     if directory.exists():raise RuntimeError('Unfinished geometry tests')
     directory.mkdir(parents=True)
     path=directory/'controls.h'
-    baseline=(ROOT/'modules/rgn-java-bindings/src/main/cpp'/geometry.HEADER).read_text()
     native=f.root+'/'+path.relative_to(ROOT).as_posix()
     try:
-        java,cpp=geometry.emit(f)
-        assert 'record GroundControls(' in java and 'countValue(value.peerBytes)' in cpp
-        marker='struct Controls {'
-        path.write_text(baseline.replace(marker,marker+'\n    std::size_t extraBytes;',1))
-        java,cpp=geometry.emit(f,native)
-        assert 'long extraBytes' in java and 'value.extraBytes' in cpp
-        path.write_text(baseline.replace(marker,marker+'\n    void* unsafeOwner;',1))
-        refused(lambda:geometry.emit(f,native),'Unclassified binding value')
-        print('Geometry controls: record/codec follow C++; unknown owner refused')
+        for header,name,target,_ in geometry.PROJECTIONS:
+            baseline=(ROOT/'modules/rgn-java-bindings/src/main/cpp'/header).read_text()
+            java,cpp=geometry.emit(f,header,name,target)
+            assert 'record '+target.rsplit('/',1)[1]+'(' in java and 'countValue(value.peerBytes)' in cpp
+            marker='struct Controls {'
+            path.write_text(baseline.replace(marker,marker+'\n    std::size_t extraBytes;',1))
+            java,cpp=geometry.emit(f,native,name,target)
+            assert 'long extraBytes' in java and 'value.extraBytes' in cpp
+            path.write_text(baseline.replace(marker,marker+'\n    void* unsafeOwner;',1))
+            refused(lambda:geometry.emit(f,native,name,target),'Unclassified binding value')
+        print('Geometry controls: both C++ records/codecs follow fields; unknown owners refused')
         publisher(directory)
         verify(geometry.OUTPUT,geometry.inputs())
     finally:

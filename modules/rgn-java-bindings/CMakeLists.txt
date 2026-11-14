@@ -141,6 +141,7 @@ set_source_files_properties(
     src/main/cpp/jni/navigation/context/context.cpp
     PROPERTIES INCLUDE_DIRECTORIES "${rgnSearchGenerated}/cpp")
 set_source_files_properties(src/main/cpp/jni/geometry/ground/mesh.cpp
+    src/main/cpp/jni/geometry/volume/volume.cpp
     PROPERTIES INCLUDE_DIRECTORIES "${rgnGeometryGenerated}/cpp")
 set_source_files_properties(
     "${rgnIncrementalGenerated}/cpp/incremental_wrap.cpp"

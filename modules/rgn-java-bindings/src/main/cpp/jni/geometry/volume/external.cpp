@@ -454,10 +454,13 @@ void requireHealthy(JNIEnv& env, const VolumePeer& value) {
 }
 using namespace rgn_java::jni;
 namespace volume = rgn_java::jni::volume;
+std::size_t volume::externalControlBytes() noexcept {
+    return sizeof(ExternalVolume);
+}
 JNIEXPORT jlong JNICALL
 Java_rgn_internal_jni_geometry_volume_NativeVolume_externalControlValue(JNIEnv* env, jclass) {
     return invokeValue<jlong>(*env,
-                              [] { return static_cast<jlong>(sizeof(volume::ExternalVolume)); });
+                              [] { return static_cast<jlong>(volume::externalControlBytes()); });
 }
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_geometry_volume_NativeVolume_attachValue(
     JNIEnv* env, jclass, jobject metadata, jobject callback, jobject limits) {

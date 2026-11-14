@@ -54,6 +54,15 @@ public final class NativeVolume extends NativeOwner {
     public record CellResult(QueryReport report, Optional<Cell> cell) {}
     public record RegionResult(QueryReport report, Optional<Region> region) {}
 
+    public static VolumeControls controls() { return controlsValue(); }
+    public boolean captured() {
+        long handle = enter();
+        try {
+            return capturedValue(handle);
+        } finally {
+            leave();
+        }
+    }
     private NativeVolume(long handle) { super(handle); }
     /** Fixed native adapter size, excluding peer/shared_ptr/JVM/host/allocator costs. */
     public static long externalControlBytes() { return externalControlValue(); }
@@ -131,6 +140,8 @@ public final class NativeVolume extends NativeOwner {
     protected void destroy(long handle) {
         destroyValue(handle);
     }
+    private static native VolumeControls controlsValue();
+    private static native boolean capturedValue(long handle);
     private static native long externalControlValue();
     private static native Build attachValue(Info metadata, VolumeProvider provider,
                                             ExternalLimits limits);
