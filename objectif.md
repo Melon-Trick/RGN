@@ -99,6 +99,34 @@ restaurer un ancien moteur ou promouvoir C25 comme contrat universel.
 
 #### Décisions, raisons, alternatives et limites
 
+Comparaison RFUI renouvelée le 15 novembre :
+[constats précis et limites de génération](docs/architecture.md#rfui-binding-review).
+Conserver ses frontières produit/binding/application et la génération du glue.
+Les projections contenant JNIEnv/jobject restent propres au backend Java ; elles
+ne sont pas une API multilangue. Supprimer les ressaisies effectives avec les
+outils existants lors du raccord des familles publiques, sans nouveau générateur
+par façade ni promesse d'une parité encore absente. Sources indépendantes :
+[gdx-jnigen](https://github.com/libgdx/gdx-jnigen),
+[SWIG Java](https://www.swig.org/Doc4.5/Java.html),
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).
+Cette inspection ne valide pas les changements de phase en cours ci-dessous.
+
+Raccord des phases en cours : les modèles cubic/sampled déclarés sont convertis
+dans le grant conservé de NativeSteeringExecution ; la clé de mouvement d'un
+profil est résolue dans sa configuration native capturée. Réutiliser les créateurs
+de modèles existants, sans peer temporaire ou second budget de préparation.
+Le plafond logique d'entrée couvre modèle et observations ; conversion, modèle
+retenu et scratch physique gardent leurs plafonds propres. Le registre intégré
+est propre à l'owner, choisi explicitement en continuation si le contrat public
+ne fournit pas de registre ; pas de singleton mutable partagé entre threads.
+Alternatives écartées : modèles physiques Java, reconstruction du profil depuis
+une inspection, grant neuf à chaque continuation, copie de registry et méthode
+UNSUPPORTED ajoutée pour masquer un raccord absent. Limite : les fabriques
+globales attendent les façades de choix/phase et leurs consommateurs complets.
+Sources indépendantes relues : [Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[SWIG Java](https://www.swig.org/Doc4.5/Java.html),
+[ISO basic.life](https://eel.is/c++draft/basic.life).
+
 Les [vues publiques de plan/exécution](docs/architecture.md#jni-public-plan-execution)
 et le registre adopté BoundSteeringRegistry sont qualifiés dans leur périmètre.
 Réutiliser leurs owners, listes empruntées, métadonnées et grants distincts pour

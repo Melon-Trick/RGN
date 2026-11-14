@@ -10126,11 +10126,12 @@ Les sources gdx-jnigen, Clang et SWIG ci-dessous motivent cette distinction.
 Ni un nouveau classement de dossiers ni une génération partielle ne clôturent
 le retrait des anciens consommateurs C/FFM.
 
-Relecture de l'arbre local RFUI le 13 novembre 2026, à la demande de l'utilisateur :
-bindings/README.md, bindings/java/CMakeLists.txt, gradle/java-modules.json,
-gradle/java-native.gradle, scripts/native/portable-jni.py et
-NativeArithmeticBinding.java. Cette inspection porte sur ces sources, sans
-qualification de RFUI ni modification de son dépôt.
+Relecture locale le 15 novembre 2026 au commit RFUI
+`182af8a7a59f3997f7d7f2a98a6e3b48753a7eb8` : bindings/README.md,
+bindings/java/{build.gradle,CMakeLists.txt}, gradle/java-native.gradle,
+scripts/native/portable-jni.py, NativeArithmeticBinding.java,
+support/jni_arithmetic.cpp, RfuiStruct.java et support/jni_borrowed_object.h.
+Inspection en lecture seule : aucune compilation ou qualification du runtime RFUI.
 
 | Observation dans RFUI | Application à RGN |
 | --- | --- |
@@ -10139,6 +10140,21 @@ qualification de RFUI ni modification de son dépôt.
 | generateNativeSources dérive le glue depuis les méthodes native Java et leurs fragments C++. | Dériver les déclarations Java et le glue depuis les déclarations C++ et leurs politiques d'export, pour conserver l'autorité native demandée. |
 | preparePortableNative applique les contrôles de frontière et publie leurs empreintes. | Centraliser les règles de référence, erreur, emprunt, collection et publication dans le backend ; vérifier les sorties dérivées. |
 | La génération retire les anciennes unités ; la passe portable retire les sorties orphelines. | Retirer seulement les sorties possédées devenues obsolètes, sans effacer les arbres réutilisables ou les modifications utilisateur. |
+
+**Écart restant concret.** RFUI génère les points d'entrée, mais
+`support/jni_arithmetic.cpp` écrit encore les signatures de constructeurs Java
+et leur conversion. Dans RGN, `cpp_callables.py`/`cpp_values.py` lisent déjà des
+contrats C++ et `jni_values.py` émet des codecs ; cette couverture est partielle.
+`navigation/search/raw/query.h` contient `JNIEnv`/`jobject` : cette projection est
+propre à Java, même lorsqu'elle est générée. Les signatures natives de
+NativeSteeringExecution et leurs lecteurs restent manuscrits. Ni ces projections
+ni un répertoire nommé transport ne constituent un contrat multilangue commun.
+Les opérations du produit restent dans le kernel ; chaque backend adapte ces
+opérations avec ses politiques de représentation et d'emprunt. Une correction
+de navigation réutilisable ne doit pas résider dans le glue Java. Le progrès
+attendu est de supprimer une ressaisie effective pour une famille consommable,
+en réutilisant les outils existants, puis de retirer son ancien chemin après son
+dernier consommateur. Générer les seuls wrappers ne prouve pas la parité du DSL.
 
 La direction retenue est donc : **contrats C++ → sélection et politiques explicites
 → génération par backend → API du langage → même kernel**. La sélection ne
