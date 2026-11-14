@@ -66,6 +66,9 @@ publiques attendent encore leurs contextes connectés ; DSL et retrait C/FFM res
 La [sélection indépendante des registres dans les contextes JNI](docs/build.md#jni-context-registry-selection)
 passe 44/44 exécutions ciblées Windows/Linux avec ses consommateurs directs ;
 le raccord des fabriques publiques et du DSL reste requis.
+La [façade GroundMesh complète sur JNI](docs/build.md#jni-public-ground-adapter)
+passe 30/30 exécutions ciblées Windows/Linux avec les captures physiques directes ;
+ses fabriques attendent la même fermeture de dépendances.
 La parité complète et le retrait
 FFM/C restent requis ; aucun point global clos par cette étude.
 

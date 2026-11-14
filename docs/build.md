@@ -18267,3 +18267,48 @@ aucun rapport brut conservé.
 Ce lot ne bascule pas les fabriques publiques NavigationContext ni leurs
 dépendances. Le DSL public, les fabriques restantes et le retrait C/FFM restent
 requis ; P46 et **17/22** restent ouverts.
+
+
+<a id="jni-public-ground-adapter"></a>
+## Contrat public GroundMesh sur le même mesh JNI
+
+T172 P46, 14 novembre 2026. [Décisions et sémantique des métriques](architecture.md#jni-public-ground-adapter).
+**30/30 exécutions ciblées** Windows/Linux, JDK25 et -Xcheck:jni :
+
+| Contrat | Catégories par OS | Résultat |
+| --- | --- | --- |
+| JniPublicGroundContract | topology, resources, ownership, contracts, consumers | 10/10 |
+| JniGroundContract | geometry, contracts, ownership, resources, consumers | 10/10 |
+| JniContextContract | composition, contracts, ownership, resources, consumers | 10/10 |
+
+Le contrat de façade exerce import/raster/reuse réels, metadata et trois sortes
+de pages copiées, résultats immuables et refus natifs. Caps exacts/un octet trop
+petits pour import/page/info, plafond nul, travail nul, offset invalide, fin de
+page, thread étranger et usages après fermeture sont vérifiés. Un sampler réel
+tente création/page/close réentrants : refus publics observés et plan extérieur
+encore valide. Un autre plan s'ouvre après fermeture de la façade du mesh puis
+termine après fermeture du contexte, avec séquence physique et corps échantillonné.
+
+test_geometry_generation.py lit la déclaration réelle : nouveau champ scalaire
+suivi dans record/codec, propriétaire opaque refusé, sorties stables, retrait de
+sortie possédée, préservation d'un fichier non possédé, manifeste stale et limites
+de publication. Le record et le codec sont dérivés, les tailles sont calculées
+dans la bibliothèque chargée. verifyGeneratedGeometry passe sous Gradle sur les
+deux OS, hors ligne ; les vérifications CMake des familles existantes passent
+aussi lors de la reconfiguration.
+
+Javac ciblé : GroundControls, NativeGroundMesh, BoundGroundMesh, JniGroundContract
+et JniPublicGroundContract ; -h seulement NativeGroundMesh. La fixture existante
+expose ses helpers de capture/open au même package, sans copie d'intégrateur.
+La seule cible rgn_java est reconstruite/liée dans chacun des arbres existants ;
+pas de SDK, campagne kernel/Studio, nouvelle archive ou rapports bruts.
+
+C++ formatter 22.1.8 write/check : 710 fichiers possédés, un formaté, zéro restant.
+Java : quatre sources manuelles, format/tokens/idempotence ; types qualifiés dans
+les imports. Naming Linux : une TU, deux fichiers C++ modifiés parsés, aucun
+modifié non parsé, zéro diagnostic ; 49 fichiers couverts et 661 hors scope,
+sans audit des branches Windows. Répertoire temporaire d'audit supprimé.
+
+Cette qualification prépare la bascule des contextes publics ; les fabriques
+GroundMesh par défaut, les autres propriétaires et le retrait C/FFM restent à
+raccorder ensemble. P46 et **17/22** restent ouverts.

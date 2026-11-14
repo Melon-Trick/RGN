@@ -147,6 +147,14 @@ les captures et métriques réelles ; ne pas recréer cette sélection dans les
 façades. La prochaine action reste le raccord public complet indiqué plus haut,
 puis la bascule des fabriques et le retrait de leurs anciennes chaînes.
 
+La [façade GroundMesh complète sur JNI](docs/architecture.md#jni-public-ground-adapter)
+et ses captures physiques sont qualifiées. Réutiliser son owner, ses contrôles
+générés et ses empreintes logiques, sans copier le mesh ni réintroduire C25.
+Prochaine dépendance : même raccord complet de VolumeGeometry, y compris son
+provider externe, ses refus de close sous capture et ses quotas de callbacks ;
+puis modèles/catalogues/profils/demandes/plans/sessions au sein de cette fermeture.
+Les fabriques ne basculent qu'avec leurs consumers ; garder P46 entier.
+
 Avant exécution, fixer les commandes et régressions directes exactes dans
 tools/test/DEVELOPMENT.md. Vrai produit rgn_java, Windows/Linux JDK25/-Xcheck:jni,
 seulement la famille modifiée et ses consumers directs ; trois à cinq catégories :

@@ -11151,3 +11151,72 @@ Limite : ce raccord concerne les contextes JNI internes. Les façades publiques
 géométrie/modèle/catalogue/profil/contexte et le DSL doivent encore partager ces
 owners avant la bascule cohérente des fabriques de registres et le retrait C/FFM.
 Ni parité intégrale ni backend Rust livré ; P46 et le compteur global restent ouverts.
+
+
+<a id="jni-public-ground-adapter"></a>
+## Façade Ground publique et propriétaire JNI commun
+
+T172 P46, 14 novembre 2026, U04/U07/U18/U25. Le raccord des contextes publics
+nécessite des géométries appartenant à la même chaîne JNI. BoundGroundMesh
+implémente le contrat GroundMesh complet : raster, import structurel, witness
+de réutilisation, inspection et pages. Le même NativeGroundMesh possède le mesh ;
+NativeOwner.View réutilise ses contrôles de durée de vie sans table, copie du
+mesh, peer concurrent ou automate de fermeture supplémentaire. nativeValue fournit
+un owner typé aux consumers JNI, jamais une adresse C25.
+
+### Ressources et représentations
+
+maximumWireBytes demeure un plafond explicite, y compris nul. Pour cette
+projection JNI, il borne l'empreinte logique des arguments/résultats C++ et des
+éléments demandés, sans prétendre allouer un buffer FFM. Le record Controls C++
+déclare les tailles de peer, opérations, metadata et éléments ; les valeurs
+viennent de sizeof sur les types réellement compilés. geometry.py réutilise
+ValueGraph, copy_record, le formatter et le publisher possédés pour dériver
+GroundControls et son codec de sortie, sans ressaisir les champs/signatures.
+Ce lot de valeurs n'utilise pas SWIG : aucun wrapper appelable n'y est généré.
+Il reste indépendant d'une installation d'outil chez le consommateur : les
+sorties sont versionnées et vérifiées par Gradle/CMake, génération opt-in.
+
+L'empreinte d'une construction est fixe + N triangles ; l'import ajoute sommets,
+polygones et corners ; une page réserve sa capacité demandée. Calcul O(1), mémoire
+auxiliaire O(1), hors métadonnées des collections hôtes. Conversion native O(K)
+pour K éléments admis, puis résultats copiés immuables. Overflow ou dépassement
+refuse avant conversion native ; les pages refusées sont vides. Travail,
+conversion PMR, mémoire temporaire/résidente et contrôles de peer restent séparés.
+Les quotas ne sont ni renouvelés ni augmentés à la suite d'un refus.
+
+wireBytes décrit désormais cette empreinte logique, pas des octets FFM alloués.
+Ses valeurs ne sont pas égales à celles des anciens layouts C25, ni portables
+entre architectures ; les contrôles compilés donnent les valeurs exactes de la
+plateforme. Allocations JVM, allocator metadata, shared_ptr control blocks et
+payload partagé restent exclus. Un import expose ses allocations réelles avec
+zéro métrique de voxelisation, qui n'a pas eu lieu. Les échecs avant phase native
+gardent le détail UNAVAILABLE et des compteurs de travail nuls.
+
+### Contrats et limites
+
+Le mapping conserve GeometryException(WRONG_THREAD) pour la façade publique,
+les refus REENTRANT typés, les pages vides après refus et close idempotent.
+Une fermeture refusée laisse le même owner utilisable. Un contexte Ground
+capture ce vrai mesh et peut ouvrir un plan après fermeture de sa façade ; le
+plan continue après fermeture du contexte. Aucun grant physique ou état
+d'exécution n'est fabriqué par cette adaptation.
+
+Sources indépendantes :
+[ISO object representation](https://eel.is/c++draft/basic.types) pour sizeof et
+les représentations propres à l'implémentation,
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+pour références, appels et objets JVM distincts,
+[SWIG Java](https://www.swig.org/Doc4.5/Java.html) pour la nécessité de politiques
+de projection et de propriété explicites. Le rôle de Clang est la lecture de la
+déclaration ; aucune de ces sources ne prouve les résultats de RGN.
+Alternatives rejetées : tailles littérales Java, records ressaisis,
+réutilisation des layouts C25, cap nul devenu illimité, reconstruction du mesh,
+autre owner ou traduction d'algorithmes en Java.
+
+La [qualification](build.md#jni-public-ground-adapter) porte sur cet adaptateur
+et ses consumers directs. Les fabriques publiques GroundMesh restent sur FFM
+jusqu'au raccord cohérent de leurs contextes/profils/plans/DSL. Volume, modèles,
+catalogues et la fermeture de dépendances demeurent requis ; aucun point global
+ou P46 n'est clos. L'ancien owner reste effectivement consommé, donc conservé
+jusqu'à son remplacement.
