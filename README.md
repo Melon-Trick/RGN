@@ -1,5 +1,10 @@
 # RGN — refonte depuis zéro
 
+La [composition indépendante des choix de steering JNI](docs/build.md#jni-independent-steering-choice)
+réutilise les recettes/programmes C++, avec acquisition différée de la seule
+branche et registre custom sans clone ; 36/36 exécutions JVM ciblées Windows/Linux
+passent sous JNI9/C25. Façades publiques complètes et retrait C/FFM restent ouverts.
+
 Le [rapport de profil généré depuis les records C++](docs/build.md#jni-profile-generated-statistics)
 préserve les mesures et phases optionnelles, avec 32/32 exécutions JVM ciblées
 Windows/Linux sous JNI8/C25. Le raccord public complet et le retrait C/FFM restent ouverts.

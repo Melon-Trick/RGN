@@ -1,3 +1,17 @@
+<!-- Scope courant T172 P46 : composition des choix independants JNI -->
+JniChoiceCompositionContract composition/contracts/ownership/resources/consumers :
+cinq categories Windows/Linux JDK25/-Xcheck:jni ; branch native unique, recette
+et programme, Axes paresseux/scopes expires/thread, refus sans fallback et cause,
+consommation negative/ignoree, bornes exact/un court et cumul keys/work/bytes.
+Regressions JniChoiceContract cinq categories, JniSteeringContract cinq categories,
+JniSteeringExecutionContract consumers est imbrique dans le nouveau consumer,
+sans JVM dupliquee ; JniChangesContract generation et garde
+JNI9/C25 deux sens. Controls commun sept racines/public drift/unknown owner et
+option scalaire refusees ; verifyGeneratedControls deux OS. Compilation seules
+sources Java modifiees et consommateurs directs, headers des nouvelles declarations
+et du chargeur ; cibles rgn_java/rgn_java_abi_mismatch. Formatter/naming scopes
+modifies, pas de SDK/campagne/archives. Source/utilisateur steering.txt preservee.
+
 <!-- Scope courant T172 P46 : projection generee des statistiques de profil -->
 Producteur controls commun : records scalaires/copies optionnelles, evolution
 C++ suivie par Java/codec, record public incompatible et owner inconnu refuses,

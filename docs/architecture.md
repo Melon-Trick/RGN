@@ -11774,3 +11774,70 @@ ce n'est pas un remplacement automatique de ces terminaux publics. Confronter
 ces contrats aux sources sélectionnées et aux autorités déjà présentes avant le
 raccord, sans faux profil, méthodes factices ou copie des algorithmes en Java.
 Ce lot ne ferme pas cette dépendance ni le retrait final C/FFM ; global 17/22.
+
+<a id="jni-independent-steering-choice"></a>
+## Composer un choix de steering sans profil artificiel
+
+P46, 14 novembre 2026, code 1c3b244e0, U04/U05/U07/U14/U25. Les propriétaires JNI
+savaient composer à partir d'un profil, alors que les recettes/programmes publics
+ont aussi des terminaux indépendants. NativeRegistry compose maintenant les
+vrais NativeChoice : recette avec composition directe, programme avec le
+SteeringProgram.ObservationSource public. Le même kernel bind sélectionne une
+seule branche, puis SteeringRegistry.compose calcule la préférence. Aucun profil
+factice, table d'entrées inactives, copie d'algorithme ou commande hôte n'est créé.
+La branche reste rapportée sur un refus ; aucun essai d'une autre branche.
+
+NativeChoice.recipe valide aussi les clés/axes dans le vrai registre fourni.
+Ce registre n'est ni cloné ni capturé dans la recette : seules les clés restent
+possédées. Le factory builtin conserve sa construction intégrée explicite ;
+les modes custom ne sont plus contraints à ce chemin. Un test ferme le registre
+de création, fournit la même clé dans un autre et constate seulement le calcul
+du second registre. Création/validation ne déclenchent aucun calcul de préférence.
+
+La politique Acquisition JVM réutilise QueryScope/NativeQueryContext, les frames,
+CallbackDispatch et Call. Une vue locale de recette emprunte l'identité du scope
+courant, sans adresse publique, map de roots, compteur d'identité ou propriétaire
+concurrent. branch/recipe/work/consume expirent au retour et refusent un autre
+thread. recipe copie seulement à la demande, une fois côté Java ; la valeur Axes
+obtenue reste possédée après le callback. Les erreurs de conversion inattendues
+conservent la première cause via Call, même avant la fermeture d'une frame locale.
+
+Les contrôles ChoiceControls viennent du producteur Clang commun, sa septième
+racine ; aucune taille C++ n'est recopiée en constante Java. L'acquisition borne
+son descripteur de réponse sizeof(CompositionData), puis, seulement sur demande,
+sizeof(SteeringRecipeAxes) et les caractères copiés. Les clés de métadonnées et
+de réponse débitent le même Reader. Le plafond local de payload ne peut que se
+resserrer ; la conversion PMR, le scratch et le grant global restent distincts.
+Les références JNI, pile fixe, allocateurs, objets JVM et travail externe non
+déclaré restent hors de ces mesures logiques. consume négatif/overdraw épuise le
+grant natif sans crédit fictif ; intercepter une erreur de métadonnées ou ignorer
+consume(false) ne publie pas une préférence valide. Les erreurs de forme scalaire,
+settings et nombre de choix sont refusées avant entrée dans l'hôte.
+
+Pour G nœuds de gardes/K caractères de la seule branche, le kernel conserve ses
+coûts de sélection/binding ; l'adaptation ne parcourt aucun autre contenu. La
+copie de métadonnées est O(K) en travail/payload, avec O(1) pile et contrôles fixes
+(six axes). Les calculs natifs, allocateurs et le temps du callback sont exclus
+de ce seul coût de conversion. Aucun gain CPU/RSS n'est annoncé. Le résultat
+reste une préférence : la géométrie, l'admission et l'autorité physique restent
+avec leurs services existants. Les détails d'erreur publics utilisent leur
+conversion commune, sans inventer une précision absente de Issue. Garde JNI9/C25.
+
+Alternatives écartées : profil de substitution, copie de toutes les observations,
+axes copiés eagerly malgré l'acquisition différée, adresse Java/owner miroir,
+clonage du registre ou nouveaux DTO concurrents des Axes/Observation publics.
+Les hooks de scope restent des politiques JVM ; les nouvelles valeurs de taille
+sont générées, sans prétendre que tout le binding est déjà généré.
+Sources indépendantes relues : [Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+(références/exceptions/threads), [ISO basic.life](https://eel.is/c++draft/basic.life)
+(vues empruntées) et [SWIG Java](https://www.swig.org/Doc4.5/Java.html)
+(projections et politiques explicites). [Qualification ciblée](build.md#jni-independent-steering-choice).
+
+Ce lot fournit la dépendance de composition indépendante. Les façades complètes
+SteeringRecipe/SteeringProgram, leurs captures et preparePhase restent à raccorder
+avec le même propriétaire ; NativeSteeringExecution.create consomme actuellement
+une configuration de profil. Il faut confronter ce raccord au terminal physique
+C++ et à NativeSteeringPhase existant, conserver les grants/observations/reçus et
+l'admission, sans profil fictif ni autorité concurrente. Puis raccorder le profil
+public entier, contextes, demandes, plans/sessions et DSL avant retrait C/FFM.
+P46 et le backlog global 17/22 restent ouverts.

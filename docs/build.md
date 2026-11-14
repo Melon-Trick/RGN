@@ -18806,3 +18806,60 @@ Le fichier utilisateur docs/edgn/steering.txt garde son SHA256
 Ce sont les garanties du rapport et de ses consommateurs directs. Le profil
 public complet, les captures de steering, le basculement DSL et le retrait C/FFM
 restent requis ; P46 et l'objectif complet restent actifs à 17/22.
+
+<a id="jni-independent-steering-choice"></a>
+## Composition de choix indépendants — JNI9/C25
+
+Le code 1c3b244e0 compose les vrais choix C++ sans profil de substitution et
+valide les recettes avec leur registre fourni. [Contrats et limites](architecture.md#jni-independent-steering-choice).
+**36/36 exécutions JVM ciblées**, 18 par OS, JDK25/-Xcheck:jni :
+
+- JniChoiceCompositionContract : composition/contracts/ownership/resources/consumers.
+- JniChoiceContract et JniSteeringContract : leurs cinq catégories chacun.
+- JniChangesContract generation, JniCompatibilityContract et old-client.
+
+Le nouveau consumer imbrique JniSteeringExecutionContract consumers ; l'appel
+physique n'est pas compté comme une JVM supplémentaire. La recette indépendante,
+la garde et le fallback donnent de vraies vitesses. Les tests couvrent première
+cause, réponse nulle, refus sélectionné sans fallback, axe incompatible, absence
+de profil artificiel, scope expiré/mauvais thread et Axes copiés conservables.
+Zéro/exact/un court sont exercés pour crédits, clés cumulées, taille de réponse/
+métadonnées et choix, dont le getter ignoré/intercepté et consume négatif ou
+excessif. Sans appel à recipe, aucune métadonnée n'est copiée ; le cas convertit
+sous cap PMR zéro. Custom Unicode/NUL/codepoint supplémentaire atteint le vrai
+callback. Un registre de création fermé n'est pas retenu : un second registre
+calcule la même clé avec son propre callback, le premier n'est jamais appelé.
+
+Commandes/périmètre :
+
+- javac JDK25 : cinq sources produit (NativeChoice, NativeRegistry, callback de
+  scope, chargeur, contrôle généré) et deux fixtures modifiées/nouvelles ; classes
+  main/bindingContract existantes. javac -h pour les déclarations natives de ce
+  groupe. La fixture a été reformatée/recompilée seule après ajout du test de
+  remplacement réel du registre ; consumers repasse sur Windows et dans la matrice Linux.
+- cmake --build build/gradle/products/rgn-java-bindings/native/<OS>
+  --target rgn_java rgn_java_abi_mismatch --parallel 2 ; liaisons terminales réussies
+  avant chaque matrice. Aucun SDK copié ou cible kernel/Studio reconstruite.
+- java --enable-native-access=ALL-UNNAMED -Xcheck:jni -cp <main><sep><tests>
+  rgn.<fixture> <bibliothèque> <catégorie>, selon la liste ci-dessus. Mismatch
+  JNI8 refuse avant C ABI ; une seule classe NativeLibrary temporaire JNI8 refuse
+  le produit JNI9 via JniChangesContract old-client. Les fichiers sont supprimés.
+- controls.py puis test_controls_generation.py avec --wsl
+  --clang-java-home /usr/lib/jvm/java-25-openjdk-amd64 : sept racines C++ suivent
+  leurs nouveaux champs ; owner inconnu, option scalaire et dérive d'un record
+  public refusés ; publisher timestamps/retrait possédé/stale/caps passent.
+  verifyGeneratedControls Gradle hors ligne passe sous Windows/Linux.
+- clang-format22.1.8 write/check : 718 fichiers inventoriés, trois formatés puis
+  un après le raccord custom, zéro restant ; six fichiers Java modifiés/nouveaux
+  vérifiés pour tokens/imports/idempotence, fixture révisée reformatée seule.
+- check_cpp_naming.py sur choice.cpp, evaluation.cpp, values.cpp et
+  detail/choice_source.cpp, sélection de la base Linux existante, jobs=2 :
+  sept sources/headers modifiés analysés, aucun modifié non parsé, zéro diagnostic.
+  63 fichiers couverts et 655 hors de cet audit ciblé. Le répertoire temporaire
+  et son rapport en mémoire n'accumulent aucune archive.
+
+Objets/bibliothèques/outils réutilisés. Aucun fichier utilisateur, worktree,
+FlameGraph, Studio ou intégration foxglove modifié. docs/edgn/steering.txt conserve
+son SHA256 611e43b7e3431198402d001069d207b261fe963e78d66bcf9c530bc280428bae.
+Ce lot et les régressions ne qualifient pas le produit complet : façades publiques,
+preparePhase, profils/contextes/DSL et retrait C/FFM restent requis ; global 17/22.

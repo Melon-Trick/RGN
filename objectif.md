@@ -209,7 +209,7 @@ est qualifiée : AlgorithmKey sert au builder existant et au profil JNI, les
 clés canoniques restent C++ et le writer FFM est isolé. Réutiliser cette valeur
 pour le raccord de la couche profil/request et des sélections de réparation/
 smoothing ; ne pas recréer un catalogue Java ni un autre descripteur par backend.
-Garde courante JNI8/C25, classes/lib construites ensemble. Les littéraux restent
+Garde courante JNI9/C25, classes/lib construites ensemble. Les littéraux restent
 extensibles et la famille d'un builtin est vérifiée dans son rôle.
 
 La prochaine action demeure la traduction entière des déclarations/rapports du
@@ -222,13 +222,13 @@ Ni ce lot ni une sélection d'enum ne clôturent P46.
 
 Les [stratégies/réparations par couche](docs/architecture.md#jni-profile-algorithm-layers)
 utilisent le même ValuesReader.algorithm et AlgorithmKey ; permissions avant
-conversion, provenance et quotas restent natifs. Garde courante JNI8/C25.
+conversion, provenance et quotas restent natifs. Garde courante JNI9/C25.
 Réutiliser ces types et ne pas restaurer les records publics FFM dans l'entrée JNI.
 
 La [déclaration smoothing commune](docs/architecture.md#jni-profile-smoothing-selection)
 est qualifiée avec les vrais consumers et caps. Réutiliser SmoothingSelection,
 Parameters/AlgorithmKey et ProfileControls généré, sans convertir un diagnostic
-en entrée avec un plafond inventé. La garde courante est JNI8/C25.
+en entrée avec un plafond inventé. La garde courante est JNI9/C25.
 
 Prochaine action concrète : poursuivre la traduction entière des déclarations et
 rapports du profil public, avec les captures de steering et tous ses terminaux.
@@ -246,19 +246,27 @@ La [projection générée des statistiques](docs/architecture.md#jni-profile-gen
 est qualifiée. Réutiliser ProfileStatistics et les codecs des phases issus du
 producteur existant, en préservant leurs identités publiques vérifiées ; ne pas
 restaurer NativeProfile.Statistics ni ses listes de champs/signatures JNI.
-La garde courante est JNI8/C25, le profil public entier reste à raccorder.
+La garde courante est JNI9/C25, le profil public entier reste à raccorder.
 
-Prochaine dépendance concrète : captures et terminaux SteeringChoice publics.
-Comparer SteeringRecipe/SteeringProgram à NativeChoice, NativeRegistry,
-NativeInputs et NativeSteeringExecution : construction/partage/inspection/
-sélection ne suffisent pas pour compose/preparePhase et l'acquisition de la
-branche choisie. Réutiliser les conversions/callbacks/autorités et politiques
-générées possibles ; ne pas créer un faux profil, élargir l'acquisition à toutes
-les branches, ni retirer un terminal pour publier une façade partielle. Dériver
-les nouvelles projections de leurs déclarations C++ et borner travail/mémoire/
-causes avec les contrats publics réels. Ensuite raccorder le profil entier et
-ses contextes/demandes/plans/sessions/DSL, puis retirer ses anciennes chaînes
-après leur dernier usage. Ces dépendances ne redéfinissent pas la fin de P46.
+La [composition indépendante des choix JNI](docs/architecture.md#jni-independent-steering-choice)
+est qualifiée : NativeRegistry compose NativeChoice sans faux profil, acquisition
+publique de la seule branche, caps cumulés Reader, vues QueryScope et premier
+échec préservés. Les recettes valident aussi leur vrai registre custom sans le
+cloner ni retenir ses callbacks. Réutiliser ces mécanismes et ChoiceControls
+généré ; la garde courante est JNI9/C25.
+
+Prochaine action concrète : raccorder les terminaux physiques indépendants aux
+mêmes choix, avec toutes les opérations des façades SteeringRecipe/Program.
+Confronter SteeringPhase.prepareRecipe/prepareProgram, NativeSteeringPhase et le
+terminal kernel à NativeSteeringExecution.create (actuellement basé sur profil).
+Conserver l'autorité native unique, les grants, observations, confirmations,
+arrêts et limites des contrats existants ; ne pas retirer preparePhase pour
+publier une façade partielle, ni fabriquer un profil pour obtenir sa mécanique.
+Dériver les nouvelles projections de leurs contrats C++ avec les producteurs
+existants. Puis raccorder le profil public entier et ses captures, contextes,
+demandes/plans/sessions/DSL ; retirer les anciennes chaînes après leur dernier
+usage effectif. Ni les préférences indépendantes ni les tailles générées ne
+clôturent P46 ou le backlog global.
 
 Avant exécution, fixer les commandes et régressions directes exactes dans
 tools/test/DEVELOPMENT.md. Vrai produit rgn_java, Windows/Linux JDK25/-Xcheck:jni,
