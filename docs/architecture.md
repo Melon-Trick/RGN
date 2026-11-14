@@ -10853,3 +10853,76 @@ Les rapports empruntés des delegates n'ont ni page de sortie ni wire/owner de
 transport indépendant : ces champs sont explicitement non applicables, zéro.
 Queries brutes, façades/DSL publics et retrait du transport C/FFM restent ouverts.
 [Qualification et commandes ciblées](build.md#generated-incremental-factories).
+
+
+<a id="jni-raw-queries"></a>
+## Queries JNI brutes, sources hôtes et génération
+
+14 novembre 2026, T172/P46, U03/U04/U05/U07/U14/U25. NativeRawQuery compose les
+vrais SearchQuery/IncrementalSearchSession et les registres JNI intégrés/custom
+existants. La source Java décrit un problème discret ; aucun solveur, admission
+ou mouvement n'est exécuté en Java. Cette API interne n'est pas le basculement
+des façades publiques. Aucun handle C25 ne devient un peer JNI.
+
+La projection raw/query.h possède limites, tailles fixes, métriques et rapports
+statiques/incrémentaux distincts. raw.py reprend les lecteurs Clang et l'émetteur
+JNI commun ; SWIG produit les déclarations techniques, les records/codecs viennent
+des champs C++. Les interfaces Source/Graph, leur propriété virtuelle, signatures,
+identités et opérations sont vérifiées. Référence JVM opaque autorisée seulement
+pour le champ diagnostic explicitement sélectionné. Une forme non classée refuse
+la génération. Le même producteur émet RawCallbacks et les descripteurs de leurs
+méthodes ; le miroir Java manuel et les chaînes de signatures dans Host sont
+retirés. Seul un ordre de méthodes metadata statiques change ; leurs corps et
+les autres tokens sont identiques à l'adaptation remplacée.
+
+Les deux adaptateurs Source/Graph partagent metadata, dispatch et scope. Leur
+callback conserve une référence JVM et l'identité du thread Java, jamais JNIEnv.
+Chaque appel emprunte le même crédit et la mémoire du solveur ; conversion et
+scratch partagent le cap callback. Pendant une émission vers le sink natif, le
+token parent est suspendu. Les échecs de ressource/conversion restent latched,
+les scopes/segments expirent et une énumération incomplète ne devient pas NO_PATH.
+Les arcs entrants gardent leur orientation d'origine et les identités uint64
+conservent leurs bits. Les méthodes de metadata restent constantes dans le
+contrat hôte, pas une copie de graphe à chaque lecture.
+
+Un peer possède exactement un query/session réel, ses captures de registre et
+source, le grant courant et son stockage de sortie borné. L'algorithme est détruit
+avant les références/grants/ressources qu'il peut emprunter. Les tailles fixes
+sont publiées ; maximumControlBytes vérifie aussi le grant/adaptateur candidats
+avant leur allocation. Les contrôles des algorithmes et registres sont rapportés
+séparément. Ce ne sont pas des caps RSS : objets VM, captures/données hôtes et
+métadonnées d'allocateurs standard sont exclus.
+
+Les opérations qui peuvent appeler l'hôte et la construction de leur résultat
+Java restent sous le même Call. Les publications d'owner/liste/cause sont des
+politiques JNI explicites ; seules les constructions entières transfèrent la
+première cause, avec le publisher/NativeOwner existants. Pas de Call éteint avant
+le marshalling ou de nouveau protocole d'ownership. La copie prépare P étapes
+sous quota natif et caps wire/liste, puis publie un résultat complet ou vide sans
+nouveau crédit. Les coûts de conversion/VM/algorithme restent distincts.
+
+update/reanchor/refresh emploient un grant explicite candidat. Un refus avant
+adoption conserve l'ancien snapshot et son grant. Une erreur de metadata du
+candidat reste observable sans rendre artificiellement terminal cet ancien
+problème immuable ; une soumission corrigée doit être explicite. Un batch fermé
+refuse avant entrée solveur, sans empoisonnement ni pins inutiles. Après entrée
+opaque devenue incertaine, les captures candidates survivent jusqu'à destruction
+et la query devient terminale, sans rollback fictif. Après adoption, une erreur
+interdit la publication d'un ancien ou nouveau chemin.
+
+Alternatives écartées : réutiliser le transport C25 dans le backend JNI, dupliquer
+les sources/scopes par famille, générer des champs depuis un inventaire Java ou
+faire dépendre Rust des headers JNI. Le futur backend Rust pourra lire les vrais
+contrats et lecteurs natifs ; aucune promesse de génération automatique sans
+politiques de durée de vie, erreur et publication propres au langage.
+
+Sources indépendantes confrontées : [Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+(références/threads/exceptions), [SWIG Java](https://www.swig.org/Doc4.5/Java.html)
+(typemaps, arguments cachés et publication spécifique au backend),
+[Clang AST](https://clang.llvm.org/docs/IntroductionToTheClangAST.html)
+(déclarations et vérification de formes) et [ISO PMR](https://eel.is/c++draft/mem.res)
+(ressources et durée de vie). Les [contrats de recherche natifs](kernel.md#incremental-family)
+restent l'autorité algorithmique. Les sources motivent l'adaptation ; seuls les
+tests ciblés ci-dessous étayent le code RGN, sans prouver un solveur hôte arbitraire.
+[Résultats et commandes](build.md#jni-raw-queries). Façades/DSL publics et retrait
+C/FFM restent requis ; ce lot ne livre pas un SDK JNI complet.

@@ -1,3 +1,23 @@
+<!-- Scope qualifie T172 P46 : queries JNI brutes et sources hotes -->
+Nouveau JniRawQueryContract : cinq categories composition/ownership/resources/
+failures/mutations, Windows puis Linux JDK25/-Xcheck:jni ; vrai rgn_java seul.
+Recherches A*/Dijkstra, reparations LPA*/D* Lite/D*, sources Java discretes,
+registres integres/custom existants, copie complete, scopes et captures,
+exception/null/refus, graphes immuables et grants candidats sans rollback fictif.
+Regressions directes : JniSearchFactoriesContract et JniIncrementalFactoriesContract,
+cinq categories chacun/OS. Aucun algorithme Java ni banc moteur supplementaire.
+Generer raw.py explicitement avec SWIG local/Clang WSL ; verifier raw/search/
+incremental/changes via Python/Gradle/CMake. Les sources des trois familles deja
+qualifiees doivent rester identiques. Garde derive raw et compatibilite JNI3/C25.
+Javac -cp/-d seulement pour NativeRawQuery et les quatre Java raw
+generes (dont RawCallbacks, miroir manuel retire) ; javac -h seulement sur RawJni.java. Tests dans bindingContract/{OS}.
+CMake --build native/{OS} --target rgn_java --parallel 2, liaison terminee avant
+JVM distinctes. Pas de compileJava massif, buildNative, SDK, Studio ou kernel.
+Formatter write/check et nommage des deux nouveaux TU/headers avec CDB existante.
+Java tokens/imports/idempotence ; stages/naming temporaires retires apres controle.
+30/30 categories distinctes passent, plus derive/publisher, compatibilite,
+verifiers et nommage cible ; docs/build.md#jni-raw-queries. Facades publiques ouvertes.
+
 <!-- Scope qualifie T172 P46 : factories incrementales generees et consommateurs -->
 Nouveau JniIncrementalFactoriesContract, cinq categories composition/ownership/
 resources/failures/mutations, Windows puis Linux JDK25/-Xcheck:jni, vrai rgn_java.

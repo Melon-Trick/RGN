@@ -75,6 +75,37 @@ Sources indépendantes à confronter aux formes concrètes :
 Consulter les sources algorithmiques de [docs/kernel.md](docs/kernel.md#incremental-family)
 si la tranche révèle une question de sémantique du solveur.
 
+#### Projection concrète retenue
+
+Les nouveaux terminaux utilisent un peer JNI de query possédant le vrai
+SearchQuery ou IncrementalSearchSession (exclusifs), les références de source/
+registre, le grant courant et, si une exception rend l'adoption incertaine,
+le grant candidat conservé jusqu'à destruction. Le rapport de chaque famille
+reste typé. RawValues/les codecs viennent des headers ; SWIG émet les signatures
+techniques, avec rôles de résultat/owner explicites. Les publications d'owners,
+causes et listes restent des politiques JNI : construction entière sous le même
+Call, puis transfert de la cause seulement après réussite du résultat Java.
+Aucun nouveau protocole Call/NativeOwner, schéma C ou algorithme.
+Le même producteur émet aussi les callbacks hôtes et leurs descripteurs depuis
+les rôles Source/Graph vérifiés. Le runtime conserve seulement les MethodIds
+sélectionnés ; pas de seconde liste de signatures JNI manuelles dans Host.
+
+Les deux adaptateurs de source partagent leur metadata, dispatch et scopes.
+Chaque émission est suspendue pendant le sink natif ; les refus du sink et des
+ressources restent latched. La limite callback couvre ensemble visites et scratch.
+La copie complète reste bornée séparément des données du solveur, comme le contrat
+public actuel. Les grants candidats ne deviennent courants qu'après adoption ;
+ils survivent aux enfants déjà adoptés même en cas d'exception opaque.
+Les contrôles publiés donnent les tailles fixes nécessaires à des caps réalistes.
+Une mutation réserve aussi le contrôle du grant candidat et du nouvel adaptateur
+avant allocation. Une erreur du candidat avant adoption conserve le snapshot et
+le grant précédents, avec cause historique observable ; elle ne marque pas
+artificiellement terminal un solveur encore valide dans son ancien graphe.
+Après adoption, une erreur interdit la publication du nouveau résultat.
+Les sources JNI/Clang/SWIG citées plus haut motivent ces politiques ; alternatives
+écartées : changer Call commun, garder un Call éteint pendant le marshalling,
+copier le graphe ou compter sur le GC pour détruire l'état natif.
+
 #### Qualification et fin de tranche
 
 Avant exécution, fixer les commandes exactes dans tools/test/DEVELOPMENT.md.

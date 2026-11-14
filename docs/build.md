@@ -17955,3 +17955,93 @@ outils réutilisés. Aucun rapport brut/SDK supplémentaire conservé.
 Les suites restent ciblées. Factories incrémentales internes qualifiées ; queries
 brutes, migration des façades/DSL publics et retrait C/FFM requis. P46 et le
 backlog global **17/22** restent ouverts.
+
+
+<a id="jni-raw-queries"></a>
+## Queries JNI brutes et sources hôtes : qualification
+
+14 novembre 2026, T172/P46. [Contexte, décisions, alternatives et sources](architecture.md#jni-raw-queries).
+**30/30 catégories distinctes ciblées passent**, 15 Windows/15 Linux, JDK25/-Xcheck:jni :
+
+- JniRawQueryContract, cinq catégories composition/ownership/resources/failures/
+  mutations : A*/Dijkstra puis LPA*/D* Lite/D* réels, coût 3/parcours trois états,
+  IDs/actions uint64, copie complète, source/graphes Java sans solveur Java.
+  Registre capturé après fermeture, scopes/scratch/sink expirés, thread étranger
+  refusé et résultat indépendant du test de thread virtuel valide.
+- Caps de crédit, callback/wire/sortie/liste, refus ignoré de scratch, source
+  incomplète qui ne peut annoncer NO_PATH ; callback metadata/evaluate/expand/
+  exhaustion lançant la première erreur, null result et arcs mal orientés refusés,
+  aucun chemin publiable après échec, diagnostic encore inspectable après close.
+- Réparations : graphe fermé/réouvert, changements partagés après fermeture de
+  leur façade initiale, reanchor/refresh, totalWork cumulatif et refus LPA* sur
+  départ mobile. Cap de contrôle exact refusant le grant candidat sans entrée ;
+  batch déjà fermé, erreur du candidat avant adoption avec ancien snapshot/grant
+  conservés et nouvelle soumission explicite ; contradiction après adoption d'un
+  enfant custom, épisode terminal sans ancien chemin. Les deux familles custom
+  partagent réellement le même registre et les slots, avec fermeture une fois.
+- Régressions directes JniSearchFactoriesContract et
+  JniIncrementalFactoriesContract, cinq catégories chacune par OS. Les sources
+  et chemins de ces familles restent inchangés. Les dernières corrections locales
+  et le raccord des callbacks générés rejouent seulement les cinq catégories raw
+  sur chaque OS ; ces répétitions n'augmentent pas le total de catégories.
+
+Le test initial de null supposait une évaluation à l'ouverture ; il vérifie
+maintenant l'échec au premier advance réel. Le contrôle du thread virtuel utilise
+son propre résultat, sans réutiliser l'erreur attendue du test de thread étranger.
+Aucun garde de production n'est affaibli pour faire passer ces tests.
+
+Le producteur test_raw_generation.py passe les contrats Source/Graph, les valeurs
+et codecs, les callbacks/descripteurs générés, la propagation d'un champ de
+métriques ajouté, le refus de borrow/référence JVM/opération/export non classés,
+ainsi que le publisher borné : empreintes, retrait et préservation des fichiers
+non possédés. Les trois familles précédentes changes/search/incremental conservent
+**toutes leurs sources et manifestes identiques à Git**. Raw publie **sept sources,
+91 917 octets** ; pas une mesure de mémoire runtime.
+
+Commandes avec outils locaux épinglés, sans génération implicite au build produit :
+
+```text
+python -B tools/bindings/raw.py --swig build/tools/swig/4.5.1/swig.exe --wsl --clang-java-home /usr/lib/jvm/java-25-openjdk-amd64
+python -B tools/bindings/raw.py --verify
+python -B tools/bindings/test_raw_generation.py --wsl --clang-java-home /usr/lib/jvm/java-25-openjdk-amd64
+gradlew.bat :rgn-java-bindings:verifyGeneratedRaw :rgn-java-bindings:verifyGeneratedChanges :rgn-java-bindings:verifyGeneratedSearch :rgn-java-bindings:verifyGeneratedIncremental --offline --console=plain
+wsl --exec env JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64 ./gradlew :rgn-java-bindings:verifyGeneratedRaw :rgn-java-bindings:verifyGeneratedChanges :rgn-java-bindings:verifyGeneratedSearch :rgn-java-bindings:verifyGeneratedIncremental --offline --console=plain
+cmake --build build/gradle/products/rgn-java-bindings/native/Windows --target rgn_java --parallel 2
+wsl --exec cmake --build build/gradle/products/rgn-java-bindings/native/Linux --target rgn_java --parallel 2
+```
+
+Les quatre verifiers Gradle et CMake passent sur les deux OS ; verifyGeneratedRaw
+est rejoué avec le manifeste final à sept sources. JNI3/C25 restent inchangés.
+JniCompatibilityContract accepte le produit courant et refuse l'ancienne génération
+JNI avant C ABI sur les deux OS. Cela ne certifie pas qu'un ancien binaire JNI3
+fournit les nouveaux exports internes ; classes et bibliothèque sont construites
+ensemble, aucun SDK nouveau publié par ce lot.
+
+Javac -cp/-d ciblé dans classes/java/main/{OS} : NativeRawQuery et les quatre Java
+raw générés ; le miroir RawCallbacks manuel est retiré. Javac -h seulement sur le
+nouveau RawJni, pas sur tous les headers inchangés. Le test se compile dans
+bindingContract/{OS}, avec les fixtures/directs regressions existants. Une JVM
+par catégorie, après liaison terminée, utilise main et bindingContract :
+
+```text
+java --enable-native-access=ALL-UNNAMED -Xcheck:jni -cp <main><separateur><bindingContract> rgn.JniRawQueryContract <bibliotheque> <categorie>
+```
+
+Les régressions et le chargeur emploient les mêmes classes/bibliothèques. Compiler
+MinGW lu dans CMakeCache et ajouté au PATH du processus Windows seulement.
+Objets, bibliothèques, classes et outils réutilisés ; pas de package/SDK, campagne
+Studio/kernel ou nouvel exécutable natif. Après les dernières corrections, seules
+query.cpp puis source.cpp sont recompilées/reliées selon leurs modifications.
+
+clang-format22.1.8 write/check, puis contrôle des derniers fichiers avec le même
+style/tokens/idempotence. clang-tidy22/tools/check_cpp_naming.py : deux TU Linux,
+zéro diagnostic, **quatre fichiers C++ ajoutés parsés**, aucun ajouté non parsé ;
+24 fichiers couverts, 683 hors scope, pas d'audit global/branches Windows. Java
+format/imports/tokens/idempotence et parsing Python passent. La comparaison du
+callback généré retire seulement le déplacement d'une méthode metadata statique
+pour vérifier ses tokens/corps, puis retire le doublon manuel. Stages producteurs
+et bases de nommage temporaires supprimés après contrôle d'emplacement ; aucun
+rapport brut supplémentaire conservé. steering.txt utilisateur reste intact.
+
+API interne qualifiée. Les façades/DSL publics et leurs autres consumers restent
+à basculer avant retrait C/FFM. P46, l'objectif complet et **17/22** restent ouverts.

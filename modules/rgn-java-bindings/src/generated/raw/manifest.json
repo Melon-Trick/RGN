@@ -1,0 +1,44 @@
+{
+  "inputs": {
+    "tools/bindings/raw.py": "4322c85839870365d7a38bec3cad01598d29a9b7ce48fa29e983cecc033bd2dd",
+    "tools/bindings/search.py": "982282c789db4d39aa7f73392eef88f00b2345a23c9864cbe9941ff552dd674e",
+    "tools/bindings/incremental.py": "2b54f6db62ad81a042fc77593c8d9d6d6f59502b4b19f5179c471366bc550091",
+    "tools/bindings/common.py": "b05aa258c956178cfa9c8374d20a5eda7734c72f79491476ec12b887ed8b66d9",
+    "tools/bindings/cpp_values.py": "f4c100d37dcb0af5d721105356d4a04ee25fd2898a1091d8308f402e42ef1f8f",
+    "tools/bindings/cpp_callables.py": "e5606ec841b6c3878eb8070f6fab381df146697b7ce5a751dc11cdec5c12b332",
+    "tools/bindings/jni_values.py": "e70787984359bc60d079af43e3575fc8a60303f94e49271b6eba0d3148d6d53f",
+    "tools/bindings/jni_arguments.i": "be0b57a495a946b0037b4c966f0c23e7d52420bee91196591b2f4a307090ac2d",
+    "tools/bindings/raw.i": "5f4860dd84c833d6dbe3eaf1aa6a245321b68a9f31c7cf8515f5c4574785eb1c",
+    "modules/rgn-java-bindings/src/main/cpp/jni/navigation/search/raw/query.h": "ad8c02824cee0283623e40f148ae42c67bef1222d94cdb7c04fb7438aef94df9",
+    "modules/rgn-java-bindings/src/main/cpp/jni/navigation/search/factory.h": "7111fe4a56efad11f81096b5d2144af6ea7595134de3085fc212f452b5c6aecb",
+    "modules/rgn-java-bindings/src/main/cpp/jni/navigation/search/incremental/factory.h": "701dd4a5224c31be83c493af29b049b12be8f5e94ed46c3c0f938f02b4f467cd",
+    "modules/rgn-java-bindings/src/main/cpp/jni/support/generated_values.h": "2332097424cebf4154ecb4e78e3b3cec136ca6b769a1806a96a4ba0f9c6e90b2",
+    ".clang-format": "78508518e1127f0b30be45692f202fae1da5f71cfbeceb091e1f9a4e7f042733",
+    ".clang-format-version": "b142d5574981f749fa36d1c345f626c01fcebc09cf188a34c33306c5b1119f76",
+    "modules/rgn-kernel/include/rgn/planning/search.h": "247f600955f22bda602538cf0012bc2648ce0f224d45d58b00ad080cdb5ccb38",
+    "modules/rgn-kernel/include/rgn/planning/search_graph.h": "5848e32522f499e2694e36c9f246c2d5b56c47e6896ca32d5f1d2d7b82f7aafe",
+    "modules/rgn-kernel/include/rgn/planning/search_registry.h": "0bf3eb7f4fccf399fc3c8acdb04881a50e97bffad8dc5dc5d2fce6c6c9fec99d",
+    "modules/rgn-kernel/include/rgn/planning/incremental_search.h": "45b2f9e8022f80d50783794a37aadbbf479dd38c2f07d146ed8f2c9ad9fecbba",
+    "modules/rgn-kernel/include/rgn/support/source_revision.h": "09e8cba6209b9a17b7368eba8aa064e2f86cc8e36834ea457154ebba22505e26",
+    "modules/rgn-java-bindings/src/main/java/rgn/support/Status.java": "5d290a12a6c89d9405830768e417afd64bcc66192ef89d360d72614f9f622233",
+    "modules/rgn-java-bindings/src/main/java/rgn/support/Revision.java": "7b628801ad4d7f0ae995786d60f6816eb8b8ff864ee7eb35fcf6ad1ccc73ebbe",
+    "modules/rgn-java-bindings/src/main/java/rgn/navigation/search/SearchSpace.java": "a16d88b0454addf02855490b791d04da386127f49c1325148decd0d82efed052",
+    "modules/rgn-java-bindings/src/main/java/rgn/navigation/search/SearchQuery.java": "8950feb9c968af3dabcf75ac28e16db6c6fb4054e90600af40dbcbf0340684f0",
+    "modules/rgn-java-bindings/src/main/java/rgn/navigation/search/IncrementalQuery.java": "8e5dccee220f0836009f3f8fdfca10a81596d67d104573a90d763812927e9c76",
+    "modules/rgn-java-bindings/src/main/java/rgn/navigation/search/RevisableSearchGraph.java": "71c47148d006c5c616a8ad3308bd6054524bc0d93d3d2c5be371bec1e8052fee"
+  },
+  "tools": {
+    "swig": "4.5.1",
+    "swig_sha256": "3093b5894dac211a703346bbe0b763f7122c8c2e43f946881fd4c3a9c5b72cf1",
+    "clang": "Ubuntu clang version 22.1.8 (++20260714014902+ca7933e47d3a-1~exp1~20260714135019.80)"
+  },
+  "outputs": {
+    "cpp/raw_methods.h": "47b07a305c5403d305c5ce77bc756595cac5e9ed57be99ca7bffab63ef240ebd",
+    "cpp/raw_values.h": "24d9ab81fa73450c0e30dcdb7a85946e2b79f0fdaebc744a94807ad4c39af47d",
+    "cpp/raw_wrap.cpp": "238120cec39ad29a9254bf7047ea1e57a7344346154961da4afb1109c9fdfb15",
+    "java/rgn/internal/jni/navigation/search/RawCallbacks.java": "be2ac0511eaaf972ee0773b21481d9f25c898cbdffa060ee3c48517eaa7845a7",
+    "java/rgn/internal/jni/navigation/search/RawJni.java": "329dee7d5110a90ccae86712dcae8302b893c2fc4a01c0b013c5920ca16f26d2",
+    "java/rgn/internal/jni/navigation/search/RawNative.java": "72af85291984e206b073d30bacfceb0af5daa82bbc076900ef32cbcf05f16cd4",
+    "java/rgn/internal/jni/navigation/search/RawValues.java": "47363e18ecde71130479a299daeb83e4022908d598f9d1b93281c71f31c43053"
+  }
+}

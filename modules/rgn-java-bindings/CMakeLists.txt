@@ -33,6 +33,7 @@ endfunction()
 rgnVerifyGenerated(changes rgnChangesGenerated)
 rgnVerifyGenerated(search rgnSearchGenerated)
 rgnVerifyGenerated(incremental rgnIncrementalGenerated)
+rgnVerifyGenerated(raw rgnRawGenerated)
 get_property(rgnGeneratedDependencies DIRECTORY PROPERTY CMAKE_CONFIGURE_DEPENDS)
 list(REMOVE_DUPLICATES rgnGeneratedDependencies)
 set_property(DIRECTORY PROPERTY CMAKE_CONFIGURE_DEPENDS ${rgnGeneratedDependencies})
@@ -60,6 +61,9 @@ target_include_directories(rgn_java_support PUBLIC src/main/cpp
 set_target_properties(rgn_java_support PROPERTIES POSITION_INDEPENDENT_CODE ON CXX_VISIBILITY_PRESET hidden)
 
 add_library(rgn_java_jni OBJECT
+    "${rgnRawGenerated}/cpp/raw_wrap.cpp"
+    src/main/cpp/jni/navigation/search/raw/query.cpp
+    src/main/cpp/jni/navigation/search/raw/source.cpp
     "${rgnIncrementalGenerated}/cpp/incremental_wrap.cpp"
     src/main/cpp/jni/navigation/search/incremental/factory.cpp
     src/main/cpp/jni/navigation/search/incremental/session.cpp
@@ -140,6 +144,11 @@ set_source_files_properties(
     src/main/cpp/jni/navigation/search/incremental/context.cpp
     src/main/cpp/jni/navigation/search/incremental/delegation.cpp
     PROPERTIES INCLUDE_DIRECTORIES "${rgnIncrementalGenerated}/cpp")
+set_source_files_properties(
+    "${rgnRawGenerated}/cpp/raw_wrap.cpp"
+    src/main/cpp/jni/navigation/search/raw/query.cpp
+    src/main/cpp/jni/navigation/search/raw/source.cpp
+    PROPERTIES INCLUDE_DIRECTORIES "${rgnRawGenerated}/cpp;${rgnIncrementalGenerated}/cpp")
 add_library(rgn_java SHARED src/main/cpp/transport/navigation.cpp src/main/cpp/transport/search_query.cpp src/main/cpp/transport/incremental_query.cpp src/main/cpp/transport/incremental_registry.cpp src/main/cpp/transport/search_registry.cpp src/main/cpp/transport/search_delegation.cpp src/main/cpp/transport/execution.cpp
     src/main/cpp/transport/navigation_profile.cpp src/main/cpp/transport/movement_catalogue.cpp src/main/cpp/transport/host_movement.cpp src/main/cpp/transport/navigation_request.cpp
     src/main/cpp/transport/navigation_context.cpp src/main/cpp/transport/navigation_stop.cpp
