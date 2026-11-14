@@ -164,8 +164,8 @@ public final class JniGroundContract {
             return Availability.READY;
         }
     }
-    private static NativeContext context(NativeGroundMesh mesh, Sampler sampler,
-                                         NativeContext.GroundSetup source) {
+    static NativeContext context(NativeGroundMesh mesh, Sampler sampler,
+                                 NativeContext.GroundSetup source) {
         try (var registries = NativeRegistries.integrated(BYTES).registries().orElseThrow()) {
             var built = NativeContext.ground(mesh, sampler, source, registries, CONTEXT);
             require(built.report().status() == Status.READY, "context " + built.report());
@@ -175,7 +175,7 @@ public final class JniGroundContract {
     private static State state(double x, double z) {
         return new State(new Vec3(x, 0, z), VELOCITY, OptionalLong.of(1), 8);
     }
-    private static NativePlan.Build open(NativeContext context) {
+    static NativePlan.Build open(NativeContext context) {
         return open(context, new GroundFrame(ZERO, Up.POSITIVE_Y));
     }
     private static NativePlan.Build open(NativeContext context, GroundFrame frame) {

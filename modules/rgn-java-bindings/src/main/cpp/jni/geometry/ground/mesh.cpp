@@ -1,5 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "values.h"
+#include "controls.h"
+#include "geometry_controls.h"
 #include "../../navigation/values.h"
 #include "../../movement/values.h"
 #include "../../support/sequence.h"
@@ -145,6 +147,28 @@ jobject page(JNIEnv& env, Values values, jlong first, jobject limits, Convert co
 using namespace rgn_java::jni;
 namespace ground = rgn_java::jni::ground;
 namespace navigation = rgn_java::jni::navigation;
+JNIEXPORT jobject JNICALL
+Java_rgn_internal_jni_geometry_ground_NativeGroundMesh_controlsValue(JNIEnv* env, jclass) {
+    return invokeValue<jobject>(*env, [&] {
+        // O(1) native-value sizes; no allocation or traversal of mesh payload.
+        // Layout padding is compiler-owned. These logical footprints exclude
+        // VM objects, allocator metadata and the shared native mesh payload.
+        const ground::Controls value{
+            sizeof(ground::MeshPeer),
+            sizeof(rgn::GroundBuildInput) + sizeof(rgn::GroundBuildLimits)
+                + sizeof(rgn::GroundSettings) + sizeof(rgn::GroundBuildResult),
+            sizeof(rgn::GroundTopologyInput) + sizeof(rgn::GroundImportLimits)
+                + sizeof(rgn::GroundImportResult),
+            sizeof(rgn::SourceRevision) + sizeof(rgn::GroundFrame) + sizeof(rgn::GroundSettings)
+                + sizeof(rgn::GroundBuildStatistics) + 3 * sizeof(std::size_t),
+            2 * sizeof(std::size_t) + sizeof(std::uint64_t) + sizeof(rgn::GroundBuildStatus),
+            sizeof(rgn::Triangle),
+            sizeof(rgn::Vec3),
+            sizeof(rgn::GroundPolygon),
+            sizeof(rgn::GroundCorner)};
+        return generated::copyValue(*env, value);
+    });
+}
 JNIEXPORT jobject JNICALL
 Java_rgn_internal_jni_geometry_ground_NativeGroundMesh_buildValue(JNIEnv* env,
                                                                   jclass,

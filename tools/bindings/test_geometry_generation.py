@@ -1,0 +1,38 @@
+"""Geometry controls: real C++ drift, classified scalars and bounded publication."""
+import argparse
+from common import ROOT, Frontend, owned, verify
+import geometry
+from test_changes_generation import refused, publisher
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--wsl',action='store_true')
+    parser.add_argument('--clang-java-home',required=True)
+    args=parser.parse_args()
+    f=Frontend('clang++-22',args.clang_java_home,args.wsl)
+    directory=owned(ROOT/'build/gradle/products/rgn-java-bindings/generated/geometry-tests')
+    if directory.exists():raise RuntimeError('Unfinished geometry tests')
+    directory.mkdir(parents=True)
+    path=directory/'controls.h'
+    baseline=(ROOT/'modules/rgn-java-bindings/src/main/cpp'/geometry.HEADER).read_text()
+    native=f.root+'/'+path.relative_to(ROOT).as_posix()
+    try:
+        java,cpp=geometry.emit(f)
+        assert 'record GroundControls(' in java and 'countValue(value.peerBytes)' in cpp
+        marker='struct Controls {'
+        path.write_text(baseline.replace(marker,marker+'\n    std::size_t extraBytes;',1))
+        java,cpp=geometry.emit(f,native)
+        assert 'long extraBytes' in java and 'value.extraBytes' in cpp
+        path.write_text(baseline.replace(marker,marker+'\n    void* unsafeOwner;',1))
+        refused(lambda:geometry.emit(f,native),'Unclassified binding value')
+        print('Geometry controls: record/codec follow C++; unknown owner refused')
+        publisher(directory)
+        verify(geometry.OUTPUT,geometry.inputs())
+    finally:
+        for p in sorted(directory.rglob('*'),key=lambda p:len(p.parts),reverse=True):
+            owned(p)
+            if p.is_symlink():raise RuntimeError('Unexpected test symlink')
+            if p.is_file():p.unlink()
+            else:p.rmdir()
+        directory.rmdir()
+if __name__=='__main__':main()

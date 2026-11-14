@@ -1,3 +1,15 @@
+<!-- Scope qualifie T172 P46 : facade Ground partagee -->
+Premier consumer GroundMesh complet : raster/import/reuse/inspection/pages et
+capture reelle Ground dans NativeContext. JniPublicGroundContract : topology,
+resources, ownership, consumers, contracts ; JniGroundContract (geometry/contracts/ownership/resources/consumers) et
+JniContextContract (composition/contracts/ownership/resources/consumers). Producteur geometry controls :
+derive record et codec des declarations, refuse types/champs non classes,
+publisher borne/stale/retrait. Verifiers des seules dependances modifiees.
+Javac des seuls fichiers modifies et -h NativeGroundMesh seulement ; rgn_java
+dans les arbres Windows/Linux retenus, -Xcheck:jni. Aucun SDK/kernel/Studio,
+pas de rapports bruts. Formatter/naming cible, controle imports/tokens Java.
+Pas de bascule de fabrique publique avant ses consumers restants.
+
 <!-- Scope qualifie T172 P46 : roles de registres dans les contextes JNI -->
 Valeur C++ RegistrySelection, record/codecs generes, quatre fabriques de contexte
 Ground/Volume/composition/source hote. Cinq categories composition/ownership/

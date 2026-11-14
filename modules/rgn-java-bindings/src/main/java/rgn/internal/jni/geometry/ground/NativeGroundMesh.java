@@ -55,6 +55,7 @@ public final class NativeGroundMesh extends NativeOwner {
     public record Page<T>(Status status, List<T> values, long work) {
         public Page { values = List.copyOf(values); }
     }
+    public static GroundControls controls() { return controlsValue(); }
     private NativeGroundMesh(long handle) { super(handle); }
     public static Build build(Revision revision, Mesh input, Limits limits,
                               boolean retainReuseWitness, Optional<NativeGroundMesh> resident) {
@@ -123,6 +124,7 @@ public final class NativeGroundMesh extends NativeOwner {
             if (value < 0)
                 throw new IllegalArgumentException("Negative mesh limit/index");
     }
+    private static native GroundControls controlsValue();
     private static native Build buildValue(Revision revision, Mesh input, Limits limits,
                                            boolean retainReuseWitness,
                                            Optional<NativeGroundMesh> resident);

@@ -1,0 +1,19 @@
+{
+  "inputs": {
+    "tools/bindings/geometry.py": "eb1eaeae49cbc599a925935e2922adafbbe9f2625dbc7a241e094a57c30edb98",
+    "tools/bindings/common.py": "b05aa258c956178cfa9c8374d20a5eda7734c72f79491476ec12b887ed8b66d9",
+    "tools/bindings/cpp_values.py": "f4c100d37dcb0af5d721105356d4a04ee25fd2898a1091d8308f402e42ef1f8f",
+    "tools/bindings/jni_values.py": "e70787984359bc60d079af43e3575fc8a60303f94e49271b6eba0d3148d6d53f",
+    "modules/rgn-java-bindings/src/main/cpp/jni/geometry/ground/controls.h": "d41a02346e2aff8a0e08c0af907032712fc7474dd35c10a6b102a3064b90c364",
+    ".clang-format": "78508518e1127f0b30be45692f202fae1da5f71cfbeceb091e1f9a4e7f042733",
+    ".clang-format-version": "b142d5574981f749fa36d1c345f626c01fcebc09cf188a34c33306c5b1119f76"
+  },
+  "tools": {
+    "clang": "Ubuntu clang version 22.1.8 (++20260714014902+ca7933e47d3a-1~exp1~20260714135019.80)",
+    "format": "22.1.8"
+  },
+  "outputs": {
+    "cpp/geometry_controls.h": "a6179a94dfbf7b9770224d8b7fa51e84614293dcadb0bc01275e1341f0498f0c",
+    "java/rgn/internal/jni/geometry/ground/GroundControls.java": "b723c967fb6d15106da0c1132e25e49d0f0ab901933d825501cbac367a48b4ba"
+  }
+}
