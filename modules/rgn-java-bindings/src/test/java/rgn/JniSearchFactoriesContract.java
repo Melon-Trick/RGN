@@ -58,6 +58,7 @@ public final class JniSearchFactoriesContract {
         MemorySegment workspace, scratch, consumerScratch, consumerWorkspace;
         Delegate saved;
         boolean workspaceDuringClose;
+        boolean nullState, nullReport;
         Runnable nested;
         Proxy(String childKey) { this.childKey = childKey; }
         @Override
@@ -66,6 +67,8 @@ public final class JniSearchFactoriesContract {
             creator = context;
             if (createError != null)
                 throw createError;
+            if (nullState)
+                return null;
             if (nested != null)
                 nested.run();
             if (foreign && saved != null)
@@ -121,6 +124,8 @@ public final class JniSearchFactoriesContract {
                     ++reports;
                     if (reportError != null)
                         throw reportError;
+                    if (nullReport)
+                        return null;
                     return selected == null
                         ? new Snapshot(input.revision(), SearchQuery.Phase.FOUND, 1, 0, 1, 0, 0)
                         : selected.snapshot();
@@ -360,6 +365,21 @@ public final class JniSearchFactoriesContract {
         }
     }
     private static void failures() {
+        for (boolean afterReturn : List.of(false, true)) {
+            var invalid = new Proxy("rgn.astar");
+            invalid.nullState = !afterReturn;
+            invalid.nullReport = afterReturn;
+            try (var root = registry(BYTES, 8, CHILDREN)) {
+                root.add(KEY, invalid);
+                var failed = run(root, invalid);
+                require(failed.status() == Status.CALLBACK_FAILURE &&
+                            failed.failure().orElseThrow() instanceof NullPointerException,
+                        "null callback result is the first cause");
+                require(invalid.closes == (afterReturn ? 1 : 0) && root.liveJavaQueries() == 0 &&
+                            root.inspect().liveQueries() == 0,
+                        "null result returns the VM slot and retires only a returned state");
+            }
+        }
         for (int kind = 0; kind < 4; ++kind) {
             var primary = new IllegalStateException("factory primary " + kind);
             var secondary = new IllegalStateException("factory close " + kind);

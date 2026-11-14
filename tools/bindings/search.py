@@ -233,7 +233,7 @@ class Projection:
         result.append('MethodIds(JNIEnv& env,const CallbackDispatch& dispatch){'+''.join(
             name+'=dispatch.method(env,"'+name+'","'+signature+'");' for name,signature in entries.items())+'}\n')
         result.extend('jmethodID '+name+'{};\n' for name in entries)
-        result.append('};\ninline jmethodID retirementMethod(JNIEnv& env,jobject value){auto type=checked(env,env.GetObjectClass(value));auto result=checked(env,env.GetMethodID(type,"retire","('+lease+')Z"));env.DeleteLocalRef(type);return result;}\n}\n')
+        result.append('};\ninline jmethodID retirementMethod(JNIEnv& env,jobject value){auto type=checked(env,env.GetObjectClass(value));auto result=checked(env,env.GetMethodID(type,"retire","(L'+PREFIX+'/FactoryLifecycle$Storage;)Z"));env.DeleteLocalRef(type);return result;}\n}\n')
         return ''.join(result)
 
     def callbacks(self):

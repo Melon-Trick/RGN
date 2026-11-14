@@ -10763,3 +10763,26 @@ Sources indépendantes confrontées : [Clang AST](https://clang.llvm.org/docs/In
 (conservation/destruction de captures, ressources et durée de vie de l'upstream ;
 un seul travail ISO, pas deux sources indépendantes).
 [Résultats et périmètre](build.md#generated-search-factories).
+
+
+<a id="binding-factory-storage"></a>
+## Stockage de factories partagé entre familles
+
+14 novembre 2026, T172/P46. Le raccord incrémental ne doit pas recopier le
+lifecycle JVM statique. FactoryLifecycle.Storage<S extends AutoCloseable> porte
+l'Arena, le slot VM, l'état typé et la fermeture finale contenue ; Lease conserve
+seulement Input/Snapshot propres à la recherche statique. Les vues de workspace
+et l'identité des delegates acceptent le storage sans dispatcher d'opérations.
+Le descripteur de retirement JNI cible Storage ; il conserve la première cause,
+ferme une fois l'état rendu et expire les vues avant libération native.
+
+L'allocation de l'Arena précède l'acquisition du slot : si elle échoue, aucun
+compteur ne doit être réparé sur une instance incomplète. La fermeture reste
+finale et thread-confined. Pas de nouveau NativeOwner, table de pointeurs ou
+interface de recherche dans le support. Alternative écartée : une seconde copie
+du lifecycle avec ses propres compteurs et divergences de cleanup.
+Sources indépendantes : [Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[draft ISO PMR](https://eel.is/c++draft/mem.res),
+[SWIG Java](https://www.swig.org/Doc4.5/Java.html). Les politiques de durée de vie
+restent explicites ; cette extraction ne livre pas une factory incrémentale.
+[Qualification du runtime partagé](build.md#binding-factory-storage).

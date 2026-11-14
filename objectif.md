@@ -39,6 +39,37 @@ capacités peuvent exiger un restart. Ne pas les faire disparaître parce que le
 binding statique ne les possédait pas. Le public doit conserver ses possibilités.
 Fixer les décisions précises dans ce bloc avant code, avec leurs sources.
 
+#### Décisions du raccord en cours
+
+- Réutiliser le même RegistryState JNI, son cycle de vie et son quota de slots
+  pour les deux familles ; aucune racine incrémentale parallèle. Extraire le
+  storage/retirement commun du lifecycle, garder les états statique/incrémental
+  typés et leurs vues dans leurs familles. Le [storage commun](docs/build.md#binding-factory-storage)
+  est maintenant qualifié dans la vraie query statique. CallbackMemory reste un mécanisme
+  commun ; aucun programme de recherche n'entre dans le support.
+- La projection incrémentale dérive les valeurs et opérations des vrais headers,
+  avec le même émetteur de codecs que la famille statique. Les records purement
+  techniques de rapport n'inventent pas de chiffres de transport : les champs
+  sans équivalent dans cette vue empruntée sont explicitement non applicables.
+- Chaque callback de mutation porte le graphe/requête/grant candidats et le batch
+  partagé, sans copie complète. Un descendant adopté devient irréversible ; un
+  refus contradictoire du parent devient un épisode accepté mais terminal en
+  erreur. Les descendants non adoptés sont retirés avant que l'ancien grant
+  puisse disparaître. Refus préalable sans adoption garde les données existantes.
+- Conserver les capacités movingStart/refresh, les bornes de changedState et les
+  identités de délégation ; source/arcs/consommateurs utilisent les scopes communs.
+  Aucun handle C25 ou code d'algorithme Java ne participe à cette chaîne.
+
+Justification : propriété/grants de IncrementalSearchSession et contraintes JNI
+relues ; PMR impose la survie de l'upstream, les références JVM imposent la
+séparation borrow/owner, SWIG ne déduit pas une transaction opaque. Sources
+indépendantes : [ISO PMR](https://eel.is/c++draft/mem.res),
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[SWIG Java](https://www.swig.org/Doc4.5/Java.html).
+Alternatives écartées : rollback fictif après adoption d'enfant, duplication
+complète du générateur et du lifecycle, réutilisation du transport C comme backend
+JNI. Ces décisions ne valent pas qualification ; les cinq catégories restent dues.
+
 #### Contraintes et décisions déjà applicables
 
 - Réutiliser ValueGraph/CppCallables et les émetteurs JNI communs ; pas de second

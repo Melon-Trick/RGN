@@ -1,3 +1,21 @@
+<!-- Scope qualifie T172 P46 : storage de factories commun, raccord incremental -->
+Refactor runtime FactoryLifecycle.Storage<S extends AutoCloseable> utilise par
+la vraie query statique, pas de nouveau protocole d'owner ou factory factice.
+Retirement type Storage dans le descripteur JNI genere. Cinq categories
+JniSearchFactoriesContract (composition/ownership/resources/failures/delegation),
+avec null State/report, exception et retour de slot ; regressions directes
+JniMovementSourceContract et JniContextContract, cinq categories chacune/OS.
+Windows et Linux JDK25/-Xcheck:jni, meme rgn_java reutilise, pas de kernel/Studio.
+Avant JVM : regenerer search.py, verifier search/changes, compiler SEULEMENT
+FactoryLifecycle.java, FactoryContext.java et FactoryCallbacks.java genere avec
+javac -cp/-d sur main/{OS}, puis les deux tests modifies sur bindingContract/{OS}.
+Construire seulement rgn_java dans native/{OS}, attendre la liaison terminee.
+Compiler Runtime MinGW au PATH du processus Windows seulement. Pas de SDK/archive.
+Verifier derive/producteur si les emissions changent au-dela du descripteur de
+retirement attendu ; signatures publiques restent identiques. Aucune preuve de
+factory incrementale declaree par cette preparation runtime. P46 reste ouvert.
+30/30 categories passent ; preuves : docs/build.md#binding-factory-storage.
+
 <!-- Scope qualifie T172 P46 : registre/factory/query statiques JNI -->
 Produit rgn_java reel, cinq categories JniSearchFactoriesContract : composition,
 ownership, resources, failures, delegation ; Windows puis Linux JDK25/-Xcheck:jni.

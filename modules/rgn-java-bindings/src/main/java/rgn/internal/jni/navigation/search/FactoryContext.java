@@ -13,10 +13,10 @@ import rgn.support.Status;
 class FactoryContext implements SearchAlgorithm.Workspace, AutoCloseable {
     // The creating lease exists before C++ can retain create()'s result. Carry
     // it through synchronous consumers too; no additional native global root.
-    record ConsumerTarget(SearchAlgorithm.Consumer consumer, FactoryLifecycle.Lease lease) {}
-    final FactoryLifecycle.Lease lease;
+    record ConsumerTarget(SearchAlgorithm.Consumer consumer, FactoryLifecycle.Storage<?> lease) {}
+    final FactoryLifecycle.Storage<?> lease;
     private final NativeQueryContext scope;
-    FactoryContext(FactoryLifecycle.Lease lease, long token) {
+    FactoryContext(FactoryLifecycle.Storage<?> lease, long token) {
         this.lease = lease;
         scope = NativeQueryContext.open(token);
     }
@@ -87,10 +87,10 @@ class FactoryContext implements SearchAlgorithm.Workspace, AutoCloseable {
         }
     }
     private static final class Delegate implements SearchAlgorithm.Delegate {
-        private final FactoryLifecycle.Lease parent;
+        private final FactoryLifecycle.Storage<?> parent;
         private final long id;
         private SearchAlgorithm.Snapshot latest;
-        Delegate(FactoryLifecycle.Lease parent, long id, SearchAlgorithm.Snapshot initial) {
+        Delegate(FactoryLifecycle.Storage<?> parent, long id, SearchAlgorithm.Snapshot initial) {
             this.parent = parent;
             this.id = id;
             latest = initial;

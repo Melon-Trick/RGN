@@ -47,7 +47,7 @@ inline jmethodID retirementMethod(JNIEnv& env, jobject value) {
     auto result = checked(
         env,
         env.GetMethodID(
-            type, "retire", "(Lrgn/internal/jni/navigation/search/FactoryLifecycle$Lease;)Z"));
+            type, "retire", "(Lrgn/internal/jni/navigation/search/FactoryLifecycle$Storage;)Z"));
     env.DeleteLocalRef(type);
     return result;
 }

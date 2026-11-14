@@ -40,16 +40,7 @@ final class FactoryLifecycle {
     }
     Lease create(SearchAlgorithm factory, SearchAlgorithm.Input input, long token) {
         requireOwner();
-        if (live >= maximum)
-            throw new SearchQuery.SearchException(Status.MEMORY_LIMIT);
-        ++live;
-        Lease lease;
-        try {
-            lease = new Lease(this, input);
-        } catch (Throwable error) {
-            --live;
-            throw error;
-        }
+        Lease lease = new Lease(this, input);
         try (var context = new FactoryContext.SearchView(lease, token)) {
             lease.state = Objects.requireNonNull(factory.create(input, context));
             lease.initial = Objects.requireNonNull(lease.state.report());
@@ -61,7 +52,7 @@ final class FactoryLifecycle {
             throw error;
         }
     }
-    boolean retire(Lease lease) {
+    boolean retire(Storage<?> lease) {
         requireOwner();
         if (lease.owner != this)
             throw new IllegalArgumentException("Foreign search state");
@@ -72,27 +63,29 @@ final class FactoryLifecycle {
         return new Lease(this, input, snapshot);
     }
 
-    static final class Lease {
+    // One technical VM/storage lifecycle for each query family. The state type
+    // remains specific to its family; no operation dispatch or pointer registry.
+    abstract static class Storage<S extends AutoCloseable> {
         final FactoryLifecycle owner;
         final Arena memory;
-        final SearchAlgorithm.Input input;
-        SearchAlgorithm.State state;
-        SearchAlgorithm.Snapshot initial;
+        S state;
         private boolean closed;
-        Lease(FactoryLifecycle owner, SearchAlgorithm.Input input) {
+        Storage(FactoryLifecycle owner, boolean refused) {
+            owner.requireOwner();
             this.owner = owner;
-            this.input = input;
+            if (refused) {
+                memory = null;
+                closed = true;
+                return;
+            }
+            if (owner.live >= owner.maximum)
+                throw new SearchQuery.SearchException(Status.MEMORY_LIMIT);
+            // Allocation may throw before a VM slot is acquired. Once acquired,
+            // every fully constructed storage is retired through the same path.
             memory = Arena.ofConfined();
+            ++owner.live;
         }
-        private Lease(FactoryLifecycle owner, SearchAlgorithm.Input input,
-                      SearchAlgorithm.Snapshot snapshot) {
-            this.owner = owner;
-            this.input = input;
-            memory = null;
-            initial = snapshot;
-            closed = true;
-        }
-        boolean close() {
+        final boolean close() {
             owner.requireOwner();
             if (closed)
                 return true;
@@ -118,6 +111,21 @@ final class FactoryLifecycle {
             if (error != null)
                 owner.failed(error);
             return error == null;
+        }
+    }
+
+    static final class Lease extends Storage<SearchAlgorithm.State> {
+        final SearchAlgorithm.Input input;
+        SearchAlgorithm.Snapshot initial;
+        Lease(FactoryLifecycle owner, SearchAlgorithm.Input input) {
+            super(owner, false);
+            this.input = input;
+        }
+        private Lease(FactoryLifecycle owner, SearchAlgorithm.Input input,
+                      SearchAlgorithm.Snapshot snapshot) {
+            super(owner, true);
+            this.input = input;
+            initial = snapshot;
         }
     }
 }

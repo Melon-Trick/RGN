@@ -17838,3 +17838,36 @@ natif recréé. Aucun résultat de performance globale déduit.
 
 Factories incrémentales, queries/DSL publics et retrait C/FFM restent ouverts.
 Ce lot ne ferme ni P46, ni l'objectif global, ni le backlog **17/22**.
+
+
+<a id="binding-factory-storage"></a>
+## Runtime de stockage de factories partagé
+
+14 novembre 2026, T172/P46. [Contexte et décision](architecture.md#binding-factory-storage).
+**30/30 catégories ciblées passent**, 15 Windows/15 Linux, JDK25/-Xcheck:jni :
+JniSearchFactoriesContract (composition, ownership, resources, failures,
+delegation), JniMovementSourceContract et JniContextContract (cinq catégories
+chacune). Le banc ajoute les retours null State et null report : première cause
+NullPointerException conservée, fermeture seulement d'un état effectivement
+rendu, compteurs natif/VM à zéro. Les refus de slot avant factory, état distinct
+après restitution, workspace vivant pendant close puis expiré et fermeture
+secondaire défaillante restent qualifiés dans le vrai produit.
+
+Seul factory_methods.h change parmi les huit sorties : descripteur interne
+FactoryLifecycle.Storage au lieu de Lease. Les sept autres SHA256 sont
+strictement identiques ; signatures publiques, JNI3/C25 et quatre sources changes
+inchangés. Régénération explicite avec SWIG4.5.1/Clang22, verifiers search/changes
+passants. Aucun lecteur de valeurs/signatures ou protocole Call/publisher modifié.
+Pas de nouvelle campagne de dérive pour sept sorties identiques et un rôle de
+retirement vérifié par les créations/fermetures réelles.
+
+Commandes du scope tools/test/DEVELOPMENT.md : javac -cp/-d ciblé pour
+FactoryLifecycle.java, FactoryContext.java, FactoryCallbacks.java généré et
+JniSearchFactoriesContract.java dans les classes réutilisées de chaque OS ;
+cmake --build native/{OS} --target rgn_java --parallel 2, liaison terminée avant
+les quinze JVM par OS. Répertoires de base : build/gradle/products/rgn-java-bindings.
+Source de runtime MinGW au PATH du processus Windows seulement. Aucun javac -h
+massif, package, SDK, exécutable de test kernel ou sortie archivée supplémentaire.
+Java format/tokens/imports/idempotence passent ; aucun C++ possédé modifié et
+header généré formaté par le producteur épinglé. Les fichiers Python changés
+passent le parsing AST. Le raccord incrémental continue ; P46 et 17/22 ouverts.
