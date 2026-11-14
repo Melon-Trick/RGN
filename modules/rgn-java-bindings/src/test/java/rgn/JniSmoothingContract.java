@@ -59,7 +59,7 @@ public final class JniSmoothingContract {
         require(registry.inspect().equals(result.report()), "actual public opening counters");
         return registry;
     }
-    private static final class Fixture implements AutoCloseable {
+    static final class Fixture implements AutoCloseable {
         final NativeContext context =
             JniMovementSourceContract.context(new JniSessionContract.Host());
         final NativeProfile profile;
@@ -113,14 +113,14 @@ public final class JniSmoothingContract {
             context.close();
         }
     }
-    private static PlanSmoothing.Input input(NativePlan.Sequence sequence, boolean reshape,
-                                             long work, long bytes, List<Long> fixed) {
+    static PlanSmoothing.Input input(NativePlan.Sequence sequence, boolean reshape, long work,
+                                     long bytes, List<Long> fixed) {
         var revision = sequence.revision();
         return new PlanSmoothing.Input(revision, new Revision(44, 1),
                                        new Revision(revision.identity(), revision.revision() + 1),
                                        List.of(0L), fixed, reshape, work, bytes);
     }
-    private static SmoothingPass.Result keep(SmoothingPass pass) {
+    static SmoothingPass.Result keep(SmoothingPass pass) {
         for (int i = 0; i < 16 && pass.inspect().position() < pass.inspect().phases(); i++)
             require(pass.keep() == Status.READY, "keep");
         return new SmoothingPass.Result(Status.READY, 1);

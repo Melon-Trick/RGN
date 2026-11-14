@@ -1,0 +1,189 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+package rgn.internal.jni.navigation.plan;
+
+import java.util.Objects;
+import java.util.Optional;
+import java.util.function.Supplier;
+import rgn.internal.jni.motion.smoothing.SmoothingValues;
+import rgn.internal.jni.motion.steering.BoundSteeringRegistry;
+import rgn.internal.jni.movement.MovementValues;
+import rgn.internal.jni.navigation.execution.BoundExecution;
+import rgn.internal.jni.navigation.execution.ExecutionValues;
+import rgn.internal.jni.navigation.following.NativeFollowing;
+import rgn.internal.jni.navigation.search.NativeRawQuery;
+import rgn.motion.following.PathFollowing;
+import rgn.motion.smoothing.PlanSmoothing;
+import rgn.motion.smoothing.SmoothingPass;
+import rgn.motion.smoothing.SmoothingRegistry;
+import rgn.movement.MovementPhase;
+import rgn.movement.preparation.MovementPreparation;
+import rgn.navigation.NavigationPlan;
+import rgn.navigation.context.NavigationSourceComposition.Statistics;
+import rgn.navigation.execution.MovementExecution;
+import rgn.support.Revision;
+import rgn.support.Status;
+
+/** Public static/regional plan over its original native owner and execution grant. */
+public final class BoundPlan implements NavigationPlan {
+    private final NativePlan peer;
+    private final BoundExecution execution;
+    // Copied preparation facts remain readable after native sequence transfer.
+    // They are not authority state and never decide admission/receipts/closure.
+    private Optional<NativePlan.Sequence> sequence = Optional.empty();
+    private BoundPlan(NativePlan peer) {
+        this.peer = peer;
+        execution = BoundExecution.view(peer);
+    }
+    public static BoundPlan adopt(NativePlan peer) {
+        Objects.requireNonNull(peer).checkOpen();
+        if (peer.execution().execution().isPresent())
+            throw new IllegalStateException(
+                "Adopt a plan before transferring its preparation facts");
+        return new BoundPlan(peer);
+    }
+    public static NativePlan nativeValue(NavigationPlan value) {
+        if (!(Objects.requireNonNull(value) instanceof BoundPlan plan))
+            throw new IllegalArgumentException("An RGN JNI navigation plan is required");
+        plan.peer.checkOpen();
+        return plan.peer;
+    }
+    private static <T> T call(Supplier<T> operation) {
+        if (NativeRawQuery.ownerCallActive())
+            throw new PlanningException(new Report(Status.REENTRANT, 0, 0, 0, 0), null);
+        try {
+            return operation.get();
+        } catch (WrongThreadException failure) {
+            throw new PlanningException(new Report(Status.WRONG_THREAD, 0, 0, 0, 0), failure);
+        }
+    }
+    private Report report(NativePlan.Report value) {
+        if (value.failure().isPresent())
+            throw new PlanningException(facts(value), value.failure().orElseThrow());
+        var current = peer.sequence();
+        if (current.isPresent() ||
+            value.snapshot().map(v -> v.phase() != NativePlan.Phase.READY).orElse(true))
+            sequence = current;
+        return facts(value);
+    }
+    private Report facts(NativePlan.Report value) {
+        return new Report(value.status(), value.work(),
+                          sequence.map(NativePlan.Sequence::phases).orElse(0L),
+                          sequence.map(NativePlan.Sequence::cost).orElse(0.0),
+                          sequence.map(NativePlan.Sequence::duration).orElse(0.0));
+    }
+    private void prepared() {
+        var current = peer.sequence();
+        if (current.isEmpty())
+            throw new IllegalStateException("A prepared, untransferred RGN plan is required");
+        sequence = current;
+    }
+    private void untransferred() {
+        if (peer.execution().execution().isPresent())
+            throw new IllegalStateException("RGN plan has transferred to execution");
+    }
+    @Override
+    public Optional<Statistics> sourceComposition() {
+        return call(peer::composition);
+    }
+    @Override
+    public Optional<MovementPreparation.Report> preparation() {
+        return call(() -> {
+            // These actual owners are search/regional terminals. The separate
+            // generic preparation terminal has not been migrated to this owner.
+            peer.checkOpen();
+            return Optional.empty();
+        });
+    }
+    @Override
+    public Report report() {
+        return call(() -> report(peer.report()));
+    }
+    @Override
+    public Report advance(long maximumExpansions) {
+        return call(() -> {
+            untransferred();
+            return report(peer.advance(maximumExpansions));
+        });
+    }
+    @Override
+    public Report cancel() {
+        return call(() -> {
+            untransferred();
+            return report(peer.cancel());
+        });
+    }
+    @Override
+    public Optional<Revision> smoothingRevision() {
+        return call(() -> peer.sequence().map(NativePlan.Sequence::revision));
+    }
+    @Override
+    public PlanSmoothing.Report smooth(PlanSmoothing.Input input) {
+        return call(() -> SmoothingValues.report(peer.smooth(input)));
+    }
+    @Override
+    public PlanSmoothing.Report smooth(PlanSmoothing.Input input, SmoothingPass.Strategy host) {
+        return call(() -> SmoothingValues.report(peer.smooth(input, host)));
+    }
+    @Override
+    public PlanSmoothing.Report smoothWithRegistry(PlanSmoothing.Input input,
+                                                   SmoothingRegistry registry) {
+        return call(() -> SmoothingValues.report(peer.smooth(registry, input)));
+    }
+    @Override
+    public MovementExecution admit(Revision revision) {
+        return call(() -> {
+            prepared();
+            var result = peer.admit(revision);
+            if (result.status() != Status.READY || !result.committed())
+                throw new MovementExecution.ExecutionException(result.status(),
+                                                               result.failure().orElse(null));
+            if (result.failure().isPresent())
+                throw new MovementExecution.ExecutionException(Status.CALLBACK_FAILURE,
+                                                               result.failure().orElseThrow());
+            return execution;
+        });
+    }
+    @Override
+    public Optional<PathFollowing.Guide> followingGuide() {
+        return call(peer::followingGuide);
+    }
+    @Override
+    public PathFollowing.Admission follow(PathFollowing.Request request) {
+        Objects.requireNonNull(request);
+        return call(() -> {
+            prepared();
+            var input = new NativeFollowing.Input(request.permissions(), request.policy(),
+                                                  request.programSource());
+            var limits = new NativeFollowing.PreparationLimits(
+                request.work(), request.maximumPermissionBytes(), request.maximumWireBytes());
+            var result = request.registry().isPresent()
+                             ? peer.follow(BoundSteeringRegistry.nativeValue(
+                                               request.registry().orElseThrow()),
+                                           request.execution(), input, limits)
+                             : peer.follow(request.execution(), input, limits);
+            var admission = result.admission();
+            var policy =
+                result.following().map(v
+                                       -> new PathFollowing.Policy(
+                                           MovementValues.status(v.detail()), v.input(),
+                                           v.permissions(), v.policy(), v.configuration(), v.work(),
+                                           v.residentBytes(), v.peakBytes(), v.controlBytes()));
+            return new PathFollowing.Admission(admission.status(), admission.committed(), policy,
+                                               admission.execution().map(ExecutionValues::report),
+                                               admission.committed() ? Optional.of(execution)
+                                                                     : Optional.empty(),
+                                               admission.failure(), admission.work());
+        });
+    }
+    @Override
+    public Optional<MovementPhase> phase(long index) {
+        return call(() -> peer.phase(index).map(v -> v.candidate().phase()));
+    }
+    @Override
+    public void close() {
+        call(() -> {
+            peer.close();
+            return null;
+        });
+    }
+}

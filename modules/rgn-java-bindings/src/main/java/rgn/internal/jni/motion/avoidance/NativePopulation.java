@@ -6,9 +6,16 @@ import java.util.Optional;
 import rgn.geometry.Vec3;
 import rgn.internal.jni.support.NativeOwner;
 import rgn.support.Status;
+import rgn.motion.avoidance.AvoidanceSnapshot;
 
 /** Real prepared AvoidancePopulation, sharing its source and its source's PMR lifetime. */
-public final class NativePopulation extends NativeOwner {
+public final class NativePopulation extends NativeOwner implements AvoidanceSnapshot {
+    public static NativePopulation nativeValue(AvoidanceSnapshot value) {
+        if (!(Objects.requireNonNull(value) instanceof NativePopulation peer))
+            throw new IllegalArgumentException("An RGN JNI avoidance population is required");
+        peer.checkOpen();
+        return peer;
+    }
     public record Settings(double horizon, double maximumActorSpeed, double maximumActorRadius,
                            double clearance, Vec3 sideAxis, double perpendicularTolerance,
                            double normalInset, double maximumViolation) {

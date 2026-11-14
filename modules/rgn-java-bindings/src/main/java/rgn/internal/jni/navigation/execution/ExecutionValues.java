@@ -21,6 +21,10 @@ public final class ExecutionValues {
         Objects.requireNonNull(value);
         failure(value.failure());
         var v = value.execution().orElseThrow(() -> new ExecutionException(Status.ABSENT, null));
+        return report(v);
+    }
+    public static MovementExecution.Report report(NativeExecution.Snapshot v) {
+        Objects.requireNonNull(v);
         return new MovementExecution.Report(
             v.event(), v.phase(), v.authority(), v.issue(), MovementValues.status(v.detail()),
             v.work(), v.movementIndex(), v.pendingSequence().orElse(0), v.elapsed(),

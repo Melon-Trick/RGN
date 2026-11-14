@@ -87,7 +87,7 @@ public final class JniStaticExecutionContract {
                     value.failure().isEmpty(),
                 "static transfer " + value);
     }
-    private static final class Fixture implements AutoCloseable {
+    static final class Fixture implements AutoCloseable {
         final NativeContext context =
             JniMovementSourceContract.context(new JniFollowingContract.Host());
         final NativeProfile profile;

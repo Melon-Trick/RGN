@@ -108,7 +108,7 @@ public final class JniRegionalPlanContract {
                                                         : Optional.empty());
         }
     }
-    private static final class Fixture implements AutoCloseable, NativeRegionalWorld.Provider {
+    static final class Fixture implements AutoCloseable, NativeRegionalWorld.Provider {
         final List<NativeRegionalGuide> guides = new ArrayList<>();
         final NativeCatalogue models;
         final MovementModel portModel =

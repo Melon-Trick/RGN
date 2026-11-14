@@ -9,12 +9,25 @@ import rgn.internal.jni.support.NativeOwner;
 import rgn.motion.steering.Steering.Condition;
 import rgn.motion.steering.Steering.Issue;
 import rgn.motion.steering.SteeringGuard;
+import rgn.motion.steering.SteeringChoice;
 import rgn.motion.steering.SteeringRecipe.Axes;
 import rgn.movement.State;
 import rgn.support.Status;
 
 /** Actual native choice for profile capture. Public steering factories are not switched yet. */
 public final class NativeChoice extends NativeOwner {
+    /** Typed facade access only: callers still need a real, checked native choice.
+     * This adds no peer, grant, lifetime flag or algorithm to the facade. */
+    public interface Binding {
+        NativeChoice nativeChoice();
+    }
+    public static NativeChoice nativeValue(SteeringChoice value) {
+        if (!(Objects.requireNonNull(value) instanceof Binding binding))
+            throw new IllegalArgumentException("An RGN JNI steering choice is required");
+        var peer = Objects.requireNonNull(binding.nativeChoice());
+        peer.checkOpen();
+        return peer;
+    }
     public enum Kind { RECIPE, PROGRAM }
     public record RecipeLimits(long maximumKeyBytes, long maximumBytes, long conversionBytes,
                                long work, long maximumHandleBytes) {

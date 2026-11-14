@@ -809,6 +809,7 @@ sourceSets.main {
 // Missing entries must not silently fall into the ordinary test source set.
 val jniBehaviorCategories = listOf("composition", "contracts", "ownership", "resources", "consumers")
 val jniContractFamilies = mapOf(
+    "JniPublicPlan" to jniBehaviorCategories,
     "JniRegionalPlan" to jniBehaviorCategories,
     "JniPublicExecutionSnapshots" to jniBehaviorCategories,
     "JniAvoidingExecution" to jniBehaviorCategories,

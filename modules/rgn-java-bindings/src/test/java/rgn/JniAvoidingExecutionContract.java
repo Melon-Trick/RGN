@@ -46,7 +46,7 @@ public final class JniAvoidingExecutionContract {
         }
         throw new AssertionError("Expected " + type.getSimpleName());
     }
-    private static final class Fixture implements AutoCloseable {
+    static final class Fixture implements AutoCloseable {
         final JniCoordinatedContract.Fixture peers;
         final ExecutionDriver driver;
         final NativeExecution.Owner owner;
