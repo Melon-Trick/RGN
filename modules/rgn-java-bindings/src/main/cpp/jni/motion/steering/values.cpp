@@ -169,6 +169,12 @@ jobject detailValue(JNIEnv& env, Kind value) {
                      statuses.at(static_cast<std::size_t>(value)).detail,
                      "Lrgn/internal/jni/motion/steering/NativeRegistry$Detail;");
 }
+jobject issueValue(JNIEnv& env, Kind value) {
+    return enumValue(env,
+                     "rgn/motion/steering/Steering$Issue",
+                     statuses.at(static_cast<std::size_t>(value)).issue,
+                     "Lrgn/motion/steering/Steering$Issue;");
+}
 Kind readDetail(JNIEnv& env, jobject value) {
     for (std::size_t i = 0; i < statuses.size(); ++i)
         if (enumMatches(env,
@@ -239,11 +245,12 @@ void Reader::limitPayloadBytes(std::size_t bytes) {
     payloadBytes_ = payloadBytes_ ? std::min(*payloadBytes_, bytes) : bytes;
 }
 void Reader::reservePayloadBytes(std::size_t bytes) {
-    if (!payloadBytes_)
-        return;
-    if (bytes > *payloadBytes_)
+    if (bytes > std::numeric_limits<std::size_t>::max() - payloadUsed_
+        || (payloadBytes_ && bytes > *payloadBytes_))
         throw Refusal{rgn::SteeringStatus::memoryLimit};
-    *payloadBytes_ -= bytes;
+    if (payloadBytes_)
+        *payloadBytes_ -= bytes;
+    payloadUsed_ += bytes;
 }
 std::string_view Reader::key(jobject source) {
     if (!source)

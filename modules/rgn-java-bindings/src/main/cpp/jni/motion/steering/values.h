@@ -14,6 +14,7 @@ struct Refusal {
 std::size_t amount(jlong);
 const char* statusName(rgn::SteeringStatus);
 jobject detailValue(JNIEnv&, rgn::SteeringStatus);
+jobject issueValue(JNIEnv&, rgn::SteeringStatus);
 rgn::SteeringStatus readDetail(JNIEnv&, jobject);
 rgn::SteeringStatus callbackStatus(JNIEnv&, jobject, jobject);
 rgn::SteeringEpoch readEpoch(JNIEnv&, jobject);
@@ -33,6 +34,7 @@ struct CompositionData {
     std::optional<double> planeResponse, rendezvousResponse;
 };
 void requireCompatible(const CompositionData&, const rgn::SteeringSettings&);
+void applyObservationSettings(const CompositionData&, rgn::SteeringSettings&);
 jobject preferenceValue(JNIEnv&, const rgn::SteeringEvaluation&, bool measured);
 rgn::SteeringRecipeBinding readBinding(JNIEnv&,
                                        Record&,
@@ -48,6 +50,9 @@ public:
     void reserveKeyBytes(std::size_t);
     void limitPayloadBytes(std::size_t);
     void reservePayloadBytes(std::size_t);
+    std::size_t payloadBytes() const noexcept {
+        return payloadUsed_;
+    }
     rgn::SteeringTargetObservation targetObservation(jobject);
     std::span<const rgn::SteeringTerm> terms(jobject, std::size_t maximum);
 
@@ -59,6 +64,7 @@ private:
     std::pmr::memory_resource& memory_;
     std::size_t keys_;
     std::optional<std::size_t> payloadBytes_;
+    std::size_t payloadUsed_{};
     std::pmr::list<std::pmr::string> strings_;
     std::pmr::vector<rgn::SteeringTerm> terms_;
     std::pmr::vector<std::optional<rgn::SteeringTargetMotion>> motions_;

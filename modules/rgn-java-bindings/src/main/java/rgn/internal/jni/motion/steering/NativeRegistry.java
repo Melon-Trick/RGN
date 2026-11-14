@@ -63,9 +63,16 @@ public final class NativeRegistry extends NativeOwner {
         }
     }
     public record Limits(long maximumEntries, long maximumKeyBytes, long conversionBytes,
-                         long scratchBytes, long work) {
+                         long scratchBytes, long work, long maximumInputBytes) {
+        /** Existing native callers have no additional logical-input cap beyond their PMR. */
+        public Limits(long maximumEntries, long maximumKeyBytes, long conversionBytes,
+                      long scratchBytes, long work) {
+            this(maximumEntries, maximumKeyBytes, conversionBytes, scratchBytes, work,
+                 Long.MAX_VALUE);
+        }
         public Limits {
-            nonnegative(maximumEntries, maximumKeyBytes, conversionBytes, scratchBytes, work);
+            nonnegative(maximumEntries, maximumKeyBytes, conversionBytes, scratchBytes, work,
+                        maximumInputBytes);
         }
     }
     public record Report(Status status, long strategies, long keyBytes, long logicalBytes,
@@ -73,31 +80,38 @@ public final class NativeRegistry extends NativeOwner {
     }
     public record Build(Report report, Optional<NativeRegistry> registry) {}
     public record Input(State observed, double interval, Optional<Steering.Epoch> epoch,
-                        SteeringSettings settings) {
+                        SteeringSettings settings, Optional<Revision> configuration,
+                        boolean observationSettings) {
+        public Input(State observed, double interval, Optional<Steering.Epoch> epoch,
+                     SteeringSettings settings) {
+            this(observed, interval, epoch, settings, Optional.empty(), false);
+        }
         public Input {
             Objects.requireNonNull(observed);
             Objects.requireNonNull(epoch);
             Objects.requireNonNull(settings);
+            Objects.requireNonNull(configuration);
         }
     }
     /** Native preference only. Wrapper conversion/dispatch counters belong to their caller. */
-    public record Preference(Status status, Detail detail, Optional<Vec3> velocity,
-                             Optional<Vec3> angularVelocity, boolean passiveTranslation,
-                             OptionalDouble terminalSpeedLimit, OptionalLong branch,
-                             Optional<Revision> configuration, Optional<Steering.Epoch> epoch,
-                             Optional<Statistics> statistics) {}
-    public record Evaluation(Status status, Detail detail, Optional<Vec3> velocity,
-                             Optional<Vec3> angularVelocity, boolean passiveTranslation,
-                             OptionalDouble terminalSpeedLimit, OptionalLong branch,
-                             Optional<Revision> configuration, Optional<Steering.Epoch> epoch,
-                             long work, long conversionPeakBytes, long scratchPeakBytes,
-                             Optional<Statistics> statistics, Optional<Throwable> failure) {
+    public record Preference(Status status, Detail detail, Steering.Issue issue,
+                             Optional<Vec3> velocity, Optional<Vec3> angularVelocity,
+                             boolean passiveTranslation, OptionalDouble terminalSpeedLimit,
+                             OptionalLong branch, Optional<Revision> configuration,
+                             Optional<Steering.Epoch> epoch, Optional<Statistics> statistics) {}
+    public record
+        Evaluation(Status status, Detail detail, Steering.Issue issue, Optional<Vec3> velocity,
+                   Optional<Vec3> angularVelocity, boolean passiveTranslation,
+                   OptionalDouble terminalSpeedLimit, OptionalLong branch,
+                   Optional<Revision> configuration, Optional<Steering.Epoch> epoch, long work,
+                   long conversionPeakBytes, long scratchPeakBytes, long inputBytes,
+                   Optional<Statistics> statistics, Optional<Throwable> failure) {
         public Evaluation(Preference value, long work, long conversionPeakBytes,
-                          long scratchPeakBytes, Optional<Throwable> failure) {
-            this(value.status(), value.detail(), value.velocity(), value.angularVelocity(),
-                 value.passiveTranslation(), value.terminalSpeedLimit(), value.branch(),
-                 value.configuration(), value.epoch(), work, conversionPeakBytes, scratchPeakBytes,
-                 value.statistics(), failure);
+                          long scratchPeakBytes, long inputBytes, Optional<Throwable> failure) {
+            this(value.status(), value.detail(), value.issue(), value.velocity(),
+                 value.angularVelocity(), value.passiveTranslation(), value.terminalSpeedLimit(),
+                 value.branch(), value.configuration(), value.epoch(), work, conversionPeakBytes,
+                 scratchPeakBytes, inputBytes, value.statistics(), failure);
         }
     }
     public record Statistics(long work, long peakBytes) {}

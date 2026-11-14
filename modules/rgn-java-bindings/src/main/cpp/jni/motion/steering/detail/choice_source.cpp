@@ -36,9 +36,11 @@ ChoiceSource::ChoiceSource(JNIEnv& env,
                            Reader& reader,
                            const rgn::SteeringSettings& settings,
                            std::pmr::memory_resource& memory,
-                           std::size_t bytes)
+                           std::size_t bytes,
+                           rgn::SteeringSettings* observationSettings)
     : dispatch_(env, source, "rgn/internal/jni/motion/steering/NativeChoiceCallbacks", 192),
-      reader_(reader), settings_(settings), memory_(memory), maximumBytes_(bytes) {
+      reader_(reader), settings_(settings), memory_(memory), maximumBytes_(bytes),
+      observationSettings_(observationSettings) {
     acquire_ = dispatch_.method(
         env,
         "acquire",
@@ -91,6 +93,11 @@ rgn::SteeringRecipeBinding ChoiceSource::acquire(std::size_t branch,
         return fail(Kind::memoryLimit);
     if (!work.consume(1))
         return fail(Kind::workLimit);
+    try {
+        reader_.reservePayloadBytes(sizeof(CompositionData));
+    } catch (const Refusal& refusal) {
+        return fail(refusal.status);
+    }
     reader_.limitPayloadBytes(maximumBytes_ - sizeof(CompositionData));
     rgn::WorkContext context{work, memory_};
     QueryScope scope(context);
@@ -117,7 +124,10 @@ rgn::SteeringRecipeBinding ChoiceSource::acquire(std::size_t branch,
                     output.object("composition",
                                   "Lrgn/motion/steering/Steering$ExtendedComposition;"),
                     data);
-                requireCompatible(data, settings_);
+                if (observationSettings_)
+                    applyObservationSettings(data, *observationSettings_);
+                else
+                    requireCompatible(data, settings_);
                 return recipe.bind(data.value, work);
             } catch (const Refusal& error) {
                 return fail(error.status);

@@ -30,6 +30,14 @@ void requireCompatible(const CompositionData& data, const rgn::SteeringSettings&
         || data.rendezvousResponse != settings.rendezvousResponseTime)
         throw Refusal{Kind::invalidSettings};
 }
+void applyObservationSettings(const CompositionData& data, rgn::SteeringSettings& settings) {
+    // Only the two settings owned by the public ExtendedComposition. Fixed
+    // physical/profile consumers still use requireCompatible, never this path.
+    settings.plane = data.planeResponse
+                         ? std::optional{rgn::SteeringPlaneSettings{*data.planeResponse}}
+                         : std::nullopt;
+    settings.rendezvousResponseTime = data.rendezvousResponse;
+}
 namespace {
 std::optional<rgn::SteeringEpoch> epoch(JNIEnv& env, jobject input) {
     if (const auto value = optionalValue(env, input)) {
@@ -46,9 +54,10 @@ jobject preferenceValue(JNIEnv& env, const rgn::SteeringEvaluation& value, bool 
     const auto result = construct(
         env,
         "rgn/internal/jni/motion/steering/NativeRegistry$Preference",
-        "(Lrgn/support/Status;Lrgn/internal/jni/motion/steering/NativeRegistry$Detail;Ljava/util/Optional;Ljava/util/Optional;ZLjava/util/OptionalDouble;Ljava/util/OptionalLong;Ljava/util/Optional;Ljava/util/Optional;Ljava/util/Optional;)V",
+        "(Lrgn/support/Status;Lrgn/internal/jni/motion/steering/NativeRegistry$Detail;Lrgn/motion/steering/Steering$Issue;Ljava/util/Optional;Ljava/util/Optional;ZLjava/util/OptionalDouble;Ljava/util/OptionalLong;Ljava/util/Optional;Ljava/util/Optional;Ljava/util/Optional;)V",
         status(env, statusName(value.status)),
         detailValue(env, value.status),
+        issueValue(env, value.status),
         optional(env, value.velocity ? geometry::vector(env, *value.velocity) : nullptr),
         optional(env,
                  value.angularVelocity ? geometry::vector(env, *value.angularVelocity) : nullptr),
@@ -74,22 +83,24 @@ jobject evaluationValue(JNIEnv& env,
                         std::uint64_t work,
                         std::size_t conversion,
                         std::size_t scratch,
+                        std::size_t inputBytes,
                         bool measured) {
     const auto cause = Call::current()->cause();
     const auto result = construct(
         env,
         "rgn/internal/jni/motion/steering/NativeRegistry$Evaluation",
-        "(Lrgn/internal/jni/motion/steering/NativeRegistry$Preference;JJJLjava/util/Optional;)V",
+        "(Lrgn/internal/jni/motion/steering/NativeRegistry$Preference;JJJJLjava/util/Optional;)V",
         preferenceValue(env, value, measured),
         static_cast<jlong>(work),
         static_cast<jlong>(conversion),
         static_cast<jlong>(scratch),
+        static_cast<jlong>(inputBytes),
         optional(env, cause));
     Call::current()->resultOwnsCause(cause);
     return result;
 }
 template <class Function>
-jobject evaluate(JNIEnv& env, jobject limits, Function&& function) {
+jobject evaluate(JNIEnv& env, jobject limits, Function&& function, jobject input = nullptr) {
     Record bounded(env, limits);
     rgn::WorkBudget work(amount(bounded.wide("work")));
     rgn::QuotaResource conversion(amount(bounded.wide("conversionBytes")),
@@ -98,12 +109,42 @@ jobject evaluate(JNIEnv& env, jobject limits, Function&& function) {
                                *std::pmr::new_delete_resource());
     rgn::SteeringEvaluation result{Kind::invalidInput, {}};
     bool measured = false;
+    std::size_t inputBytes{};
     try {
         if (!work.consume(1))
             throw Refusal{Kind::workLimit};
         Reader reader(env, work, conversion, amount(bounded.wide("maximumKeyBytes")));
+        reader.limitPayloadBytes(amount(bounded.wide("maximumInputBytes")));
+        struct Usage {
+            Reader& reader;
+            std::size_t& bytes;
+            ~Usage() {
+                bytes = reader.payloadBytes();
+            }
+        } usage{reader, inputBytes};
+        std::optional<rgn::SourceRevision> configuration;
+        if (input) {
+            // Fixed input metadata plus the reader's visited shapes/UTF-8 keys.
+            // O(1) metadata, O(N+K) data for N terms and K key bytes. Logical
+            // input is independent of PMR peak, native scratch and JVM storage.
+            reader.reservePayloadBytes(sizeof(rgn::MovementState) + sizeof(rgn::SteeringSettings)
+                                       + sizeof(double) + sizeof(rgn::SourceRevision)
+                                       + sizeof(std::optional<rgn::SteeringEpoch>));
+            Record values(env, input);
+            if (auto revision =
+                    optionalValue(env, values.object("configuration", "Ljava/util/Optional;"))) {
+                const auto type = checked(env, env.FindClass("rgn/support/Revision"));
+                requireInstance(env, revision, type);
+                env.DeleteLocalRef(type);
+                configuration = movement::readRevision(env, revision);
+                if (!configuration->identity || !configuration->revision)
+                    throw Refusal{Kind::invalidInput};
+            }
+        }
         result =
             function(reader, work, conversion, scratch, amount(bounded.wide("maximumEntries")));
+        if (configuration)
+            result.configuration = configuration;
         measured = true;
         if (result.status == Kind::allocationFailure
             && (conversion.exhausted() || scratch.exhausted()))
@@ -121,7 +162,8 @@ jobject evaluate(JNIEnv& env, jobject limits, Function&& function) {
     } catch (const std::bad_alloc&) {
         result.status = Kind::allocationFailure;
     }
-    return evaluationValue(env, result, work.used(), conversion.peak(), scratch.peak(), measured);
+    return evaluationValue(
+        env, result, work.used(), conversion.peak(), scratch.peak(), inputBytes, measured);
 }
 }
 }
@@ -131,7 +173,9 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_motion_steering_NativeRegistry_e
     JNIEnv* env, jclass, jlong handle, jobject input, jobject terms, jobject limits) {
     return invoke<jobject>(*env, [&] {
         return steering::evaluate(
-            *env, limits, [&](auto& reader, auto& work, auto&, auto& scratch, std::size_t maximum) {
+            *env,
+            limits,
+            [&](auto& reader, auto& work, auto&, auto& scratch, std::size_t maximum) {
                 Record v(*env, input);
                 const auto settings = profile::readSteeringSettings(
                     *env,
@@ -147,18 +191,21 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_motion_steering_NativeRegistry_e
                     work,
                     scratch,
                     steering::epoch(*env, v.object("epoch", "Ljava/util/Optional;")));
-            });
+            },
+            input);
     });
 }
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_motion_steering_NativeRegistry_composeValue(
     JNIEnv* env, jclass, jlong handle, jobject input, jobject composition, jobject limits) {
     return invoke<jobject>(*env, [&] {
         return steering::evaluate(
-            *env, limits, [&](auto& reader, auto& work, auto&, auto& scratch, std::size_t maximum) {
+            *env,
+            limits,
+            [&](auto& reader, auto& work, auto&, auto& scratch, std::size_t maximum) {
                 if (!maximum)
                     throw steering::Refusal{rgn::SteeringStatus::termLimit};
                 Record v(*env, input);
-                const auto settings = profile::readSteeringSettings(
+                auto settings = profile::readSteeringSettings(
                     *env,
                     v.object("settings",
                              "Lrgn/navigation/configuration/NavigationSections$SteeringSettings;"));
@@ -166,7 +213,10 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_motion_steering_NativeRegistry_c
                     movement::readState(*env, v.object("observed", "Lrgn/movement/State;"));
                 steering::CompositionData data;
                 reader.composition(composition, data);
-                steering::requireCompatible(data, settings);
+                if (v.flag("observationSettings"))
+                    steering::applyObservationSettings(data, settings);
+                else
+                    steering::requireCompatible(data, settings);
                 return steering::state(handle).value.compose(
                     data.value,
                     observed,
@@ -175,7 +225,8 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_motion_steering_NativeRegistry_c
                     work,
                     scratch,
                     steering::epoch(*env, v.object("epoch", "Ljava/util/Optional;")));
-            });
+            },
+            input);
     });
 }
 JNIEXPORT jobject JNICALL
@@ -283,7 +334,7 @@ Java_rgn_internal_jni_motion_steering_NativeRegistry_choiceValue(JNIEnv* env,
                 if (count > maximum)
                     throw steering::Refusal{Kind::termLimit};
                 Record values(*env, input);
-                const auto settings = profile::readSteeringSettings(
+                auto settings = profile::readSteeringSettings(
                     *env,
                     values.object(
                         "settings",
@@ -292,6 +343,7 @@ Java_rgn_internal_jni_motion_steering_NativeRegistry_choiceValue(JNIEnv* env,
                     movement::readState(*env, values.object("observed", "Lrgn/movement/State;"));
                 const auto current =
                     steering::epoch(*env, values.object("epoch", "Ljava/util/Optional;"));
+                const bool observationSettings = values.flag("observationSettings");
                 // Reject scalar/settings shape errors before invoking host acquisition;
                 // the registry remains authoritative for strategy/observation validity.
                 const auto interval = values.number("interval");
@@ -313,13 +365,17 @@ Java_rgn_internal_jni_motion_steering_NativeRegistry_choiceValue(JNIEnv* env,
                                                         reader,
                                                         settings,
                                                         conversion,
-                                                        steering::amount(maximumSourceBytes));
+                                                        steering::amount(maximumSourceBytes),
+                                                        observationSettings ? &settings : nullptr);
                     bound = std::get<rgn::SteeringProgram>(choice).bind(
                         rgn::SteeringProgramQuery{count, observations}, observed, work);
                 } else {
                     steering::CompositionData data;
                     reader.composition(composition, data);
-                    steering::requireCompatible(data, settings);
+                    if (observationSettings)
+                        steering::applyObservationSettings(data, settings);
+                    else
+                        steering::requireCompatible(data, settings);
                     auto recipe = std::get<rgn::SteeringRecipe>(choice).bind(data.value, work);
                     bound = {recipe.status, {}, std::move(recipe.composition), recipe.work};
                 }
@@ -332,6 +388,7 @@ Java_rgn_internal_jni_motion_steering_NativeRegistry_choiceValue(JNIEnv* env,
                 result.branch = bound.branch;
                 result.statistics.work = work.used() - before;
                 return result;
-            });
+            },
+            input);
     });
 }

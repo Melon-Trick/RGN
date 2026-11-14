@@ -20,6 +20,7 @@ import rgn.motion.steering.SteeringRegistry.Axis;
 import rgn.movement.State;
 import rgn.navigation.configuration.NavigationSections;
 import rgn.support.Status;
+import rgn.support.Revision;
 
 /** Actual independent recipe/program binding and native steering, without a profile. */
 public final class JniChoiceCompositionContract {
@@ -118,6 +119,28 @@ public final class JniChoiceCompositionContract {
                                   : value.velocity().orElseThrow().equals(new Vec3(0, 0, 0)),
                         "real branch-specific result");
             }
+            var original = input(true);
+            var settings = original.settings();
+            var revision = new Revision(72, 3);
+            var publicInput =
+                new NativeRegistry.Input(original.observed(), original.interval(), original.epoch(),
+                                         new NavigationSections.SteeringSettings(
+                                             settings.settings(), 1, settings.scratchBytes(),
+                                             new Steering.CompositionSettings(
+                                                 OptionalDouble.empty(), OptionalDouble.empty()),
+                                             settings.spring()),
+                                         Optional.of(revision), true);
+            var publicResult = registry.compose(
+                program, publicInput,
+                acquisition
+                -> SteeringProgram.Observation.ready(composition(null)),
+                new NativeRegistry.Limits(Long.MAX_VALUE, 4096, BYTES, BYTES, WORK, BYTES), BYTES);
+            ready(publicResult);
+            require(
+                publicResult.branch().orElseThrow() == 0 &&
+                    publicResult.configuration().orElseThrow().equals(revision) &&
+                    publicResult.inputBytes() > 0,
+                "selected observation owns composition settings, unrelated choices do not spend term capacity");
         }
     }
     private static void contracts() {
