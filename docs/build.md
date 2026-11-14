@@ -19035,3 +19035,77 @@ Licences, worktrees, FlameGraph, Studio et foxglove préservés. Ce contrat est 
 dépendance des façades physiques publiques complètes, pas un SDK déjà basculé :
 profil/contexte/DSL, autres opérations publiques et retrait C/FFM restent ouverts.
 **P46 et l'objectif global restent actifs, 17/22.**
+
+<a id="jni-public-steering-host"></a>
+## Host public, trajectoires empruntées et valeurs d'exécution JNI
+
+T172/P46, 14 novembre 2026 ; JNI11/C25 inchangé. Le lot Java adapte les contrats
+publics existants aux vrais owners JNI, sans nouvel algorithme ni owner natif.
+[Décisions et limites](architecture.md#jni-public-steering-host).
+
+Matrice directe : **34/34 JVM ciblées**, 17 par OS Windows/Linux x64, JDK25 avec
+--enable-native-access=ALL-UNNAMED et -Xcheck:jni. Cinq catégories de
+JniPublicSteeringHostContract, cinq de JniStandaloneSteeringContract, cinq de
+JniSteeringExecutionContract, composition de JniExecutionContract et consumers
+de JniFollowingContract. Aucun avertissement JNI observé.
+
+Les cinq catégories nouvelles couvrent :
+
+- Composition : vrais SteeringPhase.Host/Boundary/Trajectory, paramètres
+  linéaires/angulaires, modèles sampled Ground/Volume, contacts/supports, commandes,
+  références et reçus publics, progression physique puis arrivée confirmée.
+- Contrats : collision/refus, couverture limitée, source périmée, nulls, erreur
+  de query ignorée qui refuse malgré une preuve READY ; ensemble fermé de tous
+  les statuts de reçu publics et diagnostics de mouvement représentables.
+- Ownership : emprunts expirés/thread, publication et close réentrants refusés,
+  cause réelle d'un callback conservée après une opération ultérieure réussie.
+- Ressources : cumul du grant exact et un court, débit hôte négatif/excessif,
+  absence de succès avec zéro crédit et queries débitant le grant d'origine.
+- Consommateurs : publication source/frame avant effet, passage du bit de signe
+  d'une révision unsigned, frontière avec vraie query de freinage, reçu inconnu
+  bloquant replay/close, règlement puis arrêt confirmé.
+
+La fixture publique sampled préexistante est partagée, sans copie de son modèle.
+Elle propage désormais un refus légitime sample/bounds sous quota, au lieu de
+déréférencer une valeur absente. L'hôte du test applique indépendamment une
+accélération unitaire correspondant à ses trois états déclarés ; les samples
+sont contrôlés avant effet, jamais utilisés comme reçus fabriqués. Le modèle
+sampled fournit des états discrets et une accélération nulle : ce n'est pas une
+loi de commande continue que le driver générique pourrait intégrer. Le test ne
+revendique pas un contrôleur universel pour des traces arbitraires.
+
+Build : le commit e3bf658be inscrit les sept familles JNI précédemment omises de
+contractSources et leurs tâches dans le runner bindingTest existant. La nouvelle
+famille Host utilise le même catalogue. Un input Gradle Jni*Contract.java inclut
+également les fixtures non déclarées ; leur oubli refuse avant javac. Aucun
+second runner, interprétation heuristique des mains ou campagne supplémentaire.
+
+Les deux tâches réelles testJniPublicSteeringHostCompositionJava passent aussi
+par Gradle et le jar produit, Windows puis Linux, soit deux JVM supplémentaires
+à la matrice directe. compileBindingContractJava passe sur les deux plateformes.
+Les 40 tâches nouvelles (huit familles, cinq catégories chacune) résolvent leur
+graphe en dry-run sur les deux OS ; ce n'est pas l'exécution de leurs campagnes.
+Un fichier JniInventoryProbe*Contract.java temporaire non déclaré est refusé
+avant javac sur chaque OS, puis supprimé ; la compilation positive est revérifiée.
+
+Commandes Gradle ciblées : :rgn-java-bindings:testJniPublicSteeringHostCompositionJava,
+--offline --console=plain -x :rgn-java-bindings:buildProduct
+-x :rgn-java-bindings:generateFfm. Linux ajoute --no-daemon et
+--project-cache-dir build/gradle/root/cache pour ne pas partager les caches Windows.
+Les contrôles négatifs et la compilation positive après retrait excluent aussi
+compileJava, déjà qualifié. Les tâches verifyGenerated* vérifient les sorties
+existantes ; aucun générateur ni source native n'est modifié. Pas d'archive brute.
+
+Java seulement : bibliothèques/classes JNI11/C25 et arbres existants réutilisés.
+Aucun C++ changé, génération d'ABI, build kernel/Studio/Paper ou nouvelle copie
+SDK. Les quatre nouveaux fichiers Java passent le format épinglé, tokens,
+imports et idempotence ; seul le bloc Fixture modifié est formaté dans le grand
+contrat historique. git diff --check passe. Deux anciens exécutables de test
+kernel hors scope ont été supprimés après vérification canonique : **71,64 Mio**
+libérés, objets/bibliothèques/outils conservés et cibles sources relinkables.
+Steering.txt utilisateur garde son SHA256
+611e43b7e3431198402d001069d207b261fe963e78d66bcf9c530bc280428bae.
+
+Les callbacks publics et valeurs copiées sont raccordés ; la vue MovementExecution
+entière, les fabriques/consommateurs SteeringPhase et profils/contextes/DSL et le
+retrait C/FFM restent ouverts. **Global 17/22, P46 et objectif actifs.**

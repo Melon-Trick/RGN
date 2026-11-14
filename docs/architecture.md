@@ -12011,3 +12011,44 @@ Java ou renouveler les crédits lors d'un échec. Sources indépendantes relues 
 (contrat de partage et lifetime local). Elles motivent les frontières, pas la
 qualification du code RGN. [Preuves et limites](build.md#jni-steering-attempt-inputs).
 Leur raccord par les façades publiques complètes et le retrait C/FFM restent requis.
+
+<a id="jni-public-steering-host"></a>
+## Callbacks de steering publics et valeurs d'exécution sur JNI
+
+T172/P46, U03/U04/U05/U07/U14/U25. PhaseWorld adapte les contrats publics
+SteeringPhase.Host/Boundary/Trajectory au NativeWorldBindings existant. Il ne
+possède pas de mouvement : un scope de tentative emprunte les callbacks pour
+l'appel natif, puis retire leurs références. Les trajectoires délèguent au
+NativeTrajectory/QueryScope d'origine ; expiration, thread et erreurs ignorées
+restent vérifiés là, sans deuxième protocole d'emprunt Java.
+
+Les déclarations de travail du Host et les queries de trajectoire consomment le
+même grant natif. Un débit négatif ou excessif refuse ; un callback READY ne
+neutralise pas une erreur de query déjà observée. Les callbacks reçoivent limites
+linéaires/angulaires, observation et frame réels ; seuls les rôles fournis sont
+exposés. L'absence de validation générique ou de coasting reste explicite.
+Source/frame se publient ensemble, identité stable et révision unsigned
+strictement croissante, sans renouveler budget ou admission. Scope et publication
+prennent O(1) état/temps hors appels hôtes, VM et conversions natives.
+
+ExecutionValues copie les rapports/commandes/références et traduit les reçus vers
+la même autorité JNI. MovementValues centralise les conversions fermées de
+diagnostics, sans ordinal interop. Le contrat historique distingue les statuts
+acceptés des reçus et ceux des callbacks : COLLISION est convertible en refus de
+validation, mais n'est pas un statut de reçu représentable. La conversion refuse
+ce reçu ; elle ne transforme pas sa signification pour obtenir un succès.
+Aucune simulation, cache d'autorité, table de handles ou règle de progression
+n'est ajoutée en Java.
+
+Alternatives écartées : copier le runner C25, inventer un propriétaire natif pour
+un cast, maintenir un compteur Java ou une trajectoire utilisable après callback.
+Sources indépendantes : [Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+(threads/références/causes), [SWIG Java](https://www.swig.org/Doc4.5/Java.html)
+(conversions et propriété), [C++ Core Guidelines R.37](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-smartptrget)
+(durée de vie des emprunts). Les règles physiques et de crédits viennent des
+contrats RGN existants ; ces références ne prouvent pas leur implémentation.
+
+Ces adaptateurs sont qualifiés avec les vrais callbacks publics et propriétaires
+JNI, mais ne constituent pas encore la vue MovementExecution entière ni le
+basculement des fabriques SteeringPhase/profil/DSL. Ce raccord et le retrait des
+derniers consommateurs C/FFM restent requis. [Qualification](build.md#jni-public-steering-host).

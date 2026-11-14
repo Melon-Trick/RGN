@@ -33,13 +33,21 @@ puis le profil public entier, ses contextes, demandes, plans/sessions et DSL.
 Ne pas repartir dans une étude du frontend ni prolonger un lot de projections
 comme substitut à ces consommateurs utilisables par l'application.
 
-Commencer par l'adaptation complète de SteeringPhase.Host/Boundary/Trajectory et
-la vue publique MovementExecution sur NativeWorldBindings/NativeExecution existants,
-puis les choix/registres/profils consommateurs. Traduire valeurs, causes et reçus,
-conserver les captures de modèles/monde et la publication de révision. Ne pas
-recréer leurs automates ni retirer une méthode publique. Un nouvel ajout au
-transport doit répondre à un manque observé de ces consommateurs, pas devenir
-une nouvelle tranche de fonctionnalités internes détachée de leur raccord.
+Réutiliser les [callbacks publics et valeurs d'exécution qualifiés](docs/architecture.md#jni-public-steering-host)
+(PhaseWorld/ExecutionValues) pour réaliser la vue publique MovementExecution
+entière : commandes/reçus/rapports, samples sous grant explicite, engagements et
+preuves d'arrêt, puis opérations d'évitement/coordination et fenêtres régionales
+requises par les propriétaires consommateurs. Examiner les contrats effectifs du
+kernel et des façades C25 avant toute adaptation : une opération JNI absente ne
+justifie ni un terminal factice ni un refus UNSUPPORTED ajouté pour contourner
+la parité. Les règles de fermeture et l'autorité restent dans les owners natifs.
+Puis raccorder les choix/phase/registres et profils consommateurs avec toutes
+leurs méthodes. Conserver captures de modèles/monde, causes et publication de
+révision. Ne pas recréer leurs automates ni retirer une méthode publique. Un
+nouvel ajout au transport doit répondre à un manque observé de ces consommateurs,
+pas devenir une tranche interne détachée de leur raccord. Éviter une nouvelle
+étude du générateur ; la [comparaison RFUI](docs/architecture.md#rfui-binding-review)
+confirme la frontière, elle ne remplace pas cette réalisation.
 
 Avant modification, confronter les méthodes de SteeringRecipe/SteeringProgram,
 SteeringPhase et NativeSteeringPhase aux vrais owners NativeChoice/NativeRegistry/
