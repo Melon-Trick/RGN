@@ -52,21 +52,19 @@ public final class JniGroupStartContract {
     private static final Revision WORLD = new Revision(7, 2), POPULATION = new Revision(2, 1),
                                   FRAME = new Revision(99, 1);
     private static final long WORK = 65536, BYTES = 1 << 18;
-    private static final Metadata METADATA = new Metadata(
+    static final Metadata METADATA = new Metadata(
         WORLD, POPULATION, FRAME, new Bounds(new Vec3(-32, -32, -32), new Vec3(32, 32, 32)), 0, 0);
-    private static final Separation SEPARATION = new Separation(2, 4, 1, .125);
-    private static final ProofEpoch EPOCH = new ProofEpoch(WORLD, POPULATION, FRAME);
-    private static Limits limits(long work, long bytes) {
-        return new Limits(work, bytes, 2, 2, 2, 2, 12);
-    }
-    private static ProofLimits proof(long work, long bytes) {
+    static final Separation SEPARATION = new Separation(2, 4, 1, .125);
+    static final ProofEpoch EPOCH = new ProofEpoch(WORLD, POPULATION, FRAME);
+    static Limits limits(long work, long bytes) { return new Limits(work, bytes, 2, 2, 2, 2, 12); }
+    static ProofLimits proof(long work, long bytes) {
         return new ProofLimits(work, bytes, 2, 2, 12);
     }
-    private static void require(boolean value, String message) {
+    static void require(boolean value, String message) {
         if (!value)
             throw new AssertionError(message);
     }
-    private static void expect(Class<? extends Throwable> type, Runnable action) {
+    static void expect(Class<? extends Throwable> type, Runnable action) {
         try {
             action.run();
         } catch (Throwable error) {
@@ -137,11 +135,14 @@ public final class JniGroupStartContract {
         Fixture(boolean crossing, boolean mixedWorld) { this(crossing, mixedWorld, 2); }
         Fixture(double duration) { this(false, false, duration); }
         Fixture(boolean crossing, boolean mixedWorld, double duration) {
+            this(crossing, mixedWorld, duration, 2);
+        }
+        Fixture(boolean crossing, boolean mixedWorld, double duration, double speed) {
             for (int index = 0; index < 2; ++index) {
                 double direction = index == 0 ? 1 : -1;
                 double lane = crossing ? 0 : (index == 0 ? -2 : 2);
                 var start = new State(new Vec3(-2 * direction, 2, lane),
-                                      new Vec3(2 * direction, 0, 0), OptionalLong.empty(), 0);
+                                      new Vec3(speed * direction, 0, 0), OptionalLong.empty(), 0);
                 var terminal = new State(start.position().add(start.velocity().multiply(duration)),
                                          start.velocity(), start.support(), start.hostState());
                 var request = new MovementPreparation.Request(
@@ -262,7 +263,7 @@ public final class JniGroupStartContract {
             fixture.untouched();
         }
     }
-    private static Actor actor(Observation observation) {
+    static Actor actor(Observation observation) {
         var point = observation.state().position();
         var half = new Vec3(.125, .125, .125);
         return new Actor(observation, new Bounds(point.subtract(half), point.add(half)), true);

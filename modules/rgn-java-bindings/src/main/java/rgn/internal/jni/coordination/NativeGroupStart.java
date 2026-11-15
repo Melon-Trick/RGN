@@ -37,16 +37,7 @@ public final class NativeGroupStart {
         Objects.requireNonNull(limits);
         if (NativeRawQuery.ownerCallActive())
             return new Report(Status.REENTRANT, 0, 0);
-        NativePopulation population;
-        try {
-            population = NativePopulation.nativeValue(snapshot);
-        } catch (WrongThreadException failure) {
-            throw new IllegalStateException("RGN avoidance snapshot belongs to another thread",
-                                            failure);
-        } catch (IllegalStateException failure) {
-            throw new IllegalStateException("RGN avoidance snapshot is closed or engaged", failure);
-        }
-        return verifySharedValue(population, epoch, members, limits);
+        return verifySharedValue(GroupProof.snapshot(snapshot), epoch, members, limits);
     }
     private static native Report verifyRawValue(Metadata snapshot, List<Actor> actors,
                                                 List<Member> members, Separation separation,
