@@ -9773,6 +9773,16 @@ le build RGN : éviter une recompilation induite par de seuls timestamps et les
 headers orphelins. Elle reste à implémenter et qualifier sur les arbres existants ;
 aucun gain CPU/disque n'est déduit de sa seule lecture.
 
+La relecture locale au commit `5f6c049a84dd6c965673ab48d6501e3b5889675d`
+confirme que `bindings/java/build.gradle` reconstruit ces headers à chaque
+compilation Java requise et compare leur contenu avant de les publier à CMake.
+Qualifier ce transfert sur les caches RGN existants avec trois cas : corps Java
+modifié sans changement de signature, signature JNI modifiée, et dernière
+méthode native retirée d'une classe. Le premier doit préserver l'horodatage
+des headers publiés. Les suivants doivent republier le header affecté ou
+supprimer le header orphelin. Mesurer le gain net en comptant aussi le temps
+Java si la remise à zéro complète de l'inventaire y est nécessaire.
+
 ### Propriété et suite de migration
 
 RFUI distingue les vues empruntées et les propriétaires destructibles. Ses vues
