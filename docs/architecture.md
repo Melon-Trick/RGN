@@ -13671,3 +13671,54 @@ GroupStart/Stop, autres fabriques et DSL ne sont pas qualifiés par ce lot.
 L'adaptation JNI est manuscrite, sauf son contrôle dérivé : aucune génération
 complète d'opérations ou backend Rust n'est annoncée.
 [Validation ciblée et limites](build.md#jni-permit-protection).
+
+<a id="native-coordinated-start"></a>
+## Départ groupé possédé par le kernel — T172 P46
+
+Contexte U02/U04/U07/U25 : GroupStart/Stop sont encore des consommateurs C25
+à raccorder avant la bascule publique. Le départ groupé contenait dans le
+transport les préconditions physiques d'une commande et son adaptation en
+trajectoire. Copier cette classe dans JNI aurait ajouté une seconde version
+du même comportement. navigation/coordination.h expose maintenant les vues
+CoordinatedStart, checkCoordinatedStart et verifyCoordinatedStarts ; leur calcul
+est dans navigation/algorithms/coordinated_start.cpp du kernel.
+
+Le backend authentifie propriétaire, état awaitingReceipt sans erreur ni
+interruption, clé execution/sequence et monde courant. Le noyau contrôle le
+vrai BEGIN, la libération de fin de phase, les exclusions coordination/région/
+frontière et changements instantanés de vitesse, les révisions modèle/monde
+et l'observation initiale non possédée. Pour un owner steering, son frame doit
+correspondre à la population. Les modèles/candidats sont ceux de la commande ;
+aucun mouvement ou certificat n'est reconstruit depuis un DTO.
+
+Les trajectoires empruntées appellent sample/bounds du modèle avec le contexte
+de preuve. verifyCoordinatedPhases conserve la séparation continue, les corps,
+la population complète, les clocks et les hypothèses précédentes. Cette opération
+ne valide pas les actionneurs ou la géométrie statique une seconde fois, n'applique
+aucune commande, n'accorde aucune autorité et ne produit aucun reçu. L'hôte doit
+comparer à nouveau les observations/monde et appliquer le groupe exact atomiquement.
+Un résultat ne permet pas de rejouer un ancien départ après mutation du monde.
+
+Pour G membres, deux réservations exactes produisent O(G) vues empruntées,
+O(G) temps de préparation et aucune mémoire durable. Ces vues et le scratch du
+sweep partagent maximumScratchBytes et le même WorkBudget. Les contrôles natifs
+débitent un crédit par membre avant allocation ; les requêtes de modèle et le
+sweep gardent leurs coûts propres. Une erreur libère tout le scratch, sans retry
+ni grant neuf. Coût des allocations upstream et callbacks exclu de O(G).
+
+Le pont C25 conserve une conversion O(G) supplémentaire vers les vues natives,
+bornée par son cap PMR agrégé. Ce refactor ne promet pas un gain mémoire ou temps :
+le nouveau contrôle natif coûte G crédits et les compteurs peuvent changer.
+Les plafonds utilisateurs ne sont pas augmentés. La classe CommandTrajectory
+et les critères physiques disparaissent du transport ; le sweep existant n'est
+pas dupliqué. Le header est dans l'installation kernel existante, sans snapshot
+SDK ou module concurrent.
+
+Alternatives écartées : recopier la logique en JNI/Java, exposer les peers JVM
+au noyau, ou écrire un second sweep. [ISO basic.life](https://eel.is/c++draft/basic.life)
+précise les durées d'emprunt, [Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+les références propres au backend et [SWIG Java](https://www.swig.org/Doc4.5/Java.html)
+la séparation proxies/objets natifs et politiques de propriété. Ces sources
+motivent la frontière ; elles ne constituent pas une preuve physique du moteur.
+[Validation ciblée](build.md#native-coordinated-start). Le consommateur JNI de
+GroupStart, GroupStop et la bascule publique restent à réaliser.

@@ -1,3 +1,20 @@
+<!-- Scope qualifié T172 P46 : départ groupé natif commun -->
+rgn.coordination-group native-start-composition/native-start-contracts/
+native-start-ownership/native-start-resources/native-start-consumers.
+Vrais pending BEGIN, même sweep continu, frames/indices/refus, emprunts sans
+actuation, caps mémoire/travail exacts et réduits, application et reçus physiques.
+Régressions directes : rgn.coordination-group rotation/conflicts/resources ;
+GroupContract Java C25 entière (départ, arrêt, snapshots et mix Plan/Session).
+Windows/Linux ; seules cibles coordination-group et rgn_java nécessaires.
+Format/naming ciblés et vérificateurs générés ; aucun SDK ou campagne générale.
+Résultat : 18 exécutions Windows/Linux (16 catégories natives, deux fixtures
+Java C25), zéro avertissement JNI. Exact : 209 crédits/408 octets, un de moins
+refusé. Naming : 69 couverts/682 hors scope, non-parsés [], aucun diagnostic.
+Cinq vérificateurs générés et format 751 fichiers passent.
+[Preuves et limites](../../docs/build.md#native-coordinated-start).
+Prochain scope à fixer : GroupStart JNI sur cette opération, ses deux formes
+et consommateurs réels, puis GroupStop et la bascule cohérente des fabriques.
+
 <!-- Scope qualifié T172 P46 : registration physique des permis JNI -->
 JniPermitProtectionContract : composition/contracts/ownership/resources/consumers.
 Vraie registration C++, offre/retrait/protection, clé de la vraie commande pending,

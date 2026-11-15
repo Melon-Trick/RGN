@@ -39,6 +39,16 @@ preuve de séparation depuis un DTO. La dépendance précédente est archivée d
 [le contrat de registration](docs/architecture.md#jni-permit-protection) et
 [sa qualification ciblée](docs/build.md#jni-permit-protection).
 
+Raccorder les deux formes GroupStart.verify à
+[l'opération native commune](docs/architecture.md#native-coordinated-start)
+([qualification](docs/build.md#native-coordinated-start)) : population JNI partagée
+ou métadonnées/acteurs bruts, mêmes limites publiques, grant et propriétaires.
+Conserver comparaison du monde/frame/révisions, clé pending et refus avant
+callback/effet, scopes et première cause. Ne pas recopier les préconditions ou
+trajectoires dans JNI ; le backend convertit et emprunte. GroupStop reste le
+consommateur suivant. Fixer leurs tests ciblés avant modification ; une nouvelle
+adaptation interne ne clôture pas la bascule publique complète.
+
 Appliquer la [comparaison RFUI](docs/architecture.md#rfui-binding-review) aux
 consommateurs réels : signatures/champs dérivés des déclarations C++, politiques
 d'export explicites, adaptation JVM seule dans JNI. Ne pas copier une politique

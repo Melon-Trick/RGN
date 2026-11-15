@@ -1,11 +1,11 @@
 # RGN — refonte depuis zéro
 
-La [registration physique des permis JNI](docs/build.md#jni-permit-protection)
-réutilise le vrai propriétaire C++ et ses commandes. Les règles de fin physique
-sont centralisées dans le noyau, partagées par C25/JNI. **42 exécutions ciblées
-Windows/Linux**, quatre gardes JNI37/36 et trois catégories Gradle/JAR par OS
-passent. GroupStart/Stop, la bascule des fabriques publiques et le retrait C/FFM
-restent ouverts.
+Le [départ groupé natif commun](docs/build.md#native-coordinated-start) déplace
+les préconditions physiques et les trajectoires du transport vers le kernel,
+avec le même sweep continu. **18 exécutions ciblées Windows/Linux** passent,
+dont le vrai consommateur Java C25. Les [permis JNI](docs/build.md#jni-permit-protection)
+restent qualifiés ; le raccord JNI GroupStart/Stop, les fabriques publiques et
+le retrait C/FFM restent ouverts.
 
 La [source de graphe fini](docs/build.md#declared-movement-source) appartient
 au kernel C++ et est partagée par les entrées C25 et JNI. La migration conserve

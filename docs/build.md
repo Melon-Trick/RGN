@@ -20751,3 +20751,60 @@ steering.txt conserve son empreinte utilisateur
 PermitProtection et les autres captures restent à basculer de façon cohérente ;
 GroupStart/Stop et le DSL entier restent ouverts. **17/22**, P46 et l'objectif
 global restent actifs. Cette qualification ne couvre pas SDK, Studio ou Paper.
+
+<a id="native-coordinated-start"></a>
+## Départ groupé natif commun — T172 P46
+
+Windows/Linux : **18 exécutions ciblées** passent, soit 16 catégories natives et
+deux exécutions entières du consommateur Java C25 GroupContract.
+
+| Fixture | Sélection par OS |
+| --- | --- |
+| rgn.coordination-group | native-start-composition, native-start-contracts, native-start-ownership, native-start-resources, native-start-consumers (5) |
+| rgn.coordination-group | rotation, conflicts, resources (3 régressions) |
+| GroupContract | fixture entière avec le vrai produit C25, JDK25/-Xcheck:jni (1) |
+
+Les cas natifs composent les vrais BEGIN Ground/Volume sans effet, refusent
+indices dupliqués, frame obsolète, cap de membres insuffisant et vrai ADVANCE.
+Deux preuves successives conservent les mêmes pending et owners. Le consommateur
+applique ensuite atomiquement le groupe et règle les vrais reçus jusqu'à chaque
+destination/libération. Pour la fixture native à trois membres : **209 crédits
+et 408 octets** de scratch exacts passent sur les deux OS ; un crédit ou un octet
+de moins refuse. Zéro crédit n'alloue aucun scratch ; tout scratch est libéré
+au retour. Ce sont des seuils de cette fixture, pas des réglages de production.
+
+GroupContract passe via l'export C25 existant désormais délégué au kernel :
+départ continu, collisions internes/externes, arrêts, holds, clocks/révisions,
+snapshots directs/partagés, quotas, reçus, et mélange Ground Plan/Volume Session.
+Aucun avertissement JNI. Sur les deux OS, ses quatre tentatives de départ
+rapportent rawWork=8676/sharedWork=2541/buildWork=2045 ; ce ne sont pas des mesures
+de temps ni une comparaison avant/après du refactor. Les quotas ne sont pas
+augmentés. JNI37/C25 et les déclarations Java restent inchangés.
+
+Commandes natives, sur les arbres existants :
+
+```text
+cmake --build build/gradle/products/rgn-kernel/native/Windows --target rgn.coordination-group-contracts --parallel 2
+ctest --test-dir build/gradle/products/rgn-kernel/native/Windows --output-on-failure -R "^rgn\.coordination-group-(native-start-(composition|contracts|ownership|resources|consumers)|rotation|conflicts|resources)$"
+cmake --build build/gradle/products/rgn-java-bindings/native/Windows --target rgn_java --parallel 2
+```
+
+Linux : mêmes chemins avec Linux et commandes via WSL. Après liaison terminée,
+GroupContract est exécuté avec les classes main/bindingContract de son OS et la
+bibliothèque reconstruite, --enable-native-access=ALL-UNNAMED et -Xcheck:jni.
+La régénération CMake Linux a attendu ses accès disque ; aucun second build
+concurrent du même arbre n'a été lancé. Aucun SDK ou archive de preuve ajouté.
+La règle d'installation du header est vérifiée dans le script CMake généré
+Windows, sans qualifier une installation SDK complète.
+
+Clang-format22.1.8 write/check : 751 fichiers, zéro écart final. Naming ciblé sur
+coordinated_start.cpp, coordination_group_tests.cpp et transport/group_start.cpp :
+69 couverts/682 hors scope, non-parsés [], aucun diagnostic. Les cinq vérificateurs
+changes/search/incremental/raw/controls passent ; sorties générées inchangées.
+steering.txt conserve son empreinte utilisateur
+611e43b7e3431198402d001069d207b261fe963e78d66bcf9c530bc280428bae.
+
+[Contrat, coûts et limites](architecture.md#native-coordinated-start). GroupStart
+JNI doit encore consommer cette opération, GroupStop reste à raccorder et les
+fabriques publiques ne sont pas basculées. P46, **17/22** et l'objectif restent
+ouverts ; ce lot ne qualifie ni le SDK, ni Studio, ni Paper.
