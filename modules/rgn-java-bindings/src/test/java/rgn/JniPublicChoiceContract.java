@@ -10,6 +10,7 @@ import rgn.geometry.Vec3;
 import rgn.internal.jni.motion.steering.BoundRecipe;
 import rgn.internal.jni.motion.steering.BoundProgram;
 import rgn.internal.jni.motion.steering.BoundSteeringRegistry;
+import rgn.internal.jni.motion.steering.NativeRegistry;
 import rgn.internal.runtime.NativeLibrary;
 import rgn.motion.steering.Steering;
 import rgn.motion.steering.SteeringAlgorithm;
@@ -77,6 +78,15 @@ public final class JniPublicChoiceContract {
         throw new AssertionError("Expected " + status);
     }
     private static void composition() {
+        var created =
+            BoundSteeringRegistry.create(new SteeringRegistry.Limits(1, 64, WORK, BYTES, BYTES));
+        require(created.report().status() == Status.READY && created.report().work() == 1 &&
+                    created.report().wireBytes() == NativeRegistry.controls().setupBytes(),
+                "public setup limits create the actual native registry");
+        try (var registry = created.registry().orElseThrow()) {
+            require(registry.inspect().strategies() == 0,
+                    "custom registry starts with no registered extensions");
+        }
         try (var active = recipe(SEEK); var fallback = recipe(axes("rgn.stop"))) {
             require(active.compose(input(), observations()).preference().status() == Status.READY,
                     "builtin recipe compose");
@@ -120,9 +130,18 @@ public final class JniPublicChoiceContract {
                         .status() == Status.UNSUPPORTED,
                 "unknown keys rejected by native registry");
         String key = "custom.choice\u0000é";
-        try (var registry = BoundSteeringRegistry.adopt(JniSteeringExecutionContract.registry())) {
+        try (var registry = BoundSteeringRegistry
+                                .create(new SteeringRegistry.Limits(1, 64, WORK, BYTES, BYTES))
+                                .registry()
+                                .orElseThrow()) {
             require(registry.add(key, SteeringRegistry.Axis.LINEAR, (i, s, c) -> {
                                 require(c.consume(1), "custom work");
+                                require(BoundSteeringRegistry
+                                                .create(new SteeringRegistry.Limits(1, 64, WORK,
+                                                                                    BYTES, BYTES))
+                                                .report()
+                                                .status() == Status.REENTRANT,
+                                        "factory refuses creation inside its native callback");
                                 return SteeringAlgorithm.Result.velocity(new Vec3(.75, 0, 0));
                             }).status() == Status.READY, "custom registered mode");
             try (var custom = BoundRecipe.create(recipeLimits(BYTES, WORK), axes(key), registry)
@@ -141,6 +160,26 @@ public final class JniPublicChoiceContract {
         }
     }
     private static void ownership() throws Exception {
+        try (var registry = BoundSteeringRegistry
+                                .create(new SteeringRegistry.Limits(1, 64, WORK, BYTES, BYTES))
+                                .registry()
+                                .orElseThrow()) {
+            var failure = new AtomicReference<Throwable>();
+            var thread = new Thread(() -> {
+                try {
+                    registry.inspect();
+                } catch (Throwable error) {
+                    failure.set(error);
+                }
+            });
+            thread.start();
+            thread.join();
+            require(failure.get() instanceof SteeringRegistry.RegistryException &&
+                        ((SteeringRegistry.RegistryException)failure.get()).status() ==
+                            Status.WRONG_THREAD &&
+                        registry.inspect().status() == Status.READY,
+                    "factory preserves confinement and the live owner after refusal");
+        }
         var active = recipe(SEEK);
         var fallback = recipe(axes("rgn.stop"));
         SteeringProgram program;
@@ -191,6 +230,44 @@ public final class JniPublicChoiceContract {
         }
     }
     private static void resources() {
+        var controls = NativeRegistry.controls();
+        for (boolean exact : new boolean[] {true, false}) {
+            var built = BoundSteeringRegistry.create(new SteeringRegistry.Limits(
+                1, 64, WORK, controls.setupBytes() - (exact ? 0 : 1), BYTES));
+            require(built.report().status() == (exact ? Status.READY : Status.MEMORY_LIMIT),
+                    "registry setup uses its exact native metadata cap");
+            built.registry().ifPresent(SteeringRegistry::close);
+        }
+        require(
+            BoundSteeringRegistry
+                        .create(new SteeringRegistry.Limits(1, Long.MAX_VALUE, WORK, BYTES, BYTES))
+                        .report()
+                        .status() == Status.MEMORY_LIMIT &&
+                BoundSteeringRegistry.create(new SteeringRegistry.Limits(1, 64, 0, BYTES, BYTES))
+                        .report()
+                        .status() == Status.WORK_LIMIT,
+            "overflow and absent setup work refuse without an owner");
+        for (boolean exact : new boolean[] {true, false}) {
+            String key = "factory.key";
+            try (var registry = BoundSteeringRegistry
+                                    .create(new SteeringRegistry.Limits(
+                                        1, key.length() - (exact ? 0 : 1), WORK, BYTES, BYTES))
+                                    .registry()
+                                    .orElseThrow()) {
+                var added =
+                    registry.add(key, SteeringRegistry.Axis.LINEAR,
+                                 (i, s, c) -> SteeringAlgorithm.Result.velocity(new Vec3(1, 0, 0)));
+                require(added.status() == (exact ? Status.READY : Status.MEMORY_LIMIT),
+                        "entry envelope follows the public key cap and native entry debit");
+                if (exact)
+                    require(
+                        registry.add("extra", SteeringRegistry.Axis.LINEAR,
+                                     (i, s,
+                                      c) -> SteeringAlgorithm.Result.velocity(new Vec3(1, 0, 0)))
+                                .status() == Status.MEMORY_LIMIT,
+                        "entry count remains bounded");
+            }
+        }
         long recipeWire, recipeWork;
         var measured = BoundRecipe.create(recipeLimits(BYTES, WORK), SEEK, null);
         try (var recipe = measured.recipe().orElseThrow()) {
@@ -234,7 +311,19 @@ public final class JniPublicChoiceContract {
     private static void consumers() {
         for (boolean program : new boolean[] {false, true})
             for (boolean ground : new boolean[] {false, true}) {
-                try (var f = new JniPublicPhaseContract.Sampled(ground)) {
+                try (var registry =
+                         BoundSteeringRegistry
+                             .create(new SteeringRegistry.Limits(1, 64, WORK, BYTES, BYTES))
+                             .registry()
+                             .orElseThrow();
+                     var f = new JniPublicPhaseContract.Sampled(ground)) {
+                    var original = f.request;
+                    var physicalRequest = new SteeringPhase.Request(
+                        original.world(), original.body(), original.execution(),
+                        original.configuration(), original.observed(), original.duration(),
+                        original.steering(), original.limits(), original.physical(),
+                        original.model(), original.intent(), original.responses(),
+                        Optional.of(registry));
                     var axes = new SteeringRecipe.Axes(
                         Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
                         Optional.of("rgn.face-target"), Optional.of("rgn.move-velocity"), false);
@@ -243,14 +332,15 @@ public final class JniPublicChoiceContract {
                             try (var choice =
                                      build(recipe, recipe, BYTES, WORK).program().orElseThrow()) {
                                 var calls = new int[1];
-                                var request = f.request.withIntent(new SteeringPhase.Acquired(a -> {
-                                    ++calls[0];
-                                    require(a.branch() == (ground ? 1 : 0) &&
-                                                a.recipe().equals(recipe.axes()),
-                                            "physical selected capture");
-                                    return SteeringProgram.Observation.ready(
-                                        f.request.composition());
-                                }));
+                                var request =
+                                    physicalRequest.withIntent(new SteeringPhase.Acquired(a -> {
+                                        ++calls[0];
+                                        require(a.branch() == (ground ? 1 : 0) &&
+                                                    a.recipe().equals(recipe.axes()),
+                                                "physical selected capture");
+                                        return SteeringProgram.Observation.ready(
+                                            f.request.composition());
+                                    }));
                                 var refused = choice.preparePhase(request, f.host);
                                 require(refused.diagnostics().status() == Status.MEMORY_LIMIT &&
                                             calls[0] == 1 && f.host.resolves == 0,
@@ -274,7 +364,7 @@ public final class JniPublicChoiceContract {
                                 f.phase = prepared.phase().orElseThrow();
                             }
                         } else {
-                            var prepared = recipe.preparePhase(f.request, f.host);
+                            var prepared = recipe.preparePhase(physicalRequest, f.host);
                             require(prepared.diagnostics().status() == Status.READY,
                                     "real recipe phase " + prepared);
                             f.phase = prepared.phase().orElseThrow();

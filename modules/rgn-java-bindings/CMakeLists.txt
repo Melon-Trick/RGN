@@ -160,6 +160,7 @@ set_source_files_properties(src/main/cpp/jni/navigation/steering/execution.cpp
     src/main/cpp/jni/navigation/regional/world.cpp
     src/main/cpp/jni/navigation/regional/topology.cpp
     src/main/cpp/jni/motion/steering/evaluation.cpp
+    src/main/cpp/jni/motion/steering/registry.cpp
     src/main/cpp/jni/navigation/profile/profile.cpp
     src/main/cpp/jni/navigation/context/agent.cpp
     src/main/cpp/jni/geometry/ground/mesh.cpp

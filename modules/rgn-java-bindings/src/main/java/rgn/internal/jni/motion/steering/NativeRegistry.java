@@ -121,6 +121,7 @@ public final class NativeRegistry extends NativeOwner {
             if (value < 0)
                 throw new IllegalArgumentException("Negative steering limit");
     }
+    public static RegistryControls controls() { return controlsValue(); }
     public static Build create(Setup limits) { return createValue(Objects.requireNonNull(limits)); }
     public Build share(long maximumHandleBytes) {
         nonnegative(maximumHandleBytes);
@@ -250,6 +251,7 @@ public final class NativeRegistry extends NativeOwner {
         destroyValue(handle);
     }
     private static native ChoiceControls choiceControlsValue();
+    private static native RegistryControls controlsValue();
     private static native Evaluation choiceValue(long handle, NativeChoice choice, Input input,
                                                  Steering.ExtendedComposition value,
                                                  SteeringProgram.ObservationSource source,

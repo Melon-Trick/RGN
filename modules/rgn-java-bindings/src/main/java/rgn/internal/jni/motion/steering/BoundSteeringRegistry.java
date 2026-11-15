@@ -19,6 +19,47 @@ public final class BoundSteeringRegistry implements SteeringRegistry {
     private final NativeRegistry peer;
     private BoundSteeringRegistry(NativeRegistry peer) { this.peer = peer; }
 
+    public static Build create(Limits limits) {
+        Objects.requireNonNull(limits);
+        if (NativeRawQuery.ownerCallActive())
+            return refused(Status.REENTRANT);
+        var controls = NativeRegistry.controls();
+        if (limits.maximumWireBytes() < controls.setupBytes())
+            return refused(Status.MEMORY_LIMIT);
+        long retainedBytes;
+        try {
+            // E entries and K total UTF-8 key bytes: O(1) checked preflight.
+            // The native add path debits this same fixed cost per entry plus
+            // its actual key bytes. Map/allocator metadata and VM/host storage
+            // remain separate from this logical retained-payload envelope.
+            retainedBytes =
+                Math.addExact(Math.multiplyExact(limits.maximumStrategies(), controls.entryBytes()),
+                              limits.maximumKeyBytes());
+        } catch (ArithmeticException overflow) {
+            return refused(Status.MEMORY_LIMIT);
+        }
+        var built = NativeRegistry.create(new NativeRegistry.Setup(
+            limits.maximumStrategies(), limits.maximumKeyBytes(), retainedBytes,
+            limits.maximumWireBytes(), limits.maximumCallbackBytes(), limits.work(),
+            controls.peerBytes()));
+        boolean published = false;
+        try {
+            var value = built.report();
+            var facts = new Report(value.status(), value.strategies(), value.keyBytes(),
+                                   value.work(), value.handleBytes(), controls.setupBytes());
+            var result =
+                new Build(facts, built.registry().map(peer -> (SteeringRegistry)adopt(peer)));
+            published = true;
+            return result;
+        } finally {
+            if (!published)
+                built.registry().ifPresent(NativeRegistry::close);
+        }
+    }
+    private static Build refused(Status status) {
+        return new Build(new Report(status, 0, 0, 0, 0, 0), Optional.empty());
+    }
+
     /** Adopt the existing owner, with no share, setup grant or callback copy. */
     public static BoundSteeringRegistry adopt(NativeRegistry peer) {
         Objects.requireNonNull(peer).checkOpen();

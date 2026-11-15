@@ -27,4 +27,5 @@ struct Functions {
 };
 Functions callbacks(JNIEnv&, jobject, jobject, std::size_t maximumBytes);
 std::size_t callbackControlBytes() noexcept;
+std::size_t registryEntryBytes() noexcept;
 }

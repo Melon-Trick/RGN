@@ -1,5 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "registry.h"
+#include "controls.h"
+#include "registry_controls.h"
 #include "../../support/text.h"
 #include "../../navigation/values.h"
 #include "rgn_internal_jni_motion_steering_NativeRegistry.h"
@@ -7,6 +9,10 @@
 #include <array>
 
 namespace rgn_java::jni::steering {
+std::size_t registryEntryBytes() noexcept {
+    return sizeof(std::string) + sizeof(rgn::SteeringFunction) + sizeof(rgn::SteeringValidation)
+           + callbackControlBytes() + 1;
+}
 namespace {
 RegistryPeer& peer(jlong handle) {
     return *reinterpret_cast<RegistryPeer*>(static_cast<std::uintptr_t>(handle));
@@ -62,6 +68,19 @@ rgn::SteeringAxis axis(JNIEnv& env, jobject value) {
 }
 using namespace rgn_java::jni;
 namespace steering = rgn_java::jni::steering;
+JNIEXPORT jobject JNICALL
+Java_rgn_internal_jni_motion_steering_NativeRegistry_controlsValue(JNIEnv* env, jclass) {
+    return invokeValue<jobject>(*env, [&] {
+        // Three public setup scalars, independent of a C ABI or JVM object layout.
+        // O(1) metadata, excluding native owner construction and VM allocation.
+        return generated::copyValue(
+            *env,
+            steering::RegistryControls{sizeof(steering::RegistryPeer)
+                                           + sizeof(steering::RegistryState),
+                                       steering::registryEntryBytes(),
+                                       2 * sizeof(std::size_t) + sizeof(std::uint64_t)});
+    });
+}
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_motion_steering_NativeRegistry_createValue(
     JNIEnv* env, jclass, jobject limits) {
     return invoke<jobject>(*env, [&] {
@@ -106,8 +125,7 @@ Java_rgn_internal_jni_motion_steering_NativeRegistry_addValue(JNIEnv* env,
     return invoke<jobject>(*env, [&] {
         navigation::reserveLocals(*env);
         auto& owner = *steering::peer(handle).state;
-        const auto fixed = sizeof(std::string) + sizeof(rgn::SteeringFunction)
-                           + sizeof(rgn::SteeringValidation) + steering::callbackControlBytes() + 1;
+        const auto fixed = steering::registryEntryBytes();
         if (owner.entries >= owner.maximumEntries || fixed > owner.maximumBytes - owner.bytes)
             return steering::report(*env, rgn::SteeringStatus::memoryLimit, &owner);
         rgn::QuotaResource memory(owner.maximumConversion, *std::pmr::new_delete_resource());

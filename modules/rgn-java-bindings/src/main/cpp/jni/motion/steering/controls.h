@@ -7,4 +7,9 @@ struct Controls {
     std::size_t acquisitionBytes;
     std::size_t recipeBytes;
 };
+struct RegistryControls {
+    std::size_t peerBytes;
+    std::size_t entryBytes;
+    std::size_t setupBytes;
+};
 }

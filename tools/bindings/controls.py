@@ -50,6 +50,8 @@ SCALARS = ('std::size_t', 'std::uint64_t')
 CHOICE_HEADER = 'jni/motion/steering/controls.h'
 CHOICE_NAME = 'rgn_java::jni::steering::Controls'
 CHOICE_TARGET = 'rgn/internal/jni/motion/steering/ChoiceControls'
+REGISTRY_NAME = 'rgn_java::jni::steering::RegistryControls'
+REGISTRY_TARGET = 'rgn/internal/jni/motion/steering/RegistryControls'
 LOCAL_HEADER = 'rgn/navigation/steering_configuration.h'
 LOCAL_NAME = 'rgn::SteeringConfiguration'
 LOCAL_TARGET = 'rgn/internal/jni/navigation/steering/SteeringConfiguration'
@@ -103,6 +105,7 @@ PROJECTIONS = ((HEADER, NAME, TARGET, 'ground_controls.h'),
                (METADATA_HEADER, METADATA_NAME, METADATA_TARGET, 'profile_metadata.h'),
                (PORTS_HEADER, PORTS_NAME, PORTS_TARGET, 'session_ports.h'),
                (CHOICE_HEADER, CHOICE_NAME, CHOICE_TARGET, 'choice_controls.h'),
+               (CHOICE_HEADER, REGISTRY_NAME, REGISTRY_TARGET, 'registry_controls.h'),
                (LOCAL_HEADER, LOCAL_NAME, LOCAL_TARGET, 'steering_configuration.h'),
                *((REGIONAL_HEADERS[name], name, target, target.rsplit('/', 1)[1] + '.h')
                  for name, target in REGIONAL_INPUTS.items()))
