@@ -77,7 +77,7 @@ Session::Session(std::shared_ptr<factory::RegistryState> root,
                     lease_.emplace(std::move(lease));
                     return result;
                 } catch (...) {
-                    root_->retire(created);
+                    root_->retire(created, factory::RegistryState::Retirement::repair);
                     throw;
                 }
             });
@@ -96,7 +96,7 @@ Session::Session(std::shared_ptr<factory::RegistryState> root,
 }
 Session::~Session() {
     if (lease_) {
-        root_->retire(lease_->get());
+        root_->retire(lease_->get(), factory::RegistryState::Retirement::repair);
         lease_.reset();
     }
     children_.clear();

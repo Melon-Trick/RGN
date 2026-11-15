@@ -21067,3 +21067,35 @@ est une déclaration du monde et ne garantit pas le succès de ses observations.
 [ROS REP 105](https://raw.githubusercontent.com/ros-infrastructure/rep/master/rep-0105.rst),
 [conventions de pose WPILib](https://docs.wpilib.org/en/stable/docs/software/basic-programming/coordinate-system.html),
 [Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).
+
+<a id="jni-search-context-retirement"></a>
+### Publication et retrait pour les registres capturés par JNI
+
+La recherche statique conserve la cause de `State.close` dans le cycle Java.
+Le compteur natif signale l'impossibilité d'effectuer l'appel ou une exception
+JNI inattendue. La réparation conserve aussi le signal de `State.close` côté
+natif, car le retrait explicite d'un enfant doit refuser si son callback a
+échoué. Le chemin partagé préserve la première cause pending et ne rejoue pas
+une fermeture. Le changement ajoute un test O(1) par retrait, hors coût du
+callback et de la JVM, sans stockage durable supplémentaire.
+
+Le contexte refuse la fermeture réentrante avec le statut public `REENTRANT`.
+Une proposition de session avant admission conserve le statut public `INVALID`.
+La façade projette l'absence d'autorité relevée par son propriétaire natif avec
+un seul appel. Aucun rapport d'exécution ni commande n'est fabriqué. Les tests
+de capture ferment demande et contexte, puis vérifient les appels au registre
+par le vrai plan ou la vraie session et le refus de fermeture du registre
+tant que sa capture est vivante. La copie récursive d'une requête enfant rend
+`INVALID` et invalide la publication du parent, même si le sink continue.
+
+Sur l'arbre de bascule JNI41, dix-sept catégories ciblées par OS avec JDK25 et
+`-Xcheck:jni` ont couvert les deux contextes de recherche, les deux registres,
+la délégation statique et les régressions de contrat et de capture des façades
+JNI de contexte et de session. Le test de transport incompatible utilise
+explicitement le registre C25 pendant sa coexistence avec JNI. Ce lot conserve
+les formats binaires. Les captures de profils, le catalogue de mouvements et
+le retrait des consommateurs C25 restent ouverts.
+
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO basic.life](https://eel.is/c++draft/basic.life),
+[SWIG Java](https://www.swig.org/Doc4.3/Java.html).

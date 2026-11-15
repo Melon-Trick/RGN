@@ -7,9 +7,13 @@
 
 namespace rgn_java::jni::navigation::factory {
 struct RegistryState {
+    enum class Retirement {
+        search,
+        repair
+    };
     RegistryState(JNIEnv&, RegistryLimits, DelegationLimits, jobject);
     ~RegistryState();
-    void retire(jobject) noexcept;
+    void retire(jobject, Retirement) noexcept;
     RegistryReport report(OperationStatus = OperationStatus::ready) const noexcept;
     const RegistryLimits limits;
     const DelegationLimits delegation;

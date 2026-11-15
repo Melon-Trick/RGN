@@ -19,6 +19,7 @@ import rgn.internal.jni.navigation.context.NativeContext;
 import rgn.internal.jni.navigation.profile.NativeProfile;
 import rgn.internal.jni.navigation.search.BoundSearchRegistry;
 import rgn.internal.runtime.NativeLibrary;
+import rgn.internal.runtime.search.NativeSearchRegistry;
 import rgn.movement.State;
 import rgn.movement.MovementValidator.Validation;
 import rgn.movement.catalogue.MovementCatalogue;
@@ -186,16 +187,15 @@ public final class JniPublicContextContract {
                 }
             }
         }
-        // Null roles select integrated registries independently; public C25 registries cannot enter JNI.
+        // A real C25 registry cannot be captured by a JNI context.
         try (var old =
-                 SearchRegistry.create(new SearchRegistry.Limits(16, 4096, WORK, BYTES, BYTES, 16))
+                 NativeSearchRegistry.create(
+                     new SearchRegistry.Limits(16, 4096, WORK, BYTES, BYTES, 16))
                      .registry()
                      .orElseThrow()) {
-            try {
-                BoundContext.volume(VOLUME,
-                                    (bounds, work)
-                                        -> new Classification(Status.READY, Region.FREE, 0),
-                                    LIMITS, old, null);
+            try (var unexpected = BoundContext.volume(
+                     VOLUME, (bounds, work) -> new Classification(Status.READY, Region.FREE, 0),
+                     LIMITS, old, null)) {
                 throw new AssertionError("Mixed backend accepted");
             } catch (IllegalArgumentException expected) {
             }

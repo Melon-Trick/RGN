@@ -167,7 +167,7 @@ Query::Query(std::shared_ptr<RegistryState> root,
                     // The returned local survives until dispatch's outer frame ends.
                     // Roll back before that pop, preserving pending OOME/conversion
                     // errors without allocating another durable exception reference.
-                    root_->retire(created);
+                    root_->retire(created, RegistryState::Retirement::search);
                     throw;
                 }
             });
@@ -185,7 +185,7 @@ Query::Query(std::shared_ptr<RegistryState> root,
 }
 Query::~Query() {
     if (lease_) {
-        root_->retire(lease_->get());
+        root_->retire(lease_->get(), RegistryState::Retirement::search);
         lease_.reset();
     }
     children_.clear();

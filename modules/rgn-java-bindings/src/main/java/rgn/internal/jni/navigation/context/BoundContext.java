@@ -18,6 +18,8 @@ import rgn.internal.jni.navigation.search.FactoryValues.Selection;
 import rgn.internal.jni.navigation.search.NativeRawQuery;
 import rgn.internal.jni.support.NativeOwner;
 import rgn.internal.jni.support.Utf8;
+import rgn.navigation.NavigationPlan;
+import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.context.AgentPlanRequest;
 import rgn.navigation.context.NavigationContext;
 import rgn.navigation.context.NavigationSourceComposition;
@@ -367,6 +369,9 @@ public final class BoundContext extends NativeOwner.View implements NavigationCo
     }
     @Override
     public void close() {
+        if (NativeRawQuery.ownerCallActive())
+            throw new PlanningException(new NavigationPlan.Report(Status.REENTRANT, 0, 0, 0, 0),
+                                        null);
         peer.close();
     }
 }

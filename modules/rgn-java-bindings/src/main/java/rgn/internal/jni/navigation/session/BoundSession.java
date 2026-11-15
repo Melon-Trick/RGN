@@ -27,6 +27,7 @@ import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.context.NavigationSourceComposition.PortCopy;
 import rgn.navigation.context.NavigationSourceComposition.Statistics;
 import rgn.navigation.execution.MovementExecution;
+import rgn.navigation.execution.MovementExecution.ExecutionException;
 import rgn.navigation.execution.MovementExecution.Proposal;
 import rgn.navigation.execution.MovementExecution.Receipt;
 import rgn.navigation.execution.MovementExecution.SampleResult;
@@ -442,7 +443,14 @@ public class BoundSession implements NavigationSession {
     }
     @Override
     public Proposal propose(Observation observation, double step) {
-        return execution.propose(observation, step);
+        try {
+            return execution.propose(observation, step);
+        } catch (ExecutionException failure) {
+            // The session's proposal API reports an unadmitted slot as INVALID.
+            if (failure.status() == Status.ABSENT)
+                throw new ExecutionException(Status.INVALID, failure.getCause());
+            throw failure;
+        }
     }
     @Override
     public MovementExecution.Report acknowledge(Receipt receipt) {

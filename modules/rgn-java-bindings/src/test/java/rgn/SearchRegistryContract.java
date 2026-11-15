@@ -463,9 +463,8 @@ public final class SearchRegistryContract {
         query.close();
         require(query.callbackFailure().orElseThrow() == broken.error &&
                     registry.inspect().javaRetirementFailures() == 1 &&
-                    registry.inspect().nativeRetirementFailures() == (jni ? 1 : 0) &&
-                    broken.destroyed == 1,
-                "retirement contained once; JNI also reports the typed failure to native code");
+                    registry.inspect().nativeRetirementFailures() == 0 && broken.destroyed == 1,
+                "Java retirement contained once and preserved on the query");
         var secondary = new Factory();
         secondary.fault = Fault.DESTROY;
         require(registry.add("host.retire.two", secondary).status() == Status.READY,

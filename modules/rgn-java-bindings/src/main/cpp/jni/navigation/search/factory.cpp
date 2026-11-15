@@ -156,7 +156,7 @@ RegistryState::RegistryState(JNIEnv& env,
       retireMethod(values::retirementMethod(env, lifetime)), wireBytes(controls().createWireBytes) {
 }
 RegistryState::~RegistryState() = default;
-void RegistryState::retire(jobject lease) noexcept {
+void RegistryState::retire(jobject lease, Retirement role) noexcept {
     auto* call = Call::current();
     if (!call) {
         if (retirementFailures != static_cast<std::uint64_t>(std::numeric_limits<jlong>::max()))
@@ -175,9 +175,10 @@ void RegistryState::retire(jobject lease) noexcept {
     const bool unexpected = env.ExceptionCheck();
     if (unexpected)
         env.ExceptionClear();
-    // Explicit child release needs the contained Java failure as an operation
-    // result too, while destruction still cannot throw after freeing its peer.
-    if ((unexpected || retired != JNI_TRUE)
+    // Static cleanup already reports State.close errors through its Java
+    // lifecycle. Repair also reports them to its native owner: explicit child
+    // release uses this result without throwing after freeing the peer.
+    if ((unexpected || (role == Retirement::repair && retired != JNI_TRUE))
         && retirementFailures != static_cast<std::uint64_t>(std::numeric_limits<jlong>::max()))
         ++retirementFailures;
     if (original) {
