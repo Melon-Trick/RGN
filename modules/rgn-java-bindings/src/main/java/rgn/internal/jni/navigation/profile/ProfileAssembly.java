@@ -15,7 +15,7 @@ import rgn.internal.navigation.SmoothingSelection;
 import rgn.motion.following.OrientedFollowing;
 import rgn.motion.following.PathFollowing;
 import rgn.motion.steering.Steering;
-import rgn.movement.MovementDescription;
+import rgn.internal.jni.movement.MovementValues;
 import rgn.movement.catalogue.MovementCatalogue;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.NavigationPlan.PlanningException;
@@ -179,12 +179,8 @@ final class ProfileAssembly {
                 var movement = named.movement();
                 definition = new MovementCatalogue.Declared(
                     movement.model(),
-                    new MovementDescription(
-                        movement.speed(), movement.acceleration(), movement.range(),
-                        movement.maximumDuration(), movement.costPerSecond(), movement.fixedCost(),
-                        movement.priority(), movement.metric(), movement.contact(),
-                        movement.endpoints(), named.maximumControlAcceleration(),
-                        named.poseFromWorld(), named.gravityTransfer()));
+                    MovementValues.description(movement, named.maximumControlAcceleration(),
+                                               named.poseFromWorld(), named.gravityTransfer()));
                 distance = movement.generationDistance();
                 duration = movement.duration();
             }

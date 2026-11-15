@@ -4,6 +4,8 @@
 #include "values.h"
 #include "world.h"
 #include "context.h"
+#include "preparation.h"
+#include "../geometry/values.h"
 #include "../navigation/plan/plan.h"
 #include "../support/callback_dispatch.h"
 #include "../support/sequence.h"
@@ -81,12 +83,9 @@ private:
     CallbackDispatch dispatch_;
     jmethodID revision_{}, resolve_{};
 };
-struct Refusal {
-    MovementStatus status;
-};
 void require(bool value, MovementStatus status = MovementStatus::invalidInput) {
     if (!value)
-        throw Refusal{status};
+        throw PreparationRefusal{status};
 }
 SequenceControls controls() noexcept {
     const auto callbacks =
@@ -232,6 +231,76 @@ std::pmr::vector<rgn::MovementPhase> phases(JNIEnv& env,
 }
 }
 }
+namespace rgn_java::jni::movement {
+SequenceSetup sequenceSetup(JNIEnv& env,
+                            jobject declaration,
+                            std::size_t checkBytes,
+                            rgn::MovementSequenceLimits limits,
+                            std::size_t samplingBytes,
+                            std::uint64_t work) {
+    Record input(env, declaration);
+    Record parameters(env,
+                      input.object("settings", "Lrgn/movement/preparation/PreparationSettings;"));
+    const auto position = parameters.number("positionError"),
+               velocity = parameters.number("velocityError"), time = parameters.number("timeError"),
+               step = parameters.number("maximumStep");
+    require(std::isfinite(position) && position >= 0 && std::isfinite(velocity) && velocity >= 0
+            && std::isfinite(time) && time >= 0 && std::isfinite(step) && step > 0);
+    const auto initial = readState(env, input.object("start", "Lrgn/movement/State;"));
+    const auto terminal = readState(env, input.object("goal", "Lrgn/movement/State;"));
+    const auto revision = readRevision(env, input.object("request", "Lrgn/support/Revision;"));
+    const auto world = readRevision(env, input.object("world", "Lrgn/support/Revision;"));
+    const auto gravity = geometry::vector(env, input.object("gravity", "Lrgn/geometry/Vec3;"));
+    const auto body = std::bit_cast<std::uint64_t>(input.wide("body"));
+    require(initial.position.finite() && initial.velocity.finite() && terminal.position.finite()
+            && terminal.velocity.finite() && gravity.finite() && revision.identity
+            && revision.revision && world.identity && world.revision && body);
+    return {{initial, terminal, {body}},
+            revision,
+            {checkBytes, position, velocity},
+            {position, velocity, time, step, samplingBytes},
+            limits,
+            work};
+}
+std::unique_ptr<navigation::PlanPeer>
+sequencePlan(JNIEnv& env, jobject world, const SequenceSetup& setup) {
+    // The public sequence API has distinct retained/scratch caps. One root
+    // bounds their simultaneous upper bound in O(1) time/control state; each
+    // component retains its original quota. VM/shared models/control costs differ.
+    const auto retained = setup.limits.maximumRetainedBytes;
+    const auto scratch = std::max({setup.limits.maximumScratchBytes,
+                                   setup.checks.maximumBytes,
+                                   setup.execution.maximumSamplingBytes});
+    require(retained <= std::numeric_limits<std::size_t>::max() - scratch,
+            MovementStatus::memoryLimit);
+    return std::make_unique<navigation::PlanPeer>(
+        std::make_shared<World>(env, world), setup.work, retained + scratch);
+}
+PreparedSequence prepareSequence(navigation::PlanPeer& plan,
+                                 const SequenceSetup& setup,
+                                 std::span<const rgn::MovementPhase> phases,
+                                 std::unique_ptr<rgn::MovementEndpointQueries> queries) {
+    auto prepared = rgn::MovementSequenceBuilder()
+                        .phases(phases)
+                        .checks(setup.checks)
+                        .limits(setup.limits)
+                        .prepare(setup.request,
+                                 plan.world->value(),
+                                 queries.get(),
+                                 setup.revision,
+                                 plan.work,
+                                 plan.memory);
+    auto detail = plan.world->outcome(prepared.status);
+    if (detail == MovementStatus::allocationFailure && plan.memory.exhausted())
+        detail = MovementStatus::memoryLimit;
+    if (detail == MovementStatus::ready && prepared.sequence)
+        plan.direct.emplace(navigation::PlanPeer::DirectPreparation{
+            std::move(queries), std::move(prepared.sequence), setup.checks, setup.execution});
+    if (detail != MovementStatus::ready)
+        prepared.statistics.residentBytes = prepared.statistics.controlBytes = 0;
+    return {detail, prepared.refusal, prepared.statistics};
+}
+}
 using namespace rgn_java::jni;
 namespace movement = rgn_java::jni::movement;
 namespace navigation = rgn_java::jni::navigation;
@@ -286,32 +355,16 @@ Java_rgn_internal_jni_movement_NativePreparation_prepareValue(JNIEnv* env,
             movement::require(bounds.callbackBytes
                                   <= navigation::size(limits.wide("maximumCallbackWireBytes")),
                               rgn::MovementStatus::memoryLimit);
-            Record parameters(
-                *env, input.object("settings", "Lrgn/movement/preparation/PreparationSettings;"));
-            const auto position = parameters.number("positionError"),
-                       velocity = parameters.number("velocityError"),
-                       time = parameters.number("timeError"),
-                       step = parameters.number("maximumStep");
-            movement::require(std::isfinite(position) && position >= 0 && std::isfinite(velocity)
-                              && velocity >= 0 && std::isfinite(time) && time >= 0
-                              && std::isfinite(step) && step > 0);
-            auto current = std::make_shared<movement::World>(*env, world);
-            // The public sequence API has distinct retained and scratch caps,
-            // no aggregate plan-PMR cap. Their lifetimes overlap: retained data
-            // plus at most one preparation/junction/sampling workspace. Derive
-            // this O(1) structural upper bound, with checked addition; do not
-            // apply the retained-only cap to both or renew any component grant.
-            // Fixed controls, shared model payloads and allocator/VM costs differ.
-            const auto retainedBytes = navigation::size(limits.wide("sequenceBytes"));
-            const auto scratchBytes =
-                std::max({navigation::size(limits.wide("sequenceScratchBytes")),
-                          navigation::size(limits.wide("checkBytes")),
-                          navigation::size(limits.wide("samplingBytes"))});
-            movement::require(retainedBytes
-                                  <= std::numeric_limits<std::size_t>::max() - scratchBytes,
-                              rgn::MovementStatus::memoryLimit);
-            plan = std::make_unique<navigation::PlanPeer>(
-                current, navigation::size(limits.wide("work")), retainedBytes + scratchBytes);
+            const auto setup =
+                movement::sequenceSetup(*env,
+                                        declaration,
+                                        navigation::size(limits.wide("checkBytes")),
+                                        {navigation::size(limits.wide("maximumPhases")),
+                                         navigation::size(limits.wide("sequenceScratchBytes")),
+                                         navigation::size(limits.wide("sequenceBytes"))},
+                                        navigation::size(limits.wide("samplingBytes")),
+                                        navigation::size(limits.wide("work")));
+            plan = movement::sequencePlan(*env, world, setup);
             std::unique_ptr<rgn::MovementEndpointQueries> queries;
             if (endpoints) {
                 auto selected = std::make_unique<movement::EndpointQueries>(*env, endpoints);
@@ -332,40 +385,12 @@ Java_rgn_internal_jni_movement_NativePreparation_prepareValue(JNIEnv* env,
                 converted.size()
                     == (navigation::size(declaredBytes) - bounds.inputBytes) / bounds.phaseBytes
                 && (navigation::size(declaredBytes) - bounds.inputBytes) % bounds.phaseBytes == 0);
-            const rgn::MovementChecks checks(
-                navigation::size(limits.wide("checkBytes")), position, velocity);
-            const rgn::MovementExecutionSettings settings(
-                position, velocity, time, step, navigation::size(limits.wide("samplingBytes")));
-            auto prepared =
-                rgn::MovementSequenceBuilder()
-                    .phases(converted)
-                    .checks(checks)
-                    .limits({navigation::size(limits.wide("maximumPhases")),
-                             navigation::size(limits.wide("sequenceScratchBytes")),
-                             navigation::size(limits.wide("sequenceBytes"))})
-                    .prepare(
-                        {movement::readState(*env, input.object("start", "Lrgn/movement/State;")),
-                         movement::readState(*env, input.object("goal", "Lrgn/movement/State;")),
-                         {std::bit_cast<std::uint64_t>(input.wide("body"))}},
-                        current->value(),
-                        queries.get(),
-                        version,
-                        plan->work,
-                        plan->memory);
+            const auto prepared =
+                movement::prepareSequence(*plan, setup, converted, std::move(queries));
             stats = prepared.statistics;
             refusal = prepared.refusal;
-            auto detail = current->outcome(prepared.status);
-            if (detail == rgn::MovementStatus::allocationFailure && plan->memory.exhausted())
-                detail = rgn::MovementStatus::memoryLimit;
-            if (detail == rgn::MovementStatus::ready && prepared.sequence)
-                plan->direct.emplace(navigation::PlanPeer::DirectPreparation{
-                    std::move(queries), std::move(prepared.sequence), checks, settings});
-            else if (prepared.sequence)
-                prepared.sequence.reset();
-            if (detail != rgn::MovementStatus::ready)
-                stats.residentBytes = stats.controlBytes = 0;
-            return finish(detail);
-        } catch (const movement::Refusal& error) {
+            return finish(prepared.status);
+        } catch (const movement::PreparationRefusal& error) {
             return finish(error.status);
         } catch (const rgn::QuotaResource::LimitExceeded&) {
             return finish(rgn::MovementStatus::memoryLimit);

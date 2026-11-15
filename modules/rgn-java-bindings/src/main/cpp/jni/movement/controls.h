@@ -14,4 +14,7 @@ struct PreparedControls {
 struct SequenceControls {
     std::size_t inputBytes, phaseBytes, callbackBytes, planBytes, endpointBytes;
 };
+struct DeclaredControls {
+    std::size_t cubicBytes, sampledBytes, stepBytes, phaseBytes;
+};
 }
