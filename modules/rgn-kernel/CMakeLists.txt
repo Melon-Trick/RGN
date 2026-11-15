@@ -30,6 +30,7 @@ list(APPEND kernelSources src/movement/cubic_motion.cpp src/movement/declaration
     src/movement/algorithms/anchor_boundary.cpp)
 list(APPEND kernelSources src/planning/movement/space.cpp src/planning/movement/ground_source.cpp src/planning/movement/volume_source.cpp src/planning/movement/joined_source.cpp src/planning/movement/graph.cpp)
 list(APPEND kernelSources src/planning/movement/regional_window.cpp src/planning/movement/regional_route.cpp)
+list(APPEND kernelSources src/planning/movement/declared_source.cpp)
 list(APPEND kernelSources src/navigation/execution.cpp src/navigation/profile.cpp src/navigation/profile_composition.cpp src/navigation/configuration.cpp src/navigation/configuration_capture.cpp src/navigation/movement_selection.cpp src/navigation/movement_configuration.cpp src/navigation/navigation.cpp src/navigation/context.cpp src/navigation/source_preparation.cpp src/navigation/session.cpp src/navigation/regional_route.cpp src/navigation/coordination_replay.cpp src/navigation/coordination_permit.cpp)
 list(APPEND kernelSources src/navigation/stop_origin.cpp src/navigation/algorithms/waypoint_cursor.cpp src/navigation/algorithms/phase_retarget.cpp)
 list(APPEND kernelSources src/navigation/steering_execution.cpp src/navigation/oriented_following.cpp
@@ -121,6 +122,7 @@ install(FILES include/rgn/planning/volume_search.h DESTINATION "${CMAKE_INSTALL_
 install(FILES include/rgn/planning/destination_field.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/planning")
 install(FILES include/rgn/planning/search.h include/rgn/planning/search_registry.h include/rgn/planning/search_graph.h include/rgn/planning/incremental_search.h
     include/rgn/planning/coordination_schedule.h
+    include/rgn/planning/declared_movement_source.h
     include/rgn/planning/movement_search.h include/rgn/planning/movement_graph.h include/rgn/planning/ground_movement.h include/rgn/planning/volume_movement.h include/rgn/planning/joined_movement.h
     include/rgn/planning/regional_movement.h include/rgn/planning/regional_route.h
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/planning")
@@ -502,6 +504,12 @@ if(BUILD_TESTING)
     foreach(category composition ownership validity resources execution)
         add_test(NAME "rgn.navigation-context-${category}" COMMAND rgn.navigation-session-contracts "context-${category}")
         set_tests_properties("rgn.navigation-context-${category}" PROPERTIES TIMEOUT 30)
+    endforeach()
+    add_executable(rgn.declared-source-contracts tests/declared_source_tests.cpp)
+    target_link_libraries(rgn.declared-source-contracts PRIVATE RGN::Kernel)
+    foreach(category composition contracts ownership resources consumers)
+        add_test(NAME "rgn.declared-source-${category}" COMMAND rgn.declared-source-contracts "${category}")
+        set_tests_properties("rgn.declared-source-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
     add_executable(rgn.movement-graph-contracts tests/movement_graph_tests.cpp)
     target_link_libraries(rgn.movement-graph-contracts PRIVATE RGN::Kernel)

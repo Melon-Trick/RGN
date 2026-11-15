@@ -77,6 +77,10 @@ open(const RgnGroundInput* input, Host* host, int corrupt, RgnPlan** plan, RgnPl
         edges[1].target = UINT64_MAX;
     if (corrupt == 3)
         steps[1].terminal.velocity.x = 0;
+    if (corrupt == 5)
+        nodes[1].state.reserved = 1;
+    if (corrupt == 6)
+        nodes[1].state.hasSupport = 2;
     return rgnOpenSampledSearch(input,
                                 nodes,
                                 4,
@@ -164,9 +168,12 @@ static int refusals(void) {
     Host host = {.direct = rgnMissingData};
     RgnPlan* plan = NULL;
     RgnPlanReport report;
-    for (int corrupt = 1; corrupt <= 3; ++corrupt)
+    const int corruptions[] = {1, 2, 3, 5, 6};
+    for (unsigned index = 0; index < sizeof(corruptions) / sizeof(corruptions[0]); ++index) {
+        const int corrupt = corruptions[index];
         if (open(&input, &host, corrupt, &plan, &report) != rgnInvalid || plan || host.validations)
             return 0;
+    }
     RgnExecutionReport execution;
     return open(&input, &host, 0, &plan, &report) == rgnPlanning && plan
            && advance(plan, &report) == rgnMissingData && report.phases == 0
