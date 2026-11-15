@@ -19853,6 +19853,58 @@ tokens/imports/idempotence, puis test des surcharges revérifié. Temporaires de
 nommage/gardes retirés ; steering.txt préservé. [Décisions et sources](architecture.md#jni-public-choice).
 P46 et le backlog global **17/22** restent ouverts.
 
+<a id="jni-public-movement-request"></a>
+## T172 P46 — Demandes de mouvements dans les profils (JNI27/C25)
+
+Les données publiques MovementRequest rejoignent le même résolveur que
+NavigationRequest, sans catalogue/sélection temporaire. Le décodeur de patches
+du catalogue est partagé ; la physique reste native. Cette qualification ne
+bascule pas encore la façade entière NavigationProfile, ses sections, fabriques,
+contextes, demandes et DSL, ni ne retire les derniers consommateurs C/FFM.
+
+| Scope ciblé | Catégories par OS | Windows/Linux |
+| --- | --- | ---: |
+| JniPublicMovementRequestContract | composition/contracts/ownership/resources/consumers | 10/10 |
+| JniSelectionContract | composition/contracts/resources | 6/6 |
+| JniProfileContract | composition/contracts/resources | 6/6 |
+| JniPublicProfileRequestContract | composition/resources/consumers | 6/6 |
+| JniPublicProfileContract | consumers | 2/2 |
+| **Total** | **15 par OS** | **30/30** |
+
+JDK25/-Xcheck:jni, zéro avertissement. Une clé avec NUL et accent reste exacte.
+Les objectifs révisés modifient les coûts/priorités ; vitesse, accélération,
+portée, endpoints et contacts restent identiques. La génération peut être
+restreinte. Sélection absente et sélection vide restent distinctes. Les clés
+non sélectionnées, doublons, extensions de distance/durées, révision inchangée,
+permissions refusées et demande sur un child refusent sans publication partielle.
+Sélection et patch d'une entrée passent chacun sous le plafond d'une entrée.
+
+Le grant exact de la fixture est **86 crédits**, avec **694 octets** de pic de
+conversion PMR et **824 octets** de pic de nouvelles tables, sur les deux OS.
+Les plafonds exacts passent ; un crédit/octet de moins selon la ressource
+testée refuse. Les caps nuls work/wire/input/tables/entrées et clé nulle refusent.
+Ces métriques ne sont ni CPU, ni RSS, ni mémoire JVM. La régression de demande
+scalaire conserve son plafond exact de **3 crédits**.
+
+Mauvais thread et réentrance refusent. Des listes polluées par des types effacés
+produisent ClassCastException sans avertissement JNI ni perte du propriétaire.
+Après fermeture du parent, le child prépare son modèle révisé ; après fermeture
+du child, la phase effectue commandes, samples, intégration et reçus jusqu'à
+**t=1, x=0,5**. Les rapports copiés restent lisibles.
+
+Quatre gardes JNI27/26 passent, deux sens sur chaque OS avant C25. Windows
+Gradle/jar passe composition/resources/consumers ; Linux Gradle/jar passe
+composition. compileJava/buildProduct/generateFfm sont exclus après compilation
+ciblée. Mêmes arbres/objets/classes,
+seules cibles rgn_java/mismatch et classes modifiées pour javac -h. Aucun SDK,
+archive ou campagne kernel/Studio/Paper. clang-format22.1.8 write/check :
+735 fichiers, zéro écart final. Nommage : trois TU, 51 fichiers couverts,
+684 hors scope, zéro diagnostic et non-parsés []. Quatre fichiers Java :
+format épinglé, tokens/imports/idempotence. Temporaires des gardes/nommage
+retirés ; steering.txt préservé.
+[Décisions, sources et limites](architecture.md#jni-public-movement-request).
+P46 et le backlog global **17/22** restent ouverts.
+
 <a id="jni-profile-choice-phase"></a>
 ## T172 P46 — captures de profils et phases publiques communes (JNI24/C25)
 

@@ -12919,3 +12919,56 @@ ou héritage silencieux d'une demande déjà dérivée. Sources indépendantes r
 [ISO basic.life](https://eel.is/c++draft/basic.life).
 [Qualification ciblée](build.md#jni-public-profile-request). JNI26 désigne la
 génération Java ; le contrat C encore consommé reste C25.
+
+<a id="jni-public-movement-request"></a>
+## MovementRequest dans le résolveur de profils — T172 P46 (JNI27/C25)
+
+U03/U04/U07/U25 : NativeProfile.request reçoit les données publiques MovementRequest
+avec NavigationRequest. Il appelle le résolveur de son vrai profil, sans créer de
+catalogue ou de sélection intermédiaire et sans reconstruire les modèles depuis
+leur inspection. Cette tranche ne bascule pas encore NavigationProfile et ses
+fabriques publiques : les surcharges de sections et la fermeture des contextes,
+demandes et DSL restent dans P46.
+
+Le décodeur OverrideInput/readOverride est commun à la sélection de catalogue et
+aux demandes. Seul le chemin catalogue peut lui fournir un DefinitionReader ;
+une demande reçoit exclusivement sélection, objectif et génération. Le kernel
+vérifie permissions, révisions, sélection de départ et restrictions physiques.
+Une sélection absente conserve l'héritage ; une liste explicitement vide retire
+les mouvements. Le plafond d'entrées borne séparément sélection et patches ; les
+durées et octets de clés partagent leurs plafonds agrégés.
+
+Pour S clés, P patches, K octets UTF-8 et D durées, la conversion demande
+O(S+P+K+D) travail et stockage temporaire sous PMR, avec O(1) références locales
+JNI par élément. Les vues ne survivent pas à la résolution synchrone. La lecture
+des chaînes compte aussi les unités UTF-16 ; le coût du résolveur, des callbacks,
+de la VM et des métadonnées d'allocateur est distinct. Les frames capturent la
+première exception avant leur retrait ; les types effacés sont vérifiés avant
+les opérations JNI qui exigent un type précis.
+
+Conversion et résolution débitent le même grant. Le minimum inputBytes/wireBytes
+borne ici le scratch natif de conversion ; aucun wire C25 n'est construit et ce
+plafond ne prétend pas mesurer le tas Java. movementBytes borne les nouvelles
+tables, sans facturer une seconde fois les tables héritées. Les contrôles fixes
+du profil restent séparés. Les plafonds ne sont ni renouvelés ni augmentés.
+
+ProfileRequests réutilise la publication commune : un échec de conversion du
+résultat ferme le child avant sortie. Les rapports NavigationRequest et
+MovementRequest viennent des configurations et statistiques natives fixes,
+sans parcours des tables. movementConfiguration est O(1), retourne des valeurs
+copiées et conserve l'absence de repair. Un refus ne publie aucune configuration
+partielle. Sans statistiques de tables publiées par le résultat natif, les champs
+correspondants restent zéro selon le contrat existant ; ce n'est pas une mesure
+des allocations temporaires abandonnées ou de la mémoire JVM.
+
+Alternatives écartées : deuxième parseur de patches, résolution Java, catalogue
+reconstruit, nouveaux modèles physiques ou génération d'un nouveau backend pour
+ce seul consommateur. Le décodeur reste propre à JNI ; il n'est pas présenté
+comme un contrat utilisable directement par Rust. Sources indépendantes :
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+(références, exceptions, types et threads),
+[SWIG Java](https://www.swig.org/Doc4.5/Java.html)
+(projections et politiques de propriété),
+[ISO basic.life](https://eel.is/c++draft/basic.life)
+(durée de vie du backing et des objets).
+[Qualification et limites](build.md#jni-public-movement-request).

@@ -24,7 +24,7 @@ archivés dans [docs/build.md](docs/build.md) restent les dépendances qualifié
 La [configuration physique locale](docs/architecture.md#standalone-steering-configuration)
 et son [raccord JNI](docs/architecture.md#jni-standalone-steering) ne rendent pas
 les façades SteeringRecipe/SteeringProgram/SteeringPhase entièrement migrées.
-Garde actuelle JNI26/C25 ; classes et bibliothèques construites ensemble.
+Garde actuelle JNI27/C25 ; classes et bibliothèques construites ensemble.
 
 #### Prochaine action concrète
 
@@ -35,9 +35,9 @@ Réutiliser la [session entière BoundSession](docs/architecture.md#jni-public-s
 et ses véritables mondes RequestWorld capturés lors de la création des demandes.
 Les fabriques de profils/contextes/demandes doivent consommer cette façade plutôt
 que créer un autre propriétaire ou conserver un descendant C25.
-Pour les surcharges forRequest restantes, accepter MovementRequest en données
-dans le résolveur actuel : le profil possède déjà la sélection et les modèles.
-Réutiliser les convertisseurs bornés de patches et NavigationSections ; ne pas
+Pour les surcharges forRequest restantes, réutiliser le raccord MovementRequest
+en données dans le résolveur actuel : le profil possède la sélection et les modèles.
+Raccorder NavigationSections avec les convertisseurs bornés existants ; ne pas
 reconstruire une sélection/catalogue depuis l'inspection. Conserver résolutions
 atomiques, rapports complets et caps dans la façade entière de profil.
 Ne pas repartir dans une étude du frontend ni prolonger un lot de projections
@@ -108,6 +108,15 @@ anciennes chaînes après le dernier usage. Ne pas réappliquer le stash ABI26,
 restaurer un ancien moteur ou promouvoir C25 comme contrat universel.
 
 #### Décisions, raisons, alternatives et limites
+
+Réutiliser le [raccord MovementRequest](docs/architecture.md#jni-public-movement-request) :
+sélection, objectif et génération vont directement au résolveur natif, sans peer
+intermédiaire. Le décodeur de patches partagé conserve les définitions physiques
+dans le catalogue. Conversion/résolution partagent leur grant ; les rapports
+fixes conservent provenance, partage et métriques natives. Absence, sélection
+vide, permissions, refus de types effacés et modèles révisés sont qualifiés dans
+ce périmètre. Les sections et la façade entière/fabriques restent à raccorder.
+[Preuves et limites](docs/build.md#jni-public-movement-request).
 
 Réutiliser le [raccord NavigationRequest](docs/architecture.md#jni-public-profile-request)
 et ses rapports fixes : provenance/search/path/partage viennent du snapshot natif,

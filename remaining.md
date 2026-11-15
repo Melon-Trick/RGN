@@ -1,10 +1,10 @@
 # Travail restant — refonte depuis zéro
 
-Le [raccord NavigationRequest](docs/build.md#jni-public-profile-request) produit un
-vrai profil dérivé et ses rapports natifs de provenance/partage, sans copie des
-tables. **24/24 catégories ciblées Windows/Linux** et quatre gardes JNI26/25 passent,
-avec un consommateur physique après fermeture des profils. La façade entière des
-profils, ses surcharges mouvements/sections, fabriques/contextes/demandes,
+Le [raccord MovementRequest](docs/build.md#jni-public-movement-request) résout
+sélection/objectifs/génération sur le vrai profil et partage le décodeur du
+catalogue. **30/30 catégories ciblées Windows/Linux** et quatre gardes JNI27/26
+passent, avec un consommateur physique après fermeture des profils. La façade entière des
+profils, ses surcharges de sections, fabriques/contextes/demandes,
 la préparation générique, le DSL et le retrait C/FFM restent ouverts.
 
 Le backlog global reste **17/22** ; une qualification de ces vues ne qualifie pas
