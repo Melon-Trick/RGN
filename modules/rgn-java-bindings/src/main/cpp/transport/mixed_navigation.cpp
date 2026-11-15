@@ -155,33 +155,6 @@ RgnStatus roleViews(std::span<const RgnSteeringKey> input,
     return rgnReady;
 }
 
-RgnStatus protectProfileTransfers(RgnPlan& plan,
-                                  const NavigationConfiguration& profile,
-                                  std::span<const NavigationSourceTransfer> transfers) {
-    if (!profile.values().smoothing)
-        return rgnReady;
-    // Two fixed wire transfers, M resolved entries and K compared bytes:
-    // O(M*K) charged metadata lookup, O(1) retained shared owners. This runs
-    // AFTER the native opening has validated selection/durations. It only pins
-    // identities for the existing manual-smoothing boundary guard; never
-    // reconstructs a source or changes permissions. Model payloads are shared.
-    for (std::size_t index = 0; index < transfers.size(); ++index) {
-        for (const auto& resolved : profile.movements()) {
-            const auto key = resolved.entry->key();
-            if (!plan.work.consume(1)
-                || !plan.work.consume(std::min(key.size(), transfers[index].movement.size())))
-                return rgnWorkLimit;
-            if (key == transfers[index].movement) {
-                plan.smoothingTransfers[index] = resolved.entry->choice().model;
-                break;
-            }
-        }
-        if (!plan.smoothingTransfers[index])
-            return rgnNativeFailure;
-    }
-    return rgnReady;
-}
-
 RgnStatus openComposition(RgnPlan& plan,
                           const NavigationConfiguration& profile,
                           const CompositionInput& input,
@@ -310,11 +283,6 @@ RgnStatus openComposition(RgnPlan& plan,
     } else {
         status = openResolvedPlan(
             plan, builder, profile, body, ground.request, ground.initial, ground.terminal);
-    }
-    if (useVolume && (status == rgnReady || status == rgnPlanning)) {
-        if (const auto protection = protectProfileTransfers(plan, profile, transfers);
-            protection != rgnReady)
-            return protection;
     }
     return status;
 }

@@ -45,15 +45,25 @@ struct SourceRoot {
     std::shared_ptr<const Volume> volume;
     std::unique_ptr<MovementSource> source;
 };
+struct CompositionLinks {
+    CompositionLinks(std::size_t bytes, std::pmr::memory_resource& upstream)
+        : memory(bytes, upstream), values(&memory) {}
+    QuotaResource memory;
+    std::pmr::vector<MovementSourceLink> values;
+};
 struct CompositionRoot {
     explicit CompositionRoot(std::size_t bytes, std::pmr::memory_resource& upstream)
-        : memory(bytes, upstream), links(&memory), incoming(&memory), ports(&memory) {}
-    QuotaResource memory;
+        : linkOwner(std::make_shared<CompositionLinks>(bytes, upstream)), memory(linkOwner->memory),
+          links(linkOwner->values), incoming(&memory), ports(&memory) {}
+    // One source quota. A plan may keep an alias of the existing link table
+    // after search retires, releasing geometry, indices and callbacks.
+    std::shared_ptr<CompositionLinks> linkOwner;
+    QuotaResource& memory;
+    std::pmr::vector<MovementSourceLink>& links;
     std::shared_ptr<const GroundMesh> mesh;
     std::shared_ptr<GroundSamplerProvider> samplers;
     std::shared_ptr<GroundStateSampler> sampler;
     std::shared_ptr<const Volume> volume;
-    std::pmr::vector<MovementSourceLink> links;
     std::pmr::vector<std::size_t> incoming;
     std::pmr::vector<SearchState> ports;
     std::unique_ptr<GroundMovementSource> groundSource;
@@ -372,7 +382,7 @@ void compose(Result& output,
         require(root->memory.peak() <= std::numeric_limits<std::size_t>::max() - scratch.peak(),
                 NavigationIssue::memoryLimit);
         output.peakBytes = root->memory.peak() + scratch.peak();
-        output.controlBytes = sizeof(CompositionRoot) + childControls;
+        output.controlBytes = sizeof(CompositionRoot) + sizeof(CompositionLinks) + childControls;
         output.composition = NavigationSourceCompositionStatistics{work.used() - started,
                                                                    root->ports.size(),
                                                                    transfers.size(),
@@ -380,6 +390,8 @@ void compose(Result& output,
                                                                    root->memory.peak(),
                                                                    scratch.peak()};
         output.ports = root->ports;
+        if (profile.values().smoothing && !root->links.empty())
+            output.transfers = {root->linkOwner, &root->links};
         output.source = std::shared_ptr<MovementSource>(root, &*root->joined);
     } catch (const std::bad_alloc&) {
         throw navigation_detail::Failure{{scratch.exhausted() || (root && root->memory.exhausted())

@@ -204,6 +204,7 @@ public:
         std::pmr::vector<SearchPathStep> empty(&pathMemory_);
         path_.swap(empty);
         if (report_.phase != NavigationPhase::ready) {
+            smoothingTransfers_.reset();
             regional_.reset();
             retireDeparture();
         }
@@ -263,6 +264,10 @@ public:
     }
     const MovementSequence* prepared() const noexcept override {
         return sequence_.get();
+    }
+    std::span<const MovementSourceLink> smoothingTransfers() const noexcept override {
+        return smoothingTransfers_ ? std::span<const MovementSourceLink>(*smoothingTransfers_)
+                                   : std::span<const MovementSourceLink>{};
     }
     NavigationSmoothing smooth(const SmoothingRegistry& registry,
                                SmoothingPermissions permissions,
@@ -579,6 +584,7 @@ public:
     QuotaResource pathMemory_;
     std::pmr::vector<SearchPathStep> path_;
     std::shared_ptr<MovementSource> generatedSourceOwner_;
+    std::shared_ptr<const std::pmr::vector<MovementSourceLink>> smoothingTransfers_;
     MovementSource* source_{};
     std::optional<MovementSearchSpace> space_;
     std::unique_ptr<SearchQuery> query_;
@@ -1058,6 +1064,7 @@ NavigationBuild NavigationBuilder::buildStatic(MovementState initial,
             plan->report_.sourceControlBytes = prepared.controlBytes;
             plan->report_.sourceComposition = prepared.composition;
             plan->generatedSourceOwner_ = std::move(prepared.source);
+            plan->smoothingTransfers_ = std::move(prepared.transfers);
             start = prepared.initial;
             goal = prepared.terminal;
             initial = prepared.initialState;

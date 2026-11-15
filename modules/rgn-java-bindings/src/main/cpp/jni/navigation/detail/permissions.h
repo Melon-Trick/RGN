@@ -22,5 +22,6 @@ ModelPermissions readPermissions(JNIEnv&,
                                  std::size_t maximumModels,
                                  std::size_t maximumFixed,
                                  rgn::WorkBudget&,
-                                 std::pmr::memory_resource&);
+                                 std::pmr::memory_resource&,
+                                 std::span<const rgn::MovementSourceLink> = {});
 }

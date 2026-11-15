@@ -114,7 +114,8 @@ jobject smooth(JNIEnv& env, Owner& owner, jobject registry, jobject input, jobje
                                         settings->maximumModels,
                                         settings->maximumFixedJunctions,
                                         work,
-                                        memory);
+                                        memory,
+                                        owner.value->smoothingTransfers());
             // R integrated entries and at most one HOST entry: O(R log R)
             // registry setup, O(R + key bytes) transient native storage, no
             // dependence on phase count. R is the owned fixed catalogue. No

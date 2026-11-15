@@ -16,6 +16,7 @@ class RegionalRouteRefinement;
 struct RegionalRefinementLimits;
 struct RegionalStoppedDeparture;
 struct RegionalStopOrigin;
+struct MovementSourceLink;
 
 enum class NavigationPhase {
     planning,
@@ -179,6 +180,10 @@ public:
                                        SourceRevision,
                                        NavigationFollowingInput,
                                        WorkBudget& preparationWork) = 0;
+    // Active transfer declarations retained for permission projection after search retires.
+    virtual std::span<const MovementSourceLink> smoothingTransfers() const noexcept {
+        return {};
+    }
 
 protected:
     static MovementStatus stageRegionalExecution(MovementExecution&,
@@ -329,6 +334,9 @@ public:
     virtual std::optional<ExecutionUpdate> requestInterruption() noexcept = 0;
     // Borrowed until the next mutation; never resubmit an unknown command.
     virtual const MovementCommand* pending() const noexcept = 0;
+    virtual std::span<const MovementSourceLink> smoothingTransfers() const noexcept {
+        return {};
+    }
 };
 struct NavigationSessionBuild {
     NavigationProblem problem;

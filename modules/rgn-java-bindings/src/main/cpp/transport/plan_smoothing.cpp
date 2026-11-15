@@ -2,6 +2,7 @@
 #include "plan.h"
 #include "smoothing_callback.h"
 #include "../motion/smoothing/keys.h"
+#include "../motion/smoothing/transfer_permissions.h"
 #include <rgn/support/quota_resource.h>
 #include <algorithm>
 #include <array>
@@ -164,50 +165,6 @@ RgnStatus rgnSessionSmoothingRevision(RgnPlan* plan, RgnSessionSmoothingRevision
 }
 
 namespace {
-bool protectedTransfer(const RgnPlan& plan, const MovementModel* model) noexcept {
-    return model
-           && (model == plan.smoothingTransfers[0].get()
-               || model == plan.smoothingTransfers[1].get());
-}
-
-RgnStatus smoothingJunctions(const RgnPlan& plan,
-                             std::span<const PreparedMovementPhase> phases,
-                             std::span<const uint64_t> requested,
-                             std::size_t maximum,
-                             WorkBudget& work,
-                             std::pmr::vector<std::size_t>& output) {
-    if (!plan.smoothingTransfers.front()) {
-        if (!requested.empty())
-            output.assign(requested.begin(), requested.end());
-        return rgnReady;
-    }
-    uint64_t previous{};
-    for (const auto index : requested) {
-        if (index <= previous || index >= phases.size())
-            return rgnInvalid;
-        previous = index;
-    }
-    // P prepared phases and F caller boundaries. Merge in O(P + F) time
-    // using constant cursor storage. The vector's allocations, including any
-    // growth, share the explicit input quota with the converted model list.
-    // Fixed boundaries are unique even for adjacent transfers or overlaps.
-    auto cursor = requested.begin();
-    for (std::size_t boundary = 1; boundary < phases.size(); ++boundary) {
-        if (!work.consume(1))
-            return rgnWorkLimit;
-        const bool fixed = cursor != requested.end() && *cursor == boundary;
-        if (fixed)
-            ++cursor;
-        if (fixed || protectedTransfer(plan, phases[boundary - 1].model.get())
-            || protectedTransfer(plan, phases[boundary].model.get())) {
-            if (output.size() >= maximum)
-                return rgnMemoryLimit;
-            output.push_back(boundary);
-        }
-    }
-    return rgnReady;
-}
-
 RgnStatus smooth(RgnPlan& plan,
                  auto& owner,
                  const RgnSmoothingInput* input,
@@ -253,6 +210,7 @@ RgnStatus smooth(RgnPlan& plan,
         // M selected model objects and F fixed boundaries use O(M + F)
         // conversion work and payload. Phase lookup is O(1) and exact even
         // when different models share a revision. The plan owns the phases.
+        const auto transfers = owner.smoothingTransfers();
         std::pmr::vector<Model> models(&memory);
         models.reserve(input->modelCount);
         for (std::size_t i = 0; i < input->modelCount; ++i) {
@@ -260,20 +218,23 @@ RgnStatus smooth(RgnPlan& plan,
             if (index >= sequence.phases().size())
                 return complete(rgnInvalid);
             const auto& model = sequence.phases()[index].model;
-            if (protectedTransfer(plan, model.get()))
-                return complete(rgnRefused);
+            if (const auto status = transferSmoothingModel(model.get(), transfers, work);
+                status != MovementStatus::ready)
+                return complete(wire(status));
             models.push_back(model);
         }
         std::pmr::vector<std::size_t> junctions(&memory);
         junctions.reserve(input->junctionCount);
-        if (const auto status = smoothingJunctions(plan,
-                                                   sequence.phases(),
-                                                   {input->fixedJunctions, input->junctionCount},
-                                                   limits.maximumFixedJunctions,
-                                                   work,
-                                                   junctions);
-            status != rgnReady)
-            return complete(status);
+        if (const auto status = mergeSmoothingJunctions(
+                sequence.phases(),
+                transfers,
+                input->junctionCount,
+                [&](std::size_t index) { return input->fixedJunctions[index]; },
+                limits.maximumFixedJunctions,
+                work,
+                junctions);
+            status != MovementStatus::ready)
+            return complete(wire(status));
         std::optional<SmoothingRegistry> fallback;
         if (!selected) {
             fallback.emplace();

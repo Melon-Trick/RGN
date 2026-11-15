@@ -499,6 +499,10 @@ public:
     const MovementSequence* prepared() const noexcept override {
         return sequence_.get();
     }
+    std::span<const MovementSourceLink> smoothingTransfers() const noexcept override {
+        return smoothingTransfers_ ? std::span<const MovementSourceLink>(*smoothingTransfers_)
+                                   : std::span<const MovementSourceLink>{};
+    }
     NavigationSmoothing smooth(const SmoothingRegistry& registry,
                                SmoothingPermissions permissions,
                                SourceRevision revision,
@@ -754,6 +758,7 @@ public:
     std::shared_ptr<MovementWorld> current_;
     std::shared_ptr<MovementSource> source_;
     std::span<const SearchState> sourcePorts_;
+    std::shared_ptr<const std::pmr::vector<MovementSourceLink>> smoothingTransfers_;
     std::shared_ptr<MovementWorld> snapshot_;
     MovementSequenceRequest request_;
     NavigationSessionRevisions revisions_;
@@ -834,6 +839,7 @@ NavigationBuilder::buildSessionImpl(MovementState initial,
             session->report_.canonicalStateCount = prepared.canonicalStateCount;
             session->source_ = std::move(prepared.source);
             session->sourcePorts_ = prepared.ports;
+            session->smoothingTransfers_ = std::move(prepared.transfers);
             start = prepared.initial;
             goal = prepared.terminal;
             initial = prepared.initialState;

@@ -254,7 +254,6 @@ struct RgnPlan {
     std::unique_ptr<rgn::GroundMesh> mesh;
     std::unique_ptr<rgn::Volume> volume;
     std::unique_ptr<rgn::NavigationPlan> plan;
-    std::array<std::shared_ptr<const rgn::MovementModel>, 2> smoothingTransfers{};
     // Destroy execution/sequence before their endpoint provider and callback descriptor.
     std::unique_ptr<rgn::MovementEndpointQueries> declaredQueries;
     std::optional<RgnMovementSequenceReport> declarationReport;

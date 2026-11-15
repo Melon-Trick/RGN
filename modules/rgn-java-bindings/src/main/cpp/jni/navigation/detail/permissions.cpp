@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "permissions.h"
+#include "../../../motion/smoothing/transfer_permissions.h"
 #include "../../support/sequence.h"
 
 namespace rgn_java::jni::navigation::detail {
@@ -10,7 +11,8 @@ ModelPermissions readPermissions(JNIEnv& env,
                                  std::size_t maximumModels,
                                  std::size_t maximumFixed,
                                  rgn::WorkBudget& work,
-                                 std::pmr::memory_resource& memory) {
+                                 std::pmr::memory_resource& memory,
+                                 std::span<const rgn::MovementSourceLink> transfers) {
     Sequence list(env);
     const auto modelCount = list.count(modelsInput), fixedCount = list.count(fixedInput);
     if (modelCount < 0 || fixedCount < 0)
@@ -41,15 +43,33 @@ ModelPermissions readPermissions(JNIEnv& env,
         pending(env);
         return size(value);
     };
+    const auto require = [](rgn::MovementStatus status) {
+        if (status == rgn::MovementStatus::ready)
+            return;
+        const auto issue =
+            status == rgn::MovementStatus::workLimit     ? rgn::NavigationIssue::workLimit
+            : status == rgn::MovementStatus::memoryLimit ? rgn::NavigationIssue::memoryLimit
+            : status == rgn::MovementStatus::refused     ? rgn::NavigationIssue::movement
+                                                         : rgn::NavigationIssue::invalidInput;
+        throw PermissionRefusal{issue, status};
+    };
     for (jint i = 0; i < modelCount; ++i) {
         const auto position = index(modelsInput, i);
         if (position >= sequence.phases().size())
             throw PermissionRefusal{rgn::NavigationIssue::invalidInput,
                                     rgn::MovementStatus::invalidInput};
-        result.models.push_back(sequence.phases()[position].model);
+        const auto& model = sequence.phases()[position].model;
+        require(transferSmoothingModel(model.get(), transfers, work));
+        result.models.push_back(model);
     }
-    for (jint i = 0; i < fixedCount; ++i)
-        result.fixed.push_back(index(fixedInput, i));
+    require(mergeSmoothingJunctions(
+        sequence.phases(),
+        transfers,
+        static_cast<std::size_t>(fixedCount),
+        [&](std::size_t ordinal) { return index(fixedInput, static_cast<jint>(ordinal)); },
+        maximumFixed,
+        work,
+        result.fixed));
     env.DeleteLocalRef(type);
     return result;
 }
