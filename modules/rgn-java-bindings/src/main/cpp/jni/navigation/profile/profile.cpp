@@ -671,6 +671,40 @@ Java_rgn_internal_jni_navigation_profile_NativeProfile_movementConfigurationValu
         return config ? profile::movementConfiguration(*env, *config) : optional(*env, nullptr);
     });
 }
+JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_profile_NativeProfile_sectionsPlanValue(
+    JNIEnv* env, jclass, jlong handle, jobject configuredLimits) {
+    return invoke<jobject>(*env, [&] {
+        const auto& owner = profile::peer(handle);
+        Record limits(*env, configuredLimits);
+        Record movement(
+            *env,
+            limits.object("movement", "Lrgn/navigation/configuration/MovementRequest$Limits;"));
+        Record navigation(
+            *env,
+            movement.object("navigation",
+                            "Lrgn/navigation/configuration/NavigationRequest$Limits;"));
+        profile::SectionReportUsage used;
+        auto issue = profile::Issue::ready;
+        try {
+            used = profile::inspectSections(
+                owner.value,
+                {profile::size(limits.wide("maximumReportBytes")),
+                 profile::size(navigation.wide("strategyKeyBytes")),
+                 profile::size(limits.wide("maximumSmoothingPasses")),
+                 profile::size(navigation.wide("followingCandidates")),
+                 profile::size(limits.wide("maximumSteeringInspectionWork"))});
+        } catch (const profile::Refusal& failure) {
+            issue = failure.issue;
+        }
+        return construct(*env,
+                         "rgn/internal/jni/navigation/profile/NativeProfile$SectionsPlan",
+                         "(Lrgn/support/Status;JJJ)V",
+                         status(*env, configuration::statusName(issue)),
+                         static_cast<jlong>(used.bytes),
+                         static_cast<jlong>(used.valuesWork),
+                         static_cast<jlong>(used.steeringWork));
+    });
+}
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_profile_NativeProfile_readValue(
     JNIEnv* env, jclass, jlong handle, jboolean repair, jobject configuredLimits) {
     return invoke<jobject>(*env, [&] {

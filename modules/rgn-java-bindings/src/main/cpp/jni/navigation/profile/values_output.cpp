@@ -6,6 +6,89 @@
 #include <limits>
 
 namespace rgn_java::jni::profile {
+SectionReportUsage inspectSections(const rgn::NavigationProfile& profile,
+                                   SectionReportLimits limits) {
+    SectionReportUsage used;
+    const auto addWork = [](std::uint64_t& target, std::uint64_t count) {
+        require(count <= std::numeric_limits<std::uint64_t>::max() - target, Issue::workLimit);
+        target += count;
+    };
+    const auto bytes = [&](std::size_t count, std::size_t width = 1) {
+        require(count <= (limits.bytes - used.bytes) / width, Issue::memoryLimit);
+        used.bytes += count * width;
+    };
+    const auto key = [&](std::string_view value, std::uint64_t& work) {
+        require(value.size() <= limits.keyBytes, Issue::keyLimit);
+        bytes(value.size());
+        addWork(work, value.size());
+    };
+    // P pass keys/W weights/C recipes/G guard nodes: O(P+C) metadata visits,
+    // O(1) stack and no copied payload/peer. K characters and G nodes are sized
+    // from immutable views/statistics, not scanned. Both snapshots share the
+    // SAME report cap before any variable Java report allocation. Descriptors
+    // use actual native types, not retired C25 layouts or VM allocation sizes.
+    // Native resolution, later copying and host/VM/allocator costs are separate.
+    const auto snapshot = [&](const rgn::NavigationConfiguration& configuration) {
+        const auto& v = configuration.values();
+        addWork(used.valuesWork, 12); // Existing Info inspection's twelve section tags.
+        key(v.strategy, used.valuesWork);
+        if (v.smoothing) {
+            const auto passes = v.smoothing->strategies();
+            require(passes.size() <= limits.passes, Issue::collectionLimit);
+            addWork(used.valuesWork, passes.size());
+            for (const auto& pass : passes)
+                key(pass, used.valuesWork);
+        }
+        if (v.following) {
+            const auto& following = *v.following;
+            require(following.weights.size() <= limits.weights, Issue::collectionLimit);
+            bytes(following.weights.size(), sizeof(double));
+            addWork(used.valuesWork, following.weights.size());
+            key(following.selection.strategy, used.valuesWork);
+            if (following.oriented) {
+                key(following.oriented->radial, used.valuesWork);
+                key(following.oriented->tangential, used.valuesWork);
+                key(following.oriented->facing, used.valuesWork);
+            }
+        }
+        if (v.steeringChoice) {
+            const auto* program = std::get_if<rgn::SteeringProgram>(&*v.steeringChoice);
+            const auto guards = program ? program->guards() : std::optional<rgn::SteeringGuards>{};
+            const auto nodes = guards ? guards->view().nodes.size() : 0;
+            const auto choices = program ? program->statistics().choices : 1;
+            // NativeChoice.inspect: 1+C+G+K; BoundChoices: G+2C.
+            addWork(used.steeringWork, 1);
+            for (unsigned int i = 0; i < 3; ++i)
+                addWork(used.steeringWork, choices);
+            addWork(used.steeringWork, nodes);
+            addWork(used.steeringWork, nodes);
+            require(used.steeringWork <= limits.steeringWork, Issue::workLimit);
+            if (program) {
+                bytes(1, sizeof(rgn::SteeringGuardProgram));
+                bytes(choices, sizeof(rgn::SteeringRecipeAxes));
+                bytes(nodes, sizeof(rgn::SteeringGuardNode));
+            }
+            for (std::size_t i = 0; i < choices; ++i) {
+                const auto recipe = program ? *program->choice(i)
+                                            : std::get<rgn::SteeringRecipe>(*v.steeringChoice);
+                const auto axes = recipe.axes();
+                for (auto value : {axes.radial,
+                                   axes.tangential,
+                                   axes.linear,
+                                   axes.normal,
+                                   axes.facing,
+                                   axes.drive})
+                    if (value)
+                        key(*value, used.steeringWork);
+                require(used.steeringWork <= limits.steeringWork, Issue::workLimit);
+            }
+        }
+    };
+    snapshot(profile.configuration);
+    if (profile.repair)
+        snapshot(*profile.repair);
+    return used;
+}
 namespace {
 jobject number(JNIEnv& env, std::optional<double> value) {
     const auto type = checked(env, env.FindClass("java/util/OptionalDouble"));

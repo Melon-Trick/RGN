@@ -32,9 +32,10 @@ public record
     /** Compatibility constructor for sections selecting only built-in strategies. */
     public NavigationSections(Optional<SearchStrategy> strategy, Optional<Checks> checks,
                               Optional<Sequence> sequence, Optional<Execution> execution,
-                              Optional<Incremental> incremental, Optional<SteeringSettings> steering,
-                              Optional<PlanSmoothing.Settings> smoothing, Optional<Following> following,
-                              Optional<Avoidance> steeringAvoidance,
+                              Optional<Incremental> incremental,
+                              Optional<SteeringSettings> steering,
+                              Optional<PlanSmoothing.Settings> smoothing,
+                              Optional<Following> following, Optional<Avoidance> steeringAvoidance,
                               Optional<SteeringChoice> steeringChoice) {
         this(strategy, checks, sequence, execution, incremental, steering, smoothing, following,
              steeringAvoidance, steeringChoice, Optional.empty());
@@ -42,10 +43,12 @@ public record
     /** Compatibility constructor predating extensible request repair. */
     public NavigationSections(Optional<SearchStrategy> strategy, Optional<Checks> checks,
                               Optional<Sequence> sequence, Optional<Execution> execution,
-                              Optional<Incremental> incremental, Optional<SteeringSettings> steering,
-                              Optional<PlanSmoothing.Settings> smoothing, Optional<Following> following,
-                              Optional<Avoidance> steeringAvoidance,
-                              Optional<SteeringChoice> steeringChoice, Optional<String> strategyKey) {
+                              Optional<Incremental> incremental,
+                              Optional<SteeringSettings> steering,
+                              Optional<PlanSmoothing.Settings> smoothing,
+                              Optional<Following> following, Optional<Avoidance> steeringAvoidance,
+                              Optional<SteeringChoice> steeringChoice,
+                              Optional<String> strategyKey) {
         this(strategy, checks, sequence, execution, incremental, steering, smoothing, following,
              steeringAvoidance, steeringChoice, strategyKey, Optional.empty());
     }
@@ -65,7 +68,8 @@ public record
         if (incremental.isPresent() && repair.isPresent())
             throw new IllegalArgumentException("Select either legacy incremental or repair key");
         if (strategy.isPresent() && strategyKey.isPresent())
-            throw new IllegalArgumentException("Select either a built-in strategy or a strategy key");
+            throw new IllegalArgumentException(
+                "Select either a built-in strategy or a strategy key");
     }
 
     /** Closed section permissions, granted only by the root profile's owner. */
@@ -85,22 +89,14 @@ public record
     }
 
     public record Policy(Set<Section> allowed) {
-        public Policy {
-            allowed = Set.copyOf(allowed);
-        }
-        public static Policy allow(Section... values) {
-            return new Policy(Set.of(values));
-        }
+        public Policy { allowed = Set.copyOf(allowed); }
+        public static Policy allow(Section... values) { return new Policy(Set.of(values)); }
     }
     public record Checks(long bytes, double positionError, double velocityError) {
-        public Checks {
-            requireNonnegative(bytes);
-        }
+        public Checks { requireNonnegative(bytes); }
     }
     public record Sequence(long phases, long scratchBytes, long bytes) {
-        public Sequence {
-            requireNonnegative(phases, scratchBytes, bytes);
-        }
+        public Sequence { requireNonnegative(phases, scratchBytes, bytes); }
     }
     public record
         Execution(double positionError, double velocityError, double timeError, double maximumStep,
@@ -185,8 +181,9 @@ public record
         }
     }
     /** Wire input, native conversion/movement tables, following tables and report payload
-     * have separate caps. Report bytes count UTF-8 keys, doubles and inspected program ABI records across both snapshots.
-     * Inspection work counts program Info/Choice/Guard records, separately from native resolution.
+     * have separate caps. Report bytes count UTF-8 keys, doubles and inspected program descriptors across both snapshots.
+     * Descriptor widths belong to the active binding, not Java object sizes. JNI inspection work counts
+     * native choice/key/node reads plus value assembly; C/FFM counts ABI records. Both are separate from resolution.
      * Fixed controls, Java object/VM storage, inherited tables and host memory are separate. */
     public record
         Limits(MovementRequest.Limits movement, long followingBytes, long maximumSmoothingPasses,
@@ -211,7 +208,8 @@ public record
     public record
         Configuration(Origins origins, String strategy, Checks checks, Sequence sequence,
                       Execution execution, Optional<IncrementalResources> incremental,
-                      Optional<SteeringSettings> steering, Optional<PlanSmoothing.Configuration> smoothing,
+                      Optional<SteeringSettings> steering,
+                      Optional<PlanSmoothing.Configuration> smoothing,
                       Optional<Following> following, Optional<Avoidance> steeringAvoidance,
                       Optional<SteeringChoice.Inspection> steeringChoice) {}
     public record FollowingStatistics(long candidates, long residentBytes, long peakBytes,
@@ -223,9 +221,7 @@ public record
                FollowingStatistics repairFollowing, long followingResidentBytes,
                long followingPeakBytes, long copiedReportBytes, long steeringInspectionWork) {}
 
-    public static Builder builder() {
-        return new Builder();
-    }
+    public static Builder builder() { return new Builder(); }
     public static final class Builder {
         private Optional<SearchStrategy> strategy = Optional.empty();
         private Optional<String> strategyKey = Optional.empty();
@@ -288,12 +284,8 @@ public record
             return this;
         }
         /** The native capability stays open through resolution, then its keys are shared. */
-        public Builder steeringRecipe(SteeringRecipe value) {
-            return steeringChoice(value);
-        }
-        public Builder steeringProgram(SteeringProgram value) {
-            return steeringChoice(value);
-        }
+        public Builder steeringRecipe(SteeringRecipe value) { return steeringChoice(value); }
+        public Builder steeringProgram(SteeringProgram value) { return steeringChoice(value); }
         public Builder steeringChoice(SteeringChoice value) {
             steeringChoice = Optional.of(Objects.requireNonNull(value));
             return this;

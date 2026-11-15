@@ -48,7 +48,7 @@ public final class JniPublicProfileContract {
         }
         throw new AssertionError("Expected " + status);
     }
-    private static NativeChoice program(int depth) {
+    static NativeChoice program(int depth) {
         var predicate = SteeringGuard.test(
             new Steering.Condition(Steering.SupportCondition.ABSENT, OptionalDouble.empty()));
         var guard = SteeringGuard.any(predicate,

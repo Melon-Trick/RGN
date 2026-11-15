@@ -815,6 +815,7 @@ val jniContractFamilies = mapOf(
     "JniPublicSession" to jniBehaviorCategories,
     "JniPublicProfileRequest" to jniBehaviorCategories,
     "JniPublicMovementRequest" to jniBehaviorCategories,
+    "JniPublicSectionsRequest" to jniBehaviorCategories,
     "JniPublicProfile" to jniBehaviorCategories,
     "JniRegionalPlan" to jniBehaviorCategories,
     "JniPublicExecutionSnapshots" to jniBehaviorCategories,

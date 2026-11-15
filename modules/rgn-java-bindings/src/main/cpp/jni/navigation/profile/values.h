@@ -46,6 +46,15 @@ private:
 };
 // Preflight aggregate copied payload before any Java result graph allocation.
 void inspectLimits(const rgn::NavigationSettings&, ConversionCaps, rgn::WorkBudget&);
+struct SectionReportLimits {
+    std::size_t bytes, keyBytes, passes, weights;
+    std::uint64_t steeringWork;
+};
+struct SectionReportUsage {
+    std::size_t bytes{};
+    std::uint64_t valuesWork{}, steeringWork{};
+};
+SectionReportUsage inspectSections(const rgn::NavigationProfile&, SectionReportLimits);
 jobject settingsValue(JNIEnv&, const rgn::NavigationSettings&);
 jobject smoothingValue(JNIEnv&, const rgn::SmoothingSettings&);
 rgn::SteeringSettings readSteeringSettings(JNIEnv&, jobject);

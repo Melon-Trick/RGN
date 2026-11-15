@@ -219,6 +219,9 @@ public final class NativeProfile extends NativeOwner {
                                   Optional<NavigationRequest.Report> requestReport) {}
     public record MovementBuild(Report report, Optional<NativeProfile> profile,
                                 MovementRequest.Report requestReport) {}
+    public record SectionsBuild(Report report, Optional<NativeProfile> profile,
+                                NavigationSections.Report requestReport) {}
+    public record SectionsPlan(Status status, long bytes, long valuesWork, long steeringWork) {}
     public record InspectionLimits(long keyBytes, long passes, long weights, long work) {
         public InspectionLimits { nonnegative(keyBytes, passes, weights, work); }
     }
@@ -289,6 +292,22 @@ public final class NativeProfile extends NativeOwner {
     public MovementBuild request(NavigationRequest input, MovementRequest movements,
                                  MovementRequest.Limits limits) {
         return ProfileRequests.resolve(this, input, movements, limits);
+    }
+    public SectionsBuild request(NavigationRequest input, NavigationSections sections,
+                                 NavigationSections.Limits limits) {
+        return ProfileRequests.resolve(this, input, sections, Optional.empty(), limits);
+    }
+    public SectionsBuild request(NavigationRequest input, NavigationSections sections,
+                                 MovementRequest movements, NavigationSections.Limits limits) {
+        return ProfileRequests.resolve(this, input, sections, Optional.of(movements), limits);
+    }
+    SectionsPlan sectionsPlan(NavigationSections.Limits limits) {
+        long handle = enter();
+        try {
+            return sectionsPlanValue(handle, limits);
+        } finally {
+            leave();
+        }
     }
     public Optional<MovementRequest.Configuration> movementConfiguration(boolean repair) {
         long handle = enter();
@@ -400,6 +419,8 @@ public final class NativeProfile extends NativeOwner {
     private static native NativeChoice.Build choiceValue(long handle, boolean repair,
                                                          long maximumHandleBytes);
     private static native void destroyValue(long handle);
+    private static native SectionsPlan sectionsPlanValue(long handle,
+                                                         NavigationSections.Limits limits);
     private static native Optional<NavigationRequest.Configuration>
     navigationConfigurationValue(long handle, boolean repair);
     private static native Optional<MovementRequest.Configuration>

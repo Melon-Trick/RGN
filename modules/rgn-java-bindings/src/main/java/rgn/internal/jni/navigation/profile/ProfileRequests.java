@@ -10,6 +10,7 @@ import rgn.navigation.NavigationPlan;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.configuration.MovementRequest;
 import rgn.navigation.configuration.NavigationRequest;
+import rgn.navigation.configuration.NavigationSections;
 import rgn.navigation.profile.ProfileComposition;
 import rgn.support.Status;
 
@@ -66,6 +67,19 @@ final class ProfileRequests {
                     () -> new LinkageError("Missing resolved navigation configuration")),
                 child.navigationConfiguration(true)));
     }
+    private static MovementRequest.Report movement(NativeProfile.Build built) {
+        var facts = built.report();
+        var stats = facts.statistics();
+        return new MovementRequest.Report(
+            facts.status(), stats.work(), facts.movementIssue(), navigation(built),
+            built.profile().flatMap(child -> child.movementConfiguration(false)),
+            built.profile().flatMap(child -> child.movementConfiguration(true)),
+            stats.conversionPeakBytes(),
+            stats.tables()
+                .map(ProfileComposition.TableStatistics::movementResidentBytes)
+                .orElse(0L),
+            stats.tables().map(ProfileComposition.TableStatistics::movementPeakBytes).orElse(0L));
+    }
     static NativeProfile.NavigationBuild resolve(NativeProfile root, NavigationRequest request,
                                                  NavigationRequest.Limits limits) {
         Objects.requireNonNull(root);
@@ -99,22 +113,38 @@ final class ProfileRequests {
                 new NativeProfile.ConversionLimits(
                     Math.min(limits.inputBytes(), limits.wireBytes()), limits.inputBytes(), 0, 0),
                 resolution(limits.navigation(), limits.movementBytes()));
-            return publish(root.request(input(request, Optional.of(movements)), caps), built -> {
-                var facts = built.report();
-                var stats = facts.statistics();
-                var report = new MovementRequest.Report(
-                    facts.status(), stats.work(), facts.movementIssue(), navigation(built),
-                    built.profile().flatMap(child -> child.movementConfiguration(false)),
-                    built.profile().flatMap(child -> child.movementConfiguration(true)),
-                    stats.conversionPeakBytes(),
-                    stats.tables()
-                        .map(ProfileComposition.TableStatistics::movementResidentBytes)
-                        .orElse(0L),
-                    stats.tables()
-                        .map(ProfileComposition.TableStatistics::movementPeakBytes)
-                        .orElse(0L));
-                return new NativeProfile.MovementBuild(facts, built.profile(), report);
-            });
+            return publish(root.request(input(request, Optional.of(movements)), caps),
+                           built
+                           -> new NativeProfile.MovementBuild(built.report(), built.profile(),
+                                                              movement(built)));
+        });
+    }
+    static NativeProfile.SectionsBuild resolve(NativeProfile root, NavigationRequest request,
+                                               NavigationSections sections,
+                                               Optional<MovementRequest> movements,
+                                               NavigationSections.Limits limits) {
+        Objects.requireNonNull(root);
+        Objects.requireNonNull(request);
+        Objects.requireNonNull(sections);
+        Objects.requireNonNull(movements);
+        Objects.requireNonNull(limits);
+        return call(() -> {
+            var m = limits.movement();
+            var n = m.navigation();
+            var caps = new NativeProfile.RequestLimits(
+                n.work(), NativeProfile.controls().peerBytes(),
+                new NativeProfile.ConversionLimits(Math.min(m.inputBytes(), m.wireBytes()),
+                                                   m.inputBytes(), limits.maximumSmoothingPasses(),
+                                                   n.followingCandidates()),
+                new NativeProfile.ResolutionLimits(
+                    n.strategyKeyBytes(), n.movements(), n.movementKeyBytes(), n.durations(),
+                    m.movementBytes(), n.followingCandidates(), limits.followingBytes()));
+            return publish(root.request(ProfileSections.input(request, sections, movements), caps),
+                           built -> {
+                               var details = ProfileSections.report(built, movement(built), limits);
+                               return new NativeProfile.SectionsBuild(built.report(),
+                                                                      built.profile(), details);
+                           });
         });
     }
 }
