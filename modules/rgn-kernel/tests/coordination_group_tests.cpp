@@ -10,6 +10,7 @@
 #include <array>
 #include <cmath>
 #include <cstdio>
+#include <rgn/movement/endpoint_trajectory.h>
 #include <limits>
 #include <string_view>
 #include <stdexcept>
@@ -346,6 +347,148 @@ void nativeStartConsumers() {
                        < 1e-6
                 && group.executions[index]->report().phase == ExecutionPhase::completed,
             "physical receipts complete each existing owner at its real destination");
+    }
+}
+
+class EndpointTrace final : public EndpointTrajectory {
+public:
+    EndpointTrace(const MovementState& initial,
+                  MovementState terminal,
+                  double duration,
+                  WorkContext& context)
+        : EndpointTrajectory(initial, terminal, duration, context),
+          box(*Aabb::fromCorners(initial.position, terminal.position)) {}
+    Aabb box;
+    unsigned calls{};
+    bool missing{}, throws{}, allocate{};
+
+private:
+    MovementBoundsResult enclose(double, double, WorkContext& context) override {
+        ++calls;
+        // Deliberately ignore a failed host debit: the base must still refuse READY.
+        (void)context.work.consume(1);
+        if (throws)
+            throw std::runtime_error("host bounds");
+        if (allocate)
+            throw std::bad_alloc{};
+        return {MovementStatus::ready, missing ? std::nullopt : std::optional{box}};
+    }
+};
+void endpointComposition() {
+    auto initial = state({0, 0, 0}, true), terminal = state({2, 0, 0}, true);
+    terminal.hostState = 42;
+    WorkBudget work(64);
+    WorkContext context{work, *std::pmr::new_delete_resource()};
+    EndpointTrace trace(initial, terminal, 1, context);
+    const auto start = trace.sample(0), end = trace.sample(1);
+    require(trace.duration() == 1 && start.sample.position == initial.position
+                && end.sample.position == terminal.position && end.sample.hostState == 42
+                && end.sample.contact->support == terminal.support && trace.calls == 0
+                && work.used() == 0,
+            "native exact endpoints retain state/contact with no invented interior sample");
+    require(trace.sample(.5).status == MovementStatus::unsupported
+                && trace.bounds(0, 1).status == MovementStatus::ready && work.used() == 2,
+            "host supplies actual enclosure under the same grant");
+}
+void endpointContracts() {
+    auto initial = state({0, 0, 0}, false), terminal = state({2, 0, 0}, false);
+    WorkBudget work(64);
+    WorkContext context{work, *std::pmr::new_delete_resource()};
+    EndpointTrace trace(initial, terminal, 1, context);
+    trace.box = *Aabb::fromCorners({10, 0, 0}, {11, 0, 0});
+    require(trace.bounds(0, .5).status == MovementStatus::callbackFailure
+                && trace.bounds(.5, 1).status == MovementStatus::callbackFailure,
+            "both endpoint enclosure obligations live in the kernel");
+    trace.missing = true;
+    require(trace.bounds(0, 1).status == MovementStatus::callbackFailure,
+            "ready without bounds refuses");
+    trace.missing = false;
+    trace.throws = true;
+    require(trace.bounds(0, 1).status == MovementStatus::callbackFailure,
+            "host exception stays a refusal");
+    trace.throws = false;
+    trace.allocate = true;
+    require(trace.bounds(0, 1).status == MovementStatus::allocationFailure,
+            "upstream allocation failure stays typed");
+    Triangle group;
+    group.begin();
+    const auto engagement = *group.executions[0]->engagement();
+    auto stopped = engagement.observation().state;
+    require(checkCoordinatedStop(engagement, stopped, 0, .5) == MovementStatus::ready,
+            "real settled engagement accepts a finite stop interval");
+    require(checkCoordinatedStop(engagement, stopped, 0, engagement.remaining())
+                == MovementStatus::unsupported,
+            "stop must precede nominal completion");
+    require(checkCoordinatedStop(engagement, stopped, std::ldexp(1., 53), .5)
+                == MovementStatus::numericRange,
+            "an unrepresentable absolute deadline refuses without changing the generic sweep");
+    require(checkCoordinatedStop(engagement, stopped, 0, 0) == MovementStatus::invalidInput,
+            "positive duration is required");
+    stopped.velocity = {1, 0, 0};
+    require(checkCoordinatedStop(engagement, stopped, 0, .5) == MovementStatus::invalidInput,
+            "a stop endpoint is at rest");
+}
+void endpointOwnership() {
+    auto initial = state({0, 0, 0}, false), terminal = state({2, 0, 0}, false);
+    WorkBudget work(64);
+    QuotaResource memory(0, *std::pmr::new_delete_resource());
+    WorkContext context{work, memory};
+    EndpointTrace trace(initial, terminal, 1, context);
+    terminal.position = {99, 0, 0};
+    require(
+        trace.sample(1).sample.position == Vec3{2, 0, 0}
+            && trace.bounds(0, 1).status == MovementStatus::ready && initial.position == Vec3{}
+            && memory.peak() == 0,
+        "terminal copied once, initial/context borrowed without retained allocation or effects");
+}
+void endpointResources() {
+    const auto initial = state({0, 0, 0}, false), terminal = state({1, 0, 0}, false);
+    for (std::uint64_t credits = 0; credits < 3; ++credits) {
+        WorkBudget work(credits);
+        QuotaResource memory(0, *std::pmr::new_delete_resource());
+        WorkContext context{work, memory};
+        EndpointTrace trace(initial, terminal, 1, context);
+        const auto result = trace.bounds(0, 1);
+        require(result.status == (credits == 2 ? MovementStatus::ready : MovementStatus::workLimit)
+                    && work.used() <= credits && memory.peak() == 0
+                    && trace.calls == (credits ? 1U : 0U),
+                "dispatch and host credits are exact, no allocation or implicit grant");
+    }
+}
+void endpointConsumers() {
+    Triangle group;
+    group.begin();
+    const std::array engagements{*group.executions[0]->engagement(),
+                                 *group.executions[1]->engagement(),
+                                 *group.executions[2]->engagement()};
+    std::array traces{EndpointTrace(engagements[0].observation().state,
+                                    engagements[0].observation().state,
+                                    .5,
+                                    group.context),
+                      EndpointTrace(engagements[1].observation().state,
+                                    engagements[1].observation().state,
+                                    .5,
+                                    group.context),
+                      EndpointTrace(engagements[2].observation().state,
+                                    engagements[2].observation().state,
+                                    .5,
+                                    group.context)};
+    std::array phases{CoordinatedContinuation{0, engagements[0], traces[0], 1e-6},
+                      CoordinatedContinuation{1, engagements[1], traces[1], 1e-6},
+                      CoordinatedContinuation{2, engagements[2], traces[2], 1e-6}};
+    const auto population = group.population();
+    const std::array priorSteps{
+        group.actors[0].physicsSteps, group.actors[1].physicsSteps, group.actors[2].physicsSteps};
+    require(verifyCoordinatedContinuations(population, phases, limits, group.context).status
+                == MovementStatus::ready,
+            "same continuous verifier consumes the real receipt-backed native endpoint traces");
+    for (std::size_t index = 0; index < phases.size(); ++index) {
+        const auto now = group.actors[index].snapshot();
+        const auto before = engagements[index].observation();
+        require(now.owner == before.owner && now.state == before.state
+                    && now.version == before.version && now.time == before.time
+                    && group.actors[index].physicsSteps == priorSteps[index],
+                "a stop proof changes no physical observation or authority");
     }
 }
 
@@ -1261,7 +1404,17 @@ void mixedResources() {
 int main(int argc, char** argv) {
     const std::string_view mode = argc == 2 ? argv[1] : "";
     try {
-        if (mode == "native-start-composition")
+        if (mode == "endpoint-composition")
+            endpointComposition();
+        else if (mode == "endpoint-contracts")
+            endpointContracts();
+        else if (mode == "endpoint-ownership")
+            endpointOwnership();
+        else if (mode == "endpoint-resources")
+            endpointResources();
+        else if (mode == "endpoint-consumers")
+            endpointConsumers();
+        else if (mode == "native-start-composition")
             nativeStartComposition();
         else if (mode == "native-start-contracts")
             nativeStartContracts();

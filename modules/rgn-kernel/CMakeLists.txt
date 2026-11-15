@@ -27,7 +27,7 @@ set(kernelSources src/world/geometry.cpp src/world/rigid_rotation.cpp src/world/
     src/world/ground/recast_builder.cpp src/planning/search/ground_space.cpp)
 list(APPEND kernelSources src/movement/cubic_motion.cpp src/movement/declaration.cpp src/movement/sampled_movement.cpp src/movement/sequence.cpp src/movement/engagement.cpp
     src/movement/catalogue.cpp src/movement/preparation.cpp src/movement/sampling.cpp
-    src/movement/algorithms/anchor_boundary.cpp)
+    src/movement/algorithms/anchor_boundary.cpp src/movement/algorithms/endpoint_trajectory.cpp)
 list(APPEND kernelSources src/planning/movement/space.cpp src/planning/movement/ground_source.cpp src/planning/movement/volume_source.cpp src/planning/movement/joined_source.cpp src/planning/movement/graph.cpp)
 list(APPEND kernelSources src/planning/movement/regional_window.cpp src/planning/movement/regional_route.cpp)
 list(APPEND kernelSources src/planning/movement/declared_source.cpp)
@@ -133,7 +133,7 @@ install(FILES include/rgn/support/work_budget.h include/rgn/support/source_revis
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/support")
 install(FILES include/rgn/support/shared_resource_allocator.h
     DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/rgn/support)
-install(FILES include/rgn/movement/movement.h include/rgn/movement/movement_builder.h include/rgn/movement/movement_sequence.h include/rgn/movement/sampled_movement.h
+install(FILES include/rgn/movement/movement.h include/rgn/movement/endpoint_trajectory.h include/rgn/movement/movement_builder.h include/rgn/movement/movement_sequence.h include/rgn/movement/sampled_movement.h
     include/rgn/movement/movement_catalogue.h include/rgn/movement/engagement.h
     include/rgn/movement/anchor_boundary.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/movement")
 install(FILES include/rgn/motion/steering.h include/rgn/motion/smoothing.h include/rgn/motion/flock.h
@@ -235,7 +235,8 @@ if(BUILD_TESTING)
     add_executable(rgn.coordination-group-contracts tests/coordination_group_tests.cpp)
     target_link_libraries(rgn.coordination-group-contracts PRIVATE RGN::Kernel)
     target_include_directories(rgn.coordination-group-contracts PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../rgn-studio/src")
-    foreach(category native-start-composition native-start-contracts native-start-ownership native-start-resources native-start-consumers
+    foreach(category endpoint-composition endpoint-contracts endpoint-ownership endpoint-resources endpoint-consumers
+                     native-start-composition native-start-contracts native-start-ownership native-start-resources native-start-consumers
                      rotation conflicts epochs receipts resources abandon deferred-stop all-stop stop-epochs stop-resources
                      early-brake brake-refusals brake-separation brake-epochs brake-resources
                      mixed-braking mixed-conflict mixed-coverage mixed-receipts mixed-resources

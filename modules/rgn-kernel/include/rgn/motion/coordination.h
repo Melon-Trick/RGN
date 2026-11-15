@@ -31,6 +31,12 @@ struct CoordinationLimits {
 struct CoordinationProofWork {
     std::uint64_t rootBounds{}, neighborhood{}, sweeps{};
 };
+// Preconditions for a receipt-backed stop description. No trace callback,
+// actuation or authority is created. The full continuous proof remains required.
+MovementStatus checkCoordinatedStop(const MovementEngagement&,
+                                    const MovementState& terminal,
+                                    double sampledAt,
+                                    double duration) noexcept;
 // Ordered by distinct snapshot index. All phases share the snapshot clock
 // and one positive phase duration. The host supplies the continuous physical
 // paths it will actually apply and verifies static geometry/capabilities.

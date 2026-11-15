@@ -809,6 +809,24 @@ MovementBodyCheck verifyCoordinatedPhases(const AvoidancePopulation& population,
     return verifyGroup(population, phases, limits, context, &measured);
 }
 
+MovementStatus checkCoordinatedStop(const MovementEngagement& engagement,
+                                    const MovementState& terminal,
+                                    double sampledAt,
+                                    double duration) noexcept {
+    // O(1) scalar checks/stack, no allocation, host query, work grant or effect.
+    // Exact representability is the group-stop clock contract, not a new
+    // restriction on the more general verifyCoordinatedContinuations operation.
+    if (!std::isfinite(duration) || duration <= 0 || !std::isfinite(sampledAt))
+        return MovementStatus::invalidInput;
+    const auto deadline = sampledAt + duration;
+    if (!std::isfinite(deadline) || deadline - sampledAt != duration)
+        return MovementStatus::numericRange;
+    if (duration >= engagement.remaining())
+        return MovementStatus::unsupported;
+    return terminal.position.finite() && terminal.velocity == Vec3{} ? MovementStatus::ready
+                                                                     : MovementStatus::invalidInput;
+}
+
 MovementBodyCheck verifyCoordinatedContinuations(const AvoidancePopulation& population,
                                                  std::span<const CoordinatedContinuation> phases,
                                                  const CoordinationLimits& limits,
