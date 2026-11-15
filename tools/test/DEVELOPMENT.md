@@ -7140,3 +7140,13 @@ Cibler A*/Dijkstra, les crédits et limites des listes, le port cubique déclar�
 les refus et exceptions avant publication, la mise à jour des révisions et
 la fermeture confinée. Rejouer le guide JNI existant et le contrat C régional
 sur Windows/Linux. Vérifier le garde JNI dans les deux sens et le format C++.
+
+<!-- Scope T172 P46 : raffinement depuis la requête régionale JNI -->
+Exercer le raffinement de deux fenêtres depuis les callbacks publics avec
+le même chemin natif. Vérifier les crédits de lookup, le refus avant le
+provider, la révision périmée, la fermeture de la requête après préparation
+et la destination conservée dans l'autorité d'exécution. Vérifier le
+dernier pas, les mesures de chargement et un grant du plan déjà débité.
+Rejouer les consommateurs du guide, la publication du plan de contexte
+et la route C25 sous Windows/Linux.
+Contrôler le garde JNI61/60 dans les deux sens, le format et le nommage C++.

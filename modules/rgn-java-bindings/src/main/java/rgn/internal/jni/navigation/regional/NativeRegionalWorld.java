@@ -24,6 +24,10 @@ import rgn.support.Status;
  * Plans retain these roots after this handle closes; search/execution grants stay per plan. */
 public final class NativeRegionalWorld extends NativeOwner {
     public record Build(Status status, long handleBytes, Optional<NativeRegionalWorld> world) {}
+    /** The route spends lookupWork. Preparation, when entered, reports its own grant. */
+    public record RouteBuild(Status lookupStatus, long lookupWork, boolean finalStep,
+                             long detailResidentBytes, long detailPeakBytes,
+                             Optional<NativePlan.Build> preparation) {}
     public record Limits(NativePlan.Limits plan, long maximumLoadBytes, long maximumProviderBytes,
                          long maximumCallbackBytes) {
         public Limits {
@@ -120,6 +124,27 @@ public final class NativeRegionalWorld extends NativeOwner {
             leave();
         }
     }
+    /** Prepare one resolved window using the live route's cached path and lookup grant. */
+    public RouteBuild openRoute(NativeProfile profile, NativeRegistries search,
+                                NativeRegionalRouteQuery query, long index,
+                                Revision window, Provider provider, Limits limits,
+                                long maximumLookupBytes) {
+        profile.checkOpen();
+        search.checkOpen();
+        Objects.requireNonNull(query);
+        Objects.requireNonNull(window);
+        Objects.requireNonNull(provider);
+        Objects.requireNonNull(limits);
+        if (index < 0 || maximumLookupBytes < 0)
+            throw new IllegalArgumentException("Negative regional lookup limit/index");
+        long handle = enter();
+        try {
+            return openQueryRouteValue(handle, profile, search, query, index, window, provider,
+                                       limits, maximumLookupBytes);
+        } finally {
+            leave();
+        }
+    }
     @Override
     protected void destroy(long handle) {
         destroyValue(handle);
@@ -137,5 +162,9 @@ public final class NativeRegionalWorld extends NativeOwner {
     openRouteValue(long handle, NativeProfile profile, NativeRegistries search,
                    NativeRegionalGuide guide, long index, long body, Revision window,
                    Provider provider, Limits limits, long maximumLookupBytes);
+    private static native RouteBuild
+    openQueryRouteValue(long handle, NativeProfile profile, NativeRegistries search,
+                        NativeRegionalRouteQuery query, long index, Revision window,
+                        Provider provider, Limits limits, long maximumLookupBytes);
     private static native void destroyValue(long handle);
 }

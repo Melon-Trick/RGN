@@ -22138,3 +22138,45 @@ sur les deux OS. Le garde JNI60/59 refuse les deux combinaisons incompatibles.
 [Oracle JNI, confinement et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [ISO C++, ressources PMR](https://eel.is/c++draft/mem.res) et
 [C++ Core Guidelines, RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii).
+
+<a id="jni-live-regional-refinement"></a>
+### Raffinement depuis une route régionale JNI
+
+Le monde régional emprunte la requête native pendant la sélection du pas et
+la préparation. Les contrôles fixes du plan et du provider sont admis avant
+le lookup. La résolution utilise la même opération que la consultation
+publique de la requête. Le cache fournit le chemin, et son premier usage
+paie sa matérialisation. L'appel rapporte le delta de crédits de la route
+séparément du résultat de préparation. Une route en cours, périmée ou en
+refus de lookup ne déclenche aucune acquisition de région.
+
+Le pas résolu entre dans la préparation régionale existante. Elle conserve le
+cap agrégé du monde, le quota et les crédits déjà consommés du plan.
+Le résultat conserve le dernier pas du guide et les mesures réelles de
+résidence et de pic du chargement. Le propriétaire natif reste sous RAII
+jusqu'à la construction du résultat Java complet. Le modèle du port
+survit au scratch de lookup. Le plan garde la destination abstraite et les
+ressources physiques utiles à l'exécution. La fermeture de la requête libère
+son chemin et ses callbacks. Les étapes suivantes et les reçus restent sur
+l'autorité existante. Le guide immuable continue à résoudre ses pas sous le
+grant du plan, conformément à son contrat.
+
+Pour P étapes, la première consultation peut matérialiser O(P) octets sous
+le cap de chemin. Le raccord ajoute ensuite O(1) état temporaire et
+O(1) informations de destination au plan. La consultation du port, le modèle,
+la préparation et les callbacks hôte ont leurs propres coûts. Une capture
+supplémentaire du guide aurait retenu une seconde liste de P étapes.
+Les façades publiques et les preuves de réparation restent à raccorder.
+
+Sous Windows et Linux, deux fenêtres préparées depuis les callbacks publics
+partagent le chemin et sont transférées sous la même autorité. Le contrat
+vérifie la différence de crédits entre la première et la seconde consultation,
+le refus avant acquisition, les crédits de préparation déjà dépensés,
+les mesures de chargement et le dernier pas. Après fermeture de la route
+et du monde JNI interne, le reçu d'arrêt conserve la destination d'origine.
+Passent aussi les parcours C25, le guide capturé, le plan de contexte et
+les refus de compatibilité JNI61/60 dans les deux sens.
+
+[Oracle JNI, références et exceptions](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++, alias et durée de vie du propriétaire partagé](https://eel.is/c++draft/util.smartptr.shared)
+et [C++ Core Guidelines, RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii).

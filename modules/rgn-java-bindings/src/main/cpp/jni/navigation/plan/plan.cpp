@@ -1,5 +1,5 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-#include "plan.h"
+#include "publication.h"
 #include "../execution/values.h"
 #include <bit>
 #include "../../movement/values.h"
@@ -44,18 +44,25 @@ report(JNIEnv& env, rgn::NavigationProblem issue, const PlanPeer* value, bool op
 }
 }
 jobject publishPlan(JNIEnv& env, rgn::NavigationProblem issue, std::unique_ptr<PlanPeer> value) {
+    return publishProjectedPlan(env, issue, std::move(value), {});
+}
+jobject publishProjectedPlan(JNIEnv& env,
+                             rgn::NavigationProblem issue,
+                             std::unique_ptr<PlanPeer> value,
+                             PlanProjection projection) {
     const auto cause = Call::current()->cause();
     const auto facts = report(env, issue, value.get(), true);
     const bool admitted = value && (value->value || value->direct) && !cause
                           && !value->work.exhausted() && !value->memory.exhausted()
                           && !value->memory.allocationFailed();
     const auto finish = [&](jobject owner) {
-        return construct(
-            env,
-            "rgn/internal/jni/navigation/plan/NativePlan$Build",
-            "(Lrgn/internal/jni/navigation/plan/NativePlan$Report;Ljava/util/Optional;)V",
-            facts,
-            optional(env, owner));
+        const auto build =
+            construct(env,
+                      "rgn/internal/jni/navigation/plan/NativePlan$Build",
+                      "(Lrgn/internal/jni/navigation/plan/NativePlan$Report;Ljava/util/Optional;)V",
+                      facts,
+                      optional(env, owner));
+        return projection.wrap ? projection.wrap(env, projection.context, build) : build;
     };
     const auto output =
         admitted

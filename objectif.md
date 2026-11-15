@@ -16,7 +16,7 @@ restent C++. Java compose les mêmes propriétaires. Les APIs internes JNI et le
 façades qualifiées ne constituent pas encore un SDK public entièrement migré.
 `SearchQuery.open` et `MixedPlanner.load` sont raccordés. IncrementalQuery,
 SearchChanges et plusieurs fabriques globales restent sur FFM dans main.
-Garde du lot **JNI60/C25**.
+Garde du lot **JNI61/C25**.
 Les classes et bibliothèques sont construites ensemble.
 
 Les dépendances qualifiées et leurs limitations sont archivées dans
@@ -53,12 +53,14 @@ consommateurs de population, le même plan, la même session et la même autorit
 
 La [requête régionale JNI](docs/build.md#jni-regional-route-query) réutilise
 le propriétaire C++ avec les callbacks publics, la sélection A*/Dijkstra,
-les pages bornées et les ports cubiques déclarés. Raccorder le raffinement
-physique de la route au chemin et à la topologie de ce propriétaire. La
-consultation débite le grant de la route. La préparation et l'exécution
-gardent leurs quotas existants. Raccorder ensuite les reprises et preuves
-d'exclusion sous le grant de réparation partagé. Le guide existant reste
-utilisable pour les recherches déjà achevées.
+les pages bornées et les ports cubiques déclarés. Le [raffinement JNI depuis
+la route](docs/build.md#jni-live-regional-refinement) prépare et transfère deux
+fenêtres en conservant les budgets de travail et la destination d'origine.
+Raccorder les providers publics `RegionalRefinement.Provider` et
+`RegionalGeometry.Provider` à la préparation et aux acquisitions JNI.
+Préserver les limites de transfert et de résidence, le dernier pas du guide
+et les diagnostics du plan. Raccorder les reprises et preuves d'exclusion
+sous le grant de réparation partagé.
 La fermeture de `RegionalWorld` public reste refusée tant qu'un plan garde
 son validateur. Le handle JNI interne peut fermer avec une racine encore
 retenue. Préserver la règle publique lors du raccord du monde et de la route.

@@ -15,6 +15,7 @@ import rgn.internal.jni.navigation.execution.NativeExecution;
 import rgn.internal.jni.navigation.plan.NativePlan;
 import rgn.internal.jni.navigation.profile.NativeProfile;
 import rgn.internal.jni.navigation.regional.NativeRegionalWorld;
+import rgn.internal.jni.navigation.regional.NativeRegionalRouteQuery;
 import rgn.internal.jni.navigation.regional.RegionalAnchor;
 import rgn.internal.jni.navigation.regional.RegionalPort;
 import rgn.internal.jni.navigation.regional.RegionalRequest;
@@ -26,6 +27,7 @@ import java.util.ArrayList;
 import rgn.internal.jni.navigation.regional.RegionalRouteAnchor;
 import rgn.internal.jni.navigation.regional.RegionalRouteLink;
 import rgn.navigation.search.SearchQuery;
+import rgn.navigation.search.SearchStrategy;
 import rgn.navigation.search.SearchSpace;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
@@ -42,6 +44,7 @@ import rgn.navigation.execution.MovementExecution.CommandKind;
 import rgn.navigation.execution.MovementExecution.Disposition;
 import rgn.navigation.execution.MovementExecution.Issue;
 import rgn.navigation.execution.MovementExecution.Phase;
+import rgn.navigation.regional.RegionalRoute;
 import rgn.navigation.search.SearchSpace.Availability;
 import rgn.navigation.search.SearchSpace.Context;
 import rgn.navigation.source.MovementSource;
@@ -537,22 +540,100 @@ public final class JniRegionalPlanContract {
                             "real guide successor staged");
                 }
                 f.retireInputs();
-                for (int step = 0; plan.regionalFrontier().isEmpty() && step < 32; ++step)
-                    settle(plan, driver,
-                           JniExecutionContract.command(plan.propose(driver.current, .25)));
-                require(plan.regionalFrontier().isPresent(), "actual guide frontier reached");
-                var continuation = driver.current.state().equals(expected)
-                                       ? plan.propose(driver.current, .25)
-                                       : plan.proposeRegionalContinuation(
-                                             driver.current, new Revision(permit.identity(), 2));
-                settle(plan, driver, JniExecutionContract.command(continuation));
-                JniExecutionContract.stop(plan, driver);
-                var stopped = plan.regionalStop().orElseThrow();
-                require(stopped.topologyIdentity() == TOPOLOGY.identity() &&
-                            stopped.destination() == GOAL &&
-                            stopped.observation().equals(driver.current) &&
-                            plan.regionalResidentBytes() == 0,
-                        "transferred window keeps original destination after applied stop");
+                observeStagedRoute(plan, driver, permit, expected, GOAL);
+            }
+        }
+    }
+    private static void observeStagedRoute(NativePlan plan, ExecutionDriver driver, Revision permit,
+                                           State expected, long goal) {
+        for (int step = 0; plan.regionalFrontier().isEmpty() && step < 32; ++step)
+            settle(plan, driver, JniExecutionContract.command(plan.propose(driver.current, .25)));
+        require(plan.regionalFrontier().isPresent(), "actual guide frontier reached");
+        var continuation = driver.current.state().equals(expected)
+                               ? plan.propose(driver.current, .25)
+                               : plan.proposeRegionalContinuation(
+                                     driver.current, new Revision(permit.identity(), 2));
+        settle(plan, driver, JniExecutionContract.command(continuation));
+        JniExecutionContract.stop(plan, driver);
+        var stopped = plan.regionalStop().orElseThrow();
+        require(stopped.topologyIdentity() == TOPOLOGY.identity() &&
+                    stopped.destination() == goal && stopped.observation().equals(driver.current) &&
+                    plan.regionalResidentBytes() == 0,
+                "transferred window keeps original destination after applied stop");
+    }
+    private static NativeRegionalWorld.RouteBuild refine(Fixture fixture, NativeRegionalRouteQuery route,
+                                                        int index, NativeRegionalWorld.Limits limits) {
+        return fixture.world.openRoute(fixture.profile, fixture.registries, route, index,
+                                       new Revision(1750 + index, 1), fixture, limits, LOOKUP_BYTES);
+    }
+    private static void liveRouteConsumers() {
+        long goal = 2;
+        var input = new RegionalRoute.Input(TOPOLOGY, 0, goal, BODY, SearchStrategy.A_STAR, true,
+                                             new RegionalRoute.Limits(WORK, 32, 64, BYTES, 2, 128,
+                                                                      BYTES));
+        try (var f = new Fixture();
+             var route = NativeRegionalRouteQuery
+                 .open(input, new RegionalRouteContract.Host(false, false, 0, goal))
+                 .query().orElseThrow()) {
+            var pending = refine(f, route, 0, LIMITS);
+            require(pending.lookupStatus() == Status.ABSENT && pending.lookupWork() == 0 &&
+                        pending.preparation().isEmpty() && f.loads == 0,
+                    "a planning route never invokes the physical provider");
+            var report = route.advance(32);
+            require(report.search().status() == SearchQuery.Phase.FOUND,
+                    "public callbacks produce a found route");
+            var refused = refine(f, route, 0, limits(WORK, BYTES, 0, BYTES));
+            require(refused.lookupStatus() == Status.MEMORY_LIMIT && refused.lookupWork() == 0 &&
+                        refused.preparation().isEmpty() && f.loads == 0 &&
+                        route.report().work() == report.work(),
+                    "provider control refusal precedes lookup and loading");
+            var nextRevision = new Revision(TOPOLOGY.identity(), TOPOLOGY.revision() + 1);
+            f.nested = () -> expect(IllegalStateException.class,
+                                    () -> route.publishRevision(nextRevision));
+            var first = refine(f, route, 0, LIMITS);
+            f.nested = null;
+            require(first.lookupStatus() == Status.READY && first.lookupWork() > 0 &&
+                        !first.finalStep() && first.detailResidentBytes() > 0 &&
+                        first.detailPeakBytes() >= first.detailResidentBytes() &&
+                        route.report().work() == report.work() + first.lookupWork() && f.loads == 2,
+                    "lookup debits the route and loads the selected two regions");
+            var firstPreparation = first.preparation().orElseThrow();
+            try (var plan = firstPreparation.plan().orElseThrow(
+                     () -> new AssertionError("live route " + firstPreparation.report()))) {
+                ready(plan);
+                admit(plan);
+                var previous = route.report().work();
+                var second = refine(f, route, 1, LIMITS);
+                require(second.lookupStatus() == Status.READY && second.finalStep() && f.loads == 4 &&
+                            first.lookupWork() - second.lookupWork() == report.search().pathSize() &&
+                            route.report().work() - previous == second.lookupWork(),
+                        "the second window reuses the cached path and only charges lookup");
+                var secondPreparation = second.preparation().orElseThrow();
+                var permit = new Revision(1790, 1);
+                State expected;
+                try (var next = secondPreparation.plan().orElseThrow(
+                         () -> new AssertionError("live successor " + secondPreparation.report()))) {
+                    ready(next);
+                    expected = next.sequence().orElseThrow().initial();
+                    require(plan.stageRegional(next, permit, BYTES) == MovementStatus.READY,
+                            "the existing authority stages the live successor");
+                }
+                var spentCaps = new NativeRegionalWorld.Limits(
+                    new NativePlan.Limits(1, BYTES, BYTES, 1), BYTES, BYTES, BYTES);
+                var noWork = refine(f, route, 0, spentCaps);
+                require(noWork.lookupStatus() == Status.READY && noWork.lookupWork() > 0 &&
+                            noWork.preparation().orElseThrow().report().status() == Status.WORK_LIMIT &&
+                            noWork.preparation().orElseThrow().report().work() == 1 && f.loads == 4,
+                        "lookup does not renew an already spent preparation grant");
+                require(route.publishRevision(nextRevision) == Status.READY,
+                        "release the route borrow after physical opening");
+                var stale = refine(f, route, 0, LIMITS);
+                require(stale.lookupStatus() == Status.STALE && stale.lookupWork() == 0 &&
+                            stale.preparation().isEmpty() && f.loads == 4,
+                        "a stale query opens no further regional windows");
+                route.close();
+                f.retireInputs();
+                observeStagedRoute(plan, driver(), permit, expected, goal);
             }
         }
     }
@@ -791,6 +872,7 @@ public final class JniRegionalPlanContract {
     }
     private static void consumers() {
         guideConsumers();
+        liveRouteConsumers();
         long referencePeak = -1;
         for (int count : List.of(4, 12))
             try (var fixture = new Fixture(); var plan = fixture.passage(0)) {

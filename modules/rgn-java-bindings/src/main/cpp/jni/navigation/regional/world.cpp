@@ -1,8 +1,10 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-#include "../plan/plan.h"
+#include "../plan/publication.h"
 #include "guide.h"
+#include "route_query.h"
 #include "../../support/owner_scope.h"
 #include <bit>
+#include <variant>
 #include "../context/source.h"
 #include "../profile/profile.h"
 #include "../detail/memory.h"
@@ -190,28 +192,75 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_residentBytesValue
     return invoke<jlong>(*env, [&] { return regional::peer(handle).value->memory.resident(); });
 }
 namespace {
-struct RouteInput {
+struct GuideStep {
     regional::GuidePeer& guide;
     std::size_t index, maximumLookupBytes;
     rgn::MovementBody body;
     rgn::SourceRevision window;
 };
-jobject openRegional(JNIEnv* env,
-                     jlong handle,
-                     jobject profileInput,
-                     jobject search,
-                     jobject request,
-                     jobject callback,
-                     jobject limits,
-                     const RouteInput* route = nullptr) {
+struct RouteOrigin {
+    rgn::RegionalRouteTopology& topology;
+    rgn::SourceRevision revision;
+    rgn::SearchState goal;
+};
+struct ResolvedStep {
+    const rgn::RegionalMovementRequest& request;
+    RouteOrigin origin;
+};
+using Opening = std::variant<jobject, GuideStep, ResolvedStep>;
+struct RegionalCaps {
+    std::uint64_t work, consumedWork;
+    std::size_t planBytes, handleBytes, providerBytes, loadBytes, callbackBytes;
+
+    bool admitsControls() const noexcept {
+        return handleBytes >= navigation::PlanPeer::controlBytes()
+               && providerBytes >= sizeof(regional::Provider);
+    }
+};
+RegionalCaps readCaps(JNIEnv& env, jobject limits) {
+    Record bounded(env, limits);
+    Record plan(env,
+                bounded.object("plan", "Lrgn/internal/jni/navigation/plan/NativePlan$Limits;"));
+    return {navigation::size(plan.wide("work")),
+            navigation::size(plan.wide("consumedWork")),
+            navigation::size(plan.wide("maximumBytes")),
+            navigation::size(plan.wide("maximumHandleBytes")),
+            navigation::size(bounded.wide("maximumProviderBytes")),
+            navigation::size(bounded.wide("maximumLoadBytes")),
+            navigation::size(bounded.wide("maximumCallbackBytes"))};
+}
+struct PreparedWindow {
+    rgn::NavigationProblem problem;
+    std::unique_ptr<navigation::PlanPeer> plan{};
+    rgn::RegionalMovementStatistics statistics{};
+};
+struct RouteResult {
+    jobject status;
+    std::uint64_t work;
+    bool finalStep{};
+    rgn::RegionalMovementStatistics statistics{};
+};
+jobject routeResult(JNIEnv& env, const RouteResult& result, jobject plan = nullptr) {
+    return construct(env,
+                     "rgn/internal/jni/navigation/regional/NativeRegionalWorld$RouteBuild",
+                     "(Lrgn/support/Status;JZJJLjava/util/Optional;)V",
+                     result.status,
+                     static_cast<jlong>(result.work),
+                     static_cast<jboolean>(result.finalStep),
+                     static_cast<jlong>(result.statistics.residentBytes),
+                     static_cast<jlong>(result.statistics.peakBytes),
+                     optional(env, plan));
+}
+PreparedWindow prepareWindow(JNIEnv* env,
+                             jlong handle,
+                             jobject profileInput,
+                             jobject search,
+                             Opening opening,
+                             jobject callback,
+                             RegionalCaps caps) {
     navigation::reserveLocals(*env);
-    Record bounded(*env, limits);
-    Record planLimits(
-        *env, bounded.object("plan", "Lrgn/internal/jni/navigation/plan/NativePlan$Limits;"));
-    if (navigation::size(planLimits.wide("maximumHandleBytes"))
-            < navigation::PlanPeer::controlBytes()
-        || navigation::size(bounded.wide("maximumProviderBytes")) < sizeof(regional::Provider))
-        return navigation::publishPlan(*env, {rgn::NavigationIssue::memoryLimit});
+    if (!caps.admitsControls())
+        return {{rgn::NavigationIssue::memoryLimit}};
     const auto selected =
         readPeer<profile::ProfilePeer>(
             *env, profileInput, "rgn/internal/jni/navigation/profile/NativeProfile")
@@ -222,14 +271,14 @@ jobject openRegional(JNIEnv* env,
     const auto root = regional::peer(handle).value;
     auto world = std::shared_ptr<movement::World>(root, &root->world);
     auto owner =
-        std::make_unique<navigation::PlanPeer>(world,
-                                               navigation::size(planLimits.wide("work")),
-                                               navigation::size(planLimits.wide("maximumBytes")),
-                                               root->memory);
+        std::make_unique<navigation::PlanPeer>(world, caps.work, caps.planBytes, root->memory);
+    if (!owner->work.consume(caps.consumedWork))
+        return {{rgn::NavigationIssue::workLimit}, std::move(owner)};
     owner->begin();
     root->memory.begin();
     rgn::RegionalMovementRequest input{};
-    if (route) {
+    std::optional<RouteOrigin> origin;
+    if (const auto* route = std::get_if<GuideStep>(&opening)) {
         // Native immutable guide storage is shared by all selected refinements.
         // O(1) borrowed path/metadata here; only the selected step is resolved.
         // Host callbacks/kernel checks and loading have their own measured costs.
@@ -251,39 +300,41 @@ jobject openRegional(JNIEnv* env,
         if (root->memory.failure() != rgn::NavigationIssue::none)
             issue = {root->memory.failure()};
         if (issue.issue != rgn::NavigationIssue::none)
-            return navigation::publishPlan(*env, issue, std::move(owner));
+            return {issue, std::move(owner)};
         input = std::move(*step.request);
-        owner->regionalDestination = navigation::RegionalDestination{
-            route->guide.report.revision.identity, route->guide.path.back().state};
+        origin.emplace(
+            route->guide.topology, route->guide.report.revision, route->guide.path.back().state);
+    } else if (const auto* selected = std::get_if<ResolvedStep>(&opening)) {
+        input = selected->request;
+        origin.emplace(selected->origin);
     } else {
-        input = generated::readValue<rgn::RegionalMovementRequest>(*env, request);
+        input =
+            generated::readValue<rgn::RegionalMovementRequest>(*env, std::get<jobject>(opening));
     }
+    if (origin)
+        owner->regionalDestination =
+            navigation::RegionalDestination{origin->revision.identity, origin->goal};
     rgn::NavigationBuilder builder;
     builder.body(input.body, movement::shareWorld(world))
         .configuration(selected.configuration)
         .search(registry);
-    regional::Provider provider(
-        *env, callback, navigation::size(bounded.wide("maximumCallbackBytes")));
+    regional::Provider provider(*env, callback, caps.callbackBytes);
     // One/two region leases and two sequence allocator pins: O(1) bridge
     // controls, no copied graph/plan chain. Per-plan and shared aggregate PMR
     // limits both apply; VM/host/control-block allocation costs are separate.
     rgn::RegionalMovementStatistics statistics;
-    auto built = builder.buildRegional(provider,
-                                       input,
-                                       navigation::size(bounded.wide("maximumLoadBytes")),
-                                       owner->work,
-                                       owner->memory,
-                                       statistics);
+    auto built = builder.buildRegional(
+        provider, input, caps.loadBytes, owner->work, owner->memory, statistics);
     if (root->memory.failure() != rgn::NavigationIssue::none) {
         built.plan.reset();
         built.problem = {root->memory.failure()};
     }
-    if (route && route->guide.topology.revision() != route->guide.report.revision) {
+    if (origin && origin->topology.revision() != origin->revision) {
         built.plan.reset();
         built.problem = {rgn::NavigationIssue::stale};
     }
     owner->value = std::move(built.plan);
-    return navigation::publishPlan(*env, built.problem, std::move(owner));
+    return {built.problem, std::move(owner), statistics};
 }
 }
 JNIEXPORT jobject JNICALL
@@ -296,7 +347,9 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_openValue(JNIEnv* 
                                                                         jobject callback,
                                                                         jobject limits) {
     return invoke<jobject>(*env, [&] {
-        return openRegional(env, handle, profile, search, request, callback, limits);
+        auto window =
+            prepareWindow(env, handle, profile, search, request, callback, readCaps(*env, limits));
+        return navigation::publishPlan(*env, window.problem, std::move(window.plan));
     });
 }
 JNIEXPORT jobject JNICALL
@@ -317,12 +370,63 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_openRouteValue(
         auto& retained = readPeer<regional::GuidePeer>(
             *env, guide, "rgn/internal/jni/navigation/regional/NativeRegionalGuide");
         OwnerScope borrowed(*env, guide);
-        const RouteInput route{retained,
-                               navigation::size(index),
-                               navigation::size(maximumLookupBytes),
-                               {std::bit_cast<std::uint64_t>(body)},
-                               movement::readRevision(*env, window)};
-        return openRegional(env, handle, profile, search, nullptr, callback, limits, &route);
+        const GuideStep route{retained,
+                              navigation::size(index),
+                              navigation::size(maximumLookupBytes),
+                              {std::bit_cast<std::uint64_t>(body)},
+                              movement::readRevision(*env, window)};
+        auto prepared =
+            prepareWindow(env, handle, profile, search, route, callback, readCaps(*env, limits));
+        return navigation::publishPlan(*env, prepared.problem, std::move(prepared.plan));
+    });
+}
+JNIEXPORT jobject JNICALL
+Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_openQueryRouteValue(
+    JNIEnv* env,
+    jclass,
+    jlong handle,
+    jobject profile,
+    jobject search,
+    jobject query,
+    jlong index,
+    jobject window,
+    jobject callback,
+    jobject limits,
+    jlong maximumLookupBytes) {
+    return invoke<jobject>(*env, [&] {
+        navigation::reserveLocals(*env);
+        auto& route = readPeer<regional::RouteQuery>(
+            *env, query, "rgn/internal/jni/navigation/regional/NativeRegionalRouteQuery");
+        OwnerScope borrowed(*env, query);
+        const auto caps = readCaps(*env, limits);
+        if (!caps.admitsControls())
+            return routeResult(*env, {status(*env, "MEMORY_LIMIT"), 0});
+        const auto selected = navigation::size(index);
+        const auto before = route.work.used();
+        const auto lookup = regional::resolveStep(route,
+                                                  selected,
+                                                  movement::readRevision(*env, window),
+                                                  navigation::size(maximumLookupBytes));
+        const auto spent = route.work.used() - before;
+        const auto result = regional::lookupStatus(*env, lookup);
+        if (!lookup.step.request)
+            return routeResult(*env, {result, spent});
+        // The query is borrowed only during this call. One resolved step and
+        // the original destination are enough; no guide or path is copied.
+        const auto path = route.search.path();
+        const ResolvedStep opening{
+            *lookup.step.request,
+            {route.topology, route.search.topologyRevision(), path.back().state}};
+        auto prepared = prepareWindow(env, handle, profile, search, opening, callback, caps);
+        const RouteResult output{
+            result, spent, path.size() <= 1 || selected == path.size() - 2, prepared.statistics};
+        return navigation::publishProjectedPlan(
+            *env,
+            prepared.problem,
+            std::move(prepared.plan),
+            {&output, [](JNIEnv& env, const void* state, jobject build) {
+                 return routeResult(env, *static_cast<const RouteResult*>(state), build);
+             }});
     });
 }
 JNIEXPORT void JNICALL Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_destroyValue(
