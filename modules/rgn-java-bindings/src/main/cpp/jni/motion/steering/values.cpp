@@ -175,6 +175,12 @@ jobject issueValue(JNIEnv& env, Kind value) {
                      statuses.at(static_cast<std::size_t>(value)).issue,
                      "Lrgn/motion/steering/Steering$Issue;");
 }
+jobject fixedIssueValue(JNIEnv& env, Kind value) {
+    // Fixed preference queries carry resource and range failures in Status.
+    const bool noIssue =
+        value == Kind::memoryLimit || value == Kind::workLimit || value == Kind::numericRange;
+    return issueValue(env, noIssue ? Kind::ready : value);
+}
 Kind readDetail(JNIEnv& env, jobject value) {
     for (std::size_t i = 0; i < statuses.size(); ++i)
         if (enumMatches(env,
@@ -208,6 +214,16 @@ rgn::SteeringEpoch readEpoch(JNIEnv& env, jobject value) {
     Record input(env, value);
     return {movement::readRevision(env, input.object("frame", "Lrgn/support/Revision;")),
             input.number("time")};
+}
+rgn::SteeringFrameObservation readFrame(JNIEnv& env, jobject value) {
+    Record frame(env, value);
+    return {vector(env, frame, "origin"),
+            vector(env, frame, "forward"),
+            vector(env, frame, "upHint"),
+            vector(env, frame, "linearVelocity"),
+            vector(env, frame, "angularVelocity"),
+            readEpoch(env, frame.object("epoch", "Lrgn/motion/steering/Steering$Epoch;")),
+            movement::readRevision(env, frame.object("observation", "Lrgn/support/Revision;"))};
 }
 jobject epochValue(JNIEnv& env, const rgn::SteeringEpoch& value) {
     return construct(env,
@@ -425,15 +441,7 @@ void Reader::composition(jobject source, CompositionData& data) {
                 vector(env_, e, "firstAxis"), e.number("firstRadius"), e.number("secondRadius")};
         }
         if (const auto value = o.object("frame", "Lrgn/motion/steering/Steering$Frame;")) {
-            Record f(env_, value);
-            data.frame = rgn::SteeringFrameObservation{
-                vector(env_, f, "origin"),
-                vector(env_, f, "forward"),
-                vector(env_, f, "upHint"),
-                vector(env_, f, "linearVelocity"),
-                vector(env_, f, "angularVelocity"),
-                readEpoch(env_, f.object("epoch", "Lrgn/motion/steering/Steering$Epoch;")),
-                movement::readRevision(env_, f.object("observation", "Lrgn/support/Revision;"))};
+            data.frame = readFrame(env_, value);
             out.orbitFrame = &*data.frame;
         }
     }

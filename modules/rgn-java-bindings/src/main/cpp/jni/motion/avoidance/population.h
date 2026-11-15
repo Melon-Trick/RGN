@@ -24,6 +24,11 @@ struct PopulationPeer {
     std::shared_ptr<SourceState> state;
     rgn::AvoidancePopulation value;
 };
+inline const rgn::AvoidancePopulation& borrowPopulation(JNIEnv& env, jobject owner) {
+    return readPeer<PopulationPeer>(
+               env, owner, "rgn/internal/jni/motion/avoidance/NativePopulation")
+        .value;
+}
 inline std::shared_ptr<const rgn::NeighborSource>
 shareSource(const std::shared_ptr<SourceState>& state) {
     // O(1) alias, no index copy or ownership cycle. All aliases/weak aliases

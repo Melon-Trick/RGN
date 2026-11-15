@@ -78,6 +78,10 @@ public final class SteeringContract {
             case "population-queue" -> SteeringPhaseContract.queueBindings(steering);
             case "population-yield" -> SteeringPhaseContract.yieldBindings(steering);
             case "population-ownership" -> SteeringPhaseContract.populationOwnership();
+            case "population-overtake" -> SteeringPhaseContract.overtakeBindings();
+            case "population-merge" -> SteeringPhaseContract.mergeBindings();
+            case "population-traffic-admission" ->
+                SteeringPhaseContract.trafficAdmissions(steering);
             default -> throw new AssertionError("Unknown steering scope");
             }
             System.out.println("PASS steering " + args[1]);

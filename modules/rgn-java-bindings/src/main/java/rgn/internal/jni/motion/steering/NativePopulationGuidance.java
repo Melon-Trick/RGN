@@ -4,6 +4,7 @@ package rgn.internal.jni.motion.steering;
 import rgn.internal.jni.motion.avoidance.NativePopulation;
 import rgn.motion.steering.SteeringTargets.FixedLimits;
 import rgn.motion.steering.modes.QueueSteering;
+import rgn.motion.steering.modes.TrafficSteering;
 import rgn.motion.steering.modes.YieldSteering;
 
 /** Synchronous preference queries on a borrowed native population. */
@@ -19,4 +20,14 @@ public final class NativePopulationGuidance {
                                                      YieldSteering.Directive directive,
                                                      YieldSteering.Request request,
                                                      FixedLimits limits);
+
+    public static native TrafficSteering.Outcome overtake(NativePopulation population,
+                                                          TrafficSteering.Request request,
+                                                          TrafficSteering.Overtake maneuver,
+                                                          FixedLimits limits);
+
+    public static native TrafficSteering.Outcome merge(NativePopulation population,
+                                                       TrafficSteering.Request request,
+                                                       TrafficSteering.Merge maneuver,
+                                                       FixedLimits limits);
 }

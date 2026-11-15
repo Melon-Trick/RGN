@@ -9,6 +9,8 @@ import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnOvertakeInput;
 import rgn.internal.ffm.RgnTrafficInput;
 import rgn.internal.ffm.RgnTrafficReport;
+import rgn.internal.jni.motion.avoidance.NativePopulation;
+import rgn.internal.jni.motion.steering.NativePopulationGuidance;
 import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.MovementWire;
 import rgn.internal.transport.NativeStatus;
@@ -70,6 +72,8 @@ public final class TrafficSteering {
 
     public static Outcome overtake(
         AvoidanceSnapshot snapshot, Request request, Overtake maneuver, FixedLimits limits) {
+        if (snapshot instanceof NativePopulation population)
+            return NativePopulationGuidance.overtake(population, request, maneuver, limits);
         return evaluate(snapshot, request, limits, (wire, handle, input, output) -> {
             var settings = RgnOvertakeInput.allocate(wire);
             RgnOvertakeInput.slower(settings, maneuver.slower());
@@ -85,6 +89,8 @@ public final class TrafficSteering {
 
     public static Outcome merge(
         AvoidanceSnapshot snapshot, Request request, Merge maneuver, FixedLimits limits) {
+        if (snapshot instanceof NativePopulation population)
+            return NativePopulationGuidance.merge(population, request, maneuver, limits);
         return evaluate(snapshot, request, limits, (wire, handle, input, output) -> {
             var settings = RgnMergeInput.allocate(wire);
             RgnMergeInput.front(settings, maneuver.front());

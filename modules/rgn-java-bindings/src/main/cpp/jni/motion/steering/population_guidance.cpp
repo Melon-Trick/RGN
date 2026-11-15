@@ -25,12 +25,6 @@ constexpr auto yieldResultBytes =
     + sizeof(rgn::SteeringEpoch) + sizeof(bool) + std::max(sizeof(rgn::Vec3), sizeof(double))
     + std::max(rgn::steeringAlgorithms::arrive.size(), rgn::steeringAlgorithms::stop.size());
 
-const rgn::AvoidancePopulation& population(JNIEnv& env, jobject value) {
-    return readPeer<avoidance::PopulationPeer>(
-               env, value, "rgn/internal/jni/motion/avoidance/NativePopulation")
-        .value;
-}
-
 rgn::SourceRevision revision(JNIEnv& env, Record& record, const char* field) {
     return movement::readRevision(env, record.object(field, "Lrgn/support/Revision;"));
 }
@@ -49,14 +43,12 @@ jobject queueOutcome(JNIEnv& env,
                      jobject value,
                      std::uint64_t work,
                      std::size_t bytes) {
-    const bool noIssue =
-        detail == Kind::memoryLimit || detail == Kind::workLimit || detail == Kind::numericRange;
     return construct(
         env,
         "rgn/motion/steering/modes/QueueSteering$Outcome",
         "(Lrgn/support/Status;Lrgn/motion/steering/Steering$Issue;Ljava/util/Optional;JJ)V",
         status(env, statusName),
-        issueValue(env, noIssue ? Kind::ready : detail),
+        fixedIssueValue(env, detail),
         optional(env, value),
         static_cast<jlong>(work),
         static_cast<jlong>(bytes));
@@ -122,7 +114,7 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_motion_steering_NativePopulation
     JNIEnv* env, jclass, jobject owner, jobject link, jobject request, jobject limits) {
     return invoke<jobject>(*env, [&] {
         navigation::reserveLocals(*env);
-        const auto& source = *population(*env, owner).source();
+        const auto& source = *avoidance::borrowPopulation(*env, owner).source();
         Record bounded(*env, limits);
         // Fixed decoded request and result, O(1) conversion time and scratch
         // independent of the order size. The kernel owns its traversal and work.
@@ -182,7 +174,7 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_motion_steering_NativePopulation
     JNIEnv* env, jclass, jobject owner, jobject directive, jobject request, jobject limits) {
     return invoke<jobject>(*env, [&] {
         navigation::reserveLocals(*env);
-        const auto& snapshot = population(*env, owner);
+        const auto& snapshot = avoidance::borrowPopulation(*env, owner);
         Record bounded(*env, limits);
         // O(1) logical transfer and conversion scratch. The bounded built-in
         // key is charged with the fixed result. The spatial query stays in C++.

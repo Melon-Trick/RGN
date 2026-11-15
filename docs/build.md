@@ -21289,3 +21289,39 @@ deux sens du garde 44/43 passent.
 [Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [ISO C++ basic.life](https://eel.is/c++draft/basic.life),
 [SWIG Java](https://www.swig.org/Doc4.3/Java.html).
+
+<a id="jni-traffic-population"></a>
+### Dépassement et insertion sur population JNI
+
+`TrafficSteering.overtake` et `merge` empruntent la population JNI sous le
+même contrôle de thread et de fermeture que la file et la priorité. Le lecteur
+du repère est commun aux manœuvres et à la composition de steering. Chaque
+appel délègue à `evaluateOvertake` ou `evaluateMerge` et rend l'étape, le
+vecteur, l'époque et l'éventuelle correction latérale du noyau. Le guidage
+reste une préférence à transmettre à la préparation physique.
+
+Le budget de projection compte la requête native et le résultat observable.
+Pour N acteurs, l'adaptation effectue O(1) lectures et utilise O(1) espace
+transitoire, sans copie ni passage sur la population. Les objets JVM et le
+travail du noyau sont des coûts distincts. Les plafonds mesurés sont de
+625 octets pour le dépassement et 621 pour l'insertion en JNI, contre 640 et
+632 en C25. Les tests acceptent leur valeur exacte et refusent à un octet de
+moins avant lecture de la requête.
+
+Les deux branches publiques utilisent leurs propriétaires natifs respectifs
+pendant la migration. Convertir les handles aurait créé un contrat d'emprunt
+supplémentaire. Préparer une nouvelle population à chaque appel aurait
+augmenté le coût de frontière de O(1) à au moins O(N). La preuve indépendante
+de séparation reste C25. Les fixtures fournissent à ce vérificateur les
+mêmes observations que celles utilisées par le guidage, et vérifient ses
+refus sur un acteur bloquant et une couverture trop étroite.
+
+Les trois catégories trafic et quatre régressions directes passent sur
+Windows et Linux avec JDK25/`-Xcheck:jni`. Les tests de trafic rejouent les
+deux fabriques et les deux façades de préparation sur les deux OS. Le lot est
+publié en JNI44/C25. La construction locale avec le repère utilise JNI45/C25
+et les deux sens du garde 45/44 passent.
+
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++ basic.life](https://eel.is/c++draft/basic.life),
+[SWIG Java](https://www.swig.org/Doc4.3/Java.html).

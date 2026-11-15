@@ -219,9 +219,9 @@ final class SteeringPhaseContract {
         populationOwnership();
         sideBinding(steering);
         sectionBinding(steering);
-        trafficBinding();
-        trafficAdmission(steering, false);
-        trafficAdmission(steering, true);
+        overtakeBindings();
+        mergeBindings();
+        trafficAdmissions(steering);
         fieldBinding();
         fieldPhysical(steering, true);
         fieldPhysical(steering, false);
@@ -931,7 +931,12 @@ final class SteeringPhaseContract {
             new SideSteering.GuideEpoch(EPOCH, revision), population);
     }
 
-    private static void trafficBinding() {
+    static void overtakeBindings() {
+        overtakeBinding("C25", AvoidanceSnapshot::build);
+        overtakeBinding("JNI", NativePopulation::build);
+    }
+
+    private static void overtakeBinding(String backend, SnapshotFactory factory) {
         var limits = new SteeringTargets.FixedLimits(4096, 4);
         var maneuver =
             new TrafficSteering.Overtake(1, SideSteering.Side.LEFT, 1.25, .25, .25, .75, .125);
@@ -945,8 +950,8 @@ final class SteeringPhaseContract {
             var self = flockActor(1, positions.get(index), ZERO, true);
             var peer =
                 flockActor(2, new Vec3(1, 0, 0), new Vec3(index == 4 ? 1.125 : .25, 0, 0), true);
-            try (var snapshot = steeringSnapshot(
-                     steeringSnapshotDescription(population), List.of(self, peer), 2)) {
+            try (var snapshot = steeringSnapshot(factory, steeringSnapshotDescription(population),
+                                                 List.of(self, peer), 2)) {
                 var request = trafficRequest(population, self.observation());
                 var result = TrafficSteering.overtake(snapshot, request, maneuver, limits);
                 if (index == 4) {
@@ -962,14 +967,34 @@ final class SteeringPhaseContract {
                         && preference.drive().epoch().equals(EPOCH)
                         && result.work() == (index == 3 ? 2 : 4),
                     "native shift, pass and whole-body return stages survive the binding");
-                overtakeWire = result.wireBytes();
+                if (overtakeWire == 0)
+                    overtakeWire = result.wireBytes();
+                var exact = TrafficSteering.overtake(
+                    snapshot, request, maneuver,
+                    new SteeringTargets.FixedLimits(overtakeWire, result.work()));
+                var shortWire = TrafficSteering.overtake(
+                    snapshot, request, maneuver,
+                    new SteeringTargets.FixedLimits(overtakeWire - 1, result.work()));
+                require(result.equals(exact) && shortWire.status() == Status.MEMORY_LIMIT &&
+                            shortWire.work() == 0 && shortWire.preference().isEmpty(),
+                        "overtake accepts exactly its projection budget");
                 var work = TrafficSteering.overtake(
                     snapshot, request, maneuver, new SteeringTargets.FixedLimits(4096, 1));
-                require(work.status() == Status.WORK_LIMIT && work.work() == 1
-                        && work.preference().isEmpty(),
-                    "overtake never grows the work grant");
+                require(work.status() == Status.WORK_LIMIT && work.issue() == Steering.Issue.NONE &&
+                            work.work() == 1 && work.preference().isEmpty(),
+                        "overtake never grows the work grant");
             }
         }
+        System.out.printf("Overtake Java %s: wireBytes=%d%n", backend, overtakeWire);
+    }
+
+    static void mergeBindings() {
+        mergeBinding("C25", AvoidanceSnapshot::build);
+        mergeBinding("JNI", NativePopulation::build);
+    }
+
+    private static void mergeBinding(String backend, SnapshotFactory factory) {
+        var limits = new SteeringTargets.FixedLimits(4096, 4);
         var opening = new TrafficSteering.Merge(1, 2, 1, 1.5, .125, 1);
         long mergeWire = 0;
         for (int index = 0; index < 4; ++index) {
@@ -980,14 +1005,16 @@ final class SteeringPhaseContract {
                 new Vec3(index >= 2 ? .125 : .5, 0, 0), true);
             var rear = flockActor(3, new Vec3(index >= 2 ? -1.375 : -2, 0, 0),
                 new Vec3(index >= 2 ? 1.75 : 1, 0, 0), index != 3);
-            try (var snapshot = steeringSnapshot(
-                     steeringSnapshotDescription(population), List.of(self, front, rear), 2)) {
+            try (var snapshot = steeringSnapshot(factory, steeringSnapshotDescription(population),
+                                                 List.of(self, front, rear), 2)) {
                 var request = trafficRequest(population, self.observation());
                 var result = TrafficSteering.merge(snapshot, request, opening, limits);
                 mergeWire = result.wireBytes();
                 if (index == 3) {
-                    require(result.status() == Status.MISSING_DATA && result.preference().isEmpty(),
-                        "the rear velocity is required even if the front is known");
+                    require(result.status() == Status.MISSING_DATA &&
+                                result.preference().isEmpty() &&
+                                result.issue() == Steering.Issue.MISSING_TARGET_MOTION,
+                            "the rear velocity is required even if the front is known");
                     continue;
                 }
                 if (index == 2) {
@@ -1007,6 +1034,9 @@ final class SteeringPhaseContract {
                     snapshot, request, opening, new SteeringTargets.FixedLimits(4096, 2));
                 var wire = TrafficSteering.merge(snapshot, request, opening,
                     new SteeringTargets.FixedLimits(result.wireBytes() - 1, 4));
+                var exact = TrafficSteering.merge(
+                    snapshot, request, opening,
+                    new SteeringTargets.FixedLimits(result.wireBytes(), result.work()));
                 var invalid = TrafficSteering.merge(
                     snapshot, request, new TrafficSteering.Merge(1, 99, 1, 1.5, .125, 1), limits);
                 var stale = new TrafficSteering.Request(request.observed(), request.selfIndex(),
@@ -1016,22 +1046,30 @@ final class SteeringPhaseContract {
                     request.observed().state(), Optional.empty());
                 var oldBody = new TrafficSteering.Request(
                     moved, 0, request.guide(), request.expected(), population);
-                require(work.status() == Status.WORK_LIMIT && work.work() == 2
-                        && work.preference().isEmpty() && wire.status() == Status.MEMORY_LIMIT
-                        && wire.work() == 0 && wire.preference().isEmpty()
-                        && invalid.status() == Status.INVALID && invalid.preference().isEmpty()
-                        && TrafficSteering.merge(snapshot, stale, opening, limits).status()
-                            == Status.STALE
-                        && TrafficSteering.merge(snapshot, oldBody, opening, limits).status()
-                            == Status.STALE,
-                    "merge checks both indices, exact observations, population revision and both budgets");
+                require(result.equals(exact) && work.status() == Status.WORK_LIMIT &&
+                            work.work() == 2 && work.preference().isEmpty() &&
+                            wire.status() == Status.MEMORY_LIMIT && wire.work() == 0 &&
+                            wire.preference().isEmpty() && invalid.status() == Status.INVALID &&
+                            invalid.preference().isEmpty() &&
+                            TrafficSteering.merge(snapshot, stale, opening, limits).status() ==
+                                Status.STALE &&
+                            TrafficSteering.merge(snapshot, oldBody, opening, limits).status() ==
+                                Status.STALE,
+                        "merge checks indices, observations, epoch and budgets");
             }
         }
-        System.out.printf(
-            "Traffic Java: overtakeWireBytes=%d mergeWireBytes=%d%n", overtakeWire, mergeWire);
+        System.out.printf("Merge Java %s: wireBytes=%d%n", backend, mergeWire);
     }
 
-    private static void trafficAdmission(Steering steering, boolean blocked) {
+    static void trafficAdmissions(Steering steering) {
+        trafficAdmission(steering, AvoidanceSnapshot::build, false);
+        trafficAdmission(steering, AvoidanceSnapshot::build, true);
+        trafficAdmission(steering, NativePopulation::build, false);
+        trafficAdmission(steering, NativePopulation::build, true);
+    }
+
+    private static void trafficAdmission(Steering steering, SnapshotFactory factory,
+                                         boolean blocked) {
         var fixture = new Fixture(false);
         var observed = fixture.initial();
         var population = new Revision(55, blocked ? 2 : 1);
@@ -1039,7 +1077,8 @@ final class SteeringPhaseContract {
         var actors = List.of(formationActor(observed),
             flockActor(2, new Vec3(8, 0, 0), VELOCITY, true),
             flockActor(3, new Vec3(-8, 0, 0), VELOCITY, true), flockActor(4, outsider, ZERO, true));
-        try (var snapshot = steeringSnapshot(steeringSnapshotDescription(population), actors, 2)) {
+        var metadata = steeringSnapshotDescription(population);
+        try (var snapshot = steeringSnapshot(factory, metadata, actors, 2)) {
             var suggestion = TrafficSteering.merge(snapshot, trafficRequest(population, observed),
                 new TrafficSteering.Merge(1, 2, 1, 2, .125, 2),
                 new SteeringTargets.FixedLimits(4096, 3));
@@ -1048,7 +1087,7 @@ final class SteeringPhaseContract {
             require(preference.stage() == TrafficSteering.Stage.MATCH_FLOW
                     && ((Velocity) preference.drive().target()).velocity().equals(VELOCITY),
                 "independent actor leaves the longitudinal opening preference unchanged");
-            var base = fixture.request(observed, EPOCH, 256);
+            var base = fixture.request(observed, EPOCH, 256, 4096);
             var previous = base.composition();
             var composition = new ExtendedComposition(previous.axes(), null,
                 preference.normal().orElse(null), preference.drive(), OptionalDouble.empty(), null,
@@ -1061,14 +1100,30 @@ final class SteeringPhaseContract {
                 var trace = new AvoidanceTrace.Trace(observed, FRAME, fixture.terminal, 0,
                     base.duration(), 0,
                     (begin, end, work) -> new SeparationProof.BoundsResult(Status.READY, bounds, 1));
-                var proof = AvoidanceTrace.verify(snapshot,
-                    new SeparationProof.ProofEpoch(WORLD, population, FRAME), trace,
-                    new SeparationProof.ProofLimits(8192, 8192, 1, 3, 10));
+                // The direct separation verifier still uses C25. Independently
+                // supply the same observations while qualifying traffic guidance.
+                var separation = new AvoidanceSnapshot.Separation(2, 2, .5, 0);
+                var limits = new SeparationProof.Limits(8192, 8192, actors.size(), 2, 1, 3, 10);
+                var proof = AvoidanceTrace.verify(metadata, actors, trace, separation, limits);
                 require(proof.status() == (blocked ? Status.UNSUPPORTED : Status.READY)
                         && phase.execution().report().authority() == Authority.FREE,
                     "full population proof refuses an independent body on the chosen merge trajectory "
                         + proof);
+                if (!blocked) {
+                    var narrow = new AvoidanceSnapshot.Metadata(
+                        WORLD, population, FRAME,
+                        new Bounds(new Vec3(-2, -2, -2), new Vec3(2, 2, 2)), 0, 0);
+                    require(
+                        AvoidanceTrace.verify(narrow, actors, trace, separation, limits).status() ==
+                            Status.UNSUPPORTED,
+                        "admission still requires coverage of the whole avoidance query");
+                }
             }
+            fixture.collision = true;
+            var collision = steering.preparePhase(physical, fixture);
+            require(collision.diagnostics().status() == Status.COLLISION &&
+                        collision.phase().isEmpty(),
+                    "traffic preference still requires a continuous body check");
         }
     }
 
