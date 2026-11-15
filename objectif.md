@@ -35,9 +35,11 @@ ce fichier ne conserve pas leur journal de réalisation.
 La [capture C++ du profil simple](docs/build.md#jni-profile-configuration-input-budget)
 applique le quota aux données copiées et rapporte le stockage fixe à part,
 avec le mécanisme de propriété des captures de contexte. La composition
-explicite conserve son plafond total. Poursuivre le raccord des producteurs
-Ground/Volume aux permis et à l'évitement JNI, puis qualifier la
-réconciliation d'un reçu absent avec l'autorité qui a publié la commande.
+explicite conserve son plafond total. Le [contrat historique des reçus](docs/build.md#permit-receipt-fixture)
+franchit les trois scénarios coordonnés. Raccorder les producteurs
+Ground/Volume aux permis et à l'évitement JNI. Seule l'exécution issue
+du profil Ground résolu est déjà JNI dans le parcours mixte ; conserver
+le partage d'une seule population en basculant ses producteurs ensemble.
 
 La [création du registre](docs/build.md#jni-steering-registry-factory) complète
 la dépendance de steering. Réutiliser sa façade entière lors de la bascule des

@@ -804,7 +804,7 @@ final class OrientedFollowingContract {
                 && committed.work() == 1 && committed.protectedUntil().orElseThrow() == self.time() + begin.phase().duration(),
                 "physical transaction protects the peer before applying");
             var appliedBegin = dependent.driver().apply(begin, null);
-            var unresolved = dependent.execution().acknowledge(appliedBegin);
+            var unresolved = dependent.execution().acknowledge(echo(appliedBegin, Optional.empty()));
             require(unresolved.pendingSequence() == begin.sequence() && unresolved.authority() == Authority.UNKNOWN,
                 "a missing echo leaves the applied effect in reconciliation");
             unresolved = dependent.execution().acknowledge(echo(appliedBegin, Optional.of(unused)));
@@ -904,12 +904,13 @@ final class OrientedFollowingContract {
         var observedSelf = dependent.driver().apply(stop, null);
         require(observedPeer.observation().orElseThrow().state().equals(second.terminal())
             && observedSelf.observation().orElseThrow().state().equals(first.terminal()), "host applies the proved brakes");
-        require(protection.completeVerifiedStop(dependent.execution(), observedSelf).status() == Status.REFUSED,
+        require(protection.completeVerifiedStop(dependent.execution(), echo(observedSelf, Optional.empty())).status()
+            == Status.REFUSED,
             "the exact stop must echo the protected permit");
         var confirmed = echo(observedSelf, phase.coordination());
         var inconsistent = new Receipt(confirmed.execution(), confirmed.sequence(), confirmed.disposition(),
             confirmed.issue(), Status.REFUSED, confirmed.observation(), confirmed.regionalRevision(),
-            confirmed.regionalContinuation(), confirmed.coordination());
+            confirmed.regionalContinuation(), confirmed.coordination(), confirmed.steeringBoundary());
         require(protection.completeVerifiedStop(dependent.execution(), inconsistent).status() == Status.REFUSED,
             "a receipt rejected by execution cannot release protection");
         var complete = protection.completeVerifiedStop(dependent.execution(), confirmed);
@@ -962,7 +963,8 @@ final class OrientedFollowingContract {
 
     private static Receipt echo(Receipt receipt, Optional<Revision> permit) {
         return new Receipt(receipt.execution(), receipt.sequence(), receipt.disposition(), receipt.issue(),
-            receipt.movement(), receipt.observation(), receipt.regionalRevision(), receipt.regionalContinuation(), permit);
+            receipt.movement(), receipt.observation(), receipt.regionalRevision(), receipt.regionalContinuation(), permit,
+            receipt.steeringBoundary());
     }
 
     private static void stopAtJunction(MovementExecution execution, ExecutionDriver driver, Separation separation,

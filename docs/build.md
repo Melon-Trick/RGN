@@ -21663,9 +21663,28 @@ d'entrée. Les compteurs de capture sont régénérés depuis le C++.
 Les deux sens du garde JNI52/51 passent sur les deux OS. Le parcours
 historique, exécuté avec les fabriques JNI en cours de migration,
 franchit les ouvertures orientées Ground et Volume avec le même plafond
-de 4 096 octets. Il échoue ensuite au contrôle du reçu absent dans la
-protection de permis C25. Cette réconciliation reste dans P46.
+de 4 096 octets.
 
 [C++ allocate_shared](https://eel.is/c++draft/util.smartptr.shared.create),
 [Boost.SmartPtr, constructeur aliasant](https://www.boost.org/doc/libs/latest/libs/smart_ptr/doc/html/smart_ptr.html)
 et [Oracle JNI, représentation et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).
+
+<a id="permit-receipt-fixture"></a>
+### Reçus de permis en réconciliation dans le parcours historique
+
+`ExecutionDriver.apply` renvoie les identifiants de coordination et de
+frontière de steering de la commande. Les essais de reçu sans permis
+réutilisaient ce résultat complet. Ils vérifient maintenant le refus en
+retirant explicitement l'identifiant de coordination, en conservant les
+autres champs. Le reçu incorrect, le reçu exact, l'effet appliqué une
+seule fois et la libération après arrêt observé restent vérifiés.
+
+Avec les fabriques en cours de bascule, `FollowingOwnersContract` atteint
+les trois scénarios coordonnés puis les franchit sous Windows et Linux.
+Le premier essai d'évitement avec un profil résolu utilise ensuite une
+exécution JNI et une population créée par la fabrique publique C25.
+Le consommateur JNI refuse ce type avant de publier une commande. Cette
+combinaison reste à raccorder, ainsi que le dernier essai de plafond par
+requête qui dépend de la même composition. Le parcours complet reste
+ouvert. Les cinq catégories de `JniPermitProtectionContract` passent
+séparément sur les deux OS avec JDK25 et `-Xcheck:jni`.

@@ -145,6 +145,13 @@ et le parcours orienté historique avec 4 096 octets de setup. Vérifier les deu
 sens du garde JNI52/51 sur Windows/Linux avec JDK25, -Xcheck:jni et les contrôles
 dérivés. La réconciliation C25 est un consommateur distinct.
 
+<!-- Scope T172 P46 : reçus de permis historiques -->
+Relancer `FollowingOwnersContract` avec les fabriques du lot. Vérifier le
+reçu de début sans permis, avec permis incorrect, puis exact, et l'arrêt
+vérifié sans permis, puis exact. Régression directe `JniPermitProtectionContract`
+(composition, contracts, ownership, resources, consumers), JDK25/`-Xcheck:jni`
+sous Windows/Linux. [Preuve et limite de ce scope](../../docs/build.md#permit-receipt-fixture).
+
 <!-- Scope qualifié T172 P46 : terminal sampled JNI -->
 JniSampledSearchContract : composition/contracts/ownership/resources/consumers.
 Vrai graphe/source, modèles et recherche natifs, grants/caps conservés, copies,
