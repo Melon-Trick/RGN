@@ -28,9 +28,16 @@ struct ConversionCaps {
 // Borrowed axis/weight views remain valid through capture/resolve only.
 class ValuesReader {
 public:
-    ValuesReader(JNIEnv&, rgn::WorkBudget&, std::pmr::memory_resource&, ConversionCaps&);
+    ValuesReader(JNIEnv&,
+                 rgn::WorkBudget&,
+                 std::pmr::memory_resource&,
+                 ConversionCaps&,
+                 std::optional<std::size_t> maximumKey = {});
     std::string key(jobject, std::optional<std::size_t> localBytes = {});
-    std::string algorithm(jobject, AlgorithmRole, std::optional<std::size_t> localBytes = {});
+    std::string algorithm(jobject,
+                          AlgorithmRole,
+                          std::optional<std::size_t> localBytes = {},
+                          bool allowIncremental = false);
     rgn::NavigationSettings settings(jobject);
     rgn::NavigationOverrides overrides(jobject);
 
@@ -41,6 +48,7 @@ private:
     rgn::WorkBudget& work_;
     std::pmr::memory_resource& memory_;
     ConversionCaps& caps_;
+    std::optional<std::size_t> maximumKey_;
     std::pmr::vector<double> weights_;
     std::array<std::pmr::vector<char>, 3> axes_;
 };

@@ -19,6 +19,8 @@ import rgn.motion.steering.SteeringPhase;
 import rgn.movement.MovementDescription;
 import rgn.movement.MovementModel;
 import rgn.movement.catalogue.MovementCatalogue.Generation;
+import rgn.movement.catalogue.MovementCatalogue.Entry;
+import rgn.movement.catalogue.MovementCatalogue.Patch;
 import rgn.navigation.configuration.ConfigurationIssue;
 import rgn.navigation.configuration.MovementRequest;
 import rgn.navigation.configuration.NavigationRequest;
@@ -40,6 +42,10 @@ import rgn.support.Status;
 
 /** Actual C++ profile. Public DSL/context migration remains a separate coherent cutover. */
 public final class NativeProfile extends NativeOwner {
+    public static NavigationProfile.Builder builder() { return new BoundProfileBuilder(null); }
+    public static NavigationProfile.Builder builder(ProfileComposition.Settings settings) {
+        return new BoundProfileBuilder(Objects.requireNonNull(settings));
+    }
     public interface Binding {
         NativeProfile nativeProfile();
     }
@@ -184,7 +190,27 @@ public final class NativeProfile extends NativeOwner {
         Input(Settings common, Overrides profile, ProfileComposition.Revisions revisions,
               Optional<NativeSelection> selection, Optional<MovementRequest.Policy> movementPolicy,
               Policy internalPolicy, Optional<Policy> externalPolicy,
-              Optional<RepairSelection> commonRepair, Optional<RepairSelection> repair) {
+              Optional<RepairSelection> commonRepair, Optional<RepairSelection> repair,
+              Optional<Overrides> composition, Optional<Overrides> commonOverrides,
+              Optional<NavigationProfile.ConfigurationLimits> commonLimits,
+              Optional<NavigationProfile.ConfigurationLimits> profileLimits) {
+        public Input(Settings common, Overrides profile, ProfileComposition.Revisions revisions,
+                     Optional<NativeSelection> selection,
+                     Optional<MovementRequest.Policy> movementPolicy, Policy internalPolicy,
+                     Optional<Policy> externalPolicy, Optional<RepairSelection> commonRepair,
+                     Optional<RepairSelection> repair, Optional<Overrides> composition) {
+            this(common, profile, revisions, selection, movementPolicy, internalPolicy,
+                 externalPolicy, commonRepair, repair, composition, Optional.empty(),
+                 Optional.empty(), Optional.empty());
+        }
+        public Input(Settings common, Overrides profile, ProfileComposition.Revisions revisions,
+                     Optional<NativeSelection> selection,
+                     Optional<MovementRequest.Policy> movementPolicy, Policy internalPolicy,
+                     Optional<Policy> externalPolicy, Optional<RepairSelection> commonRepair,
+                     Optional<RepairSelection> repair) {
+            this(common, profile, revisions, selection, movementPolicy, internalPolicy,
+                 externalPolicy, commonRepair, repair, Optional.empty());
+        }
         public Input {
             Objects.requireNonNull(common);
             Objects.requireNonNull(profile);
@@ -195,6 +221,10 @@ public final class NativeProfile extends NativeOwner {
             Objects.requireNonNull(externalPolicy);
             Objects.requireNonNull(commonRepair);
             Objects.requireNonNull(repair);
+            Objects.requireNonNull(composition);
+            Objects.requireNonNull(commonOverrides);
+            Objects.requireNonNull(commonLimits);
+            Objects.requireNonNull(profileLimits);
         }
     }
     public record RepairRequest(Revision revision, Optional<Repair> settings) {
@@ -235,6 +265,8 @@ public final class NativeProfile extends NativeOwner {
         Report(Status status, ConfigurationIssue issue, MovementRequest.Issue movementIssue,
                Optional<Throwable> cause, ProfileStatistics statistics) {}
     public record Build(Report report, Optional<NativeProfile> profile) {}
+    public record Catalogue(Revision revision, List<Entry> entries, List<String> keys,
+                            List<Patch> patches, NavigationProfile.SetupLimits limits) {}
     public record NavigationBuild(Report report, Optional<NativeProfile> profile,
                                   Optional<NavigationRequest.Report> requestReport) {}
     public record MovementBuild(Report report, Optional<NativeProfile> profile,
@@ -272,6 +304,13 @@ public final class NativeProfile extends NativeOwner {
     private NativeProfile(long handle) { super(handle); }
     public static Build create(Input input, SetupLimits limits) {
         return createValue(Objects.requireNonNull(input), Objects.requireNonNull(limits));
+    }
+    public static Build create(Input input, Catalogue catalogue, SetupLimits limits) {
+        Objects.requireNonNull(input);
+        if (input.selection().isPresent())
+            throw new IllegalArgumentException("Choose a captured selection or catalogue inputs");
+        return createCatalogueValue(input, Objects.requireNonNull(catalogue),
+                                    Objects.requireNonNull(limits));
     }
     /** Capture setup and resolve under one native work/conversion grant.
      * The selection-byte cap is explicit; capture collections use limits.capture(). */
@@ -428,6 +467,8 @@ public final class NativeProfile extends NativeOwner {
     private static native Build createValue(Input input, SetupLimits limits);
     private static native Build createSetupValue(Input input, BoundSelection selection,
                                                  long maximumSelectionBytes, SetupLimits limits);
+    private static native Build createCatalogueValue(Input input, Catalogue catalogue,
+                                                     SetupLimits limits);
     private static native Build shareValue(long handle, long maximumHandleBytes);
     private static native Build requestValue(long handle, Request input, RequestLimits limits);
     private static native Report inspectValue(long handle);

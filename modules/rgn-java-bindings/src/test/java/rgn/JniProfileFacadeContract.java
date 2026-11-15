@@ -77,15 +77,15 @@ public final class JniProfileFacadeContract {
     private static State air(double x) {
         return new State(new Vec3(x, 0, 0), SPEED, OptionalLong.empty(), 8);
     }
-    private static GroundRequest.Attempt groundAttempt() {
+    static GroundRequest.Attempt groundAttempt() {
         return new GroundRequest.Attempt(WORLD, REQUEST, BODY,
                                          NavigationContextContract.GROUND.mesh(), ZERO,
                                          ground(1, 1), ground(3, 3));
     }
-    private static GroundRequest.AttemptLimits groundLimits(long work, long input) {
+    static GroundRequest.AttemptLimits groundLimits(long work, long input) {
         return new GroundRequest.AttemptLimits(work, input, 4 * BYTES, BYTES, 1024);
     }
-    private static VolumeRequest.Attempt volumeAttempt(long work) {
+    static VolumeRequest.Attempt volumeAttempt(long work) {
         return new VolumeRequest.Attempt(
             WORLD, REQUEST, BODY,
             new VolumeRequest.Domain(ZERO, new Bounds(new Vec3(-4, -4, -4), new Vec3(4, 4, 4)), 2),
@@ -101,8 +101,7 @@ public final class JniProfileFacadeContract {
             JniContextContract.profile("rgn.astar", JniModelOwnersContract.description(false),
                                        repair ? Optional.of(REPAIR) : Optional.empty()));
     }
-    private static final class Host
-        implements GroundHost, VolumeHost, MovementValidator.WithTrajectory {
+    static final class Host implements GroundHost, VolumeHost, MovementValidator.WithTrajectory {
         long samples, classifications, validations;
         RuntimeException error;
         Runnable nested;
@@ -138,13 +137,13 @@ public final class JniProfileFacadeContract {
             return new Validation(validation, 1);
         }
     }
-    private static NavigationPlan.Report finish(NavigationPlan plan) {
+    static NavigationPlan.Report finish(NavigationPlan plan) {
         var report = plan.report();
         for (int i = 0; report.status() == Status.PLANNING && i < 64; ++i)
             report = plan.advance(1024);
         return report;
     }
-    private static NavigationSession.Report finish(NavigationSession session) {
+    static NavigationSession.Report finish(NavigationSession session) {
         var report = session.report();
         for (int i = 0; report.plan().status() == Status.PLANNING && i < 64; ++i)
             report = session.advance(1024);

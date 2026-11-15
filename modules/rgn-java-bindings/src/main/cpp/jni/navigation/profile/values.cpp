@@ -224,19 +224,23 @@ rgn::NavigationResolutionLimits resolution(JNIEnv& env, jobject source) {
 ValuesReader::ValuesReader(JNIEnv& env,
                            rgn::WorkBudget& work,
                            std::pmr::memory_resource& memory,
-                           ConversionCaps& caps)
-    : env_(env), work_(work), memory_(memory), caps_(caps), weights_(&memory),
-      axes_{std::pmr::vector<char>(&memory),
-            std::pmr::vector<char>(&memory),
-            std::pmr::vector<char>(&memory)} {}
+                           ConversionCaps& caps,
+                           std::optional<std::size_t> maximumKey)
+    : env_(env), work_(work), memory_(memory), caps_(caps), maximumKey_(maximumKey),
+      weights_(&memory), axes_{std::pmr::vector<char>(&memory),
+                               std::pmr::vector<char>(&memory),
+                               std::pmr::vector<char>(&memory)} {}
 std::string ValuesReader::key(jobject source, std::optional<std::size_t> localBytes) {
-    const auto maximum = localBytes ? std::min(caps_.keys, *localBytes) : caps_.keys;
+    const auto maximum = std::min(localBytes ? std::min(caps_.keys, *localBytes) : caps_.keys,
+                                  maximumKey_.value_or(caps_.keys));
     auto bytes = readText(env_, static_cast<jstring>(source), maximum, &work_, memory_);
     caps_.keys -= bytes.size();
     return std::string(bytes.begin(), bytes.end());
 }
-std::string
-ValuesReader::algorithm(jobject source, AlgorithmRole role, std::optional<std::size_t> localBytes) {
+std::string ValuesReader::algorithm(jobject source,
+                                    AlgorithmRole role,
+                                    std::optional<std::size_t> localBytes,
+                                    bool allowIncremental) {
     required(env_, source);
     const auto expected = checked(env_, env_.FindClass("rgn/internal/navigation/AlgorithmKey"));
     const bool selectedType = env_.IsInstanceOf(source, expected);
@@ -251,6 +255,13 @@ ValuesReader::algorithm(jobject source, AlgorithmRole role, std::optional<std::s
     require(bool(literal) != bool(builtin));
     if (literal)
         return key(literal, localBytes);
+    if (role == AlgorithmRole::search && allowIncremental) {
+        const auto type =
+            checked(env_, env_.FindClass("rgn/navigation/search/IncrementalStrategy"));
+        if (env_.IsInstanceOf(builtin, type))
+            role = AlgorithmRole::repair;
+        env_.DeleteLocalRef(type);
+    }
     static constexpr std::array searchKeys{std::pair{"A_STAR", rgn::searchAlgorithms::aStar},
                                            std::pair{"DIJKSTRA", rgn::searchAlgorithms::dijkstra}};
     static constexpr std::array repairKeys{
@@ -295,7 +306,8 @@ ValuesReader::algorithm(jobject source, AlgorithmRole role, std::optional<std::s
             break;
         }
     require(!nativeKey.empty());
-    require(nativeKey.size() <= caps_.keys && (!localBytes || nativeKey.size() <= *localBytes),
+    require(nativeKey.size() <= caps_.keys && (!localBytes || nativeKey.size() <= *localBytes)
+                && (!maximumKey_ || nativeKey.size() <= *maximumKey_),
             Issue::keyLimit);
     // Fixed family tables: O(1) retained controls, no per-call
     // table storage/allocation. Closed lookup: O(1), then O(K) value copy for
@@ -390,14 +402,22 @@ rgn::NavigationFollowingSettings ValuesReader::following(jobject source) {
     if (auto value = option(env_, v, "axes")) {
         Record a(env_, value);
         if (auto input = option(env_, a, "radial"))
-            axes_[0] = readText(env_, static_cast<jstring>(input), caps_.keys, &work_, memory_);
+            axes_[0] = readText(env_,
+                                static_cast<jstring>(input),
+                                std::min(caps_.keys, maximumKey_.value_or(caps_.keys)),
+                                &work_,
+                                memory_);
         caps_.keys -= axes_[0].size();
         if (auto input = option(env_, a, "tangential"))
-            axes_[1] = readText(env_, static_cast<jstring>(input), caps_.keys, &work_, memory_);
+            axes_[1] = readText(env_,
+                                static_cast<jstring>(input),
+                                std::min(caps_.keys, maximumKey_.value_or(caps_.keys)),
+                                &work_,
+                                memory_);
         caps_.keys -= axes_[1].size();
         axes_[2] = readText(env_,
                             static_cast<jstring>(a.object("facing", "Ljava/lang/String;")),
-                            caps_.keys,
+                            std::min(caps_.keys, maximumKey_.value_or(caps_.keys)),
                             &work_,
                             memory_);
         caps_.keys -= axes_[2].size();
@@ -463,7 +483,9 @@ rgn::NavigationSettings ValuesReader::settings(jobject source) {
     Record v(env_, source);
     rgn::NavigationSettings result{
         algorithm(v.object("strategy", "Lrgn/internal/navigation/AlgorithmKey;"),
-                  AlgorithmRole::search),
+                  AlgorithmRole::search,
+                  {},
+                  bool(option(env_, v, "incremental"))),
         search(env_, v.object("search", "Lrgn/navigation/configuration/NavigationRequest$Search;")),
         checks(env_,
                v.object("checks", "Lrgn/navigation/configuration/NavigationSections$Checks;")),
@@ -494,7 +516,8 @@ rgn::NavigationOverrides ValuesReader::overrides(jobject source) {
     Record v(env_, source);
     rgn::NavigationOverrides result;
     if (auto value = option(env_, v, "strategy"))
-        result.strategy = algorithm(value, AlgorithmRole::search);
+        result.strategy =
+            algorithm(value, AlgorithmRole::search, {}, bool(option(env_, v, "incremental")));
     if (auto value = option(env_, v, "search"))
         result.search = search(env_, value);
     if (auto value = option(env_, v, "checks"))

@@ -9,7 +9,9 @@ import rgn.movement.catalogue.MovementCatalogue.CatalogueException;
 import rgn.movement.catalogue.MovementCatalogue.Patch;
 import rgn.movement.catalogue.MovementCatalogue.Selection;
 import rgn.movement.catalogue.MovementCatalogue.SelectionLimits;
+import rgn.movement.catalogue.MovementCatalogue.Statistics;
 import rgn.support.Status;
+import rgn.support.Revision;
 
 /** Immutable bounded setup inputs plus one native catalogue share, never a profile resolver. */
 public final class BoundSelection extends NativeOwner.View implements Selection {
@@ -34,6 +36,30 @@ public final class BoundSelection extends NativeOwner.View implements Selection 
         }
         if (BoundCatalogue.reentrant())
             throw new CatalogueException(Status.REENTRANT);
+    }
+    public static BoundSelection copy(Selection selected) {
+        if (!(Objects.requireNonNull(selected) instanceof BoundSelection source))
+            throw new IllegalArgumentException("An RGN JNI movement selection is required");
+        source.checkOwner();
+        var shared = source.catalogue.share(NativeCatalogue.controls().peerBytes());
+        BoundCatalogue.checkStatus(shared.report().status());
+        boolean published = false;
+        try {
+            var result = new BoundSelection(shared.catalogue().orElseThrow(), source.keys,
+                                            source.patches, source.limits);
+            published = true;
+            return result;
+        } finally {
+            if (!published)
+                shared.catalogue().ifPresent(NativeCatalogue::close);
+        }
+    }
+    public Revision catalogueRevision() { return catalogueStatistics().revision(); }
+    public Statistics catalogueStatistics() {
+        checkOwner();
+        var report = catalogue.inspectProjected(NativeCatalogue.controls().reportBytes());
+        BoundCatalogue.checkStatus(report.status());
+        return report.statistics().orElseThrow();
     }
     private static <T> List<T> copy(List<T> source, int count) {
         // N references: O(N) time and retained slots, after fixed-byte/count

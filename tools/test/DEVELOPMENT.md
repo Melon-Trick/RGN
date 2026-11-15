@@ -1,3 +1,22 @@
+<!-- Scope qualifié T172 P46 : builder de profil entier -->
+JniProfileBuilderContract : composition/contracts/ownership/resources/consumers.
+Deux formes et sous-chaînes entières ; catalogue et sélection sous grant commun,
+rapports réels, captures indépendantes, refus de collisions/permissions/caps,
+callbacks/threads/réentrance, parcours physique et réparation des résultats.
+Régressions directes : JniProfileFacadeContract composition/resources/consumers ;
+JniProfileContract composition/contracts/resources ; JniCatalogueContract
+composition/contracts/resources ; JniPublicCatalogueContract composition/resources ;
+JniPublicChoiceContract ownership/resources. Windows/Linux -Xcheck:jni,
+gardes, Gradle/JAR, génération controls, format/naming ciblés. Pas de campagne globale.
+Résultat : 36/36 catégories Windows/Linux, quatre gardes JNI32/31, zéro
+avertissement JNI ; Gradle/JAR composition/resources/consumers sur les deux OS.
+Génération controls : 17 projections ; cinq vérificateurs de sorties passent.
+Naming : 57 couverts, 683 hors scope, non-parsés [], aucun diagnostic.
+[Preuves et limites](../../docs/build.md#jni-profile-builder).
+Prochain scope à fixer avant implémentation : fermeture des fabriques globales
+et de leurs consommateurs publics ; préparation générique/DSL et retrait C/FFM
+restent requis par P46.
+
 <!-- Scope qualifié T172 P46 : façade de profil entière -->
 JniProfileFacadeContract : composition/contracts/ownership/resources/consumers.
 Quatre résolutions natives, métadonnées fixes, Ground/Volume/composition statiques

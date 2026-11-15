@@ -4,6 +4,7 @@
 #include "profile_controls.h"
 #include "profile_statistics.h"
 #include "metadata.h"
+#include "composition.h"
 #include "profile_metadata.h"
 #include "values.h"
 #include "../../movement/catalogue/selection.h"
@@ -335,7 +336,8 @@ jobject createProfile(JNIEnv* env,
                       jobject source,
                       jobject configuredLimits,
                       jobject setup,
-                      jlong maximumSelectionBytes) {
+                      jlong maximumSelectionBytes,
+                      jobject catalogueInput = nullptr) {
     return invoke<jobject>(*env, [&] {
         Record limits(*env, configuredLimits);
         rgn::WorkBudget work(profile::size(limits.wide("work")));
@@ -366,6 +368,47 @@ jobject createProfile(JNIEnv* env,
                               "Lrgn/navigation/profile/ProfileComposition$CaptureLimits;"));
             std::optional<rgn::MovementSelection> selection;
             const auto existing = profile::option(*env, input, "selection");
+            std::optional<rgn::MovementCatalogue> builtCatalogue;
+            if (catalogueInput) {
+                profile::require(!setup && !existing);
+                Record declaration(*env, catalogueInput);
+                Record quotas(
+                    *env,
+                    declaration.object("limits",
+                                       "Lrgn/navigation/profile/NavigationProfile$SetupLimits;"));
+                const auto version = movement::readRevision(
+                    *env, declaration.object("revision", "Lrgn/support/Revision;"));
+                auto built =
+                    catalogue::captureCatalogue(*env,
+                                                {},
+                                                version,
+                                                declaration.object("entries", "Ljava/util/List;"),
+                                                nullptr,
+                                                {profile::size(quotas.wide("entries")),
+                                                 profile::size(quotas.wide("keyBytes")),
+                                                 profile::size(quotas.wide("entries")),
+                                                 profile::size(quotas.wide("catalogueBytes"))},
+                                                work,
+                                                memory);
+                movementIssue = built.status;
+                profile::require(built.catalogue.has_value(), profile::Issue::movement);
+                builtCatalogue = std::move(built.catalogue);
+                auto captured = catalogue::captureSelection(
+                    *env,
+                    *builtCatalogue,
+                    declaration.object("keys", "Ljava/util/List;"),
+                    declaration.object("patches", "Ljava/util/List;"),
+                    {std::min(profile::size(quotas.wide("entries")),
+                              profile::size(capture.wide("maximumMovementItems"))),
+                     std::min(profile::size(quotas.wide("keyBytes")),
+                              profile::size(capture.wide("maximumKeyBytes"))),
+                     profile::size(capture.wide("maximumDurations")),
+                     profile::size(quotas.wide("selectionBytes"))},
+                    work,
+                    memory);
+                profile::require(captured.status == profile::Issue::ready, captured.status);
+                selection = std::move(captured.selection);
+            }
             if (setup) {
                 profile::require(!existing);
                 Record data(*env, setup);
@@ -405,10 +448,21 @@ jobject createProfile(JNIEnv* env,
                 movement::readRevision(*env, revisions.object("profile", "Lrgn/support/Revision;"));
             const auto effectiveRevision = movement::readRevision(
                 *env, revisions.object("effective", "Lrgn/support/Revision;"));
+            const auto localKeys = [&](const char* name) -> std::optional<std::size_t> {
+                if (const auto value = profile::option(*env, input, name)) {
+                    Record local(*env, value);
+                    return profile::size(local.wide("maximumKeyBytes"));
+                }
+                return {};
+            };
             profile::ValuesReader commonReader(*env, work, memory, caps),
-                profileReader(*env, work, memory, caps);
-            const auto common = commonReader.settings(input.object(
+                commonOverridesReader(*env, work, memory, caps, localKeys("commonLimits")),
+                profileReader(*env, work, memory, caps, localKeys("profileLimits")),
+                compositionReader(*env, work, memory, caps);
+            auto common = commonReader.settings(input.object(
                 "common", "Lrgn/internal/jni/navigation/profile/NativeProfile$Settings;"));
+            if (const auto value = profile::option(*env, input, "commonOverrides"))
+                profile::completeCommon(common, commonOverridesReader.overrides(value));
             const auto selected = profileReader.overrides(input.object(
                 "profile", "Lrgn/internal/jni/navigation/profile/NativeProfile$Overrides;"));
             const auto internal = profile::policy(
@@ -419,7 +473,7 @@ jobject createProfile(JNIEnv* env,
                                .common(common, commonRevision)
                                .profile(selected, profileRevision)
                                .requestPolicy(internal);
-            if (!setup && existing)
+            if (!setup && !catalogueInput && existing)
                 selection =
                     readPeer<catalogue::SelectionPeer>(
                         *env, existing, "rgn/internal/jni/movement/catalogue/NativeSelection")
@@ -472,6 +526,11 @@ jobject createProfile(JNIEnv* env,
                     profile::repair(*env, value, false, profileReader, composed);
                     checkSetup();
                 }
+                if (const auto value = profile::option(*env, input, "composition")) {
+                    auto declarations = compositionReader.overrides(value);
+                    profile::compose(composed, std::move(declarations));
+                    checkSetup();
+                }
                 auto built = composed.build(
                     profile::resolution(
                         *env,
@@ -488,6 +547,9 @@ jobject createProfile(JNIEnv* env,
                     result = std::move(built.profile);
                 }
             }
+        } catch (const catalogue::Refusal& failure) {
+            issue = profile::Issue::movement;
+            movementIssue = failure.kind;
         } catch (const profile::Refusal& failure) {
             issue = failure.issue;
         } catch (const TextError& failure) {
@@ -509,12 +571,25 @@ Java_rgn_internal_jni_navigation_profile_NativeProfile_controlsValue(JNIEnv* env
     using namespace rgn_java::jni;
     return invokeValue<jobject>(*env, [&] {
         return generated::copyValue(
-            *env, profile::Controls{sizeof(profile::ProfilePeer), sizeof(std::string_view)});
+            *env,
+            profile::Controls{
+                sizeof(profile::ProfilePeer),
+                sizeof(std::string_view),
+                sizeof(rgn::NavigationSettings) + 3 * sizeof(rgn::NavigationOverrides)
+                    + sizeof(rgn::NavigationResolutionLimits) + sizeof(rgn::NavigationCaptureLimits)
+                    + sizeof(rgn::NavigationCompositionLimits) + 3 * sizeof(rgn::SourceRevision)
+                    + sizeof(profile::ProfilePeer) + 2 * sizeof(std::array<std::size_t, 3>),
+                sizeof(rgn::MovementCatalogueInput)});
     });
 }
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_profile_NativeProfile_createValue(
     JNIEnv* env, jclass, jobject source, jobject configuredLimits) {
     return createProfile(env, source, configuredLimits, nullptr, 0);
+}
+JNIEXPORT jobject JNICALL
+Java_rgn_internal_jni_navigation_profile_NativeProfile_createCatalogueValue(
+    JNIEnv* env, jclass, jobject source, jobject catalogue, jobject limits) {
+    return createProfile(env, source, limits, nullptr, 0, catalogue);
 }
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_profile_NativeProfile_metadataValue(
     JNIEnv* env, jclass, jlong handle) {

@@ -32,6 +32,14 @@ private:
     jclass declared_, hosted_, models_;
     jmethodID requireModel_;
 };
+rgn::MovementCatalogueBuild captureCatalogue(JNIEnv&,
+                                             const std::optional<rgn::MovementCatalogue>& base,
+                                             rgn::SourceRevision,
+                                             jobject added,
+                                             jobject replaced,
+                                             rgn::MovementCatalogueLimits,
+                                             rgn::WorkBudget&,
+                                             std::pmr::memory_resource&);
 struct OverrideInput {
     explicit OverrideInput(std::pmr::memory_resource& memory) : key(&memory), times(&memory) {}
     std::pmr::vector<char> key;

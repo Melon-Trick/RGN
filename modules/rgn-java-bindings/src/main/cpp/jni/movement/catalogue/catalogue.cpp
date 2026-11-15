@@ -212,6 +212,53 @@ jobject entry(JNIEnv& env,
     return readResult(env, "READY", projection.bytes, copy);
 }
 }
+rgn::MovementCatalogueBuild captureCatalogue(JNIEnv& env,
+                                             const std::optional<rgn::MovementCatalogue>& base,
+                                             rgn::SourceRevision version,
+                                             jobject added,
+                                             jobject replaced,
+                                             rgn::MovementCatalogueLimits bounds,
+                                             rgn::WorkBudget& work,
+                                             std::pmr::memory_resource& memory) {
+    Sequence list(env);
+    const auto addCount = list.count(added), replaceCount = (replaced ? list.count(replaced) : 0);
+    if (addCount < 0 || replaceCount < 0)
+        throw Refusal{Kind::invalidSettings};
+    if (static_cast<std::size_t>(addCount) > bounds.maximumEntries
+        || static_cast<std::size_t>(replaceCount)
+               > bounds.maximumEntries - static_cast<std::size_t>(addCount))
+        throw Refusal{Kind::entryLimit};
+    std::pmr::vector<Input> newRows(&memory), changedRows(&memory);
+    auto durations = bounds.maximumDurations;
+    // R input rows/K UTF-8 bytes/D durations: O(R+K+D) conversion and
+    // PMR scratch, O(1) JNI local refs per row. Only actual shared model
+    // owners escape. Kernel sorting/validation/storage has its own cap
+    // and adds work to this SAME grant. VM/allocator overhead excluded.
+    inputs(env, list, added, addCount, bounds.maximumKeyBytes, durations, work, memory, newRows);
+    if (replaced)
+        inputs(env,
+               list,
+               replaced,
+               replaceCount,
+               bounds.maximumKeyBytes,
+               durations,
+               work,
+               memory,
+               changedRows);
+    std::pmr::vector<rgn::MovementCatalogueInput> additions(&memory), replacements(&memory);
+    additions.reserve(newRows.size());
+    replacements.reserve(changedRows.size());
+    for (const auto& row : newRows)
+        additions.push_back(row.view());
+    for (const auto& row : changedRows)
+        replacements.push_back(row.view());
+    rgn::MovementCatalogueBuilder builder;
+    if (base)
+        builder.base(*base);
+    return builder.entries(additions)
+        .replace(replacements)
+        .build(version, bounds, work, *std::pmr::new_delete_resource());
+}
 }
 using namespace rgn_java::jni;
 namespace catalogue = rgn_java::jni::movement::catalogue;
@@ -259,51 +306,8 @@ jobject createCatalogue(JNIEnv* env,
         try {
             if ((projection && *projection < fixed) || maximumHandle < sizeof(catalogue::Peer))
                 return finish(catalogue::Kind::memoryLimit);
-            catalogue::Sequence list(*env);
-            const auto addCount = list.count(added), replaceCount = list.count(replaced);
-            if (addCount < 0 || replaceCount < 0)
-                throw catalogue::Refusal{catalogue::Kind::invalidSettings};
-            if (static_cast<std::size_t>(addCount) > bounds.maximumEntries
-                || static_cast<std::size_t>(replaceCount)
-                       > bounds.maximumEntries - static_cast<std::size_t>(addCount))
-                return finish(catalogue::Kind::entryLimit);
-            std::pmr::vector<catalogue::Input> newRows(&memory), changedRows(&memory);
-            auto durations = bounds.maximumDurations;
-            // R input rows/K UTF-8 bytes/D durations: O(R+K+D) conversion and
-            // PMR scratch, O(1) JNI local refs per row. Only actual shared model
-            // owners escape. Kernel sorting/validation/storage has its own cap
-            // and adds work to this SAME grant. VM/allocator overhead excluded.
-            catalogue::inputs(*env,
-                              list,
-                              added,
-                              addCount,
-                              bounds.maximumKeyBytes,
-                              durations,
-                              work,
-                              memory,
-                              newRows);
-            catalogue::inputs(*env,
-                              list,
-                              replaced,
-                              replaceCount,
-                              bounds.maximumKeyBytes,
-                              durations,
-                              work,
-                              memory,
-                              changedRows);
-            std::pmr::vector<rgn::MovementCatalogueInput> additions(&memory), replacements(&memory);
-            additions.reserve(newRows.size());
-            replacements.reserve(changedRows.size());
-            for (const auto& row : newRows)
-                additions.push_back(row.view());
-            for (const auto& row : changedRows)
-                replacements.push_back(row.view());
-            rgn::MovementCatalogueBuilder builder;
-            if (base)
-                builder.base(*base);
-            auto built = builder.entries(additions)
-                             .replace(replacements)
-                             .build(version, bounds, work, *std::pmr::new_delete_resource());
+            auto built = catalogue::captureCatalogue(
+                *env, base, version, added, replaced, bounds, work, memory);
             facts.statistics = built.statistics;
             return finish(built.status, std::move(built.catalogue));
         } catch (catalogue::Refusal error) {

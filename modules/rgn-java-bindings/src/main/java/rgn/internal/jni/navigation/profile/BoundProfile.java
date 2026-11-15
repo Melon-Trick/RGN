@@ -60,6 +60,11 @@ public final class BoundProfile
         return new BoundProfile(peer, Optional.empty(), Optional.empty(), Optional.empty(),
                                 Optional.empty());
     }
+    static BoundProfile adopt(NativeProfile peer, ProfileComposition.Report composition) {
+        Objects.requireNonNull(peer).checkOpen();
+        return new BoundProfile(peer, Optional.of(composition), Optional.empty(), Optional.empty(),
+                                Optional.empty());
+    }
     private static <T> T call(Supplier<T> operation) {
         if (NativeRawQuery.ownerCallActive())
             throw failure(Status.REENTRANT, 0, null, null);
