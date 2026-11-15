@@ -13,6 +13,7 @@ import rgn.internal.jni.navigation.context.NativeContext;
 import rgn.internal.jni.navigation.search.NativeRawQuery;
 import rgn.internal.navigation.AlgorithmKey;
 import rgn.internal.navigation.SmoothingSelection;
+import rgn.motion.following.OrientedFollowing;
 import rgn.movement.AnchorValidator;
 import rgn.movement.CubicMovement;
 import rgn.movement.State;
@@ -64,7 +65,8 @@ public final class StandaloneOpenings {
         Options(Optional<SmoothingSelection> smoothing, Optional<Following> following,
                 Optional<SteeringSettings> steering, NativeProfile.ConversionLimits conversion,
                 NativeProfile.ResolutionLimits resolution) {
-        static Options read(NavigationOptions value, long builtinKeyBytes, long spent) {
+        static Options read(NavigationOptions value, OrientedFollowing.Options orientation,
+                            long builtinKeyBytes, long spent) {
             long keyBucket = builtinKeyBytes;
             long keyLength = builtinKeyBytes;
             long passes = 0;
@@ -93,29 +95,70 @@ public final class StandaloneOpenings {
                 weights = settings.weights().size();
                 if (weights > limits.maximumCandidates())
                     throw ProfileOpenings.failed(Status.MEMORY_LIMIT, spent, null);
-                if (weights == 0 || settings.strategy() == null || settings.strategy().isEmpty())
+                boolean strategyRequired = orientation == null || weights != 0;
+                if ((orientation == null && weights == 0) ||
+                    (strategyRequired && settings.strategy() == null))
                     throw ProfileOpenings.failed(Status.INVALID, spent, null);
-                long keyBytes =
-                    ProfileInputs.keyBytes(settings.strategy(), limits.maximumKeyBytes());
-                copiedBytes = keyBytes + weights * Double.BYTES;
+                long strategyBytes =
+                    optionalKeyBytes(settings.strategy(), limits.maximumKeyBytes());
+                copiedBytes = strategyBytes + weights * Double.BYTES;
+                keyLength = Math.max(keyLength, strategyBytes);
                 long fixed = NativeContext.linearFollowingInputBytes() +
                              (settings.velocity().fleeDistance().isPresent() ? Double.BYTES : 0);
+                OrientedFollowing.Policy policy = null;
+                if (orientation != null) {
+                    var axes = orientation.axes();
+                    if (axes.facing() == null)
+                        throw ProfileOpenings.failed(Status.INVALID, spent, null);
+                    long radial = optionalKeyBytes(axes.radial(), limits.maximumKeyBytes());
+                    long tangential = optionalKeyBytes(axes.tangential(), limits.maximumKeyBytes());
+                    long facing = ProfileInputs.keyBytes(axes.facing(), limits.maximumKeyBytes());
+                    copiedBytes += radial + tangential + facing;
+                    keyLength = Math.max(keyLength, Math.max(facing, Math.max(radial, tangential)));
+                    fixed += orientedBytes(axes);
+                    policy = new OrientedFollowing.Policy(settings, axes, orientation.frame(),
+                                                          orientation.avoidance());
+                }
                 if (limits.maximumWireBytes() < fixed ||
                     copiedBytes > limits.maximumWireBytes() - fixed)
                     throw ProfileOpenings.failed(Status.MEMORY_LIMIT, spent, null);
-                keyBucket += keyBytes;
-                keyLength = Math.max(keyLength, keyBytes);
+                keyBucket += copiedBytes - weights * Double.BYTES;
                 followingCandidates = limits.maximumCandidates();
                 followingBytes = limits.maximumConfigurationBytes();
                 following = Optional.of(
-                    ProfileAssembly.following(settings, null, limits.maximumWireBytes()));
-                steering = Optional.of(ProfileAssembly.steering(settings, null));
+                    ProfileAssembly.following(settings, policy, limits.maximumWireBytes()));
+                steering = Optional.of(ProfileAssembly.steering(settings, policy));
             }
             return new Options(
                 smoothing, following, steering,
                 new NativeProfile.ConversionLimits(copiedBytes, keyBucket, passes, weights),
                 new NativeProfile.ResolutionLimits(keyLength, 0, 0, 0, 0, followingCandidates,
                                                    followingBytes));
+        }
+        private static long optionalKeyBytes(String value, long maximum) {
+            return value == null ? 0 : ProfileInputs.keyBytes(value, maximum);
+        }
+        private static long orientedBytes(OrientedFollowing.Axes axes) {
+            // Count only the present copyable values. O(1) time/space here,
+            // excluding the separate UTF-8 and weight scans.
+            long bytes = NativeContext.orientedFollowingInputBytes();
+            if (axes.tangentNormal() != null)
+                bytes += 3 * Double.BYTES;
+            if (axes.facingNormal() != null)
+                bytes += 3 * Double.BYTES;
+            if (axes.reversalAxis() != null)
+                bytes += 3 * Double.BYTES;
+            if (axes.prediction() != null) {
+                // One scalar and the optional acceleration's slot.
+                bytes += Double.BYTES + Long.BYTES;
+                if (axes.prediction().maximumAcceleration().isPresent())
+                    bytes += Double.BYTES;
+            }
+            if (axes.range() != null)
+                bytes += 4 * Double.BYTES;
+            if (axes.tangentialSpeed().isPresent())
+                bytes += Double.BYTES;
+            return bytes;
         }
         NativeContext.Configuration prepare(Revision revision, NativeProfile.Settings settings,
                                             ProfileOpenings.Setup opening) {
@@ -157,11 +200,12 @@ public final class StandaloneOpenings {
             values = new ArrayList<>(choices);
         }
 
-        void add(CubicMovement movement, OptionalDouble acceleration, ProfileOpenings.Setup setup) {
+        void add(CubicMovement movement, OptionalDouble acceleration, boolean poseFromWorld,
+                 ProfileOpenings.Setup setup) {
             if (values.size() == maximumChoices)
                 throw ProfileOpenings.failed(Status.INVALID, setup.spent, null);
             var description =
-                MovementValues.description(movement, acceleration, false, Optional.empty());
+                MovementValues.description(movement, acceleration, poseFromWorld, Optional.empty());
             // Raw APIs bound the number of fixed-size declared interpreters.
             // They have no independent retained-byte quota for those controls.
             var built = NativeModel.declared(
@@ -198,8 +242,27 @@ public final class StandaloneOpenings {
         }
     }
 
+    private static OrientedFollowing.Binding callbacks(OrientedFollowing.Options orientation) {
+        if (orientation == null)
+            return null;
+        // The public option cap was checked as a whole. The JNI request's
+        // fixed global references are managed separately from its payload.
+        return new OrientedFollowing.Binding(orientation.frame(), orientation.host(),
+                                             orientation.pose(), Long.MAX_VALUE);
+    }
+
     public static NavigationPlan ground(GroundRequest request, GroundHost host,
                                         AnchorValidator anchors, NavigationOptions options) {
+        return ground(request, host, anchors, options, null);
+    }
+    public static NavigationPlan groundOriented(GroundRequest request, GroundHost host,
+                                                AnchorValidator anchors,
+                                                OrientedFollowing.Options orientation) {
+        return ground(request, host, anchors, orientation.common(), orientation);
+    }
+    private static NavigationPlan ground(GroundRequest request, GroundHost host,
+                                         AnchorValidator anchors, NavigationOptions options,
+                                         OrientedFollowing.Options orientation) {
         available();
         Objects.requireNonNull(host);
         var caps = request.limits();
@@ -213,8 +276,15 @@ public final class StandaloneOpenings {
                  request.mesh().triangles().size(), NativeGroundMesh.controls().triangleBytes(), 0,
                  request.moves().size(), caps.movementChoices(), caps.inputBytes(), caps.work());
              var setup = new ProfileOpenings.Setup(null, caps.work(), Long.MAX_VALUE)) {
+            // Direct oriented options are admitted before the explicit host
+            // anchor calls, just like the original convenience entry point.
+            var oriented = orientation == null
+                               ? null
+                               : Options.read(options, orientation, choices.builtinKeyBytes, 0);
             setup.anchors(anchors, attempt, choices.inputWork);
-            var selected = Options.read(options, choices.builtinKeyBytes, setup.spent);
+            var selected = oriented == null
+                               ? Options.read(options, null, choices.builtinKeyBytes, setup.spent)
+                               : oriented;
             var settings = settings(
                 declared.strategy(),
                 new Search(caps.searchStates(), caps.queueEntries(), caps.searchBytes()),
@@ -226,7 +296,7 @@ public final class StandaloneOpenings {
                 caps.samplingBytes(), caps.pathBytes(), NativeProfile.Domains.GROUND, selected);
             try (var configuration = selected.prepare(request.request(), settings, setup)) {
                 for (var move : request.moves())
-                    choices.add(move, OptionalDouble.empty(), setup);
+                    choices.add(move, OptionalDouble.empty(), orientation != null, setup);
                 var context = setup.create(
                     ()
                         -> BoundContext.groundForOpening(
@@ -234,16 +304,25 @@ public final class StandaloneOpenings {
                                                    GroundRequest.AttemptLimits.from(caps)),
                             host::sample, choices.limits(caps.work() - setup.spent, 0),
                             choices.configure(configuration, setup.spent), choices.capturedBytes));
-                setup.capture(
-                    context, request.body(),
-                    ProfileOpenings.world(request.world(), request.gravity(), host, null, null),
-                    null, request.start(), request.goal());
+                setup.capture(context, request.body(),
+                              ProfileOpenings.world(request.world(), request.gravity(), host,
+                                                    callbacks(orientation), null),
+                              null, request.start(), request.goal());
                 return setup.plan(request.request());
             }
         }
     }
     public static NavigationPlan volume(VolumeRequest request, VolumeHost host,
                                         NavigationOptions options) {
+        return volume(request, host, options, null);
+    }
+    public static NavigationPlan volumeOriented(VolumeRequest request, VolumeHost host,
+                                                OrientedFollowing.Options orientation) {
+        return volume(request, host, orientation.common(), orientation);
+    }
+    private static NavigationPlan volume(VolumeRequest request, VolumeHost host,
+                                         NavigationOptions options,
+                                         OrientedFollowing.Options orientation) {
         available();
         Objects.requireNonNull(host);
         var caps = request.limits();
@@ -256,7 +335,7 @@ public final class StandaloneOpenings {
              var setup = new ProfileOpenings.Setup(null, preparation.work(), Long.MAX_VALUE)) {
             validVolumeAnchor(request.start());
             validVolumeAnchor(request.goal());
-            var selected = Options.read(options, choices.builtinKeyBytes, setup.spent);
+            var selected = Options.read(options, orientation, choices.builtinKeyBytes, setup.spent);
             var settings = settings(
                 declared.strategy(),
                 new Search(caps.searchStates(), caps.queueEntries(), caps.searchBytes()),
@@ -274,17 +353,18 @@ public final class StandaloneOpenings {
             try (var configuration = selected.prepare(request.request(), settings, setup)) {
                 for (var move : request.moves())
                     choices.add(move.movement(),
-                                OptionalDouble.of(move.maximumControlAcceleration()), setup);
+                                OptionalDouble.of(move.maximumControlAcceleration()),
+                                orientation != null, setup);
                 var context = setup.create(
                     ()
                         -> BoundContext.volumeForOpening(
                             source, host::classify,
                             choices.limits(preparation.work() - setup.spent, variants),
                             choices.configure(configuration, setup.spent), choices.capturedBytes));
-                setup.capture(
-                    context, request.body(),
-                    ProfileOpenings.world(request.world(), request.gravity(), host, null, null),
-                    null, request.start(), request.goal());
+                setup.capture(context, request.body(),
+                              ProfileOpenings.world(request.world(), request.gravity(), host,
+                                                    callbacks(orientation), null),
+                              null, request.start(), request.goal());
                 return setup.plan(request.request());
             }
         }

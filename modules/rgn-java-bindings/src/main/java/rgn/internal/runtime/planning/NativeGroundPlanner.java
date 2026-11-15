@@ -106,21 +106,15 @@ public final class NativeGroundPlanner implements GroundPlanner {
                                         AnchorValidator anchors,
                                         OrientedFollowing.Options oriented) {
         Objects.requireNonNull(host);
+        if (oriented.avoidance() == null)
+            return StandaloneOpenings.groundOriented(request, host, anchors, oriented);
         var geometry = GroundWire.geometry(request);
         return NativePlan.open(false, (call, lifetime, callback, result, report) -> {
             var callbacks = GroundHostWire.write(call, host, lifetime, callback);
             var input = GroundWire.input(call, request);
             var triangles = geometry.triangles(call);
             var moves = geometry.moves(call);
-            if (oriented.avoidance() != null) {
-                return RgnNative.rgnGroundPlanWithAvoidingFollowing(
-                    input, triangles, geometry.triangleCount(), moves, geometry.moveCount(),
-                    callbacks,
-                    anchors == null ? MemorySegment.NULL : callback.anchor(anchors, call),
-                    OrientedFollowingWire.write(call, lifetime, callback, oriented), result,
-                    report);
-            }
-            return RgnNative.rgnGroundPlanWithOrientedFollowing(
+            return RgnNative.rgnGroundPlanWithAvoidingFollowing(
                 input, triangles, geometry.triangleCount(), moves, geometry.moveCount(), callbacks,
                 anchors == null ? MemorySegment.NULL : callback.anchor(anchors, call),
                 OrientedFollowingWire.write(call, lifetime, callback, oriented), result, report);

@@ -16,6 +16,7 @@ import rgn.dsl.GroundNavigation;
 import rgn.dsl.VolumeNavigation;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
+import rgn.internal.jni.navigation.context.NativeContext;
 import rgn.motion.avoidance.AvoidanceSnapshot.Actor;
 import rgn.motion.avoidance.AvoidanceSnapshot.Separation;
 import rgn.motion.avoidance.AvoidanceSnapshot;
@@ -105,12 +106,10 @@ final class OrientedFollowingContract {
 
     static void run(Path library) throws Exception {
         var ground = GroundPlanner.load(library);
-        ground(ground, false, false);
-        ground(ground, true, false);
-        ground(ground, false, true);
+        var volume = VolumePlanner.load(library);
+        standalone(ground, volume);
         resolvedGround(ground);
         resolvedGroundSession(ground);
-        var volume = VolumePlanner.load(library);
         volume(volume);
         resolvedVolume();
         resolvedVolumeSession();
@@ -123,6 +122,13 @@ final class OrientedFollowingContract {
         System.out.println("Avoidance snapshot Java: shared Ground/Volume proposals, quotas, closure and observed stops");
         System.out.println("Phase permit Java: receipt-backed Ground/Volume peers, stale and echo reconciliation");
         System.out.println("Permit protection Java: revoke, observed endpoints, validated braking and release");
+    }
+
+    static void standalone(GroundPlanner ground, VolumePlanner volume) {
+        ground(ground, false, false);
+        ground(ground, true, false);
+        ground(ground, false, true);
+        standaloneVolume(volume);
     }
 
     private static NavigationProfile.Builder profile(Options options, SearchStrategy strategy,
@@ -518,14 +524,27 @@ final class OrientedFollowingContract {
         var request = GroundContract.request(12, 1024, 4_000_000, 3.25);
         var geometry = new GroundContract.Host(.5);
         var host = new Host(false, stale, collision);
+        var selected = options(host, 4096);
         if (!stale && !collision) {
-            try (var unexpected = planner.openWithOrientedFollowing(request, geometry, options(host, 1))) {
-                throw new AssertionError(unexpected.report());
-            } catch (NavigationPlan.PlanningException error) {
-                require(error.report().status() == Status.MEMORY_LIMIT, "oriented wire quota " + error);
-            }
+            // The independent-facing fixture has one normal and one ASCII key.
+            long exact = NativeContext.linearFollowingInputBytes() +
+                         NativeContext.orientedFollowingInputBytes() + 3 * Double.BYTES +
+                         selected.axes().facing().length();
+            var insufficient = options(host, exact - 1);
+            refusedOpen(()
+                            -> planner.openWithOrientedFollowing(
+                                request, geometry,
+                                (body, anchor, available)
+                                    -> {
+                                    throw new AssertionError(
+                                        "Oriented input refusal must precede anchor callbacks");
+                                },
+                                insufficient),
+                        Status.MEMORY_LIMIT);
+            require(geometry.samples() == 0, "oriented input refusal before source sampling");
+            selected = options(host, exact);
         }
-        try (var plan = planner.openWithOrientedFollowing(request, geometry, options(host, 4096))) {
+        try (var plan = planner.openWithOrientedFollowing(request, geometry, selected)) {
             var report = plan.report();
             for (int slice = 0; slice < 1024 && report.status() == Status.PLANNING; ++slice) {
                 report = plan.advance(8);
@@ -534,6 +553,22 @@ final class OrientedFollowingContract {
             var guide = plan.followingGuide().orElseThrow();
             var admitted = plan.follow(admission(guide));
             drive(admitted, host, request.body(), request.world(), request.start(), request.goal());
+        }
+    }
+
+    private static void standaloneVolume(VolumePlanner planner) {
+        var request = VolumeContract.fixture(1024, 1 << 20, VolumeContract.GOAL);
+        var geometry = new VolumeContract.Host();
+        geometry.solid = true;
+        var host = new Host(true, false, false);
+        try (var plan = planner.openWithOrientedFollowing(request, geometry, options(host, 4096))) {
+            var report = plan.report();
+            for (int slice = 0; slice < 1024 && report.status() == Status.PLANNING; ++slice)
+                report = plan.advance(8);
+            require(report.status() == Status.READY && report.phases() >= 2,
+                    "Direct Volume oriented guide " + report);
+            drive(plan.follow(admission(plan.followingGuide().orElseThrow())), host, request.body(),
+                  request.world(), request.start(), request.goal());
         }
     }
 

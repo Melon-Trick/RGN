@@ -179,6 +179,16 @@ consumers et `JniSmoothingContract` contracts/resources/ownership, sur les deux
 OS avec JDK25/`-Xcheck:jni` et le garde JNI55/54.
 [Validation](../../docs/build.md#jni-public-static-options).
 
+<!-- Scope T172 P46 : orientation des plans directs -->
+`OrientedFollowingContract.standalone` avec Ground et Volume publics,
+pose en trajectoire, cible indépendante et prévision, observation périmée,
+collision, reçus et cap d'ouverture exact/moins un avant callbacks.
+Exécuter `JniFollowingContract` contracts/resources/consumers et
+`JniPublicPlanContract` ownership. Comparer la taille logique au layout C25
+pendant son retrait. Vérifier la génération FFM sans les sept entrées
+statiques obsolètes et les gardes JNI56/55 sur Windows/Linux avec
+JDK25/`-Xcheck:jni`. [Validation](../../docs/build.md#jni-public-oriented-static).
+
 <!-- Scope qualifié T172 P46 : terminal sampled JNI -->
 JniSampledSearchContract : composition/contracts/ownership/resources/consumers.
 Vrai graphe/source, modèles et recherche natifs, grants/caps conservés, copies,

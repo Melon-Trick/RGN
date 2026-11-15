@@ -59,17 +59,12 @@ public final class NativeVolumePlanner implements VolumePlanner {
     private NavigationPlan openOriented(VolumeRequest request, VolumeHost host,
                                         OrientedFollowing.Options oriented) {
         Objects.requireNonNull(host);
+        if (oriented.avoidance() == null)
+            return StandaloneOpenings.volumeOriented(request, host, oriented);
         var data = VolumeWire.inputs(request);
         return NativePlan.open(false, (call, lifetime, callback, handle, report) -> {
             var hostData = VolumeHostWire.volumeHost(call, lifetime, callback, host);
-            if (oriented.avoidance() != null) {
-                return RgnNative.rgnVolumePlanWithAvoidingFollowing(
-                    VolumeWire.input(call, request), data.variants(call), data.variantCount(),
-                    data.moves(call), data.moveCount(), hostData,
-                    OrientedFollowingWire.write(call, lifetime, callback, oriented), handle,
-                    report);
-            }
-            return RgnNative.rgnVolumePlanWithOrientedFollowing(
+            return RgnNative.rgnVolumePlanWithAvoidingFollowing(
                 VolumeWire.input(call, request), data.variants(call), data.variantCount(),
                 data.moves(call), data.moveCount(), hostData,
                 OrientedFollowingWire.write(call, lifetime, callback, oriented), handle, report);

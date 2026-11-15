@@ -217,6 +217,19 @@ Java_rgn_internal_jni_navigation_context_NativeContext_linearFollowingInputBytes
                                   + 3 * sizeof(void*));
     });
 }
+JNIEXPORT jlong JNICALL
+Java_rgn_internal_jni_navigation_context_NativeContext_orientedFollowingInputBytes(JNIEnv* env,
+                                                                                   jclass) {
+    // Fixed portion of the historic direct opening cap, additional to linear
+    // following: common descriptor (2 addresses), axes (3 keys, 6 addresses,
+    // 3 scalars and 2 tags), frame and 6 callback addresses, and validation
+    // sample/bounds (15 scalars and 1 state ID). Key data and optional values
+    // are charged separately. O(1) time/storage; VM and host storage excluded.
+    return invokeValue<jlong>(*env, [] {
+        return static_cast<jlong>(17 * sizeof(void*) + 6 * sizeof(std::uint64_t)
+                                  + 18 * sizeof(double) + 2 * sizeof(std::uint32_t));
+    });
+}
 JNIEXPORT jobject JNICALL
 Java_rgn_internal_jni_navigation_context_NativeContext_prepareConfigurationValue(
     JNIEnv* env, jclass, jobject setup, jlong bytes, jlong credits) {

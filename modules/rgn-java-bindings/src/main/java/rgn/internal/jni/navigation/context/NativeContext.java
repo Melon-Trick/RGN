@@ -212,6 +212,7 @@ public final class NativeContext extends NativeOwner {
     private static native long choiceBytesValue();
     public static native long smoothingSelectionBytes();
     public static native long linearFollowingInputBytes();
+    public static native long orientedFollowingInputBytes();
     private static native ConfigurationBuild prepareConfigurationValue(ConfigurationSetup setup,
                                                                        long bytes, long work);
     private static native void destroyConfigurationValue(long handle);

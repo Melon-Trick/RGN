@@ -21819,3 +21819,39 @@ des ouvertures orientées, sessions ou populations dans ce lot.
 [Oracle JNI, références et appels](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [ISO C++, validité des vues](https://eel.is/c++draft/views.span)
 et [SWIG Java, gestion des propriétaires](https://www.swig.org/Doc4.3/Java.html).
+
+<a id="jni-public-oriented-static"></a>
+### Ouvertures orientées directes Ground et Volume
+
+Le plan orienté direct sans évitement utilise la même capture que le plan
+statique linéaire. La configuration immuable contient les axes, le repère et
+les réglages de steering. Le monde capturé fournit observation, résolution,
+validation de trajectoire et échantillon de pose. Le modèle déclaré demande
+sa pose au monde actif et le plan conserve ce monde après fermeture de la
+demande de construction. Cette séparation permet à une session d'utiliser
+un autre monde pour ses réparations. Attacher le callback au modèle aurait
+maintenu le monde d'origine dans une déclaration réutilisable.
+
+Le cap de l'ouverture compte toujours les entrées fixes, les options
+présentes, les clés UTF-8 et le tableau de poids. La taille fixe vient des
+largeurs natives. Elle se calcule en O(1) et correspond au layout x64
+de C25, y compris ses deux buffers de validation. Les allocations JNI de
+contrôle et les références JVM suivent la propriété des mondes. Pour K
+octets de clés et W poids, conversion et scratch sont O(K + W), hors
+validation, résolution, stockage du monde et structures de la JVM. Le quota
+de configuration native reste distinct et aucun grant d'exécution n'est
+renouvelé.
+
+Cinq exécutions ciblées par OS sous JDK25 et `-Xcheck:jni`. Le parcours
+public vérifie Ground à son cap d'entrée exact et refuse un octet de moins
+avant les ancres et la géométrie. Ground exécute aussi les cas observation
+périmée et collision. Volume vérifie les commandes et reçus avec prévision.
+Les trois catégories de suivi JNI et la propriété du plan passent sur les
+deux OS. Les deux sens du garde JNI56/55 passent sur chaque OS. La génération
+FFM retire les sept fonctions statiques directes inutilisées par Java.
+C25 conserve ses exports pendant la bascule des sessions, des producteurs
+avec évitement et de leurs consommateurs de population et de permis.
+
+[ISO C++, durée de vie](https://eel.is/c++draft/basic.life),
+[Oracle JNI, références et threads](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+et [SWIG Java, projection et propriété](https://www.swig.org/Doc4.3/Java.html).
