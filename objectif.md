@@ -15,7 +15,7 @@ U03/U04/U05/U07/U14/U25. Le DSL, ses algorithmes et la résolution des configura
 restent C++. Java compose les mêmes propriétaires. Les APIs internes JNI et leurs
 façades qualifiées ne constituent pas encore un SDK public entièrement migré.
 SearchQuery.open est raccordé ; IncrementalQuery/SearchChanges et plusieurs
-fabriques globales restent sur FFM. Garde actuelle **JNI35/C25** ; classes et
+fabriques globales restent sur FFM. Garde actuelle **JNI36/C25** ; classes et
 bibliothèques sont construites ensemble.
 
 Les dépendances qualifiées et leurs limitations sont archivées dans
@@ -32,44 +32,26 @@ ce fichier ne conserve pas leur journal de réalisation.
 
 #### Prochaine action concrète
 
-Raccorder le dernier terminal de préparation encore C25 : la recherche finie
-sampled. Comparer son contrat effectif et ses rapports, modèles/sources, sampling
-et admission avec les owners C++/JNI actuels. La source de graphe historique dans
-transport/declared_search.cpp contient une responsabilité native réutilisable :
-placer cette responsabilité dans sa famille C++, puis adapter les entrées Java
-sans recopier le graphe ni réimplémenter A*. Conserver l'ordre des arêtes, les
-états complets, les contrôles topologiques, les modèles partagés et les plafonds.
-Sélectionner et sourcer précisément cette extraction après inspection des
-consommateurs ; ne pas créer une ABI C générique ou un framework de graphe parallèle.
-Fixer ses cinq catégories et régressions directes dans le scope avant modification.
+Basculer les fabriques publiques avec la fermeture de leurs captures. Le
+[service de préparation JNI entier](docs/architecture.md#jni-sampled-search)
+possède maintenant ses quatre terminaux réels. MovementPreparation.load reste
+sur C25 tant que les modèles et autres inputs publics ne sont pas compatibles.
+Ne pas ajouter de copie interop ou relance pour faire accepter un owner FFM par
+NativeModel.require : basculer ensemble les fabriques et leurs consommateurs.
 
-La [source native commune](docs/architecture.md#declared-movement-source) est
-maintenant la dépendance de ce raccord ; son consommateur C25 reste actif jusqu'à
-la migration de la fabrique. Adapter SampledSearchRequest à ses vrais spans sous
-quotas, réutiliser createSampledModel et le même grant de conversion/construction/
-recherche/préparation. Les listes et ticks doivent rester bornés avant copie ;
-les callbacks monde doivent garder leurs scopes et première cause. Composer
-NavigationBuilder avec les vrais start/goal, stratégie, configuration, source et
-registre, et publier son NavigationPlan dans PlanPeer existant. Inspecter les
-quotas simultanés du plan historique avant de dériver sa racine ; ne pas inventer
-un plafond, un profil, une recherche ou une seconde autorité. Fixer les cinq
-catégories JNI et leurs régressions directes avant modification. Les limitations
-incrémentales et la portée des IDs de la source sont archivées dans docs/.
+Inventorier les points d'entrée effectivement utilisés depuis MovementModel,
+DeclaredMovement/HostMovementModel, catalogues/sélections, choix/registres, profils,
+contextes/requêtes et DSL. Pour chacun, identifier la façade JNI entière déjà
+qualifiée, les usages internes C25 restants, la validation publique nécessaire
+et le code retiré après son dernier usage. Réutiliser les readers/émetteurs et
+politiques de génération possédés ; ne pas remplacer ce raccord par une nouvelle
+étude de générateur ou une série de projections sans consommateurs.
 
-Réutiliser le [raccord déclaré](docs/architecture.md#jni-declared-preparation)
-et sa conversion de modèles déjà partagée avec les profils.
-Réutiliser [NativePreparation et le plan commun](docs/architecture.md#jni-generic-preparation)
-pour la vraie MovementSequence et son unique slot MovementExecution ; les
-Goal/Endpoint/Query génériques sont qualifiés dans ce périmètre. Réutiliser
-[BoundPrepared](docs/architecture.md#jni-public-prepared) pour le candidat isolé.
-Ne pas fabriquer de profil/recherche pour une simple séquence ; une vraie
-recherche finie doit garder son vrai graphe, ses modèles partagés et ses quotas.
-Conserver le grant original, les racines monde/modèles/allocateurs, les plafonds
-distincts et les refus physiques. MovementPreparation.load doit migrer avec ses
-quatre terminaux, puis supprimer ses anciens writers/owners devenus inutiles.
-Les captures publiques du catalogue réutilisent BoundModel.adopt, sans nouveau
-handle ni partage supplémentaire. Les restrictions de rôles des plans directs
-et leurs métriques sont archivées dans docs/, pas à réinterpréter côté Java.
+Réutiliser le plan et l'unique autorité existants, leurs rapports et captures,
+les mêmes registres/configurations C++, grants et racines. Fixer les familles
+modifiées et leurs régressions directes dans le scope avant la bascule. Les
+contrats/limitations de préparation sont archivés dans docs/ ; ils ne deviennent
+pas des permissions pour réduire une capacité publique ou fabriquer un owner.
 
 Fermer les dépendances des fabriques globales, puis les basculer vers ces façades
 entières. Avant modification, inventorier leurs usages effectifs dans les builds,

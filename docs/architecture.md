@@ -13555,3 +13555,58 @@ Trois sources indépendantes : [Boost CSR](https://www.boost.org/latest/libs/gra
 (vues empruntées), [ISO basic.life](https://eel.is/c++draft/basic.life)
 (durées de vie). Aucune dépendance Boost/LLVM de production n'est ajoutée.
 [Qualification et prochaine dépendance](build.md#declared-movement-source).
+
+<a id="jni-sampled-search"></a>
+## Terminal de recherche finie sampled sur JNI — T172 P46 (JNI36/C25)
+
+Contexte U03/U04/U07/U25 : le quatrième terminal de préparation prend un graphe
+fini fourni par l'hôte. NativeSampledSearch convertit ses listes en spans pour
+makeDeclaredMovementSource, construit les vrais modèles avec createSampledModel,
+puis compose NavigationBuilder. Le graphe, les modèles, A*/Dijkstra, la validation
+physique et la préparation du chemin sont C++. PlanPeer/BoundPlan et leur unique
+MovementExecution restent les mêmes propriétaires. Aucun profil, recherche ou
+rapport de préparation générique n'est fabriqué pour adapter le terminal.
+
+La conversion vérifie types, tailles, indices signés, modèles, états et révisions.
+N nœuds/M modèles sont admis avant parcours ; les E arêtes et allowances de chaque
+trace sont admises avant allocation. Les S ticks conservent le décodeur existant,
+ses caps et ses copies. Les collections sont empruntées/stables pendant l'appel,
+puis le natif possède les données utiles. Une mutation concurrente n'est pas un
+snapshot atomique. Les états complets et l'ordre des propositions sont préservés.
+
+SampledSearchControls dérive ses quatre empreintes C++ avec le producteur commun.
+Les données logiques couvrent nœuds, arêtes, modèles et ticks ; les allowances
+sampled et le stockage source sont bornés dans le même inputBytes. La conversion
+PMR a son cap inputBytes ; le graphe conserve min(reste, sourceBytes). Les modèles
+sont partagés sans peer temporaire. O(N+E+M+S) de conversion/travail, O(N+E+M+plus
+grande trace) PMR temporaire, O(1) références locales par ligne. Construction de
+source, modèle, recherche et préparation physique ont leurs coûts propres ; pas
+de gain de performance mesuré revendiqué.
+
+L'ancien terminal n'avait pas de cap PMR agrégé : ses composants allouaient sous
+leurs caps respectifs via new_delete_resource. Le plan JNI garde une racine
+technique dérivée de la somme contrôlée de sourceBytes, searchBytes, pathBytes,
+sequenceBytes, sequenceScratchBytes, checkBytes et samplingBytes. C'est une borne
+supérieure conservatrice des rôles simultanés, sans allocation anticipée de cette
+somme. Chaque cap reste appliqué par son owner ; blocs fixes, payloads des modèles,
+conversion et JVM ne deviennent pas des allocations couvertes par cette racine.
+Aucun cap utilisateur n'est augmenté, aucun grant n'est créé après conversion.
+Monde, racine et grant survivent au transfert dans la seule autorité d'exécution.
+
+Le lecteur executionSettings devient commun aux deux séquences et à ce terminal.
+La configuration réelle utilise les seuls champs disponibles dans cette requête,
+avec le registre intégré demandé par son enum fermé. Les inputs plus extensibles
+gardent leurs autres APIs ; aucune capacité incrémentale n'est inventée pour ce
+graphe ordinal immuable. NativeMovementPreparation implémente maintenant les
+quatre opérations par leurs vrais terminaux JNI. La fabrique publique reste C25
+jusqu'à bascule cohérente des modèles/catalogues et de leurs consommateurs ; cela
+ne qualifie pas encore le DSL entier ou le retrait C/FFM.
+
+Alternatives rejetées : graphe Java/callback par arête, copie de l'ancienne classe
+transport, grant par modèle, ou paramètres de profil artificiels. Les contrats
+de références/threads/exceptions sont motivés par [Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+les durées d'emprunts par [ISO basic.life](https://eel.is/c++draft/basic.life),
+les projections et politiques de propriété par [SWIG Java](https://www.swig.org/Doc4.5/Java.html).
+La représentation CSR est sourcée dans [l'extraction native](#declared-movement-source).
+Les plafonds sont nos politiques explicites, pas des garanties de taille JVM.
+[Qualification ciblée](build.md#jni-sampled-search).

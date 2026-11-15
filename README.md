@@ -1,16 +1,15 @@
 # RGN — refonte depuis zéro
 
-La [séquence déclarée cubic/sampled sur JNI](docs/build.md#jni-declared-preparation)
-réutilise la préparation C++, le plan et l'unique autorité du terminal générique.
-**34/34 catégories ciblées Windows/Linux**, quatre gardes JNI35/34 et vingt
-projections de contrôles passent. La recherche finie sampled reste à raccorder
-avant la fabrique de préparation complète ; fabriques globales, DSL et retrait
-C/FFM restent ouverts.
+La [recherche finie sampled sur JNI](docs/build.md#jni-sampled-search) utilise
+la source de graphe, les modèles et NavigationBuilder C++ communs. Les quatre
+terminaux du service de préparation JNI sont raccordés. **32 exécutions ciblées
+Windows/Linux**, quatre gardes JNI36/35 et trois catégories Gradle/JAR par OS
+passent. La bascule cohérente des fabriques publiques, du DSL et le retrait C/FFM
+restent ouverts.
 
 La [source de graphe fini](docs/build.md#declared-movement-source) appartient
-maintenant au kernel C++, et le transport C25 la consomme. Ses cinq catégories
-natives et ses régressions C/Java passent sur Windows/Linux ; le terminal JNI
-reste à raccorder avant la bascule complète.
+au kernel C++ et est partagée par les entrées C25 et JNI. La migration conserve
+les mêmes modèles, propositions et contrôles physiques.
 
 Le backlog global reste **17/22** ; cette qualification ne couvre pas les
 terminaux et propriétaires restants.

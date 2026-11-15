@@ -20637,3 +20637,61 @@ inchangées. steering.txt conserve son empreinte utilisateur
 [Décisions et limites](architecture.md#declared-movement-source). L'adaptation
 JNI de SampledSearchRequest vers cette source commune reste la prochaine étape,
 avant la fabrique complète et le retrait C/FFM. **17/22** et P46 restent ouverts.
+
+<a id="jni-sampled-search"></a>
+## Recherche finie sampled JNI — T172 P46
+
+Qualification Windows/Linux, JDK25/-Xcheck:jni : **32 exécutions ciblées** passent,
+sans avertissement JNI. Dont 30 catégories et deux exécutions de la fixture
+historique C25 entière, avec la portée fixée avant modification :
+
+| Fixture | Sélection par OS |
+| --- | --- |
+| JniSampledSearchContract | composition, contracts, ownership, resources, consumers (5) |
+| SampledSearchContract | fixture C25 entière (1) |
+| JniDeclaredPreparationContract | composition, resources, consumers (3) |
+| GenericPreparationContract | jni:contracts, jni:resources (2) |
+| JniPublicPlanContract | composition, resources, consumers (3) |
+| rgn.declared-source | consumers, resources (2 natifs) |
+
+Les deux stratégies intégrées ouvrent sans avancer ni valider physiquement,
+puis trouvent le même détour faisable et préparent trois phases de coût 6.
+Le vrai snapshot de recherche et les états canoniques complets sont conservés.
+Indices invalides et manque de données refusent ; la première exception du
+validateur garde son identité. Après suppression des nœuds/modèles/ticks Java,
+le plan conserve ses captures et va jusqu'aux commandes/reçus/libération.
+Réentrance, mauvais thread et trajectoire empruntée expirée sont vérifiés.
+
+Ressources : travail total mesuré, même grant exact accepté et un crédit de
+moins refusé ; input insuffisant et sourceBytes nul refusés. Une liste déclarant
+Integer.MAX_VALUE nœuds est refusée sans accès à ses éléments. La racine mesure
+ses vrais octets PMR. Les régressions communes couvrent aussi les séquences et
+plans existants. Les quatre gardes JNI36/35 passent : chargeur actuel/ancienne
+bibliothèque et chargeur JNI35 du commit d45122872/bibliothèque actuelle,
+répétés sur les deux OS avant C ABI. C ABI25 inchangée.
+
+Trois catégories Gradle/JAR par OS :
+
+```text
+./gradlew :rgn-java-bindings:testJniSampledSearchCompositionJava :rgn-java-bindings:testJniSampledSearchResourcesJava :rgn-java-bindings:testJniSampledSearchConsumersJava --offline --console=plain -x :rgn-java-bindings:compileJava -x :rgn-java-bindings:buildProduct -x :rgn-java-bindings:generateFfm
+```
+
+Windows : gradlew.bat ; Linux : `--no-daemon --project-cache-dir build/gradle/root/cache`.
+La nouvelle fixture et ses cinq catégories sont enregistrées dans les tâches
+communes. Javac ciblé : quatre sources main dont le contrôle dérivé, deux fixtures
+et headers JNI. Cibles rgn_java/rgn_java_abi_mismatch uniquement ; régression
+native exécutée sur ses binaires réutilisés. Aucun SDK/campagne globale ajouté.
+
+Controls : **21 projections** testées (champs suivis, owners inconnus et dérive
+publique refusés, sorties bornées, orphelins retirés, fichiers non possédés
+préservés). Les cinq vérificateurs changes/search/incremental/raw/controls passent.
+Clang-format22.1.8 write/check : 747 fichiers, zéro écart final. Naming sur
+preparation.cpp et sampled_search.cpp : 63 couverts/684 hors scope, non-parsés [],
+aucun diagnostic. Cinq fichiers Java possédés vérifiés (format/imports/tokens/
+idempotence). Temporaires retirés par leurs scopes. steering.txt conserve son
+empreinte utilisateur 611e43b7e3431198402d001069d207b261fe963e78d66bcf9c530bc280428bae.
+
+[Décisions et limites](architecture.md#jni-sampled-search). Les quatre terminaux
+JNI de préparation sont raccordés, mais les fabriques publiques et leurs modèles/
+catalogues/contextes doivent basculer ensemble avant retrait C/FFM. Le DSL entier,
+P46 et **17/22** restent ouverts ; ce lot ne qualifie pas le SDK, Studio ou Paper.

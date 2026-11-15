@@ -1,3 +1,19 @@
+<!-- Scope qualifié T172 P46 : terminal sampled JNI -->
+JniSampledSearchContract : composition/contracts/ownership/resources/consumers.
+Vrai graphe/source, modèles et recherche natifs, grants/caps conservés, copies,
+callbacks, plan et autorité communs. Régressions directes : SampledSearchContract
+C25 ; JniDeclaredPreparationContract composition/resources/consumers ;
+GenericPreparationContract jni:contracts/resources ; JniPublicPlanContract
+composition/resources/consumers ; declared-source consumers/resources.
+Windows/Linux, JDK25/-Xcheck:jni, gardes, trois catégories Gradle/JAR,
+génération controls, format/naming ciblés. Pas de campagne globale ou SDK.
+Résultat : 32 exécutions Windows/Linux (30 catégories et deux fixtures C25),
+quatre gardes JNI36/35, trois catégories Gradle/JAR par OS, zéro avertissement JNI.
+Controls : 21 projections ; cinq vérificateurs passent. Naming : 63 couverts/
+684 hors scope, non-parsés [], aucun diagnostic. [Preuves](../../docs/build.md#jni-sampled-search).
+Prochain scope à fixer : fabriques publiques et fermeture cohérente des captures
+modèles/catalogues/profils/contextes, puis retrait des anciens consumers.
+
 <!-- Scope qualifié T172 P46 : source de graphe de mouvements déclarée -->
 declared-source : composition/contracts/ownership/resources/consumers (natif).
 Entrées CSR, états/actions canoniques, ordre et arrêt du sink, partages et copies,
