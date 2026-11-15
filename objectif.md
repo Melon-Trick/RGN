@@ -138,6 +138,13 @@ restaurer l'ancien moteur ou promouvoir C25 comme contrat multilangue.
   une qualification de son runtime. Son entrée Java avec fragments C++ ne
   remplace pas l'autorité native demandée pour RGN. Ne pas relancer une étude du
   frontend ou un lot de projections à la place de consommateurs utilisables.
+  Le [contrôle sur SearchChangeSet](docs/architecture.md#binding-backend-contract)
+  identifie une première famille à consommer depuis son header natif par un
+  deuxième émetteur, avec les mêmes politiques de partage et d'emprunt. La
+  première frontière à éprouver avec un consommateur Rust est un header C
+  généré, consommé par bindgen. Le pilote part du batch immuable et vérifie
+  partage, lecture bornée et dérive des deux sorties. Pour P46, finir le raccord
+  public JNI et retirer les derniers chemins C25 avec leurs consommateurs.
 - Réutiliser NativeOwner/Call, QueryScope, PMR/grants, codecs/rapports générés et
   captures existantes. Un objet garde un seul propriétaire natif. La résolution
   atomique commune/profil/requête et les permissions restent dans le kernel.

@@ -10316,7 +10316,7 @@ les frontières ; leur disponibilité ne prouve pas la couverture du binding RGN
 <a id="binding-backend-contract"></a>
 ### Frontière recommandée et critères d'adoption
 
-Relecture RFUI du 15 novembre, HEAD local `19914ed39dc4766fd4a0662d178dadddc4df1cbe`.
+Relecture RFUI du 15 novembre, HEAD local `e9135bc26836bd6fe2ef273e3bae012a324f6fae`.
 `bindings/README.md`, `bindings/java/CMakeLists.txt` et `gradle/java-native.gradle`
 confirment que le binding possède son assemblage et sa génération, et consomme
 la cible native. `RfuiOnceUponAFrame.java` conserve les déclarations Java et
@@ -10338,7 +10338,7 @@ politiques de durée de vie et générer ses propres signatures. Un test de dér
 sur le header doit mettre à jour les deux sorties ou refuser une forme inconnue.
 La lecture Clang ne qualifie aucun appel Rust ni sa convention binaire.
 
-[RFUI, organisation du binding](https://github.com/Melon-Trick/RFUI/blob/19914ed39dc4766fd4a0662d178dadddc4df1cbe/bindings/README.md),
+[RFUI, organisation du binding](https://github.com/Melon-Trick/RFUI/blob/e9135bc26836bd6fe2ef273e3bae012a324f6fae/bindings/README.md),
 [Clang LibTooling](https://clang.llvm.org/docs/LibTooling.html),
 [SWIG Java](https://www.swig.org/Doc4.3/Java.html),
 [CXX](https://cxx.rs/) et [Rust FFI](https://doc.rust-lang.org/nomicon/ffi.html).
@@ -10369,13 +10369,40 @@ de destruction/GC ne suffisent pas pour nos autorités et emprunts ; les politiq
 communes doivent démontrer conservation des contrôles existants. Aucune adoption
 fondée sur un simple exemple de scalaires ou un comptage de symboles compilés.
 
-Rust doit utiliser le même contrat exportable sans dépendre de Java/JNI. CXX et
-autocxx sont des candidats adaptés à comparer ; CXX demande une déclaration de
-frontière, autocxx automatise davantage l'import C++. Une surface C générée est
-une autre possibilité à tester, sans restaurer notre ancien C25 comme API commune.
-Le backend C SWIG consulté est documenté en développement et ses limitations
-interdisent de le présenter comme une solution Rust déjà qualifiée. Il n'est pas
-nécessaire de créer un module Rust vide pour préparer ces frontières.
+Pour P46, Java utilise JNI et les pairs natifs déjà qualifiés. Le `transport/`
+actuel est le consommateur C25/FFM du binding Java. Ses exports et projections
+disparaissent avec leurs consommateurs. Si une vérification de navigation y
+est encore possédée, elle rejoint d'abord sa famille C++ et sert les deux
+chemins pendant leur coexistence. Le code de conversion JVM reste dans JNI.
+
+Pour le premier consommateur Rust, éprouver une petite frontière C générée
+depuis les déclarations et les mêmes politiques d'export. Les handles opaques
+désignent les vrais owners C++. Les fonctions traversent la frontière avec des
+entiers de largeur définie, des fenêtres bornées et des statuts explicites.
+`bindgen` produit les déclarations Rust depuis le header C généré. La façade
+Rust expose `Result` et exprime les emprunts et le confinement dans ses types.
+Clang lit les signatures et types C++. Les politiques de partage, fermeture et
+callback sont explicites. Les bibliothèques restent construites par cible.
+La stabilité binaire des exports reste à définir avant distribution.
+
+CXX reste une alternative pour un binding Rust seul, à comparer sur ce même
+cas. Il demanderait un contrat de liaison spécifique à Rust, là où la
+frontière C générée pourrait être consommée par plusieurs langages. Une ABI C
+écrite à la main redeviendrait le deuxième schéma à maintenir observé dans C25.
+Le code généré exige encore de vérifier la sûreté des pointeurs, la fermeture
+des owners et le coût des appels. Les mécanismes et leurs limites sont décrits
+par [Clang LibTooling](https://clang.llvm.org/docs/LibTooling.html),
+la [spécification JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+le [guide bindgen](https://rust-lang.github.io/rust-bindgen/introduction.html),
+[CXX](https://cxx.rs/) et le [guide Rust FFI](https://doc.rust-lang.org/nomicon/ffi.html).
+
+Le pilote porte sur `SearchChangeSet`. Construire, partager, lire une fenêtre
+bornée, fermer le propriétaire d'origine et lire encore la copie partagée.
+Projeter la même sélection native dans les deux sorties et faire échouer leur
+génération si une signature ou une politique inconnue arrive. Le pilote doit
+conserver les IDs, révisions, limites et statuts observables. L'extension aux
+callbacks et autorités d'exécution attend les cas exigeants ci-dessous.
+Engager le pilote avec son premier consommateur après le raccord public Java.
 
 L'adoption exige un prototype sur les vraies formes difficiles : représentations
 (double/IDs uint64/optional/collections), owner non copiable et close refusé avant
