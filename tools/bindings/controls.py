@@ -25,6 +25,21 @@ PROFILE_TARGET = 'rgn/internal/jni/navigation/profile/ProfileControls'
 STATISTICS_HEADER = 'jni/navigation/profile/profile.h'
 STATISTICS_NAME = 'rgn_java::jni::profile::Statistics'
 STATISTICS_TARGET = 'rgn/internal/jni/navigation/profile/ProfileStatistics'
+METADATA_HEADER = 'jni/navigation/profile/metadata.h'
+METADATA_NAME = 'rgn_java::jni::profile::Metadata'
+METADATA_TARGET = 'rgn/internal/jni/navigation/profile/ProfileMetadata'
+PORTS_HEADER = 'jni/navigation/session/ports.h'
+PORTS_NAME = 'rgn_java::jni::navigation::MixedPorts'
+PORTS_TARGET = 'rgn/internal/jni/navigation/session/SessionPorts'
+PORTS_EXTERNALS = {
+    'rgn_java::jni::navigation::MixedCrossing': (PORTS_HEADER, 'rgn/navigation/mixed/MixedSession$Crossing')}
+METADATA_EXTERNALS = {
+    'rgn::NavigationRepairProvenance': ('rgn/navigation/profile.h', 'rgn/navigation/profile/NavigationProfile$RepairChoice')}
+# Reuse the backend's existing scalar-role codecs; these are leaf policies,
+# never another list of fields or constructor signatures.
+COPIED_LEAVES = {
+    'rgn::ConfigurationOrigin': ('rgn/navigation/configuration/NavigationRequest$Origin', 'profile::origin'),
+    'rgn::SourceRevision': ('rgn/support/Revision', 'movement::revision')}
 # Existing public values retain their identities. No copied field inventory:
 # each actual record is checked before emitting its native constructor calls.
 EXTERNALS = {
@@ -75,6 +90,8 @@ PROJECTIONS = ((HEADER, NAME, TARGET, 'ground_controls.h'),
                (CATALOGUE_HEADER, CATALOGUE_NAME, CATALOGUE_TARGET, 'catalogue_controls.h'),
                (PROFILE_HEADER, PROFILE_NAME, PROFILE_TARGET, 'profile_controls.h'),
                (STATISTICS_HEADER, STATISTICS_NAME, STATISTICS_TARGET, 'profile_statistics.h'),
+               (METADATA_HEADER, METADATA_NAME, METADATA_TARGET, 'profile_metadata.h'),
+               (PORTS_HEADER, PORTS_NAME, PORTS_TARGET, 'session_ports.h'),
                (CHOICE_HEADER, CHOICE_NAME, CHOICE_TARGET, 'choice_controls.h'),
                (LOCAL_HEADER, LOCAL_NAME, LOCAL_TARGET, 'steering_configuration.h'),
                *((REGIONAL_HEADERS[name], name, target, target.rsplit('/', 1)[1] + '.h')
@@ -92,6 +109,8 @@ def inputs():
         ROOT / 'modules/rgn-java-bindings/src/main/cpp' / CATALOGUE_HEADER,
         ROOT / 'modules/rgn-java-bindings/src/main/cpp' / PROFILE_HEADER,
         ROOT / 'modules/rgn-java-bindings/src/main/cpp' / STATISTICS_HEADER,
+        ROOT / 'modules/rgn-java-bindings/src/main/cpp' / METADATA_HEADER,
+        ROOT / 'modules/rgn-java-bindings/src/main/cpp' / PORTS_HEADER,
         ROOT / 'modules/rgn-java-bindings/src/main/cpp' / CHOICE_HEADER,
         ROOT / 'modules/rgn-kernel/include/rgn/navigation/steering_configuration.h',
         ROOT / 'modules/rgn-kernel/include' / REGIONAL_HEADER,
@@ -102,6 +121,8 @@ def inputs():
         ROOT / 'modules/rgn-kernel/include/rgn/navigation/configuration.h',
         ROOT / 'modules/rgn-kernel/include/rgn/navigation/profile.h',
         ROOT / 'modules/rgn-java-bindings/src/main/java/rgn/navigation/profile/ProfileComposition.java',
+        ROOT / 'modules/rgn-java-bindings/src/main/java/rgn/navigation/profile/NavigationProfile.java',
+        ROOT / 'modules/rgn-java-bindings/src/main/java/rgn/navigation/mixed/MixedSession.java',
         ROOT / '.clang-format', ROOT / '.clang-format-version']
     return {path.relative_to(ROOT).as_posix(): digest(path) for path in paths}
 
@@ -177,29 +198,39 @@ def emit_input(frontend, header, name, target):
 def emit(frontend, header=HEADER, name=NAME, target=TARGET, external_sources=None):
     if name == LOCAL_NAME or name in REGIONAL_INPUTS:
         return emit_input(frontend, header, name, target)
-    declarations = {name: header}
-    if name == STATISTICS_NAME:
-        declarations.update({n: h for n, (h, _) in EXTERNALS.items()})
-    graph = ValueGraph(frontend, declarations, SCALARS).load()
-    targets = {name: target, **{n: t for n, (_, t) in EXTERNALS.items()}}
+    metadata = name == METADATA_NAME
+    ports = name == PORTS_NAME
+    externals = PORTS_EXTERNALS if ports else METADATA_EXTERNALS if metadata else EXTERNALS
+    leaves = ({'rgn::SourceRevision': COPIED_LEAVES['rgn::SourceRevision'],
+               'rgn::SearchState': ('long', None)} if ports else COPIED_LEAVES if metadata else {})
+    scalars = (*SCALARS, 'bool') if metadata else SCALARS
+    declarations = {name: header, **{leaf: header for leaf in leaves}}
+    if name == STATISTICS_NAME or metadata or ports:
+        declarations.update({n: h for n, (h, _) in externals.items()})
+    graph = ValueGraph(frontend, declarations, (*scalars, *leaves)).load()
+    targets = {name: target, **{n: t for n, (_, t) in externals.items()},
+               **{n: t for n, (t, _) in leaves.items()}}
     for kind, members in graph.nodes.values():
         if kind != 'record': raise RuntimeError('Unclassified copied value kind')
         for _, field_type in members:
-            if field_type.startswith('std::optional<') and field_type[14:-1] not in EXTERNALS:
+            if field_type.startswith('std::optional<') and field_type[14:-1] not in externals:
                 raise RuntimeError('Unclassified optional value projection: ' + field_type)
     def java_type(value):
-        if value in SCALARS: return 'long'
+        if value == 'bool': return 'boolean'
+        if value in scalars: return 'long'
         if value.startswith('std::optional<'):
             return 'Optional<' + java_type(value[14:-1]) + '>'
         return targets[value].rsplit('/', 1)[-1].replace('$', '.')
     def descriptor(value):
-        if value in SCALARS: return 'J'
+        if value == 'bool': return 'Z'
+        if value in scalars: return 'J'
+        if value in leaves and leaves[value][0] == 'long': return 'J'
         if value.startswith('std::optional<'): return 'Ljava/util/Optional;'
         return 'L' + targets[value] + ';'
     # Public compatibility forms use the same compiler-discovered fields. This
     # reads only simple Java record declarations; it is never a C++ parser or a
     # fallback for an unclassified mapping. Unknown shapes fail during tooling.
-    for external, (_, java_target) in EXTERNALS.items():
+    for external, (_, java_target) in externals.items():
         if external not in graph.nodes: continue
         owner, short = java_target.split('$')
         source = (external_sources or {}).get(owner, ROOT / 'modules/rgn-java-bindings/src/main/java' / (owner + '.java'))
@@ -212,27 +243,40 @@ def emit(frontend, header=HEADER, name=NAME, target=TARGET, external_sources=Non
             raise RuntimeError('External record compatibility changed: ' + external)
     kind, fields = graph.nodes[name]
     if kind != 'record': raise RuntimeError('Unclassified controls control value')
-    banner = 'values' if name == STATISTICS_NAME else 'controls'
+    banner = 'values' if name == STATISTICS_NAME or metadata or ports else 'controls'
     java = ('// Generated from C++ ' + banner + '; do not edit.\npackage ' +
         target.rsplit('/', 1)[0].replace('/', '.') + ';\n')
     # Keep existing scalar-only outputs stable; add imports only when used.
     optional = any(t.startswith('std::optional<') for _, t in fields)
-    if optional:
-        java += 'import java.util.Optional;\nimport java.util.Objects;\nimport rgn.navigation.profile.ProfileComposition;\n'
+    if optional: java += 'import java.util.Optional;\n'
+    references = {t[14:-1] if t.startswith('std::optional<') else t for _, t in fields if t not in scalars}
+    if references:
+        java += 'import java.util.Objects;\n'
+        java += ''.join('import ' + owner.replace('/', '.') + ';\n' for owner in sorted({
+            targets[t].split('$')[0] for t in references if '/' in targets[t]}))
     java += ('public record ' + target.rsplit('/', 1)[1] + '(' +
         ','.join(java_type(t) + ' ' + field for field, t in fields) + '){')
-    if optional:
+    if references:
         java += 'public ' + target.rsplit('/', 1)[1] + '{' + ''.join(
-            'Objects.requireNonNull(' + f + ');' for f, t in fields if t not in SCALARS) + '}'
+            'Objects.requireNonNull(' + f + ');' for f, t in fields if t not in scalars) + '}'
     java += '}\n'
     cpp = ('// Generated from C++ ' + banner + '; do not edit.\n#pragma once\n' +
         '#include "jni/support/generated_values.h"\n#include "' + header + '"\n' +
+        ('#include "jni/navigation/profile/values.h"\n#include "jni/movement/values.h"\n' if metadata else '') +
+        ('#include "jni/movement/values.h"\n#include <bit>\n' if ports else '') +
         'namespace rgn_java::jni::generated {\n')
+    def expression(field, value):
+        selected = 'value.' + field
+        if value == 'bool': return 'static_cast<jboolean>(' + selected + ')'
+        if value in scalars: return 'countValue(' + selected + ')'
+        if value == 'rgn::SearchState': return 'std::bit_cast<jlong>(' + selected + '.value)'
+        if value in leaves: return leaves[value][1] + '(env,' + selected + ')'
+        return 'copyValue(env,' + selected + ')'
     for record, (kind, members) in graph.nodes.items():
         if kind != 'record': raise RuntimeError('Unclassified copied value kind')
         cpp += ('template<>struct Codec<' + record + '>{\n' +
             copy_record(record, targets[record], members, descriptor,
-                lambda f,t: 'countValue(value.' + f + ')' if t in SCALARS else 'copyValue(env,value.' + f + ')') + '};\n')
+                expression) + '};\n')
     return java, cpp + '}\n'
 
 
@@ -259,7 +303,10 @@ def main():
                 path = owned(parent / relative)
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(frontend.format(text.encode(), cpp=cxx))
-        publish(OUTPUT, parent, inputs(), {'clang':frontend.version, 'format':'22.1.8'})
+        # One Java record and codec per explicitly selected projection. The
+        # common publisher keeps its byte bounds; no unlimited output inventory.
+        publish(OUTPUT, parent, inputs(), {'clang':frontend.version, 'format':'22.1.8'},
+                maximum_files=2 * len(PROJECTIONS))
     finally:
         # Only the owned bounded stage, not another product/build tree.
         for path in sorted(parent.rglob('*'), key=lambda p: len(p.parts), reverse=True):

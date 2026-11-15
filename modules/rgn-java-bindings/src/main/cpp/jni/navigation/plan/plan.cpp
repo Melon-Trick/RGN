@@ -94,6 +94,9 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_context_NativeAgentRe
             std::make_unique<navigation::PlanPeer>(request.current,
                                                    navigation::size(bounded.wide("work")),
                                                    navigation::size(bounded.wide("maximumBytes")));
+        if (!input->work.consume(navigation::size(bounded.wide("consumedWork"))))
+            return navigation::publishPlan(
+                *env, {rgn::NavigationIssue::workLimit}, std::move(input));
         if (input->world)
             input->world->reset();
         auto opened =

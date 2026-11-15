@@ -25,6 +25,7 @@ import rgn.movement.Observation;
 import rgn.navigation.context.NavigationSourceComposition.Statistics;
 import rgn.navigation.search.IncrementalQuery.Disposition;
 import rgn.navigation.search.SearchQuery;
+import rgn.navigation.mixed.MixedSession;
 import rgn.navigation.session.NavigationSession.PathStep;
 import rgn.support.Revision;
 import rgn.support.Status;
@@ -50,9 +51,13 @@ public final class NativeSession extends NativeOwner implements NativeExecution.
     }
     /** One retained planning grant, aggregate PMR payload and fixed owner/grant control.
      * Shared geometry/models, host/JVM storage and allocator metadata are separate. */
-    public record Limits(long work, long maximumBytes, long maximumHandleBytes) {
+    public record Limits(long work, long maximumBytes, long maximumHandleBytes, long consumedWork) {
+        public Limits(long work, long maximumBytes, long maximumHandleBytes) {
+            this(work, maximumBytes, maximumHandleBytes, 0);
+        }
         public Limits {
-            if (work < 0 || maximumBytes < 0 || maximumHandleBytes < 0)
+            if (work < 0 || maximumBytes < 0 || maximumHandleBytes < 0 || consumedWork < 0 ||
+                consumedWork > work)
                 throw new IllegalArgumentException("Negative session limit");
         }
     }
@@ -98,6 +103,15 @@ public final class NativeSession extends NativeOwner implements NativeExecution.
     }
     public record Ports(Status status, long work, long[] ids) {}
     private NativeSession(long handle) { super(handle); }
+    public MixedSession.Ports mixedPorts() {
+        long handle = enter();
+        try {
+            var copied = mixedPortsValue(handle);
+            return new MixedSession.Ports(copied.source(), copied.departure(), copied.arrival());
+        } finally {
+            leave();
+        }
+    }
     public static Controls controls() { return controlsValue(); }
     public static long pathStepBytes() { return pathStepBytesValue(); }
     public Report report() {
@@ -301,5 +315,6 @@ public final class NativeSession extends NativeOwner implements NativeExecution.
                                                              NativeFollowing.Input input,
                                                              NativeFollowing.Limits limits);
     private static native Optional<PathFollowing.Guide> followingGuideValue(long handle);
+    private static native SessionPorts mixedPortsValue(long handle);
     private static native void destroyValue(long handle);
 }

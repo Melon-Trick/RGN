@@ -1,3 +1,20 @@
+<!-- Scope qualifié T172 P46 : façade de profil entière -->
+JniProfileFacadeContract : composition/contracts/ownership/resources/consumers.
+Quatre résolutions natives, métadonnées fixes, Ground/Volume/composition statiques
+et sessions, ancres/causes, orientation, ports réels, préparation de phase,
+grant cumulé avec préfixe, captures indépendantes et refus avant effets.
+Régressions directes : JniPublicContextContract composition/resources/consumers ;
+JniPublicAgentRequestContract composition/resources/consumers ; JniPublicSessionContract
+composition/ownership/consumers ; JniPublicProfileContract composition/resources/consumers ;
+JniCompositionContract composition/resources. Windows/Linux JDK25/-Xcheck:jni,
+gardes, Gradle/JAR et format/naming ciblés ; aucun SDK/campagne globale.
+Résultat : 38/38 catégories Windows/Linux, quatre gardes JNI31/30, aucun
+avertissement JNI ; Gradle/JAR composition/resources/consumers sur les deux OS.
+Génération controls : 17 projections, dérive publique refusée ; autres sorties
+inchangées après régénération de l'outil partagé. Naming : 76 couverts, 662 hors
+scope, non-parsés [], aucun diagnostic. [Preuves](../../docs/build.md#jni-profile-facade).
+Prochain scope à fixer avant implémentation : builder de profil public entier.
+
 <!-- Scope qualifié T172 P46 : propriétaire de contexte public entier -->
 JniPublicContextContract : composition/contracts/ownership/resources/consumers.
 Ground/Volume construits et partagés, composition et source hôte, sampling réel,

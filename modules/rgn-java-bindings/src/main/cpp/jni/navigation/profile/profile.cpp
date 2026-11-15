@@ -3,6 +3,8 @@
 #include "controls.h"
 #include "profile_controls.h"
 #include "profile_statistics.h"
+#include "metadata.h"
+#include "profile_metadata.h"
 #include "values.h"
 #include "../../movement/catalogue/selection.h"
 #include "../../movement/catalogue/catalogue.h"
@@ -513,6 +515,23 @@ Java_rgn_internal_jni_navigation_profile_NativeProfile_controlsValue(JNIEnv* env
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_profile_NativeProfile_createValue(
     JNIEnv* env, jclass, jobject source, jobject configuredLimits) {
     return createProfile(env, source, configuredLimits, nullptr, 0);
+}
+JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_profile_NativeProfile_metadataValue(
+    JNIEnv* env, jclass, jlong handle) {
+    using namespace rgn_java::jni;
+    return invoke<jobject>(*env, [&] {
+        const auto& value = profile::peer(handle).value;
+        const auto& settings = value.configuration.values();
+        // Fixed native metadata, O(1) time/stack/local refs; no variable key/choice/table copy.
+        // Shared configuration payload, VM allocation and allocator controls are separate.
+        return generated::copyValue(
+            *env,
+            profile::Metadata{rgn::allowsRoutingDomain(settings.routingDomains,
+                                                       rgn::NavigationSourceDomain::ground),
+                              rgn::allowsRoutingDomain(settings.routingDomains,
+                                                       rgn::NavigationSourceDomain::volume),
+                              value.repairProvenance});
+    });
 }
 JNIEXPORT jobject JNICALL
 Java_rgn_internal_jni_navigation_profile_NativeProfile_createSetupValue(JNIEnv* env,

@@ -31,11 +31,13 @@ import rgn.navigation.execution.MovementExecution.Proposal;
 import rgn.navigation.execution.MovementExecution.Receipt;
 import rgn.navigation.execution.MovementExecution.SampleResult;
 import rgn.navigation.session.NavigationSession;
+import rgn.navigation.ground.GroundSession;
+import rgn.navigation.mixed.MixedSession;
 import rgn.support.Revision;
 import rgn.support.Status;
 
 /** Complete public session view. Planning, grants and the only authority remain native. */
-public final class BoundSession implements NavigationSession {
+public class BoundSession implements NavigationSession {
     private final NativeSession peer;
     private final BoundExecution execution;
     private final RequestWorld live;
@@ -53,6 +55,11 @@ public final class BoundSession implements NavigationSession {
     /** The supplied worlds are the actual instances captured by the request before opening. */
     public static BoundSession adopt(NativeSession peer, RequestWorld live, RequestWorld snapshot,
                                      long changedStates) {
+        checkAdoption(peer, live, snapshot, changedStates);
+        return new BoundSession(peer, live, snapshot, changedStates);
+    }
+    private static void checkAdoption(NativeSession peer, RequestWorld live, RequestWorld snapshot,
+                                      long changedStates) {
         Objects.requireNonNull(peer).checkOpen();
         Objects.requireNonNull(live);
         Objects.requireNonNull(snapshot);
@@ -60,7 +67,33 @@ public final class BoundSession implements NavigationSession {
             throw new IllegalArgumentException("Negative changed-state cap");
         if (peer.execution().execution().isPresent())
             throw new IllegalStateException("Adopt a session before admission");
-        return new BoundSession(peer, live, snapshot, changedStates);
+    }
+    private static final class Ground extends BoundSession implements GroundSession {
+        Ground(NativeSession peer, RequestWorld live, RequestWorld snapshot, long changed) {
+            super(peer, live, snapshot, changed);
+        }
+    }
+    private static final class Mixed extends BoundSession implements MixedSession {
+        private final NativeSession nativePeer;
+        Mixed(NativeSession peer, RequestWorld live, RequestWorld snapshot, long changed) {
+            super(peer, live, snapshot, changed);
+            nativePeer = peer;
+        }
+        @Override
+        public Ports ports() {
+            return call(nativePeer::mixedPorts);
+        }
+    }
+    public static GroundSession adoptGround(NativeSession peer, RequestWorld live,
+                                            RequestWorld snapshot, long changed) {
+        checkAdoption(peer, live, snapshot, changed);
+        return new Ground(peer, live, snapshot, changed);
+    }
+    public static MixedSession adoptMixed(NativeSession peer, RequestWorld live,
+                                          RequestWorld snapshot, long changed) {
+        checkAdoption(peer, live, snapshot, changed);
+        peer.mixedPorts();
+        return new Mixed(peer, live, snapshot, changed);
     }
     public static NativeSession nativeValue(NavigationSession value) {
         if (!(Objects.requireNonNull(value) instanceof BoundSession session))

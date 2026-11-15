@@ -176,10 +176,20 @@ public final class JniCompositionContract {
             new MovementCatalogue.Generation(maximumDistance, List.of(2.0)));
     }
     static NativeProfile profile(NativeProfile.Domains domains, List<String> keys) {
+        return profile(domains, keys, Optional.empty());
+    }
+    static NativeProfile profile(NativeProfile.Domains domains, List<String> keys,
+                                 Optional<NativeProfile.RepairSelection> repair) {
+        return profile(domains, keys, repair, 100);
+    }
+    static NativeProfile profile(NativeProfile.Domains domains, List<String> keys,
+                                 Optional<NativeProfile.RepairSelection> repair,
+                                 double groundDistance) {
         try (var catalogue =
                  NativeCatalogue
                      .create(new Revision(90, 1),
-                             List.of(entry(GROUND, GROUND_MODEL, EndpointSupport.REQUIRED, 100),
+                             List.of(entry(GROUND, GROUND_MODEL, EndpointSupport.REQUIRED,
+                                           groundDistance),
                                      entry(VOLUME, VOLUME_MODEL, EndpointSupport.FORBIDDEN, 100),
                                      entry(LINK, LINK_MODEL, EndpointSupport.ANY, 1)),
                              new NativeCatalogue.Limits(16, 4096, 16, BYTES, BYTES, WORK, BYTES))
@@ -200,13 +210,13 @@ public final class JniCompositionContract {
                 Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
                 Optional.empty(), Optional.empty(), domains);
             var result = NativeProfile.create(
-                new NativeProfile.Input(
-                    settings, NativeProfile.Overrides.none(),
-                    new ProfileComposition.Revisions(new Revision(10, 1), new Revision(11, 1),
-                                                     new Revision(12, 1)),
-                    Optional.of(selection),
-                    Optional.of(new MovementRequest.Policy(true, true, true)), policy,
-                    Optional.of(policy), Optional.empty(), Optional.empty()),
+                new NativeProfile.Input(settings, NativeProfile.Overrides.none(),
+                                        new ProfileComposition.Revisions(new Revision(10, 1),
+                                                                         new Revision(11, 1),
+                                                                         new Revision(12, 1)),
+                                        Optional.of(selection),
+                                        Optional.of(new MovementRequest.Policy(true, true, true)),
+                                        policy, Optional.of(policy), repair, Optional.empty()),
                 new NativeProfile.SetupLimits(
                     WORK, BYTES, new NativeProfile.ConversionLimits(BYTES, 4096, 16, 16),
                     new ProfileComposition.CaptureLimits(4096, 16, 16, 16, 16, BYTES),

@@ -83,10 +83,10 @@ def owned(path):
     return resolved
 
 
-def publish(directory, stage, inputs, tools):
+def publish(directory, stage, inputs, tools, maximum_files=32):
     directory, stage = owned(directory), owned(stage)
     files = sorted((p for p in stage.rglob("*") if p.is_file()), key=lambda p: p.relative_to(stage).as_posix())
-    if len(files) > 32 or any(not p.is_file() or p.is_symlink() or p.stat().st_size > 4 << 20 for p in files):
+    if maximum_files < 1 or len(files) > maximum_files or any(not p.is_file() or p.is_symlink() or p.stat().st_size > 4 << 20 for p in files):
         raise RuntimeError("Invalid generated inventory")
     if sum(p.stat().st_size for p in files) > 16 << 20:
         raise RuntimeError("Generated output exceeds 16 MiB")

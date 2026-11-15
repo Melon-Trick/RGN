@@ -20,7 +20,7 @@ def main():
             baseline=controls.source_header(header).read_text()
             java,cpp=controls.emit(f,header,name,target)
             assert 'record '+target.rsplit('/',1)[1]+'(' in java
-            if name not in controls.REGIONAL_INPUTS: assert (('readPeer<steering::ChoicePeer>' if name == controls.LOCAL_NAME else ('countValue(value.peerBytes)' if name != controls.STATISTICS_NAME else 'countValue(value.handleBytes)')) in cpp)
+            if name not in controls.REGIONAL_INPUTS: assert (('readPeer<steering::ChoicePeer>' if name == controls.LOCAL_NAME else ('std::bit_cast<jlong>(value.from.value)' if name == controls.PORTS_NAME else ('static_cast<jboolean>(value.ground)' if name == controls.METADATA_NAME else ('countValue(value.peerBytes)' if name != controls.STATISTICS_NAME else 'countValue(value.handleBytes)')))) in cpp)
             marker='struct ' + name.rsplit('::',1)[-1] + ' {'
             path.write_text(baseline.replace(marker,marker+'\n    std::size_t extraBytes;',1))
             java,cpp=controls.emit(f,native,name,target)
@@ -37,6 +37,20 @@ def main():
         java_source.write_text(public.read_text().replace('long keyBytes, long passes, long weights,', 'double keyBytes, long passes, long weights,',1))
         refused(lambda:controls.emit(f,controls.STATISTICS_HEADER,controls.STATISTICS_NAME,controls.STATISTICS_TARGET,
             {'rgn/navigation/profile/ProfileComposition':java_source}), 'External record compatibility changed')
+        for header,name,target,owner,before,after in (
+            (controls.METADATA_HEADER,controls.METADATA_NAME,controls.METADATA_TARGET,
+             'rgn/navigation/profile/NavigationProfile','RepairChoice(NavigationRequest.Origin origin, Revision revision)',
+             'RepairChoice(Revision origin, Revision revision)'),
+            (controls.PORTS_HEADER,controls.PORTS_NAME,controls.PORTS_TARGET,
+             'rgn/navigation/mixed/MixedSession','Crossing(long from, long target)',
+             'Crossing(double from, long target)')):
+            public=ROOT/'modules/rgn-java-bindings/src/main/java'/(owner+'.java')
+            source=public.read_text()
+            assert before in source
+            java_source=directory/(owner.rsplit('/',1)[1]+'.java')
+            java_source.write_text(source.replace(before,after,1))
+            refused(lambda:controls.emit(f,header,name,target,{owner:java_source}),
+                    'External record compatibility changed')
         print('Binding values:', len(controls.PROJECTIONS), 'C++ records/codecs follow fields; public drift and unknown owners refused')
         publisher(directory)
         verify(controls.OUTPUT,controls.inputs())

@@ -69,7 +69,7 @@ public final class JniPublicSessionContract {
             return new Validation(blocked ? Status.COLLISION : Status.READY, 1);
         }
     }
-    private static final class Facing implements OrientedFollowing.Host {
+    static final class Facing implements OrientedFollowing.Host {
         int observes, resolves, checks;
         @Override
         public OrientedFollowing.Observed observe(Observation observed, long available) {

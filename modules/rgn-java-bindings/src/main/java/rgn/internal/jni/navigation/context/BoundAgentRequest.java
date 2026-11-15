@@ -20,6 +20,8 @@ import rgn.navigation.context.NavigationSourceComposition.Domain;
 import rgn.navigation.execution.NavigationStop;
 import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.session.NavigationSession;
+import rgn.navigation.ground.GroundSession;
+import rgn.navigation.mixed.MixedSession;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -29,6 +31,7 @@ public final class BoundAgentRequest implements AgentPlanRequest {
     private final Limits limits;
     private final RequestControls controls;
     private RequestWorld live, snapshot;
+    private enum SessionView { GENERIC, GROUND, MIXED }
     private BoundAgentRequest(NativeAgentRequest peer, Limits limits, RequestControls controls) {
         this.peer = peer;
         this.limits = limits;
@@ -180,12 +183,15 @@ public final class BoundAgentRequest implements AgentPlanRequest {
     }
     @Override
     public NavigationPlan open(Revision revision, long maximumWork) {
+        return open(revision, maximumWork, 0);
+    }
+    public NavigationPlan open(Revision revision, long maximumWork, long consumedWork) {
         Objects.requireNonNull(revision);
         return call(() -> {
             input(controls.revisionBytes());
             var built =
                 peer.open(revision, new NativePlan.Limits(maximumWork, limits.maximumPlanBytes(),
-                                                          controls.planBytes()));
+                                                          controls.planBytes(), consumedWork));
             var report = built.report();
             if (built.plan().isEmpty())
                 throw failure(report.status(), report.work(), report.failure().orElse(null));
@@ -203,21 +209,44 @@ public final class BoundAgentRequest implements AgentPlanRequest {
     }
     @Override
     public NavigationSession openSession(SessionRevisions revisions, long maximumWork) {
+        return openSession(revisions, maximumWork, 0, SessionView.GENERIC);
+    }
+    public GroundSession openGroundSession(SessionRevisions revisions, long maximumWork,
+                                           long consumedWork) {
+        return (GroundSession)openSession(revisions, maximumWork, consumedWork, SessionView.GROUND);
+    }
+    public MixedSession openMixedSession(SessionRevisions revisions, long maximumWork,
+                                         long consumedWork) {
+        return (MixedSession)openSession(revisions, maximumWork, consumedWork, SessionView.MIXED);
+    }
+    public NavigationSession openSession(SessionRevisions revisions, long maximumWork,
+                                         long consumedWork) {
+        return openSession(revisions, maximumWork, consumedWork, SessionView.GENERIC);
+    }
+    private NavigationSession openSession(SessionRevisions revisions, long maximumWork,
+                                          long consumedWork, SessionView view) {
         Objects.requireNonNull(revisions);
         return call(() -> {
             input(controls.sessionRevisionsBytes());
-            var built =
-                peer.openSession(new NativeSession.Revisions(revisions.source(), revisions.graph(),
-                                                             revisions.request()),
-                                 new NativeSession.Limits(maximumWork, limits.maximumSessionBytes(),
-                                                          NativeSession.controls().handleBytes()));
+            var built = peer.openSession(
+                new NativeSession.Revisions(revisions.source(), revisions.graph(),
+                                            revisions.request()),
+                new NativeSession.Limits(maximumWork, limits.maximumSessionBytes(),
+                                         NativeSession.controls().handleBytes(), consumedWork));
             var report = built.report();
             if (built.session().isEmpty())
                 throw failure(report.status(), report.work(), report.failure().orElse(null));
             var session = built.session().orElseThrow();
             boolean published = false;
             try {
-                var value = BoundSession.adopt(session, live, snapshot, peer.changedStates());
+                var value = switch (view) {
+                    case GENERIC ->
+                        BoundSession.adopt(session, live, snapshot, peer.changedStates());
+                    case GROUND ->
+                        BoundSession.adoptGround(session, live, snapshot, peer.changedStates());
+                    case MIXED ->
+                        BoundSession.adoptMixed(session, live, snapshot, peer.changedStates());
+                };
                 published = true;
                 return value;
             } finally {

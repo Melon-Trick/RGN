@@ -1,5 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "session.h"
+#include "ports.h"
+#include "session_ports.h"
 #include "../execution/values.h"
 #include "../search/changes.h"
 #include "../../movement/values.h"
@@ -254,6 +256,11 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_context_NativeAgentRe
             navigation::requestPeer(handle),
             navigation::size(bounded.wide("work")),
             navigation::size(bounded.wide("maximumBytes")));
+        if (!owner->work->consume(navigation::size(bounded.wide("consumedWork"))))
+            return navigation::build(*env,
+                                     {rgn::NavigationIssue::workLimit},
+                                     rgn::IncrementalCreationStatus::ready,
+                                     std::move(owner));
         owner->begin();
         if (owner->snapshot)
             owner->snapshotRevision = owner->snapshot->revision();
@@ -527,6 +534,22 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_session_NativeSession
                                            : "WORK_LIMIT"),
                          static_cast<jlong>(work.used()),
                          array);
+    });
+}
+JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_session_NativeSession_mixedPortsValue(
+    JNIEnv* env, jclass, jlong handle) {
+    return invoke<jobject>(*env, [&] {
+        const auto& session = *navigation::sessionPeer(handle).value;
+        const auto ids = session.sourcePorts();
+        // Two directed crossings, four declared ports: fixed O(1) metadata,
+        // no graph traversal, new grant or retained copy of a port table.
+        if (ids.size() != 4)
+            throw std::invalid_argument("Mixed session requires two captured crossings");
+        const auto crossing = [&](std::size_t offset) {
+            return navigation::MixedCrossing{ids[offset], ids[offset + 1]};
+        };
+        return generated::copyValue(
+            *env, navigation::MixedPorts{session.report().source, crossing(0), crossing(2)});
     });
 }
 JNIEXPORT void JNICALL Java_rgn_internal_jni_navigation_session_NativeSession_destroyValue(

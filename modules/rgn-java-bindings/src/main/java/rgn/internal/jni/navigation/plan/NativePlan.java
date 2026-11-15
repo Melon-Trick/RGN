@@ -26,9 +26,13 @@ import rgn.support.Status;
  * Host effects require explicit receipts. Public factory/DSL cutover remains open. */
 public final class NativePlan extends NativeOwner implements NativeExecution.Owner {
     public enum Phase { PLANNING, READY, FAILED, CANCELLED }
-    public record Limits(long work, long maximumBytes, long maximumHandleBytes) {
+    public record Limits(long work, long maximumBytes, long maximumHandleBytes, long consumedWork) {
+        public Limits(long work, long maximumBytes, long maximumHandleBytes) {
+            this(work, maximumBytes, maximumHandleBytes, 0);
+        }
         public Limits {
-            if (work < 0 || maximumBytes < 0 || maximumHandleBytes < 0)
+            if (work < 0 || maximumBytes < 0 || maximumHandleBytes < 0 || consumedWork < 0 ||
+                consumedWork > work)
                 throw new IllegalArgumentException("Negative plan limit");
         }
     }

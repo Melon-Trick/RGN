@@ -17,6 +17,8 @@ import rgn.internal.jni.navigation.context.NativeContext;
 import rgn.internal.jni.navigation.execution.NativeExecution;
 import rgn.internal.jni.navigation.following.NativeFollowing;
 import rgn.internal.jni.navigation.profile.NativeProfile;
+import rgn.internal.jni.movement.catalogue.NativeSelection;
+import rgn.navigation.configuration.MovementRequest;
 import rgn.internal.jni.navigation.session.NativeSession;
 import rgn.internal.jni.navigation.plan.NativePlan;
 import rgn.motion.following.PathFollowing;
@@ -95,6 +97,11 @@ public final class JniFollowingContract {
     }
     static NativeProfile profile(String strategy, boolean oriented, Optional<NativeChoice> program,
                                  Optional<NavigationSections.Avoidance> avoidance) {
+        return profile(strategy, oriented, program, avoidance, Optional.empty());
+    }
+    static NativeProfile profile(String strategy, boolean oriented, Optional<NativeChoice> program,
+                                 Optional<NavigationSections.Avoidance> avoidance,
+                                 Optional<NativeSelection> movements) {
         var axes = new NavigationSections.Axes(
             Optional.empty(), Optional.empty(), "rgn.face-target", FacingTarget.INDEPENDENT,
             Optional.empty(), Optional.empty(), Optional.empty());
@@ -114,7 +121,8 @@ public final class JniFollowingContract {
             common, NativeProfile.Overrides.none(),
             new ProfileComposition.Revisions(new Revision(10, 1), new Revision(11, 1),
                                              new Revision(12, 1)),
-            Optional.empty(), Optional.empty(), policy, Optional.of(policy),
+            movements, movements.map(v -> new MovementRequest.Policy(true, true, true)), policy,
+            Optional.of(policy),
             Optional.of(new RepairSelection("rgn.lpastar", BYTES, 64, new Revision(14, 1))),
             Optional.empty());
         var result = NativeProfile.create(

@@ -51,6 +51,15 @@ public final class NativeProfile extends NativeOwner {
         return peer;
     }
     public static ProfileControls controls() { return controlsValue(); }
+    public ProfileMetadata metadata() {
+        long handle = enter();
+        try {
+            return metadataValue(handle);
+        } finally {
+            leave();
+        }
+    }
+    private static native ProfileMetadata metadataValue(long handle);
     private static native ProfileControls controlsValue();
     public enum Domains { GROUND, VOLUME, GROUND_AND_VOLUME }
     public record Policy(boolean strategy, boolean search, boolean checks, boolean sequence,
