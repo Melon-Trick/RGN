@@ -44,6 +44,7 @@ public class BoundSession implements NavigationSession {
     private final boolean snapshotPose;
     private final long changedStates;
     private Optional<NativePlan.Sequence> sequence = Optional.empty();
+    private Throwable preparationFailure;
     private BoundSession(NativeSession peer, RequestWorld live, RequestWorld snapshot,
                          long changedStates) {
         this.peer = peer;
@@ -112,14 +113,15 @@ public class BoundSession implements NavigationSession {
                                         failure);
         }
     }
-    private Report facts(NativeSession.Report report) {
+    private Report facts(NativeSession.Report report) { return facts(report, report.status()); }
+    private Report facts(NativeSession.Report report, Status status) {
         var v = report.snapshot().orElseThrow(
             () -> new LinkageError("Missing native session snapshot"));
         var current = peer.sequence();
         if (current.isPresent() || v.phase() != NativeSession.Phase.READY)
             sequence = current;
         var plan = new NavigationPlan.Report(
-            report.status(), report.work(), sequence.map(NativePlan.Sequence::phases).orElse(0L),
+            status, report.work(), sequence.map(NativePlan.Sequence::phases).orElse(0L),
             sequence.map(NativePlan.Sequence::cost).orElse(0.0),
             sequence.map(NativePlan.Sequence::duration).orElse(0.0));
         return new Report(plan, v.source(), v.search().graph(), v.search().search().revision(),
@@ -138,7 +140,20 @@ public class BoundSession implements NavigationSession {
     }
     @Override
     public Report advance(long maximumSteps) {
-        return call(() -> checked(peer.advance(maximumSteps)));
+        return call(() -> {
+            var value = peer.advance(maximumSteps);
+            if (value.snapshot().map(NativeSession.Snapshot::phase).orElse(null) ==
+                NativeSession.Phase.FAILED) {
+                // One reference per planning episode. A native mutation retires
+                // the episode on commit. Host throwable storage remains separate.
+                if (preparationFailure == null)
+                    preparationFailure = value.failure().orElse(null);
+                if (preparationFailure != null)
+                    throw new PlanningException(facts(value, Status.CALLBACK_FAILURE).plan(),
+                                                preparationFailure);
+            }
+            return checked(value);
+        });
     }
     @Override
     public Optional<Statistics> sourceComposition() {
@@ -294,8 +309,12 @@ public class BoundSession implements NavigationSession {
     }
     private Repair mutation(NativeSession.Mutation result) { return mutation(result, 0); }
     private Repair mutation(NativeSession.Mutation result, long prefix) {
-        if (result.committed())
+        if (result.committed()) {
             sequence = Optional.empty();
+            preparationFailure = result.current().status() == Status.CALLBACK_FAILURE
+                                     ? result.current().failure().orElse(null)
+                                     : null;
+        }
         var disposition = switch (result.disposition()) {
             case ACCEPTED -> Disposition.ACCEPTED;
             case BUSY -> Disposition.BUSY;
@@ -441,6 +460,7 @@ public class BoundSession implements NavigationSession {
     public void close() {
         call(() -> {
             peer.close();
+            preparationFailure = null;
             return null;
         });
     }

@@ -30,6 +30,7 @@ public final class BoundPlan implements NavigationPlan {
     // Copied preparation facts remain readable after native sequence transfer.
     // They are not authority state and never decide admission/receipts/closure.
     private Optional<NativePlan.Sequence> sequence = Optional.empty();
+    private Throwable preparationFailure;
     private BoundPlan(NativePlan peer, Optional<MovementPreparation.Report> preparation) {
         this.peer = peer;
         this.preparation = preparation;
@@ -72,8 +73,9 @@ public final class BoundPlan implements NavigationPlan {
             sequence = current;
         return facts(value);
     }
-    private Report facts(NativePlan.Report value) {
-        return new Report(value.status(), value.work(),
+    private Report facts(NativePlan.Report value) { return facts(value, value.status()); }
+    private Report facts(NativePlan.Report value, Status status) {
+        return new Report(status, value.work(),
                           sequence.map(NativePlan.Sequence::phases).orElse(0L),
                           sequence.map(NativePlan.Sequence::cost).orElse(0.0),
                           sequence.map(NativePlan.Sequence::duration).orElse(0.0));
@@ -109,7 +111,18 @@ public final class BoundPlan implements NavigationPlan {
     public Report advance(long maximumExpansions) {
         return call(() -> {
             untransferred();
-            return report(peer.advance(maximumExpansions));
+            var value = peer.advance(maximumExpansions);
+            if (value.snapshot().map(NativePlan.Snapshot::phase).orElse(null) ==
+                NativePlan.Phase.FAILED) {
+                // One reference per plan preserves the terminal callback cause
+                // across JNI invocations. O(1) state, excluding host throwable storage.
+                if (preparationFailure == null)
+                    preparationFailure = value.failure().orElse(null);
+                if (preparationFailure != null)
+                    throw new PlanningException(facts(value, Status.CALLBACK_FAILURE),
+                                                preparationFailure);
+            }
+            return report(value);
         });
     }
     @Override
@@ -179,6 +192,7 @@ public final class BoundPlan implements NavigationPlan {
     public void close() {
         call(() -> {
             peer.close();
+            preparationFailure = null;
             return null;
         });
     }

@@ -21026,3 +21026,22 @@ steering.txt conserve son empreinte utilisateur
 [Contrat et limites](architecture.md#jni-steering-registry-factory). La fabrique
 globale et son groupe de captures restent à basculer. La création est un
 prérequis qualifié ; P46 et le backlog **17/22** restent ouverts.
+
+### Causes terminales des plans et sessions JNI
+
+La bascule des fabriques en cours a reproduit la perte d'identité de la cause
+sur le second advance d'un plan ou d'une session en échec. SearchContextContract
+contracts et IncrementalContextContract contracts passent après correction
+sur Windows et Linux, JDK25 avec -Xcheck:jni. Le test ouvre une deuxième
+requête entre les deux lectures, vérifie la même exception hôte et compte
+les appels pour confirmer que le callback terminal reste appelé une seule fois.
+
+La façade conserve une référence au Throwable pendant la phase FAILED du
+propriétaire. Le plan la libère à la fermeture et une session la remplace
+quand une nouvelle tentative de réparation est acceptée. Coût O(1) en état
+et travail par appel, hors objet Throwable et calcul natif. La phase et la
+validation restent lues depuis le noyau. La référence Java suit la durée de
+vie de la façade, conformément aux choix de frontière documentés pour JNI.
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO basic.life](https://eel.is/c++draft/basic.life),
+[SWIG Java](https://www.swig.org/Doc4.3/Java.html).
