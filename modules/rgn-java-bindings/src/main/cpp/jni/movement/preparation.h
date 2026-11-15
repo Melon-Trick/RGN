@@ -21,6 +21,8 @@ struct PreparedSequence {
     rgn::MovementRefusal refusal;
     rgn::MovementSequenceStatistics statistics;
 };
+rgn::MovementExecutionSettings
+executionSettings(JNIEnv&, jobject parameters, std::size_t samplingBytes);
 SequenceSetup sequenceSetup(JNIEnv&,
                             jobject input,
                             std::size_t checkBytes,

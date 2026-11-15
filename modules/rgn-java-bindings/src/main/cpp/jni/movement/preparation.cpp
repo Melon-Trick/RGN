@@ -232,6 +232,16 @@ std::pmr::vector<rgn::MovementPhase> phases(JNIEnv& env,
 }
 }
 namespace rgn_java::jni::movement {
+rgn::MovementExecutionSettings
+executionSettings(JNIEnv& env, jobject input, std::size_t samplingBytes) {
+    Record parameters(env, input);
+    const auto position = parameters.number("positionError"),
+               velocity = parameters.number("velocityError"), time = parameters.number("timeError"),
+               step = parameters.number("maximumStep");
+    require(std::isfinite(position) && position >= 0 && std::isfinite(velocity) && velocity >= 0
+            && std::isfinite(time) && time >= 0 && std::isfinite(step) && step > 0);
+    return {position, velocity, time, step, samplingBytes};
+}
 SequenceSetup sequenceSetup(JNIEnv& env,
                             jobject declaration,
                             std::size_t checkBytes,
@@ -239,13 +249,10 @@ SequenceSetup sequenceSetup(JNIEnv& env,
                             std::size_t samplingBytes,
                             std::uint64_t work) {
     Record input(env, declaration);
-    Record parameters(env,
-                      input.object("settings", "Lrgn/movement/preparation/PreparationSettings;"));
-    const auto position = parameters.number("positionError"),
-               velocity = parameters.number("velocityError"), time = parameters.number("timeError"),
-               step = parameters.number("maximumStep");
-    require(std::isfinite(position) && position >= 0 && std::isfinite(velocity) && velocity >= 0
-            && std::isfinite(time) && time >= 0 && std::isfinite(step) && step > 0);
+    const auto execution = executionSettings(
+        env,
+        input.object("settings", "Lrgn/movement/preparation/PreparationSettings;"),
+        samplingBytes);
     const auto initial = readState(env, input.object("start", "Lrgn/movement/State;"));
     const auto terminal = readState(env, input.object("goal", "Lrgn/movement/State;"));
     const auto revision = readRevision(env, input.object("request", "Lrgn/support/Revision;"));
@@ -257,8 +264,8 @@ SequenceSetup sequenceSetup(JNIEnv& env,
             && revision.revision && world.identity && world.revision && body);
     return {{initial, terminal, {body}},
             revision,
-            {checkBytes, position, velocity},
-            {position, velocity, time, step, samplingBytes},
+            {checkBytes, execution.positionTolerance, execution.velocityTolerance},
+            execution,
             limits,
             work};
 }

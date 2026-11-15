@@ -17,4 +17,7 @@ struct SequenceControls {
 struct DeclaredControls {
     std::size_t cubicBytes, sampledBytes, stepBytes, phaseBytes;
 };
+struct SampledSearchControls {
+    std::size_t nodeBytes, edgeBytes, modelBytes, stepBytes;
+};
 }
