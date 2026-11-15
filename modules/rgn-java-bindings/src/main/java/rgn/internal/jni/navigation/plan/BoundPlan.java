@@ -6,7 +6,6 @@ import java.util.Optional;
 import java.util.function.Supplier;
 import rgn.internal.jni.motion.smoothing.SmoothingValues;
 import rgn.internal.jni.motion.steering.BoundSteeringRegistry;
-import rgn.internal.jni.movement.MovementValues;
 import rgn.internal.jni.navigation.execution.BoundExecution;
 import rgn.internal.jni.navigation.execution.ExecutionValues;
 import rgn.internal.jni.navigation.following.NativeFollowing;
@@ -161,18 +160,7 @@ public final class BoundPlan implements NavigationPlan {
                                                request.registry().orElseThrow()),
                                            request.execution(), input, limits)
                              : peer.follow(request.execution(), input, limits);
-            var admission = result.admission();
-            var policy =
-                result.following().map(v
-                                       -> new PathFollowing.Policy(
-                                           MovementValues.status(v.detail()), v.input(),
-                                           v.permissions(), v.policy(), v.configuration(), v.work(),
-                                           v.residentBytes(), v.peakBytes(), v.controlBytes()));
-            return new PathFollowing.Admission(admission.status(), admission.committed(), policy,
-                                               admission.execution().map(ExecutionValues::report),
-                                               admission.committed() ? Optional.of(execution)
-                                                                     : Optional.empty(),
-                                               admission.failure(), admission.work());
+            return ExecutionValues.following(result, execution);
         });
     }
     @Override

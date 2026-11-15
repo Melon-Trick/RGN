@@ -3,10 +3,9 @@ package rgn.internal.jni.navigation.steering;
 
 import java.util.Objects;
 import java.util.Optional;
-import rgn.geometry.Bounds;
 import rgn.internal.jni.movement.MovementValues;
+import rgn.internal.jni.movement.WorldValues;
 import rgn.internal.jni.movement.NativeWorldBindings;
-import rgn.internal.jni.navigation.execution.ExecutionValues;
 import rgn.internal.jni.navigation.search.NativeRawQuery;
 import rgn.motion.following.OrientedFollowing.PoseSampler;
 import rgn.motion.steering.SteeringPhase;
@@ -16,7 +15,6 @@ import rgn.movement.MovementWorld;
 import rgn.movement.MovementStatus;
 import rgn.movement.MovementRefusal;
 import rgn.movement.MovementCoverage;
-import rgn.navigation.execution.MovementExecution;
 import rgn.navigation.execution.MovementExecution.ExecutionException;
 import rgn.support.QueryContext;
 import rgn.support.Revision;
@@ -113,22 +111,6 @@ public final class PhaseWorld implements NativeWorldBindings.Provider,
         thread();
         return new NativeWorldBindings.Definition(this, null, null, this);
     }
-    private SteeringPhase.Locomotion input(NativeWorldBindings.Locomotion value) {
-        var settings = value.settings().settings();
-        var facing = settings.facing();
-        return new SteeringPhase.Locomotion(
-            value.observation(), frame(), value.facing(), value.velocity(), value.angularVelocity(),
-            value.terminalSpeedLimit(), value.duration(), settings.maximumSpeed(),
-            settings.maximumAcceleration(), facing == null ? 0 : facing.maximumSpeed(),
-            facing == null ? 0 : facing.maximumAcceleration());
-    }
-    private static MovementStatus debit(QueryContext context, long available, long used,
-                                        Status status) {
-        Objects.requireNonNull(status);
-        if (used < 0 || used > available || !context.consume(used))
-            return MovementStatus.WORK_LIMIT;
-        return MovementValues.callback(status);
-    }
     @Override
     public NativeWorldBindings.Endpoint resolve(NativeWorldBindings.Locomotion value,
                                                 QueryContext context) {
@@ -137,8 +119,9 @@ public final class PhaseWorld implements NativeWorldBindings.Provider,
             return new NativeWorldBindings.Endpoint(MovementStatus.UNSUPPORTED,
                                                     MovementRefusal.CAPABILITY, Optional.empty());
         long available = context.remainingWork();
-        var result = Objects.requireNonNull(active.host.resolve(input(value), available));
-        var status = debit(context, available, result.work(), result.status());
+        var result = Objects.requireNonNull(
+            active.host.resolve(WorldValues.locomotion(value, frame()), available));
+        var status = WorldValues.debit(context, available, result.work(), result.status());
         return new NativeWorldBindings.Endpoint(
             status,
             status == MovementStatus.REFUSED ? MovementValues.refusal(result.status())
@@ -158,20 +141,10 @@ public final class PhaseWorld implements NativeWorldBindings.Provider,
         if (active == null)
             return validate(candidate, trajectory);
         long available = trajectory.remainingWork();
-        var proof = Objects.requireNonNull(active.host.validate(
-            input(value), candidate.phase(), new Trajectory(trajectory), available));
-        var status = debit(trajectory, available, proof.work(), proof.status());
-        if (status != MovementStatus.READY)
-            return new Check(status,
-                             status == MovementStatus.REFUSED
-                                 ? MovementValues.refusal(proof.status())
-                                 : MovementRefusal.NONE,
-                             MovementCoverage.ENDPOINTS, world.source());
-        var coverage = switch (Objects.requireNonNull(proof.coverage())) {
-            case ENDPOINTS -> MovementCoverage.ENDPOINTS;
-            case WHOLE_MOVEMENT -> MovementCoverage.WHOLE_MOVEMENT;
-        };
-        return new Check(status, MovementRefusal.NONE, coverage, proof.source());
+        var proof = Objects.requireNonNull(
+            active.host.validate(WorldValues.locomotion(value, frame()), candidate.phase(),
+                                 WorldValues.trajectory(trajectory), available));
+        return WorldValues.proof(proof, trajectory, available, world.source());
     }
     @Override
     public MovementStatus validate(NativeWorldBindings.Locomotion value,
@@ -184,41 +157,8 @@ public final class PhaseWorld implements NativeWorldBindings.Provider,
             return MovementStatus.STALE;
         long available = trajectory.remainingWork();
         var proof = Objects.requireNonNull(active.boundary.validator().validate(
-            permit, input(value), candidate.phase(), new Trajectory(trajectory), available));
-        return debit(trajectory, available, proof.work(), proof.status());
-    }
-    /** Delegate directly to the current native scope: expiry, nesting and thread checks
-     * belong to NativeTrajectory/QueryScope, not to a second Java loan protocol. */
-    private static final class Trajectory implements SteeringPhase.Trajectory {
-        private final MovementTrajectory value;
-        Trajectory(MovementTrajectory value) { this.value = value; }
-        @Override
-        public SteeringPhase.Query<MovementExecution.Reference> sample(double time) {
-            try {
-                var result = value.sample(time);
-                return new SteeringPhase.Query<>(result.status(),
-                                                 result.value().map(ExecutionValues::reference));
-            } catch (RuntimeException error) {
-                throw publicFailure(error);
-            }
-        }
-        private static RuntimeException publicFailure(RuntimeException error) {
-            // Preserve the public steering borrow diagnostic without another
-            // thread/expiry state: the native context remains authoritative.
-            return error instanceof IllegalStateException || error instanceof WrongThreadException
-                ? new IllegalStateException(
-                      "The steering trajectory borrow has ended or belongs to another thread",
-                      error)
-                : error;
-        }
-        @Override
-        public SteeringPhase.Query<Bounds> bounds(double begin, double end) {
-            try {
-                var result = value.bounds(begin, end);
-                return new SteeringPhase.Query<>(result.status(), result.value());
-            } catch (RuntimeException error) {
-                throw publicFailure(error);
-            }
-        }
+            permit, WorldValues.locomotion(value, frame()), candidate.phase(),
+            WorldValues.trajectory(trajectory), available));
+        return WorldValues.debit(trajectory, available, proof.work(), proof.status());
     }
 }

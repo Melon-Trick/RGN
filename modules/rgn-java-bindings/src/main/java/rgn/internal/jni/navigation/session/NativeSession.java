@@ -59,10 +59,14 @@ public final class NativeSession extends NativeOwner implements NativeExecution.
     public record Controls(long handleBytes, long updateBytes, long reanchorBytes) {
         public long admissionBytes() { return admissionBytesValue(); }
     }
-    public record MutationLimits(long work, long maximumControlBytes) {
+    /** One logical grant, including an already consumed conversion prefix. No renewed allowance. */
+    public record MutationLimits(long work, long maximumControlBytes, long consumed) {
+        public MutationLimits(long work, long maximumControlBytes) {
+            this(work, maximumControlBytes, 0);
+        }
         public MutationLimits {
-            if (work < 0 || maximumControlBytes < 0)
-                throw new IllegalArgumentException("Negative mutation limit");
+            if (work < 0 || maximumControlBytes < 0 || consumed < 0 || consumed > work)
+                throw new IllegalArgumentException("Invalid mutation grant or control limit");
         }
     }
     /** Canonical departure; only the session's own applied interruption can qualify it. */
@@ -95,6 +99,7 @@ public final class NativeSession extends NativeOwner implements NativeExecution.
     public record Ports(Status status, long work, long[] ids) {}
     private NativeSession(long handle) { super(handle); }
     public static Controls controls() { return controlsValue(); }
+    public static long pathStepBytes() { return pathStepBytesValue(); }
     public Report report() {
         long handle = enter();
         try {
@@ -273,6 +278,7 @@ public final class NativeSession extends NativeOwner implements NativeExecution.
         destroyValue(handle);
     }
     private static native Controls controlsValue();
+    private static native long pathStepBytesValue();
     private static native long admissionBytesValue();
     private static native Report reportValue(long handle);
     private static native Report advanceValue(long handle, long maximumSteps);

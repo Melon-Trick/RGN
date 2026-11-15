@@ -4,6 +4,8 @@ package rgn.internal.jni.navigation.execution;
 import java.util.Objects;
 import java.util.Optional;
 import rgn.internal.jni.movement.MovementValues;
+import rgn.internal.jni.navigation.following.NativeFollowing;
+import rgn.motion.following.PathFollowing;
 import rgn.movement.MovementModel.Sample;
 import rgn.movement.MovementRefusal;
 import rgn.navigation.execution.MovementExecution;
@@ -13,6 +15,20 @@ import rgn.support.Status;
 /** Copied public values over the existing native authority. No lifecycle/cache/state machine. */
 public final class ExecutionValues {
     private ExecutionValues() {}
+    public static PathFollowing.Admission following(NativeFollowing.Result result,
+                                                    MovementExecution execution) {
+        var admission = result.admission();
+        var policy = result.following().map(
+            v
+            -> new PathFollowing.Policy(MovementValues.status(v.detail()), v.input(),
+                                        v.permissions(), v.policy(), v.configuration(), v.work(),
+                                        v.residentBytes(), v.peakBytes(), v.controlBytes()));
+        return new PathFollowing.Admission(admission.status(), admission.committed(), policy,
+                                           admission.execution().map(ExecutionValues::report),
+                                           admission.committed() ? Optional.of(execution)
+                                                                 : Optional.empty(),
+                                           admission.failure(), admission.work());
+    }
     private static void failure(Optional<Throwable> cause) {
         if (cause.isPresent())
             throw new ExecutionException(Status.CALLBACK_FAILURE, cause.orElseThrow());

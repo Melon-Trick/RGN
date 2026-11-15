@@ -29,6 +29,13 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_session_NativeSession
                 0,
                 sizeof(rgn::WorkBudget));
         auto work = std::make_unique<rgn::WorkBudget>(navigation::size(bounded.wide("work")));
+        if (!work->consume(navigation::size(bounded.wide("consumed"))))
+            return execution::admission(
+                *env,
+                owner.executionView(),
+                {rgn::NavigationAdmissionStatus::refused, {rgn::NavigationIssue::workLimit}},
+                work->used(),
+                sizeof(rgn::WorkBudget));
         const auto result = owner.value->admit(identity, *work);
         const auto used = work->used();
         // Grant adoption is based on native commit, never the eventual report or

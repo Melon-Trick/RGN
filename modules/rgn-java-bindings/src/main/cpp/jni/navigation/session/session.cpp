@@ -229,6 +229,8 @@ jobject reanchorOperation(JNIEnv& env, SessionPeer& owner, jobject limits, Apply
     if (size(bounded.wide("maximumControlBytes")) < reanchorBytes)
         return mutation(env, owner, refused(rgn::NavigationIssue::memoryLimit));
     auto work = std::make_unique<rgn::WorkBudget>(size(bounded.wide("work")));
+    if (!work->consume(size(bounded.wide("consumed"))))
+        return mutation(env, owner, refused(rgn::NavigationIssue::workLimit));
     const auto result = apply(*work);
     // Same retained grant protocol for ordinary and observed-stop reanchoring.
     // Adopt on commit before building Java values, including post-commit failure.
@@ -281,6 +283,10 @@ JNIEXPORT jlong JNICALL
 Java_rgn_internal_jni_navigation_session_NativeSession_admissionBytesValue(JNIEnv* env, jclass) {
     return invokeValue<jlong>(*env, [] { return static_cast<jlong>(sizeof(rgn::WorkBudget)); });
 }
+JNIEXPORT jlong JNICALL
+Java_rgn_internal_jni_navigation_session_NativeSession_pathStepBytesValue(JNIEnv* env, jclass) {
+    return invokeValue<jlong>(*env, [] { return static_cast<jlong>(sizeof(rgn::SearchPathStep)); });
+}
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_session_NativeSession_reportValue(
     JNIEnv* env, jclass, jlong handle) {
     return invoke<jobject>(
@@ -327,6 +333,11 @@ Java_rgn_internal_jni_navigation_session_NativeSession_updateValue(JNIEnv* env,
                                .value;
         auto snapshot = std::make_shared<movement::World>(*env, world);
         auto work = std::make_unique<rgn::WorkBudget>(navigation::size(bounded.wide("work")));
+        // Prefix conversion and the retained mutation share one logical grant.
+        // O(1) debit; the native episode keeps both the original limit and usage.
+        if (!work->consume(navigation::size(bounded.wide("consumed"))))
+            return navigation::mutation(
+                *env, owner, navigation::refused(rgn::NavigationIssue::workLimit));
         const auto revision = snapshot->revision();
         if (Call::current()->failed())
             return navigation::mutation(
