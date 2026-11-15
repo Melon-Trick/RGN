@@ -13368,3 +13368,87 @@ Sources primaires indépendantes relues :
 (proxies, ownership et marshalling). Les empreintes logiques sont une politique
 explicite de ce binding, pas une taille JVM garantie par ces sources.
 [Qualification ciblée](build.md#jni-public-prepared).
+
+
+<a id="jni-generic-preparation"></a>
+## Séquence générique dans le plan et l'autorité communs
+
+Le 15 novembre 2026, T172/P46, U03/U04/U07/U25. L'entrée interne
+NativePreparation.prepare reçoit le contrat MovementPreparation.Request complet :
+phases de modèles, Goal/Endpoint/Query, pose, endpoints, paramètres physiques et
+plafonds publics. Le vrai MovementSequenceBuilder C++ prépare ses candidats ;
+aucun parcours de graphe, profil ou seconde recherche ne représente la séquence.
+La fabrique publique MovementPreparation.load reste à basculer avec ses deux
+autres terminaux, séquence déclarée et recherche finie sampled.
+
+PlanPeer retient alternativement son NavigationPlan de recherche existant ou
+une DirectPreparation : la MovementSequence réelle, ses MovementEndpointQueries,
+checks et paramètres d'exécution. Ce stockage appartient au même peer, pas à
+un nouvel annuaire/handle. L'unique slot MovementExecution demeure partagé avec
+BoundPlan/BoundExecution. À l'admission, la séquence se transfère une fois dans
+ce slot, en conservant monde, endpoints, grant et racine PMR. Leur ordre de
+destruction préserve les emprunts de l'autorité. Une fermeture engagée reste
+refusée ; aucune destruction n'applique un arrêt physique.
+
+Le getter du plafond de sampling lit maintenant les paramètres de la séquence
+directe lorsqu'il n'existe pas de configuration de recherche. Les opérations
+communes interrogent la séquence effective ; aucun snapshot SearchReport n'est
+fabriqué. L'avance d'une séquence déjà préparée conserve READY. Les restrictions
+C25 observées sont conservées : cancellation, smoothing et suivi sans leurs
+configurations restent UNSUPPORTED, sans retirer le résultat préparé. La version
+de séquence du getter JNI reste une métadonnée ; elle n'accorde pas une capacité
+de smoothing. Les opérations de transfert régional contrôlent leur rôle avant
+accès au NavigationPlan ; une séquence directe ne possède pas de fenêtre.
+
+BoundPlan garde les faits immuables de préparation, y compris après admission ;
+ils ne sont ni une validation live ni un état d'autorité. Les rapports de phases,
+coût et durée survivent au transfert ; phase(index) ne recrée pas les données
+transférées. Le slot reste l'autorité pour commandes, sampling et reçus.
+
+Les captures de modèles d'un BoundCatalogue passent désormais par BoundModel :
+adoption O(1) du peer déjà publié, même rapport et mêmes payloads, sans share ou
+copie de modèle supplémentaire. Cela conserve notamment les refus publics typés
+de réentrance/retraite quand la capture intervient dans un endpoint hôte. Un
+modèle hôte retient ses callbacks jusqu'à la dernière capture native. Publication
+Java refusée : le peer nouvellement capturé est retiré, sans perdre le premier
+échec. Cette adaptation ne déplace aucun calcul du kernel vers Java.
+
+SequenceControls est dérivé de la déclaration C++ par le producteur commun.
+L'entrée logique comprend ses formes fixes et P descripteurs, après admission
+par maximumPhases/maximumWireBytes. Les callbacks réservent le maximum des
+échanges fixes monde/endpoints ; ce n'est ni une somme par invocation ni une
+mesure JVM. Le précontrôle et les métadonnées sont O(1), la capture et conversion
+O(P) en temps/références/PMR, O(1) références locales JNI par ligne. Les modèles
+sont partagés ; programmes, VM/allocateur, callbacks et préparations sont des
+coûts séparés. Aucun gain de performance mesuré n'est revendiqué.
+
+Les limites de mémoire de cette API sont distinctes : conversion, checks,
+scratch de séquence, séquence conservée, sampling et contrôles fixes de plan.
+Elle ne possède pas de plafond PMR agrégé public. La racine technique borne donc
+retained + max(sequenceScratch, checks, sampling), avec addition vérifiée, dans
+le confinement non concurrent existant. Le retained seul ne peut borner ses
+allocations simultanées avec le scratch. Chaque composant garde son plafond ;
+maximumPlanBytes reste le contrôle fixe annoncé, distinct des payloads de
+séquence et des pics de conversion. Les crédits de conversion et de préparation
+appartiennent au grant initial ; aucune relance ou croissance implicite.
+
+L'adaptateur d'endpoints conserve ses références JVM via CallbackDispatch et
+réutilise QueryScope/NativeQueryContext : travail consommé, dépassements ignorés
+latched, premières causes, thread et expiration réelle de l'arena. Les révisions
+d'endpoints/modèles sont revérifiées par le builder et MovementExecution ; une
+révision avancée refuse avant effets. RequestWorld réutilise le convertisseur de
+validation complète/pose déjà utilisé par les demandes physiques.
+
+Alternatives écartées : faux graphe à une arête ou profil de recherche, second
+owner d'exécution, copie Java de la séquence, perte du rapport après admission,
+assimilation des plafonds mémoire ou renouvellement après conversion. Le chemin
+C25 reste consommé jusqu'au raccord complet de la fabrique ; le supprimer avant
+les deux terminaux restants casserait des entrées publiques actives.
+
+Sources primaires indépendantes relues :
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+(références, threads, exceptions), [ISO basic.life](https://eel.is/c++draft/basic.life)
+(objets/emprunts et destruction), [SWIG Java](https://www.swig.org/Doc4.5/Java.html)
+(proxies et politiques de propriété). Les plafonds/empreintes sont des politiques
+explicites de ce binding, pas des garanties de taille JVM de ces sources.
+[Qualification ciblée et limites](build.md#jni-generic-preparation).

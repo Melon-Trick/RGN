@@ -15,7 +15,7 @@ U03/U04/U05/U07/U14/U25. Le DSL, ses algorithmes et la résolution des configura
 restent C++. Java compose les mêmes propriétaires. Les APIs internes JNI et leurs
 façades qualifiées ne constituent pas encore un SDK public entièrement migré.
 SearchQuery.open est raccordé ; IncrementalQuery/SearchChanges et plusieurs
-fabriques globales restent sur FFM. Garde actuelle **JNI33/C25** ; classes et
+fabriques globales restent sur FFM. Garde actuelle **JNI34/C25** ; classes et
 bibliothèques sont construites ensemble.
 
 Les dépendances qualifiées et leurs limitations sont archivées dans
@@ -32,16 +32,21 @@ ce fichier ne conserve pas leur journal de réalisation.
 
 #### Prochaine action concrète
 
-Raccorder les trois terminaux de préparation encore C25 : séquence générique de
-modèles (Goal/Endpoint/Query), séquence déclarée cubic/sampled et recherche finie
-sampled. Comparer leurs contrats effectifs, rapports, endpoints/pose, modèles,
-préparation, sampling, smoothing et admission avec les owners C++/JNI actuels.
-Réutiliser [BoundPrepared](docs/architecture.md#jni-public-prepared) pour le candidat
-isolé et BoundPlan/BoundExecution pour leurs résultats réels. Ne pas fabriquer un
-profil ou une recherche pour représenter une simple séquence déjà préparée.
-Conserver le grant original, ses racines monde/modèles/allocateurs et les refus
-physiques. La fabrique MovementPreparation.load doit migrer avec tous ses
-terminaux, puis ses anciens writers/owners devenus inutiles disparaissent.
+Raccorder les deux terminaux de préparation encore C25 : séquence déclarée
+cubic/sampled et recherche finie sampled. Comparer leurs contrats effectifs et
+rapports, modèles/sources, sampling et admission avec les owners C++/JNI actuels.
+Réutiliser [NativePreparation et le plan commun](docs/architecture.md#jni-generic-preparation)
+pour la vraie MovementSequence et son unique slot MovementExecution ; les
+Goal/Endpoint/Query génériques sont qualifiés dans ce périmètre. Réutiliser
+[BoundPrepared](docs/architecture.md#jni-public-prepared) pour le candidat isolé.
+Ne pas fabriquer de profil/recherche pour une simple séquence ; une vraie
+recherche finie doit garder son vrai graphe, ses modèles partagés et ses quotas.
+Conserver le grant original, les racines monde/modèles/allocateurs, les plafonds
+distincts et les refus physiques. MovementPreparation.load doit migrer avec ses
+quatre terminaux, puis supprimer ses anciens writers/owners devenus inutiles.
+Les captures publiques du catalogue réutilisent BoundModel.adopt, sans nouveau
+handle ni partage supplémentaire. Les restrictions de rôles des plans directs
+et leurs métriques sont archivées dans docs/, pas à réinterpréter côté Java.
 
 Fermer les dépendances des fabriques globales, puis les basculer vers ces façades
 entières. Avant modification, inventorier leurs usages effectifs dans les builds,

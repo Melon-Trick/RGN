@@ -20449,3 +20449,82 @@ classes/bases temporaires. steering.txt conserve son empreinte utilisateur
 Les trois autres terminaux de MovementPreparation, sa fabrique load, les fabriques
 globales, le DSL et le retrait C/FFM restent requis. P46 et **17/22** restent ouverts.
 Aucune qualification entière du SDK, Studio ou Paper n'est déduite de ce lot.
+
+
+<a id="jni-generic-preparation"></a>
+## P46 — séquence générique et plan/exécution communs
+
+Le 15 novembre 2026 : **50/50 catégories ciblées Windows/Linux**, JDK25 avec
+`--enable-native-access=ALL-UNNAMED -Xcheck:jni`, sans avertissement JNI sur
+les validations finales. La fixture GenericPreparationContract sélectionne JNI
+avec jni:<catégorie> ; les mêmes assertions sont conservées sur le backend C25.
+
+| Famille | Catégories par OS |
+| --- | --- |
+| GenericPreparationContract JNI | values, contracts, ownership, resources, consumers (5) |
+| GenericPreparationContract C25 | values, contracts, ownership, resources, consumers (5) |
+| JniPublicPlanContract | composition, resources, consumers (3) |
+| JniPublicPreparedContract | contracts, resources, consumers (3) |
+| JniSmoothingContract | resources (1) |
+| JniFollowingContract | resources (1) |
+| JniRegionalPlanContract | resources, consumers (2) |
+| JniProfileBuilderContract | resources (1) |
+| JniPublicCatalogueContract | resources, consumers (2) |
+| JniPublicModelContract | ownership, consumers (2) |
+
+L'entrée interne NativePreparation.prepare consomme les vrais modèles et prépare
+Goal/Endpoint/Query, avec endpoint hôte, pose explicite et validation complète de
+la trajectoire. Les rapports conservent source/query, phase count, coût, durée,
+travail natif/total et pics mémoire, y compris lors d'un refus partiel. BoundPlan
+expose ces mêmes faits après transfert de la séquence dans MovementExecution ;
+aucun snapshot de recherche ou seconde autorité n'est créé.
+
+Ressources : tous les plafonds exacts passent, réduction indépendante d'un octet
+ou d'un crédit refusée. La racine PMR respecte la simultanéité retained/scratch et
+les caps distincts ; le travail total comprend les P conversions avant le travail
+natif de préparation. Dépassements hôtes ignorés, exceptions, révision d'endpoints
+mutée, absence de pose requise, scratch et emprunts expirés sont vérifiés.
+Les captures de catalogue sont de vraies façades BoundModel, avec mêmes peers et
+rapports, refus typés de réentrance et retrait hôte après la dernière capture.
+
+Les séquences commandent et règlent leurs reçus jusqu'à la destination, après
+fermeture des entrées. Une révision d'endpoints modifiée refuse avant effet. Les
+restrictions de cancellation/smoothing/follow sans configuration restent intactes,
+et les régressions plan/régional couvrent aussi les sources de recherche normales.
+Un crash initial à l'adoption de la vue a révélé un accès supposant une configuration
+de recherche pour le plafond de sampling : il lit maintenant les paramètres
+explicites du plan direct. Le même cas et toute la portée ci-dessus repassent ;
+le journal JVM local produit par cet essai a été supprimé après diagnostic.
+
+Les quatre gardes JNI34/33 passent : chargeur actuel contre ancienne bibliothèque,
+chargeur JNI33 du commit 0217dd4d9 contre bibliothèque JNI34, refus précoce répété
+sur chaque OS. C ABI25 inchangée. Les trois catégories Gradle/JAR passent sur
+Windows et Linux :
+
+```text
+./gradlew :rgn-java-bindings:testJniGenericPreparationValuesJava :rgn-java-bindings:testJniGenericPreparationResourcesJava :rgn-java-bindings:testJniGenericPreparationConsumersJava --offline --console=plain -x :rgn-java-bindings:compileJava -x :rgn-java-bindings:buildProduct -x :rgn-java-bindings:generateFfm
+```
+
+Windows : gradlew.bat ; Linux : `--no-daemon --project-cache-dir build/gradle/root/cache`.
+Javac ciblé : sept sources main dont SequenceControls dérivé, une fixture et les
+headers JNI correspondants, dans les arbres existants. Seuls targets natifs
+rgn_java/rgn_java_abi_mismatch construits ; aucun SDK ou exécutable kernel ajouté.
+Les nouveaux tests sont enregistrés dans Gradle et son check commun.
+
+Le producteur controls teste **19 projections** : champs ajoutés suivis depuis
+le C++, owners inconnus et changements publics incompatibles refusés, publication
+bornée, timestamps, retrait des orphelins et fichiers non possédés préservés. Le
+test des racines scalaires ne suppose plus que leur premier champ s'appelle
+peerBytes ; les mutations d'ajout et d'owner inconnu restent exécutées sur chaque
+projection. Les cinq vérificateurs changes/search/incremental/raw/controls passent.
+Clang-format22.1.8 write/check : 741 fichiers possédés, zéro écart final. Naming
+sur les six unités modifiées : 78 fichiers couverts, 663 hors scope, non-parsés [],
+aucun diagnostic. Sept sources Java possédées et le record dérivé vérifiés avec
+le format épinglé et son idempotence. Temporaires retirés par leurs scopes ;
+steering.txt conserve son empreinte utilisateur
+611e43b7e3431198402d001069d207b261fe963e78d66bcf9c530bc280428bae.
+
+[Décisions, sources, métriques et limites](architecture.md#jni-generic-preparation).
+Les séquences déclarées et la recherche finie sampled restent à raccorder avant
+MovementPreparation.load. Fabriques globales, DSL et retrait C/FFM restent ouverts,
+ainsi que P46 et **17/22**. Ce lot ne qualifie pas le SDK entier, Studio ou Paper.

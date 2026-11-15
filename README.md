@@ -1,10 +1,11 @@
 # RGN — refonte depuis zéro
 
-Le [candidat préparé sur JNI](docs/build.md#jni-public-prepared) expose l'entrée
-publique entière, ses plafonds, rapports, sampling et captures sur le même owner
-C++. **28/28 catégories ciblées Windows/Linux**, quatre gardes JNI33/32 et trois
-catégories Gradle/JAR par OS passent. Le service de préparation complet, les
-fabriques globales, le DSL et le retrait C/FFM restent ouverts.
+La [séquence générique sur JNI](docs/build.md#jni-generic-preparation) utilise
+MovementSequenceBuilder, le plan commun et son unique autorité d'exécution.
+**50/50 catégories ciblées Windows/Linux**, quatre gardes JNI34/33 et trois
+catégories Gradle/JAR par OS passent. Les séquences déclarées et la recherche
+finie sampled restent à raccorder avant la fabrique de préparation complète.
+Fabriques globales, DSL et retrait C/FFM restent ouverts.
 
 Le backlog global reste **17/22** ; cette qualification ne couvre pas les
 terminaux et propriétaires restants.
