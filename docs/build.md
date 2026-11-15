@@ -21733,3 +21733,45 @@ JDK25/`-Xcheck:jni`, ainsi que le garde JNI53/52 dans les deux sens.
 [ISO C++, durée de validité des vues span](https://eel.is/c++draft/views.span),
 [Oracle JNI, références et exceptions](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
 et [SWIG Java, propriété et durée de vie des projections](https://www.swig.org/Doc4.3/Java.html#Java_memory_management).
+
+<a id="jni-public-plain-domain-opening"></a>
+### Ouvertures publiques statiques sans options
+
+`GroundPlanner.open(request, host)` et `VolumePlanner.open(request, host)`
+créent leurs modèles déclarés par le constructeur JNI existant,
+en conservent l'ordre et ouvrent le plan depuis le contexte C++ commun.
+Les callbacks Ground et la classification Volume utilisent les
+adaptateurs de géométrie déjà partagés par les ouvertures avec profil.
+Le précontrôle conserve le plafond logique combiné des triangles ou
+variantes et des choix. Les durées et la clé intégrée ont un espace de
+conversion séparé borné par le nombre de choix et les tailles natives.
+Les crédits de création des modèles, de géométrie et de capture sont
+déduits du même grant avant la recherche.
+
+Le contrôle de fermeture répond `AUTHORITY_UNRESOLVED` tant qu'une
+commande ou une autorité reste en attente. La résolution et la
+fermeture suivante utilisent le même propriétaire. Les ouvertures
+directes gardent aussi `WrongThreadException`. Les façades JNI de
+profil gardent leur rapport `WRONG_THREAD`. Le retour de fermeture
+n'alloue rien côté Java après avoir détruit le handle.
+
+Passer par un profil intermédiaire aurait ajouté une sélection et un
+plafond de catalogue. Le raccord compose les valeurs déclarées avec
+les adaptateurs existants. L'ouverture avec options, la validation
+explicite d'ancres, le suivi orienté et les sessions publiques
+attendent le même raccord avant la bascule de la population
+d'évitement. Les exports C restent utilisés par les autres entrées
+et les contrats C.
+
+`GroundContract` et `VolumeContract` passent sur Windows et Linux,
+avec admission au plafond d'entrée exact et refus à un octet de moins
+avant les callbacks hôtes. Les trois régressions JNI du scope et les
+deux sens du garde JNI54/53 passent sur chaque OS avec JDK25 et
+`-Xcheck:jni`. La suite Volume utilise la fabrique de profils de main.
+Avec la fabrique JNI en cours de bascule, son profil historique à
+1 024 octets est refusé au précontrôle, qui demande 2 512 octets fixes
+sous Windows. Ce cas reste à régler sans changer le plafond du test.
+
+[ISO C++, destruction des objets automatiques](https://eel.is/c++draft/stmt.dcl),
+[Java AutoCloseable, contrat de fermeture](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/AutoCloseable.html)
+et [Oracle JNI, références et exceptions](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).

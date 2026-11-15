@@ -19,9 +19,12 @@ inline View view(const std::optional<rgn::MovementExecution>& owner) {
                  : View{};
 }
 std::optional<rgn::ExecutionUpdate> current(const View&);
+inline bool released(const View& owner) {
+    return !owner.pending
+           && (!owner.report || owner.report->authority == rgn::ExecutionAuthority::notOwned);
+}
 inline void requireReleased(const View& owner) {
-    if (owner.pending
-        || (owner.report && owner.report->authority != rgn::ExecutionAuthority::notOwned))
+    if (!released(owner))
         throw std::logic_error("Resolve physical authority before closing navigation");
 }
 rgn::ExecutionReceipt readReceipt(JNIEnv&, jobject);

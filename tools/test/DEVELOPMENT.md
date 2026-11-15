@@ -160,6 +160,15 @@ Vérifier l'ordre à coût égal, la durée et la survie après fermeture des
 modèles d'origine, puis les caps exacts et les refus à un octet et un
 crédit de moins. JDK25/`-Xcheck:jni` sur Windows/Linux et garde JNI53/52.
 
+<!-- Scope T172 P46 : ouvertures publiques statiques sans options -->
+Cibler `GroundContract` et `VolumeContract` pour les ouvertures ordinaires,
+les plafonds d'entrée exacts et le refus à un octet de moins, les callbacks
+physiques, le thread propriétaire et la fermeture avec reçu en attente.
+Régressions directes JNI : `JniContextContract` resources, `JniGroundContract`
+consumers, `JniPublicPlanContract` ownership. Garde 54/53 sur Windows/Linux,
+JDK25/`-Xcheck:jni`. Qualifier le parcours Volume avec la fabrique de profils
+publiée dans main si les modifications locales échouent dès son setup.
+
 <!-- Scope qualifié T172 P46 : terminal sampled JNI -->
 JniSampledSearchContract : composition/contracts/ownership/resources/consumers.
 Vrai graphe/source, modèles et recherche natifs, grants/caps conservés, copies,

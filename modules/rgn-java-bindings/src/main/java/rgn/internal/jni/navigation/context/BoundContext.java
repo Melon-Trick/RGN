@@ -110,11 +110,12 @@ public final class BoundContext extends NativeOwner.View implements NavigationCo
                 throw new LinkageError("Invalid native context work accounting");
             work += credits;
         }
-        NativeContext.Limits remaining() {
+        NativeContext.Limits remaining() { return remaining(limits.inputBytes()); }
+        NativeContext.Limits remaining(long inputBytes) {
             return new NativeContext.Limits(limits.maximumChoices(), limits.maximumDurations(),
                                             limits.maximumVariants(), limits.maximumBytes(),
-                                            limits.inputBytes(), limits.work() - work,
-                                            controls.peerBytes(), copiedInputsOnly);
+                                            inputBytes, limits.work() - work, controls.peerBytes(),
+                                            copiedInputsOnly);
         }
         NativeGroundMesh ground(NavigationSourceComposition.GroundGeometry input) {
             if (input instanceof GroundResource resource) {
@@ -208,14 +209,20 @@ public final class BoundContext extends NativeOwner.View implements NavigationCo
     }
     public static BoundContext ground(Ground setup, Sampler sampler, Limits limits,
                                       SearchRegistry search, IncrementalRegistry repair) {
-        return ground(setup, sampler, limits, search, repair, false);
+        return ground(setup, sampler, limits, search, repair, false, null, limits.inputBytes());
     }
     public static BoundContext groundForOpening(Ground setup, Sampler sampler, Limits limits) {
-        return ground(setup, sampler, limits, null, null, true);
+        return ground(setup, sampler, limits, null, null, true, null, limits.inputBytes());
+    }
+    public static BoundContext groundForOpening(Ground setup, Sampler sampler, Limits limits,
+                                                NativeContext.Standalone standalone,
+                                                long conversionBytes) {
+        return ground(setup, sampler, limits, null, null, true, standalone, conversionBytes);
     }
     private static BoundContext ground(Ground setup, Sampler sampler, Limits limits,
                                        SearchRegistry search, IncrementalRegistry repair,
-                                       boolean copiedInputsOnly) {
+                                       boolean copiedInputsOnly, NativeContext.Standalone input,
+                                       long conversionBytes) {
         Objects.requireNonNull(setup);
         Objects.requireNonNull(sampler);
         return create(limits, copiedInputsOnly, capture -> {
@@ -223,11 +230,13 @@ public final class BoundContext extends NativeOwner.View implements NavigationCo
             var mesh =
                 capture.ground(new GroundBuild(setup.revision(), setup.mesh(), setup.limits()));
             capture.input(capture.controls.groundBytes());
-            return NativeContext.ground(
-                mesh, BoundSampling.single(setup.revision(), sampler),
-                new NativeContext.GroundSetup(setup.source(),
-                                              NativeComposition.controls().samplerBytes()),
-                selected, capture.remaining());
+            var sampling = BoundSampling.single(setup.revision(), sampler);
+            var source = new NativeContext.GroundSetup(setup.source(),
+                                                       NativeComposition.controls().samplerBytes());
+            return input == null ? NativeContext.ground(mesh, sampling, source, selected,
+                                                        capture.remaining(conversionBytes))
+                                 : NativeContext.ground(mesh, sampling, source, selected,
+                                                        capture.remaining(conversionBytes), input);
         });
     }
     public static BoundContext ground(GroundMesh mesh, GroundSource source, Sampler sampler,
@@ -247,15 +256,21 @@ public final class BoundContext extends NativeOwner.View implements NavigationCo
     }
     public static BoundContext volume(Volume setup, Classifier classifier, Limits limits,
                                       SearchRegistry search, IncrementalRegistry repair) {
-        return volume(setup, classifier, limits, search, repair, false);
+        return volume(setup, classifier, limits, search, repair, false, null, limits.inputBytes());
     }
     public static BoundContext volumeForOpening(Volume setup, Classifier classifier,
                                                 Limits limits) {
-        return volume(setup, classifier, limits, null, null, true);
+        return volume(setup, classifier, limits, null, null, true, null, limits.inputBytes());
+    }
+    public static BoundContext volumeForOpening(Volume setup, Classifier classifier, Limits limits,
+                                                NativeContext.Standalone standalone,
+                                                long conversionBytes) {
+        return volume(setup, classifier, limits, null, null, true, standalone, conversionBytes);
     }
     private static BoundContext volume(Volume setup, Classifier classifier, Limits limits,
                                        SearchRegistry search, IncrementalRegistry repair,
-                                       boolean copiedInputsOnly) {
+                                       boolean copiedInputsOnly, NativeContext.Standalone input,
+                                       long conversionBytes) {
         Objects.requireNonNull(setup);
         Objects.requireNonNull(classifier);
         return create(limits, copiedInputsOnly, capture -> {
@@ -266,8 +281,11 @@ public final class BoundContext extends NativeOwner.View implements NavigationCo
                 new VolumeBuild(setup.revision(), setup.domain(), setup.limits(), classifier));
             capture.input(
                 Math.addExact(capture.controls.volumeBytes(), capture.variants(setup.variants())));
-            return NativeContext.volume(geometry, setup.variants(), setup.source(), selected,
-                                        capture.remaining());
+            return input == null
+                ? NativeContext.volume(geometry, setup.variants(), setup.source(), selected,
+                                       capture.remaining(conversionBytes))
+                : NativeContext.volume(geometry, setup.variants(), setup.source(), selected,
+                                       capture.remaining(conversionBytes), input);
         });
     }
     public static BoundContext volume(VolumeGeometry geometry, List<Variant> variants,

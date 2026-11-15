@@ -40,10 +40,10 @@ import rgn.support.Status;
 /** Profile conveniences compose the same contexts/requests; no search or executor implementation. */
 final class ProfileOpenings {
     private ProfileOpenings() {}
-    private static PlanningException failed(Status status, long work, Throwable cause) {
+    static PlanningException failed(Status status, long work, Throwable cause) {
         return new PlanningException(new NavigationPlan.Report(status, work, 0, 0, 0), cause);
     }
-    private static final class Setup implements AutoCloseable {
+    static final class Setup implements AutoCloseable {
         final NativeProfile profile;
         final long maximumWork, inputBytes;
         long spent;
@@ -80,7 +80,9 @@ final class ProfileOpenings {
             // The historical convenience API has no aggregate PMR cap. The actual
             // configuration/source/geometry component caps still apply natively.
             request = context.agent(body, new AgentPlanRequest.Limits(inputBytes));
-            request.usingProfile(profile).in(live).from(initial).goal(terminal);
+            if (profile != null)
+                request.usingProfile(profile);
+            request.in(live).from(initial).goal(terminal);
             if (snapshot != null)
                 request.planning(snapshot);
         }
@@ -124,7 +126,8 @@ final class ProfileOpenings {
             }
         }
         NavigationPlan plan(Revision revision) {
-            return request.open(revision, maximumWork, spent);
+            return profile == null ? request.openStandalone(revision, maximumWork, spent)
+                                   : request.open(revision, maximumWork, spent);
         }
         AgentPlanRequest.SessionRevisions revisions(SessionRevisions value, Revision request) {
             return new AgentPlanRequest.SessionRevisions(value.source(), value.graph(), request);
@@ -163,10 +166,10 @@ final class ProfileOpenings {
                                          OrientedFollowing.SessionBinding binding) {
         followingAllowed(profile, binding == null ? null : binding.live(), true);
     }
-    private static AgentPlanRequest.World world(Revision revision, Vec3 gravity,
-                                                MovementValidator validator,
-                                                OrientedFollowing.Binding following,
-                                                OrientedFollowing.PoseSampler pose) {
+    static AgentPlanRequest.World world(Revision revision, Vec3 gravity,
+                                        MovementValidator validator,
+                                        OrientedFollowing.Binding following,
+                                        OrientedFollowing.PoseSampler pose) {
         return new AgentPlanRequest.World(revision, gravity, validator,
                                           Optional.ofNullable(following),
                                           Optional.ofNullable(pose));
@@ -175,8 +178,8 @@ final class ProfileOpenings {
         return new NavigationContext.GeometryLimits(limits.meshTemporaryBytes(),
                                                     limits.meshRetainedBytes(), limits.meshCells());
     }
-    private static NavigationContext.Ground ground(Attempt attempt, GroundSource source,
-                                                   AttemptLimits limits) {
+    static NavigationContext.Ground ground(Attempt attempt, GroundSource source,
+                                           AttemptLimits limits) {
         return new NavigationContext.Ground(attempt.world(), attempt.mesh(), source,
                                             geometry(limits));
     }

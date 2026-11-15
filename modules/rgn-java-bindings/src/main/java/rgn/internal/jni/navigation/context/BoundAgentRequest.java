@@ -189,6 +189,13 @@ public final class BoundAgentRequest implements AgentPlanRequest {
         return open(revision, maximumWork, 0);
     }
     public NavigationPlan open(Revision revision, long maximumWork, long consumedWork) {
+        return open(revision, maximumWork, consumedWork, false);
+    }
+    public NavigationPlan openStandalone(Revision revision, long maximumWork, long consumedWork) {
+        return open(revision, maximumWork, consumedWork, true);
+    }
+    private NavigationPlan open(Revision revision, long maximumWork, long consumedWork,
+                                boolean standalone) {
         Objects.requireNonNull(revision);
         return call(() -> {
             input(controls.revisionBytes());
@@ -201,7 +208,7 @@ public final class BoundAgentRequest implements AgentPlanRequest {
             var plan = built.plan().orElseThrow();
             boolean published = false;
             try {
-                var value = BoundPlan.adopt(plan);
+                var value = standalone ? BoundPlan.adoptStandalone(plan) : BoundPlan.adopt(plan);
                 published = true;
                 return value;
             } finally {

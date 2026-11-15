@@ -27,26 +27,34 @@ public final class BoundPlan implements NavigationPlan {
     private final NativePlan peer;
     private final BoundExecution execution;
     private final Optional<MovementPreparation.Report> preparation;
+    private final boolean directThreadFailure;
     // Copied preparation facts remain readable after native sequence transfer.
     // They are not authority state and never decide admission/receipts/closure.
     private Optional<NativePlan.Sequence> sequence = Optional.empty();
     private Throwable preparationFailure;
-    private BoundPlan(NativePlan peer, Optional<MovementPreparation.Report> preparation) {
+    private BoundPlan(NativePlan peer, Optional<MovementPreparation.Report> preparation,
+                      boolean directThreadFailure) {
         this.peer = peer;
         this.preparation = preparation;
+        this.directThreadFailure = directThreadFailure;
         execution = BoundExecution.view(peer);
     }
-    public static BoundPlan adopt(NativePlan peer) { return adopt(peer, Optional.empty()); }
+    public static BoundPlan adopt(NativePlan peer) { return adopt(peer, Optional.empty(), false); }
+    /** Direct Ground/Volume plan factories expose the owner-thread exception to callers. */
+    public static BoundPlan adoptStandalone(NativePlan peer) {
+        return adopt(peer, Optional.empty(), true);
+    }
     public static BoundPlan adopt(NativePlan peer, MovementPreparation.Report preparation) {
-        return adopt(peer, Optional.of(Objects.requireNonNull(preparation)));
+        return adopt(peer, Optional.of(Objects.requireNonNull(preparation)), false);
     }
     private static BoundPlan adopt(NativePlan peer,
-                                   Optional<MovementPreparation.Report> preparation) {
+                                   Optional<MovementPreparation.Report> preparation,
+                                   boolean directThreadFailure) {
         Objects.requireNonNull(peer).checkOpen();
         if (peer.execution().execution().isPresent())
             throw new IllegalStateException(
                 "Adopt a plan before transferring its preparation facts");
-        return new BoundPlan(peer, preparation);
+        return new BoundPlan(peer, preparation, directThreadFailure);
     }
     public static NativePlan nativeValue(NavigationPlan value) {
         if (!(Objects.requireNonNull(value) instanceof BoundPlan plan))
@@ -54,12 +62,14 @@ public final class BoundPlan implements NavigationPlan {
         plan.peer.checkOpen();
         return plan.peer;
     }
-    private static <T> T call(Supplier<T> operation) {
+    private <T> T call(Supplier<T> operation) {
         if (NativeRawQuery.ownerCallActive())
             throw new PlanningException(new Report(Status.REENTRANT, 0, 0, 0, 0), null);
         try {
             return operation.get();
         } catch (WrongThreadException failure) {
+            if (directThreadFailure)
+                throw failure;
             throw new PlanningException(new Report(Status.WRONG_THREAD, 0, 0, 0, 0), failure);
         }
     }

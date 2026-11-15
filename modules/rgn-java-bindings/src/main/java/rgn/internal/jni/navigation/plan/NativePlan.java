@@ -17,6 +17,8 @@ import rgn.internal.jni.navigation.NavigationValues.Problem;
 import rgn.internal.jni.support.NativeOwner;
 import rgn.movement.MovementModel.Candidate;
 import rgn.movement.State;
+import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.NavigationPlan;
 import rgn.navigation.search.SearchQuery;
 import rgn.navigation.context.NavigationSourceComposition.Statistics;
 import rgn.support.Revision;
@@ -181,7 +183,9 @@ public final class NativePlan extends NativeOwner implements NativeExecution.Own
                                                              SmoothingPass.Strategy host);
     @Override
     protected void destroy(long handle) {
-        destroyValue(handle);
+        if (!destroyValue(handle))
+            throw new PlanningException(
+                new NavigationPlan.Report(Status.AUTHORITY_UNRESOLVED, 0, 0, 0, 0), null);
     }
     private static native Report reportValue(long handle);
     private static native Report advanceValue(long handle, long maximumExpansions);
@@ -194,5 +198,5 @@ public final class NativePlan extends NativeOwner implements NativeExecution.Own
     followValue(long handle, NativeRegistry registry, Revision execution,
                 NativeFollowing.Input input, NativeFollowing.PreparationLimits limits);
     private static native Optional<PathFollowing.Guide> followingGuideValue(long handle);
-    private static native void destroyValue(long handle);
+    private static native boolean destroyValue(long handle);
 }

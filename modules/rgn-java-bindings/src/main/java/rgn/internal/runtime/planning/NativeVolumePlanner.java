@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Objects;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.runtime.navigation.NativePlan;
+import rgn.internal.jni.navigation.profile.StandaloneOpenings;
 import rgn.internal.runtime.profile.ProfileAccess;
 import rgn.internal.runtime.session.NativeNavigationSession;
 import rgn.internal.transport.BindingFailures;
@@ -36,7 +37,7 @@ public final class NativeVolumePlanner implements VolumePlanner {
     /** Load the platform library from an explicit location. Enable native access at launch. */
 
     public NavigationPlan open(VolumeRequest request, VolumeHost host) {
-        return openVolume(request, host, null, null);
+        return StandaloneOpenings.volume(request, host);
     }
 
     public NavigationPlan openWithSmoothing(VolumeRequest request, VolumeHost host,
@@ -76,15 +77,10 @@ public final class NativeVolumePlanner implements VolumePlanner {
                     OrientedFollowingWire.write(call, lifetime, callback, oriented), handle,
                     report);
             }
-            if (options != null) {
-                return RgnNative.rgnVolumePlanWithOptions(
-                    VolumeWire.input(call, request), data.variants(call), data.variantCount(),
-                    data.moves(call), data.moveCount(), hostData,
-                    NavigationOptionsWire.write(call, options), handle, report);
-            }
-            return RgnNative.rgnVolumePlan(VolumeWire.input(call, request), data.variants(call),
-                                           data.variantCount(), data.moves(call), data.moveCount(),
-                                           hostData, handle, report);
+            return RgnNative.rgnVolumePlanWithOptions(
+                VolumeWire.input(call, request), data.variants(call), data.variantCount(),
+                data.moves(call), data.moveCount(), hostData,
+                NavigationOptionsWire.write(call, options), handle, report);
         });
     }
 

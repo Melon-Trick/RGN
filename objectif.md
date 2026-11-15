@@ -15,7 +15,7 @@ U03/U04/U05/U07/U14/U25. Le DSL, ses algorithmes et la résolution des configura
 restent C++. Java compose les mêmes propriétaires. Les APIs internes JNI et leurs
 façades qualifiées ne constituent pas encore un SDK public entièrement migré.
 SearchQuery.open est raccordé ; IncrementalQuery/SearchChanges et plusieurs
-fabriques globales restent sur FFM. Garde actuelle **JNI53/C25** ; classes et
+fabriques globales restent sur FFM. Garde actuelle **JNI54/C25** ; classes et
 bibliothèques sont construites ensemble.
 
 Les dépendances qualifiées et leurs limitations sont archivées dans
@@ -57,6 +57,19 @@ Ground et Volume à cette capture, en réutilisant la conversion de
 `CubicMovement` et les propriétaires JNI de géométrie et de callback.
 Vérifier le coût de ces préparations avant de passer le crédit consommé
 aux terminaux de plan et de session.
+
+Les [ouvertures publiques statiques sans options](docs/build.md#jni-public-plain-domain-opening)
+consomment le contexte et l'autorité JNI. Poursuivre sur les options,
+les ancres explicites et les sessions en conservant les budgets de
+mise en place et les callbacks snapshot/live. Les ouvertures orientées,
+les permis et la fabrique publique de population basculent avec leurs
+consommateurs.
+
+Le profil simple à 1 024 octets de `VolumeContract` reste à qualifier
+avec la fabrique JNI locale. Son précontrôle exige 2 512 octets fixes
+sous Windows. Conserver la fabrique de main dans la validation isolée
+de la bascule des ouvertures directes. Traiter séparément l'empreinte
+fixe et le budget de données quand la fabrique de profil bascule.
 
 La [création du registre](docs/build.md#jni-steering-registry-factory) complète
 la dépendance de steering. Réutiliser sa façade entière lors de la bascule des

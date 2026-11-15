@@ -8,6 +8,7 @@ import java.util.Objects;
 import rgn.internal.ffm.RgnGroundProfileSource;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.runtime.navigation.NativePlan;
+import rgn.internal.jni.navigation.profile.StandaloneOpenings;
 import rgn.internal.runtime.profile.NativeGroundProfileHandle;
 import rgn.internal.runtime.profile.ProfileAccess;
 import rgn.internal.runtime.session.NativeGroundSession;
@@ -47,7 +48,7 @@ public final class NativeGroundPlanner implements GroundPlanner {
     /** Load the platform library from an explicit location. Enable native access at launch. */
 
     public NavigationPlan open(GroundRequest request, GroundHost host) {
-        return openGround(request, host, null, null, null);
+        return StandaloneOpenings.ground(request, host);
     }
 
     /** Resolve a named catalogue and explicit selection once for multiple Ground attempts. */
@@ -134,13 +135,9 @@ public final class NativeGroundPlanner implements GroundPlanner {
                     anchors == null ? MemorySegment.NULL : callback.anchor(anchors, call),
                     NavigationOptionsWire.write(call, options), result, report);
             }
-            if (anchors != null) {
-                return RgnNative.rgnGroundPlanChecked(
-                    input, triangles, geometry.triangleCount(), moves, geometry.moveCount(),
-                    callbacks, callback.anchor(anchors, call), result, report);
-            }
-            return RgnNative.rgnGroundPlan(input, triangles, geometry.triangleCount(), moves,
-                                           geometry.moveCount(), callbacks, result, report);
+            return RgnNative.rgnGroundPlanChecked(input, triangles, geometry.triangleCount(), moves,
+                                                  geometry.moveCount(), callbacks,
+                                                  callback.anchor(anchors, call), result, report);
         });
     }
 

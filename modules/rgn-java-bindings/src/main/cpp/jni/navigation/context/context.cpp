@@ -212,6 +212,10 @@ Java_rgn_internal_jni_navigation_context_NativeContext_controlsValue(JNIEnv* env
                                         sizeof(rgn::MovementState)});
     });
 }
+JNIEXPORT jlong JNICALL
+Java_rgn_internal_jni_navigation_context_NativeContext_choiceBytesValue(JNIEnv* env, jclass) {
+    return invokeValue<jlong>(*env, [] { return static_cast<jlong>(sizeof(rgn::MovementChoice)); });
+}
 JNIEXPORT jobject JNICALL
 Java_rgn_internal_jni_navigation_context_NativeContext_groundValue(JNIEnv* env,
                                                                    jclass,

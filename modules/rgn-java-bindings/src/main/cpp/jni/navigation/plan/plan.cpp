@@ -162,13 +162,13 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_plan_NativePlan_phase
             *env, navigation::planPeer(handle).prepared(), navigation::size(index));
     });
 }
-JNIEXPORT void JNICALL Java_rgn_internal_jni_navigation_plan_NativePlan_destroyValue(JNIEnv* env,
-                                                                                     jclass,
-                                                                                     jlong handle) {
-    invoke<bool>(*env, [&] {
+JNIEXPORT jboolean JNICALL
+Java_rgn_internal_jni_navigation_plan_NativePlan_destroyValue(JNIEnv* env, jclass, jlong handle) {
+    return invoke<jboolean>(*env, [&]() -> jboolean {
         auto& owner = navigation::planPeer(handle);
-        execution::requireReleased(execution::view(owner.execution));
+        if (!execution::released(execution::view(owner.execution)))
+            return JNI_FALSE;
         delete &owner;
-        return true;
+        return JNI_TRUE;
     });
 }

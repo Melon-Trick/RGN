@@ -13,6 +13,8 @@ import rgn.dsl.GroundProfile;
 import rgn.geometry.Bounds;
 import rgn.geometry.Triangle;
 import rgn.geometry.Vec3;
+import rgn.internal.jni.geometry.ground.NativeGroundMesh;
+import rgn.internal.jni.navigation.context.NativeContext;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.movement.AnchorValidator;
 import rgn.movement.Contact;
@@ -91,6 +93,15 @@ public final class GroundContract {
         expectFailure(planner, request(12, 0, 4_000_000), host, Status.MEMORY_LIMIT);
         expectFailure(planner, request(12, 1024, 0), host, Status.WORK_LIMIT);
         require(host.samples == 0, "quotas before callback");
+        var ordinary = request(12, 1024, 4_000_000);
+        long exactInput =
+            ordinary.mesh().triangles().size() * NativeGroundMesh.controls().triangleBytes() +
+            ordinary.moves().size() * NativeContext.choiceBytes();
+        expectFailure(planner, request(12, exactInput - 1, 4_000_000), host, Status.MEMORY_LIMIT);
+        require(host.samples == 0, "combined Ground input refused before sampling");
+        try (var plan = planner.open(request(12, exactInput, 4_000_000), new Host(.5))) {
+            finish(plan, Status.READY);
+        }
         host.sampleStatus = Status.MISSING_DATA;
         expectFailure(planner, request(12, 1024, 4_000_000), host, Status.MISSING_DATA);
         host.sampleStatus = Status.STALE;

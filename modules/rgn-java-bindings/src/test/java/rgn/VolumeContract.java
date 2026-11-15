@@ -10,6 +10,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import rgn.dsl.VolumeNavigation;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
+import rgn.internal.jni.navigation.context.NativeContext;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.motion.smoothing.SmoothingPass;
 import rgn.movement.Contact;
@@ -372,6 +373,13 @@ public final class VolumeContract {
         var supported = new State(GOAL.position(), GOAL.velocity(), OptionalLong.of(1), GOAL.hostState());
         reject(planner, fixture(1024, 1 << 20, supported), host, Status.INVALID, null);
         require(host.classifications == 0, "quota and invalid anchor refused before querying host");
+        long exactInput = input.variants().size() * NativeContext.controls().variantBytes() +
+                          input.moves().size() * NativeContext.choiceBytes();
+        reject(planner, fixture(exactInput - 1, 1 << 20, GOAL), host, Status.MEMORY_LIMIT, null);
+        require(host.classifications == 0, "combined Volume input refused before classification");
+        try (var plan = planner.open(fixture(exactInput, 1 << 20, GOAL), new Host())) {
+            require(finish(plan).status() == Status.READY, "exact combined Volume input");
+        }
 
         host.solid = true;
         reject(planner, fixture(1024, 1, GOAL), host, Status.MEMORY_LIMIT, null);
