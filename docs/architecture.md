@@ -10313,7 +10313,35 @@ appels JNI, et
 pour les contraintes de threads, références et exceptions. Ces travaux motivent
 les frontières ; leur disponibilité ne prouve pas la couverture du binding RGN.
 
+<a id="binding-backend-contract"></a>
 ### Frontière recommandée et critères d'adoption
+
+Relecture RFUI du 15 novembre, HEAD local `19914ed39dc4766fd4a0662d178dadddc4df1cbe`.
+`bindings/README.md`, `bindings/java/CMakeLists.txt` et `gradle/java-native.gradle`
+confirment que le binding possède son assemblage et sa génération, et consomme
+la cible native. `RfuiOnceUponAFrame.java` conserve les déclarations Java et
+leurs fragments C++. Pour RGN, la sélection des symboles et des politiques
+réutilisables précède le choix de l'émetteur. Le backend JNI possède ensuite les
+références JVM, les exceptions et le packaging Java. La façade fluide délègue
+aux mêmes builders C++ que le consommateur natif.
+
+`SearchChangeSet` donne un contrôle concret. Clang 22.1.8, via les lecteurs
+existants, a extrait cinq déclarations de valeurs et douze méthodes publiques
+du seul `rgn/planning/search_graph.h`, sans en-têtes JNI. Cela inclut le batch
+immuable, son builder fluent et les méthodes virtuelles du graphe et du sink.
+Le lecteur doit encore recevoir le rôle opaque de `SearchChangeSet` et son
+orthographe locale dans le retour optionnel. `ChangesPeer` reste une projection
+Java avec `jlongArray`. Pour éprouver un deuxième langage, partir du contrat
+natif et vérifier sur ce parcours le partage, la fenêtre bornée, le callback
+synchrone et la fermeture. Chaque émetteur doit consommer les mêmes symboles et
+politiques de durée de vie et générer ses propres signatures. Un test de dérive
+sur le header doit mettre à jour les deux sorties ou refuser une forme inconnue.
+La lecture Clang ne qualifie aucun appel Rust ni sa convention binaire.
+
+[RFUI, organisation du binding](https://github.com/Melon-Trick/RFUI/blob/19914ed39dc4766fd4a0662d178dadddc4df1cbe/bindings/README.md),
+[Clang LibTooling](https://clang.llvm.org/docs/LibTooling.html),
+[SWIG Java](https://www.swig.org/Doc4.3/Java.html),
+[CXX](https://cxx.rs/) et [Rust FFI](https://doc.rust-lang.org/nomicon/ffi.html).
 
 Conserver une seule définition typée des opérations dans les headers publics C++.
 Un catalogue d'export sélectionne des symboles et ajoute leurs politiques ; il
