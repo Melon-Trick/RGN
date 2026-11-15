@@ -21453,3 +21453,37 @@ garde 48/47 passent.
 [Oracle JNI, références et exceptions](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/functions.html),
 [ISO C++ basic.life](https://eel.is/c++draft/basic.life),
 [SWIG Java](https://www.swig.org/Doc4.3/Java.html).
+
+<a id="jni-public-group-proof-routing"></a>
+### Départ et arrêt coordonnés depuis les façades Java publiques
+
+`GroupStart.verify` et `GroupStop.verify` passent par les vérificateurs
+JNI déjà qualifiés pour les autorités JNI. La forme partagée choisit le
+chemin de la population reçue. La forme brute choisit le chemin du premier
+membre après le contrôle des tailles et du plafond nul. Elle rejoue ce membre
+au vérificateur, qui authentifie les autres et vérifie les plafonds de travail et
+de mémoire de sa représentation. Cette lecture précède le calcul de ces
+plafonds. L'adaptation ajoute O(1) état Java transitoire et lit la liste en
+O(G) pour G membres, avec O(1) références JNI locales par membre. Les coûts
+de préparation, de décodage des acteurs et de vérification physique s'ajoutent.
+
+Les deux chemins gardent les autorités d'origine, y compris les refus de
+thread, d'emprunt et de fermeture. Croiser les deux représentations dans une
+preuve est refusé. L'arrêt coordonné utilise le même retour JNI de rapport
+et de cause que la trace indépendante. La façade restitue
+`IllegalStateException` avec l'exception de l'hôte comme cause pour une erreur
+du callback de bornes. Départ et arrêt C25 restent utilisés lorsque la population
+et les propriétaires proviennent des fabriques C25.
+
+Les cinq catégories de départ, les cinq d'arrêt et les trois de trace
+indépendante passent par OS sous JDK25 et `-Xcheck:jni`. Le contrat de
+coordination C25 passe aussi sur Windows et Linux en chargeant, le temps du
+test, la fabrique `MovementPreparation` du commit publié `26803a27a`.
+Il couvre notamment le départ et l'arrêt, ainsi que Plan Ground avec Session
+Volume. Les deux sens du garde 49/48 passent sur le build local incluant
+le repère. La livraison de ce lot seul avance la révision JNI à 48 et conserve
+C25. Les fabriques globales restantes et le retrait C/FFM restent dans P46.
+
+[Oracle JNI, références et appels](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/functions.html),
+[ISO C++ basic.life](https://eel.is/c++draft/basic.life)
+et [SWIG Java](https://www.swig.org/Doc4.3/Java.html).

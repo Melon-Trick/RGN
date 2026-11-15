@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Objects;
 import rgn.coordination.GroupStop.Member;
 import rgn.internal.jni.motion.avoidance.NativePopulation;
+import rgn.internal.jni.motion.avoidance.NativeProofResult;
 import rgn.internal.jni.navigation.search.NativeRawQuery;
 import rgn.motion.avoidance.AvoidanceSnapshot;
 import rgn.motion.avoidance.AvoidanceSnapshot.Actor;
@@ -28,7 +29,8 @@ public final class NativeGroupStop {
         Objects.requireNonNull(limits);
         if (NativeRawQuery.ownerCallActive())
             return new Report(Status.REENTRANT, 0, 0);
-        return verifyRawValue(snapshot, actors, members, duration, separation, limits);
+        return verifyRawValue(snapshot, actors, members, duration, separation, limits)
+            .checkedReport("RGN group stop bounds callback failed");
     }
     public static Report verify(AvoidanceSnapshot snapshot, ProofEpoch epoch, List<Member> members,
                                 double duration, ProofLimits limits) {
@@ -37,12 +39,14 @@ public final class NativeGroupStop {
         Objects.requireNonNull(limits);
         if (NativeRawQuery.ownerCallActive())
             return new Report(Status.REENTRANT, 0, 0);
-        return verifySharedValue(GroupProof.snapshot(snapshot), epoch, members, duration, limits);
+        return verifySharedValue(GroupProof.snapshot(snapshot), epoch, members, duration, limits)
+            .checkedReport("RGN group stop bounds callback failed");
     }
-    private static native Report verifyRawValue(Metadata snapshot, List<Actor> actors,
-                                                List<Member> members, double duration,
-                                                Separation separation, Limits limits);
-    private static native Report verifySharedValue(NativePopulation snapshot, ProofEpoch epoch,
-                                                   List<Member> members, double duration,
-                                                   ProofLimits limits);
+    private static native NativeProofResult verifyRawValue(Metadata snapshot, List<Actor> actors,
+                                                           List<Member> members, double duration,
+                                                           Separation separation, Limits limits);
+    private static native NativeProofResult verifySharedValue(NativePopulation snapshot,
+                                                              ProofEpoch epoch,
+                                                              List<Member> members, double duration,
+                                                              ProofLimits limits);
 }

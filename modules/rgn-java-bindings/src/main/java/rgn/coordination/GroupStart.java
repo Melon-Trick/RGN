@@ -2,6 +2,9 @@
 package rgn.coordination;
 
 import java.util.List;
+import rgn.internal.jni.coordination.GroupProof;
+import rgn.internal.jni.coordination.NativeGroupStart;
+import rgn.internal.jni.motion.avoidance.NativePopulation;
 import rgn.internal.transport.coordination.GroupWire;
 import rgn.motion.avoidance.AvoidanceSnapshot.Actor;
 import rgn.motion.avoidance.AvoidanceSnapshot.Metadata;
@@ -30,12 +33,18 @@ public final class GroupStart {
      */
     public static Report verify(Metadata snapshot, List<Actor> actors, List<Member> members,
         Separation separation, Limits limits) {
-        return GroupWire.verifyStart(snapshot, actors, members, separation, limits);
+        return GroupProof.verifyRaw(
+            actors, members, limits, Member::owner,
+            values
+            -> NativeGroupStart.verify(snapshot, actors, values, separation, limits),
+            values -> GroupWire.verifyStart(snapshot, actors, values, separation, limits));
     }
 
     /** Borrows the snapshot on its owner thread. Publication and receipts follow the same rules. */
     public static Report verify(
         AvoidanceSnapshot snapshot, ProofEpoch epoch, List<Member> members, ProofLimits limits) {
+        if (snapshot instanceof NativePopulation population)
+            return NativeGroupStart.verify(population, epoch, members, limits);
         return GroupWire.verifyStart(snapshot, epoch, members, limits);
     }
 }

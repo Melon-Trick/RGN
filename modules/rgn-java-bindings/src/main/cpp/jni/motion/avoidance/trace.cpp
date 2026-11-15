@@ -64,17 +64,7 @@ rgn::MovementStatus verify(JNIEnv& env,
 jobject run(JNIEnv& env, jobject limits, auto prove) {
     return invoke<jobject>(env, [&] {
         navigation::reserveLocals(env);
-        const auto report = proof::run(env, limits, prove);
-        auto& call = *Call::current();
-        const auto cause = call.cause();
-        const auto result =
-            construct(env,
-                      "rgn/internal/jni/motion/avoidance/NativeAvoidanceTrace$Result",
-                      "(Lrgn/motion/avoidance/SeparationProof$Report;Ljava/lang/Throwable;)V",
-                      report,
-                      cause);
-        call.resultOwnsCause(cause);
-        return result;
+        return proof::run<true>(env, limits, prove);
     });
 }
 }

@@ -34,7 +34,9 @@ struct Limits {
         return {members, neighbors, bytes, subdivision};
     }
 };
-template <class Function>
+jobject publish(JNIEnv&, jobject report);
+
+template <bool captureCause = false, class Function>
 jobject run(JNIEnv& env, jobject bounded, Function&& operation) {
     const Limits limits(env, bounded);
     rgn::WorkBudget work(limits.work);
@@ -47,12 +49,15 @@ jobject run(JNIEnv& env, jobject bounded, Function&& operation) {
             outcome = status(env, "MEMORY_LIMIT");
         else if (memory.allocationFailed())
             outcome = status(env, "ALLOCATION_FAILURE");
-        return construct(env,
-                         "rgn/motion/avoidance/SeparationProof$Report",
-                         "(Lrgn/support/Status;JJ)V",
-                         outcome,
-                         static_cast<jlong>(work.used()),
-                         static_cast<jlong>(memory.peak()));
+        const auto report = construct(env,
+                                      "rgn/motion/avoidance/SeparationProof$Report",
+                                      "(Lrgn/support/Status;JJ)V",
+                                      outcome,
+                                      static_cast<jlong>(work.used()),
+                                      static_cast<jlong>(memory.peak()));
+        if constexpr (captureCause)
+            return publish(env, report);
+        return report;
     };
     try {
         const auto result = operation(limits, context);

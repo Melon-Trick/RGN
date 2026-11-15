@@ -4,6 +4,19 @@
 #include <vector>
 
 namespace rgn_java::jni::avoidance::proof {
+jobject publish(JNIEnv& env, jobject report) {
+    auto& call = *Call::current();
+    const auto cause = call.cause();
+    const auto result =
+        construct(env,
+                  "rgn/internal/jni/motion/avoidance/NativeProofResult",
+                  "(Lrgn/motion/avoidance/SeparationProof$Report;Ljava/lang/Throwable;)V",
+                  report,
+                  cause);
+    call.resultOwnsCause(cause);
+    return result;
+}
+
 const PopulationPeer& capture(JNIEnv& env, jobject snapshot, jobject epoch) {
     const auto& owner = readPeer<PopulationPeer>(
         env, snapshot, "rgn/internal/jni/motion/avoidance/NativePopulation");

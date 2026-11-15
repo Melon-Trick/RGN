@@ -4,6 +4,7 @@
 #include "../../motion/avoidance/separation_proof.h"
 #include "../../geometry/values.h"
 #include "../../movement/values.h"
+#include "../../support/list_cursor.h"
 #include "../../support/sequence.h"
 #include <rgn/motion/coordination.h>
 #include <bit>
@@ -53,7 +54,7 @@ void readMembers(JNIEnv& env,
                  const char* type,
                  const char* sequenceField,
                  Function&& visit) {
-    Sequence sequence(env);
+    ListCursor cursor(env, values);
     const auto facade =
         checked(env, env.FindClass("rgn/internal/jni/navigation/execution/BoundExecution"));
     const auto unwrap = checked(
@@ -64,10 +65,12 @@ void readMembers(JNIEnv& env,
             "(Lrgn/navigation/execution/MovementExecution;)Lrgn/internal/jni/navigation/execution/NativeExecution$Owner;"));
     std::optional<std::size_t> previous;
     for (std::size_t index = 0; index < count; ++index) {
+        if (!cursor.hasNext())
+            throw Refusal{"INVALID"};
         LocalFrame locals(env, 48);
         if (!locals.valid())
             throw JavaException{};
-        const auto value = sequence.at(values, static_cast<jint>(index));
+        const auto value = cursor.next();
         typed(env, value, type);
         Record input(env, value);
         const auto actor = input.integer("actorIndex");
@@ -87,6 +90,8 @@ void readMembers(JNIEnv& env,
         });
         previous = static_cast<std::size_t>(actor);
     }
+    if (cursor.hasNext())
+        throw Refusal{"INVALID"};
     env.DeleteLocalRef(facade);
 }
 template <class Owner>
@@ -97,7 +102,7 @@ rgn::MovementWorld& liveWorld(Owner& owner) {
         owner.world->reset();
     return detail::world(owner);
 }
-template <class Capture, class Verify>
+template <bool captureCause = false, class Capture, class Verify>
 jobject shared(JNIEnv& env,
                jobject snapshot,
                jobject epoch,
@@ -107,7 +112,7 @@ jobject shared(JNIEnv& env,
                Capture&& capture,
                Verify&& verify) {
     return invoke<jobject>(env, [&] {
-        return avoidance::proof::run(
+        return avoidance::proof::run<captureCause>(
             env, bounded, [&](const auto& limits, rgn::WorkContext& context) {
                 const auto& owner = avoidance::proof::capture(env, snapshot, epoch);
                 const auto& population = owner.value;
@@ -124,7 +129,7 @@ jobject shared(JNIEnv& env,
             });
     });
 }
-template <class Capture, class Verify>
+template <bool captureCause = false, class Capture, class Verify>
 jobject raw(JNIEnv& env,
             jobject metadata,
             jobject actors,
@@ -135,7 +140,7 @@ jobject raw(JNIEnv& env,
             Capture&& capture,
             Verify&& verify) {
     return invoke<jobject>(env, [&] {
-        return avoidance::proof::run(
+        return avoidance::proof::run<captureCause>(
             env, bounded, [&](const auto& limits, rgn::WorkContext& context) {
                 Record bounds(env, bounded);
                 Sequence sequence(env);

@@ -109,14 +109,14 @@ Java_rgn_internal_jni_coordination_NativeGroupStop_verifySharedValue(JNIEnv* env
                                                                      jobject values,
                                                                      jdouble duration,
                                                                      jobject bounded) {
-    return group::shared(*env,
-                         snapshot,
-                         epoch,
-                         values,
-                         bounded,
-                         memberBytes,
-                         stops(*env, values, duration),
-                         verifyStops(*env, duration));
+    return group::shared<true>(*env,
+                               snapshot,
+                               epoch,
+                               values,
+                               bounded,
+                               memberBytes,
+                               stops(*env, values, duration),
+                               verifyStops(*env, duration));
 }
 JNIEXPORT jobject JNICALL
 Java_rgn_internal_jni_coordination_NativeGroupStop_verifyRawValue(JNIEnv* env,
@@ -127,13 +127,13 @@ Java_rgn_internal_jni_coordination_NativeGroupStop_verifyRawValue(JNIEnv* env,
                                                                   jdouble duration,
                                                                   jobject separation,
                                                                   jobject bounded) {
-    return group::raw(*env,
-                      metadata,
-                      actors,
-                      values,
-                      separation,
-                      bounded,
-                      memberBytes,
-                      stops(*env, values, duration),
-                      verifyStops(*env, duration));
+    return group::raw<true>(*env,
+                            metadata,
+                            actors,
+                            values,
+                            separation,
+                            bounded,
+                            memberBytes,
+                            stops(*env, values, duration),
+                            verifyStops(*env, duration));
 }

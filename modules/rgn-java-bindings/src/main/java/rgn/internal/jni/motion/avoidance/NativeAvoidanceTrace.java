@@ -21,27 +21,22 @@ public final class NativeAvoidanceTrace {
                                 Separation separation, Limits limits) {
         if (NativeRawQuery.ownerCallActive())
             return new Report(Status.REENTRANT, 0, 0);
-        return verifyRaw(snapshot, actors, trace, separation, limits).checkedReport();
+        return verifyRaw(snapshot, actors, trace, separation, limits)
+            .checkedReport("RGN avoidance trace bounds callback failed");
     }
 
     public static Report verify(NativePopulation snapshot, ProofEpoch epoch, Trace trace,
                                 ProofLimits limits) {
         if (NativeRawQuery.ownerCallActive())
             return new Report(Status.REENTRANT, 0, 0);
-        return verifyShared(snapshot, epoch, trace, limits).checkedReport();
+        return verifyShared(snapshot, epoch, trace, limits)
+            .checkedReport("RGN avoidance trace bounds callback failed");
     }
 
-    private record Result(Report report, Throwable failure) {
-        private Report checkedReport() {
-            if (failure != null)
-                throw new IllegalStateException("RGN avoidance trace bounds callback failed",
-                                                failure);
-            return report;
-        }
-    }
-
-    private static native Result verifyRaw(Metadata snapshot, List<Actor> actors, Trace trace,
-                                           Separation separation, Limits limits);
-    private static native Result verifyShared(NativePopulation snapshot, ProofEpoch epoch,
-                                              Trace trace, ProofLimits limits);
+    private static native NativeProofResult verifyRaw(Metadata snapshot, List<Actor> actors,
+                                                      Trace trace, Separation separation,
+                                                      Limits limits);
+    private static native NativeProofResult verifyShared(NativePopulation snapshot,
+                                                         ProofEpoch epoch, Trace trace,
+                                                         ProofLimits limits);
 }

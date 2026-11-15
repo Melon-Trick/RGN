@@ -4,14 +4,16 @@ package rgn;
 import java.nio.file.Path;
 import java.util.AbstractList;
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicInteger;
+import rgn.coordination.GroupStart;
 import rgn.coordination.GroupStart.Member;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
-import rgn.internal.jni.coordination.NativeGroupStart;
 import rgn.internal.jni.motion.avoidance.NativeNeighbors;
 import rgn.internal.jni.motion.avoidance.NativePopulation;
 import rgn.internal.jni.movement.BoundModel;
@@ -20,6 +22,7 @@ import rgn.internal.jni.motion.steering.NativeInputs;
 import rgn.internal.jni.navigation.execution.BoundExecution;
 import rgn.internal.jni.navigation.steering.NativeSteeringExecution;
 import rgn.internal.runtime.NativeLibrary;
+import rgn.motion.avoidance.AvoidanceSnapshot;
 import rgn.motion.avoidance.AvoidanceSnapshot.Actor;
 import rgn.motion.avoidance.AvoidanceSnapshot.Metadata;
 import rgn.motion.avoidance.AvoidanceSnapshot.Separation;
@@ -210,10 +213,10 @@ public final class JniGroupStartContract {
             }
         }
         Report shared(ProofLimits limits) {
-            return NativeGroupStart.verify(population, EPOCH, members, limits);
+            return GroupStart.verify(population, EPOCH, members, limits);
         }
         Report raw(Limits limits) {
-            return NativeGroupStart.verify(METADATA, actors, members, SEPARATION, limits);
+            return GroupStart.verify(METADATA, actors, members, SEPARATION, limits);
         }
         void untouched() {
             for (var driver : drivers)
@@ -263,6 +266,57 @@ public final class JniGroupStartContract {
             fixture.untouched();
         }
     }
+    private static void routing() {
+        try (var fixture = new Fixture()) {
+            var visits = new AtomicInteger();
+            var iterators = new AtomicInteger();
+            var members = new AbstractList<Member>() {
+                @Override
+                public int size() {
+                    return fixture.members.size();
+                }
+                @Override
+                public Member get(int index) {
+                    throw new AssertionError("The group proof must iterate sequentially");
+                }
+                @Override
+                public Iterator<Member> iterator() {
+                    require(iterators.incrementAndGet() == 1, "one iterator for routing and proof");
+                    return new Iterator<>() {
+                        private final Iterator<Member> source = fixture.members.iterator();
+                        @Override
+                        public boolean hasNext() {
+                            return source.hasNext();
+                        }
+                        @Override
+                        public Member next() {
+                            visits.incrementAndGet();
+                            return source.next();
+                        }
+                    };
+                }
+            };
+            var underCap = new Limits(WORK, BYTES, 3, 2, 1, 3, 12);
+            require(GroupStart.verify(METADATA, fixture.actors, members, SEPARATION, underCap)
+                                .status() == Status.MEMORY_LIMIT &&
+                        iterators.get() == 0,
+                    "reject member cap before routing");
+            require(GroupStart.verify(METADATA, fixture.actors, members, SEPARATION,
+                                      limits(WORK, BYTES))
+                                .status() == Status.READY &&
+                        visits.get() == fixture.members.size(),
+                    "selected native proof sees each member exactly once");
+            var built = AvoidanceSnapshot.build(
+                METADATA, fixture.actors, SEPARATION,
+                new AvoidanceSnapshot.Projection(new Vec3(1, 0, 0), 0, 0, 0),
+                new AvoidanceSnapshot.Limits(WORK, BYTES, 3, 2, BYTES));
+            try (var legacy = built.snapshot().orElseThrow()) {
+                expect(IllegalArgumentException.class,
+                       () -> GroupStart.verify(legacy, EPOCH, fixture.members, proof(WORK, BYTES)));
+            }
+            fixture.untouched();
+        }
+    }
     static Actor actor(Observation observation) {
         var point = observation.state().position();
         var half = new Vec3(.125, .125, .125);
@@ -270,7 +324,7 @@ public final class JniGroupStartContract {
     }
     private static Report joined(Fixture fixture, MovementExecution owner, Command command,
                                  Observation observed) {
-        return NativeGroupStart.verify(
+        return GroupStart.verify(
             METADATA, List.of(fixture.actors.get(0), actor(observed)),
             List.of(fixture.members.get(0),
                     new Member(owner, command.execution(), command.sequence(), 1, 1e-6)),
@@ -343,7 +397,7 @@ public final class JniGroupStartContract {
             require(fixture.shared(proof(WORK, BYTES)).status() == Status.STALE,
                     "actual pending key is authenticated");
             fixture.members.set(0, original);
-            require(NativeGroupStart
+            require(GroupStart
                             .verify(fixture.population,
                                     new ProofEpoch(WORLD, POPULATION, new Revision(3, 2)),
                                     fixture.members, proof(WORK, BYTES))
@@ -351,14 +405,12 @@ public final class JniGroupStartContract {
                     "stale frame refuses");
             expect(ClassCastException.class,
                    ()
-                       -> NativeGroupStart.verify(fixture.population, EPOCH,
-                                                  (List)List.of("wrong", "wrong"),
-                                                  proof(WORK, BYTES)));
+                       -> GroupStart.verify(fixture.population, EPOCH,
+                                            (List)List.of("wrong", "wrong"), proof(WORK, BYTES)));
             expect(ClassCastException.class,
                    ()
-                       -> NativeGroupStart.verify(METADATA, (List)List.of("wrong", "wrong"),
-                                                  fixture.members, SEPARATION,
-                                                  limits(WORK, BYTES)));
+                       -> GroupStart.verify(METADATA, (List)List.of("wrong", "wrong"),
+                                            fixture.members, SEPARATION, limits(WORK, BYTES)));
             fixture.untouched();
         }
         try (var fixture = new Fixture(true)) {
@@ -445,8 +497,7 @@ public final class JniGroupStartContract {
                 }
             };
             require(
-                NativeGroupStart
-                        .verify(METADATA, huge, fixture.members, SEPARATION, limits(WORK, BYTES))
+                GroupStart.verify(METADATA, huge, fixture.members, SEPARATION, limits(WORK, BYTES))
                         .status() == Status.MEMORY_LIMIT,
                 "actor count preflight precedes element access");
             var noWork = fixture.shared(proof(0, BYTES));
@@ -485,6 +536,7 @@ public final class JniGroupStartContract {
         case "composition" -> {
             composition();
             ownerRoles();
+            routing();
         }
         case "contracts" -> contracts();
         case "ownership" -> ownership();

@@ -2,6 +2,9 @@
 package rgn.coordination;
 
 import java.util.List;
+import rgn.internal.jni.coordination.GroupProof;
+import rgn.internal.jni.coordination.NativeGroupStop;
+import rgn.internal.jni.motion.avoidance.NativePopulation;
 import rgn.internal.transport.coordination.GroupWire;
 import rgn.motion.avoidance.AvoidanceSnapshot.Actor;
 import rgn.motion.avoidance.AvoidanceSnapshot.Metadata;
@@ -26,12 +29,18 @@ public final class GroupStop {
     /** The host checks the exact stop commands and snapshot again when publishing the proved traces. */
     public static Report verify(Metadata snapshot, List<Actor> actors, List<Member> members,
         double duration, Separation separation, Limits limits) {
-        return GroupWire.verifyStop(snapshot, actors, members, duration, separation, limits);
+        return GroupProof.verifyRaw(
+            actors, members, limits, Member::owner,
+            values
+            -> NativeGroupStop.verify(snapshot, actors, values, duration, separation, limits),
+            values -> GroupWire.verifyStop(snapshot, actors, values, duration, separation, limits));
     }
 
     /** Borrows the snapshot on its owner thread. The host still validates and publishes the traces. */
     public static Report verify(AvoidanceSnapshot snapshot, ProofEpoch epoch, List<Member> members,
         double duration, ProofLimits limits) {
+        if (snapshot instanceof NativePopulation population)
+            return NativeGroupStop.verify(population, epoch, members, duration, limits);
         return GroupWire.verifyStop(snapshot, epoch, members, duration, limits);
     }
 }

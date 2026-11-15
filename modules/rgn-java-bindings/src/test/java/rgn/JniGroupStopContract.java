@@ -6,10 +6,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import rgn.coordination.GroupStop;
 import rgn.coordination.GroupStop.Member;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
-import rgn.internal.jni.coordination.NativeGroupStop;
 import rgn.internal.jni.navigation.execution.BoundExecution;
 import rgn.internal.jni.motion.avoidance.NativeNeighbors;
 import rgn.internal.jni.motion.avoidance.NativePopulation;
@@ -97,10 +97,9 @@ public final class JniGroupStopContract {
             }
         }
         Report verify(boolean raw, long work, long bytes) {
-            return raw
-                ? NativeGroupStop.verify(METADATA, actors, members, DURATION, SEPARATION,
-                                         limits(work, bytes))
-                : NativeGroupStop.verify(population, EPOCH, members, DURATION, proof(work, bytes));
+            return raw ? GroupStop.verify(METADATA, actors, members, DURATION, SEPARATION,
+                                          limits(work, bytes))
+                       : GroupStop.verify(population, EPOCH, members, DURATION, proof(work, bytes));
         }
         void unchanged() {
             for (int index = 0; index < actors.size(); ++index) {
@@ -157,7 +156,7 @@ public final class JniGroupStopContract {
                     owner, command.execution(), command.sequence(), 1, 1e-6, braking.terminal(),
                     (begin, end,
                      available) -> new BoundsResult(Status.READY, braking.bounds(begin, end), 1));
-                require(NativeGroupStop
+                require(GroupStop
                                 .verify(METADATA,
                                         List.of(scenario.actors.getFirst(), actor(driver.current)),
                                         List.of(scenario.members.getFirst(), member), DURATION,
@@ -180,7 +179,7 @@ public final class JniGroupStopContract {
                         scenario.verify(false, WORK, BYTES).status() == Status.STALE,
                     "stale receipt in both forms");
             scenario.members.set(0, member);
-            require(NativeGroupStop
+            require(GroupStop
                             .verify(scenario.population,
                                     new ProofEpoch(EPOCH.world(), EPOCH.population(),
                                                    new Revision(99, 2)),
@@ -188,7 +187,7 @@ public final class JniGroupStopContract {
                             .status() == Status.STALE,
                     "frame epoch checked before querying host bounds");
             require(
-                NativeGroupStop
+                GroupStop
                         .verify(scenario.population, EPOCH, scenario.members, 2, proof(WORK, BYTES))
                         .status() == Status.UNSUPPORTED,
                 "stop interval must be shorter than the live phase");
@@ -223,17 +222,21 @@ public final class JniGroupStopContract {
                 .join();
             var failure = new IllegalStateException("original stop bounds failure");
             scenario.onBounds = () -> {
-                require(scenario.verify(false, WORK, BYTES).status() == Status.REENTRANT,
-                        "proof cannot reenter from host bounds");
+                require(scenario.verify(false, WORK, BYTES).status() == Status.REENTRANT &&
+                            scenario.verify(true, WORK, BYTES).status() == Status.REENTRANT,
+                        "neither proof can reenter from host bounds");
                 expect(IllegalStateException.class, scenario.population::close);
                 expect(IllegalStateException.class, scenario.group.plans.getFirst()::close);
                 throw failure;
             };
-            try {
-                scenario.verify(false, WORK, BYTES);
-                throw new AssertionError("expected host error");
-            } catch (IllegalStateException error) {
-                require(error == failure, "first host exception retains its identity");
+            for (boolean raw : List.of(false, true)) {
+                try {
+                    scenario.verify(raw, WORK, BYTES);
+                    throw new AssertionError("expected host error");
+                } catch (IllegalStateException error) {
+                    require(error.getCause() == failure,
+                            "public stop retains its first host cause");
+                }
             }
             scenario.onBounds = () -> {};
             require(scenario.verify(false, WORK, BYTES).status() == Status.READY,
