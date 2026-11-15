@@ -1,3 +1,18 @@
+<!-- Scope qualifié T172 P46 : GroupStop JNI et préparation commune -->
+JniGroupStopContract : composition/contracts/ownership/resources/consumers.
+Preuves brute et partagée sur les vrais engagements, refus avant callback,
+bornes et charges de l'hôte, scopes, cause originale et reçus d'arrêt appliqués.
+Régressions directes : JniGroupStartContract cinq catégories, GroupContract C25
+entier. Windows/Linux avec -Xcheck:jni, gardes JNI39/38, trois catégories du JAR
+par OS, format/naming ciblés et vérification des sorties générées.
+Résultat : 22 exécutions Windows/Linux (20 catégories et deux fixtures C25),
+quatre gardes JNI39/38, trois catégories Gradle/JAR par OS, zéro avertissement JNI.
+Naming : 71 couverts/686 hors scope, non-parsés [], aucun diagnostic ; format
+757 fichiers, six sources Java et cinq vérificateurs générés passent.
+[Preuves et limites](../../docs/build.md#jni-group-stop).
+Prochain scope à fixer après inventaire des captures effectives des fabriques
+publiques. La bascule cohérente et le retrait C/FFM restent requis.
+
 <!-- Scope qualifié T172 P46 : primitive native des traces d'arrêt -->
 rgn.coordination-group endpoint-composition/endpoint-contracts/endpoint-ownership/
 endpoint-resources/endpoint-consumers : vrais engagements, extrémités, inclusion,

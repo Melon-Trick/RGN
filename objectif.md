@@ -15,7 +15,7 @@ U03/U04/U05/U07/U14/U25. Le DSL, ses algorithmes et la résolution des configura
 restent C++. Java compose les mêmes propriétaires. Les APIs internes JNI et leurs
 façades qualifiées ne constituent pas encore un SDK public entièrement migré.
 SearchQuery.open est raccordé ; IncrementalQuery/SearchChanges et plusieurs
-fabriques globales restent sur FFM. Garde actuelle **JNI38/C25** ; classes et
+fabriques globales restent sur FFM. Garde actuelle **JNI39/C25** ; classes et
 bibliothèques sont construites ensemble.
 
 Les dépendances qualifiées et leurs limitations sont archivées dans
@@ -32,31 +32,19 @@ ce fichier ne conserve pas leur journal de réalisation.
 
 #### Prochaine action concrète
 
-Raccorder les deux formes GroupStop.verify aux vrais owners et à la preuve
-continue existante : population partagée ou acteurs bruts, engagements réglés,
-clé du dernier reçu appliqué, monde courant et frame. Le départ est archivé dans
-[le contrat GroupStart JNI](docs/architecture.md#jni-group-start) et
-[sa qualification](docs/build.md#jni-group-start) ; réutiliser ses lecteurs,
-préflights, scopes et synthèse immuable du monde au lieu d'un protocole parallèle.
+Fermer les captures des fabriques publiques avant leur bascule. Partir de
+MovementModel.sampled et HostMovementModel, puis catalogues/sélections,
+préparation, profils/contextes et DSL. Associer chaque entrée à sa façade JNI
+entière qualifiée, ses consommateurs C25 effectifs et le code supprimable après
+son dernier usage. Les lecteurs, quotas et contrôles physiques sont possédés
+par leurs familles existantes. La qualification des preuves de
+[départ](docs/build.md#jni-group-start) et d'[arrêt](docs/build.md#jni-group-stop)
+est archivée avec les limites de leurs façades globales.
 
-GroupStop vérifie les traces de freinage avant de demander l'interruption. Il
-n'applique ni l'arrêt ni la libération de l'autorité. Conserver deadline/remaining,
-état terminal au repos, bornes continues et reçus réels, première cause, crédits
-et octets publics. Emprunter l'engagement de l'autorité existante ; ne pas le
-fabriquer depuis un rapport. Les adaptations ne recopient pas les règles
-physiques réutilisables du C++ : vérifier le contrat natif et corriger le manque
-observé au noyau. Préserver les refus des capacités non prises en charge.
-Fixer le scope et les régressions directes avant modification, puis archiver,
-commit/push l'unité. GroupStart public reste C25 avec ses autres consommateurs
-jusqu'à bascule cohérente des fabriques ; ne pas ajouter de dispatch hybride.
-
-Utiliser [EndpointTrajectory et checkCoordinatedStop](docs/architecture.md#native-endpoint-trajectories)
-([qualification](docs/build.md#native-endpoint-trajectories)) : le callback JNI
-ne fournit que les bornes et leur débit, la primitive native possède les
-extrémités et les obligations d'inclusion. Extraire le préflight, la capture
-et la construction d'index communs de GroupStart vers la famille de preuve JNI,
-puis réutiliser cette opération aux deux formes de GroupStop. Ne pas inventer un
-nouveau type de trace public ni un protocole de callback concurrent.
+Fixer le prochain scope à partir de ces dépendances observées, avec les
+régressions directes et les intégrations qui construisent réellement les
+captures. Conserver les résultats, erreurs, grants, callbacks et reçus des
+contrats publics. Supprimer les chemins remplacés après leur dernier usage.
 
 Appliquer la [comparaison RFUI](docs/architecture.md#rfui-binding-review) aux
 consommateurs réels : signatures/champs dérivés des déclarations C++, politiques

@@ -1,10 +1,9 @@
 # Travail restant — refonte depuis zéro
 
-Les [traces d'arrêt natives communes](docs/build.md#native-endpoint-trajectories)
-centralisent les extrémités, bornes et préconditions de freinage dans le noyau.
-**18 exécutions ciblées Windows/Linux** passent, dont les consommateurs C et Java
-C25. [GroupStart JNI](docs/build.md#jni-group-start) est déjà qualifié ; le
-raccord JNI GroupStop, la bascule publique et le retrait C/FFM restent ouverts.
+Les [arrêts JNI](docs/build.md#jni-group-stop) utilisent les vrais engagements
+et les traces natives communes. Départ et arrêt partagent leur préparation.
+**22 exécutions ciblées Windows/Linux** passent, avec leurs régressions directes
+et le consommateur C25. La bascule publique et le retrait C/FFM restent ouverts.
 
 La [source de graphe fini](docs/build.md#declared-movement-source) appartient
 au kernel C++ et est partagée par les entrées C25 et JNI. La migration conserve

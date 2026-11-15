@@ -10155,6 +10155,16 @@ le packaging, les vérifications et le retrait des sorties orphelines sont utile
 Son mécanisme ne produit pas les façades Java depuis les headers C++ et ne
 constitue pas à lui seul un backend Rust. L'autorité C++ de RGN doit être conservée.
 
+La vérification locale du 15 novembre au commit
+`3a917c3f031a67d7fb4068907647d7ef32c82648` retrouve cette frontière dans
+bindings/README.md, gradle/java-native.gradle, NativeArithmeticBinding.java et
+support/jni_arithmetic.cpp. Le générateur reçoit les déclarations Java et leurs
+fragments ; le convertisseur maintient encore ses signatures de constructeurs
+Java. Cette lecture précise la charge de maintenance restante. Le pipeline
+C++ retenu pour RGN réutilise son frontend [Clang](https://clang.llvm.org/docs/LibTooling.html),
+ses politiques [SWIG](https://www.swig.org/Doc4.3/Java.html) et les contraintes
+de référence et d'exception [JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).
+
 <a id="rfui-binding-review"></a>
 ### Ce que reprendre de RFUI
 
@@ -13828,3 +13838,49 @@ les projections et règles de propriété explicites. Ces sources ne qualifient
 pas les bornes physiques fournies par l'hôte.
 [Validation ciblée](build.md#native-endpoint-trajectories). Le raccord JNI
 GroupStop reste à réaliser sur cette primitive et le vérificateur commun.
+
+<a id="jni-group-stop"></a>
+## Preuves d'arrêt JNI et préparation partagée — T172 P46 (JNI39/C25)
+
+Contexte U02/U03/U04/U07/U25. NativeGroupStop reçoit les valeurs publiques des
+deux formes, population partagée ou acteurs bruts. BoundExecution authentifie
+les vrais propriétaires. L'engagement vient de l'autorité ayant appliqué le
+dernier reçu, avec sa clé, son monde et son horloge. checkCoordinatedStop et
+EndpointTrajectory possèdent les préconditions et les extrémités dans le kernel.
+verifyCoordinatedContinuations effectue la preuve continue existante.
+
+group_proof partage avec GroupStart le préflight, la lecture des membres,
+l'emprunt des owners, la construction de population et la synthèse des quotas.
+La forme partagée vérifie son epoch en O(1). Pour A acteurs et G membres, la
+forme brute décode A+G records, en O(1) références locales par ligne, puis utilise
+l'index et le sweep natifs avec leurs propres complexités. Les trois vecteurs
+d'arrêt sont O(G), réservés une fois dans la même PMR. Le stockage de conversion
+O(A) est libéré avant le sweep, après copie possédée par l'index. Son pic reste
+comptabilisé dans le même plafond. List.get, callbacks, allocateur et JVM sont
+des coûts supplémentaires explicites.
+
+Chaque trace conserve une référence JVM globale jusqu'au retour synchrone.
+Ces G racines JVM ont une représentation native fixe sous quota ; le stockage
+de la VM reste hors PMR. Chaque requête de bornes reçoit les crédits restants,
+débite le travail déclaré et garde la première exception de l'hôte. La primitive
+native vérifie les bornes des extrémités. Call protège les owners des mutations
+réentrantes. La fermeture des références et des emprunts intervient aussi après
+échec. La preuve précède la demande d'interruption ; l'hôte publie ensuite les
+commandes et reçus sous les observations ayant servi à la preuve.
+
+Alternatives examinées et écartées pour leur coût de maintenance ou leurs
+garanties insuffisantes. Recopier la préparation de GroupStart multiplierait les
+lecteurs. Reconstituer l'engagement depuis un rapport perdrait son autorité.
+Interpoler entre les extrémités inventerait une trajectoire. Conserver des
+références JVM dans le contrat natif couplerait les futurs langages à Java.
+Les emprunts suivent [ISO basic.life](https://eel.is/c++draft/basic.life), les
+références et exceptions [Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+les politiques de proxy et de propriété [SWIG Java](https://www.swig.org/Doc4.3/Java.html).
+
+Les deux nouveaux exports restent manuscrits et utilisent les records publics
+existants. Les façades globales GroupStart/GroupStop consomment encore C25 en
+attendant la fermeture cohérente de leurs captures. Le lot qualifie les vrais
+plans et un engagement de session incrémentale. L'arrêt d'un monde de steering
+local conserve son refus UNSUPPORTED. Les bornes hôtes, la publication atomique
+et la stabilité des entrées pendant l'appel restent des obligations de l'hôte.
+[Qualification ciblée](build.md#jni-group-stop).

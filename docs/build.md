@@ -20930,3 +20930,50 @@ passent, sorties générées inchangées. steering.txt conserve son empreinte
 [Contrat et limites](architecture.md#native-endpoint-trajectories). GroupStop
 JNI doit consommer cette primitive et la preuve existante. P46 et **17/22**
 restent ouverts ; la bascule publique et le retrait C/FFM restent requis.
+
+<a id="jni-group-stop"></a>
+## Arrêts JNI et préparation des preuves partagée — T172 P46
+
+Validation Windows/Linux JDK25/-Xcheck:jni, **22 exécutions ciblées** et zéro
+avertissement JNI. Chaque OS passe les cinq catégories composition/contracts/
+ownership/resources/consumers de JniGroupStopContract et JniGroupStartContract,
+puis GroupContract C25 entier. Les tests utilisent les produits et arbres
+existants, avec compilation ciblée des nouveaux corps, déclarations et fixtures.
+
+Les deux formes d'arrêt utilisent les engagements issus des vrais BEGIN
+appliqués. La composition exerce aussi un plan avec une session incrémentale.
+Une clé de reçu obsolète, un frame différent, une durée couvrant tout le restant
+ou un terminal en mouvement refusent avant callback. Des bornes omettant les
+extrémités refusent dans le noyau. La preuve préserve les observations et
+l'autorité. Le consommateur publie ensuite les vrais arrêts et leurs reçus,
+jusqu'aux états terminaux et à la libération effective des deux autorités.
+
+Ownership couvre mauvais thread, fermeture et réentrance depuis le callback,
+identité de la première exception, puis réutilisation explicite des owners après
+échec. Les mesures natives sont répétables aux caps exacts des deux formes.
+Un crédit ou un octet de moins refuse. Un débit de callback négatif refuse.
+Les tests GroupStart conservent leurs checks de préflight et de mondes mixtes.
+GroupContract C25 conserve ses compteurs comparables des lots précédents,
+dont stop rawWork=8380/sharedWork=2284 et rawPeak=33448/sharedPeak=33624.
+
+Quatre gardes JNI39/38 passent, dans les deux sens sur les deux OS. Le chargeur
+JNI38 vient du commit ae4d5674c. C ABI25 reste inchangée. Les trois catégories
+du vrai JAR passent aussi sur chaque OS, via les tâches suivantes.
+
+```text
+./gradlew :rgn-java-bindings:testJniGroupStopCompositionJava :rgn-java-bindings:testJniGroupStopResourcesJava :rgn-java-bindings:testJniGroupStopConsumersJava --offline --console=plain -x :rgn-java-bindings:compileJava -x :rgn-java-bindings:buildProduct -x :rgn-java-bindings:generateFfm
+```
+
+Windows utilise gradlew.bat ; Linux ajoute --no-daemon et
+--project-cache-dir build/gradle/root/cache. Clang-format22.1.8 write/check
+vérifie 757 fichiers avec zéro écart final. Naming ciblé sur les trois unités
+group_start/group_stop/group_proof, 71 couverts/686 hors scope, non-parsés [],
+aucun diagnostic. Six sources Java vérifiées pour format/imports/tokens/
+idempotence. Les cinq vérificateurs changes/search/incremental/raw/controls
+passent, sorties inchangées. Aucun SDK, profil ou archive de preuve ajouté.
+steering.txt conserve son empreinte utilisateur
+611e43b7e3431198402d001069d207b261fe963e78d66bcf9c530bc280428bae.
+
+[Contrat et limites](architecture.md#jni-group-stop). Les exports de ce lot
+restent manuscrits. Les fabriques globales C25, leur bascule cohérente et le
+retrait C/FFM restent ouverts. P46 et le backlog **17/22** demeurent actifs.
