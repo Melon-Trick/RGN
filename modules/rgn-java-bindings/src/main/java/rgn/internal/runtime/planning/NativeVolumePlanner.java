@@ -37,50 +37,42 @@ public final class NativeVolumePlanner implements VolumePlanner {
     /** Load the platform library from an explicit location. Enable native access at launch. */
 
     public NavigationPlan open(VolumeRequest request, VolumeHost host) {
-        return StandaloneOpenings.volume(request, host);
+        return StandaloneOpenings.volume(request, host, null);
     }
 
     public NavigationPlan openWithSmoothing(VolumeRequest request, VolumeHost host,
                                             PlanSmoothing.Settings smoothing) {
-        return openVolume(request, host,
-                          new NavigationOptions(Objects.requireNonNull(smoothing), null), null);
+        return StandaloneOpenings.volume(
+            request, host, new NavigationOptions(Objects.requireNonNull(smoothing), null));
     }
 
     public NavigationPlan openWithOptions(VolumeRequest request, VolumeHost host,
                                           NavigationOptions options) {
-        return openVolume(request, host, Objects.requireNonNull(options), null);
+        return StandaloneOpenings.volume(request, host, Objects.requireNonNull(options));
     }
 
     public NavigationPlan openWithOrientedFollowing(VolumeRequest request, VolumeHost host,
                                                     OrientedFollowing.Options options) {
-        return openVolume(request, host, null, Objects.requireNonNull(options));
+        return openOriented(request, host, Objects.requireNonNull(options));
     }
 
-    private NavigationPlan openVolume(VolumeRequest request, VolumeHost host,
-                                      NavigationOptions options,
-                                      OrientedFollowing.Options oriented) {
+    private NavigationPlan openOriented(VolumeRequest request, VolumeHost host,
+                                        OrientedFollowing.Options oriented) {
         Objects.requireNonNull(host);
         var data = VolumeWire.inputs(request);
         return NativePlan.open(false, (call, lifetime, callback, handle, report) -> {
             var hostData = VolumeHostWire.volumeHost(call, lifetime, callback, host);
-            if (oriented != null) {
-                if (oriented.avoidance() != null) {
-                    return RgnNative.rgnVolumePlanWithAvoidingFollowing(
-                        VolumeWire.input(call, request), data.variants(call), data.variantCount(),
-                        data.moves(call), data.moveCount(), hostData,
-                        OrientedFollowingWire.write(call, lifetime, callback, oriented), handle,
-                        report);
-                }
-                return RgnNative.rgnVolumePlanWithOrientedFollowing(
+            if (oriented.avoidance() != null) {
+                return RgnNative.rgnVolumePlanWithAvoidingFollowing(
                     VolumeWire.input(call, request), data.variants(call), data.variantCount(),
                     data.moves(call), data.moveCount(), hostData,
                     OrientedFollowingWire.write(call, lifetime, callback, oriented), handle,
                     report);
             }
-            return RgnNative.rgnVolumePlanWithOptions(
+            return RgnNative.rgnVolumePlanWithOrientedFollowing(
                 VolumeWire.input(call, request), data.variants(call), data.variantCount(),
                 data.moves(call), data.moveCount(), hostData,
-                NavigationOptionsWire.write(call, options), handle, report);
+                OrientedFollowingWire.write(call, lifetime, callback, oriented), handle, report);
         });
     }
 

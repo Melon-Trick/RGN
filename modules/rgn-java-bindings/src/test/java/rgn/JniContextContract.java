@@ -149,13 +149,17 @@ public final class JniContextContract {
             Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
             Optional.empty(), NativeProfile.Domains.GROUND_AND_VOLUME);
     }
-    static NativeContext.Standalone standalone(List<NativeContext.Choice> choices,
-                                               boolean incremental) {
-        return new NativeContext.Standalone(
-            REQUEST,
-            incremental ? settings("rgn.lpastar", Optional.of(new IncrementalResources(BYTES, 32)))
-                        : settings("rgn.dijkstra", Optional.empty()),
-            4096, 16, 16, new NativeProfile.ResolutionLimits(4096, 0, 0, 0, 0, 16, BYTES), choices);
+    static NativeContext.ConfigurationBuild standaloneConfiguration(boolean incremental) {
+        var key = incremental ? "rgn.lpastar" : "rgn.dijkstra";
+        var repair = incremental ? Optional.of(new IncrementalResources(BYTES, 32))
+                                 : Optional.<IncrementalResources>empty();
+        var prepared = NativeContext.prepareConfiguration(
+            new NativeContext.ConfigurationSetup(
+                REQUEST, settings(key, repair), 4096, 16, 16,
+                new NativeProfile.ResolutionLimits(4096, 0, 0, 0, 0, 16, BYTES)),
+            key.length(), WORK);
+        require(prepared.status() == Status.READY, "standalone configuration " + prepared);
+        return prepared;
     }
     static NativeModel standaloneModel(Revision revision, MovementDescription description) {
         return (NativeModel)NativeModel
@@ -456,12 +460,14 @@ public final class JniContextContract {
     private static void standaloneVolume() {
         var first = new Revision(91, 2);
         var second = new Revision(90, 2);
-        try (var a = standaloneModel(first, description(false));
+        var prepared = standaloneConfiguration(true);
+        try (var configuration = prepared.configuration().orElseThrow();
+             var a = standaloneModel(first, description(false));
              var b = standaloneModel(second, description(false)); var volume = volume()) {
             var registries = new Selection(Optional.empty(), Optional.empty());
             var choices = new ArrayList<>(
                 List.of(new NativeContext.Choice(a, 100, 2), new NativeContext.Choice(b, 100, 2)));
-            var setup = standalone(choices, true);
+            var setup = new NativeContext.Standalone(configuration, choices);
             var baseline =
                 NativeContext.volume(volume, VARIANTS, SOURCE, registries, CAPTURE, setup);
             var report = baseline.report();
@@ -494,6 +500,7 @@ public final class JniContextContract {
                 choices.clear();
                 a.close();
                 b.close();
+                configuration.close();
                 var world = new World() {
                     @Override
                     public Check validate(MovementModel.Candidate candidate,
@@ -507,7 +514,7 @@ public final class JniContextContract {
                 request.in(world).planning(world).from(START).goal(GOAL);
                 var opened = request.openSession(
                     new NativeSession.Revisions(new Revision(20, 1), new Revision(21, 1), REQUEST),
-                    new NativeSession.Limits(WORK, BYTES, BYTES, report.work()));
+                    new NativeSession.Limits(WORK, BYTES, BYTES, prepared.work() + report.work()));
                 require(opened.session().isPresent(),
                         "standalone Volume repair " + opened.report());
                 try (var session = opened.session().orElseThrow()) {

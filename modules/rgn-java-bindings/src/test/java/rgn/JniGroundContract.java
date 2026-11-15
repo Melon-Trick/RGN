@@ -580,14 +580,16 @@ public final class JniGroundContract {
     private static void standaloneGround() {
         var sampler = new Sampler();
         var world = new JniContextContract.World();
-        try (var model = JniContextContract.standaloneModel(
+        var prepared = JniContextContract.standaloneConfiguration(false);
+        try (var configuration = prepared.configuration().orElseThrow();
+             var model = JniContextContract.standaloneModel(
                  new Revision(Long.MIN_VALUE + 3, 9),
                  new MovementDescription(20, 100, 100, 10, 2, 1, 3, MovementMetric.SPATIAL,
                                          Contact.ENDPOINT_SUPPORT, EndpointSupport.REQUIRED,
                                          OptionalDouble.empty(), false, Optional.empty()));
              var mesh = imported()) {
-            var standalone = JniContextContract.standalone(
-                List.of(new NativeContext.Choice(model, 100, 2)), false);
+            var standalone = new NativeContext.Standalone(
+                configuration, List.of(new NativeContext.Choice(model, 100, 2)));
             var built = NativeContext.ground(mesh, sampler, SOURCE,
                                              new Selection(Optional.empty(), Optional.empty()),
                                              CONTEXT, standalone);
@@ -599,10 +601,12 @@ public final class JniGroundContract {
                  var request = context.agent(BODY, BYTES).request().orElseThrow()) {
                 model.close();
                 mesh.close();
+                configuration.close();
                 request.in(world).from(state(1, 1)).goal(state(3, 3));
-                try (var plan = ready(
-                         request.open(REQUEST, new NativePlan.Limits(WORK, BYTES, BYTES,
-                                                                     built.report().work())))) {
+                try (
+                    var plan = ready(request.open(
+                        REQUEST, new NativePlan.Limits(WORK, BYTES, BYTES,
+                                                       prepared.work() + built.report().work())))) {
                     finish(plan);
                     require(sampler.calls > 0 && world.validates > 0 &&
                                 plan.sequence().orElseThrow().phases() > 0,

@@ -71,7 +71,7 @@ final class ProfileAssembly {
             value.steering(), value.smoothing().map(SmoothingSelection::builtin), value.following(),
             value.steeringAvoidance(), Optional.ofNullable(choice), Optional.empty());
     }
-    private static NavigationSections.Following
+    static NavigationSections.Following
     following(PathFollowing.Settings value, OrientedFollowing.Policy oriented, long maximumWire) {
         var limits = value.limits();
         var axes = oriented == null ? null : oriented.axes();
@@ -98,8 +98,8 @@ final class ProfileAssembly {
             limits.maximumScratchBytes(), limits.maximumPolicyBytes(),
             limits.maximumRecoveryPhases(), nativeAxes, avoidance);
     }
-    private static NavigationSections.SteeringSettings steering(PathFollowing.Settings following,
-                                                                OrientedFollowing.Policy oriented) {
+    static NavigationSections.SteeringSettings steering(PathFollowing.Settings following,
+                                                        OrientedFollowing.Policy oriented) {
         var value = following.velocity();
         var axes = oriented == null ? null : oriented.axes();
         var settings = new Steering.Settings(

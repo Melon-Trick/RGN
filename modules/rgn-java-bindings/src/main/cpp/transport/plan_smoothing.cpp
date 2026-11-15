@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "plan.h"
 #include "smoothing_callback.h"
+#include "../motion/smoothing/keys.h"
 #include <rgn/support/quota_resource.h>
 #include <algorithm>
 #include <array>
@@ -9,13 +10,7 @@ namespace {
 using namespace rgn;
 using namespace rgn_java;
 
-constexpr std::array smoothingKeys{smoothingAlgorithms::greedyShortcut,
-                                   smoothingAlgorithms::catmullRom,
-                                   smoothingAlgorithms::gradientDescent,
-                                   hostSmoothingKey,
-                                   smoothingAlgorithms::naturalCubic};
-constexpr auto maximumKeyLength =
-    std::ranges::max(smoothingKeys, {}, &std::string_view::size).size();
+constexpr auto& smoothingKeys = builtinSmoothingKeys;
 
 RgnStatus planSmoothingAccess(const RgnPlan* plan) noexcept {
     const auto status = access(plan);
@@ -116,7 +111,7 @@ RgnStatus rgn_java::configureSmoothing(std::optional<SmoothingSettings>& setting
     // For K selected passes, O(K) conversion work and payload. Charge the
     // wire ID, string record and a worst-case fixed key per entry before
     // allocating. Configuration ownership and native solver memory are separate.
-    constexpr auto bytesPerStrategy = sizeof(uint32_t) + sizeof(std::string) + maximumKeyLength + 1;
+    constexpr auto bytesPerStrategy = standaloneSmoothingSelectionBytes;
     if (input.strategyCount > input.maximumPasses
         || input.strategyCount > input.maximumConfigurationBytes / bytesPerStrategy)
         return rgnMemoryLimit;

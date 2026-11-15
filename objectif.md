@@ -15,8 +15,8 @@ U03/U04/U05/U07/U14/U25. Le DSL, ses algorithmes et la résolution des configura
 restent C++. Java compose les mêmes propriétaires. Les APIs internes JNI et leurs
 façades qualifiées ne constituent pas encore un SDK public entièrement migré.
 SearchQuery.open est raccordé ; IncrementalQuery/SearchChanges et plusieurs
-fabriques globales restent sur FFM. Garde actuelle **JNI54/C25** ; classes et
-bibliothèques sont construites ensemble.
+fabriques globales restent sur FFM dans main. Garde du lot **JNI55/C25**.
+Les classes et bibliothèques sont construites ensemble.
 
 Les dépendances qualifiées et leurs limitations sont archivées dans
 [docs/build.md](docs/build.md) et [docs/architecture.md](docs/architecture.md) :
@@ -70,6 +70,13 @@ avec la fabrique JNI locale. Son précontrôle exige 2 512 octets fixes
 sous Windows. Conserver la fabrique de main dans la validation isolée
 de la bascule des ouvertures directes. Traiter séparément l'empreinte
 fixe et le budget de données quand la fabrique de profil bascule.
+
+Les [options et ancres statiques](docs/build.md#jni-public-static-options)
+passent par le résolveur et le garde JNI partagés. Raccorder les
+ouvertures orientées et les sessions aux mêmes propriétaires en
+préservant la capture du rappel de pose et la séparation snapshot/live.
+La population et les permis restent liés aux captures de leurs
+consommateurs effectifs.
 
 La [création du registre](docs/build.md#jni-steering-registry-factory) complète
 la dépendance de steering. Réutiliser sa façade entière lors de la bascule des

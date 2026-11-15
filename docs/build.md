@@ -21775,3 +21775,47 @@ sous Windows. Ce cas reste à régler sans changer le plafond du test.
 [ISO C++, destruction des objets automatiques](https://eel.is/c++draft/stmt.dcl),
 [Java AutoCloseable, contrat de fermeture](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/AutoCloseable.html)
 et [Oracle JNI, références et exceptions](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).
+
+<a id="jni-public-static-options"></a>
+### Options et ancres des ouvertures statiques
+
+Les ouvertures Ground et Volume sans orientation préparent les options
+dans le résolveur natif avant de construire le contexte et la géométrie.
+Le contexte partage cette configuration immuable. L'ouvreur provisoire
+peut fermer son handle sans invalider le plan. Les réglages réutilisent
+les lecteurs de lissage et de suivi des profils. Les contrôles de taille
+conservent les plafonds d'entrée des ouvertures directes et la lecture
+d'une option ne recrée pas le budget de travail.
+
+Les ancres explicites Ground sont vérifiées sous le garde JNI existant.
+Le rappel reçoit un crédit de dispatch et voit le budget après
+réservation des éléments géométriques et de mouvement. Deux ancres
+numériquement identiques partagent la vérification. Le coût propre
+du garde est en O(1) en temps et espace, hors coût hôte. Une géométrie
+Volume n'est pas classifiée avant admission des options.
+
+Après publication d'un nouveau lissage, une ancienne révision de
+séquence est refusée en O(1), avant lecture des indices de modèles
+ou de jonctions. Les alias de données des options ne durent que
+jusqu'à la création de la configuration native. Une prévalidation
+suivie d'une seconde résolution aurait refait cette lecture et
+crédité deux phases pour les mêmes réglages.
+
+Le rappel HOST des plans directs conserve la cause Java et les statuts
+`STALE` après expiration et `REENTRANT` pendant un essai physique. Sa
+défaillance interdit la publication. Elle laisse le kernel relire la vraie
+révision du monde et préserver le plan courant si cette révision reste valide.
+Le terminal Java restitue ensuite la cause. Coût en temps et espace O(1)
+pour le statut d'emprunt et la cause retenue, hors travail du rappel et de la JVM.
+
+Exécutions ciblées sur Windows et Linux avec JDK25 et `-Xcheck:jni` :
+Ground, Volume, suivi direct, ressources du contexte, consommateurs Ground,
+et lissage (contrats, ressources, propriété). La suite Volume et la sonde de
+suivi utilisent la fabrique de profils de main ; le précontrôle de la fabrique
+JNI en cours refuse encore le budget historique. Les deux sens du garde
+JNI55/54 passent sur chaque OS et le garde C reste à 25. Pas de qualification
+des ouvertures orientées, sessions ou populations dans ce lot.
+
+[Oracle JNI, références et appels](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++, validité des vues](https://eel.is/c++draft/views.span)
+et [SWIG Java, gestion des propriétaires](https://www.swig.org/Doc4.3/Java.html).

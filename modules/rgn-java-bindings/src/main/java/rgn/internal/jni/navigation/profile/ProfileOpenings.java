@@ -86,35 +86,42 @@ final class ProfileOpenings {
             if (snapshot != null)
                 request.planning(snapshot);
         }
-        void anchors(AnchorValidator validator, Attempt attempt) {
+        void anchors(AnchorValidator validator, Attempt attempt) { anchors(validator, attempt, 0); }
+        void anchors(AnchorValidator validator, Attempt attempt, long inputWork) {
             if (validator == null)
                 return;
             var initial = attempt.initial();
             var terminal = attempt.terminal();
             if (!validAnchor(initial) || !validAnchor(terminal))
                 throw failed(Status.INVALID, spent, null);
-            profile.checkAnchors(() -> {
-                anchor(validator, attempt.body(), initial);
+            Runnable checks = () -> {
+                anchor(validator, attempt.body(), initial, inputWork);
                 if (!sameAnchor(initial, terminal))
-                    anchor(validator, attempt.body(), terminal);
-            });
+                    anchor(validator, attempt.body(), terminal, inputWork);
+            };
+            if (profile == null)
+                NativeProfile.checkOpeningAnchors(checks);
+            else
+                profile.checkAnchors(checks);
         }
-        private void anchor(AnchorValidator validator, long body, State state) {
+        private void anchor(AnchorValidator validator, long body, State state, long inputWork) {
             // One credit for dispatch, then the host's actual work. At most
             // two callbacks and O(1) scratch. Geometry, plan preparation and
             // host computation have separate costs.
-            if (spent == maximumWork)
+            // A direct opening holds the initial item credits in reserve.
+            // The downstream model/geometry readers spend them only once.
+            if (maximumWork - spent <= inputWork)
                 throw failed(Status.WORK_LIMIT, spent, null);
             ++spent;
+            long available = maximumWork - spent - inputWork;
             MovementValidator.Validation result;
             try {
-                result =
-                    Objects.requireNonNull(validator.validate(body, state, maximumWork - spent));
+                result = Objects.requireNonNull(validator.validate(body, state, available));
                 Objects.requireNonNull(result.status());
             } catch (Throwable cause) {
                 throw failed(Status.CALLBACK_FAILURE, spent, cause);
             }
-            if (result.work() < 0 || result.work() > maximumWork - spent)
+            if (result.work() < 0 || result.work() > available)
                 throw failed(Status.WORK_LIMIT, spent, null);
             spent += result.work();
             switch (result.status()) {

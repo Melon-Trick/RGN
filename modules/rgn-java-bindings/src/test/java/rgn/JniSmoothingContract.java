@@ -265,9 +265,11 @@ public final class JniSmoothingContract {
              var fixture = new Fixture(List.of("rgn.greedy-shortcut"), true)) {
             var session = fixture.session();
             var original = session.sequence().orElseThrow();
-            var wrongType = new PlanSmoothing.Input(original.revision(), new Revision(44, 1),
-                                                    new Revision(99, 2), polluted(), List.of(),
-                                                    false, WORK, BYTES);
+            var output =
+                new Revision(original.revision().identity(), original.revision().revision() + 1);
+            var wrongType =
+                new PlanSmoothing.Input(original.revision(), new Revision(44, 1), output,
+                                        polluted(), List.of(), false, WORK, BYTES);
             expect(ClassCastException.class, () -> session.smooth(registry, wrongType));
             require(session.sequence().orElseThrow().equals(original),
                     "erased index checked before unboxing/publication");

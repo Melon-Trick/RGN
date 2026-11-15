@@ -169,6 +169,16 @@ consumers, `JniPublicPlanContract` ownership. Garde 54/53 sur Windows/Linux,
 JDK25/`-Xcheck:jni`. Qualifier le parcours Volume avec la fabrique de profils
 publiée dans main si les modifications locales échouent dès son setup.
 
+<!-- Scope T172 P46 : options et ancres des ouvertures statiques -->
+Cibler `GroundContract`, `VolumeContract` et `FollowingContract` avec ses
+ouvertures directes. Vérifier les ancres gardées, l'admission au plafond
+de suivi exact, le refus des réglages avant classification et les
+permissions de lissage périmées avant toute lecture d'indice.
+Régressions directes `JniContextContract` resources, `JniGroundContract`
+consumers et `JniSmoothingContract` contracts/resources/ownership, sur les deux
+OS avec JDK25/`-Xcheck:jni` et le garde JNI55/54.
+[Validation](../../docs/build.md#jni-public-static-options).
+
 <!-- Scope qualifié T172 P46 : terminal sampled JNI -->
 JniSampledSearchContract : composition/contracts/ownership/resources/consumers.
 Vrai graphe/source, modèles et recherche natifs, grants/caps conservés, copies,

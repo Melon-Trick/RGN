@@ -93,6 +93,7 @@ public final class GroundContract {
         expectFailure(planner, request(12, 0, 4_000_000), host, Status.MEMORY_LIMIT);
         expectFailure(planner, request(12, 1024, 0), host, Status.WORK_LIMIT);
         require(host.samples == 0, "quotas before callback");
+        checkedOpening(planner);
         var ordinary = request(12, 1024, 4_000_000);
         long exactInput =
             ordinary.mesh().triangles().size() * NativeGroundMesh.controls().triangleBytes() +
@@ -404,7 +405,21 @@ public final class GroundContract {
         }
         var gradient = new PlanSmoothing.Gradient(1, .125, .25, 1e-6, 8);
         var settings = new PlanSmoothing.Settings(strategies, limits, Optional.of(gradient));
-        try (var plan = planner.openWithSmoothing(request, new Host(.5), settings)) {
+        long passBytes = NativeContext.smoothingSelectionBytes();
+        var shortLimit = new PlanSmoothing.Limits(1, passBytes - 1, 8, 4, 1, 0, 1 << 18, 1 << 18);
+        try (var unexpected = planner.openWithSmoothing(
+                 request, new Host(.5),
+                 new PlanSmoothing.Settings(strategies, shortLimit, Optional.of(gradient)))) {
+            throw new AssertionError("Accepted a short smoothing input cap " + unexpected.report());
+        } catch (PlanningException error) {
+            require(error.report().status() == Status.MEMORY_LIMIT, "smoothing admission cap");
+        }
+        int[] anchors = {0};
+        try (var plan = planner.openWithSmoothing(request, new Host(.5), (body, state, work) -> {
+            anchors[0]++;
+            return new Validation(Status.READY, 0);
+        }, settings)) {
+            require(anchors[0] == 2, "smoothing opening validates both anchors");
             finish(plan, Status.READY);
             var sequence = plan.smoothingRevision().orElseThrow();
             var output = new Revision(sequence.identity(), sequence.revision() + 1);
@@ -416,6 +431,27 @@ public final class GroundContract {
                     && result.completedPasses() == 1
                     && plan.phase(0).orElseThrow().equals(original),
                 "a single gradient pass preserves a phase with no internal junction");
+        }
+    }
+    private static void checkedOpening(GroundPlanner planner) {
+        var host = new Host(.5);
+        var request = request(12, 1024, 4_000_000);
+        long inputWork = request.mesh().triangles().size() + request.moves().size();
+        long firstGrant = request.limits().work() - inputWork - 1;
+        try (var unexpected = planner.open(request, host, (body, state, available) -> {
+            require(available == firstGrant, "explicit anchor sees the remaining grant");
+            require(host.samples == 0, "anchor refusal precedes source sampling");
+            try (var nested = planner.open(request, host)) {
+                throw new AssertionError("Anchor reentrance was admitted " + nested.report());
+            } catch (PlanningException rejected) {
+                require(rejected.report().status() == Status.REENTRANT, "guarded anchor callback");
+            }
+            return new Validation(Status.COLLISION, 0);
+        })) {
+            throw new AssertionError("Accepted a blocked anchor " + unexpected.report());
+        } catch (PlanningException error) {
+            require(error.report().status() == Status.COLLISION && host.samples == 0,
+                    "explicit anchor refusal preserved");
         }
     }
 

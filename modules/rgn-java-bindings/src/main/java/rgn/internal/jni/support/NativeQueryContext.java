@@ -34,6 +34,9 @@ public final class NativeQueryContext implements QueryContext, AutoCloseable {
         active();
         return token;
     }
+    public boolean availableOnOwnerThread() {
+        return Thread.currentThread() == owner && views.scope().isAlive();
+    }
     @Override
     public long remainingWork() {
         active();

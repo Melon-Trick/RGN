@@ -478,11 +478,12 @@ public final class NativeProfile extends NativeOwner {
     void checkAnchors(Runnable checks) {
         enter();
         try {
-            checkAnchorsValue(checks);
+            checkOpeningAnchors(checks);
         } finally {
             leave();
         }
     }
+    static void checkOpeningAnchors(Runnable checks) { checkAnchorsValue(checks); }
     private static void nonnegative(long... values) {
         for (long value : values)
             if (value < 0)

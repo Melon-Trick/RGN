@@ -67,18 +67,38 @@ public final class NativeContext extends NativeOwner {
     public record Choice(NativeModel model, double maximumDistance, double duration) {
         public Choice { Objects.requireNonNull(model); }
     }
-    /** Standalone configuration and ordered generation input. The context shares the models. */
-    public record Standalone(Revision revision, NativeProfile.Settings settings,
-                             long maximumKeyBytes, long maximumPasses, long maximumWeights,
-                             NativeProfile.ResolutionLimits resolution, List<Choice> choices) {
-        public Standalone {
+    public record ConfigurationSetup(Revision revision, NativeProfile.Settings settings,
+                                     long maximumKeyBytes, long maximumPasses, long maximumWeights,
+                                     NativeProfile.ResolutionLimits resolution) {
+        public ConfigurationSetup {
             Objects.requireNonNull(revision);
             Objects.requireNonNull(settings);
             Objects.requireNonNull(resolution);
-            Objects.requireNonNull(choices);
             if (maximumKeyBytes < 0 || maximumPasses < 0 || maximumWeights < 0)
                 throw new IllegalArgumentException("Negative configuration conversion limit");
         }
+    }
+    public record ConfigurationBuild(Status status, long work, long conversionPeakBytes,
+                                     Optional<Configuration> configuration) {}
+    /** One resolved configuration, shared by a context only after input capture succeeds. */
+    public static final class Configuration extends NativeOwner {
+        private Configuration(long handle) { super(handle); }
+        @Override
+        protected void destroy(long handle) {
+            destroyConfigurationValue(handle);
+        }
+    }
+    public record Standalone(Configuration configuration, List<Choice> choices) {
+        public Standalone {
+            Objects.requireNonNull(configuration);
+            Objects.requireNonNull(choices);
+        }
+    }
+    public static ConfigurationBuild prepareConfiguration(ConfigurationSetup setup, long bytes,
+                                                          long work) {
+        if (bytes < 0 || work < 0)
+            throw new IllegalArgumentException("Negative configuration limit");
+        return prepareConfigurationValue(Objects.requireNonNull(setup), bytes, work);
     }
 
     public record GroundSetup(GroundSource source, long maximumSamplerBytes) {
@@ -190,6 +210,11 @@ public final class NativeContext extends NativeOwner {
     }
     private static native ContextControls controlsValue();
     private static native long choiceBytesValue();
+    public static native long smoothingSelectionBytes();
+    public static native long linearFollowingInputBytes();
+    private static native ConfigurationBuild prepareConfigurationValue(ConfigurationSetup setup,
+                                                                       long bytes, long work);
+    private static native void destroyConfigurationValue(long handle);
     private static native SourceControls sourceControlsValue();
     private static native Build sourceValue(SourceSetup setup, Selection registries, Limits limits);
     private static native Build groundValue(NativeGroundMesh geometry, GroundSampling sampler,

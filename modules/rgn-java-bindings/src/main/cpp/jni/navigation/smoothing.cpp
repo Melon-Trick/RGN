@@ -87,6 +87,24 @@ jobject smooth(JNIEnv& env, Owner& owner, jobject registry, jobject input, jobje
         else if (!sequence)
             fail(rgn::NavigationIssue::invalidInput, rgn::MovementStatus::invalidInput);
         else {
+            const auto permissions =
+                movement::readRevision(env, values.object("permissions", "Lrgn/support/Revision;"));
+            const auto source =
+                movement::readRevision(env, values.object("sequence", "Lrgn/support/Revision;"));
+            const auto output =
+                movement::readRevision(env, values.object("output", "Lrgn/support/Revision;"));
+            const auto current = sequence->revision();
+            if (!permissions.identity || !permissions.revision)
+                throw detail::PermissionRefusal{rgn::NavigationIssue::invalidInput,
+                                                rgn::MovementStatus::invalidInput};
+            // Ordinals name models and junctions of an exact sequence. Refuse
+            // stale revisions in O(1) before reading any caller-supplied list.
+            if (source != current)
+                throw detail::PermissionRefusal{rgn::NavigationIssue::stale,
+                                                rgn::MovementStatus::stale};
+            if (output.identity != current.identity || output.revision <= current.revision)
+                throw detail::PermissionRefusal{rgn::NavigationIssue::invalidInput,
+                                                rgn::MovementStatus::invalidInput};
             const auto& settings = configuration->values().smoothing;
             const auto permitted =
                 detail::readPermissions(env,
@@ -114,17 +132,14 @@ jobject smooth(JNIEnv& env, Owner& owner, jobject registry, jobject input, jobje
                     selected = &*fallback;
             }
             if (selected)
-                result = owner.value->smooth(
-                    *selected,
-                    {movement::readRevision(env,
-                                            values.object("permissions", "Lrgn/support/Revision;")),
-                     permitted.models,
-                     permitted.fixed,
-                     movement::readRevision(env,
-                                            values.object("sequence", "Lrgn/support/Revision;")),
-                     values.flag("allowReshape")},
-                    movement::readRevision(env, values.object("output", "Lrgn/support/Revision;")),
-                    work);
+                result = owner.value->smooth(*selected,
+                                             {permissions,
+                                              permitted.models,
+                                              permitted.fixed,
+                                              source,
+                                              values.flag("allowReshape")},
+                                             output,
+                                             work);
         }
     } catch (const detail::PermissionRefusal& error) {
         fail(error.issue, error.detail);

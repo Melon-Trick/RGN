@@ -4,6 +4,7 @@ package rgn.internal.jni.navigation.plan;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Supplier;
+import rgn.internal.jni.motion.smoothing.NativeSmoothingPass;
 import rgn.internal.jni.motion.smoothing.SmoothingValues;
 import rgn.internal.jni.motion.steering.BoundSteeringRegistry;
 import rgn.internal.jni.navigation.execution.BoundExecution;
@@ -152,7 +153,16 @@ public final class BoundPlan implements NavigationPlan {
     }
     @Override
     public PlanSmoothing.Report smooth(PlanSmoothing.Input input, SmoothingPass.Strategy host) {
-        return call(() -> SmoothingValues.report(peer.smooth(input, host)));
+        return call(() -> {
+            if (!directThreadFailure)
+                return SmoothingValues.report(peer.smooth(input, host));
+            // Keep the first Java cause while C++ checks the live world before
+            // returning. No optimistic revision, retry, grant or second pass.
+            var strategy = new NativeSmoothingPass.DirectPlanStrategy(host);
+            var report = peer.smooth(input, strategy);
+            strategy.rethrowFailure();
+            return SmoothingValues.report(report);
+        });
     }
     @Override
     public PlanSmoothing.Report smoothWithRegistry(PlanSmoothing.Input input,

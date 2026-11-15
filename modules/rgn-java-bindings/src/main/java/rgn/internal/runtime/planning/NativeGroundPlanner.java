@@ -17,7 +17,6 @@ import rgn.internal.transport.following.OrientedFollowingWire;
 import rgn.internal.transport.ground.GroundHostWire;
 import rgn.internal.transport.ground.GroundProfileWire;
 import rgn.internal.transport.ground.GroundWire;
-import rgn.internal.transport.navigation.NavigationOptionsWire;
 import rgn.motion.following.OrientedFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.movement.AnchorValidator;
@@ -48,7 +47,7 @@ public final class NativeGroundPlanner implements GroundPlanner {
     /** Load the platform library from an explicit location. Enable native access at launch. */
 
     public NavigationPlan open(GroundRequest request, GroundHost host) {
-        return StandaloneOpenings.ground(request, host);
+        return StandaloneOpenings.ground(request, host, null, null);
     }
 
     /** Resolve a named catalogue and explicit selection once for multiple Ground attempts. */
@@ -63,48 +62,49 @@ public final class NativeGroundPlanner implements GroundPlanner {
 
     /** Verify distinct requested anchors before building the source, including a zero-phase plan. */
     public NavigationPlan open(GroundRequest request, GroundHost host, AnchorValidator anchors) {
-        return openGround(request, host, Objects.requireNonNull(anchors), null, null);
+        return StandaloneOpenings.ground(request, host, Objects.requireNonNull(anchors), null);
     }
 
     public NavigationPlan openWithSmoothing(GroundRequest request, GroundHost host,
                                             PlanSmoothing.Settings smoothing) {
-        return openGround(request, host, null,
-                          new NavigationOptions(Objects.requireNonNull(smoothing), null), null);
+        return StandaloneOpenings.ground(
+            request, host, null, new NavigationOptions(Objects.requireNonNull(smoothing), null));
     }
 
     public NavigationPlan openWithSmoothing(GroundRequest request, GroundHost host,
                                             AnchorValidator anchors,
                                             PlanSmoothing.Settings smoothing) {
-        return openGround(request, host, Objects.requireNonNull(anchors),
-                          new NavigationOptions(Objects.requireNonNull(smoothing), null), null);
+        return StandaloneOpenings.ground(
+            request, host, Objects.requireNonNull(anchors),
+            new NavigationOptions(Objects.requireNonNull(smoothing), null));
     }
 
     public NavigationPlan openWithOptions(GroundRequest request, GroundHost host,
                                           NavigationOptions options) {
-        return openGround(request, host, null, Objects.requireNonNull(options), null);
+        return StandaloneOpenings.ground(request, host, null, Objects.requireNonNull(options));
     }
 
     public NavigationPlan openWithOptions(GroundRequest request, GroundHost host,
                                           AnchorValidator anchors, NavigationOptions options) {
-        return openGround(request, host, Objects.requireNonNull(anchors),
-                          Objects.requireNonNull(options), null);
+        return StandaloneOpenings.ground(request, host, Objects.requireNonNull(anchors),
+                                         Objects.requireNonNull(options));
     }
 
     public NavigationPlan openWithOrientedFollowing(GroundRequest request, GroundHost host,
                                                     OrientedFollowing.Options options) {
-        return openGround(request, host, null, null, Objects.requireNonNull(options));
+        return openOriented(request, host, null, Objects.requireNonNull(options));
     }
 
     public NavigationPlan openWithOrientedFollowing(GroundRequest request, GroundHost host,
                                                     AnchorValidator anchors,
                                                     OrientedFollowing.Options options) {
-        return openGround(request, host, Objects.requireNonNull(anchors), null,
-                          Objects.requireNonNull(options));
+        return openOriented(request, host, Objects.requireNonNull(anchors),
+                            Objects.requireNonNull(options));
     }
 
-    private NavigationPlan openGround(GroundRequest request, GroundHost host,
-                                      AnchorValidator anchors, NavigationOptions options,
-                                      OrientedFollowing.Options oriented) {
+    private NavigationPlan openOriented(GroundRequest request, GroundHost host,
+                                        AnchorValidator anchors,
+                                        OrientedFollowing.Options oriented) {
         Objects.requireNonNull(host);
         var geometry = GroundWire.geometry(request);
         return NativePlan.open(false, (call, lifetime, callback, result, report) -> {
@@ -112,32 +112,18 @@ public final class NativeGroundPlanner implements GroundPlanner {
             var input = GroundWire.input(call, request);
             var triangles = geometry.triangles(call);
             var moves = geometry.moves(call);
-            if (oriented != null) {
-                if (oriented.avoidance() != null) {
-                    return RgnNative.rgnGroundPlanWithAvoidingFollowing(
-                        input, triangles, geometry.triangleCount(), moves, geometry.moveCount(),
-                        callbacks,
-                        anchors == null ? MemorySegment.NULL : callback.anchor(anchors, call),
-                        OrientedFollowingWire.write(call, lifetime, callback, oriented), result,
-                        report);
-                }
-                return RgnNative.rgnGroundPlanWithOrientedFollowing(
+            if (oriented.avoidance() != null) {
+                return RgnNative.rgnGroundPlanWithAvoidingFollowing(
                     input, triangles, geometry.triangleCount(), moves, geometry.moveCount(),
                     callbacks,
                     anchors == null ? MemorySegment.NULL : callback.anchor(anchors, call),
                     OrientedFollowingWire.write(call, lifetime, callback, oriented), result,
                     report);
             }
-            if (options != null) {
-                return RgnNative.rgnGroundPlanWithOptions(
-                    input, triangles, geometry.triangleCount(), moves, geometry.moveCount(),
-                    callbacks,
-                    anchors == null ? MemorySegment.NULL : callback.anchor(anchors, call),
-                    NavigationOptionsWire.write(call, options), result, report);
-            }
-            return RgnNative.rgnGroundPlanChecked(input, triangles, geometry.triangleCount(), moves,
-                                                  geometry.moveCount(), callbacks,
-                                                  callback.anchor(anchors, call), result, report);
+            return RgnNative.rgnGroundPlanWithOrientedFollowing(
+                input, triangles, geometry.triangleCount(), moves, geometry.moveCount(), callbacks,
+                anchors == null ? MemorySegment.NULL : callback.anchor(anchors, call),
+                OrientedFollowingWire.write(call, lifetime, callback, oriented), result, report);
         });
     }
 

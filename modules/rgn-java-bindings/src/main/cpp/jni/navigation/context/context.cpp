@@ -11,6 +11,7 @@
 #include "../../movement/model.h"
 #include "../../movement/values.h"
 #include "../../support/sequence.h"
+#include "../../../motion/smoothing/keys.h"
 #include "rgn_internal_jni_navigation_context_NativeContext.h"
 #include <bit>
 #include <vector>
@@ -149,30 +150,15 @@ jobject captureDomainContext(JNIEnv& env,
                 durations.push_back(entry.number("duration"));
                 choices.push_back({model, entry.number("maximumDistance"), {&durations.back(), 1}});
             }
-            const auto revision =
-                movement::readRevision(env, input.object("revision", "Lrgn/support/Revision;"));
-            profile::ConversionCaps limits{navigation::size(input.wide("maximumKeyBytes")),
-                                           navigation::size(input.wide("maximumPasses")),
-                                           navigation::size(input.wide("maximumWeights"))};
-            profile::ValuesReader reader(env, work, conversion, limits);
-            const auto settings = reader.settings(input.object(
-                "settings", "Lrgn/internal/jni/navigation/profile/NativeProfile$Settings;"));
-            const auto resolved =
-                rgn::NavigationConfigurationBuilder()
-                    .common(settings, revision)
-                    .requestPolicy({})
-                    .resolve(
-                        revision,
-                        profile::resolution(
-                            env,
-                            input.object(
-                                "resolution",
-                                "Lrgn/internal/jni/navigation/profile/NativeProfile$ResolutionLimits;")),
-                        work,
-                        *std::pmr::new_delete_resource());
-            if (!resolved.configuration)
-                return refused(configurationIssue(resolved.status));
-            builder.configuration(*resolved.configuration).movements(choices);
+            const auto configuration =
+                input.object("configuration",
+                             "Lrgn/internal/jni/navigation/context/NativeContext$Configuration;");
+            builder
+                .configuration(readPeer<rgn::NavigationConfiguration>(
+                    env,
+                    configuration,
+                    "rgn/internal/jni/navigation/context/NativeContext$Configuration"))
+                .movements(choices);
         }
         auto captured = builder.capture(caps, work, *std::pmr::new_delete_resource());
         return buildContext(env,
@@ -183,8 +169,6 @@ jobject captureDomainContext(JNIEnv& env,
                             std::move(captured.context),
                             callbackBytes,
                             registryBytes);
-    } catch (const profile::Refusal& failure) {
-        return refused(configurationIssue(failure.issue));
     } catch (const rgn::QuotaResource::LimitExceeded&) {
         return refused(Issue::memoryLimit);
     }
@@ -215,6 +199,93 @@ Java_rgn_internal_jni_navigation_context_NativeContext_controlsValue(JNIEnv* env
 JNIEXPORT jlong JNICALL
 Java_rgn_internal_jni_navigation_context_NativeContext_choiceBytesValue(JNIEnv* env, jclass) {
     return invokeValue<jlong>(*env, [] { return static_cast<jlong>(sizeof(rgn::MovementChoice)); });
+}
+JNIEXPORT jlong JNICALL
+Java_rgn_internal_jni_navigation_context_NativeContext_smoothingSelectionBytes(JNIEnv* env,
+                                                                               jclass) {
+    return invokeValue<jlong>(
+        *env, [] { return static_cast<jlong>(rgn_java::standaloneSmoothingSelectionBytes); });
+}
+JNIEXPORT jlong JNICALL
+Java_rgn_internal_jni_navigation_context_NativeContext_linearFollowingInputBytes(JNIEnv* env,
+                                                                                 jclass) {
+    // Fixed logical input originally budgeted by the direct following opening:
+    // six scalar settings, twelve limits/counts plus the key length, and
+    // three addresses. Key bytes, weights and the optional scalar are separate.
+    return invokeValue<jlong>(*env, [] {
+        return static_cast<jlong>(6 * sizeof(double) + 13 * sizeof(std::uint64_t)
+                                  + 3 * sizeof(void*));
+    });
+}
+JNIEXPORT jobject JNICALL
+Java_rgn_internal_jni_navigation_context_NativeContext_prepareConfigurationValue(
+    JNIEnv* env, jclass, jobject setup, jlong bytes, jlong credits) {
+    return invoke<jobject>(*env, [&] {
+        navigation::reserveLocals(*env);
+        rgn::WorkBudget work(navigation::size(credits));
+        rgn::QuotaResource memory(navigation::size(bytes), *std::pmr::new_delete_resource());
+        const auto finish = [&](rgn::ConfigurationStatus issue, jobject owner) {
+            return construct(
+                *env,
+                "rgn/internal/jni/navigation/context/NativeContext$ConfigurationBuild",
+                "(Lrgn/support/Status;JJLjava/util/Optional;)V",
+                navigation::statusValue(
+                    *env, rgn::NavigationProblem{navigation::configurationIssue(issue)}),
+                static_cast<jlong>(work.used()),
+                static_cast<jlong>(memory.peak()),
+                optional(*env, owner));
+        };
+        try {
+            Record input(*env, setup);
+            const auto revision =
+                movement::readRevision(*env, input.object("revision", "Lrgn/support/Revision;"));
+            profile::ConversionCaps limits{navigation::size(input.wide("maximumKeyBytes")),
+                                           navigation::size(input.wide("maximumPasses")),
+                                           navigation::size(input.wide("maximumWeights"))};
+            profile::ValuesReader reader(*env, work, memory, limits);
+            const auto settings = reader.settings(input.object(
+                "settings", "Lrgn/internal/jni/navigation/profile/NativeProfile$Settings;"));
+            auto resolved =
+                rgn::NavigationConfigurationBuilder()
+                    .common(settings, revision)
+                    .requestPolicy({})
+                    .resolve(
+                        revision,
+                        profile::resolution(
+                            *env,
+                            input.object(
+                                "resolution",
+                                "Lrgn/internal/jni/navigation/profile/NativeProfile$ResolutionLimits;")),
+                        work,
+                        *std::pmr::new_delete_resource());
+            if (!resolved.configuration)
+                return finish(resolved.status, nullptr);
+            return publishPeer(
+                *env,
+                std::make_unique<rgn::NavigationConfiguration>(std::move(*resolved.configuration)),
+                [&](jlong handle) {
+                    return finish(
+                        resolved.status,
+                        construct(*env,
+                                  "rgn/internal/jni/navigation/context/NativeContext$Configuration",
+                                  "(J)V",
+                                  handle));
+                });
+        } catch (const profile::Refusal& failure) {
+            return finish(failure.issue, nullptr);
+        } catch (const rgn::QuotaResource::LimitExceeded&) {
+            return finish(rgn::ConfigurationStatus::memoryLimit, nullptr);
+        }
+    });
+}
+JNIEXPORT void JNICALL
+Java_rgn_internal_jni_navigation_context_NativeContext_destroyConfigurationValue(JNIEnv* env,
+                                                                                 jclass,
+                                                                                 jlong handle) {
+    invoke<bool>(*env, [&] {
+        delete reinterpret_cast<rgn::NavigationConfiguration*>(static_cast<std::uintptr_t>(handle));
+        return true;
+    });
 }
 JNIEXPORT jobject JNICALL
 Java_rgn_internal_jni_navigation_context_NativeContext_groundValue(JNIEnv* env,

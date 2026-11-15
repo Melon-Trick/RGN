@@ -9,6 +9,7 @@ import rgn.dsl.GroundNavigation.World;
 import rgn.dsl.GroundNavigation;
 import rgn.dsl.GroundProfile;
 import rgn.geometry.Vec3;
+import rgn.internal.jni.navigation.context.NativeContext;
 import rgn.motion.following.PathFollowing.Admission;
 import rgn.motion.following.PathFollowing.Guide;
 import rgn.motion.following.PathFollowing.Limits;
@@ -20,6 +21,7 @@ import rgn.motion.smoothing.PlanSmoothing;
 import rgn.movement.Observation;
 import rgn.movement.State;
 import rgn.navigation.NavigationOptions;
+import rgn.navigation.NavigationPlan;
 import rgn.navigation.execution.MovementExecution.Authority;
 import rgn.navigation.execution.MovementExecution.CommandKind;
 import rgn.navigation.execution.MovementExecution.Phase;
@@ -40,11 +42,57 @@ final class FollowingContract {
 
     static void run(Path library) throws Exception {
         var ground = GroundPlanner.load(library);
+        directOptions(ground, VolumePlanner.load(library));
         ground(ground, false);
         ground(ground, true);
         volume(VolumePlanner.load(library), false);
         volume(VolumePlanner.load(library), true);
         System.out.println("Following Java: revision-bound admission, observed Ground/Volume recovery and stop");
+    }
+
+    private static void directOptions(GroundPlanner ground, VolumePlanner volume) {
+        var groundRequest = GroundContract.request(12, 1024, 4_000_000, 3.25);
+        var groundHost = new GroundContract.Host(.5);
+        var settings = options(false).following();
+        long wire = NativeContext.linearFollowingInputBytes() + settings.strategy().length() +
+                    settings.weights().size() * Double.BYTES;
+        try (var unexpected = ground.openWithOptions(
+                 groundRequest, groundHost,
+                 new NavigationOptions(null, withWire(settings, wire - 1)))) {
+            throw new AssertionError("Accepted a short following input cap " + unexpected.report());
+        } catch (NavigationPlan.PlanningException error) {
+            require(error.report().status() == Status.MEMORY_LIMIT && groundHost.samples() == 0,
+                    "following wire checked before Ground sampling");
+        }
+        var exact = new NavigationOptions(null, withWire(settings, wire));
+        try (var plan = ground.openWithOptions(groundRequest, groundHost, exact)) {
+            GroundContract.finish(plan, Status.READY);
+            var guide = plan.followingGuide().orElseThrow();
+            drive(plan.follow(request(guide, List.of(), 4096, ADMISSION_WORK)), guide,
+                  groundRequest.body(), groundRequest.world(), groundRequest.start(),
+                  groundRequest.goal(), false, () -> {});
+        }
+        var volumeRequest = VolumeContract.fixture(1024, 1 << 20, VolumeContract.GOAL);
+        var volumeHost = new VolumeContract.Host();
+        volumeHost.solid = true;
+        try (var plan = volume.openWithOptions(volumeRequest, volumeHost, exact)) {
+            GroundContract.finish(plan, Status.READY);
+            var guide = plan.followingGuide().orElseThrow();
+            drive(plan.follow(request(guide, List.of(), 4096, ADMISSION_WORK)), guide,
+                  volumeRequest.body(), volumeRequest.world(), volumeRequest.start(),
+                  volumeRequest.goal(), false, () -> {});
+        }
+    }
+
+    private static Settings withWire(Settings settings, long bytes) {
+        var limits = settings.limits();
+        return new Settings(settings.strategy(), settings.lookAheadDistance(),
+                            settings.maximumPhaseCost(), settings.weights(), settings.velocity(),
+                            new Limits(limits.maximumLookAheadPhases(), limits.maximumModels(),
+                                       limits.maximumFixedJunctions(), limits.maximumCandidates(),
+                                       limits.maximumKeyBytes(), limits.maximumScratchBytes(),
+                                       limits.maximumRecoveryPhases(), limits.maximumPolicyBytes(),
+                                       limits.maximumConfigurationBytes(), bytes));
     }
 
     static NavigationOptions options(boolean smooth) {

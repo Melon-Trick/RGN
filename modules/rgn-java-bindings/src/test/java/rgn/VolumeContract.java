@@ -373,6 +373,15 @@ public final class VolumeContract {
         var supported = new State(GOAL.position(), GOAL.velocity(), OptionalLong.of(1), GOAL.hostState());
         reject(planner, fixture(1024, 1 << 20, supported), host, Status.INVALID, null);
         require(host.classifications == 0, "quota and invalid anchor refused before querying host");
+        var badSmoothing = new PlanSmoothing.Settings(
+            List.of(PlanSmoothing.Strategy.GRADIENT_DESCENT),
+            new PlanSmoothing.Limits(1, 1024, 8, 4, 1, 0, 1 << 18, 1 << 18), Optional.empty());
+        try (var unexpected = planner.openWithSmoothing(input, host, badSmoothing)) {
+            throw new AssertionError("Accepted incomplete smoothing " + unexpected.report());
+        } catch (PlanningException error) {
+            require(error.report().status() == Status.INVALID && host.classifications == 0,
+                    "invalid options refused before classification");
+        }
         long exactInput = input.variants().size() * NativeContext.controls().variantBytes() +
                           input.moves().size() * NativeContext.choiceBytes();
         reject(planner, fixture(exactInput - 1, 1 << 20, GOAL), host, Status.MEMORY_LIMIT, null);
@@ -454,8 +463,9 @@ public final class VolumeContract {
                 && plan.phase(0).orElseThrow().terminal().equals(protectedState),
                 "the ordered chain publishes one version and preserves the protected junction");
             var stale = plan.smooth(input);
-            require(stale.status() == Status.STALE && !stale.committed()
-                && plan.smoothingRevision().orElseThrow().equals(output), "old ordinal permissions are stale");
+            require(stale.status() == Status.STALE && !stale.committed() && stale.work() == 0 &&
+                        plan.smoothingRevision().orElseThrow().equals(output),
+                    "old ordinal permissions are stale");
             prepared = true;
             return plan;
         } finally {
@@ -516,8 +526,13 @@ public final class VolumeContract {
                 });
                 throw new AssertionError("callback failure was lost");
             } catch (IllegalStateException error) {
-                require(error.getCause() == fault && plan.report().equals(original)
-                    && host.lastPass.inspect().status() == Status.STALE, "callback cause and expiration are observable");
+                if (error.getCause() != fault)
+                    throw new AssertionError("The original callback cause must be observable",
+                                             error);
+                require(plan.report().equals(original),
+                        "Callback failure must preserve the original report");
+                require(host.lastPass.inspect().status() == Status.STALE,
+                        "The callback pass must expire");
             }
             var excessive = plan.smooth(input, (pass, available) -> new SmoothingPass.Result(Status.READY, available + 1));
             require(excessive.status() == Status.WORK_LIMIT && !excessive.committed() && plan.report().equals(original),
