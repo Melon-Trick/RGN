@@ -111,6 +111,8 @@ private:
 // A profile owns exactly one alternative. Fresh requests are borrowed only
 // through the synchronous call; a program requires a complete choice table.
 using SteeringChoice = std::variant<SteeringRecipe, SteeringProgram>;
+/** Per-key byte limit for an already-owned choice, without decoding or copying keys. */
+[[nodiscard]] bool steeringKeysFit(const SteeringChoice&, std::size_t maximumBytes) noexcept;
 struct SteeringProgramInput {
     std::span<const SteeringComposition> choices;
 };

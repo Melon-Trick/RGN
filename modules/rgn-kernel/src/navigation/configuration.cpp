@@ -59,23 +59,6 @@ struct Leave {
 bool nonnegative(double value) {
     return std::isfinite(value) && value >= 0;
 }
-bool steeringKeysFit(const SteeringRecipe& recipe, std::size_t maximum) {
-    const auto axes = recipe.axes();
-    for (const auto key :
-         {axes.radial, axes.tangential, axes.linear, axes.normal, axes.facing, axes.drive}) {
-        if (key && key->size() > maximum)
-            return false;
-    }
-    return true;
-}
-bool steeringKeysFit(const SteeringChoice& choice, std::size_t maximum) {
-    if (const auto* recipe = std::get_if<SteeringRecipe>(&choice))
-        return steeringKeysFit(*recipe, maximum);
-    const auto* program = std::get_if<SteeringProgram>(&choice);
-    // Immutable aggregate established on acquisition: O(1) preflight, no walk
-    // of C inherited recipes before a grant. Their own publication is charged.
-    return program && program->statistics().maximumKeyBytes <= maximum;
-}
 bool valid(const NavigationOverrides& values, std::size_t maximum) {
     return (!values.strategy || (!values.strategy->empty() && values.strategy->size() <= maximum))
            && (!values.routingDomains || validRoutingDomains(*values.routingDomains))

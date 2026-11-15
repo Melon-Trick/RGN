@@ -15,12 +15,29 @@ struct ProgramStorage {
 };
 }
 namespace {
+std::size_t maximumKeyBytes(const SteeringRecipe& recipe) noexcept {
+    const auto axes = recipe.axes();
+    std::size_t maximum = 0;
+    for (const auto key :
+         {axes.radial, axes.tangential, axes.linear, axes.normal, axes.facing, axes.drive})
+        if (key)
+            maximum = std::max(maximum, key->size());
+    return maximum;
+}
 struct Leave {
     bool& busy;
     ~Leave() {
         busy = false;
     }
 };
+}
+bool steeringKeysFit(const SteeringChoice& choice, std::size_t maximumBytes) noexcept {
+    // Six fixed axes or a cached immutable program maximum: O(1) time and
+    // temporary space, without key decoding, allocation or refcount operations.
+    if (const auto* recipe = std::get_if<SteeringRecipe>(&choice))
+        return maximumKeyBytes(*recipe) <= maximumBytes;
+    const auto* program = std::get_if<SteeringProgram>(&choice);
+    return program && program->statistics().maximumKeyBytes <= maximumBytes;
 }
 SteeringProgram::SteeringProgram(std::shared_ptr<const steering_detail::ProgramStorage> data)
     : data_(std::move(data)) {}
@@ -172,11 +189,7 @@ SteeringProgramBuilder& SteeringProgramBuilder::append(const SteeringRecipe& rec
         // Six fixed axes: O(1) time/space per acquisition; no character scan.
         // Cache the immutable aggregate for O(1) key-limit preflight later,
         // excluding shared-control and upstream costs. No payload is copied.
-        const auto axes = recipe.axes();
-        for (const auto key :
-             {axes.radial, axes.tangential, axes.linear, axes.normal, axes.facing, axes.drive})
-            if (key)
-                maximumKeyBytes_ = std::max(maximumKeyBytes_, key->size());
+        maximumKeyBytes_ = std::max(maximumKeyBytes_, maximumKeyBytes(recipe));
         fallback_ = fallback;
     } catch (const std::bad_alloc&) {
         allocationFailure();

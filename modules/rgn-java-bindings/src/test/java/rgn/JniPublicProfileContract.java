@@ -26,6 +26,7 @@ import rgn.navigation.configuration.NavigationSections;
 import rgn.navigation.execution.MovementExecution;
 import rgn.navigation.execution.MovementExecution.ExecutionException;
 import rgn.navigation.execution.MovementExecution.Phase;
+import rgn.navigation.profile.NavigationProfile.ConfigurationLimits;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -299,7 +300,42 @@ public final class JniPublicProfileContract {
             f.open(null);
         }
     }
+    private static void choiceKeyLimits(NativeChoice choice) {
+        var base = JniProfileContract.setupInput(Optional.of(choice));
+        var empty = NativeProfile.Overrides.none();
+        var layer = new NativeProfile.Overrides(
+            Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
+            Optional.empty(), empty.maximumPathBytes(), Optional.empty(), Optional.empty(),
+            Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(choice),
+            Optional.empty());
+        long exact = "rgn.seek".length();
+        for (boolean common : new boolean[] {true, false}) {
+            for (long maximum : new long[] {0, exact - 1, exact}) {
+                var cap = Optional.of(new ConfigurationLimits(maximum, 0, 0));
+                var input = new NativeProfile.Input(
+                    base.common(), common ? empty : layer, base.revisions(), base.selection(),
+                    Optional.empty(), base.internalPolicy(), base.externalPolicy(),
+                    base.commonRepair(), base.repair(), base.composition(),
+                    common ? Optional.of(layer) : Optional.empty(), common ? cap : Optional.empty(),
+                    common ? Optional.empty() : cap);
+                var built =
+                    NativeProfile.create(input, JniProfileContract.setupLimits(WORK, BYTES));
+                try (var profile = built.profile().orElse(null)) {
+                    require(built.report().status() ==
+                                    (maximum == exact ? Status.READY : Status.MEMORY_LIMIT) &&
+                                (profile != null) == (maximum == exact),
+                            "owned choice respects the layer maximum " + maximum + ": " +
+                                built.report());
+                }
+            }
+        }
+    }
     private static void resources() {
+        try (var recipe = JniStandaloneSteeringContract.recipe("rgn.seek");
+             var program = program(0)) {
+            choiceKeyLimits(recipe);
+            choiceKeyLimits(program);
+        }
         try (var choice = program(0); var f = new Fixture(choice, true, false)) {
             var baseline = f.profile.choice(false, BYTES, READ);
             long needed = baseline.work();

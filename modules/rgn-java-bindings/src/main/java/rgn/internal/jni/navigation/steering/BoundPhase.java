@@ -21,6 +21,7 @@ import rgn.motion.steering.SteeringPhase;
 import rgn.motion.steering.SteeringRecipe;
 import rgn.motion.steering.SteeringRegistry;
 import rgn.movement.MovementDescription;
+import rgn.movement.MovementRefusal;
 import rgn.navigation.configuration.NavigationSections;
 import rgn.navigation.execution.MovementExecution;
 import rgn.navigation.execution.MovementExecution.ExecutionException;
@@ -143,8 +144,13 @@ public final class BoundPhase implements SteeringPhase {
         if (value.failure().isPresent())
             throw new ExecutionException(Status.CALLBACK_FAILURE, value.failure().orElseThrow());
         var preparation = value.preparation();
+        var status = value.status();
+        if (status == Status.REFUSED &&
+            preparation.map(NativeSteeringExecution.Preparation::refusal)
+                    .orElse(MovementRefusal.NONE) == MovementRefusal.COLLISION)
+            status = Status.COLLISION;
         return new Diagnostics(
-            value.status(),
+            status,
             preparation.flatMap(NativeSteeringExecution.Preparation::preference)
                 .map(v -> preference(v, value)),
             value.totalWork(),

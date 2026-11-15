@@ -21129,3 +21129,29 @@ appellent les fabriques basculées restent dans le lot de migration.
 [ISO C++ sizeof](https://eel.is/c++draft/expr.sizeof),
 [Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [Clang LibTooling](https://clang.llvm.org/docs/LibTooling.html).
+
+<a id="jni-steering-layer-cap-collision"></a>
+### Limite de clés par couche et refus de collision du steering JNI
+
+Les choix déjà acquis passent le même contrôle natif que les configurations
+C++. Une recette lit la longueur de ses six axes et un programme réutilise
+le maximum immuable calculé au montage. Coût O(1) en temps et mémoire, sans
+conversion des caractères ni copie de table. Le cap par clé de la couche est
+indépendant du quota de conversion des chaînes réellement lues par JNI. Une
+couche sous le minimum refuse avant publication du profil.
+
+La phase publique utilise le motif `collision` de la préparation native pour
+exposer `COLLISION`. Le statut de mouvement et le motif restent disponibles
+séparément au niveau JNI. La conversion ne crée aucune phase ni commande.
+Elle conserve la priorité des limites de ressources et de la cause hôte.
+
+Windows et Linux, dix tests CTest ciblés par OS. Six catégories Java par OS,
+JDK25 et `-Xcheck:jni`, vérifient les bornes zéro, exacte et moins un sur la
+couche commune et le profil, les refus avant effet, la composition et les
+consommateurs. Les suites publiques qui appellent les nouvelles fabriques
+progressent jusqu'aux scénarios de setup partagé et de réponses d'un programme.
+Ces deux suites de migration restent à qualifier.
+
+[ISO string_view](https://eel.is/c++draft/string.view.capacity),
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[Clang LibTooling](https://clang.llvm.org/docs/LibTooling.html).

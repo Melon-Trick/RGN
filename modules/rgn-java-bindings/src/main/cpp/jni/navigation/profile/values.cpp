@@ -187,10 +187,12 @@ rgn::NavigationRoutingDomains domains(JNIEnv& env, jobject source) {
             return value.second;
     throw Refusal{Issue::invalidSettings};
 }
-rgn::SteeringChoice choice(JNIEnv& env, jobject value) {
-    return readPeer<steering::ChoicePeer>(
-               env, value, "rgn/internal/jni/motion/steering/NativeChoice")
-        .value;
+rgn::SteeringChoice choice(JNIEnv& env, jobject value, std::optional<std::size_t> maximumKey) {
+    const auto& source =
+        readPeer<steering::ChoicePeer>(env, value, "rgn/internal/jni/motion/steering/NativeChoice")
+            .value;
+    require(!maximumKey || rgn::steeringKeysFit(source, *maximumKey), Issue::memoryLimit);
+    return source;
 }
 }
 rgn::SteeringSettings readSteeringSettings(JNIEnv& env, jobject source) {
@@ -507,7 +509,7 @@ rgn::NavigationSettings ValuesReader::settings(jobject source) {
     if (auto value = option(env_, v, "steeringAvoidance"))
         result.steeringAvoidance = avoidance(env_, value);
     if (auto value = option(env_, v, "steeringChoice"))
-        result.steeringChoice = choice(env_, value);
+        result.steeringChoice = choice(env_, value, maximumKey_);
     result.routingDomains = domains(
         env_, v.object("domains", "Lrgn/internal/jni/navigation/profile/NativeProfile$Domains;"));
     return result;
@@ -544,7 +546,7 @@ rgn::NavigationOverrides ValuesReader::overrides(jobject source) {
     if (auto value = option(env_, v, "steeringAvoidance"))
         result.steeringAvoidance = avoidance(env_, value);
     if (auto value = option(env_, v, "steeringChoice"))
-        result.steeringChoice = choice(env_, value);
+        result.steeringChoice = choice(env_, value, maximumKey_);
     if (auto value = option(env_, v, "domains"))
         result.routingDomains = domains(env_, value);
     return result;

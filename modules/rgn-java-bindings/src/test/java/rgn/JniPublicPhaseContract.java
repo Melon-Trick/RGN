@@ -196,8 +196,8 @@ public final class JniPublicPhaseContract {
                     "explicit body cannot silently become observed body " + refused);
             f.host.body.collision = true;
             var blocked = BoundPhase.prepare(r, f.host, null, null);
-            require(blocked.phase().isEmpty() && blocked.diagnostics().status() == Status.REFUSED &&
-                        f.driver.effects == 0,
+            require(blocked.phase().isEmpty() &&
+                        blocked.diagnostics().status() == Status.COLLISION && f.driver.effects == 0,
                     "collision before effect " + blocked);
         }
     }
