@@ -12817,3 +12817,65 @@ JVM dans le backend et le comportement dans le kernel. Sources indépendantes :
 [SWIG Java](https://www.swig.org/Doc4.5/Java.html),
 [ISO basic.life](https://eel.is/c++draft/basic.life).
 [Résultats et limites ciblés](build.md#jni-profile-choice-phase).
+
+<a id="jni-public-session"></a>
+## Session publique et mondes communs de requête — T172 P46 (JNI25/C25)
+
+U03/U04/U07/U25 : le profil public a besoin d'une session entière, pas seulement
+d'une vue d'exécution. BoundSession implémente NavigationSession sur NativeSession
+avec BoundExecution comme unique vue de l'autorité existante. Les fabriques de
+profils/contextes/demandes et le DSL restent à basculer ensemble. Cette classe
+interne adoptée ne constitue pas une nouvelle entrée publique globalement migrée.
+
+RequestWorld adapte AgentPlanRequest.World aux callbacks JNI et reste l'instance
+réellement capturée par la demande. Monde live et snapshot de planning sont deux
+objets distincts. Une publication ne change que la révision live, en O(1), sur
+identité constante et version strictement croissante. Une réparation capture le
+nouveau snapshot, son validator et sa pose ; le propriétaire C++ le conserve
+seulement si la mutation est engagée. Aucun snapshot déduit de la pose courante.
+
+Le validator reçoit les vraies bornes continues et, pour WithTrajectory, le scope
+natif. Ses crédits supplémentaires sont débités de ce scope ; une erreur de
+query ne peut être transformée en succès par le retour du callback. Le rôle
+orienté existe seulement si Binding le fournit : observation, endpoint guidé,
+preuve continue, frame et pose utilisent les mêmes requêtes natives. WorldValues
+centralise ces traductions avec PhaseWorld, sans copie de trajectoire, nouveau
+scope ou calcul de steering Java. Le plafond historique maximumWireBytes du
+Binding désigne le wire C25 : ce wire n'est pas construit ici. Il ne mesure pas
+la JVM, les callbacks hôtes ou les contrôles natifs fixes ; aucune taille C25
+fictive n'est facturée comme mémoire JNI. Les grants et PMR natifs restent actifs.
+
+Les enveloppes de mutation contrôlent source/graphe/demande et épisode depuis les
+faits natifs courants ; aucun automate de réparation ou cache d'autorité Java.
+L'identité de source différente exige un restart, les révisions périmées refusent
+et les capacités de pose du snapshot ne changent pas pendant une réparation.
+L'algorithme natif décide du commit, des capacités de changement de départ et de
+la reprise après un arrêt réellement confirmé. Close conserve son refus natif
+quand le corps reste possédé ou qu'un effet attend son règlement.
+
+Pour N IDs modifiés, staging et batch trié/dédupliqué partagent inputBytes. Le
+coût de conversion et du builder existant est débité en préfixe du même grant
+logique de mutation. MutationLimits.consumed conserve ce préfixe dans WorkBudget,
+avec sa limite d'origine ; le rapport d'opération ajoute les crédits de mutation
+au préfixe déjà consommé. Pas de reset après conversion, retry ou budget accru.
+L'admission lit ce même préfixe lorsqu'elle reçoit MutationLimits ; un budget
+déjà dépensé reste dépensé dans toutes les opérations qui utilisent ce type.
+Le tri/dédupliquage reste dans le builder C++ généré existant.
+
+Pour P étapes, les copies de chemin écrivent O(P) valeurs après succès complet,
+avec O(P) données temporaires bornées par la capacité du tableau et le plafond
+partagé transfert/scratch. sizeof(SearchPathStep) est lu en C++, sans layout C25
+recopié. Les tableaux restent intacts sur refus. VM/métadonnées et travail du
+solveur sont distincts de ce cap. La séquence inspectée peut rester un diagnostic
+historique après transfert ; elle n'accorde ni admission ni propriété du mouvement.
+Smoothing garde l'épisode et les trois formes intégré/hôte/registre ; le suivi
+réemploie ExecutionValues.following, désormais commun au plan et à la session.
+
+Alternatives écartées : session publique partielle, copie d'automate en Java,
+nouvelle autorité par admission, budget renouvelé après conversion, chemin écrit
+partiellement ou refus affaibli pour une fixture. Sources indépendantes relues :
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+(références, threads et exceptions), [SWIG Java](https://www.swig.org/Doc4.5/Java.html)
+(proxies et ownership), [ISO basic.life](https://eel.is/c++draft/basic.life)
+(durée de vie). Les quotas sont les exigences de RGN, pas une garantie de ces
+sources. [Preuves et limites ciblées](build.md#jni-public-session).

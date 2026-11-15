@@ -1,12 +1,11 @@
 # Travail restant — refonte depuis zéro
 
-Les [captures de profils et phases communes](docs/build.md#jni-profile-choice-phase)
-exposent les vrais choix natifs comme recettes/programmes complets et préparent
-le modèle sélectionné avec ProfileRequest. L'exécution conserve son autorité après
-fermeture des entrées. **38/38 catégories ciblées Windows/Linux**, quatre gardes
-JNI24/23 et compositions Gradle/jar passent. La façade publique entière des profils,
-ses fabriques, plans génériques/sessions complets, contextes/DSL et retrait C/FFM
-restent ouverts.
+La [session publique sur JNI](docs/build.md#jni-public-session) raccorde réparation,
+copies, smoothing, suivi orienté et exécution à l'owner existant, avec mondes live
+et planning distincts. **32/32 catégories ciblées Windows/Linux** et quatre gardes
+JNI25/24 passent. Le grant retenu conserve les crédits de conversion. La façade
+publique entière des profils, ses fabriques/contextes/demandes, la préparation
+générique, le DSL et le retrait C/FFM restent ouverts.
 
 Le backlog global reste **17/22** ; une qualification de ces vues ne qualifie pas
 les fabriques et propriétaires restants.

@@ -19905,3 +19905,65 @@ diagnostic, non-parsés []. Neuf fichiers Java : format/tokens/imports/idempoten
 Les répertoires temporaires de gardes/nommage sont retirés, steering.txt préservé.
 [Décisions, alternatives et sources](architecture.md#jni-profile-choice-phase).
 P46 et le backlog global **17/22** restent ouverts.
+
+<a id="jni-public-session"></a>
+## T172 P46 — session publique sur l'owner existant (JNI25/C25)
+
+BoundSession implémente NavigationSession entier ; RequestWorld adapte les vrais
+mondes capturés, avec BoundExecution et les conversions communes WorldValues.
+Façades/fabriques des profils/contextes/demandes, préparation générique, DSL et
+retrait C/FFM restent ouverts. L'adoption interne n'annonce pas leur bascule.
+
+| Scope ciblé | Catégories par OS | Windows/Linux |
+| --- | --- | ---: |
+| JniPublicSessionContract | composition/contracts/ownership/resources/consumers | 10/10 |
+| JniSessionContract | composition/contracts/resources | 6/6 |
+| JniPublicPlanContract | composition/ownership | 4/4 |
+| JniPublicProfileContract | consumers | 2/2 |
+| JniFollowingContract | consumers | 2/2 |
+| JniSmoothingContract | consumers | 2/2 |
+| JniPublicPhaseContract | ownership/resources/consumers | 6/6 |
+| **Total** | **16 par OS** | **32/32** |
+
+JDK25/-Xcheck:jni, aucun avertissement. Les sources/profils/demandes d'origine
+ferment avant la réparation et l'exécution. LPA*/D* Lite/D* réparent de vrais
+chemins et atteignent la destination via commandes, samples, intégration et reçus.
+Les IDs uint64 et actions zéro restent exacts. Les branches périmées et l'identité
+de source incompatible refusent sans changer d'épisode. D* Lite adopte un nouveau
+départ canonique ; live et snapshot publient séparément leurs révisions.
+
+La fermeture refuse après prise réelle d'autorité ; après règlement du dernier
+effet, l'interruption produit un arrêt observé. ReanchorFromStop utilise cet arrêt
+et son incident action, puis une nouvelle identité d'exécution rejoint le but.
+Réentrance, mauvais thread, scope de trajectoire expiré et première cause hôte
+passent. Une admission seule n'est pas une prise d'autorité ; le test de fermeture
+attend le reçu appliqué. Une commande émise reste à régler avant l'interruption.
+
+Les copies refusées conservent les tableaux sentinelles. Le plafond exact de la
+copie de trois IDs est **3 × (Long.BYTES + sizeof(SearchPathStep))** ; un octet de
+moins refuse sans écrire. Les grants de réparation work=0 et inputBytes=0 refusent
+sans commit. Dans la fixture à deux IDs identiques, conversion/build/mutation
+consomment **25 crédits**, et le grant natif retenu rapporte exactement **25** :
+le préfixe n'est pas effacé. L'admission sans calcul peut engager un grant dont
+tous les crédits sont consommés : son rapport et l'exécution conservent ce débit,
+sans renouvellement de crédits. Ces crédits ne sont ni du temps CPU ni de la mémoire
+JVM. La régression sampled conserve **100 crédits/240 octets de pic PMR**.
+
+Le consommateur de smoothing HOST utilise la vraie passe native. Le suivi orienté
+acquiert observations, endpoints guidés et preuves continues jusqu'à l'arrivée.
+Deux phases qui partagent un modèle ne sont pas deux permissions distinctes :
+leur double autorisation refuse, la permission unique passe. Les calculs natifs
+et leurs refus restent inchangés ; les trois formes de smoothing sont raccordées,
+avec les consommateurs existants conservés en régression ciblée.
+
+Quatre gardes JNI25/24 passent avant C25, deux sens sur chaque OS. Windows
+Gradle/jar passe composition/resources/consumers ; Linux Gradle/jar passe
+composition. compileJava/buildProduct/generateFfm exclus après compilation ciblée.
+Arbres/objets/classes réutilisés,
+seules cibles rgn_java/mismatch et déclarations JNI modifiées pour javac -h.
+Aucun SDK, archive ou campagne kernel/Studio/Paper. clang-format22.1.8 write/check :
+735 fichiers, zéro écart final. Nommage : deux TU, 58 fichiers couverts, 677 hors
+scope, zéro diagnostic, non-parsés []. Neuf fichiers Java : format épinglé,
+tokens/imports/idempotence. Temporaires de gardes/nommage retirés ; steering.txt
+préservé. [Décisions, alternatives et sources](architecture.md#jni-public-session).
+P46 et le backlog global **17/22** restent ouverts.

@@ -24,13 +24,17 @@ archivés dans [docs/build.md](docs/build.md) restent les dépendances qualifié
 La [configuration physique locale](docs/architecture.md#standalone-steering-configuration)
 et son [raccord JNI](docs/architecture.md#jni-standalone-steering) ne rendent pas
 les façades SteeringRecipe/SteeringProgram/SteeringPhase entièrement migrées.
-Garde actuelle JNI24/C25 ; classes et bibliothèques construites ensemble.
+Garde actuelle JNI25/C25 ; classes et bibliothèques construites ensemble.
 
 #### Prochaine action concrète
 
 Réutiliser les façades entières BoundRecipe/BoundProgram/BoundPhase pour raccorder
 les fabriques et captures du profil public entier, puis ses contextes, demandes,
 plans/sessions et DSL. Conserver leur composition, partage et préparation réels.
+Réutiliser la [session entière BoundSession](docs/architecture.md#jni-public-session)
+et ses véritables mondes RequestWorld capturés lors de la création des demandes.
+Les fabriques de profils/contextes/demandes doivent consommer cette façade plutôt
+que créer un autre propriétaire ou conserver un descendant C25.
 Ne pas repartir dans une étude du frontend ni prolonger un lot de projections
 comme substitut à ces consommateurs utilisables par l'application.
 
@@ -38,8 +42,8 @@ Réutiliser [BoundPlan et BoundExecution](docs/architecture.md#jni-public-plan-e
 avec PhaseWorld/ExecutionValues pour les façades de choix/phase, puis les autres
 propriétaires complets. Les plans statiques/régionaux et la vue d'exécution
 consomment commandes/reçus/rapports, sampling, captures, suivi, smoothing,
-évitement/coordination et opérations régionales. Préparation générique et façade
-propriétaire complète de session restent à migrer. Examiner les contrats effectifs du
+évitement/coordination et opérations régionales. La préparation générique et les
+fabriques de sessions restent à migrer. Examiner les contrats effectifs du
 kernel et des façades C25 avant toute adaptation : une opération JNI absente ne
 justifie ni un terminal factice ni un refus UNSUPPORTED ajouté pour contourner
 la parité. Les règles de fermeture et l'autorité restent dans les owners natifs.
@@ -99,6 +103,14 @@ anciennes chaînes après le dernier usage. Ne pas réappliquer le stash ABI26,
 restaurer un ancien moteur ou promouvoir C25 comme contrat universel.
 
 #### Décisions, raisons, alternatives et limites
+
+Réutiliser la [session et les mondes communs](docs/architecture.md#jni-public-session) :
+BoundExecution désigne l'unique autorité ; planning et live gardent leurs mondes
+distincts. Les révisions et épisodes restent explicites, les conversions gardent
+leur débit dans le grant de mutation retenu et les tableaux restent intacts sur
+refus. WorldValues réemploie les scopes natifs pour pose et suivi orienté ; aucun
+interpréteur de garde, propriétaire ou automate concurrent. Les préflights de
+binding ne remplacent pas les décisions natives. [Périmètre qualifié](docs/build.md#jni-public-session).
 
 Réutiliser les [captures du profil et phases communes](docs/architecture.md#jni-profile-choice-phase) :
 adoption du vrai choix, métadonnées itératives sous le plafond cumulé, modèle

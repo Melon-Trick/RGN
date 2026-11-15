@@ -1,3 +1,20 @@
+<!-- Scope qualifié T172 P46 : session publique et mondes de requête communs -->
+JniPublicSessionContract : composition/contracts/ownership/resources/consumers.
+Vraie réparation, changement de départ, arrêt observé, copie complète et atomique
+des sorties, épisode de smoothing, suivi orienté et autorité existante. Révisions,
+refus de grants/caps, scopes/thread/réentrance, première cause et fermeture.
+Régressions directes : JniSessionContract composition/contracts/resources ;
+JniPublicPlanContract composition/ownership ; JniPublicProfileContract consumers ;
+JniFollowingContract consumers ; JniSmoothingContract consumers.
+JniPublicPhaseContract ownership/resources/consumers couvre l'extraction des
+conversions de trajectoire communes aux mondes de phase et de requête.
+Windows/Linux JDK25/-Xcheck:jni, gardes compatibles avec la révision effective,
+Gradle/jar ciblé ; mêmes arbres/classes/objets, aucun SDK/archive ou campagne globale.
+Résultat : 32/32 catégories Windows/Linux, quatre gardes JNI25/24, zéro
+avertissement JNI. Windows Gradle/jar composition/resources/consumers et Linux
+Gradle/jar composition passent.
+[Preuves et limites](../../docs/build.md#jni-public-session).
+
 <!-- Scope qualifié T172 P46 : captures de profils et préparation de phases publiques -->
 JniPublicProfileContract : composition/contracts/ownership/resources/consumers.
 Choix réellement capturés et adoptés avec toutes leurs méthodes, décodage de
