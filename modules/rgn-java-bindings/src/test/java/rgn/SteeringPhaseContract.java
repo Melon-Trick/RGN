@@ -10,6 +10,7 @@ import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicReference;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
+import rgn.internal.jni.motion.avoidance.NativePopulation;
 import rgn.motion.avoidance.AvoidanceSnapshot;
 import rgn.motion.avoidance.AvoidanceTrace;
 import rgn.motion.avoidance.SeparationProof;
@@ -213,8 +214,9 @@ final class SteeringPhaseContract {
         flockPreferences();
         flockAdmission(steering, false);
         flockAdmission(steering, true);
-        queueBinding(steering);
-        yieldBinding(steering);
+        queueBindings(steering);
+        yieldBindings(steering);
+        populationOwnership();
         sideBinding(steering);
         sectionBinding(steering);
         trafficBinding();
@@ -266,8 +268,24 @@ final class SteeringPhaseContract {
 
     private static AvoidanceSnapshot steeringSnapshot(
         AvoidanceSnapshot.Metadata snapshot, List<AvoidanceSnapshot.Actor> actors, double maximumActorSpeed) {
-        var built = AvoidanceSnapshot.build(snapshot, actors,
-            new AvoidanceSnapshot.Separation(2, maximumActorSpeed, .5, 0),
+        return steeringSnapshot(AvoidanceSnapshot::build, snapshot, actors, maximumActorSpeed);
+    }
+
+    @FunctionalInterface
+    private interface SnapshotFactory {
+        AvoidanceSnapshot.Build build(AvoidanceSnapshot.Metadata metadata,
+                                      List<AvoidanceSnapshot.Actor> actors,
+                                      AvoidanceSnapshot.Separation separation,
+                                      AvoidanceSnapshot.Projection projection,
+                                      AvoidanceSnapshot.Limits limits);
+    }
+
+    private static AvoidanceSnapshot steeringSnapshot(SnapshotFactory factory,
+                                                      AvoidanceSnapshot.Metadata snapshot,
+                                                      List<AvoidanceSnapshot.Actor> actors,
+                                                      double maximumActorSpeed) {
+        var built = factory.build(
+            snapshot, actors, new AvoidanceSnapshot.Separation(2, maximumActorSpeed, .5, 0),
             new AvoidanceSnapshot.Projection(new Vec3(1, 0, 0), 0, 0, 0),
             new AvoidanceSnapshot.Limits(4096, 16384, actors.size(), 2, 4096));
         return built.snapshot().orElseThrow(() -> new AssertionError(built));
@@ -383,7 +401,12 @@ final class SteeringPhaseContract {
         }
     }
 
-    private static void queueBinding(Steering steering) {
+    static void queueBindings(Steering steering) {
+        queueBinding(steering, "C25", AvoidanceSnapshot::build);
+        queueBinding(steering, "JNI", NativePopulation::build);
+    }
+
+    private static void queueBinding(Steering steering, String backend, SnapshotFactory factory) {
         var fixture = new Fixture(false);
         var observed = fixture.initial();
         var forward = new Vec3(1, 0, 0);
@@ -400,7 +423,7 @@ final class SteeringPhaseContract {
             }
             var population = new Revision(47, count);
             var region = new Bounds(new Vec3(-8, -8, -8), new Vec3(count + 8, 8, 8));
-            var built = AvoidanceSnapshot.build(
+            var built = factory.build(
                 new AvoidanceSnapshot.Metadata(WORLD, population, FRAME, region, 0, 0), actors,
                 new AvoidanceSnapshot.Separation(2, 2, .5, 0),
                 new AvoidanceSnapshot.Projection(forward, 0, 0, 0),
@@ -435,8 +458,8 @@ final class SteeringPhaseContract {
                     "head leaves host guidance intact without reading a predecessor");
             }
         }
-        System.out.printf(
-            "Queue Java: sizes 2/16/128, followerWork=2 wireBytes=%d%n", expectedWire);
+        System.out.printf("Queue Java %s: sizes 2/16/128, followerWork=2 wireBytes=%d%n", backend,
+                          expectedWire);
     }
 
     private static void queueRefusals(AvoidanceSnapshot snapshot, QueueSteering.Link link,
@@ -459,15 +482,18 @@ final class SteeringPhaseContract {
             snapshot, link, request, new SteeringTargets.FixedLimits(4096, 1));
         var wire = QueueSteering.evaluate(
             snapshot, link, request, new SteeringTargets.FixedLimits(wireBytes - 1, 2));
-        require(work.status() == Status.WORK_LIMIT && work.work() == 1
-                && work.preference().isEmpty() && wire.status() == Status.MEMORY_LIMIT
-                && wire.work() == 0,
-            "queue work and wire budgets");
+        var exact = QueueSteering.evaluate(snapshot, link, request,
+                                           new SteeringTargets.FixedLimits(wireBytes, 2));
+        require(work.status() == Status.WORK_LIMIT && work.work() == 1 &&
+                    work.issue() == Steering.Issue.NONE && work.preference().isEmpty() &&
+                    wire.status() == Status.MEMORY_LIMIT && wire.issue() == Steering.Issue.NONE &&
+                    wire.work() == 0 && exact.status() == Status.READY && exact.work() == 2,
+                "queue work and wire budgets");
     }
 
     private static void prepareQueuePreference(
         Steering steering, Fixture fixture, QueueSteering.Preference preference) {
-        var base = fixture.request(fixture.initial(), EPOCH, 256);
+        var base = fixture.request(fixture.initial(), EPOCH, 256, 4096);
         var previous = base.composition();
         var composition = new ExtendedComposition(previous.axes(), null, null,
             new Drive("rgn.move-velocity", preference.epoch(), new Velocity(preference.velocity())),
@@ -501,7 +527,12 @@ final class SteeringPhaseContract {
             "queue terminal speed cap does not replace continuous body proof");
     }
 
-    private static void yieldBinding(Steering steering) {
+    static void yieldBindings(Steering steering) {
+        yieldBinding(steering, "C25", AvoidanceSnapshot::build);
+        yieldBinding(steering, "JNI", NativePopulation::build);
+    }
+
+    private static void yieldBinding(Steering steering, String backend, SnapshotFactory factory) {
         var fixture = new Fixture(false);
         var observed = fixture.initial();
         var interaction = new Revision(48, 1);
@@ -517,13 +548,15 @@ final class SteeringPhaseContract {
         var conflict = new Bounds(new Vec3(4, -.25, -.25), new Vec3(5, .25, .25));
         var crossing = new Bounds(new Vec3(-.25, -.25, -.25), new Vec3(.25, .25, .25));
         var narrowCoverage = new Bounds(new Vec3(-1, -1, -1), new Vec3(1, 1, 1));
-        try (var blocked = steeringSnapshot(
-                 steeringSnapshotDescription(population), List.of(self, priority, outsider), 2);
-            var clear = steeringSnapshot(
-                steeringSnapshotDescription(clearPopulation), List.of(self, priority), 2);
-            var narrow = steeringSnapshot(
-                new AvoidanceSnapshot.Metadata(WORLD, narrowPopulation, FRAME, narrowCoverage, 0, 0),
-                List.of(self, priority), 2)) {
+        try (var blocked = steeringSnapshot(factory, steeringSnapshotDescription(population),
+                                            List.of(self, priority, outsider), 2);
+             var clear = steeringSnapshot(factory, steeringSnapshotDescription(clearPopulation),
+                                          List.of(self, priority), 2);
+             var narrow =
+                 steeringSnapshot(factory,
+                                  new AvoidanceSnapshot.Metadata(WORLD, narrowPopulation, FRAME,
+                                                                 narrowCoverage, 0, 0),
+                                  List.of(self, priority), 2)) {
             var point = new Vec3(2, 0, 0);
             var approach = new YieldSteering.Directive(interaction, population, 1, 2, conflict,
                 YieldSteering.Mode.APPROACH, false, Optional.of(point));
@@ -586,21 +619,83 @@ final class SteeringPhaseContract {
                 clear, resume, request, new SteeringTargets.FixedLimits(4096, 1));
             var wire = YieldSteering.evaluate(clear, resume, request,
                 new SteeringTargets.FixedLimits(result.wireBytes() - 1, 128));
-            require(work.status() == Status.WORK_LIMIT && work.work() == 1
-                    && work.preference().isEmpty() && wire.status() == Status.MEMORY_LIMIT
-                    && wire.work() == 0 && wire.preference().isEmpty()
-                    && blockedResult.wireBytes() == result.wireBytes()
-                    && clearResult.wireBytes() == result.wireBytes(),
-                "wire size is independent of the population and both budgets are enforced");
+            var exact = YieldSteering.evaluate(
+                clear, resume, request,
+                new SteeringTargets.FixedLimits(result.wireBytes(), clearResult.work()));
+            require(work.status() == Status.WORK_LIMIT && work.work() == 1 &&
+                        work.preference().isEmpty() && wire.status() == Status.MEMORY_LIMIT &&
+                        wire.work() == 0 && wire.preference().isEmpty() &&
+                        blockedResult.wireBytes() == result.wireBytes() &&
+                        clearResult.wireBytes() == result.wireBytes() &&
+                        exact.status() == Status.READY &&
+                        exact.preference().equals(clearResult.preference()),
+                    "wire size is independent of the population and both budgets are enforced");
             System.out.printf(
-                "Yield Java: approachWork=%d blockedWork=%d resumeWork=%d wireBytes=%d%n",
-                result.work(), blockedResult.work(), clearResult.work(), result.wireBytes());
+                "Yield Java %s: approachWork=%d blockedWork=%d resumeWork=%d wireBytes=%d%n",
+                backend, result.work(), blockedResult.work(), clearResult.work(),
+                result.wireBytes());
+        }
+    }
+
+    static void populationOwnership() {
+        var observation = new Fixture(false).initial();
+        var revision = new Revision(46, 1);
+        var limits = new SteeringTargets.FixedLimits(4096, 128);
+        var link = new QueueSteering.Link(revision, revision, 1, 0, -1);
+        var request = new QueueSteering.Request(observation, 0, revision, EPOCH, FORWARD,
+                                                new QueueSteering.Settings(1, 0, 1, 2, 1));
+        var conflict = new Bounds(new Vec3(4, -.25, -.25), new Vec3(5, .25, .25));
+        var directive = new YieldSteering.Directive(revision, revision, observation.body(), -1,
+                                                    conflict, YieldSteering.Mode.APPROACH, false,
+                                                    Optional.of(new Vec3(2, 0, 0)));
+        var yielding = new YieldSteering.Request(observation, 0, revision, EPOCH,
+                                                 new YieldSteering.Settings(.125, .5));
+        try (var snapshot =
+                 steeringSnapshot(NativePopulation::build, steeringSnapshotDescription(revision),
+                                  List.of(formationActor(observation)), 2);
+             var alias =
+                 NativePopulation.nativeValue(snapshot).share(4096).population().orElseThrow()) {
+            var queue = (Runnable)() -> QueueSteering.evaluate(snapshot, link, request, limits);
+            var priority =
+                (Runnable)() -> YieldSteering.evaluate(snapshot, directive, yielding, limits);
+            for (var evaluate : List.of(queue, priority)) {
+                var failure = new AtomicReference<Throwable>();
+                try {
+                    Thread.ofVirtual()
+                        .start(() -> {
+                            try {
+                                evaluate.run();
+                            } catch (Throwable error) {
+                                failure.set(error);
+                            }
+                        })
+                        .join();
+                } catch (InterruptedException error) {
+                    Thread.currentThread().interrupt();
+                    throw new AssertionError(error);
+                }
+                require(failure.get() instanceof WrongThreadException,
+                        "both terminals check the Java owner thread");
+            }
+            snapshot.close();
+            for (var evaluate : List.of(queue, priority)) {
+                try {
+                    evaluate.run();
+                    throw new AssertionError("A closed JNI snapshot cannot be borrowed");
+                } catch (IllegalStateException expected) {
+                    require(expected.getMessage().contains("closed"), "closed peer diagnostic");
+                }
+            }
+            require(QueueSteering.evaluate(alias, link, request, limits).status() == Status.READY &&
+                        YieldSteering.evaluate(alias, directive, yielding, limits).status() ==
+                            Status.READY,
+                    "the same native population remains available under a live alias");
         }
     }
 
     private static void prepareYieldPreference(
         Steering steering, Fixture fixture, YieldSteering.Preference preference) {
-        var base = fixture.request(fixture.initial(), preference.epoch(), 256);
+        var base = fixture.request(fixture.initial(), preference.epoch(), 256, 4096);
         var previous = base.composition();
         var guidance = preference.guidance().orElseThrow();
         var axes = new Composition(new Target(guidance.target().orElseThrow(), null), null, null,

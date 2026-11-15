@@ -73,10 +73,14 @@ public final class SteeringContract {
     public static void main(String[] args) throws Exception {
         var steering = Steering.load(Path.of(args[0]));
         if (args.length == 2) {
-            if (!args[1].equals("phase"))
-                throw new AssertionError("Unknown steering scope");
-            SteeringPhaseContract.run(steering);
-            System.out.println("PASS steering phase only");
+            switch (args[1]) {
+            case "phase" -> SteeringPhaseContract.run(steering);
+            case "population-queue" -> SteeringPhaseContract.queueBindings(steering);
+            case "population-yield" -> SteeringPhaseContract.yieldBindings(steering);
+            case "population-ownership" -> SteeringPhaseContract.populationOwnership();
+            default -> throw new AssertionError("Unknown steering scope");
+            }
+            System.out.println("PASS steering " + args[1]);
             return;
         }
         runComposition(steering);

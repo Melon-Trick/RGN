@@ -8,6 +8,8 @@ import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnQueueInput;
 import rgn.internal.ffm.RgnQueueReport;
 import rgn.internal.ffm.RgnQueueSettings;
+import rgn.internal.jni.motion.avoidance.NativePopulation;
+import rgn.internal.jni.motion.steering.NativePopulationGuidance;
 import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.MovementWire;
 import rgn.internal.transport.NativeStatus;
@@ -45,6 +47,8 @@ public final class QueueSteering {
     /** READY with an empty preference means the head keeps its own guidance. */
     public static Outcome evaluate(
         AvoidanceSnapshot snapshot, Link link, Request request, FixedLimits limits) {
+        if (snapshot instanceof NativePopulation population)
+            return NativePopulationGuidance.queue(population, link, request, limits);
         var handle = NativeAvoidanceSnapshot.handle(snapshot);
         try (var arena = Arena.ofConfined()) {
             var wire = new SteeringWire(arena, limits.maximumWireBytes(), 0);

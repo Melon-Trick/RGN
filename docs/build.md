@@ -21249,3 +21249,43 @@ local avec le repère a été construit en JNI43/C25 et les deux sens du garde
 [Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [ISO C++ basic.life](https://eel.is/c++draft/basic.life),
 [SWIG Java](https://www.swig.org/Doc4.3/Java.html).
+
+<a id="jni-queue-yield-population"></a>
+### File et priorité sur les populations JNI
+
+`QueueSteering.evaluate` et `YieldSteering.evaluate` reconnaissent un owner
+JNI et empruntent son index pendant un unique appel confiné. Ils invoquent
+`evaluateQueueLink` et `evaluateYield` avec les types du kernel. Les résultats
+gardent le statut, le motif, l'époque et la préférence native. Le code
+d'adaptation réutilise les conversions d'observations, d'époques et de valeurs
+existantes. Les identifiants de guidage proviennent des stratégies C++.
+Le chaînage physique continue de demander une préparation séparée.
+
+Le plafond `maximumWireBytes` couvre l'entrée décodée et les champs de sortie
+projetés. Le précontrôle, la conversion et son espace temporaire restent
+O(1), indépendants de la taille de la population et du rang. Les recherches
+spatiales du kernel, les allocations JVM et les compteurs de diagnostic
+sortent de cette mesure. Sur les deux OS, la file utilise 397 octets en JNI
+contre 400 en C25 et la priorité 427 contre 424. Les fixtures acceptent leur
+plafond exact et refusent à un octet de moins, avant travail natif. La file
+utilise deux unités pour un suiveur aux tailles 2, 16 et 128. La priorité
+utilise 1, 8 et 5 unités dans le scénario d'approche, d'attente et de reprise.
+
+Les deux modes conservent la branche C25 jusqu'à la bascule de la fabrique
+publique. Ce routage par propriétaire préserve les appels encore C25.
+Convertir un handle ou reconstruire l'index aurait ajouté un protocole de
+durée de vie ou dupliqué la population. Une sérialisation par liste aurait
+aussi fait dépendre le coût de frontière du nombre d'acteurs.
+
+Sept catégories ciblées passent sur chaque OS sous JDK25/`-Xcheck:jni`.
+Elles couvrent les deux formes de snapshot, l'admission réelle des préférences,
+le refus sur collision, la couverture, le thread et la fermeture. Les demandes
+de préparation des fixtures fournissent explicitement leur plafond de
+conversion. Les deux catégories de guidage passent aussi sur les deux OS
+avec la façade de préparation C25 de main. Les deux exports sont publiés en
+JNI43/C25. La construction locale avec le repère utilise JNI44/C25 et les
+deux sens du garde 44/43 passent.
+
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++ basic.life](https://eel.is/c++draft/basic.life),
+[SWIG Java](https://www.swig.org/Doc4.3/Java.html).

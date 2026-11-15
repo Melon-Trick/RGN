@@ -1068,6 +1068,16 @@ retenus. Aucun SDK/archive/binaire de test natif supplementaire.
 Le DTO de permis ne remplace pas la future registration physique JNI ; les autres
 terminaux et le basculement public restent requis pour P46. Pas de campagne globale.
 
+<!-- Scope T172 P46 : évaluateurs de file et priorité JNI -->
+Exécuter SteeringContract {population-queue,population-yield,population-ownership}.
+File : tailles 2/16/128, rang de tête, précédent inconnu, obsolescence et budgets.
+Priorité : approche/refuge, attente/reprise, couverture et budgets. Vérifier
+l'admission physique, les emprunts inter-thread, les fermetures et le partage.
+Les mêmes fixtures de file et priorité passent avec les deux fabriques.
+Régressions directes : JniPopulationContract {contracts,ownership,resources,consumers}.
+Windows et Linux, javac -h, rgn_java et garde ciblé, -Xcheck:jni sur les produits
+réutilisés. Pas de nouvelle campagne ni d'exécutable de test natif.
+
 <!-- Scope T172 P46 : fabrique JNI des entrées publiques d'évitement -->
 Exécuter JniPopulationContract {composition,contracts,ownership,resources,consumers}.
 Vérifier la lecture des records publics, le refus de monde, le quota exact et

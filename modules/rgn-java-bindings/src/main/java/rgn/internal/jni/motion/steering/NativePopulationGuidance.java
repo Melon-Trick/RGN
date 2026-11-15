@@ -1,0 +1,22 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+package rgn.internal.jni.motion.steering;
+
+import rgn.internal.jni.motion.avoidance.NativePopulation;
+import rgn.motion.steering.SteeringTargets.FixedLimits;
+import rgn.motion.steering.modes.QueueSteering;
+import rgn.motion.steering.modes.YieldSteering;
+
+/** Synchronous preference queries on a borrowed native population. */
+public final class NativePopulationGuidance {
+    private NativePopulationGuidance() {}
+
+    public static native QueueSteering.Outcome queue(NativePopulation population,
+                                                     QueueSteering.Link link,
+                                                     QueueSteering.Request request,
+                                                     FixedLimits limits);
+
+    public static native YieldSteering.Outcome yield(NativePopulation population,
+                                                     YieldSteering.Directive directive,
+                                                     YieldSteering.Request request,
+                                                     FixedLimits limits);
+}

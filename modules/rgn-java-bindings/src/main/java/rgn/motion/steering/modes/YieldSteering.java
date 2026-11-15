@@ -10,6 +10,8 @@ import rgn.geometry.Vec3;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnYieldInput;
 import rgn.internal.ffm.RgnYieldReport;
+import rgn.internal.jni.motion.avoidance.NativePopulation;
+import rgn.internal.jni.motion.steering.NativePopulationGuidance;
 import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.MovementWire;
 import rgn.internal.transport.NativeStatus;
@@ -85,6 +87,8 @@ public final class YieldSteering {
 
     public static Outcome evaluate(
         AvoidanceSnapshot snapshot, Directive directive, Request request, FixedLimits limits) {
+        if (snapshot instanceof NativePopulation population)
+            return NativePopulationGuidance.yield(population, directive, request, limits);
         var handle = NativeAvoidanceSnapshot.handle(snapshot);
         try (var arena = Arena.ofConfined()) {
             var wire = new SteeringWire(arena, limits.maximumWireBytes(), 0);
