@@ -1,3 +1,19 @@
+<!-- Scope qualifié T172 P46 : séquence déclarée cubic/sampled -->
+JniDeclaredPreparationContract : composition/contracts/ownership/resources/consumers.
+Modèles locaux partagés, séquences cubic/sample/mélangées, indices et états complets,
+validation du corps, capture des entrées, limites exactes/réduites, même autorité.
+Régressions directes : GenericPreparationContract jni:values/contracts/resources/consumers ;
+JniProfileBuilderContract composition/resources/consumers pour la conversion cubic partagée ;
+JniPublicPlanContract composition/resources/consumers ; JniPublicModelContract resources/consumers.
+Windows/Linux JDK25/-Xcheck:jni, gardes, Gradle/JAR, contrôles dérivés et format/
+nommage ciblés. Aucun SDK/campagne globale.
+Résultat : 34/34 catégories Windows/Linux, quatre gardes JNI35/34, zéro
+avertissement JNI. Controls : 20 projections ; cinq vérificateurs passent.
+Naming : 62 couverts/681 hors scope, non-parsés [], aucun diagnostic.
+[Preuves et limites](../../docs/build.md#jni-declared-preparation).
+Prochain scope à fixer avant implémentation : recherche finie sampled et
+ses consommateurs du plan commun, puis bascule de la fabrique complète.
+
 <!-- Scope qualifié T172 P46 : séquence générique et plan commun -->
 GenericPreparationContract jni:values/contracts/ownership/resources/consumers.
 Même fixture comportementale pour les modèles/captures et les effets réels,

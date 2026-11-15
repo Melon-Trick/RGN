@@ -20528,3 +20528,63 @@ steering.txt conserve son empreinte utilisateur
 Les séquences déclarées et la recherche finie sampled restent à raccorder avant
 MovementPreparation.load. Fabriques globales, DSL et retrait C/FFM restent ouverts,
 ainsi que P46 et **17/22**. Ce lot ne qualifie pas le SDK entier, Studio ou Paper.
+
+<a id="jni-declared-preparation"></a>
+## Séquences cubic/sampled sur JNI — T172 P46
+
+Qualification ciblée Windows/Linux, JDK25 et -Xcheck:jni : **34/34 catégories**,
+sans avertissement JNI final. Portée fixée avant exécution :
+
+| Fixture | Catégories par OS |
+| --- | --- |
+| JniDeclaredPreparationContract | composition, contracts, ownership, resources, consumers (5) |
+| GenericPreparationContract | jni:values, jni:contracts, jni:resources, jni:consumers (4) |
+| JniProfileBuilderContract | composition, resources, consumers (3) |
+| JniPublicPlanContract | composition, resources, consumers (3) |
+| JniPublicModelContract | resources, consumers (2) |
+
+Les séquences cubic, sampled et mixtes utilisent leurs vrais modèles C++, états
+2D/2.5D/3D, contrôles du corps et indices de phases. Coût/durée réels et absence
+de rapport de recherche fabriqué sont vérifiés. Les collections peuvent être
+vidées après préparation, sans perdre les modèles/trajectoires capturés. Mauvais
+thread, vue callback expirée, indices invalides, identités nulles, durée sampled
+incompatible, collision et première cause callback sont refusés comme attendu.
+
+Les limites exactes de données et de travail passent ; un octet/crédit de moins
+refuse. Scratch nul, retained nul et catalogue sans capacité refusent également.
+Les parcours cubic et mixtes exécutent quatre effets observés (begin, advances,
+transition), arrivent à destination et libèrent leur autorité. Une fermeture
+pendant une commande non réglée refuse et conserve la commande. L'intégration
+physique est comparée aux tolérances publiques position/velocity et conserve
+support/hostState : un arrondi de vitesse 0.9999999999999998 n'est pas une dérive
+physique au-delà de la tolérance configurée. Le premier essai a aussi révélé la
+traduction collision en REFUSED ; l'adaptateur conserve maintenant COLLISION.
+
+Les quatre gardes JNI35/34 passent (chargeur actuel/ancienne bibliothèque,
+chargeur JNI34 du commit 9cc849c94/bibliothèque actuelle, sur les deux OS).
+C ABI25 inchangée. Cibles rgn_java/rgn_java_abi_mismatch seules, arbres réutilisés.
+Javac ciblé : cinq sources main, dont DeclaredControls dérivé, une fixture et ses
+headers JNI. Aucun SDK ni exécutable kernel supplémentaire.
+
+Trois catégories Gradle/JAR par OS passent (composition, resources, consumers) :
+
+```text
+./gradlew :rgn-java-bindings:testJniDeclaredPreparationCompositionJava :rgn-java-bindings:testJniDeclaredPreparationResourcesJava :rgn-java-bindings:testJniDeclaredPreparationConsumersJava --offline --console=plain -x :rgn-java-bindings:compileJava -x :rgn-java-bindings:buildProduct -x :rgn-java-bindings:generateFfm
+```
+
+Windows : gradlew.bat ; Linux : `--no-daemon --project-cache-dir build/gradle/root/cache`.
+La fixture est enregistrée avec ses cinq catégories dans les tâches communes.
+
+Controls : **20 projections** testées (ajout de champs, dérive publique/owner
+inconnu refusés, publication bornée, retrait des orphelins, fichiers non possédés
+préservés). Les cinq vérificateurs changes/search/incremental/raw/controls passent.
+Clang-format22.1.8 write/check : 743 fichiers, zéro écart final. Naming ciblé sur
+preparation.cpp et declared_preparation.cpp : 62 couverts/681 hors scope,
+non-parsés [], aucun diagnostic. Cinq fichiers Java possédés vérifiés avec
+format/tokens/imports/idempotence. Temporaires retirés par leurs scopes ; l'empreinte
+utilisateur de steering.txt reste
+611e43b7e3431198402d001069d207b261fe963e78d66bcf9c530bc280428bae.
+
+[Décisions et limites](architecture.md#jni-declared-preparation). Recherche finie
+sampled, fabrique complète, DSL et retrait C/FFM restent ouverts ; **17/22** et
+P46 ne sont pas clos. Ce lot ne qualifie ni Studio, ni Paper, ni le SDK entier.

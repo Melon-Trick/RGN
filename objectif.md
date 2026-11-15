@@ -15,7 +15,7 @@ U03/U04/U05/U07/U14/U25. Le DSL, ses algorithmes et la résolution des configura
 restent C++. Java compose les mêmes propriétaires. Les APIs internes JNI et leurs
 façades qualifiées ne constituent pas encore un SDK public entièrement migré.
 SearchQuery.open est raccordé ; IncrementalQuery/SearchChanges et plusieurs
-fabriques globales restent sur FFM. Garde actuelle **JNI34/C25** ; classes et
+fabriques globales restent sur FFM. Garde actuelle **JNI35/C25** ; classes et
 bibliothèques sont construites ensemble.
 
 Les dépendances qualifiées et leurs limitations sont archivées dans
@@ -32,9 +32,19 @@ ce fichier ne conserve pas leur journal de réalisation.
 
 #### Prochaine action concrète
 
-Raccorder les deux terminaux de préparation encore C25 : séquence déclarée
-cubic/sampled et recherche finie sampled. Comparer leurs contrats effectifs et
-rapports, modèles/sources, sampling et admission avec les owners C++/JNI actuels.
+Raccorder le dernier terminal de préparation encore C25 : la recherche finie
+sampled. Comparer son contrat effectif et ses rapports, modèles/sources, sampling
+et admission avec les owners C++/JNI actuels. La source de graphe historique dans
+transport/declared_search.cpp contient une responsabilité native réutilisable :
+placer cette responsabilité dans sa famille C++, puis adapter les entrées Java
+sans recopier le graphe ni réimplémenter A*. Conserver l'ordre des arêtes, les
+états complets, les contrôles topologiques, les modèles partagés et les plafonds.
+Sélectionner et sourcer précisément cette extraction après inspection des
+consommateurs ; ne pas créer une ABI C générique ou un framework de graphe parallèle.
+Fixer ses cinq catégories et régressions directes dans le scope avant modification.
+
+Réutiliser le [raccord déclaré](docs/architecture.md#jni-declared-preparation)
+et sa conversion de modèles déjà partagée avec les profils.
 Réutiliser [NativePreparation et le plan commun](docs/architecture.md#jni-generic-preparation)
 pour la vraie MovementSequence et son unique slot MovementExecution ; les
 Goal/Endpoint/Query génériques sont qualifiés dans ce périmètre. Réutiliser

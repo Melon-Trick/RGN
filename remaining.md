@@ -1,11 +1,11 @@
 # Travail restant — refonte depuis zéro
 
-La [séquence générique sur JNI](docs/build.md#jni-generic-preparation) utilise
-MovementSequenceBuilder, le plan commun et son unique autorité d'exécution.
-**50/50 catégories ciblées Windows/Linux**, quatre gardes JNI34/33 et trois
-catégories Gradle/JAR par OS passent. Les séquences déclarées et la recherche
-finie sampled restent à raccorder avant la fabrique de préparation complète.
-Fabriques globales, DSL et retrait C/FFM restent ouverts.
+La [séquence déclarée cubic/sampled sur JNI](docs/build.md#jni-declared-preparation)
+réutilise la préparation C++, le plan et l'unique autorité du terminal générique.
+**34/34 catégories ciblées Windows/Linux**, quatre gardes JNI35/34 et vingt
+projections de contrôles passent. La recherche finie sampled reste à raccorder
+avant la fabrique de préparation complète ; fabriques globales, DSL et retrait
+C/FFM restent ouverts.
 
 Le backlog global reste **17/22** ; cette qualification ne couvre pas les
 terminaux et propriétaires restants.

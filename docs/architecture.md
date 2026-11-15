@@ -13452,3 +13452,56 @@ Sources primaires indépendantes relues :
 (proxies et politiques de propriété). Les plafonds/empreintes sont des politiques
 explicites de ce binding, pas des garanties de taille JVM de ces sources.
 [Qualification ciblée et limites](build.md#jni-generic-preparation).
+
+<a id="jni-declared-preparation"></a>
+## Préparation déclarée sur le plan commun — T172 P46 (JNI35/C25)
+
+Contexte U03/U04/U07/U25 : la fabrique publique de préparation possède aussi un
+terminal historique de séquences cubic/sampled. Son raccord interne JNI utilise
+MovementSequenceBuilder et le même PlanPeer/BoundPlan/MovementExecution que les
+séquences génériques. Aucun graphe de recherche, profil ou owner concurrent
+n'est créé pour préparer une liste de phases. La fabrique complète attend encore
+son terminal de recherche finie sampled avant bascule et retrait C/FFM.
+
+La création du plan, les checks physiques, les paramètres d'exécution et la
+préparation sont extraits dans preparation.h/.cpp, partagés entre les deux entrées.
+Les états, identités et révisions sont validés à cette frontière commune. La
+traduction cubic vers MovementDescription est partagée avec ProfileAssembly ;
+les options avancées de ce dernier restent transmises. La forme historique ne
+possède pas ces options et conserve exactement ses capacités déclarées.
+
+Les modèles sont construits une seule fois puis partagés par les phases, sans
+NativeModel temporaire, peer par modèle ou nouveau grant. Le décodeur sampled
+existant conserve sa validation native et la copie de ses ticks. La conversion
+indexée refuse un changement de taille et ne demande pas input.toArray. Les
+listes restent empruntées/stables pendant l'appel ; les modifications concurrentes
+ne sont pas un snapshot pris atomiquement. Après préparation, modèles et séquence
+possèdent leurs données indépendamment des collections Java.
+
+DeclaredControls dérive ses quatre empreintes de la déclaration C++ avec le
+producteur commun. Pour M modèles, P phases et S ticks, la conversion est
+O(M+P+S), avec O(M+P+plus grande trace) de stockage PMR temporaire et O(1)
+références locales JNI par ligne. Les allowances de chaque trace sont réservées
+dans inputBytes avant décodage ; les ticks restants sont admis avant allocation.
+Le même grant débite choix, phases et ticks puis la vraie préparation physique.
+Ces coûts excluent calculs physiques, VM, allocations de contrôle et payloads
+durables des modèles ; aucune amélioration de performance mesurée n'est annoncée.
+
+inputBytes borne les rôles de données logiques et PMR de conversion, pas le RSS
+ni le heap JVM. Le contrat historique ne fournit pas les caps génériques de
+handle de plan ou d'échanges callback : ils ne sont pas inventés. Les plafonds
+checks/scratch/retained/sampling restent distincts ; la racine commune conserve
+retained + max(scratch, checks, sampling), avec addition contrôlée. Le refus de
+collision natif est exposé comme COLLISION par l'adaptateur historique, sans
+masquer les refus de quota ou la première cause callback.
+
+Alternatives écartées : réutiliser les fabriques de modèles avec grants distincts,
+copier le transport C25, fabriquer un profil de recherche, ou ramener ces entrées
+à la requête générique en lui inventant des plafonds. L'extraction commune réduit
+la duplication de composition tout en gardant les différences publiques explicites.
+Les sources indépendantes [Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+(références, threads, exceptions), [ISO basic.life](https://eel.is/c++draft/basic.life)
+(objets et emprunts) et [SWIG Java](https://www.swig.org/Doc4.5/Java.html)
+(proxies et politiques de propriété) motivent ces frontières. Les quotas sont
+notre politique explicite, pas une garantie de mémoire JVM fournie par ces textes.
+[Résultats et portée](build.md#jni-declared-preparation).
