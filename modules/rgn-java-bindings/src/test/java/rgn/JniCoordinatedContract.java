@@ -94,7 +94,7 @@ public final class JniCoordinatedContract {
                 .orElseThrow();
         }
     }
-    private static final class BoundsSource implements NativeContingencies.Source {
+    static final class BoundsSource implements NativeContingencies.Source {
         int calls;
         QueryContext borrowed;
         MemorySegment memory;

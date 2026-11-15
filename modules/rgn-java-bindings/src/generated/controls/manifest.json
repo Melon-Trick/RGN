@@ -1,6 +1,6 @@
 {
   "inputs": {
-    "tools/bindings/controls.py": "2bc8fbd47a901db27156c2dbcf9667ae9b77f6ea064ecb9313bdda42f6edd122",
+    "tools/bindings/controls.py": "272be8e730f72d99d2b00f8af66d4587ab0ac4fdf0444133ce34613dea7eeee9",
     "tools/bindings/common.py": "6538bf87bcfb6ca743987be007217d47657485ce21d79f4eed33acc0f6b5aa7c",
     "tools/bindings/cpp_values.py": "f4c100d37dcb0af5d721105356d4a04ee25fd2898a1091d8308f402e42ef1f8f",
     "tools/bindings/jni_values.py": "e70787984359bc60d079af43e3575fc8a60303f94e49271b6eba0d3148d6d53f",
@@ -46,6 +46,7 @@
     "cpp/declared_controls.h": "5f461d05a3485059c1e873d9dc783d54c705d5292ff744b9fc0512bffd5d38bd",
     "cpp/ground_controls.h": "a6179a94dfbf7b9770224d8b7fa51e84614293dcadb0bc01275e1341f0498f0c",
     "cpp/model_controls.h": "d6be4b684601361338a6593ba9f04c88586596d82f10eb0c8a27c2e5caf53e7e",
+    "cpp/permit_controls.h": "dd0e52245378f43c92fd4f3572e85aaea31e02cc9171eb8ff62fb7e18be02a5f",
     "cpp/prepared_controls.h": "d8cd923f47796dcaa56bcee1c3fbf0622adb3150bab69d2184848d31c17652c1",
     "cpp/profile_controls.h": "a64fa22de2ecb342ecd31ce068bb7984b7674da2fede0b58274405d737166868",
     "cpp/profile_metadata.h": "d1f2255438fc2d4429858e315f7619daef54fb7c2d1d8b1829b5c30772a5ba52",
@@ -56,6 +57,7 @@
     "cpp/session_ports.h": "7adebf03254d87babae5ce0d4dcea382d455397e28bb693c788d40425804f019",
     "cpp/steering_configuration.h": "65a0e11817cde7bb23505c985044aa66d32f9e515411badf1229d6b10f724551",
     "cpp/volume_controls.h": "4db37e0c7633f5c6a404739bebeaa684d51a90452953cb2664f8ab093f0bb088",
+    "java/rgn/internal/jni/coordination/PermitControls.java": "934f94d5e16830b7ffac705db5c7aa5dd50ef58bfb3c605a2c829839d37b4d73",
     "java/rgn/internal/jni/geometry/ground/GroundControls.java": "b723c967fb6d15106da0c1132e25e49d0f0ab901933d825501cbac367a48b4ba",
     "java/rgn/internal/jni/geometry/volume/VolumeControls.java": "0098f6983f676e483f59375b4611ee44d40e901e4c7348520620fbf0fc086f33",
     "java/rgn/internal/jni/motion/steering/ChoiceControls.java": "e03668353f1c240857afc87762cf4c22ee9b21e67944309e6ffe38441d3f9074",

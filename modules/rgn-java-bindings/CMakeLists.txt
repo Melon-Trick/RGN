@@ -125,6 +125,7 @@ add_library(rgn_java_jni OBJECT
     src/main/cpp/jni/navigation/execution/sampling.cpp
     src/main/cpp/jni/navigation/execution/proposal.cpp
     src/main/cpp/jni/navigation/execution/commands.cpp
+    src/main/cpp/jni/navigation/execution/permit_protection.cpp
     src/main/cpp/jni/navigation/profile/profile.cpp
     src/main/cpp/jni/navigation/profile/composition.cpp
     src/main/cpp/jni/navigation/profile/values.cpp src/main/cpp/jni/navigation/profile/values_output.cpp
@@ -166,6 +167,7 @@ set_source_files_properties(src/main/cpp/jni/navigation/steering/execution.cpp
     src/main/cpp/jni/movement/declared_preparation.cpp
     src/main/cpp/jni/movement/sampled_search.cpp
     src/main/cpp/jni/movement/catalogue/catalogue.cpp
+    src/main/cpp/jni/navigation/execution/permit_protection.cpp
     PROPERTIES INCLUDE_DIRECTORIES "${rgnControlsGenerated}/cpp")
 set_property(SOURCE src/main/cpp/jni/navigation/context/context.cpp APPEND
     PROPERTY INCLUDE_DIRECTORIES "${rgnControlsGenerated}/cpp")
