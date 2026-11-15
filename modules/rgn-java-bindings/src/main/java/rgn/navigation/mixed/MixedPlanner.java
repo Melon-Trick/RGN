@@ -3,8 +3,8 @@ package rgn.navigation.mixed;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import rgn.internal.jni.navigation.profile.BoundMixedPlanner;
 import rgn.internal.runtime.NativeLibrary;
-import rgn.internal.runtime.planning.NativeMixedPlanner;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.ground.GroundHost;
@@ -16,7 +16,7 @@ public interface MixedPlanner {
     /** Use the canonical shared library and one stateless native implementation. */
     static MixedPlanner load(Path path) throws IOException {
         NativeLibrary.load(path);
-        return new NativeMixedPlanner();
+        return new BoundMixedPlanner();
     }
 
     /** The host validates every phase in world coordinates. Only classification is Volume-local. */

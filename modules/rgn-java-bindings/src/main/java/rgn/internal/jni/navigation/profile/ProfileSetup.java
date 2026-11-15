@@ -15,9 +15,13 @@ import rgn.navigation.profile.ProfileComposition;
 final class ProfileSetup {
     private ProfileSetup() {}
     record Budget(NativeProfile.SetupLimits limits, long bytes) {}
+    // The simple public setup cap includes its logical assembly metadata.
+    // On supported x64 targets this is eleven reference slots and four
+    // counters. It does not include the C++ resolver's fixed internal objects.
+    private static final long SIMPLE_INPUT_BYTES = (11L + 4) * Long.BYTES;
     private static long fixedInputBytes(BoundProfileBuilder builder) {
-        var controls = NativeProfile.controls();
-        return builder.composition == null ? controls.simpleSetupBytes() : controls.setupBytes();
+        return builder.composition == null ? SIMPLE_INPUT_BYTES
+                                           : NativeProfile.controls().setupBytes();
     }
     static void preflight(BoundProfileBuilder builder, NavigationProfile.SetupLimits setup) {
         long bytes = builder.composition == null ? setup.inputBytes()

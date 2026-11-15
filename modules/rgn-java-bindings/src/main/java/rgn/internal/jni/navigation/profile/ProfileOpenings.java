@@ -10,6 +10,7 @@ import rgn.geometry.Vec3;
 import rgn.internal.jni.geometry.NativeGeometry;
 import rgn.internal.jni.navigation.context.BoundAgentRequest;
 import rgn.internal.jni.navigation.context.BoundContext;
+import rgn.internal.jni.navigation.context.NativeComposition;
 import rgn.internal.jni.navigation.context.NativeContext;
 import rgn.internal.jni.navigation.context.RequestWorld;
 import rgn.motion.following.OrientedFollowing;
@@ -71,6 +72,16 @@ final class ProfileOpenings {
             }
             spent = Math.addExact(spent, context.report().work());
             return context;
+        }
+        BoundContext composition(NavigationSourceComposition input, boolean repair) {
+            var checked = NativeComposition.checkSelection(input, profile, repair,
+                                                           maximumWork - spent, inputBytes);
+            spent = Math.addExact(spent, checked.work());
+            if (checked.status() != Status.READY)
+                throw failed(checked.status(), spent, null);
+            return create(() -> BoundContext.compositionForOpening(
+                input, captureLimits(input.volume().map(v -> (long)v.variants().size()).orElse(0L),
+                                     input.limits().maximumMovementKeys())));
         }
         void capture(BoundContext context, long body, AgentPlanRequest.World live,
                      AgentPlanRequest.World snapshot, State initial, State terminal) {
@@ -150,7 +161,7 @@ final class ProfileOpenings {
             }
         }
     }
-    private static boolean validAnchor(State value) {
+    static boolean validAnchor(State value) {
         return value != null && value.position() != null && value.velocity() != null &&
             value.support() != null && NativeGeometry.finite(value.position()) &&
             NativeGeometry.finite(value.velocity());
@@ -363,19 +374,21 @@ final class ProfileOpenings {
         Objects.requireNonNull(classifier);
         try (var setup =
                  new Setup(profile, attempt.limits().work(), attempt.limits().inputBytes())) {
-            var input = mixed(profile, attempt, host, classifier, frame);
-            var context = setup.create(
-                ()
-                    -> BoundContext.compositionForOpening(
-                        input, setup.captureLimits(
-                                   input.volume().map(v -> (long)v.variants().size()).orElse(0L),
-                                   input.limits().maximumMovementKeys())));
-            var ground = attempt.ground();
-            setup.capture(context, ground.body(),
-                          world(ground.world(), ground.gravity(), host, following, null), null,
-                          ground.initial(), ground.terminal());
-            return setup.plan(ground.request());
+            return openMixed(setup, attempt, host, classifier, frame, following, false);
         }
+    }
+    static NavigationPlan openMixed(Setup setup, MixedRequest.Attempt attempt, GroundHost host,
+                                    VolumeHost.Classifier classifier, PlacementRotation frame,
+                                    OrientedFollowing.Binding following, boolean direct) {
+        var input = mixed(setup.profile, attempt, host, classifier, frame);
+        var context = setup.composition(input, false);
+        var ground = attempt.ground();
+        setup.capture(context, ground.body(),
+                      world(ground.world(), ground.gravity(), host, following, null), null,
+                      ground.initial(), ground.terminal());
+        return direct
+            ? setup.request.openStandalone(ground.request(), setup.maximumWork, setup.spent)
+            : setup.plan(ground.request());
     }
     static MixedSession mixedSession(NativeProfile profile, MixedRequest.Attempt attempt,
                                      SessionRevisions revisions, GroundHost snapshot,
@@ -389,12 +402,7 @@ final class ProfileOpenings {
         try (var setup =
                  new Setup(profile, attempt.limits().work(), attempt.limits().inputBytes())) {
             var input = mixed(profile, attempt, snapshot, classifier, frame);
-            var context = setup.create(
-                ()
-                    -> BoundContext.compositionForOpening(
-                        input, setup.captureLimits(
-                                   input.volume().map(v -> (long)v.variants().size()).orElse(0L),
-                                   input.limits().maximumMovementKeys())));
+            var context = setup.composition(input, true);
             var ground = attempt.ground();
             setup.capture(context, ground.body(),
                           world(ground.world(), ground.gravity(), live,

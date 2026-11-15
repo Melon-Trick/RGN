@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "context.h"
 #include "ground_sampler.h"
+#include "../profile/profile.h"
 #include "../search/registry.h"
 #include "../../geometry/ground/values.h"
 #include "../../geometry/volume/volume.h"
@@ -42,6 +43,25 @@ std::size_t index(jlong value) {
     require(value >= 0, rgn::NavigationIssue::invalidInput);
     return size(value);
 }
+rgn::NavigationSourceCompositionLimits readLimits(JNIEnv& env, jobject input) {
+    Record configured(env, input);
+    Record caps(
+        env,
+        configured.object("limits", "Lrgn/navigation/context/NavigationSourceComposition$Limits;"));
+    return {size(caps.wide("maximumPorts")),
+            size(caps.wide("maximumTransfers")),
+            size(caps.wide("maximumMovementKeys")),
+            size(caps.wide("maximumKeyBytes")),
+            size(caps.wide("maximumRetainedBytes")),
+            size(caps.wide("maximumScratchBytes"))};
+}
+rgn::NavigationIssue textIssue(const TextError& failure) {
+    if (failure.failure == TextFailure::workLimit)
+        return rgn::NavigationIssue::workLimit;
+    if (failure.failure == TextFailure::memoryLimit)
+        return rgn::NavigationIssue::memoryLimit;
+    return rgn::NavigationIssue::invalidInput;
+}
 class Reader {
 public:
     Reader(JNIEnv& env,
@@ -52,14 +72,16 @@ public:
         : env_(env), work_(work), memory_(memory), limits_(limits),
           maximumVariants_(maximumVariants), texts_(&memory), groundKeys_(&memory),
           volumeKeys_(&memory), variants_(&memory), ports_(&memory), transfers_(&memory) {}
-    rgn::NavigationSourceComposition read(jobject input) {
+    rgn::NavigationSourceComposition read(jobject input, bool selectionOnly = false) {
         Record value(env_, input);
         const auto groundInput =
             optionalValue(env_, value.object("ground", "Ljava/util/Optional;"));
         const auto volumeInput =
             optionalValue(env_, value.object("volume", "Ljava/util/Optional;"));
-        auto ground = groundInput ? std::optional{readGround(groundInput)} : std::nullopt;
-        auto volume = volumeInput ? std::optional{readVolume(volumeInput)} : std::nullopt;
+        auto ground =
+            groundInput ? std::optional{readGround(groundInput, selectionOnly)} : std::nullopt;
+        auto volume =
+            volumeInput ? std::optional{readVolume(volumeInput, selectionOnly)} : std::nullopt;
         const auto ports = value.object("ports", "Ljava/util/List;");
         const auto portCount = count(ports, limits_.maximumPorts);
         ports_.reserve(portCount);
@@ -140,8 +162,19 @@ private:
             output.push_back(key(item(list, i)));
         }
     }
-    rgn::NavigationGroundDomain readGround(jobject input) {
+    rgn::NavigationGroundDomain readGround(jobject input, bool selectionOnly) {
         Record value(env_, input);
+        Record source(
+            env_,
+            value.object("source", "Lrgn/navigation/profile/NavigationProfile$GroundSource;"));
+        const rgn::GroundMovementSettings settings(source.number("edgeSpacing"),
+                                                   source.number("projectionDistance"));
+        const rgn::GroundMovementLimits limits(size(source.wide("states")),
+                                               size(source.wide("bytes")));
+        if (selectionOnly) {
+            keys(value.object("movements", "Ljava/util/List;"), groundKeys_);
+            return {{}, {}, settings, limits, groundKeys_};
+        }
         Record controls(
             env_,
             value.object("controls",
@@ -161,17 +194,20 @@ private:
             captureGroundProvider(env_, callback, size(controls.wide("maximumSamplerBytes")));
         callbackControlBytes_ = groundProviderControlBytes();
         keys(value.object("movements", "Ljava/util/List;"), groundKeys_);
+        return {mesh, std::move(provider), settings, limits, groundKeys_};
+    }
+    rgn::NavigationVolumeDomain readVolume(jobject input, bool selectionOnly) {
+        Record value(env_, input);
         Record source(
             env_,
-            value.object("source", "Lrgn/navigation/profile/NavigationProfile$GroundSource;"));
-        return {mesh,
-                std::move(provider),
-                {source.number("edgeSpacing"), source.number("projectionDistance")},
-                {size(source.wide("states")), size(source.wide("bytes"))},
-                groundKeys_};
-    }
-    rgn::NavigationVolumeDomain readVolume(jobject input) {
-        Record value(env_, input);
+            value.object("source", "Lrgn/navigation/context/NavigationContext$VolumeSource;"));
+        const rgn::VolumeMovementLimits limits(size(source.wide("bytes")),
+                                               size(source.wide("scratchBytes")),
+                                               size(source.wide("proposalsPerState")));
+        if (selectionOnly) {
+            keys(value.object("movements", "Ljava/util/List;"), volumeKeys_);
+            return {{}, {}, limits, volumeKeys_, {}, {}, {}, {}};
+        }
         const auto geometryOwner =
             readPeer<volume::VolumePeer>(
                 env_,
@@ -191,15 +227,10 @@ private:
                  std::bit_cast<std::uint64_t>(variant.wide("hostState"))});
         }
         keys(value.object("movements", "Ljava/util/List;"), volumeKeys_);
-        Record source(
-            env_,
-            value.object("source", "Lrgn/navigation/context/NavigationContext$VolumeSource;"));
         rgn::NavigationVolumeDomain result{
             geometryOwner,
             variants_,
-            {size(source.wide("bytes")),
-             size(source.wide("scratchBytes")),
-             size(source.wide("proposalsPerState"))},
+            limits,
             volumeKeys_,
             geometry::vector(env_, value.object("translation", "Lrgn/geometry/Vec3;")),
             {},
@@ -247,6 +278,52 @@ Java_rgn_internal_jni_navigation_context_NativeComposition_controlsValue(JNIEnv*
                          static_cast<jlong>(navigation::groundSamplerControlBytes()));
     });
 }
+JNIEXPORT jobject JNICALL
+Java_rgn_internal_jni_navigation_context_NativeComposition_checkSelectionValue(JNIEnv* env,
+                                                                               jclass,
+                                                                               jobject input,
+                                                                               jobject profileInput,
+                                                                               jboolean repair,
+                                                                               jlong maximumWork,
+                                                                               jlong inputBytes) {
+    return invoke<jobject>(*env, [&] {
+        navigation::reserveLocals(*env);
+        const auto& resolved =
+            readPeer<profile::ProfilePeer>(
+                *env, profileInput, "rgn/internal/jni/navigation/profile/NativeProfile")
+                .value;
+        auto& upstream = *std::pmr::new_delete_resource();
+        rgn::WorkBudget work(navigation::size(maximumWork));
+        const auto finish = [&](rgn::NavigationProblem problem) {
+            return construct(*env,
+                             "rgn/internal/jni/navigation/context/NativeComposition$SelectionCheck",
+                             "(Lrgn/support/Status;J)V",
+                             navigation::statusValue(*env, problem),
+                             static_cast<jlong>(work.used()));
+        };
+        if (repair && !resolved.repair)
+            return finish({rgn::NavigationIssue::unsupported});
+        if (work.limit() == 0)
+            return finish({rgn::NavigationIssue::workLimit});
+        rgn::QuotaResource conversion(navigation::size(inputBytes), upstream);
+        try {
+            navigation::Reader reader(
+                *env, work, conversion, navigation::readLimits(*env, input), 0);
+            // Selection borrows only roles and ports. No geometry, callback or
+            // chosen model is retained while the later opening is built.
+            const auto composition = reader.read(input, true);
+            const auto& configuration = repair ? *resolved.repair : resolved.configuration;
+            return finish(
+                rgn::checkNavigationSourceSelection(configuration, composition, work, upstream));
+        } catch (const navigation::Refusal& failure) {
+            return finish({failure.issue});
+        } catch (const rgn::QuotaResource::LimitExceeded&) {
+            return finish({rgn::NavigationIssue::memoryLimit});
+        } catch (const TextError& failure) {
+            return finish({navigation::textIssue(failure)});
+        }
+    });
+}
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_context_NativeContext_compositionValue(
     JNIEnv* env, jclass, jobject input, jobject registries, jobject limits) {
     return invoke<jobject>(*env, [&] {
@@ -255,17 +332,6 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_context_NativeContext
         if (navigation::size(bounded.wide("maximumHandleBytes")) < sizeof(navigation::ContextPeer))
             return navigation::buildContext(*env, {rgn::NavigationIssue::memoryLimit}, 0, 0, {});
         auto selection = navigation::readRegistries(*env, registries);
-        Record configured(*env, input);
-        Record caps(*env,
-                    configured.object(
-                        "limits", "Lrgn/navigation/context/NavigationSourceComposition$Limits;"));
-        const rgn::NavigationSourceCompositionLimits compositionLimits{
-            navigation::size(caps.wide("maximumPorts")),
-            navigation::size(caps.wide("maximumTransfers")),
-            navigation::size(caps.wide("maximumMovementKeys")),
-            navigation::size(caps.wide("maximumKeyBytes")),
-            navigation::size(caps.wide("maximumRetainedBytes")),
-            navigation::size(caps.wide("maximumScratchBytes"))};
         rgn::WorkBudget work(navigation::size(bounded.wide("work")));
         rgn::QuotaResource conversion(navigation::size(bounded.wide("inputBytes")),
                                       *std::pmr::new_delete_resource());
@@ -273,7 +339,7 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_context_NativeContext
             navigation::Reader reader(*env,
                                       work,
                                       conversion,
-                                      compositionLimits,
+                                      navigation::readLimits(*env, input),
                                       navigation::size(bounded.wide("maximumVariants")));
             const auto composition = reader.read(input);
             const auto registryBytes = navigation::completeRegistrySelection(selection);
@@ -296,11 +362,8 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_context_NativeContext
             return navigation::buildContext(
                 *env, {rgn::NavigationIssue::memoryLimit}, work.used(), conversion.peak(), {});
         } catch (const TextError& failure) {
-            const auto issue =
-                failure.failure == TextFailure::workLimit     ? rgn::NavigationIssue::workLimit
-                : failure.failure == TextFailure::memoryLimit ? rgn::NavigationIssue::memoryLimit
-                                                              : rgn::NavigationIssue::invalidInput;
-            return navigation::buildContext(*env, {issue}, work.used(), conversion.peak(), {});
+            return navigation::buildContext(
+                *env, {navigation::textIssue(failure)}, work.used(), conversion.peak(), {});
         }
     });
 }

@@ -9,11 +9,11 @@ public final class MixedParityContract {
     private MixedParityContract() {}
 
     public static void main(String[] args) throws Exception {
-        MixedPlanner.load(Path.of(args[0]));
+        var planner = MixedPlanner.load(Path.of(args[0]));
         var corpus = Path.of(args[2]);
         var traces = new ArrayList<String>();
         for (var scenario : ParityTrace.scenarios(corpus)) {
-            traces.add(MixedContract.parity(scenario));
+            traces.add(MixedContract.parity(planner, scenario));
         }
         ParityTrace.compare(args[1], corpus, traces);
     }

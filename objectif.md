@@ -14,8 +14,9 @@ ne qualifie ni une famille entière ni le produit.
 U03/U04/U05/U07/U14/U25. Le DSL, ses algorithmes et la résolution des configurations
 restent C++. Java compose les mêmes propriétaires. Les APIs internes JNI et leurs
 façades qualifiées ne constituent pas encore un SDK public entièrement migré.
-SearchQuery.open est raccordé ; IncrementalQuery/SearchChanges et plusieurs
-fabriques globales restent sur FFM dans main. Garde du lot **JNI58/C25**.
+`SearchQuery.open` et `MixedPlanner.load` sont raccordés. IncrementalQuery,
+SearchChanges et plusieurs fabriques globales restent sur FFM dans main.
+Garde du lot **JNI59/C25**.
 Les classes et bibliothèques sont construites ensemble.
 
 Les dépendances qualifiées et leurs limitations sont archivées dans
@@ -43,12 +44,12 @@ Les [quotas autonomes](docs/build.md#jni-standalone-phase-budgets) conservent
 le prix du wire et du modèle, le scratch nul en composition directe et
 l'ordre de sélection au petit budget. Les suites publiques de formation
 et de steering franchissent ces cas sous Windows et Linux avec les
-fabriques candidates. Le reste du raccord doit préserver les appels qui
-traversent encore C25. En particulier, `MixedPlanner.load`, `RegionalWorld`
-et `RegionalRoute` référencent toujours les implémentations FFM. Reprendre
-leurs entrées et les consommateurs de population avant de retirer les
-adapteurs. Valider les ouvertures directes et les requêtes de profils
-avec le même plan, la même session et la même autorité JNI.
+fabriques candidates. Les [ouvertures directes Mixed](docs/build.md#jni-mixed-direct)
+utilisent le même noyau que les profils JNI candidats. La fabrique de profils
+publique reste sur C25. Reprendre `RegionalWorld` et `RegionalRoute` par les
+propriétaires JNI existants. Valider ensemble résidence, pagination bornée,
+rafraîchissement et réparation avant de retirer leurs adaptateurs. Conserver les
+consommateurs de population, le même plan, la même session et la même autorité.
 
 La [capture C++ du profil simple](docs/build.md#jni-profile-configuration-input-budget)
 applique le quota aux données copiées et rapporte le stockage fixe à part,

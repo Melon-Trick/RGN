@@ -22004,3 +22004,61 @@ autres consommateurs C25 relève encore du raccord public.
 [Oracle JNI, chaînes et buffers directs](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/functions.html),
 [ISO C++, ressources mémoire](https://eel.is/c++draft/mem.res)
 et [Unicode, formes d'encodage](https://www.unicode.org/versions/Unicode16.0.0/core-spec/chapter-3/).
+
+<a id="jni-mixed-direct"></a>
+### Ouvertures directes Mixed et permissions de lissage
+
+Le planner direct admet le layout compact et les plafonds d'entrées avant
+les rappels de géométrie. Il résout les modèles déclarés dans le catalogue
+commun et utilise la même composition Ground/Volume que le planner sur
+profil. Deux générations peuvent désigner le même modèle si la déclaration
+reste identique. Un conflit de révision est refusé avant le premier rappel
+de l'hôte. La résolution, la préparation de la géométrie et l'ouverture
+débitent le même grant par le compteur des opérations déjà consommées.
+Le plafond d'entrée simple compte les références et compteurs de l'assemblage
+et les données converties. Les objets fixes du résolveur C++ restent rapportés
+séparément. Cette distinction conserve l'ouverture directe à 2 Kio.
+
+Avant de construire les géométries, les ouvertures directes et par profil
+utilisent `checkNavigationSourceSelection` avec la configuration résolue
+normale ou de réparation. Le lecteur JNI emprunte les rôles et les ports
+dans une projection bornée par le quota de conversion. Ils cessent
+d'exister après l'appel. Le noyau utilise son quota de scratch existant.
+La session vérifie aussi la présence de sa configuration de réparation.
+Ce contrôle ne crée ni provider ni propriétaire et compte son travail
+dans le même grant que la préparation. La validation physique reste à
+l'ouverture de la vraie source. Recopier les règles de rôle en Java
+aurait rendu les deux contrôles indépendants.
+
+La source composée possède exactement une table de liens. Le plan ou la
+session avec lissage peut en conserver un alias sous le quota d'origine.
+Quand une recherche statique retire sa source, l'alias conserve le modèle
+et les métadonnées du lien. La géométrie, les index et les rappels de la
+source suivent leur durée de vie habituelle. Cette représentation
+économise la reconstruction d'une liste de modèles depuis des clés
+après l'ouverture. Pour T transferts, le maintien de l'alias ajoute O(1)
+contrôles et zéro copie de la table O(T).
+
+Les transports C et JNI consultent ces liens par identité de modèle.
+Ils refusent un modèle de transfert dans la sélection et fusionnent les
+jonctions obligatoires avec les indices explicites sous le quota d'entrée.
+Pour P phases, T transferts, M modèles autorisés et F indices explicites, la
+projection débite O((P+M)(T+1)+F) travail et utilise O(1) scratch au-delà
+du résultat. Le modèle, la compilation du lissage, ses vérifications
+physiques et les rappels hôtes ont leurs propres coûts.
+
+Les contrats Mixed Java, les traces comparées au C++ dans trois repères,
+les régressions directes de contexte, lissage et Volume et les deux tests
+natifs Mixed passent sous Windows et Linux. Les parcours et traces passent
+également avec la fabrique de profils C25 publiée. Les profils Java candidats
+refusent les rôles invalides, les durées non sélectionnées et les sessions
+sans réparation avant la géométrie. Le chargeur accepte JNI59 et refuse
+JNI58 dans les deux sens. Les trois fonctions Mixed directes sortent de
+la génération FFM. Les symboles C et les ouvertures sur profil C25 restent
+consommés pendant la bascule publique.
+Le contrôle de nommage couvre les huit unités C++ touchées, sans erreur
+d'analyse ni diagnostic dans ce périmètre.
+
+[Oracle JNI, références et appels](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++, durée de vie des objets](https://eel.is/c++draft/basic.life)
+et [C++ Core Guidelines, RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii).

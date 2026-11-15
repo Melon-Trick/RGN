@@ -7111,3 +7111,14 @@ consommateurs publics en migration. Régressions directes :
 resources, les deux contrats de recette et programme, et
 `JniPublicModelContract` resources/diagnostics/consumers. Windows/Linux avec
 JDK25 et `-Xcheck:jni`, contrôle des cinq familles générées, format et naming C++.
+
+<!-- Scope T172 P46 : ouvertures directes Mixed et protections de lissage -->
+`MixedContract` couvre les quatre ouvertures, les ports, les coordonnées
+world/local, les reçus, l'ouverture à 2 Kio, les refus de rôle, durée,
+réparation ou quota avant callback et les modèles à révision partagée.
+`MixedParityContract` compare les chemins direct et résolu
+au même corpus C++ de trois repères. Vérifier le C25 natif avec
+`rgn.java-mixed-contract`, puis les consommateurs directs de composition et
+de lissage JNI et Volume. Windows/Linux JDK25 avec `-Xcheck:jni`, garde
+JNI59/58 dans les deux sens, génération FFM bornée aux exports conservés et
+contrôle format/naming des fichiers C++ touchés.

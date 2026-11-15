@@ -6,37 +6,19 @@ import java.lang.foreign.MemorySegment;
 import java.lang.foreign.SegmentAllocator;
 import rgn.internal.transport.geometry.RotationWire;
 import rgn.internal.ffm.RgnMixedHost;
-import rgn.internal.ffm.RgnMixedInput;
-import rgn.internal.ffm.RgnMixedPort;
 import rgn.internal.ffm.RgnVolumeRegionInput;
 import rgn.internal.transport.GeometryWire;
-import rgn.internal.transport.MovementWire;
 import rgn.internal.transport.ground.GroundHostWire;
-import rgn.internal.transport.ground.GroundWire;
 import rgn.internal.transport.navigation.HostCallbacks;
 import rgn.internal.transport.volume.VolumeHostWire;
 import rgn.navigation.ground.GroundHost;
 import rgn.geometry.PlacementRotation;
-import rgn.navigation.mixed.MixedRequest.Port;
-import rgn.navigation.mixed.MixedRequest;
 import rgn.navigation.volume.VolumeHost.Classifier;
 import rgn.navigation.volume.VolumeRequest.Domain;
 
 /** Internal Mixed request/frame/host transport; retains no native resource owner. */
 public final class MixedWire {
     private MixedWire() {}
-
-    public static MemorySegment input(Arena call, MixedRequest request) {
-        var input = RgnMixedInput.allocate(call);
-        GroundWire.writeInput(RgnMixedInput.ground(input), request.ground());
-        var volume = request.volume();
-        writeVolume(RgnMixedInput.volume(input), volume.domain(), volume.temporaryBytes(),
-                    volume.retainedBytes(), volume.cells(), volume.sourceBytes(),
-                    volume.sourceScratchBytes(), volume.proposalsPerState());
-        writePort(RgnMixedInput.departure(input), request.departure());
-        writePort(RgnMixedInput.arrival(input), request.arrival());
-        return input;
-    }
 
     public static MemorySegment mixedHost(Arena call, Arena lifetime, HostCallbacks callback,
                                           GroundHost host, Classifier classifier) {
@@ -52,12 +34,6 @@ public final class MixedWire {
             return MemorySegment.NULL;
         }
         return RotationWire.placement(call, frame);
-    }
-
-    private static void writePort(MemorySegment output, Port port) {
-        GeometryWire.write(RgnMixedPort.ground(output), port.ground());
-        GeometryWire.write(RgnMixedPort.volume(output), port.volume());
-        MovementWire.write(RgnMixedPort.transfer(output), port.transfer());
     }
 
     public static void writeVolume(MemorySegment output, Domain domain, long temporaryBytes,

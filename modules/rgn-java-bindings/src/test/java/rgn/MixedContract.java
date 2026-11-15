@@ -941,8 +941,12 @@ public final class MixedContract {
         return Math.round(from.hostState() + (to.hostState() - from.hostState()) * time / duration);
     }
 
-    static String parity(String scenario) {
-        return journey(null, false, FrameCase.valueOf(scenario), false, true);
+    static String parity(MixedPlanner planner, String scenario) {
+        var frame = FrameCase.valueOf(scenario);
+        var direct = journey(planner, false, frame, false, false);
+        var resolved = journey(planner, false, frame, false, true);
+        require(direct.equals(resolved), "direct and resolved Mixed traces agree through arrival");
+        return direct;
     }
 
     private static void profileFailures() {
@@ -1056,6 +1060,12 @@ public final class MixedContract {
         reject(planner, fixture(4096, 4_000_000, 3), host, Status.MEMORY_LIMIT, null);
         reject(planner, fixture(4096, 4, 4), host, Status.WORK_LIMIT, null);
         require(host.samples == 0 && host.classifications == 0, "preflight before host queries");
+        var compactHost = new Host();
+        try (var plan = planner.open(fixture(2048, 4_000_000, 4), compactHost,
+                                     compactHost::classify)) {
+            require(plan.report().status() == Status.PLANNING,
+                    "direct admission keeps the compact input cap through profile assembly");
+        }
         var request = fixture(4096, 4_000_000, 4);
         var wrong =
             new Port(request.departure().ground(), ground(4), request.departure().transfer());
@@ -1076,6 +1086,36 @@ public final class MixedContract {
             }
             require(report.status() == Status.NO_PATH && report.phases() == 0,
                     "incompatible transfer has no executable route");
+        }
+        sharedModelRevision(planner);
+    }
+
+    private static void sharedModelRevision(MixedPlanner planner) {
+        var base = fixture(4096, 4_000_000, 5);
+        var ground = base.ground();
+        var first = ground.moves().getFirst();
+        for (boolean conflicting : List.of(false, true)) {
+            var second =
+                new CubicMovement(first.model(), conflicting ? first.speed() + 1 : first.speed(),
+                                  first.acceleration(), first.range(), first.maximumDuration(), 0,
+                                  first.duration(), first.costPerSecond(), -0.0, first.priority(),
+                                  first.metric(), first.contact(), first.endpoints());
+            var request = new MixedRequest(
+                new GroundRequest(ground.world(), ground.request(), ground.body(), ground.mesh(),
+                                  ground.gravity(), ground.start(), ground.goal(),
+                                  List.of(first, second), ground.settings(), ground.limits()),
+                base.volume(), base.departure(), base.arrival());
+            var host = new Host();
+            if (conflicting) {
+                reject(planner, request, host, Status.INVALID, null);
+                require(host.classifications == 0 && host.samples == 0,
+                        "one revision cannot designate distinct declarations");
+            } else
+                try (var plan = planner.open(request, host, host::classify)) {
+                    require(plan.report().status() == Status.PLANNING ||
+                                plan.report().status() == Status.READY,
+                            "different generations share the same model revision");
+                }
         }
     }
 
