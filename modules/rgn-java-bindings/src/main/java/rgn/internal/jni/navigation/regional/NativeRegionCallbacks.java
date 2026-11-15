@@ -27,4 +27,16 @@ public final class NativeRegionCallbacks extends NativeCallback {
             return Objects.requireNonNull(topology.link(from, target, action, context));
         }
     }
+    private static RegionalRouteAnchor publicAnchor(PublicRegionalTopology topology, long state,
+                                                    long token) {
+        try (var context = NativeQueryContext.open(token)) {
+            return topology.anchor(state, context);
+        }
+    }
+    private static PublicRegionalTopology.DeclaredLink
+    publicLink(PublicRegionalTopology topology, long from, long target, long action, long token) {
+        try (var context = NativeQueryContext.open(token)) {
+            return topology.link(from, target, action, context);
+        }
+    }
 }

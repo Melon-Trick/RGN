@@ -6,11 +6,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
+import java.util.concurrent.atomic.AtomicReference;
 import rgn.geometry.Bounds;
 import rgn.geometry.Triangle;
 import rgn.geometry.Vec3;
 import rgn.geometry.PlacementRotation;
 import rgn.geometry.Rotation;
+import rgn.internal.jni.navigation.regional.NativeRegionalRouteQuery;
+import rgn.internal.runtime.NativeLibrary;
 import rgn.movement.Contact;
 import rgn.movement.CubicMovement;
 import rgn.movement.EndpointSupport;
@@ -43,6 +46,7 @@ import rgn.navigation.regional.RegionalRoute.PortLookup;
 import rgn.navigation.regional.RegionalRoute;
 import rgn.navigation.regional.RegionalWorld;
 import rgn.navigation.search.SearchStrategy;
+import rgn.navigation.search.SearchQuery;
 import rgn.navigation.volume.VolumeHost;
 import rgn.navigation.volume.VolumeRequest;
 import rgn.support.Revision;
@@ -66,6 +70,7 @@ public final class RegionalRouteContract {
         private final long goal;
         private int anchorCalls;
         private int portCalls;
+        private RuntimeException portFailure;
 
         private Host(boolean blocked, boolean missingPort) { this(blocked, missingPort, false); }
 
@@ -107,6 +112,8 @@ public final class RegionalRouteContract {
         @Override
         public PortLookup port(long from, long target, long action, long availableWork) {
             portCalls++;
+            if (portFailure != null)
+                throw portFailure;
             require(target == from + 1 && action == FIRST_ACTION + 2 * from + 1, "selected action");
             if (missingPort) {
                 return new PortLookup(Status.MISSING_DATA, Optional.empty(), 1);
@@ -702,8 +709,99 @@ public final class RegionalRouteContract {
         }
     }
 
+    private static void queryContract(Path library) throws Exception {
+        NativeLibrary.load(library);
+        for (var strategy : SearchStrategy.values()) {
+            var host = new Host(false, false);
+            var built = NativeRegionalRouteQuery.open(input(strategy, true, 2), host);
+            try (var query = built.query().orElseThrow()) {
+                var report = query.advance(32);
+                require(report.search().status() == SearchQuery.Phase.FOUND &&
+                            report.search().pathSize() == REGIONS &&
+                            report.search().cost() == REGIONS - 1,
+                        "same public topology selects the optimal action under " + strategy);
+                var before = report.work();
+                require(query.copyPage(0, 3, 0).status() == Status.MEMORY_LIMIT &&
+                            query.report().work() == before,
+                        "page capacity is checked before materialization and work");
+                var first = query.copyPage(0, 3, 128);
+                require(first.status() == Status.READY && first.pathSize() == REGIONS &&
+                            first.steps().size() == 3 && first.steps().getFirst().action().isEmpty() &&
+                            first.steps().get(1).action().orElseThrow() == FIRST_ACTION + 1 &&
+                            first.work() - before == REGIONS + 3,
+                        "materialize the shared path once, then publish the first slice");
+                var last = query.copyPage(REGIONS - 1, 3, 128);
+                require(last.status() == Status.READY && last.steps().size() == 1 &&
+                            last.steps().getFirst().state() == REGIONS - 1 &&
+                            last.work() - first.work() == 1,
+                        "the second page reads one existing path step using one credit");
+                var step = query.resolve(0, WINDOW, 0);
+                require(step.status() == Status.READY &&
+                            step.step().orElseThrow().port().orElseThrow().model()
+                                .equals(new Revision(FIRST_ACTION + 1, 1)) &&
+                            host.anchorCalls == 2 && host.portCalls == 1,
+                        "the kernel builds the public cubic port during the selected lookup");
+                require(query.publishRevision(new Revision(TOPOLOGY.identity(), 2)) == Status.READY &&
+                            query.report().search().status() == SearchQuery.Phase.STALE &&
+                            query.copyPage(0, 1, 128).status() == Status.STALE &&
+                            query.resolve(0, WINDOW, 0).status() == Status.STALE &&
+                            host.portCalls == 1,
+                        "revision publication retires access to every cached result");
+            }
+        }
+        var base = input(SearchStrategy.A_STAR, true, 2);
+        var limits = base.limits();
+        var invalid = new Input(base.topology(), base.start(), base.goal(), base.body(),
+                                base.strategy(), true,
+                                new Limits(limits.work(), limits.maximumStates(),
+                                           limits.maximumQueuedEntries(), limits.maximumSearchBytes(),
+                                           2, 0, limits.maximumPathBytes()));
+        var refused = NativeRegionalRouteQuery.open(invalid, new Host(false, false));
+        require(refused.status() == Status.MEMORY_LIMIT && refused.query().isEmpty() &&
+                    refused.work() == 0, "bounded edge capacity is admitted before querying the host");
+        try (var query = NativeRegionalRouteQuery.open(
+                 base, new Host(false, true)).query().orElseThrow()) {
+            query.advance(32);
+            require(query.resolve(0, WINDOW, 0).status() == Status.MISSING_DATA,
+                    "port refusal keeps its status without producing a step");
+        }
+        var throwing = new Host(false, false);
+        var failure = new IllegalStateException("host port failed");
+        try (var query = NativeRegionalRouteQuery.open(base, throwing).query().orElseThrow()) {
+            query.advance(32);
+            throwing.portFailure = failure;
+            try {
+                query.resolve(0, WINDOW, 0);
+                throw new AssertionError("expected the original host exception");
+            } catch (IllegalStateException caught) {
+                require(caught == failure, "lookup preserves the original exception");
+            }
+            throwing.portFailure = null;
+            require(query.resolve(0, WINDOW, 0).status() == Status.READY,
+                    "a failed lookup does not close the query or lose the path");
+            var refusedThread = new AtomicReference<Throwable>();
+            Thread other = new Thread(() -> {
+                try {
+                    query.close();
+                } catch (RuntimeException caught) {
+                    refusedThread.set(caught);
+                }
+            });
+            other.start();
+            other.join();
+            require(refusedThread.get() instanceof WrongThreadException &&
+                        query.report().search().status() == SearchQuery.Phase.FOUND,
+                    "a foreign thread cannot close the search owner");
+        }
+        System.out.println("JNI regional query: search, bounded pages, declared ports and revisions");
+    }
+
     public static void main(String[] args) throws Exception {
         var library = Path.of(args[0]);
+        if (args.length > 1 && args[1].equals("jni-query")) {
+            queryContract(library);
+            return;
+        }
         foreignWorld(library);
         journey(library, SearchStrategy.A_STAR);
         journey(library, SearchStrategy.DIJKSTRA);

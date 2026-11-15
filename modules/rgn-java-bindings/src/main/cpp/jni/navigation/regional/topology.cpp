@@ -4,14 +4,27 @@
 #include <bit>
 #include "RegionalRouteAnchor.h"
 #include "RegionalRouteLink.h"
+#include "raw_values.h"
+#include "../../movement/values.h"
 #include "../../support/query_context.h"
 
 namespace rgn_java::jni::navigation::regional {
 using Status = rgn::SearchSourceStatus;
-Topology::Topology(JNIEnv& env, jobject source, std::size_t bytes)
+Topology::Topology(JNIEnv& env, jobject source, std::size_t bytes, Input input)
     : host_(env, source, false, bytes),
       dispatch_(env, source, "rgn/internal/jni/navigation/regional/NativeRegionCallbacks", 64),
-      callbackBytes_(bytes) {
+      callbackBytes_(bytes), input_(input) {
+    if (input == Input::declared) {
+        anchor_ = dispatch_.method(
+            env,
+            "publicAnchor",
+            "(Lrgn/internal/jni/navigation/regional/PublicRegionalTopology;JJ)Lrgn/internal/jni/navigation/regional/RegionalRouteAnchor;");
+        link_ = dispatch_.method(
+            env,
+            "publicLink",
+            "(Lrgn/internal/jni/navigation/regional/PublicRegionalTopology;JJJJ)Lrgn/internal/jni/navigation/regional/PublicRegionalTopology$DeclaredLink;");
+        return;
+    }
     anchor_ = dispatch_.method(
         env,
         "anchor",
@@ -20,6 +33,47 @@ Topology::Topology(JNIEnv& env, jobject source, std::size_t bytes)
         env,
         "link",
         "(Lrgn/internal/jni/navigation/regional/NativeRegionalWorld$Topology;JJJJ)Lrgn/internal/jni/navigation/regional/RegionalRouteLink;");
+}
+namespace {
+Status sourceStatus(rgn::MovementStatus value) {
+    using enum rgn::MovementStatus;
+    switch (value) {
+        case memoryLimit:
+            return Status::memoryLimit;
+        case allocationFailure:
+            return Status::allocationFailure;
+        case unsupported:
+            return Status::unsupported;
+        default:
+            return Status::invalid;
+    }
+}
+rgn::RegionalRouteLink declaredLink(JNIEnv& env, jobject value, rgn::WorkBudget& work) {
+    Record link(env, value);
+    const auto status = raw::values::readValue<Status>(
+        env, link.object("status", "Lrgn/navigation/search/SearchSpace$Availability;"));
+    if (status != Status::ready)
+        return {status, {}};
+    const auto portInput = optionalValue(env, link.object("port", "Ljava/util/Optional;"));
+    if (!portInput)
+        return {Status::ready, {}};
+    if (!work.consume(1))
+        return {Status::workLimit, {}};
+    Record port(env, portInput);
+    const auto id = movement::readRevision(env, port.object("model", "Lrgn/support/Revision;"));
+    const auto description = movement::description(
+        env, port.object("description", "Lrgn/movement/MovementDescription;"));
+    // One fixed cubic model with its own lifetime. It can outlive this
+    // lookup's PMR scratch; no Java model peer or graph data is allocated.
+    auto created = rgn::MovementBuilder(description).build(id);
+    if (!created.model)
+        return {sourceStatus(created.status), {}};
+    return {Status::ready,
+            rgn::RegionalMovementPort{{std::bit_cast<std::uint64_t>(port.wide("departure"))},
+                                      {std::bit_cast<std::uint64_t>(port.wide("arrival"))},
+                                      std::move(created.model),
+                                      port.number("duration")}};
+}
 }
 template <class Result, class Function>
 Result Topology::query(rgn::WorkContext& context, Function&& function) {
@@ -76,7 +130,9 @@ rgn::RegionalRouteLink Topology::link(rgn::SearchState from,
                                                    std::bit_cast<jlong>(target.value),
                                                    std::bit_cast<jlong>(action.value),
                                                    token));
-            auto result = generated::readValue<rgn::RegionalRouteLink>(env, value);
+            auto result = input_ == Input::declared
+                              ? declaredLink(env, value, context.work)
+                              : generated::readValue<rgn::RegionalRouteLink>(env, value);
             if (result.status != Status::ready && result.port)
                 return rgn::RegionalRouteLink{Status::invalid, {}};
             return result;

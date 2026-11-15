@@ -1373,6 +1373,8 @@ bindingTest("testCoordinationPackage", "rgn.CoordinationContract", packaged = tr
 val testDimensionJava = bindingTest("testDimensionJava", "rgn.DimensionContract")
 val testGroundSessionJava = bindingTest("testGroundSessionJava", "rgn.GroundSessionContract")
 val testRegionalRouteJava = bindingTest("testRegionalRouteJava", "rgn.RegionalRouteContract")
+val testJniRegionalRouteQueryJava =
+    bindingTest("testJniRegionalRouteQueryJava", "rgn.RegionalRouteContract", category = "jni-query")
 bindingTest("testRegionalRoutePackage", "rgn.RegionalRouteContract", packaged = true)
 val testSteeringRecipePhaseJava = bindingTest("testSteeringRecipePhaseJava", "rgn.SteeringRecipePhaseContract")
 bindingTest("testSteeringRecipePhasePackage", "rgn.SteeringRecipePhaseContract", packaged = true)
@@ -1433,7 +1435,8 @@ tasks.named("check") {
     dependsOn(steeringRegistryFfmContracts, steeringRegistryContracts, followingRegistryContracts, steeringPhaseRegistryContracts)
     dependsOn(sourceCompositionContracts, contextContracts, profileRecoveryContracts, stopRestartContracts, profileCommonContracts, orientedContextContracts, testNativeAbiJava)
     dependsOn(testGroundJava, testGroundParityJava, testVolumeJava, testVolumeParityJava, testMixedJava, testMixedParityJava, testGroupJava, testCoordinationJava, testDimensionJava,
-        testGroundSessionJava, testRegionalRouteJava, testSteeringJava, testDestinationFieldJava,
+        testGroundSessionJava, testRegionalRouteJava, testJniRegionalRouteQueryJava,
+        testSteeringJava, testDestinationFieldJava,
         testProfileOwnerJava, testProfileRequestJava, testMovementRequestJava, testSectionRequestJava, testProfileSteeringJava, testProfileCompositionJava, testProfileProgramJava,
         testSteeringRecipeJava, testSteeringProgramJava, testSteeringRecipePhaseJava, testBindingRuntimeJava)
 }

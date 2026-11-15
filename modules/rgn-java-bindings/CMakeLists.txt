@@ -111,6 +111,7 @@ add_library(rgn_java_jni OBJECT
     src/main/cpp/jni/navigation/plan/plan.cpp
     src/main/cpp/jni/navigation/regional/world.cpp
     src/main/cpp/jni/navigation/regional/topology.cpp
+    src/main/cpp/jni/navigation/regional/route_query.cpp
     src/main/cpp/jni/navigation/regional/guide.cpp
     src/main/cpp/jni/navigation/regional/execution.cpp
     src/main/cpp/jni/navigation/plan/admission.cpp
@@ -193,7 +194,9 @@ set_source_files_properties(
     src/main/cpp/jni/navigation/search/raw/query.cpp
     src/main/cpp/jni/navigation/search/raw/source.cpp
     PROPERTIES INCLUDE_DIRECTORIES "${rgnRawGenerated}/cpp;${rgnIncrementalGenerated}/cpp")
-set_property(SOURCE src/main/cpp/jni/navigation/regional/guide.cpp APPEND PROPERTY
+set_property(SOURCE src/main/cpp/jni/navigation/regional/guide.cpp
+    src/main/cpp/jni/navigation/regional/topology.cpp
+    src/main/cpp/jni/navigation/regional/route_query.cpp APPEND PROPERTY
     INCLUDE_DIRECTORIES "${rgnRawGenerated}/cpp")
 
 add_library(rgn_java SHARED src/main/cpp/transport/navigation.cpp src/main/cpp/transport/search_query.cpp src/main/cpp/transport/incremental_query.cpp src/main/cpp/transport/incremental_registry.cpp src/main/cpp/transport/search_registry.cpp src/main/cpp/transport/search_delegation.cpp src/main/cpp/transport/execution.cpp

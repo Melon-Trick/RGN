@@ -7133,3 +7133,10 @@ la reprise et les exclusions sous le grant existant. Rejouer
 pour `routed-ground`, `routed-volume`, `route-selection`, `route-refusals`,
 `route-search-owner` et les quatre catégories `repair-*`. Contrôler format
 et nommage C++.
+
+<!-- Scope T172 P46 : requête régionale JNI et callbacks publics -->
+Exercer la requête JNI avec les types publics `RegionalRoute.Input` et `Host`.
+Cibler A*/Dijkstra, les crédits et limites des listes, le port cubique déclaré,
+les refus et exceptions avant publication, la mise à jour des révisions et
+la fermeture confinée. Rejouer le guide JNI existant et le contrat C régional
+sur Windows/Linux. Vérifier le garde JNI dans les deux sens et le format C++.

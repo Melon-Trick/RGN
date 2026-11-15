@@ -8,7 +8,11 @@ namespace rgn_java::jni::navigation::regional {
 // No query, copied graph, authority or retained guide is added here.
 class Topology final : public rgn::RegionalRouteTopology {
 public:
-    Topology(JNIEnv&, jobject, std::size_t maximumCallbackBytes);
+    enum class Input {
+        captured,
+        declared
+    };
+    Topology(JNIEnv&, jobject, std::size_t maximumCallbackBytes, Input = Input::captured);
     rgn::SourceRevision revision() const noexcept override {
         return host_.revision();
     }
@@ -32,6 +36,7 @@ private:
     raw::Host host_;
     CallbackDispatch dispatch_;
     const std::size_t callbackBytes_;
+    const Input input_;
     jmethodID anchor_{}, link_{};
 };
 }

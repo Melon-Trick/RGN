@@ -22100,3 +22100,41 @@ unités touchées sont analysées sans diagnostic de nommage.
 [ISO C++, ressources PMR](https://eel.is/c++draft/mem.res),
 [C++ Core Guidelines, RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii)
 et [Oracle JNI, durée de vie des références et confinement](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).
+
+<a id="jni-regional-route-query"></a>
+### Recherche régionale JNI avec les callbacks publics
+
+Le propriétaire JNI reçoit `RegionalRoute.Input` et `RegionalRoute.Host`.
+La projection Java réutilise `SearchSpace` pour l'évaluation et les transitions,
+avec la capacité et les crédits déclarés par l'hôte. Le noyau sélectionne A*
+ou Dijkstra et conserve le résultat dans `RegionalRouteSearch`. L'adaptateur
+de topologie JNI utilise les mêmes scopes pour les ancrages et les ports que
+le guide capturé. Lors d'un franchissement public, il convertit la déclaration
+cubique dans un modèle C++ qui peut survivre au scratch de consultation. Ce
+modèle a un coût fixe par port consulté et sa création débite le grant.
+La projection Java n'ouvre aucun peer de modèle pendant le callback.
+
+La première page matérialise P étapes sous le plafond de chemin d'origine.
+Les pages suivantes lisent ce chemin et débitent leurs N étapes, avec O(N)
+temps de projection, O(N) sortie Java et O(1) références JNI locales. Les
+budgets de page sont vérifiés avant la matérialisation. Un changement de
+révision libère le cache et rend la recherche périmée. L'adaptateur conserve
+les valeurs uint64 et les causes originales des exceptions hôtes. Les coûts
+du solveur, du modèle, de l'hôte et de l'allocateur restent distincts.
+
+Cette voie évite une seconde recherche brute suivie d'une capture de guide
+pour chaque page ou chaque consultation. Le guide JNI d'origine reste prévu
+pour les recherches achevées. Les fabriques régionales publiques et leur
+réparation restent sur C25 en attendant le raccord des plans, du monde et
+des preuves d'exclusion à ce propriétaire.
+
+Sous Windows et Linux, le contrat JNI régional vérifie A* et Dijkstra,
+les limites d'arêtes et de page, les crédits des pages successives, la
+construction du modèle déclaré, les refus, l'identité d'une exception hôte,
+la publication d'une révision et le confinement de la fermeture. Les
+parcours publics C25, le consommateur du guide JNI et le contrat C passent
+sur les deux OS. Le garde JNI60/59 refuse les deux combinaisons incompatibles.
+
+[Oracle JNI, confinement et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++, ressources PMR](https://eel.is/c++draft/mem.res) et
+[C++ Core Guidelines, RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii).
