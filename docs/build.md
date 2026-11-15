@@ -21688,3 +21688,11 @@ combinaison reste à raccorder, ainsi que le dernier essai de plafond par
 requête qui dépend de la même composition. Le parcours complet reste
 ouvert. Les cinq catégories de `JniPermitProtectionContract` passent
 séparément sur les deux OS avec JDK25 et `-Xcheck:jni`.
+
+Une sonde temporaire conserve ce plan Ground résolu et ouvre aussi
+la session Volume via le profil natif `VolumeNavigation`. Elle construit
+la population avec `NativePopulation.build`. Sous Windows et Linux, les
+deux autorités partagent le même index. Le test vérifie son budget,
+la fermeture, les refus au raccord et l'arrêt observé. L'essai du
+plafond nul de voisins refuse avant effet. La sonde ne modifie ni la
+fabrique publique de population, ni les ouvertures sans profil.

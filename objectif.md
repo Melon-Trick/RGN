@@ -41,6 +41,15 @@ Ground/Volume aux permis et à l'évitement JNI. Seule l'exécution issue
 du profil Ground résolu est déjà JNI dans le parcours mixte ; conserver
 le partage d'une seule population en basculant ses producteurs ensemble.
 
+La sonde Ground et Volume [sur les façades JNI existantes](docs/build.md#permit-receipt-fixture)
+passe sur les deux OS, y compris le plafond nul de voisins. Pour les
+ouvertures historiques sans profil, préserver l'ordre des déclarations
+de mouvement, les limites de géométrie et la consommation du même grant
+avant de les raccorder aux propriétaires d'exécution existants. Les
+entrées C25 montent directement les choix natifs ; la sonde avec un
+profil résolu établit le partage de population et laisse à qualifier
+la parité des entrées sans profil.
+
 La [création du registre](docs/build.md#jni-steering-registry-factory) complète
 la dépendance de steering. Réutiliser sa façade entière lors de la bascule des
 recettes, programmes et phases. Les captures observées imposent le groupe suivant.
