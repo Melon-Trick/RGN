@@ -54,7 +54,7 @@ rgn::SteeringRecipeBinding readBinding(JNIEnv&,
 class Reader {
 public:
     Reader(JNIEnv&, rgn::WorkBudget&, std::pmr::memory_resource&, std::size_t keys);
-    void composition(jobject, CompositionData&);
+    void composition(jobject, CompositionData&, bool recipeKeys = false);
     void reserveKeyBytes(std::size_t);
     void limitPayloadBytes(std::size_t);
     void reservePayloadBytes(std::size_t);

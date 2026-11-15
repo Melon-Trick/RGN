@@ -153,7 +153,8 @@ Request::Request(JNIEnv& env,
             throw Refusal{Kind::invalidInput};
         reader_.composition(
             values.object("value", "Lrgn/motion/steering/Steering$ExtendedComposition;"),
-            composition_);
+            composition_,
+            true);
         acceptSettings(composition_);
         auto result = recipe->bind(composition_.value, work);
         if (!result.composition)

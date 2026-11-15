@@ -1,8 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn.internal.jni.navigation.execution;
 
-import java.util.AbstractList;
-import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Supplier;
@@ -93,45 +91,10 @@ public final class BoundExecution implements MovementExecution {
                                                   PhaseCoordination.Permit permit) {
         Objects.requireNonNull(permit);
         return call(() -> {
-            List<PhaseCoordination.Peer> peers = Objects.requireNonNull(permit.peers());
-            // O(1) Java adapter storage, O(P) native conversion for P peers only
-            // after native count/byte preflight. No eager peer/proof copies or
-            // grants. VM allocations, host list access and physical work are separate.
-            var commitments = new AbstractList<NativeAvoidance.Commitment>() {
-                @Override
-                public int size() {
-                    return peers.size();
-                }
-                @Override
-                public NativeAvoidance.Commitment get(int index) {
-                    var peer = Objects.requireNonNull(peers.get(index));
-                    return new NativeAvoidance.Commitment(
-                        peer.actorIndex(), nativeOwner(peer.owner()), peer.trackingError(),
-                        Optional.empty(), Optional.empty());
-                }
-            };
-            var metadata = new AbstractList<NativeAvoidance.Peer>() {
-                @Override
-                public int size() {
-                    return peers.size();
-                }
-                @Override
-                public NativeAvoidance.Peer get(int index) {
-                    var peer = Objects.requireNonNull(peers.get(index));
-                    return new NativeAvoidance.Peer(
-                        peer.body(), peer.execution(), peer.observationVersion(),
-                        peer.receiptSequence(), peer.trackingError(), Optional.empty());
-                }
-            };
-            var limits = Objects.requireNonNull(permit.limits());
-            var rawPermit = new NativeAvoidance.Permit(
-                permit.revision(), permit.population(), permit.frame(), permit.body(),
-                permit.observationVersion(), permit.sampledAt(), permit.duration(), metadata);
-            var input = new NativeAvoidance.Coordinated(
-                NativePopulation.nativeValue(snapshot), selfIndex, selfHullCoversPhase,
-                plane(plane), commitments, Optional.of(rawPermit),
-                new NativeAvoidance.Limits(peers.size(), 0, limits.maximumWireBytes(), 0));
-            var result = owner.propose(current, step, input, limits);
+            var result = owner.propose(
+                current, step,
+                new NativeAvoidance.PermitAttempt(NativePopulation.nativeValue(snapshot), selfIndex,
+                                                  selfHullCoversPhase, plane(plane), permit));
             return new CoordinatedProposal(proposal(result), result.conversionWork(),
                                            result.conversionPeakBytes());
         });

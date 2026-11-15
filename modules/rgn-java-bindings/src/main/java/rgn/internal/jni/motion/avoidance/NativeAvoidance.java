@@ -3,6 +3,7 @@ package rgn.internal.jni.motion.avoidance;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.List;
+import rgn.coordination.PhaseCoordination;
 import rgn.internal.jni.movement.NativeEngagement;
 import rgn.internal.jni.movement.BoundEngagement;
 import rgn.movement.MovementEngagement;
@@ -87,6 +88,18 @@ public final class NativeAvoidance {
             Objects.requireNonNull(commitments);
             Objects.requireNonNull(permit);
             Objects.requireNonNull(limits);
+        }
+    }
+    /** The public permit names each applied peer and its evidence in the same record. */
+    public record
+        PermitAttempt(NativePopulation population, long selfIndex, boolean selfHullCoversPhase,
+                      Optional<VelocityPlane> velocityPlane, PhaseCoordination.Permit permit) {
+        public PermitAttempt {
+            Objects.requireNonNull(population);
+            Objects.requireNonNull(velocityPlane);
+            Objects.requireNonNull(permit);
+            if (selfIndex < 0)
+                throw new IllegalArgumentException("Negative self index");
         }
     }
 }

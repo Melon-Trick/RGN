@@ -7,6 +7,7 @@ import java.util.Set;
 import java.util.function.Supplier;
 import rgn.geometry.PlacementRotation;
 import rgn.internal.jni.navigation.search.NativeRawQuery;
+import rgn.internal.jni.navigation.steering.BoundPhase;
 import rgn.internal.jni.support.NativeOwner;
 import rgn.motion.following.OrientedFollowing;
 import rgn.motion.steering.SteeringPhase;
@@ -281,25 +282,32 @@ public final class BoundProfile
     @Override
     public SteeringPhase.Preparation prepareSteeringPhase(SteeringPhase.ProfileRequest request,
                                                           SteeringPhase.Host host) {
-        return call(() -> nativeProfile().prepareSteeringPhase(request, host));
+        return prepareSteeringPhase(request, host, null);
     }
     @Override
     public SteeringPhase.Preparation prepareSteeringPhase(SteeringPhase.ProfileRequest request,
                                                           SteeringPhase.Host host,
                                                           SteeringPhase.Boundary boundary) {
-        return call(() -> nativeProfile().prepareSteeringPhase(request, host, boundary));
+        return preparePhase(() -> nativeProfile().prepareSteeringPhase(request, host, boundary));
     }
     @Override
     public SteeringPhase.Preparation prepareSteeringPhase(SteeringRecipe recipe,
                                                           SteeringPhase.ProfileRequest request,
                                                           SteeringPhase.Host host) {
-        return call(() -> nativeProfile().prepareSteeringPhase(recipe, request, host));
+        return prepareSteeringPhase(recipe, request, host, null);
     }
     @Override
     public SteeringPhase.Preparation
     prepareSteeringPhase(SteeringRecipe recipe, SteeringPhase.ProfileRequest request,
                          SteeringPhase.Host host, SteeringPhase.Boundary boundary) {
-        return call(() -> nativeProfile().prepareSteeringPhase(recipe, request, host, boundary));
+        return preparePhase(
+            () -> nativeProfile().prepareSteeringPhase(recipe, request, host, boundary));
+    }
+    private static SteeringPhase.Preparation
+    preparePhase(Supplier<SteeringPhase.Preparation> operation) {
+        if (NativeRawQuery.ownerCallActive())
+            return BoundPhase.refusedPreparation(Status.REENTRANT);
+        return call(operation);
     }
     @Override
     public void close() {

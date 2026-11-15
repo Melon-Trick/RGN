@@ -5,6 +5,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalLong;
+import rgn.internal.jni.navigation.search.NativeRawQuery;
 import rgn.internal.jni.navigation.steering.BoundPhase;
 import rgn.motion.steering.Steering;
 import rgn.motion.steering.SteeringGuard;
@@ -79,6 +81,9 @@ public final class BoundProgram implements SteeringProgram, NativeChoice.Binding
     @Override
     public Evaluation compose(Steering.Input input, ObservationSource source,
                               Steering.SpringSettings spring) {
+        if (NativeRawQuery.ownerCallActive())
+            return new Evaluation(BoundRecipe.reentrantEvaluation(), OptionalLong.empty(),
+                                  Optional.empty());
         return BoundRecipe.call(
             () -> BoundSteeringRegistry.composeBuiltin(this, input, source, spring));
     }
@@ -89,7 +94,7 @@ public final class BoundProgram implements SteeringProgram, NativeChoice.Binding
         Objects.requireNonNull(request);
         if (!(request.intent() instanceof SteeringPhase.Acquired))
             throw new IllegalArgumentException("A program requires acquired observations");
-        return BoundRecipe.call(() -> BoundPhase.prepare(request, host, boundary, this));
+        return BoundPhase.prepare(request, host, boundary, this);
     }
     @Override
     public void close() {

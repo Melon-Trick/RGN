@@ -124,7 +124,8 @@ rgn::SteeringRecipeBinding ChoiceSource::acquire(std::size_t branch,
                 reader_.composition(
                     output.object("composition",
                                   "Lrgn/motion/steering/Steering$ExtendedComposition;"),
-                    data);
+                    data,
+                    true);
                 if (observationSettings_)
                     applyObservationSettings(data, *observationSettings_);
                 else

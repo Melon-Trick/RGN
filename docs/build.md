@@ -21899,3 +21899,66 @@ par Java. C25 conserve ses exports pour les consommateurs et tests restants.
 [ISO C++, durée de vie](https://eel.is/c++draft/basic.life),
 [Oracle JNI, références et threads](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
 et [Koenig et Likhachev, D* Lite](https://www.cs.cmu.edu/~maxim/files/dlite_icra02.pdf).
+
+<a id="jni-public-permit-input"></a>
+### Preuve de permis publique dans JNI
+
+Le pont reçoit le vrai `PhaseCoordination.Permit` et emprunte la population.
+Il vérifie les révisions et l'observation du demandeur avant d'appeler
+l'autorité. Chaque pair Java est lu une seule fois, sous le même quota de
+conversion. L'identité de son propriétaire et le reçu appliqué produisent
+les deux vues attendues par le kernel. Un indice dupliqué ou une preuve
+périmée ne modifie pas l'exécution. Le kernel conserve les vérifications
+physiques, la couverture et le grant de l'autorité.
+
+Pour P pairs, O(P) temps et mémoire temporaire native, avec O(1) références
+JNI vivantes par itération. Le précontrôle du layout logique x64 et le quota
+PMR restent indépendants. Ces coûts excluent les accès hôtes à la liste,
+les contrôles JVM et les vérifications physiques. Une double conversion
+des mêmes pairs consommait deux crédits par pair et pouvait masquer le
+refus de péremption derrière un refus de quota.
+
+`JniPublicPlanContract` valide la borne exacte à 176 octets pour un pair,
+le refus à 175, l'unique lecture avec un crédit, la population périmée refusée
+avant lecture et la proposition avec un vrai reçu. Deux catégories de
+`JniAvoidingExecutionContract` valident les autres preuves et leurs limites.
+JDK25 et `-Xcheck:jni` sur Windows et Linux, garde JNI58/57 vérifié dans les deux
+sens et C25 conservé pendant la migration de ses consommateurs.
+
+Les fabriques candidates passent aussi `FollowingOwnersContract`,
+`GroupContract` et `VolumeContract` sur les deux OS. Les scénarios valident
+le partage Ground/Volume, le rejet des preuves périmées ou dupliquées,
+l'engagement, le reçu et l'arrêt observé. Cette validation précède la
+publication des fabriques et la suppression de leurs anciens consommateurs.
+
+[Oracle JNI, références et appels](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++, portée des vues](https://eel.is/c++draft/views.span)
+et [ORCA, contraintes de vitesse](https://gamma-web.iacs.umd.edu/ORCA/).
+
+<a id="jni-public-recipe-continuation"></a>
+### Refus et remplacement d'une recette de steering
+
+Le convertisseur accepte les clés d'axes absentes lorsqu'une recette C++
+possède déjà ces clés. Le kernel compare toujours les clés explicites.
+Une recette passée à l'ouverture autonome s'applique à cette tentative.
+Elle ne devient pas un choix permanent qui bloquerait le remplacement
+explicite lors d'une continuation. Un programme garde sa composition native
+pour les observations acquises. Le chemin de continuation conserve le même
+frontier, la même autorité et le quota de l'ouverture.
+
+Les retours structurés des préparations et évaluations présentent
+`REENTRANT` avant tout appel d'hôte. Les opérations dont le contrat lance
+une exception, comme une fermeture réentrante ou la résolution typée d'une
+requête, gardent leur forme. Une exception indistincte sur les préparations
+avait transformé un résultat de réentrance en échec du callback hôte.
+
+Avec les fabriques candidates, `SteeringRecipePhaseContract` et
+`SteeringProgramPhaseContract` passent chacun leurs cinq catégories sous
+Windows et Linux, JDK25 et `-Xcheck:jni`. Cela couvre la réentrance depuis
+un autre profil, le refus de clé conflictuelle avant callback et la
+continuation sur le reçu existant. La publication des fabriques publiques
+reste liée à la qualification de leurs autres consommateurs.
+
+[Oracle JNI, appels et exceptions](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++, durée de vie](https://eel.is/c++draft/basic.life)
+et [SWIG Java, exceptions et rappels](https://www.swig.org/Doc4.3/Java.html).

@@ -330,22 +330,47 @@ public final class JniPublicPlanContract {
             var owner = BoundExecution.view(fixture.owner);
             var input = fixture.coordinated().permit().orElseThrow();
             var facts = input.peers().get(0);
-            List<PhaseCoordination.Peer> peers = limited ? new AbstractList<>() {
-                @Override public int size() { return 1; }
-                @Override public PhaseCoordination.Peer get(int index) {
-                    throw new AssertionError("Peer accessed before native byte preflight");
+            var offered = new PhaseCoordination.Peer(
+                BoundExecution.view(fixture.peers.peer), facts.execution(), 1, facts.body(),
+                facts.observationVersion(), facts.receiptSequence(), facts.trackingError());
+            int[] reads = {0};
+            List<PhaseCoordination.Peer> peers = new AbstractList<>() {
+                @Override public int size() {
+                    return 1;
                 }
-            } : List.of(new PhaseCoordination.Peer(BoundExecution.view(fixture.peers.peer),
-                facts.execution(), 1, facts.body(), facts.observationVersion(),
-                facts.receiptSequence(), facts.trackingError()));
+                @Override public PhaseCoordination.Peer get(int index) {
+                    require(!limited && index == 0 && ++reads[0] == 1,
+                            "Only one peer read after native byte preflight");
+                    return offered;
+                }
+            };
+            long wireBytes = 112 + 64; // Public x64 header and one peer record.
+            var limits =
+                new PhaseCoordination.Limits(1, BYTES, limited ? wireBytes - 1 : wireBytes);
             var permit = new PhaseCoordination.Permit(
                 input.revision(), input.population(), input.frame(), input.body(),
-                input.observationVersion(), input.sampledAt(), input.duration(), peers,
-                new PhaseCoordination.Limits(WORK, BYTES, limited ? 0 : BYTES));
+                input.observationVersion(), input.sampledAt(), input.duration(), peers, limits);
+            if (!limited) {
+                var stale = new PhaseCoordination.Permit(
+                    input.revision(),
+                    new Revision(input.population().identity(), input.population().revision() + 1),
+                    input.frame(), input.body(), input.observationVersion(), input.sampledAt(),
+                    input.duration(), peers, limits);
+                try {
+                    owner.proposeCoordinated(fixture.driver.current, .25, fixture.peers.population,
+                                             0, true, null, stale);
+                    throw new AssertionError("stale permit passed the public input boundary");
+                } catch (MovementExecution.ExecutionException failure) {
+                    require(failure.status() == Status.STALE && reads[0] == 0 &&
+                                fixture.driver.effects == 0,
+                            "stale proof refused before traversal or effect");
+                }
+            }
             try {
                 var result = owner.proposeCoordinated(
                     fixture.driver.current, .25, fixture.peers.population, 0, true, null, permit);
-                require(!limited && result.conversionWork() > 0 && result.conversionPeakBytes() > 0,
+                require(!limited && reads[0] == 1 && result.conversionWork() == 1 &&
+                            result.conversionPeakBytes() > 0,
                         "real coordinated public proposal and separate conversion metrics");
                 apply(owner, fixture.driver, result.proposal().command().orElseThrow());
             } catch (MovementExecution.ExecutionException failure) {

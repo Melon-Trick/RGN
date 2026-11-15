@@ -33,6 +33,7 @@ jobject attempt(JNIEnv& env,
 template <class Owner>
 jobject propose(JNIEnv& env,
                 Owner& owner,
+                jobject ownerObject,
                 jobject observation,
                 double step,
                 jobject input,
@@ -51,10 +52,17 @@ jobject propose(JNIEnv& env,
         // explicit conversion grant/PMR when supplied. Kernel verification keeps
         // its ORIGINAL execution grant. No owner/index/model registry is added;
         // VM/control and callback/kernel work are separate from conversion.
-        avoidance::Input avoidance(
-            env, input, coordinated, detail::work(owner), owner.memory, conversion, &metrics);
-        proposal = detail::propose(
-            owner, movement::readObservation(env, observation), step, avoidance.get());
+        const auto observed = movement::readObservation(env, observation);
+        const avoidance::PublicProposal publicProposal{ownerObject, observed};
+        avoidance::Input avoidance(env,
+                                   input,
+                                   coordinated,
+                                   detail::work(owner),
+                                   owner.memory,
+                                   conversion,
+                                   &metrics,
+                                   &publicProposal);
+        proposal = detail::propose(owner, observed, step, avoidance.get());
         if (!proposal)
             code = "ABSENT";
     } catch (const steering::Refusal& refusal) {
@@ -77,7 +85,7 @@ jobject propose(JNIEnv& env,
                 bool coordinated,
                 jobject conversion) {
     return detail::withOwner(env, owner, [&](auto& value) {
-        return propose(env, value, observation, step, input, coordinated, conversion);
+        return propose(env, value, owner, observation, step, input, coordinated, conversion);
     });
 }
 }

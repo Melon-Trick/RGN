@@ -379,7 +379,7 @@ Java_rgn_internal_jni_motion_steering_NativeRegistry_choiceValue(JNIEnv* env,
                         rgn::SteeringProgramQuery{count, observations}, observed, work);
                 } else {
                     steering::CompositionData data;
-                    reader.composition(composition, data);
+                    reader.composition(composition, data, true);
                     if (observationSettings)
                         steering::applyObservationSettings(data, settings);
                     else

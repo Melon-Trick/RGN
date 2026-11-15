@@ -11,6 +11,10 @@ struct InputMetrics {
     std::uint64_t work{};
     std::size_t peakBytes{};
 };
+struct PublicProposal {
+    jobject owner;
+    const rgn::MovementObservation& observation;
+};
 // One synchronous borrow. Stable native facts/adapters, never an authority,
 // renewed grant, root registry or copy of the population's spatial index.
 class Input {
@@ -21,7 +25,8 @@ public:
           rgn::WorkBudget&,
           std::pmr::memory_resource&,
           jobject conversion = nullptr,
-          InputMetrics* = nullptr);
+          InputMetrics* = nullptr,
+          const PublicProposal* = nullptr);
     Input(const Input&) = delete;
     const rgn::AvoidancePhaseInput* get() const {
         return value_ ? &*value_ : nullptr;
@@ -48,8 +53,12 @@ private:
     const Window& window(JNIEnv&, jobject, rgn::WorkBudget&);
     void commitments(JNIEnv&, jobject, rgn::WorkBudget&);
     void permit(JNIEnv&, jobject, rgn::WorkBudget&);
+    void publicPermit(
+        JNIEnv&, jobject, jobject conversion, std::size_t selfIndex, const PublicProposal&);
+    void permitFields(JNIEnv&, Record&);
     std::optional<rgn::AvoidancePopulation> population_;
     std::optional<rgn::WorkBudget> conversionWork_;
+    const bool publicPermit_;
     rgn::QuotaResource memory_;
     Meter meter_;
     std::size_t maximumPeers_{}, maximumBranches_{}, maximumCallbackBytes_{};

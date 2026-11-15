@@ -2,6 +2,8 @@
 package rgn.internal.jni.motion.steering;
 
 import java.util.Objects;
+import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.function.Supplier;
 import rgn.internal.jni.navigation.search.NativeRawQuery;
 import rgn.internal.jni.navigation.steering.BoundPhase;
@@ -99,9 +101,17 @@ public final class BoundRecipe implements SteeringRecipe, NativeChoice.Binding {
     public Steering.ExtendedReport compose(Steering.Input input,
                                            Steering.ExtendedComposition observations,
                                            Steering.SpringSettings spring) {
+        if (NativeRawQuery.ownerCallActive())
+            return reentrantEvaluation();
         return call(()
                         -> BoundSteeringRegistry.composeBuiltin(this, input, observations, spring)
                                .preference());
+    }
+    static Steering.ExtendedReport reentrantEvaluation() {
+        var report =
+            new Steering.Report(Status.REENTRANT, Steering.Issue.NONE, Optional.empty(),
+                                Optional.empty(), Optional.empty(), Optional.empty(), 0, 0, 0, 0);
+        return new Steering.ExtendedReport(report, false, OptionalDouble.empty());
     }
     @Override
     public SteeringPhase.Preparation preparePhase(SteeringPhase.Request request,
@@ -112,7 +122,7 @@ public final class BoundRecipe implements SteeringRecipe, NativeChoice.Binding {
     public SteeringPhase.Preparation preparePhase(SteeringPhase.Request request,
                                                   SteeringPhase.Host host,
                                                   SteeringPhase.Boundary boundary) {
-        return call(() -> BoundPhase.prepare(request, host, boundary, this));
+        return BoundPhase.prepare(request, host, boundary, this);
     }
     @Override
     public void close() {

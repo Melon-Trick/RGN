@@ -15,7 +15,7 @@ U03/U04/U05/U07/U14/U25. Le DSL, ses algorithmes et la résolution des configura
 restent C++. Java compose les mêmes propriétaires. Les APIs internes JNI et leurs
 façades qualifiées ne constituent pas encore un SDK public entièrement migré.
 SearchQuery.open est raccordé ; IncrementalQuery/SearchChanges et plusieurs
-fabriques globales restent sur FFM dans main. Garde du lot **JNI57/C25**.
+fabriques globales restent sur FFM dans main. Garde du lot **JNI58/C25**.
 Les classes et bibliothèques sont construites ensemble.
 
 Les dépendances qualifiées et leurs limitations sont archivées dans
@@ -31,6 +31,13 @@ Les dépendances qualifiées et leurs limitations sont archivées dans
 ce fichier ne conserve pas leur journal de réalisation.
 
 #### Prochaine action concrète
+
+Le contrat de [permis du pont JNI](docs/build.md#jni-public-permit-input)
+lit une seule fois chaque pair sous le quota de conversion. Le refus de
+preuve périmée intervient avant l'appel à l'autorité, qui doit rester
+utilisable pour une proposition avec les preuves corrigées. Les fabriques
+publiques de population, permis, ouvertures et profils doivent encore être
+validées ensemble avant suppression du chemin C25.
 
 La [capture C++ du profil simple](docs/build.md#jni-profile-configuration-input-budget)
 applique le quota aux données copiées et rapporte le stockage fixe à part,

@@ -7079,3 +7079,13 @@ Compléments dans ce même scope : refus des régions absentes/inactives, puis
 reset du diagnostic refusé pendant une metadata callback imbriquée. Après ce
 garde partagé, rejouer les cinq catégories VolumeProvider sur les deux OS ;
 les autres neuf régressions ne changent pas de protocole et restent au scope initial.
+
+<!-- Scope T172 P46 : preuve de permis publique sur le pont JNI -->
+`JniPublicPlanContract` resources/consumers couvre la borne wire exacte et
+l'octet manquant, l'unique lecture et le refus de population périmée avant
+traversée, puis la proposition et son reçu. `JniAvoidingExecutionContract`
+resources/contracts couvre les autres formes de preuve et le quota séparé.
+`FollowingOwnersContract`, `GroupContract`, `VolumeContract` et les deux
+contrats de phases vérifient les consommateurs directs du lot candidat.
+JDK25/-Xcheck:jni Windows/Linux, deux sens du garde 58/57 et C25, format
+et naming des unités C++ touchées.

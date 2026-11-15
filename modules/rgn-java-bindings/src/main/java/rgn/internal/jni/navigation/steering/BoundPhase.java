@@ -18,6 +18,7 @@ import rgn.internal.jni.navigation.search.NativeRawQuery;
 import rgn.motion.steering.Steering;
 import rgn.motion.steering.SteeringChoice;
 import rgn.motion.steering.SteeringPhase;
+import rgn.motion.steering.SteeringProgram;
 import rgn.motion.steering.SteeringRecipe;
 import rgn.motion.steering.SteeringRegistry;
 import rgn.movement.MovementDescription;
@@ -158,15 +159,30 @@ public final class BoundPhase implements SteeringPhase {
             preparation.map(NativeSteeringExecution.Preparation::peakBytes).orElse(0L),
             value.branch());
     }
+    public static Preparation refusedPreparation(Status status) {
+        return new Preparation(new Diagnostics(status, Optional.empty(), 0, 0, 0),
+                               Optional.empty());
+    }
     public static Preparation prepare(Request request, Host host, Boundary boundary,
                                       SteeringChoice choice) {
+        if (NativeRawQuery.ownerCallActive())
+            return refusedPreparation(Status.REENTRANT);
         Objects.requireNonNull(request);
         Objects.requireNonNull(host);
         return call(() -> {
+            boolean program = choice instanceof SteeringProgram;
+            if (program != (request.intent() instanceof Acquired))
+                throw new IllegalArgumentException(
+                    "A standalone program requires an acquired intent and native program");
             if (choice instanceof SteeringRecipe && !(request.intent() instanceof Direct))
                 throw new IllegalArgumentException("A recipe requires direct observations");
             var controls = request.physical();
             var responses = request.responses();
+            if (!program && responses != null &&
+                (responses.planeResponseTime().isPresent() ||
+                 responses.rendezvousResponseTime().isPresent()))
+                throw new IllegalArgumentException(
+                    "Fixed response overrides require a program opening");
             var steering = new NavigationSections.SteeringSettings(
                 request.steering(), request.limits().maximumTerms(),
                 request.limits().maximumScratchBytes(),
@@ -182,7 +198,8 @@ public final class BoundPhase implements SteeringPhase {
                 new NavigationSections.Execution(controls.positionError(), controls.velocityError(),
                                                  controls.timeError(), controls.maximumStep(),
                                                  controls.samplingBytes()),
-                steering, Optional.ofNullable(choice).map(NativeChoice::nativeValue),
+                steering,
+                program ? Optional.of(NativeChoice.nativeValue(choice)) : Optional.empty(),
                 Optional.empty());
             long bytes;
             try {
@@ -193,9 +210,7 @@ public final class BoundPhase implements SteeringPhase {
                                                 request.limits().maximumScratchBytes()),
                                   Math.addExact(controls.checkBytes(), controls.samplingBytes()));
             } catch (ArithmeticException overflow) {
-                return new Preparation(
-                    new Diagnostics(Status.MEMORY_LIMIT, Optional.empty(), 0, 0, 0),
-                    Optional.empty());
+                return refusedPreparation(Status.MEMORY_LIMIT);
             }
             var world = new PhaseWorld(request.world(), null);
             NativeSteeringExecution.Build built;
@@ -205,7 +220,10 @@ public final class BoundPhase implements SteeringPhase {
                     model(request.model(), controls.maximumModelBytes()), world,
                     new NativeSteeringExecution.Attempt(
                         request.observed(), request.duration(), request.execution(),
-                        permit(boundary), input(request.intent(), null), request.body()),
+                        permit(boundary),
+                        input(request.intent(),
+                              choice instanceof SteeringRecipe recipe ? recipe : null),
+                        request.body()),
                     new NativeSteeringExecution.Limits(request.limits().work(), bytes,
                                                        NativeSteeringExecution.controlBytes()),
                     limits(request.limits(), !(request.intent() instanceof Acquired), responses));
@@ -239,9 +257,7 @@ public final class BoundPhase implements SteeringPhase {
             var grant = NativeSteeringExecution.profileLimits(profile, limits.work(),
                                                               limits.maximumConversionBytes());
             if (grant.isEmpty())
-                return new Preparation(
-                    new Diagnostics(Status.MEMORY_LIMIT, Optional.empty(), 0, 0, 0),
-                    Optional.empty());
+                return refusedPreparation(Status.MEMORY_LIMIT);
             var world = new PhaseWorld(request.world(), request.pose());
             NativeSteeringExecution.Build built;
             try (var scope = world.attempt(host, boundary)) {

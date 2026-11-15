@@ -60,6 +60,12 @@ public final class NativeExecution {
                                     Objects.requireNonNull(avoidance), true,
                                     Objects.requireNonNull(conversion));
         }
+        default Attempt propose(Observation observation, double step,
+                                NativeAvoidance.PermitAttempt avoidance) {
+            return proposeWithInput(this, Objects.requireNonNull(observation), step,
+                                    Objects.requireNonNull(avoidance), true,
+                                    Objects.requireNonNull(avoidance.permit().limits()));
+        }
         default Result acknowledge(Receipt receipt) {
             return acknowledgeValue(this, Objects.requireNonNull(receipt));
         }

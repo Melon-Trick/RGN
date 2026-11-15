@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "input.h"
+#include <cmath>
 #include "../../geometry/values.h"
 #include "../../movement/engagement.h"
 #include "../../movement/values.h"
@@ -15,9 +16,12 @@ void typed(JNIEnv& env, jobject value, const char* name) {
     requireInstance(env, value, type);
     env.DeleteLocalRef(type);
 }
-std::size_t inputBytes(JNIEnv& env, jobject value, bool coordinated, jobject conversion) {
+std::size_t
+inputBytes(JNIEnv& env, jobject value, bool coordinated, jobject conversion, bool publicPermit) {
     if (!value || !coordinated)
         return 0;
+    if (publicPermit)
+        return amount(Record(env, conversion).wide("maximumBytes"));
     Record input(env, value);
     Record limits(
         env, input.object("limits", "Lrgn/internal/jni/motion/avoidance/NativeAvoidance$Limits;"));
@@ -82,9 +86,14 @@ Input::Input(JNIEnv& env,
              rgn::WorkBudget& work,
              std::pmr::memory_resource& memory,
              jobject conversion,
-             InputMetrics* metrics)
+             InputMetrics* metrics,
+             const PublicProposal* proposal)
     : conversionWork_(conversionWork(env, conversion)),
-      memory_(inputBytes(env, input, coordinated, conversion),
+      publicPermit_(
+          input && coordinated && conversion
+          && navigation::execution::detail::instance(
+              env, input, "rgn/internal/jni/motion/avoidance/NativeAvoidance$PermitAttempt")),
+      memory_(inputBytes(env, input, coordinated, conversion, publicPermit_),
               conversion ? *std::pmr::new_delete_resource() : memory),
       meter_{conversionWork_ ? *conversionWork_ : work,
              memory_,
@@ -111,7 +120,15 @@ Input::Input(JNIEnv& env,
             fields.number("offset"),
             fields.number("maximumResidual")};
     }
-    if (coordinated) {
+    if (publicPermit_) {
+        if (!proposal)
+            throw Refusal{Kind::invalidInput};
+        publicPermit(env,
+                     value.object("permit", "Lrgn/coordination/PhaseCoordination$Permit;"),
+                     conversion,
+                     index,
+                     *proposal);
+    } else if (coordinated) {
         Record limits(
             env,
             value.object("limits", "Lrgn/internal/jni/motion/avoidance/NativeAvoidance$Limits;"));
@@ -213,6 +230,102 @@ void Input::permit(JNIEnv& env, jobject value, rgn::WorkBudget& work) {
              peer.number("trackingError"),
              revision(env, peer, "contingency")});
     }
+    permitFields(env, input);
+}
+void Input::publicPermit(JNIEnv& env,
+                         jobject value,
+                         jobject conversion,
+                         std::size_t selfIndex,
+                         const PublicProposal& proposal) {
+    Record input(env, value), limits(env, conversion);
+    permitFields(env, input);
+    auto& permit = *permit_;
+    const auto& source = *population_->source();
+    const auto& observation = proposal.observation;
+    // Validate the public proof before it can reach the stateful execution.
+    // Kernel checks still own physical coverage, duration and verification.
+    if (!permit.revision.identity || !permit.revision.revision || !permit.body.value
+        || !permit.observationVersion || !std::isfinite(permit.sampledAt)
+        || !std::isfinite(permit.duration) || permit.duration <= 0)
+        throw Refusal{Kind::invalidInput};
+    if (permit.population != source.description().revision
+        || permit.frame != source.description().frame || permit.body.value != observation.body.value
+        || permit.observationVersion != observation.version || permit.sampledAt != observation.time)
+        throw Refusal{Kind::stale};
+    const auto values = input.object("peers", "Ljava/util/List;");
+    Sequence list(env);
+    const auto count = list.count(values);
+    if (count <= 0)
+        throw steering::Refusal{rgn::SteeringStatus::invalidInput};
+    const auto size = static_cast<std::size_t>(count);
+    // Stable logical wire cap from the public permit contract. The fixed
+    // metadata is three revisions, five integers, two scalars and one peer
+    // array reference. Each row has one owner reference, one revision, four
+    // integers and one scalar. Actual native staging has its own explicit cap.
+    constexpr auto fixedBytes = 3 * sizeof(rgn::SourceRevision) + 5 * sizeof(std::uint64_t)
+                                + 2 * sizeof(double) + sizeof(void*);
+    constexpr auto peerBytes =
+        sizeof(void*) + sizeof(rgn::SourceRevision) + 4 * sizeof(std::uint64_t) + sizeof(double);
+    const auto wire = amount(limits.wide("maximumWireBytes"));
+    if (wire < fixedBytes || size > (wire - fixedBytes) / peerBytes)
+        throw steering::Refusal{rgn::SteeringStatus::memoryLimit};
+    if (size >= source.observations().size())
+        throw Refusal{Kind::invalidInput};
+    charge(*conversionWork_, size);
+    // P peers: O(P) time and scratch with one charged read per row.
+    // Reserved vectors preserve stable engagement references. Host list,
+    // JVM, refcount and downstream verification costs are separate.
+    engagements_.reserve(size);
+    commitments_.reserve(size);
+    peers_.reserve(size);
+    const auto adapter =
+        checked(env, env.FindClass("rgn/internal/jni/navigation/execution/BoundExecution"));
+    const auto ownerMethod = checked(
+        env,
+        env.GetStaticMethodID(
+            adapter,
+            "nativeOwner",
+            "(Lrgn/navigation/execution/MovementExecution;)Lrgn/internal/jni/navigation/execution/NativeExecution$Owner;"));
+    std::optional<std::size_t> previous;
+    for (jint i = 0; i < count; ++i) {
+        LocalFrame frame(env, 48);
+        if (!frame.valid())
+            throw JavaException{};
+        const auto row = list.at(values, i);
+        typed(env, row, "rgn/coordination/PhaseCoordination$Peer");
+        Record peer(env, row);
+        const auto index = peer.wide("actorIndex");
+        const auto actor = amount(index);
+        const auto tracking = peer.number("trackingError");
+        const auto execution =
+            movement::readRevision(env, peer.object("execution", "Lrgn/support/Revision;"));
+        if (actor == selfIndex || actor >= source.observations().size()
+            || (previous && actor <= *previous) || !std::isfinite(tracking) || tracking < 0
+            || !execution.identity || !execution.revision)
+            throw Refusal{Kind::invalidInput};
+        const auto owner =
+            checked(env,
+                    env.CallStaticObjectMethod(
+                        adapter,
+                        ownerMethod,
+                        peer.object("owner", "Lrgn/navigation/execution/MovementExecution;")));
+        if (env.IsSameObject(owner, proposal.owner))
+            throw Refusal{Kind::invalidInput};
+        const auto& engagement = engagements_.emplace_back(appliedEngagement(env, owner));
+        const auto body = std::bit_cast<std::uint64_t>(peer.wide("body"));
+        const auto version = std::bit_cast<std::uint64_t>(peer.wide("observationVersion"));
+        const auto receipt = std::bit_cast<std::uint64_t>(peer.wide("receiptSequence"));
+        const auto& applied = engagement.observation();
+        if (applied.owner != execution || applied.body.value != body || applied.version != version
+            || engagement.receiptSequence() != receipt)
+            throw Refusal{Kind::stale};
+        commitments_.push_back({actor, engagement, tracking});
+        peers_.push_back({{body}, execution, version, receipt, tracking});
+        previous = actor;
+    }
+    permit.peers = peers_;
+}
+void Input::permitFields(JNIEnv& env, Record& input) {
     permit_.emplace(
         movement::readRevision(env, input.object("revision", "Lrgn/support/Revision;")),
         movement::readRevision(env, input.object("population", "Lrgn/support/Revision;")),

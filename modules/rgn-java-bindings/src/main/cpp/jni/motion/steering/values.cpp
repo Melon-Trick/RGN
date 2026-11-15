@@ -349,7 +349,7 @@ std::span<const rgn::SteeringTerm> Reader::terms(jobject source, std::size_t max
     env_.DeleteLocalRef(type);
     return terms_;
 }
-void Reader::composition(jobject source, CompositionData& data) {
+void Reader::composition(jobject source, CompositionData& data, bool recipeKeys) {
     const auto type =
         checked(env_, env_.FindClass("rgn/motion/steering/Steering$ExtendedComposition"));
     requireInstance(env_, source, type);
@@ -358,6 +358,14 @@ void Reader::composition(jobject source, CompositionData& data) {
         throw Refusal{Kind::workLimit};
     Record v(env_, source);
     Record axes(env_, v.object("axes", "Lrgn/motion/steering/Steering$Composition;"));
+    // A recipe owns the strategy names. Empty keys in supplied axes are
+    // bound by SteeringRecipe::bind, which still rejects conflicting keys.
+    const auto axisKey = [&](Record& axis) {
+        const auto mode = axis.object("strategy", "Ljava/lang/String;");
+        if (!recipeKeys)
+            required(env_, mode);
+        return key(mode);
+    };
     auto& out = data.value;
     out.target =
         target(axes.object("target", "Lrgn/motion/steering/Steering$Target;"), data.targetMotion);
@@ -369,9 +377,7 @@ void Reader::composition(jobject source, CompositionData& data) {
     if (const auto object = axes.object("facing", "Lrgn/motion/steering/Steering$Facing;")) {
         Record f(env_, object);
         rgn::SteeringFacingRequest request{};
-        const auto mode = f.object("strategy", "Ljava/lang/String;");
-        required(env_, mode);
-        request.strategy = key(mode);
+        request.strategy = axisKey(f);
         if (const auto value =
                 f.object("observed", "Lrgn/motion/steering/Steering$FacingObservation;")) {
             data.facing = facing(env_, value);
@@ -396,10 +402,8 @@ void Reader::composition(jobject source, CompositionData& data) {
         out.linear = key(value);
     if (const auto object = v.object("normal", "Lrgn/motion/steering/Steering$PlaneCorrection;")) {
         Record n(env_, object);
-        const auto mode = n.object("strategy", "Ljava/lang/String;");
-        required(env_, mode);
         out.normal = rgn::SteeringPlaneRequest{
-            key(mode),
+            axisKey(n),
             {vector(env_, n, "origin"),
              vector(env_, n, "normal"),
              n.number("signedDistance"),
@@ -407,10 +411,8 @@ void Reader::composition(jobject source, CompositionData& data) {
     }
     if (const auto object = v.object("drive", "Lrgn/motion/steering/Steering$Drive;")) {
         Record d(env_, object);
-        const auto mode = d.object("strategy", "Ljava/lang/String;");
-        required(env_, mode);
         out.drive = rgn::SteeringDriveRequest{
-            key(mode),
+            axisKey(d),
             drive(env_, d.object("target", "Lrgn/motion/steering/Steering$DriveTarget;")),
             readEpoch(env_, d.object("epoch", "Lrgn/motion/steering/Steering$Epoch;"))};
     }
