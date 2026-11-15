@@ -68,11 +68,11 @@ public final class NativeSteeringExecution extends NativeOwner implements Native
     public record Preparation(MovementStatus detail, MovementRefusal refusal,
                               Optional<NativeRegistry.Preference> preference, long work,
                               long peakBytes, Optional<Vec3> avoidedVelocity) {}
-    public record
-        Report(Status status, boolean committed, Optional<Preparation> preparation,
-               Optional<NativeRegistry.Detail> inputIssue, OptionalLong branch, long work,
-               long totalWork, long residentBytes, long peakBytes, long conversionPeakBytes,
-               long handleBytes, Optional<MovementStatus> resource, Optional<Throwable> failure) {}
+    public record Report(Status status, boolean committed, Optional<Preparation> preparation,
+                         Optional<NativeRegistry.Detail> inputIssue, OptionalLong branch, long work,
+                         long totalWork, long residentBytes, long peakBytes,
+                         long conversionPeakBytes, long inputBytes, long handleBytes,
+                         Optional<MovementStatus> resource, Optional<Throwable> failure) {}
     public record Build(Report report, Optional<NativeSteeringExecution> execution) {}
     public record Continued(Report report, NativeExecution.Result outcome) {}
     public record Resources(long work, long residentBytes, long peakBytes,

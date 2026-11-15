@@ -28,6 +28,9 @@ public:
     rgn::SteeringRequest value() const {
         return value_;
     }
+    [[nodiscard]] std::size_t inputBytes() const noexcept {
+        return reader_.payloadBytes();
+    }
 
 private:
     Reader reader_;

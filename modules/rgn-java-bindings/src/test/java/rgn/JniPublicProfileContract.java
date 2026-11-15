@@ -367,7 +367,25 @@ public final class JniPublicProfileContract {
             }
             require(f.driver.effects == 0 && f.host.resolves == 0,
                     "all refusals precede physical effects");
-            f.open(null);
+            var measured = f.profile.prepareSteeringPhase(f.request(), f.host);
+            f.phase = measured.phase().orElseThrow();
+            long wire = measured.diagnostics().preference().orElseThrow().preference().wireBytes();
+            require(wire > 0, "profile reports the model lookup and selected observations");
+            int resolved = f.host.resolves;
+            var shortWire =
+                f.profile.prepareSteeringPhase(f.request(MOVE, WORK, wire - 1, BYTES), f.host);
+            require(shortWire.phase().isEmpty() &&
+                        shortWire.diagnostics().status() == Status.MEMORY_LIMIT &&
+                        f.host.resolves == resolved,
+                    "profile's input cap is enforced before the endpoint callback");
+            var exactWire =
+                f.profile.prepareSteeringPhase(f.request(MOVE, WORK, wire, BYTES), f.host);
+            try (var phase = exactWire.phase().orElseThrow()) {
+                require(
+                    exactWire.diagnostics().preference().orElseThrow().preference().wireBytes() ==
+                        wire,
+                    "profile publishes the exact enforced budget");
+            }
             System.out.println("Profile program capture: total inspection/conversion work=" +
                                needed);
         }

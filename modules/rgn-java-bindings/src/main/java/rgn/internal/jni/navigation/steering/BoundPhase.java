@@ -135,8 +135,8 @@ public final class BoundPhase implements SteeringPhase {
         return new Steering.ExtendedReport(
             new Steering.Report(value.status(), value.issue(), value.velocity(),
                                 value.angularVelocity(), value.configuration(), value.epoch(),
-                                stats.map(NativeRegistry.Statistics::work).orElse(0L), 0,
-                                report.conversionPeakBytes(),
+                                stats.map(NativeRegistry.Statistics::work).orElse(0L),
+                                report.inputBytes(), report.conversionPeakBytes(),
                                 stats.map(NativeRegistry.Statistics::peakBytes).orElse(0L)),
             value.passiveTranslation(), value.terminalSpeedLimit());
     }

@@ -375,10 +375,11 @@ public final class JniStandaloneSteeringContract {
              var model = JniSteeringExecutionContract.model()) {
             var driver = JniSteeringExecutionContract.driver(false);
             var world = new JniSteeringExecutionContract.World();
-            try (var execution = owner(
-                     create(configuration(Optional.empty()), registry, model, world, driver.current,
-                            JniSteeringExecutionContract.direct("rgn.seek", driver.current),
-                            Optional.of(PERMIT), LIMITS))) {
+            var opened =
+                create(configuration(Optional.empty()), registry, model, world, driver.current,
+                       JniSteeringExecutionContract.direct("rgn.seek", driver.current),
+                       Optional.of(PERMIT), LIMITS);
+            try (var execution = owner(opened)) {
                 registry.close();
                 JniExecutionContract.begin(execution, driver);
                 for (int step = 0; execution.frontier().isEmpty() && step < 8; ++step) {
@@ -388,13 +389,25 @@ public final class JniStandaloneSteeringContract {
                 }
                 var atBoundary = execution.frontier().orElseThrow();
                 require(atBoundary.equals(driver.current), "confirmed frontier");
+                var request = new NativeSteeringExecution.Next(
+                    atBoundary, 1, Optional.empty(),
+                    JniSteeringExecutionContract.direct("rgn.seek", atBoundary));
+                long inputBytes = opened.report().inputBytes();
+                require(inputBytes > 0, "opening reports the charged direct input");
+                int resolved = world.resolves;
+                var shortInput = execution.continueWith(
+                    model, request,
+                    new NativeInputs.Limits(16, 4096, BYTES, BYTES, inputBytes - 1));
+                require(shortInput.report().status() == Status.MEMORY_LIMIT &&
+                            !shortInput.report().committed() &&
+                            shortInput.outcome().command().isEmpty() &&
+                            world.resolves == resolved &&
+                            execution.frontier().orElseThrow().equals(atBoundary),
+                        "short transfer refuses before endpoint and keeps the frontier");
                 var next = execution.continueWith(
-                    model,
-                    new NativeSteeringExecution.Next(
-                        atBoundary, 1, Optional.empty(),
-                        JniSteeringExecutionContract.direct("rgn.seek", atBoundary)),
-                    INPUTS);
-                require(next.report().committed() && driver.current.equals(atBoundary),
+                    model, request, new NativeInputs.Limits(16, 4096, BYTES, BYTES, inputBytes));
+                require(next.report().committed() && next.report().inputBytes() == inputBytes &&
+                            driver.current.equals(atBoundary),
                         "continuation proposes without applying or releasing");
                 var command = JniExecutionContract.command(next.outcome());
                 require(command.execution().equals(EXECUTION), "same authority for the transition");

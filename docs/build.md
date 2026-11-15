@@ -21181,3 +21181,31 @@ capture des populations d'évitement. Leur qualification reste ouverte.
 [ISO optional](https://eel.is/c++draft/optional.relops),
 [Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [SWIG Java](https://www.swig.org/Doc4.3/Java.html).
+
+<a id="jni-steering-phase-input-bytes"></a>
+### Octets de transfert des ouvertures et continuations JNI
+
+Le rapport de préparation publie le débit réel de `maximumInputBytes`. Le
+modèle fournit sa part lors de la résolution. La requête ajoute le compteur
+du lecteur après la sélection et l'acquisition, y compris la lecture éventuelle
+de la recette retenue. L'addition est bornée par le grant déjà débité. Elle
+coûte O(1) en temps et espace, sans deuxième lecture des données. Le plafond
+propre à la source dynamique interne, les pics PMR et les allocations de la JVM
+restent des mesures distinctes. Les refus avant préparation peuvent exposer
+seulement la part du modèle déjà reconnue.
+
+Cinq catégories ciblées et la suite complète `SteeringProgramPhaseContract`
+passent par OS, sur Windows et Linux avec JDK25/`-Xcheck:jni`. Les ouvertures
+du programme consomment 2 248 octets en mode autonome et 2 102 avec profil
+dans cette fixture. Le test accepte ces bornes et refuse à un octet de moins.
+La continuation accepte sa borne mesurée, conserve la frontière en cas de
+plafond insuffisant et n'appelle pas l'hôte dans ce cas.
+
+Le constructeur JNI de `Report` ajoute un `long`. Le commit utilise JNI41,
+et la bascule locale, qui contient aussi la révision du repère, utilise JNI42.
+Le garde local 42/41 est vérifié dans les deux sens sur Windows et Linux.
+ABI C25 inchangée. Aucun nouveau SDK ou duplicata de bibliothèque.
+
+[Fonctions JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/functions.html),
+[ISO C++ sizeof](https://eel.is/c++draft/expr.sizeof),
+[SWIG Java](https://www.swig.org/Doc4.3/Java.html).

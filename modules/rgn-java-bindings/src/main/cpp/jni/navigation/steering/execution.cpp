@@ -43,6 +43,7 @@ void prepare(JNIEnv& env,
                                      size(bounded.wide("maximumInputBytes")),
                                      size(bounded.wide("maximumBytes")),
                                      conversion);
+        facts.inputBytes = selected.inputBytes;
         if (!selected.creation.model) {
             facts.capability = selected.creation.status;
             facts.conversion = conversion.peak();
@@ -89,6 +90,10 @@ void prepare(JNIEnv& env,
                                     permit,
                                     attempt,
                                     phaseInput.get());
+            // Both counts debit the same input cap. The reader owns the remainder
+            // after the model, and the acquisition can debit it during function().
+            // O(1) reporting with no traversal or extra native/VM storage per row.
+            facts.inputBytes += request.inputBytes();
         } else
             facts.capability = rgn::MovementStatus::unsupported;
     } catch (const avoidance::Refusal&) {

@@ -117,7 +117,7 @@ struct Facts {
     std::optional<rgn::MovementStatus> resource;
     std::optional<std::size_t> branch;
     std::uint64_t before{};
-    std::size_t conversion{};
+    std::size_t conversion{}, inputBytes{};
 };
 jobject report(JNIEnv&, const Peer*, const Facts&, bool committed);
 }

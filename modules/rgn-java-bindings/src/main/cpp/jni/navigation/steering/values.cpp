@@ -43,7 +43,7 @@ jobject report(JNIEnv& env, const Peer* owner, const Facts& facts, bool committe
     return construct(
         env,
         "rgn/internal/jni/navigation/steering/NativeSteeringExecution$Report",
-        "(Lrgn/support/Status;ZLjava/util/Optional;Ljava/util/Optional;Ljava/util/OptionalLong;JJJJJJLjava/util/Optional;Ljava/util/Optional;)V",
+        "(Lrgn/support/Status;ZLjava/util/Optional;Ljava/util/Optional;Ljava/util/OptionalLong;JJJJJJJLjava/util/Optional;Ljava/util/Optional;)V",
         outcome,
         jboolean(committed),
         optional(env, preparation),
@@ -54,6 +54,7 @@ jobject report(JNIEnv& env, const Peer* owner, const Facts& facts, bool committe
         static_cast<jlong>(owner ? owner->memory.resident() : 0),
         static_cast<jlong>(owner ? owner->memory.peak() : 0),
         static_cast<jlong>(facts.conversion),
+        static_cast<jlong>(facts.inputBytes),
         static_cast<jlong>(Peer::handleBytes()),
         optional(env, resource ? movement::movementStatus(env, *resource) : nullptr),
         optional(env, cause));

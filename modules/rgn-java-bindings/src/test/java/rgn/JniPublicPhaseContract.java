@@ -282,14 +282,35 @@ public final class JniPublicPhaseContract {
                     "preflight refuses before physical callbacks");
             f.open(f.request, null);
         }
-        long neededWork, neededConversion;
+        long neededWork, neededConversion, neededWire;
         try (var f = new Sampled(false)) {
             var built = BoundPhase.prepare(f.request, f.host, null, null);
             f.phase = owner(built);
             neededWork = built.diagnostics().work();
-            neededConversion =
-                built.diagnostics().preference().orElseThrow().preference().conversionPeakBytes();
-            require(neededWork > 0 && neededConversion > 0, "measured shared preparation costs");
+            var preference = built.diagnostics().preference().orElseThrow().preference();
+            neededConversion = preference.conversionPeakBytes();
+            neededWire = preference.wireBytes();
+            require(neededWork > 0 && neededConversion > 0 && neededWire > 0,
+                    "measured shared preparation costs");
+        }
+        for (boolean exact : new boolean[] {true, false}) {
+            try (var f = new Sampled(false)) {
+                var request = limits(f.request, WORK, neededWire - (exact ? 0 : 1), BYTES,
+                                     f.request.physical().maximumModelBytes());
+                var built = BoundPhase.prepare(request, f.host, null, null);
+                if (exact) {
+                    f.phase = owner(built);
+                    require(
+                        built.diagnostics().preference().orElseThrow().preference().wireBytes() ==
+                            neededWire,
+                        "same input charge at the exact wire cap");
+                } else {
+                    require(built.phase().isEmpty() &&
+                                built.diagnostics().status() == Status.MEMORY_LIMIT &&
+                                f.host.resolves == 0 && f.host.validations == 0,
+                            "one byte short refuses before any physical callback");
+                }
+            }
         }
         for (boolean work : new boolean[] {false, true})
             for (boolean exact : new boolean[] {false, true})
@@ -401,6 +422,11 @@ public final class JniPublicPhaseContract {
                     new SteeringPhase.Boundary(new Revision(800, 2), boundary.validator());
                 var continued = phase.continuePhase(frontier, next, host, renewedBoundary);
                 require(continued.diagnostics().status() == Status.READY && calls[0] == 1 &&
+                            continued.diagnostics()
+                                    .preference()
+                                    .orElseThrow()
+                                    .preference()
+                                    .wireBytes() > 0 &&
                             continued.proposal().command().orElseThrow().kind() ==
                                 CommandKind.TRANSITION &&
                             continued.diagnostics().work() > WORK - frontier.remainingWork(),
