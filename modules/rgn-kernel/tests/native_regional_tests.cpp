@@ -5,6 +5,7 @@
 #include <rgn/planning/joined_movement.h>
 #include <rgn/planning/regional_movement.h>
 #include <rgn/planning/regional_route.h>
+#include <rgn/planning/regional_route_search.h>
 #include <rgn/support/quota_resource.h>
 #include "support/tracking_resource.h"
 #include "support/volume_scene.h"
@@ -2152,6 +2153,66 @@ void routeSelection() {
             "singleton routes resolve a local arrival without any geometry acquisition");
 }
 
+void routeSearchOwner() {
+    Atlas atlas(Domain::volume, true);
+    AtlasTopology topology(atlas, 2);
+    AtlasTopology selected(atlas, 2);
+    selected.version = {59, 1};
+    SearchRegistry registry;
+    TrackingResource memory;
+    WorkBudget work(credits);
+    const SearchLimits limits{64, 128, windowBytes};
+    constexpr auto pathBytes = 3 * sizeof(SearchPathStep);
+    {
+        RegionalRouteSearch route(topology, pathBytes, memory);
+        require(!route.report() && route.cachePath() == SearchCopyStatus::notReady,
+                "an unopened route publishes no guide");
+        require(route.start(registry, searchAlgorithms::aStar, selected, {0}, work, limits)
+                    == SearchCreationStatus::ready,
+                "start one selected source under the cumulative grant");
+        route.advance(64);
+        require(route.report()->status == SearchStatus::found && route.report()->pathSize == 3,
+                "route retains the selected query and its complete result");
+        const auto before = work.used();
+        const auto searchBytes = memory.live;
+        require(route.cachePath() == SearchCopyStatus::copied && route.path().size() == 3
+                    && work.used() == before + 3 && memory.live == searchBytes + pathBytes,
+                "the exact path cap pays for one materialization");
+        const auto cached = route.path().data();
+        const auto allocations = memory.allocations;
+        require(route.cachePath() == SearchCopyStatus::copied && route.path().data() == cached
+                    && work.used() == before + 3 && memory.allocations == allocations,
+                "a second read shares the same allocation and copy credits");
+        ++topology.version.revision;
+        require(route.report()->status == SearchStatus::stale && route.report()->pathSize == 0
+                    && route.cachePath() == SearchCopyStatus::stale,
+                "the base topology can stale a selected revision which itself did not change");
+        route.invalidatePath();
+        require(route.path().empty() && memory.live == searchBytes,
+                "invalidation releases only the materialized path");
+        const auto beforeRestart = work.used();
+        require(route.start(registry, searchAlgorithms::aStar, selected, {1}, work, limits)
+                    == SearchCreationStatus::ready,
+                "explicit restart adopts the published revision");
+        route.advance(64);
+        require(route.topologyRevision() == topology.version && route.report()->pathSize == 2
+                    && work.used() > beforeRestart,
+                "restart uses the original grant and starts from the requested state");
+    }
+    require(memory.live == 0, "closing the owner releases search and guide storage");
+    {
+        RegionalRouteSearch route(topology, pathBytes - 1, memory);
+        require(route.start(registry, searchAlgorithms::aStar, selected, {0}, work, limits)
+                    == SearchCreationStatus::ready,
+                "the guide cap is separate from the search cap");
+        route.advance(64);
+        const auto before = work.used();
+        require(route.cachePath() == SearchCopyStatus::bufferTooSmall && route.path().empty()
+                    && work.used() == before,
+                "one byte short refuses the path without charging or publishing a partial copy");
+    }
+}
+
 void routeRefusals() {
     Atlas atlas(Domain::volume, true);
     AtlasTopology topology(atlas, 2);
@@ -2605,6 +2666,8 @@ int main(int argc, char** argv) {
             routedArrival(Domain::volume, searchAlgorithms::dijkstra);
         else if (category == "route-selection")
             routeSelection();
+        else if (category == "route-search-owner")
+            routeSearchOwner();
         else if (category == "route-refusals")
             routeRefusals();
         else if (category == "repair-ground")

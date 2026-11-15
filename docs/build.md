@@ -22062,3 +22062,41 @@ d'analyse ni diagnostic dans ce périmètre.
 [Oracle JNI, références et appels](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [ISO C++, durée de vie des objets](https://eel.is/c++draft/basic.life)
 et [C++ Core Guidelines, RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii).
+
+<a id="regional-route-search-owner"></a>
+### Propriétaire natif de la recherche régionale
+
+Le transport C25 utilise `RegionalRouteSearch` dans le noyau pour garder une
+seule recherche et un chemin matérialisé sous quota. Le propriétaire emprunte
+la topologie, sa vue sélectionnée, le grant de travail et l'allocateur.
+Le rapport vérifie la révision de la topologie de base et celle de la vue,
+y compris après exclusion en réparation. La reprise explicite ouvre une
+nouvelle recherche dans le même grant. Aucun plan physique ni géométrie
+ne passe par ce propriétaire. La copie et le raffinement C25 utilisent
+la même allocation de chemin pour les appels répétés.
+
+Pour P étapes, la première matérialisation débite les crédits de
+`SearchQuery::copyPath` et réserve O(P) octets sous le quota de chemin.
+Un accès au chemin déjà matérialisé coûte O(1) sans allocation ni nouveau
+crédit de copie. Les projections publiques paient toujours leur propre
+sortie et leurs vérifications. Le quota mémoire chargé passe par PMR.
+L'upstream, les allocations hôtes et les contrôles extérieurs ne rentrent
+pas dans ces coûts.
+
+L'extraction remplace le cache du transport par un propriétaire utilisable
+depuis les deux transports. Une copie privée du chemin dans JNI dupliquerait
+les crédits et le suivi de révision. Le chemin appartient au propriétaire
+et le transport l'invalide après une publication ou une exclusion.
+La façade régionale Java reste sur C25 jusqu'au raccord
+des opérations de recherche, de résolution et de réparation au même propriétaire.
+
+Windows et Linux passent neuf contrôles C++ du noyau, le contrat C de route,
+le parcours Java public et le consommateur JNI du guide. Le nouveau contrat
+vérifie le plafond exact et l'octet manquant, la réutilisation sans allocation,
+la péremption de la vue choisie quand la topologie de base change et la reprise
+sous le grant existant. clang-format 22.1.8 ne relève aucun écart. Les trois
+unités touchées sont analysées sans diagnostic de nommage.
+
+[ISO C++, ressources PMR](https://eel.is/c++draft/mem.res),
+[C++ Core Guidelines, RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii)
+et [Oracle JNI, durée de vie des références et confinement](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).

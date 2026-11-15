@@ -7122,3 +7122,14 @@ au même corpus C++ de trois repères. Vérifier le C25 natif avec
 de lissage JNI et Volume. Windows/Linux JDK25 avec `-Xcheck:jni`, garde
 JNI59/58 dans les deux sens, génération FFM bornée aux exports conservés et
 contrôle format/naming des fichiers C++ touchés.
+
+<!-- Scope T172 P46 : propriétaire de recherche régionale -->
+Recompiler le noyau puis la bibliothèque Java dans les mêmes arbres
+Windows/Linux. Cibler le contrat C `rgn.java-regional-route-contract`
+et `RegionalRouteContract` sous JDK25 avec `-Xcheck:jni`. Vérifier la
+progression, la copie complète sous plafond, l'invalidation par révision,
+la reprise et les exclusions sous le grant existant. Rejouer
+`JniRegionalPlanContract consumers`. Cibler aussi `rgn.native-regional`
+pour `routed-ground`, `routed-volume`, `route-selection`, `route-refusals`,
+`route-search-owner` et les quatre catégories `repair-*`. Contrôler format
+et nommage C++.

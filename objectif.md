@@ -51,6 +51,16 @@ propriétaires JNI existants. Valider ensemble résidence, pagination bornée,
 rafraîchissement et réparation avant de retirer leurs adaptateurs. Conserver les
 consommateurs de population, le même plan, la même session et la même autorité.
 
+Le [propriétaire de recherche régionale](docs/build.md#regional-route-search-owner)
+porte la recherche et le chemin borné hors de C25. Raccorder les callbacks
+publics de topologie et leur sélection de stratégie à ce propriétaire. Le
+port public fournit une déclaration cubique. La convertir dans C++ sous
+le grant du lookup, sans demander à l'hôte de créer un pair JNI pendant le
+callback. Le guide existant reste utilisable pour les recherches déjà achevées.
+La fermeture de `RegionalWorld` public reste refusée tant qu'un plan garde
+son validateur. Le handle JNI interne peut fermer avec une racine encore
+retenue. Préserver la règle publique lors du raccord du monde et de la route.
+
 La [capture C++ du profil simple](docs/build.md#jni-profile-configuration-input-budget)
 applique le quota aux données copiées et rapporte le stockage fixe à part,
 avec le mécanisme de propriété des captures de contexte. La composition
