@@ -24,19 +24,25 @@ archivés dans [docs/build.md](docs/build.md) restent les dépendances qualifié
 La [configuration physique locale](docs/architecture.md#standalone-steering-configuration)
 et son [raccord JNI](docs/architecture.md#jni-standalone-steering) ne rendent pas
 les façades SteeringRecipe/SteeringProgram/SteeringPhase entièrement migrées.
-Garde actuelle JNI30/C25 ; classes et bibliothèques construites ensemble.
+Garde actuelle JNI31/C25 ; classes et bibliothèques construites ensemble.
 
 #### Prochaine action concrète
 
-Raccorder la façade entière de profil et son builder aux owners qualifiés,
-en consommant [BoundContext entier](docs/architecture.md#jni-public-context),
-ses six entrées, son grant de création cumulé et BoundAgentRequest. Préserver les
-méthodes de commodité Ground/Volume/composées et leurs sessions : elles doivent
-composer cette chaîne et conserver captures, suivi, ancres et véritables ports,
-sans deuxième pipeline natif, handle C25 ou terminal factice. Réutiliser les
-rapports natifs de composition et les quatre résolutions de demandes. Les
-fabriques globales doivent basculer avec les consommateurs complets ; ne pas
-remplacer ce raccord par une autre étude du générateur ou un lot de projections.
+Raccorder le builder public entier à NativeProfile et à la
+[façade BoundProfile](docs/architecture.md#jni-profile-facade). Comparer les deux
+entrées actuelles du builder, leur composition commune/profil, les catalogues,
+sélections, choix de steering et politiques aux captures natives existantes.
+Réutiliser create/createSetup et les rapports natifs de composition ; transmettre
+le vrai rapport à BoundProfile, sans inspection reconstruisant les tables.
+Les contrôles/valeurs dérivés de C++ et les scopes existants restent la frontière.
+Ne pas recopier ProfileCompositionWire ni créer un deuxième résolveur Java.
+Préserver chaque méthode du builder et les limites/erreurs/captures des deux formes.
+Les fabriques globales basculent avec leur fermeture de dépendances complète ;
+aucun nouveau terminal factice ou refus ajouté pour contourner cette parité.
+Sources et alternatives du raccord de profil sont dans
+[docs/architecture.md](docs/architecture.md#jni-profile-facade), ses validations
+dans [docs/build.md](docs/build.md#jni-profile-facade). Réutiliser les terminaux
+Ground/Volume/mixtes, sessions et préparations de steering de cette façade.
 
 Réutiliser les façades entières BoundRecipe/BoundProgram/BoundPhase pour raccorder
 les fabriques et captures du profil public entier, puis ses contextes, demandes,

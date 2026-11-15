@@ -20251,3 +20251,68 @@ steering.txt conserve son empreinte utilisateur.
 [Contrats, métriques et limites](architecture.md#jni-public-context).
 La façade de profil entière, les fabriques globales, la préparation générique,
 le DSL et le retrait C/FFM restent requis ; P46 et **17/22** restent ouverts.
+
+<a id="jni-profile-facade"></a>
+## P46 — profil public entier, terminaux et sessions communs
+
+Le 15 novembre 2026 : **38/38 catégories ciblées Windows/Linux**, JDK25 avec
+`--enable-native-access=ALL-UNNAMED -Xcheck:jni`, sans avertissement JNI.
+
+| Famille | Catégories par OS |
+| --- | --- |
+| JniProfileFacadeContract | composition, contracts, ownership, resources, consumers (5) |
+| JniPublicContextContract | composition, resources, consumers (3) |
+| JniPublicAgentRequestContract | composition, resources, consumers (3) |
+| JniPublicSessionContract | composition, ownership, consumers (3) |
+| JniPublicProfileContract | composition, resources, consumers (3) |
+| JniCompositionContract | composition, resources (2) |
+
+La façade consomme les vraies configurations/résolutions et les mêmes owners
+Ground/Volume. Le lot couvre les plans statiques et sessions D* Lite, un parcours
+entre deux îlots Ground via deux liens hôtes et Volume, les quatre résolutions
+de demandes et leurs rapports, les quatre préparations de steering, les mondes
+orientés et les captures survivant à la fermeture des entrées. Les ports publics
+de la session mixte sont comparés aux IDs de source réellement publiés.
+
+Contrats : domaines/repair copiés depuis le natif ; refus de domaine avant
+classification, ancre refusée avant sampling/validation, première cause hôte,
+mauvais thread et réentrance. Ressources : budget total mesuré de construction,
+ancres et planning, valeur exacte acceptée et un crédit de moins refusé ; cap
+d'entrée nul refusé avec le travail des ancres déjà consommé conservé.
+Une source sparse peut avoir un canonicalRange absent. Le parcours orienté à une
+phase finale immuable conserve sa pose certifiée sans callback superflu ; la
+régression multi-phase PublicSession exerce les callbacks actifs. La réparation
+orientée sans pose snapshot reste refusée par le contrat existant.
+
+Les quatre gardes JNI31/30 passent : chargeur actuel contre ancienne bibliothèque,
+chargeur JNI30 du commit e08205806 contre bibliothèque JNI31, avec refus répété
+et précoce sur chaque OS. C ABI25 inchangée. Gradle/JAR passe les trois catégories
+composition/resources/consumers sur Windows et Linux :
+
+```text
+./gradlew :rgn-java-bindings:testJniProfileFacadeCompositionJava :rgn-java-bindings:testJniProfileFacadeResourcesJava :rgn-java-bindings:testJniProfileFacadeConsumersJava --offline --console=plain -x :rgn-java-bindings:compileJava -x :rgn-java-bindings:buildProduct -x :rgn-java-bindings:generateFfm
+```
+
+Windows : gradlew.bat ; Linux : `--no-daemon --project-cache-dir build/gradle/root/cache`.
+Javac ciblé : dix sources main (dont deux records dérivés) et quatre fixtures
+modifiées dans les arbres existants. Seuls targets natifs rgn_java et
+rgn_java_abi_mismatch demandés. Les deux JAR contiennent la façade et les records
+dérivés ; la classe temporaire NativeProfile$Metadata retirée avant compilation
+n'y figure pas. Pas de nouvelle copie SDK ou archive de validation.
+
+Le producteur controls vérifie **17 projections** : les champs ajoutés suivent
+le C++, les owners inconnus et les changements incompatibles des records publics
+de statistiques/repair/crossings sont refusés. Publication bornée, timestamps,
+retrait d'orphelins et préservation des fichiers non possédés passent. Les quatre
+autres familles sont régénérées après modification du publisher commun ; seuls
+leurs fingerprints d'entrée changent. Les cinq vérificateurs passent.
+Clang-format22.1.8 write/check : 738 fichiers possédés, zéro écart final. Audit
+naming sur profile.cpp, plan.cpp et session.cpp : 76 fichiers couverts, 662 hors
+scope, non-parsés [], aucun diagnostic. Douze fichiers Java possédés et sorties
+générées : format/tokens/imports/idempotence vérifiés. Temporaires supprimés par
+leurs scopes ; steering.txt conserve son empreinte utilisateur.
+
+[Contrats, décisions, sources et limites](architecture.md#jni-profile-facade).
+Le builder du profil, les fabriques globales, la préparation générique, le DSL et
+le retrait C/FFM restent à réaliser ; P46 et **17/22** restent ouverts. Ce lot ne
+qualifie pas le SDK entier, Studio ou Paper.

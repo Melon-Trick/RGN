@@ -13167,3 +13167,62 @@ Les fabriques globales attendent le profil public entier et sa fermeture de
 dépendances. BoundContext consomme ses six entrées ; cela ne déclare pas le DSL,
 la préparation générique ou le retrait C/FFM terminés.
 [Qualification ciblée](build.md#jni-public-context).
+
+<a id="jni-profile-facade"></a>
+## Profil public entier sur les propriétaires JNI
+
+Le 15 novembre 2026, T172/P46, U03/U04/U05/U07/U14/U25. BoundProfile implémente
+le contrat d'instance NavigationProfile et NativeProfile.Binding sur un unique
+NativeProfile : métadonnées, quatre résolutions de demandes, terminaux Ground,
+Volume et mixtes, sessions, orientation et quatre préparations de steering.
+Le builder et les fabriques globales restent à migrer ; cette façade interne
+consommable ne constitue pas encore le basculement public complet de P46.
+
+ProfileOpenings compose BoundContext → BoundAgentRequest → BoundPlan/BoundSession.
+Il ne contient ni recherche, ni résolution de configuration, ni autorité de
+mouvement. Les mondes courant et de planning sont capturés séparément, y compris
+leurs callbacks d'orientation. Les propriétaires temporaires sont enregistrés
+avant les opérations susceptibles d'échouer, puis fermés après capture ; un refus
+de publication ferme le nouvel owner. Les quatre demandes réemploient les rapports
+et snapshots du résolveur natif, sans reconstruction depuis une inspection.
+Une racine brute adoptée sans composition DSL publique conserve un rapport de
+composition absent ; le futur builder doit transmettre son vrai rapport.
+
+Le travail de construction de géométrie et de validation optionnelle des ancres
+forme un préfixe consommé dans le grant natif original du plan/session. Le budget
+total n'est ni diminué puis renouvelé, ni recréé lors d'un advance. Les plafonds
+de composants et d'entrée restent explicites. L'ancienne API de commodité ne
+déclare pas de plafond PMR agrégé supplémentaire : elle emploie son constructeur
+de limites historique ; les demandes générales conservent leurs caps agrégés.
+Les causes hôtes et le travail déjà consommé restent dans les refus de création.
+
+Les vues GroundSession/MixedSession partagent le même NativeSession et son
+autorité. MixedSession.ports lit quatre véritables sourcePorts, qualifiés par la
+révision de source ; ce contrat à deux crossings ne limite pas les compositions
+génériques. Les domaines et la provenance repair proviennent du profil natif.
+Ces lectures fixes sont O(1) en temps et état local, hors allocation JVM et
+mécanismes partagés ; aucune table variable n'est copiée pour obtenir ces faits.
+
+Les records internes ProfileMetadata et SessionPorts et leurs codecs sont dérivés
+des déclarations C++ par le producteur controls existant. Les records publics
+RepairChoice/Crossing gardent leur identité et sont vérifiés avant émission.
+Leurs champs et signatures JNI ne sont pas ressaisis ; les feuilles réemploient
+les codecs de révision/provenance, les IDs gardent leurs bits. Le plafond de
+fichiers de cette publication est dérivé des projections sélectionnées ; les
+plafonds de 4 Mio par fichier et de 16 Mio au total restent inchangés. Les autres
+producteurs gardent le plafond de fichiers par défaut ; leur régénération ne
+change que l'empreinte de l'outil partagé. Aucun nouveau backend ou générateur.
+
+Alternatives écartées : autre planner par terminal, deuxième owner d'exécution,
+ancres ignorées, grant renouvelé, signatures de records maintenues à la main,
+ou méthodes absentes masquées par UNSUPPORTED. Les restrictions réelles restent :
+une réparation orientée exige sa pose snapshot, une phase finale immuable peut
+conserver sa pose certifiée sans rappeler l'hôte, et une source sparse n'annonce
+pas nécessairement un intervalle dense d'IDs.
+
+Sources indépendantes relues : [Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+pour références, threads et exceptions ; [ISO basic.life](https://eel.is/c++draft/basic.life)
+pour captures et durées de vie ; [SWIG Java](https://www.swig.org/Doc4.5/Java.html)
+pour proxies et propriété explicite ; [Clang LibTooling](https://clang.llvm.org/docs/LibTooling.html)
+pour lecture des déclarations natives. Elles motivent la frontière et ses limites,
+sans certifier le runtime. [Qualification ciblée](build.md#jni-profile-facade).

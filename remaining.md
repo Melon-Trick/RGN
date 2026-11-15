@@ -1,11 +1,11 @@
 # Travail restant — refonte depuis zéro
 
-Le [contexte public entier sur JNI](docs/build.md#jni-public-context) raccorde ses
-six entrées, les demandes, plans et sessions aux vrais propriétaires partagés.
-**32/32 catégories ciblées Windows/Linux** et quatre gardes JNI30/29 passent,
-dont un parcours Ground/lien hôte/Volume et une session D* Lite. La façade entière
-des profils, les fabriques globales, la préparation générique, le DSL et le
-retrait C/FFM restent ouverts.
+Le [profil public entier sur JNI](docs/build.md#jni-profile-facade) compose les
+mêmes contextes, demandes, plans et sessions Ground/Volume/mixtes, et prépare
+les phases de steering. **38/38 catégories ciblées Windows/Linux** et quatre
+gardes JNI31/30 passent, ainsi que les trois catégories Gradle/JAR sur les deux OS.
+Le builder des profils, les fabriques globales, la préparation générique, le DSL
+et le retrait C/FFM restent ouverts.
 
 Le backlog global reste **17/22** ; une qualification de ces vues ne qualifie pas
 les fabriques et propriétaires restants.
