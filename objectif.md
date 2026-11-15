@@ -147,6 +147,9 @@ de navigation pour chaque langage, ni faire de peers JNIEnv/jobject le contrat
 Rust futur. Le glue manuscrit restant est une limite à réduire, pas une génération
 entière annoncée. Réutiliser les producteurs existants ; ne pas relancer une
 étude parallèle de générateur ou créer un troisième backend.
+La [publication JNI dérivée](docs/architecture.md#rfui-binding-comparison) garde
+les en-têtes stables remis à CMake et retire ceux dont les déclarations ont
+disparu pendant la migration P46.
 
 Basculer les fabriques publiques avec la fermeture de leurs captures. Le
 [service de préparation JNI entier](docs/architecture.md#jni-sampled-search)

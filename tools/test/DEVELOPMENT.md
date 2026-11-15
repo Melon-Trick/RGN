@@ -7090,6 +7090,17 @@ contrats de phases vérifient les consommateurs directs du lot candidat.
 JDK25/-Xcheck:jni Windows/Linux, deux sens du garde 58/57 et C25, format
 et naming des unités C++ touchées.
 
+<!-- Scope T172 P46 : publication des en-têtes JNI -->
+Sur les arbres Gradle existants, un init script temporaire ajoute au source set
+main un répertoire de test sous build avec une classe Java et une méthode native.
+Cibler `:rgn-java-bindings:publishJniHeaders` hors ligne, JDK25, avec la
+génération FFM exclue après vérification de ses sorties locales. Vérifier l'ajout,
+un passage sans modification, un changement du corps Java seul, une signature
+modifiée et la suppression de la dernière méthode native ou de la classe.
+Comparer les octets et l'horodatage de tout l'inventaire publié à chaque étape.
+Vérifier l'ordre du graphe des deux configurations CMake. Supprimer la sonde
+après son retrait du source set. Aucun build natif complet ou copie SDK.
+
 <!-- Scope T172 P46 : quotas des phases autonomes -->
 `JniPublicPhaseContract` composition/contracts/ownership/resources/consumers
 couvre le scratch nul, les bornes exactes du wire, des clés et du travail,

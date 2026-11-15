@@ -9768,20 +9768,31 @@ algorithmes ni inventer des paramètres/capacités absents.
 RFUI reconstruit un inventaire complet de headers javac dans un dossier temporaire,
 ne remplace les headers stables que si leurs octets diffèrent, et retire les
 headers devenus sans déclaration. Ses sources portables suivent aussi une écriture
-conditionnelle et retirent les unités disparues. C'est une piste concrète pour
-le build RGN : éviter une recompilation induite par de seuls timestamps et les
-headers orphelins. Elle reste à implémenter et qualifier sur les arbres existants ;
-aucun gain CPU/disque n'est déduit de sa seule lecture.
+conditionnelle et retirent les unités disparues. Le pipeline JNI de RFUI conserve
+ses déclarations dans les sources Java et des convertisseurs dédiés à la JVM.
+[RFUI, build du binding à la révision inspectée](https://github.com/Melon-Trick/RFUI/blob/02442716c34789ebd1d64a1f9c87a437f82afa54/bindings/java/build.gradle).
 
-La relecture locale au commit `5f6c049a84dd6c965673ab48d6501e3b5889675d`
-confirme que `bindings/java/build.gradle` reconstruit ces headers à chaque
-compilation Java requise et compare leur contenu avant de les publier à CMake.
-Qualifier ce transfert sur les caches RGN existants avec trois cas : corps Java
-modifié sans changement de signature, signature JNI modifiée, et dernière
-méthode native retirée d'une classe. Le premier doit préserver l'horodatage
-des headers publiés. Les suivants doivent republier le header affecté ou
-supprimer le header orphelin. Mesurer le gain net en comptant aussi le temps
-Java si la remise à zéro complète de l'inventaire y est nécessaire.
+Dans RGN, `publishJniHeaders` publie à CMake l'inventaire émis par `compileJava`.
+Le dossier de compilation appartient à Gradle et le dossier publié garde les
+mêmes chemins pour les arbres CMake existants. La publication conserve les
+horodatages à contenu identique et retire les headers javac orphelins.
+Le build incrémental Gradle 9.7.1 a correctement retiré les sorties après
+suppression de la dernière méthode native ou de la classe. Cela permet de
+conserver la compilation Java incrémentale. Une publication directe conservait
+le coût de réécriture des fichiers javac. Une régénération complète à chaque
+compilation aurait ajouté du travail à javac. Le gain vérifié porte sur
+l'invalidation des headers, sans mesure de temps de compilation natif.
+L'inventaire privé ajoute environ 135 Kio par OS dans les arbres existants.
+[Gradle Java Plugin](https://docs.gradle.org/current/userguide/java_plugin.html),
+[javac -h](https://docs.oracle.com/en/java/javase/25/docs/specs/man/javac.html)
+et [CMake, copie conditionnelle et horodatage](https://cmake.org/cmake/help/latest/policy/CMP0058.html).
+
+Sur le vrai module avec JDK25 sous Windows et Linux, les 50 en-têtes existants
+gardent leurs octets et horodatages à travers l'ajout, le changement de
+signature et le retrait d'une déclaration de test. Après une modification
+du corps Java seul, Gradle juge la publication à jour. Les deux configurations
+CMake demandent la publication en amont. Le test ne reconstruit pas le natif.
+[Périmètre de validation](../tools/test/DEVELOPMENT.md).
 
 ### Propriété et suite de migration
 

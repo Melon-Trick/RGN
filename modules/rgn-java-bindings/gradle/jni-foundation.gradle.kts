@@ -42,7 +42,7 @@ val kernel = tasks.register<Exec>("buildJniFoundationKernel") {
     }
 }
 val configure = tasks.register<Exec>("configureJniFoundation") {
-    dependsOn(compilation, kernel)
+    dependsOn(compilation, kernel, "publishJniHeaders")
     doFirst {
         val arguments = mutableListOf(cmake.get(), "-S", file("src/test/cpp/jni").absolutePath,
             "-B", directory.get().asFile.absolutePath,
@@ -50,7 +50,7 @@ val configure = tasks.register<Exec>("configureJniFoundation") {
             "-DRGNKernel_DIR=${kernelDirectory.get().absolutePath}",
             "-DRGN_JAVA_HOME=${compiler.get().metadata.installationPath.asFile.absolutePath}",
             "-DRGN_JNI_HEADERS=${headers.get().asFile.absolutePath}",
-            "-DRGN_MAIN_JNI_HEADERS=${tasks.named<JavaCompile>("compileJava").get().options.headerOutputDirectory.get().asFile.absolutePath}",
+            "-DRGN_MAIN_JNI_HEADERS=${tasks.named("publishJniHeaders").get().outputs.files.singleFile.absolutePath}",
             "-DCMAKE_BUILD_TYPE=${cached("CMAKE_BUILD_TYPE") ?: "Debug"}",
             "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON")
         for (key in listOf("CMAKE_CXX_COMPILER", "CMAKE_MAKE_PROGRAM"))
