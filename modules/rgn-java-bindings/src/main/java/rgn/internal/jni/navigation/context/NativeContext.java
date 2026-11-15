@@ -39,8 +39,14 @@ public final class NativeContext extends NativeOwner {
             Objects.requireNonNull(limits);
         }
     }
-    public record Limits(long maximumChoices, long maximumDurations, long maximumVariants,
-                         long maximumBytes, long inputBytes, long work, long maximumHandleBytes) {
+    public record
+        Limits(long maximumChoices, long maximumDurations, long maximumVariants, long maximumBytes,
+               long inputBytes, long work, long maximumHandleBytes, boolean copiedInputsOnly) {
+        public Limits(long maximumChoices, long maximumDurations, long maximumVariants,
+                      long maximumBytes, long inputBytes, long work, long maximumHandleBytes) {
+            this(maximumChoices, maximumDurations, maximumVariants, maximumBytes, inputBytes, work,
+                 maximumHandleBytes, false);
+        }
         public Limits {
             if (maximumChoices < 0 || maximumDurations < 0 || maximumVariants < 0 ||
                 maximumBytes < 0 || inputBytes < 0 || work < 0 || maximumHandleBytes < 0)
@@ -48,8 +54,9 @@ public final class NativeContext extends NativeOwner {
         }
     }
     /** New native capture only; inherited geometry/model/registry payload is excluded. */
-    public record Statistics(long work, long choices, long durations, long variants,
-                             long residentBytes, long peakBytes, long quotaControlBytes) {}
+    public record
+        Statistics(long work, long choices, long durations, long variants, long residentBytes,
+                   long peakBytes, long quotaControlBytes, long contextControlBytes) {}
     public record Report(Status status, Problem problem, long work, long conversionPeakBytes,
                          long handleBytes, Statistics statistics) {}
     public record Build(Report report, Optional<NativeContext> context) {}

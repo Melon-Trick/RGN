@@ -279,12 +279,8 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_context_NativeContext
             const auto registryBytes = navigation::completeRegistrySelection(selection);
             rgn::NavigationBuilder builder;
             builder.composition(composition).search(selection.search).repair(selection.repair);
-            auto captured = builder.capture({navigation::size(bounded.wide("maximumChoices")),
-                                             navigation::size(bounded.wide("maximumDurations")),
-                                             navigation::size(bounded.wide("maximumVariants")),
-                                             navigation::size(bounded.wide("maximumBytes"))},
-                                            work,
-                                            *std::pmr::new_delete_resource());
+            auto captured = builder.capture(
+                navigation::captureLimits(bounded), work, *std::pmr::new_delete_resource());
             return navigation::buildContext(*env,
                                             captured.problem,
                                             work.used(),

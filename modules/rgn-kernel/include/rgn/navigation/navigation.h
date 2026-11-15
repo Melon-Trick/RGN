@@ -343,8 +343,15 @@ namespace navigation_detail {
 struct Context;
 }
 class NavigationContext;
+enum class NavigationContextMemory {
+    wholeContext,
+    copiedInputs
+};
 struct NavigationContextLimits {
     std::size_t maximumChoices, maximumDurations, maximumVariants, maximumBytes;
+    // copiedInputs bounds the copied tables. The fixed context object is then
+    // allocated from the caller's upstream and reported separately.
+    NavigationContextMemory memory{NavigationContextMemory::wholeContext};
 };
 // New context/control allocation and table payload only. Inherited geometry,
 // registries, models and configuration are excluded. Quota owner/control and
@@ -352,7 +359,7 @@ struct NavigationContextLimits {
 struct NavigationContextStatistics {
     std::uint64_t work{};
     std::size_t choices{}, durations{}, variants{}, residentBytes{}, peakBytes{},
-        quotaControlBytes{};
+        quotaControlBytes{}, contextControlBytes{};
 };
 // Transferable request values: endpoints are copied, profile snapshots/worlds
 // are shared owners. PMR and external model lifetimes still apply. Setters are

@@ -337,6 +337,24 @@ public final class JniContextContract {
                     "registry peer cap");
             var capture = NativeContext.volume(volume, VARIANTS, SOURCE, registries, CAPTURE);
             var report = capture.report();
+            var variantBytes = NativeContext.controls().variantBytes();
+            var inputs =
+                new NativeContext.Limits(0, 0, 1, variantBytes, report.conversionPeakBytes(),
+                                         report.work(), report.handleBytes(), true);
+            var split = NativeContext.volume(volume, VARIANTS, SOURCE, registries, inputs);
+            try (var owner = split.context().orElseThrow()) {
+                var stats = split.report().statistics();
+                require(stats.residentBytes() == variantBytes &&
+                            stats.peakBytes() == variantBytes && stats.contextControlBytes() > 0 &&
+                            report.statistics().contextControlBytes() == 0,
+                        "copied input quota excludes the fixed context");
+            }
+            var shortInputs =
+                new NativeContext.Limits(0, 0, 1, variantBytes - 1, report.conversionPeakBytes(),
+                                         report.work(), report.handleBytes(), true);
+            var denied = NativeContext.volume(volume, VARIANTS, SOURCE, registries, shortInputs);
+            require(denied.report().status() == Status.MEMORY_LIMIT && denied.context().isEmpty(),
+                    "reduced copied input cap publishes no context");
             try (var context = capture.context().orElseThrow()) {
                 var exact = new NativeContext.Limits(8, 16, 1, report.statistics().peakBytes(),
                                                      report.conversionPeakBytes(), report.work(),

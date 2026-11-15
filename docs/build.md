@@ -21576,3 +21576,59 @@ parcours historique entier.
 [ROS REP 105, repères mobiles](https://raw.githubusercontent.com/ros-infrastructure/rep/master/rep-0105.rst),
 [WPILib, conventions de repères](https://docs.wpilib.org/en/stable/docs/software/basic-programming/coordinate-system.html)
 et [Oracle JNI, références et appels](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).
+
+<a id="jni-profile-opening-input-budget"></a>
+### Quotas d'entrée et de stockage des ouvertures par profil
+
+Les ouvertures Ground, Volume et mixtes partagent le lecteur et le
+constructeur de contexte existants. Dans la forme par profil, le quota
+d'entrée borne la conversion et la copie des tableaux. Le noyau alloue
+l'objet de contrôle fixe du contexte depuis la ressource amont et le
+rapporte séparément. La copie du contexte garde le quota des tableaux
+vivant jusqu'à leur destruction. La fabrique publique de contextes
+réutilisables conserve son plafond total et la même représentation.
+Les plafonds de géométrie, de source et de travail restent ceux de la
+demande.
+
+Un contexte sans tableaux n'a aucun octet de données retenues à
+facturer dans ce mode. Une variante Volume occupe exactement l'empreinte
+du type natif. Le contrôle du contexte est en O(1) en temps et mémoire.
+La copie est linéaire dans le nombre de variantes, de ports et de
+transferts, ainsi que dans le nombre de clés et leurs octets. Les compteurs
+sont distincts du coût de l'allocateur, des objets JVM et des ressources
+héritées. La session JNI conserve sa capture de contexte, qui réserve
+les deux registres après fermeture de la demande. Cette réservation
+fait partie du contrat public des registres personnalisés.
+
+La création d'un profil sans composition explicite prend désormais en
+compte sa déclaration commune et son override. La composition explicite
+conserve son contrôle fixe complet. Les chaînes et tableaux restent
+facturés et le budget de conversion natif reste la valeur de l'appelant.
+Le calcul fixe est O(1). L'ancien contrôle de la forme composée valait
+5 272 octets sous Windows et refusait l'ancienne fixture dès le contrôle
+de son entrée à 4 096 octets.
+
+Augmenter les plafonds des fixtures aurait masqué la confusion. Deviner
+la taille du bloc de contrôle de `shared_ptr` aurait dépendu de la
+bibliothèque standard. L'allocation fixe et celle des tableaux ont
+des propriétaires explicites et gardent la coallocation native pour
+chaque objet racine.
+
+Sous Windows et Linux, cinq catégories natives et douze catégories Java
+avec JDK25/`-Xcheck:jni` passent. Elles couvrent la limite exacte et la
+limite réduite des tableaux, le plan et la session à 1 024 octets, les
+deux constructeurs de profil et la réservation des registres personnalisés.
+Les contrôles générés et le garde JNI51/50 passent dans les deux sens.
+
+Le parcours historique à 4 096 octets atteint désormais la capture C++
+du profil. Une sonde Windows observe 515 octets au pic de conversion,
+une capture refusée au premier crédit et un pic de capture nul. La phase
+de composition n'a pas commencé. La copie temporaire de la fixture à
+8 192 octets franchit les ouvertures orientées Ground et Volume, avec
+leurs quotas d'entrée d'origine. Elle atteint ensuite le défaut C25
+de réconciliation d'un reçu absent. La fixture historique conserve ses
+paramètres.
+
+[C++ allocate_shared](https://eel.is/c++draft/util.smartptr.shared.create),
+[Boost.SmartPtr, allocation partagée](https://www.boost.org/doc/libs/latest/libs/smart_ptr/doc/html/smart_ptr.html)
+et [Oracle JNI, durée de vie des références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).

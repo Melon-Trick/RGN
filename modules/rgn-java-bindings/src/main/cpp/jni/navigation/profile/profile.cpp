@@ -571,16 +571,23 @@ JNIEXPORT jobject JNICALL
 Java_rgn_internal_jni_navigation_profile_NativeProfile_controlsValue(JNIEnv* env, jclass) {
     using namespace rgn_java::jni;
     return invokeValue<jobject>(*env, [&] {
-        return generated::copyValue(
-            *env,
-            profile::Controls{
-                sizeof(profile::ProfilePeer),
-                sizeof(std::string_view),
-                sizeof(rgn::NavigationSettings) + 3 * sizeof(rgn::NavigationOverrides)
-                    + sizeof(rgn::NavigationResolutionLimits) + sizeof(rgn::NavigationCaptureLimits)
-                    + sizeof(rgn::NavigationCompositionLimits) + 3 * sizeof(rgn::SourceRevision)
-                    + sizeof(profile::ProfilePeer) + 2 * sizeof(std::array<std::size_t, 3>),
-                sizeof(rgn::MovementCatalogueInput)});
+        // One common declaration and one profile override. Only explicit
+        // composition has both common overrides and a staged composition.
+        // O(1) control measurement, excluding variable strings and tables.
+        constexpr auto simpleSetupBytes =
+            sizeof(rgn::NavigationSettings) + sizeof(rgn::NavigationOverrides)
+            + sizeof(rgn::NavigationResolutionLimits) + sizeof(rgn::NavigationCaptureLimits)
+            + 3 * sizeof(rgn::SourceRevision);
+        return generated::copyValue(*env,
+                                    profile::Controls{sizeof(profile::ProfilePeer),
+                                                      sizeof(std::string_view),
+                                                      simpleSetupBytes
+                                                          + 2 * sizeof(rgn::NavigationOverrides)
+                                                          + sizeof(rgn::NavigationCompositionLimits)
+                                                          + sizeof(profile::ProfilePeer)
+                                                          + 2 * sizeof(std::array<std::size_t, 3>),
+                                                      simpleSetupBytes,
+                                                      sizeof(rgn::MovementCatalogueInput)});
     });
 }
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_profile_NativeProfile_createValue(

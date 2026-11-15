@@ -65,10 +65,14 @@ public final class BoundContext extends NativeOwner.View implements NavigationCo
     }
     private static BoundContext create(Limits limits,
                                        Function<Capture, NativeContext.Build> build) {
+        return create(limits, false, build);
+    }
+    private static BoundContext create(Limits limits, boolean copiedInputsOnly,
+                                       Function<Capture, NativeContext.Build> build) {
         Objects.requireNonNull(limits);
         if (NativeRawQuery.ownerCallActive())
             throw failure(Status.REENTRANT, 0, 0, null);
-        try (var capture = new Capture(limits)) {
+        try (var capture = new Capture(limits, copiedInputsOnly)) {
             try {
                 return capture.publish(build.apply(capture));
             } catch (ArithmeticException overflow) {
@@ -87,11 +91,15 @@ public final class BoundContext extends NativeOwner.View implements NavigationCo
      * uses sum, and work uses sum. Host/JVM/control allocation costs remain separate. */
     private static final class Capture implements AutoCloseable {
         final Limits limits;
+        final boolean copiedInputsOnly;
         final ContextControls controls = NativeContext.controls();
         long work, wire, geometryBytes, geometryControls;
         GroundMesh temporaryGround;
         VolumeGeometry temporaryVolume;
-        Capture(Limits limits) { this.limits = limits; }
+        Capture(Limits limits, boolean copiedInputsOnly) {
+            this.limits = limits;
+            this.copiedInputsOnly = copiedInputsOnly;
+        }
         void input(long bytes) {
             wire = Math.max(wire, bytes);
             if (wire > limits.maximumWireBytes())
@@ -106,7 +114,7 @@ public final class BoundContext extends NativeOwner.View implements NavigationCo
             return new NativeContext.Limits(limits.maximumChoices(), limits.maximumDurations(),
                                             limits.maximumVariants(), limits.maximumBytes(),
                                             limits.inputBytes(), limits.work() - work,
-                                            controls.peerBytes());
+                                            controls.peerBytes(), copiedInputsOnly);
         }
         NativeGroundMesh ground(NavigationSourceComposition.GroundGeometry input) {
             if (input instanceof GroundResource resource) {
@@ -200,9 +208,17 @@ public final class BoundContext extends NativeOwner.View implements NavigationCo
     }
     public static BoundContext ground(Ground setup, Sampler sampler, Limits limits,
                                       SearchRegistry search, IncrementalRegistry repair) {
+        return ground(setup, sampler, limits, search, repair, false);
+    }
+    public static BoundContext groundForOpening(Ground setup, Sampler sampler, Limits limits) {
+        return ground(setup, sampler, limits, null, null, true);
+    }
+    private static BoundContext ground(Ground setup, Sampler sampler, Limits limits,
+                                       SearchRegistry search, IncrementalRegistry repair,
+                                       boolean copiedInputsOnly) {
         Objects.requireNonNull(setup);
         Objects.requireNonNull(sampler);
-        return create(limits, capture -> {
+        return create(limits, copiedInputsOnly, capture -> {
             var selected = registries(search, repair);
             var mesh =
                 capture.ground(new GroundBuild(setup.revision(), setup.mesh(), setup.limits()));
@@ -231,9 +247,18 @@ public final class BoundContext extends NativeOwner.View implements NavigationCo
     }
     public static BoundContext volume(Volume setup, Classifier classifier, Limits limits,
                                       SearchRegistry search, IncrementalRegistry repair) {
+        return volume(setup, classifier, limits, search, repair, false);
+    }
+    public static BoundContext volumeForOpening(Volume setup, Classifier classifier,
+                                                Limits limits) {
+        return volume(setup, classifier, limits, null, null, true);
+    }
+    private static BoundContext volume(Volume setup, Classifier classifier, Limits limits,
+                                       SearchRegistry search, IncrementalRegistry repair,
+                                       boolean copiedInputsOnly) {
         Objects.requireNonNull(setup);
         Objects.requireNonNull(classifier);
-        return create(limits, capture -> {
+        return create(limits, copiedInputsOnly, capture -> {
             var selected = registries(search, repair);
             capture.input(
                 Math.addExact(capture.controls.volumeBytes(), capture.variants(setup.variants())));
@@ -278,8 +303,17 @@ public final class BoundContext extends NativeOwner.View implements NavigationCo
     }
     public static BoundContext composition(NavigationSourceComposition setup, Limits limits,
                                            SearchRegistry search, IncrementalRegistry repair) {
+        return composition(setup, limits, search, repair, false);
+    }
+    public static BoundContext compositionForOpening(NavigationSourceComposition setup,
+                                                     Limits limits) {
+        return composition(setup, limits, null, null, true);
+    }
+    private static BoundContext composition(NavigationSourceComposition setup, Limits limits,
+                                            SearchRegistry search, IncrementalRegistry repair,
+                                            boolean copiedInputsOnly) {
         Objects.requireNonNull(setup);
-        return create(limits, capture -> {
+        return create(limits, copiedInputsOnly, capture -> {
             var selected = registries(search, repair);
             capture.input(compositionBytes(setup, capture));
             var controls = NativeComposition.controls();

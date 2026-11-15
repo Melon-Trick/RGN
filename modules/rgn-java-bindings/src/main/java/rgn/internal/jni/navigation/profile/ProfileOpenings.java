@@ -57,7 +57,8 @@ final class ProfileOpenings {
         NavigationContext.Limits captureLimits(long variants) { return captureLimits(variants, 0); }
         NavigationContext.Limits captureLimits(long variants, long keys) {
             // This context captures no movement catalogue: the immutable profile supplies it.
-            // Input/capture caps come from the attempt; no per-query defaults or new grant.
+            // The attempt caps input and copied payload. Native capture accounts
+            // for its fixed context separately, without changing these caps.
             return new NavigationContext.Limits(keys, 0, variants, inputBytes, maximumWork - spent,
                                                 inputBytes, inputBytes);
         }
@@ -193,8 +194,8 @@ final class ProfileOpenings {
             setup.anchors(anchors, attempt);
             var context = setup.create(
                 ()
-                    -> BoundContext.ground(ground(attempt, source, limits), host::sample,
-                                           setup.captureLimits(0), null, null));
+                    -> BoundContext.groundForOpening(ground(attempt, source, limits), host::sample,
+                                                     setup.captureLimits(0)));
             setup.capture(context, attempt.body(),
                           world(attempt.world(), attempt.gravity(), host, following, null), null,
                           attempt.initial(), attempt.terminal());
@@ -211,8 +212,8 @@ final class ProfileOpenings {
         try (var setup = new Setup(profile, limits.work(), limits.inputBytes())) {
             var context = setup.create(
                 ()
-                    -> BoundContext.ground(ground(attempt, source, limits), snapshot::sample,
-                                           setup.captureLimits(0), null, null));
+                    -> BoundContext.groundForOpening(ground(attempt, source, limits),
+                                                     snapshot::sample, setup.captureLimits(0)));
             setup.capture(context, attempt.body(),
                           world(attempt.world(), attempt.gravity(), live,
                                 following == null ? null : following.live(), null),
@@ -243,11 +244,10 @@ final class ProfileOpenings {
         Objects.requireNonNull(host);
         try (var setup =
                  new Setup(profile, attempt.limits().work(), attempt.limits().inputBytes())) {
-            var context =
-                setup.create(()
-                                 -> BoundContext.volume(
-                                     volume(attempt), host::classify,
-                                     setup.captureLimits(attempt.variants().size()), null, null));
+            var context = setup.create(()
+                                           -> BoundContext.volumeForOpening(
+                                               volume(attempt), host::classify,
+                                               setup.captureLimits(attempt.variants().size())));
             setup.capture(context, attempt.body(),
                           world(attempt.world(), attempt.gravity(), host, following, null), null,
                           attempt.start(), attempt.goal());
@@ -263,11 +263,10 @@ final class ProfileOpenings {
         Objects.requireNonNull(snapshot);
         try (var setup =
                  new Setup(profile, attempt.limits().work(), attempt.limits().inputBytes())) {
-            var context =
-                setup.create(()
-                                 -> BoundContext.volume(
-                                     volume(attempt), snapshot::classify,
-                                     setup.captureLimits(attempt.variants().size()), null, null));
+            var context = setup.create(()
+                                           -> BoundContext.volumeForOpening(
+                                               volume(attempt), snapshot::classify,
+                                               setup.captureLimits(attempt.variants().size())));
             setup.capture(context, attempt.body(),
                           world(attempt.world(), attempt.gravity(), live,
                                 following == null ? null : following.live(), null),
@@ -357,12 +356,10 @@ final class ProfileOpenings {
             var input = mixed(profile, attempt, host, classifier, frame);
             var context = setup.create(
                 ()
-                    -> BoundContext.composition(
-                        input,
-                        setup.captureLimits(
-                            input.volume().map(v -> (long)v.variants().size()).orElse(0L),
-                            input.limits().maximumMovementKeys()),
-                        null, null));
+                    -> BoundContext.compositionForOpening(
+                        input, setup.captureLimits(
+                                   input.volume().map(v -> (long)v.variants().size()).orElse(0L),
+                                   input.limits().maximumMovementKeys())));
             var ground = attempt.ground();
             setup.capture(context, ground.body(),
                           world(ground.world(), ground.gravity(), host, following, null), null,
@@ -384,12 +381,10 @@ final class ProfileOpenings {
             var input = mixed(profile, attempt, snapshot, classifier, frame);
             var context = setup.create(
                 ()
-                    -> BoundContext.composition(
-                        input,
-                        setup.captureLimits(
-                            input.volume().map(v -> (long)v.variants().size()).orElse(0L),
-                            input.limits().maximumMovementKeys()),
-                        null, null));
+                    -> BoundContext.compositionForOpening(
+                        input, setup.captureLimits(
+                                   input.volume().map(v -> (long)v.variants().size()).orElse(0L),
+                                   input.limits().maximumMovementKeys())));
             var ground = attempt.ground();
             setup.capture(context, ground.body(),
                           world(ground.world(), ground.gravity(), live,

@@ -2079,6 +2079,35 @@ void contextResources() {
         refused = builder.capture(exact, memoryWork, fixture.memory);
         require(!refused.context && refused.problem.issue == NavigationIssue::memoryLimit,
                 "one less captured payload byte");
+        auto inputs = contextLimits;
+        inputs.memory = NavigationContextMemory::copiedInputs;
+        const auto beforeInputs = fixture.memory.live;
+        auto measuredInputs = builder.capture(inputs, memoryWork, fixture.memory);
+        const auto inputStats = measuredInputs.statistics;
+        require(measuredInputs.context && inputStats.contextControlBytes > 0
+                    && inputStats.peakBytes < stats.peakBytes && stats.contextControlBytes == 0
+                    && inputStats.work == stats.work,
+                "only copied inputs consume the separate quota");
+        measuredInputs.context.reset();
+        require(fixture.memory.live == beforeInputs,
+                "separate fixed and payload allocations retire");
+        inputs.maximumBytes = inputStats.peakBytes;
+        auto inputExact = builder.capture(inputs, memoryWork, fixture.memory);
+        require(inputExact.context && inputExact.statistics.peakBytes == inputs.maximumBytes,
+                "exact copied byte grant");
+        inputExact.context.reset();
+        --inputs.maximumBytes;
+        auto inputRefused = builder.capture(inputs, memoryWork, fixture.memory);
+        require(!inputRefused.context && inputRefused.problem.issue == NavigationIssue::memoryLimit
+                    && fixture.memory.live == beforeInputs,
+                "one less copied byte refuses without publication or retained allocation");
+        if (!flight) {
+            inputs.maximumBytes = 0;
+            auto empty = contextBuilder(fixture).capture(inputs, memoryWork, fixture.memory);
+            require(empty.context && empty.statistics.residentBytes == 0
+                        && empty.statistics.peakBytes == 0,
+                    "no copied inputs need no payload allowance");
+        }
         auto count = contextLimits;
         count.maximumDurations = 1;
         refused = builder.capture(count, memoryWork, fixture.memory);

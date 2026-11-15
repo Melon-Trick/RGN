@@ -32,5 +32,6 @@ jobject buildContext(JNIEnv&,
                      std::size_t callbackBytes = 0,
                      std::size_t registryBytes = 0);
 RegistrySelection readRegistries(JNIEnv&, jobject);
+rgn::NavigationContextLimits captureLimits(Record&);
 RequestPeer& requestPeer(jlong);
 }

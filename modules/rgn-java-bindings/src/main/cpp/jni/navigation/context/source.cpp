@@ -452,12 +452,8 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_context_NativeContext
                     {std::bit_cast<std::uint64_t>(configured.wide("terminal"))})
             .search(selected.search)
             .repair(selected.repair);
-        auto captured = builder.capture({navigation::size(bounded.wide("maximumChoices")),
-                                         navigation::size(bounded.wide("maximumDurations")),
-                                         navigation::size(bounded.wide("maximumVariants")),
-                                         navigation::size(bounded.wide("maximumBytes"))},
-                                        work,
-                                        *std::pmr::new_delete_resource());
+        auto captured = builder.capture(
+            navigation::captureLimits(bounded), work, *std::pmr::new_delete_resource());
         return navigation::buildContext(*env,
                                         captured.problem,
                                         work.used(),

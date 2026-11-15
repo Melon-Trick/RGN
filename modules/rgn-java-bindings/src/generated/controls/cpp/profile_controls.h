@@ -11,14 +11,16 @@ struct Codec<rgn_java::jni::profile::Controls> {
         auto field0 = countValue(value.peerBytes);
         auto field1 = countValue(value.smoothingKeyBytes);
         auto field2 = countValue(value.setupBytes);
-        auto field3 = countValue(value.movementInputBytes);
+        auto field3 = countValue(value.simpleSetupBytes);
+        auto field4 = countValue(value.movementInputBytes);
         return frame.pop(construct(env,
                                    "rgn/internal/jni/navigation/profile/ProfileControls",
-                                   "(JJJJ)V",
+                                   "(JJJJJ)V",
                                    field0,
                                    field1,
                                    field2,
-                                   field3));
+                                   field3,
+                                   field4));
     }
 };
 }

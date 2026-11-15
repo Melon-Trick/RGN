@@ -15,10 +15,14 @@ import rgn.navigation.profile.ProfileComposition;
 final class ProfileSetup {
     private ProfileSetup() {}
     record Budget(NativeProfile.SetupLimits limits, long bytes) {}
+    private static long fixedInputBytes(BoundProfileBuilder builder) {
+        var controls = NativeProfile.controls();
+        return builder.composition == null ? controls.simpleSetupBytes() : controls.setupBytes();
+    }
     static void preflight(BoundProfileBuilder builder, NavigationProfile.SetupLimits setup) {
         long bytes = builder.composition == null ? setup.inputBytes()
                                                  : builder.composition.settings.maximumWireBytes();
-        if (NativeProfile.controls().setupBytes() > bytes)
+        if (fixedInputBytes(builder) > bytes)
             throw ProfileInputs.inputLimit();
         var common = builder.composition == null ? null : builder.composition.common();
         if (common == null || common.smoothing().isEmpty())
@@ -102,7 +106,7 @@ final class ProfileSetup {
         long maximum =
             composition == null ? setup.inputBytes() : composition.settings.maximumWireBytes();
         var payload = new Payload(maximum);
-        payload.add(1, NativeProfile.controls().setupBytes());
+        payload.add(1, fixedInputBytes(builder));
         long commonKeys = composition != null && composition.commonLimits() != null
                               ? composition.commonLimits().maximumKeyBytes()
                               : maximum;

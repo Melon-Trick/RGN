@@ -23,6 +23,13 @@ struct Context {
     std::pmr::vector<char> keys;
     NavigationBuilder prototype;
 };
+struct ContextWithInputQuota {
+    explicit ContextWithInputQuota(std::shared_ptr<QuotaResource> quota)
+        : memory(std::move(quota)), value(*memory) {}
+    // The context destroys its tables before this quota is released.
+    std::shared_ptr<QuotaResource> memory;
+    Context value;
+};
 }
 namespace {
 struct CaptureFailure {
@@ -94,13 +101,28 @@ NavigationBuilder::capture(NavigationContextLimits limits,
             require(work.consume(choice.durations.size()), NavigationIssue::workLimit);
             statistics.durations += choice.durations.size();
         }
-        require(limits.maximumBytes != 0, NavigationIssue::memoryLimit);
+        const bool copiedInputs = limits.memory == NavigationContextMemory::copiedInputs;
+        require(copiedInputs || limits.maximumBytes != 0, NavigationIssue::memoryLimit);
         memory = std::allocate_shared<QuotaResource>(
             std::pmr::polymorphic_allocator<QuotaResource>(&upstream),
             limits.maximumBytes,
             upstream);
-        auto captured = std::allocate_shared<navigation_detail::Context>(
-            SharedResourceAllocator<navigation_detail::Context>(memory), *memory);
+        using navigation_detail::Context;
+        // Both modes allocate one fixed context. The attempt mode obtains it
+        // from upstream, and the context pins its quota until all tables retire.
+        // O(1) root work/storage, excluding allocator metadata; table copies below.
+        std::shared_ptr<Context> captured;
+        if (copiedInputs) {
+            using navigation_detail::ContextWithInputQuota;
+            auto owner = std::allocate_shared<ContextWithInputQuota>(
+                std::pmr::polymorphic_allocator<ContextWithInputQuota>(&upstream), memory);
+            auto* context = &owner->value;
+            captured = std::shared_ptr<Context>(std::move(owner), context);
+            statistics.contextControlBytes = sizeof(ContextWithInputQuota);
+        } else {
+            captured =
+                std::allocate_shared<Context>(SharedResourceAllocator<Context>(memory), *memory);
+        }
         captured->prototype = *this;
         auto& prototype = captured->prototype;
         prototype.busy_ = false;

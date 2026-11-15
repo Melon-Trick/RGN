@@ -121,6 +121,21 @@ les commandes réelles après admission. Natif
 `rgn.oriented-following-owner-{plan,session,world-pose,capability,epochs}`.
 Deux OS, JDK25, -Xcheck:jni, génération des contrôles et garde 50/49.
 
+<!-- Scope T172 P46 : stockage fixe des ouvertures par profil -->
+Cibler les cinq catégories natives `rgn.navigation-context-*`, puis
+`JniProfileFacadeContract` (composition, contracts, ownership, resources,
+consumers), `JniContextContract` (resources, ownership) et
+`JniPublicSessionContract` (ownership, consumers), ainsi que
+`IncrementalContextContract` (ownership) dans le lot local des fabriques.
+Vérifier le plafond total
+conservé, la capture séparée au byte exact, le refus à un octet de moins,
+la libération et le plan/la session orientés avec 1 024 octets d'entrée.
+Les contrôles du profil sans composition gardent le plafond historique
+de 4 096 octets. Cibler `JniProfileBuilderContract` (composition, resources),
+puis réexécuter `FollowingOwnersContract` avec ce profil et sans modifier
+la fixture historique. Deux OS, JDK25, -Xcheck:jni, contrôles dérivés et
+garde 51/50.
+
 <!-- Scope qualifié T172 P46 : terminal sampled JNI -->
 JniSampledSearchContract : composition/contracts/ownership/resources/consumers.
 Vrai graphe/source, modèles et recherche natifs, grants/caps conservés, copies,

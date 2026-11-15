@@ -6,6 +6,6 @@ namespace rgn_java::jni::profile {
 struct Controls {
     std::size_t peerBytes;
     std::size_t smoothingKeyBytes;
-    std::size_t setupBytes, movementInputBytes;
+    std::size_t setupBytes, simpleSetupBytes, movementInputBytes;
 };
 }

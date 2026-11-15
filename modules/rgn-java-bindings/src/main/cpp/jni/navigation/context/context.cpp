@@ -22,6 +22,14 @@ ContextPeer& peer(jlong handle) {
 RegistrySelection readRegistries(JNIEnv& env, jobject input) {
     return factory::values::readValue<RegistrySelection>(env, input);
 }
+rgn::NavigationContextLimits captureLimits(Record& bounded) {
+    return {size(bounded.wide("maximumChoices")),
+            size(bounded.wide("maximumDurations")),
+            size(bounded.wide("maximumVariants")),
+            size(bounded.wide("maximumBytes")),
+            bounded.flag("copiedInputsOnly") ? rgn::NavigationContextMemory::copiedInputs
+                                             : rgn::NavigationContextMemory::wholeContext};
+}
 jobject buildContext(JNIEnv& env,
                      rgn::NavigationProblem issue,
                      std::uint64_t work,
@@ -34,14 +42,15 @@ jobject buildContext(JNIEnv& env,
     const auto statistics =
         construct(env,
                   "rgn/internal/jni/navigation/context/NativeContext$Statistics",
-                  "(JJJJJJJ)V",
+                  "(JJJJJJJJ)V",
                   static_cast<jlong>(facts.work),
                   static_cast<jlong>(facts.choices),
                   static_cast<jlong>(facts.durations),
                   static_cast<jlong>(facts.variants),
                   static_cast<jlong>(facts.residentBytes),
                   static_cast<jlong>(facts.peakBytes),
-                  static_cast<jlong>(facts.quotaControlBytes));
+                  static_cast<jlong>(facts.quotaControlBytes),
+                  static_cast<jlong>(facts.contextControlBytes));
     const auto report = construct(
         env,
         "rgn/internal/jni/navigation/context/NativeContext$Report",
@@ -129,12 +138,8 @@ Java_rgn_internal_jni_navigation_context_NativeContext_groundValue(JNIEnv* env,
                      navigation::size(settings.wide("bytes"))})
             .search(selection.search)
             .repair(selection.repair);
-        auto captured = builder.capture({navigation::size(bounded.wide("maximumChoices")),
-                                         navigation::size(bounded.wide("maximumDurations")),
-                                         navigation::size(bounded.wide("maximumVariants")),
-                                         navigation::size(bounded.wide("maximumBytes"))},
-                                        work,
-                                        *std::pmr::new_delete_resource());
+        auto captured = builder.capture(
+            navigation::captureLimits(bounded), work, *std::pmr::new_delete_resource());
         return navigation::buildContext(*env,
                                         captured.problem,
                                         work.used(),
@@ -176,10 +181,7 @@ Java_rgn_internal_jni_navigation_context_NativeContext_volumeValue(JNIEnv* env,
         rgn::WorkBudget work(navigation::size(bounded.wide("work")));
         rgn::QuotaResource conversion(navigation::size(bounded.wide("inputBytes")),
                                       *std::pmr::new_delete_resource());
-        rgn::NavigationContextLimits caps{navigation::size(bounded.wide("maximumChoices")),
-                                          navigation::size(bounded.wide("maximumDurations")),
-                                          navigation::size(bounded.wide("maximumVariants")),
-                                          navigation::size(bounded.wide("maximumBytes"))};
+        const auto caps = navigation::captureLimits(bounded);
         try {
             Sequence sequence(*env);
             const auto count = sequence.count(input);

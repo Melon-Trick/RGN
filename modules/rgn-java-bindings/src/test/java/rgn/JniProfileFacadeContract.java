@@ -86,12 +86,14 @@ public final class JniProfileFacadeContract {
     static GroundRequest.AttemptLimits groundLimits(long work, long input) {
         return new GroundRequest.AttemptLimits(work, input, 4 * BYTES, BYTES, 1024);
     }
-    static VolumeRequest.Attempt volumeAttempt(long work) {
+    static VolumeRequest.Attempt volumeAttempt(long work) { return volumeAttempt(work, BYTES); }
+    private static VolumeRequest.Attempt volumeAttempt(long work, long inputBytes) {
         return new VolumeRequest.Attempt(
             WORLD, REQUEST, BODY,
             new VolumeRequest.Domain(ZERO, new Bounds(new Vec3(-4, -4, -4), new Vec3(4, 4, 4)), 2),
             ZERO, air(0), air(2), List.of(new VolumeRequest.Variant(SPEED, 8)),
-            new VolumeRequest.AttemptLimits(work, BYTES, BYTES, BYTES, 1024, BYTES, BYTES, 1000));
+            new VolumeRequest.AttemptLimits(work, inputBytes, BYTES, BYTES, 1024, BYTES, BYTES,
+                                            1000));
     }
     private static BoundProfile groundProfile(boolean repair) {
         return BoundProfile.adopt(JniContextContract.profile(
@@ -602,6 +604,7 @@ public final class JniProfileFacadeContract {
         host.sampleTrajectory = true;
         var facing = new JniPublicSessionContract.Facing();
         var controls = NativeAgentRequest.controls();
+        long inputBytes = 1024;
         for (boolean ground : List.of(true, false)) {
             int[] live = {0};
             var binding = new OrientedFollowing.Binding(
@@ -613,9 +616,9 @@ public final class JniProfileFacadeContract {
             try (var profile = orientedProfile(ground)) {
                 try (var plan = ground ? profile.openGroundWithOrientation(
                                              groundAttempt(), GROUND_SOURCE,
-                                             groundLimits(WORK, BYTES), host, null, binding)
-                                       : profile.openVolumeWithOrientation(volumeAttempt(WORK),
-                                                                           host, binding)) {
+                                             groundLimits(WORK, inputBytes), host, null, binding)
+                                       : profile.openVolumeWithOrientation(
+                                             volumeAttempt(WORK, inputBytes), host, binding)) {
                     var report = finish(plan);
                     require(report.status() == Status.READY,
                             "actual static oriented world " + ground + " " + report);
@@ -644,12 +647,12 @@ public final class JniProfileFacadeContract {
                         return new OrientedFollowing.PoseSample(Status.READY,
                                                                 request.initial().hostState(), 1);
                     });
-                try (var session = ground
-                                       ? profile.openGroundSession(groundAttempt(), GROUND_SOURCE,
-                                                                   groundLimits(WORK, BYTES),
-                                                                   REVISIONS, host, host, following)
-                                       : profile.openVolumeSession(volumeAttempt(WORK), REVISIONS,
-                                                                   host, host, following)) {
+                try (var session =
+                         ground ? profile.openGroundSession(groundAttempt(), GROUND_SOURCE,
+                                                            groundLimits(WORK, inputBytes),
+                                                            REVISIONS, host, host, following)
+                                : profile.openVolumeSession(volumeAttempt(WORK, inputBytes),
+                                                            REVISIONS, host, host, following)) {
                     profile.close();
                     var report = finish(session);
                     require(report.plan().status() == Status.READY,
