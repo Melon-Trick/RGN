@@ -1,6 +1,8 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn.internal.jni.movement.catalogue;
 
+import rgn.internal.jni.movement.BoundModel;
+
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -126,7 +128,7 @@ public final class BoundCatalogue extends NativeOwner.View implements MovementCa
                 Status.REENTRANT,
                 new MovementModel.Info(new Revision(0, 0), MovementStatus.UNAVAILABLE, 0, 0, 0, 0),
                 Optional.empty());
-        return peer.model(key, limits);
+        return BoundModel.adopt(peer.model(key, limits));
     }
     @Override
     public Selection select(List<String> keys, List<Patch> patches, SelectionLimits limits) {

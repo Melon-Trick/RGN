@@ -57,6 +57,26 @@ public sealed class BoundModel
             status, new Info(new Revision(0, 0), MovementStatus.UNAVAILABLE, 0, 0, required, 0),
             Optional.empty());
     }
+    /** Adopt a catalogue capture without sharing/cloning its already-owned model.
+     * O(1) public report/proxy state; native payload, quota and lifetime stay on
+     * the same peer. A failed Java publication retires that captured peer. */
+    public static Build adopt(Build built) {
+        Objects.requireNonNull(built);
+        boolean published = false;
+        try {
+            var result = new Build(built.status(), built.info(), built.model().map(value -> {
+                if (!(value instanceof NativeModel peer))
+                    throw new IllegalArgumentException("Adopt an unwrapped JNI model capture");
+                peer.checkOpen();
+                return (MovementModel) new BoundModel(peer, built.info(), false);
+            }));
+            published = true;
+            return result;
+        } finally {
+            if (!published)
+                built.model().ifPresent(MovementModel::close);
+        }
+    }
     public static Build sampled(Revision world, long body, SampledMovement trace, Limits limits) {
         Objects.requireNonNull(world);
         Objects.requireNonNull(trace);
