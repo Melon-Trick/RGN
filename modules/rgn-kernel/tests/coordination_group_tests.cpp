@@ -1,6 +1,8 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/movement/movement_builder.h>
 #include <rgn/motion/formation.h>
+#include <rgn/navigation/coordination.h>
+#include <rgn/support/quota_resource.h>
 #include "simulation/force_group.h"
 #include "simulation/movement_descriptions.h"
 #include "simulation/scene_world.h"
@@ -216,6 +218,136 @@ struct Triangle {
         return true;
     }
 };
+
+auto nativeStarts(const Triangle& group) {
+    return std::array{CoordinatedStart{0, *group.commands[0], 1e-6, {}},
+                      CoordinatedStart{1, *group.commands[1], 1e-6, {}},
+                      CoordinatedStart{2, *group.commands[2], 1e-6, {}}};
+}
+
+void nativeStartComposition() {
+    for (const bool ground : {true, false}) {
+        Triangle group(ground);
+        group.nominate();
+        const auto population = group.population();
+        auto members = nativeStarts(group);
+        for (auto& member : members)
+            member.steeringFrame = population.source()->description().frame;
+        const auto result = verifyCoordinatedStarts(population, members, limits, group.context);
+        require(result.status == MovementStatus::ready && result.source == SourceRevision{1, 1}
+                    && result.coverage == MovementCoverage::wholeMovement && group.untouched(),
+                "shared start uses native models for ground and volume without applying them");
+    }
+}
+
+void nativeStartContracts() {
+    Triangle group;
+    group.nominate();
+    const auto population = group.population();
+    auto members = nativeStarts(group);
+    members[1].neighborIndex = 0;
+    require(verifyCoordinatedStarts(population, members, limits, group.context).status
+                == MovementStatus::invalidInput,
+            "duplicate indices refuse the common proof");
+    members[1].neighborIndex = 1;
+    members[0].steeringFrame = SourceRevision{99, 1};
+    require(verifyCoordinatedStarts(population, members, limits, group.context).status
+                    == MovementStatus::stale
+                && group.untouched(),
+            "steering frame mismatch refuses without effect");
+    members[0].steeringFrame.reset();
+    auto reduced = limits;
+    reduced.maximumMembers = 2;
+    require(verifyCoordinatedStarts(population, members, reduced, group.context).status
+                == MovementStatus::phaseLimit,
+            "member cap applies before allocation");
+    require(group.apply(&population).issue == ExecutionIssue::none, "actual joint begin");
+    group.acknowledgeAll();
+    group.propose();
+    require(checkCoordinatedStart(*group.commands[0]) == MovementStatus::unsupported,
+            "an actual advance is not an eligible joint begin");
+}
+
+void nativeStartOwnership() {
+    Triangle group;
+    group.nominate();
+    const auto population = group.population();
+    const auto members = nativeStarts(group);
+    for (int attempt = 0; attempt < 2; ++attempt) {
+        require(verifyCoordinatedStarts(population, members, limits, group.context).status
+                        == MovementStatus::ready
+                    && group.untouched(),
+                "borrowed proof neither consumes a pending command nor takes authority");
+        for (std::size_t index = 0; index < members.size(); ++index) {
+            require(group.executions[index]->pending()
+                        && group.executions[index]->pending()->sequence()
+                               == members[index].command.sequence()
+                        && group.executions[index]->report().phase
+                               == ExecutionPhase::awaitingReceipt,
+                    "same live pending commands and owners survive proof return");
+        }
+    }
+}
+
+void nativeStartResources() {
+    Triangle group;
+    group.nominate();
+    const auto population = group.population();
+    const auto members = nativeStarts(group);
+    std::uint64_t exactWork{};
+    std::size_t exactBytes{};
+    const auto run = [&](std::uint64_t credits, std::size_t bytes) {
+        WorkBudget work(credits);
+        QuotaResource memory(65536, *std::pmr::new_delete_resource());
+        WorkContext context{work, memory};
+        auto settings = limits;
+        settings.maximumScratchBytes = bytes;
+        const auto result = verifyCoordinatedStarts(population, members, settings, context);
+        exactWork = work.used();
+        exactBytes = memory.peak();
+        require(memory.resident() == 0 && group.untouched(),
+                "all proof scratch retires and the host is unchanged");
+        return result.status;
+    };
+    require(run(65536, 65536) == MovementStatus::ready, "measure real native proof resources");
+    const auto work = exactWork;
+    const auto bytes = exactBytes;
+    require(work > 0 && bytes > 0 && run(work, bytes) == MovementStatus::ready,
+            "exact measured work and scratch caps suffice");
+    require(run(work - 1, bytes) == MovementStatus::workLimit,
+            "one less credit refuses without renewed grant");
+    require(run(work, bytes - 1) == MovementStatus::memoryLimit,
+            "one less scratch byte refuses including the continuous sweep");
+    require(run(0, bytes) == MovementStatus::workLimit && exactBytes == 0,
+            "no scratch allocation before the initial work admission");
+    std::printf(
+        "native start exact work=%llu scratch=%zu\n", static_cast<unsigned long long>(work), bytes);
+}
+
+void nativeStartConsumers() {
+    Triangle group;
+    group.nominate();
+    const auto population = group.population();
+    const auto members = nativeStarts(group);
+    require(verifyCoordinatedStarts(population, members, limits, group.context).status
+                    == MovementStatus::ready
+                && group.untouched(),
+            "proof succeeds before atomic publication");
+    require(group.apply(&population).issue == ExecutionIssue::none, "host applies the exact group");
+    group.acknowledgeAll();
+    for (unsigned tick = 0; tick < steps; ++tick)
+        group.advance();
+    for (std::size_t index = 0; index < members.size(); ++index) {
+        const auto arrived = group.actors[index].snapshot();
+        require(
+            !arrived.owner && arrived.time == duration
+                && (arrived.state.position - group.vertices[(index + 1) % members.size()].position)
+                           .length()
+                       < 1e-6
+                && group.executions[index]->report().phase == ExecutionPhase::completed,
+            "physical receipts complete each existing owner at its real destination");
+    }
+}
 
 void formationRing(bool ground) {
     constexpr double radius = 1.5, turn = .125;
@@ -1129,7 +1261,17 @@ void mixedResources() {
 int main(int argc, char** argv) {
     const std::string_view mode = argc == 2 ? argv[1] : "";
     try {
-        if (mode == "rotation") {
+        if (mode == "native-start-composition")
+            nativeStartComposition();
+        else if (mode == "native-start-contracts")
+            nativeStartContracts();
+        else if (mode == "native-start-ownership")
+            nativeStartOwnership();
+        else if (mode == "native-start-resources")
+            nativeStartResources();
+        else if (mode == "native-start-consumers")
+            nativeStartConsumers();
+        else if (mode == "rotation") {
             rotation();
             formationRing(true);
             formationRing(false);

@@ -32,6 +32,7 @@ list(APPEND kernelSources src/planning/movement/space.cpp src/planning/movement/
 list(APPEND kernelSources src/planning/movement/regional_window.cpp src/planning/movement/regional_route.cpp)
 list(APPEND kernelSources src/planning/movement/declared_source.cpp)
 list(APPEND kernelSources src/navigation/execution.cpp src/navigation/profile.cpp src/navigation/profile_composition.cpp src/navigation/configuration.cpp src/navigation/configuration_capture.cpp src/navigation/movement_selection.cpp src/navigation/movement_configuration.cpp src/navigation/navigation.cpp src/navigation/context.cpp src/navigation/source_preparation.cpp src/navigation/session.cpp src/navigation/regional_route.cpp src/navigation/coordination_replay.cpp src/navigation/coordination_permit.cpp)
+list(APPEND kernelSources src/navigation/algorithms/coordinated_start.cpp)
 list(APPEND kernelSources src/navigation/stop_origin.cpp src/navigation/algorithms/waypoint_cursor.cpp src/navigation/algorithms/phase_retarget.cpp)
 list(APPEND kernelSources src/navigation/steering_execution.cpp src/navigation/oriented_following.cpp
     src/navigation/detail/phase_avoidance.cpp)
@@ -146,7 +147,7 @@ install(FILES include/rgn/motion/steering.h include/rgn/motion/smoothing.h inclu
     include/rgn/motion/surface_steering.h
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/motion")
 install(FILES include/rgn/motion/neighborhood.h include/rgn/motion/avoidance.h include/rgn/motion/coordination.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/motion")
-install(FILES include/rgn/navigation/execution.h include/rgn/navigation/configuration.h include/rgn/navigation/navigation.h include/rgn/navigation/regional_route.h include/rgn/navigation/coordination_replay.h include/rgn/navigation/coordination_permit.h include/rgn/navigation/waypoint_cursor.h
+install(FILES include/rgn/navigation/coordination.h include/rgn/navigation/execution.h include/rgn/navigation/configuration.h include/rgn/navigation/navigation.h include/rgn/navigation/regional_route.h include/rgn/navigation/coordination_replay.h include/rgn/navigation/coordination_permit.h include/rgn/navigation/waypoint_cursor.h
     include/rgn/navigation/path_following.h include/rgn/navigation/steering_execution.h
     include/rgn/navigation/steering_configuration.h
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/navigation")
@@ -234,7 +235,8 @@ if(BUILD_TESTING)
     add_executable(rgn.coordination-group-contracts tests/coordination_group_tests.cpp)
     target_link_libraries(rgn.coordination-group-contracts PRIVATE RGN::Kernel)
     target_include_directories(rgn.coordination-group-contracts PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../rgn-studio/src")
-    foreach(category rotation conflicts epochs receipts resources abandon deferred-stop all-stop stop-epochs stop-resources
+    foreach(category native-start-composition native-start-contracts native-start-ownership native-start-resources native-start-consumers
+                     rotation conflicts epochs receipts resources abandon deferred-stop all-stop stop-epochs stop-resources
                      early-brake brake-refusals brake-separation brake-epochs brake-resources
                      mixed-braking mixed-conflict mixed-coverage mixed-receipts mixed-resources
                      brake-clock brake-clock-range)
