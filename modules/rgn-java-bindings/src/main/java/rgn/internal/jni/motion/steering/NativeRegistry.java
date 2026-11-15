@@ -176,6 +176,16 @@ public final class NativeRegistry extends NativeOwner {
     }
     public static ChoiceControls choiceControls() { return choiceControlsValue(); }
     /** Same native recipe bind/registry compose, without a fabricated profile. */
+    public static Evaluation composeBuiltin(NativeChoice choice, Input input,
+                                            Steering.ExtendedComposition value,
+                                            SteeringProgram.ObservationSource source, Limits limits,
+                                            long maximumSourceBytes) {
+        Objects.requireNonNull(choice).checkOpen();
+        Objects.requireNonNull(input);
+        Objects.requireNonNull(limits);
+        nonnegative(maximumSourceBytes);
+        return choiceValue(0, choice, input, value, source, limits, maximumSourceBytes);
+    }
     public Evaluation compose(NativeChoice choice, Input input, Steering.ExtendedComposition value,
                               Limits limits) {
         return composeChoice(choice, input, Objects.requireNonNull(value), null, limits, 0);

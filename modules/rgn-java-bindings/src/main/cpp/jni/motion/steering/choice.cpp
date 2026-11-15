@@ -9,6 +9,7 @@
 #include "rgn_internal_jni_motion_steering_NativeChoice.h"
 #include <rgn/support/quota_resource.h>
 #include <array>
+#include <algorithm>
 #include <limits>
 
 namespace rgn_java::jni::steering {
@@ -17,6 +18,13 @@ using Kind = rgn::SteeringStatus;
 void require(bool value, Kind kind) {
     if (!value)
         throw Refusal{kind};
+}
+void reserveInput(ChoiceFacts& facts, std::size_t maximum, std::size_t count, std::size_t width) {
+    // C values of width W: O(1) checked admission before O(C) conversion.
+    // The aggregate logical cap is separate from PMR, shared payload and VM.
+    require(facts.inputBytes <= maximum && count <= (maximum - facts.inputBytes) / width,
+            Kind::memoryLimit);
+    facts.inputBytes += count * width;
 }
 std::size_t size(jlong value) {
     if (value < 0 || static_cast<std::uint64_t>(value) > std::numeric_limits<std::size_t>::max())
@@ -97,10 +105,12 @@ report(JNIEnv& env, Kind kind, const ChoiceFacts& facts, const char* statusOverr
     const auto stats =
         construct(env,
                   "rgn/internal/jni/motion/steering/NativeChoice$Statistics",
-                  "(JJJLjava/util/Optional;Ljava/util/Optional;Ljava/util/Optional;)V",
+                  "(JJJJJLjava/util/Optional;Ljava/util/Optional;Ljava/util/Optional;)V",
                   static_cast<jlong>(facts.work),
                   static_cast<jlong>(facts.conversionPeak),
                   static_cast<jlong>(sizeof(ChoicePeer)),
+                  static_cast<jlong>(facts.keyBytes),
+                  static_cast<jlong>(facts.inputBytes),
                   memory(facts.recipeReported, facts.recipe),
                   memory(facts.guardsReported, facts.guards),
                   memory(facts.programReported, facts.program));
@@ -116,15 +126,17 @@ jobject build(JNIEnv& env,
               Kind kind,
               const ChoiceFacts& facts,
               std::optional<rgn::SteeringChoice> value = {},
-              const char* statusOverride = nullptr) {
+              const char* statusOverride = nullptr,
+              jobject recipeSnapshot = nullptr) {
     const auto copied = report(env, kind, facts, statusOverride);
     const auto finish = [&](jobject owner) {
         return construct(
             env,
             "rgn/internal/jni/motion/steering/NativeChoice$Build",
-            "(Lrgn/internal/jni/motion/steering/NativeChoice$Report;Ljava/util/Optional;)V",
+            "(Lrgn/internal/jni/motion/steering/NativeChoice$Report;Ljava/util/Optional;Ljava/util/Optional;)V",
             copied,
-            optional(env, owner));
+            optional(env, owner),
+            optional(env, recipeSnapshot));
     };
     if (!value)
         return finish(nullptr);
@@ -260,17 +272,27 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_motion_steering_NativeChoice_rec
     return invoke<jobject>(*env, [&] {
         Record limits(*env, configuredLimits);
         const auto maximumKey = steering::size(limits.wide("maximumKeyBytes"));
+        const auto maximumInput = steering::size(limits.wide("maximumInputBytes"));
         rgn::WorkBudget work(steering::size(limits.wide("work")));
         rgn::QuotaResource memory(steering::size(limits.wide("conversionBytes")),
                                   *std::pmr::new_delete_resource());
         steering::ChoiceFacts facts{};
         const auto finish = [&](steering::Kind kind,
                                 std::optional<rgn::SteeringChoice> value = {}) {
+            // Publish canonical native keys only on creation. O(K) copying is
+            // debited here; share remains O(1), without another key snapshot.
+            if (value && (!work.consume(1) || !work.consume(facts.keyBytes))) {
+                value.reset();
+                kind = steering::Kind::workLimit;
+            }
+            const auto snapshot =
+                value ? steering::axes(*env, std::get<rgn::SteeringRecipe>(*value)) : nullptr;
             facts.work = work.used();
             facts.conversionPeak = memory.peak();
-            return steering::build(*env, kind, facts, std::move(value));
+            return steering::build(*env, kind, facts, std::move(value), nullptr, snapshot);
         };
         try {
+            steering::reserveInput(facts, maximumInput, 1, sizeof(rgn::SteeringRecipeAxes));
             if (steering::size(limits.wide("maximumHandleBytes")) < sizeof(steering::ChoicePeer))
                 return finish(steering::Kind::memoryLimit);
             if (!work.consume(1))
@@ -302,8 +324,14 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_motion_steering_NativeChoice_rec
                         optionalValue(*env, values.object(names[index], "Ljava/util/Optional;"));
                     if (value) {
                         const auto key =
-                            readText(*env, static_cast<jstring>(value), available, &work, memory);
+                            readText(*env,
+                                     static_cast<jstring>(value),
+                                     std::min(available, maximumInput - facts.inputBytes),
+                                     &work,
+                                     memory);
                         available -= key.size();
+                        steering::reserveInput(facts, maximumInput, key.size(), 1);
+                        facts.keyBytes += key.size();
                         (builder.*setters[index])({key.data(), key.size()});
                         steering::require(builder.status() == steering::Kind::ready,
                                           builder.status());
@@ -361,6 +389,7 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_motion_steering_NativeChoice_pro
         const rgn::SteeringProgramLimits programLimits{
             steering::size(limits.wide("maximumChoices")),
             steering::size(limits.wide("programBytes"))};
+        const auto maximumInput = steering::size(limits.wide("maximumInputBytes"));
         rgn::WorkBudget work(steering::size(limits.wide("work")));
         rgn::QuotaResource memory(steering::size(limits.wide("conversionBytes")),
                                   *std::pmr::new_delete_resource());
@@ -372,6 +401,11 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_motion_steering_NativeChoice_pro
             return steering::build(*env, kind, facts, std::move(value));
         };
         try {
+            steering::reserveInput(facts,
+                                   maximumInput,
+                                   1,
+                                   sizeof(rgn::SteeringGuardLimits)
+                                       + sizeof(rgn::SteeringProgramLimits));
             const auto otherwise = steering::recipe(*env, fallback);
             if (steering::size(limits.wide("maximumHandleBytes")) < sizeof(steering::ChoicePeer))
                 return finish(steering::Kind::memoryLimit);
@@ -381,6 +415,10 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_motion_steering_NativeChoice_pro
             steering::require(static_cast<std::size_t>(count) <= guardLimits.maximumConditions
                                   && static_cast<std::size_t>(count) < programLimits.maximumChoices,
                               steering::Kind::termLimit);
+            steering::reserveInput(facts,
+                                   maximumInput,
+                                   static_cast<std::size_t>(count) + 1,
+                                   sizeof(rgn::SteeringRecipe));
             steering::require(work.consume(static_cast<std::uint64_t>(count) + 1),
                               steering::Kind::workLimit);
             std::pmr::vector<rgn::SteeringRecipe> recipes(&memory);
@@ -399,13 +437,12 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_motion_steering_NativeChoice_pro
                     recipes.push_back(steering::recipe(
                         *env,
                         row.object("recipe", "Lrgn/internal/jni/motion/steering/NativeChoice;")));
-                    steering::readGuard(*env,
-                                        row.object("guard", "Lrgn/motion/steering/SteeringGuard;"),
-                                        guards,
-                                        guardLimits,
-                                        nodes,
-                                        work,
-                                        memory);
+                    const auto guard = row.object("guard", "Lrgn/motion/steering/SteeringGuard;");
+                    steering::reserveInput(facts,
+                                           maximumInput,
+                                           steering::size(Record(*env, guard).wide("nodes")),
+                                           sizeof(rgn::SteeringGuardNode));
+                    steering::readGuard(*env, guard, guards, guardLimits, nodes, work, memory);
                 } catch (...) {
                     Call::current()->capture(frame);
                     throw;
@@ -452,6 +489,7 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_motion_steering_NativeChoice_sha
         auto facts = source.facts;
         facts.work = 0;
         facts.conversionPeak = 0;
+        facts.inputBytes = 0;
         return steering::build(*env, steering::Kind::ready, facts, source.value);
     });
 }

@@ -8,7 +8,7 @@ import rgn.internal.jni.support.NativeCompatibility;
 
 /** Internal class-loader-local native library owner. Not a supported public API. */
 public final class NativeLibrary {
-    @Native private static final int JNI_REVISION = 22;
+    @Native private static final int JNI_REVISION = 23;
     private static Path library;
     private NativeLibrary() {}
 

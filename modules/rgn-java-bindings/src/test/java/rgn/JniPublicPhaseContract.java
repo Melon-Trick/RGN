@@ -70,7 +70,7 @@ public final class JniPublicPhaseContract {
                 "prepared " + built.diagnostics());
         return built.phase().orElseThrow();
     }
-    private static final class Sampled implements AutoCloseable {
+    static final class Sampled implements AutoCloseable {
         final JniPublicSteeringHostContract.Host host;
         final SteeringPhase.Request request;
         final ExecutionDriver driver;

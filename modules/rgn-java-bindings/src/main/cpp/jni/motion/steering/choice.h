@@ -8,7 +8,7 @@ jobject
 captureChoice(JNIEnv&, const std::optional<rgn::SteeringChoice>&, std::size_t maximumHandleBytes);
 struct ChoiceFacts {
     std::uint64_t work{};
-    std::size_t conversionPeak{};
+    std::size_t conversionPeak{}, keyBytes{}, inputBytes{};
     bool recipeReported{}, guardsReported{}, programReported{};
     rgn::SteeringRecipeStatistics recipe{};
     rgn::SteeringGuardStatistics guards{};

@@ -382,7 +382,14 @@ Java_rgn_internal_jni_motion_steering_NativeRegistry_choiceValue(JNIEnv* env,
                 rgn::SteeringEvaluation result{bound.status, {}};
                 if (bound.composition) {
                     auto data = bound.composition->view();
-                    result = steering::state(handle).value.compose(
+                    // Explicit builtin composition has no Java registry owner. B
+                    // catalogue entries: transient O(B log B) standard setup, O(B)
+                    // nodes outside PMR; calculations/caps use this same path.
+                    std::optional<rgn::SteeringRegistry> integrated;
+                    if (!handle)
+                        integrated.emplace();
+                    const auto& registry = handle ? steering::state(handle).value : *integrated;
+                    result = registry.compose(
                         data, observed, interval, settings, work, scratch, current);
                 }
                 result.branch = bound.branch;

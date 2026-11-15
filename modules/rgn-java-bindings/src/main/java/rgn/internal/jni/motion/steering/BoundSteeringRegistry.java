@@ -126,4 +126,21 @@ public final class BoundSteeringRegistry implements SteeringRegistry {
             throw new RegistryException(Status.WRONG_THREAD);
         }
     }
+    public static Evaluation composeBuiltin(SteeringRecipe recipe, Steering.Input input,
+                                            Steering.ExtendedComposition value,
+                                            Steering.SpringSettings spring) {
+        reentrant();
+        return evaluation(NativeRegistry.composeBuiltin(
+            NativeChoice.nativeValue(recipe), input(input, spring, true),
+            Objects.requireNonNull(value), null, limits(input, false), 0));
+    }
+    public static SteeringProgram.Evaluation
+    composeBuiltin(SteeringProgram program, Steering.Input input,
+                   SteeringProgram.ObservationSource source, Steering.SpringSettings spring) {
+        reentrant();
+        var value = NativeRegistry.composeBuiltin(
+            NativeChoice.nativeValue(program), input(input, spring, true), null,
+            Objects.requireNonNull(source), limits(input, true), input.limits().maximumWireBytes());
+        return new SteeringProgram.Evaluation(preference(value), value.branch(), value.failure());
+    }
 }

@@ -811,6 +811,7 @@ val jniBehaviorCategories = listOf("composition", "contracts", "ownership", "res
 val jniContractFamilies = mapOf(
     "JniPublicPlan" to jniBehaviorCategories,
     "JniPublicPhase" to jniBehaviorCategories,
+    "JniPublicChoice" to jniBehaviorCategories,
     "JniRegionalPlan" to jniBehaviorCategories,
     "JniPublicExecutionSnapshots" to jniBehaviorCategories,
     "JniAvoidingExecution" to jniBehaviorCategories,

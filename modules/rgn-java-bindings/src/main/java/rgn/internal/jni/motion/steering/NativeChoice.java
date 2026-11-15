@@ -30,17 +30,30 @@ public final class NativeChoice extends NativeOwner {
     }
     public enum Kind { RECIPE, PROGRAM }
     public record RecipeLimits(long maximumKeyBytes, long maximumBytes, long conversionBytes,
-                               long work, long maximumHandleBytes) {
+                               long work, long maximumHandleBytes, long maximumInputBytes) {
+        public RecipeLimits(long maximumKeyBytes, long maximumBytes, long conversionBytes,
+                            long work, long maximumHandleBytes) {
+            this(maximumKeyBytes, maximumBytes, conversionBytes, work, maximumHandleBytes,
+                 Long.MAX_VALUE);
+        }
         public RecipeLimits {
-            nonnegative(maximumKeyBytes, maximumBytes, conversionBytes, work, maximumHandleBytes);
+            nonnegative(maximumKeyBytes, maximumBytes, conversionBytes, work, maximumHandleBytes,
+                        maximumInputBytes);
         }
     }
-    public record ProgramLimits(long maximumConditions, long maximumNodes, long maximumDepth,
-                                long guardBytes, long maximumChoices, long programBytes,
-                                long conversionBytes, long work, long maximumHandleBytes) {
+    public record
+        ProgramLimits(long maximumConditions, long maximumNodes, long maximumDepth, long guardBytes,
+                      long maximumChoices, long programBytes, long conversionBytes, long work,
+                      long maximumHandleBytes, long maximumInputBytes) {
+        public ProgramLimits(long maximumConditions, long maximumNodes, long maximumDepth,
+                             long guardBytes, long maximumChoices, long programBytes,
+                             long conversionBytes, long work, long maximumHandleBytes) {
+            this(maximumConditions, maximumNodes, maximumDepth, guardBytes, maximumChoices,
+                 programBytes, conversionBytes, work, maximumHandleBytes, Long.MAX_VALUE);
+        }
         public ProgramLimits {
             nonnegative(maximumConditions, maximumNodes, maximumDepth, guardBytes, maximumChoices,
-                        programBytes, conversionBytes, work, maximumHandleBytes);
+                        programBytes, conversionBytes, work, maximumHandleBytes, maximumInputBytes);
         }
     }
     public record Branch(SteeringGuard guard, NativeChoice recipe) {
@@ -51,11 +64,11 @@ public final class NativeChoice extends NativeOwner {
     }
     /** A missing phase measurement means not reported/not applicable, never a measured zero. */
     public record Memory(long residentBytes, long peakBytes, long quotaControlBytes) {}
-    public record
-        Statistics(long work, long conversionPeakBytes, long handleBytes, Optional<Memory> recipe,
-                   Optional<Memory> guards, Optional<Memory> program) {}
+    public record Statistics(long work, long conversionPeakBytes, long handleBytes, long keyBytes,
+                             long inputBytes, Optional<Memory> recipe, Optional<Memory> guards,
+                             Optional<Memory> program) {}
     public record Report(Status status, Issue issue, Statistics statistics) {}
-    public record Build(Report report, Optional<NativeChoice> choice) {}
+    public record Build(Report report, Optional<NativeChoice> choice, Optional<Axes> recipeAxes) {}
     public record
         Node(SteeringGuard.Kind kind, long parent, long end, Optional<Condition> predicate) {}
     public record Snapshot(Kind kind, List<Axes> choices, List<Node> nodes, long conditions,
