@@ -126,6 +126,7 @@ add_library(rgn_java_jni OBJECT
     src/main/cpp/jni/navigation/execution/proposal.cpp
     src/main/cpp/jni/navigation/execution/commands.cpp
     src/main/cpp/jni/navigation/execution/permit_protection.cpp
+    src/main/cpp/jni/navigation/execution/group_start.cpp
     src/main/cpp/jni/navigation/profile/profile.cpp
     src/main/cpp/jni/navigation/profile/composition.cpp
     src/main/cpp/jni/navigation/profile/values.cpp src/main/cpp/jni/navigation/profile/values_output.cpp

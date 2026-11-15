@@ -109,6 +109,15 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_motion_avoidance_NativeNeighbors
                 if (!frame.valid())
                     throw JavaException{};
                 input.push_back(avoidance::readActor(*env, list.at(actors, i)));
+                // O(1) work/state per decoded actor, no second pass or index.
+                // This fixed summary enables O(1) world-epoch validation by
+                // repeated group proofs. Its control bytes are in sizeof(SourceState);
+                // model queries, BVH construction and JVM costs remain separate.
+                const auto world = input.back().observation.source;
+                if (i == 0)
+                    state.world = world;
+                else if (state.world && *state.world != world)
+                    state.world.reset();
             }
             auto built = rgn::NeighborPopulationBuilder().observations(input).build(
                 description,

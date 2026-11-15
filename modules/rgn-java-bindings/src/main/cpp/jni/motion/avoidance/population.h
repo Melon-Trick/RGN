@@ -11,6 +11,9 @@ struct SourceState {
     SourceState(std::uint64_t credits, std::size_t bytes) : work(credits), memory(bytes) {}
     rgn::WorkBudget work;
     navigation::OwnerMemory memory;
+    // Derived while decoding the immutable source, then unchanged. Empty means
+    // empty/mixed worlds; group proofs require an exact single-world epoch.
+    std::optional<rgn::SourceRevision> world;
     // Raw native control never escapes alone. Destroy source before its PMR.
     std::shared_ptr<const rgn::NeighborSource> source;
 };
