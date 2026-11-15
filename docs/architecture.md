@@ -10434,6 +10434,44 @@ conserver les IDs, révisions, limites et statuts observables. L'extension aux
 callbacks et autorités d'exécution attend les cas exigeants ci-dessous.
 Engager le pilote avec son premier consommateur après le raccord public Java.
 
+<a id="binding-maintenance-pilot"></a>
+#### Vérification du coût d'ajout d'un langage
+
+La révision RFUI `56bb0f205` confirme la séparation entre cibles C++, binding
+bas niveau et aides applicatives. Dans `NativeArithmeticBinding.info`, une
+déclaration Java et un fragment C++ alimentent gdx-jnigen. Le mécanisme produit
+le JNI de RFUI. La partie réutilisable pour RGN est la séparation des
+responsabilités et la publication vérifiée des sorties.
+[Organisation RFUI](https://github.com/Melon-Trick/RFUI/blob/56bb0f205c8e94dc1d2b82f111926027c45c35ba/bindings/README.md).
+
+Le chemin à vérifier dans RGN est `search_graph.h` → déclarations C++ lues par
+Clang et politiques d'export → JNI Java ou header C pour bindgen. La projection
+`ChangesPeer` actuelle lit des `jlongArray` et applique les limites de la JVM.
+Le pilote part de `SearchChangeSet` et de son builder, avec leur stockage
+immuable et partagé. Le header C expose une identité opaque par propriétaire
+et une lecture bornée dans un tampon fourni par l'appelant. La sélection de la
+fenêtre et le contrôle des crédits doivent avoir un propriétaire C++ commun si
+les deux adaptateurs en ont besoin. Chaque adaptateur traduit ses tailles,
+ses statuts et la durée de vie de ses propres tampons.
+[Clang LibTooling](https://clang.llvm.org/docs/LibTooling.html),
+[SQLite, propriétaires C opaques](https://www.sqlite.org/c3ref/sqlite3.html),
+[Rust bindgen](https://rust-lang.github.io/rust-bindgen/),
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).
+
+Le test de maintenance change un champ natif exporté et vérifie les deux
+sorties régénérées, puis supprime ce champ et vérifie son retrait. Le test
+d'exécution appelle le vrai noyau depuis Java et Rust sur les mêmes données,
+avec un ID dont le bit haut est positionné, un budget insuffisant et une
+lecture après fermeture du premier propriétaire. Le pilote établit le coût
+du deuxième langage sur ce lot. Les callbacks physiques et le règlement de
+l'exécution demandent leurs propres cas avant extension.
+
+Le 16 novembre, `test_changes_generation.py` avec Clang 22 confirme pour la
+projection JNI existante qu'un champ pris en charge suit la déclaration C++,
+qu'un emprunt, un statut ou une forme de page inconnus échouent, et qu'une
+sortie retirée disparaît du dossier de publication. Ce test couvre le
+générateur JNI et ses empreintes. La vérification croisée exige le pilote Rust.
+
 L'adoption exige un prototype sur les vraies formes difficiles : représentations
 (double/IDs uint64/optional/collections), owner non copiable et close refusé avant
 règlement, callback/scopes expirants/exception et quota ignoré, chaînage natif,

@@ -239,8 +239,11 @@ restaurer l'ancien moteur ou promouvoir C25 comme contrat multilangue.
   deuxième émetteur, avec les mêmes politiques de partage et d'emprunt. La
   première frontière à éprouver avec un consommateur Rust est un header C
   généré, consommé par bindgen. Le pilote part du batch immuable et vérifie
-  partage, lecture bornée et dérive des deux sorties. Pour P46, finir le raccord
-  public JNI et retirer les derniers chemins C25 avec leurs consommateurs.
+  partage, lecture bornée et dérive des deux sorties. Comparer les résultats
+  natifs Java/Rust sur les mêmes données, puis mesurer le code manuscrit requis
+  pour une évolution C++ exportée. Les [cas et sources du pilote](docs/architecture.md#binding-maintenance-pilot)
+  précisent cette preuve. Pour P46, finir le raccord public JNI et retirer les
+  derniers chemins C25 avec leurs consommateurs avant d'engager le pilote.
 - Réutiliser NativeOwner/Call, QueryScope, PMR/grants, codecs/rapports générés et
   captures existantes. Un objet garde un seul propriétaire natif. La résolution
   atomique commune/profil/requête et les permissions restent dans le kernel.
