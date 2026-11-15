@@ -14,7 +14,8 @@ public:
                  const rgn::SteeringSettings&,
                  std::pmr::memory_resource&,
                  std::size_t,
-                 rgn::SteeringSettings* observationSettings = nullptr);
+                 rgn::SteeringSettings* observationSettings = nullptr,
+                 ResponseCheck responseCheck = ResponseCheck::assertions);
     rgn::SteeringRecipeBinding
     acquire(std::size_t, const rgn::SteeringRecipe&, rgn::WorkBudget&) override;
     static jobject recipe(JNIEnv&, jlong);
@@ -27,6 +28,7 @@ private:
     std::pmr::memory_resource& memory_;
     const std::size_t maximumBytes_;
     rgn::SteeringSettings* observationSettings_;
+    const ResponseCheck responseCheck_;
     jmethodID acquire_{};
 };
 }

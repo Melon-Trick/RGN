@@ -21165,12 +21165,14 @@ explicite doit correspondre à la valeur configurée. Le test de compatibilité
 JNI reprend le contrat de l'ancien transport, avec deux comparaisons bornées,
 O(1) en temps et en espace auxiliaire, hors conversion et callback. La
 validation s'effectue après sélection et acquisition, avant résolution de
-l'endpoint. L'évaluation qui choisit explicitement les réglages depuis
-l'observation continue d'utiliser son chemin de composition propre.
+l'endpoint. L'évaluation brute à deux sources de réglages conserve la
+comparaison exacte, présence comprise. L'évaluation qui choisit explicitement
+les réglages depuis l'observation conserve son chemin de composition propre.
 
-Sous JDK25 avec `-Xcheck:jni`, quatre catégories ciblées par OS passent sur
-Windows et Linux (`JniStandaloneSteeringContract contracts`,
-`JniPublicPhaseContract contracts/consumers`, `JniPublicProfileContract contracts`).
+Sous JDK25 avec `-Xcheck:jni`, sept catégories ciblées par OS passent sur
+Windows et Linux. Elles couvrent les contrats et la composition standalone,
+les contrats de phase, de profil et d'hôte, les consommateurs de phase et le
+contrôle strict du registre brut.
 La nouvelle régression ouvre le même programme avec les deux champs omis ou
 confirmés, puis refuse un conflit sur chaque champ avant tout appel physique.
 Les suites de migration atteignent les plafonds de transfert de phase et la

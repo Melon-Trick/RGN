@@ -33,7 +33,13 @@ struct CompositionData {
     std::optional<rgn::SteeringFrameObservation> frame;
     std::optional<double> planeResponse, rendezvousResponse;
 };
-void requireCompatible(const CompositionData&, const rgn::SteeringSettings&);
+enum class ResponseCheck {
+    assertions,
+    matchingCopies
+};
+void requireCompatible(const CompositionData&,
+                       const rgn::SteeringSettings&,
+                       ResponseCheck = ResponseCheck::assertions);
 void applyObservationSettings(const CompositionData&, rgn::SteeringSettings&);
 jobject preferenceValue(JNIEnv&, const rgn::SteeringEvaluation&, bool measured);
 rgn::SteeringRecipeBinding readBinding(JNIEnv&,

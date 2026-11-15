@@ -24,12 +24,16 @@ RegistryState& state(jlong handle) {
     return *reinterpret_cast<RegistryPeer*>(static_cast<std::uintptr_t>(handle))->state;
 }
 }
-void requireCompatible(const CompositionData& data, const rgn::SteeringSettings& settings) {
-    // O(1) validation of the two optional assertions. Omitted values use the
-    // selected configuration as-is; observations never write that configuration.
-    if ((data.planeResponse
-         && (!settings.plane || *data.planeResponse != settings.plane->responseTime))
-        || (data.rendezvousResponse && data.rendezvousResponse != settings.rendezvousResponseTime))
+void requireCompatible(const CompositionData& data,
+                       const rgn::SteeringSettings& settings,
+                       ResponseCheck check) {
+    // O(1) time and scratch. Configured operations accept assertions about their
+    // settings. The raw evaluator receives two copies and requires full agreement.
+    const bool matchingCopies = check == ResponseCheck::matchingCopies;
+    const auto plane = settings.plane ? std::optional{settings.plane->responseTime} : std::nullopt;
+    if (((matchingCopies || data.planeResponse) && data.planeResponse != plane)
+        || ((matchingCopies || data.rendezvousResponse)
+            && data.rendezvousResponse != settings.rendezvousResponseTime))
         throw Refusal{Kind::invalidSettings};
 }
 void applyObservationSettings(const CompositionData& data, rgn::SteeringSettings& settings) {
@@ -218,7 +222,8 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_motion_steering_NativeRegistry_c
                 if (v.flag("observationSettings"))
                     steering::applyObservationSettings(data, settings);
                 else
-                    steering::requireCompatible(data, settings);
+                    steering::requireCompatible(
+                        data, settings, steering::ResponseCheck::matchingCopies);
                 return steering::state(handle).value.compose(
                     data.value,
                     observed,
@@ -368,7 +373,8 @@ Java_rgn_internal_jni_motion_steering_NativeRegistry_choiceValue(JNIEnv* env,
                                                         settings,
                                                         conversion,
                                                         steering::amount(maximumSourceBytes),
-                                                        observationSettings ? &settings : nullptr);
+                                                        observationSettings ? &settings : nullptr,
+                                                        steering::ResponseCheck::matchingCopies);
                     bound = std::get<rgn::SteeringProgram>(choice).bind(
                         rgn::SteeringProgramQuery{count, observations}, observed, work);
                 } else {
@@ -377,7 +383,8 @@ Java_rgn_internal_jni_motion_steering_NativeRegistry_choiceValue(JNIEnv* env,
                     if (observationSettings)
                         steering::applyObservationSettings(data, settings);
                     else
-                        steering::requireCompatible(data, settings);
+                        steering::requireCompatible(
+                            data, settings, steering::ResponseCheck::matchingCopies);
                     auto recipe = std::get<rgn::SteeringRecipe>(choice).bind(data.value, work);
                     bound = {recipe.status, {}, std::move(recipe.composition), recipe.work};
                 }

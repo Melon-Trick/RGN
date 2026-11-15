@@ -37,10 +37,11 @@ ChoiceSource::ChoiceSource(JNIEnv& env,
                            const rgn::SteeringSettings& settings,
                            std::pmr::memory_resource& memory,
                            std::size_t bytes,
-                           rgn::SteeringSettings* observationSettings)
+                           rgn::SteeringSettings* observationSettings,
+                           ResponseCheck responseCheck)
     : dispatch_(env, source, "rgn/internal/jni/motion/steering/NativeChoiceCallbacks", 192),
       reader_(reader), settings_(settings), memory_(memory), maximumBytes_(bytes),
-      observationSettings_(observationSettings) {
+      observationSettings_(observationSettings), responseCheck_(responseCheck) {
     acquire_ = dispatch_.method(
         env,
         "acquire",
@@ -127,7 +128,7 @@ rgn::SteeringRecipeBinding ChoiceSource::acquire(std::size_t branch,
                 if (observationSettings_)
                     applyObservationSettings(data, *observationSettings_);
                 else
-                    requireCompatible(data, settings_);
+                    requireCompatible(data, settings_, responseCheck_);
                 return recipe.bind(data.value, work);
             } catch (const Refusal& error) {
                 return fail(error.status);
