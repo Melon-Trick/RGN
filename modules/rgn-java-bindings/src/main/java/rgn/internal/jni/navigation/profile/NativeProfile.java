@@ -208,6 +208,8 @@ public final class NativeProfile extends NativeOwner {
         Report(Status status, ConfigurationIssue issue, MovementRequest.Issue movementIssue,
                Optional<Throwable> cause, ProfileStatistics statistics) {}
     public record Build(Report report, Optional<NativeProfile> profile) {}
+    public record NavigationBuild(Report report, Optional<NativeProfile> profile,
+                                  Optional<NavigationRequest.Report> requestReport) {}
     public record InspectionLimits(long keyBytes, long passes, long weights, long work) {
         public InspectionLimits { nonnegative(keyBytes, passes, weights, work); }
     }
@@ -267,6 +269,19 @@ public final class NativeProfile extends NativeOwner {
         long handle = enter();
         try {
             return requestValue(handle, input, limits);
+        } finally {
+            leave();
+        }
+    }
+    /** Public request values resolve atomically through the original native owner. */
+    public NavigationBuild request(NavigationRequest input, NavigationRequest.Limits limits) {
+        return ProfileRequests.resolve(this, input, limits);
+    }
+    /** Fixed copied provenance/resource facts, independent of keys, guards and table lengths. */
+    public Optional<NavigationRequest.Configuration> navigationConfiguration(boolean repair) {
+        long handle = enter();
+        try {
+            return navigationConfigurationValue(handle, repair);
         } finally {
             leave();
         }
@@ -364,4 +379,6 @@ public final class NativeProfile extends NativeOwner {
     private static native NativeChoice.Build choiceValue(long handle, boolean repair,
                                                          long maximumHandleBytes);
     private static native void destroyValue(long handle);
+    private static native Optional<NavigationRequest.Configuration>
+    navigationConfigurationValue(long handle, boolean repair);
 }

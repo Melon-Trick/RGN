@@ -206,6 +206,34 @@ jobject movementConfiguration(JNIEnv& env, const rgn::NavigationConfiguration& c
             static_cast<jlong>(s.peakBytes),
             static_cast<jlong>(s.quotaControlBytes)));
 }
+jobject navigationConfiguration(JNIEnv& env, const rgn::NavigationConfiguration& config) {
+    const auto& p = config.provenance();
+    const auto& v = config.values();
+    const auto& origins = config.origins();
+    // Fixed facts: O(1) time/stack/local references, independent of movement,
+    // weight, key or guard counts. Shared payload and VM/allocator costs excluded.
+    // The original configuration supplies sharing/provenance; no table inspection.
+    return construct(
+        env,
+        "rgn/navigation/configuration/NavigationRequest$Configuration",
+        "(Lrgn/support/Revision;Lrgn/support/Revision;Ljava/util/Optional;Ljava/util/Optional;Lrgn/navigation/configuration/NavigationRequest$Origin;Lrgn/navigation/configuration/NavigationRequest$Origin;Lrgn/navigation/configuration/NavigationRequest$Search;JJZZ)V",
+        movement::revision(env, p.effective),
+        movement::revision(env, p.common),
+        optional(env, p.profile ? movement::revision(env, *p.profile) : nullptr),
+        optional(env, p.request ? movement::revision(env, *p.request) : nullptr),
+        origin(env, origins.search),
+        origin(env, origins.path),
+        construct(env,
+                  "rgn/navigation/configuration/NavigationRequest$Search",
+                  "(JJJ)V",
+                  static_cast<jlong>(v.search.maximumStates),
+                  static_cast<jlong>(v.search.maximumQueuedEntries),
+                  static_cast<jlong>(v.search.maximumBytes)),
+        static_cast<jlong>(v.maximumPathBytes),
+        static_cast<jlong>(config.movementStatistics().sharedEntries),
+        jboolean(config.movementStatistics().sharedTable),
+        jboolean(config.followingStatistics().sharedTable));
+}
 jobject info(JNIEnv& env, const ProfilePeer& owner, const rgn::NavigationConfiguration& config) {
     const auto& p = config.provenance();
     const auto lineage = construct(
@@ -496,6 +524,14 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_profile_NativeProfile
                                profile::Issue::ready,
                                rgn::MovementCatalogueStatus::ready,
                                profile::peer(handle).facts);
+    });
+}
+JNIEXPORT jobject JNICALL
+Java_rgn_internal_jni_navigation_profile_NativeProfile_navigationConfigurationValue(
+    JNIEnv* env, jclass, jlong handle, jboolean repair) {
+    return invoke<jobject>(*env, [&] {
+        const auto config = profile::configuration(profile::peer(handle), repair);
+        return optional(*env, config ? profile::navigationConfiguration(*env, *config) : nullptr);
     });
 }
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_profile_NativeProfile_requestValue(

@@ -66,7 +66,7 @@ public final class JniPublicProfileContract {
                 .orElseThrow();
         }
     }
-    private static final class Host implements SteeringPhase.Host {
+    static final class Host implements SteeringPhase.Host {
         final SteeringPhase.Host actual = JniPublicPhaseContract.cubicHost();
         int resolves;
         RuntimeException error;
@@ -86,7 +86,7 @@ public final class JniPublicProfileContract {
             return actual.validate(value, phase, path, work);
         }
     }
-    private static final class Fixture implements AutoCloseable {
+    static final class Fixture implements AutoCloseable {
         final NativeProfile profile;
         final boolean program;
         final Host host = new Host();
