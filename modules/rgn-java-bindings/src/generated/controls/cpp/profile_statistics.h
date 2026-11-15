@@ -17,9 +17,10 @@ struct Codec<rgn::NavigationCaptureStatistics> {
         auto field6 = countValue(value.residentBytes);
         auto field7 = countValue(value.peakBytes);
         auto field8 = countValue(value.quotaControlBytes);
+        auto field9 = countValue(value.captureControlBytes);
         return frame.pop(construct(env,
                                    "rgn/navigation/profile/ProfileComposition$CaptureStatistics",
-                                   "(JJJJJJJJJ)V",
+                                   "(JJJJJJJJJJ)V",
                                    field0,
                                    field1,
                                    field2,
@@ -28,7 +29,8 @@ struct Codec<rgn::NavigationCaptureStatistics> {
                                    field5,
                                    field6,
                                    field7,
-                                   field8));
+                                   field8,
+                                   field9));
     }
 };
 template <>

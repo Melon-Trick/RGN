@@ -262,16 +262,23 @@ struct NavigationConfigurationResult {
     std::optional<NavigationConfiguration> configuration;
     MovementCatalogueStatus movementIssue{MovementCatalogueStatus::ready};
 };
-// Aggregate limits on new captured data across all supplied layers. Existing
-// catalogue/base/recipe/model owners are shared and excluded from new bytes.
+enum class NavigationCaptureMemory {
+    wholeCapture,
+    copiedInputs
+};
+// Aggregate limits across all supplied layers. Existing catalogue/base/recipe/
+// model owners are shared. copiedInputs charges fixed storage separately.
 struct NavigationCaptureLimits {
     std::size_t maximumKeyBytes, maximumPasses, maximumWeights, maximumMovementItems,
         maximumDurations, maximumBytes;
+    NavigationCaptureMemory memory{NavigationCaptureMemory::wholeCapture};
 };
 struct NavigationCaptureStatistics {
     std::uint64_t work{};
     std::size_t keyBytes{}, passes{}, weights{}, movementItems{}, durations{};
     std::size_t residentBytes{}, peakBytes{}, quotaControlBytes{};
+    // Fixed capture object, excluding allocator metadata. Zero in wholeCapture.
+    std::size_t captureControlBytes{};
 };
 class NavigationConfigurationInput;
 struct NavigationConfigurationCapture;

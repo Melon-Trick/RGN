@@ -21632,3 +21632,40 @@ paramètres.
 [C++ allocate_shared](https://eel.is/c++draft/util.smartptr.shared.create),
 [Boost.SmartPtr, allocation partagée](https://www.boost.org/doc/libs/latest/libs/smart_ptr/doc/html/smart_ptr.html)
 et [Oracle JNI, durée de vie des références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).
+
+<a id="jni-profile-configuration-input-budget"></a>
+### Capture C++ des entrées du profil sans composition explicite
+
+Le profil simple passe le plafond d'entrées à la capture native. Le
+contexte et la configuration réutilisent le même mécanisme pour allouer
+l'objet fixe auprès de l'amont et conserver le quota tant que les
+données copiées restent en vie. Dans ce mode, le pic de données et
+l'empreinte fixe sont publiés séparément. Le contrôle fixe coûte O(1)
+en temps et mémoire, hors allocateur et compteurs de références. Les
+clés, passes, poids, sélections et durées conservent leurs plafonds et
+le même crédit de travail. La capture C++ par défaut et la composition
+Java explicite gardent le plafond qui inclut l'objet fixe.
+
+Relever la limite de la fixture aurait changé le contrat d'entrée.
+Résoudre le profil dans l'adaptateur Java aurait dupliqué la gestion des
+couches, des permissions et des ressources C++. JNI choisit le mode de
+comptabilisation et publie le rapport dérivé de son type natif. Le quota
+est conservé par le propriétaire du C++, qui détruit les données avant
+leur ressource. L'amont doit survivre à ses propriétaires et à leurs
+dernières références faibles.
+
+Les sept catégories C++ ciblées et dix catégories Java par OS passent
+sous Windows et Linux avec JDK25 et `-Xcheck:jni`. Le test de possession
+autorise exactement la durée déclarée par son entrée de catalogue. Le
+test de ressources de catalogue vérifie toujours le refus à une durée
+de moins. Le profil simple passe sa préparation Ground avec 4 096 octets
+d'entrée. Les compteurs de capture sont régénérés depuis le C++.
+Les deux sens du garde JNI52/51 passent sur les deux OS. Le parcours
+historique, exécuté avec les fabriques JNI en cours de migration,
+franchit les ouvertures orientées Ground et Volume avec le même plafond
+de 4 096 octets. Il échoue ensuite au contrôle du reçu absent dans la
+protection de permis C25. Cette réconciliation reste dans P46.
+
+[C++ allocate_shared](https://eel.is/c++draft/util.smartptr.shared.create),
+[Boost.SmartPtr, constructeur aliasant](https://www.boost.org/doc/libs/latest/libs/smart_ptr/doc/html/smart_ptr.html)
+et [Oracle JNI, représentation et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).

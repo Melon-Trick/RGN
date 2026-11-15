@@ -136,6 +136,15 @@ puis réexécuter `FollowingOwnersContract` avec ce profil et sans modifier
 la fixture historique. Deux OS, JDK25, -Xcheck:jni, contrôles dérivés et
 garde 51/50.
 
+<!-- Scope T172 P46 : stockage fixe de la capture de profil -->
+Cibler `rgn.configuration-capture-{layers,lifetime,movements,resources,consumers}`
+et les catégories resources/ownership du contexte natif. Vérifier le plafond
+complet par défaut et le plafond d'inputs au byte exact avec partage de vie.
+Cibler les profils JNI (composition, contracts, ownership, resources, consumers)
+et le parcours orienté historique avec 4 096 octets de setup. Vérifier les deux
+sens du garde JNI52/51 sur Windows/Linux avec JDK25, -Xcheck:jni et les contrôles
+dérivés. La réconciliation C25 est un consommateur distinct.
+
 <!-- Scope qualifié T172 P46 : terminal sampled JNI -->
 JniSampledSearchContract : composition/contracts/ownership/resources/consumers.
 Vrai graphe/source, modèles et recherche natifs, grants/caps conservés, copies,

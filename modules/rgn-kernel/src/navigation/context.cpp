@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/navigation/navigation.h>
 #include <rgn/support/quota_resource.h>
+#include "detail/input_capture.h"
 #include "detail/source_preparation.h"
 #include "path_preparation.h"
 #include <rgn/support/shared_resource_allocator.h>
@@ -22,13 +23,6 @@ struct Context {
     std::pmr::vector<std::string_view> groundKeys, volumeKeys;
     std::pmr::vector<char> keys;
     NavigationBuilder prototype;
-};
-struct ContextWithInputQuota {
-    explicit ContextWithInputQuota(std::shared_ptr<QuotaResource> quota)
-        : memory(std::move(quota)), value(*memory) {}
-    // The context destroys its tables before this quota is released.
-    std::shared_ptr<QuotaResource> memory;
-    Context value;
 };
 }
 namespace {
@@ -108,21 +102,11 @@ NavigationBuilder::capture(NavigationContextLimits limits,
             limits.maximumBytes,
             upstream);
         using navigation_detail::Context;
-        // Both modes allocate one fixed context. The attempt mode obtains it
-        // from upstream, and the context pins its quota until all tables retire.
-        // O(1) root work/storage, excluding allocator metadata; table copies below.
-        std::shared_ptr<Context> captured;
-        if (copiedInputs) {
-            using navigation_detail::ContextWithInputQuota;
-            auto owner = std::allocate_shared<ContextWithInputQuota>(
-                std::pmr::polymorphic_allocator<ContextWithInputQuota>(&upstream), memory);
-            auto* context = &owner->value;
-            captured = std::shared_ptr<Context>(std::move(owner), context);
-            statistics.contextControlBytes = sizeof(ContextWithInputQuota);
-        } else {
-            captured =
-                std::allocate_shared<Context>(SharedResourceAllocator<Context>(memory), *memory);
-        }
+        auto captured =
+            copiedInputs
+                ? navigation_detail::allocateInputCapture<Context>(
+                      upstream, memory, statistics.contextControlBytes)
+                : std::allocate_shared<Context>(SharedResourceAllocator<Context>(memory), *memory);
         captured->prototype = *this;
         auto& prototype = captured->prototype;
         prototype.busy_ = false;

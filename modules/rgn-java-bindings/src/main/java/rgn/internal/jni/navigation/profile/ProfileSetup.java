@@ -208,7 +208,7 @@ final class ProfileSetup {
                 setup.inputBytes(), maximum,
                 Math.addExact(capture.maximumPasses(), staging.maximumPasses()),
                 Math.addExact(capture.maximumWeights(), staging.maximumFollowingWeights())),
-            capture, staging, resolution);
+            capture, staging, resolution, composition == null);
         return new Budget(limits, payload.bytes);
     }
 }

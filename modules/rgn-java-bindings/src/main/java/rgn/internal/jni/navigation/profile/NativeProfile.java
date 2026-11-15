@@ -165,13 +165,19 @@ public final class NativeProfile extends NativeOwner {
     public record
         SetupLimits(long work, long maximumHandleBytes, ConversionLimits conversion,
                     ProfileComposition.CaptureLimits capture,
-                    ProfileComposition.StagingLimits staging, ResolutionLimits resolution) {
+                    ProfileComposition.StagingLimits staging, ResolutionLimits resolution,
+                    boolean copiedInputsOnly) {
         public SetupLimits {
             nonnegative(work, maximumHandleBytes);
             Objects.requireNonNull(conversion);
             Objects.requireNonNull(capture);
             Objects.requireNonNull(staging);
             Objects.requireNonNull(resolution);
+        }
+        public SetupLimits(long work, long maximumHandleBytes, ConversionLimits conversion,
+                           ProfileComposition.CaptureLimits capture,
+                           ProfileComposition.StagingLimits staging, ResolutionLimits resolution) {
+            this(work, maximumHandleBytes, conversion, capture, staging, resolution, false);
         }
     }
     /** Versioned root/profile declaration; key resolution remains native. */

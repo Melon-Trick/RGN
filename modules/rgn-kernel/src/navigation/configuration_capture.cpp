@@ -3,6 +3,7 @@
 #include <rgn/support/quota_resource.h>
 #include <rgn/support/shared_resource_allocator.h>
 #include "../motion/smoothing/detail/settings.h"
+#include "detail/input_capture.h"
 #include "detail/movement_capture.h"
 #include <array>
 #include <limits>
@@ -231,13 +232,18 @@ NavigationConfigurationBuilder::capture(NavigationCaptureLimits limits,
     };
     try {
         capture.charge();
-        requireCapture(limits.maximumBytes != 0, ConfigurationStatus::memoryLimit);
+        const bool copiedInputs = limits.memory == NavigationCaptureMemory::copiedInputs;
+        requireCapture(copiedInputs || limits.maximumBytes != 0, ConfigurationStatus::memoryLimit);
         memory = std::allocate_shared<QuotaResource>(
             std::pmr::polymorphic_allocator<QuotaResource>(&upstream),
             limits.maximumBytes,
             upstream);
-        auto input = std::allocate_shared<navigation_detail::ConfigurationInput>(
-            SharedResourceAllocator<navigation_detail::ConfigurationInput>(memory), *memory);
+        using navigation_detail::ConfigurationInput;
+        auto input = copiedInputs
+                         ? navigation_detail::allocateInputCapture<ConfigurationInput>(
+                               upstream, memory, capture.statistics.captureControlBytes)
+                         : std::allocate_shared<ConfigurationInput>(
+                               SharedResourceAllocator<ConfigurationInput>(memory), *memory);
         // O(1) fixed sections and shared owners; no raw source views remain in
         // the prototype. O(K+P+W+M+D) data below uses one bounded allocation owner.
         // External blocks, allocator callbacks/control and final reclamation

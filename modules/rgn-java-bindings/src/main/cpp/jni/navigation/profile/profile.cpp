@@ -492,7 +492,10 @@ jobject createProfile(JNIEnv* env,
                                              profile::size(capture.wide("maximumWeights")),
                                              profile::size(capture.wide("maximumMovementItems")),
                                              profile::size(capture.wide("maximumDurations")),
-                                             profile::size(capture.wide("maximumBytes"))},
+                                             profile::size(capture.wide("maximumBytes")),
+                                             limits.flag("copiedInputsOnly")
+                                                 ? rgn::NavigationCaptureMemory::copiedInputs
+                                                 : rgn::NavigationCaptureMemory::wholeCapture},
                                             work,
                                             *std::pmr::new_delete_resource());
             facts.capture = captured.statistics;

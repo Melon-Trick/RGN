@@ -50,7 +50,15 @@ public final class ProfileComposition {
     }
     public record CaptureStatistics(long work, long keyBytes, long passes, long weights,
                                     long movementItems, long durations, long residentBytes,
-                                    long peakBytes, long quotaControlBytes) {}
+                                    long peakBytes, long quotaControlBytes,
+                                    long captureControlBytes) {
+        public CaptureStatistics(long work, long keyBytes, long passes, long weights,
+                                 long movementItems, long durations, long residentBytes,
+                                 long peakBytes, long quotaControlBytes) {
+            this(work, keyBytes, passes, weights, movementItems, durations, residentBytes,
+                 peakBytes, quotaControlBytes, 0);
+        }
+    }
     public record StagingStatistics(long work, long keyBytes, long passes, long residentBytes,
                                     long peakBytes, long quotaControlBytes, long followingWeights) {
     }

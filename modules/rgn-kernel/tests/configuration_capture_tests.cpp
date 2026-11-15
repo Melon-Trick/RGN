@@ -321,8 +321,38 @@ void resources() {
             counts.peakBytes,
             allocations);
         require(ready.statistics.residentBytes <= requiredBytes
-                    && ready.statistics.quotaControlBytes > 0,
+                    && ready.statistics.quotaControlBytes > 0
+                    && ready.statistics.captureControlBytes == 0,
                 "new captured bytes and separate quota owner are explicit");
+    }
+    auto inputLimits = captureLimits;
+    inputLimits.memory = NavigationCaptureMemory::copiedInputs;
+    {
+        rgn_tests::TrackingResource memory;
+        WorkBudget work{credits};
+        const auto ready = builder.capture(inputLimits, work, memory);
+        require(ready.input && ready.statistics.captureControlBytes > 0
+                    && ready.statistics.peakBytes > 0 && ready.statistics.peakBytes < requiredBytes
+                    && ready.statistics.work == requiredWork,
+                "copied inputs use the same work grant with fixed capture reported separately");
+        inputLimits.maximumBytes = ready.statistics.peakBytes;
+    }
+    {
+        rgn_tests::TrackingResource memory;
+        WorkBudget work{credits};
+        auto ready = builder.capture(inputLimits, work, memory);
+        const auto refused = [&] {
+            auto limits = inputLimits;
+            --limits.maximumBytes;
+            return builder.capture(limits, work, memory);
+        }();
+        require(ready.input && refused.status == ConfigurationStatus::memoryLimit && !refused.input
+                    && refused.statistics.captureControlBytes > 0,
+                "exact copied bytes are accepted; one less byte refuses publication");
+        auto shared = *ready.input;
+        ready.input.reset();
+        require(bool(shared.resolve({4, 1}, resolutionLimits, work, memory).configuration),
+                "shared capture keeps its PMR inputs alive when original handle is released");
     }
     for (std::size_t i = 0; i < allocations; ++i) {
         rgn_tests::TrackingResource memory;

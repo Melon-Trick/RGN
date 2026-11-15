@@ -178,8 +178,11 @@ public final class JniProfileBuilderContract {
                                .movements(List.of(new NavigationProfile.NamedMove(
                                               "host.surface", GROUND, OptionalDouble.empty())),
                                           List.of("host.surface"));
-             var profile = builder.resolve(PROFILE, CATALOGUE, SETUP)) {
-            require(profile.compositionReport().isEmpty(), "legacy terminal has no DSL report");
+             var profile = builder.resolve(
+                 PROFILE, CATALOGUE,
+                 new NavigationProfile.SetupLimits(WORK, 4096, 16, 4096, BYTES, BYTES))) {
+            require(profile.compositionReport().isEmpty(),
+                    "legacy terminal accepts its historical input budget");
             ready(profile);
         }
         try (var builder =
@@ -308,7 +311,7 @@ public final class JniProfileBuilderContract {
                      .catalogue()
                      .orElseThrow();
              var selection = catalogue.select(
-                 new MovementCatalogue.SelectionLimits(16, 4096, 0, BYTES), "host.surface");
+                 new MovementCatalogue.SelectionLimits(16, 4096, 1, BYTES), "host.surface");
              var builder =
                  base(NativeProfile.builder(settings(WORK, BYTES, BYTES))).movements(selection);
              var legacy = base(NativeProfile.builder()).movements(selection);
