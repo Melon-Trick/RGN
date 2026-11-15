@@ -22270,3 +22270,41 @@ unités et leurs en-têtes modifiés passent le contrôle de nommage.
 [Oracle JNI, références et exceptions](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [ISO C++, partage et alias de propriétaire](https://eel.is/c++draft/util.smartptr.shared) et
 [C++ Core Guidelines, RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii).
+
+<a id="jni-regional-stopped-restart"></a>
+### Reprise régionale depuis un arrêt confirmé sur JNI
+
+Le départ régional retrouve le plan JNI derrière le `Departure` public et
+emprunte son autorité sous la portée existante. L'arrêt doit avoir reçu un
+reçu appliqué avant toute consultation du nouveau guide. Le corps, l'identité
+de la topologie et la destination abstraite restent ceux de l'arrêt original.
+Le nouveau guide peut utiliser une révision plus récente de la même topologie.
+
+Le noyau valide `RegionalStopOrigin` avant le chargement. Il conserve l'état
+observé et exige un connecteur quand le corps est hors ancre ou que le monde
+a changé depuis l'arrêt. Le connecteur est construit par `MovementBuilder`,
+puis reçoit la validation physique habituelle sous le grant du nouveau plan.
+Lorsqu'il est fourni et validé, il devient la première phase de la séquence. La publication
+conserve O(1) métadonnées hors modèle et séquence, avec des prêts JNI O(1)
+pour la route et l'autorité. L'ancien plan peut être libéré après la préparation.
+Une copie de la projection Java de l'arrêt perdrait la preuve portée par
+l'autorité. Construire une exécution pendant ce raccord ajouterait un deuxième
+point de publication des effets. Le plan reprend le chemin d'admission existant.
+
+Le garde JNI passe à 64. Cette ouverture utilise le grant de préparation
+fourni pour un nouveau guide ordinaire. Le grant commun et les preuves
+d'exclusion de `RegionalRouteRepair` restent la tranche suivante.
+
+Sous Windows et Linux, le test refuse l'arrêt en attente sans débit de
+lookup, le changement de destination, le départ hors ancre sans connecteur,
+et la révision de monde plus récente sans connecteur. La reprise déclarée
+exacte et la reprise Volume avec connecteur dans le nouveau monde publient
+une séquence valide après fermeture du plan source et de la requête.
+La nouvelle autorité obtient son reçu d'arrêt et conserve le but original.
+La requête JNI, les parcours publics C25 et le contrat C régional passent.
+La garde JNI64/63 refuse les deux combinaisons incompatibles. Le contrôle
+de nommage de `world.cpp` passe sans diagnostic.
+
+[Oracle JNI, références et confinement](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++, durée de vie des objets](https://eel.is/c++draft/basic.life) et
+[C++ Core Guidelines, RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii).

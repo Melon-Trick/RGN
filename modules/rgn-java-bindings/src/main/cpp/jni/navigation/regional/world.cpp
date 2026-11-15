@@ -18,6 +18,7 @@
 #include "../../support/query_context.h"
 #include "RegionalRequest.h"
 #include "rgn_internal_jni_navigation_regional_NativeRegionalWorld.h"
+#include <rgn/navigation/regional_route.h>
 
 namespace rgn_java::jni::navigation::regional {
 using Status = rgn::SearchSourceStatus;
@@ -318,7 +319,8 @@ PreparedWindow prepareWindow(JNIEnv* env,
                              Opening opening,
                              jobject callback,
                              RegionalCaps caps,
-                             std::optional<regional::Transfer> transfer = {}) {
+                             std::optional<regional::Transfer> transfer = {},
+                             const rgn::RegionalStopOrigin* departure = nullptr) {
     navigation::reserveLocals(*env);
     if (!caps.admitsControls())
         return {{rgn::NavigationIssue::memoryLimit}};
@@ -385,7 +387,7 @@ PreparedWindow prepareWindow(JNIEnv* env,
     // limits both apply; VM/host/control-block allocation costs are separate.
     rgn::RegionalMovementStatistics statistics;
     auto built = builder.buildRegional(
-        provider, input, caps.loadBytes, owner->work, owner->memory, statistics);
+        provider, input, caps.loadBytes, owner->work, owner->memory, statistics, departure);
     if (root->memory.failure() != rgn::NavigationIssue::none) {
         built.plan.reset();
         built.problem = {root->memory.failure()};
@@ -452,7 +454,8 @@ jobject openQueryRoute(JNIEnv* env,
                        jobject callback,
                        jobject limits,
                        jlong maximumLookupBytes,
-                       std::optional<regional::Transfer> transfer = {}) {
+                       std::optional<regional::Transfer> transfer = {},
+                       jobject restart = nullptr) {
     navigation::reserveLocals(*env);
     auto& route = readPeer<regional::RouteQuery>(
         *env, query, "rgn/internal/jni/navigation/regional/NativeRegionalRouteQuery");
@@ -460,6 +463,28 @@ jobject openQueryRoute(JNIEnv* env,
     const auto caps = readCaps(*env, limits);
     if (!caps.admitsControls())
         return routeResult(*env, {status(*env, "MEMORY_LIMIT"), 0});
+    std::optional<OwnerScope> previousBorrow;
+    const navigation::PlanPeer* previous{};
+    std::optional<rgn::MovementObservation> observed;
+    jobject connectorInput{};
+    if (restart) {
+        Record input(*env, restart);
+        const auto owner =
+            input.object("previous", "Lrgn/internal/jni/navigation/plan/NativePlan;");
+        previous = &readPeer<navigation::PlanPeer>(
+            *env, owner, "rgn/internal/jni/navigation/plan/NativePlan");
+        previousBorrow.emplace(*env, owner);
+        if (index || !previous->regionalDestination)
+            return routeResult(*env, {status(*env, "INVALID"), 0});
+        const auto stopped = previous->execution ? previous->execution->stopped() : std::nullopt;
+        if (!stopped)
+            return routeResult(*env, {status(*env, "AUTHORITY_UNRESOLVED"), 0});
+        observed = movement::readObservation(
+            *env, input.object("observation", "Lrgn/movement/Observation;"));
+        if (stopped->body.value != observed->body.value || stopped->body.value != route.body.value)
+            return routeResult(*env, {status(*env, "INVALID"), 0});
+        connectorInput = optionalValue(*env, input.object("connector", "Ljava/util/Optional;"));
+    }
     const auto selected = navigation::size(index);
     const auto before = route.work.used();
     const auto lookup = regional::resolveStep(route,
@@ -473,9 +498,39 @@ jobject openQueryRoute(JNIEnv* env,
     // The query is borrowed only during this call. One resolved step and
     // the original destination are enough; no guide or path is copied.
     const auto path = route.search.path();
-    const ResolvedStep opening{
-        *lookup.step.request, {route.topology, route.search.topologyRevision(), path.back().state}};
-    auto prepared = prepareWindow(env, handle, profile, search, opening, callback, caps, transfer);
+    const auto revision = route.search.topologyRevision();
+    const ResolvedStep opening{*lookup.step.request, {route.topology, revision, path.back().state}};
+    std::optional<rgn::RegionalStopOrigin> departure;
+    if (previous) {
+        const auto& original = *previous->regionalDestination;
+        if (revision.identity != original.topologyIdentity || path.back().state != original.state)
+            return routeResult(*env, {status(*env, "INVALID"), spent});
+        std::optional<rgn::NavigationStopConnector> connector;
+        if (connectorInput) {
+            Record input(*env, connectorInput);
+            const auto model =
+                movement::readRevision(*env, input.object("model", "Lrgn/support/Revision;"));
+            const auto description = movement::description(
+                *env, input.object("description", "Lrgn/movement/MovementDescription;"));
+            auto created = rgn::MovementBuilder(description).build(model);
+            if (!created.model)
+                return routeResult(*env, {movement::publicStatus(*env, created.status), spent});
+            connector.emplace(std::move(created.model), input.number("duration"));
+        }
+        // O(1) synchronous borrow of the real authority and one optional model.
+        // Only the confirmed observation and resolved movement can outlive this
+        // operation. No phase effects or previous owner retained in the new plan.
+        departure.emplace(*previous->execution, *observed, std::move(connector));
+    }
+    auto prepared = prepareWindow(env,
+                                  handle,
+                                  profile,
+                                  search,
+                                  opening,
+                                  callback,
+                                  caps,
+                                  transfer,
+                                  departure ? &*departure : nullptr);
     const RouteResult output{
         result, spent, path.size() <= 1 || selected == path.size() - 2, prepared.statistics};
     return navigation::publishProjectedPlan(
@@ -526,7 +581,8 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_openDeclaredRouteV
     jobject callback,
     jobject limits,
     jlong maximumLookupBytes,
-    jlong maximumTransferBytes) {
+    jlong maximumTransferBytes,
+    jobject restart) {
     return invoke<jobject>(*env, [&] {
         return openQueryRoute(
             env,
@@ -539,7 +595,8 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_openDeclaredRouteV
             callback,
             limits,
             maximumLookupBytes,
-            regional::Transfer{navigation::size(maximumTransferBytes), regional::Detail::declared});
+            regional::Transfer{navigation::size(maximumTransferBytes), regional::Detail::declared},
+            restart);
     });
 }
 JNIEXPORT jobject JNICALL
@@ -555,7 +612,8 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_openGeometryRouteV
     jobject callback,
     jobject limits,
     jlong maximumLookupBytes,
-    jlong maximumTransferBytes) {
+    jlong maximumTransferBytes,
+    jobject restart) {
     return invoke<jobject>(*env, [&] {
         return openQueryRoute(
             env,
@@ -568,7 +626,8 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_openGeometryRouteV
             callback,
             limits,
             maximumLookupBytes,
-            regional::Transfer{navigation::size(maximumTransferBytes), regional::Detail::geometry});
+            regional::Transfer{navigation::size(maximumTransferBytes), regional::Detail::geometry},
+            restart);
     });
 }
 JNIEXPORT void JNICALL Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_destroyValue(

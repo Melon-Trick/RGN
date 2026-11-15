@@ -3,12 +3,15 @@ package rgn.internal.jni.navigation.regional;
 
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalDouble;
 import rgn.geometry.Bounds;
 import rgn.geometry.Rotation;
 import rgn.geometry.Vec3;
 import rgn.internal.jni.movement.catalogue.NativeCatalogue;
 import rgn.internal.jni.navigation.context.NativeContext.SourceLimits;
 import rgn.internal.jni.navigation.plan.NativePlan;
+import rgn.internal.jni.navigation.execution.BoundExecution;
+import rgn.internal.jni.movement.MovementValues;
 import rgn.internal.jni.navigation.profile.NativeProfile;
 import rgn.internal.jni.navigation.search.NativeRegistries;
 import rgn.navigation.search.SearchSpace;
@@ -16,6 +19,9 @@ import rgn.internal.jni.support.NativeOwner;
 import rgn.movement.MovementWorld;
 import rgn.navigation.regional.RegionalGeometry;
 import rgn.navigation.regional.RegionalRefinement;
+import rgn.navigation.regional.RegionalRefinement.Departure;
+import rgn.movement.MovementDescription;
+import rgn.movement.Observation;
 import rgn.navigation.search.SearchSpace.Availability;
 import rgn.navigation.source.MovementSource;
 import rgn.support.QueryContext;
@@ -25,6 +31,10 @@ import rgn.support.Status;
 /** Shared world identity and bounded regional PMR, never an execution authority.
  * Plans retain these roots after this handle closes; search/execution grants stay per plan. */
 public final class NativeRegionalWorld extends NativeOwner {
+    private record Connector(Revision model, MovementDescription description, double duration) {}
+    private record Restart(NativePlan previous, Observation observation,
+                           Optional<Connector> connector) {}
+
     public record Build(Status status, long handleBytes, Optional<NativeRegionalWorld> world) {}
     /** The route spends lookupWork. Preparation, when entered, reports its own grant. */
     public record RouteBuild(Status lookupStatus, long lookupWork, boolean finalStep,
@@ -152,6 +162,23 @@ public final class NativeRegionalWorld extends NativeOwner {
                                         NativeRegionalRouteQuery query, long index, Revision window,
                                         RegionalRefinement.Provider provider, Limits limits,
                                         long maximumLookupBytes, long maximumTransferBytes) {
+        return openDeclaredRoute(profile, search, query, index, window, provider, limits,
+                                 maximumLookupBytes, maximumTransferBytes, null);
+    }
+    /** The first window uses a new guide to the original destination and a confirmed stop. */
+    public RouteBuild openDeclaredFromStop(NativeProfile profile, NativeRegistries search,
+                                          NativeRegionalRouteQuery query, Revision window,
+                                          RegionalRefinement.Provider provider, Limits limits,
+                                          long maximumLookupBytes, long maximumTransferBytes,
+                                          Departure departure) {
+        return openDeclaredRoute(profile, search, query, 0, window, provider, limits,
+                                 maximumLookupBytes, maximumTransferBytes, restart(departure));
+    }
+    private RouteBuild openDeclaredRoute(NativeProfile profile, NativeRegistries search,
+                                         NativeRegionalRouteQuery query, long index, Revision window,
+                                         RegionalRefinement.Provider provider, Limits limits,
+                                         long maximumLookupBytes, long maximumTransferBytes,
+                                         Restart restart) {
         profile.checkOpen();
         search.checkOpen();
         Objects.requireNonNull(query);
@@ -163,7 +190,7 @@ public final class NativeRegionalWorld extends NativeOwner {
         long handle = enter();
         try {
             return openDeclaredRouteValue(handle, profile, search, query, index, window, provider,
-                                          limits, maximumLookupBytes, maximumTransferBytes);
+                                          limits, maximumLookupBytes, maximumTransferBytes, restart);
         } finally {
             leave();
         }
@@ -173,6 +200,22 @@ public final class NativeRegionalWorld extends NativeOwner {
                                         NativeRegionalRouteQuery query, long index, Revision window,
                                         RegionalGeometry.Provider provider, Limits limits,
                                         long maximumLookupBytes, long maximumTransferBytes) {
+        return openGeometryRoute(profile, search, query, index, window, provider, limits,
+                                 maximumLookupBytes, maximumTransferBytes, null);
+    }
+    public RouteBuild openGeometryFromStop(NativeProfile profile, NativeRegistries search,
+                                          NativeRegionalRouteQuery query, Revision window,
+                                          RegionalGeometry.Provider provider, Limits limits,
+                                          long maximumLookupBytes, long maximumTransferBytes,
+                                          Departure departure) {
+        return openGeometryRoute(profile, search, query, 0, window, provider, limits,
+                                 maximumLookupBytes, maximumTransferBytes, restart(departure));
+    }
+    private RouteBuild openGeometryRoute(NativeProfile profile, NativeRegistries search,
+                                         NativeRegionalRouteQuery query, long index, Revision window,
+                                         RegionalGeometry.Provider provider, Limits limits,
+                                         long maximumLookupBytes, long maximumTransferBytes,
+                                         Restart restart) {
         profile.checkOpen();
         search.checkOpen();
         Objects.requireNonNull(query);
@@ -184,10 +227,17 @@ public final class NativeRegionalWorld extends NativeOwner {
         long handle = enter();
         try {
             return openGeometryRouteValue(handle, profile, search, query, index, window, provider,
-                                          limits, maximumLookupBytes, maximumTransferBytes);
+                                          limits, maximumLookupBytes, maximumTransferBytes, restart);
         } finally {
             leave();
         }
+    }
+    private static Restart restart(Departure departure) {
+        if (!(BoundExecution.nativeOwner(departure.previous()) instanceof NativePlan previous))
+            throw new IllegalArgumentException("A regional plan execution is required");
+        return new Restart(previous, Objects.requireNonNull(departure.observation()),
+            departure.connector().map(value -> new Connector(value.model(), MovementValues.description(
+                value, OptionalDouble.empty(), false, Optional.empty()), value.duration())));
     }
     @Override
     protected void destroy(long handle) {
@@ -214,11 +264,11 @@ public final class NativeRegionalWorld extends NativeOwner {
     openDeclaredRouteValue(long handle, NativeProfile profile, NativeRegistries search,
                            NativeRegionalRouteQuery query, long index, Revision window,
                            RegionalRefinement.Provider provider, Limits limits,
-                           long maximumLookupBytes, long maximumTransferBytes);
+                           long maximumLookupBytes, long maximumTransferBytes, Restart restart);
     private static native RouteBuild
     openGeometryRouteValue(long handle, NativeProfile profile, NativeRegistries search,
                            NativeRegionalRouteQuery query, long index, Revision window,
                            RegionalGeometry.Provider provider, Limits limits,
-                           long maximumLookupBytes, long maximumTransferBytes);
+                           long maximumLookupBytes, long maximumTransferBytes, Restart restart);
     private static native void destroyValue(long handle);
 }

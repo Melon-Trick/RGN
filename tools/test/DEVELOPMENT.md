@@ -7166,3 +7166,11 @@ callbacks, exception originale et fin des callbacks après acquisition.
 Rejouer la route publique C25 et le contrat C qui partagent les propriétaires
 de source, `rgn.regional-movement-*` et les cinq catégories `JniVolumeContract`
 sur Windows/Linux. Contrôler le garde JNI63/62, le format et le nommage C++.
+
+<!-- Scope T172 P46 : reprise régionale depuis un arrêt confirmé sur JNI -->
+Exercer `JniRegionalPlanContract consumers` pour les providers déclarés et
+géométriques. Cibler l'arrêt pending, le changement de destination, la reprise
+exacte et le connecteur physique hors ancre après changement du monde.
+Vérifier la séquence native et un nouveau reçu après fermeture du plan source.
+Rejouer la requête JNI, la route C25 et son contrat C sous Windows/Linux.
+Contrôler le garde JNI64/63, le format et le nommage C++.
