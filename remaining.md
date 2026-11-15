@@ -1,11 +1,11 @@
 # Travail restant — refonte depuis zéro
 
-La [façade de phase](docs/build.md#jni-public-phase) prépare les modèles hôtes
-cubic/sampled sous le grant natif conservé, puis exécute et continue via la même
-autorité ; les modèles sélectionnés des profils restent capturés. **34/34 catégories
-ciblées Windows/Linux**, quatre gardes JNI22/21 et compositions Gradle/jar passent.
-Fabriques, choix/acquisition, plans génériques/sessions complets,
-profils/contextes/DSL et retrait C/FFM restent ouverts.
+Les [façades de recettes/programmes](docs/build.md#jni-public-choice) utilisent
+les captures natives pour partager, composer, acquérir une observation et préparer
+des phases physiques, puis les exécuter après fermeture des choix. **38/38 catégories
+ciblées Windows/Linux**, quatre gardes JNI23/22 et compositions Gradle/jar passent.
+Fabriques et captures publiques des profils, plans génériques/sessions complets,
+contextes/DSL et retrait C/FFM restent ouverts.
 
 Le backlog global reste **17/22** ; une qualification de ces vues ne qualifie pas
 les fabriques et propriétaires restants.

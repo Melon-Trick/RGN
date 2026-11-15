@@ -10076,6 +10076,56 @@ de choix et leur acquisition, puis les profils/contextes/DSL et les fabriques
 globales restent à raccorder ; aucune bascule globale ou parité totale annoncée.
 [Qualification ciblée](build.md#jni-public-phase).
 
+<a id="jni-public-choice"></a>
+## T172 P46 — façades de recettes et programmes (JNI23/C25)
+
+BoundRecipe et BoundProgram implémentent les contrats publics entiers, sur de
+vrais NativeChoice. Ils consomment le registre public qualifié et BoundPhase ;
+les fabriques globales attendent encore les profils et leurs consommateurs.
+Le résultat de création copie les axes réellement publiés par le C++, une fois,
+sous crédits de copie. Une clé explicitement vide reste refusée par le builder.
+Le snapshot Java est une valeur possédée ; il ne reconstitue jamais une recette
+ni une autorité. Report et snapshot restent lisibles après fermeture.
+
+Setup partage chaque recette dès when/otherwise. Les captures ont leurs vrais
+handles C++, même si l'original Java ferme avant build. Métadonnées de gardes et
+axes restent immuables ; interprétation, validation et sélection sont natives.
+Une capture débite un crédit de setup ; le builder natif reçoit seulement les
+crédits restants. Une publication réussie libère les captures du builder ; un
+échec les conserve jusqu'à close. Share copie le variant et ses références
+partagées en O(1), sans recopier clés ou arbre. Son plafond public borne le
+contrôle natif partagé ; son rapport public reste le rapport historique du setup.
+
+MaximumWireBytes borne désormais le setup logique JNI : captures fixes et
+valeurs d'entrée (axes/clés ou limites, choix et nœuds de gardes), avec préflight
+arithmétique avant conversion. Conversion PMR, payload des recettes, gardes et
+programme gardent leurs caps distincts ; payload partagé hérité, JVM et contrôles
+d'allocateurs restent séparés. Les métriques keyBytes/inputBytes viennent du C++.
+Le SDK conserve le nom wireBytes pour ce setup logique, sans prétendre émettre
+un buffer C25 ou mesurer la mémoire JVM. Les phases non exécutées restent non
+rapportées dans le résultat JNI ; les champs scalaires du rapport SDK gardent
+zéro dans ce cas, sans transformer ce zéro en mesure de résidence.
+
+Les compositions intégrées et explicites emploient le même bind/compose natif.
+Le premier chemin n'ouvre pas de registre Java temporaire : B entrées intégrées,
+O(B log B) de setup standard transitoire par appel pur, hors PMR. Il ne s'agit
+pas d'un gain CPU revendiqué ni d'un singleton mutable partagé. Les programmes
+acquièrent une seule observation après sélection native. Métadonnées d'axes et
+observations entrantes consomment le même cap de clés ; le binding ne le relève
+pas quand un appelant choisit de lire les axes. Les préparations physiques
+réutilisent l'owner/registre conservés de BoundPhase, ses quotas et ses reçus.
+
+Alternatives écartées : recopier les recettes depuis leurs axes, garder leurs
+originaux ouverts par convention, évaluer les gardes en Java, créer un grant ou
+une autorité par façade, ignorer les plafonds faute de wire C25. Les politiques
+de proxy et de partage suivent [SWIG Java](https://www.swig.org/Doc4.5/Java.html),
+les règles de références/threads/exceptions [Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+et les limites d'emprunt [ISO basic.life](https://eel.is/c++draft/basic.life).
+Ces trois sources indépendantes motivent la frontière ; les parcours réels sont
+qualifiés dans [le banc ciblé](build.md#jni-public-choice). Ce lot ne bascule pas
+les fabriques globales ni les captures publiques des profils, et ne clôture pas
+P46 ou le retrait C/FFM.
+
 <a id="generated-language-bindings"></a>
 ## Générer les bindings multilangues depuis les contrats C++
 

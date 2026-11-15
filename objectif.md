@@ -24,12 +24,13 @@ archivés dans [docs/build.md](docs/build.md) restent les dépendances qualifié
 La [configuration physique locale](docs/architecture.md#standalone-steering-configuration)
 et son [raccord JNI](docs/architecture.md#jni-standalone-steering) ne rendent pas
 les façades SteeringRecipe/SteeringProgram/SteeringPhase entièrement migrées.
-Garde actuelle JNI22/C25 ; classes et bibliothèques construites ensemble.
+Garde actuelle JNI23/C25 ; classes et bibliothèques construites ensemble.
 
 #### Prochaine action concrète
 
-Raccorder les façades publiques de choix/phase de steering dans leur intégralité,
-puis le profil public entier, ses contextes, demandes, plans/sessions et DSL.
+Réutiliser les façades entières BoundRecipe/BoundProgram/BoundPhase pour raccorder
+les fabriques et captures du profil public entier, puis ses contextes, demandes,
+plans/sessions et DSL. Conserver leur composition, partage et préparation réels.
 Ne pas repartir dans une étude du frontend ni prolonger un lot de projections
 comme substitut à ces consommateurs utilisables par l'application.
 
@@ -99,6 +100,15 @@ restaurer un ancien moteur ou promouvoir C25 comme contrat universel.
 
 #### Décisions, raisons, alternatives et limites
 
+Réutiliser les [façades de choix](docs/architecture.md#jni-public-choice) : captures
+natives dès when/otherwise, snapshots réellement publiés, rapports historiques,
+share O(1), acquisition native unique, composition intégrée/registre et phases
+physiques. Le cap de setup borne données logiques et handles capturés, sous les
+crédits restants ; conversions et payloads restent distincts. Pas de recette
+recréée depuis ses axes, de registre Java temporaire, de garde évaluée en Java
+ou de nouveau grant physique. Les captures du profil devront préserver ces
+capacités complètes sur leurs véritables owners. [Preuves et limites](docs/build.md#jni-public-choice).
+
 Comparaison RFUI renouvelée le 15 novembre :
 [constats précis et limites de génération](docs/architecture.md#rfui-binding-review).
 Conserver ses frontières produit/binding/application et la génération du glue.
@@ -125,8 +135,8 @@ requis avant bascule globale. [Périmètre vérifié](docs/build.md#jni-public-p
 Les [vues publiques de plan/exécution](docs/architecture.md#jni-public-plan-execution)
 et le registre adopté BoundSteeringRegistry sont qualifiés dans leur périmètre.
 Réutiliser leurs owners, listes empruntées, métadonnées et grants distincts pour
-les façades de steering. NativeChoice.Binding exige encore des façades de choix
-complètes sur de vrais NativeChoice, dont la préparation physique. Garder les
+les façades de steering. NativeChoice.Binding désigne les vrais choix des façades
+complètes, dont la préparation physique ; réutiliser ces captures dans le profil. Garder les
 réponses de composition de la seule observation sélectionnée pour la préférence
 publique et requireCompatible pour les politiques physiques. Ne pas recréer
 d'autorité/fermeture Java ou de copie anticipée des branches/peers.

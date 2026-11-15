@@ -1,3 +1,18 @@
+<!-- Scope qualifié T172 P46 : recettes et programmes publics sur captures natives -->
+JniPublicChoiceContract : composition/contracts/ownership/resources/consumers.
+Création, captures dès when/otherwise, snapshots canoniques, share/fermeture,
+composition intégrée/registre, acquisition native unique, causes/scopes et phases
+physiques Ground/Volume. Caps logiques/PMR/retained/work exacts et réduits.
+Régressions directes : JniChoiceContract cinq catégories ;
+JniChoiceCompositionContract composition/ownership/resources ;
+JniPublicPhaseContract composition/ownership/resources/consumers ;
+JniSteeringAttemptContract composition/ownership. Windows/Linux JDK25/-Xcheck:jni,
+gardes JNI23/22 deux sens et composition Gradle/jar ciblée. Arbres/objets/classes
+réutilisés, cibles rgn_java/mismatch, format/naming ciblés ; aucun SDK/archive ni
+campagne générale. Les fabriques/profils et le retrait C/FFM restent dans P46.
+Résultat : 38/38 catégories ciblées, quatre gardes et les compositions Gradle/jar
+passent, zéro avertissement JNI. [Preuves et limites](../../docs/build.md#jni-public-choice).
+
 <!-- Scope qualifié T172 P46 : phase publique et modèles déclarés sous le grant conservé -->
 JniPublicPhaseContract : composition/contracts/ownership/resources/consumers.
 Préparation sans effet, commandes/reçus réels, modèles sampled et cubic, sélection

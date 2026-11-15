@@ -19796,3 +19796,59 @@ Six fichiers Java vérifiés : format épinglé/tokens/imports/idempotence. Les
 répertoires temporaires de nommage et gardes sont retirés ; steering.txt préservé.
 [Décisions, sources et limites](architecture.md#jni-public-phase). P46 et le global
 **17/22** restent ouverts.
+
+
+<a id="jni-public-choice"></a>
+## T172 P46 — recettes/programmes publics et consommateurs physiques (JNI23/C25)
+
+BoundRecipe et BoundProgram implémentent les opérations de recettes/programmes
+sur les vrais NativeChoice, le registre adopté et BoundPhase. Les fabriques
+publiques globales, leurs captures dans les profils/contextes/DSL et le retrait
+C/FFM restent ouverts. Aucun SDK globalement migré n'est annoncé.
+
+| Scope ciblé | Catégories par OS | Windows/Linux |
+| --- | --- | ---: |
+| JniPublicChoiceContract | composition/contracts/ownership/resources/consumers | 10/10 |
+| JniChoiceContract | mêmes cinq catégories | 10/10 |
+| JniChoiceCompositionContract | composition/ownership/resources | 6/6 |
+| JniPublicPhaseContract | composition/ownership/resources/consumers | 8/8 |
+| JniSteeringAttemptContract | composition/ownership | 4/4 |
+| **Total** | **19 par OS** | **38/38** |
+
+JDK25/-Xcheck:jni, aucun avertissement. Le builder partage les recettes dès
+when/otherwise ; les originaux ferment avant build. Les snapshots restent des
+valeurs après fermeture ; le programme partagé conserve son vrai owner après
+fermeture de l'original. Composition intégrée et registre custom, clé NUL/Unicode,
+keyBytes UTF-8, refus d'une clé vide/inconnue, surcharges spring, thread, réentrance,
+expiration d'acquisition et identité de la première cause de callback passent.
+Le garde décide en C++ et acquiert une seule observation de la branche retenue.
+
+Les parcours Ground et Volume préparent de vraies phases depuis une recette ou
+un programme, ferment leurs choix après préparation, puis atteignent les états
+hôtes déclarés par commandes/sampling/intégration/reçus. Lire les axes dans le
+callback puis renvoyer leurs noms consomme le même plafond agrégé de clés : le
+petit plafond refuse avant résolution hôte ; une nouvelle demande explicitement
+configurée avec le plafond suffisant passe. Aucun retry ou relèvement automatique
+n'a été ajouté. Les continuations de phase/profil qualifiées restent en régression.
+
+Dans la fixture simple seek, la création mesure **160 octets d'entrée logique**
+et **38 crédits**. Le programme à une condition et deux choix mesure **528 octets
+de setup logique**, captures fixes comprises, et **14 crédits**. Les plafonds exacts
+passent ; un octet ou un crédit de moins refuse. Share(0) refuse. Les régressions
+natives contrôlent aussi les caps PMR/payload/contrôles. Les tailles et crédits
+viennent des opérations natives et des captures de setup, sans copie du payload
+hérité. Ils ne mesurent ni CPU, RSS, JVM, ni les allocations standard du registre
+intégré. La préparation sampled reste à 100 crédits et 240 octets de pic PMR de
+conversion dans son banc. Aucun gain de performance global n'est déduit.
+
+Quatre gardes JNI23/22 passent dans les deux sens avant C25. Windows Gradle/jar
+passe composition/resources/consumers ; Linux Gradle/jar passe composition.
+compileJava/buildProduct/generateFfm exclus après compilation ciblée, mêmes
+arbres/objets/classes, cibles rgn_java/mismatch. Le manifeste des contrôles est
+régénéré explicitement depuis ChoiceFacts, sans générateur supplémentaire.
+Aucun SDK, archive ou campagne kernel/Studio/Paper. clang-format22.1.8 write/check :
+735 fichiers, zéro écart final. Nommage des deux TU : 61 fichiers couverts,
+674 hors scope, zéro diagnostic, non-parsés []. Huit fichiers Java : format épinglé,
+tokens/imports/idempotence, puis test des surcharges revérifié. Temporaires de
+nommage/gardes retirés ; steering.txt préservé. [Décisions et sources](architecture.md#jni-public-choice).
+P46 et le backlog global **17/22** restent ouverts.
