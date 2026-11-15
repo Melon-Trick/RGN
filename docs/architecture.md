@@ -12972,3 +12972,66 @@ comme un contrat utilisable directement par Rust. Sources indépendantes :
 [ISO basic.life](https://eel.is/c++draft/basic.life)
 (durée de vie du backing et des objets).
 [Qualification et limites](build.md#jni-public-movement-request).
+
+<a id="jni-public-sections-request"></a>
+## NavigationSections et rapports complets — T172 P46 (JNI28/C25)
+
+U03/U04/U05/U07/U25 : les deux surcharges de demande avec NavigationSections
+rejoignent le résolveur NativeProfile existant, avec ou sans MovementRequest.
+ProfileSections adapte les données publiques en Overrides/RepairRequest : aucun
+résolveur, modèle physique, registre ou automate de navigation supplémentaire.
+Les sections scalaires, clés extensibles, smoothing, following et choix natifs
+conservent leurs conversions bornées existantes. Les anciennes déclarations
+incremental et les clés repair explicites ciblent la même déclaration de repair ;
+sa révision reste obligatoire dans NavigationRequest. Le kernel conserve
+autorisation, validation, précédence, capacités et publication des deux snapshots.
+
+Les rapports complets nécessitent un précontrôle natif avant de copier clés,
+poids et programmes dans la VM. inspectSections parcourt les seules métadonnées
+immuables : pour P passes et C recettes, O(P+C) temps, O(1) pile, sans allocation
+de payload ou de peer. Les K octets des clés et G nœuds de gardes viennent des
+vues/statistiques possédées ; ils ne sont pas parcourus caractère/nœud par nœud.
+Les plafonds de passes, poids, clés et travail sont vérifiés avant les boucles
+qu'ils bornent. Configuration et repair partagent le même maximumReportBytes et
+maximumSteeringInspectionWork. Les additions et produits refusent avant overflow.
+
+La charge logique du rapport compte les clés UTF-8, les doubles de following et,
+pour un programme, ses descripteurs SteeringGuardProgram/SteeringRecipeAxes/
+SteeringGuardNode avec leurs sizeof réels. Une recette simple a seulement ses
+clés variables. Aucun layout C25 ou coût de tas Java n'est inventé. Contrôles
+fixes, références/objets VM, captures partagées et allocateur restent séparés.
+Ces métriques de copie sont propres au backend : elles ne promettent pas les
+mêmes valeurs numériques que l'ancien wire C/FFM.
+
+Le précontrôle calcule le travail exact des lecteurs réutilisés : Info facture
+douze tags, clés, passes et poids ; NativeChoice.inspect facture 1+C+G+K et
+BoundChoices G+2C pour assembler ses valeurs. Les lectures successives des deux
+snapshots utilisent les crédits restants, sans grant renouvelé. Le travail de
+steering reste distinct du grant de conversion/résolution. Les copies suivantes
+prennent O(P+W+K+C+G) temps et valeurs Java possédées, avec les plafonds déjà
+contrôlés. Les snapshots immuables et le thread propriétaire garantissent leur
+stabilité entre précontrôle et copie ; aucune capacité de mouvement n'en découle.
+
+ProfileSections réutilise Info pour les origines/valeurs et BoundChoices pour
+les vrais choix capturés, dont la conversion itérative des gardes. Le rapport
+retient seulement les valeurs ; chaque capture temporaire est fermée après copie.
+Les statistiques de following et des tables viennent des propriétaires natifs.
+ProfileRequests réutilise le rapport MovementRequest et sa publication commune :
+si le rapport ne peut être publié, le child est fermé avant propagation du refus,
+avec son travail de résolution conservé. Aucun résultat partiel n'est livré.
+
+Alternatives écartées : mesurer après copie, reprendre les records C25 comme
+taille de JNI, recopier les lecteurs/évaluateurs de gardes, reconstruire les
+choix depuis leurs axes ou retirer une section pour basculer une fabrique.
+Sources indépendantes :
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+(références, exceptions et threads),
+[SWIG Java](https://www.swig.org/Doc4.5/Java.html)
+(projections et politiques de propriété),
+[ISO basic.life](https://eel.is/c++draft/basic.life)
+(durée de vie des vues et captures).
+[Résultats ciblés](build.md#jni-public-sections-request).
+La façade NavigationProfile entière, ses fabriques/contextes/demandes, le DSL et
+le retrait des derniers consommateurs C/FFM restent dans P46. Ces surcharges
+qualifiées doivent être consommées par cette façade, pas devenir une autre API
+de navigation parallèle. Les projections JNI ne sont pas un backend Rust livré.

@@ -1,4 +1,21 @@
-<!-- Scope courant T172 P46 : MovementRequest data-only dans le profil -->
+<!-- Scope qualifié T172 P46 : sections publiques sur le résolveur commun -->
+JniPublicSectionsRequestContract : composition/contracts/ownership/resources/consumers.
+Sections scalaires/variables, choix réels, clés extensibles, repair et mouvements
+atomiques, provenance et rapports complets. Précontrôle agrégé avant copies,
+caps exacts/réduits, thread/réentrance et exécution après fermeture des profils.
+Régressions directes : JniPublicMovementRequestContract composition/resources/consumers ;
+JniPublicProfileRequestContract composition/resources ; JniProfileContract
+composition/contracts/resources ; JniPublicProfileContract composition/consumers ;
+JniPublicChoiceContract resources.
+Windows/Linux JDK25/-Xcheck:jni ; gardes, Gradle/jar, format/naming ciblés.
+Mêmes arbres/objets/classes ; aucun SDK/archive/campagne globale.
+Résultat : 32/32 catégories Windows/Linux, quatre gardes JNI28/27, zéro
+avertissement JNI. Windows Gradle/jar composition/resources/consumers passe,
+avec composition finale revérifiée. Linux Gradle/jar composition passe.
+[Preuves et limites](../../docs/build.md#jni-public-sections-request).
+Façade entière et fabriques/contextes/demandes/DSL restent dans P46.
+
+<!-- Scope qualifié T172 P46 : MovementRequest data-only dans le profil -->
 JniPublicMovementRequestContract : composition/contracts/ownership/resources/consumers.
 Sélection, objectif et génération natives, physique préservée, révisions et
 permissions, sélection vide/absente, report natif et refus atomiques. Grant

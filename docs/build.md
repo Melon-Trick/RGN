@@ -19905,6 +19905,70 @@ retirés ; steering.txt préservé.
 [Décisions, sources et limites](architecture.md#jni-public-movement-request).
 P46 et le backlog global **17/22** restent ouverts.
 
+<a id="jni-public-sections-request"></a>
+## T172 P46 — Sections publiques et rapports bornés (JNI28/C25)
+
+Les deux surcharges NavigationSections, avec ou sans MovementRequest, résolvent
+les vraies configurations dans le même profil. Le précontrôle natif borne les
+copies de rapports avant publication. Les fabriques et la façade NavigationProfile
+entière, les contextes/demandes/DSL et le retrait C/FFM restent ouverts.
+
+| Scope ciblé | Catégories par OS | Windows/Linux |
+| --- | --- | ---: |
+| JniPublicSectionsRequestContract | composition/contracts/ownership/resources/consumers | 10/10 |
+| JniPublicMovementRequestContract | composition/resources/consumers | 6/6 |
+| JniPublicProfileRequestContract | composition/resources | 4/4 |
+| JniProfileContract | composition/contracts/resources | 6/6 |
+| JniPublicProfileContract | composition/consumers | 4/4 |
+| JniPublicChoiceContract | resources | 2/2 |
+| **Total** | **16 par OS** | **32/32** |
+
+JDK25/-Xcheck:jni, zéro avertissement. Stratégie littérale/intégrée, checks,
+séquence, exécution, steering, chaîne greedy/natural et following rejoignent les
+valeurs natives avec leurs origines. Les objectifs de mouvements sont résolus
+atomiquement dans la même demande. Les clés repair explicites et incremental
+intégré ciblent D* Lite dans le snapshot de repair ; la stratégie principale
+reste A*. Les rapports des deux snapshots conservent leur programme et partagent
+leur plafond : **62 crédits** d'inspection pour les deux copies de la fixture.
+
+Les poids de following doivent rester strictement décroissants ; la fixture
+initiale croissante a été corrigée, sans modifier la validation du kernel.
+Une section invalide ne modifie pas les mouvements du parent. Une section non
+autorisée avec une très longue clé refuse avant conversion : travail et pic PMR
+rapportés restent nuls. Absence, révision invalide et repair sans révision
+explicite conservent leurs refus. Les choix explicitement fournis et les
+programmes hérités restent capturés après fermeture des entrées ; les gardes
+profondes sont copiées sans évaluation ni récursion ajoutée.
+
+Dans la fixture riche avec programme, le plafond exact est **152 crédits** de
+résolution/conversion, **647 octets** de pic PMR, **616 octets** de charge logique
+de rapport et **31 crédits** d'inspection steering, identiques sur les deux OS.
+Ces plafonds exacts passent ; leur réduction d'une unité refuse. Le cap de
+following nul et le cap de passes nul refusent également. Le rapport agrégé des
+deux snapshots passe à son plafond exact et refuse avec un octet de moins.
+Ces métriques ne mesurent pas la VM, le RSS ou le temps CPU.
+
+Mauvais thread et réentrance refusent. Après fermeture du parent, le child prépare
+le vrai modèle ; après fermeture du child, commandes/samples/intégration/reçus
+atteignent **t=1, x=0,5** avec le maximumStep demandé. Les régressions conservent
+les **86 crédits/694 octets PMR** de MovementRequest et les **3 crédits** de la
+demande scalaire. Les captures de choix conservent leurs statistiques natives.
+
+Quatre gardes JNI28/27 passent dans les deux sens avant C25. Windows Gradle/jar
+composition/resources/consumers passe, puis composition est revérifiée après
+ajout du cas à deux programmes. Linux Gradle/jar composition passe.
+compileJava/buildProduct/generateFfm sont exclus après compilation ciblée.
+Mêmes arbres/objets/classes, seules cibles rgn_java/mismatch, javac -h ciblé.
+Les codecs controls sont régénérés explicitement après changement du header
+dépendant : seule son empreinte change, aucun codec dérivé n'est ressaisi.
+clang-format22.1.8 write/check : 735 fichiers, deux formatés, zéro écart final.
+Nommage : deux TU, 51 fichiers couverts, 684 hors scope, zéro diagnostic,
+non-parsés []. Sept fichiers Java : format/tokens/imports/idempotence, puis
+test final revérifié. Temporaires des gardes/nommage retirés ; aucun SDK/archive
+ou campagne kernel/Studio/Paper. steering.txt préservé.
+[Décisions et limites](architecture.md#jni-public-sections-request).
+P46 et le backlog global **17/22** restent ouverts.
+
 <a id="jni-profile-choice-phase"></a>
 ## T172 P46 — captures de profils et phases publiques communes (JNI24/C25)
 

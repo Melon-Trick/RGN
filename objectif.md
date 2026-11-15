@@ -24,7 +24,7 @@ archivés dans [docs/build.md](docs/build.md) restent les dépendances qualifié
 La [configuration physique locale](docs/architecture.md#standalone-steering-configuration)
 et son [raccord JNI](docs/architecture.md#jni-standalone-steering) ne rendent pas
 les façades SteeringRecipe/SteeringProgram/SteeringPhase entièrement migrées.
-Garde actuelle JNI27/C25 ; classes et bibliothèques construites ensemble.
+Garde actuelle JNI28/C25 ; classes et bibliothèques construites ensemble.
 
 #### Prochaine action concrète
 
@@ -35,11 +35,10 @@ Réutiliser la [session entière BoundSession](docs/architecture.md#jni-public-s
 et ses véritables mondes RequestWorld capturés lors de la création des demandes.
 Les fabriques de profils/contextes/demandes doivent consommer cette façade plutôt
 que créer un autre propriétaire ou conserver un descendant C25.
-Pour les surcharges forRequest restantes, réutiliser le raccord MovementRequest
-en données dans le résolveur actuel : le profil possède la sélection et les modèles.
-Raccorder NavigationSections avec les convertisseurs bornés existants ; ne pas
-reconstruire une sélection/catalogue depuis l'inspection. Conserver résolutions
-atomiques, rapports complets et caps dans la façade entière de profil.
+La façade entière doit réutiliser les quatre formes de demandes qualifiées :
+NavigationRequest seul, avec MovementRequest, avec NavigationSections ou avec
+les deux. Ne pas reconstruire une sélection/catalogue depuis l'inspection.
+Conserver résolutions atomiques, rapports complets et caps du résolveur existant.
 Ne pas repartir dans une étude du frontend ni prolonger un lot de projections
 comme substitut à ces consommateurs utilisables par l'application.
 
@@ -109,21 +108,30 @@ restaurer un ancien moteur ou promouvoir C25 comme contrat universel.
 
 #### Décisions, raisons, alternatives et limites
 
+Réutiliser le [raccord NavigationSections](docs/architecture.md#jni-public-sections-request) :
+sections/mouvements sont résolus atomiquement sous le même grant. Les rapports
+complets sont précontrôlés nativement sur les deux snapshots avant copie ;
+Info/BoundChoices conservent les valeurs et choix réellement capturés, les tailles
+natives et le travail séparé d'inspection. Un refus de publication ferme le child.
+Les quatre formes de demandes doivent maintenant être consommées par la façade
+entière de profil et ses fabriques, sans ancienne chaîne C25 ou owner reconstruit.
+[Preuves, alternatives et limites](docs/build.md#jni-public-sections-request).
+
 Réutiliser le [raccord MovementRequest](docs/architecture.md#jni-public-movement-request) :
 sélection, objectif et génération vont directement au résolveur natif, sans peer
 intermédiaire. Le décodeur de patches partagé conserve les définitions physiques
 dans le catalogue. Conversion/résolution partagent leur grant ; les rapports
 fixes conservent provenance, partage et métriques natives. Absence, sélection
 vide, permissions, refus de types effacés et modèles révisés sont qualifiés dans
-ce périmètre. Les sections et la façade entière/fabriques restent à raccorder.
+ce périmètre. La façade entière et ses fabriques restent à raccorder.
 [Preuves et limites](docs/build.md#jni-public-movement-request).
 
 Réutiliser le [raccord NavigationRequest](docs/architecture.md#jni-public-profile-request)
 et ses rapports fixes : provenance/search/path/partage viennent du snapshot natif,
 sans inspection des tables ou clés. ProfileRequests applique le grant et les caps
 du contrat existant, ferme le child sur publication échouée et conserve les refus
-natifs de permissions/révisions. Les surcharges mouvements/sections et la façade
-NavigationProfile entière restent à raccorder, avec leurs rapports complets.
+natifs de permissions/révisions. La façade NavigationProfile entière doit
+consommer les surcharges qualifiées et leurs rapports complets.
 [Preuves et limites](docs/build.md#jni-public-profile-request).
 
 Réutiliser la [session et les mondes communs](docs/architecture.md#jni-public-session) :
