@@ -20,6 +20,14 @@ import rgn.support.Status;
 /** Existing C++ AgentPlanRequest setters capture immediately, never defer Java facades to open.
  * This request is reusable; the public profile DSL/seal and session terminals remain separate. */
 public final class NativeAgentRequest extends NativeOwner {
+    private long changedStates;
+    public static RequestControls controls() { return controlsValue(); }
+    public record ProfileConnector(NativeProfile profile, String movement, double duration) {
+        public ProfileConnector {
+            Objects.requireNonNull(profile);
+            Objects.requireNonNull(movement);
+        }
+    }
     public enum Domain { GROUND, VOLUME }
     public record Build(Status status, long handleBytes, Optional<NativeAgentRequest> request) {}
     public record StopConnector(MovementModel model, double duration) {
@@ -30,8 +38,39 @@ public final class NativeAgentRequest extends NativeOwner {
         Objects.requireNonNull(profile);
         long handle = enter();
         try {
-            profileValue(handle, profile);
+            changedStates = profileValue(handle, profile);
             return this;
+        } finally {
+            leave();
+        }
+    }
+    public long changedStates() {
+        checkOpen();
+        return changedStates;
+    }
+    public NavigationStop.SetupReport configureStop(Optional<NativeStop> proof,
+                                                    Observation observed,
+                                                    Optional<ProfileConnector> connector,
+                                                    NavigationStop.SetupLimits limits,
+                                                    long maximumInputBytes) {
+        Objects.requireNonNull(proof);
+        Objects.requireNonNull(observed);
+        Objects.requireNonNull(connector);
+        Objects.requireNonNull(limits);
+        if (maximumInputBytes < 0)
+            throw new IllegalArgumentException("Negative stop input cap");
+        long handle = enter();
+        try {
+            return configureStopValue(handle, proof, observed, connector, limits,
+                                      maximumInputBytes);
+        } finally {
+            leave();
+        }
+    }
+    public Optional<NavigationStop.SetupReport> stopSetupReport() {
+        long handle = enter();
+        try {
+            return stopSetupValue(handle);
         } finally {
             leave();
         }
@@ -119,7 +158,13 @@ public final class NativeAgentRequest extends NativeOwner {
     protected void destroy(long handle) {
         destroyValue(handle);
     }
-    private static native void profileValue(long handle, NativeProfile profile);
+    private static native RequestControls controlsValue();
+    private static native long profileValue(long handle, NativeProfile profile);
+    private static native Optional<NavigationStop.SetupReport> stopSetupValue(long handle);
+    private static native NavigationStop.SetupReport
+    configureStopValue(long handle, Optional<NativeStop> proof, Observation observed,
+                       Optional<ProfileConnector> connector, NavigationStop.SetupLimits limits,
+                       long maximumInputBytes);
     private static native void worldValue(long handle, MovementWorld world);
     private static native void planningValue(long handle, MovementWorld snapshot);
     private static native void afterStopValue(long handle, Optional<NativeStop> proof,

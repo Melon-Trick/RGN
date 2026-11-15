@@ -64,7 +64,7 @@ public final class JniPublicPlanContract {
         }
         owner.acknowledge(driver.apply(command, references));
     }
-    private static void journey(MovementExecution owner, ExecutionDriver driver) {
+    static void journey(MovementExecution owner, ExecutionDriver driver) {
         for (int i = 0; i < 128 && owner.report().phase() != Phase.COMPLETED; i++) {
             var proposal = owner.propose(driver.current, .25);
             require(proposal.command().isPresent(), "public journey " + proposal);
@@ -73,7 +73,7 @@ public final class JniPublicPlanContract {
         require(owner.report().phase() == Phase.COMPLETED && driver.current.owner().isEmpty(),
                 "public journey completes through observed receipts");
     }
-    private static void ready(NavigationPlan plan) {
+    static void ready(NavigationPlan plan) {
         var report = plan.report();
         for (int i = 0; report.status() == Status.PLANNING && i < 32; i++)
             report = plan.advance(1024);

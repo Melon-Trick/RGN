@@ -66,6 +66,8 @@ INPUT_LEAVES = {
     'rgn::AvoidancePhaseSettings': ('rgn/navigation/configuration/NavigationSections$Avoidance', 'profile::readAvoidance')}
 
 PROJECTIONS = ((HEADER, NAME, TARGET, 'ground_controls.h'),
+               ('jni/navigation/context/controls.h', 'rgn_java::jni::navigation::RequestControls',
+                'rgn/internal/jni/navigation/context/RequestControls', 'request_controls.h'),
                (VOLUME_HEADER, VOLUME_NAME, VOLUME_TARGET, 'volume_controls.h'),
                (MODEL_HEADER, MODEL_NAME, MODEL_TARGET, 'model_controls.h'),
                (CATALOGUE_HEADER, CATALOGUE_NAME, CATALOGUE_TARGET, 'catalogue_controls.h'),
@@ -82,6 +84,9 @@ def inputs():
         ROOT / 'modules/rgn-java-bindings/src/main/cpp' / HEADER,
         ROOT / 'modules/rgn-java-bindings/src/main/cpp' / VOLUME_HEADER,
         ROOT / 'modules/rgn-java-bindings/src/main/cpp' / MODEL_HEADER,
+        ROOT / 'modules/rgn-java-bindings/src/main/cpp/jni/navigation/context/context.h',
+        ROOT / 'modules/rgn-java-bindings/src/main/cpp/jni/navigation/context/controls.h',
+        ROOT / 'modules/rgn-java-bindings/src/main/cpp/jni/movement/world.h',
         ROOT / 'modules/rgn-java-bindings/src/main/cpp' / CATALOGUE_HEADER,
         ROOT / 'modules/rgn-java-bindings/src/main/cpp' / PROFILE_HEADER,
         ROOT / 'modules/rgn-java-bindings/src/main/cpp' / STATISTICS_HEADER,

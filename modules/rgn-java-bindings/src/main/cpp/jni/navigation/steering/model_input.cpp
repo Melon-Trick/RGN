@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "model_input.h"
+#include "../profile/profile.h"
 #include "../../movement/model.h"
 #include "../../movement/values.h"
 #include "../../support/text.h"
@@ -76,22 +77,8 @@ ModelResolution resolveModel(JNIEnv& env,
                      std::min(available, navigation::size(source.wide("maximumKeyBytes"))),
                      &owner.work,
                      conversion);
-        // M captured entries, K UTF-8 bytes: O(M*K) worst-case lookup, O(K)
-        // conversion, no catalogue/model copy or second owner/grant. Metadata
-        // and equal-length comparisons are debited before examining the key.
-        // Native physical validation and shared model storage are separate.
-        for (const auto& movement : configuration->movements()) {
-            if (!owner.work.consume(1))
-                return {{Status::workLimit, {}}, metadata + key.size()};
-            const auto candidate = movement.entry->key();
-            if (candidate.size() == key.size()) {
-                if (!owner.work.consume(key.size()))
-                    return {{Status::workLimit, {}}, metadata + key.size()};
-                if (candidate == std::string_view(key.data(), key.size()))
-                    return {{Status::ready, movement.entry->choice().model}, metadata + key.size()};
-            }
-        }
-        return {{Status::unsupported, {}}, metadata + key.size()};
+        return {profile::findModel(*configuration, {key.data(), key.size()}, owner.work),
+                metadata + key.size()};
     }
     raise(env,
           "java/lang/IllegalArgumentException",

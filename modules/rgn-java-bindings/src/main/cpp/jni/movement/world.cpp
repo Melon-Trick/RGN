@@ -92,6 +92,9 @@ public:
 };
 }
 World::~World() = default;
+std::size_t World::metadataBytes() noexcept {
+    return sizeof(Metadata);
+}
 std::size_t World::controlBytes() noexcept {
     return sizeof(World)
            + std::max({sizeof(Adapter<rgn::MovementWorld>),

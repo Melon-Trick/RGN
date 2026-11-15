@@ -16,14 +16,19 @@ import rgn.navigation.session.NavigationSession;
 import rgn.support.Revision;
 
 /** Fluent owner of the native AgentPlanRequest. Setters do not move an agent.
- * Repeated opens use independent grants/queries. Close dependent plans before
- * mutation or close; a refused close keeps all host callbacks alive. */
+ * Repeated opens use independent grants/queries. JNI plans retain their captured inputs;
+ * later setters and request closure never replace those snapshots or their authority. */
 public interface AgentPlanRequest extends AutoCloseable {
-    /** Logical input records only; existing fixed plan/session controls and JDK stubs are separate. */
-    record Limits(long maximumWireBytes) {
+    /** Logical input and aggregate JNI PMR caps; fixed controls, inherited and VM storage are separate.
+     * The retiring C/FFM context accepts only the historical unbounded aggregate form. */
+    record Limits(long maximumWireBytes, long maximumPlanBytes, long maximumSessionBytes) {
+        /** Historical calls had no aggregate native PMR cap; component quotas still apply. */
+        public Limits(long maximumWireBytes) {
+            this(maximumWireBytes, Long.MAX_VALUE, Long.MAX_VALUE);
+        }
         public Limits {
-            if (maximumWireBytes < 0)
-                throw new IllegalArgumentException("Negative request wire cap");
+            if (maximumWireBytes < 0 || maximumPlanBytes < 0 || maximumSessionBytes < 0)
+                throw new IllegalArgumentException("Negative request input/plan/session cap");
         }
     }
     /** World queries, not profile behavior. Following and snapshot pose are exclusive.

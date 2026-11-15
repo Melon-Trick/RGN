@@ -4,23 +4,145 @@
 #include "../../movement/values.h"
 #include "../../movement/model.h"
 #include "../execution/stop.h"
+#include "../plan/plan.h"
+#include "../../support/text.h"
+#include "request_controls.h"
+#include <rgn/support/quota_resource.h>
+#include <cmath>
+#include <algorithm>
 #include "rgn_internal_jni_navigation_context_NativeAgentRequest.h"
 
 namespace rgn_java::jni::navigation {
 RequestPeer& requestPeer(jlong handle) {
     return *reinterpret_cast<RequestPeer*>(static_cast<std::uintptr_t>(handle));
 }
+jobject stopSetupValue(JNIEnv& env, const RequestPeer::StopSetup& value) {
+    return construct(env,
+                     "rgn/navigation/execution/NavigationStop$SetupReport",
+                     "(Lrgn/support/Status;JJ)V",
+                     statusValue(env, value.problem),
+                     static_cast<jlong>(value.work),
+                     static_cast<jlong>(value.inputBytes));
+}
 }
 using namespace rgn_java::jni;
 namespace navigation = rgn_java::jni::navigation;
-JNIEXPORT void JNICALL Java_rgn_internal_jni_navigation_context_NativeAgentRequest_profileValue(
+JNIEXPORT jobject JNICALL
+Java_rgn_internal_jni_navigation_context_NativeAgentRequest_controlsValue(JNIEnv* env, jclass) {
+    return invoke<jobject>(*env, [&] {
+        return generated::copyValue(
+            *env,
+            navigation::RequestControls{sizeof(navigation::RequestPeer),
+                                        sizeof(rgn::MovementState),
+                                        sizeof(rgn::SourceRevision),
+                                        sizeof(std::array<rgn::SourceRevision, 3>),
+                                        movement::World::metadataBytes(),
+                                        sizeof(rgn::MovementObservation),
+                                        sizeof(rgn::NavigationStopConnector),
+                                        navigation::PlanPeer::controlBytes()});
+    });
+}
+JNIEXPORT jlong JNICALL Java_rgn_internal_jni_navigation_context_NativeAgentRequest_profileValue(
     JNIEnv* env, jclass, jlong handle, jobject input) {
-    invoke<bool>(*env, [&] {
+    return invoke<jlong>(*env, [&] {
         const auto profile = readPeer<profile::ProfilePeer>(
                                  *env, input, "rgn/internal/jni/navigation/profile/NativeProfile")
                                  .value;
         navigation::requestPeer(handle).value.usingProfile(profile);
-        return true;
+        return static_cast<jlong>(profile.repair && profile.repair->values().incremental
+                                      ? profile.repair->values().incremental->maximumChangedStates
+                                      : 0);
+    });
+}
+JNIEXPORT jobject JNICALL
+Java_rgn_internal_jni_navigation_context_NativeAgentRequest_stopSetupValue(JNIEnv* env,
+                                                                           jclass,
+                                                                           jlong handle) {
+    return invoke<jobject>(*env, [&] {
+        const auto& value = navigation::requestPeer(handle).stopSetup;
+        return optional(*env, value ? navigation::stopSetupValue(*env, *value) : nullptr);
+    });
+}
+JNIEXPORT jobject JNICALL
+Java_rgn_internal_jni_navigation_context_NativeAgentRequest_configureStopValue(
+    JNIEnv* env,
+    jclass,
+    jlong handle,
+    jobject proof,
+    jobject observed,
+    jobject connector,
+    jobject configuredLimits,
+    jlong maximumInputBytes) {
+    return invoke<jobject>(*env, [&] {
+        navigation::reserveLocals(*env);
+        auto& request = navigation::requestPeer(handle);
+        Record limits(*env, configuredLimits);
+        rgn::WorkBudget work(navigation::size(limits.wide("maximumWork")));
+        const auto cap = navigation::size(maximumInputBytes);
+        std::size_t inputBytes{};
+        const auto finish = [&](rgn::NavigationProblem problem) {
+            request.stopSetup =
+                navigation::RequestPeer::StopSetup{problem, work.used(), inputBytes};
+            return navigation::stopSetupValue(*env, *request.stopSetup);
+        };
+        using Issue = rgn::NavigationIssue;
+        try {
+            const auto selected = optionalValue(*env, connector);
+            const auto fixed = sizeof(rgn::MovementObservation)
+                               + (selected ? sizeof(rgn::NavigationStopConnector) : 0);
+            if (fixed > cap)
+                return finish({Issue::memoryLimit});
+            inputBytes = fixed;
+            std::optional<rgn::NavigationStop> captured;
+            if (const auto value = optionalValue(*env, proof))
+                captured = readPeer<navigation::execution::StopPeer>(
+                               *env, value, "rgn/internal/jni/navigation/execution/NativeStop")
+                               .value;
+            const auto observation = movement::readObservation(*env, observed);
+            std::optional<rgn::NavigationStopConnector> model;
+            if (selected) {
+                Record data(*env, selected);
+                const auto& profile =
+                    readPeer<profile::ProfilePeer>(
+                        *env,
+                        data.object("profile",
+                                    "Lrgn/internal/jni/navigation/profile/NativeProfile;"),
+                        "rgn/internal/jni/navigation/profile/NativeProfile")
+                        .value;
+                const auto duration = data.number("duration");
+                if (!std::isfinite(duration) || duration <= 0)
+                    return finish({Issue::invalidInput});
+                rgn::QuotaResource scratch(cap - fixed, *std::pmr::new_delete_resource());
+                const auto key = readText(
+                    *env,
+                    static_cast<jstring>(data.object("movement", "Ljava/lang/String;")),
+                    std::min(cap - fixed, navigation::size(limits.wide("maximumKeyBytes"))),
+                    &work,
+                    scratch);
+                inputBytes += key.size();
+                const auto lookup =
+                    profile::findModel(profile.configuration, {key.data(), key.size()}, work);
+                if (!lookup.model)
+                    return finish({.issue = Issue::movement, .movement = lookup.status});
+                model = rgn::NavigationStopConnector{lookup.model, duration};
+            }
+            if (!work.consume(1))
+                return finish({Issue::workLimit});
+            // O(1) publication after ALL conversions/lookup succeed. Capture the
+            // sealed proof/model, not Java/profile owners. Terminal physics and
+            // host effects stay with the existing request; no new authority/grant.
+            request.value.afterStop(std::move(captured), observation, std::move(model));
+            return finish({});
+        } catch (const TextError& failure) {
+            return finish({failure.failure == TextFailure::workLimit     ? Issue::workLimit
+                           : failure.failure == TextFailure::memoryLimit ? Issue::memoryLimit
+                                                                         : Issue::invalidInput});
+        } catch (const rgn::QuotaResource::LimitExceeded&) {
+            return finish({Issue::memoryLimit});
+        } catch (const std::bad_alloc&) {
+            pending(*env);
+            return finish({Issue::allocationFailure});
+        }
     });
 }
 JNIEXPORT void JNICALL Java_rgn_internal_jni_navigation_context_NativeAgentRequest_worldValue(

@@ -33,12 +33,23 @@ import rgn.navigation.configuration.NavigationSections.Following;
 import rgn.navigation.configuration.NavigationSections.Avoidance;
 import rgn.navigation.configuration.NavigationSections.Section;
 import rgn.navigation.profile.ProfileComposition;
+import rgn.navigation.profile.NavigationProfile;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.support.Revision;
 import rgn.support.Status;
 
 /** Actual C++ profile. Public DSL/context migration remains a separate coherent cutover. */
 public final class NativeProfile extends NativeOwner {
+    public interface Binding {
+        NativeProfile nativeProfile();
+    }
+    public static NativeProfile nativeValue(NavigationProfile value) {
+        if (!(Objects.requireNonNull(value) instanceof Binding binding))
+            throw new IllegalArgumentException("An RGN JNI profile is required");
+        var peer = Objects.requireNonNull(binding.nativeProfile());
+        peer.checkOpen();
+        return peer;
+    }
     public static ProfileControls controls() { return controlsValue(); }
     private static native ProfileControls controlsValue();
     public enum Domains { GROUND, VOLUME, GROUND_AND_VOLUME }

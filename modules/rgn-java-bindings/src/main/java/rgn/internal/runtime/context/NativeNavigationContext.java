@@ -297,6 +297,12 @@ public final class NativeNavigationContext implements NavigationContext {
     public AgentPlanRequest agent(long body, AgentPlanRequest.Limits limits) {
         Objects.requireNonNull(limits);
         requireOpen();
+        // This retiring C25 entry has no aggregate PMR parameter. Never silently
+        // accept a finite JNI cap; its one-argument historical calls remain valid.
+        if (limits.maximumPlanBytes() != Long.MAX_VALUE ||
+            limits.maximumSessionBytes() != Long.MAX_VALUE)
+            throw new IllegalArgumentException(
+                "Finite aggregate request limits require the JNI context");
         callbacks.clearFailure();
         busy = true;
         var result = MemorySegment.NULL;

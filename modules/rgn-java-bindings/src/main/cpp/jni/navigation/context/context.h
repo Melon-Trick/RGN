@@ -16,6 +16,12 @@ struct RequestPeer {
     // Same World as the native request, retained here only for reset/error diagnostics.
     std::shared_ptr<movement::World> current;
     std::shared_ptr<movement::World> snapshot;
+    struct StopSetup {
+        rgn::NavigationProblem problem;
+        std::uint64_t work;
+        std::size_t inputBytes;
+    };
+    std::optional<StopSetup> stopSetup;
 };
 jobject buildContext(JNIEnv&,
                      rgn::NavigationProblem,

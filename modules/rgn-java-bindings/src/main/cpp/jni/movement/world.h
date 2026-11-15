@@ -12,6 +12,7 @@ public:
         return *value_;
     }
     static std::size_t controlBytes() noexcept;
+    static std::size_t metadataBytes() noexcept;
     WorldCapabilities* capabilities() noexcept {
         return capabilities_ ? &*capabilities_ : nullptr;
     }

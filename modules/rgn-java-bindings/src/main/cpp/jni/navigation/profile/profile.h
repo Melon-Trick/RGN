@@ -23,4 +23,6 @@ struct ProfilePeer {
     rgn::NavigationProfile value;
     Facts facts;
 };
+rgn::MovementCreation
+findModel(const rgn::NavigationConfiguration&, std::string_view, rgn::WorkBudget&);
 }
