@@ -21696,3 +21696,40 @@ deux autorités partagent le même index. Le test vérifie son budget,
 la fermeture, les refus au raccord et l'arrêt observé. L'essai du
 plafond nul de voisins refuse avant effet. La sonde ne modifie ni la
 fabrique publique de population, ni les ouvertures sans profil.
+
+<a id="jni-standalone-domain-choice"></a>
+### Capture JNI des choix de mouvement hors catalogue
+
+Ground et Volume peuvent fournir une configuration de demande et la
+liste ordonnée de leurs choix. Chaque choix partage un modèle natif
+immuable et fournit une distance de génération et une durée. Les
+lecteurs JNI existants décodent les réglages et le résolveur C++
+produit la configuration. Le builder C++ capture ensuite les mêmes
+choix que pour un appel natif de génération, avant d'ouvrir le plan
+ou la session avec leurs propriétaires existants.
+
+La conversion conserve l'ordre, réserve les tableaux bornés une fois
+et transmet des vues de durée valides jusqu'à la capture. Pour M choix,
+elle coûte O(M) en temps et en stockage temporaire. L'ordre et les durées
+sont copiés une seule fois dans la capture persistante, qui partage les
+modèles. La validation des réglages, les modèles fournis, l'allocateur,
+la JVM et les coûts de source restent distincts. La conversion, la
+résolution et la capture partagent le même crédit de travail.
+
+Fabriquer un catalogue aurait imposé des clés et une sélection qui
+n'existent pas dans les requêtes historiques. Conserver les objets Java
+jusqu'à l'ouverture ferait dépendre la génération d'entrées mutables.
+Le contexte garde les valeurs natives, et les façades JNI de plan et
+de session utilisent leurs compteurs. Les constructeurs publics
+`GroundPlanner` et `VolumePlanner` attendent encore le raccord des
+déclarations, de la géométrie, des callbacks et de leurs quotas.
+
+Le plan Dijkstra Ground et la session LPA* Volume suivent ce chemin.
+Les essais ferment les handles d'origine, conservent l'ordre à coût
+égal, vérifient la durée choisie et les limites exactes, puis refusent
+un octet et un crédit de moins. Huit catégories passent par OS avec
+JDK25/`-Xcheck:jni`, ainsi que le garde JNI53/52 dans les deux sens.
+
+[ISO C++, durée de validité des vues span](https://eel.is/c++draft/views.span),
+[Oracle JNI, références et exceptions](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+et [SWIG Java, propriété et durée de vie des projections](https://www.swig.org/Doc4.3/Java.html#Java_memory_management).

@@ -152,6 +152,14 @@ vérifié sans permis, puis exact. Régression directe `JniPermitProtectionContr
 (composition, contracts, ownership, resources, consumers), JDK25/`-Xcheck:jni`
 sous Windows/Linux. [Preuve et limite de ce scope](../../docs/build.md#permit-receipt-fixture).
 
+<!-- Scope T172 P46 : choix de mouvement sans catalogue -->
+Cibler les cinq catégories de `JniContextContract`, resources et consumers
+de `JniGroundContract`, et composition de `JniSessionContract`. La capture
+sans profil ouvre un plan Ground Dijkstra et une session Volume LPA*.
+Vérifier l'ordre à coût égal, la durée et la survie après fermeture des
+modèles d'origine, puis les caps exacts et les refus à un octet et un
+crédit de moins. JDK25/`-Xcheck:jni` sur Windows/Linux et garde JNI53/52.
+
 <!-- Scope qualifié T172 P46 : terminal sampled JNI -->
 JniSampledSearchContract : composition/contracts/ownership/resources/consumers.
 Vrai graphe/source, modèles et recherche natifs, grants/caps conservés, copies,

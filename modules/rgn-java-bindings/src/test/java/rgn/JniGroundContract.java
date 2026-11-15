@@ -27,6 +27,7 @@ import rgn.internal.jni.geometry.ground.NativeGroundMesh.Limits;
 import rgn.internal.jni.geometry.ground.NativeGroundMesh.PageLimits;
 import rgn.internal.jni.navigation.context.NativeContext;
 import rgn.internal.jni.navigation.plan.NativePlan;
+import rgn.internal.jni.navigation.search.FactoryValues.Selection;
 import rgn.internal.jni.navigation.search.NativeRegistries;
 import rgn.internal.runtime.NativeLibrary;
 import rgn.movement.State;
@@ -449,6 +450,7 @@ public final class JniGroundContract {
         }
     }
     private static void consumers() {
+        standaloneGround();
         try (var mesh = imported()) {
             var ordinary = new Sampler();
             try (var context = context(mesh, ordinary, SOURCE); var plan = ready(open(context))) {
@@ -573,6 +575,40 @@ public final class JniGroundContract {
         try (var raster = built(false); var context = context(raster, new Sampler(), SOURCE);
              var plan = ready(open(context))) {
             finish(plan);
+        }
+    }
+    private static void standaloneGround() {
+        var sampler = new Sampler();
+        var world = new JniContextContract.World();
+        try (var model = JniContextContract.standaloneModel(
+                 new Revision(Long.MIN_VALUE + 3, 9),
+                 new MovementDescription(20, 100, 100, 10, 2, 1, 3, MovementMetric.SPATIAL,
+                                         Contact.ENDPOINT_SUPPORT, EndpointSupport.REQUIRED,
+                                         OptionalDouble.empty(), false, Optional.empty()));
+             var mesh = imported()) {
+            var standalone = JniContextContract.standalone(
+                List.of(new NativeContext.Choice(model, 100, 2)), false);
+            var built = NativeContext.ground(mesh, sampler, SOURCE,
+                                             new Selection(Optional.empty(), Optional.empty()),
+                                             CONTEXT, standalone);
+            require(built.report().status() == Status.READY &&
+                        built.report().statistics().choices() == 1 &&
+                        built.report().statistics().durations() == 1,
+                    "standalone Ground capture " + built.report());
+            try (var context = built.context().orElseThrow();
+                 var request = context.agent(BODY, BYTES).request().orElseThrow()) {
+                model.close();
+                mesh.close();
+                request.in(world).from(state(1, 1)).goal(state(3, 3));
+                try (var plan = ready(
+                         request.open(REQUEST, new NativePlan.Limits(WORK, BYTES, BYTES,
+                                                                     built.report().work())))) {
+                    finish(plan);
+                    require(sampler.calls > 0 && world.validates > 0 &&
+                                plan.sequence().orElseThrow().phases() > 0,
+                            "standalone Dijkstra Ground plan through the captured owners");
+                }
+            }
         }
     }
     public static void main(String[] args) throws Exception {

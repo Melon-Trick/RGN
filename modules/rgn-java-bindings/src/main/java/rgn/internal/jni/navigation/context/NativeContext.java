@@ -6,6 +6,8 @@ import java.util.Objects;
 import java.util.Optional;
 import rgn.internal.jni.geometry.volume.NativeVolume;
 import rgn.internal.jni.geometry.ground.NativeGroundMesh;
+import rgn.internal.jni.movement.NativeModel;
+import rgn.internal.jni.navigation.profile.NativeProfile;
 import rgn.navigation.ground.GroundSampling;
 import rgn.navigation.profile.NavigationProfile.GroundSource;
 import rgn.internal.jni.navigation.NavigationValues.Problem;
@@ -14,6 +16,7 @@ import rgn.internal.jni.navigation.search.FactoryValues.Selection;
 import rgn.internal.jni.support.NativeOwner;
 import rgn.navigation.context.NavigationContext.VolumeSource;
 import rgn.navigation.volume.VolumeRequest.Variant;
+import rgn.support.Revision;
 import rgn.support.Status;
 import rgn.internal.jni.movement.catalogue.NativeCatalogue;
 import rgn.navigation.source.MovementSource;
@@ -61,6 +64,23 @@ public final class NativeContext extends NativeOwner {
                          long handleBytes, Statistics statistics) {}
     public record Build(Report report, Optional<NativeContext> context) {}
 
+    public record Choice(NativeModel model, double maximumDistance, double duration) {
+        public Choice { Objects.requireNonNull(model); }
+    }
+    /** Standalone configuration and ordered generation input. The context shares the models. */
+    public record Standalone(Revision revision, NativeProfile.Settings settings,
+                             long maximumKeyBytes, long maximumPasses, long maximumWeights,
+                             NativeProfile.ResolutionLimits resolution, List<Choice> choices) {
+        public Standalone {
+            Objects.requireNonNull(revision);
+            Objects.requireNonNull(settings);
+            Objects.requireNonNull(resolution);
+            Objects.requireNonNull(choices);
+            if (maximumKeyBytes < 0 || maximumPasses < 0 || maximumWeights < 0)
+                throw new IllegalArgumentException("Negative configuration conversion limit");
+        }
+    }
+
     public record GroundSetup(GroundSource source, long maximumSamplerBytes) {
         public GroundSetup {
             Objects.requireNonNull(source);
@@ -90,7 +110,14 @@ public final class NativeContext extends NativeOwner {
                                GroundSetup source, Selection registries, Limits limits) {
         return groundValue(Objects.requireNonNull(geometry), Objects.requireNonNull(sampler),
                            Objects.requireNonNull(source), Objects.requireNonNull(registries),
-                           Objects.requireNonNull(limits));
+                           Objects.requireNonNull(limits), null);
+    }
+    public static Build ground(NativeGroundMesh geometry, GroundSampling sampler,
+                               GroundSetup source, Selection registries, Limits limits,
+                               Standalone input) {
+        return groundValue(Objects.requireNonNull(geometry), Objects.requireNonNull(sampler),
+                           Objects.requireNonNull(source), Objects.requireNonNull(registries),
+                           Objects.requireNonNull(limits), Objects.requireNonNull(input));
     }
     /** Native callback adapter/control only; JNI/VM and inherited payload are excluded. */
     public long callbackControlBytes() {
@@ -128,7 +155,13 @@ public final class NativeContext extends NativeOwner {
                                Selection registries, Limits limits) {
         return volumeValue(Objects.requireNonNull(geometry), Objects.requireNonNull(variants),
                            Objects.requireNonNull(source), Objects.requireNonNull(registries),
-                           Objects.requireNonNull(limits));
+                           Objects.requireNonNull(limits), null);
+    }
+    public static Build volume(NativeVolume geometry, List<Variant> variants, VolumeSource source,
+                               Selection registries, Limits limits, Standalone input) {
+        return volumeValue(Objects.requireNonNull(geometry), Objects.requireNonNull(variants),
+                           Objects.requireNonNull(source), Objects.requireNonNull(registries),
+                           Objects.requireNonNull(limits), Objects.requireNonNull(input));
     }
     public Build share(long maximumHandleBytes) {
         if (maximumHandleBytes < 0)
@@ -158,15 +191,15 @@ public final class NativeContext extends NativeOwner {
     private static native SourceControls sourceControlsValue();
     private static native Build sourceValue(SourceSetup setup, Selection registries, Limits limits);
     private static native Build groundValue(NativeGroundMesh geometry, GroundSampling sampler,
-                                            GroundSetup source, Selection registries,
-                                            Limits limits);
+                                            GroundSetup source, Selection registries, Limits limits,
+                                            Standalone input);
     private static native long callbackControlValue(long handle);
     private static native long registryControlValue(long handle);
     private static native Build compositionValue(NativeComposition.Input input,
                                                  Selection registries, Limits limits);
     private static native Build volumeValue(NativeVolume geometry, List<Variant> variants,
                                             VolumeSource source, Selection registries,
-                                            Limits limits);
+                                            Limits limits, Standalone input);
     private static native Build shareValue(long handle, long maximumHandleBytes);
     private static native NativeAgentRequest.Build agentValue(long handle, long body,
                                                               long maximumHandleBytes);

@@ -15,7 +15,7 @@ U03/U04/U05/U07/U14/U25. Le DSL, ses algorithmes et la résolution des configura
 restent C++. Java compose les mêmes propriétaires. Les APIs internes JNI et leurs
 façades qualifiées ne constituent pas encore un SDK public entièrement migré.
 SearchQuery.open est raccordé ; IncrementalQuery/SearchChanges et plusieurs
-fabriques globales restent sur FFM. Garde actuelle **JNI52/C25** ; classes et
+fabriques globales restent sur FFM. Garde actuelle **JNI53/C25** ; classes et
 bibliothèques sont construites ensemble.
 
 Les dépendances qualifiées et leurs limitations sont archivées dans
@@ -49,6 +49,14 @@ avant de les raccorder aux propriétaires d'exécution existants. Les
 entrées C25 montent directement les choix natifs ; la sonde avec un
 profil résolu établit le partage de population et laisse à qualifier
 la parité des entrées sans profil.
+
+La [capture JNI sans catalogue](docs/build.md#jni-standalone-domain-choice)
+résout la configuration et conserve les choix de mouvement dans le
+contexte C++ commun. Raccorder les paramètres déclarés des requêtes
+Ground et Volume à cette capture, en réutilisant la conversion de
+`CubicMovement` et les propriétaires JNI de géométrie et de callback.
+Vérifier le coût de ces préparations avant de passer le crédit consommé
+aux terminaux de plan et de session.
 
 La [création du registre](docs/build.md#jni-steering-registry-factory) complète
 la dépendance de steering. Réutiliser sa façade entière lors de la bascule des

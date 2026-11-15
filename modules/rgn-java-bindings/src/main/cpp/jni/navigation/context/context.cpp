@@ -3,10 +3,13 @@
 #include "controls.h"
 #include "context_controls.h"
 #include "ground_sampler.h"
+#include "../profile/values.h"
 #include "../../geometry/ground/values.h"
 #include "factory_values.h"
 #include "../../geometry/volume/volume.h"
 #include "../../geometry/values.h"
+#include "../../movement/model.h"
+#include "../../movement/values.h"
 #include "../../support/sequence.h"
 #include "rgn_internal_jni_navigation_context_NativeContext.h"
 #include <bit>
@@ -80,6 +83,113 @@ jobject buildContext(JNIEnv& env,
                 env, "rgn/internal/jni/navigation/context/NativeContext", "(J)V", address));
         });
 }
+namespace {
+rgn::NavigationIssue configurationIssue(rgn::ConfigurationStatus status) noexcept {
+    using Status = rgn::ConfigurationStatus;
+    using Issue = rgn::NavigationIssue;
+    switch (status) {
+        case Status::ready:
+            return Issue::none;
+        case Status::keyLimit:
+        case Status::collectionLimit:
+        case Status::memoryLimit:
+            return Issue::memoryLimit;
+        case Status::workLimit:
+            return Issue::workLimit;
+        case Status::allocationFailure:
+            return Issue::allocationFailure;
+        case Status::callbackFailure:
+            return Issue::callbackFailure;
+        default:
+            return Issue::invalidSettings;
+    }
+}
+jobject captureDomainContext(JNIEnv& env,
+                             rgn::NavigationBuilder& builder,
+                             jobject standalone,
+                             rgn::NavigationContextLimits caps,
+                             rgn::WorkBudget& work,
+                             rgn::QuotaResource& conversion,
+                             std::size_t callbackBytes,
+                             std::size_t registryBytes) {
+    using Issue = rgn::NavigationIssue;
+    const auto refused = [&](Issue issue) {
+        return buildContext(env, {issue}, work.used(), conversion.peak(), {});
+    };
+    try {
+        std::pmr::vector<double> durations(&conversion);
+        std::pmr::vector<rgn::MovementChoice> choices(&conversion);
+        if (standalone) {
+            Record input(env, standalone);
+            const auto offered = input.object("choices", "Ljava/util/List;");
+            Sequence sequence(env);
+            const auto count = sequence.count(offered);
+            if (count < 0 || static_cast<std::size_t>(count) > caps.maximumChoices
+                || static_cast<std::size_t>(count) > caps.maximumDurations)
+                return refused(Issue::memoryLimit);
+            const auto size = static_cast<std::size_t>(count);
+            if (!work.consume(size))
+                return refused(Issue::workLimit);
+            // O(M) conversion work and scratch for M ordered choices, plus O(1)
+            // shared references per choice. Reserve once so every duration span
+            // stays valid until capture copies the table. Configuration,
+            // callback/VM and the separate retained capture costs are excluded.
+            durations.reserve(size);
+            choices.reserve(size);
+            for (jint index = 0; index < count; ++index) {
+                LocalFrame local(env, 16);
+                checked(env, local.valid());
+                Record entry(env, sequence.at(offered, index));
+                const auto model =
+                    readPeer<movement::ModelPeer>(
+                        env,
+                        entry.object("model", "Lrgn/internal/jni/movement/NativeModel;"),
+                        "rgn/internal/jni/movement/NativeModel")
+                        .model;
+                durations.push_back(entry.number("duration"));
+                choices.push_back({model, entry.number("maximumDistance"), {&durations.back(), 1}});
+            }
+            const auto revision =
+                movement::readRevision(env, input.object("revision", "Lrgn/support/Revision;"));
+            profile::ConversionCaps limits{navigation::size(input.wide("maximumKeyBytes")),
+                                           navigation::size(input.wide("maximumPasses")),
+                                           navigation::size(input.wide("maximumWeights"))};
+            profile::ValuesReader reader(env, work, conversion, limits);
+            const auto settings = reader.settings(input.object(
+                "settings", "Lrgn/internal/jni/navigation/profile/NativeProfile$Settings;"));
+            const auto resolved =
+                rgn::NavigationConfigurationBuilder()
+                    .common(settings, revision)
+                    .requestPolicy({})
+                    .resolve(
+                        revision,
+                        profile::resolution(
+                            env,
+                            input.object(
+                                "resolution",
+                                "Lrgn/internal/jni/navigation/profile/NativeProfile$ResolutionLimits;")),
+                        work,
+                        *std::pmr::new_delete_resource());
+            if (!resolved.configuration)
+                return refused(configurationIssue(resolved.status));
+            builder.configuration(*resolved.configuration).movements(choices);
+        }
+        auto captured = builder.capture(caps, work, *std::pmr::new_delete_resource());
+        return buildContext(env,
+                            captured.problem,
+                            work.used(),
+                            conversion.peak(),
+                            captured.statistics,
+                            std::move(captured.context),
+                            callbackBytes,
+                            registryBytes);
+    } catch (const profile::Refusal& failure) {
+        return refused(configurationIssue(failure.issue));
+    } catch (const rgn::QuotaResource::LimitExceeded&) {
+        return refused(Issue::memoryLimit);
+    }
+}
+}
 }
 using namespace rgn_java::jni;
 namespace navigation = rgn_java::jni::navigation;
@@ -109,7 +219,8 @@ Java_rgn_internal_jni_navigation_context_NativeContext_groundValue(JNIEnv* env,
                                                                    jobject sampler,
                                                                    jobject source,
                                                                    jobject registries,
-                                                                   jobject limits) {
+                                                                   jobject limits,
+                                                                   jobject standalone) {
     return invoke<jobject>(*env, [&] {
         navigation::reserveLocals(*env);
         Record bounded(*env, limits), configured(*env, source);
@@ -122,6 +233,8 @@ Java_rgn_internal_jni_navigation_context_NativeContext_groundValue(JNIEnv* env,
                               .value;
         auto selection = navigation::readRegistries(*env, registries);
         rgn::WorkBudget work(navigation::size(bounded.wide("work")));
+        rgn::QuotaResource conversion(navigation::size(bounded.wide("inputBytes")),
+                                      *std::pmr::new_delete_resource());
         if (!work.consume(1))
             return navigation::buildContext(*env, {NavigationIssue::workLimit}, work.used(), 0, {});
         const auto registryBytes = navigation::completeRegistrySelection(selection);
@@ -138,16 +251,14 @@ Java_rgn_internal_jni_navigation_context_NativeContext_groundValue(JNIEnv* env,
                      navigation::size(settings.wide("bytes"))})
             .search(selection.search)
             .repair(selection.repair);
-        auto captured = builder.capture(
-            navigation::captureLimits(bounded), work, *std::pmr::new_delete_resource());
-        return navigation::buildContext(*env,
-                                        captured.problem,
-                                        work.used(),
-                                        0,
-                                        captured.statistics,
-                                        std::move(captured.context),
-                                        navigation::groundSamplerControlBytes(),
-                                        registryBytes);
+        return navigation::captureDomainContext(*env,
+                                                builder,
+                                                standalone,
+                                                navigation::captureLimits(bounded),
+                                                work,
+                                                conversion,
+                                                navigation::groundSamplerControlBytes(),
+                                                registryBytes);
     });
 }
 JNIEXPORT jlong JNICALL Java_rgn_internal_jni_navigation_context_NativeContext_callbackControlValue(
@@ -167,7 +278,8 @@ Java_rgn_internal_jni_navigation_context_NativeContext_volumeValue(JNIEnv* env,
                                                                    jobject input,
                                                                    jobject source,
                                                                    jobject registries,
-                                                                   jobject limits) {
+                                                                   jobject limits,
+                                                                   jobject standalone) {
     return invoke<jobject>(*env, [&] {
         navigation::reserveLocals(*env);
         Record bounded(*env, limits);
@@ -212,15 +324,8 @@ Java_rgn_internal_jni_navigation_context_NativeContext_volumeValue(JNIEnv* env,
                          navigation::size(inputSource.wide("proposalsPerState"))})
                 .search(selection.search)
                 .repair(selection.repair);
-            const auto captured = builder.capture(caps, work, *std::pmr::new_delete_resource());
-            return navigation::buildContext(*env,
-                                            captured.problem,
-                                            work.used(),
-                                            conversion.peak(),
-                                            captured.statistics,
-                                            captured.context,
-                                            0,
-                                            registryBytes);
+            return navigation::captureDomainContext(
+                *env, builder, standalone, caps, work, conversion, 0, registryBytes);
         } catch (const rgn::QuotaResource::LimitExceeded&) {
             return navigation::buildContext(
                 *env, {NavigationIssue::memoryLimit}, work.used(), conversion.peak(), {});

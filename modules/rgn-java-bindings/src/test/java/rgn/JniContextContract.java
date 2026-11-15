@@ -11,6 +11,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.internal.jni.geometry.volume.NativeVolume;
+import rgn.internal.jni.movement.NativeModel;
 import rgn.internal.jni.movement.catalogue.NativeCatalogue;
 import rgn.internal.jni.movement.catalogue.NativeSelection;
 import rgn.internal.jni.navigation.NavigationValues.Issue;
@@ -19,7 +20,9 @@ import rgn.internal.jni.navigation.context.NativeAgentRequest.Domain;
 import rgn.internal.jni.navigation.context.NativeContext;
 import rgn.internal.jni.navigation.plan.NativePlan;
 import rgn.internal.jni.navigation.profile.NativeProfile;
+import rgn.internal.jni.navigation.search.FactoryValues.Selection;
 import rgn.internal.jni.navigation.search.NativeRegistries;
+import rgn.internal.jni.navigation.session.NativeSession;
 import rgn.internal.runtime.NativeLibrary;
 import rgn.movement.MovementCoverage;
 import rgn.movement.MovementModel;
@@ -35,6 +38,7 @@ import rgn.navigation.configuration.MovementRequest;
 import rgn.navigation.configuration.NavigationRequest;
 import rgn.navigation.configuration.NavigationSections.Checks;
 import rgn.navigation.configuration.NavigationSections.Execution;
+import rgn.navigation.configuration.NavigationSections.IncrementalResources;
 import rgn.navigation.configuration.NavigationSections.Sequence;
 import rgn.navigation.context.NavigationContext.VolumeSource;
 import rgn.navigation.profile.ProfileComposition;
@@ -119,20 +123,14 @@ public final class JniContextContract {
                              new NativeSelection.Limits(16, 4096, 16, BYTES, BYTES, WORK, BYTES))
                      .selection()
                      .orElseThrow()) {
-            var settings = new NativeProfile.Settings(
-                strategy, new NavigationRequest.Search(64, 128, BYTES),
-                new Checks(BYTES, 1e-6, 1e-6), new Sequence(16, BYTES, BYTES),
-                new Execution(1e-6, 1e-6, 1e-6, .25, BYTES, Optional.empty()), BYTES,
-                Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
-                Optional.empty(), Optional.empty(), NativeProfile.Domains.GROUND_AND_VOLUME);
             var result = NativeProfile.create(
-                new NativeProfile.Input(settings, NativeProfile.Overrides.none(),
-                                        new ProfileComposition.Revisions(new Revision(10, 1),
-                                                                         new Revision(11, 1),
-                                                                         new Revision(12, 1)),
-                                        Optional.of(selection),
-                                        Optional.of(new MovementRequest.Policy(true, true, true)),
-                                        POLICY, Optional.of(POLICY), repair, Optional.empty()),
+                new NativeProfile.Input(
+                    settings(strategy, Optional.empty()), NativeProfile.Overrides.none(),
+                    new ProfileComposition.Revisions(new Revision(10, 1), new Revision(11, 1),
+                                                     new Revision(12, 1)),
+                    Optional.of(selection),
+                    Optional.of(new MovementRequest.Policy(true, true, true)), POLICY,
+                    Optional.of(POLICY), repair, Optional.empty()),
                 new NativeProfile.SetupLimits(
                     WORK, BYTES, new NativeProfile.ConversionLimits(BYTES, 4096, 16, 16),
                     new ProfileComposition.CaptureLimits(4096, 16, 16, 16, 16, BYTES),
@@ -141,6 +139,30 @@ public final class JniContextContract {
             require(result.report().status() == Status.READY, "profile " + result.report());
             return result.profile().orElseThrow();
         }
+    }
+    private static NativeProfile.Settings settings(String strategy,
+                                                   Optional<IncrementalResources> incremental) {
+        return new NativeProfile.Settings(
+            strategy, new NavigationRequest.Search(64, 128, BYTES), new Checks(BYTES, 1e-6, 1e-6),
+            new Sequence(16, BYTES, BYTES),
+            new Execution(1e-6, 1e-6, 1e-6, .25, BYTES, Optional.empty()), BYTES, incremental,
+            Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
+            Optional.empty(), NativeProfile.Domains.GROUND_AND_VOLUME);
+    }
+    static NativeContext.Standalone standalone(List<NativeContext.Choice> choices,
+                                               boolean incremental) {
+        return new NativeContext.Standalone(
+            REQUEST,
+            incremental ? settings("rgn.lpastar", Optional.of(new IncrementalResources(BYTES, 32)))
+                        : settings("rgn.dijkstra", Optional.empty()),
+            4096, 16, 16, new NativeProfile.ResolutionLimits(4096, 0, 0, 0, 0, 16, BYTES), choices);
+    }
+    static NativeModel standaloneModel(Revision revision, MovementDescription description) {
+        return (NativeModel)NativeModel
+            .declared(revision, description, null,
+                      new NativeModel.CreationLimits(BYTES, BYTES, BYTES, WORK))
+            .model()
+            .orElseThrow();
     }
     static class World implements MovementWorld {
         Revision revision = WORLD;
@@ -330,6 +352,7 @@ public final class JniContextContract {
         require(error.get() == null, "virtual owner " + error.get());
     }
     private static void resources() {
+        standaloneVolume();
         var registryBuild = NativeRegistries.integrated(BYTES);
         var registryBytes = registryBuild.handleBytes();
         try (var registries = registryBuild.registries().orElseThrow(); var volume = volume()) {
@@ -426,6 +449,75 @@ public final class JniContextContract {
                                     second.work() >= first.work(),
                                 "slicing preserves cumulative work");
                     }
+                }
+            }
+        }
+    }
+    private static void standaloneVolume() {
+        var first = new Revision(91, 2);
+        var second = new Revision(90, 2);
+        try (var a = standaloneModel(first, description(false));
+             var b = standaloneModel(second, description(false)); var volume = volume()) {
+            var registries = new Selection(Optional.empty(), Optional.empty());
+            var choices = new ArrayList<>(
+                List.of(new NativeContext.Choice(a, 100, 2), new NativeContext.Choice(b, 100, 2)));
+            var setup = standalone(choices, true);
+            var baseline =
+                NativeContext.volume(volume, VARIANTS, SOURCE, registries, CAPTURE, setup);
+            var report = baseline.report();
+            require(report.status() == Status.READY && report.statistics().choices() == 2 &&
+                        report.statistics().durations() == 2,
+                    "standalone inputs captured with no catalogue " + report);
+            baseline.context().orElseThrow().close();
+            var exact = new NativeContext.Limits(2, 2, 1, report.statistics().peakBytes(),
+                                                 report.conversionPeakBytes(), report.work(),
+                                                 report.handleBytes());
+            var shortInput =
+                new NativeContext.Limits(2, 2, 1, exact.maximumBytes(), exact.inputBytes() - 1,
+                                         exact.work(), exact.maximumHandleBytes());
+            var refused =
+                NativeContext.volume(volume, VARIANTS, SOURCE, registries, shortInput, setup);
+            require(refused.report().status() == Status.MEMORY_LIMIT && refused.context().isEmpty(),
+                    "short conversion quota publishes no standalone context");
+            var shortWork =
+                new NativeContext.Limits(2, 2, 1, exact.maximumBytes(), exact.inputBytes(),
+                                         exact.work() - 1, exact.maximumHandleBytes());
+            var unready =
+                NativeContext.volume(volume, VARIANTS, SOURCE, registries, shortWork, setup);
+            require(unready.report().status() == Status.WORK_LIMIT && unready.context().isEmpty(),
+                    "conversion, resolution and capture spend one grant");
+            try (var context =
+                     NativeContext.volume(volume, VARIANTS, SOURCE, registries, exact, setup)
+                         .context()
+                         .orElseThrow();
+                 var request = context.agent(BODY, BYTES).request().orElseThrow()) {
+                choices.clear();
+                a.close();
+                b.close();
+                var world = new World() {
+                    @Override
+                    public Check validate(MovementModel.Candidate candidate,
+                                          MovementTrajectory trajectory) {
+                        require(candidate.body() == BODY, "standalone body");
+                        ++validates;
+                        return new Check(MovementStatus.READY, MovementRefusal.NONE,
+                                         MovementCoverage.WHOLE_MOVEMENT, WORLD);
+                    }
+                };
+                request.in(world).planning(world).from(START).goal(GOAL);
+                var opened = request.openSession(
+                    new NativeSession.Revisions(new Revision(20, 1), new Revision(21, 1), REQUEST),
+                    new NativeSession.Limits(WORK, BYTES, BYTES, report.work()));
+                require(opened.session().isPresent(),
+                        "standalone Volume repair " + opened.report());
+                try (var session = opened.session().orElseThrow()) {
+                    var done = session.advance(1024);
+                    require(done.status() == Status.READY && done.work() >= report.work() &&
+                                world.validates > 0,
+                            "real incremental standalone Volume route " + done);
+                    var phase = session.phase(0).orElseThrow().candidate().phase();
+                    require(phase.model().equals(first) && phase.duration() == 2,
+                            "equal-cost native choices preserve their offer order " + phase);
                 }
             }
         }
