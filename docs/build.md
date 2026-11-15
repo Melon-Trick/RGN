@@ -19852,3 +19852,56 @@ Aucun SDK, archive ou campagne kernel/Studio/Paper. clang-format22.1.8 write/che
 tokens/imports/idempotence, puis test des surcharges revérifié. Temporaires de
 nommage/gardes retirés ; steering.txt préservé. [Décisions et sources](architecture.md#jni-public-choice).
 P46 et le backlog global **17/22** restent ouverts.
+
+<a id="jni-profile-choice-phase"></a>
+## T172 P46 — captures de profils et phases publiques communes (JNI24/C25)
+
+NativeProfile adopte ses vrais choix capturés comme SteeringRecipe/SteeringProgram
+et prépare BoundPhase avec ProfileRequest, le modèle sélectionné et les caps du
+profil natif. La façade NavigationProfile entière, les fabriques, contextes,
+plans/sessions génériques, DSL et retrait C/FFM restent ouverts.
+
+| Scope ciblé | Catégories par OS | Windows/Linux |
+| --- | --- | ---: |
+| JniPublicProfileContract | composition/contracts/ownership/resources/consumers | 10/10 |
+| JniProfileContract | composition/ownership/resources | 6/6 |
+| JniPublicChoiceContract | composition/ownership/resources/consumers | 8/8 |
+| JniPublicPhaseContract | cinq catégories | 10/10 |
+| JniSteeringExecutionContract | resources/consumers | 4/4 |
+| **Total** | **19 par OS** | **38/38** |
+
+JDK25/-Xcheck:jni, sans avertissement. Les choix originaux et le profil peuvent
+fermer avant l'usage de leurs captures. Le programme à quatre noeuds exige **31
+crédits** d'inspection/conversion : ce plafond exact passe, un crédit de moins
+refuse. Le programme profond de **1 504 noeuds**, profondeur **1 503**, est converti
+sans récursion. Un mouvement disponible au catalogue mais absent de la sélection
+refuse avant callback ; une capture de choix absente reste ABSENT.
+
+Les caps handle/key/node/choice, work/input/conversion, ainsi que l'overflow de
+la somme des caps physiques refusent sans publication ou effet. Thread,
+réentrance, première cause de callback et reprise d'une demande indépendante
+passent. Aucun retry, relèvement implicite, configuration reconstruite ou garde
+évaluée en Java. Le rapport historique de capture n'est pas présenté comme une
+nouvelle mesure de création ou de mémoire JVM.
+
+Les consommateurs exécutent réellement le modèle cubic, un profil dérivé après
+fermeture du parent, une recette propre à la demande et un snapshot ORCA
+indépendant. Une frontière confirmée continue avec la recette capturée sous la
+même autorité : deux phases atteignent t=2, x=1,5 dans la fixture. Les régressions
+conservent recette **160 octets/38 crédits**, programme **528 octets/14 crédits**
+et préparation sampled **100 crédits/240 octets de pic PMR de conversion**.
+Ces mesures de corpus ne sont ni des temps CPU, ni du RSS, ni une qualification
+globale des performances.
+
+Quatre gardes JNI24/23 passent dans les deux sens avant C25. Windows Gradle/jar
+passe composition/resources/consumers ; Linux Gradle/jar passe composition.
+compileJava/buildProduct/generateFfm exclus après compilation ciblée.
+Les bibliothèques et
+classes des arbres Windows/Linux existants sont réutilisées, seules cibles
+rgn_java/mismatch ; déclarations JNI modifiées seulement pour javac -h. Aucun SDK,
+archive ou campagne kernel/Studio/Paper. clang-format22.1.8 write/check : 735 fichiers,
+zéro écart final. Nommage : deux TU, 62 fichiers couverts, 673 hors scope, zéro
+diagnostic, non-parsés []. Neuf fichiers Java : format/tokens/imports/idempotence.
+Les répertoires temporaires de gardes/nommage sont retirés, steering.txt préservé.
+[Décisions, alternatives et sources](architecture.md#jni-profile-choice-phase).
+P46 et le backlog global **17/22** restent ouverts.

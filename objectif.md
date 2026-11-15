@@ -24,7 +24,7 @@ archivés dans [docs/build.md](docs/build.md) restent les dépendances qualifié
 La [configuration physique locale](docs/architecture.md#standalone-steering-configuration)
 et son [raccord JNI](docs/architecture.md#jni-standalone-steering) ne rendent pas
 les façades SteeringRecipe/SteeringProgram/SteeringPhase entièrement migrées.
-Garde actuelle JNI23/C25 ; classes et bibliothèques construites ensemble.
+Garde actuelle JNI24/C25 ; classes et bibliothèques construites ensemble.
 
 #### Prochaine action concrète
 
@@ -99,6 +99,13 @@ anciennes chaînes après le dernier usage. Ne pas réappliquer le stash ABI26,
 restaurer un ancien moteur ou promouvoir C25 comme contrat universel.
 
 #### Décisions, raisons, alternatives et limites
+
+Réutiliser les [captures du profil et phases communes](docs/architecture.md#jni-profile-choice-phase) :
+adoption du vrai choix, métadonnées itératives sous le plafond cumulé, modèle
+explicitement sélectionné et caps physiques lus dans le profil natif sans clone
+ou nouveau grant. Un refus d'adoption ferme le nouveau handle. Ne pas remplacer
+le profil public entier par une façade partielle ; raccorder ses fabriques et
+consommateurs avec les mêmes captures. [Preuves ciblées](docs/build.md#jni-profile-choice-phase).
 
 Réutiliser les [façades de choix](docs/architecture.md#jni-public-choice) : captures
 natives dès when/otherwise, snapshots réellement publiés, rapports historiques,

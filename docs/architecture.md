@@ -10226,7 +10226,7 @@ Ni un nouveau classement de dossiers ni une génération partielle ne clôturent
 le retrait des anciens consommateurs C/FFM.
 
 Relecture locale le 15 novembre 2026 au commit RFUI
-`182af8a7a59f3997f7d7f2a98a6e3b48753a7eb8` : bindings/README.md,
+`8e1f6261e74a26fd2694ab77f25bbf09fbd7c607` : bindings/README.md,
 bindings/java/{build.gradle,CMakeLists.txt}, gradle/java-native.gradle,
 scripts/native/portable-jni.py, NativeArithmeticBinding.java,
 support/jni_arithmetic.cpp, RfuiStruct.java et support/jni_borrowed_object.h.
@@ -12771,3 +12771,49 @@ vers les intégrés. Sources indépendantes relues :
 [Qualification ciblée](build.md#jni-public-plan-execution).
 Fabriques, choix/phases, plans génériques/sessions complets, profils/contextes/DSL,
 route/réparation et retrait C/FFM restent dans P46 ; ces vues ne livrent pas le SDK.
+
+<a id="jni-profile-choice-phase"></a>
+## Captures du profil et préparation physique commune — T172 P46 (JNI24/C25)
+
+U03/U04/U07/U25 : un choix capturé dans un profil doit rester composable et
+préparer des mouvements réels après fermeture des entrées. NativeProfile expose
+maintenant ses captures avec les contrats SteeringChoice/Recipe/Program et accepte
+ProfileRequest pour préparer BoundPhase. Il reste un owner interne : la façade
+NavigationProfile entière, ses fabriques, contextes, demandes, plans/sessions et
+DSL ne sont pas encore basculés. Aucune méthode factice ne remplace leur migration.
+
+BoundChoices adopte le véritable NativeChoice nouvellement capturé. L'inspection
+native copie les métadonnées sous ses caps ; leur conversion en valeurs Java est
+itérative, sans sélection de garde ni reconstruction du propriétaire. Pour N
+noeuds et C choix : O(N+C) temps, O(N) références temporaires et O(N+C) valeurs
+retenues, sans récursion. Un crédit par noeud et deux par choix sont réservés dans
+le même plafond que l'inspection avant la conversion. Copie native, clés, JVM et
+sélection physique sont distinctes. Un refus ferme le nouveau handle capturé.
+Les racines natives ont leur propre indice comme parent ; cette représentation
+est contrôlée, avec limites de sous-arbres et profondeur.
+
+Le rapport historique du choix capturé ne représente pas une nouvelle création :
+ses phases mémoire non rapportées restent indiquées par la convention existante
+du SDK. keyBytes provient de la propriété native de la recette ; Read.work compte
+séparément inspection et conversion. Share et préparation utilisent les vrais
+owners, même après fermeture du profil d'origine. Aucun registre temporaire,
+pointeur C25, interpréteur Java ou exigence de garder les choix initiaux ouverts.
+
+BoundPhase prépare le modèle explicitement sélectionné dans la configuration C++
+du profil. L'owner natif fournit les plafonds de contrôle, sampling et scratch ;
+leur somme avec la conversion est vérifiée en O(1), sans copie de tables ou
+nouveau grant physique. Un dépassement représentable refuse avant callback. La
+vue d'exécution, les reçus, les frontières et la continuation réutilisent
+l'autorité existante. Les populations ORCA sont les captures natives existantes.
+Le rôle public Host garde ses capacités actuelles ; le coasting avancé du rôle
+JNI brut n'est pas déclaré implicitement disponible par cette adaptation.
+
+Alternatives écartées : profil public partiel avec UNSUPPORTED de remplacement,
+reconstruction depuis l'inspection, récursion sur des gardes hôtes profonds,
+nouvelle autorité par phase ou relèvement implicite des quotas. Ces décisions
+appliquent la [frontière RFUI](#rfui-binding-review), avec les détails de référence
+JVM dans le backend et le comportement dans le kernel. Sources indépendantes :
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[SWIG Java](https://www.swig.org/Doc4.5/Java.html),
+[ISO basic.life](https://eel.is/c++draft/basic.life).
+[Résultats et limites ciblés](build.md#jni-profile-choice-phase).

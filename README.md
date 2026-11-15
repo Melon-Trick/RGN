@@ -1,11 +1,12 @@
 # RGN — refonte depuis zéro
 
-Les [façades de recettes/programmes](docs/build.md#jni-public-choice) utilisent
-les captures natives pour partager, composer, acquérir une observation et préparer
-des phases physiques, puis les exécuter après fermeture des choix. **38/38 catégories
-ciblées Windows/Linux**, quatre gardes JNI23/22 et compositions Gradle/jar passent.
-Fabriques et captures publiques des profils, plans génériques/sessions complets,
-contextes/DSL et retrait C/FFM restent ouverts.
+Les [captures de profils et phases communes](docs/build.md#jni-profile-choice-phase)
+exposent les vrais choix natifs comme recettes/programmes complets et préparent
+le modèle sélectionné avec ProfileRequest. L'exécution conserve son autorité après
+fermeture des entrées. **38/38 catégories ciblées Windows/Linux**, quatre gardes
+JNI24/23 et compositions Gradle/jar passent. La façade publique entière des profils,
+ses fabriques, plans génériques/sessions complets, contextes/DSL et retrait C/FFM
+restent ouverts.
 
 Le backlog global reste **17/22** ; une qualification de ces vues ne qualifie pas
 les fabriques et propriétaires restants.

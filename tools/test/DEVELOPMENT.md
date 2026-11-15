@@ -1,3 +1,19 @@
+<!-- Scope qualifié T172 P46 : captures de profils et préparation de phases publiques -->
+JniPublicProfileContract : composition/contracts/ownership/resources/consumers.
+Choix réellement capturés et adoptés avec toutes leurs méthodes, décodage de
+métadonnées profondes sans récursion/sélection Java, source et modèle sélectionnés,
+préparation et continuation physiques, quotas de lecture/conversion cumulés,
+overflow de caps refusé, causes, thread/réentrance et fermeture des entrées.
+Régressions directes : JniProfileContract composition/ownership/resources ;
+JniPublicChoiceContract composition/ownership/resources/consumers ;
+JniPublicPhaseContract cinq catégories ; JniSteeringExecutionContract resources/consumers.
+Windows/Linux JDK25/-Xcheck:jni, gardes JNI24/23 deux sens, composition Gradle/jar.
+Mêmes arbres/objets/classes, cibles rgn_java/mismatch, format/naming ciblés ; aucun
+SDK/archive ou campagne générale. Le profil public entier et les fabriques/DSL
+restent dans P46. Résultat : 38/38 catégories ciblées, quatre gardes JNI24/23,
+compositions Gradle/jar Windows (composition/resources/consumers) et Linux
+(composition), zéro avertissement JNI. [Preuves et limites](../../docs/build.md#jni-profile-choice-phase).
+
 <!-- Scope qualifié T172 P46 : recettes et programmes publics sur captures natives -->
 JniPublicChoiceContract : composition/contracts/ownership/resources/consumers.
 Création, captures dès when/otherwise, snapshots canoniques, share/fermeture,
