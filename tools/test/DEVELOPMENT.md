@@ -1,3 +1,18 @@
+<!-- Scope qualifié T172 P46 : propriétaire de contexte public entier -->
+JniPublicContextContract : composition/contracts/ownership/resources/consumers.
+Ground/Volume construits et partagés, composition et source hôte, sampling réel,
+grant de création cumulé, caps logiques et PMR distincts, refus/cause/fermeture,
+registres indépendants, demandes/plans/sessions survivant à leurs entrées.
+Régressions directes : JniContextContract composition/contracts/resources ;
+JniGroundContract geometry/contracts/resources ; JniCompositionContract
+composition/resources ; JniPublicAgentRequestContract composition/ownership/consumers.
+Windows/Linux JDK25/-Xcheck:jni, génération controls, gardes et Gradle/jar ciblés.
+Arbres/objets/classes réutilisés ; aucune campagne globale ou copie SDK.
+Résultat : 32/32 catégories ciblées Windows/Linux, quatre gardes JNI30/29,
+aucun avertissement JNI ; Gradle/JAR composition/resources/consumers sur les deux OS.
+Génération controls : 15 projections ; naming 60 couverts, 676 hors scope,
+non-parsés [], aucun diagnostic. [Preuves et limites](../../docs/build.md#jni-public-context).
+
 <!-- Scope qualifié T172 P46 : façade de demande et arrêt configuré -->
 JniPublicAgentRequestContract : composition/contracts/ownership/resources/consumers.
 Vrais plans/sessions, captures profil/monde, limites publiques agrégées et entrée,

@@ -24,9 +24,19 @@ archivés dans [docs/build.md](docs/build.md) restent les dépendances qualifié
 La [configuration physique locale](docs/architecture.md#standalone-steering-configuration)
 et son [raccord JNI](docs/architecture.md#jni-standalone-steering) ne rendent pas
 les façades SteeringRecipe/SteeringProgram/SteeringPhase entièrement migrées.
-Garde actuelle JNI29/C25 ; classes et bibliothèques construites ensemble.
+Garde actuelle JNI30/C25 ; classes et bibliothèques construites ensemble.
 
 #### Prochaine action concrète
+
+Raccorder la façade entière de profil et son builder aux owners qualifiés,
+en consommant [BoundContext entier](docs/architecture.md#jni-public-context),
+ses six entrées, son grant de création cumulé et BoundAgentRequest. Préserver les
+méthodes de commodité Ground/Volume/composées et leurs sessions : elles doivent
+composer cette chaîne et conserver captures, suivi, ancres et véritables ports,
+sans deuxième pipeline natif, handle C25 ou terminal factice. Réutiliser les
+rapports natifs de composition et les quatre résolutions de demandes. Les
+fabriques globales doivent basculer avec les consommateurs complets ; ne pas
+remplacer ce raccord par une autre étude du générateur ou un lot de projections.
 
 Réutiliser les façades entières BoundRecipe/BoundProgram/BoundPhase pour raccorder
 les fabriques et captures du profil public entier, puis ses contextes, demandes,

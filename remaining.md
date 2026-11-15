@@ -1,11 +1,11 @@
 # Travail restant — refonte depuis zéro
 
-Le [chaînage de demande](docs/build.md#jni-public-agent-request) consomme les vrais
-plans/sessions, mondes et snapshots, avec arrêt configuré et caps publics agrégés.
-**38/38 catégories ciblées Windows/Linux** et quatre gardes JNI29/28 passent,
-dont une reprise physique après arrêt appliqué. La façade entière des
-profils et les fabriques publiques de contextes/demandes,
-la préparation générique, le DSL et le retrait C/FFM restent ouverts.
+Le [contexte public entier sur JNI](docs/build.md#jni-public-context) raccorde ses
+six entrées, les demandes, plans et sessions aux vrais propriétaires partagés.
+**32/32 catégories ciblées Windows/Linux** et quatre gardes JNI30/29 passent,
+dont un parcours Ground/lien hôte/Volume et une session D* Lite. La façade entière
+des profils, les fabriques globales, la préparation générique, le DSL et le
+retrait C/FFM restent ouverts.
 
 Le backlog global reste **17/22** ; une qualification de ces vues ne qualifie pas
 les fabriques et propriétaires restants.

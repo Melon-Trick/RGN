@@ -19853,6 +19853,7 @@ tokens/imports/idempotence, puis test des surcharges revérifié. Temporaires de
 nommage/gardes retirés ; steering.txt préservé. [Décisions et sources](architecture.md#jni-public-choice).
 P46 et le backlog global **17/22** restent ouverts.
 
+
 <a id="jni-public-movement-request"></a>
 ## T172 P46 — Demandes de mouvements dans les profils (JNI27/C25)
 
@@ -20195,3 +20196,58 @@ tokens/imports/idempotence, avec dernières modifications revérifiées. Tempora
 de génération/test/guards/nommage retirés ; steering.txt préservé.
 [Décisions et limites](architecture.md#jni-public-agent-request).
 P46 et le backlog global **17/22** restent ouverts.
+
+<a id="jni-public-context"></a>
+## P46 — contexte public entier et ses six entrées
+
+Le 15 novembre 2026 : **32/32 catégories ciblées Windows/Linux**, JDK25 avec
+`--enable-native-access=ALL-UNNAMED -Xcheck:jni`, sans avertissement JNI.
+
+| Famille | Catégories par OS |
+| --- | --- |
+| JniPublicContextContract | composition, contracts, ownership, resources, consumers (5) |
+| JniContextContract | composition, contracts, resources (3) |
+| JniGroundContract | geometry, contracts, resources (3) |
+| JniCompositionContract | composition, resources (2) |
+| JniPublicAgentRequestContract | composition, ownership, consumers (3) |
+
+Le nouveau lot vérifie les builds Ground/Volume, la capture d'une géométrie
+partagée et la source hôte avec catalogue fermé après capture ; les plans publics
+et la session D* Lite restent fonctionnels après fermeture des entrées. Il passe
+un vrai parcours Ground → lien hôte Unicode/NUL → Volume, et un Ground tourné et
+translaté avec sampling monde. Une sortie hôte dépassant sa capacité est refusée.
+Cause d'origine du classifier, mauvais thread, fermeture, refus des handles C25
+et fermeture d'un registre custom capturé sont vérifiés.
+
+Le budget de travail exact mesuré sur build+capture passe ; un crédit de moins
+est refusé. Caps logiques et PMR de conversion séparés, valeur exacte et -1,
+cap zéro avant classifier et ressources héritées exclues des nouvelles allocations.
+La première commande de régression utilisait par erreur la catégorie Ground
+`composition` inexistante : elle n'est pas comptée. La catégorie déclarée
+`geometry` et les autres régressions prévues ont été exécutées et passent.
+
+Les quatre gardes JNI30/29 passent : chargeur actuel contre bibliothèque antérieure,
+chargeur JNI29 contre bibliothèque JNI30, refus répété et précoce sur chaque OS.
+C ABI25 inchangée. Windows et Linux Gradle/JAR passent composition/resources/consumers ;
+ces trois catégories sont revérifiées après les derniers contrôles d'entrée et
+de publication. Commande ciblée, après javac des seules façades modifiées :
+
+```text
+./gradlew :rgn-java-bindings:testJniPublicContextCompositionJava :rgn-java-bindings:testJniPublicContextResourcesJava :rgn-java-bindings:testJniPublicContextConsumersJava --offline --console=plain -x :rgn-java-bindings:compileJava -x :rgn-java-bindings:buildProduct -x :rgn-java-bindings:generateFfm
+```
+
+Sous Linux : `--no-daemon --project-cache-dir build/gradle/root/cache` ; sous
+Windows : gradlew.bat. Mêmes arbres/classes/objets, seuls targets rgn_java et
+rgn_java_abi_mismatch relancés. Le générateur controls vérifie **15 projections**
+(dérive, owners inconnus, publication bornée, orphelins et timestamps).
+clang-format22.1.8 write/check : 736 fichiers, deux initialement formatés, zéro
+écart final. Audit naming ciblé sur context.cpp : 60 fichiers couverts, 676 hors
+scope, aucun diagnostic, non-parsés []. Sept fichiers Java possédés et sorties
+générées : format/tokens/imports/idempotence vérifiés ; derniers owners et fixture
+revérifiés. Temporaires de nommage/gardes/génération supprimés par leurs scopes.
+Pas de nouvelle copie SDK, archive brute ou campagne kernel/Studio/Paper.
+steering.txt conserve son empreinte utilisateur.
+
+[Contrats, métriques et limites](architecture.md#jni-public-context).
+La façade de profil entière, les fabriques globales, la préparation générique,
+le DSL et le retrait C/FFM restent requis ; P46 et **17/22** restent ouverts.

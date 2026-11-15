@@ -13100,3 +13100,70 @@ sans dépendre d'includes relatifs de l'implémentation. Sources indépendantes 
 [Qualification et limites](build.md#jni-public-agent-request).
 Les fabriques globales, la façade de profil entière, la préparation générique et
 le retrait C/FFM restent dans P46 ; ce lot n'est pas un SDK entièrement migré.
+
+<a id="jni-public-context"></a>
+## Contexte public entier sur son propriétaire JNI
+
+Le 15 novembre 2026, P46 raccorde BoundContext : report/agent/close et les six
+formes d'entrée Ground/Volume construits ou partagés, composition et source hôte.
+Cette façade implémente NavigationContext et délègue à NativeContext ; ses demandes
+sont les BoundAgentRequest déjà qualifiées. NativeOwner/View reste l'unique
+protocole de durée de vie/thread/emprunt. Aucun nouveau pointeur, état closed,
+registre de handles ou automate d'exécution Java n'est introduit.
+
+Les ressources BoundGroundMesh/BoundVolume et BoundCatalogue sont capturées par
+leurs vrais propriétaires natifs. Les builds locaux ferment leurs façades
+temporaires après capture ou refus ; plans et sessions conservent leurs captures.
+Les rôles search/repair sont indépendants : null sélectionne les intégrés pour
+ce rôle ; une façade C25 est refusée avant capture. Une registration JNI custom
+capturée ne peut pas fermer tant que son contexte/dépendant la retient.
+
+Le travail de préparation des clés, des builds géométriques et de capture est
+cumulé sous Limits.work. Chaque étape reçoit seulement le restant. Les tailles
+proviennent des types C++ : ContextControls et son codec/record sont dérivés par
+le producteur controls existant. Pas de layouts C25 dans cette façade.
+
+- maximumWireBytes borne l'empreinte logique des descriptions natives : settings
+  et limits Ground/Volume, deux IDs de source, composition, variants/ports/transfers,
+  descripteurs et octets UTF-8 des clés. Le pic séquentiel inclut le maximum des
+  empreintes des builds locaux ; ce n'est pas une allocation JVM ou un wire C25.
+- inputBytes borne séparément le PMR de conversion natif ; le rapport public
+  historique n'a pas de champ pour ce pic. Le Report brut NativeContext le conserve.
+  Ne pas le renommer wireBytes ou residentBytes pour remplir une colonne.
+- residentBytes/peakBytes/quotaControlBytes décrivent la nouvelle capture. Les
+  géométries construites ici sont comptées séparément ; les ressources héritées
+  ne sont ni reconstruites ni annoncées comme une nouvelle allocation.
+- transportControlBytes additionne peer, adaptation callback et contrôles des
+  registres intégrés nouvellement créés. Payloads partagés, contrôles de registres
+  custom hérités, VM/hôte et surcoûts d'allocateur restent exclus.
+
+La source hôte publique ne possède pas de plafond scratch supplémentaire : son
+adaptateur utilise directement le grant mémoire borné du plan/session, sans
+inventer de réglage ni renouveler les crédits. maximumCallbackBytes reste son
+plafond logique de visites. BoundSampling utilise GroundFrame natif pour transmettre
+les points monde à l'ancien callback, conserve les bits uint32 du polygon dans
+son int, et débite le travail déclaré par l'hôte. La politique acquise est capturée
+par corps. Les caps états/conversion bornent le résultat avant toute offre ;
+un résultat trop grand est refusé, jamais tronqué. Le sink natif possède les
+refus et son expiration. Le provider et ses données restent hôtes.
+
+Les listes sont empruntées pendant la création. Les callbacks de classification
+peuvent les modifier synchroniquement : recontrôle après les builds locaux avant
+conversion/capture. Cette visite supplémentaire est débitée au même grant ;
+aucune copie de table durable n'est créée. Les commentaires précisent les coûts
+O(K+U) de métadonnées/clés et O(S) des offres, O(1) d'état d'adaptation hors
+résultats hôtes, calculs natifs, allocations VM et contrôles partagés.
+
+Alternatives écartées : reconstruire une géométrie depuis son inspection,
+renouveler les budgets par étape, ignorer le cap wire, assimiler les pics PMR aux
+octets logiques, adapter un handle C25, créer un deuxième propriétaire Java.
+Sources indépendantes : [Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+pour références/threads/causes ; [ISO basic.life](https://eel.is/c++draft/basic.life)
+pour captures et durées de vie ; [SWIG Java](https://www.swig.org/Doc4.3/Java.html)
+pour proxies/ownership explicite ; [Clang AST](https://clang.llvm.org/docs/IntroductionToTheClangAST.html)
+pour dériver les records. Ces sources motivent les frontières, pas une preuve du runtime.
+
+Les fabriques globales attendent le profil public entier et sa fermeture de
+dépendances. BoundContext consomme ses six entrées ; cela ne déclare pas le DSL,
+la préparation générique ou le retrait C/FFM terminés.
+[Qualification ciblée](build.md#jni-public-context).
