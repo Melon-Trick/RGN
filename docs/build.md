@@ -21155,3 +21155,27 @@ Ces deux suites de migration restent à qualifier.
 [ISO string_view](https://eel.is/c++draft/string.view.capacity),
 [Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [Clang LibTooling](https://clang.llvm.org/docs/LibTooling.html).
+
+<a id="jni-fixed-steering-responses"></a>
+### Réponses fixes héritées par les observations de steering
+
+Une observation de phase peut omettre les réponses de plan et de rendez-vous.
+La configuration native sélectionnée fournit alors les valeurs. Une valeur
+explicite doit correspondre à la valeur configurée. Le test de compatibilité
+JNI reprend le contrat de l'ancien transport, avec deux comparaisons bornées,
+O(1) en temps et en espace auxiliaire, hors conversion et callback. La
+validation s'effectue après sélection et acquisition, avant résolution de
+l'endpoint. L'évaluation qui choisit explicitement les réglages depuis
+l'observation continue d'utiliser son chemin de composition propre.
+
+Sous JDK25 avec `-Xcheck:jni`, quatre catégories ciblées par OS passent sur
+Windows et Linux (`JniStandaloneSteeringContract contracts`,
+`JniPublicPhaseContract contracts/consumers`, `JniPublicProfileContract contracts`).
+La nouvelle régression ouvre le même programme avec les deux champs omis ou
+confirmés, puis refuse un conflit sur chaque champ avant tout appel physique.
+Les suites de migration atteignent les plafonds de transfert de phase et la
+capture des populations d'évitement. Leur qualification reste ouverte.
+
+[ISO optional](https://eel.is/c++draft/optional.relops),
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[SWIG Java](https://www.swig.org/Doc4.3/Java.html).

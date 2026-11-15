@@ -248,6 +248,51 @@ public final class JniStandaloneSteeringContract {
                            Optional.empty(), LIMITS),
                     Status.INVALID);
         }
+        fixedResponses();
+    }
+    private static void fixedResponses() {
+        try (var registry = JniSteeringExecutionContract.registry();
+             var model = JniSteeringExecutionContract.model(); var recipe = recipe("rgn.seek");
+             var fallback = recipe("rgn.stop"); var program = program(recipe, fallback)) {
+            var base = configuration(Optional.of(program));
+            var fixed =
+                new Steering.CompositionSettings(OptionalDouble.of(.25), OptionalDouble.of(.5));
+            var settings = base.steering();
+            var configured = new NavigationSections.SteeringSettings(
+                settings.settings(), settings.maximumTerms(), settings.scratchBytes(), fixed,
+                Optional.empty());
+            var config = new SteeringConfiguration(base.revision(), base.checks(), base.execution(),
+                                                   configured, base.choice(), base.avoidance());
+            var observations = List.of(
+                new Steering.CompositionSettings(OptionalDouble.empty(), OptionalDouble.empty()),
+                fixed,
+                new Steering.CompositionSettings(OptionalDouble.of(.75), OptionalDouble.empty()),
+                new Steering.CompositionSettings(OptionalDouble.empty(), OptionalDouble.of(.75)));
+            for (var response : observations) {
+                var driver = JniSteeringExecutionContract.driver(false);
+                var world = new JniSteeringExecutionContract.World();
+                var observed = driver.current;
+                var axes = JniSteeringExecutionContract.direct(null, observed).value().axes();
+                var source = new NativeInputs.Acquired(
+                    a
+                    -> SteeringProgram.Observation.ready(new Steering.ExtendedComposition(
+                        axes, null, null, null, OptionalDouble.empty(), null, null, null, null,
+                        response)));
+                var opened = create(config, registry, model, world, observed, source,
+                                    Optional.empty(), LIMITS);
+                if (response.equals(fixed) || (response.planeResponseTime().isEmpty() &&
+                                               response.rendezvousResponseTime().isEmpty())) {
+                    try (var execution = owner(opened)) {
+                        require(world.resolves == 1 && driver.current.equals(observed),
+                                "fixed responses inherited or confirmed before explicit actuation");
+                    }
+                } else {
+                    refused(opened, Status.INVALID);
+                    require(world.resolves == 0 && driver.current.equals(observed),
+                            "conflicting response refused before physical work");
+                }
+            }
+        }
     }
     private static void ownership() throws Exception {
         var registry = JniSteeringExecutionContract.registry();

@@ -25,9 +25,11 @@ RegistryState& state(jlong handle) {
 }
 }
 void requireCompatible(const CompositionData& data, const rgn::SteeringSettings& settings) {
-    if (data.planeResponse
-            != (settings.plane ? std::optional{settings.plane->responseTime} : std::nullopt)
-        || data.rendezvousResponse != settings.rendezvousResponseTime)
+    // O(1) validation of the two optional assertions. Omitted values use the
+    // selected configuration as-is; observations never write that configuration.
+    if ((data.planeResponse
+         && (!settings.plane || *data.planeResponse != settings.plane->responseTime))
+        || (data.rendezvousResponse && data.rendezvousResponse != settings.rendezvousResponseTime))
         throw Refusal{Kind::invalidSettings};
 }
 void applyObservationSettings(const CompositionData& data, rgn::SteeringSettings& settings) {
