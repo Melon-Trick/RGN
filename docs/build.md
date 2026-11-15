@@ -21412,3 +21412,44 @@ garde 47/46 passent.
 [Oracle JNI, fonctions d'accès](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/functions.html),
 [ISO C++ basic.life](https://eel.is/c++draft/basic.life),
 [SWIG Java](https://www.swig.org/Doc4.3/Java.html).
+
+<a id="jni-independent-avoidance-trace"></a>
+### Preuve de séparation d'une trace indépendante sur JNI
+
+`AvoidanceTrace.verify` appelle `verifyAvoidanceTrace` avec une population
+empruntée ou construite pour l'appel à partir des observations. L'emprunt
+contrôle l'époque du monde, de la population et du repère. Le plafonnement
+et l'adaptateur JNI de bornes sont partagés avec les preuves coordonnées.
+L'état initial vit jusqu'à la fin de l'emprunt et la trajectoire ne possède
+aucune autorité. `EndpointTrajectory` contrôle les intervalles fermés et
+leurs extrémités. Le coût déclaré par l'hôte est débité sur le grant courant
+et un dépassement refuse la preuve. Une exception préserve sa cause dans
+le même `IllegalStateException` public que la forme C25.
+
+La forme empruntée ajoute O(1) état natif transitoire, références locales et
+travail de conversion par appel et par requête de bornes. La forme brute
+décode A acteurs en O(A) temps et mémoire, par itérateur, puis libère son
+tampon de lecture avant le sweep. Le quota PMR borne aussi l'index et les
+projections de preuve natives. Les bornes fournies par l'hôte, la construction
+de l'index, le sweep, la pile fixe et la JVM ont leurs coûts propres. Dans la
+fixture de freinage, la forme brute débite 26 unités et atteint un pic PMR de
+1 320 octets. La forme empruntée débite 12 unités et atteint 8 octets.
+Le plafond JNI couvre le pic PMR de l'appel et les limites de membres.
+Le seuil minimal peut différer du précontrôle C25 qui comptait son buffer FFM.
+
+Le partage du lecteur de bornes évite un deuxième protocole d'exception.
+Interpoler les extrémités aurait changé la preuve physique et recopier
+l'index aurait supprimé le bénéfice de l'emprunt. La branche publique
+empruntée C25 sert encore les populations de cette fabrique. L'encodage Java
+FFM de la forme brute a été retiré. L'export C25 reste couvert par le contrat C.
+
+Les trois catégories trace et cinq régressions directes passent sur Windows
+et Linux sous JDK25/`-Xcheck:jni`. Le guidage de trafic et la preuve utilisent
+le même propriétaire JNI dans la régression d'admission. La façade de
+préparation C25 passe aussi cette régression. Le lot est publié en JNI47/C25.
+La construction locale avec le repère utilise JNI48/C25 et les deux sens du
+garde 48/47 passent.
+
+[Oracle JNI, références et exceptions](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/functions.html),
+[ISO C++ basic.life](https://eel.is/c++draft/basic.life),
+[SWIG Java](https://www.swig.org/Doc4.3/Java.html).

@@ -1068,6 +1068,16 @@ retenus. Aucun SDK/archive/binaire de test natif supplementaire.
 Le DTO de permis ne remplace pas la future registration physique JNI ; les autres
 terminaux et le basculement public restent requis pour P46. Pas de campagne globale.
 
+<!-- Scope T172 P46 : preuve de trace indépendante JNI -->
+Exécuter GroupContract {independent-trace,independent-trace-resources,
+independent-trace-ownership}. Vérifier trace brute et partagée sous les quotas
+exacts et moins une unité, couverture, époque, erreur originale, thread,
+réentrance et surconsommation du callback. Régressions des aides partagées :
+JniGroupStartContract {resources}, JniGroupStopContract {contracts,ownership,resources}
+et SteeringContract {population-traffic-admission} sur les deux owners.
+Windows/Linux avec javac -h, rgn_java et garde ciblés, JDK25/-Xcheck:jni.
+Réutiliser les produits déjà présents.
+
 <!-- Scope T172 P46 : cibles de formation sur population JNI -->
 Exécuter SteeringContract {population-formation-center,population-formation-placement,
 population-formation-member} sur les deux fabriques. Vérifier l'époque, la

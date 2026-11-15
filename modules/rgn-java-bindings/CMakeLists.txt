@@ -85,6 +85,8 @@ add_library(rgn_java_jni OBJECT
     src/main/cpp/jni/motion/avoidance/neighbors.cpp
     src/main/cpp/jni/motion/avoidance/query.cpp
     src/main/cpp/jni/motion/avoidance/population.cpp
+    src/main/cpp/jni/motion/avoidance/separation_proof.cpp
+    src/main/cpp/jni/motion/avoidance/trace.cpp
     src/main/cpp/jni/motion/avoidance/input.cpp
     src/main/cpp/jni/motion/avoidance/contingency.cpp
     src/main/cpp/jni/motion/steering/detail/guards.cpp
@@ -131,7 +133,6 @@ add_library(rgn_java_jni OBJECT
     src/main/cpp/jni/navigation/execution/commands.cpp
     src/main/cpp/jni/navigation/execution/permit_protection.cpp
     src/main/cpp/jni/navigation/execution/group_start.cpp
-    src/main/cpp/jni/navigation/execution/group_proof.cpp
     src/main/cpp/jni/navigation/execution/group_stop.cpp
     src/main/cpp/jni/navigation/profile/profile.cpp
     src/main/cpp/jni/navigation/profile/composition.cpp
@@ -139,6 +140,7 @@ add_library(rgn_java_jni OBJECT
     src/main/cpp/jni/movement/values.cpp src/main/cpp/jni/movement/context.cpp
     src/main/cpp/jni/movement/callbacks.cpp src/main/cpp/jni/movement/model.cpp
     src/main/cpp/jni/movement/world.cpp src/main/cpp/jni/movement/trajectory.cpp
+    src/main/cpp/jni/movement/bounds_trajectory.cpp
     src/main/cpp/jni/movement/world_capabilities.cpp src/main/cpp/jni/movement/model_view.cpp
     src/main/cpp/jni/movement/prepared.cpp src/main/cpp/jni/movement/preparation.cpp
     src/main/cpp/jni/movement/declared_preparation.cpp

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
 #include "access.h"
-#include "../../motion/avoidance/population.h"
+#include "../../motion/avoidance/separation_proof.h"
 #include "../../geometry/values.h"
 #include "../../movement/values.h"
 #include "../../support/sequence.h"
@@ -11,9 +11,9 @@
 #include <vector>
 
 namespace rgn_java::jni::navigation::execution::group {
-struct Refusal {
-    const char* status;
-};
+using avoidance::proof::Refusal;
+using avoidance::proof::revision;
+using avoidance::proof::buildPopulation;
 inline void typed(JNIEnv& env, jobject value, const char* name) {
     const auto type = checked(env, env.FindClass(name));
     requireInstance(env, value, type);
@@ -21,63 +21,6 @@ inline void typed(JNIEnv& env, jobject value, const char* name) {
 }
 inline std::size_t amount(jlong value) {
     return avoidance::amount(value);
-}
-inline rgn::SourceRevision revision(JNIEnv& env, Record& value, const char* name) {
-    const auto result = movement::readRevision(env, value.object(name, "Lrgn/support/Revision;"));
-    if (!result.identity || !result.revision)
-        throw Refusal{"INVALID"};
-    return result;
-}
-struct Limits {
-    std::uint64_t work;
-    std::size_t bytes, members, neighbors;
-    unsigned subdivision;
-    explicit Limits(JNIEnv& env, jobject value) {
-        Record input(env, value);
-        work = amount(input.wide("work"));
-        bytes = amount(input.wide("maximumBytes"));
-        members = amount(input.wide("maximumMembers"));
-        neighbors = amount(input.wide("maximumNeighbors"));
-        const auto depth = input.integer("maximumSubdivision");
-        if (depth < 0)
-            throw Refusal{"INVALID"};
-        subdivision = static_cast<unsigned>(depth);
-    }
-    rgn::CoordinationLimits native() const noexcept {
-        return {members, neighbors, bytes, subdivision};
-    }
-};
-template <class Function>
-jobject proof(JNIEnv& env, jobject bounded, Function&& operation) {
-    const Limits limits(env, bounded);
-    rgn::WorkBudget work(limits.work);
-    rgn::QuotaResource memory(limits.bytes, *std::pmr::new_delete_resource());
-    rgn::WorkContext context{work, memory};
-    const auto finish = [&](jobject outcome) {
-        if (work.exhausted())
-            outcome = status(env, "WORK_LIMIT");
-        else if (memory.exhausted())
-            outcome = status(env, "MEMORY_LIMIT");
-        else if (memory.allocationFailed())
-            outcome = status(env, "ALLOCATION_FAILURE");
-        return construct(env,
-                         "rgn/motion/avoidance/SeparationProof$Report",
-                         "(Lrgn/support/Status;JJ)V",
-                         outcome,
-                         static_cast<jlong>(work.used()),
-                         static_cast<jlong>(memory.peak()));
-    };
-    try {
-        return finish(movement::publicStatus(env, operation(limits, context)));
-    } catch (const Refusal& failed) {
-        return finish(status(env, failed.status));
-    } catch (rgn::MovementStatus failed) {
-        return finish(movement::publicStatus(env, failed));
-    } catch (const avoidance::Refusal& failed) {
-        return finish(avoidance::publicStatus(env, failed.status));
-    } catch (const std::bad_alloc&) {
-        return finish(status(env, "ALLOCATION_FAILURE"));
-    }
 }
 inline std::size_t count(Sequence& sequence,
                          jobject values,
@@ -154,15 +97,6 @@ rgn::MovementWorld& liveWorld(Owner& owner) {
         owner.world->reset();
     return detail::world(owner);
 }
-rgn::AvoidancePopulation buildPopulation(JNIEnv&,
-                                         jobject actors,
-                                         jobject separation,
-                                         std::size_t actorCount,
-                                         const rgn::NeighborDescription&,
-                                         rgn::SourceRevision,
-                                         const rgn::NeighborLimits&,
-                                         rgn::WorkContext&);
-
 template <class Capture, class Verify>
 jobject shared(JNIEnv& env,
                jobject snapshot,
@@ -173,27 +107,21 @@ jobject shared(JNIEnv& env,
                Capture&& capture,
                Verify&& verify) {
     return invoke<jobject>(env, [&] {
-        return proof(env, bounded, [&](const auto& limits, rgn::WorkContext& context) {
-            const auto& owner = readPeer<avoidance::PopulationPeer>(
-                env, snapshot, "rgn/internal/jni/motion/avoidance/NativePopulation");
-            const auto& population = owner.value;
-            Record input(env, epoch);
-            const auto world = revision(env, input, "world");
-            const auto source = revision(env, input, "population");
-            const auto frame = revision(env, input, "frame");
-            const auto& description = population.source()->description();
-            if (owner.state->world != world || description.revision != source
-                || description.frame != frame)
-                throw Refusal{"STALE"};
-            Sequence sequence(env);
-            const auto memberCount =
-                count(sequence, values, limits.members, limits.bytes, memberBytes);
-            const auto actors = population.source()->observations().size();
-            if (memberCount < 2 || memberCount > actors)
-                throw Refusal{"INVALID"};
-            auto members = capture(memberCount, actors, world, description.sampledAt, context);
-            return verify(population, members, limits.native(), context);
-        });
+        return avoidance::proof::run(
+            env, bounded, [&](const auto& limits, rgn::WorkContext& context) {
+                const auto& owner = avoidance::proof::capture(env, snapshot, epoch);
+                const auto& population = owner.value;
+                const auto world = *owner.state->world;
+                const auto& description = population.source()->description();
+                Sequence sequence(env);
+                const auto memberCount =
+                    count(sequence, values, limits.members, limits.bytes, memberBytes);
+                const auto actors = population.source()->observations().size();
+                if (memberCount < 2 || memberCount > actors)
+                    throw Refusal{"INVALID"};
+                auto members = capture(memberCount, actors, world, description.sampledAt, context);
+                return verify(population, members, limits.native(), context);
+            });
     });
 }
 template <class Capture, class Verify>
@@ -207,42 +135,47 @@ jobject raw(JNIEnv& env,
             Capture&& capture,
             Verify&& verify) {
     return invoke<jobject>(env, [&] {
-        return proof(env, bounded, [&](const auto& limits, rgn::WorkContext& context) {
-            Record bounds(env, bounded);
-            Sequence sequence(env);
-            const auto actorCount = count(sequence,
-                                          actors,
-                                          amount(bounds.wide("maximumActors")),
-                                          limits.bytes,
-                                          sizeof(rgn::NeighborObservation));
-            const auto memberCount =
-                count(sequence, values, limits.members, limits.bytes, memberBytes);
-            if (memberCount < 2 || memberCount > actorCount)
-                throw Refusal{"INVALID"};
-            Record input(env, metadata);
-            const auto world = revision(env, input, "world");
-            const auto population = revision(env, input, "population");
-            const auto frame = revision(env, input, "frame");
-            const auto coverage =
-                geometry::bounds(env, input.object("coverage", "Lrgn/geometry/Bounds;"));
-            if (!coverage)
-                throw Refusal{"INVALID"};
-            charge(context.work, actorCount);
-            const rgn::NeighborDescription description{
-                population, frame, input.number("sampledAt"), input.number("validUntil"), coverage};
-            auto members = capture(memberCount, actorCount, world, description.sampledAt, context);
-            const auto prepared = buildPopulation(env,
-                                                  actors,
-                                                  separation,
-                                                  actorCount,
-                                                  description,
-                                                  world,
-                                                  {amount(bounds.wide("maximumActors")),
-                                                   amount(bounds.wide("maximumLeafActors")),
-                                                   limits.bytes},
-                                                  context);
-            return verify(prepared, members, limits.native(), context);
-        });
+        return avoidance::proof::run(
+            env, bounded, [&](const auto& limits, rgn::WorkContext& context) {
+                Record bounds(env, bounded);
+                Sequence sequence(env);
+                const auto actorCount = count(sequence,
+                                              actors,
+                                              amount(bounds.wide("maximumActors")),
+                                              limits.bytes,
+                                              sizeof(rgn::NeighborObservation));
+                const auto memberCount =
+                    count(sequence, values, limits.members, limits.bytes, memberBytes);
+                if (memberCount < 2 || memberCount > actorCount)
+                    throw Refusal{"INVALID"};
+                Record input(env, metadata);
+                const auto world = revision(env, input, "world");
+                const auto population = revision(env, input, "population");
+                const auto frame = revision(env, input, "frame");
+                const auto coverage =
+                    geometry::bounds(env, input.object("coverage", "Lrgn/geometry/Bounds;"));
+                if (!coverage)
+                    throw Refusal{"INVALID"};
+                charge(context.work, actorCount);
+                const rgn::NeighborDescription description{population,
+                                                           frame,
+                                                           input.number("sampledAt"),
+                                                           input.number("validUntil"),
+                                                           coverage};
+                auto members =
+                    capture(memberCount, actorCount, world, description.sampledAt, context);
+                const auto prepared = buildPopulation(env,
+                                                      actors,
+                                                      separation,
+                                                      actorCount,
+                                                      description,
+                                                      world,
+                                                      {amount(bounds.wide("maximumActors")),
+                                                       amount(bounds.wide("maximumLeafActors")),
+                                                       limits.bytes},
+                                                      context);
+                return verify(prepared, members, limits.native(), context);
+            });
     });
 }
 }

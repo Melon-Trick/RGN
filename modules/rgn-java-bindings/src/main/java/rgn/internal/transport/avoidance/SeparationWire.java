@@ -154,22 +154,6 @@ public final class SeparationWire {
         RgnGroupProofInput.maximumSubdivision(output, limits.maximumSubdivision());
         return output;
     }
-    public static Report verifyTrace(
-        Metadata snapshot, List<Actor> actors, Trace trace, Separation separation, Limits limits) {
-        int actorCount = actors.size();
-        var preflight =
-            SeparationWire.preflight(actorCount, 1, 1, RgnAvoidanceTrace.sizeof(), limits);
-        if (preflight != Status.READY) {
-            return new Report(preflight, 0, 0);
-        }
-        return verifyTrace(trace,
-            (call, candidate, result)
-                -> RgnNative.rgnVerifyAvoidanceTrace(
-                    SeparationWire.input(call, snapshot, separation, limits),
-                    SeparationWire.actors(call, actors, actorCount), actorCount, candidate,
-                    result));
-    }
-
     /** Borrows one observed population on its owner thread, under the same host publication contract. */
     public static Report verifyTrace(
         AvoidanceSnapshot snapshot, ProofEpoch epoch, Trace trace, ProofLimits limits) {
@@ -178,16 +162,7 @@ public final class SeparationWire {
         if (preflight != Status.READY) {
             return new Report(preflight, 0, 0);
         }
-        return verifyTrace(trace,
-            (call, candidate, result)
-                -> RgnNative.rgnVerifyAvoidanceTraceWithSnapshot(
-                    SeparationWire.proofInput(call, epoch, limits), handle, candidate, result));
-    }
-
-    private static Report verifyTrace(Trace trace, SeparationWire.ProofCall invoke) {
-        // The single trace uses O(1) wire storage and one upcall stub.
-        // An existing population is borrowed in O(1). The raw call also
-        // charges O(A) conversion bytes for its A observations.
+        // One synchronous borrow, O(1) wire storage and one upcall stub.
         try (var call = Arena.ofConfined()) {
             var candidate = RgnAvoidanceTrace.allocate(call);
             MovementWire.write(RgnAvoidanceTrace.observation(candidate), trace.observation());
@@ -200,7 +175,8 @@ public final class SeparationWire {
             RgnAvoidanceTrace.bounds(
                 candidate, RgnGroupStopBounds.allocate(callback::bounds, call));
             var result = RgnGroupStartReport.allocate(call);
-            var status = NativeStatus.decode(invoke.verify(call, candidate, result));
+            var status = NativeStatus.decode(RgnNative.rgnVerifyAvoidanceTraceWithSnapshot(
+                SeparationWire.proofInput(call, epoch, limits), handle, candidate, result));
             callback.rethrow("RGN avoidance trace bounds callback failed");
             return SeparationWire.report(status, result);
         }

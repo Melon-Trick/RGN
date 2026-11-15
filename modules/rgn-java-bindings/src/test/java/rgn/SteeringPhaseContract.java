@@ -1102,11 +1102,9 @@ final class SteeringPhaseContract {
                 var trace = new AvoidanceTrace.Trace(observed, FRAME, fixture.terminal, 0,
                     base.duration(), 0,
                     (begin, end, work) -> new SeparationProof.BoundsResult(Status.READY, bounds, 1));
-                // The direct separation verifier still uses C25. Independently
-                // supply the same observations while qualifying traffic guidance.
-                var separation = new AvoidanceSnapshot.Separation(2, 2, .5, 0);
-                var limits = new SeparationProof.Limits(8192, 8192, actors.size(), 2, 1, 3, 10);
-                var proof = AvoidanceTrace.verify(metadata, actors, trace, separation, limits);
+                var stamp = new SeparationProof.ProofEpoch(WORLD, population, FRAME);
+                var limits = new SeparationProof.ProofLimits(8192, 8192, 1, 3, 10);
+                var proof = AvoidanceTrace.verify(snapshot, stamp, trace, limits);
                 require(proof.status() == (blocked ? Status.UNSUPPORTED : Status.READY)
                         && phase.execution().report().authority() == Authority.FREE,
                     "full population proof refuses an independent body on the chosen merge trajectory "
@@ -1115,10 +1113,12 @@ final class SteeringPhaseContract {
                     var narrow = new AvoidanceSnapshot.Metadata(
                         WORLD, population, FRAME,
                         new Bounds(new Vec3(-2, -2, -2), new Vec3(2, 2, 2)), 0, 0);
-                    require(
-                        AvoidanceTrace.verify(narrow, actors, trace, separation, limits).status() ==
-                            Status.UNSUPPORTED,
-                        "admission still requires coverage of the whole avoidance query");
+                    try (var narrowSnapshot = steeringSnapshot(factory, narrow, actors, 2)) {
+                        require(
+                            AvoidanceTrace.verify(narrowSnapshot, stamp, trace, limits).status() ==
+                                Status.UNSUPPORTED,
+                            "admission still requires coverage of the whole avoidance query");
+                    }
                 }
             }
             fixture.collision = true;

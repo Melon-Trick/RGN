@@ -1,7 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "group_proof.h"
 #include "rgn_internal_jni_coordination_NativeGroupStop.h"
-#include <rgn/movement/endpoint_trajectory.h>
+#include "../../movement/bounds_trajectory.h"
 #include <limits>
 
 namespace rgn_java::jni::navigation::execution {
@@ -13,74 +13,8 @@ struct StopMember {
     GlobalReference bounds;
 };
 
-class StopTrajectory final : public rgn::EndpointTrajectory {
-public:
-    StopTrajectory(const StopMember& member,
-                   double duration,
-                   jmethodID query,
-                   rgn::WorkContext& context) noexcept
-        : EndpointTrajectory(
-              member.engagement.observation().state, member.terminal, duration, context),
-          callback_(member.bounds.get()), query_(query) {}
-
-private:
-    rgn::MovementBoundsResult
-    enclose(double begin, double end, rgn::WorkContext& context) override {
-        using Status = rgn::MovementStatus;
-        auto& call = *Call::current();
-        auto& env = call.environment();
-        if (call.failed())
-            return {Status::callbackFailure, {}};
-        LocalFrame frame(env, 40);
-        rgn::MovementBoundsResult result{Status::callbackFailure, {}};
-        if (frame.valid()) {
-            result =
-                invokeValue<rgn::MovementBoundsResult>(env, [&]() -> rgn::MovementBoundsResult {
-                    const auto available = context.work.limit() - context.work.used();
-                    const auto output = env.CallObjectMethod(
-                        callback_, query_, begin, end, static_cast<jlong>(available));
-                    pending(env);
-                    if (!output)
-                        return {Status::callbackFailure, {}};
-                    Record value(env, output);
-                    const auto spent = value.wide("work");
-                    if (spent < 0 || static_cast<std::uint64_t>(spent) > available)
-                        return {Status::workLimit, {}};
-                    if (!context.work.consume(static_cast<std::uint64_t>(spent)))
-                        return {Status::workLimit, {}};
-                    const auto code = value.object("status", "Lrgn/support/Status;");
-                    if (!code)
-                        return {Status::callbackFailure, {}};
-                    const auto decoded = movement::callbackStatus(env, code);
-                    switch (decoded.status) {
-                        case Status::ready:
-                            return {Status::ready,
-                                    geometry::bounds(
-                                        env, value.object("bounds", "Lrgn/geometry/Bounds;"))};
-                        case Status::stale:
-                        case Status::workLimit:
-                        case Status::missingData:
-                        case Status::unsupported:
-                            return {decoded.status, {}};
-                        case Status::refused:
-                            if (decoded.refusal != rgn::MovementRefusal::collision)
-                                return {decoded.status, {}};
-                            [[fallthrough]];
-                        default:
-                            return {Status::callbackFailure, {}};
-                    }
-                });
-        }
-        call.capture(frame);
-        return call.failed() ? rgn::MovementBoundsResult{Status::callbackFailure, {}} : result;
-    }
-
-    const jobject callback_;
-    const jmethodID query_;
-};
-
 constexpr auto memberBytes =
-    sizeof(StopMember) + sizeof(StopTrajectory) + sizeof(rgn::CoordinatedContinuation);
+    sizeof(StopMember) + sizeof(movement::BoundsTrajectory) + sizeof(rgn::CoordinatedContinuation);
 
 auto stops(JNIEnv& env, jobject values, double duration) {
     return [&env, values, duration](std::size_t count,
@@ -142,22 +76,21 @@ auto verifyStops(JNIEnv& env, double duration) {
                             const std::pmr::vector<StopMember>& members,
                             const rgn::CoordinationLimits& limits,
                             rgn::WorkContext& context) {
-        const auto type =
-            checked(env, env.FindClass("rgn/motion/avoidance/SeparationProof$BoundsQuery"));
-        const auto query = checked(
-            env,
-            env.GetMethodID(
-                type, "bounds", "(DDJ)Lrgn/motion/avoidance/SeparationProof$BoundsResult;"));
-        env.DeleteLocalRef(type);
+        const auto query = movement::BoundsTrajectory::method(env);
         // O(G) native views and temporary callback roots during one invocation.
         // Vectors reserve once, keeping references stable for the sweep. Per
         // bounds query uses O(1) local references/stack, excluding host work.
-        std::pmr::vector<StopTrajectory> traces(&context.memory);
+        std::pmr::vector<movement::BoundsTrajectory> traces(&context.memory);
         std::pmr::vector<rgn::CoordinatedContinuation> continuations(&context.memory);
         traces.reserve(members.size());
         continuations.reserve(members.size());
         for (const auto& member : members) {
-            auto& trace = traces.emplace_back(member, duration, query, context);
+            auto& trace = traces.emplace_back(member.engagement.observation().state,
+                                              member.terminal,
+                                              duration,
+                                              context,
+                                              member.bounds.get(),
+                                              query);
             continuations.push_back({member.key.index, member.engagement, trace, member.key.error});
         }
         return rgn::verifyCoordinatedContinuations(population, continuations, limits, context)

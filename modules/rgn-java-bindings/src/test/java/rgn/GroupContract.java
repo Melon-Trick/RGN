@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import rgn.coordination.GroupStart.Member;
@@ -14,6 +16,8 @@ import rgn.coordination.GroupStart;
 import rgn.coordination.GroupStop;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
+import rgn.internal.jni.motion.avoidance.NativePopulation;
+import rgn.internal.runtime.NativeLibrary;
 import rgn.motion.avoidance.AvoidanceSnapshot.Actor;
 import rgn.motion.avoidance.AvoidanceSnapshot.Metadata;
 import rgn.motion.avoidance.AvoidanceSnapshot.Separation;
@@ -74,6 +78,17 @@ public final class GroupContract {
     private enum Scenario { ARRIVAL, CROSSING, BRAKING, HOLDING, WORLD_CHANGED }
 
     public static void main(String[] args) throws Exception {
+        if (args.length == 2 && args[1].startsWith("independent-trace")) {
+            NativeLibrary.load(Path.of(args[0]));
+            switch (args[1]) {
+            case "independent-trace" -> externalTrace();
+            case "independent-trace-resources" -> traceResources();
+            case "independent-trace-ownership" -> traceOwnership();
+            default -> throw new IllegalArgumentException(args[1]);
+            }
+            System.out.println("PASS " + args[1]);
+            return;
+        }
         if (args.length == 2)
             BindingPackageContract.verifyPackage(args);
         var planner = MovementPreparation.load(Path.of(args[0]));
@@ -156,10 +171,16 @@ public final class GroupContract {
 
     private static AvoidanceSnapshot.Build buildShared(
         Metadata snapshot, List<Actor> actors, Separation separation) {
+        return buildShared(snapshot, actors, separation, false);
+    }
+
+    private static AvoidanceSnapshot.Build buildShared(Metadata snapshot, List<Actor> actors,
+                                                       Separation separation, boolean jni) {
         var limits = new AvoidanceSnapshot.Limits(COMPARISON_LIMITS.work(),
             COMPARISON_LIMITS.maximumBytes(), COMPARISON_LIMITS.maximumActors(),
             COMPARISON_LIMITS.maximumLeafActors(), COMPARISON_LIMITS.maximumBytes());
-        var build = AvoidanceSnapshot.build(snapshot, actors, separation, PROJECTION, limits);
+        var build = jni ? NativePopulation.build(snapshot, actors, separation, PROJECTION, limits)
+                        : AvoidanceSnapshot.build(snapshot, actors, separation, PROJECTION, limits);
         require(build.status() == Status.READY && build.residentBytes() <= build.peakBytes(),
             "bounded native snapshot " + build.status());
         return build;
@@ -263,13 +284,16 @@ public final class GroupContract {
         var peer = observe(2, new State(new Vec3(2.2, 2, 0), ZERO, OptionalLong.empty(), 0));
         var actors = List.of(actor(self, true), actor(peer, false));
         var separation = new Separation(2, .25, .25, .04);
-        try (var handle = buildShared(SNAPSHOT, actors, separation).snapshot().orElseThrow()) {
-            externalTrace(actors, handle, self, separation);
+        for (boolean jni : List.of(false, true)) {
+            try (var handle =
+                     buildShared(SNAPSHOT, actors, separation, jni).snapshot().orElseThrow()) {
+                externalTrace(actors, handle, self, separation, jni);
+            }
         }
     }
 
-    private static void externalTrace(
-        List<Actor> actors, AvoidanceSnapshot handle, Observation self, Separation separation) {
+    private static void externalTrace(List<Actor> actors, AvoidanceSnapshot handle,
+                                      Observation self, Separation separation, boolean jni) {
         var frame = SNAPSHOT.frame();
         var brake = new TraceMotion(-2, 0);
         var stop = brake.trace(self, frame, 1);
@@ -287,7 +311,8 @@ public final class GroupContract {
             brake.trace(self, new Revision(3, 2), 1), LIMITS, Status.INVALID);
         var narrow = new Metadata(WORLD, SNAPSHOT.population(), frame,
             new Bounds(new Vec3(-1, 1, -1), new Vec3(3, 3, 1)), 0, 0);
-        try (var narrowHandle = buildShared(narrow, actors, separation).snapshot().orElseThrow()) {
+        try (var narrowHandle =
+                 buildShared(narrow, actors, separation, jni).snapshot().orElseThrow()) {
             verifyExternal(
                 narrow, actors, narrowHandle, separation, stop, LIMITS, Status.UNSUPPORTED);
         }
@@ -305,6 +330,133 @@ public final class GroupContract {
             Status.WORK_LIMIT);
         verifyExternal(SNAPSHOT, actors, handle, separation, stop, limits(LIMITS.work(), 1),
             Status.MEMORY_LIMIT);
+    }
+
+    private record
+        TraceFixture(List<Actor> actors, Separation separation, AvoidanceTrace.Trace trace) {
+        AvoidanceSnapshot snapshot() {
+            return buildShared(SNAPSHOT, actors, separation, true).snapshot().orElseThrow();
+        }
+        AvoidanceTrace.Trace tracing(SeparationProof.BoundsQuery query) {
+            return new AvoidanceTrace.Trace(trace.observation(), trace.frame(), trace.terminal(),
+                                            trace.actorIndex(), trace.duration(),
+                                            trace.trackingError(), query);
+        }
+    }
+
+    private static TraceFixture traceFixture() {
+        var self =
+            observe(1, new State(new Vec3(0, 2, 0), new Vec3(2, 0, 0), OptionalLong.empty(), 0));
+        var peer = observe(2, new State(new Vec3(2.2, 2, 0), ZERO, OptionalLong.empty(), 0));
+        var actors = List.of(actor(self, true), actor(peer, false));
+        return new TraceFixture(actors, new Separation(2, .25, .25, .04),
+                                new TraceMotion(-2, 0).trace(self, SNAPSHOT.frame(), 1));
+    }
+
+    private static void traceResources() {
+        var f = traceFixture();
+        var stamp = epoch(SNAPSHOT);
+        var raw = AvoidanceTrace.verify(SNAPSHOT, f.actors(), f.trace(), f.separation(), LIMITS);
+        var copied = AvoidanceTrace.verify(SNAPSHOT, f.actors(), f.trace(), f.separation(),
+                                           limits(raw.work(), raw.peakBytes()));
+        require(raw.status() == Status.READY && raw.equals(copied),
+                "raw snapshot and proof share the measured cap");
+        require(AvoidanceTrace
+                        .verify(SNAPSHOT, f.actors(), f.trace(), f.separation(),
+                                limits(raw.work(), raw.peakBytes() - 1))
+                        .status() == Status.MEMORY_LIMIT,
+                "raw peak accepts exactly its charged bytes");
+        try (var handle = f.snapshot()) {
+            var baseline = AvoidanceTrace.verify(handle, stamp, f.trace(), PROOF_LIMITS);
+            require(baseline.status() == Status.READY && baseline.peakBytes() > 0 &&
+                        raw.work() > baseline.work() && raw.peakBytes() > baseline.peakBytes(),
+                    "borrowing removes index construction from this grant");
+            var limits = new ProofLimits(baseline.work(), baseline.peakBytes(), 1, 3, 12);
+            require(baseline.equals(AvoidanceTrace.verify(handle, stamp, f.trace(), limits)),
+                    "shared proof accepts the exact work and memory grant");
+            var shortWork = new ProofLimits(limits.work() - 1, limits.maximumBytes(), 1, 3, 12);
+            var shortMemory = new ProofLimits(limits.work(), limits.maximumBytes() - 1, 1, 3, 12);
+            require(AvoidanceTrace.verify(handle, stamp, f.trace(), shortWork).status() ==
+                            Status.WORK_LIMIT &&
+                        AvoidanceTrace.verify(handle, stamp, f.trace(), shortMemory).status() ==
+                            Status.MEMORY_LIMIT,
+                    "one unit short refuses");
+            var calls = new AtomicInteger();
+            var overdraw = f.tracing((begin, end, available) -> {
+                calls.incrementAndGet();
+                var valid = f.trace().bounds().bounds(begin, end, available);
+                return new SeparationProof.BoundsResult(Status.READY, valid.bounds(),
+                                                        available + 1);
+            });
+            var refusal = AvoidanceTrace.verify(handle, stamp, overdraw, PROOF_LIMITS);
+            require(refusal.status() == Status.WORK_LIMIT && calls.get() == 1,
+                    "callback may spend only the host's remaining grant");
+            var forbidden = f.tracing((begin, end, available) -> {
+                throw new AssertionError("Unadmitted proof attempted a callback");
+            });
+            var noMember = new ProofLimits(limits.work(), limits.maximumBytes(), 0, 3, 12);
+            require(AvoidanceTrace.verify(handle, stamp, forbidden, noMember).status() ==
+                        Status.MEMORY_LIMIT,
+                    "at least one permitted trace is required");
+            var straight = new TraceMotion(0, 0).trace(f.trace().observation(), stamp.frame(), 2);
+            var noNeighbors = new ProofLimits(PROOF_LIMITS.work(), PROOF_LIMITS.maximumBytes(), 1,
+                                              0, PROOF_LIMITS.maximumSubdivision());
+            require(AvoidanceTrace.verify(handle, stamp, straight, noNeighbors).status() ==
+                        Status.MEMORY_LIMIT,
+                    "candidate exhaustion refuses rather than treating the neighbor as absent");
+            var stale = new ProofEpoch(
+                stamp.world(),
+                new Revision(stamp.population().identity(), stamp.population().revision() + 1),
+                stamp.frame());
+            require(AvoidanceTrace.verify(handle, stale, forbidden, PROOF_LIMITS).status() ==
+                        Status.STALE,
+                    "wrong population epoch refuses before any callback");
+            System.out.printf("Independent trace: raw work=%d bytes=%d, shared work=%d bytes=%d%n",
+                              raw.work(), raw.peakBytes(), baseline.work(), baseline.peakBytes());
+        }
+    }
+
+    private static void traceOwnership() throws InterruptedException {
+        var f = traceFixture();
+        var stamp = epoch(SNAPSHOT);
+        try (var handle = f.snapshot()) {
+            var seen = new AtomicReference<Throwable>();
+            Thread.ofVirtual()
+                .start(() -> {
+                    try {
+                        AvoidanceTrace.verify(handle, stamp, f.trace(), PROOF_LIMITS);
+                    } catch (Throwable error) {
+                        seen.set(error);
+                    }
+                })
+                .join();
+            require(seen.get() instanceof WrongThreadException,
+                    "snapshot stays on its owner thread");
+            var cause = new IllegalArgumentException("host bound failure");
+            var failure = f.tracing((begin, end, available) -> { throw cause; });
+            for (Runnable verify : List.<Runnable>of(
+                     ()
+                         -> AvoidanceTrace.verify(handle, stamp, failure, PROOF_LIMITS),
+                     ()
+                         -> AvoidanceTrace.verify(SNAPSHOT, f.actors(), failure, f.separation(),
+                                                  LIMITS))) {
+                try {
+                    verify.run();
+                    throw new AssertionError("The original callback error must be reported");
+                } catch (IllegalStateException error) {
+                    require(error.getCause() == cause, "preserve the original host exception");
+                }
+            }
+            var guarded = f.tracing((begin, end, available) -> {
+                var nested = AvoidanceTrace.verify(handle, stamp, f.trace(), PROOF_LIMITS);
+                require(nested.status() == Status.REENTRANT && nested.work() == 0,
+                        "a nested proof cannot borrow the snapshot");
+                return f.trace().bounds().bounds(begin, end, available);
+            });
+            require(AvoidanceTrace.verify(handle, stamp, guarded, PROOF_LIMITS).status() ==
+                        Status.READY,
+                    "proof can be used again after a failed callback");
+        }
     }
 
     private static void verifyExternal(Metadata snapshot, List<Actor> actors,
