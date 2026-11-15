@@ -184,14 +184,21 @@ public final class NativeProfile extends NativeOwner {
         }
     }
     /** replaceKeys=false applies patches only; definitions are still rejected by the resolver. */
-    public record
-        Request(Overrides configuration, Revision revision, Optional<RepairRequest> repair,
-                Optional<NativeSelection> movements, boolean replaceKeys) {
+    public record Request(Overrides configuration, Revision revision,
+                          Optional<RepairRequest> repair, Optional<NativeSelection> movements,
+                          boolean replaceKeys, Optional<MovementRequest> movementData) {
+        public Request(Overrides configuration, Revision revision, Optional<RepairRequest> repair,
+                       Optional<NativeSelection> movements, boolean replaceKeys) {
+            this(configuration, revision, repair, movements, replaceKeys, Optional.empty());
+        }
         public Request {
             Objects.requireNonNull(configuration);
             Objects.requireNonNull(revision);
             Objects.requireNonNull(repair);
             Objects.requireNonNull(movements);
+            Objects.requireNonNull(movementData);
+            if (movementData.isPresent() && (movements.isPresent() || replaceKeys))
+                throw new IllegalArgumentException("Choose data or a captured movement selection");
             if (replaceKeys && movements.isEmpty())
                 throw new IllegalArgumentException("Selection replacement needs a snapshot");
         }
@@ -210,6 +217,8 @@ public final class NativeProfile extends NativeOwner {
     public record Build(Report report, Optional<NativeProfile> profile) {}
     public record NavigationBuild(Report report, Optional<NativeProfile> profile,
                                   Optional<NavigationRequest.Report> requestReport) {}
+    public record MovementBuild(Report report, Optional<NativeProfile> profile,
+                                MovementRequest.Report requestReport) {}
     public record InspectionLimits(long keyBytes, long passes, long weights, long work) {
         public InspectionLimits { nonnegative(keyBytes, passes, weights, work); }
     }
@@ -276,6 +285,18 @@ public final class NativeProfile extends NativeOwner {
     /** Public request values resolve atomically through the original native owner. */
     public NavigationBuild request(NavigationRequest input, NavigationRequest.Limits limits) {
         return ProfileRequests.resolve(this, input, limits);
+    }
+    public MovementBuild request(NavigationRequest input, MovementRequest movements,
+                                 MovementRequest.Limits limits) {
+        return ProfileRequests.resolve(this, input, movements, limits);
+    }
+    public Optional<MovementRequest.Configuration> movementConfiguration(boolean repair) {
+        long handle = enter();
+        try {
+            return movementConfigurationValue(handle, repair);
+        } finally {
+            leave();
+        }
     }
     /** Fixed copied provenance/resource facts, independent of keys, guards and table lengths. */
     public Optional<NavigationRequest.Configuration> navigationConfiguration(boolean repair) {
@@ -381,4 +402,6 @@ public final class NativeProfile extends NativeOwner {
     private static native void destroyValue(long handle);
     private static native Optional<NavigationRequest.Configuration>
     navigationConfigurationValue(long handle, boolean repair);
+    private static native Optional<MovementRequest.Configuration>
+    movementConfigurationValue(long handle, boolean repair);
 }

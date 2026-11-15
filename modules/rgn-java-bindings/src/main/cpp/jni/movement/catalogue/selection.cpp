@@ -81,71 +81,25 @@ jobject selectionBuild(JNIEnv& env,
 SelectionPeer& selectionPeer(jlong handle) {
     return *reinterpret_cast<SelectionPeer*>(static_cast<std::uintptr_t>(handle));
 }
-struct PatchInput {
-    explicit PatchInput(std::pmr::memory_resource& memory) : key(&memory), times(&memory) {}
-    std::pmr::vector<char> key;
-    std::pmr::vector<double> times;
-    std::optional<rgn::MovementDefinitionOverride> definition;
-    std::optional<rgn::MovementObjectiveOverride> objective;
-    std::optional<double> distance;
-    rgn::MovementOverride view() const {
-        return {{key.data(), key.size()},
-                definition,
-                objective,
-                distance ? std::optional<rgn::MovementGeneration>({*distance, times})
-                         : std::nullopt};
-    }
-};
-std::pmr::vector<char> key(JNIEnv& env,
-                           jstring source,
-                           std::size_t& available,
-                           rgn::WorkBudget& work,
-                           std::pmr::memory_resource& memory) {
-    auto result = readText(env, source, available, &work, memory);
-    available -= result.size();
-    return result;
-}
-PatchInput patch(JNIEnv& env,
-                 jobject source,
-                 Sequence& list,
-                 DefinitionReader& definitions,
-                 std::size_t& keyBytes,
-                 std::size_t& durationCount,
-                 rgn::WorkBudget& work,
-                 std::pmr::memory_resource& memory) {
+OverrideInput patch(JNIEnv& env,
+                    jobject source,
+                    Sequence& list,
+                    DefinitionReader& definitions,
+                    std::size_t& keyBytes,
+                    std::size_t& durationCount,
+                    rgn::WorkBudget& work,
+                    std::pmr::memory_resource& memory) {
     Record row(env, source);
-    Record values(env,
-                  row.object("values", "Lrgn/navigation/configuration/MovementRequest$Patch;"));
-    PatchInput result(memory);
-    result.key = key(env,
-                     static_cast<jstring>(values.object("key", "Ljava/lang/String;")),
-                     keyBytes,
-                     work,
-                     memory);
-    if (const auto value = optionalValue(env, row.object("definition", "Ljava/util/Optional;"))) {
-        auto data = definitions.read(value);
-        result.definition = rgn::MovementDefinitionOverride{data.revision, std::move(data.value)};
-    }
-    if (const auto value = optionalValue(env, values.object("objective", "Ljava/util/Optional;"))) {
-        Record objective(env, value);
-        result.objective = rgn::MovementObjectiveOverride{
-            {objective.number("costPerSecond"),
-             objective.number("fixedCost"),
-             objective.integer("priority")},
-            readRevision(env, objective.object("model", "Lrgn/support/Revision;"))};
-    }
-    if (const auto value =
-            optionalValue(env, values.object("generation", "Ljava/util/Optional;"))) {
-        Record generation(env, value);
-        result.distance = generation.number("maximumDistance");
-        result.times = durations(env,
-                                 list,
-                                 generation.object("durations", "Ljava/util/List;"),
-                                 durationCount,
-                                 work,
-                                 memory);
-    }
-    return result;
+    return readOverride(
+        env,
+        row.object("values", "Lrgn/navigation/configuration/MovementRequest$Patch;"),
+        list,
+        keyBytes,
+        durationCount,
+        work,
+        memory,
+        &definitions,
+        optionalValue(env, row.object("definition", "Ljava/util/Optional;")));
 }
 jobject selectionRead(JNIEnv& env, const char* outcome, jobject value = nullptr) {
     return construct(env,
@@ -215,7 +169,7 @@ rgn::MovementSelectionBuild captureSelection(JNIEnv& env,
         if (!work.consume(total))
             return failure(Issue::workLimit);
         std::pmr::vector<std::pmr::vector<char>> names(&memory);
-        std::pmr::vector<PatchInput> inputs(&memory);
+        std::pmr::vector<OverrideInput> inputs(&memory);
         names.reserve(static_cast<std::size_t>(keyCount));
         inputs.reserve(static_cast<std::size_t>(patchCount));
         auto keyBytes = caps.maximumKeyBytes, durationCount = caps.maximumDurations;
@@ -227,7 +181,7 @@ rgn::MovementSelectionBuild captureSelection(JNIEnv& env,
         // are excluded; no source Java facade or borrowed span escapes.
         for (jint index = 0; index < keyCount; ++index) {
             const auto value = static_cast<jstring>(list.at(keys, index));
-            names.push_back(key(env, value, keyBytes, work, memory));
+            names.push_back(readKey(env, value, keyBytes, work, memory));
             env.DeleteLocalRef(value);
         }
         for (jint index = 0; index < patchCount; ++index) {
@@ -279,7 +233,7 @@ void selectionControls(Controls& value) noexcept {
     value.selectionBytes = 4 * sizeof(std::size_t) + sizeof(std::span<const std::string_view>)
                            + sizeof(std::span<const rgn::MovementOverride>);
     value.selectionKeyBytes = sizeof(std::pmr::vector<char>);
-    value.selectionPatchBytes = sizeof(PatchInput);
+    value.selectionPatchBytes = sizeof(OverrideInput);
 }
 }
 using namespace rgn_java::jni;
@@ -335,7 +289,7 @@ Java_rgn_internal_jni_movement_catalogue_NativeSelection_validateSetupValue(
                 try {
                     rgn::QuotaResource memory(remaining, *std::pmr::new_delete_resource());
                     auto available = std::min(maximumKey, remaining);
-                    const auto value = catalogue::key(
+                    const auto value = catalogue::readKey(
                         *env, static_cast<jstring>(list.at(keys, index)), available, work, memory);
                     if (value.empty())
                         return status(*env, "INVALID");

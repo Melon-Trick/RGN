@@ -599,8 +599,18 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_profile_NativeProfile
                                                    profile::size(selected.wide("changedStates"))}};
             }
             const auto changes = reader.overrides(rawChanges);
+            const auto resolvedLimits = profile::resolution(
+                *env,
+                limits.object(
+                    "resolution",
+                    "Lrgn/internal/jni/navigation/profile/NativeProfile$ResolutionLimits;"));
             std::optional<rgn::MovementSelection> selection;
             std::optional<rgn::MovementRequestOverrides> movements;
+            std::optional<catalogue::RequestValues> movementData;
+            const auto data = profile::option(*env, input, "movementData");
+            profile::require(
+                !data
+                || (!profile::option(*env, input, "movements") && !input.flag("replaceKeys")));
             if (const auto value = profile::option(*env, input, "movements")) {
                 selection = readPeer<catalogue::SelectionPeer>(
                                 *env, value, "rgn/internal/jni/movement/catalogue/NativeSelection")
@@ -610,21 +620,32 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_profile_NativeProfile
                     selection->overrides()};
             } else
                 profile::require(!input.flag("replaceKeys"));
-            auto built = owner.value.request(
-                {changes, revision, repair, movements ? &*movements : nullptr},
-                profile::resolution(
-                    *env,
-                    limits.object(
-                        "resolution",
-                        "Lrgn/internal/jni/navigation/profile/NativeProfile$ResolutionLimits;")),
-                work,
-                *std::pmr::new_delete_resource());
+            if (data) {
+                movementData.emplace(memory);
+                movementData->read(*env,
+                                   data,
+                                   resolvedLimits.movements.maximumEntries,
+                                   resolvedLimits.movements.maximumKeyBytes,
+                                   caps.keys,
+                                   resolvedLimits.movements.maximumDurations,
+                                   work,
+                                   memory);
+                movements = movementData->view();
+            }
+            auto built =
+                owner.value.request({changes, revision, repair, movements ? &*movements : nullptr},
+                                    resolvedLimits,
+                                    work,
+                                    *std::pmr::new_delete_resource());
             issue = built.status;
             movementIssue = built.movementIssue;
             if (built.profile) {
                 facts.tables = built.memory;
                 result = std::move(built.profile);
             }
+        } catch (const catalogue::Refusal& failure) {
+            issue = profile::Issue::movement;
+            movementIssue = failure.kind;
         } catch (const profile::Refusal& failure) {
             issue = failure.issue;
         } catch (const TextError& failure) {
@@ -638,6 +659,16 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_profile_NativeProfile
         facts.work = work.used();
         facts.conversionPeak = memory.peak();
         return profile::build(*env, issue, movementIssue, facts, std::move(result));
+    });
+}
+JNIEXPORT jobject JNICALL
+Java_rgn_internal_jni_navigation_profile_NativeProfile_movementConfigurationValue(JNIEnv* env,
+                                                                                  jclass,
+                                                                                  jlong handle,
+                                                                                  jboolean repair) {
+    return invoke<jobject>(*env, [&] {
+        const auto config = profile::configuration(profile::peer(handle), repair);
+        return config ? profile::movementConfiguration(*env, *config) : optional(*env, nullptr);
     });
 }
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_profile_NativeProfile_readValue(

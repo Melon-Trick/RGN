@@ -2,6 +2,9 @@
 #pragma once
 #include "../../support/sequence.h"
 #include <rgn/movement/movement_catalogue.h>
+#include <rgn/navigation/configuration.h>
+#include <vector>
+#include <string_view>
 
 namespace rgn_java::jni::movement::catalogue {
 using Kind = rgn::MovementCatalogueStatus;
@@ -28,6 +31,64 @@ private:
     JNIEnv& env_;
     jclass declared_, hosted_, models_;
     jmethodID requireModel_;
+};
+struct OverrideInput {
+    explicit OverrideInput(std::pmr::memory_resource& memory) : key(&memory), times(&memory) {}
+    std::pmr::vector<char> key;
+    std::pmr::vector<double> times;
+    std::optional<rgn::MovementDefinitionOverride> definition;
+    std::optional<rgn::MovementObjectiveOverride> objective;
+    std::optional<double> distance;
+    rgn::MovementOverride view() const {
+        return {{key.data(), key.size()},
+                definition,
+                objective,
+                distance ? std::optional<rgn::MovementGeneration>({*distance, times})
+                         : std::nullopt};
+    }
+};
+std::pmr::vector<char> readKey(JNIEnv&,
+                               jstring,
+                               std::size_t&,
+                               rgn::WorkBudget&,
+                               std::pmr::memory_resource&,
+                               std::optional<std::size_t> maximum = {});
+OverrideInput readOverride(JNIEnv&,
+                           jobject,
+                           Sequence&,
+                           std::size_t&,
+                           std::size_t&,
+                           rgn::WorkBudget&,
+                           std::pmr::memory_resource&,
+                           DefinitionReader* definitions = nullptr,
+                           jobject definition = nullptr,
+                           std::optional<std::size_t> maximumKey = {});
+// Owns only synchronous decoder backing, never models, a catalogue or a new selection.
+class RequestValues {
+public:
+    explicit RequestValues(std::pmr::memory_resource& memory)
+        : names_(&memory), inputs_(&memory), keys_(&memory), overrides_(&memory) {}
+    RequestValues(const RequestValues&) = delete;
+    RequestValues& operator=(const RequestValues&) = delete;
+    void read(JNIEnv&,
+              jobject,
+              std::size_t maximumItems,
+              std::size_t maximumKey,
+              std::size_t aggregateKeys,
+              std::size_t maximumDurations,
+              rgn::WorkBudget&,
+              std::pmr::memory_resource&);
+    rgn::MovementRequestOverrides view() const {
+        return {selected_ ? std::optional{std::span<const std::string_view>(keys_)} : std::nullopt,
+                overrides_};
+    }
+
+private:
+    bool selected_{};
+    std::pmr::vector<std::pmr::vector<char>> names_;
+    std::pmr::vector<OverrideInput> inputs_;
+    std::pmr::vector<std::string_view> keys_;
+    std::pmr::vector<rgn::MovementOverride> overrides_;
 };
 std::pmr::vector<double>
 durations(JNIEnv&, Sequence&, jobject, std::size_t&, rgn::WorkBudget&, std::pmr::memory_resource&);
