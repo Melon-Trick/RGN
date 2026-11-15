@@ -16,9 +16,11 @@ struct Codec<rgn_java::jni::navigation::RequestControls> {
         auto field5 = countValue(value.stopBytes);
         auto field6 = countValue(value.connectorBytes);
         auto field7 = countValue(value.planBytes);
+        auto field8 = countValue(value.followingWorldBytes);
+        auto field9 = countValue(value.followingSessionBytes);
         return frame.pop(construct(env,
                                    "rgn/internal/jni/navigation/context/RequestControls",
-                                   "(JJJJJJJJ)V",
+                                   "(JJJJJJJJJJ)V",
                                    field0,
                                    field1,
                                    field2,
@@ -26,7 +28,9 @@ struct Codec<rgn_java::jni::navigation::RequestControls> {
                                    field4,
                                    field5,
                                    field6,
-                                   field7));
+                                   field7,
+                                   field8,
+                                   field9));
     }
 };
 }

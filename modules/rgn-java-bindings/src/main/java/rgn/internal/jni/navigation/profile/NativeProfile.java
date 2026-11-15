@@ -65,7 +65,17 @@ public final class NativeProfile extends NativeOwner {
             leave();
         }
     }
+    Status followingWorldIssue(Revision frame, boolean session) {
+        long handle = enter();
+        try {
+            return followingWorldIssueValue(handle, frame, session);
+        } finally {
+            leave();
+        }
+    }
     private static native ProfileMetadata metadataValue(long handle);
+    private static native Status followingWorldIssueValue(long handle, Revision frame,
+                                                          boolean session);
     private static native ProfileControls controlsValue();
     public enum Domains { GROUND, VOLUME, GROUND_AND_VOLUME }
     public record Policy(boolean strategy, boolean search, boolean checks, boolean sequence,

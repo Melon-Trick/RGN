@@ -237,6 +237,8 @@ public final class NavigationSectionsWire {
         RgnNavigationFollowing.policyBytes(output, input.policyBytes());
         RgnNavigationFollowing.maximumRecoveryPhases(output, input.maximumRecoveryPhases());
         input.axes().ifPresent(value -> {
+            if (value.frame().isPresent())
+                throw new SteeringWire.Failure(Status.UNSUPPORTED, Issue.NONE);
             var axes = RgnNavigationFollowingAxes.allocate(wire);
             wire.writeKey(RgnNavigationFollowingAxes.radial(axes), value.radial().orElse(null),
                           false);

@@ -13,6 +13,7 @@ import rgn.geometry.Bounds;
 import rgn.geometry.Triangle;
 import rgn.geometry.Vec3;
 import rgn.internal.jni.navigation.context.BoundContext;
+import rgn.internal.jni.navigation.context.NativeAgentRequest;
 import rgn.internal.jni.movement.catalogue.NativeCatalogue;
 import rgn.internal.jni.movement.catalogue.NativeSelection;
 import rgn.internal.jni.navigation.profile.BoundProfile;
@@ -193,6 +194,7 @@ public final class JniProfileFacadeContract {
         }
     }
     private static void contracts() {
+        orientationRefusals();
         var host = new Host();
         try (var profile = groundProfile(true)) {
             require(profile.routingDomains().equals(Set.of(Domain.GROUND, Domain.VOLUME)) &&
@@ -536,13 +538,70 @@ public final class JniProfileFacadeContract {
                      .selection()
                      .orElseThrow()) {
             return BoundProfile.adopt(JniFollowingContract.profile(
-                "rgn.seek", true, Optional.empty(), Optional.empty(), Optional.of(selected)));
+                "rgn.seek", true, Optional.empty(), Optional.empty(), Optional.of(selected),
+                Optional.of(new Revision(99, 1))));
         }
+    }
+    private static void orientationRefusals() {
+        var host = new Host();
+        var facing = new JniPublicSessionContract.Facing();
+        OrientedFollowing.PoseSampler pose = (request, time, work) -> {
+            throw new AssertionError("preflight called host pose");
+        };
+        var controls = NativeAgentRequest.controls();
+        var stale = new OrientedFollowing.Binding(new Revision(99, 2), facing, pose, BYTES);
+        var small = new OrientedFollowing.Binding(new Revision(99, 1), facing, pose,
+                                                  controls.followingWorldBytes() - 1);
+        var staticOnly = new OrientedFollowing.Binding(new Revision(99, 1), facing, pose,
+                                                       controls.followingWorldBytes());
+        var insufficientSession = new OrientedFollowing.SessionBinding(staticOnly, pose);
+        try (var profile = orientedProfile(true)) {
+            var attempt = groundAttempt();
+            refused(Status.UNSUPPORTED,
+                    ()
+                        -> profile.openGround(attempt, GROUND_SOURCE, groundLimits(0, 0), host,
+                                              (body, state, work) -> {
+                                                  throw new AssertionError(
+                                                      "preflight called anchors");
+                                              }));
+            refused(Status.STALE,
+                    ()
+                        -> profile.openGroundWithOrientation(
+                            attempt, GROUND_SOURCE, groundLimits(0, 0), host, null, stale));
+            refused(Status.MEMORY_LIMIT,
+                    ()
+                        -> profile.openGroundWithOrientation(
+                            attempt, GROUND_SOURCE, groundLimits(WORK, BYTES), host, null, small));
+            refused(Status.MEMORY_LIMIT,
+                    ()
+                        -> profile.openGroundSession(attempt, GROUND_SOURCE,
+                                                     groundLimits(WORK, BYTES), REVISIONS, host,
+                                                     host, insufficientSession));
+            refused(Status.UNSUPPORTED,
+                    () -> profile.openMixed(mixedAttempt(), host, host::classify));
+        }
+        try (var profile = orientedProfile(false)) {
+            var attempt = volumeAttempt(0);
+            refused(Status.UNSUPPORTED, () -> profile.openVolume(attempt, host));
+            refused(Status.STALE, () -> profile.openVolumeWithOrientation(attempt, host, stale));
+            refused(Status.MEMORY_LIMIT,
+                    ()
+                        -> profile.openVolumeSession(volumeAttempt(WORK), REVISIONS, host, host,
+                                                     insufficientSession));
+            refused(Status.UNSUPPORTED,
+                    ()
+                        -> profile.openMixedSession(mixedAttempt(), REVISIONS, host, host::classify,
+                                                    host));
+        }
+        require(host.samples == 0 && host.classifications == 0 && host.validations == 0 &&
+                    facing.observes == 0,
+                "all declaration refusals precede host calls");
     }
     private static void oriented() {
         var host = new Host();
         host.sampleTrajectory = true;
         var facing = new JniPublicSessionContract.Facing();
+        var controls = NativeAgentRequest.controls();
         for (boolean ground : List.of(true, false)) {
             int[] live = {0};
             var binding = new OrientedFollowing.Binding(
@@ -550,7 +609,7 @@ public final class JniProfileFacadeContract {
                     live[0]++;
                     return new OrientedFollowing.PoseSample(Status.READY,
                                                             request.initial().hostState(), 1);
-                }, BYTES);
+                }, controls.followingWorldBytes());
             try (var profile = orientedProfile(ground)) {
                 try (var plan = ground ? profile.openGroundWithOrientation(
                                              groundAttempt(), GROUND_SOURCE,
@@ -577,8 +636,11 @@ public final class JniProfileFacadeContract {
                             "certified single-phase oriented replay avoids unnecessary queries " +
                                 ground);
                 }
+                var sessionBinding =
+                    new OrientedFollowing.Binding(binding.frame(), binding.host(), binding.pose(),
+                                                  controls.followingSessionBytes());
                 var following =
-                    new OrientedFollowing.SessionBinding(binding, (request, time, work) -> {
+                    new OrientedFollowing.SessionBinding(sessionBinding, (request, time, work) -> {
                         return new OrientedFollowing.PoseSample(Status.READY,
                                                                 request.initial().hostState(), 1);
                     });

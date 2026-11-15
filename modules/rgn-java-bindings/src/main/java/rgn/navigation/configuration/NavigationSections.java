@@ -141,10 +141,18 @@ public record
             Objects.requireNonNull(settings);
         }
     }
-    /** Axes only. Their steering parameters belong to the independent steering section. */
-    public record Axes(Optional<String> radial, Optional<String> tangential, String facing,
-                       FacingTarget facingTarget, Optional<Vec3> tangentNormal,
-                       Optional<Vec3> facingNormal, Optional<Vec3> reversalAxis) {
+    /** Orientation axes and optional required world frame. Steering parameters have their own section. */
+    public record
+        Axes(Optional<String> radial, Optional<String> tangential, String facing,
+             FacingTarget facingTarget, Optional<Vec3> tangentNormal, Optional<Vec3> facingNormal,
+             Optional<Vec3> reversalAxis, Optional<Revision> frame) {
+        public Axes(Optional<String> radial, Optional<String> tangential, String facing,
+                    FacingTarget facingTarget, Optional<Vec3> tangentNormal,
+                    Optional<Vec3> facingNormal, Optional<Vec3> reversalAxis) {
+            this(radial, tangential, facing, facingTarget, tangentNormal, facingNormal,
+                 reversalAxis, Optional.empty());
+        }
+
         public Axes {
             Objects.requireNonNull(radial);
             Objects.requireNonNull(tangential);
@@ -153,6 +161,7 @@ public record
             Objects.requireNonNull(tangentNormal);
             Objects.requireNonNull(facingNormal);
             Objects.requireNonNull(reversalAxis);
+            Objects.requireNonNull(frame);
         }
     }
     public record

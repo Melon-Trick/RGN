@@ -5,20 +5,38 @@
 #include <array>
 #include <cmath>
 
+namespace rgn {
+std::optional<SourceRevision> requiredFollowingFrame(const NavigationSettings& settings) noexcept {
+    if (!settings.following || !settings.following->oriented)
+        return {};
+    return settings.following->oriented->frame;
+}
+
+NavigationIssue followingWorldIssue(std::optional<SourceRevision> requiredFrame,
+                                    SourceRevision liveFrame,
+                                    bool planningPoseAvailable) noexcept {
+    if (!requiredFrame)
+        return NavigationIssue::none;
+    if (!liveFrame.identity || !liveFrame.revision || !planningPoseAvailable)
+        return NavigationIssue::unsupported;
+    return liveFrame == *requiredFrame ? NavigationIssue::none : NavigationIssue::stale;
+}
+}
+
 namespace rgn::navigation_detail {
 void requireFollowingWorld(const NavigationSettings& settings,
                            const MovementWorld& current,
                            const MovementWorld* snapshot) {
-    if (!settings.following || !settings.following->oriented
-        || !settings.following->oriented->frame)
+    const auto requiredFrame = requiredFollowingFrame(settings);
+    if (!requiredFrame)
         return;
     // O(1) capability and revision checks before source preparation. The host
     // supplies the frame read and subsequent budgeted pose samples separately.
     const auto* world = dynamic_cast<const SteeringFollowingWorld*>(&current);
-    require(world && (!snapshot || snapshot->samplesPose()), NavigationIssue::unsupported);
-    const auto frame = world->steeringFrame();
-    require(frame.identity && frame.revision, NavigationIssue::unsupported);
-    require(frame == *settings.following->oriented->frame, NavigationIssue::stale);
+    const bool planningPose = !snapshot || snapshot->samplesPose();
+    const auto frame = world && planningPose ? world->steeringFrame() : SourceRevision{};
+    const auto issue = followingWorldIssue(requiredFrame, frame, planningPose);
+    require(issue == NavigationIssue::none, issue);
 }
 
 bool validOrientedFollowing(const PathFollowingSettings& settings,

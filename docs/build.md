@@ -21526,3 +21526,53 @@ La fixture d'origine conserve son plafond.
 [Oracle JNI, confinement et exceptions](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [ISO C++ basic.life](https://eel.is/c++draft/basic.life)
 et [SWIG Java](https://www.swig.org/Doc4.3/Java.html).
+
+<a id="jni-following-world-preflight"></a>
+### Repère de suivi contrôlé avant la préparation du contexte
+
+Les entrées par profil Ground, Volume et mixtes vérifient le repère
+déclaré avant les ancrages, la construction géométrique ou le
+classificateur hôte. Le plan lit la configuration de recherche et la
+session lit la configuration de réparation lorsqu'elle existe. Le
+noyau décide des statuts `UNSUPPORTED` pour le repère absent et `STALE`
+pour une révision différente. Le plan ou la session vérifie ensuite la
+capacité et le repère des mondes effectivement capturés. La présence
+d'un sampler ne valide pas ses observations. Les axes sans repère
+imposé peuvent toujours utiliser le repère fourni par l'hôte.
+
+Le plafond du binding couvre le contrôle natif d'un monde et, pour la
+façade de session, celui du snapshot en plus. Les deux tailles proviennent
+de la projection de contrôles existante. L'admission débite zéro crédit
+de calcul et nécessite O(1) opérations, état transitoire et références
+JNI, sans allocation de géométrie. Les objets JVM, l'allocateur, la
+géométrie et les callbacks de calcul ont leurs coûts propres. Le
+transport C25 rejette le champ explicite des axes typés qu'il ne peut
+pas représenter. Sa liaison historique via `OrientedFollowing.Policy`
+conserve le repère fourni par sa propre structure.
+
+Un précontrôle Java des seules clés d'axes aurait perdu le repère lors
+d'une dérivation de configuration. Le placer après la construction
+avait masqué l'erreur de repère derrière un refus de ressources. Le
+contrôle natif partagé permet aux deux ouvertures de garder le même
+statut sans reproduire la règle.
+
+Sous Windows et Linux, sept catégories Java sous JDK25 et
+`-Xcheck:jni` et cinq catégories natives du suivi orienté passent. La
+fixture de façade vérifie les refus sans callback, les plafonds exacts,
+le plan et la session orientés jusqu'à l'exécution, ainsi que le refus
+de retirer le sampler du snapshot lors d'une réparation. Les contrôles
+générés et les deux sens du garde JNI50/49 passent. C25 est conservé.
+
+Le parcours historique avec les fabriques locales échoue toujours au
+setup de profil à 4 096 octets. La sonde temporaire à 8 192 octets passe
+les refus de repère et atteint la capture du contexte Ground avec le
+bon repère. Sous Windows, la capture reçoit le plafond d'entrée de 1 024
+octets et rend `MEMORY_LIMIT`, un pic de capture nul et 432 octets de
+liaison observés. Une sonde séparée, avec la fabrique de profil C25 et
+la bibliothèque locale, atteint la réconciliation d'un reçu absent et
+échoue à son assertion historique. Ces sondes ne qualifient pas le
+parcours historique entier.
+
+[ROS REP 105, repères mobiles](https://raw.githubusercontent.com/ros-infrastructure/rep/master/rep-0105.rst),
+[WPILib, conventions de repères](https://docs.wpilib.org/en/stable/docs/software/basic-programming/coordinate-system.html)
+et [Oracle JNI, références et appels](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).

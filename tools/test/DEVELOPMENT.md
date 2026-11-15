@@ -112,6 +112,15 @@ directes : JniPublicPlanContract {composition,resources}, JniGroundContract
 {geometry,resources}. JDK25 et -Xcheck:jni sur Windows et Linux, en
 réutilisant les bibliothèques et classes des deux arbres.
 
+<!-- Scope T172 P46 : admission des repères de suivi à l'ouverture -->
+JniProfileFacadeContract {composition,contracts,ownership,resources,consumers}
+et JniFollowingContract {contracts,consumers}. Vérifier l'absence et la
+révision du repère avant la source, la séparation du snapshot et du live,
+les plafonds de contrôle exacts, les appels JNI sans callbacks sur refus et
+les commandes réelles après admission. Natif
+`rgn.oriented-following-owner-{plan,session,world-pose,capability,epochs}`.
+Deux OS, JDK25, -Xcheck:jni, génération des contrôles et garde 50/49.
+
 <!-- Scope qualifié T172 P46 : terminal sampled JNI -->
 JniSampledSearchContract : composition/contracts/ownership/resources/consumers.
 Vrai graphe/source, modèles et recherche natifs, grants/caps conservés, copies,

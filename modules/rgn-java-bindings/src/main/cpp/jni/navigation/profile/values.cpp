@@ -448,6 +448,8 @@ rgn::NavigationFollowingSettings ValuesReader::following(jobject source) {
                                 "Lrgn/motion/following/OrientedFollowing$FacingTarget;"));
             axes.facingTarget = rgn::PathFacingTarget::independent;
         }
+        if (auto frame = option(env_, a, "frame"))
+            axes.frame = movement::readRevision(env_, frame);
         result.oriented = axes;
     }
     auto values = v.object("weights", "Ljava/util/List;");

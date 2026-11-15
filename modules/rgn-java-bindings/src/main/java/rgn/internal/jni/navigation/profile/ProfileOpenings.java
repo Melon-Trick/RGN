@@ -11,6 +11,7 @@ import rgn.internal.jni.geometry.NativeGeometry;
 import rgn.internal.jni.navigation.context.BoundAgentRequest;
 import rgn.internal.jni.navigation.context.BoundContext;
 import rgn.internal.jni.navigation.context.NativeContext;
+import rgn.internal.jni.navigation.context.RequestWorld;
 import rgn.motion.following.OrientedFollowing;
 import rgn.movement.AnchorValidator;
 import rgn.movement.MovementValidator;
@@ -149,6 +150,18 @@ final class ProfileOpenings {
             NativeGeometry.sameCoordinates(first.position(), second.position()) &&
             NativeGeometry.sameCoordinates(first.velocity(), second.velocity());
     }
+    private static void followingAllowed(NativeProfile profile, OrientedFollowing.Binding binding,
+                                         boolean session) {
+        var issue = profile.followingWorldIssue(binding == null ? null : binding.frame(), session);
+        if (issue != Status.READY)
+            throw failed(issue, 0, null);
+        if (binding != null && !RequestWorld.followingWithin(binding, session))
+            throw failed(Status.MEMORY_LIMIT, 0, null);
+    }
+    private static void followingAllowed(NativeProfile profile,
+                                         OrientedFollowing.SessionBinding binding) {
+        followingAllowed(profile, binding == null ? null : binding.live(), true);
+    }
     private static AgentPlanRequest.World world(Revision revision, Vec3 gravity,
                                                 MovementValidator validator,
                                                 OrientedFollowing.Binding following,
@@ -174,6 +187,7 @@ final class ProfileOpenings {
                                  AttemptLimits limits, GroundHost host, AnchorValidator anchors,
                                  OrientedFollowing.Binding following) {
         groundAllowed(profile);
+        followingAllowed(profile, following, false);
         Objects.requireNonNull(host);
         try (var setup = new Setup(profile, limits.work(), limits.inputBytes())) {
             setup.anchors(anchors, attempt);
@@ -192,6 +206,7 @@ final class ProfileOpenings {
                                        GroundHost snapshot, MovementValidator live,
                                        OrientedFollowing.SessionBinding following) {
         groundAllowed(profile);
+        followingAllowed(profile, following);
         Objects.requireNonNull(snapshot);
         try (var setup = new Setup(profile, limits.work(), limits.inputBytes())) {
             var context = setup.create(
@@ -224,6 +239,7 @@ final class ProfileOpenings {
     static NavigationPlan volume(NativeProfile profile, VolumeRequest.Attempt attempt,
                                  VolumeHost host, OrientedFollowing.Binding following) {
         volumeAllowed(profile);
+        followingAllowed(profile, following, false);
         Objects.requireNonNull(host);
         try (var setup =
                  new Setup(profile, attempt.limits().work(), attempt.limits().inputBytes())) {
@@ -243,6 +259,7 @@ final class ProfileOpenings {
                                            MovementValidator live,
                                            OrientedFollowing.SessionBinding following) {
         volumeAllowed(profile);
+        followingAllowed(profile, following);
         Objects.requireNonNull(snapshot);
         try (var setup =
                  new Setup(profile, attempt.limits().work(), attempt.limits().inputBytes())) {
@@ -332,6 +349,7 @@ final class ProfileOpenings {
                                 GroundHost host, VolumeHost.Classifier classifier,
                                 PlacementRotation frame, OrientedFollowing.Binding following) {
         groundAllowed(profile);
+        followingAllowed(profile, following, false);
         Objects.requireNonNull(host);
         Objects.requireNonNull(classifier);
         try (var setup =
@@ -360,6 +378,7 @@ final class ProfileOpenings {
         var domains = profile.metadata();
         if (!domains.ground() || !domains.volume())
             throw failed(Status.UNSUPPORTED, 0, null);
+        followingAllowed(profile, following);
         try (var setup =
                  new Setup(profile, attempt.limits().work(), attempt.limits().inputBytes())) {
             var input = mixed(profile, attempt, snapshot, classifier, frame);

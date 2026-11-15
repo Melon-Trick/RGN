@@ -7,6 +7,7 @@
 #include "composition.h"
 #include "profile_metadata.h"
 #include "values.h"
+#include "../values.h"
 #include "../../movement/catalogue/selection.h"
 #include "../../movement/catalogue/catalogue.h"
 #include "../../movement/catalogue/values.h"
@@ -585,6 +586,22 @@ Java_rgn_internal_jni_navigation_profile_NativeProfile_controlsValue(JNIEnv* env
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_profile_NativeProfile_createValue(
     JNIEnv* env, jclass, jobject source, jobject configuredLimits) {
     return createProfile(env, source, configuredLimits, nullptr, 0);
+}
+JNIEXPORT jobject JNICALL
+Java_rgn_internal_jni_navigation_profile_NativeProfile_followingWorldIssueValue(
+    JNIEnv* env, jclass, jlong handle, jobject frame, jboolean session) {
+    return invoke<jobject>(*env, [&] {
+        const auto& owner = profile::peer(handle);
+        const auto& settings =
+            (session && owner.value.repair ? *owner.value.repair : owner.value.configuration)
+                .values();
+        const auto declared = frame ? movement::readRevision(*env, frame) : rgn::SourceRevision{};
+        // A SessionBinding supplies both a live frame and the separate snapshot sampler.
+        return navigation::statusValue(
+            *env,
+            rgn::NavigationProblem{rgn::followingWorldIssue(
+                rgn::requiredFollowingFrame(settings), declared, !session || frame)});
+    });
 }
 JNIEXPORT void JNICALL Java_rgn_internal_jni_navigation_profile_NativeProfile_checkAnchorsValue(
     JNIEnv* env, jclass, jobject checks) {

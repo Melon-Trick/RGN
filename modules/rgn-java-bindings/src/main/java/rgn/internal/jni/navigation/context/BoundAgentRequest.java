@@ -89,6 +89,9 @@ public final class BoundAgentRequest implements AgentPlanRequest {
         Objects.requireNonNull(world);
         return call(() -> {
             input(controls.worldBytes());
+            var following = world.following().orElse(null);
+            if (following != null && !RequestWorld.followingWithin(following, false, controls))
+                throw failure(Status.MEMORY_LIMIT, 0, null);
             var captured = RequestWorld.create(world);
             if (planning) {
                 peer.planning(captured);

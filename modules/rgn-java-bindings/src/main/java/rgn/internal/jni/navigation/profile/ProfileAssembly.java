@@ -82,7 +82,7 @@ final class ProfileAssembly {
                       Optional.ofNullable(axes.radial()), Optional.ofNullable(axes.tangential()),
                       axes.facing(), axes.facingTarget(), Optional.ofNullable(axes.tangentNormal()),
                       Optional.ofNullable(axes.facingNormal()),
-                      Optional.ofNullable(axes.reversalAxis())));
+                      Optional.ofNullable(axes.reversalAxis()), Optional.of(oriented.frame())));
         var avoidance = oriented == null || oriented.avoidance() == null
                             ? Optional.<NavigationSections.Avoidance>empty()
                             : Optional.of(new NavigationSections.Avoidance(oriented.frame(),

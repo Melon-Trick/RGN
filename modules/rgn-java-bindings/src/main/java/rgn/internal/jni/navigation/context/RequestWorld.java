@@ -35,6 +35,14 @@ public class RequestWorld implements MovementWorld {
         Objects.requireNonNull(input);
         return input.following().isPresent() ? new Oriented(input) : new RequestWorld(input);
     }
+    public static boolean followingWithin(OrientedFollowing.Binding binding, boolean session) {
+        return followingWithin(binding, session, NativeAgentRequest.controls());
+    }
+    static boolean followingWithin(OrientedFollowing.Binding binding, boolean session,
+                                   RequestControls controls) {
+        return binding.maximumWireBytes() >=
+            (session ? controls.followingSessionBytes() : controls.followingWorldBytes());
+    }
     protected final void thread() {
         if (Thread.currentThread() != owner)
             throw new WrongThreadException("Request world belongs to another thread");

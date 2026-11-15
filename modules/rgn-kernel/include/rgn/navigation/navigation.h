@@ -39,6 +39,13 @@ enum class NavigationIssue {
     callbackFailure,
     unsupported
 };
+// Declaration-only admission before source construction. Opening rechecks the
+// frame and pose capability on the actual world captures.
+[[nodiscard]] std::optional<SourceRevision>
+requiredFollowingFrame(const NavigationSettings&) noexcept;
+[[nodiscard]] NavigationIssue followingWorldIssue(std::optional<SourceRevision> requiredFrame,
+                                                  SourceRevision liveFrame,
+                                                  bool planningPoseAvailable) noexcept;
 struct NavigationProblem {
     NavigationIssue issue{NavigationIssue::none};
     SearchSourceStatus source{SearchSourceStatus::ready};

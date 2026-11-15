@@ -67,7 +67,9 @@ public final class OrientedFollowing {
         }
     }
 
-    /** Callbacks belong to one static world's revision and one open plan. */
+    /** Callbacks belong to one world's revision. The binding cap covers its
+     * native callback controls and, in a SessionBinding, the snapshot controls.
+     * Host and VM storage are separate from this cap. */
     public record Binding(Revision frame, Host host, PoseSampler pose, long maximumWireBytes) {
         public Binding {
             Objects.requireNonNull(frame);

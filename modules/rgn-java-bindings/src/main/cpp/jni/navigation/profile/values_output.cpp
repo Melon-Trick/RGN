@@ -266,7 +266,7 @@ jobject following(JNIEnv& env, const rgn::NavigationFollowingSettings& v) {
         axes = construct(
             env,
             "rgn/navigation/configuration/NavigationSections$Axes",
-            "(Ljava/util/Optional;Ljava/util/Optional;Ljava/lang/String;Lrgn/motion/following/OrientedFollowing$FacingTarget;Ljava/util/Optional;Ljava/util/Optional;Ljava/util/Optional;)V",
+            "(Ljava/util/Optional;Ljava/util/Optional;Ljava/lang/String;Lrgn/motion/following/OrientedFollowing$FacingTarget;Ljava/util/Optional;Ljava/util/Optional;Ljava/util/Optional;Ljava/util/Optional;)V",
             optional(env, a.radial.empty() ? nullptr : textValue(env, a.radial)),
             optional(env, a.tangential.empty() ? nullptr : textValue(env, a.tangential)),
             textValue(env, a.facing),
@@ -277,7 +277,8 @@ jobject following(JNIEnv& env, const rgn::NavigationFollowingSettings& v) {
                       "Lrgn/motion/following/OrientedFollowing$FacingTarget;"),
             optional(env, a.tangentNormal ? geometry::vector(env, *a.tangentNormal) : nullptr),
             optional(env, a.facingNormal ? geometry::vector(env, *a.facingNormal) : nullptr),
-            optional(env, a.reversalAxis ? geometry::vector(env, *a.reversalAxis) : nullptr));
+            optional(env, a.reversalAxis ? geometry::vector(env, *a.reversalAxis) : nullptr),
+            optional(env, a.frame ? movement::revision(env, *a.frame) : nullptr));
     }
     return construct(
         env,

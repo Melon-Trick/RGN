@@ -19,6 +19,9 @@ public:
     rgn::Vec3 gravity() const noexcept override {
         return owner_.gravity();
     }
+    bool samplesPose() const noexcept override {
+        return owner_.samplesPose();
+    }
     rgn::MovementPoseSample samplePose(rgn::SourceRevision model,
                                        const rgn::MovementRequest& request,
                                        double time,

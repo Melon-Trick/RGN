@@ -27,6 +27,9 @@ public:
     }
     rgn::SourceRevision revision() const noexcept;
     rgn::Vec3 gravity() const noexcept;
+    bool samplesPose() const noexcept {
+        return pose_.has_value();
+    }
     rgn::MovementPoseSample
     samplePose(rgn::SourceRevision, const rgn::MovementRequest&, double, rgn::WorkContext&);
     rgn::MovementBodyCheck
