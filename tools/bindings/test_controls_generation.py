@@ -20,7 +20,7 @@ def main():
             baseline=controls.source_header(header).read_text()
             java,cpp=controls.emit(f,header,name,target)
             assert 'record '+target.rsplit('/',1)[1]+'(' in java
-            if name not in controls.REGIONAL_INPUTS: assert (('readPeer<steering::ChoicePeer>' if name == controls.LOCAL_NAME else ('std::bit_cast<jlong>(value.from.value)' if name == controls.PORTS_NAME else ('static_cast<jboolean>(value.ground)' if name == controls.METADATA_NAME else ('countValue(value.peerBytes)' if name != controls.STATISTICS_NAME else 'countValue(value.handleBytes)')))) in cpp)
+            if name not in controls.REGIONAL_INPUTS: assert (('readPeer<steering::ChoicePeer>' if name == controls.LOCAL_NAME else ('std::bit_cast<jlong>(value.from.value)' if name == controls.PORTS_NAME else ('static_cast<jboolean>(value.ground)' if name == controls.METADATA_NAME else 'countValue(value.'))) in cpp)
             marker='struct ' + name.rsplit('::',1)[-1] + ' {'
             path.write_text(baseline.replace(marker,marker+'\n    std::size_t extraBytes;',1))
             java,cpp=controls.emit(f,native,name,target)

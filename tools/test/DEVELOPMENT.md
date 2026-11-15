@@ -1,3 +1,23 @@
+<!-- Scope qualifié T172 P46 : séquence générique et plan commun -->
+GenericPreparationContract jni:values/contracts/ownership/resources/consumers.
+Même fixture comportementale pour les modèles/captures et les effets réels,
+Goal/Endpoint/Query, pose/endpoints, rapports, limites, même PlanPeer et
+MovementExecution, sampling/commandes/reçus et refus de fermeture engagée.
+Régressions directes : GenericPreparationContract values/contracts/ownership/resources/consumers
+pour le backend C25 de la fixture partagée ; JniPublicPlanContract composition/resources/consumers ;
+JniPublicPreparedContract contracts/resources/consumers ; JniSmoothingContract resources ;
+JniFollowingContract resources ; JniRegionalPlanContract resources/consumers ;
+JniProfileBuilderContract resources ; JniPublicCatalogueContract resources/consumers ;
+JniPublicModelContract ownership/consumers pour la capture de modèle publique.
+Windows/Linux JDK25/-Xcheck:jni, gardes,
+Gradle/JAR, contrôles générés et format/nommage ciblés. Aucun SDK/campagne globale.
+Résultat : 50/50 catégories Windows/Linux ; quatre gardes JNI34/33, trois
+catégories Gradle/JAR par OS, zéro avertissement JNI final. Génération : 19
+projections, cinq vérificateurs passent ; naming 78 couverts/663 hors scope,
+non-parsés [], aucun diagnostic. [Preuves](../../docs/build.md#jni-generic-preparation).
+Prochain scope à fixer avant implémentation : séquences déclarées cubic/sampled
+et recherche finie sampled, avec leurs consommateurs du plan commun.
+
 <!-- Scope qualifié T172 P46 : préparation de candidat publique -->
 JniPublicPreparedContract : composition/contracts/ownership/resources/consumers.
 Propriétaire NativePrepared existant, entrée PreparedMovement.Request entière,

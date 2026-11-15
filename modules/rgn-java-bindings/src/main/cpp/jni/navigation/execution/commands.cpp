@@ -26,8 +26,13 @@ Java_rgn_internal_jni_navigation_execution_NativeExecution_samplingBytesValue(JN
                             return configuration.execution.maximumSamplingBytes;
                     },
                     owner.configuration);
-            else
+            else {
+                if constexpr (std::is_same_v<Owner, navigation::PlanPeer>) {
+                    if (owner.direct)
+                        return owner.direct->settings.maximumSamplingBytes;
+                }
                 return owner.value->configuration().values().execution.maximumSamplingBytes;
+            }
         });
     });
 }

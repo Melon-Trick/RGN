@@ -46,8 +46,9 @@ report(JNIEnv& env, rgn::NavigationProblem issue, const PlanPeer* value, bool op
 jobject publishPlan(JNIEnv& env, rgn::NavigationProblem issue, std::unique_ptr<PlanPeer> value) {
     const auto cause = Call::current()->cause();
     const auto facts = report(env, issue, value.get(), true);
-    const bool admitted = value && value->value && !cause && !value->work.exhausted()
-                          && !value->memory.exhausted() && !value->memory.allocationFailed();
+    const bool admitted = value && (value->value || value->direct) && !cause
+                          && !value->work.exhausted() && !value->memory.exhausted()
+                          && !value->memory.allocationFailed();
     const auto finish = [&](jobject owner) {
         return construct(
             env,
@@ -116,7 +117,9 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_plan_NativePlan_advan
         auto& value = navigation::planPeer(handle);
         if (value.world)
             value.world->reset();
-        value.value->advance(navigation::size(maximumExpansions));
+        const auto maximum = navigation::size(maximumExpansions);
+        if (value.value)
+            value.value->advance(maximum);
         return navigation::ownedReport(*env, value);
     });
 }
@@ -124,6 +127,8 @@ JNIEXPORT jobject JNICALL
 Java_rgn_internal_jni_navigation_plan_NativePlan_cancelValue(JNIEnv* env, jclass, jlong handle) {
     return invoke<jobject>(*env, [&] {
         auto& value = navigation::planPeer(handle);
+        if (!value.value)
+            return navigation::report(*env, {rgn::NavigationIssue::unsupported}, &value);
         value.value->cancel();
         return navigation::ownedReport(*env, value);
     });
@@ -132,7 +137,9 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_plan_NativePlan_compo
     JNIEnv* env, jclass, jlong handle) {
     return invoke<jobject>(*env, [&] {
         navigation::reserveLocals(*env);
-        const auto statistics = navigation::planPeer(handle).value->report().sourceComposition;
+        const auto& owner = navigation::planPeer(handle);
+        const auto statistics =
+            owner.value ? owner.value->report().sourceComposition : std::nullopt;
         if (!statistics)
             return optional(*env, nullptr);
         return optional(*env, navigation::compositionStatistics(*env, *statistics));
@@ -142,7 +149,7 @@ JNIEXPORT jobject JNICALL
 Java_rgn_internal_jni_navigation_plan_NativePlan_sequenceValue(JNIEnv* env, jclass, jlong handle) {
     return invoke<jobject>(*env, [&] {
         navigation::reserveLocals(*env);
-        return navigation::preparedSequence(*env, navigation::planPeer(handle).value->prepared());
+        return navigation::preparedSequence(*env, navigation::planPeer(handle).prepared());
     });
 }
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_plan_NativePlan_phaseValue(JNIEnv* env,
@@ -152,7 +159,7 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_plan_NativePlan_phase
     return invoke<jobject>(*env, [&] {
         navigation::reserveLocals(*env);
         return navigation::preparedPhase(
-            *env, navigation::planPeer(handle).value->prepared(), navigation::size(index));
+            *env, navigation::planPeer(handle).prepared(), navigation::size(index));
     });
 }
 JNIEXPORT void JNICALL Java_rgn_internal_jni_navigation_plan_NativePlan_destroyValue(JNIEnv* env,

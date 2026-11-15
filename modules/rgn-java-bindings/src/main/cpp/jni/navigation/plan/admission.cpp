@@ -16,6 +16,8 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_plan_NativePlan_follo
     JNIEnv* env, jclass, jlong handle) {
     return invoke<jobject>(*env, [&] {
         const auto& owner = navigation::planPeer(handle);
+        if (!owner.value)
+            return optional(*env, nullptr);
         return following::guide(*env, owner.value->configuration(), owner.value->prepared(), 0);
     });
 }
@@ -33,13 +35,29 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_plan_NativePlan_admit
             if (!identity.identity || !identity.revision)
                 result.problem.issue = rgn::NavigationIssue::invalidInput;
             else {
-                const auto transferred = owner.value->execution(owner.execution, identity);
-                const auto report = owner.value->report();
+                bool transferred{};
+                if (owner.value)
+                    transferred = owner.value->execution(owner.execution, identity);
+                else if (owner.direct && owner.direct->sequence) {
+                    auto& prepared = *owner.direct;
+                    owner.execution.emplace(std::move(prepared.sequence),
+                                            owner.world->value(),
+                                            prepared.queries.get(),
+                                            prepared.settings,
+                                            prepared.checks,
+                                            identity,
+                                            owner.work,
+                                            owner.memory);
+                    transferred = true;
+                }
+                const auto report =
+                    owner.value ? std::optional{owner.value->report()} : std::nullopt;
                 result.status = transferred ? rgn::NavigationAdmissionStatus::ready
-                                : report.phase == rgn::NavigationPhase::ready
+                                : !report || report->phase == rgn::NavigationPhase::ready
                                     ? rgn::NavigationAdmissionStatus::refused
                                     : rgn::NavigationAdmissionStatus::notReady;
-                result.problem = report.problem;
+                if (report)
+                    result.problem = report->problem;
                 // The slot is authoritative even if a future native refusal
                 // happens after transfer. No grant/control is created here.
                 result.committed = owner.execution.has_value();
@@ -70,6 +88,11 @@ Java_rgn_internal_jni_navigation_plan_NativePlan_followValue(JNIEnv* env,
         rgn::QuotaResource memory(navigation::size(bounded.wide("maximumInputBytes")),
                                   *std::pmr::new_delete_resource());
         rgn::NavigationAdmission result{rgn::NavigationAdmissionStatus::refused, {}};
+        if (!owner.value) {
+            result.problem = {rgn::NavigationIssue::unsupported};
+            result.problem.movement = rgn::MovementStatus::unsupported;
+            return following::report(*env, execution::view(owner.execution), result, 0, 0, 0);
+        }
         const auto fail = [&](rgn::NavigationIssue issue, rgn::MovementStatus detail) {
             result.problem.issue = issue;
             result.problem.movement = detail;

@@ -36,7 +36,7 @@ Java_rgn_internal_jni_navigation_execution_NativeExecution_regionalBytesValue(JN
                 if (const auto& value = owner_access::slot(owner))
                     return value->regionalResidentBytes();
                 if constexpr (std::is_same_v<Owner, navigation::PlanPeer>)
-                    return owner.value->regionalResidentBytes();
+                    return owner.value ? owner.value->regionalResidentBytes() : 0;
                 invalidRole(*env);
             }
         });
@@ -82,7 +82,7 @@ Java_rgn_internal_jni_navigation_execution_NativeExecution_stageRegionalValue(
                     *env, input, "rgn/internal/jni/navigation/plan/NativePlan");
                 OwnerScope scope(*env, input);
                 auto& value = owner_access::slot(owner);
-                if (!value || successor.execution)
+                if (!value || successor.execution || !successor.value)
                     return movement::movementStatus(*env, rgn::MovementStatus::refused);
                 owner.begin();
                 successor.begin();

@@ -36,6 +36,18 @@ struct PlanPeer {
         return sizeof(PlanPeer) + sizeof(rgn::QuotaResource);
     }
     std::unique_ptr<rgn::NavigationPlan> value;
+    // A prepared sequence has no search configuration. Keep its actual inputs
+    // on this same plan owner, before the execution slot in destruction order.
+    struct DirectPreparation {
+        std::unique_ptr<rgn::MovementEndpointQueries> queries;
+        std::unique_ptr<rgn::MovementSequence> sequence;
+        rgn::MovementChecks checks;
+        rgn::MovementExecutionSettings settings;
+    };
+    std::optional<DirectPreparation> direct;
+    const rgn::MovementSequence* prepared() const noexcept {
+        return value ? value->prepared() : direct ? direct->sequence.get() : nullptr;
+    }
     std::optional<rgn::MovementExecution> execution;
     // Original abstract goal, copied only from a resolved guide. It is neither
     // a local anchor nor replaced by a staged window; no guide/route is retained.

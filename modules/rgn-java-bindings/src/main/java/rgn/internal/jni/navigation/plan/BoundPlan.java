@@ -26,19 +26,26 @@ import rgn.support.Status;
 public final class BoundPlan implements NavigationPlan {
     private final NativePlan peer;
     private final BoundExecution execution;
+    private final Optional<MovementPreparation.Report> preparation;
     // Copied preparation facts remain readable after native sequence transfer.
     // They are not authority state and never decide admission/receipts/closure.
     private Optional<NativePlan.Sequence> sequence = Optional.empty();
-    private BoundPlan(NativePlan peer) {
+    private BoundPlan(NativePlan peer, Optional<MovementPreparation.Report> preparation) {
         this.peer = peer;
+        this.preparation = preparation;
         execution = BoundExecution.view(peer);
     }
-    public static BoundPlan adopt(NativePlan peer) {
+    public static BoundPlan adopt(NativePlan peer) { return adopt(peer, Optional.empty()); }
+    public static BoundPlan adopt(NativePlan peer, MovementPreparation.Report preparation) {
+        return adopt(peer, Optional.of(Objects.requireNonNull(preparation)));
+    }
+    private static BoundPlan adopt(NativePlan peer,
+                                   Optional<MovementPreparation.Report> preparation) {
         Objects.requireNonNull(peer).checkOpen();
         if (peer.execution().execution().isPresent())
             throw new IllegalStateException(
                 "Adopt a plan before transferring its preparation facts");
-        return new BoundPlan(peer);
+        return new BoundPlan(peer, preparation);
     }
     public static NativePlan nativeValue(NavigationPlan value) {
         if (!(Objects.requireNonNull(value) instanceof BoundPlan plan))
@@ -59,8 +66,9 @@ public final class BoundPlan implements NavigationPlan {
         if (value.failure().isPresent())
             throw new PlanningException(facts(value), value.failure().orElseThrow());
         var current = peer.sequence();
-        if (current.isPresent() ||
-            value.snapshot().map(v -> v.phase() != NativePlan.Phase.READY).orElse(true))
+        if (current.isPresent() || value.snapshot()
+                                       .map(v -> v.phase() != NativePlan.Phase.READY)
+                                       .orElse(value.status() != Status.READY))
             sequence = current;
         return facts(value);
     }
@@ -87,10 +95,10 @@ public final class BoundPlan implements NavigationPlan {
     @Override
     public Optional<MovementPreparation.Report> preparation() {
         return call(() -> {
-            // These actual owners are search/regional terminals. The separate
-            // generic preparation terminal has not been migrated to this owner.
             peer.checkOpen();
-            return Optional.empty();
+            // Copied immutable preparation facts, independent of live validation
+            // and retained across the one-time transfer into execution.
+            return preparation;
         });
     }
     @Override

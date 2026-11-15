@@ -2,6 +2,13 @@
 package rgn;
 
 import rgn.movement.MovementDescription;
+import rgn.internal.jni.movement.BoundModel;
+import rgn.internal.jni.movement.NativePreparation;
+import rgn.internal.jni.movement.catalogue.BoundCatalogue;
+import rgn.internal.runtime.NativeLibrary;
+import rgn.internal.jni.navigation.plan.BoundPlan;
+import rgn.motion.smoothing.PlanSmoothing;
+import rgn.motion.following.PathFollowing;
 import java.nio.file.Path;
 import java.lang.foreign.MemorySegment;
 import java.util.ArrayList;
@@ -35,7 +42,7 @@ import rgn.support.QueryContext;
 import rgn.support.Revision;
 import rgn.support.Status;
 
-/** Real FFM preparation and host effects. No search, model interpolation or native bounds in Java. */
+/** Same behavioral fixture for retiring FFM and JNI; calculations and host effects remain native. */
 public final class GenericPreparationContract {
     private static final Vec3 ZERO = new Vec3(0, 0, 0), VELOCITY = new Vec3(1, 0, 0);
     private static final Revision WORLD = new Revision(7, 1), REQUEST = new Revision(22, 1);
@@ -46,9 +53,30 @@ public final class GenericPreparationContract {
         new MovementModel.Limits(BYTES, BYTES, WORK, BYTES);
     private static final PreparationSettings SETTINGS =
         new PreparationSettings(1e-7, 1e-7, 1e-7, 1);
-    private static final MovementPreparation.Limits LIMITS = new MovementPreparation.Limits(
+    private static MovementPreparation.Limits LIMITS = new MovementPreparation.Limits(
         2, BYTES, 16, BYTES, BYTES, BYTES, BYTES, BYTES, BYTES, WORK);
     private static MovementPreparation preparation;
+    private static boolean jni;
+    private static long callbackBytes() {
+        return jni ? NativePreparation.controls().callbackBytes() : 16;
+    }
+    private static MovementCatalogue.Build createCatalogue(Revision revision,
+                                                           List<MovementCatalogue.Entry> entries,
+                                                           MovementCatalogue.Limits limits) {
+        return jni ? BoundCatalogue.create(revision, entries, limits)
+                   : MovementCatalogue.create(revision, entries, limits);
+    }
+    private static MovementModel.Build sampled(Revision world, long body, SampledMovement trace,
+                                               MovementModel.Limits limits) {
+        return jni ? BoundModel.sampled(world, body, trace, limits)
+                   : MovementModel.sampled(world, body, trace, limits);
+    }
+    private static HostMovementModel hosted(Revision revision, boolean passive, long bytes,
+                                            HostMovementModel.Callbacks callbacks) {
+        return jni ? BoundModel.hosted(revision, passive, bytes, callbacks,
+                                       HostMovementModel.Capabilities.NONE)
+                   : HostMovementModel.create(revision, passive, bytes, callbacks);
+    }
     private static void require(boolean value, String message) {
         if (!value)
             throw new AssertionError(message);
@@ -63,7 +91,7 @@ public final class GenericPreparationContract {
         MovementCatalogue.Definition definition =
             host == null ? new MovementCatalogue.Declared(new Revision(3, 1), description)
                          : new MovementCatalogue.Hosted(host.info().model(), host);
-        var built = MovementCatalogue.create(
+        var built = createCatalogue(
             new Revision(4, 1),
             List.of(new MovementCatalogue.Entry(
                 "move", definition, new MovementCatalogue.Generation(10, List.of(1.0)))),
@@ -176,7 +204,8 @@ public final class GenericPreparationContract {
         return new MovementValidator.Validation(Status.READY, 0);
     };
     private static MovementPreparation.Result prepare(MovementPreparation.Request input) {
-        return preparation.prepare(input, VALIDATOR);
+        return jni ? NativePreparation.prepare(input, VALIDATOR)
+                   : preparation.prepare(input, VALIDATOR);
     }
     private static void values() {
         try (var model = declared(false)) {
@@ -199,7 +228,34 @@ public final class GenericPreparationContract {
                         report.sequence().orElseThrow().cost() == 2 && queries.calls == 1,
                     "complete native facts");
             try (var plan = result.plan().orElseThrow()) {
+                if (jni) {
+                    require(BoundPlan.nativeValue(plan).report().snapshot().isEmpty() &&
+                                plan.sourceComposition().isEmpty(),
+                            "no fabricated search/source snapshot");
+                    require(plan.advance(0).status() == Status.READY && plan.report().phases() == 2,
+                            "direct plan preserves complete preparation facts");
+                    require(plan.cancel().status() == Status.UNSUPPORTED &&
+                                plan.phase(0).isPresent(),
+                            "direct cancellation keeps its existing role restriction");
+                    require(plan.smooth(new PlanSmoothing.Input(REQUEST, new Revision(51, 1),
+                                                                new Revision(52, 1), List.of(),
+                                                                List.of(), false, WORK, BYTES))
+                                    .status() == Status.UNSUPPORTED,
+                            "no smoothing configuration is fabricated");
+                    var permissions =
+                        new PathFollowing.Permissions(new PathFollowing.Guide(REQUEST, 2, 0),
+                                                      new Revision(53, 1), List.of(), List.of());
+                    require(plan.followingGuide().isEmpty() &&
+                                plan.follow(new PathFollowing.Request(
+                                                permissions, new Revision(54, 1),
+                                                new Revision(40, 1), BYTES, BYTES, WORK))
+                                        .status() == Status.UNSUPPORTED,
+                            "no following policy is fabricated");
+                }
                 plan.admit(new Revision(40, 1));
+                if (jni)
+                    require(plan.report().phases() == 2 && plan.phase(0).isEmpty(),
+                            "preparation metadata survives the one real transfer");
                 var copied = plan.preparation().orElseThrow();
                 require(copied.statistics().equals(report.statistics()) &&
                             copied.sequence().equals(report.sequence()),
@@ -212,7 +268,7 @@ public final class GenericPreparationContract {
             }
             var steps = new ArrayList<SampledMovementStep>();
             steps.add(new SampledMovementStep(state(1), new Bounds(ZERO, new Vec3(1, 0, 0))));
-            var created = MovementModel.sampled(WORLD, 42, trace(steps), MODEL_LIMITS);
+            var created = sampled(WORLD, 42, trace(steps), MODEL_LIMITS);
             require(created.status() == Status.READY && created.info().work() > 0 &&
                         created.info().conversionPeakBytes() > 0,
                     "native sampled factory");
@@ -315,29 +371,26 @@ public final class GenericPreparationContract {
         }
         var trace =
             trace(List.of(new SampledMovementStep(state(1), new Bounds(ZERO, new Vec3(1, 0, 0)))));
-        var built = MovementModel.sampled(WORLD, 42, trace, MODEL_LIMITS);
+        var built = sampled(WORLD, 42, trace, MODEL_LIMITS);
         var info = built.info();
         built.model().orElseThrow().close();
-        var exactModel = MovementModel.sampled(
-            WORLD, 42, trace,
-            new MovementModel.Limits(info.handleBytes(), info.conversionPeakBytes(), info.work(),
-                                     info.wireBytes()));
+        var exactModel =
+            sampled(WORLD, 42, trace,
+                    new MovementModel.Limits(info.handleBytes(), info.conversionPeakBytes(),
+                                             info.work(), info.wireBytes()));
         require(exactModel.status() == Status.READY, "exact sampled factory caps");
         exactModel.model().orElseThrow().close();
-        require(MovementModel
-                        .sampled(WORLD, 42, trace,
-                                 new MovementModel.Limits(BYTES, info.conversionPeakBytes() - 1,
-                                                          WORK, BYTES))
-                        .status() == Status.MEMORY_LIMIT,
-                "sampled conversion cap");
-        require(MovementModel
-                        .sampled(WORLD, 42, trace,
-                                 new MovementModel.Limits(BYTES, BYTES, info.work() - 1, BYTES))
+        require(
+            sampled(WORLD, 42, trace,
+                    new MovementModel.Limits(BYTES, info.conversionPeakBytes() - 1, WORK, BYTES))
+                    .status() == Status.MEMORY_LIMIT,
+            "sampled conversion cap");
+        require(sampled(WORLD, 42, trace,
+                        new MovementModel.Limits(BYTES, BYTES, info.work() - 1, BYTES))
                         .status() == Status.WORK_LIMIT,
                 "sampled work cap");
-        require(MovementModel
-                        .sampled(WORLD, 42, trace,
-                                 new MovementModel.Limits(BYTES, BYTES, WORK, info.wireBytes() - 1))
+        require(sampled(WORLD, 42, trace,
+                        new MovementModel.Limits(BYTES, BYTES, WORK, info.wireBytes() - 1))
                         .status() == Status.MEMORY_LIMIT,
                 "sampled wire cap");
         try (var model = declared(false)) {
@@ -345,27 +398,28 @@ public final class GenericPreparationContract {
             var report = base.report();
             base.plan().orElseThrow().close();
             var stats = report.statistics();
-            var exact = limits(report.wireBytes(), 16, stats.conversionPeakBytes(),
+            var exact = limits(report.wireBytes(), callbackBytes(), stats.conversionPeakBytes(),
                                stats.peakRetainedBytes(), stats.planBytes(), stats.totalWork());
             var result = prepare(request(model, model, new Queries(), exact));
             require(result.report().status() == Status.READY, "all exact grants");
             result.plan().orElseThrow().close();
-            var lowered =
-                List.of(limits(report.wireBytes() - 1, 16, BYTES, BYTES, BYTES, WORK),
-                        limits(BYTES, 16, stats.conversionPeakBytes() - 1, BYTES, BYTES, WORK),
-                        limits(BYTES, 16, BYTES, stats.peakRetainedBytes() - 1, BYTES, WORK),
-                        limits(BYTES, 16, BYTES, BYTES, stats.planBytes() - 1, WORK));
+            var lowered = List.of(
+                limits(report.wireBytes() - 1, callbackBytes(), BYTES, BYTES, BYTES, WORK),
+                limits(BYTES, callbackBytes(), stats.conversionPeakBytes() - 1, BYTES, BYTES, WORK),
+                limits(BYTES, callbackBytes(), BYTES, stats.peakRetainedBytes() - 1, BYTES, WORK),
+                limits(BYTES, callbackBytes(), BYTES, BYTES, stats.planBytes() - 1, WORK));
             for (var limit : lowered)
                 require(prepare(request(model, model, new Queries(), limit)).report().status() ==
                             Status.MEMORY_LIMIT,
                         "independent reduced cap");
             require(prepare(request(model, model, new Queries(),
-                                    limits(BYTES, 16, BYTES, BYTES, BYTES, stats.totalWork() - 1)))
+                                    limits(BYTES, callbackBytes(), BYTES, BYTES, BYTES,
+                                           stats.totalWork() - 1)))
                             .report()
                             .status() == Status.WORK_LIMIT,
                     "cumulative work");
             require(prepare(request(model, model, new Queries(),
-                                    limits(BYTES, 15, BYTES, BYTES, BYTES, WORK)))
+                                    limits(BYTES, callbackBytes() - 1, BYTES, BYTES, BYTES, WORK)))
                             .report()
                             .status() == Status.MEMORY_LIMIT,
                     "callback payload cap");
@@ -434,7 +488,7 @@ public final class GenericPreparationContract {
                 "integrated native commands/receipts");
     }
     private static void ownership() throws Exception {
-        var failedHost = HostMovementModel.create(new Revision(9, 1), false, BYTES, new Hosted());
+        var failedHost = hosted(new Revision(9, 1), false, BYTES, new Hosted());
         MovementModel failedCapture;
         try (var catalogue = catalogue(failedHost, false)) {
             failedCapture = catalogue.model("move", CAPTURE).model().orElseThrow();
@@ -447,7 +501,7 @@ public final class GenericPreparationContract {
         failedCapture.close();
         failedHost.close();
         var callbacks = new Hosted();
-        var host = HostMovementModel.create(new Revision(5, 1), false, BYTES, callbacks);
+        var host = hosted(new Revision(5, 1), false, BYTES, callbacks);
         MovementModel captured;
         try (var catalogue = catalogue(host, false)) {
             captured = catalogue.model("move", CAPTURE).model().orElseThrow();
@@ -492,12 +546,12 @@ public final class GenericPreparationContract {
         }
     }
     private static MovementModel reinsert(MovementModel model) {
-        var built = MovementCatalogue.create(
-            new Revision(90, 1),
-            List.of(new MovementCatalogue.Entry(
-                "reuse", new MovementCatalogue.Hosted(model.info().model(), model),
-                new MovementCatalogue.Generation(10, List.of(1.0)))),
-            new MovementCatalogue.Limits(1, 64, 1, BYTES, BYTES, WORK, BYTES));
+        var built =
+            createCatalogue(new Revision(90, 1),
+                            List.of(new MovementCatalogue.Entry(
+                                "reuse", new MovementCatalogue.Hosted(model.info().model(), model),
+                                new MovementCatalogue.Generation(10, List.of(1.0)))),
+                            new MovementCatalogue.Limits(1, 64, 1, BYTES, BYTES, WORK, BYTES));
         require(built.report().status() == Status.READY, "common trace insertion");
         try (var catalogue = built.catalogue().orElseThrow()) {
             return catalogue.model("reuse", CAPTURE).model().orElseThrow();
@@ -509,10 +563,10 @@ public final class GenericPreparationContract {
             try (var plan = result.plan().orElseThrow()) {
                 drive(plan);
             }
-            var trace = MovementModel.sampled(WORLD, 42,
-                                              trace(List.of(new SampledMovementStep(
-                                                  state(1), new Bounds(ZERO, new Vec3(1, 0, 0))))),
-                                              MODEL_LIMITS);
+            var trace = sampled(WORLD, 42,
+                                trace(List.of(new SampledMovementStep(
+                                    state(1), new Bounds(ZERO, new Vec3(1, 0, 0))))),
+                                MODEL_LIMITS);
             try (var sampled = trace.model().orElseThrow(); var reinserted = reinsert(sampled)) {
                 sampled.close();
                 result = prepare(request(reinserted, model, new Queries(), LIMITS));
@@ -534,8 +588,15 @@ public final class GenericPreparationContract {
         }
     }
     public static void main(String[] args) throws Exception {
-        preparation = MovementPreparation.load(Path.of(args[0]));
-        switch (args[1]) {
+        var category = args[1];
+        jni = category.startsWith("jni:");
+        if (jni) {
+            category = category.substring(4);
+            NativeLibrary.load(Path.of(args[0]));
+            LIMITS = limits(BYTES, callbackBytes(), BYTES, BYTES, BYTES, WORK);
+        } else
+            preparation = MovementPreparation.load(Path.of(args[0]));
+        switch (category) {
         case "values" -> values();
         case "contracts" -> contracts();
         case "resources" -> resources();

@@ -75,13 +75,19 @@ jobject smooth(JNIEnv& env, Owner& owner, jobject registry, jobject input, jobje
         result.report.status = detail;
     };
     try {
-        const auto* sequence = owner.value->prepared();
-        const auto& settings = owner.value->configuration().values().smoothing;
-        if (!settings)
+        const auto* sequence = [&] {
+            if constexpr (requires { owner.prepared(); })
+                return owner.prepared();
+            else
+                return owner.value->prepared();
+        }();
+        const auto* configuration = owner.value ? &owner.value->configuration() : nullptr;
+        if (!configuration || !configuration->values().smoothing)
             fail(rgn::NavigationIssue::unsupported, rgn::MovementStatus::unsupported);
         else if (!sequence)
             fail(rgn::NavigationIssue::invalidInput, rgn::MovementStatus::invalidInput);
         else {
+            const auto& settings = configuration->values().smoothing;
             const auto permitted =
                 detail::readPermissions(env,
                                         *sequence,
