@@ -2,12 +2,22 @@
 #include "population.h"
 #include "../../support/sequence.h"
 #include "rgn_internal_jni_motion_avoidance_NativeNeighbors.h"
+#include "rgn_internal_jni_motion_avoidance_NativePopulation.h"
 #include <rgn/support/quota_resource.h>
 #include <bit>
 #include <vector>
 
 namespace rgn_java::jni::avoidance {
 namespace {
+Kind resourceStatus(const SourceState& state, Kind kind) noexcept {
+    if (state.work.exhausted())
+        return Kind::workLimit;
+    if (state.memory.failure() == rgn::NavigationIssue::memoryLimit)
+        return Kind::memoryLimit;
+    if (state.memory.failure() == rgn::NavigationIssue::allocationFailure)
+        return Kind::allocationFailure;
+    return kind;
+}
 NeighborsPeer& peer(jlong handle) {
     return *reinterpret_cast<NeighborsPeer*>(static_cast<std::uintptr_t>(handle));
 }
@@ -26,14 +36,8 @@ jobject result(JNIEnv& env, const Facts& facts) {
     const auto cause = call->cause();
     auto kind = facts.status;
     const auto* s = facts.state.get();
-    if (facts.observeResources && s && s->work.exhausted())
-        kind = Kind::workLimit;
-    else if (facts.observeResources && s
-             && s->memory.failure() == rgn::NavigationIssue::memoryLimit)
-        kind = Kind::memoryLimit;
-    else if (facts.observeResources && s
-             && s->memory.failure() == rgn::NavigationIssue::allocationFailure)
-        kind = Kind::allocationFailure;
+    if (facts.observeResources && s)
+        kind = resourceStatus(*s, kind);
     const auto report = construct(
         env,
         "rgn/internal/jni/motion/avoidance/NativeNeighbors$Report",
@@ -70,6 +74,77 @@ jobject result(JNIEnv& env, const Facts& facts) {
     call->resultOwnsCause(cause);
     return output;
 }
+
+using ActorReader = rgn::NeighborObservation (*)(JNIEnv&, jobject);
+
+rgn::NeighborBuild buildSource(JNIEnv& env,
+                               SourceState& state,
+                               const rgn::NeighborDescription& description,
+                               rgn::NeighborLimits limits,
+                               Sequence& list,
+                               jobject actors,
+                               jint count,
+                               std::pmr::memory_resource& conversion,
+                               ActorReader read,
+                               std::optional<rgn::SourceRevision> expected = {}) {
+    if (count < 0)
+        throw Refusal{Kind::invalidInput};
+    if (static_cast<std::size_t>(count) > limits.maximumActors)
+        throw Refusal{Kind::actorLimit};
+    if (!state.work.consume(count))
+        throw Refusal{Kind::workLimit};
+    std::pmr::vector<rgn::NeighborObservation> input(&conversion);
+    input.reserve(count);
+    // A actors: O(A) conversion work/payload, O(1) local JNI refs per row.
+    // World provenance is validated or summarized in that same traversal with
+    // O(1) state. JVM, allocator and native BVH costs are separate.
+    for (jint index = 0; index < count; ++index) {
+        LocalFrame frame(env, 48);
+        if (!frame.valid())
+            throw JavaException{};
+        auto actor = read(env, list.at(actors, index));
+        const auto world = actor.observation.source;
+        if (expected && *expected != world)
+            throw Refusal{Kind::stale};
+        if (index == 0)
+            state.world = world;
+        else if (state.world && *state.world != world)
+            state.world.reset();
+        input.push_back(std::move(actor));
+    }
+    return rgn::NeighborPopulationBuilder().observations(input).build(
+        description, limits, state.work, state.memory);
+}
+
+constexpr auto snapshotControls = sizeof(SourceState) + sizeof(PopulationPeer);
+constexpr auto snapshotInput = sizeof(SnapshotDescription)
+                               + sizeof(rgn::AvoidancePopulationSettings)
+                               + sizeof(rgn::NeighborLimits) + sizeof(std::uint64_t);
+
+jobject snapshotResult(JNIEnv& env,
+                       Kind kind,
+                       const std::shared_ptr<SourceState>& state = {},
+                       std::optional<rgn::AvoidancePopulation> population = {}) {
+    if (state)
+        kind = resourceStatus(*state, kind);
+    const auto finish = [&](jobject peer) {
+        return construct(env,
+                         "rgn/motion/avoidance/AvoidanceSnapshot$Build",
+                         "(Lrgn/support/Status;Ljava/util/Optional;JJJ)V",
+                         publicStatus(env, kind),
+                         optional(env, peer),
+                         static_cast<jlong>(state ? state->work.used() : 0),
+                         static_cast<jlong>(peer ? snapshotControls + state->memory.resident() : 0),
+                         static_cast<jlong>(state ? snapshotControls + state->memory.peak() : 0));
+    };
+    if (kind != Kind::ready || !population)
+        return finish(nullptr);
+    return publishPeer(
+        env, std::make_unique<PopulationPeer>(state, std::move(*population)), [&](jlong handle) {
+            return finish(construct(
+                env, "rgn/internal/jni/motion/avoidance/NativePopulation", "(J)V", handle));
+        });
+}
 }
 }
 using namespace rgn_java::jni;
@@ -92,40 +167,18 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_motion_avoidance_NativeNeighbors
         try {
             const auto description = avoidance::readDescription(*env, source);
             Sequence list(*env);
-            const auto count = list.count(actors);
-            if (count < 0)
-                throw avoidance::Refusal{avoidance::Kind::invalidInput};
-            if (static_cast<std::size_t>(count) > avoidance::amount(bounded.wide("maximumActors")))
-                throw avoidance::Refusal{avoidance::Kind::actorLimit};
-            if (!state.work.consume(count))
-                throw avoidance::Refusal{avoidance::Kind::workLimit};
-            std::pmr::vector<rgn::NeighborObservation> input(&conversion);
-            input.reserve(count);
-            // A actors: O(A) conversion work/payload, O(1) local JNI refs per row.
-            // Actual index construction shares this PMR/grant; VM, allocator and
-            // native BVH computation costs stay separately accounted.
-            for (jint i = 0; i < count; ++i) {
-                LocalFrame frame(*env, 48);
-                if (!frame.valid())
-                    throw JavaException{};
-                input.push_back(avoidance::readActor(*env, list.at(actors, i)));
-                // O(1) work/state per decoded actor, no second pass or index.
-                // This fixed summary enables O(1) world-epoch validation by
-                // repeated group proofs. Its control bytes are in sizeof(SourceState);
-                // model queries, BVH construction and JVM costs remain separate.
-                const auto world = input.back().observation.source;
-                if (i == 0)
-                    state.world = world;
-                else if (state.world && *state.world != world)
-                    state.world.reset();
-            }
-            auto built = rgn::NeighborPopulationBuilder().observations(input).build(
-                description,
-                {avoidance::amount(bounded.wide("maximumActors")),
-                 avoidance::amount(bounded.wide("maximumLeafActors")),
-                 avoidance::amount(bounded.wide("maximumRetainedBytes"))},
-                state.work,
-                state.memory);
+            auto built =
+                avoidance::buildSource(*env,
+                                       state,
+                                       description,
+                                       {avoidance::amount(bounded.wide("maximumActors")),
+                                        avoidance::amount(bounded.wide("maximumLeafActors")),
+                                        avoidance::amount(bounded.wide("maximumRetainedBytes"))},
+                                       list,
+                                       actors,
+                                       list.count(actors),
+                                       conversion,
+                                       avoidance::readActor);
             facts.status = built.status;
             facts.native = built.statistics;
             state.source = std::move(built.source);
@@ -138,6 +191,69 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_motion_avoidance_NativeNeighbors
         }
         facts.conversion = conversion.peak();
         return avoidance::result(*env, facts);
+    });
+}
+JNIEXPORT jobject JNICALL
+Java_rgn_internal_jni_motion_avoidance_NativePopulation_buildValue(JNIEnv* env,
+                                                                   jclass,
+                                                                   jobject metadata,
+                                                                   jobject actors,
+                                                                   jobject separation,
+                                                                   jobject projection,
+                                                                   jobject limits) {
+    return invoke<jobject>(*env, [&] {
+        using namespace avoidance;
+        std::shared_ptr<SourceState> state;
+        navigation::reserveLocals(*env);
+        try {
+            Record bounded(*env, limits);
+            Sequence list(*env);
+            const auto count = list.count(actors);
+            if (count <= 0)
+                return snapshotResult(*env, Kind::invalidInput);
+            const auto actorCount = static_cast<std::size_t>(count);
+            const auto maximumActors = amount(bounded.wide("maximumActors"));
+            const auto wire = amount(bounded.wide("maximumWireBytes"));
+            const auto memory = amount(bounded.wide("maximumBytes"));
+            const auto work = amount(bounded.wide("work"));
+            // O(1) preflight before the first actor read. The logical input cap
+            // charges fixed input records and N decoded records. The live cap
+            // charges controls and the same PMR used for conversion and the BVH.
+            if (actorCount > maximumActors || wire < snapshotInput
+                || actorCount > (wire - snapshotInput) / sizeof(rgn::NeighborObservation)
+                || memory < snapshotControls
+                || actorCount > (memory - snapshotControls) / sizeof(rgn::NeighborObservation))
+                return snapshotResult(*env, Kind::memoryLimit);
+            if (actorCount > work)
+                return snapshotResult(*env, Kind::workLimit);
+            const auto source = readSnapshotDescription(*env, metadata);
+            const auto settings = readSnapshotSettings(*env, separation, projection);
+            const auto bytes = memory - snapshotControls;
+            state = std::make_shared<SourceState>(work, bytes);
+            auto indexed =
+                buildSource(*env,
+                            *state,
+                            source.neighbors,
+                            {maximumActors, amount(bounded.wide("maximumLeafActors")), bytes},
+                            list,
+                            actors,
+                            count,
+                            state->memory,
+                            readSnapshotActor,
+                            source.world);
+            if (!indexed.source)
+                return snapshotResult(*env, indexed.status, state);
+            state->source = std::move(indexed.source);
+            auto built =
+                rgn::AvoidancePopulation::prepare(shareSource(state), settings, state->work);
+            return snapshotResult(*env, built.status, state, std::move(built.population));
+        } catch (const Refusal& error) {
+            return snapshotResult(*env, error.status, state);
+        } catch (const rgn::QuotaResource::LimitExceeded&) {
+            return snapshotResult(*env, Kind::memoryLimit, state);
+        } catch (const std::bad_alloc&) {
+            return snapshotResult(*env, Kind::allocationFailure, state);
+        }
     });
 }
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_motion_avoidance_NativeNeighbors_shareValue(

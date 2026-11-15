@@ -1068,6 +1068,15 @@ retenus. Aucun SDK/archive/binaire de test natif supplementaire.
 Le DTO de permis ne remplace pas la future registration physique JNI ; les autres
 terminaux et le basculement public restent requis pour P46. Pas de campagne globale.
 
+<!-- Scope T172 P46 : fabrique JNI des entrées publiques d'évitement -->
+Exécuter JniPopulationContract {composition,contracts,ownership,resources,consumers}.
+Vérifier la lecture des records publics, le refus de monde, le quota exact et
+moins une unité, l'exception originale de la liste, la durée de vie et le vrai
+consommateur de steering. Régressions directes : JniSteeringExecutionContract
+{contracts,consumers}, JniCoordinatedContract {consumers}.
+Windows puis Linux, javac -h, rgn_java seul, -Xcheck:jni et gardes 43/42.
+Réutiliser les classes et les bibliothèques natives des scopes existants.
+
 <!-- Scope qualifie T172 P46 : populations/index/queries et steering independent JNI -->
 Avant execution : testJniPopulation{Composition,Contracts,Ownership,Resources,Consumers}Java.
 Vrai NeighborSource et AvoidancePopulation, aliases PMR sans cycle/copie,

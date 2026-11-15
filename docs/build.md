@@ -21209,3 +21209,43 @@ ABI C25 inchangée. Aucun nouveau SDK ou duplicata de bibliothèque.
 [Fonctions JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/functions.html),
 [ISO C++ sizeof](https://eel.is/c++draft/expr.sizeof),
 [SWIG Java](https://www.swig.org/Doc4.3/Java.html).
+
+<a id="jni-public-avoidance-input"></a>
+### Construction JNI à partir des entrées publiques d'évitement
+
+`NativePopulation.build` lit les records publics d'`AvoidanceSnapshot`. Le
+même lecteur de liste et constructeur de source servent les deux fabriques JNI.
+La construction publique vérifie l'époque monde de chaque acteur et prépare
+`AvoidancePopulation` avant de publier son seul propriétaire. Une référence
+partagée prolonge la vie de l'index et de son allocateur. Un snapshot vide ou
+étranger est refusé, et l'exception originale d'une liste est propagée.
+
+Pour A acteurs, l'adaptation fait A lectures, réserve O(A) octets transitoires
+et garde O(1) références JVM simultanées. Le précontrôle O(1) sépare le plafond
+`maximumWireBytes` du plafond natif. Le premier compte les métadonnées décodées
+et A enregistrements natifs. Le deuxième inclut les contrôles et la mémoire PMR
+du staging et de l'index. Le pic de construction est publié, ainsi que les
+octets natifs encore résidents après libération du staging. Les tailles suivent
+la représentation JNI, avec des seuils d'octets potentiellement différents de
+C25. Le calcul de l'index, les allocations JVM et les coûts internes de la
+liste de l'hôte sont distincts. Le premier plafond et le cap acteur sont
+vérifiés avant de lire une observation.
+
+La construction appelle les mêmes services natifs que la préparation en deux
+étapes. Un chaînage Java aurait dû matérialiser un intermédiaire et convertir
+chaque acteur en un deuxième DTO. Une conversion de handle C25 aurait introduit
+un deuxième contrat d'emprunt. Le point d'entrée reste interne en attendant le
+raccord des évaluateurs de steering, de l'exécution et de la coordination qui
+consomment la fabrique publique.
+
+Les cinq catégories de `JniPopulationContract` et les trois régressions
+directes d'exécution et de coordination passent sous JDK25/`-Xcheck:jni` sur
+Windows et Linux. Les tests couvrent budget mesuré exact et moins une unité,
+monde incohérent, erreur originale de la liste, partage après fermeture et
+admission/refus physique. Le nouvel export est publié en JNI42/C25. Le lot
+local avec le repère a été construit en JNI43/C25 et les deux sens du garde
+43/42 passent sur les deux OS.
+
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++ basic.life](https://eel.is/c++draft/basic.life),
+[SWIG Java](https://www.swig.org/Doc4.3/Java.html).

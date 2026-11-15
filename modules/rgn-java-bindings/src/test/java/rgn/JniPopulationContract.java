@@ -2,6 +2,7 @@
 package rgn;
 
 import java.nio.file.Path;
+import java.util.AbstractList;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -17,6 +18,7 @@ import rgn.internal.jni.motion.avoidance.NativePopulation;
 import rgn.internal.jni.motion.steering.NativeInputs;
 import rgn.internal.jni.navigation.steering.NativeSteeringExecution;
 import rgn.internal.runtime.NativeLibrary;
+import rgn.motion.avoidance.AvoidanceSnapshot;
 import rgn.movement.Observation;
 import rgn.movement.MovementRefusal;
 import rgn.movement.State;
@@ -36,6 +38,8 @@ public final class JniPopulationContract {
         new NativeNeighbors.QueryLimits(WORK, BYTES);
     private static final NativePopulation.Settings SETTINGS =
         new NativePopulation.Settings(1, 1, 1, 0, new Vec3(0, 0, 1), 1e-8, 1e-8, 1e-8);
+    private static final AvoidanceSnapshot.Limits SNAPSHOT_LIMITS =
+        new AvoidanceSnapshot.Limits(WORK, BYTES, 512, 8, BYTES);
     private static void require(boolean value, String message) {
         if (!value)
             throw new AssertionError(message);
@@ -78,6 +82,101 @@ public final class JniPopulationContract {
     private static NativePopulation prepared(NativePopulation.Build build) {
         require(build.report().status() == Status.READY, "prepared " + build.report());
         return build.population().orElseThrow();
+    }
+    private static AvoidanceSnapshot.Build snapshot(Revision world,
+        List<AvoidanceSnapshot.Actor> actors, AvoidanceSnapshot.Limits limits) {
+        return NativePopulation.build(
+            new AvoidanceSnapshot.Metadata(world, POP, FRAME,
+                                           description().coverage().orElseThrow(), 0, 2),
+            actors,
+            new AvoidanceSnapshot.Separation(SETTINGS.horizon(), SETTINGS.maximumActorSpeed(),
+                                             SETTINGS.maximumActorRadius(), SETTINGS.clearance()),
+            new AvoidanceSnapshot.Projection(SETTINGS.sideAxis(), SETTINGS.perpendicularTolerance(),
+                                             SETTINGS.normalInset(), SETTINGS.maximumViolation()),
+            limits);
+    }
+    private static AvoidanceSnapshot.Actor snapshotActor(long body, double x, boolean known) {
+        var source = actor(body, x, known);
+        return new AvoidanceSnapshot.Actor(source.observation(), source.envelope(), known);
+    }
+    private static NativePopulation snapshotOwner(AvoidanceSnapshot.Build built) {
+        require(built.status() == Status.READY, "snapshot " + built);
+        return NativePopulation.nativeValue(built.snapshot().orElseThrow());
+    }
+    private static void snapshotContracts() {
+        var actors = List.of(snapshotActor(BODY, 0, true), snapshotActor(-1, 3, false));
+        var stale = snapshot(new Revision(WORLD.identity(), WORLD.revision() + 1),
+                             actors, SNAPSHOT_LIMITS);
+        require(stale.status() == Status.STALE && stale.snapshot().isEmpty() &&
+                    stale.residentBytes() == 0,
+                "public metadata rejects an actor from another world");
+        var empty = snapshot(WORLD, List.of(), SNAPSHOT_LIMITS);
+        require(empty.status() == Status.INVALID && empty.snapshot().isEmpty(),
+                "public factory requires a nonempty population");
+        try (var population = snapshotOwner(snapshot(WORLD, actors, SNAPSHOT_LIMITS))) {
+            require(population.inspect().description().equals(description()) &&
+                        population.inspect().settings().equals(SETTINGS) &&
+                        population.inspect().statistics().actors() == actors.size(),
+                    "public metadata, observations and settings reach the native owner");
+        }
+    }
+    private static void snapshotResources() {
+        var actors = List.of(snapshotActor(BODY, 0, true), snapshotActor(-1, 3, false));
+        var baseline = snapshot(WORLD, actors, SNAPSHOT_LIMITS);
+        try (var population = snapshotOwner(baseline)) {
+            require(baseline.residentBytes() > 0 && baseline.peakBytes() >= baseline.residentBytes() &&
+                        population.share(0).report().totalSetupWork() == baseline.work(),
+                    "report includes the native setup and control bytes");
+        }
+        for (boolean work : List.of(false, true)) {
+            var exact = new AvoidanceSnapshot.Limits(baseline.work(), baseline.peakBytes(),
+                                                     512, 8, BYTES);
+            try (var population = snapshotOwner(snapshot(WORLD, actors, exact))) {
+                require(population.inspect().statistics().actors() == actors.size(),
+                        "accepts exact native resource requirements");
+            }
+            var shortLimit = new AvoidanceSnapshot.Limits(baseline.work() - (work ? 1 : 0),
+                baseline.peakBytes() - (work ? 0 : 1), 512, 8, BYTES);
+            var refused = snapshot(WORLD, actors, shortLimit);
+            require(refused.status() == (work ? Status.WORK_LIMIT : Status.MEMORY_LIMIT) &&
+                        refused.snapshot().isEmpty() && refused.residentBytes() == 0,
+                    "one unit short never publishes");
+        }
+        var unread = new AbstractList<AvoidanceSnapshot.Actor>() {
+            @Override public int size() { return 2; }
+            @Override public AvoidanceSnapshot.Actor get(int index) {
+                throw new AssertionError("Preflight must not read an actor");
+            }
+        };
+        var shortWire = new AvoidanceSnapshot.Limits(WORK, BYTES, 512, 8, 1);
+        require(snapshot(WORLD, unread, shortWire).status() == Status.MEMORY_LIMIT,
+                "input budget checked before list access");
+    }
+    private static void snapshotOwnership() {
+        var actor = snapshotActor(BODY, 0, true);
+        var failure = new IllegalArgumentException("Second observation unavailable");
+        var interrupted = new AbstractList<AvoidanceSnapshot.Actor>() {
+            @Override public int size() { return 2; }
+            @Override public AvoidanceSnapshot.Actor get(int index) {
+                if (index == 0)
+                    return actor;
+                throw failure;
+            }
+        };
+        try {
+            snapshot(WORLD, interrupted, SNAPSHOT_LIMITS);
+            throw new AssertionError("Incomplete observations must not publish");
+        } catch (IllegalArgumentException error) {
+            require(error == failure, "the original list failure reaches the caller");
+        }
+        var input = new ArrayList<>(List.of(actor));
+        try (var population = snapshotOwner(snapshot(WORLD, input, SNAPSHOT_LIMITS));
+             var alias = prepared(population.share(BYTES))) {
+            input.clear();
+            population.close();
+            require(alias.inspect().statistics().actors() == 1,
+                    "published alias owns the native index after the list and original retire");
+        }
     }
     private static NativeNeighbors.Query query(Bounds bounds) {
         return new NativeNeighbors.Query(POP, FRAME, 1, bounds, OptionalLong.empty());
@@ -271,10 +370,9 @@ public final class JniPopulationContract {
     }
     private static void consumers() {
         for (boolean blocked : List.of(false, true)) {
-            var actorList = List.of(actor(BODY, 0, true), actor(-1, blocked ? .4 : 20, false));
-            var source = neighbors(NativeNeighbors.build(description(), actorList, LIMITS));
-            var population = prepared(source.prepare(SETTINGS, BYTES));
-            source.close();
+            var actorList = List.of(snapshotActor(BODY, 0, true),
+                                    snapshotActor(-1, blocked ? .4 : 20, false));
+            var population = snapshotOwner(snapshot(WORLD, actorList, SNAPSHOT_LIMITS));
             try (population; var registry = JniSteeringExecutionContract.registry();
                  var profile = JniSteeringExecutionContract.profile(Optional.empty(), true);
                  var model = JniSteeringExecutionContract.model()) {
@@ -402,9 +500,18 @@ public final class JniPopulationContract {
         NativeLibrary.load(Path.of(args[0]));
         switch (args[1]) {
         case "composition" -> composition();
-        case "contracts" -> contracts();
-        case "ownership" -> ownership();
-        case "resources" -> resources();
+        case "contracts" -> {
+            contracts();
+            snapshotContracts();
+        }
+        case "ownership" -> {
+            ownership();
+            snapshotOwnership();
+        }
+        case "resources" -> {
+            resources();
+            snapshotResources();
+        }
         case "consumers" -> {
             consumers();
             continuation();

@@ -33,6 +33,10 @@ shareSource(const std::shared_ptr<SourceState>& state) {
 struct Refusal {
     Kind status;
 };
+struct SnapshotDescription {
+    rgn::SourceRevision world;
+    rgn::NeighborDescription neighbors;
+};
 std::size_t amount(jlong);
 jobject detail(JNIEnv&, Kind);
 jobject publicStatus(JNIEnv&, Kind);
@@ -40,6 +44,10 @@ jobject statistics(JNIEnv&, const rgn::NeighborBuildStatistics&);
 rgn::NeighborDescription readDescription(JNIEnv&, jobject);
 jobject description(JNIEnv&, const rgn::NeighborDescription&);
 rgn::NeighborObservation readActor(JNIEnv&, jobject);
+rgn::NeighborObservation readSnapshotActor(JNIEnv&, jobject);
+SnapshotDescription readSnapshotDescription(JNIEnv&, jobject);
+rgn::AvoidancePopulationSettings
+readSnapshotSettings(JNIEnv&, jobject separation, jobject projection);
 jobject actor(JNIEnv&, const rgn::NeighborObservation&);
 rgn::AvoidancePopulationSettings readSettings(JNIEnv&, jobject);
 jobject settings(JNIEnv&, const rgn::AvoidancePopulationSettings&);

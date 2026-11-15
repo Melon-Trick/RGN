@@ -7,6 +7,18 @@
 #include <limits>
 
 namespace rgn_java::jni::avoidance {
+namespace {
+rgn::AvoidancePopulationSettings readSettings(JNIEnv& env, Record& separation, Record& projection) {
+    return {separation.number("horizon"),
+            separation.number("maximumActorSpeed"),
+            separation.number("maximumActorRadius"),
+            separation.number("clearance"),
+            geometry::vector(env, projection.object("sideAxis", "Lrgn/geometry/Vec3;")),
+            projection.number("perpendicularTolerance"),
+            projection.number("normalInset"),
+            projection.number("maximumViolation")};
+}
+}
 std::size_t amount(jlong value) {
     if (value < 0 || static_cast<std::uint64_t>(value) > SIZE_MAX)
         throw Refusal{Kind::numericRange};
@@ -121,6 +133,38 @@ rgn::NeighborObservation readActor(JNIEnv& env, jobject value) {
             k,
             policy ? std::optional{movement::readRevision(env, policy)} : std::nullopt};
 }
+SnapshotDescription readSnapshotDescription(JNIEnv& env, jobject value) {
+    Record v(env, value);
+    const auto world = movement::readRevision(env, v.object("world", "Lrgn/support/Revision;"));
+    const auto coverage = geometry::bounds(env, v.object("coverage", "Lrgn/geometry/Bounds;"));
+    if (!world.identity || !world.revision || !coverage)
+        throw Refusal{Kind::invalidInput};
+    return {world,
+            {movement::readRevision(env, v.object("population", "Lrgn/support/Revision;")),
+             movement::readRevision(env, v.object("frame", "Lrgn/support/Revision;")),
+             v.number("sampledAt"),
+             v.number("validUntil"),
+             coverage}};
+}
+rgn::NeighborObservation readSnapshotActor(JNIEnv& env, jobject value) {
+    const auto type = checked(env, env.FindClass("rgn/motion/avoidance/AvoidanceSnapshot$Actor"));
+    requireInstance(env, value, type);
+    env.DeleteLocalRef(type);
+    Record v(env, value);
+    const auto box = geometry::bounds(env, v.object("envelope", "Lrgn/geometry/Bounds;"));
+    if (!box)
+        throw Refusal{Kind::invalidInput};
+    return {movement::readObservation(env, v.object("observation", "Lrgn/movement/Observation;")),
+            *box,
+            v.flag("hasVelocity") ? rgn::NeighborKnowledge::linearVelocity
+                                  : rgn::NeighborKnowledge::positionOnly,
+            {}};
+}
+rgn::AvoidancePopulationSettings readSnapshotSettings(JNIEnv& env, jobject limits, jobject axes) {
+    Record separation(env, limits);
+    Record projection(env, axes);
+    return readSettings(env, separation, projection);
+}
 jobject actor(JNIEnv& env, const rgn::NeighborObservation& v) {
     return construct(
         env,
@@ -137,14 +181,7 @@ jobject actor(JNIEnv& env, const rgn::NeighborObservation& v) {
 }
 rgn::AvoidancePopulationSettings readSettings(JNIEnv& env, jobject value) {
     Record v(env, value);
-    return {v.number("horizon"),
-            v.number("maximumActorSpeed"),
-            v.number("maximumActorRadius"),
-            v.number("clearance"),
-            geometry::vector(env, v.object("sideAxis", "Lrgn/geometry/Vec3;")),
-            v.number("perpendicularTolerance"),
-            v.number("normalInset"),
-            v.number("maximumViolation")};
+    return readSettings(env, v, v);
 }
 jobject settings(JNIEnv& env, const rgn::AvoidancePopulationSettings& v) {
     return construct(env,

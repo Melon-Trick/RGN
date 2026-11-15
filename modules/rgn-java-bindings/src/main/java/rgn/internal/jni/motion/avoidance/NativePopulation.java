@@ -1,12 +1,13 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn.internal.jni.motion.avoidance;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import rgn.geometry.Vec3;
 import rgn.internal.jni.support.NativeOwner;
-import rgn.support.Status;
 import rgn.motion.avoidance.AvoidanceSnapshot;
+import rgn.support.Status;
 
 /** Real prepared AvoidancePopulation, sharing its source and its source's PMR lifetime. */
 public final class NativePopulation extends NativeOwner implements AvoidanceSnapshot {
@@ -27,6 +28,13 @@ public final class NativePopulation extends NativeOwner implements AvoidanceSnap
     public record Info(NativeNeighbors.Description description, Settings settings,
                        NativeNeighbors.Statistics statistics) {}
     private NativePopulation(long handle) { super(handle); }
+    public static AvoidanceSnapshot.Build
+    build(Metadata metadata, List<Actor> actors, Separation separation, Projection projection,
+          Limits limits) {
+        return buildValue(Objects.requireNonNull(metadata), Objects.requireNonNull(actors),
+                          Objects.requireNonNull(separation), Objects.requireNonNull(projection),
+                          Objects.requireNonNull(limits));
+    }
     public Build share(long maximumHandleBytes) {
         if (maximumHandleBytes < 0)
             throw new IllegalArgumentException("Negative population handle limit");
@@ -50,6 +58,9 @@ public final class NativePopulation extends NativeOwner implements AvoidanceSnap
         destroyValue(handle);
     }
     private static native Build shareValue(long handle, long maximumHandleBytes);
+    private static native AvoidanceSnapshot.Build
+    buildValue(Metadata metadata, List<Actor> actors, Separation separation, Projection projection,
+               Limits limits);
     private static native Info inspectValue(long handle);
     private static native void destroyValue(long handle);
 }
