@@ -39,6 +39,18 @@ utilisable pour une proposition avec les preuves corrigées. Les fabriques
 publiques de population, permis, ouvertures et profils doivent encore être
 validées ensemble avant suppression du chemin C25.
 
+La bascule candidate passe FollowingOwnersContract, GroupContract,
+VolumeContract, SteeringRecipePhaseContract et SteeringProgramPhaseContract
+sur Windows et Linux. Deux consommateurs directs restent bloqués aux
+plafonds historiques : `CoordinationContract` sur la phase de formation et
+`SteeringModesContract` sur l'admission d'une phase échantillonnée issue du
+flock. Tous deux refusent `MEMORY_LIMIT` avec conversion plafonnée à zéro.
+Le lecteur des clés utilise actuellement des allocations PMR et la création
+échantillonnée exige un tableau intermédiaire. Comparer leurs charges au
+contrat C25 des clés, du wire et du stockage modèle. Réduire le staging
+et conserver les plafonds existants, puis rejouer ces deux suites et leurs
+régressions directes avant de publier les fabriques.
+
 La [capture C++ du profil simple](docs/build.md#jni-profile-configuration-input-budget)
 applique le quota aux données copiées et rapporte le stockage fixe à part,
 avec le mécanisme de propriété des captures de contexte. La composition
