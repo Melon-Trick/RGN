@@ -1,3 +1,22 @@
+<!-- Scope qualifié T172 P46 : façade de demande et arrêt configuré -->
+JniPublicAgentRequestContract : composition/contracts/ownership/resources/consumers.
+Vrais plans/sessions, captures profil/monde, limites publiques agrégées et entrée,
+rapports d'arrêt natifs, refus atomiques, scopes/causes, threading/réentrance.
+Régressions directes : JniContextContract composition/contracts/resources ;
+JniStopRecoveryContract composition/contracts/resources ; JniPublicSessionContract
+composition/ownership/consumers ; JniPublicProfileContract resources/consumers.
+Le décodeur/lookup de modèle partagé avec steering impose aussi
+JniPublicPhaseContract composition/resources/consumers.
+Le générateur controls modifié est couvert par test_controls_generation.py.
+Windows/Linux JDK25,
+-Xcheck:jni, gardes, Gradle/jar et format/naming ciblés ; mêmes arbres/classes,
+aucun SDK/archive/campagne globale.
+Résultat : 38/38 catégories Windows/Linux, quatre gardes JNI29/28 et zéro
+avertissement JNI. Windows Gradle/jar composition/resources/consumers et Linux
+Gradle/jar composition passent ; génération controls vérifiée sur 14 projections.
+[Preuves et limites](../../docs/build.md#jni-public-agent-request).
+Profils/contextes/fabriques publics et retrait C/FFM restent dans P46.
+
 <!-- Scope qualifié T172 P46 : sections publiques sur le résolveur commun -->
 JniPublicSectionsRequestContract : composition/contracts/ownership/resources/consumers.
 Sections scalaires/variables, choix réels, clés extensibles, repair et mouvements

@@ -13035,3 +13035,68 @@ La façade NavigationProfile entière, ses fabriques/contextes/demandes, le DSL 
 le retrait des derniers consommateurs C/FFM restent dans P46. Ces surcharges
 qualifiées doivent être consommées par cette façade, pas devenir une autre API
 de navigation parallèle. Les projections JNI ne sont pas un backend Rust livré.
+
+<a id="jni-public-agent-request"></a>
+## Façade AgentPlanRequest et arrêt configuré — T172 P46 (JNI29/C25)
+
+U03/U04/U07/U25 : BoundAgentRequest implémente les opérations de la demande
+publique sur un seul NativeAgentRequest, créé depuis le vrai contexte capturé.
+Les setters utilisent le DSL C++ existant. in/planning conservent les instances
+RequestWorld effectivement capturées ; leurs remplacements sont O(1), sans
+historique de callbacks. Les plans et sessions possèdent leurs propres captures.
+open et openSession publient BoundPlan/BoundSession avec les grants, mondes et
+configurations natifs. Un échec de publication ferme le nouveau propriétaire.
+Il n'y a ni second automate Java, ni autorité créée par les setters.
+
+Le rôle NativeProfile.Binding désigne le vrai profil JNI, selon la même frontière
+typée que les choix/modèles déjà raccordés. La composition interne consomme aussi
+NativeProfile directement. Ce raccord ne fournit pas encore une fabrique publique
+NavigationProfile JNI : le profil entier, les fabriques de contextes et leurs
+consommateurs doivent encore basculer ensemble. Aucun pointeur C25 n'est adapté,
+aucun faux profil partiel ne remplace cette dépendance.
+
+Les limites publiques possèdent désormais les caps agrégés maximumPlanBytes et
+maximumSessionBytes, distincts de maximumWireBytes. Le constructeur historique
+à un argument conserve explicitement l'absence de cap agrégé (Long.MAX_VALUE) ;
+les quotas de composants restent actifs. Les nouveaux appels bornés passent les
+caps au PMR natif, sans les déduire d'un budget de wire. Le contexte C25 encore
+consommé refuse les caps finis avant allocation, au lieu de les ignorer. Ce garde
+temporaire sera retiré avec l'ancien chemin ; aucune extension de C25 n'est créée.
+
+RequestControls est une déclaration C++ autonome sous context/controls.h. Le
+générateur controls existant dérive son record Java et son codec JNI depuis ses
+champs : peer, state, révision, trois révisions de session, métadonnées du monde,
+observation d'arrêt, connecteur et contrôle de plan. Les valeurs viennent des
+sizeof des types possédés. Ces comptes logiques d'entrée ne sont ni un wire C25
+construit, ni des mesures d'objets JVM. Contrôles fixes, captures héritées et
+métadonnées d'allocateur restent séparés. Les plafonds d'entrée refusent avant
+les setters/opens concernés, sans consommation d'un nouveau grant.
+
+configureStop convertit les inputs et résout le modèle sélectionné du profil
+avant d'appeler le setter existant. Conversion UTF-16/UTF-8, lookup et publication
+débitent le même grant. Le backing UTF-8 est temporaire sous cap ; seuls la preuve
+scellée et le modèle partagé survivent. Le lookup findModel est commun avec le
+steering : M entrées/K octets donnent O(M+M*K) temps au pire, O(1) pile, hors
+conversion O(K), validation physique et modèles hérités. Métadonnées et contenu
+de longueur égale sont débités avant lecture ; aucun index, clone ou historique.
+
+Le dernier SetupReport provient des faits natifs conservés. Un refus avant
+publication laisse la demande précédente intacte ; son diagnostic d'essai est
+conservé. READY signifie que les données ont été capturées : une preuve absente
+stage explicitement un départ invalide, refusé au terminal. La faisabilité du
+connecteur et l'autorité suivante restent sous les grants et validations réels
+du kernel, jamais déduites du rapport de setup. Un refus de conversion Java
+n'invente pas de rapport natif. Le rapport copié est indépendant de son owner.
+
+Alternatives écartées : mémoire agrégée liée au wire, réglage fini silencieusement
+ignoré par C25, faux rapport d'arrêt, lookup dupliqué, modèle reconstruit depuis
+l'inspection, nouveau générateur et pont de pointeurs entre backends. La déclaration
+de contrôles autonome permet aux tests de dérive d'ajouter/refuser des champs
+sans dépendre d'includes relatifs de l'implémentation. Sources indépendantes :
+[Clang AST](https://clang.llvm.org/docs/IntroductionToTheClangAST.html),
+[SWIG Java](https://www.swig.org/Doc4.5/Java.html),
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO basic.life](https://eel.is/c++draft/basic.life).
+[Qualification et limites](build.md#jni-public-agent-request).
+Les fabriques globales, la façade de profil entière, la préparation générique et
+le retrait C/FFM restent dans P46 ; ce lot n'est pas un SDK entièrement migré.

@@ -20131,3 +20131,67 @@ tokens/imports/idempotence, puis test final revérifié. Temporaires de gardes e
 nommage retirés ; steering.txt préservé.
 [Décisions et limites](architecture.md#jni-public-profile-request).
 P46 et le backlog global **17/22** restent ouverts.
+
+<a id="jni-public-agent-request"></a>
+## T172 P46 — Demande fluide, grants et arrêt configuré (JNI29/C25)
+
+BoundAgentRequest consomme le vrai contexte, les snapshots de profils et les
+instances RequestWorld avec toutes les opérations AgentPlanRequest. Les plans et
+sessions utilisent leurs façades qualifiées ; afterStop conserve son rapport
+natif, son modèle sélectionné et sa preuve scellée. La composition interne utilise
+NativeProfile ; les fabriques publiques de profils/contextes attendent encore
+leur raccord entier. Aucun SDK complet ou retrait C/FFM n'est déclaré ici.
+
+| Scope ciblé | Catégories par OS | Windows/Linux |
+| --- | --- | ---: |
+| JniPublicAgentRequestContract | composition/contracts/ownership/resources/consumers | 10/10 |
+| JniContextContract | composition/contracts/resources | 6/6 |
+| JniStopRecoveryContract | composition/contracts/resources | 6/6 |
+| JniPublicSessionContract | composition/ownership/consumers | 6/6 |
+| JniPublicProfileContract | resources/consumers | 4/4 |
+| JniPublicPhaseContract | composition/resources/consumers | 6/6 |
+| **Total** | **19 par OS** | **38/38** |
+
+JDK25/-Xcheck:jni, aucun avertissement. Plans statiques et sessions LPA*/D* Lite/D*
+préparent deux phases réelles ; l'action zéro et les IDs opaques sont conservés.
+Les profils, contextes et demandes peuvent fermer après l'open : leurs plans et
+sessions conservent les captures. Les setters ne remplacent aucune autorité.
+Une preuve absente produit un setup capturé, puis un refus au terminal ; une clé
+de connecteur inconnue refuse sans modifier la demande précédente. Mauvais thread,
+réentrance et première cause hôte restent identifiés.
+
+Les caps agrégés mesurés de la fixture sont **960 octets pour le plan** et
+**1 944 pour la session**. Les plafonds exacts passent ; un octet de moins et les
+caps nuls refusent. Le plafond d'entrée d'un state passe à sa taille C++ exacte
+et refuse un octet en dessous. Le setup d'arrêt avec clé NUL/accent consomme
+**22 crédits** et **167 octets** logiques d'entrée, identiques sur les deux OS.
+Les plafonds exacts work/input passent ; une unité de moins refuse sans mutation.
+Le dernier rapport natif conserve le refus. Le contexte C25 refuse explicitement
+les caps agrégés finis, et accepte toujours le constructeur historique à un
+argument ; aucune nouvelle limite n'est silencieusement ignorée. Ces métriques
+ne mesurent ni la VM, ni le RSS, ni le temps CPU.
+
+Le consommateur statique atteint x=2 par commandes, samples et reçus après fermeture
+des entrées. Le consommateur de reprise utilise un arrêt réellement appliqué,
+une capture publique de sa preuve, un modèle sélectionné et une nouvelle identité
+d'exécution ; il atteint aussi x=2 après fermeture des inputs. Les régressions
+conservent les 31 crédits d'inspection/conversion de programme et les 100 crédits/
+240 octets PMR de la préparation sampled.
+
+Quatre gardes JNI29/28 passent, deux sens sur chaque OS avant C25. Windows
+Gradle/jar composition/resources/consumers et Linux Gradle/jar composition passent.
+compileJava/buildProduct/generateFfm exclus après compilation ciblée. Le générateur
+controls passe ses tests sur **14 projections** : champs supplémentaires dérivés,
+owners inconnus et dérive publique refusés ; publication bornée, retrait orphelin,
+préservation des sorties non possédées et timestamps stables. Une déclaration
+initialement couplée au header de contexte a été rendue autonome pour ce contrat.
+
+Mêmes arbres/objets/classes ; seules cibles JNI/mismatch, javac -h ciblé. Aucun
+SDK/archive ou campagne kernel/Studio/Paper. clang-format22.1.8 write/check :
+736 fichiers, quatre initialement formatés, nouveau header formaté, zéro écart
+final. Nommage : quatre TU, 82 fichiers couverts, 654 hors scope, zéro diagnostic,
+non-parsés []. Huit fichiers Java possédés et les sorties générées : format,
+tokens/imports/idempotence, avec dernières modifications revérifiées. Temporaires
+de génération/test/guards/nommage retirés ; steering.txt préservé.
+[Décisions et limites](architecture.md#jni-public-agent-request).
+P46 et le backlog global **17/22** restent ouverts.

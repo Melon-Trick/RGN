@@ -1,10 +1,10 @@
 # RGN — refonte depuis zéro
 
-Le [raccord NavigationSections](docs/build.md#jni-public-sections-request) résout
-sections/mouvements sur le même profil avec rapports complets, bornés avant copie.
-**32/32 catégories ciblées Windows/Linux** et quatre gardes JNI28/27 passent,
-avec un consommateur physique après fermeture des profils. La façade entière des
-profils et ses fabriques/contextes/demandes,
+Le [chaînage de demande](docs/build.md#jni-public-agent-request) consomme les vrais
+plans/sessions, mondes et snapshots, avec arrêt configuré et caps publics agrégés.
+**38/38 catégories ciblées Windows/Linux** et quatre gardes JNI29/28 passent,
+dont une reprise physique après arrêt appliqué. La façade entière des
+profils et les fabriques publiques de contextes/demandes,
 la préparation générique, le DSL et le retrait C/FFM restent ouverts.
 
 Le backlog global reste **17/22** ; une qualification de ces vues ne qualifie pas

@@ -24,7 +24,7 @@ archivés dans [docs/build.md](docs/build.md) restent les dépendances qualifié
 La [configuration physique locale](docs/architecture.md#standalone-steering-configuration)
 et son [raccord JNI](docs/architecture.md#jni-standalone-steering) ne rendent pas
 les façades SteeringRecipe/SteeringProgram/SteeringPhase entièrement migrées.
-Garde actuelle JNI28/C25 ; classes et bibliothèques construites ensemble.
+Garde actuelle JNI29/C25 ; classes et bibliothèques construites ensemble.
 
 #### Prochaine action concrète
 
@@ -35,6 +35,12 @@ Réutiliser la [session entière BoundSession](docs/architecture.md#jni-public-s
 et ses véritables mondes RequestWorld capturés lors de la création des demandes.
 Les fabriques de profils/contextes/demandes doivent consommer cette façade plutôt
 que créer un autre propriétaire ou conserver un descendant C25.
+Le [chaînage de demande entier](docs/architecture.md#jni-public-agent-request)
+consomme maintenant plans/sessions et les vrais mondes, rapports d'arrêt et caps
+publics agrégés. Raccorder la façade de profil entière au rôle NativeProfile.Binding
+et les fabriques de contextes à BoundAgentRequest.create, sans autre automate ou
+façade partielle. Les caps finis doivent rester explicites et jamais ignorés ;
+retirer le garde C25 temporaire avec son dernier consommateur, pas avant.
 La façade entière doit réutiliser les quatre formes de demandes qualifiées :
 NavigationRequest seul, avec MovementRequest, avec NavigationSections ou avec
 les deux. Ne pas reconstruire une sélection/catalogue depuis l'inspection.
@@ -107,6 +113,15 @@ anciennes chaînes après le dernier usage. Ne pas réappliquer le stash ABI26,
 restaurer un ancien moteur ou promouvoir C25 comme contrat universel.
 
 #### Décisions, raisons, alternatives et limites
+
+Réutiliser [BoundAgentRequest](docs/architecture.md#jni-public-agent-request),
+ses contrôles générés depuis C++, les snapshots RequestWorld et les vrais owners
+de plans/sessions. afterStop conserve le rapport natif et son modèle sélectionné
+sous grant cumulé ; le lookup est commun au steering. Les caps publics de PMR
+ne sont pas déduits du wire. Le constructeur historique reste explicitement sans
+cap agrégé ; le chemin C25 refuse les caps finis avant allocation. La composition
+interne qualifiée ne bascule pas les fabriques globales ni le profil public entier.
+[Preuves, sources, alternatives et limites](docs/build.md#jni-public-agent-request).
 
 Réutiliser le [raccord NavigationSections](docs/architecture.md#jni-public-sections-request) :
 sections/mouvements sont résolus atomiquement sous le même grant. Les rapports
