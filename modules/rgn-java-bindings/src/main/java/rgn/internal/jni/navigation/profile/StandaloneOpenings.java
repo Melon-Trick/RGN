@@ -5,6 +5,8 @@ import java.util.ArrayList;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalDouble;
+import java.util.function.Function;
+import rgn.geometry.Vec3;
 import rgn.internal.jni.geometry.ground.NativeGroundMesh;
 import rgn.internal.jni.movement.MovementValues;
 import rgn.internal.jni.movement.NativeModel;
@@ -16,6 +18,7 @@ import rgn.internal.navigation.SmoothingSelection;
 import rgn.motion.following.OrientedFollowing;
 import rgn.movement.AnchorValidator;
 import rgn.movement.CubicMovement;
+import rgn.movement.MovementValidator;
 import rgn.movement.State;
 import rgn.movement.preparation.PreparationSettings;
 import rgn.navigation.NavigationPlan;
@@ -24,14 +27,20 @@ import rgn.navigation.configuration.NavigationRequest.Search;
 import rgn.navigation.configuration.NavigationSections.Checks;
 import rgn.navigation.configuration.NavigationSections.Execution;
 import rgn.navigation.configuration.NavigationSections.Following;
+import rgn.navigation.configuration.NavigationSections.IncrementalResources;
 import rgn.navigation.configuration.NavigationSections.Sequence;
 import rgn.navigation.configuration.NavigationSections.SteeringSettings;
 import rgn.navigation.context.NavigationContext;
+import rgn.navigation.context.AgentPlanRequest.SessionRevisions;
 import rgn.navigation.ground.GroundHost;
 import rgn.navigation.ground.GroundRequest;
+import rgn.navigation.ground.GroundSession;
 import rgn.navigation.profile.NavigationProfile.GroundSource;
+import rgn.navigation.search.IncrementalStrategy;
 import rgn.navigation.search.SearchStrategy;
+import rgn.navigation.session.NavigationSession;
 import rgn.navigation.volume.VolumeHost;
+import rgn.navigation.volume.VolumePlanner.SessionInput;
 import rgn.navigation.volume.VolumeRequest;
 import rgn.support.Revision;
 import rgn.support.Status;
@@ -52,14 +61,38 @@ public final class StandaloneOpenings {
                                                    PreparationSettings physics, long checkBytes,
                                                    Sequence sequence, long samplingBytes,
                                                    long pathBytes, NativeProfile.Domains domains,
-                                                   Options options) {
+                                                   Options options, SessionOpening session) {
         return new NativeProfile.Settings(
-            AlgorithmKey.of(strategy), search,
-            new Checks(checkBytes, physics.positionError(), physics.velocityError()), sequence,
+            session == null ? AlgorithmKey.of(strategy) : AlgorithmKey.of(session.strategy()),
+            search, new Checks(checkBytes, physics.positionError(), physics.velocityError()),
+            sequence,
             new Execution(physics.positionError(), physics.velocityError(), physics.timeError(),
                           physics.maximumStep(), samplingBytes),
-            pathBytes, Optional.empty(), options.steering(), options.smoothing(),
-            options.following(), Optional.empty(), Optional.empty(), domains);
+            pathBytes, Optional.ofNullable(session).map(SessionOpening::limits), options.steering(),
+            options.smoothing(), options.following(), Optional.empty(), Optional.empty(), domains);
+    }
+
+    private record SessionOpening(IncrementalStrategy strategy, SessionRevisions revisions,
+                                  IncrementalResources limits, MovementValidator live) {
+        SessionOpening(IncrementalStrategy strategy, Revision source, Revision graph,
+                       Revision request, Revision world, long scratch, long changed,
+                       MovementValidator live) {
+            this(Objects.requireNonNull(strategy), new SessionRevisions(source, graph, request),
+                 new IncrementalResources(scratch, changed), Objects.requireNonNull(live));
+            if (!valid(source) || !valid(graph) || !valid(request) || !valid(world))
+                throw ProfileOpenings.failed(Status.INVALID, 0, null);
+        }
+        private static boolean valid(Revision revision) {
+            return revision != null && revision.identity() != 0 && revision.revision() != 0;
+        }
+        GroundSession openGround(ProfileOpenings.Setup setup) {
+            return setup.request.openStandaloneGroundSession(revisions, setup.maximumWork,
+                                                             setup.spent, limits.changedStates());
+        }
+        NavigationSession openVolume(ProfileOpenings.Setup setup) {
+            return setup.request.openStandaloneSession(revisions, setup.maximumWork, setup.spent,
+                                                       limits.changedStates());
+        }
     }
     private record
         Options(Optional<SmoothingSelection> smoothing, Optional<Following> following,
@@ -251,18 +284,45 @@ public final class StandaloneOpenings {
                                              orientation.pose(), Long.MAX_VALUE);
     }
 
+    private static void capture(ProfileOpenings.Setup setup, BoundContext context, long body,
+                                Revision revision, Vec3 gravity, MovementValidator host,
+                                OrientedFollowing.Options orientation, SessionOpening session,
+                                State start, State goal) {
+        var live = ProfileOpenings.world(revision, gravity, session == null ? host : session.live(),
+                                         callbacks(orientation), null);
+        var snapshot = session == null
+                           ? null
+                           : ProfileOpenings.world(revision, gravity, host, null,
+                                                   orientation == null ? null : orientation.pose());
+        setup.capture(context, body, live, snapshot, start, goal);
+    }
+
     public static NavigationPlan ground(GroundRequest request, GroundHost host,
                                         AnchorValidator anchors, NavigationOptions options) {
-        return ground(request, host, anchors, options, null);
+        return ground(request, host, anchors, options, null, null,
+                      setup -> setup.plan(request.request()));
     }
     public static NavigationPlan groundOriented(GroundRequest request, GroundHost host,
                                                 AnchorValidator anchors,
                                                 OrientedFollowing.Options orientation) {
-        return ground(request, host, anchors, orientation.common(), orientation);
+        return ground(request, host, anchors, orientation.common(), orientation, null,
+                      setup -> setup.plan(request.request()));
     }
-    private static NavigationPlan ground(GroundRequest request, GroundHost host,
-                                         AnchorValidator anchors, NavigationOptions options,
-                                         OrientedFollowing.Options orientation) {
+    public static GroundSession groundSession(GroundSession.Input input,
+                                              IncrementalStrategy strategy, GroundHost snapshot,
+                                              MovementValidator live, NavigationOptions options,
+                                              OrientedFollowing.Options orientation) {
+        available();
+        var request = input.ground();
+        var session = new SessionOpening(strategy, input.source(), input.graph(), request.request(),
+                                         request.world(), input.searchScratchBytes(),
+                                         input.changedStates(), live);
+        return ground(request, snapshot, null, orientation == null ? options : orientation.common(),
+                      orientation, session, session::openGround);
+    }
+    private static <T> T ground(GroundRequest request, GroundHost host, AnchorValidator anchors,
+                                NavigationOptions options, OrientedFollowing.Options orientation,
+                                SessionOpening session, Function<ProfileOpenings.Setup, T> open) {
         available();
         Objects.requireNonNull(host);
         var caps = request.limits();
@@ -285,15 +345,16 @@ public final class StandaloneOpenings {
             var selected = oriented == null
                                ? Options.read(options, null, choices.builtinKeyBytes, setup.spent)
                                : oriented;
-            var settings = settings(
-                declared.strategy(),
-                new Search(caps.searchStates(), caps.queueEntries(), caps.searchBytes()),
-                new PreparationSettings(declared.positionError(), declared.velocityError(),
-                                        declared.timeError(), declared.maximumStep()),
-                caps.checkBytes(),
-                new Sequence(caps.sequencePhases(), caps.sequenceScratchBytes(),
-                             caps.sequenceBytes()),
-                caps.samplingBytes(), caps.pathBytes(), NativeProfile.Domains.GROUND, selected);
+            var settings =
+                settings(declared.strategy(),
+                         new Search(caps.searchStates(), caps.queueEntries(), caps.searchBytes()),
+                         new PreparationSettings(declared.positionError(), declared.velocityError(),
+                                                 declared.timeError(), declared.maximumStep()),
+                         caps.checkBytes(),
+                         new Sequence(caps.sequencePhases(), caps.sequenceScratchBytes(),
+                                      caps.sequenceBytes()),
+                         caps.samplingBytes(), caps.pathBytes(), NativeProfile.Domains.GROUND,
+                         selected, session);
             try (var configuration = selected.prepare(request.request(), settings, setup)) {
                 for (var move : request.moves())
                     choices.add(move, OptionalDouble.empty(), orientation != null, setup);
@@ -304,25 +365,36 @@ public final class StandaloneOpenings {
                                                    GroundRequest.AttemptLimits.from(caps)),
                             host::sample, choices.limits(caps.work() - setup.spent, 0),
                             choices.configure(configuration, setup.spent), choices.capturedBytes));
-                setup.capture(context, request.body(),
-                              ProfileOpenings.world(request.world(), request.gravity(), host,
-                                                    callbacks(orientation), null),
-                              null, request.start(), request.goal());
-                return setup.plan(request.request());
+                capture(setup, context, request.body(), request.world(), request.gravity(), host,
+                        orientation, session, request.start(), request.goal());
+                return open.apply(setup);
             }
         }
     }
     public static NavigationPlan volume(VolumeRequest request, VolumeHost host,
                                         NavigationOptions options) {
-        return volume(request, host, options, null);
+        return volume(request, host, options, null, null, setup -> setup.plan(request.request()));
     }
     public static NavigationPlan volumeOriented(VolumeRequest request, VolumeHost host,
                                                 OrientedFollowing.Options orientation) {
-        return volume(request, host, orientation.common(), orientation);
+        return volume(request, host, orientation.common(), orientation, null,
+                      setup -> setup.plan(request.request()));
     }
-    private static NavigationPlan volume(VolumeRequest request, VolumeHost host,
-                                         NavigationOptions options,
-                                         OrientedFollowing.Options orientation) {
+    public static NavigationSession volumeSession(SessionInput input, IncrementalStrategy strategy,
+                                                  VolumeHost snapshot, MovementValidator live,
+                                                  NavigationOptions options,
+                                                  OrientedFollowing.Options orientation) {
+        available();
+        var request = input.volume();
+        var session = new SessionOpening(strategy, input.source(), input.graph(), request.request(),
+                                         request.world(), input.searchScratchBytes(),
+                                         input.changedStates(), live);
+        return volume(request, snapshot, orientation == null ? options : orientation.common(),
+                      orientation, session, session::openVolume);
+    }
+    private static <T> T volume(VolumeRequest request, VolumeHost host, NavigationOptions options,
+                                OrientedFollowing.Options orientation, SessionOpening session,
+                                Function<ProfileOpenings.Setup, T> open) {
         available();
         Objects.requireNonNull(host);
         var caps = request.limits();
@@ -343,7 +415,7 @@ public final class StandaloneOpenings {
                 new Sequence(preparation.sequencePhases(), preparation.sequenceScratchBytes(),
                              preparation.sequenceBytes()),
                 preparation.samplingBytes(), caps.pathBytes(), NativeProfile.Domains.VOLUME,
-                selected);
+                selected, session);
             var source = new NavigationContext.Volume(
                 request.world(), request.domain(), request.variants(),
                 new NavigationContext.VolumeSource(caps.sourceBytes(), caps.sourceScratchBytes(),
@@ -361,11 +433,9 @@ public final class StandaloneOpenings {
                             source, host::classify,
                             choices.limits(preparation.work() - setup.spent, variants),
                             choices.configure(configuration, setup.spent), choices.capturedBytes));
-                setup.capture(context, request.body(),
-                              ProfileOpenings.world(request.world(), request.gravity(), host,
-                                                    callbacks(orientation), null),
-                              null, request.start(), request.goal());
-                return setup.plan(request.request());
+                capture(setup, context, request.body(), request.world(), request.gravity(), host,
+                        orientation, session, request.start(), request.goal());
+                return open.apply(setup);
             }
         }
     }

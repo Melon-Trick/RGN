@@ -15,7 +15,7 @@ U03/U04/U05/U07/U14/U25. Le DSL, ses algorithmes et la résolution des configura
 restent C++. Java compose les mêmes propriétaires. Les APIs internes JNI et leurs
 façades qualifiées ne constituent pas encore un SDK public entièrement migré.
 SearchQuery.open est raccordé ; IncrementalQuery/SearchChanges et plusieurs
-fabriques globales restent sur FFM dans main. Garde du lot **JNI56/C25**.
+fabriques globales restent sur FFM dans main. Garde du lot **JNI57/C25**.
 Les classes et bibliothèques sont construites ensemble.
 
 Les dépendances qualifiées et leurs limitations sont archivées dans
@@ -84,6 +84,13 @@ restent reliées à la population et à la coordination C25. Raccorder d'abord
 les sessions directes au builder incrémental et à ses quotas, à partir du même
 contexte, avec validateur et rappel de pose distincts par monde. Les inputs de
 réparation doivent partager le contrat natif des batches de changements.
+
+Le [raccord des sessions directes](docs/build.md#jni-public-standalone-sessions)
+utilise le même batch C++ que les requêtes à profil. En recherche, lire le
+snapshot par épisode. La préparation finale et l'exécution conservent le
+monde courant. Bascule suivante avec évitement et permis. Partager une seule
+population entre le plan Ground, les sessions et les consommateurs de permis
+dans le contrat de reçus complet avant de retirer leurs adaptateurs C/FFM.
 
 La [création du registre](docs/build.md#jni-steering-registry-factory) complète
 la dépendance de steering. Réutiliser sa façade entière lors de la bascule des

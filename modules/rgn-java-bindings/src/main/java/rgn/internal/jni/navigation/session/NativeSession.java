@@ -22,6 +22,8 @@ import rgn.internal.jni.navigation.execution.NativeExecution;
 import rgn.internal.jni.support.NativeOwner;
 import rgn.movement.MovementWorld;
 import rgn.movement.Observation;
+import rgn.navigation.NavigationPlan;
+import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.context.NavigationSourceComposition.Statistics;
 import rgn.navigation.search.IncrementalQuery.Disposition;
 import rgn.navigation.search.SearchQuery;
@@ -289,7 +291,9 @@ public final class NativeSession extends NativeOwner implements NativeExecution.
                                                              SmoothingPass.Strategy host);
     @Override
     protected void destroy(long handle) {
-        destroyValue(handle);
+        if (!destroyValue(handle))
+            throw new PlanningException(
+                new NavigationPlan.Report(Status.AUTHORITY_UNRESOLVED, 0, 0, 0, 0), null);
     }
     private static native Controls controlsValue();
     private static native long pathStepBytesValue();
@@ -316,5 +320,5 @@ public final class NativeSession extends NativeOwner implements NativeExecution.
                                                              NativeFollowing.Limits limits);
     private static native Optional<PathFollowing.Guide> followingGuideValue(long handle);
     private static native SessionPorts mixedPortsValue(long handle);
-    private static native void destroyValue(long handle);
+    private static native boolean destroyValue(long handle);
 }

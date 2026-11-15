@@ -2,13 +2,26 @@
 package rgn.internal.jni.motion.smoothing;
 
 import java.util.Objects;
+import java.util.function.Function;
 import rgn.internal.jni.movement.MovementValues;
 import rgn.internal.jni.navigation.NavigationValues;
 import rgn.motion.smoothing.PlanSmoothing;
+import rgn.motion.smoothing.SmoothingPass;
 
 /** Public result policy over actual compiler facts, without retained state or another compiler. */
 public final class SmoothingValues {
     private SmoothingValues() {}
+
+    public static PlanSmoothing.Report
+    standalone(SmoothingPass.Strategy host,
+               Function<SmoothingPass.Strategy, NativeSmoothing.Report> run) {
+        // Keep the Java cause while C++ checks the live world, then return
+        // through the public exception policy. The existing grant is unchanged.
+        var strategy = new NativeSmoothingPass.StandaloneStrategy(host);
+        var value = run.apply(strategy);
+        strategy.rethrowFailure();
+        return report(value);
+    }
 
     public static PlanSmoothing.Report report(NativeSmoothing.Report value) {
         Objects.requireNonNull(value);

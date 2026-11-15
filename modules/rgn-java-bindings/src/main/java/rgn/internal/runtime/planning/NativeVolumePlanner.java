@@ -12,7 +12,6 @@ import rgn.internal.runtime.profile.ProfileAccess;
 import rgn.internal.runtime.session.NativeNavigationSession;
 import rgn.internal.transport.BindingFailures;
 import rgn.internal.transport.following.OrientedFollowingWire;
-import rgn.internal.transport.navigation.NavigationOptionsWire;
 import rgn.internal.transport.profile.NavigationProfileWire;
 import rgn.internal.transport.session.SessionWire;
 import rgn.internal.transport.volume.VolumeHostWire;
@@ -80,22 +79,24 @@ public final class NativeVolumePlanner implements VolumePlanner {
 
     public NavigationSession openSession(SessionInput input, IncrementalStrategy strategy,
                                          VolumeHost initial, MovementValidator live) {
-        return openSession(input, strategy, initial, live, null, null);
+        return StandaloneOpenings.volumeSession(input, strategy, initial, live, null, null);
     }
 
     public NavigationSession openSessionWithSmoothing(SessionInput input,
                                                       IncrementalStrategy strategy,
                                                       VolumeHost initial, MovementValidator live,
                                                       PlanSmoothing.Settings smoothing) {
-        return openSession(input, strategy, initial, live,
-                           new NavigationOptions(Objects.requireNonNull(smoothing), null), null);
+        return StandaloneOpenings.volumeSession(
+            input, strategy, initial, live,
+            new NavigationOptions(Objects.requireNonNull(smoothing), null), null);
     }
 
     public NavigationSession openSessionWithOptions(SessionInput input,
                                                     IncrementalStrategy strategy,
                                                     VolumeHost initial, MovementValidator live,
                                                     NavigationOptions options) {
-        return openSession(input, strategy, initial, live, Objects.requireNonNull(options), null);
+        return StandaloneOpenings.volumeSession(input, strategy, initial, live,
+                                                Objects.requireNonNull(options), null);
     }
 
     public NavigationSession openSessionWithOrientedFollowing(SessionInput input,
@@ -103,13 +104,15 @@ public final class NativeVolumePlanner implements VolumePlanner {
                                                               VolumeHost initial,
                                                               MovementValidator live,
                                                               OrientedFollowing.Options options) {
-        return openSession(input, strategy, initial, live, null, Objects.requireNonNull(options));
+        Objects.requireNonNull(options);
+        return options.avoidance() == null
+            ? StandaloneOpenings.volumeSession(input, strategy, initial, live, null, options)
+            : openAvoidingSession(input, strategy, initial, live, options);
     }
 
-    private NavigationSession openSession(SessionInput input, IncrementalStrategy strategy,
-                                          VolumeHost initial, MovementValidator live,
-                                          NavigationOptions options,
-                                          OrientedFollowing.Options oriented) {
+    private NavigationSession openAvoidingSession(SessionInput input, IncrementalStrategy strategy,
+                                                  VolumeHost initial, MovementValidator live,
+                                                  OrientedFollowing.Options oriented) {
         Objects.requireNonNull(strategy);
         Objects.requireNonNull(initial);
         Objects.requireNonNull(live);
@@ -119,33 +122,12 @@ public final class NativeVolumePlanner implements VolumePlanner {
             (call, lifetime, snapshot, callback, handle, report) -> {
                 var host = VolumeHostWire.volumeHost(call, snapshot, callback, initial);
                 var liveValidator = callback.validator(live, lifetime);
-                if (oriented != null) {
-                    if (oriented.avoidance() != null) {
-                        return RgnNative.rgnVolumeSessionWithAvoidingFollowing(
-                            SessionWire.input(call, input, strategy), data.variants(call),
-                            data.variantCount(), data.moves(call), data.moveCount(), host,
-                            liveValidator, MemorySegment.NULL,
-                            OrientedFollowingWire.write(call, lifetime, callback, oriented), handle,
-                            report);
-                    }
-                    return RgnNative.rgnVolumeSessionWithOrientedFollowing(
-                        SessionWire.input(call, input, strategy), data.variants(call),
-                        data.variantCount(), data.moves(call), data.moveCount(), host,
-                        liveValidator, MemorySegment.NULL,
-                        OrientedFollowingWire.write(call, lifetime, callback, oriented), handle,
-                        report);
-                }
-                if (options != null) {
-                    return RgnNative.rgnVolumeSessionWithOptions(
-                        SessionWire.input(call, input, strategy), data.variants(call),
-                        data.variantCount(), data.moves(call), data.moveCount(), host,
-                        liveValidator, MemorySegment.NULL,
-                        NavigationOptionsWire.write(call, options), handle, report);
-                }
-                return RgnNative.rgnVolumeSession(
+                return RgnNative.rgnVolumeSessionWithAvoidingFollowing(
                     SessionWire.input(call, input, strategy), data.variants(call),
                     data.variantCount(), data.moves(call), data.moveCount(), host, liveValidator,
-                    MemorySegment.NULL, handle, report);
+                    MemorySegment.NULL,
+                    OrientedFollowingWire.write(call, lifetime, callback, oriented), handle,
+                    report);
             });
     }
 

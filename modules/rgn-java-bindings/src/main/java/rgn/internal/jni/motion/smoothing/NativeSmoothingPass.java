@@ -17,12 +17,10 @@ public final class NativeSmoothingPass extends NativeCallback implements Smoothi
     private boolean operationActive;
     private NativeSmoothingPass(long token) { context = NativeQueryContext.open(token); }
     /** The direct pass reports failure without blocking the plan's final world revision check. */
-    public static final class DirectPlanStrategy implements Strategy {
+    static final class StandaloneStrategy implements Strategy {
         private final Strategy strategy;
         private Throwable failure;
-        public DirectPlanStrategy(Strategy strategy) {
-            this.strategy = Objects.requireNonNull(strategy);
-        }
+        StandaloneStrategy(Strategy strategy) { this.strategy = Objects.requireNonNull(strategy); }
         @Override
         public Result run(SmoothingPass pass, long work) {
             ((NativeSmoothingPass)pass).reportScopeStatus = true;

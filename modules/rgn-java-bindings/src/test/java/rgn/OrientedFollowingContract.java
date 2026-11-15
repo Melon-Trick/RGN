@@ -78,6 +78,7 @@ import rgn.navigation.ground.GroundHost;
 import rgn.navigation.ground.GroundPlanner;
 import rgn.navigation.ground.GroundRequest.AttemptLimits;
 import rgn.navigation.ground.GroundRequest;
+import rgn.navigation.ground.GroundSession;
 import rgn.navigation.profile.NavigationProfile.RepairSettings;
 import rgn.navigation.profile.NavigationProfile.SessionRevisions;
 import rgn.navigation.profile.NavigationProfile;
@@ -110,7 +111,7 @@ final class OrientedFollowingContract {
         standalone(ground, volume);
         resolvedGround(ground);
         resolvedGroundSession(ground);
-        volume(volume);
+        standaloneSessions(ground, volume);
         resolvedVolume();
         resolvedVolumeSession();
         sharedAvoidance(ground, volume, -1);
@@ -129,6 +130,12 @@ final class OrientedFollowingContract {
         ground(ground, true, false);
         ground(ground, false, true);
         standaloneVolume(volume);
+    }
+
+    static void standaloneSessions(GroundPlanner ground, VolumePlanner volume) {
+        volume(volume);
+        standaloneGroundRepair(ground);
+        standaloneVolumeRepair(volume);
     }
 
     private static NavigationProfile.Builder profile(Options options, SearchStrategy strategy,
@@ -353,7 +360,7 @@ final class OrientedFollowingContract {
             for (int index = 0; index < ids.length; index++) {
                 ids[index] = index;
             }
-            var after = repairedSnapshot(session, geometry::validate, snapshot, before, ids);
+            var after = repairedSnapshot(session, geometry::validate, snapshot, before, ids, false);
             drive(session.follow(admission(session.followingGuide().orElseThrow())),
                 live, request.body(), after.liveWorld(), request.start(), request.goal(), false);
         }
@@ -392,7 +399,8 @@ final class OrientedFollowingContract {
                     volumeLimits(request), new SessionBinding(new Binding(FRAME, live, live::sample, 4096), snapshot::sample))) {
             profile.close();
             // The free root has two anchor IDs and one canonical variant.
-            var after = repairedSnapshot(session, geometry::validate, snapshot, ready(session), new long[]{0, 1, 2});
+            var after = repairedSnapshot(session, geometry::validate, snapshot, ready(session),
+                                         new long[] {0, 1, 2}, false);
             drive(session.follow(admission(session.followingGuide().orElseThrow())),
                 live, request.body(), after.liveWorld(), request.start(), request.goal(), false);
         }
@@ -407,8 +415,64 @@ final class OrientedFollowingContract {
         return report;
     }
 
-    private static NavigationSession.Report repairedSnapshot(NavigationSession session, MovementValidator validator,
-                                                          SnapshotPose oldPose, NavigationSession.Report before, long[] ids) {
+    private static Options sessionOptions(Host live, SnapshotPose initial) {
+        var base = options(live, 4096);
+        return new Options(base.common(), base.axes(), base.frame(), live,
+                           (request, time, available) -> {
+                               ++initial.samples;
+                               return live.sample(request, time, available);
+                           });
+    }
+
+    private static void standaloneGroundRepair(GroundPlanner planner) {
+        var base = GroundContract.request(12, 1024, 4_000_000, 3.25);
+        var goal = withPose(base.goal(), base.goal().hostState() + 1);
+        var request = new GroundRequest(base.world(), base.request(), base.body(), base.mesh(),
+                                        base.gravity(), base.start(), goal, base.moves(),
+                                        base.settings(), base.limits());
+        var geometry = new GroundContract.Host(.5);
+        var live = new Host(false, false, false);
+        var initial = new SnapshotPose();
+        var input = new GroundSession.Input(request, SOURCE, GRAPH, 1 << 20, 512);
+        try (var session = planner.openSessionWithOrientedFollowing(
+                 input, IncrementalStrategy.LPA_STAR, geometry, geometry::validate,
+                 sessionOptions(live, initial))) {
+            var before = ready(session);
+            var ids = new long[Math.toIntExact(session.canonicalRange().orElseThrow().states())];
+            for (int index = 0; index < ids.length; ++index)
+                ids[index] = index;
+            var after = repairedSnapshot(session, geometry::validate, initial, before, ids, true);
+            int initialCalls = initial.samples;
+            drive(session.follow(admission(session.followingGuide().orElseThrow())), live,
+                  request.body(), after.liveWorld(), request.start(), goal, false);
+            require(initial.samples > initialCalls,
+                    "Ground execution still uses its live pose sampler");
+        }
+    }
+
+    private static void standaloneVolumeRepair(VolumePlanner planner) {
+        var goal = withPose(VolumeContract.GOAL, VolumeContract.GOAL.hostState() + 1);
+        var request = VolumeContract.fixture(1024, 1 << 20, goal);
+        var geometry = new VolumeContract.Host();
+        var live = new Host(true, false, false);
+        var initial = new SnapshotPose();
+        var input = new VolumePlanner.SessionInput(request, SOURCE, GRAPH, 1 << 20, 3);
+        try (var session = planner.openSessionWithOrientedFollowing(
+                 input, IncrementalStrategy.LPA_STAR, geometry, geometry::validate,
+                 sessionOptions(live, initial))) {
+            var after = repairedSnapshot(session, geometry::validate, initial, ready(session),
+                                         new long[] {0, 1, 2}, true);
+            int initialCalls = initial.samples;
+            drive(session.follow(admission(session.followingGuide().orElseThrow())), live,
+                  request.body(), after.liveWorld(), request.start(), goal, false);
+            require(initial.samples > initialCalls,
+                    "Volume execution still uses its live pose sampler");
+        }
+    }
+
+    private static NavigationSession.Report
+    repairedSnapshot(NavigationSession session, MovementValidator validator, SnapshotPose oldPose,
+                     NavigationSession.Report before, long[] ids, boolean initialPoseAlsoLive) {
         require(oldPose.samples > 0, "initial planning must use the snapshot pose");
         var world = new Revision(before.snapshotWorld().identity(), before.snapshotWorld().revision() + 1);
         var request = new Revision(before.request().identity(), before.request().revision() + 1);
@@ -424,13 +488,17 @@ final class OrientedFollowingContract {
             && replacement.samples == 0, "repair work limit retains the old snapshot");
         var oldCalls = oldPose.samples;
         var repair = session.repair(change, ids, validator, replacement::sample);
-        require(repair.committed() && repair.session().snapshotWorld().equals(world)
-            && repair.session().liveWorld().equals(before.liveWorld()), "repair only adopts the snapshot " + repair);
+        require(repair.committed() && repair.session().snapshotWorld().equals(world) &&
+                    repair.session().liveWorld().equals(before.liveWorld()) &&
+                    oldPose.samples == oldCalls,
+                "repair only adopts the snapshot " + repair);
         require(session.publishWorld(world) == Status.READY, "publish the observed live epoch before advancing");
         var after = ready(session);
-        require(after.snapshotWorld().equals(world) && after.liveWorld().equals(world)
-            && after.graph().equals(graph) && after.episode() == before.episode() + 1
-            && replacement.samples > 0 && oldPose.samples == oldCalls,
+        require(
+            after.snapshotWorld().equals(world) && after.liveWorld().equals(world) &&
+                after.graph().equals(graph) && after.episode() == before.episode() + 1 &&
+                replacement.samples > 0 &&
+                (initialPoseAlsoLive ? oldPose.samples > oldCalls : oldPose.samples == oldCalls),
             "new planning epoch replaces only the snapshot callbacks " + after);
         return after;
     }

@@ -1,7 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
-import java.lang.foreign.Arena;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
@@ -9,7 +8,6 @@ import java.util.OptionalDouble;
 import java.util.concurrent.atomic.AtomicReference;
 import rgn.dsl.GroundNavigation;
 import rgn.geometry.Vec3;
-import rgn.internal.runtime.session.NativeNavigationSession;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.motion.smoothing.SmoothingPass;
 import rgn.movement.MovementValidator;
@@ -97,14 +95,17 @@ public final class GroundSessionContract {
         var initial = new GroundContract.Host(.5);
         var blocked = new GroundContract.Host(1);
         var reopened = new GroundContract.Host(.5);
-        var current = new AtomicReference<>(initial);
+        var current = new AtomicReference<>(new GroundContract.Host(.5));
         var session = open(planner, input, strategy, resolved, null, initial,
             (body, phase, bounds, available) -> current.get().validate(body, phase, bounds, available));
-        Arena terminal;
+        int[] failedCalls = {0};
+        int validationsAtClose;
         try (session) {
             var prepared = finish(session, Status.READY);
             anchors(session, input);
-            var first = snapshot(session);
+            int initialCalls = initial.validations();
+            require(initialCalls > 0 && current.get().validations() > 0,
+                    "initial search uses the snapshot and preparation checks the live world");
             verifyOwnerThread(session);
             var range = session.canonicalRange().orElseThrow();
             require(range.source().equals(prepared.source()) && range.states() > 2
@@ -126,7 +127,8 @@ public final class GroundSessionContract {
                 Status.MEMORY_LIMIT, prepared);
             requireRefused(session.repair(change(SOURCE, 1, 2, 0, CHANGE_BYTES), ids, blocked::validate),
                 Status.WORK_LIMIT, prepared);
-            require(snapshot(session) == first && first.scope().isAlive(), "refusal retains old snapshot");
+            require(blocked.validations() == 0 && initial.validations() == initialCalls,
+                    "refusal never enters the offered snapshot");
 
             var driver = new ExecutionDriver(request.body(), request.world(), request.start());
             var admission = session.admit(EXECUTION, WORK);
@@ -146,31 +148,36 @@ public final class GroundSessionContract {
                 && repair.session().episode() > prepared.episode() && repair.work() > 0
                 && repair.session().snapshotWorld().equals(world(2))
                 && repair.session().liveWorld().equals(world(1)), "repair adopts only the snapshot");
-            var second = snapshot(session);
-            require(second != first && !first.scope().isAlive() && second.scope().isAlive(),
-                "adoption retires exactly the previous snapshot");
-            current.set(blocked);
+            current.set(new GroundContract.Host(1));
             require(session.publishWorld(world(2)) == Status.READY
                 && session.publishWorld(world(1)) == Status.STALE, "explicit live revision");
             finish(session, Status.NO_PATH);
             require(session.phase(0).isEmpty() && session.canonicalRange().orElseThrow().equals(range),
                 "blocked route has no phases but preserves the source range");
+            require(initial.validations() == initialCalls && blocked.validations() > 0 &&
+                        current.get().validations() == 0,
+                    "replanning uses only the newly adopted blocked snapshot");
 
             driver.revise();
             stopAfterRepair(session, driver, applied, executionWork);
 
-            current.set(reopened);
+            int blockedCalls = blocked.validations();
+            current.set(new GroundContract.Host(.5));
             require(session.publishWorld(world(3)) == Status.READY, "new live epoch");
             require(session.repair(change(SOURCE, 2, 3, WORK, CHANGE_BYTES), ids, reopened::validate)
                 .committed(), "reopen after blocked episode");
             var restored = finish(session, Status.READY);
             anchors(session, input);
-            require(restored.graph().equals(graph(3)) && restored.request().equals(new Revision(2, 3))
-                && !second.scope().isAlive(), "same anchors with new revisions");
-            var third = snapshot(session);
+            require(restored.graph().equals(graph(3)) &&
+                        restored.request().equals(new Revision(2, 3)) &&
+                        blocked.validations() == blockedCalls && reopened.validations() > 0 &&
+                        current.get().validations() > 0,
+                    "same anchors with only the new search snapshot and live preparation");
+            int reopenedCalls = reopened.validations();
             var marker = new IllegalStateException("snapshot validation failed");
-            var failed = session.repair(change(SOURCE, 3, 4, WORK, CHANGE_BYTES), ids,
-                (body, phase, bounds, available) -> {
+            var failed = session.repair(
+                change(SOURCE, 3, 4, WORK, CHANGE_BYTES), ids, (body, phase, bounds, available) -> {
+                    ++failedCalls[0];
                     try {
                         session.close();
                         throw new AssertionError("closed from a validation callback");
@@ -186,11 +193,11 @@ public final class GroundSessionContract {
                 require(error.getCause() == marker && error.report().status() == Status.CALLBACK_FAILURE,
                     "native error with original Java cause");
             }
-            terminal = snapshot(session);
-            require(!third.scope().isAlive() && terminal.scope().isAlive()
-                && session.report().snapshotWorld().equals(world(4)), "terminal episode retains adopted snapshot");
+            require(reopened.validations() == reopenedCalls && failedCalls[0] > 0 &&
+                        session.report().snapshotWorld().equals(world(4)),
+                    "terminal episode retains the new revision");
+            validationsAtClose = failedCalls[0];
         }
-        require(!terminal.scope().isAlive(), "successful close retires last snapshot");
         session.close();
         try {
             session.report();
@@ -198,6 +205,7 @@ public final class GroundSessionContract {
         } catch (IllegalStateException expected) {
             // The common owner rejects use after close.
         }
+        require(failedCalls[0] == validationsAtClose, "closure never reenters the host");
     }
 
     private static void stopAfterRepair(GroundSession session, ExecutionDriver driver, Receipt applied,
@@ -210,13 +218,14 @@ public final class GroundSessionContract {
         var unknown = new Receipt(applied.execution(), applied.sequence(), Disposition.UNKNOWN,
             Issue.NONE, Status.READY, Optional.empty());
         require(session.acknowledge(unknown).authority() == Authority.UNKNOWN, "unknown authority retained");
-        var before = snapshot(session);
+        var before = session.report();
         try {
             session.close();
             throw new AssertionError("Closed with an uncertain effect");
         } catch (PlanningException error) {
-            require(error.report().status() == Status.AUTHORITY_UNRESOLVED && before.scope().isAlive(),
-                "refused close retains callbacks");
+            require(error.report().status() == Status.AUTHORITY_UNRESOLVED &&
+                        session.report().equals(before),
+                    "refused close retains callbacks");
         }
         var replacement = session.admit(new Revision(5, 2), WORK);
         require(replacement.status() == Status.AUTHORITY_UNRESOLVED && !replacement.committed()
@@ -446,17 +455,6 @@ public final class GroundSessionContract {
         other.start();
         other.join();
         require(failure.get() instanceof WrongThreadException, "same owner thread");
-    }
-
-    private static Arena snapshot(GroundSession session) {
-        try {
-            // Test the actual FFM scopes without adding lifecycle hooks to the public API.
-            var field = NativeNavigationSession.class.getDeclaredField("snapshot");
-            field.setAccessible(true);
-            return (Arena) field.get(session);
-        } catch (ReflectiveOperationException error) {
-            throw new AssertionError("Cannot inspect snapshot ownership", error);
-        }
     }
 
     private static void require(boolean condition, String message) {

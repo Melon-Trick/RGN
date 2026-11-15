@@ -189,6 +189,15 @@ pendant son retrait. Vérifier la génération FFM sans les sept entrées
 statiques obsolètes et les gardes JNI56/55 sur Windows/Linux avec
 JDK25/`-Xcheck:jni`. [Validation](../../docs/build.md#jni-public-oriented-static).
 
+<!-- Scope T172 P46 : sessions directes incrémentales -->
+`GroundSessionContract`, `VolumeContract` et
+`OrientedFollowingContract.standaloneSessions`. Vérifier les trois stratégies,
+la réparation avec un reçu en attente, les plafonds, le remplacement du
+snapshot de pose, les lissages et la reprise après arrêt. Régressions
+directes `JniPublicSessionContract` composition/resources/ownership et
+`JniFollowingContract` contracts/consumers. Exécuter aussi les plans orientés
+directs. Garde JNI57/56 et régénération FFM sur Windows/Linux, JDK25/`-Xcheck:jni`.
+
 <!-- Scope qualifié T172 P46 : terminal sampled JNI -->
 JniSampledSearchContract : composition/contracts/ownership/resources/consumers.
 Vrai graphe/source, modèles et recherche natifs, grants/caps conservés, copies,

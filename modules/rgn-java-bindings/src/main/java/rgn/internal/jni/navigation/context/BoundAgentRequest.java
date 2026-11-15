@@ -3,6 +3,7 @@ package rgn.internal.jni.navigation.context;
 
 import java.util.Objects;
 import java.util.Optional;
+import java.util.OptionalLong;
 import java.util.function.Supplier;
 import rgn.internal.jni.navigation.execution.BoundStop;
 import rgn.internal.jni.navigation.plan.BoundPlan;
@@ -219,22 +220,36 @@ public final class BoundAgentRequest implements AgentPlanRequest {
     }
     @Override
     public NavigationSession openSession(SessionRevisions revisions, long maximumWork) {
-        return openSession(revisions, maximumWork, 0, SessionView.GENERIC);
+        return openSession(revisions, maximumWork, 0, SessionView.GENERIC, OptionalLong.empty());
     }
     public GroundSession openGroundSession(SessionRevisions revisions, long maximumWork,
                                            long consumedWork) {
-        return (GroundSession)openSession(revisions, maximumWork, consumedWork, SessionView.GROUND);
+        return (GroundSession)openSession(revisions, maximumWork, consumedWork, SessionView.GROUND,
+                                          OptionalLong.empty());
     }
     public MixedSession openMixedSession(SessionRevisions revisions, long maximumWork,
                                          long consumedWork) {
-        return (MixedSession)openSession(revisions, maximumWork, consumedWork, SessionView.MIXED);
+        return (MixedSession)openSession(revisions, maximumWork, consumedWork, SessionView.MIXED,
+                                         OptionalLong.empty());
     }
     public NavigationSession openSession(SessionRevisions revisions, long maximumWork,
                                          long consumedWork) {
-        return openSession(revisions, maximumWork, consumedWork, SessionView.GENERIC);
+        return openSession(revisions, maximumWork, consumedWork, SessionView.GENERIC,
+                           OptionalLong.empty());
+    }
+    public GroundSession openStandaloneGroundSession(SessionRevisions revisions, long maximumWork,
+                                                     long consumedWork, long changedStates) {
+        return (GroundSession)openSession(revisions, maximumWork, consumedWork, SessionView.GROUND,
+                                          OptionalLong.of(changedStates));
+    }
+    public NavigationSession openStandaloneSession(SessionRevisions revisions, long maximumWork,
+                                                   long consumedWork, long changedStates) {
+        return openSession(revisions, maximumWork, consumedWork, SessionView.GENERIC,
+                           OptionalLong.of(changedStates));
     }
     private NavigationSession openSession(SessionRevisions revisions, long maximumWork,
-                                          long consumedWork, SessionView view) {
+                                          long consumedWork, SessionView view,
+                                          OptionalLong standaloneChangedStates) {
         Objects.requireNonNull(revisions);
         return call(() -> {
             input(controls.sessionRevisionsBytes());
@@ -249,13 +264,14 @@ public final class BoundAgentRequest implements AgentPlanRequest {
             var session = built.session().orElseThrow();
             boolean published = false;
             try {
+                boolean standalone = standaloneChangedStates.isPresent();
+                long changed = standaloneChangedStates.orElseGet(peer::changedStates);
                 var value = switch (view) {
                     case GENERIC ->
-                        BoundSession.adopt(session, live, snapshot, peer.changedStates());
+                        BoundSession.adopt(session, live, snapshot, changed, standalone);
                     case GROUND ->
-                        BoundSession.adoptGround(session, live, snapshot, peer.changedStates());
-                    case MIXED ->
-                        BoundSession.adoptMixed(session, live, snapshot, peer.changedStates());
+                        BoundSession.adoptGround(session, live, snapshot, changed, standalone);
+                    case MIXED -> BoundSession.adoptMixed(session, live, snapshot, changed);
                 };
                 published = true;
                 return value;

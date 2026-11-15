@@ -190,11 +190,12 @@ jobject build(JNIEnv& env,
 jobject mutation(JNIEnv& env, SessionPeer& owner, const rgn::NavigationSessionUpdate& value) {
     constexpr std::array dispositions{
         "ACCEPTED", "BUSY", "TERMINAL", "INVALID_UPDATE", "REQUIRES_RESTART", "REFUSED"};
-    auto outcome = value.problem.issue != rgn::NavigationIssue::none
-                       ? statusValue(env, value.problem)
-                   : value.search.status == rgn::IncrementalUpdateStatus::accepted
-                       ? status(env, "READY")
-                       : searchStatusValue(env, value.search.problem);
+    auto outcome =
+        value.problem.issue != rgn::NavigationIssue::none ? statusValue(env, value.problem)
+        : value.search.status == rgn::IncrementalUpdateStatus::accepted ? status(env, "READY")
+        : value.search.status == rgn::IncrementalUpdateStatus::busy
+            ? status(env, "REFUSED")
+            : searchStatusValue(env, value.search.problem);
     if (owner.memory.failure() != rgn::NavigationIssue::none && !value.committed)
         outcome = statusValue(env, rgn::NavigationProblem{owner.memory.failure()});
     const auto current = report(env, {}, &owner);
@@ -552,12 +553,15 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_session_NativeSession
             *env, navigation::MixedPorts{session.report().source, crossing(0), crossing(2)});
     });
 }
-JNIEXPORT void JNICALL Java_rgn_internal_jni_navigation_session_NativeSession_destroyValue(
+JNIEXPORT jboolean JNICALL Java_rgn_internal_jni_navigation_session_NativeSession_destroyValue(
     JNIEnv* env, jclass, jlong handle) {
-    invoke<bool>(*env, [&] {
+    return invoke<jboolean>(*env, [&] {
         auto& owner = navigation::sessionPeer(handle);
-        navigation::execution::requireReleased(owner.executionView());
+        // Check the actual owner and its pending command in O(1) without
+        // converting a report or calling the host. Only success consumes it.
+        if (!navigation::execution::released(owner.executionView()))
+            return JNI_FALSE;
         delete &owner;
-        return true;
+        return JNI_TRUE;
     });
 }

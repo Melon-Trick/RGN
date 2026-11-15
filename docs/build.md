@@ -21855,3 +21855,47 @@ avec évitement et de leurs consommateurs de population et de permis.
 [ISO C++, durée de vie](https://eel.is/c++draft/basic.life),
 [Oracle JNI, références et threads](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
 et [SWIG Java, projection et propriété](https://www.swig.org/Doc4.3/Java.html).
+
+<a id="jni-public-standalone-sessions"></a>
+### Sessions incrémentales directes Ground et Volume
+
+La session directe sans évitement reprend la capture de géométrie, de modèles
+déclarés et de configuration des plans statiques. Le choix incrémental
+remplace la stratégie statique pour cette session. Le builder C++ reçoit
+le scratch, le plafond d'états modifiés et le crédit déjà dépensé par
+l'ouverture. Le précontrôle des révisions précède les requêtes hôtes.
+Les ouvertures utilisent ensuite le même propriétaire JNI et la même
+autorité que les sessions composées à partir d'un profil.
+
+La recherche lit le snapshot. La préparation physique finale consulte aussi
+le monde courant, qui reste propriétaire de l'exécution et dont la révision
+se publie explicitement. Sur l'ouverture orientée directe, le rappel initial
+de pose est utilisable dans les deux mondes. Une réparation reçoit le rappel
+du snapshot suivant. Seul ce snapshot change à l'admission du nouveau lot.
+Attacher le rappel directement au modèle aurait fait persister le rappel
+initial lors de la réparation. Une copie du plan ou d'une commande aurait
+rompu l'association à l'autorité et à son reçu.
+
+Pour N IDs modifiés, JNI charge O(N) travail de copie et O(N) scratch
+temporaire borné. Le constructeur de batch C++ trie, déduplique et conserve
+son payload sous le cap restant. Les travaux de réparation du solveur,
+du monde et de préparation physique s'ajoutent au crédit conservé.
+La fermeture teste l'autorité et le reçu dans le propriétaire en O(1),
+hors coûts de destruction, JNI et construction éventuelle du diagnostic.
+Sur refus, elle rend `AUTHORITY_UNRESOLVED` et laisse le handle utilisable.
+Une reprise avant confirmation d'arrêt renvoie `REFUSED` avec la disposition
+`BUSY` et conserve le reçu original.
+
+Sur Windows et Linux, huit exécutions ciblées passent avec JDK25 et
+`-Xcheck:jni`. Ground et Volume couvrent LPA*, D* Lite et D*, les refus de
+quota et la réparation pendant qu'un reçu reste en attente. Les cas orientés
+consomment le nouveau rappel de pose pendant la recherche et le rappel live
+initial pendant la préparation et l'exécution. Les parcours avec profil
+utilisent la fabrique publiée dans main. Les cinq régressions directes des
+sessions et du suivi passent également, avec les deux sens du garde JNI57/56
+sur chaque OS. La génération FFM retire six ouvertures directes inutilisées
+par Java. C25 conserve ses exports pour les consommateurs et tests restants.
+
+[ISO C++, durée de vie](https://eel.is/c++draft/basic.life),
+[Oracle JNI, références et threads](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+et [Koenig et Likhachev, D* Lite](https://www.cs.cmu.edu/~maxim/files/dlite_icra02.pdf).

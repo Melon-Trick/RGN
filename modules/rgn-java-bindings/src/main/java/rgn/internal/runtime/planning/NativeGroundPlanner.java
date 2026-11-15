@@ -129,14 +129,14 @@ public final class NativeGroundPlanner implements GroundPlanner {
 
     public GroundSession openSession(GroundSession.Input input, IncrementalStrategy strategy,
                                      GroundHost snapshot, MovementValidator live) {
-        return NativeGroundSession.open(input, strategy, snapshot, live, null, null);
+        return StandaloneOpenings.groundSession(input, strategy, snapshot, live, null, null);
     }
 
     public GroundSession openSessionWithSmoothing(GroundSession.Input input,
                                                   IncrementalStrategy strategy, GroundHost snapshot,
                                                   MovementValidator live,
                                                   PlanSmoothing.Settings smoothing) {
-        return NativeGroundSession.open(
+        return StandaloneOpenings.groundSession(
             input, strategy, snapshot, live,
             new NavigationOptions(Objects.requireNonNull(smoothing), null), null);
     }
@@ -144,8 +144,8 @@ public final class NativeGroundPlanner implements GroundPlanner {
     public GroundSession openSessionWithOptions(GroundSession.Input input,
                                                 IncrementalStrategy strategy, GroundHost snapshot,
                                                 MovementValidator live, NavigationOptions options) {
-        return NativeGroundSession.open(input, strategy, snapshot, live,
-                                        Objects.requireNonNull(options), null);
+        return StandaloneOpenings.groundSession(input, strategy, snapshot, live,
+                                                Objects.requireNonNull(options), null);
     }
 
     public GroundSession openSessionWithOrientedFollowing(GroundSession.Input input,
@@ -153,8 +153,10 @@ public final class NativeGroundPlanner implements GroundPlanner {
                                                           GroundHost snapshot,
                                                           MovementValidator live,
                                                           OrientedFollowing.Options options) {
-        return NativeGroundSession.open(input, strategy, snapshot, live, null,
-                                        Objects.requireNonNull(options));
+        Objects.requireNonNull(options);
+        return options.avoidance() == null
+            ? StandaloneOpenings.groundSession(input, strategy, snapshot, live, null, options)
+            : NativeGroundSession.openAvoiding(input, strategy, snapshot, live, options);
     }
 
     /** Open a typed resolved profile; its configuration is pinned through preparation. */

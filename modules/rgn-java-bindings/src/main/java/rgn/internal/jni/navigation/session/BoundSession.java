@@ -44,21 +44,27 @@ public class BoundSession implements NavigationSession {
     private final RequestWorld live;
     private final boolean snapshotPose;
     private final long changedStates;
+    private final boolean standalone;
     private Optional<NativePlan.Sequence> sequence = Optional.empty();
     private Throwable preparationFailure;
     private BoundSession(NativeSession peer, RequestWorld live, RequestWorld snapshot,
-                         long changedStates) {
+                         long changedStates, boolean standalone) {
         this.peer = peer;
         this.live = live;
         this.snapshotPose = snapshot.needsSnapshotPose();
         this.changedStates = changedStates;
+        this.standalone = standalone;
         execution = BoundExecution.view(peer);
     }
     /** The supplied worlds are the actual instances captured by the request before opening. */
     public static BoundSession adopt(NativeSession peer, RequestWorld live, RequestWorld snapshot,
                                      long changedStates) {
+        return adopt(peer, live, snapshot, changedStates, false);
+    }
+    public static BoundSession adopt(NativeSession peer, RequestWorld live, RequestWorld snapshot,
+                                     long changedStates, boolean standalone) {
         checkAdoption(peer, live, snapshot, changedStates);
-        return new BoundSession(peer, live, snapshot, changedStates);
+        return new BoundSession(peer, live, snapshot, changedStates, standalone);
     }
     private static void checkAdoption(NativeSession peer, RequestWorld live, RequestWorld snapshot,
                                       long changedStates) {
@@ -71,14 +77,15 @@ public class BoundSession implements NavigationSession {
             throw new IllegalStateException("Adopt a session before admission");
     }
     private static final class Ground extends BoundSession implements GroundSession {
-        Ground(NativeSession peer, RequestWorld live, RequestWorld snapshot, long changed) {
-            super(peer, live, snapshot, changed);
+        Ground(NativeSession peer, RequestWorld live, RequestWorld snapshot, long changed,
+               boolean standalone) {
+            super(peer, live, snapshot, changed, standalone);
         }
     }
     private static final class Mixed extends BoundSession implements MixedSession {
         private final NativeSession nativePeer;
         Mixed(NativeSession peer, RequestWorld live, RequestWorld snapshot, long changed) {
-            super(peer, live, snapshot, changed);
+            super(peer, live, snapshot, changed, false);
             nativePeer = peer;
         }
         @Override
@@ -87,9 +94,10 @@ public class BoundSession implements NavigationSession {
         }
     }
     public static GroundSession adoptGround(NativeSession peer, RequestWorld live,
-                                            RequestWorld snapshot, long changed) {
+                                            RequestWorld snapshot, long changed,
+                                            boolean standalone) {
         checkAdoption(peer, live, snapshot, changed);
-        return new Ground(peer, live, snapshot, changed);
+        return new Ground(peer, live, snapshot, changed, standalone);
     }
     public static MixedSession adoptMixed(NativeSession peer, RequestWorld live,
                                           RequestWorld snapshot, long changed) {
@@ -103,13 +111,15 @@ public class BoundSession implements NavigationSession {
         session.peer.checkOpen();
         return session.peer;
     }
-    private static <T> T call(Supplier<T> operation) {
+    final <T> T call(Supplier<T> operation) {
         if (NativeRawQuery.ownerCallActive())
             throw new PlanningException(new NavigationPlan.Report(Status.REENTRANT, 0, 0, 0, 0),
                                         null);
         try {
             return operation.get();
         } catch (WrongThreadException failure) {
+            if (standalone)
+                throw failure;
             throw new PlanningException(new NavigationPlan.Report(Status.WRONG_THREAD, 0, 0, 0, 0),
                                         failure);
         }
@@ -223,7 +233,11 @@ public class BoundSession implements NavigationSession {
     public PlanSmoothing.Report smooth(long episode, PlanSmoothing.Input input,
                                        SmoothingPass.Strategy host) {
         Objects.requireNonNull(host);
-        return smooth(episode, () -> SmoothingValues.report(peer.smooth(input, host)));
+        return smooth(episode,
+                      ()
+                          -> standalone ? SmoothingValues.standalone(
+                                              host, strategy -> peer.smooth(input, strategy))
+                                        : SmoothingValues.report(peer.smooth(input, host)));
     }
     @Override
     public PlanSmoothing.Report smoothWithRegistry(long episode, PlanSmoothing.Input input,
