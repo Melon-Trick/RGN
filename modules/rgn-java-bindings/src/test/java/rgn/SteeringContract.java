@@ -78,6 +78,9 @@ public final class SteeringContract {
             case "population-queue" -> SteeringPhaseContract.queueBindings(steering);
             case "population-yield" -> SteeringPhaseContract.yieldBindings(steering);
             case "population-ownership" -> SteeringPhaseContract.populationOwnership();
+            case "population-flock" -> FlockBatchContract.run();
+            case "population-flock-list" -> FlockBatchContract.sequential();
+            case "population-flock-ownership" -> FlockBatchContract.ownership();
             case "population-overtake" -> SteeringPhaseContract.overtakeBindings();
             case "population-merge" -> SteeringPhaseContract.mergeBindings();
             case "population-traffic-admission" ->

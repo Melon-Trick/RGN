@@ -21325,3 +21325,45 @@ et les deux sens du garde 45/44 passent.
 [Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [ISO C++ basic.life](https://eel.is/c++draft/basic.life),
 [SWIG Java](https://www.swig.org/Doc4.3/Java.html).
+
+<a id="jni-flock-population"></a>
+### Évaluations individuelles et batch de flock sur population JNI
+
+`Flock.evaluate` et `evaluateBatch` empruntent la population JNI et appellent
+le même `evaluateFlock` C++. Le batch garde un grant cumulatif, une seule table
+native et un espace de scratch réutilisé. Les identifiants 64 bits conservent
+leurs bits. La liste des résultats est immuable et ne retient ni la population
+ni la liste fournie. Une erreur de l'itérateur interrompt la publication et
+est propagée telle quelle. Le compteur `unprocessed` indique le suffixe
+encore à lire après un plafonnement de travail.
+
+Pour A acteurs, G requêtes tentées et K indices de scratch, la copie de
+groupes prend O(A) travail et mémoire. Les K indices sont initialisés à
+chaque tentative et occupent O(K) mémoire temporaire réutilisée. Le coût
+d'adaptation cumulé est O(A + G*(1 + K)), hors requêtes spatiales, conversion
+des objets par la JVM et coût de l'itérateur fourni. La liste résultat prend
+O(G) mémoire JVM, bornée par le nombre de requêtes. Les références JNI
+temporaires restent O(1) par requête. Les plafonds de groupes, de scratch et
+de projection sont indépendants. Le budget de projection compte une table et
+une enveloppe fixe réutilisée par demande, avec un seuil JNI de 56 octets de
+plus que C25 dans ces fixtures.
+
+Des appels scalaires répétés auraient recopié la table à chaque requête.
+Un parcours indexé aurait pu coûter O(G²) avec une liste chaînée. L'adaptation
+garde donc un seul emprunt et suit l'itérateur. Le propriétaire C25 reste
+utilisable jusqu'à la bascule de la fabrique publique.
+
+À 128 acteurs et 16 demandes, le batch JNI débite 1 142 unités, contre
+3 062 par appels scalaires répétés. Le pic de scratch est de 64 octets.
+La parité C25/JNI des préférences, du coût et du scratch est vérifiée à
+4, 16 et 128 acteurs, avec une requête au dernier index. Les tests couvrent
+aussi les plafonds à la borne et moins une unité, la taille du préfixe, le
+thread propriétaire, la fermeture réentrante et l'exception de l'itérateur.
+Les trois catégories flock et quatre régressions directes passent sur chacun
+des deux OS sous JDK25/`-Xcheck:jni`. Le lot est publié en JNI45/C25.
+La construction locale avec le repère utilise JNI46/C25 et les deux sens
+du garde 46/45 passent.
+
+[Oracle JNI, tableaux et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/functions.html),
+[ISO C++ basic.life](https://eel.is/c++draft/basic.life),
+[SWIG Java](https://www.swig.org/Doc4.3/Java.html).

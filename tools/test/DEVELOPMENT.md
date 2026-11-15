@@ -1068,6 +1068,15 @@ retenus. Aucun SDK/archive/binaire de test natif supplementaire.
 Le DTO de permis ne remplace pas la future registration physique JNI ; les autres
 terminaux et le basculement public restent requis pour P46. Pas de campagne globale.
 
+<!-- Scope T172 P46 : flock JNI -->
+Exécuter SteeringContract {population-flock,population-flock-list,population-flock-ownership}.
+Comparer résultats et coûts en scalaire et batch pour les deux fabriques,
+plafonds exacts et insuffisants, groupes uint64, parcours séquentiel et préfixe
+immuable sous grant, exceptions et thread propriétaire. Régressions directes :
+SteeringContract {population-queue,population-overtake} et JniPopulationContract
+{contracts,consumers}. Windows/Linux avec javac -h, rgn_java ciblé et gardes
+de révision sous -Xcheck:jni. Réutiliser les bibliothèques et classes existantes.
+
 <!-- Scope T172 P46 : dépassement et insertion JNI -->
 Exécuter SteeringContract {population-overtake,population-merge,population-traffic-admission}.
 Vérifier étapes et guidages, refus d'observation/période, deux plafonds exacts

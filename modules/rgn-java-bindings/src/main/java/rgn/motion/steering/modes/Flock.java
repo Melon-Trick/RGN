@@ -12,6 +12,8 @@ import rgn.internal.ffm.RgnFlockInfluence;
 import rgn.internal.ffm.RgnFlockInput;
 import rgn.internal.ffm.RgnFlockReport;
 import rgn.internal.ffm.RgnNative;
+import rgn.internal.jni.motion.avoidance.NativePopulation;
+import rgn.internal.jni.motion.steering.NativePopulationGuidance;
 import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.MovementWire;
 import rgn.internal.transport.NativeStatus;
@@ -76,6 +78,8 @@ public final class Flock {
 
     /** Borrow a snapshot on its owner thread and an unchanged group table for this invocation. */
     public static Outcome evaluate(AvoidanceSnapshot snapshot, Request request, Limits limits) {
+        if (snapshot instanceof NativePopulation population)
+            return NativePopulationGuidance.flock(population, request, limits);
         var handle = NativeAvoidanceSnapshot.handle(snapshot);
         var membership = request.membership();
         int count = membership.groups().length;
@@ -107,6 +111,8 @@ public final class Flock {
      */
     public static BatchOutcome evaluateBatch(AvoidanceSnapshot snapshot, Membership membership,
         List<ActorRequest> requests, BatchLimits limits) {
+        if (snapshot instanceof NativePopulation population)
+            return NativePopulationGuidance.flockBatch(population, membership, requests, limits);
         var handle = NativeAvoidanceSnapshot.handle(snapshot);
         int requestCount = requests.size();
         if (requestCount > limits.maximumRequests()) {
