@@ -1,7 +1,9 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-#include <rgn/planning/declared_movement_source.h>
+#include <rgn/planning/cubic_movement_source.h>
 #include <rgn/support/quota_resource.h>
 #include <cmath>
+#include <limits>
+#include <type_traits>
 #include <vector>
 
 namespace rgn {
@@ -9,6 +11,7 @@ namespace {
 bool valid(const MovementState& state) noexcept {
     return state.position.finite() && state.velocity.finite();
 }
+template <class Payload>
 class DeclaredSource final : public MovementSource {
     struct Node {
         MovementState state;
@@ -16,7 +19,7 @@ class DeclaredSource final : public MovementSource {
     };
     struct Edge {
         SearchState from, target;
-        std::size_t modelIndex;
+        Payload movement;
     };
     struct Model {
         std::shared_ptr<const MovementModel> model;
@@ -27,9 +30,10 @@ public:
     DeclaredSource(SourceRevision revision,
                    MovementBody body,
                    std::size_t maximumBytes,
-                   std::pmr::memory_resource& upstream)
-        : revision_(revision), body_(body), memory_(maximumBytes, upstream), nodes_(&memory_),
-          edges_(&memory_), models_(&memory_) {}
+                   std::pmr::memory_resource& upstream,
+                   bool complete = true)
+        : revision_(revision), body_(body), complete_(complete), memory_(maximumBytes, upstream),
+          nodes_(&memory_), edges_(&memory_), models_(&memory_) {}
 
     MovementStatus load(std::span<const DeclaredMovementNode> nodes,
                         std::span<const DeclaredMovementEdge> edges,
@@ -74,11 +78,44 @@ public:
         }
         return MovementStatus::ready;
     }
+    MovementStatus loadCubic(DeclaredCubicReader& reader,
+                             std::size_t nodeCount,
+                             std::size_t edgeCount,
+                             WorkBudget& work) {
+        if (!nodeCount)
+            return MovementStatus::invalidInput;
+        if (!work.consume(nodeCount) || !work.consume(edgeCount))
+            return MovementStatus::workLimit;
+        // N nodes/E edges: O(N+E) retained storage and one bounded read per
+        // row. Reservations are exact, with O(1) row scratch beyond storage.
+        // No model allocation until an edge is requested. Reader/VM costs
+        // and subsequent physical validation are outside these bounds.
+        nodes_.reserve(nodeCount);
+        edges_.reserve(edgeCount);
+        for (std::size_t index = 0; index < nodeCount; ++index) {
+            const auto node = reader.nextNode();
+            if (!node || !valid(node->state) || node->firstEdge != edges_.size()
+                || node->edgeCount > edgeCount - edges_.size())
+                return MovementStatus::invalidInput;
+            nodes_.push_back({node->state, node->firstEdge});
+            for (std::size_t offset = 0; offset < node->edgeCount; ++offset) {
+                const auto edge = reader.nextEdge();
+                if (!edge || edge->target.value >= nodeCount
+                    || !std::isfinite(edge->movement.duration) || edge->movement.duration <= 0)
+                    return MovementStatus::invalidInput;
+                edges_.push_back({{index}, edge->target, edge->movement});
+            }
+        }
+        return edges_.size() == edgeCount ? MovementStatus::ready : MovementStatus::invalidInput;
+    }
     DeclaredMovementSourceStatistics statistics() const noexcept {
         return {memory_.resident(), memory_.peak(), sizeof(DeclaredSource)};
     }
     SourceRevision revision() const noexcept override {
         return revision_;
+    }
+    SearchSourceStatus exhaustionStatus() const noexcept override {
+        return complete_ ? SearchSourceStatus::ready : SearchSourceStatus::missingData;
     }
     MovementNodeResult state(SearchState id, WorkContext& context) override {
         if (!context.work.consume(1))
@@ -98,7 +135,10 @@ public:
         for (auto index = nodes_[from.value].first; index < end; ++index) {
             if (!context.work.consume(1))
                 return SearchSourceStatus::workLimit;
-            if (!sink.offer(transition(index)))
+            const auto lookup = transition(index);
+            if (!lookup.transition)
+                return lookup.status;
+            if (!sink.offer(*lookup.transition))
                 break;
         }
         return SearchSourceStatus::ready;
@@ -108,24 +148,44 @@ public:
             return {SearchSourceStatus::workLimit, {}};
         if (action.value >= edges_.size())
             return {SearchSourceStatus::invalid, {}};
-        return {SearchSourceStatus::ready, transition(action.value)};
+        return transition(action.value);
     }
 
 private:
-    MovementTransition transition(std::size_t index) const {
+    MovementLookup transition(std::size_t index) const {
         const auto& edge = edges_[index];
-        const auto& model = models_[edge.modelIndex];
-        return {edge.from,
-                edge.target,
-                {index},
-                model.model,
-                {nodes_[edge.from.value].state,
-                 nodes_[edge.target.value].state,
-                 body_,
-                 model.duration}};
+        Model model;
+        if constexpr (std::is_same_v<Payload, DeclaredCubicMovement>) {
+            const auto& move = edge.movement;
+            auto created = MovementBuilder()
+                               .kinematics(move.limits, move.metric)
+                               .objective(move.objective)
+                               .contacts(move.contact, move.endpoints)
+                               .velocityTransfer(std::nullopt)
+                               .controlAcceleration(std::nullopt)
+                               .build(move.model);
+            if (!created.model)
+                return {created.status == MovementStatus::allocationFailure
+                            ? SearchSourceStatus::allocationFailure
+                            : SearchSourceStatus::invalid,
+                        {}};
+            model = {std::move(created.model), move.duration};
+        } else {
+            model = models_[edge.movement];
+        }
+        return {SearchSourceStatus::ready,
+                MovementTransition{edge.from,
+                                   edge.target,
+                                   {index},
+                                   std::move(model.model),
+                                   {nodes_[edge.from.value].state,
+                                    nodes_[edge.target.value].state,
+                                    body_,
+                                    model.duration}}};
     }
     const SourceRevision revision_;
     const MovementBody body_;
+    const bool complete_;
     QuotaResource memory_;
     std::pmr::vector<Node> nodes_;
     std::pmr::vector<Edge> edges_;
@@ -143,14 +203,15 @@ makeDeclaredMovementSource(SourceRevision revision,
                            std::pmr::memory_resource& upstream) noexcept {
     if (!revision.identity || !revision.revision || !body.value)
         return {MovementStatus::invalidInput, {}, {}};
-    std::shared_ptr<DeclaredSource> source;
+    using Source = DeclaredSource<std::size_t>;
+    std::shared_ptr<Source> source;
     const auto failed = [&](MovementStatus status) {
         auto statistics = source ? source->statistics() : DeclaredMovementSourceStatistics{};
         statistics.residentBytes = statistics.controlBytes = 0;
         return DeclaredMovementSourceBuild{status, {}, statistics};
     };
     try {
-        source = std::make_shared<DeclaredSource>(revision, body, maximumBytes, upstream);
+        source = std::make_shared<Source>(revision, body, maximumBytes, upstream);
         const auto status = source->load(nodes, edges, models, work);
         return status == MovementStatus::ready
                    ? DeclaredMovementSourceBuild{status, source, source->statistics()}
@@ -159,6 +220,38 @@ makeDeclaredMovementSource(SourceRevision revision,
         return failed(MovementStatus::memoryLimit);
     } catch (const std::bad_alloc&) {
         return failed(MovementStatus::allocationFailure);
+    }
+}
+DeclaredMovementSourceBuild
+makeDeclaredCubicMovementSource(SourceRevision revision,
+                                MovementBody body,
+                                DeclaredCubicReader& reader,
+                                std::size_t nodeCount,
+                                std::size_t edgeCount,
+                                bool complete,
+                                WorkBudget& work,
+                                std::pmr::memory_resource& upstream) noexcept {
+    if (!revision.identity || !revision.revision || !body.value)
+        return {MovementStatus::invalidInput, {}, {}};
+    using Source = DeclaredSource<DeclaredCubicMovement>;
+    try {
+        auto source =
+            std::allocate_shared<Source>(std::pmr::polymorphic_allocator<Source>(&upstream),
+                                         revision,
+                                         body,
+                                         std::numeric_limits<std::size_t>::max(),
+                                         upstream,
+                                         complete);
+        const auto status = source->loadCubic(reader, nodeCount, edgeCount, work);
+        if (status != MovementStatus::ready)
+            return {status, {}, {0, source->statistics().peakBytes, 0}};
+        return {status, source, source->statistics()};
+    } catch (const QuotaResource::LimitExceeded&) {
+        return {MovementStatus::memoryLimit, {}, {}};
+    } catch (const std::bad_alloc&) {
+        return {MovementStatus::allocationFailure, {}, {}};
+    } catch (...) {
+        return {MovementStatus::callbackFailure, {}, {}};
     }
 }
 } // namespace rgn

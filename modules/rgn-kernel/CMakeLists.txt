@@ -125,6 +125,7 @@ install(FILES include/rgn/planning/destination_field.h DESTINATION "${CMAKE_INST
 install(FILES include/rgn/planning/search.h include/rgn/planning/search_registry.h include/rgn/planning/search_graph.h include/rgn/planning/incremental_search.h
     include/rgn/planning/coordination_schedule.h
     include/rgn/planning/declared_movement_source.h
+    include/rgn/planning/cubic_movement_source.h
     include/rgn/planning/movement_search.h include/rgn/planning/movement_graph.h include/rgn/planning/ground_movement.h include/rgn/planning/volume_movement.h include/rgn/planning/joined_movement.h
     include/rgn/planning/regional_movement.h include/rgn/planning/regional_route.h
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/planning")

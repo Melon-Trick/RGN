@@ -99,17 +99,6 @@ final class PublicRegionalTopology implements SearchSpace {
             return Availability.INVALID;
         if (!context.consume(work))
             return Availability.WORK_LIMIT;
-        return switch (status) {
-            case READY -> Availability.READY;
-            case MISSING_DATA -> Availability.MISSING_DATA;
-            case UNSUPPORTED -> Availability.UNSUPPORTED;
-            case INVALID -> Availability.INVALID;
-            case WORK_LIMIT -> Availability.WORK_LIMIT;
-            case MEMORY_LIMIT -> Availability.MEMORY_LIMIT;
-            case STALE -> Availability.STALE;
-            case ALLOCATION_FAILURE -> Availability.ALLOCATION_FAILURE;
-            case NUMERIC_RANGE -> Availability.NUMERIC_RANGE;
-            default -> Availability.CALLBACK_FAILURE;
-        };
+        return NativeRegionCallbacks.availability(status);
     }
 }

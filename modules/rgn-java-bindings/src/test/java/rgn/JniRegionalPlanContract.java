@@ -2,8 +2,11 @@
 package rgn;
 
 import java.nio.file.Path;
+import java.util.AbstractList;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import rgn.geometry.Bounds;
 import rgn.geometry.Rotation;
@@ -32,6 +35,10 @@ import rgn.navigation.search.SearchSpace;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.ValueLayout;
 import rgn.internal.runtime.NativeLibrary;
+import rgn.movement.Contact;
+import rgn.movement.CubicMovement;
+import rgn.movement.EndpointSupport;
+import rgn.movement.MovementMetric;
 import rgn.movement.MovementModel;
 import rgn.movement.MovementStatus;
 import rgn.movement.MovementRefusal;
@@ -44,6 +51,7 @@ import rgn.navigation.execution.MovementExecution.CommandKind;
 import rgn.navigation.execution.MovementExecution.Disposition;
 import rgn.navigation.execution.MovementExecution.Issue;
 import rgn.navigation.execution.MovementExecution.Phase;
+import rgn.navigation.regional.RegionalRefinement;
 import rgn.navigation.regional.RegionalRoute;
 import rgn.navigation.search.SearchSpace.Availability;
 import rgn.navigation.search.SearchSpace.Context;
@@ -637,6 +645,128 @@ public final class JniRegionalPlanContract {
             }
         }
     }
+    private static <T> List<T> trackRows(List<T> values, AtomicInteger reads) {
+        return new AbstractList<>() {
+            public int size() { return values.size(); }
+            public T get(int index) {
+                throw new AssertionError("regional transfer must use sequential iteration");
+            }
+            public Iterator<T> iterator() {
+                var iterator = values.iterator();
+                return new Iterator<>() {
+                    public boolean hasNext() { return iterator.hasNext(); }
+                    public T next() {
+                        reads.incrementAndGet();
+                        return iterator.next();
+                    }
+                };
+            }
+        };
+    }
+
+    private static RegionalRefinement.Load declaredRegion(Revision revision, boolean complete,
+                                                            boolean connected, AtomicInteger reads) {
+        var offset = 2 * (revision.identity() - 100);
+        var bounds = new Bounds(new Vec3(offset - 1, -1, -1), new Vec3(offset + 3, 1, 1));
+        var movement = new CubicMovement(new Revision(4, 1), 20, 100, 100, 10, 0, 1, 2, 1, 3,
+                                         MovementMetric.SPATIAL, Contact.ENDPOINT_SUPPORT,
+                                         EndpointSupport.FORBIDDEN);
+        var edges = connected ? List.of(new RegionalRefinement.Edge(1, movement),
+                                        new RegionalRefinement.Edge(2, movement))
+                              : List.<RegionalRefinement.Edge>of();
+        var nodes = List.of(
+            new RegionalRefinement.Node(JniMovementSourceContract.state(offset), 0, connected ? 1 : 0),
+            new RegionalRefinement.Node(JniMovementSourceContract.state(offset + 1),
+                                        connected ? 1 : 0, connected ? 1 : 0),
+            new RegionalRefinement.Node(JniMovementSourceContract.state(offset + 2), edges.size(), 0));
+        return new RegionalRefinement.Load(Status.READY, new RegionalRefinement.Region(
+            revision, bounds, trackRows(nodes, reads), trackRows(edges, reads), complete), 1);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static RegionalRefinement.Load pollutedRegion(Revision revision, AtomicInteger reads) {
+        var region = declaredRegion(revision, true, true, reads).region();
+        List<?> wrongNodes = List.of(region.edges().iterator().next());
+        var nodes = (List<RegionalRefinement.Node>)wrongNodes;
+        return new RegionalRefinement.Load(Status.READY, new RegionalRefinement.Region(
+            revision, region.bounds(), nodes, List.of(), true), 1);
+    }
+
+    private static void declaredProvider() {
+        long goal = 1;
+        long transfer = 3 * 88 + 2 * 104;
+        var input = new RegionalRoute.Input(TOPOLOGY, 0, goal, BODY, SearchStrategy.A_STAR, true,
+                                             new RegionalRoute.Limits(WORK, 32, 64, BYTES, 2, 128,
+                                                                      BYTES));
+        var window = new Revision(1900, 1);
+        var reads = new AtomicInteger();
+        try (var f = new Fixture();
+             var route = NativeRegionalRouteQuery
+                 .open(input, new RegionalRouteContract.Host(false, false, 0, goal))
+                 .query().orElseThrow()) {
+            require(route.advance(32).search().status() == SearchQuery.Phase.FOUND,
+                    "guide ready for declared detail");
+            var limited = f.world.openDeclaredRoute(f.profile, f.registries, route, 0, window,
+                (revision, bytes, work) -> {
+                    require(bytes == transfer - 1 && work > 0, "provider sees the real transfer cap");
+                    return declaredRegion(revision, true, true, reads);
+                }, LIMITS, LOOKUP_BYTES, transfer - 1);
+            require(limited.lookupStatus() == Status.READY && reads.get() == 0 &&
+                        limited.preparation().orElseThrow().report().status() == Status.MEMORY_LIMIT,
+                    "one byte under the transfer cap refuses before reading any rows " + limited);
+            var stale = f.world.openDeclaredRoute(f.profile, f.registries, route, 0, window,
+                (revision, bytes, work) -> declaredRegion(
+                    new Revision(revision.identity(), revision.revision() + 1), true, true, reads),
+                LIMITS, LOOKUP_BYTES, transfer);
+            require(stale.lookupStatus() == Status.READY && reads.get() == 0 &&
+                        stale.preparation().orElseThrow().report().status() == Status.STALE,
+                    "a stale revision is refused before transfer " + stale);
+            var failure = new IllegalStateException("declared provider");
+            var failed = f.world.openDeclaredRoute(f.profile, f.registries, route, 0, window,
+                (revision, bytes, work) -> { throw failure; }, LIMITS, LOOKUP_BYTES, transfer);
+            require(failed.preparation().orElseThrow().report().failure().orElseThrow() == failure,
+                    "declared provider preserves the callback exception");
+            var polluted = f.world.openDeclaredRoute(f.profile, f.registries, route, 0, window,
+                (revision, bytes, work) -> pollutedRegion(revision, reads),
+                LIMITS, LOOKUP_BYTES, transfer);
+            require(polluted.preparation().orElseThrow().report().failure().orElseThrow()
+                        instanceof ClassCastException,
+                    "erased list elements must be checked before reading their fields");
+            for (boolean complete : List.of(true, false)) {
+                var empty = f.world.openDeclaredRoute(f.profile, f.registries, route, 0, window,
+                    (revision, bytes, work) -> declaredRegion(revision, complete, false, reads),
+                    LIMITS, LOOKUP_BYTES, transfer);
+                var preparation = empty.preparation().orElseThrow();
+                try (var plan = preparation.plan().orElseThrow(
+                         () -> new AssertionError("disconnected graph " + preparation.report()))) {
+                    var report = plan.report();
+                    for (int i = 0; i < 32 && report.status() == Status.PLANNING; i++)
+                        report = plan.advance(1024);
+                    require(report.status() == (complete ? Status.NO_PATH : Status.MISSING_DATA),
+                            "physical exhaustion preserves graph completeness " + report);
+                }
+            }
+            reads.set(0);
+            var built = f.world.openDeclaredRoute(f.profile, f.registries, route, 0, window,
+                (revision, bytes, work) -> declaredRegion(revision, true, true, reads),
+                LIMITS, LOOKUP_BYTES, transfer);
+            require(built.lookupStatus() == Status.READY && built.finalStep() && reads.get() == 10 &&
+                        built.detailResidentBytes() > 0,
+                    "exact transfer cap reads each row once in each region " + built);
+            var preparation = built.preparation().orElseThrow();
+            try (var plan = preparation.plan().orElseThrow(
+                     () -> new AssertionError("declared provider " + preparation.report()))) {
+                route.close();
+                ready(plan);
+                var sequence = plan.sequence().orElseThrow();
+                require(sequence.initial().equals(JniMovementSourceContract.state(0)) &&
+                            sequence.terminal().equals(JniMovementSourceContract.state(2)) &&
+                            reads.get() == 10,
+                        "native preparation retains models after loading and route retirement");
+                admit(plan);
+            }
+        }
+    }
     private static void composition() {
         guideComposition();
         try (var fixture = new Fixture(); var plan = fixture.open(0)) {
@@ -873,6 +1003,7 @@ public final class JniRegionalPlanContract {
     private static void consumers() {
         guideConsumers();
         liveRouteConsumers();
+        declaredProvider();
         long referencePeak = -1;
         for (int count : List.of(4, 12))
             try (var fixture = new Fixture(); var plan = fixture.passage(0)) {

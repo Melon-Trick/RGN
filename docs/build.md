@@ -22180,3 +22180,46 @@ les refus de compatibilité JNI61/60 dans les deux sens.
 [Oracle JNI, références et exceptions](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [ISO C++, alias et durée de vie du propriétaire partagé](https://eel.is/c++draft/util.smartptr.shared)
 et [C++ Core Guidelines, RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii).
+
+<a id="jni-declared-regional-provider"></a>
+### Détail régional déclaré sur JNI
+
+`RegionalRefinement.Provider` peut alimenter le propriétaire JNI du plan
+régional depuis le pas résolu de la route. Le provider reçoit la révision,
+le plafond de transfert et le travail restant. La révision et le transfert
+sont vérifiés avant lecture des nœuds et arêtes. Le coût logique x64 reste
+88 octets par nœud et 104 par arête, issu du contrat régional C25. La mémoire
+PMR du graphe et de son contrôle relève du quota de chargement agrégé.
+Le travail déclaré par l'hôte, la lecture des lignes et leur capture sont
+débités du grant de préparation courant.
+
+Pour N nœuds et E arêtes, le graphe retient O(N+E) données compactes et
+lit chaque ligne une fois par itérateur, y compris sur une liste chaînée.
+Le type de chaque ligne est vérifié avant son décodage. Les références JNI
+temporaires et l'état de lecture sont O(1) hors coût de la collection hôte
+et de la JVM. Le graphe réutilise l'indexation de la source finie. Le
+constructeur de mouvement existant prépare à la demande un modèle cubique autonome, qui
+peut survivre à la libération du graphe et de sa ressource. Une table de
+modèles préconstruits aurait ajouté un propriétaire pour chaque arête,
+y compris celles ignorées par la recherche. Les cas complets et partiels
+conservent respectivement `NO_PATH` et `MISSING_DATA` à l'épuisement.
+
+Le nouveau point d'entrée interne fait passer la garde à JNI62. Le parcours
+public C25 et les variantes Ground/Volume gardent leurs entrées actuelles.
+La bascule des façades `RegionalWorld` et `RegionalRoute` dépend encore des
+providers géométriques, de la réparation et de la fermeture publique.
+
+Sous Windows et Linux avec `-Xcheck:jni`, le parcours vérifie le transfert
+à 472 octets par région et le refus à 471 avant lecture, la révision périmée,
+l'identité de l'exception hôte et la vérification de type des lignes. Il
+distingue région incomplète et graphe complet sans chemin. Le plan prépare
+la séquence et admet le mouvement après fermeture de la requête de route.
+Les cinq catégories natives de source déclarée, les cinq catégories JNI de
+recherche échantillonnée, les routes régionales C25 et JNI, le contrat C
+et les deux refus de compatibilité JNI62/61 passent sur les deux OS.
+Clang-format 22.1.8 et le nommage des trois unités C++ et des en-têtes
+touchés passent. Tous les fichiers C++ modifiés dans ce périmètre ont été analysés.
+
+[Oracle JNI, portée des références et erreurs](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++, ressources PMR](https://eel.is/c++draft/mem.res),
+[C++ Core Guidelines, RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii).

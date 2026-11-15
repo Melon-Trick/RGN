@@ -14,6 +14,7 @@ import rgn.internal.jni.navigation.search.NativeRegistries;
 import rgn.navigation.search.SearchSpace;
 import rgn.internal.jni.support.NativeOwner;
 import rgn.movement.MovementWorld;
+import rgn.navigation.regional.RegionalRefinement;
 import rgn.navigation.search.SearchSpace.Availability;
 import rgn.navigation.source.MovementSource;
 import rgn.support.QueryContext;
@@ -145,6 +146,27 @@ public final class NativeRegionalWorld extends NativeOwner {
             leave();
         }
     }
+    /** Refine a live route using the public declared-region callback and its transfer cap. */
+    public RouteBuild openDeclaredRoute(NativeProfile profile, NativeRegistries search,
+                                        NativeRegionalRouteQuery query, long index, Revision window,
+                                        RegionalRefinement.Provider provider, Limits limits,
+                                        long maximumLookupBytes, long maximumTransferBytes) {
+        profile.checkOpen();
+        search.checkOpen();
+        Objects.requireNonNull(query);
+        Objects.requireNonNull(window);
+        Objects.requireNonNull(provider);
+        Objects.requireNonNull(limits);
+        if (index < 0 || maximumLookupBytes < 0 || maximumTransferBytes < 0)
+            throw new IllegalArgumentException("Negative regional limit/index");
+        long handle = enter();
+        try {
+            return openDeclaredRouteValue(handle, profile, search, query, index, window, provider,
+                                          limits, maximumLookupBytes, maximumTransferBytes);
+        } finally {
+            leave();
+        }
+    }
     @Override
     protected void destroy(long handle) {
         destroyValue(handle);
@@ -166,5 +188,10 @@ public final class NativeRegionalWorld extends NativeOwner {
     openQueryRouteValue(long handle, NativeProfile profile, NativeRegistries search,
                         NativeRegionalRouteQuery query, long index, Revision window,
                         Provider provider, Limits limits, long maximumLookupBytes);
+    private static native RouteBuild
+    openDeclaredRouteValue(long handle, NativeProfile profile, NativeRegistries search,
+                           NativeRegionalRouteQuery query, long index, Revision window,
+                           RegionalRefinement.Provider provider, Limits limits,
+                           long maximumLookupBytes, long maximumTransferBytes);
     private static native void destroyValue(long handle);
 }

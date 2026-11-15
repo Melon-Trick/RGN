@@ -7150,3 +7150,11 @@ dernier pas, les mesures de chargement et un grant du plan déjà débité.
 Rejouer les consommateurs du guide, la publication du plan de contexte
 et la route C25 sous Windows/Linux.
 Contrôler le garde JNI61/60 dans les deux sens, le format et le nommage C++.
+
+<!-- Scope T172 P46 : provider de régions déclarées sur JNI -->
+Cibler les parcours de plan régional avec `RegionalRefinement.Provider`
+sur Windows/Linux. Vérifier le prix exact du transfert, le refus avant
+lecture des lignes, les révisions, la topologie complète/partielle et la
+durée de vie du modèle après fermeture de la fenêtre. Rejouer le provider
+du guide JNI, la route C25 et la recherche finie échantillonnée qui partage
+la source C++. Vérifier le garde JNI62/61, le format et le nommage C++.

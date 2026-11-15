@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "../plan/publication.h"
+#include "declared_provider.h"
 #include "guide.h"
 #include "route_query.h"
 #include "../../support/owner_scope.h"
@@ -49,10 +50,25 @@ std::optional<double> optionalNumber(JNIEnv& env, Record& input, const char* fie
 }
 class Provider final : public rgn::RegionalMovementProvider {
 public:
-    Provider(JNIEnv& env, jobject callback, std::size_t bytes)
+    Provider(JNIEnv& env,
+             jobject callback,
+             std::size_t bytes,
+             rgn::MovementBody body,
+             std::optional<std::size_t> transferBytes)
         : dispatch_(
               env, callback, "rgn/internal/jni/navigation/regional/NativeRegionCallbacks", 128),
-          bytes_(bytes) {
+          bytes_(bytes), body_(body), transferBytes_(transferBytes) {
+        if (transferBytes_) {
+            load_ = dispatch_.method(
+                env,
+                "loadDeclared",
+                "(Lrgn/navigation/regional/RegionalRefinement$Provider;Lrgn/support/Revision;JJ)Lrgn/internal/jni/navigation/regional/NativeRegionCallbacks$DeclaredLoad;");
+            description_ = dispatch_.method(
+                env,
+                "declaredDescription",
+                "(Lrgn/movement/CubicMovement;)Lrgn/movement/MovementDescription;");
+            return;
+        }
         load_ = dispatch_.method(
             env,
             "load",
@@ -61,6 +77,31 @@ public:
     rgn::RegionalMovementLoad load(rgn::SourceRevision revision,
                                    rgn::WorkBudget& work,
                                    std::pmr::memory_resource& memory) override {
+        if (transferBytes_) {
+            if (bytes_ < sizeof(rgn::LoadedMovementRegion))
+                return {Status::memoryLimit, {}};
+            return dispatch_.call(
+                rgn::RegionalMovementLoad{Status::callbackFailure, {}},
+                [&](JNIEnv& env, jclass type, jobject callback) {
+                    const auto output = checked(
+                        env,
+                        env.CallStaticObjectMethod(type,
+                                                   load_,
+                                                   callback,
+                                                   movement::revision(env, revision),
+                                                   static_cast<jlong>(*transferBytes_),
+                                                   static_cast<jlong>(work.limit() - work.used())));
+                    return readDeclaredRegion(env,
+                                              type,
+                                              description_,
+                                              output,
+                                              revision,
+                                              body_,
+                                              *transferBytes_,
+                                              work,
+                                              memory);
+                });
+        }
         if (!work.consume(1))
             return {Status::workLimit, {}};
         if (bytes_ < sizeof(rgn::LoadedMovementRegion))
@@ -145,7 +186,9 @@ public:
 private:
     CallbackDispatch dispatch_;
     std::size_t bytes_;
-    jmethodID load_{};
+    rgn::MovementBody body_;
+    std::optional<std::size_t> transferBytes_;
+    jmethodID load_{}, description_{};
 };
 }
 using namespace rgn_java::jni;
@@ -257,7 +300,8 @@ PreparedWindow prepareWindow(JNIEnv* env,
                              jobject search,
                              Opening opening,
                              jobject callback,
-                             RegionalCaps caps) {
+                             RegionalCaps caps,
+                             std::optional<std::size_t> transferBytes = {}) {
     navigation::reserveLocals(*env);
     if (!caps.admitsControls())
         return {{rgn::NavigationIssue::memoryLimit}};
@@ -318,7 +362,7 @@ PreparedWindow prepareWindow(JNIEnv* env,
     builder.body(input.body, movement::shareWorld(world))
         .configuration(selected.configuration)
         .search(registry);
-    regional::Provider provider(*env, callback, caps.callbackBytes);
+    regional::Provider provider(*env, callback, caps.callbackBytes, input.body, transferBytes);
     // One/two region leases and two sequence allocator pins: O(1) bridge
     // controls, no copied graph/plan chain. Per-plan and shared aggregate PMR
     // limits both apply; VM/host/control-block allocation costs are separate.
@@ -380,6 +424,53 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_openRouteValue(
         return navigation::publishPlan(*env, prepared.problem, std::move(prepared.plan));
     });
 }
+namespace {
+jobject openQueryRoute(JNIEnv* env,
+                       jlong handle,
+                       jobject profile,
+                       jobject search,
+                       jobject query,
+                       jlong index,
+                       jobject window,
+                       jobject callback,
+                       jobject limits,
+                       jlong maximumLookupBytes,
+                       std::optional<std::size_t> transferBytes = {}) {
+    navigation::reserveLocals(*env);
+    auto& route = readPeer<regional::RouteQuery>(
+        *env, query, "rgn/internal/jni/navigation/regional/NativeRegionalRouteQuery");
+    OwnerScope borrowed(*env, query);
+    const auto caps = readCaps(*env, limits);
+    if (!caps.admitsControls())
+        return routeResult(*env, {status(*env, "MEMORY_LIMIT"), 0});
+    const auto selected = navigation::size(index);
+    const auto before = route.work.used();
+    const auto lookup = regional::resolveStep(route,
+                                              selected,
+                                              movement::readRevision(*env, window),
+                                              navigation::size(maximumLookupBytes));
+    const auto spent = route.work.used() - before;
+    const auto result = regional::lookupStatus(*env, lookup);
+    if (!lookup.step.request)
+        return routeResult(*env, {result, spent});
+    // The query is borrowed only during this call. One resolved step and
+    // the original destination are enough; no guide or path is copied.
+    const auto path = route.search.path();
+    const ResolvedStep opening{
+        *lookup.step.request, {route.topology, route.search.topologyRevision(), path.back().state}};
+    auto prepared =
+        prepareWindow(env, handle, profile, search, opening, callback, caps, transferBytes);
+    const RouteResult output{
+        result, spent, path.size() <= 1 || selected == path.size() - 2, prepared.statistics};
+    return navigation::publishProjectedPlan(
+        *env,
+        prepared.problem,
+        std::move(prepared.plan),
+        {&output, [](JNIEnv& env, const void* state, jobject build) {
+             return routeResult(env, *static_cast<const RouteResult*>(state), build);
+         }});
+}
+}
 JNIEXPORT jobject JNICALL
 Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_openQueryRouteValue(
     JNIEnv* env,
@@ -394,39 +485,44 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_openQueryRouteValu
     jobject limits,
     jlong maximumLookupBytes) {
     return invoke<jobject>(*env, [&] {
-        navigation::reserveLocals(*env);
-        auto& route = readPeer<regional::RouteQuery>(
-            *env, query, "rgn/internal/jni/navigation/regional/NativeRegionalRouteQuery");
-        OwnerScope borrowed(*env, query);
-        const auto caps = readCaps(*env, limits);
-        if (!caps.admitsControls())
-            return routeResult(*env, {status(*env, "MEMORY_LIMIT"), 0});
-        const auto selected = navigation::size(index);
-        const auto before = route.work.used();
-        const auto lookup = regional::resolveStep(route,
-                                                  selected,
-                                                  movement::readRevision(*env, window),
-                                                  navigation::size(maximumLookupBytes));
-        const auto spent = route.work.used() - before;
-        const auto result = regional::lookupStatus(*env, lookup);
-        if (!lookup.step.request)
-            return routeResult(*env, {result, spent});
-        // The query is borrowed only during this call. One resolved step and
-        // the original destination are enough; no guide or path is copied.
-        const auto path = route.search.path();
-        const ResolvedStep opening{
-            *lookup.step.request,
-            {route.topology, route.search.topologyRevision(), path.back().state}};
-        auto prepared = prepareWindow(env, handle, profile, search, opening, callback, caps);
-        const RouteResult output{
-            result, spent, path.size() <= 1 || selected == path.size() - 2, prepared.statistics};
-        return navigation::publishProjectedPlan(
-            *env,
-            prepared.problem,
-            std::move(prepared.plan),
-            {&output, [](JNIEnv& env, const void* state, jobject build) {
-                 return routeResult(env, *static_cast<const RouteResult*>(state), build);
-             }});
+        return openQueryRoute(env,
+                              handle,
+                              profile,
+                              search,
+                              query,
+                              index,
+                              window,
+                              callback,
+                              limits,
+                              maximumLookupBytes);
+    });
+}
+JNIEXPORT jobject JNICALL
+Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_openDeclaredRouteValue(
+    JNIEnv* env,
+    jclass,
+    jlong handle,
+    jobject profile,
+    jobject search,
+    jobject query,
+    jlong index,
+    jobject window,
+    jobject callback,
+    jobject limits,
+    jlong maximumLookupBytes,
+    jlong maximumTransferBytes) {
+    return invoke<jobject>(*env, [&] {
+        return openQueryRoute(env,
+                              handle,
+                              profile,
+                              search,
+                              query,
+                              index,
+                              window,
+                              callback,
+                              limits,
+                              maximumLookupBytes,
+                              navigation::size(maximumTransferBytes));
     });
 }
 JNIEXPORT void JNICALL Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_destroyValue(
