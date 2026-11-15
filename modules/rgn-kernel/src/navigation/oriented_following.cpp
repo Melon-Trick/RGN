@@ -1,10 +1,26 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "detail/oriented_following.h"
+#include "path_preparation.h"
 #include "steering_status.h"
 #include <array>
 #include <cmath>
 
 namespace rgn::navigation_detail {
+void requireFollowingWorld(const NavigationSettings& settings,
+                           const MovementWorld& current,
+                           const MovementWorld* snapshot) {
+    if (!settings.following || !settings.following->oriented
+        || !settings.following->oriented->frame)
+        return;
+    // O(1) capability and revision checks before source preparation. The host
+    // supplies the frame read and subsequent budgeted pose samples separately.
+    const auto* world = dynamic_cast<const SteeringFollowingWorld*>(&current);
+    require(world && (!snapshot || snapshot->samplesPose()), NavigationIssue::unsupported);
+    const auto frame = world->steeringFrame();
+    require(frame.identity && frame.revision, NavigationIssue::unsupported);
+    require(frame == *settings.following->oriented->frame, NavigationIssue::stale);
+}
+
 bool validOrientedFollowing(const PathFollowingSettings& settings,
                             std::span<const double> weights,
                             const PathSteeringAxes& axes,
@@ -20,6 +36,9 @@ bool validOrientedFollowing(const PathFollowingSettings& settings,
                   && axes.facingTarget == PathFacingTarget::independent;
     return validSelection && !settings.maximumRecoveryPhases && !axes.facing.empty()
            && hasTangent == axes.tangentNormal.has_value()
+           && (!axes.frame
+               || (axes.frame->identity && axes.frame->revision
+                   && (!settings.avoidance || settings.avoidance->frame == *axes.frame)))
            && (axes.facingTarget == PathFacingTarget::translation
                || axes.facingTarget == PathFacingTarget::independent)
            && (!axes.tangentNormal || axes.tangentNormal->unit())

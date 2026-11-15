@@ -248,6 +248,10 @@ public:
     virtual ~MovementWorld() = default;
     virtual SourceRevision revision() const noexcept = 0;
     virtual Vec3 gravity() const noexcept = 0;
+    // Constant-time capability of the captured world, callable before sampling.
+    virtual bool samplesPose() const noexcept {
+        return false;
+    }
     // Pure replay of an opaque pose program under this world's revision.
     // The host must reproduce both endpoint identities and the same interior
     // pose for the same model, body, request and time. Charge work to context.

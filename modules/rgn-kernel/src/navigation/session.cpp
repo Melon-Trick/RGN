@@ -813,6 +813,8 @@ NavigationBuilder::buildSessionImpl(MovementState initial,
                     && terminal.velocity.finite(),
                 NavigationIssue::invalidInput);
         require(!work.exhausted(), NavigationIssue::workLimit);
+        navigation_detail::requireFollowingWorld(
+            configuration_->values(), *worldOwner_, snapshot_.get());
         auto session = std::make_unique<Session>(*configuration_,
                                                  worldOwner_,
                                                  MovementSequenceRequest{initial, terminal, *body_},

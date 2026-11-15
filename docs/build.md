@@ -21045,3 +21045,25 @@ vie de la façade, conformément aux choix de frontière documentés pour JNI.
 [Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [ISO basic.life](https://eel.is/c++draft/basic.life),
 [SWIG Java](https://www.swig.org/Doc4.3/Java.html).
+
+<a id="native-following-frame"></a>
+### Repère explicite du suivi orienté natif
+
+Le profil conserve le repère demandé dans ses axes de suivi. À l'ouverture,
+le monde courant fournit son identité et sa révision, et une session vérifie
+aussi la disponibilité déclarée du service de pose de son snapshot. Le suivi
+direct relit le repère avant de le capturer. Une capacité absente refuse
+`unsupported`, et une révision différente refuse `stale`. Ces contrôles
+précèdent la préparation. Ils sont en O(1) en temps et mémoire hors appel hôte.
+L'échantillonnage de pose demeure sous le budget existant.
+
+Windows et Linux, cinq catégories CTest par OS dans `rgn.oriented-following`.
+`context-capabilities` exerce notamment monde courant absent, révision
+différente, snapshot sans service et ouverture avec les deux services. Les
+catégories `context-journeys`, `context-epochs`, `owner-world-pose` et
+`owner-epochs` couvrent les régressions directes. La disponibilité d'un sampler
+est une déclaration du monde et ne garantit pas le succès de ses observations.
+
+[ROS REP 105](https://raw.githubusercontent.com/ros-infrastructure/rep/master/rep-0105.rst),
+[conventions de pose WPILib](https://docs.wpilib.org/en/stable/docs/software/basic-programming/coordinate-system.html),
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).

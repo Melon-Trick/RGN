@@ -1033,6 +1033,7 @@ NavigationBuild NavigationBuilder::buildStatic(MovementState initial,
                     && terminal.velocity.finite(),
                 NavigationIssue::invalidInput);
         require(!work.exhausted(), NavigationIssue::workLimit);
+        navigation_detail::requireFollowingWorld(configuration_->values(), *world_);
         auto plan = std::make_unique<Plan>(*configuration_,
                                            *world_,
                                            MovementSequenceRequest{initial, terminal, *body_},

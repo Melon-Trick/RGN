@@ -663,17 +663,23 @@ private:
 
 class PlanningWorld final : public MovementWorld {
 public:
-    explicit PlanningWorld(OrbitHost& host) : host_(host) {}
+    explicit PlanningWorld(OrbitHost& host, bool poseAvailable = true)
+        : host_(host), poseAvailable_(poseAvailable) {}
     SourceRevision revision() const noexcept override {
         return host_.revision();
     }
     Vec3 gravity() const noexcept override {
         return host_.gravity();
     }
+    bool samplesPose() const noexcept override {
+        return poseAvailable_;
+    }
     MovementPoseSample samplePose(SourceRevision model,
                                   const MovementRequest& request,
                                   double elapsed,
                                   WorkContext& work) override {
+        if (!poseAvailable_)
+            return {MovementStatus::unsupported, {}};
         ++poseSamples;
         return host_.samplePose(model, request, elapsed, work);
     }
@@ -687,6 +693,7 @@ public:
 
 private:
     OrbitHost& host_;
+    bool poseAvailable_;
 };
 
 constexpr NavigationResolutionLimits profileLimits{64, {0, 0, 0, 0}, 4, 8192};
@@ -1718,6 +1725,59 @@ void ownerProfile() {
             "an oriented profile cannot carry linear weights");
 }
 
+void orientedOpening() {
+    Fixture fixture(true, false, false);
+    auto settings = ownerSettings(fixture, true);
+    settings.following = orientedSettings(fixture, steeringAlgorithms::faceTarget);
+    const auto frame = fixture.host.activeFrame;
+    settings.following->oriented->frame = frame;
+    auto configuration =
+        NavigationConfigurationBuilder()
+            .common(settings, {42, 1})
+            .requestPolicy({})
+            .resolve(effectiveProfile, profileLimits, fixture.work, fixture.memory);
+    require(configuration.configuration.has_value(), "resolve a pinned orientation frame");
+    require(configuration.configuration->values().following->oriented->frame == frame,
+            "resolved frame belongs to the owned axes");
+
+    const auto source = std::make_shared<ArcSource>(fixture);
+    NavigationBuilder builder;
+    builder.configuration(*configuration.configuration)
+        .source(source, {0}, {fixture.states.size() - 1})
+        .search(std::make_shared<const SearchRegistry>())
+        .repair(std::make_shared<const IncrementalSearchRegistry>());
+    auto captured = builder.capture({0, 0, 0, 8192}, fixture.work, fixture.memory);
+    require(captured.context.has_value(), "capture a source for oriented opening");
+    auto request = captured.context->agent(fixture.host.current.body)
+                       .from(fixture.states.front())
+                       .goal(fixture.states.back());
+    const auto origin = fixture.work.used();
+    const auto currentWithoutFollowing = std::make_shared<PlanningWorld>(fixture.host);
+    request.in(currentWithoutFollowing);
+    const auto missingWorld = request.open({46, 1}, fixture.work, fixture.memory);
+    require(!missingWorld.plan && missingWorld.problem.issue == NavigationIssue::unsupported,
+            "required oriented host checked at plan opening");
+    request.in(fixture.world);
+    ++fixture.host.activeFrame.revision;
+    const auto stale = request.open({46, 1}, fixture.work, fixture.memory);
+    require(!stale.plan && stale.problem.issue == NavigationIssue::stale,
+            "plan refuses a different revision of the same frame");
+    fixture.host.activeFrame = frame;
+    request.planning(std::make_shared<PlanningWorld>(fixture.host, false));
+    const NavigationSessionRevisions revisions{source->revision(), {45, 1}, {46, 1}};
+    const auto missingPose = request.openSession(revisions, fixture.work, fixture.memory);
+    require(!missingPose.session && missingPose.problem.issue == NavigationIssue::unsupported
+                && fixture.work.used() == origin && fixture.host.poseSamples == 0,
+            "required snapshot sampler checked before source work");
+    request.planning(currentWithoutFollowing);
+    const auto ready = request.openSession(revisions, fixture.work, fixture.memory);
+    if (!ready.session)
+        std::fprintf(
+            stderr, "oriented session opening issue: %d\n", static_cast<int>(ready.problem.issue));
+    require(ready.session && ready.problem.issue == NavigationIssue::none,
+            "matching live frame and a separate pose snapshot open a session");
+}
+
 void ownerCapability(bool capturedContext = false) {
     for (const bool persistent : {false, true}) {
         OwnerFixture missing(
@@ -1786,9 +1846,10 @@ int main(int argc, char** argv) {
             for (const bool persistent : {false, true})
                 for (const bool ground : {false, true})
                     ownerArc(persistent, false, true, true, ground);
-        } else if (category == "context-capabilities")
+        } else if (category == "context-capabilities") {
             ownerCapability(true);
-        else if (category == "context-epochs")
+            orientedOpening();
+        } else if (category == "context-epochs")
             ownerEpochs(true);
         else if (category == "owner-plan")
             ownerArc(false);

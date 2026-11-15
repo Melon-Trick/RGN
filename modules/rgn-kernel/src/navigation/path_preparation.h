@@ -20,6 +20,9 @@ inline void sourceStatus(SearchSourceStatus status) {
     if (status != SearchSourceStatus::ready)
         throw Failure{{NavigationIssue::source, status}};
 }
+void requireFollowingWorld(const NavigationSettings&,
+                           const MovementWorld& current,
+                           const MovementWorld* snapshot = nullptr);
 inline std::size_t pathTransitions(std::size_t size, const NavigationSettings& settings) {
     require(size > 0, NavigationIssue::path);
     require(size <= settings.maximumPathBytes / sizeof(SearchPathStep),

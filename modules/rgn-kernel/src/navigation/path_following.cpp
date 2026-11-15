@@ -799,6 +799,7 @@ PathFollowingBuild PathFollowingBuilder::build(const MovementSequence& guide,
         if (orientedWorld_) {
             frame = orientedWorld_->steeringFrame();
             require(frame->identity && frame->revision, MovementStatus::unsupported);
+            require(!axes_.frame || axes_.frame == frame, MovementStatus::stale);
             require(!s.avoidance || s.avoidance->frame == *frame, MovementStatus::invalidSettings);
             const auto status = navigation_detail::validateFollowingAxes(
                 axes_, *steering_, s.maximumKeyBytes, work);

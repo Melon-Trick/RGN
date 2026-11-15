@@ -34,6 +34,8 @@ struct PathSteeringAxes {
     std::string_view radial, tangential, facing; // empty radial/tangential disables that axis
     std::optional<Vec3> tangentNormal, facingNormal, reversalAxis;
     PathFacingTarget facingTarget{PathFacingTarget::translation};
+    // An explicit frame pins the world identity and revision for these axes.
+    std::optional<SourceRevision> frame{};
 };
 using PathSteeringTargetObservation = SteeringTargetObservation;
 struct PathSteeringObservation {
