@@ -1,11 +1,10 @@
 # Travail restant — refonte depuis zéro
 
-Le [départ groupé natif commun](docs/build.md#native-coordinated-start) déplace
-les préconditions physiques et les trajectoires du transport vers le kernel,
-avec le même sweep continu. **18 exécutions ciblées Windows/Linux** passent,
-dont le vrai consommateur Java C25. Les [permis JNI](docs/build.md#jni-permit-protection)
-restent qualifiés ; le raccord JNI GroupStart/Stop, les fabriques publiques et
-le retrait C/FFM restent ouverts.
+Les [deux formes GroupStart JNI](docs/build.md#jni-group-start) utilisent le
+vérificateur C++ commun et les vrais owners. Le contrôle du monde unique refuse
+également un acteur étranger hors voisinage. **34 exécutions ciblées Windows/Linux**,
+quatre gardes JNI38/37 et trois catégories Gradle/JAR par OS passent.
+GroupStop, la bascule des fabriques publiques et le retrait C/FFM restent ouverts.
 
 La [source de graphe fini](docs/build.md#declared-movement-source) appartient
 au kernel C++ et est partagée par les entrées C25 et JNI. La migration conserve

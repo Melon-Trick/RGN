@@ -1,3 +1,23 @@
+<!-- Scope qualifié T172 P46 : GroupStart JNI -->
+JniGroupStartContract : composition/contracts/ownership/resources/consumers.
+Vrais BEGIN et modèles, populations partagée/brute, même kernel de départ,
+frames/epochs/keys, types effacés, callbacks/causes/réentrance, caps exacts/réduits,
+absence d'effets puis règlements des reçus. Régressions : GroupContract C25 entier ;
+JniDeclaredPreparationContract composition/resources/consumers ;
+JniPopulationContract composition/contracts/ownership/resources/consumers.
+La synthèse immuable du monde est calculée dans SourceState lors du décodage ;
+une population mixte refuse même si l'acteur étranger est hors voisinage.
+Natif : coordination-group
+native-start-contracts/native-start-resources/native-start-consumers.
+Windows/Linux JDK25/-Xcheck:jni, gardes, trois catégories Gradle/JAR par OS,
+format/naming ciblés et vérificateurs générés ; aucun SDK/campagne globale.
+Résultat : 34 exécutions Windows/Linux (32 catégories, deux fixtures C25),
+quatre gardes JNI38/37, trois catégories Gradle/JAR par OS, zéro avertissement JNI.
+Naming : 69 couverts/683 hors scope, non-parsés [], aucun diagnostic ; format
+752 fichiers et cinq vérificateurs générés passent. [Preuves](../../docs/build.md#jni-group-start).
+Prochain scope à fixer : les deux formes GroupStop avec vrais engagements et
+traces hôtes, puis bascule cohérente des fabriques publiques et retrait C/FFM.
+
 <!-- Scope qualifié T172 P46 : départ groupé natif commun -->
 rgn.coordination-group native-start-composition/native-start-contracts/
 native-start-ownership/native-start-resources/native-start-consumers.

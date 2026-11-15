@@ -13722,3 +13722,64 @@ la séparation proxies/objets natifs et politiques de propriété. Ces sources
 motivent la frontière ; elles ne constituent pas une preuve physique du moteur.
 [Validation ciblée](build.md#native-coordinated-start). Le consommateur JNI de
 GroupStart, GroupStop et la bascule publique restent à réaliser.
+
+<a id="jni-group-start"></a>
+## GroupStart JNI sur le vérificateur commun — T172 P46 (JNI38/C25)
+
+Contexte U02/U04/U07/U25 : NativeGroupStart adapte les deux formes des valeurs
+publiques : métadonnées/acteurs bruts et population déjà partagée. Deux entrées
+JNI consomment les mêmes Member, Limits et rapports, sans deuxième DTO de commande.
+BoundExecution.nativeOwner et le dispatcher existant authentifient Plan, Session
+et Steering. Les références des vrais pending alimentent CoordinatedStart ;
+checkCoordinatedStart/verifyCoordinatedStarts gardent les règles et trajectoires
+dans le kernel. Aucun pointeur public, annuaire de handles ou autorité parallèle.
+
+Le backend vérifie types effacés, tailles, indices croissants, erreur de tracking,
+clé execution/sequence, rapport awaitingReceipt sans erreur/interruption et monde
+courant. Call interdit les mutations natives réentrantes pendant l'emprunt ;
+les listes et propriétaires doivent rester stables jusqu'au retour. Les wrappers
+de monde réinitialisent seulement leur diagnostic de callback pour cette lecture,
+sans renouveler le grant d'exécution. Le frame steering passe au contrôle natif.
+La preuve n'applique aucun mouvement et ne dispense pas de la publication atomique
+de l'hôte sous les mêmes observations/révisions.
+
+La population partagée conserve son index et ses réglages. Epoch monde/population/
+frame doit correspondre. SourceState calcule aussi la révision de monde commune
+pendant le décodage déjà nécessaire des A observations : O(1) état/travail par
+acteur, aucun deuxième parcours ni index. Cette synthèse est immuable après
+publication et partagée avec les alias. Un monde mixte reste valide pour les
+usages génériques du voisinage mais refuse GroupStart, même si l'acteur étranger
+est hors du voisinage parcouru. C'est le contrat strict du snapshot C25 conservé,
+pas une preuve déduite des seuls membres. O(1) contrôle d'epoch par tentative ;
+les contrôles fixes supplémentaires figurent dans sizeof(SourceState).
+
+L'entrée brute construit son index temporaire avec le builder natif existant.
+A+G records sont décodés, avec O(1) références JNI locales par ligne ; coût de
+List.get et JVM distinct. Conversion, index, setup de population et preuve
+partagent une seule PMR sous maximumBytes et un seul WorkBudget. Préflight des
+tailles avant accès aux éléments, admission des crédits avant parcours ; aucune
+allocation anticipée proportionnelle à un count non admis. Le contrôle partagé
+n'inclut pas la résidence/setup de son index déjà possédé. Métadonnées fixes,
+blocs shared_ptr, allocateur et heap JVM ne sont pas des octets PMR annoncés.
+L'axe canonique et les coefficients nuls sont les invariants de setup historiques
+de cette preuve continue ; aucun solveur ORCA n'est appelé ici.
+
+Le rapport public ne porte pas de cause : Call relance la première exception du
+modèle avec son identité. Les exceptions de capture du snapshot sont traduites
+en diagnostics publics de mauvais thread/fermeture, sans intercepter les erreurs
+de modèle. Les contextes de query expirent au retour. Aucun retry ou grant neuf
+ne masque un refus ; une autre tentative est un appel explicite de l'hôte.
+
+Alternatives écartées : reconstituer la commande Java, refaire les trajectoires,
+faire transiter les owners via C25, ou scanner A acteurs à chaque preuve pour
+revérifier le monde. [Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+fonde références/threads/exceptions ; [ISO basic.life](https://eel.is/c++draft/basic.life)
+les emprunts ; [SWIG Java](https://www.swig.org/Doc4.3/Java.html) les proxies et
+politiques de propriété. Ces sources ne qualifient pas la physique. Ces deux
+adaptations JNI restent manuscrites ; aucune génération complète n'est annoncée.
+
+[Qualification ciblée](build.md#jni-group-start). La fixture prouve Plan/Plan,
+Plan/Steering, son frame réel et le refus prévu d'une session multi-phase qui
+retient l'autorité après sa première phase. Elle ne qualifie pas toutes les
+topologies de session. GroupStart public reste C25 jusqu'à bascule cohérente des
+captures ; GroupStop et la fermeture des autres fabriques restent ouverts.

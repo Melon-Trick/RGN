@@ -20808,3 +20808,73 @@ steering.txt conserve son empreinte utilisateur
 JNI doit encore consommer cette opération, GroupStop reste à raccorder et les
 fabriques publiques ne sont pas basculées. P46, **17/22** et l'objectif restent
 ouverts ; ce lot ne qualifie ni le SDK, ni Studio, ni Paper.
+
+<a id="jni-group-start"></a>
+## GroupStart JNI, populations brute et partagée — T172 P46
+
+Windows/Linux, JDK25/-Xcheck:jni : **34 exécutions ciblées** passent (32 catégories
+et deux exécutions entières du consommateur historique C25), sans avertissement JNI.
+
+| Fixture | Sélection par OS |
+| --- | --- |
+| JniGroupStartContract | composition, contracts, ownership, resources, consumers (5) |
+| JniDeclaredPreparationContract | composition, resources, consumers (3) |
+| JniPopulationContract | composition, contracts, ownership, resources, consumers (5) |
+| GroupContract | fixture historique C25 entière (1) |
+| rgn.coordination-group | native-start-contracts, native-start-resources, native-start-consumers (3 natifs) |
+
+Les deux formes vérifient les vrais BEGIN et modèles hôtes sans effet. Le banc
+exerce deux plans, puis Plan/Steering avec son vrai frame. Une session multi-phase
+retenant l'autorité après la première phase garde le refus UNSUPPORTED prévu.
+Le refus ne libère pas une autorité ou un pending ; le banc règle explicitement
+ses reçus DECLINED. Les collisions à l'intérieur des trajectoires refusent dans
+les deux formes. Les indices natifs invalides, types effacés JNI incorrects et
+clés/révisions obsolètes refusent avant effet. Ce lot ne qualifie pas toutes les
+topologies de session.
+
+La population générique accepte plusieurs mondes ; GroupStart doit les refuser.
+Une régression spécifique place le troisième acteur d'un autre monde hors du
+voisinage parcouru : l'ancien binaire complet n'annonçait pas STALE, ce qui est
+reproduit avant la correction. Le contrôle natif du monde unique la refuse
+maintenant, sans scan des A acteurs par tentative. Les alias et la fermeture
+du handle NeighborSource d'origine conservent la synthèse dans SourceState.
+Sa taille fixe est incluse dans le contrôle de création déjà annoncé.
+
+Ownership : mauvais thread/fermeture de snapshot, refus des fermetures pendant
+callback, réentrance explicite, contexte de query expiré et identité de la première
+exception du vrai modèle. Une tentative ultérieure explicite fonctionne après
+refus. Ressources : mesures natives de travail/PMR, mêmes caps exacts acceptés,
+un crédit ou un octet de moins refusé pour les deux formes ; zéro crédit alloue
+zéro scratch. Une liste annonçant Integer.MAX_VALUE acteurs refuse sans get.
+Le consommateur physique compare les deux observations, prépare les références,
+applique les effets privés puis publie les reçus ; seize avances synchrones
+atteignent les destinations réelles et libèrent les owners.
+
+Quatre gardes JNI38/37 passent : chargeur courant/ancienne bibliothèque, puis
+chargeur JNI37 du commit 739d0640c/bibliothèque courante, sur les deux OS avant
+C ABI. C ABI25 reste inchangée. Trois catégories du vrai JAR par OS passent :
+
+```text
+./gradlew :rgn-java-bindings:testJniGroupStartCompositionJava :rgn-java-bindings:testJniGroupStartResourcesJava :rgn-java-bindings:testJniGroupStartConsumersJava --offline --console=plain -x :rgn-java-bindings:compileJava -x :rgn-java-bindings:buildProduct -x :rgn-java-bindings:generateFfm
+```
+
+Windows : gradlew.bat ; Linux : --no-daemon --project-cache-dir build/gradle/root/cache.
+Javac ciblé sur deux sources main et la fixture ; headers JNI seulement lors du
+changement de déclaration, puis compilation des seuls corps modifiés. Cibles
+rgn_java/rgn_java_abi_mismatch et binaires natifs réutilisés ; aucun SDK, profil
+ou archive de preuve ajouté. Les quatre exécutables des anciens lots permis/
+steering ont été retirés après vérification des chemins : **99,89 Mio** libérés,
+objets/bibliothèques/outils conservés et reliaison ciblée possible.
+
+Clang-format22.1.8 write/check : 752 fichiers, zéro écart final. Naming ciblé sur
+group_start.cpp JNI, neighbors.cpp JNI et coordinated_start.cpp kernel :
+69 couverts/683 hors scope, non-parsés [], aucun diagnostic. Trois sources Java
+possédées vérifiées (format/imports/tokens/idempotence). Les cinq vérificateurs
+changes/search/incremental/raw/controls passent ; sorties générées inchangées.
+steering.txt conserve son empreinte utilisateur
+611e43b7e3431198402d001069d207b261fe963e78d66bcf9c530bc280428bae.
+
+[Contrat et limites](architecture.md#jni-group-start). GroupStart public reste
+C25 jusqu'à fermeture cohérente des captures ; GroupStop et les autres fabriques
+restent ouverts. P46 et le backlog **17/22** restent actifs. Cette qualification
+ne couvre pas le SDK entier, Studio ou Paper.
