@@ -135,6 +135,30 @@ private:
     Kind status_{Kind::ready};
 };
 }
+rgn::VolumeBuildResult buildSparse(JNIEnv& env,
+                                   rgn::SourceRevision source,
+                                   jobject domain,
+                                   jobject classifier,
+                                   rgn::VolumeBuildLimits caps,
+                                   rgn::WorkBudget& work,
+                                   std::pmr::memory_resource& memory) {
+    if (!source.identity || !source.revision)
+        return {Kind::invalidInput, {}, {}};
+    Record configured(env, domain);
+    const auto bounds =
+        geometry::bounds(env, configured.object("localBounds", "Lrgn/geometry/Bounds;"));
+    const auto depth = configured.integer("maximumDepth");
+    if (!bounds || depth < 0)
+        return {Kind::invalidInput, {}, {}};
+    const auto origin = geometry::vector(env, configured.object("origin", "Lrgn/geometry/Vec3;"));
+    Classifier geometry(env, classifier, source);
+    return rgn::SparseVolumeBuilder{}.build(geometry,
+                                            {*bounds, origin, source},
+                                            rgn::VolumeSettings(static_cast<std::uint32_t>(depth)),
+                                            caps,
+                                            work,
+                                            memory);
+}
 jobject buildVolume(JNIEnv& env,
                     Kind outcome,
                     std::uint64_t work,
@@ -297,25 +321,9 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_geometry_volume_NativeVolume_bui
         const rgn::VolumeBuildLimits caps{volume::size(bounded.wide("temporaryBytes")),
                                           volume::size(bounded.wide("retainedBytes")),
                                           volume::size(bounded.wide("cells"))};
-        Record configured(*env, domain);
         const auto source = movement::readRevision(*env, revision);
-        // Preserve the public geometry binding's nonzero provenance contract.
-        if (!source.identity || !source.revision)
-            return volume::buildVolume(*env, Kind::invalidInput, work.used(), {});
-        const auto bounds =
-            geometry::bounds(*env, configured.object("localBounds", "Lrgn/geometry/Bounds;"));
-        if (!bounds || configured.integer("maximumDepth") < 0)
-            return volume::buildVolume(*env, Kind::invalidInput, work.used(), {});
-        const auto origin =
-            geometry::vector(*env, configured.object("origin", "Lrgn/geometry/Vec3;"));
-        volume::Classifier geometry(*env, classifier, source);
-        auto result = rgn::SparseVolumeBuilder{}.build(
-            geometry,
-            {*bounds, origin, source},
-            rgn::VolumeSettings(static_cast<std::uint32_t>(configured.integer("maximumDepth"))),
-            caps,
-            work,
-            *std::pmr::new_delete_resource());
+        auto result = volume::buildSparse(
+            *env, source, domain, classifier, caps, work, *std::pmr::new_delete_resource());
         return volume::buildVolume(
             *env, result.status, work.used(), result.statistics, std::move(result.volume));
     });

@@ -4,11 +4,15 @@ package rgn.internal.jni.navigation.regional;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalDouble;
+import rgn.geometry.Vec3;
 import rgn.internal.jni.movement.MovementValues;
 import rgn.internal.jni.support.NativeCallback;
 import rgn.internal.jni.support.NativeQueryContext;
 import rgn.movement.CubicMovement;
 import rgn.movement.MovementDescription;
+import rgn.navigation.ground.GroundHost.Sample;
+import rgn.navigation.ground.GroundHost.Sampler;
+import rgn.navigation.regional.RegionalGeometry;
 import rgn.navigation.regional.RegionalRefinement;
 import rgn.navigation.search.SearchSpace.Availability;
 import rgn.support.Revision;
@@ -26,6 +30,16 @@ public final class NativeRegionCallbacks extends NativeCallback {
     }
     private static MovementDescription declaredDescription(CubicMovement movement) {
         return MovementValues.description(movement, OptionalDouble.empty(), false, Optional.empty());
+    }
+    private record GeometryLoad(Availability status, RegionalGeometry.Region region, long work) {}
+    private static GeometryLoad loadGeometry(RegionalGeometry.Provider provider,
+                                              Revision requested, long transferBytes,
+                                              long availableWork) {
+        var loaded = provider.load(requested, transferBytes, availableWork);
+        return new GeometryLoad(availability(loaded.status()), loaded.region(), loaded.work());
+    }
+    private static Sample sampleGround(Sampler sampler, int polygon, Vec3 point, long work) {
+        return sampler.sample(polygon, point, work);
     }
     static Availability availability(Status status) {
         return switch (status) {

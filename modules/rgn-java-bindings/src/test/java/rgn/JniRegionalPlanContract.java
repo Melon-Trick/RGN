@@ -8,7 +8,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import rgn.RegionalRouteContract.DetailKind;
 import rgn.geometry.Bounds;
+import rgn.geometry.PlacementRotation;
 import rgn.geometry.Rotation;
 import rgn.geometry.Vec3;
 import rgn.internal.jni.movement.NativeModel;
@@ -51,6 +53,7 @@ import rgn.navigation.execution.MovementExecution.CommandKind;
 import rgn.navigation.execution.MovementExecution.Disposition;
 import rgn.navigation.execution.MovementExecution.Issue;
 import rgn.navigation.execution.MovementExecution.Phase;
+import rgn.navigation.regional.RegionalGeometry;
 import rgn.navigation.regional.RegionalRefinement;
 import rgn.navigation.regional.RegionalRoute;
 import rgn.navigation.search.SearchSpace.Availability;
@@ -767,6 +770,99 @@ public final class JniRegionalPlanContract {
             }
         }
     }
+    private static RegionalGeometry.Load geometryRegion(Revision revision, DetailKind kind,
+                                                         Runnable callback, boolean rotate) {
+        var original = RegionalRouteContract.nativeRegion(revision, kind);
+        var region = original.region();
+        var source = switch (region.source()) {
+            case RegionalGeometry.Ground ground -> new RegionalGeometry.Ground(
+                ground.mesh(), ground.anchors(), ground.moves(), ground.edgeSpacing(),
+                ground.projectionDistance(), ground.limits(), (polygon, point, work) -> {
+                    callback.run();
+                    return ground.sampler().sample(polygon, point, work);
+                });
+            case RegionalGeometry.Volume volume -> new RegionalGeometry.Volume(
+                volume.domain(), volume.entry(), volume.exit(), volume.variants(), volume.moves(),
+                volume.limits(), (bounds, work) -> {
+                    callback.run();
+                    return volume.classifier().classify(bounds, work);
+                });
+        };
+        var placement = rotate
+            ? Optional.of(new PlacementRotation(new Rotation.Cardinal(
+                Rotation.Axis.POSITIVE_X, Rotation.Axis.POSITIVE_Z, Rotation.Axis.NEGATIVE_Y), 0, 0))
+            : region.rotation();
+        var translation = rotate ? new Vec3(region.translation().x(), 1, 0) : region.translation();
+        return new RegionalGeometry.Load(original.status(), new RegionalGeometry.Region(
+            region.revision(), region.bounds(), translation, placement, source), original.work());
+    }
+
+    private static void geometryProvider() {
+        var limits = new RegionalRoute.Limits(WORK, 32, 64, BYTES, 2, 128, BYTES);
+        var input = new RegionalRoute.Input(TOPOLOGY, 0, 1, BODY, SearchStrategy.A_STAR, true, limits);
+        var window = new Revision(1901, 1);
+        for (var first : List.of(DetailKind.GROUND, DetailKind.VOLUME)) {
+            long transfer = first == DetailKind.GROUND ? 2 * 72 + 2 * 72 + 96 : 32 + 104;
+            var geometryCalls = new AtomicInteger();
+            var injected = new IllegalStateException("regional geometry " + first);
+            try (var f = new Fixture();
+                 var route = NativeRegionalRouteQuery
+                     .open(input, new RegionalRouteContract.Host(false, false, 0, 1))
+                     .query().orElseThrow()) {
+                require(route.advance(32).search().status() == SearchQuery.Phase.FOUND,
+                        "guide ready for regional geometry");
+                var refused = f.world.openGeometryRoute(f.profile, f.registries, route, 0, window,
+                    (revision, bytes, work) -> geometryRegion(revision, first, geometryCalls::incrementAndGet, false),
+                    LIMITS, LOOKUP_BYTES, transfer - 1);
+                require(refused.preparation().orElseThrow().report().status() == Status.MEMORY_LIMIT &&
+                            geometryCalls.get() == 0,
+                        "one byte below the geometry transfer cap refuses before host geometry " + refused);
+                var overdrawn = f.world.openGeometryRoute(f.profile, f.registries, route, 0, window,
+                    (revision, bytes, work) -> {
+                        var loaded = geometryRegion(revision, first, geometryCalls::incrementAndGet, false);
+                        return new RegionalGeometry.Load(loaded.status(), loaded.region(), work + 1);
+                    }, LIMITS, LOOKUP_BYTES, transfer);
+                require(overdrawn.preparation().orElseThrow().report().status() == Status.WORK_LIMIT &&
+                            geometryCalls.get() == 0,
+                        "the provider cannot replenish the preparation grant");
+                var failed = f.world.openGeometryRoute(f.profile, f.registries, route, 0, window,
+                    (revision, bytes, work) -> geometryRegion(revision, first, () -> { throw injected; }, false),
+                    LIMITS, LOOKUP_BYTES, transfer);
+                require(failed.preparation().orElseThrow().report().failure().orElseThrow() == injected,
+                        "geometry preserves the original sampler/classifier exception");
+                for (var last : first == DetailKind.GROUND ? List.of(first, DetailKind.VOLUME) : List.of(first)) {
+                    geometryCalls.set(0);
+                    var built = f.world.openGeometryRoute(f.profile, f.registries, route, 0, window,
+                        (revision, bytes, work) -> geometryRegion(revision,
+                            revision.equals(region(0)) ? first : last, geometryCalls::incrementAndGet,
+                            last == DetailKind.VOLUME && revision.equals(region(1))),
+                        LIMITS, LOOKUP_BYTES, transfer);
+                    var preparation = built.preparation().orElseThrow();
+                    require(built.finalStep() && built.detailResidentBytes() > 0 &&
+                                built.detailPeakBytes() >= built.detailResidentBytes() && geometryCalls.get() > 0,
+                            "prepared geometry uses the window quota " + built);
+                    try (var plan = preparation.plan().orElseThrow(
+                             () -> new AssertionError("geometry plan " + preparation.report()))) {
+                        int calls = geometryCalls.get();
+                        ready(plan);
+                        var sequence = plan.sequence().orElseThrow();
+                        var terminal = sequence.terminal();
+                        var expected = RegionalRouteContract.tileState(2.5, last);
+                        require(sequence.initial().equals(RegionalRouteContract.tileState(.5, first)) &&
+                                    terminal.position().equals(expected.position()) &&
+                                    terminal.velocity().x() == 0 && terminal.velocity().y() == 0 &&
+                                    terminal.velocity().z() == 0 && terminal.support().equals(expected.support()) &&
+                                    terminal.hostState() == expected.hostState() &&
+                                    geometryCalls.get() == calls,
+                                "geometry callbacks end at acquisition; placement uses the common frame "
+                                    + first + " -> " + last + ": " + sequence.initial() + " -> "
+                                    + sequence.terminal() + ", callbacks " + calls + " -> " + geometryCalls.get());
+                        admit(plan);
+                    }
+                }
+            }
+        }
+    }
     private static void composition() {
         guideComposition();
         try (var fixture = new Fixture(); var plan = fixture.open(0)) {
@@ -1004,6 +1100,7 @@ public final class JniRegionalPlanContract {
         guideConsumers();
         liveRouteConsumers();
         declaredProvider();
+        geometryProvider();
         long referencePeak = -1;
         for (int count : List.of(4, 12))
             try (var fixture = new Fixture(); var plan = fixture.passage(0)) {

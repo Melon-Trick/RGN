@@ -7158,3 +7158,11 @@ lecture des lignes, les révisions, la topologie complète/partielle et la
 durée de vie du modèle après fermeture de la fenêtre. Rejouer le provider
 du guide JNI, la route C25 et la recherche finie échantillonnée qui partage
 la source C++. Vérifier le garde JNI62/61, le format et le nommage C++.
+
+<!-- Scope T172 P46 : géométrie régionale Ground et Volume sur JNI -->
+Cibler Ground, Volume et un passage mixte avec placement tourné dans
+`JniRegionalPlanContract consumers`, dont transfert exact, refus avant
+callbacks, exception originale et fin des callbacks après acquisition.
+Rejouer la route publique C25 et le contrat C qui partagent les propriétaires
+de source, `rgn.regional-movement-*` et les cinq catégories `JniVolumeContract`
+sur Windows/Linux. Contrôler le garde JNI63/62, le format et le nommage C++.

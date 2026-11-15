@@ -10,6 +10,13 @@ struct VolumePeer {
     bool external{};
     std::size_t declaredExternalBytes{};
 };
+rgn::VolumeBuildResult buildSparse(JNIEnv&,
+                                   rgn::SourceRevision,
+                                   jobject domain,
+                                   jobject classifier,
+                                   rgn::VolumeBuildLimits,
+                                   rgn::WorkBudget&,
+                                   std::pmr::memory_resource&);
 jobject buildVolume(JNIEnv&,
                     rgn::VolumeStatus,
                     std::uint64_t,

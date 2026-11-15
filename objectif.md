@@ -16,7 +16,7 @@ restent C++. Java compose les mêmes propriétaires. Les APIs internes JNI et le
 façades qualifiées ne constituent pas encore un SDK public entièrement migré.
 `SearchQuery.open` et `MixedPlanner.load` sont raccordés. IncrementalQuery,
 SearchChanges et plusieurs fabriques globales restent sur FFM dans main.
-Garde du lot **JNI62/C25**.
+Garde du lot **JNI63/C25**.
 Les classes et bibliothèques sont construites ensemble.
 
 Les dépendances qualifiées et leurs limitations sont archivées dans
@@ -59,8 +59,9 @@ fenêtres en conservant les budgets de travail et la destination d'origine.
 Le [provider déclaré](docs/build.md#jni-declared-regional-provider) alimente
 la préparation JNI à partir de `RegionalRefinement.Provider`. Son graphe C++
 compact charge les modèles cubiques à la demande sous le contrat natif de
-mouvement. Raccorder `RegionalGeometry.Provider` pour Ground et Volume, puis
-les reprises et preuves d'exclusion sous le grant de réparation partagé.
+mouvement. Le [provider géométrique](docs/build.md#jni-regional-geometry-provider)
+alimente Ground et Volume, avec placement et quotas sous le même plan JNI.
+Raccorder les reprises et preuves d'exclusion sous le grant de réparation partagé.
 Préserver les limites de transfert et de résidence, le dernier pas du guide
 et les diagnostics du plan lors du raccord aux deux fabriques publiques.
 Projeter leurs réglages physiques et les plafonds par étape de préparation

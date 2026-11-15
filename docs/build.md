@@ -22223,3 +22223,50 @@ touchés passent. Tous les fichiers C++ modifiés dans ce périmètre ont été 
 [Oracle JNI, portée des références et erreurs](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [ISO C++, ressources PMR](https://eel.is/c++draft/mem.res),
 [C++ Core Guidelines, RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii).
+
+<a id="jni-regional-geometry-provider"></a>
+### Acquisition régionale Ground et Volume sur JNI
+
+`RegionalGeometry.Provider` alimente le même pas de guide que le détail
+déclaré. Le plan garde l'autorité de mouvement et le validateur du monde
+existants. L'acquisition vérifie la révision, les limites de transfert et
+de travail et les paramètres de placement. Le noyau joint les états de
+chaque région dans le repère commun, avec les tolérances de position et
+de vitesse de la rotation fournie.
+
+Ground réutilise le rasteriseur Recast et la source de mouvement Ground.
+Volume réutilise le classificateur JNI, le SVO et la source implicite
+Volume. C25 et JNI utilisent les mêmes propriétaires C++ de géométrie
+régionale. Ground ne retient qu'un témoin de révision du sampler après la
+construction. Volume retient le volume immuable. Les modèles transférés
+au plan possèdent leurs paramètres et survivent au graphe régional.
+
+Avec N lignes de triangles, ancres, variants et choix, la projection
+parcourt O(N) lignes par itérateurs et consomme O(N) octets de décodage
+bornés par le quota PMR du chargement. Les références JNI temporaires et
+les contrôles de propriétaire sont O(1), hors données hôte, modèle et
+coûts propres du rasteriseur, du SVO et de la génération de voisins.
+Une copie complète de la région via le wire C25 aurait ajouté des buffers
+de transport. Les plafonds logiques historiques s'appliquent à chaque
+région avant la lecture, avec un quota PMR agrégé pour le chargement.
+
+La voie JNI utilise les diagnostics déjà exposés par le classificateur
+JNI de Volume, notamment les refus d'allocation et de précision. Le garde
+passe à JNI63. Les façades régionales publiques nécessitent encore la
+projection des réglages, les reprises et la fermeture avant bascule.
+
+`JniRegionalPlanContract consumers` franchit Ground → Ground, Volume → Volume
+et Ground → Volume, avec une rotation cardinale de 90° et une translation
+du côté Volume. Les seuils de transfert 384 et 136 octets sont acceptés.
+Un octet en moins ou un crédit déclaré au-delà du restant refuse avant
+échantillonnage ou classification. Les exceptions d'origine remontent par
+le rapport du plan. Les callbacks géométriques cessent après l'acquisition,
+et la séquence native peut être préparée puis admise sous la même autorité.
+Sur Windows et Linux passent aussi les 14 contrats de mouvement régional,
+les cinq catégories Volume JNI, la route C25, le contrat C et la garde
+JNI63/62 dans les deux sens. Le format passe sur l'inventaire C++. Les cinq
+unités et leurs en-têtes modifiés passent le contrôle de nommage.
+
+[Oracle JNI, références et exceptions](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++, partage et alias de propriétaire](https://eel.is/c++draft/util.smartptr.shared) et
+[C++ Core Guidelines, RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii).

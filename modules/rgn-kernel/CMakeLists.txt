@@ -30,6 +30,7 @@ list(APPEND kernelSources src/movement/cubic_motion.cpp src/movement/declaration
     src/movement/algorithms/anchor_boundary.cpp src/movement/algorithms/endpoint_trajectory.cpp)
 list(APPEND kernelSources src/planning/movement/space.cpp src/planning/movement/ground_source.cpp src/planning/movement/volume_source.cpp src/planning/movement/joined_source.cpp src/planning/movement/graph.cpp)
 list(APPEND kernelSources src/planning/movement/regional_window.cpp src/planning/movement/regional_route.cpp
+    src/planning/movement/regional_geometry.cpp
     src/planning/movement/regional_route_search.cpp)
 list(APPEND kernelSources src/planning/movement/declared_source.cpp)
 list(APPEND kernelSources src/navigation/execution.cpp src/navigation/profile.cpp src/navigation/profile_composition.cpp src/navigation/configuration.cpp src/navigation/configuration_capture.cpp src/navigation/movement_selection.cpp src/navigation/movement_configuration.cpp src/navigation/navigation.cpp src/navigation/context.cpp src/navigation/source_preparation.cpp src/navigation/session.cpp src/navigation/regional_route.cpp src/navigation/coordination_replay.cpp src/navigation/coordination_permit.cpp)
@@ -128,6 +129,7 @@ install(FILES include/rgn/planning/search.h include/rgn/planning/search_registry
     include/rgn/planning/cubic_movement_source.h
     include/rgn/planning/movement_search.h include/rgn/planning/movement_graph.h include/rgn/planning/ground_movement.h include/rgn/planning/volume_movement.h include/rgn/planning/joined_movement.h
     include/rgn/planning/regional_movement.h include/rgn/planning/regional_route.h
+    include/rgn/planning/regional_geometry.h
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/planning")
 install(FILES include/rgn/support/work_budget.h include/rgn/support/source_revision.h
     include/rgn/support/quota_resource.h

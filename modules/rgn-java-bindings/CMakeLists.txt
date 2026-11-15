@@ -111,6 +111,7 @@ add_library(rgn_java_jni OBJECT
     src/main/cpp/jni/navigation/plan/plan.cpp
     src/main/cpp/jni/navigation/regional/world.cpp
     src/main/cpp/jni/navigation/regional/declared_provider.cpp
+    src/main/cpp/jni/navigation/regional/geometry_provider.cpp
     src/main/cpp/jni/navigation/regional/topology.cpp
     src/main/cpp/jni/navigation/regional/route_query.cpp
     src/main/cpp/jni/navigation/regional/guide.cpp

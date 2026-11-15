@@ -2,58 +2,13 @@
 #include "rotation.h"
 #include "regional_input.h"
 #include "declared_input.h"
+#include <rgn/planning/regional_geometry.h>
 #include <cmath>
 
 namespace {
 using namespace rgn;
 using namespace rgn_java;
 using Status = SearchSourceStatus;
-
-// Ground keeps this revision witness after its last geometry callback.
-class RegionalSampler final : public GroundStateSampler {
-public:
-    explicit RegionalSampler(SourceRevision revision) : revision_(revision) {}
-
-    void borrow(const RgnRegionalGroundView& view) {
-        host_.emplace(RgnGroundHost{view.sample, nullptr, view.user},
-                      RgnRevision{revision_.identity, revision_.revision},
-                      RgnVec3{});
-    }
-    void release() noexcept {
-        host_.reset();
-    }
-    SourceRevision revision() const noexcept override {
-        return revision_;
-    }
-    Status sample(const GroundMesh& mesh,
-                  uint32_t polygon,
-                  Vec3 point,
-                  GroundStateSink& sink,
-                  WorkContext& context) override {
-        return host_ ? host_->sample(mesh, polygon, point, sink, context) : Status::invalid;
-    }
-
-private:
-    const SourceRevision revision_;
-    std::optional<HostWorld> host_;
-};
-
-struct GroundRegion {
-    explicit GroundRegion(SourceRevision revision) : sampler(revision) {}
-    RegionalSampler sampler;
-    std::unique_ptr<GroundMesh> mesh;
-    std::unique_ptr<GroundMovementSource> source;
-};
-
-struct VolumeRegionOwner {
-    std::unique_ptr<Volume> volume;
-    std::unique_ptr<MovementSource> source;
-};
-
-struct SourceBuild {
-    Status status;
-    std::shared_ptr<MovementSource> source;
-};
 
 template <class T>
 bool withinTransfer(uint64_t& bytes, const T* input, uint64_t count) noexcept {
@@ -85,12 +40,12 @@ Status decodeChoices(std::span<const T> moves, std::pmr::vector<MovementChoice>&
     return Status::ready;
 }
 
-SourceBuild ground(const RgnRegionalGroundView& view,
-                   SourceRevision region,
-                   MovementBody body,
-                   uint64_t bytes,
-                   WorkBudget& work,
-                   std::pmr::memory_resource& memory) {
+RegionalGeometryBuild ground(const RgnRegionalGroundView& view,
+                             SourceRevision region,
+                             MovementBody body,
+                             uint64_t bytes,
+                             WorkBudget& work,
+                             std::pmr::memory_resource& memory) {
     if (!view.geometry || !view.sample || !view.anchorCount || !view.anchors
         || (view.triangleCount && !view.triangles) || (view.moveCount && !view.moves))
         return {Status::invalid, {}};
@@ -121,34 +76,27 @@ SourceBuild ground(const RgnRegionalGroundView& view,
     const auto decoded = decodeChoices(std::span(view.moves, view.moveCount), choices);
     if (decoded != Status::ready)
         return {decoded, {}};
-    auto detail = std::allocate_shared<GroundRegion>(
-        std::pmr::polymorphic_allocator<GroundRegion>(&memory), region);
-    detail->mesh = std::move(mesh.mesh);
-    detail->sampler.borrow(view);
-    auto built = buildGroundMovementSource(*detail->mesh,
-                                           detail->sampler,
-                                           choices,
-                                           body,
-                                           {geometry.edgeSpacing, geometry.projectionDistance},
-                                           {geometry.sourceStates, geometry.sourceBytes},
-                                           region,
-                                           work,
-                                           memory,
-                                           anchors);
-    detail->sampler.release();
-    if (!built.source)
-        return {built.status, {}};
-    detail->source = std::move(built.source);
-    auto* source = detail->source.get();
-    return {Status::ready, {std::move(detail), source}};
+    HostWorld sampler(RgnGroundHost{view.sample, nullptr, view.user},
+                      RgnRevision{region.identity, region.revision},
+                      RgnVec3{});
+    return buildRegionalGroundSource(std::move(mesh.mesh),
+                                     sampler,
+                                     anchors,
+                                     choices,
+                                     body,
+                                     {geometry.edgeSpacing, geometry.projectionDistance},
+                                     {geometry.sourceStates, geometry.sourceBytes},
+                                     region,
+                                     work,
+                                     memory);
 }
 
-SourceBuild volume(const RgnRegionalVolumeView& view,
-                   SourceRevision region,
-                   MovementBody body,
-                   uint64_t bytes,
-                   WorkBudget& work,
-                   std::pmr::memory_resource& memory) {
+RegionalGeometryBuild volume(const RgnRegionalVolumeView& view,
+                             SourceRevision region,
+                             MovementBody body,
+                             uint64_t bytes,
+                             WorkBudget& work,
+                             std::pmr::memory_resource& memory) {
     if (!view.classify || !view.variantCount || !view.variants || (view.moveCount && !view.moves)
         || !valid(view.entry) || !valid(view.exit))
         return {Status::invalid, {}};
@@ -172,26 +120,18 @@ SourceBuild volume(const RgnRegionalVolumeView& view,
     const auto decoded = decodeChoices(std::span(view.moves, view.moveCount), choices);
     if (decoded != Status::ready)
         return {decoded, {}};
-    auto built = buildVolumeMovementSource(*tree.volume,
-                                           entry,
-                                           exit,
-                                           variants,
-                                           choices,
-                                           body,
-                                           {view.geometry.sourceBytes,
-                                            view.geometry.sourceScratchBytes,
-                                            view.geometry.proposalsPerState},
-                                           region,
-                                           work,
-                                           memory);
-    if (!built.source)
-        return {built.status, {}};
-    auto detail = std::allocate_shared<VolumeRegionOwner>(
-        std::pmr::polymorphic_allocator<VolumeRegionOwner>(&memory));
-    detail->volume = std::move(tree.volume);
-    detail->source = std::move(built.source);
-    auto* source = detail->source.get();
-    return {Status::ready, {std::move(detail), source}};
+    return buildRegionalVolumeSource(std::move(tree.volume),
+                                     entry,
+                                     exit,
+                                     variants,
+                                     choices,
+                                     body,
+                                     {view.geometry.sourceBytes,
+                                      view.geometry.sourceScratchBytes,
+                                      view.geometry.proposalsPerState},
+                                     region,
+                                     work,
+                                     memory);
 }
 
 class NativeProvider final : public RegionalMovementProvider {

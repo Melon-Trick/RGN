@@ -14,6 +14,7 @@ import rgn.internal.jni.navigation.search.NativeRegistries;
 import rgn.navigation.search.SearchSpace;
 import rgn.internal.jni.support.NativeOwner;
 import rgn.movement.MovementWorld;
+import rgn.navigation.regional.RegionalGeometry;
 import rgn.navigation.regional.RegionalRefinement;
 import rgn.navigation.search.SearchSpace.Availability;
 import rgn.navigation.source.MovementSource;
@@ -167,6 +168,27 @@ public final class NativeRegionalWorld extends NativeOwner {
             leave();
         }
     }
+    /** Refine using the regional Ground or Volume geometry supplied by the host. */
+    public RouteBuild openGeometryRoute(NativeProfile profile, NativeRegistries search,
+                                        NativeRegionalRouteQuery query, long index, Revision window,
+                                        RegionalGeometry.Provider provider, Limits limits,
+                                        long maximumLookupBytes, long maximumTransferBytes) {
+        profile.checkOpen();
+        search.checkOpen();
+        Objects.requireNonNull(query);
+        Objects.requireNonNull(window);
+        Objects.requireNonNull(provider);
+        Objects.requireNonNull(limits);
+        if (index < 0 || maximumLookupBytes < 0 || maximumTransferBytes < 0)
+            throw new IllegalArgumentException("Negative regional limit/index");
+        long handle = enter();
+        try {
+            return openGeometryRouteValue(handle, profile, search, query, index, window, provider,
+                                          limits, maximumLookupBytes, maximumTransferBytes);
+        } finally {
+            leave();
+        }
+    }
     @Override
     protected void destroy(long handle) {
         destroyValue(handle);
@@ -192,6 +214,11 @@ public final class NativeRegionalWorld extends NativeOwner {
     openDeclaredRouteValue(long handle, NativeProfile profile, NativeRegistries search,
                            NativeRegionalRouteQuery query, long index, Revision window,
                            RegionalRefinement.Provider provider, Limits limits,
+                           long maximumLookupBytes, long maximumTransferBytes);
+    private static native RouteBuild
+    openGeometryRouteValue(long handle, NativeProfile profile, NativeRegistries search,
+                           NativeRegionalRouteQuery query, long index, Revision window,
+                           RegionalGeometry.Provider provider, Limits limits,
                            long maximumLookupBytes, long maximumTransferBytes);
     private static native void destroyValue(long handle);
 }
