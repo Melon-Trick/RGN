@@ -13505,3 +13505,53 @@ Les sources indépendantes [Oracle JNI](https://docs.oracle.com/en/java/javase/2
 (proxies et politiques de propriété) motivent ces frontières. Les quotas sont
 notre politique explicite, pas une garantie de mémoire JVM fournie par ces textes.
 [Résultats et portée](build.md#jni-declared-preparation).
+
+<a id="declared-movement-source"></a>
+## Source finie déclarée dans le produit C++ — T172 P46
+
+Contexte U03/U04/U07/U25 : la source SampledSearchSource était une responsabilité
+de planning implémentée dans le transport C25. Son stockage CSR, ses lookups et
+son énumération sont remplacés par makeDeclaredMovementSource, dans
+planning/movement/declared_source.cpp, exposé par declared_movement_source.h.
+L'ancien transport l'utilise déjà ; le futur terminal JNI consommera cette même
+source. Le header rejoint la liste publique d'installation du kernel.
+
+L'entrée native emprunte trois spans stables : nœuds avec états/offsets, arêtes
+ordonnées avec indices de modèles, modèles partagés avec endpoints et durée.
+La création valide partition CSR, indices, états finis, modèles et durée avant
+publication. Les endpoints correspondent exactement aux états canoniques complets
+(position, vitesse, support, hostState). Ce contrôle ne certifie pas la physique :
+la recherche existante revalide chaque proposition avec MovementSearchSpace,
+puis prépare son vrai chemin avec NavigationBuilder. Pas de dépendance aux types
+sampled, à JNI, à C25 ou à une géométrie particulière dans la source.
+
+Les tableaux natifs sont copiés une fois et les modèles sont partagés. Source,
+états et actions gardent leurs IDs ordinaux sous la même révision uniquement ;
+reconstruire le graphe n'établit aucune correspondance incrémentale. presence et
+incoming restent unsupported selon le contrat existant. L'ordre d'entrée et
+l'arrêt dès le premier refus du sink sont conservés.
+
+Construction et stockage O(N+E+M), scratch supplémentaire O(1), accès état/action
+O(1), expansion O(degré). Trois réservations bornées sans tri ou croissance
+géométrique. sourceBytes couvre les tableaux PMR ; statistiques fixes, blocs de
+contrôle partagés, payloads des modèles, entrées, VM et allocateur sont distincts.
+Le upstream doit survivre à toutes les captures. Une erreur ne publie aucun
+owner et annonce resident/control à zéro, tout en conservant le pic observé.
+WorkBudget existant, sans grant ni remboursement : N+E+M crédits de construction.
+
+Le C25 conserve seulement l'adaptation de ses représentations et la construction
+de ses modèles avec les décodeurs existants. Les flags/réservés C sont vérifiés
+avant conversion, les largeurs avant rétrécissement. La conversion vers les spans
+natifs est explicitement bornée dans inputBytes, en plus des allowances sampled ;
+le stockage final est borné par min(reste, sourceBytes). Conversion et construction
+native ont des crédits distincts du même grant : les compteurs ne sont pas promis
+identiques à ceux de l'ancienne classe. Aucun gain de performance n'est revendiqué.
+
+Alternatives : matrice O(N²), callbacks par arête pour une entrée déjà finie, ou
+deux classes C25/JNI. La représentation CSR convient ici au graphe immuable ; une
+source dynamique hôte garde ses contrats existants et n'est pas convertie en CSR.
+Trois sources indépendantes : [Boost CSR](https://www.boost.org/latest/libs/graph/doc/html/graph/graph_classes/compressed_sparse_row.html)
+(représentation/complexités), [LLVM ArrayRef](https://llvm.org/docs/ProgrammersManual.html#passing-sequences-with-arrayref)
+(vues empruntées), [ISO basic.life](https://eel.is/c++draft/basic.life)
+(durées de vie). Aucune dépendance Boost/LLVM de production n'est ajoutée.
+[Qualification et prochaine dépendance](build.md#declared-movement-source).

@@ -7,6 +7,11 @@ projections de contrôles passent. La recherche finie sampled reste à raccorder
 avant la fabrique de préparation complète ; fabriques globales, DSL et retrait
 C/FFM restent ouverts.
 
+La [source de graphe fini](docs/build.md#declared-movement-source) appartient
+maintenant au kernel C++, et le transport C25 la consomme. Ses cinq catégories
+natives et ses régressions C/Java passent sur Windows/Linux ; le terminal JNI
+reste à raccorder avant la bascule complète.
+
 Le backlog global reste **17/22** ; cette qualification ne couvre pas les
 terminaux et propriétaires restants.
 

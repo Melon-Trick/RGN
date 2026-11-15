@@ -20588,3 +20588,52 @@ utilisateur de steering.txt reste
 [Décisions et limites](architecture.md#jni-declared-preparation). Recherche finie
 sampled, fabrique complète, DSL et retrait C/FFM restent ouverts ; **17/22** et
 P46 ne sont pas clos. Ce lot ne qualifie ni Studio, ni Paper, ni le SDK entier.
+
+<a id="declared-movement-source"></a>
+## Extraction du graphe déclaré C++ — T172 P46
+
+Windows/Linux : **10/10 catégories natives** de la nouvelle source,
+**6/6 catégories C25 directes**, et la régression Java SampledSearchContract sur
+les deux OS. Soit 18 exécutions ciblées, dont deux fixtures Java non subdivisées.
+La portée est fixée dans tools/test/DEVELOPMENT.md avant modification.
+
+```text
+cmake --build build/gradle/products/rgn-kernel/native/<OS> --target rgn.declared-source-contracts --parallel 2
+ctest --test-dir build/gradle/products/rgn-kernel/native/<OS> -R ^rgn\.declared-source- --output-on-failure
+cmake --build build/gradle/products/rgn-java-bindings/native/<OS> --target rgn_java_sampled_search_contract --parallel 2
+ctest --test-dir build/gradle/products/rgn-java-bindings/native/<OS> -R ^rgn\.java-sampled-search- --output-on-failure
+```
+
+Natif : composition, contracts, ownership, resources, consumers. Ordre/action/
+modèle/endpoints canoniques, arrêt du sink sans parcourir le suffixe, topologies
+invalides, copie des entrées et libération à la dernière capture sont vérifiés.
+Un weak_ptr d'observation conserve encore son bloc de contrôle après expiration
+du modèle : le test distingue cette durée de vie, puis vérifie zéro octet natif
+après retrait de l'observateur. Les caps exacts passent ; un crédit/octet de
+moins refuse. Épuisement cumulé, allocation upstream refusée et absence de source
+partielle sont vérifiés. Le vrai NavigationBuilder choisit le direct ou le détour
+selon la collision du corps, avec coûts et nombres de phases attendus.
+
+C25 : route, refusals, resources. Réservés non nuls et hasSupport non canonique
+sont ajoutés au refus avant validation hôte. Le test Java existant vérifie aussi
+les captures après vidage des listes, manque de données, limites, admission,
+commandes/reçus et libération d'autorité. JDK25/-Xcheck:jni, aucun avertissement
+JNI. Aucun nouveau terminal JNI ou basculement public n'est revendiqué.
+
+Les arbres configurés sont réutilisés. La cible du nouveau test appartient au
+build kernel, importé par le build Java ; elle n'est pas une cible de ce dernier.
+Une régénération CMake Linux doublonnée a été arrêtée ; la configuration initiale
+est allée à son terme, puis les builds/tests ci-dessus ont passé. Seuls ce test,
+sa régression C et les bibliothèques nécessaires ont été construits. Aucun SDK,
+archive de preuve ou profiling supplémentaire. La règle d'installation du nouveau
+header est vérifiée dans le script CMake généré Windows, sans snapshot installé.
+
+Clang-format22.1.8 write/check : 746 fichiers, zéro écart final. Naming sur les
+trois unités modifiées : 50 couverts/696 hors scope, non-parsés [], aucun diagnostic.
+Les cinq vérificateurs des sorties générées passent ; ces sorties restent
+inchangées. steering.txt conserve son empreinte utilisateur
+611e43b7e3431198402d001069d207b261fe963e78d66bcf9c530bc280428bae.
+
+[Décisions et limites](architecture.md#declared-movement-source). L'adaptation
+JNI de SampledSearchRequest vers cette source commune reste la prochaine étape,
+avant la fabrique complète et le retrait C/FFM. **17/22** et P46 restent ouverts.

@@ -43,6 +43,19 @@ Sélectionner et sourcer précisément cette extraction après inspection des
 consommateurs ; ne pas créer une ABI C générique ou un framework de graphe parallèle.
 Fixer ses cinq catégories et régressions directes dans le scope avant modification.
 
+La [source native commune](docs/architecture.md#declared-movement-source) est
+maintenant la dépendance de ce raccord ; son consommateur C25 reste actif jusqu'à
+la migration de la fabrique. Adapter SampledSearchRequest à ses vrais spans sous
+quotas, réutiliser createSampledModel et le même grant de conversion/construction/
+recherche/préparation. Les listes et ticks doivent rester bornés avant copie ;
+les callbacks monde doivent garder leurs scopes et première cause. Composer
+NavigationBuilder avec les vrais start/goal, stratégie, configuration, source et
+registre, et publier son NavigationPlan dans PlanPeer existant. Inspecter les
+quotas simultanés du plan historique avant de dériver sa racine ; ne pas inventer
+un plafond, un profil, une recherche ou une seconde autorité. Fixer les cinq
+catégories JNI et leurs régressions directes avant modification. Les limitations
+incrémentales et la portée des IDs de la source sont archivées dans docs/.
+
 Réutiliser le [raccord déclaré](docs/architecture.md#jni-declared-preparation)
 et sa conversion de modèles déjà partagée avec les profils.
 Réutiliser [NativePreparation et le plan commun](docs/architecture.md#jni-generic-preparation)

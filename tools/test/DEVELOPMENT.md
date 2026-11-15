@@ -1,3 +1,18 @@
+<!-- Scope qualifié T172 P46 : source de graphe de mouvements déclarée -->
+declared-source : composition/contracts/ownership/resources/consumers (natif).
+Entrées CSR, états/actions canoniques, ordre et arrêt du sink, partages et copies,
+quotas exacts/réduits et recherche physique via NavigationBuilder existant.
+Régressions directes C25 : SampledSearchContract (graphe/copies/refus/admission/reçus),
+rgn.java-sampled-search route/refusals/resources, dont les représentations C
+non canoniques refusées avant conversion des états.
+Windows/Linux, seules cibles natives de cette source et rgn_java ; format/naming
+ciblés. Le terminal JNI est l'étape suivante, pas une capacité déjà qualifiée.
+Résultat : 10/10 catégories natives, 6/6 catégories C25 et la fixture Java
+SampledSearchContract sur Windows/Linux (18 exécutions ciblées au total).
+Naming : 50 couverts/696 hors scope, non-parsés [], aucun diagnostic.
+[Preuves](../../docs/build.md#declared-movement-source). Fixer le scope JNI et
+ses régressions du plan commun avant son implémentation.
+
 <!-- Scope qualifié T172 P46 : séquence déclarée cubic/sampled -->
 JniDeclaredPreparationContract : composition/contracts/ownership/resources/consumers.
 Modèles locaux partagés, séquences cubic/sample/mélangées, indices et états complets,
