@@ -10316,12 +10316,13 @@ les frontières ; leur disponibilité ne prouve pas la couverture du binding RGN
 <a id="binding-backend-contract"></a>
 ### Frontière recommandée et critères d'adoption
 
-Relecture RFUI du 15 novembre, HEAD local `e9135bc26836bd6fe2ef273e3bae012a324f6fae`.
+Relecture RFUI du 15 novembre, HEAD local `a0fd5fc06ac2dda171632a8efb057ae6bd23ea69`.
 `bindings/README.md`, `bindings/java/CMakeLists.txt` et `gradle/java-native.gradle`
 confirment que le binding possède son assemblage et sa génération, et consomme
-la cible native. `RfuiOnceUponAFrame.java` conserve les déclarations Java et
-leurs fragments C++. Pour RGN, la sélection des symboles et des politiques
-réutilisables précède le choix de l'émetteur. Le backend JNI possède ensuite les
+la cible native. `NativeArithmeticBinding.info` conserve la déclaration Java
+et délègue depuis son fragment C++ à `Jni::Arithmetic::Info`. Pour RGN, la
+sélection des symboles et des politiques réutilisables précède le choix de
+l'émetteur. Le backend JNI possède ensuite les
 références JVM, les exceptions et le packaging Java. La façade fluide délègue
 aux mêmes builders C++ que le consommateur natif.
 
@@ -10338,7 +10339,7 @@ politiques de durée de vie et générer ses propres signatures. Un test de dér
 sur le header doit mettre à jour les deux sorties ou refuser une forme inconnue.
 La lecture Clang ne qualifie aucun appel Rust ni sa convention binaire.
 
-[RFUI, organisation du binding](https://github.com/Melon-Trick/RFUI/blob/e9135bc26836bd6fe2ef273e3bae012a324f6fae/bindings/README.md),
+[RFUI, organisation du binding](https://github.com/Melon-Trick/RFUI/blob/a0fd5fc06ac2dda171632a8efb057ae6bd23ea69/bindings/README.md),
 [Clang LibTooling](https://clang.llvm.org/docs/LibTooling.html),
 [SWIG Java](https://www.swig.org/Doc4.3/Java.html),
 [CXX](https://cxx.rs/) et [Rust FFI](https://doc.rust-lang.org/nomicon/ffi.html).
