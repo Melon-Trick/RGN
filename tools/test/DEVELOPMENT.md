@@ -1,3 +1,25 @@
+<!-- Scope qualifié T172 P46 : registration physique des permis JNI -->
+JniPermitProtectionContract : composition/contracts/ownership/resources/consumers.
+Vraie registration C++, offre/retrait/protection, clé de la vraie commande pending,
+reçus nominaux et interruption, refus avant effets, scopes/caps exacts.
+Régressions directes : JniCoordinatedContract composition/contracts/resources/consumers ;
+JniPublicExecutionSnapshotsContract contracts/consumers ; CoordinationContract C25.
+Natif : rgn.coordination-permits shared-window/incompatible-windows/receipts/clocks-quota ;
+les préconditions de fin physique sont déplacées au noyau et retirées des deux ponts.
+rgn.steering-execution direct-avoidance-permit/continuation-permits : refus natif
+d'une complétion BEGIN réclamant pourtant l'endpoint, avec la vraie registration.
+ground/volume/authority couvrent aussi l'hôte de test commun, qui attribue la
+nouvelle version à l'observation physique avant sa complétion et publication.
+Windows/Linux JDK25/-Xcheck:jni, gardes, trois catégories Gradle/JAR par OS,
+controls dérivés et format/naming ciblés. Pas de campagne globale ou SDK.
+Résultat : 42 exécutions ciblées Windows/Linux (40 catégories et deux fixtures
+C25), quatre gardes JNI37/36, trois catégories Gradle/JAR par OS, zéro
+avertissement JNI. Controls : 22 projections ; cinq vérificateurs passent.
+Naming : 74 couverts/675 hors scope, non-parsés [], aucun diagnostic.
+[Preuves et limites](../../docs/build.md#jni-permit-protection).
+Prochain scope à fixer : GroupStart/Stop et leurs consommateurs réels, puis
+bascule cohérente des fabriques publiques et retrait C/FFM.
+
 <!-- Scope qualifié T172 P46 : terminal sampled JNI -->
 JniSampledSearchContract : composition/contracts/ownership/resources/consumers.
 Vrai graphe/source, modèles et recherche natifs, grants/caps conservés, copies,

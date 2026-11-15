@@ -15,7 +15,7 @@ U03/U04/U05/U07/U14/U25. Le DSL, ses algorithmes et la résolution des configura
 restent C++. Java compose les mêmes propriétaires. Les APIs internes JNI et leurs
 façades qualifiées ne constituent pas encore un SDK public entièrement migré.
 SearchQuery.open est raccordé ; IncrementalQuery/SearchChanges et plusieurs
-fabriques globales restent sur FFM. Garde actuelle **JNI36/C25** ; classes et
+fabriques globales restent sur FFM. Garde actuelle **JNI37/C25** ; classes et
 bibliothèques sont construites ensemble.
 
 Les dépendances qualifiées et leurs limitations sont archivées dans
@@ -31,6 +31,21 @@ Les dépendances qualifiées et leurs limitations sont archivées dans
 ce fichier ne conserve pas leur journal de réalisation.
 
 #### Prochaine action concrète
+
+Fermer les consommateurs GroupStart/Stop avant la bascule des fabriques globales.
+Ils utilisent encore GroupWire et les owners C25. Réutiliser la registration
+et le dispatcher existants, sans reconstruire une autorité, un permis ou une
+preuve de séparation depuis un DTO. La dépendance précédente est archivée dans
+[le contrat de registration](docs/architecture.md#jni-permit-protection) et
+[sa qualification ciblée](docs/build.md#jni-permit-protection).
+
+Appliquer la [comparaison RFUI](docs/architecture.md#rfui-binding-review) aux
+consommateurs réels : signatures/champs dérivés des déclarations C++, politiques
+d'export explicites, adaptation JVM seule dans JNI. Ne pas copier une politique
+de navigation pour chaque langage, ni faire de peers JNIEnv/jobject le contrat
+Rust futur. Le glue manuscrit restant est une limite à réduire, pas une génération
+entière annoncée. Réutiliser les producteurs existants ; ne pas relancer une
+étude parallèle de générateur ou créer un troisième backend.
 
 Basculer les fabriques publiques avec la fermeture de leurs captures. Le
 [service de préparation JNI entier](docs/architecture.md#jni-sampled-search)

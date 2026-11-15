@@ -1,10 +1,10 @@
 # Travail restant — refonte depuis zéro
 
-La [recherche finie sampled sur JNI](docs/build.md#jni-sampled-search) utilise
-la source de graphe, les modèles et NavigationBuilder C++ communs. Les quatre
-terminaux du service de préparation JNI sont raccordés. **32 exécutions ciblées
-Windows/Linux**, quatre gardes JNI36/35 et trois catégories Gradle/JAR par OS
-passent. La bascule cohérente des fabriques publiques, du DSL et le retrait C/FFM
+La [registration physique des permis JNI](docs/build.md#jni-permit-protection)
+réutilise le vrai propriétaire C++ et ses commandes. Les règles de fin physique
+sont centralisées dans le noyau, partagées par C25/JNI. **42 exécutions ciblées
+Windows/Linux**, quatre gardes JNI37/36 et trois catégories Gradle/JAR par OS
+passent. GroupStart/Stop, la bascule des fabriques publiques et le retrait C/FFM
 restent ouverts.
 
 La [source de graphe fini](docs/build.md#declared-movement-source) appartient
@@ -51,9 +51,9 @@ leurs régressions directes. Les [populations/requêtes JNI et le steering indé
 partagent maintenant l’index et son PMR, avec 30/30 catégories ciblées passant.
 Les [engagements/alternatives et inputs coordonnés JNI](docs/build.md#jni-coordinated-inputs)
 composent branches et fenêtres dans build/continue steering ; 30/30 catégories
-ciblées passent avec leurs régressions directes Windows/Linux. Registration
-physique des permis, autres terminaux coordonnés, sources de voisinage custom,
-recherche custom et DSL public restent ouverts.
+ciblées passent avec leurs régressions directes Windows/Linux. Autres terminaux
+coordonnés, sources de voisinage custom, recherche custom et DSL public restent
+ouverts.
 
 La [génération multilangue demandée](docs/architecture.md#generated-language-bindings)
 est prioritaire avant d'étendre le glue manuscrit : source C++ commune et

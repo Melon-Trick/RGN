@@ -10225,11 +10225,12 @@ Les sources gdx-jnigen, Clang et SWIG ci-dessous motivent cette distinction.
 Ni un nouveau classement de dossiers ni une génération partielle ne clôturent
 le retrait des anciens consommateurs C/FFM.
 
-Relecture locale le 15 novembre 2026 au commit RFUI
-`8e1f6261e74a26fd2694ab77f25bbf09fbd7c607` : bindings/README.md,
+Relecture locale le 15 novembre 2026, renouvelée au commit RFUI
+`fc302ffbb8bf887d6112d3c176e349a01f5dbd08` : bindings/README.md,
 bindings/java/{build.gradle,CMakeLists.txt}, gradle/java-native.gradle,
 scripts/native/portable-jni.py, NativeArithmeticBinding.java,
-support/jni_arithmetic.cpp, RfuiStruct.java et support/jni_borrowed_object.h.
+support/jni_arithmetic.cpp, RfuiStruct.java et support/jni_borrowed_object.h
+(première lecture), puis RfuiOnceUponAFrame.java lors de la relecture.
 Inspection en lecture seule : aucune compilation ou qualification du runtime RFUI.
 
 | Observation dans RFUI | Application à RGN |
@@ -10263,6 +10264,19 @@ déduisent l'effet physique ou la durée de vie de l'hôte depuis un type pointe
 Les mécanismes techniques réutilisables sont communs ; JNI et ses références
 restent propres au backend Java. Un futur backend Rust partira des mêmes contrats
 natifs avec ses propres représentations, sans dépendre de JNI ou du transport C25.
+
+Le cas RfuiOnceUponAFrame confirme la limite : nGet/nGetRefFrame/nSetRefFrame
+et leurs fragments C++ sont maintenus dans Java, puis le pont est généré.
+Cette organisation simplifie JNI, mais ne fournit pas les contrats Rust.
+[CXX](https://cxx.rs/) illustre une autre adaptation générée, propre au couple
+Rust/C++, avec un sous-ensemble de types et des signatures de frontière explicites.
+Cela ne justifie ni son ajout anticipé ni une promesse de génération universelle.
+Pour RGN, le critère concret reste : une règle de navigation corrigée une fois
+dans le kernel, des signatures/champs dérivés, et uniquement la représentation
+et les garanties du langage dans son backend. Le lot de
+[registration physique](#jni-permit-protection) applique ce premier critère ;
+ses points d'entrée JNI restent manuscrits, il n'est pas présenté comme une
+nouvelle famille d'opérations entièrement générée.
 
 La première famille NativeChanges générée dans le produit est maintenant
 [qualifiée dans son périmètre](build.md#generated-change-bindings). Cela ne rend
@@ -13610,3 +13624,50 @@ les projections et politiques de propriété par [SWIG Java](https://www.swig.or
 La représentation CSR est sourcée dans [l'extraction native](#declared-movement-source).
 Les plafonds sont nos politiques explicites, pas des garanties de taille JVM.
 [Qualification ciblée](build.md#jni-sampled-search).
+
+<a id="jni-permit-protection"></a>
+## Registration physique partagée et adaptation JNI — T172 P46 (JNI37/C25)
+
+Contexte U02/U04/U07/U25 : PermitProtection est un consommateur encore C25
+des commandes d'exécution. Son adaptation JNI utilise directement
+CoordinationPermitRegistration, avec une seule instance native et le dispatcher
+existant des owners plan/session/steering. Elle emprunte la commande pending
+authentifiée par execution/sequence ; le record Java n'est pas une commande
+native reconstructible. Aucune actuation, autorité ou preuve de séparation
+supplémentaire n'est créée dans le binding.
+
+Les critères de fin physique auparavant dans le pont C25 sont déplacés dans
+CoordinationPermitRegistration.complete : véritable advance final, observation
+plus récente, temps monotone, même mouvement et deadline exacte. Les deux ponts
+délèguent cette politique au noyau. L'hôte de test natif attribue donc la nouvelle
+version dès l'effet physique, avant de demander la complétion ; la version publiée
+reste identique. Le noyau refuse directement un BEGIN assorti d'une revendication
+d'endpoint, sans dépendre d'un contrôle Java.
+
+offer importe seulement les métadonnées du permis, jamais une preuve de pairs.
+commit conserve son cap explicite de travail, distinct du grant mouvement.
+O(1) temps/stack pour la registration et l'emprunt, sans copie du propriétaire
+ou annuaire de pointeurs ; callbacks, conversions, rapports JVM et preuve des
+pairs sont exclus de cette complexité. Le contrôle peerBytes est dérivé par le
+producteur commun : il borne l'objet fixe, pas le heap JVM ou l'allocateur.
+
+L'owner Java existant possède le handle ; la façade conserve le contrat public
+IllegalStateException sur mauvais thread. Fermeture idempotente une fois idle,
+refus lorsque offered, AUTHORITY_UNRESOLVED tant que la protection reste engagée.
+Une allocation de réponse précède la destruction pour qu'un échec JVM ne laisse
+pas un handle vivant vers un objet déjà détruit. Réentrance et scopes restent
+ceux du backend existant. completeVerifiedStop vérifie le vrai pending et le
+reçu via le noyau ; un reçu inconnu ne libère rien.
+
+Alternatives écartées : copie de la politique C25 dans JNI/Java, commande native
+reconstruite depuis son DTO ou nouveau registre de handles. Les frontières sont
+motivées par [Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+(références/threads/exceptions), [ISO basic.life](https://eel.is/c++draft/basic.life)
+(emprunts/destruction) et [SWIG Java](https://www.swig.org/Doc4.5/Java.html)
+(proxies/propriété). Ces sources ne prouvent pas la validité physique des permis.
+
+La fabrique publique reste C25 jusqu'à fermeture cohérente des autres captures.
+GroupStart/Stop, autres fabriques et DSL ne sont pas qualifiés par ce lot.
+L'adaptation JNI est manuscrite, sauf son contrôle dérivé : aucune génération
+complète d'opérations ou backend Rust n'est annoncée.
+[Validation ciblée et limites](build.md#jni-permit-protection).

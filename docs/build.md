@@ -20695,3 +20695,59 @@ empreinte utilisateur 611e43b7e3431198402d001069d207b261fe963e78d66bcf9c530bc280
 JNI de préparation sont raccordés, mais les fabriques publiques et leurs modèles/
 catalogues/contextes doivent basculer ensemble avant retrait C/FFM. Le DSL entier,
 P46 et **17/22** restent ouverts ; ce lot ne qualifie pas le SDK, Studio ou Paper.
+
+<a id="jni-permit-protection"></a>
+## Registration physique des permis JNI — T172 P46
+
+Windows/Linux, JDK25/-Xcheck:jni : **42 exécutions ciblées** passent (40 catégories
+et deux exécutions entières de la fixture historique C25), sans avertissement JNI.
+
+| Fixture | Sélection par OS |
+| --- | --- |
+| JniPermitProtectionContract | composition, contracts, ownership, resources, consumers (5) |
+| JniCoordinatedContract | composition, contracts, resources, consumers (4) |
+| JniPublicExecutionSnapshotsContract | contracts, consumers (2) |
+| CoordinationContract | fixture historique C25 entière (1) |
+| rgn.coordination-permits | shared-window, incompatible-windows, receipts, clocks-quota (4 natifs) |
+| rgn.steering-execution | direct-avoidance-permit, continuation-permits, ground, volume, authority (5 natifs) |
+
+La vraie registration traverse idle/offered/committed/retiring/idle. Fermer ou
+révoquer ne retire pas une protection engagée. La clé d'une commande absente ou
+obsolète refuse ; changer les autres champs du record Java ne transforme pas
+le vrai BEGIN en advance final. Le test natif vérifie aussi cette règle sans
+pont. Les commandes intermédiaires ne libèrent pas le permis. La fin nominale
+utilise les observations physiques privées plus récentes, avant publication
+du reçu final. L'arrêt vérifié applique réellement le freinage et son reçu ;
+le reçu inconnu conserve la protection. La séparation de la fixture est vérifiée
+sur les bornes des corps et la vraie fenêtre du pair : ce test ne qualifie pas
+le futur raccord JNI de GroupStop ni une preuve universelle de séparation.
+
+Propriété : fermeture idempotente idle, mauvais thread et réentrance refusés.
+Ressources : peerBytes exact accepté, un octet de moins MEMORY_LIMIT ; commit
+à zéro WORK_LIMIT sans effet, cap exact d'un crédit accepté. Le cap registration
+ne remplace ni ne renouvelle le grant de l'autorité.
+
+Les quatre gardes JNI37/36 passent : bibliothèque ancienne refusée par le
+chargeur courant, puis chargeur JNI36 du commit d2ec82a8b refusant la bibliothèque
+courante, sur les deux OS avant C ABI. C ABI25 inchangée. Trois catégories du
+vrai JAR par OS sont exécutées par Gradle :
+
+```text
+./gradlew :rgn-java-bindings:testJniPermitProtectionCompositionJava :rgn-java-bindings:testJniPermitProtectionResourcesJava :rgn-java-bindings:testJniPermitProtectionConsumersJava --offline --console=plain -x :rgn-java-bindings:compileJava -x :rgn-java-bindings:buildProduct -x :rgn-java-bindings:generateFfm
+```
+
+Windows : gradlew.bat ; Linux : --no-daemon --project-cache-dir build/gradle/root/cache.
+Classes/headers ciblés et bibliothèques réutilisés ; seuls les deux contrats
+natifs du scope et rgn_java/rgn_java_abi_mismatch ont été reconstruits.
+Controls : 22 projections testées ; cinq vérificateurs générés passent.
+Clang-format22.1.8 write/check : 749 fichiers, zéro écart final. Naming sur
+les quatre unités modifiées : 74 couverts/675 hors scope, non-parsés [], aucun
+diagnostic. Quatre sources Java possédées vérifiées (format/imports/tokens/
+idempotence). Aucun SDK, archive de preuve ou profil supplémentaire.
+steering.txt conserve son empreinte utilisateur
+611e43b7e3431198402d001069d207b261fe963e78d66bcf9c530bc280428bae.
+
+[Décisions et limites](architecture.md#jni-permit-protection). La fabrique publique
+PermitProtection et les autres captures restent à basculer de façon cohérente ;
+GroupStart/Stop et le DSL entier restent ouverts. **17/22**, P46 et l'objectif
+global restent actifs. Cette qualification ne couvre pas SDK, Studio ou Paper.
