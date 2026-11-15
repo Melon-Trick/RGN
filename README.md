@@ -1,11 +1,11 @@
 # RGN — refonte depuis zéro
 
-La [session publique sur JNI](docs/build.md#jni-public-session) raccorde réparation,
-copies, smoothing, suivi orienté et exécution à l'owner existant, avec mondes live
-et planning distincts. **32/32 catégories ciblées Windows/Linux** et quatre gardes
-JNI25/24 passent. Le grant retenu conserve les crédits de conversion. La façade
-publique entière des profils, ses fabriques/contextes/demandes, la préparation
-générique, le DSL et le retrait C/FFM restent ouverts.
+Le [raccord NavigationRequest](docs/build.md#jni-public-profile-request) produit un
+vrai profil dérivé et ses rapports natifs de provenance/partage, sans copie des
+tables. **24/24 catégories ciblées Windows/Linux** et quatre gardes JNI26/25 passent,
+avec un consommateur physique après fermeture des profils. La façade entière des
+profils, ses surcharges mouvements/sections, fabriques/contextes/demandes,
+la préparation générique, le DSL et le retrait C/FFM restent ouverts.
 
 Le backlog global reste **17/22** ; une qualification de ces vues ne qualifie pas
 les fabriques et propriétaires restants.

@@ -1,3 +1,19 @@
+<!-- Scope qualifié T172 P46 : demandes et rapports fixes des profils -->
+JniPublicProfileRequestContract : composition/contracts/ownership/resources/consumers.
+NavigationRequest entier (search/path, repair revision, héritage), provenance et
+partage natifs, absence explicite, request-on-request refusé, child indépendant,
+grant et caps exacts/réduits, thread/réentrance/fermeture et préparation physique.
+Régressions directes : JniProfileContract composition/contracts/resources ;
+JniPublicProfileContract composition/resources/consumers ; JniPublicSessionContract consumers.
+Windows/Linux JDK25/-Xcheck:jni ; gardes de génération et Gradle/jar ciblés.
+Mêmes arbres/objets/classes, seules cibles JNI/mismatch, format/naming ciblés.
+Aucun SDK/archive/campagne globale. Fabriques et façade complète restent dans P46.
+Résultat : 24/24 catégories Windows/Linux, quatre gardes JNI26/25, aucun
+avertissement JNI. Windows Gradle/jar composition/resources/consumers et Linux
+Gradle/jar composition passent.
+[Preuves et limites](../../docs/build.md#jni-public-profile-request). Aucun compteur
+global clos par ce raccord.
+
 <!-- Scope qualifié T172 P46 : session publique et mondes de requête communs -->
 JniPublicSessionContract : composition/contracts/ownership/resources/consumers.
 Vraie réparation, changement de départ, arrêt observé, copie complète et atomique

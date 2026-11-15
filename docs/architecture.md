@@ -12879,3 +12879,43 @@ partiellement ou refus affaibli pour une fixture. Sources indépendantes relues 
 (proxies et ownership), [ISO basic.life](https://eel.is/c++draft/basic.life)
 (durée de vie). Les quotas sont les exigences de RGN, pas une garantie de ces
 sources. [Preuves et limites ciblées](build.md#jni-public-session).
+
+<a id="jni-public-profile-request"></a>
+## NavigationRequest et rapports fixes de profil — T172 P46 (JNI26/C25)
+
+U04/U07/U25 : NativeProfile.request accepte NavigationRequest et ses Limits, puis
+réutilise le même résolveur natif avec search/path, révision de demande et révision
+de repair. ProfileRequests ne choisit aucune capacité ni priorité. Les demandes
+de mouvements/sections, la façade NavigationProfile entière et ses fabriques/DSL
+restent à raccorder ; ce consommateur ne constitue pas leur bascule globale.
+
+Cette entrée ne contient que des scalaires. Sa conversion est O(1), sans backing
+de clé/table/garde/poids ; les quotas de nouvelle conversion et de nouvelles
+tables sont donc zéro. Les cardinalités héritées et le grant de résolution
+explicite restent vérifiés par le kernel. Le contrôle fixe du child vient des
+contrôles C++ publiés ; les coûts JVM/allocateur sont distincts, sans taille C25
+ou budget accru. L'absence d'un champ conserve l'héritage ; zéro reste une valeur.
+
+navigationConfiguration lit directement les valeurs/provenances et statistiques
+de partage du snapshot natif en O(1), indépendamment des tailles des tables, clés,
+gardes ou poids. Ce rapport fixe n'appelle pas l'inspection variable et n'accorde
+aucun grant physique. Il retourne des valeurs possédées Java : Search, révisions,
+origines et compteurs natifs, sans owner reconstruit ni modèle copié. L'absence de
+repair est Optional.empty ; un rapport fixe ne prétend pas mesurer la mémoire JVM.
+Le rapport de demande retient le travail natif de résolution. Si la publication
+Java échoue, le nouveau child est fermé avant sortie ; aucun profil partiel.
+
+Les refus de permissions, de révisions et de demande-sur-demande restent natifs.
+Les racines source-managed ne reçoivent pas de politique de mouvements sans
+sélection : le banc respecte cette contrainte existante au lieu de la relâcher.
+Les rapports et le child ont des durées de vie indépendantes du parent, et une
+phase déjà préparée conserve sa configuration après fermeture des deux profils.
+
+Alternatives écartées : déduire les flags de partage du nombre d'entrées, copier
+le catalogue pour un rapport fixe, recoder le résolveur en Java, faux UNSUPPORTED
+ou héritage silencieux d'une demande déjà dérivée. Sources indépendantes relues :
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[SWIG Java](https://www.swig.org/Doc4.5/Java.html),
+[ISO basic.life](https://eel.is/c++draft/basic.life).
+[Qualification ciblée](build.md#jni-public-profile-request). JNI26 désigne la
+génération Java ; le contrat C encore consommé reste C25.

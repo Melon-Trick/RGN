@@ -24,7 +24,7 @@ archivés dans [docs/build.md](docs/build.md) restent les dépendances qualifié
 La [configuration physique locale](docs/architecture.md#standalone-steering-configuration)
 et son [raccord JNI](docs/architecture.md#jni-standalone-steering) ne rendent pas
 les façades SteeringRecipe/SteeringProgram/SteeringPhase entièrement migrées.
-Garde actuelle JNI25/C25 ; classes et bibliothèques construites ensemble.
+Garde actuelle JNI26/C25 ; classes et bibliothèques construites ensemble.
 
 #### Prochaine action concrète
 
@@ -35,6 +35,11 @@ Réutiliser la [session entière BoundSession](docs/architecture.md#jni-public-s
 et ses véritables mondes RequestWorld capturés lors de la création des demandes.
 Les fabriques de profils/contextes/demandes doivent consommer cette façade plutôt
 que créer un autre propriétaire ou conserver un descendant C25.
+Pour les surcharges forRequest restantes, accepter MovementRequest en données
+dans le résolveur actuel : le profil possède déjà la sélection et les modèles.
+Réutiliser les convertisseurs bornés de patches et NavigationSections ; ne pas
+reconstruire une sélection/catalogue depuis l'inspection. Conserver résolutions
+atomiques, rapports complets et caps dans la façade entière de profil.
 Ne pas repartir dans une étude du frontend ni prolonger un lot de projections
 comme substitut à ces consommateurs utilisables par l'application.
 
@@ -103,6 +108,14 @@ anciennes chaînes après le dernier usage. Ne pas réappliquer le stash ABI26,
 restaurer un ancien moteur ou promouvoir C25 comme contrat universel.
 
 #### Décisions, raisons, alternatives et limites
+
+Réutiliser le [raccord NavigationRequest](docs/architecture.md#jni-public-profile-request)
+et ses rapports fixes : provenance/search/path/partage viennent du snapshot natif,
+sans inspection des tables ou clés. ProfileRequests applique le grant et les caps
+du contrat existant, ferme le child sur publication échouée et conserve les refus
+natifs de permissions/révisions. Les surcharges mouvements/sections et la façade
+NavigationProfile entière restent à raccorder, avec leurs rapports complets.
+[Preuves et limites](docs/build.md#jni-public-profile-request).
 
 Réutiliser la [session et les mondes communs](docs/architecture.md#jni-public-session) :
 BoundExecution désigne l'unique autorité ; planning et live gardent leurs mondes

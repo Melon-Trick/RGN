@@ -19967,3 +19967,51 @@ scope, zéro diagnostic, non-parsés []. Neuf fichiers Java : format épinglé,
 tokens/imports/idempotence. Temporaires de gardes/nommage retirés ; steering.txt
 préservé. [Décisions, alternatives et sources](architecture.md#jni-public-session).
 P46 et le backlog global **17/22** restent ouverts.
+
+<a id="jni-public-profile-request"></a>
+## T172 P46 — NavigationRequest sur le profil natif (JNI26/C25)
+
+Les données NavigationRequest et leurs limites résolvent un vrai child ; les
+rapports fixes conservent les faits natifs. La façade complète des profils, ses
+autres surcharges mouvements/sections, les fabriques/contextes/demandes, le DSL,
+la préparation générique et le retrait C/FFM restent ouverts.
+
+| Scope ciblé | Catégories par OS | Windows/Linux |
+| --- | --- | ---: |
+| JniPublicProfileRequestContract | composition/contracts/ownership/resources/consumers | 10/10 |
+| JniProfileContract | composition/contracts/resources | 6/6 |
+| JniPublicProfileContract | composition/resources/consumers | 6/6 |
+| JniPublicSessionContract | consumers | 2/2 |
+| **Total** | **12 par OS** | **24/24** |
+
+JDK25/-Xcheck:jni, aucun avertissement. Search/path explicites ont l'origine
+REQUEST ; leur absence conserve les valeurs et origines natives. La configuration
+de repair reçoit sa propre révision et son rapport indépendant ; son absence
+reste explicite. Les tables de mouvements sont réellement partagées, avec leurs
+compteurs natifs. Une demande sur un child déjà dérivé, une révision invalide et
+un changement non autorisé refusent sans child ni rapport partiel.
+
+La demande scalaire de la fixture consomme **3 crédits** : ce plafond exact passe,
+un crédit de moins et work=0 refusent. Les caps de clés/entrées/durées héritées
+refusent sans nouvelle capacité. Le rapport fixe reste disponible quand les caps
+de l'inspection variable ne permettent aucune clé. Aucun relèvement implicite,
+retry ou nouveau tableau de modèles. Ces crédits ne sont pas une mesure CPU/RSS.
+
+Thread, réentrance et fermeture sont vérifiés. Après fermeture du parent, le
+child prépare le vrai modèle sélectionné ; après fermeture du child, les
+commandes/samples/intégration/reçus atteignent t=1, x=0,5 dans le banc. Les rapports
+copiés restent lisibles. La régression d'inspection/conversion de programme reste
+à 31 crédits et le consommateur de session orienté reste passant.
+
+Quatre gardes JNI26/25 passent dans les deux sens avant C25. Windows Gradle/jar
+passe composition/resources/consumers ; Linux Gradle/jar passe composition.
+compileJava/buildProduct/generateFfm sont
+exclus après compilation ciblée. Mêmes arbres/objets/classes, seules cibles
+rgn_java/mismatch, déclarations natives modifiées pour javac -h. Aucun SDK,
+archive ou campagne kernel/Studio/Paper. clang-format22.1.8 write/check :
+735 fichiers, un formaté, zéro écart final. Nommage : une TU, 49 fichiers couverts,
+686 hors scope, zéro diagnostic, non-parsés []. Cinq fichiers Java : format,
+tokens/imports/idempotence, puis test final revérifié. Temporaires de gardes et
+nommage retirés ; steering.txt préservé.
+[Décisions et limites](architecture.md#jni-public-profile-request).
+P46 et le backlog global **17/22** restent ouverts.
