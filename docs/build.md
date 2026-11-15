@@ -20316,3 +20316,75 @@ leurs scopes ; steering.txt conserve son empreinte utilisateur.
 Le builder du profil, les fabriques globales, la préparation générique, le DSL et
 le retrait C/FFM restent à réaliser ; P46 et **17/22** restent ouverts. Ce lot ne
 qualifie pas le SDK entier, Studio ou Paper.
+
+
+<a id="jni-profile-builder"></a>
+## P46 — builder de profil entier et composition native
+
+Le 15 novembre 2026 : **36/36 catégories ciblées Windows/Linux**, JDK25 avec
+`--enable-native-access=ALL-UNNAMED -Xcheck:jni`, sans avertissement JNI.
+
+| Famille | Catégories par OS |
+| --- | --- |
+| JniProfileBuilderContract | composition, contracts, ownership, resources, consumers (5) |
+| JniProfileFacadeContract | composition, resources, consumers (3) |
+| JniProfileContract | composition, contracts, resources (3) |
+| JniCatalogueContract | composition, contracts, resources (3) |
+| JniPublicCatalogueContract | composition, resources (2) |
+| JniPublicChoiceContract | ownership, resources (2) |
+
+Les deux formes de NativeProfile.builder implémentent le contrat public entier.
+Le lot consomme de vrais catalogues et sélections, un modèle hôte, les trois
+rôles de choix de steering, les sous-chaînes routing/smoothing/steering/following/
+execution et les déclarations communes/profil. Le profil construit prépare de
+vrais parcours Ground/Volume, un suivi admis avec commandes/reçus et une session
+D* Lite réparée après fermeture du profil. Le rapport de composition vient des
+captures, du staging et des tables du propriétaire C++.
+
+Contrats : domaine élargi refusé, collisions et clés invalides, droits de requête
+refusés par défaut et accordés explicitement, source sans catalogue, révision de
+sélection STALE, thread et réentrance. Ownership : choix et catalogue capturés
+survivent à la fermeture des entrées ; les deux formes conservent les durées
+existantes même avec un cap nul de nouvelles durées. Ressources : travail total
+natif et empreinte logique exacts acceptés, un crédit/octet de moins refusé,
+conversion nulle refusée, caps locaux des clés intégrées et candidats appliqués.
+Les listes de poids dont toArray refuse sont copiées par accès indexé borné.
+
+Les restrictions physiques restent intactes : réparer le snapshot sans publier
+le live correspondant laisse STALE ; une publication explicite permet ensuite
+la reprise. Le suivi purement orienté respecte son look-ahead nul. Ces tests ne
+renouvellent aucun grant et ne normalisent pas silencieusement les entrées.
+
+Les quatre gardes JNI32/31 passent : chargeur actuel contre ancienne bibliothèque,
+chargeur JNI31 du commit 34330d267 contre bibliothèque JNI32, refus précoce répété
+sur chaque OS. C ABI25 inchangée. Les trois catégories Gradle/JAR passent sur
+Windows et Linux :
+
+```text
+./gradlew :rgn-java-bindings:testJniProfileBuilderCompositionJava :rgn-java-bindings:testJniProfileBuilderResourcesJava :rgn-java-bindings:testJniProfileBuilderConsumersJava --offline --console=plain -x :rgn-java-bindings:compileJava -x :rgn-java-bindings:buildProduct -x :rgn-java-bindings:generateFfm
+```
+
+Windows : gradlew.bat ; Linux : `--no-daemon --project-cache-dir build/gradle/root/cache`.
+Javac ciblé : dix sources main, dont ProfileControls dérivé, et deux fixtures dans
+les arbres existants ; le dernier helper privé revérifié dans ces mêmes arbres.
+Seuls targets natifs rgn_java et rgn_java_abi_mismatch demandés. Les deux JAR
+contiennent le builder, ses aides et les contrôles générés ; aucune ancienne
+classe temporaire NativeProfile$Metadata. Compilations et tâches Gradle d'un même
+arbre sont séquencées pour préserver leurs répertoires de classes partagés.
+
+Le producteur controls vérifie **17 projections**, y compris champs ajoutés,
+refus des owners inconnus et dérives incompatibles, publication bornée, timestamps
+et retrait des orphelins. Les cinq vérificateurs changes/search/incremental/raw/
+controls passent. Clang-format22.1.8 write/check : 740 fichiers possédés, zéro
+écart final. Naming ciblé sur profile.cpp/composition.cpp/values.cpp/catalogue.cpp :
+57 fichiers couverts, 683 hors scope, non-parsés [], aucun diagnostic. Onze sources
+Java possédées et sorties dérivées formatées/vérifiées ; les deux dernières
+modifications Java revérifiées. Aucun gain de performance chiffré revendiqué.
+Temporaires retirés par leurs scopes ; pas de SDK supplémentaire, archive brute,
+campagne kernel/Studio/Paper ou artefact runtime implicite. steering.txt conserve
+SHA256 611e43b7e3431198402d001069d207b261fe963e78d66bcf9c530bc280428bae.
+
+[Décisions, sources et limites](architecture.md#jni-profile-builder). Les fabriques
+globales restent sur leurs propriétaires historiques jusqu'à fermeture complète
+de leurs dépendances ; préparation générique, DSL et retrait C/FFM restent requis.
+P46 et **17/22** restent ouverts. Ce lot ne qualifie pas le SDK public entier.

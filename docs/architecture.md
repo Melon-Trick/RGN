@@ -13226,3 +13226,94 @@ pour captures et durées de vie ; [SWIG Java](https://www.swig.org/Doc4.5/Java.h
 pour proxies et propriété explicite ; [Clang LibTooling](https://clang.llvm.org/docs/LibTooling.html)
 pour lecture des déclarations natives. Elles motivent la frontière et ses limites,
 sans certifier le runtime. [Qualification ciblée](build.md#jni-profile-facade).
+
+<a id="jni-profile-builder"></a>
+## Les deux formes du builder de profil sur JNI
+
+Le 15 novembre 2026, T172/P46, U03/U04/U05/U07/U14/U25. Les entrées internes
+NativeProfile.builder() et builder(ProfileComposition.Settings) produisent le
+contrat NavigationProfile.Builder entier et terminent sur BoundProfile. Les
+fabriques globales NavigationProfile.profile restent à basculer avec leurs
+dépendances ; ce raccord ne qualifie pas encore le SDK public entier.
+
+BoundProfileBuilder et BoundProfileComposition acquièrent les déclarations et
+les captures de choix/catalogue. ProfileAssembly adapte leurs valeurs typées ;
+le terminal appelle le vrai NavigationProfileBuilder C++ : routing, smoothing,
+steering, following et execution/recovery. completeCommon construit une seule
+déclaration commune depuis ses blocs explicites et ses valeurs de compatibilité ;
+la résolution commune/profil, les validations, les permissions et la publication
+restent dans les propriétaires du kernel. Les clés intégrées sont résolues par
+leurs catalogues natifs. Les déclarations incrémentales historiques gardent leur
+famille native lorsqu'elles fournissent les ressources incrémentales.
+
+Le catalogue de NamedMove/HostedMove, la sélection et la capture/résolution de
+configuration utilisent le même grant natif et le même scratch de conversion.
+captureCatalogue est extrait du convertisseur existant et consommé aussi par
+NativeCatalogue.create/derive : aucun CataloguePeer intermédiaire, second
+convertisseur ou renouvellement après construction. Le mode source conserve
+l'absence de catalogue ; une sélection explicitement vide ne signifie pas cette
+absence. Sans politique de surcharges de mouvements fournie, le profil à
+catalogue transmet explicitement le refus des trois droits au résolveur.
+
+Les choix sont partagés à leur acquisition, dans leurs trois rôles indépendants ;
+la sélection capture un autre propriétaire du même catalogue et des métadonnées
+immuables. Fermer les entrées n'expire pas ces captures. La révision demandée du
+catalogue doit correspondre à celle réellement capturée, sinon STALE. La borne
+structurelle des durées du résultat utilise le nombre de durées existantes et
+les nouvelles déclarations ; le plafond des nouvelles durées de sélection reste
+distinct. Une inspection de compteurs fixes ne reconstruit aucune table.
+
+Les chaînes gardent leur confinement et leur refus de réentrance ; une faute de
+composition scelle l'acquisition. Les publications refusées ferment le nouvel
+owner et les temporaires sont retirés après capture. Les lookup Java de quotas
+de réparation devenus inutiles ne sont pas conservés : les sessions consomment
+les ressources effectivement résolues par C++.
+
+Les plafonds suivants gardent des propriétaires distincts :
+
+- maximumWireBytes et wireBytes désignent la représentation logique de la
+  déclaration du binding actif : formes fixes publiées par C++, références de
+  sélection, descripteurs de passes, UTF-8 littéral, durées et poids. Un choix
+  intégré est un enum de la déclaration ; sa conversion en clé native est
+  comptée séparément. Ce compteur n'est ni un wire C25 sérialisé, ni des octets
+  JVM, ni un pic PMR.
+- setup.inputBytes borne le scratch natif de conversion ; capture/staging,
+  catalogue/sélection et publication possèdent leurs propres plafonds explicites.
+  Les caps de clés et de candidats des blocs communs/profil s'appliquent aux
+  blocs qui les déclarent ; un cap nul d'une couche sans bloc ne supprime pas les
+  capacités héritées. Le cap de publication reste celui de sa source déclarée.
+- Le travail rapporté comprend conversion, catalogue, capture, composition et
+  résolution natives sous le grant initial. Acquisition et précontrôles Java,
+  coût des callbacks et VM/allocateur ne sont pas des mesures de ce compteur.
+  Le constructeur composé reçoit ses limites avant acquisition ; le constructeur
+  historique sans settings possède ses limites de terminal seulement à resolve,
+  et ne promet pas un plafond JVM de staging avant cet appel.
+
+Les copies de listes utilisent le nombre admis puis get(index), avec recontrôle
+de taille ; aucun toArray arbitraire n'est invoqué. Cette règle couvre mouvements,
+sélection et poids, dont le suivi historique. Les copies sont O(N) en temps et
+références, après admission par les limites disponibles. Les précontrôles bornent
+les descripteurs avant la conversion d'une chaîne de smoothing. Le dispatch C++
+déplace le vecteur de passes déjà décodé en O(1) d'espace supplémentaire ; le
+builder copie ensuite les clés sous ses quotas O(P+K). Les commentaires excluent
+explicitement les coûts des résolveurs, callbacks, stockage partagé et VM.
+Aucun gain chiffré de performance n'est déduit de ces propriétés.
+
+Les restrictions d'exécution restent celles du kernel : une réparation qui
+avance la révision du snapshot n'avance pas implicitement l'observation live.
+Le planning conserve STALE sans publication correspondante ; publishWorld est
+explicite avant sa reprise. Le suivi orienté sans stratégie linéaire conserve
+ses conditions de look-ahead nul ; aucune normalisation silencieuse n'est ajoutée.
+
+Alternatives écartées : assembler un nouveau profil/planner par méthode, résoudre
+la priorité en Java, copier les layouts C25, laisser une sélection expirer avec
+son appelant, assimiler les compteurs de mémoire ou renouveler les budgets.
+Les anciennes fabriques et leurs classes restent consommées jusqu'au raccord
+de leur fermeture de dépendances, puis doivent être supprimées ensemble.
+
+Sources indépendantes relues : [Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+pour références, threads et erreurs ; [ISO basic.life](https://eel.is/c++draft/basic.life)
+pour captures et durées de vie ; [SWIG Java](https://www.swig.org/Doc4.5/Java.html)
+pour proxies et propriété explicite ; [Clang AST](https://clang.llvm.org/docs/IntroductionToTheClangAST.html)
+pour les contrôles dérivés. Ces références motivent les contrats et ne prouvent
+pas le runtime. [Qualification ciblée](build.md#jni-profile-builder).
