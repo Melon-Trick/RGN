@@ -20878,3 +20878,55 @@ steering.txt conserve son empreinte utilisateur
 C25 jusqu'à fermeture cohérente des captures ; GroupStop et les autres fabriques
 restent ouverts. P46 et le backlog **17/22** restent actifs. Cette qualification
 ne couvre pas le SDK entier, Studio ou Paper.
+
+<a id="native-endpoint-trajectories"></a>
+## Traces d'arrêt natives communes — T172 P46
+
+Validation Windows/Linux : **18 exécutions ciblées** (14 catégories natives
+et quatre exécutions de consommateurs C25 complets) :
+
+| Fixture | Sélection par OS |
+| --- | --- |
+| rgn.coordination-group | endpoint-composition, endpoint-contracts, endpoint-ownership, endpoint-resources, endpoint-consumers (5) |
+| rgn.coordination-group | brake-clock, brake-clock-range (2 régressions) |
+| rgn.java-group-contract | consommateur C25 complet (1) |
+| GroupContract | consommateur Java C25 complet, JDK25/-Xcheck:jni (1) |
+
+Les extrémités exactes reprennent état/contact/hostState sans callback ; les
+échantillons intérieurs sont refusés. Une borne absente ou excluant l'une des
+extrémités refuse. Les échecs d'allocation/callback restent distincts. Le
+contrat de freinage natif refuse un terminal en mouvement, la durée restante
+entière et une deadline non représentable. Les vrais engagements issus des
+reçus vont jusqu'à la preuve continue sans effet ni mutation des owners.
+Le test du cap exact confirme deux crédits (dispatch et callback) et zéro
+allocation native pour cette fixture ; un crédit de moins refuse même si le
+callback ignore son échec de débit. Zéro crédit n'appelle pas l'hôte.
+
+GroupContract vérifie arrêts, holds, collisions, témoins, clocks et budgets,
+dont la trace externe et le cas plan Ground/session Volume ; aucun avertissement
+JNI. Les compteurs du lot précédent restent identiques sur ces fixtures :
+quatre tentatives d'arrêt rawWork=8380, sharedWork=2284, buildWork=2032,
+rawPeak=33448, sharedPeak=33624, buildPeak=33624, resident=19368,
+scratchPeak=1256. Ce ne sont ni un benchmark de temps ni un cap par défaut.
+JNI38/C25 et les signatures Java restent inchangés.
+
+Arbres existants : `cmake --build …/rgn-kernel/native/<OS> --target
+rgn.coordination-group-contracts`, puis CTest avec le filtre
+`^rgn\.coordination-group-(endpoint-(composition|contracts|ownership|resources|consumers)|brake-clock|brake-clock-range)$`.
+Construire ensuite `rgn_java rgn_java_group_contract` dans l'arbre bindings,
+CTest `^rgn\.java-group-contract$`, puis GroupContract avec les classes
+main/bindingContract et la bibliothèque de l'OS. Recompilation des dépendances
+de l'en-tête mouvement après son édition initiale, restaurée à l'identique ;
+la nouvelle primitive est dans un en-tête dédié installé par la règle vérifiée
+sur les deux OS. Aucun SDK, snapshot d'install ou campagne globale ajouté.
+
+Clang-format22.1.8 write/check : 754 fichiers, zéro écart final. Naming ciblé sur
+endpoint_trajectory.cpp, orca_population.cpp, coordination_group_tests.cpp,
+trace_proof.cpp et group_contract.c : 77 couverts/677 hors scope, non-parsés [],
+aucun diagnostic. Cinq vérificateurs changes/search/incremental/raw/controls
+passent, sorties générées inchangées. steering.txt conserve son empreinte
+611e43b7e3431198402d001069d207b261fe963e78d66bcf9c530bc280428bae.
+
+[Contrat et limites](architecture.md#native-endpoint-trajectories). GroupStop
+JNI doit consommer cette primitive et la preuve existante. P46 et **17/22**
+restent ouverts ; la bascule publique et le retrait C/FFM restent requis.

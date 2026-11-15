@@ -13783,3 +13783,48 @@ Plan/Steering, son frame réel et le refus prévu d'une session multi-phase qui
 retient l'autorité après sa première phase. Elle ne qualifie pas toutes les
 topologies de session. GroupStart public reste C25 jusqu'à bascule cohérente des
 captures ; GroupStop et la fermeture des autres fabriques restent ouverts.
+
+<a id="native-endpoint-trajectories"></a>
+## Traces d'arrêt à extrémités déclarées dans le noyau — T172 P46
+
+Contexte U02/U03/U04/U07/U25 : GroupStop et AvoidanceTrace utilisaient une
+trajectoire partagée dans le pont C25. Le port JNI réclame les mêmes garanties
+sans emprunter le transport. EndpointTrajectory, dans un en-tête dédié de la
+famille mouvement, étend MovementTrajectory : extrémité initiale et contexte
+empruntés, terminal copié, durée fixe. Le pont fournit uniquement enclose ;
+l'appelant valide ses états et sa durée avant construction.
+
+Les échantillons aux deux extrémités reprennent l'état, le contact et hostState
+sans callback. Toute demande de sample intérieur est UNSUPPORTED : la courbe
+physique demeure celle de l'hôte. Une borne READY doit être présente et couvrir
+les extrémités incluses dans l'intervalle demandé. Le C25 contrôle toujours ses
+coordonnées non canoniques avant de convertir en Aabb. Le noyau n'invente ni
+contacts intermédiaires ni trajectoire ni preuve de faisabilité des actionneurs.
+
+Une requête bounds consomme un crédit de dispatch, puis le coût effectif de
+l'hôte dans le même WorkContext. Un hôte ignorant l'échec de consume ne peut
+publier READY, et les exceptions d'allocation/callback gardent leur statut.
+O(1) état additionnel, temps et pile par requête native, hors callback,
+allocateur ou sweep ; aucune allocation durable ou nouvelle autorité. Les vues
+et leur contexte meurent avant leur propriétaire. Pas de grant ou retry implicite.
+
+checkCoordinatedStop possède les préconditions d'une description de freinage :
+durée positive/finie, représentation exacte de sampledAt + duration, durée
+strictement inférieure au restant de l'engagement, terminal fini et au repos.
+Le backend garde les clés du reçu, l'authentification des owners, les formes
+invalides et les capacités exclues. Le contrôle d'horloge est spécifique à
+GroupStop ; verifyCoordinatedContinuations reste le vérificateur générique,
+avec les mêmes hypothèses et la même séparation continue. Un succès ne modifie
+aucune observation et n'autorise pas à jouer une trace après mutation du monde.
+En présence de plusieurs entrées invalides, la priorité des diagnostics peut
+changer avec l'ordre du contrôle de l'engagement ; les préconditions restent.
+
+Alternatives écartées : recopier la classe de trajectoire dans JNI, interpoler
+le freinage entre les seuls endpoints, renforcer sans nécessité les contraintes
+de tous les sweeps. [ISO basic.life](https://eel.is/c++draft/basic.life) motive
+les emprunts, [Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+les références/callbacks propres au backend, [SWIG Java](https://www.swig.org/Doc4.3/Java.html)
+les projections et règles de propriété explicites. Ces sources ne qualifient
+pas les bornes physiques fournies par l'hôte.
+[Validation ciblée](build.md#native-endpoint-trajectories). Le raccord JNI
+GroupStop reste à réaliser sur cette primitive et le vérificateur commun.

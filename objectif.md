@@ -50,6 +50,14 @@ Fixer le scope et les régressions directes avant modification, puis archiver,
 commit/push l'unité. GroupStart public reste C25 avec ses autres consommateurs
 jusqu'à bascule cohérente des fabriques ; ne pas ajouter de dispatch hybride.
 
+Utiliser [EndpointTrajectory et checkCoordinatedStop](docs/architecture.md#native-endpoint-trajectories)
+([qualification](docs/build.md#native-endpoint-trajectories)) : le callback JNI
+ne fournit que les bornes et leur débit, la primitive native possède les
+extrémités et les obligations d'inclusion. Extraire le préflight, la capture
+et la construction d'index communs de GroupStart vers la famille de preuve JNI,
+puis réutiliser cette opération aux deux formes de GroupStop. Ne pas inventer un
+nouveau type de trace public ni un protocole de callback concurrent.
+
 Appliquer la [comparaison RFUI](docs/architecture.md#rfui-binding-review) aux
 consommateurs réels : signatures/champs dérivés des déclarations C++, politiques
 d'export explicites, adaptation JVM seule dans JNI. Ne pas copier une politique

@@ -1,3 +1,20 @@
+<!-- Scope qualifié T172 P46 : primitive native des traces d'arrêt -->
+rgn.coordination-group endpoint-composition/endpoint-contracts/endpoint-ownership/
+endpoint-resources/endpoint-consumers : vrais engagements, extrémités, inclusion,
+clocks/durées, emprunts, refus avant callback, crédits et preuve continue.
+Régressions directes : coordination-group brake-clock/brake-clock-range ;
+GroupContract C25 entier et rgn.java-group-contract C entier, qui exercent GroupStop
+et AvoidanceTrace, y compris les représentations du callback.
+Windows/Linux ; seules cibles coordination-group, rgn_java et rgn_java_group_contract,
+arbres/objets réutilisés.
+Format/naming ciblés et cinq vérificateurs générés ; aucun SDK/campagne générale.
+Résultat : 18 exécutions Windows/Linux (14 catégories natives, quatre
+consommateurs C25). Naming : 77 couverts/677 hors scope, non-parsés [], aucun
+diagnostic ; format 754 fichiers et cinq vérificateurs générés passent.
+[Preuves et limites](../../docs/build.md#native-endpoint-trajectories).
+Prochain scope à fixer : les deux formes JNI de GroupStop et régressions GroupStart
+pour le préflight et la capture partagés.
+
 <!-- Scope qualifié T172 P46 : GroupStart JNI -->
 JniGroupStartContract : composition/contracts/ownership/resources/consumers.
 Vrais BEGIN et modèles, populations partagée/brute, même kernel de départ,

@@ -1,10 +1,10 @@
 # RGN — refonte depuis zéro
 
-Les [deux formes GroupStart JNI](docs/build.md#jni-group-start) utilisent le
-vérificateur C++ commun et les vrais owners. Le contrôle du monde unique refuse
-également un acteur étranger hors voisinage. **34 exécutions ciblées Windows/Linux**,
-quatre gardes JNI38/37 et trois catégories Gradle/JAR par OS passent.
-GroupStop, la bascule des fabriques publiques et le retrait C/FFM restent ouverts.
+Les [traces d'arrêt natives communes](docs/build.md#native-endpoint-trajectories)
+centralisent les extrémités, bornes et préconditions de freinage dans le noyau.
+**18 exécutions ciblées Windows/Linux** passent, dont les consommateurs C et Java
+C25. [GroupStart JNI](docs/build.md#jni-group-start) est déjà qualifié ; le
+raccord JNI GroupStop, la bascule publique et le retrait C/FFM restent ouverts.
 
 La [source de graphe fini](docs/build.md#declared-movement-source) appartient
 au kernel C++ et est partagée par les entrées C25 et JNI. La migration conserve
