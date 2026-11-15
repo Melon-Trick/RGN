@@ -13884,3 +13884,44 @@ plans et un engagement de session incrémentale. L'arrêt d'un monde de steering
 local conserve son refus UNSUPPORTED. Les bornes hôtes, la publication atomique
 et la stabilité des entrées pendant l'appel restent des obligations de l'hôte.
 [Qualification ciblée](build.md#jni-group-stop).
+
+<a id="jni-steering-registry-factory"></a>
+## Création du registre depuis les limites publiques — T172 P46 (JNI40/C25)
+
+L'inventaire U03/U04/U05/U25 des captures publiques a révélé un prérequis
+manquant. BoundSteeringRegistry possédait les opérations de registre, avec une
+entrée adoptant un owner préconstruit. create(SteeringRegistry.Limits) construit
+maintenant le même owner depuis les limites du SDK, puis publie sa façade avec
+cleanup en cas d'échec de publication Java. Les recettes et programmes utilisent
+ce registre dans de vraies phases physiques Ground et Volume.
+
+RegistryControls appartient au contrat technique C++ du backend. Le producteur
+controls existant dérive son record Java et son codec JNI depuis ses champs.
+La sélection ajoute un type et une cible ; les champs et signatures sont lus par
+Clang. registryEntryBytes est utilisé pour le débit réel de add et les métadonnées
+exposées. Pour E extensions et K octets de clés UTF-8, la création calcule
+E × entryBytes + K en O(1), avec arithmétique vérifiée. Cette enveloppe borne le
+payload logique déjà compté par le registre. Les nœuds de map, métadonnées
+d'allocateur, objets JVM et données hôtes restent hors de cette mesure.
+
+maximumWireBytes borne les trois scalaires logiques de setup natif ainsi que
+la conversion de chaque appel. Le rapport de création annonce setupBytes ;
+les opérations existantes conservent leurs compteurs de conversion. Ces octets
+ne décrivent pas un buffer C25. Les limites d'entrées/clés, crédits de setup et
+lectures de callbacks viennent des paramètres publics. La taille du propriétaire
+fixe vient du C++ et inclut son contrôle d'état pour la création native.
+
+Les alternatives écartées consistent à ressaisir les tailles dans Java, allouer
+un registre de transport intermédiaire ou relever une limite arbitrairement.
+La lecture des déclarations suit [Clang](https://clang.llvm.org/docs/LibTooling.html),
+les références/threads/exceptions [Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+les durées de vie [ISO basic.life](https://eel.is/c++draft/basic.life).
+[SWIG Java](https://www.swig.org/Doc4.3/Java.html) motive les politiques de proxy
+et de propriété explicites ; ce nouveau record utilise le producteur controls.
+
+La fabrique globale SteeringRegistry.create reste C25 pendant la fermeture de
+son groupe de consommateurs. Les créations publiques de modèles, catalogues,
+préparation, profils et contextes doivent basculer avec leurs captures, registres
+et choix compatibles. Ce lot complète cette dépendance et génère ses contrôles.
+L'export JNI des métadonnées et l'adaptation de création restent manuscrits.
+[Qualification ciblée](build.md#jni-steering-registry-factory).

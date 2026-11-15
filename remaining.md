@@ -1,9 +1,10 @@
 # Travail restant — refonte depuis zéro
 
-Les [arrêts JNI](docs/build.md#jni-group-stop) utilisent les vrais engagements
-et les traces natives communes. Départ et arrêt partagent leur préparation.
-**22 exécutions ciblées Windows/Linux** passent, avec leurs régressions directes
-et le consommateur C25. La bascule publique et le retrait C/FFM restent ouverts.
+La [création du registre de steering JNI](docs/build.md#jni-steering-registry-factory)
+consomme maintenant les limites du SDK et des contrôles générés depuis le C++.
+**20 catégories ciblées Windows/Linux** passent, avec recettes, programmes et
+consommateurs physiques Ground/Volume. La bascule des fabriques publiques et
+le retrait C/FFM restent ouverts.
 
 La [source de graphe fini](docs/build.md#declared-movement-source) appartient
 au kernel C++ et est partagée par les entrées C25 et JNI. La migration conserve

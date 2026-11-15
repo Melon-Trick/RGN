@@ -1,3 +1,17 @@
+<!-- Scope qualifié T172 P46 : création du registre de steering public -->
+JniPublicChoiceContract composition/contracts/ownership/resources/consumers,
+avec création depuis SteeringRegistry.Limits, vraies extensions et recettes.
+Régression directe JniSteeringContract cinq catégories. Windows/Linux,
+-Xcheck:jni, gardes JNI40/39, trois catégories Gradle/JAR par OS,
+format/naming ciblés et vérification des cinq familles générées.
+Résultat : 20 catégories Windows/Linux, quatre gardes JNI40/39, trois catégories
+Gradle/JAR par OS, zéro avertissement JNI. Producteur controls, 23 records/codecs ;
+les cinq vérificateurs générés passent. Naming : 49 couverts/708 hors scope,
+non-parsés [], aucun diagnostic ; format 757 fichiers et quatre sources Java.
+[Preuves et limites](../../docs/build.md#jni-steering-registry-factory).
+Prochain scope à fixer sur la composition publique des fabriques et captures
+inventoriées dans objectif.md, avec leurs régressions directes.
+
 <!-- Scope qualifié T172 P46 : GroupStop JNI et préparation commune -->
 JniGroupStopContract : composition/contracts/ownership/resources/consumers.
 Preuves brute et partagée sur les vrais engagements, refus avant callback,

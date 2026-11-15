@@ -15,7 +15,7 @@ U03/U04/U05/U07/U14/U25. Le DSL, ses algorithmes et la résolution des configura
 restent C++. Java compose les mêmes propriétaires. Les APIs internes JNI et leurs
 façades qualifiées ne constituent pas encore un SDK public entièrement migré.
 SearchQuery.open est raccordé ; IncrementalQuery/SearchChanges et plusieurs
-fabriques globales restent sur FFM. Garde actuelle **JNI39/C25** ; classes et
+fabriques globales restent sur FFM. Garde actuelle **JNI40/C25** ; classes et
 bibliothèques sont construites ensemble.
 
 Les dépendances qualifiées et leurs limitations sont archivées dans
@@ -31,6 +31,22 @@ Les dépendances qualifiées et leurs limitations sont archivées dans
 ce fichier ne conserve pas leur journal de réalisation.
 
 #### Prochaine action concrète
+
+La [création du registre](docs/build.md#jni-steering-registry-factory) complète
+la dépendance de steering. Réutiliser sa façade entière lors de la bascule des
+recettes, programmes et phases. Les captures observées imposent le groupe suivant.
+
+| Entrées publiques | Captures C25 à remplacer ensemble | Façades JNI existantes |
+| --- | --- | --- |
+| MovementModel.sampled, HostMovementModel.create | NativeMovementModel, catalogue et profils hosted, préparation générique | BoundModel, BoundCatalogue, NativeProfile, NativeMovementPreparation |
+| MovementCatalogue.create/model/select | MovementCatalogueWire, NativeMovementSelection, profils/contextes | BoundCatalogue, BoundSelection, BoundProfileBuilder, BoundContext |
+| NavigationProfile.profile, NavigationContext | géométries, sélection, registres de recherche/réparation, choix de steering | NativeProfile.builder, BoundContext, BoundRegistry, BoundChoices |
+| SteeringRegistry, SteeringRecipe, SteeringProgram, SteeringPhase | créations, setup et captures de choix/registre, autorité des phases | BoundSteeringRegistry, BoundRecipe, BoundProgram.Setup, BoundPhase |
+
+Basculer les entrées avec leurs consommateurs dans ce lot de composition
+publique. Corriger les manques rencontrés dans ce même raccord, avec leurs
+régressions directes. Vérifier les usages de profils/contextes et les plans
+produits par les autres fabriques encore C25 avant de retirer leurs adaptateurs.
 
 Fermer les captures des fabriques publiques avant leur bascule. Partir de
 MovementModel.sampled et HostMovementModel, puis catalogues/sélections,

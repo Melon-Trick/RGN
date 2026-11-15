@@ -20977,3 +20977,52 @@ steering.txt conserve son empreinte utilisateur
 [Contrat et limites](architecture.md#jni-group-stop). Les exports de ce lot
 restent manuscrits. Les fabriques globales C25, leur bascule cohérente et le
 retrait C/FFM restent ouverts. P46 et le backlog **17/22** demeurent actifs.
+
+<a id="jni-steering-registry-factory"></a>
+## Fabrique de registre de steering et contrôles générés — T172 P46
+
+Windows/Linux JDK25/-Xcheck:jni passent **20 catégories ciblées**. Les cinq
+catégories composition/contracts/ownership/resources/consumers de
+JniPublicChoiceContract exercent la nouvelle création depuis les limites du SDK.
+Les cinq catégories de JniSteeringContract couvrent les régressions directes du
+registre, de ses callbacks et des calculs intégrés/custom. Zéro avertissement JNI.
+
+La création fournit le vrai owner. Les extensions comprennent une clé UTF-8
+avec NUL, puis une recette appelle réellement son algorithme enregistré. Une
+création réentrante refuse depuis le callback. Un mauvais thread refuse tout
+en laissant le propriétaire utilisable. Les caps de setup exact/réduit, le
+débordement de l'enveloppe et zéro crédit sont exercés. Le débit d'entrée natif
+et les caps publics de nombre de stratégies/clés permettent l'ajout exact et
+refusent l'entrée ou l'octet supplémentaire. Les consommateurs recette/programme
+capturent le registre créé dans leurs phases Ground et Volume, publient les
+vraies commandes et reçus, puis atteignent les destinations observées.
+
+Le test du producteur controls vérifie **23 records/codecs C++**. Une modification
+de champ est dérivée, les formes et owners inconnus refusent, les dérives de
+records publics et les publications hors limites sont refusées. Les sorties
+étrangères et timestamps stables sont conservés. Les cinq vérificateurs de
+familles générées passent. Seuls le nouveau record/codec et leur manifeste sont
+ajoutés au produit généré ; leurs stages et tests temporaires sont nettoyés.
+
+Quatre gardes JNI40/39 passent dans les deux sens sur les deux OS, avec le chargeur
+JNI39 du commit 394f4e651. C ABI25 reste inchangée. Trois catégories du vrai JAR
+par OS utilisent les tâches suivantes.
+
+```text
+./gradlew :rgn-java-bindings:testJniPublicChoiceCompositionJava :rgn-java-bindings:testJniPublicChoiceResourcesJava :rgn-java-bindings:testJniPublicChoiceConsumersJava --offline --console=plain -x :rgn-java-bindings:compileJava -x :rgn-java-bindings:buildProduct -x :rgn-java-bindings:generateFfm
+```
+
+Windows utilise gradlew.bat ; Linux ajoute --no-daemon et
+--project-cache-dir build/gradle/root/cache. Arbres, objets, bibliothèques et
+classes réutilisés ; cibles rgn_java/rgn_java_abi_mismatch. CMake fournit le
+répertoire de contrôles générés à registry.cpp. Headers JNI régénérés seulement
+pour les déclarations modifiées. Clang-format22.1.8 write/check, 757 fichiers,
+zéro écart. Naming ciblé sur registry.cpp et ses en-têtes, 49 couverts/708 hors
+scope, non-parsés [], aucun diagnostic. Quatre sources Java vérifiées pour
+format/imports/tokens/idempotence. Aucun SDK ou archive de preuve ajouté.
+steering.txt conserve son empreinte utilisateur
+611e43b7e3431198402d001069d207b261fe963e78d66bcf9c530bc280428bae.
+
+[Contrat et limites](architecture.md#jni-steering-registry-factory). La fabrique
+globale et son groupe de captures restent à basculer. La création est un
+prérequis qualifié ; P46 et le backlog **17/22** restent ouverts.
