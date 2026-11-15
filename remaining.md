@@ -1,14 +1,13 @@
 # Travail restant — refonte depuis zéro
 
-Le [builder de profil entier sur JNI](docs/build.md#jni-profile-builder) raccorde
-ses deux formes et ses sous-chaînes au même propriétaire C++, avec captures
-indépendantes et résolution native. **36/36 catégories ciblées Windows/Linux**,
-quatre gardes JNI32/31 et trois catégories Gradle/JAR par OS passent.
-Les fabriques globales, la préparation générique, le DSL et le retrait C/FFM
-restent ouverts.
+Le [candidat préparé sur JNI](docs/build.md#jni-public-prepared) expose l'entrée
+publique entière, ses plafonds, rapports, sampling et captures sur le même owner
+C++. **28/28 catégories ciblées Windows/Linux**, quatre gardes JNI33/32 et trois
+catégories Gradle/JAR par OS passent. Le service de préparation complet, les
+fabriques globales, le DSL et le retrait C/FFM restent ouverts.
 
-Le backlog global reste **17/22** ; cette qualification du builder ne qualifie
-pas les fabriques et propriétaires restants.
+Le backlog global reste **17/22** ; cette qualification ne couvre pas les
+terminaux et propriétaires restants.
 
 Le [volume sparse JNI](docs/build.md#jni-volume-owner) et ses vraies requêtes
 passent 20/20 contrôles ciblés Windows/Linux avec les régressions profils.

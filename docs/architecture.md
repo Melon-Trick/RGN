@@ -13317,3 +13317,54 @@ pour captures et durées de vie ; [SWIG Java](https://www.swig.org/Doc4.5/Java.h
 pour proxies et propriété explicite ; [Clang AST](https://clang.llvm.org/docs/IntroductionToTheClangAST.html)
 pour les contrôles dérivés. Ces références motivent les contrats et ne prouvent
 pas le runtime. [Qualification ciblée](build.md#jni-profile-builder).
+
+
+<a id="jni-public-prepared"></a>
+## Candidat préparé public sur le propriétaire JNI existant
+
+Le 15 novembre 2026, T172/P46, U03/U04/U07/U25. BoundPrepared reçoit l'entrée
+PreparedMovement.Request entière et expose inspect/sample/close du contrat
+PreparedMovement sur le seul NativePrepared. Ce candidat ne constitue aucune
+autorité d'exécution. Le kernel conserve prédiction, validation continue du corps,
+contact, pose et sampling ; le binding ne calcule aucune trajectoire.
+
+Les limites de travail/scratch/handle passent au terminal natif existant.
+L'adaptateur applique les plafonds publics supplémentaires avant publication :
+maximumWireBytes borne l'entrée/résultat logiques, maximumCallbackWireBytes
+réserve le plus grand échange fixe du monde (metadata, validation, pose).
+L'inspection et le sampling bornent séparément leurs résultats. Ces empreintes
+sont des formes natives fixes publiées par PreparedControls, dérivé du C++ par
+le producteur controls commun ; aucun layout C25 ou compteur d'octets JVM n'est
+recopié. Les références, programmes de modèles déjà détenus, metadata VM,
+allocations d'allocateur et PMR restent distincts. La réservation des échanges
+fixes n'est pas une facturation de chaque callback réellement invoqué.
+
+Le précontrôle est O(1) en temps/espace et ne rappelle ni le modèle ni le monde.
+Les frais des appels JNI/VM ne sont pas des crédits du kernel. Les copies de
+rapports sont fixes ; le travail de préparation/sampling est celui des vrais
+algorithmes. Aucun gain de performance chiffré n'est revendiqué. Une limite de
+sortie insuffisante ne lance pas un sampling à budget neuf. Les limites de
+scratch et de travail du sampling sont celles de son entrée explicite existante.
+
+Le modèle et le monde restent capturés par le même peer. Le modèle sampled peut
+fermer sa racine tandis que son partage natif survit ; un modèle hôte garde ses
+callbacks et refuse sa retraite publique tant que le candidat les retient.
+Les emprunts de trajectoire expirent à la sortie du callback, les threads et la
+réentrance réutilisent NativeOwner/Call. Les causes natives sont conservées ; une
+publication Java échouée retire le nouvel owner. L'inspection des faits historiques
+ne revalide pas le monde et ne transforme pas STALE en preuve courante.
+
+Alternatives écartées : ignorer les plafonds du contrat public, créer un second
+peer ou une autorité, recopier l'interpréteur de mouvement en Java, fabriquer un
+profil/recherche pour un candidat isolé. Le service MovementPreparation complet
+reste à raccorder : séquences génériques, séquences déclarées et recherche finie
+sampled. Sa fabrique load et les fabriques globales ne basculent pas avec ce seul
+candidat. Les consommateurs C25 encore actifs restent jusqu'à leur remplacement.
+
+Sources primaires indépendantes relues :
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
+(références, thread, exceptions), [ISO basic.life](https://eel.is/c++draft/basic.life)
+(captures et durée de vie), [SWIG Java](https://www.swig.org/Doc4.5/Java.html)
+(proxies, ownership et marshalling). Les empreintes logiques sont une politique
+explicite de ce binding, pas une taille JVM garantie par ces sources.
+[Qualification ciblée](build.md#jni-public-prepared).

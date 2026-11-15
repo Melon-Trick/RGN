@@ -20388,3 +20388,64 @@ SHA256 611e43b7e3431198402d001069d207b261fe963e78d66bcf9c530bc280428bae.
 globales restent sur leurs propriétaires historiques jusqu'à fermeture complète
 de leurs dépendances ; préparation générique, DSL et retrait C/FFM restent requis.
 P46 et **17/22** restent ouverts. Ce lot ne qualifie pas le SDK public entier.
+
+
+<a id="jni-public-prepared"></a>
+## P46 — candidat préparé, contrat public complet
+
+Le 15 novembre 2026 : **28/28 catégories ciblées Windows/Linux**, JDK25 avec
+`--enable-native-access=ALL-UNNAMED -Xcheck:jni`, sans avertissement JNI.
+
+| Famille | Catégories par OS |
+| --- | --- |
+| JniPublicPreparedContract | composition, contracts, ownership, resources, consumers (5) |
+| JniModelOwnersContract | creation, captures, physics, resources, diagnostics (5) |
+| JniPublicModelContract | ownership, resources, consumers (3) |
+| JniProfileContract | resources (1) |
+
+BoundPrepared.prepare reçoit PreparedMovement.Request et réutilise NativePrepared.
+Le lot vérifie les rapports natifs, validation complète du corps, collision et
+couverture insuffisante, sampling réel, STALE après changement du monde, cause
+hôte originale, expiration des emprunts, mauvais thread et refus de réentrance.
+Une racine de modèle sampled peut fermer avant le candidat ; un modèle hôte
+retient ses callbacks et refuse sa retraite publique tant que le candidat existe.
+Ni création ni sampling ne produisent de commande ou d'autorité d'exécution.
+
+Ressources : plafonds exacts de handle/entrée/callback et travail natif acceptés,
+un octet ou crédit de moins refusé ; trois plafonds de création distincts refusent
+avant validation, sans travail consommé. Inspection et sampling appliquent leurs
+propres caps de résultat, avec refus puis succès au plafond exact. Les empreintes
+logiques dérivent des formes C++ ; elles ne mesurent ni allocations JVM/RSS ni PMR.
+La réservation de callback est le maximum des échanges fixes possibles du monde,
+pas une somme de tous les callbacks de la préparation.
+
+Les quatre gardes JNI33/32 passent : chargeur actuel contre ancienne bibliothèque,
+chargeur JNI32 du commit 9ce5a2c10 contre bibliothèque JNI33, refus précoce répété
+sur chaque OS. C ABI25 inchangée. Les trois catégories Gradle/JAR passent sur
+Windows et Linux :
+
+```text
+./gradlew :rgn-java-bindings:testJniPublicPreparedCompositionJava :rgn-java-bindings:testJniPublicPreparedResourcesJava :rgn-java-bindings:testJniPublicPreparedConsumersJava --offline --console=plain -x :rgn-java-bindings:compileJava -x :rgn-java-bindings:buildProduct -x :rgn-java-bindings:generateFfm
+```
+
+Windows : gradlew.bat ; Linux : `--no-daemon --project-cache-dir build/gradle/root/cache`.
+Javac ciblé : quatre sources main dont PreparedControls dérivé, une fixture et les
+headers JNI correspondants, dans les arbres existants. Seuls targets natifs
+rgn_java/rgn_java_abi_mismatch construits. Les deux JAR contiennent BoundPrepared,
+NativePrepared et PreparedControls. Pas de nouvelle copie SDK ou archive brute.
+
+Le producteur controls teste **18 projections** : dérive des champs C++, refus
+des owners inconnus et changements publics incompatibles, publication bornée,
+timestamps, retrait des orphelins et préservation des fichiers non possédés.
+Les cinq vérificateurs changes/search/incremental/raw/controls passent.
+Clang-format22.1.8 write/check : 740 fichiers possédés, un formaté, zéro écart final.
+Naming ciblé sur model.cpp/prepared.cpp : 43 fichiers couverts, 697 hors scope,
+non-parsés [], aucun diagnostic. Quatre sources Java possédées et le record dérivé
+vérifiés avec le format épinglé et son idempotence. Les scopes retirent leurs
+classes/bases temporaires. steering.txt conserve son empreinte utilisateur
+611e43b7e3431198402d001069d207b261fe963e78d66bcf9c530bc280428bae.
+
+[Décisions, sources, métriques et limites](architecture.md#jni-public-prepared).
+Les trois autres terminaux de MovementPreparation, sa fabrique load, les fabriques
+globales, le DSL et le retrait C/FFM restent requis. P46 et **17/22** restent ouverts.
+Aucune qualification entière du SDK, Studio ou Paper n'est déduite de ce lot.
