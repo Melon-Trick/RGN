@@ -357,6 +357,7 @@ public:
                     || permit->commit(command, current, work.work) != MovementStatus::ready))
                 return receipt;
             current.owner = command.execution();
+            ++current.version;
         } else {
             require(current.owner == command.execution(),
                     "only the existing owner drives the body");
@@ -409,6 +410,9 @@ public:
                 current.state.velocity = {};
                 current.state.hostState = token(angle, 0);
             }
+            // The physical effect has produced a new private observation before
+            // completion; publish its receipt only after the host transaction.
+            ++current.version;
             if (command.phaseFinal() && command.coordination())
                 require(permit->complete(command, current, error, error),
                         "finish the registered permit at the checked pose");
@@ -424,7 +428,6 @@ public:
             activeBoundary.reset();
             atBoundary = false;
         }
-        ++current.version;
         receipt.status = ExecutionReceiptStatus::applied;
         receipt.observation = current;
         receipt.coordination = command.coordination();
@@ -3181,7 +3184,17 @@ void directAvoidancePermit(bool retainBoundary = false) {
     require(registration.offer(permit, self) == MovementStatus::ready
                 && f.build(.5, grant, &input, boundary).status == MovementStatus::ready,
             "admit the phase with the registered peer proof");
-    f.tick(ExecutionEvent::began);
+    const auto begin = f.execution->propose(f.host.current, .25);
+    require(begin.command.has_value(), "actual native begin proposal");
+    f.settle(*begin.command, ExecutionEvent::began);
+    // A claimed terminal observation cannot turn BEGIN into the final advance.
+    // This checks the authoritative core rule without any language boundary.
+    auto claimed = f.host.current;
+    claimed.time = begin.command->before().time + begin.command->candidate().request().duration;
+    claimed.state = begin.command->candidate().request().terminal;
+    require(!registration.complete(*begin.command, claimed, 0, 0)
+                && registration.state() == CoordinationPermitState::committed,
+            "native registration keeps protection after forged begin completion");
     require(registration.state() == CoordinationPermitState::committed
                 && f.host.lastReceipt->coordination == permit.revision,
             "the first local command commits the same permit before motion");

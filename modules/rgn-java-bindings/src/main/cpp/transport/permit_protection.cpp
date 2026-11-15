@@ -180,10 +180,6 @@ RgnStatus rgnPermitProtectionComplete(RgnPermitProtection* protection,
             return status;
         if (!endpoint || !valid(*endpoint))
             return RgnStatus{rgnInvalid};
-        if (command->kind() != MovementCommandKind::advance || !command->phaseFinal()
-            || endpoint->version <= command->before().version
-            || endpoint->time < command->before().time)
-            return RgnStatus{rgnRefused};
         return registration.complete(
                    *command, observation(*endpoint), positionTolerance, velocityTolerance)
                    ? RgnStatus{rgnReady}

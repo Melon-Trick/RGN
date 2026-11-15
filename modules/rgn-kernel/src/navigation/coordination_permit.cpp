@@ -97,7 +97,13 @@ bool CoordinationPermitRegistration::complete(const MovementCommand& command,
                                               const MovementObservation& observation,
                                               double positionTolerance,
                                               double velocityTolerance) noexcept {
-    if (!matches(command, observation) || observation.time != deadline_)
+    // Shared physical completion preconditions: every language adapter must
+    // delegate here, rather than implement its own release policy. O(1) time
+    // and stack; no actuation, callbacks, peer proof or work grant is created.
+    if (command.kind() != MovementCommandKind::advance || !command.phaseFinal()
+        || observation.version <= command.before().version
+        || observation.time < command.before().time || !matches(command, observation)
+        || observation.time != deadline_)
         return false;
     const auto& terminal = command.candidate().request().terminal;
     if (!within(observation.state.position, terminal.position, positionTolerance)

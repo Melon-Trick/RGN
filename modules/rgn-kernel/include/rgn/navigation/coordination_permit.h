@@ -31,8 +31,9 @@ public:
     }
     std::optional<double> protectedUntil() const noexcept;
     bool matches(const MovementCommand&, const MovementObservation&) const noexcept;
-    // Called at the physically checked endpoint while the observation still
-    // names its owner. A revoked offer or a receipt alone cannot release it.
+    // Called with the actual final advance at its physically checked endpoint,
+    // with a newer observation still naming its owner. A begin, intermediate
+    // advance, revoked offer or receipt alone cannot release protection.
     bool complete(const MovementCommand&,
                   const MovementObservation&,
                   double positionTolerance,
