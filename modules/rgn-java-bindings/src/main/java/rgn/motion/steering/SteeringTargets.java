@@ -31,6 +31,8 @@ import rgn.internal.ffm.RgnSteeringTrailSample;
 import rgn.internal.ffm.RgnSteeringWanderInput;
 import rgn.internal.ffm.RgnSteeringWanderReport;
 import rgn.internal.ffm.RgnVec3;
+import rgn.internal.jni.motion.avoidance.NativePopulation;
+import rgn.internal.jni.motion.steering.NativeFormationTargets;
 import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.MovementWire;
 import rgn.internal.transport.avoidance.NativeAvoidanceSnapshot;
@@ -170,6 +172,9 @@ public final class SteeringTargets {
     /** Resolve the sampled center and velocity. ABSENT means the roster is empty. */
     public Outcome<Target> formationCenter(AvoidanceSnapshot snapshot, FormationRoster roster,
         Epoch epoch, Revision expectedFormation, CollectionLimits limits) {
+        if (snapshot instanceof NativePopulation population)
+            return NativeFormationTargets.center(population, roster, epoch, expectedFormation,
+                                                 limits);
         return TargetWire.resolve(limits.maximumWireBytes(), wire -> {
             var handle = NativeAvoidanceSnapshot.handle(snapshot);
             var input = RgnFormationCenterInput.allocate(wire);
@@ -193,6 +198,9 @@ public final class SteeringTargets {
     public Outcome<FormationPlacement> selectFormationSlot(AvoidanceSnapshot snapshot,
         FormationFrame frame, FormationAssignments assignments, int bodyIndex, Observation observed,
         List<FormationSlot> candidates, double clearance, CollectionLimits limits) {
+        if (snapshot instanceof NativePopulation population)
+            return NativeFormationTargets.select(population, frame, assignments, bodyIndex,
+                                                 observed, candidates, clearance, limits);
         return TargetWire.resolve(limits.maximumWireBytes(), wire -> {
             var handle = NativeAvoidanceSnapshot.handle(snapshot);
             int assignmentCount = assignments.slots().size();
@@ -227,6 +235,9 @@ public final class SteeringTargets {
      */
     public Outcome<Target> assignedFormationSlot(AvoidanceSnapshot snapshot, FormationFrame frame,
         FormationAssignments assignments, int bodyIndex, long body, CollectionLimits limits) {
+        if (snapshot instanceof NativePopulation population)
+            return NativeFormationTargets.assignedSlot(population, frame, assignments, bodyIndex,
+                                                       body, limits);
         var slots = assignments.slots();
         return assignedFormationMember(snapshot, frame, assignments.formation(),
             assignments.population(), slots.size(), bodyIndex, body, limits, slots::get);
@@ -235,6 +246,9 @@ public final class SteeringTargets {
     /** Resolve one entry already read by the host, without traversing an assignment list. */
     public Outcome<Target> assignedFormationMember(AvoidanceSnapshot snapshot, FormationFrame frame,
         FormationMemberAssignment assignment, int bodyIndex, long body, CollectionLimits limits) {
+        if (snapshot instanceof NativePopulation population)
+            return NativeFormationTargets.assignedMember(population, frame, assignment, bodyIndex,
+                                                         body, limits);
         return assignedFormationMember(snapshot, frame, assignment.formation(),
             assignment.population(), assignment.count(), bodyIndex, body, limits,
             index -> assignment.slot());

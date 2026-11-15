@@ -21367,3 +21367,48 @@ du garde 46/45 passent.
 [Oracle JNI, tableaux et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/functions.html),
 [ISO C++ basic.life](https://eel.is/c++draft/basic.life),
 [SWIG Java](https://www.swig.org/Doc4.3/Java.html).
+
+<a id="jni-formation-population"></a>
+### Cibles de formation sur population JNI
+
+`SteeringTargets` utilise le même snapshot natif pour le centre, la
+sélection de place et l'affectation d'un membre. Les trois opérations
+appellent les résolveurs du kernel et publient exactement la cible, son
+époque et les refus correspondants. Une place indisponible ou une affectation
+vide retourne `ABSENT`. Une place sélectionnée reste un constat
+d'occupation à l'instant échantillonné. Le consommateur passe encore par la
+préparation physique de sa trajectoire.
+
+Le centre convertit M indices en O(M) temps et mémoire. La sélection
+convertit A affectations et C choix dans un seul tampon sous quota, en
+O(A+C). Les appels empruntent les listes par itérateur et gardent O(1)
+références locales simultanées. Le membre emprunte une seule entrée sous les
+limites de taille, de conversion et de transfert. L'adaptation en temps et
+mémoire est O(1), hors coût du `get(index)` fourni par la liste hôte. La
+copie d'une entrée et la résolution partagent le même grant, comme les lots
+de taille variable. Le travail du kernel, l'allocateur et la JVM sont des
+coûts distincts.
+
+Copier l'affectation entière au raccord aurait rendu l'accès au membre
+linéaire en taille de formation. Le résolveur scalaire existant évite aussi
+à un autre langage d'avoir à reconstruire une liste. Le lecteur séquentiel
+est réutilisé par le batch de flock. Les branches C25 servent les snapshots
+encore produits par cette fabrique pendant la migration.
+
+Les tests rejouent les deux fabriques et vérifient les plafonds exacts,
+l'impossibilité de choisir une place occupée, les révisions et le passage à
+la préparation physique. Aux tailles 1, 3, 16 et 128, la lecture d'un membre
+utilise 4 unités de travail et 32 octets de conversion sur les deux chemins.
+Le seuil de transfert logique JNI est de 448 octets dans ces fixtures,
+contre 432 en C25. Une conversion plafonnée à 31 octets refuse avant de
+lire l'entrée JNI.
+
+Les trois catégories formation et quatre régressions directes passent sur
+chaque OS sous JDK25/`-Xcheck:jni`. Les trois catégories passent aussi avec
+la façade de préparation C25 de main. Le lot est publié en JNI46/C25. La
+construction locale avec le repère utilise JNI47/C25 et les deux sens du
+garde 47/46 passent.
+
+[Oracle JNI, fonctions d'accès](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/functions.html),
+[ISO C++ basic.life](https://eel.is/c++draft/basic.life),
+[SWIG Java](https://www.swig.org/Doc4.3/Java.html).

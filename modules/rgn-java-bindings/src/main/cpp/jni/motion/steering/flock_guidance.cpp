@@ -3,6 +3,7 @@
 #include "../avoidance/population.h"
 #include "../../geometry/values.h"
 #include "../../movement/values.h"
+#include "../../support/list_cursor.h"
 #include "../../support/sequence.h"
 #include "rgn_internal_jni_motion_steering_NativePopulationGuidance.h"
 #include <rgn/motion/flock.h>
@@ -241,20 +242,7 @@ jobject batchValue(JNIEnv& env,
 }
 
 jobject evaluateBatch(JNIEnv& env, jobject requests, jint count, FlockCall& call) {
-    const auto iterable = checked(env, env.FindClass("java/lang/Iterable"));
-    const auto iteratorMethod =
-        checked(env, env.GetMethodID(iterable, "iterator", "()Ljava/util/Iterator;"));
-    const auto cursor = env.CallObjectMethod(requests, iteratorMethod);
-    pending(env);
-    const auto iterator = checked(env, env.FindClass("java/util/Iterator"));
-    requireInstance(env, cursor, iterator);
-    const auto next = checked(env, env.GetMethodID(iterator, "next", "()Ljava/lang/Object;"));
-    const auto hasNext = checked(env, env.GetMethodID(iterator, "hasNext", "()Z"));
-    const auto more = [&] {
-        const auto present = env.CallBooleanMethod(cursor, hasNext);
-        pending(env);
-        return present;
-    };
+    ListCursor cursor(env, requests);
     const auto entries = construct(env, "java/util/ArrayList", "()V");
     const auto list = checked(env, env.FindClass("java/util/List"));
     const auto append = checked(env, env.GetMethodID(list, "add", "(Ljava/lang/Object;)Z"));
@@ -264,7 +252,7 @@ jobject evaluateBatch(JNIEnv& env, jobject requests, jint count, FlockCall& call
     // typed values survive the call. JVM callbacks/allocator costs are separate.
     jint completed{};
     auto kind = Kind::ready;
-    while (completed < count && more()) {
+    while (completed < count && cursor.hasNext()) {
         if (!call.hasWork()) {
             kind = Kind::workLimit;
             break;
@@ -272,8 +260,7 @@ jobject evaluateBatch(JNIEnv& env, jobject requests, jint count, FlockCall& call
         LocalFrame frame(env, 64);
         if (!frame.valid())
             throw JavaException{};
-        const auto request = env.CallObjectMethod(cursor, next);
-        pending(env);
+        const auto request = cursor.next();
         requireInstance(env, request, actor);
         Record input(env, request);
         const auto result =
@@ -286,7 +273,7 @@ jobject evaluateBatch(JNIEnv& env, jobject requests, jint count, FlockCall& call
             break;
         }
     }
-    if (kind == Kind::ready && (completed != count || more()))
+    if (kind == Kind::ready && (completed != count || cursor.hasNext()))
         kind = Kind::invalidInput;
     return batchValue(env, kind, count - completed, entries, &call);
 }

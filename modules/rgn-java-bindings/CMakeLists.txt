@@ -95,6 +95,7 @@ add_library(rgn_java_jni OBJECT
     src/main/cpp/jni/motion/steering/registry.cpp src/main/cpp/jni/motion/steering/evaluation.cpp
     src/main/cpp/jni/motion/steering/population_guidance.cpp
     src/main/cpp/jni/motion/steering/flock_guidance.cpp
+    src/main/cpp/jni/motion/steering/formation_targets.cpp
     src/main/cpp/jni/motion/steering/traffic_guidance.cpp
     src/main/cpp/jni/motion/smoothing/registry.cpp src/main/cpp/jni/motion/smoothing/pass.cpp
     src/main/cpp/jni/geometry/ground/values.cpp src/main/cpp/jni/geometry/ground/mesh.cpp

@@ -3,10 +3,12 @@ package rgn;
 
 import java.util.AbstractList;
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.OptionalLong;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
@@ -208,9 +210,9 @@ final class SteeringPhaseContract {
     }
 
     static void run(Steering steering) {
-        formationPlacement(steering);
-        formationLookupCost(steering);
-        formationCenter(steering);
+        formationPlacements(steering);
+        formationMembers(steering);
+        formationCenters(steering);
         flockPreferences();
         flockAdmission(steering, false);
         flockAdmission(steering, true);
@@ -1254,7 +1256,12 @@ final class SteeringPhaseContract {
             "field projection does not bypass the host body sweep");
     }
 
-    private static void formationPlacement(Steering steering) {
+    static void formationPlacements(Steering steering) {
+        formationPlacement(steering, AvoidanceSnapshot::build);
+        formationPlacement(steering, NativePopulation::build);
+    }
+
+    private static void formationPlacement(Steering steering, SnapshotFactory factory) {
         var fixture = new Fixture(false);
         var self = fixture.initial();
         var peer = new Observation(2, WORLD, 1, 0,
@@ -1264,7 +1271,7 @@ final class SteeringPhaseContract {
         var population = new Revision(34, 1);
         var formation = new Revision(35, 1);
         var coverage = new Bounds(new Vec3(-8, -8, -8), new Vec3(8, 8, 8));
-        var built = AvoidanceSnapshot.build(
+        var built = factory.build(
             new AvoidanceSnapshot.Metadata(WORLD, population, FRAME, coverage, 0, 0),
             List.of(formationActor(self), formationActor(peer), formationActor(other)),
             new AvoidanceSnapshot.Separation(1, 2, .5, 0),
@@ -1291,6 +1298,16 @@ final class SteeringPhaseContract {
                     && placement.matches(EPOCH, formation, population, self)
                     && placement.matches(new Epoch(FRAME, -0.0), formation, population, self),
                 "sampled placement stamp and free target");
+            var exact = targets.selectFormationSlot(
+                snapshot, frame, assignments, 0, self, candidates, 0,
+                new CollectionLimits(6, result.wireBytes(), result.conversionPeakBytes(),
+                                     result.work()));
+            var shortWire = targets.selectFormationSlot(
+                snapshot, frame, assignments, 0, self, candidates, 0,
+                new CollectionLimits(6, result.wireBytes() - 1, 1024, 1024));
+            require(exact.equals(result) && shortWire.status() == Status.MEMORY_LIMIT &&
+                        shortWire.work() == 0 && shortWire.target().isEmpty(),
+                    "placement charges the combined exact conversion grant");
 
             var next = new Revision(35, 2);
             var nextFrame = formationFrame(next);
@@ -1331,7 +1348,7 @@ final class SteeringPhaseContract {
     }
 
     private static void prepareFormationTarget(Steering steering, Fixture fixture, Target target) {
-        var request = fixture.request(fixture.initial(), EPOCH, 256);
+        var request = fixture.request(fixture.initial(), EPOCH, 256, 4096);
         var axes = new Composition(target, null, null, null, request.composition().axes().facing());
         var composition = new ExtendedComposition(axes, "rgn.rendezvous", null, null,
             OptionalDouble.empty(), null, null, null, null,
@@ -1351,7 +1368,12 @@ final class SteeringPhaseContract {
         }
     }
 
-    private static void formationCenter(Steering steering) {
+    static void formationCenters(Steering steering) {
+        formationCenter(steering, AvoidanceSnapshot::build);
+        formationCenter(steering, NativePopulation::build);
+    }
+
+    private static void formationCenter(Steering steering, SnapshotFactory factory) {
         var outsider = formationActor(new Fixture(false).initial());
         var first = new Observation(2, WORLD, 1, 0,
             new State(new Vec3(1, 0, 0), new Vec3(.5, 0, 0), OptionalLong.empty(), 0),
@@ -1362,15 +1384,29 @@ final class SteeringPhaseContract {
         var formation = new Revision(38, 2);
         var population = new Revision(39, 1);
         var coverage = new Bounds(new Vec3(-8, -8, -8), new Vec3(8, 8, 8));
-        var built = AvoidanceSnapshot.build(
+        var built = factory.build(
             new AvoidanceSnapshot.Metadata(WORLD, population, FRAME, coverage, 0, 0),
             List.of(new AvoidanceSnapshot.Actor(outsider.observation(), outsider.envelope(), false),
-                formationActor(first), formationActor(second)),
+                    formationActor(first), formationActor(second)),
             new AvoidanceSnapshot.Separation(1, 2, .5, 0),
             new AvoidanceSnapshot.Projection(new Vec3(1, 0, 0), 0, 0, 0),
             new AvoidanceSnapshot.Limits(4096, 16384, 3, 2, 4096));
         var targets = steering.targets();
-        var roster = new FormationRoster(formation, population, List.of(1, 2));
+        var members = new AbstractList<Integer>() {
+            @Override
+            public int size() {
+                return 2;
+            }
+            @Override
+            public Integer get(int index) {
+                throw new AssertionError("Visit the roster through its iterator");
+            }
+            @Override
+            public Iterator<Integer> iterator() {
+                return List.of(1, 2).iterator();
+            }
+        };
+        var roster = new FormationRoster(formation, population, members);
         var limits = new CollectionLimits(3, 4096, 16, 5);
         Target target;
         try (var snapshot = built.snapshot().orElseThrow(() -> new AssertionError(built))) {
@@ -1382,6 +1418,14 @@ final class SteeringPhaseContract {
                         new TargetMotion(
                             new Vec3(1, 0, 0), FRAME, formation, 0, 0, TimeModel.INSTANTANEOUS))),
                 "sampled center and mean velocity use only declared members");
+            require(
+                result.equals(
+                    targets.formationCenter(snapshot, roster, EPOCH, formation,
+                                            new CollectionLimits(2, result.wireBytes(), 16, 5))) &&
+                    targets.formationCenter(snapshot, roster, EPOCH, formation,
+                                            new CollectionLimits(2, result.wireBytes() - 1, 16, 5))
+                            .status() == Status.MEMORY_LIMIT,
+                "center accepts exactly its projection budget");
             var empty = targets.formationCenter(snapshot,
                 new FormationRoster(formation, population, List.of()), EPOCH, formation, limits);
             require(empty.status() == Status.ABSENT && empty.target().isEmpty(),
@@ -1425,7 +1469,12 @@ final class SteeringPhaseContract {
             formation);
     }
 
-    private static void formationLookupCost(Steering steering) {
+    static void formationMembers(Steering steering) {
+        formationLookupCost(steering, AvoidanceSnapshot::build);
+        formationLookupCost(steering, NativePopulation::build);
+    }
+
+    private static void formationLookupCost(Steering steering, SnapshotFactory factory) {
         var targets = steering.targets();
         var formation = new Revision(36, 1);
         var frame = formationFrame(formation);
@@ -1441,11 +1490,12 @@ final class SteeringPhaseContract {
                     new Observation(index + 1, WORLD, 1, 0, state, Optional.empty())));
             }
             var area = new Bounds(new Vec3(-2, -2, -2), new Vec3(count + 2, 2, 2));
-            var built = AvoidanceSnapshot.build(
-                new AvoidanceSnapshot.Metadata(WORLD, population, FRAME, area, 0, 0), actors,
-                new AvoidanceSnapshot.Separation(1, 2, .5, 0),
-                new AvoidanceSnapshot.Projection(new Vec3(1, 0, 0), 0, 0, 0),
-                new AvoidanceSnapshot.Limits(65536, 1 << 18, count, 4, 1 << 18));
+            var built =
+                factory.build(new AvoidanceSnapshot.Metadata(WORLD, population, FRAME, area, 0, 0),
+                              actors, new AvoidanceSnapshot.Separation(1, 2, .5, 0),
+                              new AvoidanceSnapshot.Projection(new Vec3(1, 0, 0), 0, 0, 0),
+                              new AvoidanceSnapshot.Limits(65536, 1 << 18, count, 4, 1 << 18));
+            var reads = new AtomicInteger();
             var entries = new AbstractList<FormationSlot>() {
                 @Override
                 public int size() {
@@ -1455,6 +1505,7 @@ final class SteeringPhaseContract {
                 @Override
                 public FormationSlot get(int index) {
                     require(index == selected, "lookup reads only its indexed entry");
+                    reads.incrementAndGet();
                     return slot;
                 }
             };
@@ -1466,10 +1517,11 @@ final class SteeringPhaseContract {
                     targets.assignedFormationSlot(snapshot, frame, table, selected, count, limits);
                 var direct = targets.assignedFormationMember(
                     snapshot, frame, assignment, selected, count, limits);
-                require(fromTable.equals(direct) && direct.status() == Status.READY
-                        && direct.work() == 4 && direct.conversionPeakBytes() == 32
-                        && direct.target().orElseThrow().position().equals(VELOCITY),
-                    "scalar and table results share a bounded conversion " + direct);
+                require(fromTable.equals(direct) && direct.status() == Status.READY &&
+                            reads.get() == 1 && direct.work() == 4 &&
+                            direct.conversionPeakBytes() == 32 &&
+                            direct.target().orElseThrow().position().equals(VELOCITY),
+                        "scalar and table results share a bounded conversion " + direct);
                 if (expectedWireBytes == 0) {
                     expectedWireBytes = direct.wireBytes();
                 }
@@ -1492,6 +1544,13 @@ final class SteeringPhaseContract {
                 require(limited.status() == Status.MEMORY_LIMIT
                         && limited.conversionPeakBytes() == 0 && limited.target().isEmpty(),
                     "single entry conversion respects the byte limit");
+                if (snapshot instanceof NativePopulation) {
+                    var noConversion =
+                        targets.assignedFormationSlot(snapshot, frame, table, selected, count,
+                                                      new CollectionLimits(count, 4096, 31, 4));
+                    require(noConversion.status() == Status.MEMORY_LIMIT && reads.get() == 1,
+                            "JNI refuses an undersized cap before fetching the indexed element");
+                }
                 var shortWork = targets.assignedFormationMember(snapshot, frame, assignment,
                     selected, count, new CollectionLimits(count, 4096, 32, 3));
                 require(shortWork.status() == Status.WORK_LIMIT && shortWork.target().isEmpty(),
