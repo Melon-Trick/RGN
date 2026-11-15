@@ -13,6 +13,7 @@ import rgn.internal.jni.movement.catalogue.BoundCatalogue;
 import rgn.internal.jni.movement.catalogue.BoundSelection;
 import rgn.internal.jni.movement.catalogue.NativeCatalogue;
 import rgn.internal.jni.movement.catalogue.NativeSelection;
+import rgn.internal.jni.navigation.profile.NativeProfile;
 import rgn.internal.runtime.NativeLibrary;
 import rgn.movement.HostMovementModel;
 import rgn.movement.catalogue.MovementCatalogue.CatalogueException;
@@ -284,6 +285,29 @@ public final class JniPublicCatalogueContract {
                     ()
                         -> source.select(huge, List.of(),
                                          new SelectionLimits(Integer.MAX_VALUE, 4096, 32, BYTES)));
+            long keyOnlyBytes = controls.selectionBytes() + controls.selectionKeyBytes() + 4;
+            try (var setup = source.select(new SelectionLimits(1, 4, 0, keyOnlyBytes), "base")) {
+                require(setup.keys().equals(List.of("base")), "exact selection-only wire budget");
+            }
+            refused(Status.MEMORY_LIMIT,
+                    () -> source.select(new SelectionLimits(1, 4, 0, keyOnlyBytes - 1), "base"));
+            try (var setup = source.select(new SelectionLimits(1, 4, 2, keyOnlyBytes), "base");
+                 var builder = ProfileCompositionContract.builder(
+                     NativeProfile.builder(ProfileCompositionContract.settings()));
+                 var profile = builder.movements(setup).resolve(VERSION)) {
+                require(profile.movementConfiguration().selected() == 1,
+                        "profile resolves the selected entry at its exact duration cap");
+            }
+            try (var setup = source.select(new SelectionLimits(1, 4, 1, keyOnlyBytes), "base");
+                 var builder = ProfileCompositionContract.builder(
+                     NativeProfile.builder(ProfileCompositionContract.settings()))) {
+                try (var unexpected = builder.movements(setup).resolve(VERSION)) {
+                    throw new AssertionError("profile ignored the selection duration cap");
+                } catch (PlanningException failure) {
+                    require(failure.report().status() == Status.MEMORY_LIMIT,
+                            "a selection one duration short refuses resolution");
+                }
+            }
             var patches = List.of(
                 new Patch(new MovementRequest.Patch(
                               "base", Optional.empty(),

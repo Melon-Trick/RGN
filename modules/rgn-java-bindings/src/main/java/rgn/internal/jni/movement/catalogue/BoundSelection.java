@@ -9,7 +9,6 @@ import rgn.movement.catalogue.MovementCatalogue.CatalogueException;
 import rgn.movement.catalogue.MovementCatalogue.Patch;
 import rgn.movement.catalogue.MovementCatalogue.Selection;
 import rgn.movement.catalogue.MovementCatalogue.SelectionLimits;
-import rgn.movement.catalogue.MovementCatalogue.Statistics;
 import rgn.support.Status;
 import rgn.support.Revision;
 
@@ -54,12 +53,11 @@ public final class BoundSelection extends NativeOwner.View implements Selection 
                 shared.catalogue().ifPresent(NativeCatalogue::close);
         }
     }
-    public Revision catalogueRevision() { return catalogueStatistics().revision(); }
-    public Statistics catalogueStatistics() {
+    public Revision catalogueRevision() {
         checkOwner();
         var report = catalogue.inspectProjected(NativeCatalogue.controls().reportBytes());
         BoundCatalogue.checkStatus(report.status());
-        return report.statistics().orElseThrow();
+        return report.statistics().orElseThrow().revision();
     }
     private static <T> List<T> copy(List<T> source, int count) {
         // N references: O(N) time and retained slots, after fixed-byte/count
@@ -79,7 +77,12 @@ public final class BoundSelection extends NativeOwner.View implements Selection 
         Objects.requireNonNull(limits);
         var owner = source.nativeValue();
         var controls = source.controls();
-        var shared = owner.shareProjected(controls.peerBytes(), limits.maximumWireBytes());
+        if (limits.maximumWireBytes() < controls.selectionBytes())
+            throw new CatalogueException(Status.MEMORY_LIMIT);
+        // One bounded native peer retains the immutable directory in O(1) time
+        // and storage. Only selection inputs consume this caller's wire budget;
+        // a public catalogue share report is not part of that projection.
+        var shared = owner.share(controls.peerBytes());
         BoundCatalogue.checkStatus(shared.report().status());
         var catalogue = shared.catalogue().orElseThrow();
         boolean published = false;

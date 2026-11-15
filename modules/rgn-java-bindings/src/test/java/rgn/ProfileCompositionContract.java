@@ -62,15 +62,15 @@ public final class ProfileCompositionContract {
             new ProfileComposition.CaptureLimits(8192, 16, 32, 32, 64, 65536),
             new ProfileComposition.StagingLimits(4096, 8, 65536), 128, wire, 32, 65536);
     }
-    static ProfileComposition.Settings settings() {
-        return settings(100000, 262144, 65536);
-    }
+    static ProfileComposition.Settings settings() { return settings(100000, 262144, 65536); }
     static NavigationProfile.Builder builder(ProfileComposition.Settings settings) {
+        return builder(NavigationProfile.profile(settings));
+    }
+    static NavigationProfile.Builder builder(NavigationProfile.Builder builder) {
         var fixture = ProfileRequestContract.FIXTURE;
         var values = fixture.settings();
         var caps = fixture.limits();
-        return NavigationProfile.profile(settings)
-            .routing(values.strategy())
+        return builder.routing(values.strategy())
             .execution(new PreparationSettings(values.positionError(), values.velocityError(),
                                                values.timeError(), values.maximumStep()))
             .limits(new NavigationProfile.Limits(

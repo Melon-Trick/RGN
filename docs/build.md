@@ -21099,3 +21099,33 @@ le retrait des consommateurs C25 restent ouverts.
 [Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [ISO basic.life](https://eel.is/c++draft/basic.life),
 [SWIG Java](https://www.swig.org/Doc4.3/Java.html).
+
+<a id="jni-catalogue-selection-quotas"></a>
+### Quotas de sélection et durée résolue du catalogue JNI
+
+La sélection réutilise le partage interne du catalogue. Le contrôle fixe du
+sélecteur est vérifié avant de créer sa référence native. Le sélecteur conserve
+une référence O(1) au même catalogue immuable et valide ses propres entrées
+sous la limite fournie. Facturer le rapport du partage public imposait 244
+octets dans le cas testé, alors que le sélecteur exige 100 octets pour une clé
+ASCII de quatre octets. Les tests dérivent ces bornes des contrôles natifs.
+La copie des listes et la validation restent proportionnelles aux entrées,
+hors coûts des rappels et de la JVM. Le partage public reste borné séparément.
+
+Le profil transmet `SelectionLimits.maximumDurations` au résolveur C++. Il
+remplace le calcul sur l'ensemble du catalogue et des patches. Cette lecture
+est O(1) et réutilise le comptage natif des durées effectivement sélectionnées.
+La conversion des patches garde son propre contrôle de transfert, appliqué à
+leurs entrées. Les essais couvrent deux durées acceptées et une durée refusée
+sur le même catalogue, avec une limite de capture du profil plus large.
+
+Les cinq catégories `JniPublicCatalogueContract` et les cinq catégories
+`MovementCatalogueContract` passent sur Windows et Linux, JDK25 avec
+`-Xcheck:jni`, dans l'arbre de bascule JNI41. La suite publique vérifie les
+bornes exactes et les refus, les captures après fermeture des façades amont
+et les trajets Ground, Volume et Mixed. Les changements de fixture qui
+appellent les fabriques basculées restent dans le lot de migration.
+
+[ISO C++ sizeof](https://eel.is/c++draft/expr.sizeof),
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[Clang LibTooling](https://clang.llvm.org/docs/LibTooling.html).

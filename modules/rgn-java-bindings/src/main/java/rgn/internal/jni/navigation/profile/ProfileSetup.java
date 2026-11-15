@@ -133,22 +133,21 @@ final class ProfileSetup {
                 payload.key(key, setup.keyBytes());
         }
         long durations = setup.entries();
-        long resultDurations = setup.entries();
         if (builder.movementSelection != null) {
-            resultDurations = builder.movementSelection.catalogueStatistics().durations();
+            // O(1) use of the declared quota. The native resolver counts only
+            // selected durations, including replacements, during its existing pass.
+            // Unselected catalogue rows cannot increase the profile's cap.
+            durations = builder.movementSelection.limits().maximumDurations();
             var patches = builder.movementSelection.patches();
             if (patches.size() > setup.entries())
                 throw ProfileInputs.inputLimit();
             payload.add(patches.size(), controls.selectionPatchBytes());
             for (var patch : patches) {
                 payload.key(patch.values().key(), setup.keyBytes());
-                if (patch.values().generation().isPresent()) {
-                    var times = patch.values().generation().orElseThrow().durations();
-                    payload.add(times.size(), controls.durationBytes());
-                    resultDurations = Math.addExact(resultDurations, times.size());
-                }
+                if (patch.values().generation().isPresent())
+                    payload.add(patch.values().generation().orElseThrow().durations().size(),
+                                controls.durationBytes());
             }
-            durations = builder.movementSelection.limits().maximumDurations();
         }
         var capture = composition == null
                           ? new ProfileComposition.CaptureLimits(maximum, payload.passes,
@@ -197,7 +196,7 @@ final class ProfileSetup {
         }
         var resolution = new NativeProfile.ResolutionLimits(
             composition == null ? maximum : composition.settings.maximumStrategyKeyBytes(),
-            setup.entries(), setup.keyBytes(), resultDurations, setup.selectionBytes(), candidates,
+            setup.entries(), setup.keyBytes(), durations, setup.selectionBytes(), candidates,
             followingBytes);
         var limits = new NativeProfile.SetupLimits(
             setup.work(), NativeProfile.controls().peerBytes(),
