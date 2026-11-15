@@ -1,3 +1,18 @@
+<!-- Scope qualifié T172 P46 : préparation de candidat publique -->
+JniPublicPreparedContract : composition/contracts/ownership/resources/consumers.
+Propriétaire NativePrepared existant, entrée PreparedMovement.Request entière,
+rapports et sampling bornés, modèle/monde capturés, aucune autorité créée.
+Régressions directes : JniModelOwnersContract creation/captures/physics/resources/diagnostics ;
+JniPublicModelContract ownership/resources/consumers ; JniProfileContract resources.
+Windows/Linux JDK25/-Xcheck:jni, gardes, trois catégories Gradle/JAR ; génération
+controls et format/naming ciblés. Aucun SDK ou campagne globale.
+Résultat : 28/28 catégories Windows/Linux, quatre gardes JNI33/32 et trois
+catégories Gradle/JAR par OS, zéro avertissement JNI. Contrôles dérivés : 18
+projections ; cinq vérificateurs passent. Naming : 43 couverts, 697 hors scope,
+non-parsés [], aucun diagnostic. [Preuves](../../docs/build.md#jni-public-prepared).
+Prochain scope à fixer avant implémentation : les trois autres terminaux de
+préparation générique et leurs consommateurs réels, puis la fabrique complète.
+
 <!-- Scope qualifié T172 P46 : builder de profil entier -->
 JniProfileBuilderContract : composition/contracts/ownership/resources/consumers.
 Deux formes et sous-chaînes entières ; catalogue et sélection sous grant commun,

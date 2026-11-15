@@ -7,4 +7,8 @@ struct Controls {
     std::size_t sampledBytes;
     std::size_t stepBytes;
 };
+// Fixed logical declarations/results, not JVM object sizes or PMR/RSS peaks.
+struct PreparedControls {
+    std::size_t peerBytes, inputBytes, reportBytes, samplingBytes, callbackBytes;
+};
 }

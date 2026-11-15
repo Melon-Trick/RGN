@@ -820,6 +820,7 @@ val jniContractFamilies = mapOf(
     "JniPublicContext" to jniBehaviorCategories,
     "JniProfileFacade" to jniBehaviorCategories,
     "JniProfileBuilder" to jniBehaviorCategories,
+    "JniPublicPrepared" to jniBehaviorCategories,
     "JniPublicProfile" to jniBehaviorCategories,
     "JniRegionalPlan" to jniBehaviorCategories,
     "JniPublicExecutionSnapshots" to jniBehaviorCategories,

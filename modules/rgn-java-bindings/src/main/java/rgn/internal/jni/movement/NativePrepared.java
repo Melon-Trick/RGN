@@ -16,6 +16,7 @@ public final class NativePrepared extends NativeOwner implements PreparedMovemen
         }
     }
     private NativePrepared(long handle) { super(handle); }
+    public static PreparedControls controls() { return controlsValue(); }
     public static Result prepare(MovementModel model, MovementModel.Request request, Checks checks,
                                  Limits limits, MovementWorld world) {
         Objects.requireNonNull(request);
@@ -55,4 +56,5 @@ public final class NativePrepared extends NativeOwner implements PreparedMovemen
     private static native Sampling sampleValue(long handle, double elapsed, long work,
                                                long scratch);
     private static native void destroyValue(long handle);
+    private static native PreparedControls controlsValue();
 }

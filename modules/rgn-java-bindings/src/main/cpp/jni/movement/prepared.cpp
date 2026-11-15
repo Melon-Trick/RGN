@@ -2,6 +2,9 @@
 #include "model.h"
 #include "world.h"
 #include "values.h"
+#include "controls.h"
+#include "prepared_controls.h"
+#include <algorithm>
 #include "rgn_internal_jni_movement_NativePrepared.h"
 
 namespace rgn_java::jni::movement {
@@ -81,6 +84,30 @@ PreparedPeer& peer(jlong handle) {
 using namespace rgn_java::jni;
 namespace movement = rgn_java::jni::movement;
 using rgn::MovementStatus;
+JNIEXPORT jobject JNICALL Java_rgn_internal_jni_movement_NativePrepared_controlsValue(JNIEnv* env,
+                                                                                      jclass) {
+    return invoke<jobject>(*env, [&] {
+        // Constant-size logical payloads. Model programs and shared owner data,
+        // JNI local/global references, VM/allocator metadata and PMR are separate.
+        const auto report = sizeof(rgn::MovementPreparation)
+                            + sizeof(std::optional<rgn::MovementBodyCheck>)
+                            + 2 * sizeof(std::size_t);
+        const auto sampling = sizeof(rgn::MovementSampling) + sizeof(std::size_t);
+        const auto callbacks =
+            std::max({movement::World::metadataBytes(),
+                      sizeof(rgn::MovementCandidate) + sizeof(rgn::MovementBodyCheck),
+                      sizeof(rgn::MovementRequest) + sizeof(rgn::SourceRevision) + sizeof(double)
+                          + sizeof(rgn::MovementPoseSample)});
+        return generated::copyValue(
+            *env,
+            movement::PreparedControls{movement::preparedBytes(),
+                                       sizeof(rgn::MovementRequest) + sizeof(rgn::MovementChecks)
+                                           + 3 * sizeof(std::size_t) + report + 2 * sizeof(jlong),
+                                       report,
+                                       sampling,
+                                       callbacks});
+    });
+}
 JNIEXPORT jobject JNICALL
 Java_rgn_internal_jni_movement_NativePrepared_prepareValue(JNIEnv* env,
                                                            jclass,

@@ -159,6 +159,7 @@ set_source_files_properties(src/main/cpp/jni/navigation/steering/execution.cpp
     src/main/cpp/jni/geometry/ground/mesh.cpp
     src/main/cpp/jni/geometry/volume/volume.cpp
     src/main/cpp/jni/movement/model.cpp
+    src/main/cpp/jni/movement/prepared.cpp
     src/main/cpp/jni/movement/catalogue/catalogue.cpp
     PROPERTIES INCLUDE_DIRECTORIES "${rgnControlsGenerated}/cpp")
 set_property(SOURCE src/main/cpp/jni/navigation/context/context.cpp APPEND
