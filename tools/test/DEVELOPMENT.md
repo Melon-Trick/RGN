@@ -7089,3 +7089,14 @@ resources/contracts couvre les autres formes de preuve et le quota séparé.
 contrats de phases vérifient les consommateurs directs du lot candidat.
 JDK25/-Xcheck:jni Windows/Linux, deux sens du garde 58/57 et C25, format
 et naming des unités C++ touchées.
+
+<!-- Scope T172 P46 : quotas des phases autonomes -->
+`JniPublicPhaseContract` composition/contracts/ownership/resources/consumers
+couvre le scratch nul, les bornes exactes du wire, des clés et du travail,
+et le refus avant callback pour un plafond modèle trop petit.
+`CoordinationContract` et `SteeringModesContract` rejouent les deux
+consommateurs publics en migration. Régressions directes :
+`JniStandaloneSteeringContract` resources, `JniSteeringExecutionContract`
+resources, les deux contrats de recette et programme, et
+`JniPublicModelContract` resources/diagnostics/consumers. Windows/Linux avec
+JDK25 et `-Xcheck:jni`, contrôle des cinq familles générées, format et naming C++.

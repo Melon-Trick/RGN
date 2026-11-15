@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Collections;
@@ -43,23 +44,18 @@ public final class JniPublicPhaseContract {
         if (!value)
             throw new AssertionError(message);
     }
-    private static void expect(Status status, Runnable action) {
-        try {
-            action.run();
-        } catch (ExecutionException e) {
-            require(e.status() == status, "exception " + e.status());
-            return;
-        }
-        throw new AssertionError("Expected " + status);
-    }
     private static SteeringPhase.Request limits(SteeringPhase.Request r, long work, long wire,
                                                 long conversion, long model) {
+        return limits(r, work, wire, conversion, model, r.limits().maximumKeyBytes());
+    }
+    private static SteeringPhase.Request limits(SteeringPhase.Request r, long work, long wire,
+                                                long conversion, long model, long keyBytes) {
         var p = r.physical();
         return new SteeringPhase.Request(
             r.world(), r.body(), r.execution(), r.configuration(), r.observed(), r.duration(),
             r.steering(),
-            new Steering.Limits(r.limits().maximumTerms(), r.limits().maximumKeyBytes(), wire,
-                                conversion, r.limits().maximumScratchBytes(), work),
+            new Steering.Limits(r.limits().maximumTerms(), keyBytes, wire, conversion,
+                                r.limits().maximumScratchBytes(), work),
             new SteeringPhase.PhysicalLimits(p.positionError(), p.velocityError(), p.timeError(),
                                              p.maximumStep(), p.checkBytes(), p.samplingBytes(),
                                              model),
@@ -237,9 +233,12 @@ public final class JniPublicPhaseContract {
                         "first original callback cause");
             }
             f.host.error = null;
-            f.host.during = ()
-                -> expect(Status.REENTRANT,
-                          () -> BoundPhase.prepare(f.request, f.host, null, null));
+            f.host.during = () -> {
+                var rejected = BoundPhase.prepare(f.request, f.host, null, null);
+                require(rejected.diagnostics().status() == Status.REENTRANT &&
+                            rejected.phase().isEmpty(),
+                        "synchronous reentrance refused before a second owner");
+            };
             f.open(f.request, null);
         }
     }
@@ -266,12 +265,27 @@ public final class JniPublicPhaseContract {
                             f.host.resolves == 0,
                         "selection data shares aggregate input cap " + built);
             }
+            var small = f.request.withIntent(new SteeringPhase.Selected(
+                new Steering.Selection(List.of(new Steering.Branch(condition, value)), value, 1)));
+            var noSelectionScratch =
+                limits(small, WORK, BYTES, 0, f.request.physical().maximumModelBytes());
+            var rejected = BoundPhase.prepare(noSelectionScratch, f.host, null, null);
+            require(rejected.diagnostics().status() == Status.MEMORY_LIMIT &&
+                        rejected.phase().isEmpty() && f.host.resolves == 0,
+                    "selection scratch remains subject to its own literal cap");
         }
         try (var f = new Sampled(false)) {
+            long retainedOnly =
+                ((SteeringPhase.SampledModel)f.request.model()).move().maximumBytes();
+            var composition = f.request.composition();
+            long largestKey = Math.max(
+                composition.axes().facing().strategy().getBytes(StandardCharsets.UTF_8).length,
+                composition.drive().strategy().getBytes(StandardCharsets.UTF_8).length);
             for (int cap = 0; cap < 4; ++cap) {
-                var limited = limits(f.request, cap == 0 ? 0 : WORK, cap == 1 ? 0 : BYTES,
-                                     cap == 2 ? 0 : BYTES,
-                                     cap == 3 ? 0 : f.request.physical().maximumModelBytes());
+                var limited =
+                    limits(f.request, cap == 0 ? 0 : WORK, cap == 1 ? 0 : BYTES, 0,
+                           cap == 2 ? retainedOnly : f.request.physical().maximumModelBytes(),
+                           cap == 3 ? largestKey - 1 : largestKey);
                 var built = BoundPhase.prepare(limited, f.host, null, null);
                 require(built.phase().isEmpty() &&
                             built.diagnostics().status() ==
@@ -280,22 +294,23 @@ public final class JniPublicPhaseContract {
             }
             require(f.driver.effects == 0 && f.host.validations == 0,
                     "preflight refuses before physical callbacks");
-            f.open(f.request, null);
+            f.open(limits(f.request, WORK, BYTES, 0, f.request.physical().maximumModelBytes(),
+                          largestKey),
+                   null);
         }
-        long neededWork, neededConversion, neededWire;
+        long neededWork, neededWire;
         try (var f = new Sampled(false)) {
             var built = BoundPhase.prepare(f.request, f.host, null, null);
             f.phase = owner(built);
             neededWork = built.diagnostics().work();
             var preference = built.diagnostics().preference().orElseThrow().preference();
-            neededConversion = preference.conversionPeakBytes();
             neededWire = preference.wireBytes();
-            require(neededWork > 0 && neededConversion > 0 && neededWire > 0,
-                    "measured shared preparation costs");
+            require(neededWork > 0 && preference.conversionPeakBytes() == 0 && neededWire > 0,
+                    "direct input debits the wire and model with zero selection scratch");
         }
         for (boolean exact : new boolean[] {true, false}) {
             try (var f = new Sampled(false)) {
-                var request = limits(f.request, WORK, neededWire - (exact ? 0 : 1), BYTES,
+                var request = limits(f.request, WORK, neededWire - (exact ? 0 : 1), 0,
                                      f.request.physical().maximumModelBytes());
                 var built = BoundPhase.prepare(request, f.host, null, null);
                 if (exact) {
@@ -312,25 +327,21 @@ public final class JniPublicPhaseContract {
                 }
             }
         }
-        for (boolean work : new boolean[] {false, true})
-            for (boolean exact : new boolean[] {false, true})
-                try (var f = new Sampled(false)) {
-                    var request = limits(f.request, work ? neededWork - (exact ? 0 : 1) : WORK,
-                                         BYTES, work ? BYTES : neededConversion - (exact ? 0 : 1),
-                                         f.request.physical().maximumModelBytes());
-                    var built = BoundPhase.prepare(request, f.host, null, null);
-                    require(built.diagnostics().status() == (exact  ? Status.READY
-                                                             : work ? Status.WORK_LIMIT
-                                                                    : Status.MEMORY_LIMIT),
-                            "exact/reduced shared quota " + built);
-                    if (exact)
-                        f.phase = owner(built);
-                    else
-                        require(built.phase().isEmpty() && f.driver.effects == 0,
-                                "no owner/effect on quota refusal");
-                }
+        for (boolean exact : new boolean[] {false, true})
+            try (var f = new Sampled(false)) {
+                var request = limits(f.request, neededWork - (exact ? 0 : 1), BYTES, 0,
+                                     f.request.physical().maximumModelBytes());
+                var built = BoundPhase.prepare(request, f.host, null, null);
+                require(built.diagnostics().status() == (exact ? Status.READY : Status.WORK_LIMIT),
+                        "exact/reduced shared work quota " + built);
+                if (exact)
+                    f.phase = owner(built);
+                else
+                    require(built.phase().isEmpty() && f.driver.effects == 0,
+                            "no owner/effect on quota refusal");
+            }
         System.out.println("Public sampled preparation: work=" + neededWork +
-                           " conversionPeak=" + neededConversion);
+                           " wire=" + neededWire + " conversionPeak=0");
     }
     private static void consumers() {
         cubicContinuation();

@@ -53,18 +53,27 @@ ModelResolution resolveModel(JNIEnv& env,
         return {{facts.status, model}, metadata + bytes};
     }
     if (instance(env, input, "rgn/internal/jni/motion/steering/NativeInputs$SampledModel")) {
+        const auto* local = std::get_if<rgn::SteeringConfiguration>(&owner.configuration);
+        const auto modelBytes = navigation::size(source.wide("maximumBytes"));
+        rgn::QuotaResource modelStorage(modelBytes, *std::pmr::new_delete_resource());
         std::size_t bytes{};
         auto result =
             movement::createSampledModel(env,
                                          observed.source,
                                          observed.body,
                                          source.object("trace", "Lrgn/movement/SampledMovement;"),
-                                         navigation::size(source.wide("maximumBytes")),
+                                         modelBytes,
                                          available,
-                                         maximumConversionBytes,
+                                         local ? modelBytes : maximumConversionBytes,
                                          owner.work,
-                                         conversion,
-                                         bytes);
+                                         local ? modelStorage : conversion,
+                                         bytes,
+                                         local ? movement::SampledBudget::combinedModel
+                                               : movement::SampledBudget::separateConversion);
+        // Sampled programs advance on integral host ticks. Keep any input
+        // decoding failure (including a host exception) as the first cause.
+        if (result.model && local && local->execution.maximumStep < 1)
+            return {{Status::invalidInput, {}}, metadata + bytes};
         return {std::move(result), metadata + bytes};
     }
     if (instance(env, input, "rgn/internal/jni/motion/steering/NativeInputs$ConfiguredModel")) {

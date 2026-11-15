@@ -21962,3 +21962,45 @@ reste liée à la qualification de leurs autres consommateurs.
 [Oracle JNI, appels et exceptions](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [ISO C++, durée de vie](https://eel.is/c++draft/basic.life)
 et [SWIG Java, exceptions et rappels](https://www.swig.org/Doc4.3/Java.html).
+
+<a id="jni-standalone-phase-budgets"></a>
+### Quotas des phases autonomes de steering
+
+La phase autonome conserve la distinction publique entre wire, copie du
+modèle de mouvement et scratch des sélections. Les six axes empruntent des
+clés UTF-8 dans les tampons du wire. Chaque clé respecte son propre plafond
+et la somme reste sous le quota de wire. Pour K octets admis, le binding
+encode O(K) octets une fois et conserve O(K) mémoire temporaire sous quota,
+avec six contrôles fixes. Le lecteur partagé conserve le calcul UTF-8 et
+ses crédits. Les métadonnées JVM et l'évaluation du kernel sont distinctes.
+
+Pour N ticks, le plafond physique du modèle couvre simultanément les N
+enregistrements décodés et le plafond déclaré par la trace pour son modèle
+immuable. Le précontrôle O(1) refuse avant la première lecture de tick si ces
+deux charges dépassent le plafond physique. Le code conserve O(N) travail
+et O(N) mémoire temporaire lors du décodage. Le scratch de conversion reste
+réservé aux sélections et aux acquisitions qui l'utilisent. Un cap nul
+autorise donc une composition directe sous ses plafonds de wire, de clé et
+de modèle. Reporter ces copies sur le scratch ou relever silencieusement
+les limites aurait changé les contrats publics.
+
+La sélection autonome précède le modèle sous le grant existant. Un
+épuisement de crédit après sélection peut ainsi conserver l'indice de
+branche, sans afficher de commande ni lancer de callback physique. Les
+observations acquises plus tard débitent le reste du même wire. Les profils
+gardent leurs quotas propres.
+
+Le scénario échantillonné de référence consomme 100 crédits et 848 octets
+de wire, avec zéro octet de scratch de conversion sous Windows et Linux.
+Les bornes exactes et à moins un du wire, des clés et du travail sont
+exercées. Les suites publiques de formation et de steering passent avec
+les fabriques candidates sur les deux OS. Elles couvrent Ground, Volume,
+le flock, les refus, la sélection et la continuation sur les reçus
+existants. Les régressions directes des recettes, programmes et modèles
+vérifient aussi la première cause lorsque l'hôte interrompt le décodage.
+JDK25 avec `-Xcheck:jni`, cinq familles générées vérifiées. Le retrait des
+autres consommateurs C25 relève encore du raccord public.
+
+[Oracle JNI, chaînes et buffers directs](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/functions.html),
+[ISO C++, ressources mémoire](https://eel.is/c++draft/mem.res)
+et [Unicode, formes d'encodage](https://www.unicode.org/versions/Unicode16.0.0/core-spec/chapter-3/).

@@ -122,14 +122,16 @@ Request::Request(JNIEnv& env,
                  std::pmr::memory_resource& callback,
                  std::optional<std::size_t>& branch,
                  std::size_t previousInputBytes,
-                 rgn::SteeringSettings* observationSettings)
-    : reader_(env, work, conversion, amount(Record(env, limits).wide("maximumKeyBytes"))) {
+                 rgn::SteeringSettings* observationSettings,
+                 bool standalone)
+    : reader_(env, work, conversion, amount(Record(env, limits).wide("maximumKeyBytes"))),
+      wireKeys_(amount(Record(env, limits).wide("maximumInputBytes"))) {
     required(env, input);
     Record values(env, input), bounded(env, limits);
     const auto payload = amount(bounded.wide("maximumInputBytes"));
-    if (previousInputBytes > payload)
-        throw Refusal{Kind::memoryLimit};
-    reader_.limitPayloadBytes(payload - previousInputBytes);
+    reader_.limitPayloadBytes(payload);
+    reserveInputBytes(previousInputBytes);
+    auto* wireKeys = standalone ? &wireKeys_ : nullptr;
     const auto acceptSettings = [&](const CompositionData& data) {
         if (observationSettings)
             applyObservationSettings(data, *observationSettings);
@@ -154,7 +156,8 @@ Request::Request(JNIEnv& env,
         reader_.composition(
             values.object("value", "Lrgn/motion/steering/Steering$ExtendedComposition;"),
             composition_,
-            true);
+            true,
+            wireKeys);
         acceptSettings(composition_);
         auto result = recipe->bind(composition_.value, work);
         if (!result.composition)
@@ -236,7 +239,7 @@ Request::Request(JNIEnv& env,
             throw Refusal{Kind::termLimit};
         composition = values.object("value", "Lrgn/motion/steering/Steering$ExtendedComposition;");
     }
-    reader_.composition(composition, composition_);
+    reader_.composition(composition, composition_, false, wireKeys);
     acceptSettings(composition_);
     value_ = composition_.value;
 }

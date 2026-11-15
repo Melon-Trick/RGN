@@ -23,7 +23,8 @@ public:
             std::pmr::memory_resource& callback,
             std::optional<std::size_t>& selection,
             std::size_t previousInputBytes = 0,
-            rgn::SteeringSettings* observationSettings = nullptr);
+            rgn::SteeringSettings* observationSettings = nullptr,
+            bool standalone = false);
     Request(const Request&) = delete;
     rgn::SteeringRequest value() const {
         return value_;
@@ -31,10 +32,14 @@ public:
     [[nodiscard]] std::size_t inputBytes() const noexcept {
         return reader_.payloadBytes();
     }
+    void reserveInputBytes(std::size_t bytes) {
+        reader_.reservePayloadBytes(bytes);
+    }
 
 private:
     Reader reader_;
     CompositionData composition_;
+    Reader::CompositionKeys wireKeys_;
     std::optional<rgn::BoundSteeringComposition> bound_;
     std::optional<ObservationTable> table_;
     std::optional<InputSource> source_;

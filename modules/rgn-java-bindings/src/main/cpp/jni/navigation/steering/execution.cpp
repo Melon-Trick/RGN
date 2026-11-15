@@ -30,21 +30,23 @@ void prepare(JNIEnv& env,
     owner.begin();
     facts.before = owner.work.used();
     Record bounded(env, limits);
-    rgn::QuotaResource conversion(size(bounded.wide("maximumBytes")), owner.memory);
+    const auto conversionBytes = size(bounded.wide("maximumBytes"));
+    rgn::QuotaResource conversion(conversionBytes, owner.memory);
     try {
         Record attempt(env, input);
         const auto observed = movement::readObservation(
             env, attempt.object("observed", "Lrgn/movement/Observation;"));
         const auto duration = attempt.number("duration");
-        auto selected = resolveModel(env,
-                                     owner,
-                                     model,
-                                     observed,
-                                     size(bounded.wide("maximumInputBytes")),
-                                     size(bounded.wide("maximumBytes")),
-                                     conversion);
+        const auto inputBytes = size(bounded.wide("maximumInputBytes"));
+        const bool standalone =
+            std::holds_alternative<rgn::SteeringConfiguration>(owner.configuration);
+        const auto readModel = [&](std::size_t available) {
+            return resolveModel(
+                env, owner, model, observed, available, conversionBytes, conversion);
+        };
+        auto selected = standalone ? ModelResolution{} : readModel(inputBytes);
         facts.inputBytes = selected.inputBytes;
-        if (!selected.creation.model) {
+        if (!standalone && !selected.creation.model) {
             facts.capability = selected.creation.status;
             facts.conversion = conversion.peak();
             return;
@@ -57,9 +59,7 @@ void prepare(JNIEnv& env,
                 throw steering::Refusal{rgn::SteeringStatus::invalidSettings};
             auto effective = *configured;
             const bool derive =
-                !owner.value
-                && std::holds_alternative<rgn::SteeringConfiguration>(owner.configuration)
-                && bounded.flag("deriveCompositionSettings");
+                !owner.value && standalone && bounded.flag("deriveCompositionSettings");
             steering::Request request(
                 env,
                 attempt.object("input", "Lrgn/internal/jni/motion/steering/NativeInputs$Request;"),
@@ -74,7 +74,20 @@ void prepare(JNIEnv& env,
                 owner.memory,
                 facts.branch,
                 selected.inputBytes,
-                derive ? &effective : nullptr);
+                derive ? &effective : nullptr,
+                standalone);
+            if (standalone) {
+                // Publish the selected branch even if the remaining work
+                // cannot decode its model. Both inputs debit the same wire cap.
+                selected = readModel(inputBytes - request.inputBytes());
+                request.reserveInputBytes(selected.inputBytes);
+                facts.inputBytes = request.inputBytes();
+                if (!selected.creation.model) {
+                    facts.capability = selected.creation.status;
+                    facts.conversion = conversion.peak();
+                    return;
+                }
+            }
             if (derive) {
                 if (bounded.flag("fixedPlaneResponse"))
                     effective.plane = configured->plane;
@@ -90,10 +103,8 @@ void prepare(JNIEnv& env,
                                     permit,
                                     attempt,
                                     phaseInput.get());
-            // Both counts debit the same input cap. The reader owns the remainder
-            // after the model, and the acquisition can debit it during function().
-            // O(1) reporting with no traversal or extra native/VM storage per row.
-            facts.inputBytes += request.inputBytes();
+            // O(1) reporting includes any acquisition performed during function().
+            facts.inputBytes = request.inputBytes();
         } else
             facts.capability = rgn::MovementStatus::unsupported;
     } catch (const avoidance::Refusal&) {

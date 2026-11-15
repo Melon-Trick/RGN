@@ -24,6 +24,10 @@ createDeclaredModel(JNIEnv&,
                     std::size_t maximumBytes,
                     ModelFacts&,
                     std::size_t fixedBytes = sizeof(ModelPeer));
+enum class SampledBudget {
+    separateConversion,
+    combinedModel
+};
 rgn::MovementCreation createSampledModel(JNIEnv&,
                                          rgn::SourceRevision,
                                          rgn::MovementBody,
@@ -33,7 +37,8 @@ rgn::MovementCreation createSampledModel(JNIEnv&,
                                          std::size_t maximumConversionBytes,
                                          rgn::WorkBudget&,
                                          rgn::QuotaResource&,
-                                         std::size_t& inputBytes);
+                                         std::size_t& inputBytes,
+                                         SampledBudget = SampledBudget::separateConversion);
 jobject buildModel(JNIEnv&,
                    ModelFacts,
                    std::shared_ptr<const rgn::MovementModel> = {},

@@ -3,7 +3,9 @@
 #include "../../support/objects.h"
 #include <rgn/motion/steering.h>
 #include <rgn/motion/steering_recipe.h>
+#include <rgn/support/quota_resource.h>
 #include <rgn/support/work_budget.h>
+#include <array>
 #include <list>
 #include <vector>
 
@@ -53,8 +55,20 @@ rgn::SteeringRecipeBinding readBinding(JNIEnv&,
                                        std::size_t keys);
 class Reader {
 public:
+    // Stable UTF-8 payload for one synchronously borrowed six-axis composition.
+    struct CompositionKeys {
+        static constexpr std::size_t axisCount = 6;
+        explicit CompositionKeys(std::size_t bytes)
+            : memory(bytes, *std::pmr::new_delete_resource()) {}
+        rgn::QuotaResource memory;
+        std::array<std::optional<std::pmr::vector<char>>, axisCount> axes;
+        std::size_t used{};
+    };
     Reader(JNIEnv&, rgn::WorkBudget&, std::pmr::memory_resource&, std::size_t keys);
-    void composition(jobject, CompositionData&, bool recipeKeys = false);
+    void composition(jobject,
+                     CompositionData&,
+                     bool recipeKeys = false,
+                     CompositionKeys* wireKeys = nullptr);
     void reserveKeyBytes(std::size_t);
     void limitPayloadBytes(std::size_t);
     void reservePayloadBytes(std::size_t);
@@ -65,7 +79,7 @@ public:
     std::span<const rgn::SteeringTerm> terms(jobject, std::size_t maximum);
 
 private:
-    std::string_view key(jobject);
+    std::string_view key(jobject, CompositionKeys* wireKeys = nullptr);
     rgn::SteeringTarget target(jobject, std::optional<rgn::SteeringTargetMotion>&);
     JNIEnv& env_;
     rgn::WorkBudget& work_;

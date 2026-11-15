@@ -74,7 +74,8 @@ rgn::MovementCreation createSampledModel(JNIEnv& environment,
                                          std::size_t maximumConversionBytes,
                                          rgn::WorkBudget& work,
                                          rgn::QuotaResource& scratch,
-                                         std::size_t& inputBytes) {
+                                         std::size_t& inputBytes,
+                                         SampledBudget budget) {
     JNIEnv* env = &environment;
     if (maximumInputBytes < sizeof(rgn::SampledMovementInput))
         return {MovementStatus::memoryLimit, {}};
@@ -96,8 +97,16 @@ rgn::MovementCreation createSampledModel(JNIEnv& environment,
     if (static_cast<std::size_t>(count) > (maximumInputBytes - sizeof(rgn::SampledMovementInput))
                                               / sizeof(rgn::SampledMovementStep))
         return {MovementStatus::memoryLimit, {}};
-    inputBytes = sizeof(rgn::SampledMovementInput)
-                 + static_cast<std::size_t>(count) * sizeof(rgn::SampledMovementStep);
+    const auto stepBytes = static_cast<std::size_t>(count) * sizeof(rgn::SampledMovementStep);
+    inputBytes = sizeof(rgn::SampledMovementInput) + stepBytes;
+    const auto requested = movement::nonnegative(source.wide("maximumBytes"));
+    // The standalone physical budget admits the simultaneous decoded and
+    // retained arrays. O(1) preflight before the first tick, no extra grant.
+    if (budget == SampledBudget::combinedModel) {
+        if (stepBytes > maximumModelBytes || requested > maximumModelBytes - stepBytes)
+            return {MovementStatus::memoryLimit, {}};
+        maximumModelBytes -= stepBytes;
+    }
     if (!work.consume(static_cast<std::uint64_t>(count)))
         return {MovementStatus::workLimit, {}};
     std::pmr::vector<rgn::SampledMovementStep> steps(&scratch);
@@ -144,8 +153,7 @@ rgn::MovementCreation createSampledModel(JNIEnv& environment,
         movement::readContact(*env, source.object("contact", "Lrgn/movement/Contact;")),
         source.number("cost"),
         source.integer("priority")};
-    const auto modelLimit =
-        std::min(movement::nonnegative(source.wide("maximumBytes")), maximumModelBytes);
+    const auto modelLimit = std::min(requested, maximumModelBytes);
     const auto created =
         rgn::makeSampledMovement(input, modelLimit, work, *std::pmr::new_delete_resource());
     return created;

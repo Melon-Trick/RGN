@@ -268,11 +268,24 @@ void Reader::reservePayloadBytes(std::size_t bytes) {
         *payloadBytes_ -= bytes;
     payloadUsed_ += bytes;
 }
-std::string_view Reader::key(jobject source) {
+std::string_view Reader::key(jobject source, CompositionKeys* wireKeys) {
     if (!source)
         return {};
     const auto maximum = payloadBytes_ ? std::min(keys_, *payloadBytes_) : keys_;
-    auto bytes = readText(env_, static_cast<jstring>(source), maximum, &work_, memory_);
+    if (wireKeys && wireKeys->used == wireKeys->axes.size())
+        throw Refusal{Kind::invalidInput};
+    auto& allocator = wireKeys ? wireKeys->memory : memory_;
+    auto bytes = readText(env_, static_cast<jstring>(source), maximum, &work_, allocator);
+    if (wireKeys) {
+        // In a standalone composition the key width is a per-axis cap. The
+        // wire budget still covers the sum of all UTF-8 bytes.
+        reservePayloadBytes(bytes.size());
+        // For K admitted UTF-8 bytes, O(K) exact wire storage and one encoding
+        // per key. The six controls and all resulting views stay local to this
+        // synchronous request without list nodes or scratch. VM costs are excluded.
+        const auto& stored = wireKeys->axes[wireKeys->used++].emplace(std::move(bytes));
+        return stored.empty() ? std::string_view{} : std::string_view(stored.data(), stored.size());
+    }
     reserveKeyBytes(bytes.size());
     if (bytes.empty())
         strings_.emplace_back();
@@ -349,7 +362,10 @@ std::span<const rgn::SteeringTerm> Reader::terms(jobject source, std::size_t max
     env_.DeleteLocalRef(type);
     return terms_;
 }
-void Reader::composition(jobject source, CompositionData& data, bool recipeKeys) {
+void Reader::composition(jobject source,
+                         CompositionData& data,
+                         bool recipeKeys,
+                         CompositionKeys* wireKeys) {
     const auto type =
         checked(env_, env_.FindClass("rgn/motion/steering/Steering$ExtendedComposition"));
     requireInstance(env_, source, type);
@@ -364,15 +380,15 @@ void Reader::composition(jobject source, CompositionData& data, bool recipeKeys)
         const auto mode = axis.object("strategy", "Ljava/lang/String;");
         if (!recipeKeys)
             required(env_, mode);
-        return key(mode);
+        return key(mode, wireKeys);
     };
     auto& out = data.value;
     out.target =
         target(axes.object("target", "Lrgn/motion/steering/Steering$Target;"), data.targetMotion);
     if (const auto value = axes.object("radial", "Ljava/lang/String;"))
-        out.radial = key(value);
+        out.radial = key(value, wireKeys);
     if (const auto value = axes.object("tangential", "Ljava/lang/String;"))
-        out.tangential = key(value);
+        out.tangential = key(value, wireKeys);
     out.tangentNormal = optionalVector(env_, axes, "tangentNormal");
     if (const auto object = axes.object("facing", "Lrgn/motion/steering/Steering$Facing;")) {
         Record f(env_, object);
@@ -399,7 +415,7 @@ void Reader::composition(jobject source, CompositionData& data, bool recipeKeys)
         out.facing = request;
     }
     if (const auto value = v.object("linear", "Ljava/lang/String;"))
-        out.linear = key(value);
+        out.linear = key(value, wireKeys);
     if (const auto object = v.object("normal", "Lrgn/motion/steering/Steering$PlaneCorrection;")) {
         Record n(env_, object);
         out.normal = rgn::SteeringPlaneRequest{

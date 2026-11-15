@@ -39,17 +39,16 @@ utilisable pour une proposition avec les preuves corrigées. Les fabriques
 publiques de population, permis, ouvertures et profils doivent encore être
 validées ensemble avant suppression du chemin C25.
 
-La bascule candidate passe FollowingOwnersContract, GroupContract,
-VolumeContract, SteeringRecipePhaseContract et SteeringProgramPhaseContract
-sur Windows et Linux. Deux consommateurs directs restent bloqués aux
-plafonds historiques : `CoordinationContract` sur la phase de formation et
-`SteeringModesContract` sur l'admission d'une phase échantillonnée issue du
-flock. Tous deux refusent `MEMORY_LIMIT` avec conversion plafonnée à zéro.
-Le lecteur des clés utilise actuellement des allocations PMR et la création
-échantillonnée exige un tableau intermédiaire. Comparer leurs charges au
-contrat C25 des clés, du wire et du stockage modèle. Réduire le staging
-et conserver les plafonds existants, puis rejouer ces deux suites et leurs
-régressions directes avant de publier les fabriques.
+Les [quotas autonomes](docs/build.md#jni-standalone-phase-budgets) conservent
+le prix du wire et du modèle, le scratch nul en composition directe et
+l'ordre de sélection au petit budget. Les suites publiques de formation
+et de steering franchissent ces cas sous Windows et Linux avec les
+fabriques candidates. Le reste du raccord doit préserver les appels qui
+traversent encore C25. En particulier, `MixedPlanner.load`, `RegionalWorld`
+et `RegionalRoute` référencent toujours les implémentations FFM. Reprendre
+leurs entrées et les consommateurs de population avant de retirer les
+adapteurs. Valider les ouvertures directes et les requêtes de profils
+avec le même plan, la même session et la même autorité JNI.
 
 La [capture C++ du profil simple](docs/build.md#jni-profile-configuration-input-budget)
 applique le quota aux données copiées et rapporte le stockage fixe à part,
