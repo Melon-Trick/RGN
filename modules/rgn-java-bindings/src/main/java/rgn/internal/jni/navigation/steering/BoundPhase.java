@@ -13,6 +13,7 @@ import rgn.internal.jni.motion.steering.NativeInputs;
 import rgn.internal.jni.motion.steering.NativeRegistry;
 import rgn.internal.jni.navigation.execution.BoundExecution;
 import rgn.internal.jni.navigation.execution.ExecutionValues;
+import rgn.internal.jni.navigation.profile.NativeProfile;
 import rgn.internal.jni.navigation.search.NativeRawQuery;
 import rgn.motion.steering.Steering;
 import rgn.motion.steering.SteeringChoice;
@@ -94,10 +95,24 @@ public final class BoundPhase implements SteeringPhase {
     }
     private NativeInputs.Limits inputs(boolean opening, Intent intent, ResponseSettings responses) {
         if (profile != null)
-            return new NativeInputs.Limits(Long.MAX_VALUE, profile.maximumKeyBytes(),
-                                           profile.maximumConversionBytes(),
-                                           profile.maximumWireBytes(), profile.maximumWireBytes());
+            return profileInputs(profile);
         return limits(local, opening && !(intent instanceof Acquired), responses);
+    }
+    private static NativeInputs.Limits profileInputs(ProfileLimits limits) {
+        return new NativeInputs.Limits(Long.MAX_VALUE, limits.maximumKeyBytes(),
+                                       limits.maximumConversionBytes(), limits.maximumWireBytes(),
+                                       limits.maximumWireBytes());
+    }
+    private static NativeAvoidance.Independent avoidance(LocalAvoidance value) {
+        if (value == null)
+            return null;
+        return new NativeAvoidance.Independent(
+            NativePopulation.nativeValue(value.snapshot()), value.selfIndex(),
+            value.selfHullCoversPhase(),
+            Optional.ofNullable(value.velocityPlane())
+                .map(v
+                     -> new NativeAvoidance.VelocityPlane(v.normal(), v.offset(),
+                                                          v.maximumResidual())));
     }
     private static NativeInputs.Limits limits(Steering.Limits limits, boolean derive,
                                               ResponseSettings responses) {
@@ -189,20 +204,52 @@ public final class BoundPhase implements SteeringPhase {
                                                        NativeSteeringExecution.controlBytes()),
                     limits(request.limits(), !(request.intent() instanceof Acquired), responses));
             }
-            boolean published = false;
-            try {
-                var report = diagnostics(built.report());
-                var phase = built.execution().map(
-                    v
-                    -> (SteeringPhase) new BoundPhase(v, world, request.limits(), null,
-                                                      controls.maximumModelBytes()));
-                var result = new Preparation(report, phase);
-                published = true;
-                return result;
-            } finally {
-                if (!published)
-                    built.execution().ifPresent(NativeSteeringExecution::close);
+            return publish(built, world, request.limits(), null, controls.maximumModelBytes());
+        });
+    }
+    private static Preparation publish(NativeSteeringExecution.Build built, PhaseWorld world,
+                                       Steering.Limits local, ProfileLimits profile,
+                                       long modelBytes) {
+        boolean published = false;
+        try {
+            var report = diagnostics(built.report());
+            var phase = built.execution().map(
+                v -> (SteeringPhase) new BoundPhase(v, world, local, profile, modelBytes));
+            var result = new Preparation(report, phase);
+            published = true;
+            return result;
+        } finally {
+            if (!published)
+                built.execution().ifPresent(NativeSteeringExecution::close);
+        }
+    }
+    public static Preparation prepareProfile(NativeProfile profile, ProfileRequest request,
+                                             Host host, Boundary boundary, SteeringRecipe recipe) {
+        Objects.requireNonNull(profile);
+        Objects.requireNonNull(request);
+        Objects.requireNonNull(host);
+        return call(() -> {
+            var limits = request.limits();
+            var grant = NativeSteeringExecution.profileLimits(profile, limits.work(),
+                                                              limits.maximumConversionBytes());
+            if (grant.isEmpty())
+                return new Preparation(
+                    new Diagnostics(Status.MEMORY_LIMIT, Optional.empty(), 0, 0, 0),
+                    Optional.empty());
+            var world = new PhaseWorld(request.world(), request.pose());
+            NativeSteeringExecution.Build built;
+            try (var scope = world.attempt(host, boundary)) {
+                built = NativeSteeringExecution.create(
+                    profile, registry(request.registry()).orElse(null),
+                    new NativeInputs.ConfiguredModel(request.movement(),
+                                                     limits.maximumMovementKeyBytes()),
+                    world,
+                    new NativeSteeringExecution.Attempt(request.observed(), request.duration(),
+                                                        request.execution(), permit(boundary),
+                                                        input(request.intent(), recipe)),
+                    grant.orElseThrow(), profileInputs(limits), avoidance(request.avoidance()));
             }
+            return publish(built, world, null, limits, 0);
         });
     }
     @Override
@@ -259,18 +306,7 @@ public final class BoundPhase implements SteeringPhase {
             var request = new NativeSteeringExecution.Next(
                 actual.observation(), configured == null ? next.duration() : configured.duration(),
                 permit(boundary), input(intent, recipe), registry(selection), selection.isEmpty());
-            NativeAvoidance.Independent avoidance = null;
-            if (configured != null && configured.avoidance() != null) {
-                var value = configured.avoidance();
-                var plane = value.velocityPlane();
-                avoidance = new NativeAvoidance.Independent(
-                    NativePopulation.nativeValue(value.snapshot()), value.selfIndex(),
-                    value.selfHullCoversPhase(),
-                    Optional.ofNullable(plane).map(
-                        v
-                        -> new NativeAvoidance.VelocityPlane(v.normal(), v.offset(),
-                                                             v.maximumResidual())));
-            }
+            var avoidance = configured == null ? null : avoidance(configured.avoidance());
             NativeSteeringExecution.Continued result;
             try (var scope = world.attempt(host, boundary)) {
                 result = peer.continueWith(data, request, inputs(false, intent, null), avoidance);

@@ -12,6 +12,10 @@ import rgn.internal.jni.movement.NativeModel.CreationLimits;
 import rgn.internal.jni.movement.catalogue.NativeSelection;
 import rgn.internal.jni.movement.catalogue.BoundSelection;
 import rgn.internal.jni.motion.steering.NativeChoice;
+import rgn.internal.jni.motion.steering.BoundChoices;
+import rgn.internal.jni.navigation.steering.BoundPhase;
+import rgn.motion.steering.SteeringRecipe;
+import rgn.motion.steering.SteeringPhase;
 import rgn.movement.MovementDescription;
 import rgn.movement.MovementModel;
 import rgn.movement.catalogue.MovementCatalogue.Generation;
@@ -311,6 +315,31 @@ public final class NativeProfile extends NativeOwner {
         } finally {
             leave();
         }
+    }
+    public BoundChoices.Read choice(boolean repair, long maximumHandleBytes,
+                                    NativeChoice.InspectionLimits limits) {
+        return BoundChoices.capture(() -> choice(repair, maximumHandleBytes), limits);
+    }
+    public SteeringPhase.Preparation prepareSteeringPhase(SteeringPhase.ProfileRequest request,
+                                                          SteeringPhase.Host host) {
+        return prepareSteeringPhase(request, host, null);
+    }
+    public SteeringPhase.Preparation prepareSteeringPhase(SteeringPhase.ProfileRequest request,
+                                                          SteeringPhase.Host host,
+                                                          SteeringPhase.Boundary boundary) {
+        return BoundPhase.prepareProfile(this, request, host, boundary, null);
+    }
+    public SteeringPhase.Preparation prepareSteeringPhase(SteeringRecipe recipe,
+                                                          SteeringPhase.ProfileRequest request,
+                                                          SteeringPhase.Host host) {
+        return prepareSteeringPhase(recipe, request, host, null);
+    }
+    public SteeringPhase.Preparation prepareSteeringPhase(SteeringRecipe recipe,
+                                                          SteeringPhase.ProfileRequest request,
+                                                          SteeringPhase.Host host,
+                                                          SteeringPhase.Boundary boundary) {
+        return BoundPhase.prepareProfile(this, request, host, boundary,
+                                         Objects.requireNonNull(recipe));
     }
     @Override
     protected void destroy(long handle) {

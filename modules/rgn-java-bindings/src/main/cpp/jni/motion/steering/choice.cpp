@@ -262,7 +262,10 @@ jobject captureChoice(JNIEnv& env,
         return build(env, Kind::memoryLimit, {});
     // Fixed variant/shared handles only: O(1) time/state. No new builder phase
     // runs, so its phase-memory measurements remain unreported, not fabricated.
-    return build(env, Kind::ready, {}, value);
+    ChoiceFacts facts{};
+    if (const auto* recipe = std::get_if<rgn::SteeringRecipe>(&*value))
+        facts.keyBytes = recipe->statistics().keyBytes;
+    return build(env, Kind::ready, facts, value);
 }
 }
 using namespace rgn_java::jni;

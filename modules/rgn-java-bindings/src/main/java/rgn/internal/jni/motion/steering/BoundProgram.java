@@ -24,6 +24,23 @@ public final class BoundProgram implements SteeringProgram, NativeChoice.Binding
         this.snapshot = snapshot;
         this.report = report;
     }
+    static BoundProgram adopt(NativeChoice peer, Snapshot snapshot) {
+        return new BoundProgram(peer, snapshot, report(peer.report(), 0, 0));
+    }
+    private static Report report(NativeChoice.Report value, long usedWork, long captureBytes) {
+        var stats = value.statistics();
+        var guards = stats.guards();
+        var program = stats.program();
+        return new Report(value.status(), value.issue(), usedWork + stats.work(),
+                          guards.map(NativeChoice.Memory::residentBytes).orElse(0L),
+                          guards.map(NativeChoice.Memory::peakBytes).orElse(0L),
+                          program.map(NativeChoice.Memory::residentBytes).orElse(0L),
+                          program.map(NativeChoice.Memory::peakBytes).orElse(0L),
+                          stats.conversionPeakBytes(),
+                          guards.map(NativeChoice.Memory::quotaControlBytes).orElse(0L) +
+                              program.map(NativeChoice.Memory::quotaControlBytes).orElse(0L),
+                          stats.handleBytes(), captureBytes + stats.inputBytes(), captureBytes);
+    }
     @Override
     public NativeChoice nativeChoice() {
         return peer;
@@ -162,20 +179,6 @@ public final class BoundProgram implements SteeringProgram, NativeChoice.Binding
                 return null;
             });
         }
-        private Report report(NativeChoice.Report value) {
-            var stats = value.statistics();
-            var guards = stats.guards();
-            var program = stats.program();
-            return new Report(value.status(), value.issue(), usedWork + stats.work(),
-                              guards.map(NativeChoice.Memory::residentBytes).orElse(0L),
-                              guards.map(NativeChoice.Memory::peakBytes).orElse(0L),
-                              program.map(NativeChoice.Memory::residentBytes).orElse(0L),
-                              program.map(NativeChoice.Memory::peakBytes).orElse(0L),
-                              stats.conversionPeakBytes(),
-                              guards.map(NativeChoice.Memory::quotaControlBytes).orElse(0L) +
-                                  program.map(NativeChoice.Memory::quotaControlBytes).orElse(0L),
-                              stats.handleBytes(), captureBytes + stats.inputBytes(), captureBytes);
-        }
         private Build refusal() {
             return new Build(new Report(status, issue, usedWork, 0, 0, 0, 0, 0, 0, 0, captureBytes,
                                         captureBytes),
@@ -209,7 +212,7 @@ public final class BoundProgram implements SteeringProgram, NativeChoice.Binding
                         limits.maximumWireBytes() - captureBytes));
                 boolean published = false;
                 try {
-                    var report = report(built.report());
+                    var report = report(built.report(), usedWork, captureBytes);
                     var result = new Build(
                         report, built.choice().map(
                                     v -> (SteeringProgram) new BoundProgram(v, snapshot, report)));

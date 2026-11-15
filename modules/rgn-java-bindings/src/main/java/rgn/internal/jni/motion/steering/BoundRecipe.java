@@ -49,14 +49,7 @@ public final class BoundRecipe implements SteeringRecipe, NativeChoice.Binding {
                 registry == null
                     ? NativeChoice.builtinRecipe(axes, caps)
                     : NativeChoice.recipe(axes, caps, BoundSteeringRegistry.nativeValue(registry));
-            var stats = built.report().statistics();
-            var memory = stats.recipe();
-            var report = new Report(built.report().status(), built.report().issue(), stats.work(),
-                                    stats.keyBytes(),
-                                    memory.map(NativeChoice.Memory::residentBytes).orElse(0L),
-                                    memory.map(NativeChoice.Memory::peakBytes).orElse(0L),
-                                    memory.map(NativeChoice.Memory::quotaControlBytes).orElse(0L),
-                                    stats.handleBytes(), stats.inputBytes());
+            var report = report(built.report());
             boolean published = false;
             try {
                 // Publish the native axes, without assuming Java input normalization.
@@ -72,6 +65,18 @@ public final class BoundRecipe implements SteeringRecipe, NativeChoice.Binding {
                     built.choice().ifPresent(NativeChoice::close);
             }
         });
+    }
+    static BoundRecipe adopt(NativeChoice peer, Axes axes) {
+        return new BoundRecipe(peer, axes, report(peer.report()));
+    }
+    private static Report report(NativeChoice.Report value) {
+        var stats = value.statistics();
+        var memory = stats.recipe();
+        return new Report(value.status(), value.issue(), stats.work(), stats.keyBytes(),
+                          memory.map(NativeChoice.Memory::residentBytes).orElse(0L),
+                          memory.map(NativeChoice.Memory::peakBytes).orElse(0L),
+                          memory.map(NativeChoice.Memory::quotaControlBytes).orElse(0L),
+                          stats.handleBytes(), stats.inputBytes());
     }
     @Override
     public NativeChoice nativeChoice() {

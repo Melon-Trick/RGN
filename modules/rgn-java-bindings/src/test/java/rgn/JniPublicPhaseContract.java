@@ -347,7 +347,7 @@ public final class JniPublicPhaseContract {
                     "published world invalidates old frontier");
         }
     }
-    private static void apply(MovementExecution view, ExecutionDriver driver, Command command) {
+    static void apply(MovementExecution view, ExecutionDriver driver, Command command) {
         MovementExecution.References references = null;
         if (command.kind() == CommandKind.ADVANCE) {
             var sampled = view.samplePending(command.sequence(), driver.current.source(), 64);
@@ -373,35 +373,7 @@ public final class JniPublicPhaseContract {
             1, settings.settings(), new Steering.Limits(16, 4096, BYTES, BYTES, BYTES, WORK),
             new SteeringPhase.PhysicalLimits(1e-6, 1e-6, 1e-6, .25, BYTES, BYTES, BYTES), model,
             JniSteeringExecutionContract.direct("rgn.seek", driver.current).value());
-        SteeringPhase.Host host = new SteeringPhase.Host() {
-            @Override
-            public SteeringPhase.Endpoint resolve(SteeringPhase.Locomotion input, long work) {
-                var initial = input.observed().state();
-                var velocity = input.velocity().orElseThrow();
-                require(velocity.y() == 0 && velocity.z() == 0 && initial.velocity().y() == 0 &&
-                            initial.velocity().z() == 0 && velocity.x() >= 0,
-                        "fixture's affine x-only actuation");
-                double x = initial.position().x() +
-                           (initial.velocity().x() + velocity.x()) * input.duration() / 2;
-                return new SteeringPhase.Endpoint(
-                    Status.READY,
-                    new State(new Vec3(x, 0, 0), velocity, initial.support(), initial.hostState()),
-                    1);
-            }
-            @Override
-            public SteeringPhase.Proof validate(SteeringPhase.Locomotion input, MovementPhase phase,
-                                                SteeringPhase.Trajectory path, long work) {
-                // Obstacle-free fixture with fixed orientation/body. Endpoint from
-                // the affine velocity law above makes this cubic acceleration constant;
-                // native bounds cover its full sweep, not only sampled endpoints.
-                var bounds = path.bounds(0, phase.duration());
-                require(bounds.status() == Status.READY &&
-                            path.sample(phase.duration() / 2).status() == Status.READY,
-                        "actual continuous cubic queries");
-                return new SteeringPhase.Proof(Status.READY, input.observed().source(),
-                                               SteeringPhase.Coverage.WHOLE_MOVEMENT, 1);
-            }
-        };
+        var host = cubicHost();
         var boundary = new SteeringPhase.Boundary(
             new Revision(800, 1),
             (permit, input, phase, path, work) -> new SteeringPhase.BoundaryProof(Status.READY, 1));
@@ -456,6 +428,37 @@ public final class JniPublicPhaseContract {
                         "three real phases under one authority");
             }
         }
+    }
+    static SteeringPhase.Host cubicHost() {
+        return new SteeringPhase.Host() {
+            @Override
+            public SteeringPhase.Endpoint resolve(SteeringPhase.Locomotion input, long work) {
+                var initial = input.observed().state();
+                var velocity = input.velocity().orElseThrow();
+                require(velocity.y() == 0 && velocity.z() == 0 && initial.velocity().y() == 0 &&
+                            initial.velocity().z() == 0 && velocity.x() >= 0,
+                        "fixture's affine x-only actuation");
+                double x = initial.position().x() +
+                           (initial.velocity().x() + velocity.x()) * input.duration() / 2;
+                return new SteeringPhase.Endpoint(
+                    Status.READY,
+                    new State(new Vec3(x, 0, 0), velocity, initial.support(), initial.hostState()),
+                    1);
+            }
+            @Override
+            public SteeringPhase.Proof validate(SteeringPhase.Locomotion input, MovementPhase phase,
+                                                SteeringPhase.Trajectory path, long work) {
+                // Obstacle-free fixture with fixed orientation/body. Endpoint from
+                // the affine velocity law above makes this cubic acceleration constant;
+                // native bounds cover its full sweep, not only sampled endpoints.
+                var bounds = path.bounds(0, phase.duration());
+                require(bounds.status() == Status.READY &&
+                            path.sample(phase.duration() / 2).status() == Status.READY,
+                        "actual continuous cubic queries");
+                return new SteeringPhase.Proof(Status.READY, input.observed().source(),
+                                               SteeringPhase.Coverage.WHOLE_MOVEMENT, 1);
+            }
+        };
     }
     private static void profileContinuation(SteeringPhase.Request template, SteeringPhase.Host host,
                                             SteeringPhase.Boundary boundary) {

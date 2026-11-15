@@ -80,6 +80,12 @@ public final class NativeSteeringExecution extends NativeOwner implements Native
 
     private NativeSteeringExecution(long handle) { super(handle); }
     public static long controlBytes() { return controlBytesValue(); }
+    public static Optional<Limits> profileLimits(NativeProfile profile, long work,
+                                                 long conversionBytes) {
+        if (work < 0 || conversionBytes < 0)
+            throw new IllegalArgumentException("Negative phase limits");
+        return profileLimitsValue(Objects.requireNonNull(profile), work, conversionBytes);
+    }
     public static Build createLocal(SteeringConfiguration configuration, NativeRegistry registry,
                                     NativeInputs.Model model, MovementWorld world, Attempt attempt,
                                     Limits limits, NativeInputs.Limits inputs) {
@@ -252,4 +258,6 @@ public final class NativeSteeringExecution extends NativeOwner implements Native
     private static native Resources resourcesValue(long handle);
     private static native void destroyValue(long handle);
     private static native long controlBytesValue();
+    private static native Optional<Limits> profileLimitsValue(NativeProfile profile, long work,
+                                                              long conversionBytes);
 }
