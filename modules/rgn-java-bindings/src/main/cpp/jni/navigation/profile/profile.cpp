@@ -586,6 +586,19 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_profile_NativeProfile
     JNIEnv* env, jclass, jobject source, jobject configuredLimits) {
     return createProfile(env, source, configuredLimits, nullptr, 0);
 }
+JNIEXPORT void JNICALL Java_rgn_internal_jni_navigation_profile_NativeProfile_checkAnchorsValue(
+    JNIEnv* env, jclass, jobject checks) {
+    using namespace rgn_java::jni;
+    // Run the synchronous host validator under the shared owner call guard.
+    // O(1) local references and no retained callback.
+    invoke<bool>(*env, [&] {
+        const auto type = checked(*env, env->FindClass("java/lang/Runnable"));
+        const auto run = checked(*env, env->GetMethodID(type, "run", "()V"));
+        env->CallVoidMethod(checks, run);
+        pending(*env);
+        return true;
+    });
+}
 JNIEXPORT jobject JNICALL
 Java_rgn_internal_jni_navigation_profile_NativeProfile_createCatalogueValue(
     JNIEnv* env, jclass, jobject source, jobject catalogue, jobject limits) {

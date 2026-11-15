@@ -21487,3 +21487,42 @@ C25. Les fabriques globales restantes et le retrait C/FFM restent dans P46.
 [Oracle JNI, références et appels](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/functions.html),
 [ISO C++ basic.life](https://eel.is/c++draft/basic.life)
 et [SWIG Java](https://www.swig.org/Doc4.3/Java.html).
+
+<a id="jni-profile-ground-anchors"></a>
+### Ancrages des plans Ground avec profil JNI
+
+L'ouverture par profil contrôle les deux états avant d'appeler l'hôte,
+puis valide au plus une fois chaque état distinct. L'égalité compare les
+composantes numériques, le support et l'état hôte. Le coût fixe est débité
+avant chaque appel. L'hôte reçoit le solde et le préfixe dépensé est transmis
+au plan ou au rapport de refus, y compris lorsqu'un callback lève une
+exception. Travail de liaison et références JNI transitoires sont O(1)
+pour les deux états. Le coût de l'hôte, de la géométrie et de la recherche
+est distinct.
+
+La validation synchrone utilise le garde `Call` existant, avec emprunt du
+profil pendant le callback. Une tentative d'accès propriétaire depuis le
+callback est refusée. La même exception hôte est disponible comme cause de
+l'échec. Le callback n'est conservé par aucun propriétaire JNI.
+L'appel direct Java laissait la réentrance et ne débitait que la réponse
+de l'hôte. Une seconde table de garde serait distincte de celle des
+autres opérations natives.
+
+Les cinq catégories de façade de profil et les quatre régressions directes
+Plan/Ground passent sous Windows et Linux avec JDK25 et `-Xcheck:jni`.
+Le garde 50/49 passe dans les deux sens sur le build local, qui inclut aussi
+le travail de repère. Ce lot seul avance la révision JNI publiée à 49 et
+conserve C25. Le contrôle du nommage de l'unité native ne signale aucun
+diagnostic.
+
+Le raccord des anciens planners autonomes et celui des permis restent
+ouverts. Le test `FollowingOwnersContract` sur le lot local des fabriques
+échoue à la prévalidation du profil avec les 4 096 octets historiques.
+Avec 8 192 octets explicitement fournis dans une copie temporaire, le
+scénario atteint l'ouverture Ground et reçoit `MEMORY_LIMIT` après la
+préparation, là où l'absence de repère doit produire `UNSUPPORTED`.
+La fixture d'origine conserve son plafond.
+
+[Oracle JNI, confinement et exceptions](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++ basic.life](https://eel.is/c++draft/basic.life)
+et [SWIG Java](https://www.swig.org/Doc4.3/Java.html).

@@ -82,24 +82,44 @@ final class ProfileOpenings {
             if (snapshot != null)
                 request.planning(snapshot);
         }
-        void anchor(AnchorValidator validator, long body, State state) {
+        void anchors(AnchorValidator validator, Attempt attempt) {
             if (validator == null)
                 return;
-            if (!NativeGeometry.finite(state.position()) ||
-                !NativeGeometry.finite(state.velocity()))
+            var initial = attempt.initial();
+            var terminal = attempt.terminal();
+            if (!validAnchor(initial) || !validAnchor(terminal))
                 throw failed(Status.INVALID, spent, null);
+            profile.checkAnchors(() -> {
+                anchor(validator, attempt.body(), initial);
+                if (!sameAnchor(initial, terminal))
+                    anchor(validator, attempt.body(), terminal);
+            });
+        }
+        private void anchor(AnchorValidator validator, long body, State state) {
+            // One credit for dispatch, then the host's actual work. At most
+            // two callbacks and O(1) scratch. Geometry, plan preparation and
+            // host computation have separate costs.
+            if (spent == maximumWork)
+                throw failed(Status.WORK_LIMIT, spent, null);
+            ++spent;
             MovementValidator.Validation result;
             try {
                 result =
                     Objects.requireNonNull(validator.validate(body, state, maximumWork - spent));
-            } catch (RuntimeException cause) {
+                Objects.requireNonNull(result.status());
+            } catch (Throwable cause) {
                 throw failed(Status.CALLBACK_FAILURE, spent, cause);
             }
             if (result.work() < 0 || result.work() > maximumWork - spent)
                 throw failed(Status.WORK_LIMIT, spent, null);
             spent += result.work();
-            if (result.status() != Status.READY)
-                throw failed(Objects.requireNonNull(result.status()), spent, null);
+            switch (result.status()) {
+            case READY -> {
+            }
+            case INVALID, REFUSED, COLLISION, UNSUPPORTED, MISSING_DATA, STALE, WORK_LIMIT ->
+                throw failed(result.status(), spent, null);
+            default -> throw failed(Status.CALLBACK_FAILURE, spent, null);
+            }
         }
         NavigationPlan plan(Revision revision) {
             return request.open(revision, maximumWork, spent);
@@ -117,6 +137,17 @@ final class ProfileOpenings {
                     context.close();
             }
         }
+    }
+    private static boolean validAnchor(State value) {
+        return value != null && value.position() != null && value.velocity() != null &&
+            value.support() != null && NativeGeometry.finite(value.position()) &&
+            NativeGeometry.finite(value.velocity());
+    }
+    private static boolean sameAnchor(State first, State second) {
+        return first.hostState() == second.hostState() &&
+            first.support().equals(second.support()) &&
+            NativeGeometry.sameCoordinates(first.position(), second.position()) &&
+            NativeGeometry.sameCoordinates(first.velocity(), second.velocity());
     }
     private static AgentPlanRequest.World world(Revision revision, Vec3 gravity,
                                                 MovementValidator validator,
@@ -145,9 +176,7 @@ final class ProfileOpenings {
         groundAllowed(profile);
         Objects.requireNonNull(host);
         try (var setup = new Setup(profile, limits.work(), limits.inputBytes())) {
-            setup.anchor(anchors, attempt.body(), attempt.initial());
-            if (!attempt.initial().equals(attempt.terminal()))
-                setup.anchor(anchors, attempt.body(), attempt.terminal());
+            setup.anchors(anchors, attempt);
             var context = setup.create(
                 ()
                     -> BoundContext.ground(ground(attempt, source, limits), host::sample,

@@ -459,6 +459,14 @@ public final class NativeProfile extends NativeOwner {
     protected void destroy(long handle) {
         destroyValue(handle);
     }
+    void checkAnchors(Runnable checks) {
+        enter();
+        try {
+            checkAnchorsValue(checks);
+        } finally {
+            leave();
+        }
+    }
     private static void nonnegative(long... values) {
         for (long value : values)
             if (value < 0)
@@ -480,6 +488,7 @@ public final class NativeProfile extends NativeOwner {
     private static native NativeChoice.Build choiceValue(long handle, boolean repair,
                                                          long maximumHandleBytes);
     private static native void destroyValue(long handle);
+    private static native void checkAnchorsValue(Runnable checks);
     private static native SectionsPlan sectionsPlanValue(long handle,
                                                          NavigationSections.Limits limits);
     private static native Optional<NavigationRequest.Configuration>

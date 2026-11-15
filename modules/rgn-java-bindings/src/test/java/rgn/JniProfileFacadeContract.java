@@ -212,13 +212,33 @@ public final class JniProfileFacadeContract {
                                               }));
             require(anchors[0] == 1 && host.samples == 0 && host.validations == 0,
                     "refusal before planning effects");
-            var original = new IllegalStateException("anchor cause");
+            var attempt = groundAttempt();
+            var invalid = new State(new Vec3(Double.NaN, 0, 0), ZERO, OptionalLong.empty(), 0);
+            var invalidGoal = new GroundRequest.Attempt(
+                attempt.world(), attempt.request(), attempt.body(), attempt.mesh(),
+                attempt.gravity(), attempt.initial(), invalid);
+            refused(Status.INVALID,
+                    ()
+                        -> profile.openGround(invalidGoal, GROUND_SOURCE, groundLimits(WORK, BYTES),
+                                              host, (body, state, work) -> {
+                                                  ++anchors[0];
+                                                  return new Validation(Status.READY, 0);
+                                              }));
+            require(anchors[0] == 1, "invalid goal prevents the initial anchor callback");
+            refused(Status.CALLBACK_FAILURE,
+                    ()
+                        -> profile.openGround(
+                            attempt, GROUND_SOURCE, groundLimits(WORK, BYTES), host,
+                            (body, state, work) -> new Validation(Status.PLANNING, 0)));
+            var original = new AssertionError("anchor cause");
             try {
                 profile.openGround(groundAttempt(), GROUND_SOURCE, groundLimits(WORK, BYTES), host,
                                    (body, state, work) -> { throw original; });
                 throw new AssertionError("Expected anchor failure");
             } catch (PlanningException failed) {
-                require(failed.getCause() == original, "original anchor cause");
+                require(failed.report().status() == Status.CALLBACK_FAILURE &&
+                            failed.report().work() == 1 && failed.getCause() == original,
+                        "original anchor cause and spent work");
             }
         }
         try (var profile = BoundProfile.adopt(JniCompositionContract.profile(
@@ -229,6 +249,18 @@ public final class JniProfileFacadeContract {
     }
     private static void ownership() throws Exception {
         var host = new Host();
+        try (var ground = groundProfile(false); var volume = volumeProfile(false)) {
+            try (var plan =
+                     ground.openGround(groundAttempt(), GROUND_SOURCE, groundLimits(WORK, BYTES),
+                                       host, (body, state, work) -> {
+                                           refused(Status.REENTRANT, volume::routingDomains);
+                                           refused(Status.REENTRANT, ground::routingDomains);
+                                           return new Validation(Status.READY, 0);
+                                       })) {
+                require(finish(plan).status() == Status.READY && !volume.routingDomains().isEmpty(),
+                        "callback scope does not outlive the checked anchors");
+            }
+        }
         try (var profile = volumeProfile(false)) {
             var error = new AtomicReference<Throwable>();
             var thread = new Thread(() -> {
@@ -274,6 +306,42 @@ public final class JniProfileFacadeContract {
     private static void resources() {
         var host = new Host();
         try (var profile = groundProfile(false)) {
+            var visited = new ArrayList<Long>();
+            for (long budget : new long[] {0, 1}) {
+                try {
+                    profile.openGround(groundAttempt(), GROUND_SOURCE, groundLimits(budget, BYTES),
+                                       host, (body, state, work) -> {
+                                           visited.add(work);
+                                           return new Validation(Status.READY, 0);
+                                       });
+                    throw new AssertionError("Expected dispatch work refusal");
+                } catch (PlanningException failed) {
+                    require(failed.report().status() == Status.WORK_LIMIT &&
+                                failed.report().work() == budget,
+                            "dispatch is debited before each distinct anchor");
+                }
+            }
+            require(visited.equals(List.of(0L)), "no anchor called before its dispatch credit");
+            var attempt = groundAttempt();
+            var initial = attempt.initial();
+            var position = initial.position();
+            var same = new State(new Vec3(position.x(), -0.0, position.z()), initial.velocity(),
+                                 initial.support(), initial.hostState());
+            var stationary =
+                new GroundRequest.Attempt(attempt.world(), attempt.request(), attempt.body(),
+                                          attempt.mesh(), attempt.gravity(), initial, same);
+            try {
+                profile.openGround(stationary, GROUND_SOURCE, groundLimits(5, 0), host,
+                                   (body, state, work) -> {
+                                       visited.add(work);
+                                       return new Validation(Status.READY, 2);
+                                   });
+                throw new AssertionError("Expected geometry input refusal");
+            } catch (PlanningException failed) {
+                require(failed.report().status() == Status.MEMORY_LIMIT &&
+                            failed.report().work() == 3 && visited.equals(List.of(0L, 4L)),
+                        "one dispatch for numerically equal anchors, including signed zero");
+            }
             long exact;
             try (var plan = profile.openGround(
                      groundAttempt(), GROUND_SOURCE, groundLimits(WORK, BYTES), host,
@@ -305,7 +373,7 @@ public final class JniProfileFacadeContract {
                 throw new AssertionError("Expected input memory refusal");
             } catch (PlanningException failed) {
                 require(failed.report().status() == Status.MEMORY_LIMIT &&
-                            failed.report().work() == 4,
+                            failed.report().work() == 6,
                         "failure preserves consumed anchor prefix");
             }
         }

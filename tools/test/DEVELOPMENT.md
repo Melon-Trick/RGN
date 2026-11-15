@@ -103,6 +103,15 @@ Naming : 74 couverts/675 hors scope, non-parsés [], aucun diagnostic.
 Prochain scope à fixer : GroupStart/Stop et leurs consommateurs réels, puis
 bascule cohérente des fabriques publiques et retrait C/FFM.
 
+<!-- Scope T172 P46 : ancrages des plans Ground avec profil JNI -->
+JniProfileFacadeContract : composition/contracts/ownership/resources/consumers.
+Vérifier les ancrages distincts/égaux, la validation des deux entrées avant le
+premier callback, le coût fixe et le plafond restant, la première cause et
+le refus d'une autre opération propriétaire pendant le callback. Régressions
+directes : JniPublicPlanContract {composition,resources}, JniGroundContract
+{geometry,resources}. JDK25 et -Xcheck:jni sur Windows et Linux, en
+réutilisant les bibliothèques et classes des deux arbres.
+
 <!-- Scope qualifié T172 P46 : terminal sampled JNI -->
 JniSampledSearchContract : composition/contracts/ownership/resources/consumers.
 Vrai graphe/source, modèles et recherche natifs, grants/caps conservés, copies,
