@@ -1,5 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "context.h"
+#include "controls.h"
+#include "context_controls.h"
 #include "ground_sampler.h"
 #include "../../geometry/ground/values.h"
 #include "factory_values.h"
@@ -73,6 +75,24 @@ jobject buildContext(JNIEnv& env,
 using namespace rgn_java::jni;
 namespace navigation = rgn_java::jni::navigation;
 using rgn::NavigationIssue;
+JNIEXPORT jobject JNICALL
+Java_rgn_internal_jni_navigation_context_NativeContext_controlsValue(JNIEnv* env, jclass) {
+    return invokeValue<jobject>(*env, [&] {
+        return generated::copyValue(
+            *env,
+            navigation::ContextControls{sizeof(navigation::ContextPeer),
+                                        sizeof(rgn::GroundMovementSettings)
+                                            + sizeof(rgn::GroundMovementLimits),
+                                        sizeof(rgn::VolumeMovementLimits),
+                                        2 * sizeof(rgn::SearchState),
+                                        sizeof(rgn::NavigationSourceComposition),
+                                        sizeof(rgn::VolumeMovementVariant),
+                                        sizeof(rgn::NavigationSourcePort),
+                                        sizeof(rgn::NavigationSourceTransfer),
+                                        sizeof(std::string_view),
+                                        sizeof(rgn::MovementState)});
+    });
+}
 JNIEXPORT jobject JNICALL
 Java_rgn_internal_jni_navigation_context_NativeContext_groundValue(JNIEnv* env,
                                                                    jclass,

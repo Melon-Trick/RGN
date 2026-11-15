@@ -74,7 +74,7 @@ public final class JniGroundContract {
     private static Settings settings() {
         return new Settings(.5, .25, 1, .2, .5, 1e-5, 45, 1.3F, 12, 0, 0, 6);
     }
-    private static Topology topology(Vec3 origin, Up up) {
+    static Topology topology(Vec3 origin, Up up) {
         return new Topology(GEOMETRY, origin, up, settings(),
                             new ArrayList<>(List.of(new Vec3(-0., 0, 0), new Vec3(0, 0, 8),
                                                     new Vec3(8, 0, 8), new Vec3(8, 0, 0))),
@@ -178,7 +178,7 @@ public final class JniGroundContract {
     static NativePlan.Build open(NativeContext context) {
         return open(context, new GroundFrame(ZERO, Up.POSITIVE_Y));
     }
-    private static NativePlan.Build open(NativeContext context, GroundFrame frame) {
+    static NativePlan.Build open(NativeContext context, GroundFrame frame) {
         try (var profile = JniContextContract.profile(
                  "rgn.astar",
                  new MovementDescription(20, 100, 100, 10, 2, 1, 3, MovementMetric.SPATIAL,

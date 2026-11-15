@@ -175,7 +175,7 @@ public final class JniCompositionContract {
             key, new MovementCatalogue.Declared(model, description),
             new MovementCatalogue.Generation(maximumDistance, List.of(2.0)));
     }
-    private static NativeProfile profile(NativeProfile.Domains domains, List<String> keys) {
+    static NativeProfile profile(NativeProfile.Domains domains, List<String> keys) {
         try (var catalogue =
                  NativeCatalogue
                      .create(new Revision(90, 1),

@@ -62,6 +62,7 @@ public final class NativeContext extends NativeOwner {
         }
     }
     private NativeContext(long handle) { super(handle); }
+    public static ContextControls controls() { return controlsValue(); }
     private static Selection both(NativeRegistries registries) {
         var owner = Optional.of(Objects.requireNonNull(registries));
         return new Selection(owner, owner);
@@ -146,6 +147,7 @@ public final class NativeContext extends NativeOwner {
     protected void destroy(long handle) {
         destroyValue(handle);
     }
+    private static native ContextControls controlsValue();
     private static native SourceControls sourceControlsValue();
     private static native Build sourceValue(SourceSetup setup, Selection registries, Limits limits);
     private static native Build groundValue(NativeGroundMesh geometry, GroundSampling sampler,

@@ -1,6 +1,6 @@
 {
   "inputs": {
-    "tools/bindings/controls.py": "058de3bff9cad46054e2e5259e6cb375a3fab9f13eda915e9a0706305d8e141f",
+    "tools/bindings/controls.py": "9255627a1f34092b348183e3af644a331c185ac82bc0a689fd578f836a42049e",
     "tools/bindings/common.py": "b05aa258c956178cfa9c8374d20a5eda7734c72f79491476ec12b887ed8b66d9",
     "tools/bindings/cpp_values.py": "f4c100d37dcb0af5d721105356d4a04ee25fd2898a1091d8308f402e42ef1f8f",
     "tools/bindings/jni_values.py": "e70787984359bc60d079af43e3575fc8a60303f94e49271b6eba0d3148d6d53f",
@@ -8,7 +8,7 @@
     "modules/rgn-java-bindings/src/main/cpp/jni/geometry/volume/controls.h": "ef9113abef88391e9e6444ecf9d04bd5bdeb5f4f210df6e86914deaa27d58a71",
     "modules/rgn-java-bindings/src/main/cpp/jni/movement/controls.h": "8b1f8e8b13199ce7edf2016d5271c3180d281a672349c3fb11017d01aa0469a4",
     "modules/rgn-java-bindings/src/main/cpp/jni/navigation/context/context.h": "8505ce9609739c5c88429130f4b23470e894c4a23f8f357d4d43f77a83d9d08e",
-    "modules/rgn-java-bindings/src/main/cpp/jni/navigation/context/controls.h": "ba708bb84b346b1320cea5f476775f490faf10965967938e213d20f380eb15c9",
+    "modules/rgn-java-bindings/src/main/cpp/jni/navigation/context/controls.h": "95f0285080dcf1b6c8c7e4a743a72c73dc1189cb7205901794655f6ac15813b3",
     "modules/rgn-java-bindings/src/main/cpp/jni/movement/world.h": "f508d1b37aa3ef1f86fab9e60763a535bc2224529ef52271d55274a995b3842e",
     "modules/rgn-java-bindings/src/main/cpp/jni/movement/catalogue/controls.h": "4552ff22612981bb158953620259468abb4fec936dc6b96944e7fd145c4c8e47",
     "modules/rgn-java-bindings/src/main/cpp/jni/navigation/profile/controls.h": "8a78be819dd38327786e63e85cf7d75135e09f5b1fbc8b204a83ca225bab7272",
@@ -38,6 +38,7 @@
     "cpp/RegionalRouteLink.h": "370520b5b5b9aae627afd22e2288dc669a66db7879df298823a1d2a0188f135b",
     "cpp/catalogue_controls.h": "bc4cdcb62899ddb332caa7ccb9d3a05667fdc6514d321aae5b9f51a7a330fc29",
     "cpp/choice_controls.h": "1ff126367287313273af9683ccd1f3d2a35ba164ac393ed7e88acc7a63c39f9f",
+    "cpp/context_controls.h": "bdc410061c948efca0a362eb686221fbbd37a1ac4041ca31b45021fba73e8b81",
     "cpp/ground_controls.h": "a6179a94dfbf7b9770224d8b7fa51e84614293dcadb0bc01275e1341f0498f0c",
     "cpp/model_controls.h": "d6be4b684601361338a6593ba9f04c88586596d82f10eb0c8a27c2e5caf53e7e",
     "cpp/profile_controls.h": "781f434ba96dc2e03657b5ae6dbb687dd1ef100e3169e54b365f26be8e9efbbe",
@@ -50,6 +51,7 @@
     "java/rgn/internal/jni/motion/steering/ChoiceControls.java": "e03668353f1c240857afc87762cf4c22ee9b21e67944309e6ffe38441d3f9074",
     "java/rgn/internal/jni/movement/ModelControls.java": "89d5700ee50e18fe065f4a3923ee946fef30ae20bf11575c029532fb3c611a6f",
     "java/rgn/internal/jni/movement/catalogue/CatalogueControls.java": "46b40743dd6695a21581c74c1be64fee0fe9593f1194c37c56f7d170bd391a4c",
+    "java/rgn/internal/jni/navigation/context/ContextControls.java": "dac15b6b48fdd652fbe318673e8d04cb4f69e137d762aaf1d241d15319078ad0",
     "java/rgn/internal/jni/navigation/context/RequestControls.java": "e7131e854579af28f596fc70af39697b194e0f305c8a45f6ff8dcce7efea8ea6",
     "java/rgn/internal/jni/navigation/profile/ProfileControls.java": "12ee3269ee75dc6d98186dd3ce37c57659a2cece0a451bbca4762bd30ee99eb5",
     "java/rgn/internal/jni/navigation/profile/ProfileStatistics.java": "0226e512d49cb1910626a0fec9d16f6955c03eecd55d5ca58d524cc4e3377c02",

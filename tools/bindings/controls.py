@@ -66,6 +66,8 @@ INPUT_LEAVES = {
     'rgn::AvoidancePhaseSettings': ('rgn/navigation/configuration/NavigationSections$Avoidance', 'profile::readAvoidance')}
 
 PROJECTIONS = ((HEADER, NAME, TARGET, 'ground_controls.h'),
+               ('jni/navigation/context/controls.h', 'rgn_java::jni::navigation::ContextControls',
+                'rgn/internal/jni/navigation/context/ContextControls', 'context_controls.h'),
                ('jni/navigation/context/controls.h', 'rgn_java::jni::navigation::RequestControls',
                 'rgn/internal/jni/navigation/context/RequestControls', 'request_controls.h'),
                (VOLUME_HEADER, VOLUME_NAME, VOLUME_TARGET, 'volume_controls.h'),
