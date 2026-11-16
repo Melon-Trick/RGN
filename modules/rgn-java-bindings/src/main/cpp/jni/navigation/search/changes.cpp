@@ -92,20 +92,13 @@ ChangesBuild ChangesPeer::share(std::size_t maximumHandleBytes) const {
     // Native control/Java wrapper allocation costs are additional.
     return result(rgn::SearchChangeStatus::ready, 0, 0, value.statistics(), value);
 }
-ChangesPage ChangesPeer::states(std::size_t begin,
-                                std::size_t count,
-                                std::uint64_t credits,
-                                std::size_t maximumOutputBytes) const {
-    const auto input = value.states();
-    using Status = ChangesPageStatus;
-    if (begin > input.size() || count > input.size() - begin
-        || count > static_cast<std::size_t>(std::numeric_limits<jsize>::max()))
-        return {Status::invalidRange, 0, {}};
-    if (count > maximumOutputBytes / sizeof(jlong))
-        return {Status::memoryLimit, 0, {}};
+rgn::SearchChangePage ChangesPeer::states(std::size_t begin,
+                                          std::size_t count,
+                                          std::uint64_t credits,
+                                          std::size_t maximumOutputBytes) const {
+    if (count > static_cast<std::size_t>(std::numeric_limits<jsize>::max()))
+        return {rgn::SearchChangePageStatus::invalidRange, 0, {}};
     rgn::WorkBudget work(credits);
-    if (!work.consume(count))
-        return {Status::workLimit, work.used(), {}};
-    return {Status::ready, work.used(), input.subspan(begin, count)};
+    return rgn::readSearchChangePage(value, begin, count, work, maximumOutputBytes);
 }
 }

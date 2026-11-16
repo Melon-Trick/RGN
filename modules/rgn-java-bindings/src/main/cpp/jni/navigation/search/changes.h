@@ -1,6 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
-#include <rgn/planning/search_graph.h>
+#include <rgn/planning/search_change_page.h>
 #include <jni.h>
 
 namespace rgn_java::jni::navigation {
@@ -28,18 +28,6 @@ struct ChangesBuild {
     ChangesReport report;
     std::optional<rgn::SearchChangeSet> changes;
 };
-enum class ChangesPageStatus {
-    ready,
-    invalidRange,
-    memoryLimit,
-    workLimit
-};
-struct ChangesPage {
-    ChangesPageStatus status;
-    std::uint64_t work;
-    // Borrowed through the synchronous generated copy only; never retained by Java.
-    std::span<const rgn::SearchState> states;
-};
 // Borrowed JVM argument, not a persistent callback or a native collection.
 struct ChangesInput {
     jlongArray value;
@@ -55,9 +43,10 @@ public:
                                ChangesLimits limits);
     ChangesInfo inspect() const noexcept;
     ChangesBuild share(std::size_t maximumHandleBytes) const;
-    ChangesPage states(std::size_t begin,
-                       std::size_t count,
-                       std::uint64_t work,
-                       std::size_t maximumOutputBytes) const;
+    // The generated JNI codec copies the native page before the call returns.
+    rgn::SearchChangePage states(std::size_t begin,
+                                 std::size_t count,
+                                 std::uint64_t work,
+                                 std::size_t maximumOutputBytes) const;
 };
 }

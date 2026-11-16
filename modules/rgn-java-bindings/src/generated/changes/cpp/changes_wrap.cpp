@@ -425,7 +425,7 @@ SWIGEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_search_ChangesJni_Na
   std::size_t arg3 ;
   std::uint64_t arg4 ;
   std::size_t arg5 ;
-  rgn_java::jni::navigation::ChangesPage result;
+  rgn::SearchChangePage result;
 
   (void)jenv;
   (void)jcls;

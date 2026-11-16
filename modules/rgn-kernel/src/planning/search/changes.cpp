@@ -1,5 +1,5 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-#include <rgn/planning/search_graph.h>
+#include <rgn/planning/search_change_page.h>
 #include <rgn/support/shared_resource_allocator.h>
 #include <rgn/support/quota_resource.h>
 #include <algorithm>
@@ -26,6 +26,24 @@ std::span<const SearchState> SearchChangeSet::states() const noexcept {
 }
 SearchChangeStatistics SearchChangeSet::statistics() const noexcept {
     return data_->statistics;
+}
+SearchChangePage readSearchChangePage(const SearchChangeSet& changes,
+                                      std::size_t begin,
+                                      std::size_t count,
+                                      WorkBudget& work,
+                                      std::size_t maximumOutputBytes) noexcept {
+    using Status = SearchChangePageStatus;
+    const auto input = changes.states();
+    if (begin > input.size() || count > input.size() - begin)
+        return {Status::invalidRange, 0, {}};
+    if (count > maximumOutputBytes / sizeof(std::uint64_t))
+        return {Status::memoryLimit, 0, {}};
+    const auto before = work.used();
+    if (!work.consume(count))
+        return {Status::workLimit, 0, {}};
+    // Selecting K IDs takes O(1) time and temporary space. Copies into a
+    // caller buffer are O(K) and are charged in advance by this reservation.
+    return {Status::ready, work.used() - before, input.subspan(begin, count)};
 }
 SearchChangeBuild SearchChangeSetBuilder::build(SourceRevision from,
                                                 SourceRevision to,

@@ -205,25 +205,25 @@ struct Codec<rgn_java::jni::navigation::ChangesBuild> {
     }
 };
 template <>
-struct Codec<rgn_java::jni::navigation::ChangesPageStatus> {
-    static jobject copy(JNIEnv& env, rgn_java::jni::navigation::ChangesPageStatus value) {
+struct Codec<rgn::SearchChangePageStatus> {
+    static jobject copy(JNIEnv& env, rgn::SearchChangePageStatus value) {
         switch (value) {
-            case rgn_java::jni::navigation::ChangesPageStatus::ready:
+            case rgn::SearchChangePageStatus::ready:
                 return enumValue(env,
                                  "rgn/internal/jni/navigation/search/NativeChanges$PageStatus",
                                  "READY",
                                  "Lrgn/internal/jni/navigation/search/NativeChanges$PageStatus;");
-            case rgn_java::jni::navigation::ChangesPageStatus::invalidRange:
+            case rgn::SearchChangePageStatus::invalidRange:
                 return enumValue(env,
                                  "rgn/internal/jni/navigation/search/NativeChanges$PageStatus",
                                  "INVALID_RANGE",
                                  "Lrgn/internal/jni/navigation/search/NativeChanges$PageStatus;");
-            case rgn_java::jni::navigation::ChangesPageStatus::memoryLimit:
+            case rgn::SearchChangePageStatus::memoryLimit:
                 return enumValue(env,
                                  "rgn/internal/jni/navigation/search/NativeChanges$PageStatus",
                                  "MEMORY_LIMIT",
                                  "Lrgn/internal/jni/navigation/search/NativeChanges$PageStatus;");
-            case rgn_java::jni::navigation::ChangesPageStatus::workLimit:
+            case rgn::SearchChangePageStatus::workLimit:
                 return enumValue(env,
                                  "rgn/internal/jni/navigation/search/NativeChanges$PageStatus",
                                  "WORK_LIMIT",
@@ -233,8 +233,8 @@ struct Codec<rgn_java::jni::navigation::ChangesPageStatus> {
     }
 };
 template <>
-struct Codec<rgn_java::jni::navigation::ChangesPage> {
-    static jobject copy(JNIEnv& env, const rgn_java::jni::navigation::ChangesPage& value) {
+struct Codec<rgn::SearchChangePage> {
+    static jobject copy(JNIEnv& env, const rgn::SearchChangePage& value) {
         LocalFrame frame(env, 64);
         checked(env, frame.valid());
         auto field0 = copyValue(env, value.status);

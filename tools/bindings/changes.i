@@ -59,7 +59,6 @@ import rgn.navigation.search.SearchChanges.Phase;
     }
 %}
 %rename($ignore, %$isclass) "";
-%ignore rgn_java::jni::navigation::ChangesPageStatus;
 %rename(NativeChanges) rgn_java::jni::navigation::ChangesPeer;
 %nodefaultctor rgn_java::jni::navigation::ChangesPeer;
 %ignore rgn_java::jni::navigation::ChangesPeer::ChangesPeer;

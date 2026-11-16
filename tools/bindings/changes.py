@@ -8,31 +8,35 @@ from common import ROOT, Frontend, digest, owned, publish, verify
 from cpp_values import ValueGraph
 from cpp_callables import surface
 from jni_values import copy_record, read_record
+import change_contract
 
 CPP = "rgn_java::jni::navigation::"
 HEADER = "jni/navigation/search/changes.h"
+NATIVE_HEADER = change_contract.HEADER
 PACKAGE = "rgn.internal.jni.navigation.search"
 OWNER = PACKAGE.replace(".", "/") + "/NativeChanges"
 OUTPUT = ROOT / "modules/rgn-java-bindings/src/generated/changes"
 NAMES = {"rgn::SourceRevision": "Revision", "rgn::SearchChangeStatistics": "Statistics",
          "rgn::SearchChangeStatus": "BuildStatus", **{CPP + "Changes" + name: name for name in
-         ("Limits", "Info", "Controls", "Report", "Build", "Page", "PageStatus")}}
+         ("Limits", "Info", "Controls", "Report", "Build")},
+         "rgn::SearchChangePage": "Page", "rgn::SearchChangePageStatus": "PageStatus"}
 BUILD_STATUS = dict(ready="READY", invalidRevision="INVALID", stateLimit="MEMORY_LIMIT",
                     workLimit="WORK_LIMIT", memoryLimit="MEMORY_LIMIT", allocationFailure="ALLOCATION_FAILURE",
                     resourceFailure="NATIVE_FAILURE")
 PAGE_STATUS = dict(ready="READY", invalidRange="INVALID", memoryLimit="MEMORY_LIMIT", workLimit="WORK_LIMIT")
-SCALARS = ("std::size_t", "std::uint64_t")
-SPAN = "std::span<const rgn::SearchState>"
+SCALARS = change_contract.SCALARS
+SPAN = change_contract.STATE_SPAN
 
 
 def inputs():
     paths = [Path(__file__).resolve(), ROOT / "tools/bindings/common.py", ROOT / "tools/bindings/cpp_values.py", ROOT / "tools/bindings/cpp_callables.py", ROOT / "tools/bindings/jni_values.py", ROOT / "tools/bindings/changes.i",
+             Path(change_contract.__file__).resolve(),
              ROOT / "modules/rgn-java-bindings/src/main/cpp" / HEADER,
              ROOT / "modules/rgn-java-bindings/src/main/cpp/jni/support/generated_values.h",
              ROOT / "modules/rgn-java-bindings/src/main/java/rgn/support/Revision.java",
              ROOT / ".clang-format", ROOT / ".clang-format-version"]
-    paths += [ROOT / "modules/rgn-kernel/include/rgn" / name for name in
-              ("planning/search_graph.h", "planning/search.h", "support/source_revision.h")]
+    paths += [change_contract.INPUT_HEADER, *(ROOT / "modules/rgn-kernel/include/rgn" / name
+              for name in ("planning/search.h", "planning/search_graph.h", "support/source_revision.h"))]
     return {p.relative_to(ROOT).as_posix(): digest(p) for p in paths}
 
 
@@ -54,20 +58,17 @@ class Projection:
             raise RuntimeError("Unclassified change owner shape")
         if owner.method("controls").type != "ChangesControls () noexcept":
             raise RuntimeError("Unclassified change controls policy")
-        state = frontend.declaration("rgn::SearchState", HEADER)
-        if [(n["name"], n["type"]["qualType"]) for n in state["inner"] if n["kind"] == "FieldDecl"] != [("value", "std::uint64_t")]:
-            raise RuntimeError("State ID array policy changed")
-        graph = ValueGraph(frontend, {name: HEADER for name in NAMES},
+        native = change_contract.declarations(NATIVE_HEADER)
+        graph = ValueGraph(frontend, {name: native.get(name, HEADER) for name in NAMES},
                            (*SCALARS, SPAN, "rgn::SearchChangeSet")).load()
         self.nodes = graph.nodes
         for name, expected in (("rgn::SearchChangeStatus", BUILD_STATUS),
-                               (CPP + "ChangesPageStatus", PAGE_STATUS)):
+                               ("rgn::SearchChangePageStatus", PAGE_STATUS)):
             if self.nodes[name][0] != "enum" or set(self.nodes[name][1]) != set(expected):
                 raise RuntimeError("Unclassified status mapping: " + name)
         if self.nodes["rgn::SourceRevision"] != ("record", [("identity", "std::uint64_t"), ("revision", "std::uint64_t")]):
             raise RuntimeError("External Revision identity policy changed")
-        if self.nodes[CPP + "ChangesPage"] != ("record", [("status", CPP + "ChangesPageStatus"), ("work", "std::uint64_t"), ("states", SPAN)]):
-            raise RuntimeError("Page lifetime/cap policy changed")
+        change_contract.validate_page(frontend, NATIVE_HEADER, self.nodes)
 
     def java_type(self, name):
         if name in SCALARS: return "long"
@@ -84,7 +85,7 @@ class Projection:
         return "Lrgn/support/Revision;" if name == "rgn::SourceRevision" else "L" + OWNER + "$" + NAMES[name] + ";"
 
     def field_name(self, name, field):
-        return "nativeStatus" if name in (CPP + "ChangesReport", CPP + "ChangesPage") and field == "status" else field
+        return "nativeStatus" if name in (CPP + "ChangesReport", "rgn::SearchChangePage") and field == "status" else field
 
     def records(self):
         result = []

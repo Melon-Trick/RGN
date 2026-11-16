@@ -1,5 +1,5 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-#include <rgn/planning/search_graph.h>
+#include <rgn/planning/search_change_page.h>
 #include "support/tracking_resource.h"
 #include <algorithm>
 #include <array>
@@ -40,6 +40,14 @@ void canonical() {
             "sort/unique preserves exact opaque identities including zero and max");
     require(result.statistics.inputStates == 7 && result.statistics.changedStates == 4,
             "statistics distinguish supplied and distinct states");
+    WorkBudget read(2);
+    const auto page = readSearchChangePage(*result.changes, 2, 2, read, 2 * sizeof(std::uint64_t));
+    require(page.status == SearchChangePageStatus::ready && page.work == 2
+                && same(page.states, std::span(expected).last(2)),
+            "page preserves canonical ordering and high ID bits");
+    const auto end = readSearchChangePage(*result.changes, expected.size(), 0, read, 0);
+    require(end.status == SearchChangePageStatus::ready && end.work == 0 && end.states.empty(),
+            "empty page at the end needs neither bytes nor credits");
     auto reversed = supplied;
     std::reverse(reversed.begin(), reversed.end());
     auto other = SearchChangeSetBuilder().states(reversed).build(from, to, limits, work, memory);
@@ -100,6 +108,11 @@ void lifetime() {
     kept.reset();
     require(copy->states().data() == directory && memory.live == retained,
             "copied owner shares storage without allocating");
+    WorkBudget read(1);
+    auto page = readSearchChangePage(*copy, 1, 1, read, sizeof(std::uint64_t));
+    require(page.status == SearchChangePageStatus::ready && page.states.data() == directory + 1
+                && memory.live == retained,
+            "page borrows the live shared directory without allocating");
     copy.reset();
     require(memory.live == 0, "last owner retires payload, shared control and quota owner");
 }
@@ -115,6 +128,24 @@ void resources() {
                 && memory.live > reference.statistics.residentBytes
                 && reference.statistics.quotaControlBytes > 0,
             "temporary/output peak separated from retained payload and upstream control");
+    WorkBudget read(3);
+    require(read.consume(1), "page budget has prior work");
+    auto checkRefusal = [&](std::size_t begin,
+                            std::size_t count,
+                            std::size_t bytes,
+                            SearchChangePageStatus expected) {
+        const auto page = readSearchChangePage(*reference.changes, begin, count, read, bytes);
+        require(page.status == expected && page.work == 0 && page.states.empty()
+                    && read.used() == 1,
+                "refusal never publishes a page or consumes a partial reservation");
+    };
+    checkRefusal(
+        1, std::numeric_limits<std::size_t>::max(), 0, SearchChangePageStatus::invalidRange);
+    checkRefusal(0, 3, 3 * sizeof(std::uint64_t) - 1, SearchChangePageStatus::memoryLimit);
+    require(!read.exhausted(), "invalid ranges and byte limits do not exhaust work");
+    checkRefusal(0, 3, 3 * sizeof(std::uint64_t), SearchChangePageStatus::workLimit);
+    require(read.exhausted(), "insufficient credits latch exhaustion");
+    checkRefusal(0, 0, 0, SearchChangePageStatus::workLimit);
     reference.changes.reset();
     require(memory.live == 0, "reference owner released");
     for (std::uint64_t grant = 0; grant < used; ++grant) {
