@@ -195,22 +195,6 @@ val publishJniHeaders = tasks.register("publishJniHeaders") {
         }
     }
 }
-val compatibilitySources = layout.buildDirectory.dir("generated/compatibility/$platform")
-val generateNativeCompatibility = tasks.register("generateNativeCompatibility") {
-    inputs.file(header)
-    outputs.dir(compatibilitySources)
-    doLast {
-        val values = Regex("""(?m)^\s*rgnAbiCurrent\s*=\s*(\d+)\s*$""")
-            .findAll(header.asFile.readText()).toList()
-        require(values.size == 1) { "Expected one native ABI declaration" }
-        val output = compatibilitySources.get().file("rgn/internal/jni/support/NativeCompatibility.java").asFile
-        require(output.parentFile.isDirectory || output.parentFile.mkdirs()) { "Cannot create JNI version output" }
-        output.writeText("package rgn.internal.jni.support;\n" +
-            "public final class NativeCompatibility {\n" +
-            "  private NativeCompatibility() {}\n" +
-            "  public static final int ABI = ${values.single().groupValues[1]};\n}\n")
-    }
-}
 nativeDefinitions.put("RGN_JNI_HEADERS", jniHeaders.map { it.asFile.absolutePath })
 nativeDefinitions.put("RGN_JAVA_HOME", javaToolchains.compilerFor(java.toolchain)
     .map { it.metadata.installationPath.asFile.absolutePath })
@@ -709,7 +693,6 @@ sourceSets.main {
     java.srcDir(generatedSearch.dir("java"))
     java.srcDir(generatedIncremental.dir("java"))
     java.srcDir(generatedRaw.dir("java"))
-    java.srcDir(generateNativeCompatibility)
     java.destinationDirectory.set(javaClasses)
 }
 // One declared family/category catalogue also supplies the contract source inventory.
@@ -838,7 +821,7 @@ fun nativeProbe(taskName: String, targets: List<String>) = tasks.register<Exec>(
     }
 }
 val abiProbes = nativeProbe("buildAbiProbes", listOf("rgn_java_profile_layout", "rgn_java_abi_mismatch"))
-val jniCompatibilityProbe = nativeProbe("buildJniCompatibilityProbe", listOf("rgn_java_abi_mismatch"))
+val jniCompatibilityProbe = nativeProbe("buildJniCompatibilityProbe", listOf("rgn_java_jni_mismatch", "rgn_java_abi_mismatch"))
 val parityProbes = listOf("ground", "volume", "mixed").associateWith { domain ->
     nativeProbe("build${domain.replaceFirstChar { it.uppercase() }}ParityProbe", listOf("rgn_java_${domain}_parity"))
 }
@@ -1090,6 +1073,7 @@ bindingTest("testNaturalCubicPackage", "rgn.NaturalCubicContract", packaged = tr
 bindingTest("testJniValueIsolationJava", "rgn.JniValueIsolationContract")
 bindingTest("testJniCompatibilityJava", "rgn.JniCompatibilityContract").configure {
     dependsOn(jniCompatibilityProbe)
+    args(nativeDirectory.get().file(if (windows) "rgn_java_jni_mismatch.dll" else "librgn_java_jni_mismatch.so").asFile.absolutePath)
     args(nativeDirectory.get().file(if (windows) "rgn_java_abi_mismatch.dll" else "librgn_java_abi_mismatch.so").asFile.absolutePath)
 }
 

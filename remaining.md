@@ -44,6 +44,9 @@ consommateurs publics et le retrait des exports C/FFM historiques se poursuivent
 Le [refus d'une session sans réparation](docs/build.md#profile-session-repair-preflight)
 passe avant toute préparation. La [séparation native](docs/architecture.md#binding-native-product-boundaries)
 identifie les dépendances JNI restantes au transport C des bancs.
+Le [chargeur JNI80 autonome](docs/build.md#binding-independent-revisions)
+retire la dépendance de révision. Les huit références de tailles restent à
+découpler avant le retrait du transport C du paquet installé.
 
 Les [fabriques publiques régionales](docs/build.md#jni-public-regional-route)
 utilisent JNI pour le guide, les fenêtres, la reprise et la réparation.

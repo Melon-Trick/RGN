@@ -35,7 +35,7 @@ import rgn.internal.ffm.RgnSearchSpace;
 import rgn.internal.ffm.RgnSearchStatistics;
 import rgn.internal.ffm.RgnSearchTransition;
 import rgn.internal.ffm.RgnSearchTransitionConsumer;
-import rgn.internal.runtime.NativeLibrary;
+import rgn.internal.transport.FfmLibrary;
 
 /** Generated ABI protocol only. The public facade/physical chains are separate lots. */
 public final class SearchFfmContract {
@@ -535,7 +535,7 @@ public final class SearchFfmContract {
         }
     }
     public static void main(String[] args) throws Exception {
-        NativeLibrary.load(Path.of(args[0]));
+        FfmLibrary.load(Path.of(args[0]));
         switch (args[1]) {
             case "search" -> search();
             case "contracts" -> contracts();

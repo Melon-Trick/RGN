@@ -16,7 +16,7 @@ import rgn.internal.ffm.RgnObservation;
 import rgn.internal.ffm.RgnRevision;
 import rgn.internal.ffm.RgnState;
 import rgn.internal.ffm.RgnVec3;
-import rgn.internal.runtime.NativeLibrary;
+import rgn.internal.transport.FfmLibrary;
 import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.MovementWire;
 import rgn.internal.transport.NativeStatus;
@@ -30,8 +30,7 @@ public final class BindingRuntimeFfmContract {
     private BindingRuntimeFfmContract() {}
 
     public static void main(String[] args) throws Exception {
-        NativeLibrary.load(Path.of(args[0]));
-        require(RgnNative.rgnAbiVersion() == RgnNative.rgnAbiCurrent(), "actual C ABI");
+        FfmLibrary.load(Path.of(args[0]));
         statuses();
         values();
         lifetime();

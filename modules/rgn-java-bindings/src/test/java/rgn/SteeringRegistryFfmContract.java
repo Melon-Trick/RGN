@@ -29,7 +29,7 @@ import rgn.internal.ffm.RgnSteeringReport;
 import rgn.internal.ffm.RgnSteeringTarget;
 import rgn.internal.ffm.RgnSteeringTerm;
 import rgn.internal.ffm.RgnVec3;
-import rgn.internal.runtime.NativeLibrary;
+import rgn.internal.transport.FfmLibrary;
 import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.steering.SteeringWire;
 import rgn.motion.steering.Steering;
@@ -352,7 +352,7 @@ public final class SteeringRegistryFfmContract {
     }
 
     public static void main(String[] args) throws Exception {
-        NativeLibrary.load(Path.of(args[0]));
+        FfmLibrary.load(Path.of(args[0]));
         switch (args[1]) {
             case "composition" -> composition();
             case "contracts" -> contracts();

@@ -49,6 +49,8 @@ Le [refus de session sans réparation](docs/build.md#profile-session-repair-pref
 intervient dès la vérification du profil, avant la préparation de géométrie.
 La [séparation native des bindings](docs/architecture.md#binding-native-product-boundaries)
 précise les dépendances restant à retirer du paquet Java.
+Le [chargeur JNI80](docs/build.md#binding-independent-revisions) vérifie sa
+propre révision. Les bancs FFM vérifient C34 à partir de l'export C.
 Le [profil sur source physique](docs/build.md#jni-source-managed-profile)
 passe par JNI pour l'inspection, le planning et la publication physique.
 Les [adaptateurs Java FFM orphelins des profils](docs/build.md#java-ffm-profile-adapters-retired)

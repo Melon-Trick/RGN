@@ -49,7 +49,7 @@ import rgn.internal.ffm.RgnNavigationRepairProvenance;
 import rgn.internal.ffm.RgnNavigationContextReport;
 import rgn.internal.ffm.RgnNavigationCompositionReport;
 import rgn.internal.ffm.RgnNavigationSectionReport;
-import rgn.internal.runtime.NativeLibrary;
+import rgn.internal.transport.FfmLibrary;
 
 /** Generated protocol only; no public facade or custom physical journey claimed here. */
 public final class IncrementalFfmContract {
@@ -592,7 +592,7 @@ public final class IncrementalFfmContract {
         }
     }
     public static void main(String[] args) throws Exception {
-        NativeLibrary.load(Path.of(args[0]));
+        FfmLibrary.load(Path.of(args[0]));
         switch (args[1]) {
             case "search" -> search();
             case "contracts" -> contracts();

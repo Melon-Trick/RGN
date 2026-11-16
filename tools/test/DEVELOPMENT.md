@@ -1,3 +1,15 @@
+<!-- Scope qualifié T172 P46 : gardes JNI et C indépendantes -->
+Cibler `testJniCompatibilityJava`, `testBindingRuntimePackage`,
+`testNativeAbiJava` et `testBindingRuntimeFfmJava` sur Windows/Linux sous
+JDK25 avec `-Xcheck:jni`. Vérifier le paquet complet JNI80, les révisions
+anciennes ou absentes en JNI et le refus C33 par le banc C34 sans chargeur
+JNI. Rejouer les contrats FFM directs dont le chargeur change, avec les
+mêmes arbres. Contrôler la publication des en-têtes après retrait d'une
+méthode JNI, l'inventaire natif avant installation et la construction
+du JAR sans jextract. Relier seulement `rgn_java`, les deux sondes de
+compatibilité et le banc C de layout utilisé par `testNativeAbiJava`.
+[Résultats](../../docs/build.md#binding-independent-revisions).
+
 <!-- Scope qualifié T172 P46 : table générique de destination sur JNI -->
 Windows/Linux, JDK25 et `-Xcheck:jni`. Cibler les cinq catégories de
 `DestinationTableContract`, la table C et les consommateurs physiques

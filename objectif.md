@@ -22,8 +22,9 @@ avec évitement et la recherche échantillonnée. Le [retrait
 C29](docs/build.md#preparation-c-abi-retirement) enlève les sept exports de
 préparation générique et leurs projections. Le [retrait
 C30](docs/build.md#specialized-ground-c-abi-retirement) enlève les trois exports
-du profil Ground spécialisé. Garde actuelle **JNI79/C34**. Les classes et
-bibliothèques sont construites ensemble.
+du profil Ground spécialisé. Le JAR et la bibliothèque Java vérifient la
+[révision JNI80](docs/build.md#binding-independent-revisions). Les bancs C/FFM
+vérifient leur propre révision C34.
 Le [profil Ground spécialisé](docs/build.md#jni-specialized-ground-profile)
 résout et ouvre maintenant ses plans avec les propriétaires JNI communs.
 Le [profil sur source physique](docs/build.md#jni-source-managed-profile)
@@ -99,14 +100,14 @@ ce fichier ne conserve pas leur journal de réalisation.
 
 #### Prochaine action concrète
 
-Le [refus de session sans réparation](docs/build.md#profile-session-repair-preflight)
-est corrigé dans le propriétaire JNI commun. Appliquer la [séparation du paquet
-natif et des bancs C](docs/architecture.md#binding-native-product-boundaries).
-Commencer par les contrôles de révision au chargement, puis découpler les tailles
-wire encore consommées par JNI. Pour chaque lot, vérifier les clients du C
-historique et conserver les seuils de refus. La cible JNI installée doit pouvoir
-se lier sans les objets `transport/`. Les bancs directs gardent une cible dédiée
-pour les contrats C qu'ils consomment encore.
+Poursuivre la [séparation du paquet natif et des bancs C](docs/architecture.md#binding-native-product-boundaries)
+sur les tailles des rapports et tampons. Extraire les huit fonctions de taille
+encore liées à `transport/`, ainsi que les deux lectures de tailles de lissage.
+Utiliser `sizeof` sur les formes de protocole existantes à la frontière de
+compatibilité, avec une seule source par taille et des tests aux seuils exacts.
+Vérifier ensuite le lien JNI sans les objets C et affecter les consommateurs
+C/FFM à leur cible dédiée. Garder le refus précoce des profils sans réparation
+et les budgets déjà qualifiés depuis le paquet installé.
 Préserver le DSL C++ commun, les budgets et la propriété des commandes et reçus
 pendant le raccord. Un consommateur JNI doit recevoir le vrai owner ; aucune
 conversion d'un handle C en owner JNI. La fermeture d'un plan ou d'une autorité

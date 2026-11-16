@@ -24192,3 +24192,39 @@ Il couvre notamment les réparations Ground et Volume avec LPA*, D* Lite et
 D*, les reçus en attente et les consommateurs de steering et coordination.
 Sous Linux, le test de chargement d'un faux binaire affiche l'avertissement
 JVM attendu lorsqu'il soumet le JAR à `System.load`.
+
+<a id="binding-independent-revisions"></a>
+## Révisions indépendantes pour JNI et C
+
+T172/P46, U03/U04/U05/U07/U14/U25. Le chargeur Java utilise la révision
+JNI80 fournie par le header `javac -h`. Le raccord JNI retire l'appel à
+`rgnAbiVersion` et Gradle retire la classe dérivée `NativeCompatibility`.
+La signature JNI supprimée justifie le changement de révision. Les bancs
+C/FFM comparent la révision C34 à l'export `rgnAbiVersion` chargé dans leur
+processus. Les deux sondes négatives compilent chacune une seule révision
+et les bancs FFM directs exercent leur chargeur avant d'appeler la navigation.
+
+La révision Java décrit les signatures et comportements du raccord RGN. La
+valeur renvoyée par `JNI_OnLoad` décrirait la version de l'interface fournie
+par la JVM. Garder un test Java de la révision C obligerait encore le paquet
+JNI à lier la bibliothèque des bancs. Les deux sondes distinctes vérifient
+la responsabilité de chaque consommateur. Les bancs qui comparent les deux
+interfaces peuvent encore utiliser la bibliothèque combinée tant que leurs
+adaptateurs ne sont pas séparés.
+[Oracle, version de l'interface JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/invocation.html#jni_onload),
+[SQLite, comparaison des versions C](https://sqlite.org/c3ref/libversion.html),
+[Gradle, source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets).
+
+Neuf contrats Gradle passent par OS, dont le chargement du paquet installé,
+le refus de révision JNI ancienne ou absente, le layout C/FFM et le refus de
+C33. Les autres couvrent valeurs et portées, recherches statique et
+incrémentale, propriété du catalogue, source physique et registre de steering.
+Les vrais artefacts JNI79 et JNI80 se refusent aussi dans les deux sens, sur
+les deux OS. L'inventaire passe de 729 à 728 exports par retrait du seul
+`NativeLibrary_abiVersion`. Les exports C sont conservés. Le JAR et les
+en-têtes republiés sont exempts du raccord supprimé. Le format est vérifié
+sur 793 fichiers. Le naming est vérifié sur les trois unités modifiées.
+
+L'intersection Linux entre les objets JNI et C descend de neuf références
+fortes à huit. Les huit renvoient des tailles de protocole utilisées dans les
+quotas et constituent la prochaine tranche de séparation native.

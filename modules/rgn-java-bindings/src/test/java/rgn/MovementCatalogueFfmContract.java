@@ -31,7 +31,7 @@ import rgn.internal.ffm.RgnNavigationProfileOptions;
 import rgn.internal.ffm.RgnRevision;
 import rgn.internal.ffm.RgnSteeringKey;
 import rgn.internal.ffm.RgnVelocityInterval;
-import rgn.internal.runtime.NativeLibrary;
+import rgn.internal.transport.FfmLibrary;
 import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_DOUBLE;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
@@ -451,7 +451,7 @@ public final class MovementCatalogueFfmContract {
         }
     }
     public static void main(String[] args) throws Exception {
-        NativeLibrary.load(Path.of(args[0]));
+        FfmLibrary.load(Path.of(args[0]));
         switch (args[1]) {
         case "composition" -> composition();
         case "contracts" -> contracts();

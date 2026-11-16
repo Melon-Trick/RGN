@@ -106,7 +106,7 @@ import rgn.internal.ffm.RgnNavigationProfileOptions;
 import rgn.internal.ffm.RgnNavigationProfileSections;
 import rgn.internal.ffm.RgnNavigationSectionInfo;
 import rgn.internal.ffm.RgnNavigationSections;
-import rgn.navigation.ground.GroundPlanner;
+import rgn.internal.transport.FfmLibrary;
 import rgn.navigation.execution.MovementExecution.CommandKind;
 
 /** A separate VM is required: loading an incompatible library never authorizes navigation. */
@@ -656,12 +656,12 @@ public final class NativeAbiContract {
                                           ? "rgn_java_abi_mismatch.dll"
                                           : "librgn_java_abi_mismatch.so");
         try {
-            GroundPlanner.load(wrong);
+            FfmLibrary.load(wrong);
             throw new AssertionError("Incompatible native layouts were accepted");
         } catch (LinkageError expected) {
-            if (!"Unsupported RGN native ABI".equals(expected.getMessage()))
+            if (!"Unsupported RGN C ABI".equals(expected.getMessage()))
                 throw expected;
         }
-        System.out.println("PASS incompatible ABI rejected before navigation");
+        System.out.println("PASS incompatible C ABI rejected without the JNI loader");
     }
 }

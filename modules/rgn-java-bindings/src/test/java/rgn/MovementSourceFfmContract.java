@@ -35,7 +35,7 @@ import rgn.internal.ffm.RgnSearchRevision;
 import rgn.internal.ffm.RgnState;
 import rgn.internal.ffm.RgnSteeringKey;
 import rgn.internal.ffm.RgnValidatePhase;
-import rgn.internal.runtime.NativeLibrary;
+import rgn.internal.transport.FfmLibrary;
 import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.MovementWire;
 import rgn.movement.catalogue.MovementCatalogue.Declared;
@@ -473,7 +473,7 @@ public final class MovementSourceFfmContract {
     }
     public static void main(String[] args) throws Exception {
         require(args.length == 2, "library/category");
-        NativeLibrary.load(Path.of(args[0]));
+        FfmLibrary.load(Path.of(args[0]));
         switch (args[1]) {
         case "composition" -> composition();
         case "resources" -> resources();
