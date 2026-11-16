@@ -221,6 +221,37 @@ public final class RegionalRouteContract {
                                           4096, 8, 65536, 65536, 4096));
     }
 
+    private static void physicalSettings(Path library) throws Exception {
+        var physical = physicalInput(4096);
+        var stale = new RegionalRefinement(new Revision(WORLD.identity(), WORLD.revision() + 1),
+                                           physical.window(), physical.gravity(),
+                                           physical.settings(), physical.limits());
+        var differentGravity = new RegionalRefinement(physical.world(), physical.window(),
+            new Vec3(0, -1, 0), physical.settings(), physical.limits());
+        var invalidStep = new RegionalRefinement(physical.world(), physical.window(), physical.gravity(),
+            new RegionalRefinement.Settings(SearchStrategy.DIJKSTRA, .001, .001, .001, 0),
+            physical.limits());
+        try (var route = RegionalRoute.open(library, input(SearchStrategy.A_STAR, true, 2),
+                                           new Host(false, false));
+             var world = RegionalWorld.open(WORLD, REST, (body, phase, bounds, work) -> {
+                 throw new AssertionError("A rejected configuration must not validate movement");
+             })) {
+            var guide = finish(route);
+            require(guide.status() == Status.READY, "found guide before physical preflight");
+            for (var rejected : List.of(stale, differentGravity, invalidStep)) {
+                try (var ignored = route.refineInWorld(0, rejected, (revision, bytes, work) -> {
+                    throw new AssertionError("A rejected configuration must not load detail");
+                }, world)) {
+                    throw new AssertionError("Accepted inconsistent regional physical settings");
+                } catch (NavigationPlan.PlanningException refusal) {
+                    require(refusal.report().status() == (rejected == stale ? Status.STALE : Status.INVALID)
+                                && route.report().equals(guide),
+                            "typed refusal preserves the guide and its grant: " + refusal.report());
+                }
+            }
+        }
+    }
+
     static State tileState(double x, DetailKind kind) {
         return new State(new Vec3(x, .5, .5), REST,
                          kind == DetailKind.GROUND ? OptionalLong.of(7) : OptionalLong.empty(), 0);
@@ -803,6 +834,7 @@ public final class RegionalRouteContract {
             return;
         }
         foreignWorld(library);
+        physicalSettings(library);
         journey(library, SearchStrategy.A_STAR);
         journey(library, SearchStrategy.DIJKSTRA);
         refusal(library, input(SearchStrategy.A_STAR, true, 0), new Host(true, false),

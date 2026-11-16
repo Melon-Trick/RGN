@@ -4,7 +4,8 @@ package rgn.navigation.regional;
 import java.io.IOException;
 import java.nio.file.Path;
 import rgn.geometry.Vec3;
-import rgn.internal.runtime.regional.NativeRegionalWorld;
+import rgn.internal.jni.navigation.regional.NativeRegionalWorld;
+import rgn.internal.runtime.NativeLibrary;
 import rgn.movement.MovementValidator;
 import rgn.support.Revision;
 
@@ -15,7 +16,8 @@ import rgn.support.Revision;
 public interface RegionalWorld extends AutoCloseable {
     public static RegionalWorld open(Path library, Revision revision, Vec3 gravity,
         MovementValidator validator) throws IOException {
-        return NativeRegionalWorld.open(library, revision, gravity, validator);
+        NativeLibrary.load(library);
+        return open(revision, gravity, validator);
     }
 
     /** Open with the RGN library already loaded. */

@@ -7,7 +7,7 @@ import rgn.support.Revision;
 import rgn.support.Status;
 
 /** Public report policy shared by static and incremental JNI facades. */
-final class QueryReports {
+public final class QueryReports {
     private QueryReports() {}
 
     static RawValues.Limits limits(long work, long key, long output,
@@ -38,7 +38,7 @@ final class QueryReports {
                                       memory.controlBytes(), memory.wireBytes(), failure);
     }
 
-    static Status phase(SearchQuery.Phase phase) {
+    public static Status phase(SearchQuery.Phase phase) {
         return switch (phase) {
             case IN_PROGRESS -> Status.PLANNING;
             case FOUND -> Status.READY;

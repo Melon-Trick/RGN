@@ -9,6 +9,7 @@ import rgn.geometry.Rotation;
 import rgn.geometry.Vec3;
 import rgn.internal.jni.movement.catalogue.NativeCatalogue;
 import rgn.internal.jni.navigation.context.NativeContext.SourceLimits;
+import rgn.internal.jni.navigation.context.RequestWorld;
 import rgn.internal.jni.navigation.plan.NativePlan;
 import rgn.internal.jni.navigation.execution.BoundExecution;
 import rgn.internal.jni.movement.MovementValues;
@@ -17,11 +18,14 @@ import rgn.internal.jni.navigation.search.NativeRegistries;
 import rgn.navigation.search.SearchSpace;
 import rgn.internal.jni.support.NativeOwner;
 import rgn.movement.MovementWorld;
+import rgn.movement.MovementValidator;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan.Report;
+import rgn.navigation.context.AgentPlanRequest;
 import rgn.navigation.regional.RegionalGeometry;
 import rgn.navigation.regional.RegionalRefinement;
 import rgn.navigation.regional.RegionalRefinement.Departure;
+import rgn.navigation.regional.RegionalWorld;
 import rgn.movement.MovementDescription;
 import rgn.movement.Observation;
 import rgn.navigation.search.SearchSpace.Availability;
@@ -32,7 +36,7 @@ import rgn.support.Status;
 
 /** Shared world identity and bounded regional PMR, never an execution authority.
  * Plans retain these roots; search/execution grants stay per plan. */
-public final class NativeRegionalWorld extends NativeOwner {
+public final class NativeRegionalWorld extends NativeOwner implements RegionalWorld {
     private record Connector(Revision model, MovementDescription description, double duration) {}
     private record Restart(NativePlan previous, Observation observation,
                            Optional<Connector> connector) {}
@@ -82,6 +86,29 @@ public final class NativeRegionalWorld extends NativeOwner {
         RegionalRouteLink link(long from, long target, long action, QueryContext context);
     }
     private NativeRegionalWorld(long handle) { super(handle); }
+    public static NativeRegionalWorld open(Revision revision, Vec3 gravity,
+                                            MovementValidator validator) {
+        return open(revision, gravity, validator, true);
+    }
+    static NativeRegionalWorld open(Revision revision, Vec3 gravity,
+                                   MovementValidator validator, boolean exclusiveClose) {
+        var input = new AgentPlanRequest.World(revision, gravity, validator);
+        if (revision.identity() == 0 || revision.revision() == 0 || !gravity.finite())
+            throw failure(Status.INVALID);
+        var build = create(RequestWorld.create(input), controlBytes(), Long.MAX_VALUE,
+                           exclusiveClose);
+        return build.world().orElseThrow(() -> failure(build.status()));
+    }
+    static NativeRegionalWorld require(RegionalWorld world) {
+        if (!(Objects.requireNonNull(world) instanceof NativeRegionalWorld nativeWorld))
+            throw new IllegalArgumentException("Regional world is not owned by the RGN native backend");
+        nativeWorld.checkOpen();
+        return nativeWorld;
+    }
+    private static PlanningException failure(Status status) {
+        return new PlanningException(new Report(status, 0, 0, 0, 0), null);
+    }
+
     public static long controlBytes() { return controlBytesValue(); }
     public static long providerBytes() { return providerBytesValue(); }
     public static Build create(MovementWorld world, long maximumHandleBytes,
@@ -249,6 +276,21 @@ public final class NativeRegionalWorld extends NativeOwner {
             departure.connector().map(value -> new Connector(value.model(), MovementValues.description(
                 value, OptionalDouble.empty(), false, Optional.empty()), value.duration())));
     }
+    public RouteBuild refinePhysical(NativeRegionalRouteQuery query, long index,
+                                     RegionalRefinement input, RegionalRefinement.Provider declared,
+                                     RegionalGeometry.Provider geometry, Departure departure) {
+        Objects.requireNonNull(query);
+        Objects.requireNonNull(input.settings().strategy());
+        if (index < 0 || (declared == null) == (geometry == null))
+            throw new IllegalArgumentException("Invalid regional step or provider");
+        long handle = enter();
+        try {
+            return refinePhysicalValue(handle, query, index, input, declared, geometry,
+                                       departure == null ? null : restart(departure));
+        } finally {
+            leave();
+        }
+    }
     public RouteBuild refineRepair(NativeRegionalRouteQuery query, long index, Revision window,
                                    RegionalRefinement.Provider provider) {
         return refineRepair(query, index, window, Objects.requireNonNull(provider), null);
@@ -274,7 +316,7 @@ public final class NativeRegionalWorld extends NativeOwner {
     @Override
     protected void destroy(long handle) {
         if (!destroyValue(handle))
-            throw new PlanningException(new Report(Status.AUTHORITY_UNRESOLVED, 0, 0, 0, 0), null);
+            throw failure(Status.AUTHORITY_UNRESOLVED);
     }
     private static native long controlBytesValue();
     private static native long providerBytesValue();
@@ -306,5 +348,8 @@ public final class NativeRegionalWorld extends NativeOwner {
     private static native RouteBuild refineRepairValue(long handle, NativeRegionalRouteQuery query,
         long index, Revision window, RegionalRefinement.Provider declared,
         RegionalGeometry.Provider geometry);
+    private static native RouteBuild refinePhysicalValue(long handle, NativeRegionalRouteQuery query,
+        long index, RegionalRefinement input, RegionalRefinement.Provider declared,
+        RegionalGeometry.Provider geometry, Restart restart);
     private static native boolean destroyValue(long handle);
 }

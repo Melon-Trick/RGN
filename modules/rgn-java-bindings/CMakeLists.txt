@@ -110,6 +110,7 @@ add_library(rgn_java_jni OBJECT
     src/main/cpp/jni/navigation/context/context.cpp src/main/cpp/jni/navigation/context/agent.cpp
     src/main/cpp/jni/navigation/plan/plan.cpp
     src/main/cpp/jni/navigation/regional/world.cpp
+    src/main/cpp/jni/navigation/regional/configuration.cpp
     src/main/cpp/jni/navigation/regional/declared_provider.cpp
     src/main/cpp/jni/navigation/regional/geometry_provider.cpp
     src/main/cpp/jni/navigation/regional/topology.cpp

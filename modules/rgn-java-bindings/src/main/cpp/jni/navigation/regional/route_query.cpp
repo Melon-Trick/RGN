@@ -72,14 +72,25 @@ jobject update(JNIEnv& env, const RouteQuery& owner, jobject status) {
         status,
         report(env, owner));
 }
-Status
-configureRepair(JNIEnv& env, RouteQuery& owner, rgn::SourceRevision topology, jobject input) {
-    Record setup(env, input);
+Status configureRepair(JNIEnv& env,
+                       RouteQuery& owner,
+                       rgn::SourceRevision topology,
+                       jobject input,
+                       jobject publicInput,
+                       jobject platform) {
+    Record setup(env, publicInput ? publicInput : input);
     const auto query = movement::readRevision(env, setup.object("query", "Lrgn/support/Revision;"));
+    std::optional<Refinement> physical;
+    if (publicInput)
+        physical.emplace(readRefinement(
+            env, setup.object("physical", "Lrgn/navigation/regional/RegionalRefinement;")));
     const auto limits =
-        readCaps(env,
-                 setup.object("physical",
-                              "Lrgn/internal/jni/navigation/regional/NativeRegionalWorld$Limits;"));
+        physical
+            ? physical->caps
+            : readCaps(env,
+                       setup.object(
+                           "physical",
+                           "Lrgn/internal/jni/navigation/regional/NativeRegionalWorld$Limits;"));
     if (!query.identity || !query.revision || query.identity == topology.identity
         || limits.work != owner.work.limit() || limits.consumedWork)
         return Status::invalid;
@@ -89,31 +100,49 @@ configureRepair(JNIEnv& env, RouteQuery& owner, rgn::SourceRevision topology, jo
         || exclusions > std::vector<rgn::RegionalRouteEdge>{}.max_size()
         || !limits.admitsControls(sizeof(RepairAttempt)))
         return Status::memoryLimit;
-    const auto platform =
-        setup.object("world", "Lrgn/internal/jni/navigation/regional/NativeRegionalWorld;");
+    if (!platform)
+        platform =
+            setup.object("world", "Lrgn/internal/jni/navigation/regional/NativeRegionalWorld;");
     auto world = readWorld(env, platform);
     OwnerScope borrowed(env, platform);
-    world->reset();
-    const auto& configuration =
-        readPeer<profile::ProfilePeer>(
-            env,
-            setup.object("profile", "Lrgn/internal/jni/navigation/profile/NativeProfile;"),
-            "rgn/internal/jni/navigation/profile/NativeProfile")
-            .value.configuration;
-    if (configuration.hasMovements()
-        || configuration.values().routingDomains != rgn::NavigationRoutingDomains::groundAndVolume)
+    std::optional<rgn::NavigationConfiguration> configuration;
+    if (physical) {
+        const auto checked = checkWorld(*world, *physical);
+        if (checked != Status::ready)
+            return checked;
+        const auto revision =
+            movement::readRevision(env, setup.object("configuration", "Lrgn/support/Revision;"));
+        auto resolved = resolveConfiguration(*physical, revision);
+        if (!resolved.configuration)
+            return resolved.status == rgn::ConfigurationStatus::allocationFailure
+                       ? Status::allocationFailure
+                       : Status::invalid;
+        configuration = std::move(resolved.configuration);
+    } else {
+        world->reset();
+        configuration =
+            readPeer<profile::ProfilePeer>(
+                env,
+                setup.object("profile", "Lrgn/internal/jni/navigation/profile/NativeProfile;"),
+                "rgn/internal/jni/navigation/profile/NativeProfile")
+                .value.configuration;
+    }
+    if (configuration->hasMovements()
+        || configuration->values().routingDomains != rgn::NavigationRoutingDomains::groundAndVolume)
         return Status::unsupported;
-    owner.repair =
-        std::make_shared<RepairState>(owner.topology,
-                                      std::move(world),
-                                      owner.grant,
-                                      configuration,
-                                      owner.body,
-                                      query,
-                                      exclusions,
-                                      limits,
-                                      navigation::size(setup.wide("maximumLookupBytes")),
-                                      navigation::size(setup.wide("maximumTransferBytes")));
+    owner.repair = std::make_shared<RepairState>(
+        owner.topology,
+        std::move(world),
+        owner.grant,
+        std::move(*configuration),
+        owner.body,
+        query,
+        exclusions,
+        limits,
+        physical ? physical->maximumLookupBytes
+                 : navigation::size(setup.wide("maximumLookupBytes")),
+        physical ? physical->maximumTransferBytes
+                 : navigation::size(setup.wide("maximumTransferBytes")));
     return owner.repair->view.revision() == query ? Status::ready : Status::stale;
 }
 jobject anchor(JNIEnv& env, const rgn::RegionalMovementAnchor& value) {
@@ -183,8 +212,13 @@ using namespace rgn_java::jni;
 namespace regional = rgn_java::jni::navigation::regional;
 
 JNIEXPORT jobject JNICALL
-Java_rgn_internal_jni_navigation_regional_NativeRegionalRouteQuery_openValue(
-    JNIEnv* env, jclass, jobject input, jobject source, jobject repair) {
+Java_rgn_internal_jni_navigation_regional_NativeRegionalRouteQuery_openValue(JNIEnv* env,
+                                                                             jclass,
+                                                                             jobject input,
+                                                                             jobject source,
+                                                                             jobject repair,
+                                                                             jobject publicRepair,
+                                                                             jobject world) {
     return invoke<jobject>(*env, [&] {
         navigation::reserveLocals(*env);
         const auto build = [&](jobject result, std::uint64_t work, jobject query = nullptr) {
@@ -216,6 +250,7 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalRouteQuery_openValue(
                                           "rgn/navigation/search/SearchStrategy",
                                           "DIJKSTRA",
                                           "Lrgn/navigation/search/SearchStrategy;");
+        const bool repairable = repair || publicRepair;
         auto owner = std::make_unique<regional::RouteQuery>(
             *env,
             source,
@@ -227,9 +262,10 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalRouteQuery_openValue(
                               navigation::size(limits.wide("maximumQueuedEntries")),
                               navigation::size(limits.wide("maximumSearchBytes"))},
             dijkstra ? rgn::searchAlgorithms::dijkstra : rgn::searchAlgorithms::aStar,
-            repair != nullptr);
-        if (repair) {
-            const auto configured = regional::configureRepair(*env, *owner, revision, repair);
+            repairable);
+        if (repairable) {
+            const auto configured =
+                regional::configureRepair(*env, *owner, revision, repair, publicRepair, world);
             if (configured != rgn::SearchSourceStatus::ready)
                 return build(regional::lookupStatus(*env, {{configured, {}}, {}}), 0);
         }
@@ -240,7 +276,7 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalRouteQuery_openValue(
         const auto phase = owner->search.report()->status;
         const auto result = navigation::searchStatusValue(*env, phase);
         if (phase != rgn::SearchStatus::found && phase != rgn::SearchStatus::inProgress
-            && (!repair || phase != rgn::SearchStatus::noPath))
+            && (!repairable || phase != rgn::SearchStatus::noPath))
             return build(result, used);
         return publishPeer(*env, std::move(owner), [&](jlong address) {
             return build(

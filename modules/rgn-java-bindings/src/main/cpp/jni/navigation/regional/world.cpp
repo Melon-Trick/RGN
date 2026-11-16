@@ -310,6 +310,18 @@ struct RouteResult {
     bool finalStep{};
     rgn::RegionalMovementStatistics statistics{};
 };
+rgn::NavigationBuilder profileBuilder(JNIEnv& env, jobject profileInput, jobject search) {
+    const auto& configuration =
+        readPeer<profile::ProfilePeer>(
+            env, profileInput, "rgn/internal/jni/navigation/profile/NativeProfile")
+            .value.configuration;
+    const auto& registry = readPeer<navigation::RegistryPeer>(
+                               env, search, "rgn/internal/jni/navigation/search/NativeRegistries")
+                               .search;
+    rgn::NavigationBuilder builder;
+    builder.configuration(configuration).search(registry);
+    return builder;
+}
 jobject routeResult(JNIEnv& env, const RouteResult& result, jobject plan = nullptr) {
     return construct(env,
                      "rgn/internal/jni/navigation/regional/NativeRegionalWorld$RouteBuild",
@@ -332,8 +344,7 @@ jobject publishWindow(JNIEnv& env, const RouteResult& result, PreparedWindow pre
 }
 PreparedWindow prepareWindow(JNIEnv* env,
                              jlong handle,
-                             jobject profileInput,
-                             jobject search,
+                             rgn::NavigationBuilder& builder,
                              Opening opening,
                              jobject callback,
                              RegionalCaps caps,
@@ -342,13 +353,6 @@ PreparedWindow prepareWindow(JNIEnv* env,
     navigation::reserveLocals(*env);
     if (!caps.admitsControls())
         return {{rgn::NavigationIssue::memoryLimit}};
-    const auto selected =
-        readPeer<profile::ProfilePeer>(
-            *env, profileInput, "rgn/internal/jni/navigation/profile/NativeProfile")
-            .value;
-    const auto registry = readPeer<navigation::RegistryPeer>(
-                              *env, search, "rgn/internal/jni/navigation/search/NativeRegistries")
-                              .search;
     const auto root = regional::peer(handle).value;
     auto world = std::shared_ptr<movement::World>(root, &root->world);
     auto owner =
@@ -395,10 +399,7 @@ PreparedWindow prepareWindow(JNIEnv* env,
     if (origin)
         owner->regionalDestination =
             navigation::RegionalDestination{origin->revision.identity, origin->goal};
-    rgn::NavigationBuilder builder;
-    builder.body(input.body, movement::shareWorld(world))
-        .configuration(selected.configuration)
-        .search(registry);
+    builder.body(input.body, movement::shareWorld(world));
     regional::Provider provider(*env, callback, caps.callbackBytes, input.body, transfer);
     // One/two region leases and two sequence allocator pins: O(1) bridge
     // controls, no copied graph/plan chain. Per-plan and shared aggregate PMR
@@ -428,8 +429,9 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_openValue(JNIEnv* 
                                                                         jobject callback,
                                                                         jobject limits) {
     return invoke<jobject>(*env, [&] {
+        auto builder = profileBuilder(*env, profile, search);
         auto window =
-            prepareWindow(env, handle, profile, search, request, callback, readCaps(*env, limits));
+            prepareWindow(env, handle, builder, request, callback, readCaps(*env, limits));
         return navigation::publishPlan(*env, window.problem, std::move(window.plan));
     });
 }
@@ -456,22 +458,22 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_openRouteValue(
                               navigation::size(maximumLookupBytes),
                               {std::bit_cast<std::uint64_t>(body)},
                               movement::readRevision(*env, window)};
+        auto builder = profileBuilder(*env, profile, search);
         auto prepared =
-            prepareWindow(env, handle, profile, search, route, callback, readCaps(*env, limits));
+            prepareWindow(env, handle, builder, route, callback, readCaps(*env, limits));
         return navigation::publishPlan(*env, prepared.problem, std::move(prepared.plan));
     });
 }
 namespace {
 jobject openQueryRoute(JNIEnv* env,
                        jlong handle,
-                       jobject profile,
-                       jobject search,
+                       rgn::NavigationBuilder builder,
                        jobject query,
                        jlong index,
-                       jobject window,
+                       rgn::SourceRevision window,
                        jobject callback,
-                       jobject limits,
-                       jlong maximumLookupBytes,
+                       RegionalCaps caps,
+                       std::size_t maximumLookupBytes,
                        std::optional<regional::Transfer> transfer = {},
                        jobject restart = nullptr) {
     navigation::reserveLocals(*env);
@@ -480,7 +482,6 @@ jobject openQueryRoute(JNIEnv* env,
     OwnerScope borrowed(*env, query);
     if (route.repair)
         return routeResult(*env, {status(*env, "INVALID"), 0});
-    const auto caps = readCaps(*env, limits);
     if (!caps.admitsControls())
         return routeResult(*env, {status(*env, "MEMORY_LIMIT"), 0});
     std::optional<OwnerScope> previousBorrow;
@@ -507,10 +508,7 @@ jobject openQueryRoute(JNIEnv* env,
     }
     const auto selected = navigation::size(index);
     const auto before = route.work.used();
-    const auto lookup = regional::resolveStep(route,
-                                              selected,
-                                              movement::readRevision(*env, window),
-                                              navigation::size(maximumLookupBytes));
+    const auto lookup = regional::resolveStep(route, selected, window, maximumLookupBytes);
     const auto spent = route.work.used() - before;
     const auto result = regional::lookupStatus(*env, lookup);
     if (!lookup.step.request)
@@ -543,15 +541,8 @@ jobject openQueryRoute(JNIEnv* env,
         // operation. No phase effects or previous owner retained in the new plan.
         departure.emplace(*previous->execution, *observed, std::move(connector));
     }
-    auto prepared = prepareWindow(env,
-                                  handle,
-                                  profile,
-                                  search,
-                                  opening,
-                                  callback,
-                                  caps,
-                                  transfer,
-                                  departure ? &*departure : nullptr);
+    auto prepared = prepareWindow(
+        env, handle, builder, opening, callback, caps, transfer, departure ? &*departure : nullptr);
     const RouteResult output{
         result, spent, path.size() <= 1 || selected == path.size() - 2, prepared.statistics};
     return publishWindow(*env, output, std::move(prepared));
@@ -573,14 +564,13 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_openQueryRouteValu
     return invoke<jobject>(*env, [&] {
         return openQueryRoute(env,
                               handle,
-                              profile,
-                              search,
+                              profileBuilder(*env, profile, search),
                               query,
                               index,
-                              window,
+                              movement::readRevision(*env, window),
                               callback,
-                              limits,
-                              maximumLookupBytes);
+                              readCaps(*env, limits),
+                              navigation::size(maximumLookupBytes));
     });
 }
 JNIEXPORT jobject JNICALL
@@ -602,14 +592,13 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_openDeclaredRouteV
         return openQueryRoute(
             env,
             handle,
-            profile,
-            search,
+            profileBuilder(*env, profile, search),
             query,
             index,
-            window,
+            movement::readRevision(*env, window),
             callback,
-            limits,
-            maximumLookupBytes,
+            readCaps(*env, limits),
+            navigation::size(maximumLookupBytes),
             regional::Transfer{navigation::size(maximumTransferBytes), regional::Detail::declared},
             restart);
     });
@@ -633,15 +622,56 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_openGeometryRouteV
         return openQueryRoute(
             env,
             handle,
-            profile,
-            search,
+            profileBuilder(*env, profile, search),
             query,
             index,
-            window,
+            movement::readRevision(*env, window),
             callback,
-            limits,
-            maximumLookupBytes,
+            readCaps(*env, limits),
+            navigation::size(maximumLookupBytes),
             regional::Transfer{navigation::size(maximumTransferBytes), regional::Detail::geometry},
+            restart);
+    });
+}
+
+JNIEXPORT jobject JNICALL
+Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_refinePhysicalValue(JNIEnv* env,
+                                                                                  jclass,
+                                                                                  jlong handle,
+                                                                                  jobject query,
+                                                                                  jlong index,
+                                                                                  jobject input,
+                                                                                  jobject declared,
+                                                                                  jobject geometry,
+                                                                                  jobject restart) {
+    return invoke<jobject>(*env, [&] {
+        navigation::reserveLocals(*env);
+        const auto physical = regional::readRefinement(*env, input);
+        const auto checked = regional::checkWorld(regional::peer(handle).value->world, physical);
+        if (checked != rgn::SearchSourceStatus::ready)
+            return routeResult(*env, {regional::lookupStatus(*env, {{checked, {}}, {}}), 0});
+        const auto resolved = regional::resolveConfiguration(physical, physical.window);
+        if (!resolved.configuration) {
+            const auto* result = resolved.status == rgn::ConfigurationStatus::allocationFailure
+                                     ? "ALLOCATION_FAILURE"
+                                     : "INVALID";
+            return routeResult(*env, {status(*env, result), 0});
+        }
+        const rgn::SearchRegistry search;
+        rgn::NavigationBuilder builder;
+        builder.configuration(*resolved.configuration).search(search);
+        return openQueryRoute(
+            env,
+            handle,
+            std::move(builder),
+            query,
+            index,
+            physical.window,
+            geometry ? geometry : declared,
+            physical.caps,
+            physical.maximumLookupBytes,
+            regional::Transfer{physical.maximumTransferBytes,
+                               geometry ? regional::Detail::geometry : regional::Detail::declared},
             restart);
     });
 }

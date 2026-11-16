@@ -16,7 +16,7 @@ restent C++. Java compose les mêmes propriétaires. Les APIs internes JNI et le
 façades qualifiées ne constituent pas encore un SDK public entièrement migré.
 `SearchQuery.open` et `MixedPlanner.load` sont raccordés. IncrementalQuery,
 SearchChanges et plusieurs fabriques globales restent sur FFM dans main.
-Garde du lot **JNI66/C25**.
+Garde du lot **JNI67/C25**.
 Les classes et bibliothèques sont construites ensemble.
 
 Les dépendances qualifiées et leurs limitations sont archivées dans
@@ -46,10 +46,8 @@ l'ordre de sélection au petit budget. Les suites publiques de formation
 et de steering franchissent ces cas sous Windows et Linux avec les
 fabriques candidates. Les [ouvertures directes Mixed](docs/build.md#jni-mixed-direct)
 utilisent le même noyau que les profils JNI candidats. La fabrique de profils
-publique reste sur C25. Reprendre `RegionalWorld` et `RegionalRoute` par les
-propriétaires JNI existants. Valider ensemble résidence, pagination bornée,
-rafraîchissement et réparation avant de retirer leurs adaptateurs. Conserver les
-consommateurs de population, le même plan, la même session et la même autorité.
+publique reste sur C25. Conserver les consommateurs de population, le même
+plan, la même session et la même autorité.
 
 La [requête régionale JNI](docs/build.md#jni-regional-route-query) réutilise
 le propriétaire C++ avec les callbacks publics, la sélection A*/Dijkstra,
@@ -65,18 +63,13 @@ La [reprise depuis arrêt](docs/build.md#jni-regional-stopped-restart) emprunte
 l'autorité qui a reçu le dernier arrêt, vérifie la destination et prépare le
 connecteur dans le monde courant. La [réparation régionale JNI](docs/build.md#jni-regional-repair-proof)
 fait partager le grant par la route, sa tentative physique et l'exécution.
-Raccorder les fabriques publiques avec les réglages physiques de
-`RegionalRefinement` et la fermeture du monde/guide sous prêts, puis rejouer
-ensemble reprises, preuves, transferts et plafonds avant retrait de C25.
-Préserver les limites de transfert et de résidence, le dernier pas du guide
-et les diagnostics du plan lors du raccord aux deux fabriques publiques.
-Projeter leurs réglages physiques et les plafonds par étape de préparation
-sur le profil transmis au propriétaire natif.
-Raccorder la [fermeture exclusive du monde JNI](docs/build.md#jni-regional-world-close)
-à la fabrique publique. Les ouvertures ponctuelles peuvent libérer leur
-handle interne dès la publication du plan, qui garde son validateur. Partager
-la projection des limites et réglages de `RegionalRefinement` entre
-ouverture ordinaire et réparation via le builder C++ de configuration.
+Le [raccord des deux fabriques régionales publiques](docs/build.md#jni-public-regional-route)
+utilise le builder de configuration C++ et la fermeture exclusive du monde.
+Les propriétaires et convertisseurs Java régionaux C/FFM sont retirés.
+Auditer les références aux exports et projections C25 régionaux, puis retirer
+ensemble ceux devenus sans consommateur de production, leurs déclarations
+générées et les tests C qu'ils desservent. Qualifier le binding public
+et les autres fonctions de plan partagées après ce retrait.
 
 La [capture C++ du profil simple](docs/build.md#jni-profile-configuration-input-budget)
 applique le quota aux données copiées et rapporte le stockage fixe à part,

@@ -1,16 +1,11 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
+#include "configuration.h"
 #include "../../movement/world.h"
 #include <rgn/navigation/regional_route.h>
 #include <vector>
 
 namespace rgn_java::jni::navigation::regional {
-struct RegionalCaps {
-    std::uint64_t work, consumedWork;
-    std::size_t planBytes, handleBytes, providerBytes, loadBytes, callbackBytes;
-    bool admitsControls(std::size_t extraBytes = 0) const noexcept;
-};
-RegionalCaps readCaps(JNIEnv&, jobject limits);
 std::shared_ptr<movement::World> readWorld(JNIEnv&, jobject);
 
 struct RepairState {

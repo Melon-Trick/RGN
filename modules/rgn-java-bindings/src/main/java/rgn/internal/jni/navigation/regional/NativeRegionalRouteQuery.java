@@ -8,6 +8,7 @@ import rgn.internal.jni.navigation.plan.NativePlan;
 import rgn.internal.jni.navigation.profile.NativeProfile;
 import rgn.internal.jni.navigation.search.RawValues;
 import rgn.internal.jni.support.NativeOwner;
+import rgn.navigation.regional.RegionalRoute;
 import rgn.navigation.regional.RegionalRoute.Host;
 import rgn.navigation.regional.RegionalRoute.Input;
 import rgn.navigation.regional.RegionalRoute.PathStep;
@@ -43,11 +44,20 @@ public final class NativeRegionalRouteQuery extends NativeOwner {
     }
     public static Build open(Input input, Host host) {
         Objects.requireNonNull(input.strategy());
-        return openValue(input, new PublicRegionalTopology(input, host), null);
+        return openValue(input, new PublicRegionalTopology(input, host), null, null, null);
     }
     public static Build openRepair(Input input, Host host, RepairSettings settings) {
         Objects.requireNonNull(input.strategy());
-        return openValue(input, new PublicRegionalTopology(input, host), Objects.requireNonNull(settings));
+        return openValue(input, new PublicRegionalTopology(input, host),
+                         Objects.requireNonNull(settings), null, null);
+    }
+    public static Build openRepair(Input input, Host host,
+                                   RegionalRoute.RepairSettings settings,
+                                   NativeRegionalWorld world) {
+        Objects.requireNonNull(input.strategy());
+        Objects.requireNonNull(settings.physical().settings().strategy());
+        Objects.requireNonNull(world).checkOpen();
+        return openValue(input, new PublicRegionalTopology(input, host), null, settings, world);
     }
     public RepairUpdate restartRepair(long start) {
         long handle = enter();
@@ -121,7 +131,9 @@ public final class NativeRegionalRouteQuery extends NativeOwner {
             throw new IllegalStateException("A regional refinement still holds the repair view");
     }
     private static native Build openValue(Input input, PublicRegionalTopology topology,
-                                           RepairSettings repair);
+                                           RepairSettings repair,
+                                           RegionalRoute.RepairSettings publicRepair,
+                                           NativeRegionalWorld world);
     private static native RepairUpdate restartValue(long handle, long start);
     private static native RepairUpdate excludeValue(long handle, NativePlan failure);
     private static native Report advanceValue(long handle, long expansions);

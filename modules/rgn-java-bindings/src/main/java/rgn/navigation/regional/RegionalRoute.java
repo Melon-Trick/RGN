@@ -6,7 +6,8 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
-import rgn.internal.runtime.regional.NativeRegionalRoute;
+import rgn.internal.jni.navigation.regional.BoundRegionalRoute;
+import rgn.internal.runtime.NativeLibrary;
 import rgn.movement.CubicMovement;
 import rgn.movement.MovementValidator;
 import rgn.navigation.NavigationPlan;
@@ -64,18 +65,19 @@ public interface RegionalRoute extends AutoCloseable {
     }
 
     public static RegionalRoute open(Path library, Input input, Host host) throws IOException {
-        return NativeRegionalRoute.open(library, input, host);
+        NativeLibrary.load(library);
+        return open(input, host);
     }
 
     /** Open using the RGN library already loaded by a planner. */
     public static RegionalRoute open(Input input, Host host) {
-        return NativeRegionalRoute.open(input, host);
+        return BoundRegionalRoute.open(input, host);
     }
 
     /** Physical attempts and search use the same cumulative grant from input. */
     public static RegionalRoute openRepair(
         Input input, Host host, RepairSettings settings, RegionalWorld world) {
-        return NativeRegionalRoute.openRepair(input, host, settings, world);
+        return BoundRegionalRoute.openRepair(input, host, settings, world);
     }
 
     /** Restart explicitly under the current view, adopting any published topology revision. */

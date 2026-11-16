@@ -1,5 +1,9 @@
 # Travail restant — refonte depuis zéro
 
+Les [fabriques publiques régionales](docs/build.md#jni-public-regional-route)
+utilisent JNI pour le guide, les fenêtres, la reprise et la réparation.
+Retirer les exports C25 régionaux après audit de leurs références restantes.
+
 La [création du registre de steering JNI](docs/build.md#jni-steering-registry-factory)
 consomme maintenant les limites du SDK et des contrôles générés depuis le C++.
 **20 catégories ciblées Windows/Linux** passent, avec recettes, programmes et

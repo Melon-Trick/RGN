@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "access.h"
 #include "stop.h"
+#include "../regional/repair.h"
 #include "../../movement/values.h"
 #include "../../movement/engagement.h"
 #include "rgn_internal_jni_navigation_execution_NativeExecution.h"
@@ -30,6 +31,9 @@ Java_rgn_internal_jni_navigation_execution_NativeExecution_samplingBytesValue(JN
                 if constexpr (std::is_same_v<Owner, navigation::PlanPeer>) {
                     if (owner.direct)
                         return owner.direct->settings.maximumSamplingBytes;
+                    if (owner.regionalAttempt)
+                        return owner.regionalAttempt->owner->configuration.values()
+                            .execution.maximumSamplingBytes;
                 }
                 return owner.value->configuration().values().execution.maximumSamplingBytes;
             }

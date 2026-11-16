@@ -22387,3 +22387,49 @@ analysés. Les autres unités sont hors périmètre de ce lot.
 [Oracle JNI, références et confinement](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [ISO C++, propriété partagée et alias](https://eel.is/c++draft/util.smartptr.shared) et
 [C++ Core Guidelines, RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii).
+
+<a id="jni-public-regional-route"></a>
+### Les fabriques régionales Java utilisent JNI
+
+`RegionalRoute` et `RegionalWorld` utilisent la requête, le plan et
+l'autorité JNI existants. Le monde public utilise la fermeture exclusive.
+Une préparation ponctuelle rend son handle de monde dès la publication du
+plan. Ce dernier retient le même validateur et sa mémoire. Le guide partage
+son budget avec la réparation. Une ouverture ordinaire garde le budget de
+préparation indépendant donné par l'appelant.
+
+Le lecteur JNI de `RegionalRefinement` projette recherche, chemin,
+vérification physique, assemblage et échantillonnage sur
+`NavigationSettings`. Le builder natif résout la configuration pour la
+révision de fenêtre ou pour celle de la réparation déclarée par l'appelant.
+Révision de monde et gravité sont vérifiées avant le chargement. Les plafonds
+de transfert et de chargement gardent leurs propres points d'application.
+Le contrat public n'expose pas de plafond agrégé supplémentaire. La
+conversion lit un nombre fixe de champs et utilise O(1) de mémoire
+temporaire hors VM. La création native de la configuration, les requêtes
+hôte et les opérations du plan gardent leurs coûts propres.
+
+Le précontrôle et les rapports utilisent les statuts existants. La tentative
+de réparation expose son plafond d'échantillonnage pendant le planning. Dans
+la première exécution du contrat public, le binding le lisait sur un plan
+final encore absent et les deux JVM ont échoué. La correction lit la
+configuration de la tentative, puis celle du plan après transfert. Un
+profil Java intermédiaire aurait ajouté une publication et les plafonds
+propres à sa capture. La projection typée appelle le builder directement.
+
+Les contrats passent sous Windows et Linux avec JDK25 et `-Xcheck:jni`.
+Ils couvrent recherche et pages, incompatibilités de monde ou de réglages,
+transferts déclarés/Ground/Volume, reprise depuis arrêt, preuves d'exclusion,
+fermeture sous prêt et arrivée sans nouvelle autorité. Les cinq catégories
+de chacun des trois contrats JNI adjacents passent. Le contrat C régional
+et les refus JNI67/66 dans les deux sens passent également. Le nommage couvre
+les quatre unités C++ modifiées et leurs headers analysés. Les autres
+unités sont hors périmètre.
+
+Les deux propriétaires FFM Java et leurs trois convertisseurs régionaux
+sont retirés. Les exports C25 et leur test C servent encore l'inventaire
+de l'ABI historique. Leur retrait appartient à la suite de P46.
+
+[Oracle JNI, accès typés](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/functions.html),
+[C++ Core Guidelines, interfaces typées](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Ri-typed) et
+[Abseil, propagation des statuts](https://abseil.io/docs/cpp/guides/status).

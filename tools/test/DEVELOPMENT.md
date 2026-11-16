@@ -7192,3 +7192,12 @@ pendant et après un plan. Rejouer `RegionalRouteContract` public et jni-query,
 `JniPublicPlanContract`, `JniStaticExecutionContract` et le CTest
 `rgn.java-regional-route-contract` sous Windows/Linux avec JDK25 et
 `-Xcheck:jni`. Comparer JNI66/65 dans les deux sens.
+
+<!-- Scope T172 P46 : fabriques régionales publiques sur JNI -->
+`RegionalRouteContract` public couvre recherche, plafonds, précontrôle physique,
+transferts Ground/Volume/déclarés, autorité, arrêt et réparation. Rejouer ses
+révisions et pages via jni-query. Ajouter les cinq catégories de chacun de
+`JniRegionalPlanContract`, `JniPublicPlanContract` et `JniStaticExecutionContract`,
+et le contrat C régional encore exporté. JDK25 avec `-Xcheck:jni` et garde
+JNI67/66 dans les deux sens sous Windows et Linux. Format et nommage sur les
+unités modifiées.
