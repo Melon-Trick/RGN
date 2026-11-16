@@ -89,6 +89,7 @@ add_library(rgn_java_jni OBJECT
     src/main/cpp/jni/motion/steering/choice.cpp
     src/main/cpp/jni/motion/avoidance/values.cpp
     src/main/cpp/jni/motion/avoidance/neighbors.cpp
+    src/main/cpp/jni/motion/avoidance/external_neighbors.cpp
     src/main/cpp/jni/motion/avoidance/query.cpp
     src/main/cpp/jni/motion/avoidance/population.cpp
     src/main/cpp/jni/motion/avoidance/separation_proof.cpp

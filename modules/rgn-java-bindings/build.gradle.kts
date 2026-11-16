@@ -720,6 +720,7 @@ val jniContractFamilies = mapOf(
     "JniRegionalPlan" to jniBehaviorCategories,
     "JniPublicExecutionSnapshots" to jniBehaviorCategories,
     "JniAvoidingExecution" to jniBehaviorCategories,
+    "JniHostNeighbor" to jniBehaviorCategories,
     "JniPublicSteeringHost" to jniBehaviorCategories,
     "JniChoiceComposition" to jniBehaviorCategories,
     "JniStandaloneSteering" to jniBehaviorCategories,
@@ -961,6 +962,10 @@ for (category in listOf("composition", "contracts", "ownership", "resources", "c
 val publicNeighborContracts = jniBehaviorCategories.map { category ->
     bindingTest("testJniPopulation${category.replaceFirstChar { it.uppercase() }}Package",
         "rgn.JniPopulationContract", packaged = true, category = category)
+}
+val hostNeighborContracts = jniBehaviorCategories.map { category ->
+    bindingTest("testJniHostNeighbor${category.replaceFirstChar { it.uppercase() }}Package",
+        "rgn.JniHostNeighborContract", packaged = true, category = category)
 }
 for (category in listOf("composition", "contracts", "ownership", "resources", "consumers")) {
     bindingTest("testJniPopulation"+category.replaceFirstChar { it.uppercase() }+"Java",
@@ -1351,7 +1356,7 @@ tasks.named("check") {
     dependsOn(destinationTableContracts)
     dependsOn(smoothingRegistryContracts, repairLayerContracts, searchFfmContracts, incrementalFfmContracts, incrementalQueryContracts, incrementalRegistryContracts, incrementalContextContracts, searchQueryContracts, searchRegistryContracts, searchContextContracts, searchDelegationContracts, searchLayerContracts, testSampledSearchJava)
     dependsOn(steeringRegistryFfmContracts, steeringRegistryContracts, followingRegistryContracts, steeringPhaseRegistryContracts)
-    dependsOn(sourceCompositionContracts, sourceSelectionContracts, publicNeighborContracts, publicContingencyContracts, contextContracts, profileRecoveryContracts, stopRestartContracts, profileCommonContracts, orientedContextContracts, testNativeAbiJava)
+    dependsOn(sourceCompositionContracts, sourceSelectionContracts, publicNeighborContracts, hostNeighborContracts, publicContingencyContracts, contextContracts, profileRecoveryContracts, stopRestartContracts, profileCommonContracts, orientedContextContracts, testNativeAbiJava)
     dependsOn(testGroundJava, testGroundParityJava, testVolumeJava, testVolumeParityJava, testMixedJava, testMixedParityJava, testGroupJava, testCoordinationJava, testDimensionJava,
         testGroundSessionJava, testRegionalRouteJava, testJniRegionalRouteQueryJava,
         testSteeringJava, testDestinationFieldJava,

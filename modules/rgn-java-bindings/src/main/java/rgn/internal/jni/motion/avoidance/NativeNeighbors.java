@@ -6,6 +6,7 @@ import java.util.Objects;
 import java.util.Optional;
 import rgn.internal.jni.support.NativeOwner;
 import rgn.motion.avoidance.AvoidanceSnapshot;
+import rgn.motion.avoidance.NeighborIndex;
 import rgn.motion.avoidance.NeighborSnapshot;
 import rgn.support.Revision;
 
@@ -19,6 +20,11 @@ public final class NativeNeighbors extends NativeOwner implements NeighborSnapsh
     public static Build build(Description description, List<Actor> actors, Limits limits) {
         return buildValue(Objects.requireNonNull(description), Objects.requireNonNull(actors),
                           Objects.requireNonNull(limits));
+    }
+    public static Build indexed(Description description, List<Actor> actors, NeighborIndex index,
+                                IndexLimits limits) {
+        return indexedValue(Objects.requireNonNull(description), Objects.requireNonNull(actors),
+                            Objects.requireNonNull(index), Objects.requireNonNull(limits));
     }
     @Override
     public Build share(long maximumHandleBytes) {
@@ -97,6 +103,8 @@ public final class NativeNeighbors extends NativeOwner implements NeighborSnapsh
     }
     private static native Build buildValue(Description description, List<Actor> actors,
                                            Limits limits);
+    private static native Build indexedValue(Description description, List<Actor> actors,
+                                             NeighborIndex index, IndexLimits limits);
     private static native Build shareValue(long handle, long maximumHandleBytes);
     private static native Info inspectValue(long handle);
     private static native Optional<Actor> actorValue(long handle, long index);

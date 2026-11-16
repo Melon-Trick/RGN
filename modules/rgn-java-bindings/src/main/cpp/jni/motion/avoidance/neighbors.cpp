@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "population.h"
+#include "external_neighbors.h"
 #include "../../movement/values.h"
 #include "../../support/sequence.h"
 #include "rgn_internal_jni_motion_avoidance_NativeNeighbors.h"
@@ -77,19 +78,19 @@ jobject result(JNIEnv& env, const Facts& facts) {
 
 using ActorReader = rgn::NeighborObservation (*)(JNIEnv&, jobject);
 
-rgn::NeighborBuild buildSource(JNIEnv& env,
-                               SourceState& state,
-                               const rgn::NeighborDescription& description,
-                               rgn::NeighborLimits limits,
-                               Sequence& list,
-                               jobject actors,
-                               jint count,
-                               std::pmr::memory_resource& conversion,
-                               ActorReader read,
-                               std::optional<rgn::SourceRevision> expected = {}) {
+std::pmr::vector<rgn::NeighborObservation>
+readActors(JNIEnv& env,
+           SourceState& state,
+           Sequence& list,
+           jobject actors,
+           jint count,
+           std::size_t maximumActors,
+           std::pmr::memory_resource& conversion,
+           ActorReader read,
+           std::optional<rgn::SourceRevision> expected = {}) {
     if (count < 0)
         throw Refusal{Kind::invalidInput};
-    if (static_cast<std::size_t>(count) > limits.maximumActors)
+    if (static_cast<std::size_t>(count) > maximumActors)
         throw Refusal{Kind::actorLimit};
     if (!state.work.consume(count))
         throw Refusal{Kind::workLimit};
@@ -112,6 +113,21 @@ rgn::NeighborBuild buildSource(JNIEnv& env,
             state.world.reset();
         input.push_back(std::move(actor));
     }
+    return input;
+}
+
+rgn::NeighborBuild buildSource(JNIEnv& env,
+                               SourceState& state,
+                               const rgn::NeighborDescription& description,
+                               rgn::NeighborLimits limits,
+                               Sequence& list,
+                               jobject actors,
+                               jint count,
+                               std::pmr::memory_resource& conversion,
+                               ActorReader read,
+                               std::optional<rgn::SourceRevision> expected = {}) {
+    const auto input = readActors(
+        env, state, list, actors, count, limits.maximumActors, conversion, read, expected);
     return rgn::NeighborPopulationBuilder().observations(input).build(
         description, limits, state.work, state.memory);
 }
@@ -269,6 +285,51 @@ Java_rgn_internal_jni_motion_avoidance_NativePopulation_buildValue(JNIEnv* env,
         } catch (const std::bad_alloc&) {
             return snapshotResult(*env, Kind::allocationFailure, state);
         }
+    });
+}
+JNIEXPORT jobject JNICALL Java_rgn_internal_jni_motion_avoidance_NativeNeighbors_indexedValue(
+    JNIEnv* env, jclass, jobject metadata, jobject actors, jobject index, jobject limits) {
+    return invoke<jobject>(*env, [&] {
+        using namespace avoidance;
+        Facts facts;
+        Record bounded(*env, limits);
+        if (amount(bounded.wide("maximumHandleBytes")) < controls) {
+            facts.status = Kind::memoryLimit;
+            return result(*env, facts);
+        }
+        facts.state = std::make_shared<SourceState>(amount(bounded.wide("work")),
+                                                    amount(bounded.wide("maximumBytes")));
+        auto& state = *facts.state;
+        try {
+            auto description = readDescription(*env, metadata);
+            Sequence list(*env);
+            // Decode directly into retained storage. The external source
+            // adopts this vector with the same allocator, without copying.
+            auto observations = readActors(*env,
+                                           state,
+                                           list,
+                                           actors,
+                                           list.count(actors),
+                                           amount(bounded.wide("maximumActors")),
+                                           state.memory,
+                                           readActor);
+            auto built = buildExternalNeighbors(*env,
+                                                index,
+                                                state,
+                                                std::move(description),
+                                                std::move(observations),
+                                                amount(bounded.wide("maximumResults")));
+            facts.status = built.status;
+            facts.native = built.statistics;
+            state.source = std::move(built.source);
+        } catch (const Refusal& error) {
+            facts.status = error.status;
+        } catch (const rgn::QuotaResource::LimitExceeded&) {
+            facts.status = Kind::memoryLimit;
+        } catch (const std::bad_alloc&) {
+            facts.status = Kind::allocationFailure;
+        }
+        return result(*env, facts);
     });
 }
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_motion_avoidance_NativeNeighbors_shareValue(
