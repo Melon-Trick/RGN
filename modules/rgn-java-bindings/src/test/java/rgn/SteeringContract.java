@@ -325,6 +325,7 @@ public final class SteeringContract {
         System.out.println("PASS steering composition values/axes");
         refusals(steering);
         System.out.println("PASS steering composition validity");
+        directCompositionResources(steering);
         System.out.println("PASS steering composition resources");
         conditional(steering);
         guards(steering);
@@ -398,6 +399,47 @@ public final class SteeringContract {
         require(refused.configuration().isEmpty() && refused.epoch().isEmpty()
                     && refused.work() == 0 && refused.conversionPeakBytes() == 0,
                 "invalid interval refuses after wire admission and before native resources");
+    }
+
+    private static void directCompositionResources(Steering steering) {
+        var target = new Target(new Vec3(8, 0, 3), null);
+        var basic = new Composition(target, "rgn.arrive", null, null, null);
+        var invalidAxis = steering.compose(input(LIMITS), basic);
+        rejected(invalidAxis, Status.INVALID, Issue.INCOMPATIBLE_AXIS);
+        require(invalidAxis.wireBytes() == 538 && invalidAxis.work() == 11
+                    && invalidAxis.conversionPeakBytes() == 0
+                    && invalidAxis.configuration().orElseThrow().equals(PROFILE),
+                "basic composition reports its wire and native refusal");
+        var prefix =
+            steering.compose(input(new Limits(3, 16, 1024, 0, 0, 10)),
+                             new Composition(target, "rgn.arrive", "rgn.strafe", UP, null));
+        rejected(prefix, Status.WORK_LIMIT, Issue.NONE);
+        require(prefix.work() == 10 && prefix.conversionPeakBytes() == 0,
+                "direct composition charges each admitted key in order");
+
+        var composition = new ExtendedComposition(new Composition(target, null, null, null, null),
+                                                  "rgn.seek", null, null, OptionalDouble.of(2),
+                                                  null, null, null, null, NO_EXTENDED_SETTINGS);
+        var extended = steering.composeExtended(input(LIMITS), composition);
+        var gains = new SpringSettings(4, 4, .5, OptionalDouble.of(2));
+        var spring = steering.composeExtended(input(LIMITS), composition, gains);
+        for (var result : List.of(extended, spring)) {
+            require(result.preference().status() == Status.READY && !result.passiveTranslation()
+                        && result.terminalSpeedLimit().orElseThrow() == 2
+                        && result.preference().work() == 12
+                        && result.preference().conversionPeakBytes() == 0,
+                    "direct terminal limit and native counters");
+        }
+        require(extended.preference().wireBytes() == 680 && spring.preference().wireBytes() == 760,
+                "direct outputs retain their distinct wire footprints");
+        var exact = new Limits(3, 8, 760, 0, 0, 12);
+        require(steering.composeExtended(input(exact), composition, gains).equals(spring),
+                "direct spring at exact budgets");
+        var shortWire = new Limits(3, 8, 759, 0, 0, 0);
+        var refused = steering.composeExtended(input(shortWire), composition, gains).preference();
+        rejected(refused, Status.MEMORY_LIMIT, Issue.NONE);
+        require(refused.work() == 0 && refused.wireBytes() < spring.preference().wireBytes(),
+                "wire cap refuses before the native grant is consumed");
     }
 
     private static Target movingTarget(double validUntil) {

@@ -23339,3 +23339,51 @@ couverts, aucun diagnostic. Les 716 autres fichiers sont hors scope.
 Les six exécutables de test relinkés sont retirés après validation
 (5 830 070 octets). Les produits locaux sont remplacés dans leurs dossiers
 existants.
+
+<a id="jni-direct-steering"></a>
+## Composition directe du steering sur JNI
+
+T172/P46, U04/U05/U07/U25. La composition simple et les deux formes étendues,
+avec et sans ressort, utilisent le terminal C++ de steering autonome. Les
+lecteurs JNI partagent la représentation des axes, des cibles et des
+observations et appliquent les réponses plan et rendez-vous du record
+étendu. La façade publie la translation passive et le plafond terminal
+avec le résultat de préférence.
+
+L'admission Java conserve l'ordre et les largeurs du compteur wire pour
+les trois formes, dont l'enveloppe de sélection utilisée historiquement
+par le ressort. Les largeurs proviennent des tailles C de référence.
+Le lecteur JNI autonome débite chaque clé UTF-8 admise dans l'ordre des axes.
+Il réutilise le stockage de clés borné sans appliquer les débits de décodage
+du registre et des recettes. Une voie basée sur les rapports du registre
+personnalisé changerait les compteurs. Relayer les anciens buffers C par
+JNI conserverait la sérialisation et les dépendances FFM.
+
+Pour K octets de clés, la taille de la composition hors clés est bornée
+par ses axes et options. L'admission coûte O(K) temps et O(1) état.
+La conversion garde O(K) stockage de clés et des vues natives valables
+pendant un appel. Le compteur de conversion des termes reste nul sur cette
+voie, avec mesures distinctes pour le scratch natif et les coûts JVM.
+[Oracle JNI, références et accès aux valeurs](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++, ressources de mémoire](https://eel.is/c++draft/mem.res),
+[Unicode, encodage UTF-8](https://www.unicode.org/versions/Unicode17.0.0/core-spec/chapter-3/).
+
+Le contrat vérifie les empreintes de 538, 680 et 760 octets sur les formes
+simple, étendue et étendue avec ressort, ainsi que le plafonnement exact,
+le refus d'un octet et le débit partiel de clés. Les deux appels directs
+sortent du JAR, les sélections à ressort utilisent encore leur point d'entrée
+FFM, et l'ABI C conserve ses consommateurs de test. La garde passe à JNI70/C34.
+
+Windows et Linux passent chacun 14 contrôles Java sous JDK25 avec
+`-Xcheck:jni`, 8 cas C/C++ et les tests runtime et composition sur le paquet
+installé. Les 963 comparaisons de rapports par système concordent avec la
+façade FFM précédente sur les trois formes. Les paquets JNI69 sont refusés,
+les 694 exports précédents sont conservés et un seul point d'entrée JNI est
+ajouté. L'avertissement Linux du test de chargement du JAR est attendu et
+le vrai `librgn_java.so` installé a un segment `GNU_STACK RW`.
+
+Le formateur contrôle 777 fichiers C++. Clang-tidy couvre les trois unités
+modifiées et leurs en-têtes, soit 60 fichiers possédés sans diagnostic
+et 717 en dehors de cette portée. Les six exécutables de test relinkés
+ont été retirés (5 830 070 octets) et les paquets ont été remplacés dans
+leurs répertoires existants.

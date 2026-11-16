@@ -3,13 +3,19 @@
 #include <rgn/motion/steering.h>
 
 namespace rgn_java::steering {
-struct WeightedWireLayout {
+struct CompositionWireLayout {
+    std::size_t basic, extended, extendedReport, selectionReport, springRequest;
+    std::size_t vector, target, facing, facingObservation, displacement;
+    std::size_t planeCorrection, drive, normalVelocity, radius, ellipse, frame, lead, angular;
+};
+struct StandaloneWireLayout {
     std::size_t input, epoch, scalar, prediction, range, facing, report, term, motion, spring;
+    CompositionWireLayout composition;
 };
 
 // Compatibility accounting for the public Java wire counter. Layout is measured
 // where the original C records are defined, with no ABI payload passed from JNI.
-WeightedWireLayout weightedWireLayout() noexcept;
+StandaloneWireLayout standaloneWireLayout() noexcept;
 
 bool weightedTermsFit(std::size_t terms, std::size_t conversionBytes) noexcept;
 bool weightedMotionsFit(std::size_t terms,

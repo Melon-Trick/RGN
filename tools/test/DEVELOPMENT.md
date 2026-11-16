@@ -1,3 +1,12 @@
+<!-- Scope qualifié T172 P46 : composition autonome directe sur JNI -->
+Windows/Linux, JDK25 et `-Xcheck:jni`. Exercer le banc de composition, le
+ressort, les sélections et gardes encore en FFM, et les contrats de
+registre et recette qui partagent les lecteurs de valeurs. Rejouer les
+contrats C de composition et de ressort. Vérifier la compatibilité JNI,
+les compteurs de ressources et les projections du paquet installé.
+Comparer les mêmes 963 cas sur JNI et FFM par système.
+[Résultats](../../docs/build.md#jni-direct-steering).
+
 <!-- Scope qualifié T172 P46 : évaluation autonome des termes sur JNI -->
 Windows/Linux, JDK25 et `-Xcheck:jni`. Vérifier `SteeringContract
 standalone-terms` avec les deux surcharges contre les compteurs de référence

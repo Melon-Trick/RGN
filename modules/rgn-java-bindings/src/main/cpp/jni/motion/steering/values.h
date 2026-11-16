@@ -57,10 +57,15 @@ class Reader {
 public:
     // Stable UTF-8 payload for one synchronously borrowed six-axis composition.
     struct CompositionKeys {
+        enum class Work {
+            decoding,
+            admittedBytes
+        };
         static constexpr std::size_t axisCount = 6;
-        explicit CompositionKeys(std::size_t bytes)
-            : memory(bytes, *std::pmr::new_delete_resource()) {}
+        explicit CompositionKeys(std::size_t bytes, Work charging = Work::decoding)
+            : memory(bytes, *std::pmr::new_delete_resource()), work(charging) {}
         rgn::QuotaResource memory;
+        Work work;
         std::array<std::optional<std::pmr::vector<char>>, axisCount> axes;
         std::size_t used{};
     };

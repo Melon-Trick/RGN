@@ -258,7 +258,7 @@ RgnStatus writePreference(const SteeringEvaluation& result,
 } // namespace rgn_java::steering_wire
 
 namespace rgn_java::steering {
-WeightedWireLayout weightedWireLayout() noexcept {
+StandaloneWireLayout standaloneWireLayout() noexcept {
     return {sizeof(RgnSteeringInput),
             sizeof(RgnSteeringEpoch),
             sizeof(double),
@@ -268,7 +268,25 @@ WeightedWireLayout weightedWireLayout() noexcept {
             sizeof(RgnSteeringReport),
             sizeof(RgnSteeringTerm),
             sizeof(RgnSteeringTargetMotion),
-            sizeof(RgnSteeringSpringSettings)};
+            sizeof(RgnSteeringSpringSettings),
+            {sizeof(RgnSteeringComposition),
+             sizeof(RgnSteeringExtendedComposition),
+             sizeof(RgnSteeringExtendedReport),
+             sizeof(RgnSteeringSelectionReport),
+             sizeof(RgnSteeringSpringRequest),
+             sizeof(RgnVec3),
+             sizeof(RgnSteeringTarget),
+             sizeof(RgnSteeringFacing),
+             sizeof(RgnSteeringFacingObservation),
+             sizeof(RgnSteeringDisplacement),
+             sizeof(RgnSteeringPlaneCorrection),
+             sizeof(RgnSteeringDrive),
+             sizeof(RgnSteeringNormalVelocity),
+             sizeof(RgnSteeringRadiusProgram),
+             sizeof(RgnSteeringEllipse),
+             sizeof(RgnSteeringFrame),
+             sizeof(RgnSteeringLead),
+             sizeof(RgnSteeringAngularVelocity)}};
 }
 }
 

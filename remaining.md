@@ -1,8 +1,8 @@
 # Travail restant — refonte depuis zéro
 
-Les [deux surcharges pondérées de steering](docs/build.md#jni-weighted-steering)
-utilisent le terminal JNI. La composition autonome et ses sélections
-font partie du raccord restant.
+Les [évaluations pondérées](docs/build.md#jni-weighted-steering) et les
+[compositions directes](docs/build.md#jni-direct-steering) passent par JNI.
+Les sélections autonomes et leurs gardes font partie du raccord restant.
 
 Les [fabriques publiques du DSL](docs/build.md#jni-public-factory-cutover)
 utilisent les propriétaires JNI pour les modèles, la préparation, les

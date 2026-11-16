@@ -20,6 +20,8 @@ Le [retrait Java des populations FFM](docs/build.md#java-ffm-population-retireme
 unifie les appels de trace et de guidage sur les snapshots partagés JNI.
 Les [deux surcharges pondérées de steering](docs/build.md#jni-weighted-steering)
 passent par JNI avec leurs rapports et seuils publics.
+Les [trois formes de composition directe](docs/build.md#jni-direct-steering)
+utilisent le même terminal C++ depuis JNI.
 Le [profil sur source physique](docs/build.md#jni-source-managed-profile)
 passe par JNI pour l'inspection, le planning et la publication physique.
 Les [adaptateurs Java FFM orphelins des profils](docs/build.md#java-ffm-profile-adapters-retired)

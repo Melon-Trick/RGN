@@ -10,11 +10,8 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.OptionalLong;
-import java.util.function.Function;
 import rgn.geometry.Vec3;
 import rgn.internal.ffm.RgnNative;
-import rgn.internal.ffm.RgnSteeringExtendedReport;
-import rgn.internal.ffm.RgnSteeringReport;
 import rgn.internal.ffm.RgnSteeringSelectionReport;
 import rgn.internal.jni.motion.steering.NativeStandaloneSteering;
 import rgn.internal.runtime.NativeLibrary;
@@ -268,36 +265,17 @@ public final class Steering {
     }
 
     public Report compose(Input input, Composition composition) {
-        Objects.requireNonNull(composition);
-        return call(
-            input,
-            (wire, request, output)
-                -> RgnNative.rgnSteeringCompose(request, wire.composition(composition), output));
+        return NativeStandaloneSteering.compose(input, Objects.requireNonNull(composition));
     }
 
     public ExtendedReport composeExtended(Input input, ExtendedComposition composition) {
-        Objects.requireNonNull(composition);
-        return SteeringWire.withWire(input, (wire, request) -> {
-            var output = RgnSteeringExtendedReport.allocate(wire);
-            var status = NativeStatus.decode(RgnNative.rgnSteeringComposeExtended(
-                request, wire.extendedComposition(composition), output));
-            return SteeringWire.readExtended(status, output, wire.used());
-        }, failure -> new ExtendedReport(failure, false, OptionalDouble.empty()));
+        return NativeStandaloneSteering.compose(input, Objects.requireNonNull(composition), null);
     }
 
     public ExtendedReport composeExtended(Input input, ExtendedComposition composition,
                                           SpringSettings spring) {
-        Objects.requireNonNull(composition);
-        Objects.requireNonNull(spring);
-        return composeSelection(
-                   input,
-                   (wire, request, output)
-                       -> RgnNative.rgnSteeringComposeWithSpring(
-                           request,
-                           wire.springRequest(spring, wire.extendedComposition(composition),
-                                              MemorySegment.NULL, MemorySegment.NULL),
-                           output))
-            .selected();
+        return NativeStandaloneSteering.compose(input, Objects.requireNonNull(composition),
+                                                Objects.requireNonNull(spring));
     }
 
     /** Evaluate one selected composition. The fallback index equals the branch count. */
@@ -367,13 +345,5 @@ public final class Steering {
 
     private interface NativeCall {
         int run(SteeringWire wire, MemorySegment input, MemorySegment output);
-    }
-
-    private static Report call(Input input, NativeCall operation) {
-        return SteeringWire.withWire(input, (wire, request) -> {
-            var result = RgnSteeringReport.allocate(wire);
-            var status = NativeStatus.decode(operation.run(wire, request, result));
-            return SteeringWire.report(status, result, wire.used());
-        }, Function.identity());
     }
 }

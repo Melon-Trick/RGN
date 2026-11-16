@@ -13,6 +13,40 @@ namespace rgn_java::jni::steering {
 namespace {
 using Kind = rgn::SteeringStatus;
 
+struct Request {
+    rgn::SourceRevision configuration;
+    double interval;
+};
+
+std::optional<Request> readRequest(JNIEnv& env, Record& input) {
+    const auto interval = input.number("interval");
+    const auto configuration =
+        movement::readRevision(env, input.object("configuration", "Lrgn/support/Revision;"));
+    if (!configuration.identity || !configuration.revision || !std::isfinite(interval)
+        || interval <= 0)
+        return {};
+    return Request{configuration, interval};
+}
+
+rgn::SteeringEvaluation evaluate(JNIEnv& env,
+                                 Record& input,
+                                 const Request& request,
+                                 const rgn::SteeringSettings& settings,
+                                 std::span<const rgn::SteeringTerm> terms,
+                                 const rgn::SteeringComposition* composition,
+                                 rgn::WorkBudget& work) {
+    auto epoch = input.object("epoch", "Lrgn/motion/steering/Steering$Epoch;");
+    return rgn_java::steering::evaluateStandalone(
+        settings,
+        request.configuration,
+        movement::readState(env, input.object("observed", "Lrgn/movement/State;")),
+        request.interval,
+        epoch ? std::optional{readEpoch(env, epoch)} : std::nullopt,
+        terms,
+        composition,
+        work);
+}
+
 jobject report(JNIEnv& env,
                const rgn::SteeringEvaluation& value,
                std::uint64_t work,
@@ -65,11 +99,8 @@ rgn::SteeringEvaluation evaluateAdmitted(JNIEnv& env,
                                          std::size_t conversionBytes,
                                          rgn::WorkBudget& work,
                                          rgn::QuotaResource& conversion) {
-    const auto interval = input.number("interval");
-    const auto configuration =
-        movement::readRevision(env, input.object("configuration", "Lrgn/support/Revision;"));
-    if (!configuration.identity || !configuration.revision || !std::isfinite(interval)
-        || interval <= 0)
+    const auto request = readRequest(env, input);
+    if (!request)
         return {Kind::invalidInput, {}};
 
     required(env, terms);
@@ -130,16 +161,59 @@ rgn::SteeringEvaluation evaluateAdmitted(JNIEnv& env,
                              row.number("weight"),
                              observation.motion ? &motions.back() : nullptr});
     }
-    auto epoch = input.object("epoch", "Lrgn/motion/steering/Steering$Epoch;");
-    return rgn_java::steering::evaluateStandalone(
-        profile::readSteeringSettings(env, settings),
-        configuration,
-        movement::readState(env, input.object("observed", "Lrgn/movement/State;")),
-        interval,
-        epoch ? std::optional{readEpoch(env, epoch)} : std::nullopt,
-        converted,
-        nullptr,
-        work);
+    return evaluate(env,
+                    input,
+                    *request,
+                    profile::readSteeringSettings(env, settings),
+                    converted,
+                    nullptr,
+                    work);
+}
+
+rgn::SteeringEvaluation composeAdmitted(JNIEnv& env,
+                                        Record& input,
+                                        jobject settingsValue,
+                                        jobject composition,
+                                        std::size_t keyBytes,
+                                        std::size_t maximumKey,
+                                        rgn::WorkBudget& work) {
+    const auto request = readRequest(env, input);
+    if (!request)
+        return {Kind::invalidInput, {}};
+    // Six fixed axes at most, O(K) key bytes in wire storage. No native
+    // term conversion or list nodes. Working views expire with this call.
+    Reader::CompositionKeys keys(keyBytes, Reader::CompositionKeys::Work::admittedBytes);
+    Reader reader(env, work, keys.memory, maximumKey);
+    reader.limitPayloadBytes(keyBytes);
+    CompositionData data;
+    reader.composition(composition, data, false, &keys);
+    auto settings = profile::readSteeringSettings(env, settingsValue);
+    applyObservationSettings(data, settings);
+    return evaluate(env, input, *request, settings, {}, &data.value, work);
+}
+
+jobject compositionLayout(JNIEnv& env, const rgn_java::steering::CompositionWireLayout& layout) {
+    return construct(env,
+                     "rgn/internal/jni/motion/steering/StandaloneComposition$Layout",
+                     "(JJJJJJJJJJJJJJJJJJ)V",
+                     static_cast<jlong>(layout.basic),
+                     static_cast<jlong>(layout.extended),
+                     static_cast<jlong>(layout.extendedReport),
+                     static_cast<jlong>(layout.selectionReport),
+                     static_cast<jlong>(layout.springRequest),
+                     static_cast<jlong>(layout.vector),
+                     static_cast<jlong>(layout.target),
+                     static_cast<jlong>(layout.facing),
+                     static_cast<jlong>(layout.facingObservation),
+                     static_cast<jlong>(layout.displacement),
+                     static_cast<jlong>(layout.planeCorrection),
+                     static_cast<jlong>(layout.drive),
+                     static_cast<jlong>(layout.normalVelocity),
+                     static_cast<jlong>(layout.radius),
+                     static_cast<jlong>(layout.ellipse),
+                     static_cast<jlong>(layout.frame),
+                     static_cast<jlong>(layout.lead),
+                     static_cast<jlong>(layout.angular));
 }
 }
 }
@@ -149,20 +223,67 @@ using namespace rgn_java::jni;
 JNIEXPORT jobject JNICALL
 Java_rgn_internal_jni_motion_steering_NativeStandaloneSteering_wireLayout(JNIEnv* env, jclass) {
     return invokeValue<jobject>(*env, [&] {
-        const auto layout = rgn_java::steering::weightedWireLayout();
-        return construct(*env,
-                         "rgn/internal/jni/motion/steering/NativeStandaloneSteering$Layout",
-                         "(JJJJJJJJJJ)V",
-                         static_cast<jlong>(layout.input),
-                         static_cast<jlong>(layout.epoch),
-                         static_cast<jlong>(layout.scalar),
-                         static_cast<jlong>(layout.prediction),
-                         static_cast<jlong>(layout.range),
-                         static_cast<jlong>(layout.facing),
-                         static_cast<jlong>(layout.report),
-                         static_cast<jlong>(layout.term),
-                         static_cast<jlong>(layout.motion),
-                         static_cast<jlong>(layout.spring));
+        const auto layout = rgn_java::steering::standaloneWireLayout();
+        return construct(
+            *env,
+            "rgn/internal/jni/motion/steering/NativeStandaloneSteering$Layout",
+            "(JJJJJJJJJJLrgn/internal/jni/motion/steering/StandaloneComposition$Layout;)V",
+            static_cast<jlong>(layout.input),
+            static_cast<jlong>(layout.epoch),
+            static_cast<jlong>(layout.scalar),
+            static_cast<jlong>(layout.prediction),
+            static_cast<jlong>(layout.range),
+            static_cast<jlong>(layout.facing),
+            static_cast<jlong>(layout.report),
+            static_cast<jlong>(layout.term),
+            static_cast<jlong>(layout.motion),
+            static_cast<jlong>(layout.spring),
+            steering::compositionLayout(*env, layout.composition));
+    });
+}
+
+JNIEXPORT jobject JNICALL
+Java_rgn_internal_jni_motion_steering_NativeStandaloneSteering_composeValue(JNIEnv* env,
+                                                                            jclass,
+                                                                            jobject request,
+                                                                            jobject settings,
+                                                                            jobject composition,
+                                                                            jlong keyBytes,
+                                                                            jlong wireBytes) {
+    return invokeValue<jobject>(*env, [&] {
+        navigation::reserveLocals(*env);
+        Record input(*env, request);
+        Record limits(*env, input.object("limits", "Lrgn/motion/steering/Steering$Limits;"));
+        rgn::WorkBudget work(steering::amount(limits.wide("work")));
+        using Kind = rgn::SteeringStatus;
+        rgn::SteeringEvaluation value{Kind::invalidInput, {}};
+        try {
+            value = steering::composeAdmitted(*env,
+                                              input,
+                                              settings,
+                                              composition,
+                                              steering::amount(keyBytes),
+                                              steering::amount(limits.wide("maximumKeyBytes")),
+                                              work);
+        } catch (const steering::Refusal& error) {
+            value.status = error.status;
+        } catch (const TextError& error) {
+            value.status =
+                error.failure == TextFailure::memoryLimit ? Kind::memoryLimit : Kind::invalidInput;
+        } catch (const rgn::QuotaResource::LimitExceeded&) {
+            value.status = Kind::memoryLimit;
+        } catch (const std::bad_alloc&) {
+            pending(*env);
+            value.status = Kind::allocationFailure;
+        }
+        const bool ready = value.status == Kind::ready;
+        return construct(
+            *env,
+            "rgn/motion/steering/Steering$ExtendedReport",
+            "(Lrgn/motion/steering/Steering$Report;ZLjava/util/OptionalDouble;)V",
+            steering::report(*env, value, work.used(), wireBytes, 0),
+            jboolean(ready && value.passiveTranslation),
+            steering::numberValue(*env, ready ? value.terminalSpeedLimit : std::nullopt));
     });
 }
 

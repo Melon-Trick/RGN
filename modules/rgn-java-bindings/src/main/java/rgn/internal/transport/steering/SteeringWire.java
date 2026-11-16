@@ -388,12 +388,6 @@ public final class SteeringWire implements SegmentAllocator {
         });
     }
 
-    public MemorySegment composition(Composition value) {
-        var output = RgnSteeringComposition.allocate(this);
-        writeComposition(output, value);
-        return output;
-    }
-
     private void writeComposition(MemorySegment output, Composition value) {
         writeTarget(RgnSteeringComposition.target(output), value.target());
         writeKey(RgnSteeringComposition.radial(output), value.radial(), false);

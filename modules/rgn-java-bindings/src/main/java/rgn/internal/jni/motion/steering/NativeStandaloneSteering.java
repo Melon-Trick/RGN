@@ -6,19 +6,25 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import rgn.internal.jni.support.Utf8;
+import rgn.motion.steering.Steering.Composition;
 import rgn.motion.steering.Steering.CompositionSettings;
+import rgn.motion.steering.Steering.Epoch;
+import rgn.motion.steering.Steering.ExtendedComposition;
+import rgn.motion.steering.Steering.ExtendedReport;
 import rgn.motion.steering.Steering.Input;
 import rgn.motion.steering.Steering.Issue;
 import rgn.motion.steering.Steering.Report;
 import rgn.motion.steering.Steering.SpringSettings;
+import rgn.motion.steering.Steering.Target;
 import rgn.motion.steering.Steering.Term;
 import rgn.navigation.configuration.NavigationSections.SteeringSettings;
 import rgn.support.Status;
 
-/** Synchronous admission and value conversion for the built-in weighted evaluator. */
+/** Synchronous admission and value conversion for the built-in evaluator. */
 public final class NativeStandaloneSteering {
     private record Layout(long input, long epoch, long scalar, long prediction, long range,
-                          long facing, long report, long term, long motion, long spring) {}
+                          long facing, long report, long term, long motion, long spring,
+                          StandaloneComposition.Layout composition) {}
 
     private static final Layout LAYOUT = wireLayout();
     private static final CompositionSettings NO_AXIS_SETTINGS =
@@ -48,39 +54,64 @@ public final class NativeStandaloneSteering {
             var widths = new int[count];
             int index = 0;
             int motions = 0;
-            long keyBytes = 0;
             for (var term : terms) {
                 if (index >= count)
                     throw new Refusal(Status.INVALID, Issue.INVALID_INPUT);
                 int width = wire.key(term.strategy(), limits.maximumKeyBytes());
-                var target = term.target();
-                Objects.requireNonNull(target.position());
-                var motion = target.motion();
-                if (motion != null) {
-                    wire.charge(LAYOUT.motion());
-                    Objects.requireNonNull(motion.velocity());
-                    Objects.requireNonNull(motion.frame());
-                    Objects.requireNonNull(motion.observation());
-                    Objects.requireNonNull(motion.timeModel());
+                if (wire.target(term.target()))
                     motions++;
-                }
                 captured[index] = term;
                 widths[index++] = width;
-                keyBytes += width;
             }
             if (index != count)
                 throw new Refusal(Status.INVALID, Issue.INVALID_INPUT);
-            if (spring != null) {
-                wire.charge(LAYOUT.spring());
-                wire.option(spring.preferredDistance());
-            }
-            var settings = new SteeringSettings(input.settings(), limits.maximumTerms(),
-                                                limits.maximumScratchBytes(), NO_AXIS_SETTINGS,
-                                                Optional.ofNullable(spring));
-            return evaluateValue(input, settings, captured, widths, keyBytes, motions, wire.used);
+            if (spring != null)
+                wire.spring(spring, LAYOUT.spring());
+            return evaluateValue(input, settings(input, spring), captured, widths, wire.keyBytes,
+                                 motions, wire.used);
         } catch (Refusal refusal) {
             return refusal(refusal.status, refusal.issue, wire.used);
         }
+    }
+
+    public static Report compose(Input input, Composition composition) {
+        var extended =
+            new ExtendedComposition(composition, null, null, null, OptionalDouble.empty(), null,
+                                    null, null, null, NO_AXIS_SETTINGS);
+        return compose(input, extended, null, true).preference();
+    }
+
+    public static ExtendedReport compose(Input input, ExtendedComposition composition,
+                                         SpringSettings spring) {
+        return compose(input, composition, spring, false);
+    }
+
+    private static ExtendedReport compose(Input input, ExtendedComposition composition,
+                                          SpringSettings spring, boolean basic) {
+        var limits = input.limits();
+        var wire = new WireBudget(limits.maximumWireBytes());
+        var layout = LAYOUT.composition();
+        try {
+            wire.input(input);
+            wire.charge(basic            ? LAYOUT.report()
+                        : spring == null ? layout.extendedReport()
+                                         : layout.selectionReport());
+            StandaloneComposition.admit(wire, layout, composition, limits.maximumKeyBytes(), basic);
+            if (spring != null)
+                wire.spring(spring, layout.springRequest());
+            return composeValue(input, settings(input, spring), composition, wire.keyBytes,
+                                wire.used);
+        } catch (Refusal refusal) {
+            return new ExtendedReport(refusal(refusal.status, refusal.issue, wire.used), false,
+                                      OptionalDouble.empty());
+        }
+    }
+
+    private static SteeringSettings settings(Input input, SpringSettings spring) {
+        var limits = input.limits();
+        return new SteeringSettings(input.settings(), limits.maximumTerms(),
+                                    limits.maximumScratchBytes(), NO_AXIS_SETTINGS,
+                                    Optional.ofNullable(spring));
     }
 
     private static Report refusal(Status status, Issue issue, long wireBytes) {
@@ -99,9 +130,10 @@ public final class NativeStandaloneSteering {
         }
     }
 
-    private static final class WireBudget {
+    static final class WireBudget {
         private final long maximum;
         private long used;
+        private long keyBytes;
 
         WireBudget(long maximum) { this.maximum = maximum; }
 
@@ -116,6 +148,26 @@ public final class NativeStandaloneSteering {
                 charge(LAYOUT.scalar());
         }
 
+        void spring(SpringSettings spring, long bytes) {
+            charge(bytes);
+            option(spring.preferredDistance());
+        }
+
+        static void epoch(Epoch epoch) { Objects.requireNonNull(epoch.frame()); }
+
+        boolean target(Target target) {
+            Objects.requireNonNull(target.position());
+            var motion = target.motion();
+            if (motion == null)
+                return false;
+            charge(LAYOUT.motion());
+            Objects.requireNonNull(motion.velocity());
+            Objects.requireNonNull(motion.frame());
+            Objects.requireNonNull(motion.observation());
+            Objects.requireNonNull(motion.timeModel());
+            return true;
+        }
+
         void input(Input input) {
             charge(LAYOUT.input());
             var observed = input.observed();
@@ -125,7 +177,7 @@ public final class NativeStandaloneSteering {
             Objects.requireNonNull(input.configuration());
             if (input.epoch() != null) {
                 charge(LAYOUT.epoch());
-                Objects.requireNonNull(input.epoch().frame());
+                epoch(input.epoch());
             }
             var settings = input.settings();
             option(settings.fleeDistance());
@@ -148,6 +200,7 @@ public final class NativeStandaloneSteering {
             if (bytes < 0 || bytes > maximumKeyBytes || bytes > Integer.MAX_VALUE)
                 throw new Refusal(Status.INVALID, Issue.INVALID_INPUT);
             charge(bytes);
+            keyBytes += bytes;
             return (int)bytes;
         }
     }
@@ -157,4 +210,8 @@ public final class NativeStandaloneSteering {
     private static native Report evaluateValue(Input input, SteeringSettings settings, Term[] terms,
                                                int[] widths, long keyBytes, int motions,
                                                long wireBytes);
+
+    private static native ExtendedReport composeValue(Input input, SteeringSettings settings,
+                                                      ExtendedComposition composition,
+                                                      long keyBytes, long wireBytes);
 }

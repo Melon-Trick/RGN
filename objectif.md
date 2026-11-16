@@ -22,7 +22,7 @@ avec évitement et la recherche échantillonnée. Le [retrait
 C29](docs/build.md#preparation-c-abi-retirement) enlève les sept exports de
 préparation générique et leurs projections. Le [retrait
 C30](docs/build.md#specialized-ground-c-abi-retirement) enlève les trois exports
-du profil Ground spécialisé. Garde actuelle **JNI69/C34**. Les classes et
+du profil Ground spécialisé. Garde actuelle **JNI70/C34**. Les classes et
 bibliothèques sont construites ensemble.
 Le [profil Ground spécialisé](docs/build.md#jni-specialized-ground-profile)
 résout et ouvre maintenant ses plans avec les propriétaires JNI communs.
@@ -57,6 +57,9 @@ Les [deux surcharges pondérées](docs/build.md#jni-weighted-steering) utilisent
 le terminal JNI du même registre. L'admission wire conserve les largeurs
 de référence et précède l'évaluation native. Les appels Java FFM orphelins
 sont retirés et les bancs C consomment encore leurs points d'entrée.
+Les [compositions directes](docs/build.md#jni-direct-steering) passent par le
+terminal JNI commun. Les deux projections FFM directes sont retirées.
+Le terminal avec ressort garde ses consommateurs FFM de sélection et garde.
 
 Les dépendances qualifiées et leurs limitations sont archivées dans
 [docs/build.md](docs/build.md) et [docs/architecture.md](docs/architecture.md) :
@@ -72,14 +75,15 @@ ce fichier ne conserve pas leur journal de réalisation.
 
 #### Prochaine action concrète
 
-Raccorder `Steering.compose` et la composition étendue directe, avec et sans
-ressort. Réutiliser le terminal typé, le registre intégré et les lecteurs
-d'observations JNI. Auditer la phase d'admission autonome, notamment les
-clés par axe, la publication de la vitesse passive et du plafond terminal,
-les réponses plan/rendez-vous et l'ordre des refus. Vérifier les branches
-et gardes publiques sur leur voie FFM avant de migrer les sélections
-qui partagent aujourd'hui le terminal avec ressort. Poursuivre la recherche
-de destination après les terminaux autonomes.
+Raccorder les deux surcharges de `Steering.composeSelection` et de
+`Steering.composeGuards`. Réutiliser l'admission de composition, le terminal
+typé direct et la sélection C++ ordonnée. Vérifier l'admission de toutes les
+branches, l'indice de repli, la publication de la branche après un refus
+d'évaluation, le parcours itératif des gardes et le débit des nœuds.
+Conserver l'ordre des refus, les plafonds de conversion et la validation
+du suffixe, même si un prédicat antérieur correspond. Vérifier les
+consommateurs C du point d'entrée avec ressort et retirer les projections
+FFM de sélection après la bascule. Poursuivre la recherche de destination.
 Préserver le DSL C++ commun, les budgets et la propriété des commandes et reçus
 pendant le raccord. Un consommateur JNI doit recevoir le vrai owner ; aucune
 conversion d'un handle C en owner JNI. La fermeture d'un plan ou d'une autorité

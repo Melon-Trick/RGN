@@ -280,9 +280,13 @@ std::string_view Reader::key(jobject source, CompositionKeys* wireKeys) {
     if (wireKeys && wireKeys->used == wireKeys->axes.size())
         throw Refusal{Kind::invalidInput};
     auto& allocator = wireKeys ? wireKeys->memory : memory_;
-    auto bytes = readText(env_, static_cast<jstring>(source), maximum, &work_, allocator);
+    const bool admitted = wireKeys && wireKeys->work == CompositionKeys::Work::admittedBytes;
+    auto bytes = readText(
+        env_, static_cast<jstring>(source), maximum, admitted ? nullptr : &work_, allocator);
     if (bytes.empty())
         throw Refusal{Kind::invalidInput};
+    if (admitted && !work_.consume(bytes.size()))
+        throw Refusal{Kind::workLimit};
     if (wireKeys) {
         // In a standalone composition the key width is a per-axis cap. The
         // wire budget still covers the sum of all UTF-8 bytes.
@@ -376,7 +380,7 @@ void Reader::composition(jobject source,
         checked(env_, env_.FindClass("rgn/motion/steering/Steering$ExtendedComposition"));
     requireInstance(env_, source, type);
     env_.DeleteLocalRef(type);
-    if (!work_.consume(1))
+    if ((!wireKeys || wireKeys->work != CompositionKeys::Work::admittedBytes) && !work_.consume(1))
         throw Refusal{Kind::workLimit};
     Record v(env_, source);
     Record axes(env_, v.object("axes", "Lrgn/motion/steering/Steering$Composition;"));
