@@ -75,11 +75,21 @@ public final class VolumeContract {
     private VolumeContract() {}
 
     public static void main(String[] args) throws Exception {
-        if (args.length == 3 && "host-smoothing".equals(args[2])) {
+        if (args.length == 3) {
             BindingPackageContract.verifyPackage(new String[] {args[0], args[1]});
             var planner = VolumePlanner.load(Path.of(args[0]));
-            observedArrival(planner, SmoothingCase.HOST_SINGLE);
-            observedArrival(planner, SmoothingCase.HOST_CHAIN);
+            switch (args[2]) {
+            case "host-smoothing" -> {
+                observedArrival(planner, SmoothingCase.HOST_SINGLE);
+                observedArrival(planner, SmoothingCase.HOST_CHAIN);
+            }
+            case "integrated-smoothing" -> {
+                invalidSmoothing(planner, fixture(1024, 1 << 20, GOAL), new Host());
+                observedArrival(planner, SmoothingCase.NATIVE);
+                smoothingAcrossRepair(planner);
+            }
+            default -> throw new IllegalArgumentException(args[2]);
+            }
             return;
         }
         var planner = VolumePlanner.load(Path.of(args[0]));
@@ -380,15 +390,7 @@ public final class VolumeContract {
         var supported = new State(GOAL.position(), GOAL.velocity(), OptionalLong.of(1), GOAL.hostState());
         reject(planner, fixture(1024, 1 << 20, supported), host, Status.INVALID, null);
         require(host.classifications == 0, "quota and invalid anchor refused before querying host");
-        var badSmoothing = new PlanSmoothing.Settings(
-            List.of(PlanSmoothing.Strategy.GRADIENT_DESCENT),
-            new PlanSmoothing.Limits(1, 1024, 8, 4, 1, 0, 1 << 18, 1 << 18), Optional.empty());
-        try (var unexpected = planner.openWithSmoothing(input, host, badSmoothing)) {
-            throw new AssertionError("Accepted incomplete smoothing " + unexpected.report());
-        } catch (PlanningException error) {
-            require(error.report().status() == Status.INVALID && host.classifications == 0,
-                    "invalid options refused before classification");
-        }
+        invalidSmoothing(planner, input, host);
         long exactInput = input.variants().size() * NativeContext.controls().variantBytes() +
                           input.moves().size() * NativeContext.choiceBytes();
         reject(planner, fixture(exactInput - 1, 1 << 20, GOAL), host, Status.MEMORY_LIMIT, null);
@@ -419,6 +421,19 @@ public final class VolumeContract {
         host.validateStatus = Status.READY;
         host.validateFailure = marker;
         reject(planner, input, host, Status.CALLBACK_FAILURE, marker);
+    }
+
+    private static void invalidSmoothing(VolumePlanner planner, VolumeRequest input, Host host) {
+        var badSmoothing = new PlanSmoothing.Settings(
+            List.of(PlanSmoothing.Strategy.GRADIENT_DESCENT),
+            new PlanSmoothing.Limits(1, 1024, 8, 4, 1, 0, 1 << 18, 1 << 18), Optional.empty());
+        try (var unexpected = planner.openWithSmoothing(input, host, badSmoothing)) {
+            throw new AssertionError("Accepted incomplete smoothing " + unexpected.report());
+        } catch (PlanningException error) {
+            require(error.report().status() == Status.INVALID && host.classifications == 0 &&
+                        host.validations == 0,
+                    "invalid options refused before consulting the physical host");
+        }
     }
 
     private static NavigationPlan prepareDetour(VolumePlanner planner, VolumeRequest request, Host world) {

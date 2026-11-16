@@ -20,7 +20,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 58
+    rgnAbiCurrent = 59
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -484,25 +484,6 @@ typedef struct RgnNavigationOptions {
     const RgnSmoothingSettings* smoothing;
     const RgnFollowingSettings* following;
 } RgnNavigationOptions;
-typedef struct RgnSmoothingInput {
-    RgnRevision sequence, permissions, output;
-    // A phase index selects its exact model object. Fixed junctions are
-    // strictly increasing boundaries in [1, phaseCount).
-    const uint64_t* modelPhases;
-    const uint64_t* fixedJunctions;
-    uint64_t modelCount, junctionCount, work, maximumInputBytes;
-    uint32_t allowReshape, reserved;
-} RgnSmoothingInput;
-typedef struct RgnSmoothingReport {
-    RgnPlanReport plan;
-    uint64_t work, attempts, completedPasses, peakScratchBytes, outputBytes;
-    RgnStatus status;
-    uint32_t changed, committed, hasPlanReport;
-} RgnSmoothingReport;
-typedef struct RgnSessionSmoothingRevision {
-    RgnRevision sequence;
-    uint64_t episode;
-} RgnSessionSmoothingRevision;
 typedef struct RgnSessionReport {
     RgnPlanReport plan;
     RgnRevision source, graph, request, snapshotWorld, liveWorld;
@@ -731,22 +712,6 @@ RGN_JAVA_API RgnStatus rgnNavigationProfileOpenVolume(const RgnNavigationProfile
                                                       const RgnVolumeHost* host,
                                                       RgnPlan** plan,
                                                       RgnPlanReport* report);
-RGN_JAVA_API RgnStatus rgnVolumePlanWithSmoothing(const RgnVolumeInput* input,
-                                                  const RgnVolumeVariant* variants,
-                                                  uint64_t variantCount,
-                                                  const RgnVolumeMove* moves,
-                                                  uint64_t moveCount,
-                                                  const RgnVolumeHost* host,
-                                                  const RgnSmoothingSettings* smoothing,
-                                                  RgnPlan** plan,
-                                                  RgnPlanReport* report);
-// Only a prepared and untransferred configured plan has a smoothing revision.
-RGN_JAVA_API RgnStatus rgnPlanSmoothingRevision(RgnPlan* plan, RgnRevision* sequence);
-// Borrow permissions and input arrays synchronously. The output revision
-// advances the same sequence identity. This never issues a command.
-RGN_JAVA_API RgnStatus rgnPlanSmooth(RgnPlan* plan,
-                                     const RgnSmoothingInput* input,
-                                     RgnSmoothingReport* report);
 // Ground supplies the shared world, request, body, work and planning settings.
 // Ground states, sampling and phase validation use world coordinates; Volume
 // anchors and classification use local coordinates. Gravity and axes are shared.
@@ -784,9 +749,7 @@ RGN_JAVA_API RgnStatus rgnMixedPlanInFrame(const RgnMixedInput* input,
                                            const RgnMixedHost* host,
                                            RgnPlan** plan,
                                            RgnPlanReport* report);
-// A null frame selects the translated contract. Transfer phases cannot be
-// selected as smoothing models. Their boundaries count towards the fixed
-// junction and input memory limits, even if omitted from the caller's list.
+// A null frame selects the translated contract.
 /* Each key names an entry in the resolved profile selection. A port duration
    must be among that entry's declared durations. Source roles are ordered. */
 RGN_JAVA_API RgnStatus rgnNavigationProfileOpenMixed(const RgnNavigationProfile* profile,
@@ -799,20 +762,6 @@ RGN_JAVA_API RgnStatus rgnNavigationProfileOpenMixed(const RgnNavigationProfile*
                                                      const RgnMixedHost* host,
                                                      RgnPlan** plan,
                                                      RgnPlanReport* report);
-RGN_JAVA_API RgnStatus rgnMixedPlanWithSmoothing(const RgnMixedInput* input,
-                                                 const RgnPlacementRotation* frame,
-                                                 const RgnTriangle* triangles,
-                                                 uint64_t triangleCount,
-                                                 const RgnMove* groundMoves,
-                                                 uint64_t groundMoveCount,
-                                                 const RgnVolumeVariant* variants,
-                                                 uint64_t variantCount,
-                                                 const RgnVolumeMove* volumeMoves,
-                                                 uint64_t volumeMoveCount,
-                                                 const RgnMixedHost* host,
-                                                 const RgnSmoothingSettings* smoothing,
-                                                 RgnPlan** plan,
-                                                 RgnPlanReport* report);
 RGN_JAVA_API RgnStatus rgnNavigationProfileOpenVolumeSession(const RgnNavigationProfile* profile,
                                                              const RgnVolumeProfileRequest* request,
                                                              const RgnSessionRevisions* revisions,
@@ -848,17 +797,6 @@ RGN_JAVA_API RgnStatus rgnVolumeSession(const RgnVolumeSessionInput* input,
                                         void* liveUser,
                                         RgnPlan** plan,
                                         RgnSessionReport* report);
-RGN_JAVA_API RgnStatus rgnVolumeSessionWithSmoothing(const RgnVolumeSessionInput* input,
-                                                     const RgnVolumeVariant* variants,
-                                                     uint64_t variantCount,
-                                                     const RgnVolumeMove* moves,
-                                                     uint64_t moveCount,
-                                                     const RgnVolumeHost* snapshot,
-                                                     RgnValidatePhase live,
-                                                     void* liveUser,
-                                                     const RgnSmoothingSettings* smoothing,
-                                                     RgnPlan** plan,
-                                                     RgnSessionReport* report);
 RGN_JAVA_API RgnStatus rgnVolumeSessionWithOptions(const RgnVolumeSessionInput* input,
                                                    const RgnVolumeVariant* variants,
                                                    uint64_t variantCount,
@@ -870,14 +808,6 @@ RGN_JAVA_API RgnStatus rgnVolumeSessionWithOptions(const RgnVolumeSessionInput* 
                                                    const RgnNavigationOptions* options,
                                                    RgnPlan** plan,
                                                    RgnSessionReport* report);
-// Read both the proposal revision and the current search episode. Both must
-// match at smoothing. Only the future proposal is eligible for replacement.
-RGN_JAVA_API RgnStatus rgnSessionSmoothingRevision(RgnPlan* plan,
-                                                   RgnSessionSmoothingRevision* revision);
-RGN_JAVA_API RgnStatus rgnSessionSmooth(RgnPlan* plan,
-                                        uint64_t episode,
-                                        const RgnSmoothingInput* input,
-                                        RgnSmoothingReport* report);
 // Publish a newer revision of the same live world once the live callback's
 // data reflect it. This neither adopts a planning snapshot nor repairs a plan.
 RGN_JAVA_API RgnStatus rgnGroundSessionPublishWorld(RgnPlan* plan, RgnRevision revision);

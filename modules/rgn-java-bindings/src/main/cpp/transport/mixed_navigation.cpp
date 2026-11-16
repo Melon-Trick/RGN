@@ -290,19 +290,13 @@ RgnStatus buildRaw(RgnPlan& plan,
                    std::span<const RgnTriangle> triangles,
                    std::span<const RgnMove> groundMoves,
                    std::span<const RgnVolumeVariant> variants,
-                   std::span<const RgnVolumeMove> volumeMoves,
-                   const RgnSmoothingSettings* smoothing) {
+                   std::span<const RgnVolumeMove> volumeMoves) {
     const auto& ground = input.ground;
     const auto strategy = strategyKey(ground.strategy);
     if (strategy.empty() || !validPort(input.departure) || !validPort(input.arrival)
         || !ground.initial.hasSupport || !ground.terminal.hasSupport || input.volume.reserved)
         return rgnInvalid;
     auto settings = groundSettings(plan, ground, strategy);
-    if (smoothing) {
-        if (const auto status = configureSmoothing(settings, *smoothing, plan.work);
-            status != rgnReady)
-            return status;
-    }
     auto& upstream = *std::pmr::new_delete_resource();
     QuotaResource conversion(ground.inputBytes, upstream);
     try {
@@ -635,36 +629,6 @@ RgnStatus rgnMixedPlanInFrame(const RgnMixedInput* input,
                               const RgnMixedHost* host,
                               RgnPlan** handle,
                               RgnPlanReport* output) {
-    return rgnMixedPlanWithSmoothing(input,
-                                     frame,
-                                     triangles,
-                                     triangleCount,
-                                     groundMoves,
-                                     groundMoveCount,
-                                     variants,
-                                     variantCount,
-                                     volumeMoves,
-                                     volumeMoveCount,
-                                     host,
-                                     nullptr,
-                                     handle,
-                                     output);
-}
-
-RgnStatus rgnMixedPlanWithSmoothing(const RgnMixedInput* input,
-                                    const RgnPlacementRotation* frame,
-                                    const RgnTriangle* triangles,
-                                    uint64_t triangleCount,
-                                    const RgnMove* groundMoves,
-                                    uint64_t groundMoveCount,
-                                    const RgnVolumeVariant* variants,
-                                    uint64_t variantCount,
-                                    const RgnVolumeMove* volumeMoves,
-                                    uint64_t volumeMoveCount,
-                                    const RgnMixedHost* host,
-                                    const RgnSmoothingSettings* smoothing,
-                                    RgnPlan** handle,
-                                    RgnPlanReport* output) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!handle || !output)
@@ -701,8 +665,7 @@ RgnStatus rgnMixedPlanWithSmoothing(const RgnMixedInput* input,
                                      {triangles, triangleCount},
                                      {groundMoves, groundMoveCount},
                                      {variants, variantCount},
-                                     {volumeMoves, volumeMoveCount},
-                                     smoothing);
+                                     {volumeMoves, volumeMoveCount});
         planReport(*output, *plan, status);
         if (status == rgnReady || status == rgnPlanning)
             *handle = plan.release();

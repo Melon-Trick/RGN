@@ -1144,6 +1144,8 @@ val smoothingRegistryContracts = listOf("composition", "contracts", "resources",
     bindingTest("${name}Java", "rgn.SmoothingRegistryContract", category = category)
 }
 bindingTest("testVolumeHostSmoothingPackage", "rgn.VolumeContract", packaged = true, category = "host-smoothing")
+bindingTest("testVolumeIntegratedSmoothingPackage", "rgn.VolumeContract", packaged = true,
+    category = "integrated-smoothing")
 
 val repairLayerContracts = listOf("composition", "contracts", "resources", "ownership", "publication").map { category ->
     bindingTest("testRepairLayer${category.replaceFirstChar { it.uppercase() }}Java",
@@ -1240,6 +1242,8 @@ val orientedContextContracts = listOf("values", "ownership", "resources", "journ
 val testVolumeParityJava = bindingTest("testVolumeParityJava", "rgn.VolumeParityContract", parityDomain = "volume")
 val testMixedJava = bindingTest("testMixedJava", "rgn.MixedContract")
 bindingTest("testMixedOrientedPackage", "rgn.MixedContract", packaged = true, category = "oriented")
+bindingTest("testMixedIntegratedSmoothingPackage", "rgn.MixedContract", packaged = true,
+    category = "integrated-smoothing")
 val testMixedParityJava = bindingTest("testMixedParityJava", "rgn.MixedParityContract", parityDomain = "mixed")
 val testGroupJava = bindingTest("testGroupJava", "rgn.GroupContract")
 bindingTest("testGroupPackage", "rgn.GroupContract", packaged = true)
@@ -1292,6 +1296,8 @@ val testProfileSteeringJava = bindingTest("testProfileSteeringJava", "rgn.Profil
 bindingTest("testProfileSteeringPackage", "rgn.ProfileSteeringContract", packaged = true)
 val testSectionRequestJava = bindingTest("testSectionRequestJava", "rgn.SectionRequestContract")
 bindingTest("testSectionRequestPackage", "rgn.SectionRequestContract", packaged = true)
+bindingTest("testSectionIntegratedSmoothingPackage", "rgn.SectionRequestContract", packaged = true,
+    category = "integrated-smoothing")
 val testProfileProgramJava = bindingTest("testProfileProgramJava", "rgn.ProfileProgramContract")
 bindingTest("testProfileProgramPackage", "rgn.ProfileProgramContract", packaged = true)
 val testProfileCompositionJava = bindingTest("testProfileCompositionJava", "rgn.ProfileCompositionContract")

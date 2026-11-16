@@ -360,20 +360,6 @@ RgnStatus rgnVolumePlan(const RgnVolumeInput* input,
         input, variants, variantCount, moves, moveCount, host, nullptr, handle, output);
 }
 
-RgnStatus rgnVolumePlanWithSmoothing(const RgnVolumeInput* input,
-                                     const RgnVolumeVariant* variants,
-                                     uint64_t variantCount,
-                                     const RgnVolumeMove* moves,
-                                     uint64_t moveCount,
-                                     const RgnVolumeHost* host,
-                                     const RgnSmoothingSettings* smoothing,
-                                     RgnPlan** handle,
-                                     RgnPlanReport* output) {
-    const RgnNavigationOptions options{smoothing, nullptr};
-    return openVolumePlan(
-        input, variants, variantCount, moves, moveCount, host, &options, handle, output);
-}
-
 namespace {
 RgnStatus openVolumeSession(const RgnVolumeSessionInput* input,
                             const RgnVolumeVariant* variants,
@@ -515,31 +501,6 @@ RgnStatus rgnVolumeSession(const RgnVolumeSessionInput* input,
                              live,
                              liveUser,
                              nullptr,
-                             handle,
-                             output);
-}
-
-RgnStatus rgnVolumeSessionWithSmoothing(const RgnVolumeSessionInput* input,
-                                        const RgnVolumeVariant* variants,
-                                        uint64_t variantCount,
-                                        const RgnVolumeMove* moves,
-                                        uint64_t moveCount,
-                                        const RgnVolumeHost* snapshot,
-                                        RgnValidatePhase live,
-                                        void* liveUser,
-                                        const RgnSmoothingSettings* smoothing,
-                                        RgnPlan** handle,
-                                        RgnSessionReport* output) {
-    const RgnNavigationOptions options{smoothing, nullptr};
-    return openVolumeSession(input,
-                             variants,
-                             variantCount,
-                             moves,
-                             moveCount,
-                             snapshot,
-                             live,
-                             liveUser,
-                             &options,
                              handle,
                              output);
 }

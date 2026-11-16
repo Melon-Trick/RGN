@@ -57,6 +57,13 @@ public final class SectionRequestContract {
     private static final GroundRequest FIXTURE = ProfileRequestContract.FIXTURE;
     private SectionRequestContract() {}
     public static void main(String[] args) throws Exception {
+        if (args.length == 3) {
+            if (!"integrated-smoothing".equals(args[2]))
+                throw new IllegalArgumentException(args[2]);
+            BindingPackageContract.verifyPackage(new String[] {args[0], args[1]});
+            integratedSmoothing(GroundPlanner.load(Path.of(args[0])));
+            return;
+        }
         if (args.length == 2)
             BindingPackageContract.verifyPackage(args);
         var planner = GroundPlanner.load(Path.of(args[0]));
@@ -91,17 +98,19 @@ public final class SectionRequestContract {
             settings, 2, 4096,
             new Steering.CompositionSettings(OptionalDouble.of(1), OptionalDouble.of(2)),
             Optional.of(new Steering.SpringSettings(2, 1, .125, OptionalDouble.of(2))));
-        var smooth = new PlanSmoothing.Settings(
-            List.of(PlanSmoothing.Strategy.GREEDY_SHORTCUT, PlanSmoothing.Strategy.CATMULL_ROM),
-            new PlanSmoothing.Limits(2, 4096, 16, 8, 4, 8, 65536, 65536),
-            Optional.of(new PlanSmoothing.Gradient(1, .125, 1, .01, 4)));
         return controls()
             .steering(steering)
-            .smoothing(smooth)
+            .smoothing(builtinSmoothing())
             .following(following(List.of(1., .5, 0.)))
             .steeringAvoidance(
                 new Avoidance(new Revision(191, 1), new OrientedFollowing.Avoidance(.01, 16, 4)))
             .build();
+    }
+    private static PlanSmoothing.Settings builtinSmoothing() {
+        return new PlanSmoothing.Settings(
+            List.of(PlanSmoothing.Strategy.GREEDY_SHORTCUT, PlanSmoothing.Strategy.CATMULL_ROM),
+            new PlanSmoothing.Limits(2, 4096, 16, 8, 4, 8, 65536, 65536),
+            Optional.of(new PlanSmoothing.Gradient(1, .125, 1, .01, 4)));
     }
     static Following following(List<Double> weights) {
         return new Following(Optional.of("rgn.seek"), weights, 1, 64, 2, 4, 8, 3, 32, 65536, 65536,
@@ -380,6 +389,7 @@ public final class SectionRequestContract {
             }
         }
         smoothing(planner);
+        integratedSmoothing(planner);
     }
     private static void drive(NavigationPlan plan) {
         var execution = plan.admit(new Revision(50, 1));
@@ -411,6 +421,27 @@ public final class SectionRequestContract {
                     Math.abs(report.arrival().orElseThrow().state().position().x() -
                              FIXTURE.goal().position().x() - .005) < 1e-9,
                 "observed arrival accepts execution tolerance without snapping");
+    }
+    private static void integratedSmoothing(GroundPlanner planner) {
+        try (var parent = root(false);
+             var child = parent.forRequest(
+                 navigation(false), controls().smoothing(builtinSmoothing()).build(), LIMITS);
+             var plan = open(planner, child, new GroundContract.Host(.5))) {
+            finish(plan, Status.READY);
+            child.close();
+            parent.close();
+            var sequence = plan.smoothingRevision().orElseThrow();
+            var output = new Revision(sequence.identity(), sequence.revision() + 1);
+            var input = new PlanSmoothing.Input(sequence, new Revision(70, 1), output, List.of(0L),
+                                                List.of(), true, 1 << 18, 8192);
+            var result = plan.smooth(input);
+            require(result.status() == Status.READY && result.committed() &&
+                        result.completedPasses() == 2 &&
+                        plan.smoothingRevision().orElseThrow().equals(output),
+                    "both request passes publish on the retained plan: " + result);
+            drive(plan);
+        }
+        System.out.println("PASS Java request sections: built-in smoothing and observed arrival");
     }
     private static void smoothing(GroundPlanner planner) {
         var smooth = new PlanSmoothing.Settings(

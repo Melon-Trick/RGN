@@ -240,114 +240,7 @@ static RgnPlacementRotation orient(RgnMixedInput* input, enum FrameCase mode) {
     return (RgnPlacementRotation){{rgnRotationQuaternion, 0, 0, 0, 2, {0, 1, 0}}, 1e-10, 1e-12};
 }
 
-static int sameState(RgnState a, RgnState b) {
-    return a.position.x == b.position.x && a.position.y == b.position.y
-           && a.position.z == b.position.z && a.velocity.x == b.velocity.x
-           && a.velocity.y == b.velocity.y && a.velocity.z == b.velocity.z
-           && a.hostState == b.hostState && a.hasSupport == b.hasSupport && a.support == b.support;
-}
-
-static int sameTransfer(RgnPhase a, RgnPhase b) {
-    return a.model.identity == b.model.identity && a.model.revision == b.model.revision
-           && a.contact == b.contact && a.duration == b.duration && a.cost == b.cost
-           && sameState(a.initial, b.initial) && sameState(a.terminal, b.terminal);
-}
-
-static RgnStatus openSmoothed(const RgnMixedInput* input,
-                              const RgnPlacementRotation* frame,
-                              const RgnMixedHost* host,
-                              RgnPlan** plan,
-                              RgnPlanReport* report) {
-    const RgnMove ground = motion(3, rgnContinuousSupport, rgnSupportRequired, 4);
-    RgnVolumeMove volume = {motion(5, rgnEndpointSupport, rgnSupportForbidden, 10), 40};
-    volume.movement.model.revision = 2;
-    // Search legs have a shorter generation reach than the model's actual
-    // capabilities. Smoothing may combine the two air legs into one.
-    volume.movement.generationDistance = 6;
-    volume.movement.maximumDuration = 4;
-    const uint32_t passes[] = {rgnSmoothGreedyShortcut, rgnSmoothCatmullRom};
-    const RgnSmoothingSettings settings = {.strategies = passes,
-                                           .strategyCount = 2,
-                                           .maximumPasses = 2,
-                                           .maximumConfigurationBytes = 1024,
-                                           .maximumAttempts = 32,
-                                           .maximumSpan = 8,
-                                           .maximumModels = 1,
-                                           .maximumFixedJunctions = 4,
-                                           .maximumScratchBytes = 1 << 18,
-                                           .maximumOutputBytes = 1 << 18};
-    return rgnMixedPlanWithSmoothing(input,
-                                     frame,
-                                     platforms,
-                                     4,
-                                     &ground,
-                                     1,
-                                     &variant,
-                                     1,
-                                     &volume,
-                                     1,
-                                     host,
-                                     &settings,
-                                     plan,
-                                     report);
-}
-
-static void smoothMixed(RgnPlan* plan, Host* host, RgnPlanReport* planning) {
-    require(planning->phases == 6 && planning->duration == 12,
-            "two eligible air legs before smoothing");
-    RgnPhase takeoff, landing, firstAir;
-    require(
-        rgnPlanPhase(plan, 1, &takeoff) == rgnReady && rgnPlanPhase(plan, 4, &landing) == rgnReady
-            && rgnPlanPhase(plan, 2, &firstAir) == rgnReady
-            && takeoff.model.identity != firstAir.model.identity && firstAir.model.revision == 2,
-        "capture both declared transfers");
-    RgnRevision sequence;
-    require(rgnPlanSmoothingRevision(plan, &sequence) == rgnReady,
-            "read the mixed proposal version");
-    uint64_t model = 1;
-    const uint64_t fixed = 2;
-    RgnSmoothingInput input = {.sequence = sequence,
-                               .permissions = {8, 1},
-                               .output = {sequence.identity, sequence.revision + 1},
-                               .modelPhases = &model,
-                               .fixedJunctions = &fixed,
-                               .modelCount = 1,
-                               .junctionCount = 1,
-                               .work = 1 << 20,
-                               .maximumInputBytes = 1024,
-                               .allowReshape = 1};
-    RgnSmoothingReport report;
-    require(rgnPlanSmooth(plan, &input, &report) == rgnRefused && !report.committed,
-            "the port model is outside the host smoothing permission");
-    model = 2;
-    const uint64_t additional = 3;
-    input.fixedJunctions = &additional;
-    require(rgnPlanSmooth(plan, &input, &report) == rgnMemoryLimit && !report.committed,
-            "requested and automatic junctions share one boundary count");
-    input.fixedJunctions = &fixed;
-    input.maximumInputBytes = 24;
-    require(rgnPlanSmooth(plan, &input, &report) == rgnMemoryLimit && !report.committed,
-            "automatically protected junctions consume the input quota");
-    input.maximumInputBytes = 1024;
-    host->refuseTransfer = 1;
-    require(rgnPlanSmooth(plan, &input, &report) == rgnRefused && !report.committed
-                && report.plan.phases == planning->phases,
-            "transfer validation protects the old proposal");
-    host->refuseTransfer = 0;
-    require(rgnPlanSmooth(plan, &input, &report) == rgnReady && report.committed && report.changed
-                && report.completedPasses == 2 && report.plan.phases == 5
-                && report.plan.duration == planning->duration && report.work <= input.work,
-            "only the eligible air legs are shortened");
-    RgnPhase afterTakeoff, afterLanding, air;
-    require(rgnPlanPhase(plan, 1, &afterTakeoff) == rgnReady && sameTransfer(takeoff, afterTakeoff)
-                && rgnPlanPhase(plan, 3, &afterLanding) == rgnReady
-                && sameTransfer(landing, afterLanding) && rgnPlanPhase(plan, 2, &air) == rgnReady
-                && air.duration == 4,
-            "the port phases and their times survive the chain");
-    *planning = report.plan;
-}
-
-static void journey(int interrupt, enum FrameCase mode, int smoothing) {
+static void journey(int interrupt, enum FrameCase mode) {
     Host host = {0};
     const RgnMixedHost callbacks = {sample, classify, validate, &host};
     RgnMixedInput input = fixture();
@@ -358,8 +251,7 @@ static void journey(int interrupt, enum FrameCase mode, int smoothing) {
     RgnPlan* plan = NULL;
     RgnPlanReport planning;
     const RgnPlacementRotation* orientation = mode == translated ? NULL : &frame;
-    RgnStatus status = smoothing ? openSmoothed(&input, orientation, &callbacks, &plan, &planning)
-                                 : prepare(&input, orientation, &callbacks, &plan, &planning);
+    RgnStatus status = prepare(&input, orientation, &callbacks, &plan, &planning);
     require(plan && host.classifications && host.samples, "both child sources constructed");
     const unsigned samples = host.samples, classifications = host.classifications;
     // Construction borrows the request and geometry arrays only for the call.
@@ -369,9 +261,7 @@ static void journey(int interrupt, enum FrameCase mode, int smoothing) {
     if (status != rgnReady)
         fprintf(stderr, "mixed status=%u work=%llu\n", status, (unsigned long long)planning.work);
     require(status == rgnReady, "mixed proposal is prepared");
-    if (smoothing)
-        smoothMixed(plan, &host, &planning);
-    const double duration = smoothing ? 12 : 10;
+    const double duration = 10;
     require(planning.phases == 5 && planning.duration == duration && planning.cost == duration,
             "five exact mixed phases");
     for (uint64_t i = 0; i < planning.phases; ++i) {
@@ -933,14 +823,11 @@ static void rawNormalization(void) {
 int main(void) {
     rawNormalization();
     mixedSession();
-    journey(0, translated, 0);
-    journey(1, translated, 0);
-    journey(0, cardinal, 0);
-    journey(0, noncardinal, 0);
-    journey(1, noncardinal, 0);
-    journey(0, translated, 1);
-    journey(0, cardinal, 1);
-    journey(0, noncardinal, 1);
+    journey(0, translated);
+    journey(1, translated);
+    journey(0, cardinal);
+    journey(0, noncardinal);
+    journey(1, noncardinal);
     frameFailures();
     reject(fixture(), (Host){0}, 1, rgnInvalid);
     reject(fixture(), (Host){.classification = rgnStale}, 0, rgnStale);

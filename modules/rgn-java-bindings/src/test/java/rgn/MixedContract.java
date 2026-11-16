@@ -88,10 +88,19 @@ public final class MixedContract {
     private MixedContract() {}
 
     public static void main(String[] args) throws Exception {
-        if (args.length == 3 && "oriented".equals(args[2])) {
+        if (args.length == 3) {
             BindingPackageContract.verifyPackage(new String[] {args[0], args[1]});
-            MixedPlanner.load(Path.of(args[0]));
-            orientedJourneys();
+            var planner = MixedPlanner.load(Path.of(args[0]));
+            switch (args[2]) {
+            case "oriented" -> orientedJourneys();
+            case "integrated-smoothing" -> {
+                for (var mode : FrameCase.values()) {
+                    journey(planner, false, mode, true);
+                    journey(planner, false, mode, true, true);
+                }
+            }
+            default -> throw new IllegalArgumentException(args[2]);
+            }
             return;
         }
         var planner = MixedPlanner.load(Path.of(args[0]));

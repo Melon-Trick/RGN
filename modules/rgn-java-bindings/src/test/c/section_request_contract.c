@@ -775,20 +775,6 @@ static void composed(int category) {
         REQUIRE(planReport.status == rgnReady && planReport.phases && plan);
         REQUIRE(rgnNavigationProfileDestroy(root) == rgnReady);
         root = NULL;
-        RgnRevision current;
-        REQUIRE(rgnPlanSmoothingRevision(plan, &current) == rgnReady);
-        const uint64_t model = 0;
-        const RgnSmoothingInput input = {.sequence = current,
-                                         .permissions = {210, 1},
-                                         .output = {current.identity, current.revision + 1},
-                                         .modelPhases = &model,
-                                         .modelCount = 1,
-                                         .maximumInputBytes = 8192,
-                                         .work = 100000,
-                                         .allowReshape = 1};
-        RgnSmoothingReport smoothed;
-        REQUIRE(rgnPlanSmooth(plan, &input, &smoothed) == rgnReady && smoothed.committed
-                && smoothed.completedPasses == 2);
         drive(plan);
         REQUIRE(rgnPlanDestroy(plan) == rgnReady);
         search.maximumStates = 0;
