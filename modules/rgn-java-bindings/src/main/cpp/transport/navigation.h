@@ -19,7 +19,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 46
+    rgnAbiCurrent = 47
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -503,90 +503,11 @@ typedef struct RgnSteeringDataSource {
     void* user;
     RgnAcquireSteeringData acquire;
 } RgnSteeringDataSource;
-typedef struct RgnSteeringTargetLimits {
-    uint64_t maximumEntries, maximumConversionBytes, work;
-} RgnSteeringTargetLimits;
-typedef struct RgnSteeringTargetDiagnostics {
-    uint64_t work, conversionPeakBytes;
-    RgnSteeringIssue issue;
-    uint32_t hasTarget;
-} RgnSteeringTargetDiagnostics;
 typedef struct RgnSteeringOwnedTarget {
     RgnVec3 position;
     RgnSteeringTargetMotion motion;
     uint32_t hasMotion, reserved;
 } RgnSteeringOwnedTarget;
-typedef struct RgnSteeringTargetReport {
-    RgnSteeringTargetDiagnostics diagnostics;
-    RgnSteeringOwnedTarget target;
-} RgnSteeringTargetReport;
-typedef struct RgnSteeringLeadReport {
-    RgnSteeringTargetDiagnostics diagnostics;
-    RgnVec3 position, velocity;
-    double anticipation;
-} RgnSteeringLeadReport;
-typedef struct RgnSteeringInterceptionReport {
-    RgnSteeringTargetDiagnostics diagnostics;
-    RgnVec3 position;
-    double duration;
-} RgnSteeringInterceptionReport;
-typedef struct RgnSteeringLocalPose {
-    RgnVec3 offset, forward, upHint;
-} RgnSteeringLocalPose;
-typedef struct RgnSteeringPoseReport {
-    RgnSteeringTargetDiagnostics diagnostics;
-    RgnSteeringOwnedTarget translation;
-    RgnVec3 forward, angularVelocity, upHint;
-    RgnSteeringEpoch epoch;
-    uint32_t hasUpHint, reserved;
-} RgnSteeringPoseReport;
-typedef struct RgnSteeringTrailSample {
-    RgnVec3 position;
-    double time;
-} RgnSteeringTrailSample;
-typedef struct RgnSteeringTrailInput {
-    RgnRevision frame, observation;
-    double advanceSpeed, distanceBehind, maximumAge, maximumSegmentLength;
-    RgnSteeringEpoch expected;
-    RgnSteeringTargetLimits limits;
-} RgnSteeringTrailInput;
-enum {
-    rgnSteeringRegionInside = 0,
-    rgnSteeringRegionOutside = 1
-};
-typedef struct RgnSteeringRegionInput {
-    RgnVec3 position, observedPosition;
-    RgnSteeringEpoch epoch, expected;
-    RgnRevision observation;
-    RgnSteeringTargetLimits limits;
-    uint32_t relation, reserved;
-} RgnSteeringRegionInput;
-typedef struct RgnSteeringExplorationSample {
-    uint64_t seed, offset;
-} RgnSteeringExplorationSample;
-typedef struct RgnSteeringWanderInput {
-    RgnVec3 previousHeading;
-    const RgnVec3* planeNormal;
-    double speed, maximumTurn;
-    RgnSteeringExplorationSample sample;
-    uint64_t work;
-} RgnSteeringWanderInput;
-typedef struct RgnSteeringWanderReport {
-    RgnSteeringTargetDiagnostics diagnostics;
-    RgnSteeringDirection target;
-    uint64_t nextOffset;
-} RgnSteeringWanderReport;
-typedef struct RgnSteeringDestinationInput {
-    RgnSteeringEpoch epoch, expected;
-    RgnRevision observation;
-    RgnSteeringExplorationSample sample;
-    RgnSteeringTargetLimits limits;
-} RgnSteeringDestinationInput;
-typedef struct RgnSteeringRandomPointReport {
-    RgnSteeringTargetDiagnostics diagnostics;
-    RgnSteeringOwnedTarget target;
-    uint64_t index, nextOffset;
-} RgnSteeringRandomPointReport;
 typedef struct RgnMove {
     RgnRevision model;
     double speed, acceleration, range, maximumDuration, generationDistance, duration;
@@ -1264,45 +1185,6 @@ RGN_JAVA_API RgnStatus rgnSteeringEvaluateWithSpring(const RgnSteeringInput*,
 RGN_JAVA_API RgnStatus rgnSteeringComposeWithSpring(const RgnSteeringInput*,
                                                     const RgnSteeringSpringRequest*,
                                                     RgnSteeringSelectionReport*);
-// Inputs and arrays are borrowed. The reports own their values. Epoch may
-// be absent only for interception. Failed exploration preserves the input offset.
-RGN_JAVA_API RgnStatus rgnSteeringPredictLead(const RgnSteeringTarget* target,
-                                              const RgnSteeringEpoch* epoch,
-                                              const RgnSteeringLead* lead,
-                                              const RgnSteeringPredictionSettings* settings,
-                                              uint64_t work,
-                                              RgnSteeringLeadReport* output);
-RGN_JAVA_API RgnStatus rgnSteeringPredictInterception(const RgnVec3* observer,
-                                                      const RgnSteeringTarget* target,
-                                                      const RgnSteeringEpoch* epoch,
-                                                      double maximumSpeed,
-                                                      double horizon,
-                                                      uint64_t work,
-                                                      RgnSteeringInterceptionReport* output);
-RGN_JAVA_API RgnStatus rgnSteeringResolveOffset(const RgnSteeringFrame* frame,
-                                                const RgnVec3* offset,
-                                                const RgnSteeringEpoch* expected,
-                                                uint64_t work,
-                                                RgnSteeringTargetReport* output);
-RGN_JAVA_API RgnStatus rgnSteeringResolvePose(const RgnSteeringFrame* frame,
-                                              const RgnSteeringLocalPose* pose,
-                                              const RgnSteeringEpoch* expected,
-                                              uint64_t work,
-                                              RgnSteeringPoseReport* output);
-RGN_JAVA_API RgnStatus rgnSteeringResolveTrail(const RgnSteeringTrailInput* input,
-                                               const RgnSteeringTrailSample* samples,
-                                               uint64_t count,
-                                               RgnSteeringTargetReport* output);
-RGN_JAVA_API RgnStatus rgnSteeringResolveRegion(const RgnSteeringRegionInput* input,
-                                                const RgnVec3* candidates,
-                                                uint64_t count,
-                                                RgnSteeringTargetReport* output);
-RGN_JAVA_API RgnStatus rgnSteeringProposeWander(const RgnSteeringWanderInput* input,
-                                                RgnSteeringWanderReport* output);
-RGN_JAVA_API RgnStatus rgnSteeringSelectRandomPoint(const RgnSteeringDestinationInput* input,
-                                                    const RgnVec3* points,
-                                                    uint64_t count,
-                                                    RgnSteeringRandomPointReport* output);
 RGN_JAVA_API RgnStatus rgnGroundPlan(const RgnGroundInput* input,
                                      const RgnTriangle* triangles,
                                      uint64_t triangleCount,

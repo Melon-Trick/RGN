@@ -81,6 +81,10 @@ public final class SteeringContract {
             case "phase" -> SteeringPhaseContract.run(steering);
             case "fields" -> SteeringPhaseContract.runFields(steering);
             case "guides" -> SteeringPhaseContract.runGuides(steering);
+            case "targets-prediction" -> SteeringTargetsContract.predictions(steering.targets());
+            case "targets-frame" -> SteeringTargetsContract.frames(steering);
+            case "targets-collections" -> SteeringTargetsContract.collectionContracts(steering);
+            case "targets-exploration" -> SteeringTargetsContract.exploration(steering.targets());
             case "population-queue" -> SteeringPhaseContract.queueBindings(steering);
             case "population-yield" -> SteeringPhaseContract.yieldBindings(steering);
             case "population-ownership" -> SteeringPhaseContract.populationOwnership();

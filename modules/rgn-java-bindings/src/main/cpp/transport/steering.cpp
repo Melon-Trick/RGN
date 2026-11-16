@@ -23,23 +23,6 @@ RgnSteeringEpoch wireEpoch(const SteeringEpoch& value) noexcept {
 SteeringEpoch epoch(const RgnSteeringEpoch& value) noexcept {
     return {revision(value.frame), value.time};
 }
-RgnSteeringOwnedTarget wireTarget(const SteeringTargetObservation& target) noexcept {
-    RgnSteeringOwnedTarget result{};
-    result.position = wire(target.position);
-    if (const auto& motion = target.motion) {
-        result.hasMotion = 1;
-        result.motion = {wire(motion->velocity),
-                         wireRevision(motion->frame),
-                         wireRevision(motion->observation),
-                         motion->sampledAt,
-                         motion->validUntil,
-                         motion->timeModel == SteeringTargetTimeModel::linear
-                             ? rgnSteeringLinearTarget
-                             : rgnSteeringInstantaneousTarget,
-                         0};
-    }
-    return result;
-}
 std::optional<Vec3> optionalVector(const RgnVec3* value) noexcept {
     return value ? std::optional{vector(*value)} : std::nullopt;
 }

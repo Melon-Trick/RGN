@@ -64,6 +64,19 @@ PhysicalWireLayout physicalWireLayout() noexcept {
 }
 
 namespace rgn_java::steering {
+namespace {
+constexpr auto targetCounterBytes = sizeof(uint64_t);
+constexpr auto targetFlagBytes = sizeof(uint32_t);
+constexpr auto targetScalarBytes = sizeof(double);
+constexpr auto targetVectorBytes = sizeof(RgnVec3);
+constexpr auto targetEpochBytes = sizeof(RgnSteeringEpoch);
+constexpr auto targetRevisionBytes = sizeof(RgnRevision);
+// The target and section reports share the former two counters, issue and presence flag.
+constexpr auto targetDiagnosticsBytes =
+    2 * targetCounterBytes + sizeof(RgnSteeringIssue) + targetFlagBytes;
+constexpr auto targetReportBytes = targetDiagnosticsBytes + sizeof(RgnSteeringOwnedTarget);
+}
+
 FieldWireLayout fieldWireLayout() noexcept {
     // Optional samples use a presence flag and one reserved word. Climb adds
     // a movement revision with the same two words to the observed surface.
@@ -96,7 +109,7 @@ SectionWireLayout sectionWireLayout() noexcept {
     constexpr auto stampBytes = sizeof(RgnSteeringEpoch) + sizeof(RgnRevision);
     constexpr auto vectorBytes = sizeof(RgnVec3);
     // A section report adds the linear key and optional normal to an owned target report.
-    constexpr auto reportBytes = sizeof(RgnSteeringTargetReport) + sizeof(RgnSteeringKey)
+    constexpr auto reportBytes = targetReportBytes + sizeof(RgnSteeringKey)
                                  + sizeof(RgnSteeringPlaneCorrection) + 2 * sizeof(uint32_t);
     return {sizeof(RgnSteeringFrame) + 3 * sizeof(double),
             sizeof(RgnBounds) + vectorBytes + stampBytes,
@@ -105,10 +118,19 @@ SectionWireLayout sectionWireLayout() noexcept {
 }
 
 TargetWireLayout targetWireLayout() noexcept {
-    return {sizeof(RgnSteeringLeadReport),
-            sizeof(RgnSteeringInterceptionReport),
-            sizeof(RgnSteeringTargetReport),
-            sizeof(RgnSteeringPoseReport),
+    // Lead adds position, velocity and anticipation. Interception adds position and duration.
+    constexpr auto leadReportBytes =
+        targetDiagnosticsBytes + 2 * targetVectorBytes + targetScalarBytes;
+    constexpr auto interceptionReportBytes =
+        targetDiagnosticsBytes + targetVectorBytes + targetScalarBytes;
+    constexpr auto localPoseBytes = 3 * targetVectorBytes;
+    // The attitude result adds three vectors, its epoch and the optional up-hint words.
+    constexpr auto poseReportBytes =
+        targetReportBytes + localPoseBytes + targetEpochBytes + 2 * targetFlagBytes;
+    return {leadReportBytes,
+            interceptionReportBytes,
+            targetReportBytes,
+            poseReportBytes,
             sizeof(RgnSteeringTarget),
             sizeof(RgnSteeringTargetMotion),
             sizeof(RgnSteeringEpoch),
@@ -117,19 +139,30 @@ TargetWireLayout targetWireLayout() noexcept {
             sizeof(double),
             sizeof(RgnVec3),
             sizeof(RgnSteeringFrame),
-            sizeof(RgnSteeringLocalPose)};
+            localPoseBytes};
 }
 
 CollectionTargetWireLayout collectionTargetWireLayout() noexcept {
-    return {sizeof(RgnSteeringTrailInput),
-            sizeof(RgnSteeringTrailSample),
-            sizeof(RgnSteeringRegionInput),
-            sizeof(RgnSteeringTargetReport),
-            sizeof(RgnSteeringDestinationInput),
-            sizeof(RgnSteeringRandomPointReport),
-            sizeof(RgnSteeringWanderInput),
-            sizeof(RgnSteeringWanderReport),
-            sizeof(RgnVec3)};
+    // The collection limit record has three counters. Exploration carries a seed and offset.
+    constexpr auto collectionLimitBytes = 3 * targetCounterBytes;
+    constexpr auto sampleBytes = 2 * targetCounterBytes;
+    constexpr auto stampedObservationBytes = 2 * targetEpochBytes + targetRevisionBytes;
+    constexpr auto trailBytes =
+        2 * targetRevisionBytes + 4 * targetScalarBytes + targetEpochBytes + collectionLimitBytes;
+    constexpr auto regionBytes = 2 * targetVectorBytes + stampedObservationBytes
+                                 + collectionLimitBytes + 2 * targetFlagBytes;
+    constexpr auto destinationBytes = stampedObservationBytes + sampleBytes + collectionLimitBytes;
+    constexpr auto wanderBytes = targetVectorBytes + sizeof(void*) + 2 * targetScalarBytes
+                                 + sampleBytes + targetCounterBytes;
+    return {trailBytes,
+            targetVectorBytes + targetScalarBytes,
+            regionBytes,
+            targetReportBytes,
+            destinationBytes,
+            targetReportBytes + 2 * targetCounterBytes,
+            wanderBytes,
+            targetDiagnosticsBytes + sizeof(RgnSteeringDirection) + targetCounterBytes,
+            targetVectorBytes};
 }
 
 StandaloneWireLayout standaloneWireLayout() noexcept {

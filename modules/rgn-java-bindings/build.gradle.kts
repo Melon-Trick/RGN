@@ -1274,6 +1274,10 @@ val testSteeringJava = bindingTest("testSteeringJava", "rgn.SteeringContract")
 bindingTest("testSteeringPhaseJava", "rgn.SteeringContract", category = "phase")
 bindingTest("testSteeringFieldPackage", "rgn.SteeringContract", packaged = true, category = "fields")
 bindingTest("testSteeringGuidePackage", "rgn.SteeringContract", packaged = true, category = "guides")
+for (category in listOf("prediction", "frame", "collections", "exploration")) {
+    bindingTest("testSteeringTargets${category.replaceFirstChar { it.uppercase() }}Package",
+        "rgn.SteeringContract", packaged = true, category = "targets-$category")
+}
 mapOf("Queue" to "queue", "Yield" to "yield", "Overtake" to "overtake", "Merge" to "merge",
     "TrafficAdmission" to "traffic-admission", "FlockPreferences" to "flock-preferences", "FlockBatch" to "flock",
     "FormationCenter" to "formation-center", "FormationPlacement" to "formation-placement",

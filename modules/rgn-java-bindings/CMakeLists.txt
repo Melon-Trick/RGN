@@ -300,7 +300,6 @@ if(BUILD_TESTING)
         src/main/cpp/transport/rotation.cpp
         src/main/cpp/transport/planar_controls.cpp
         src/main/cpp/transport/steering.cpp
-        src/main/cpp/transport/steering_targets.cpp
         src/main/cpp/transport/steering_recipe.cpp
         src/main/cpp/transport/steering_registry.cpp
         src/main/cpp/transport/steering_program.cpp
