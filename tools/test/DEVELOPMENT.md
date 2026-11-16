@@ -274,6 +274,18 @@ Lire `RGN_BINDGEN` dans le `CMakeCache.txt` du banc `changes`. Réutiliser le
 noyau, les outils et les répertoires configurés.
 [Résultats](../../docs/build.md#shared-c-binding-values).
 
+<!-- Scope qualifié T172 P46 : inventaire des exports JNI -->
+Reconfigurer les arbres existants du binding Java avec `BUILD_TESTING=ON`, puis
+exécuter `ctest --test-dir <arbre> -R '^rgn\.java-jni-exports$' --output-on-failure`
+sur Windows et Linux. Le test lit les headers `javac -h` et la bibliothèque JNI
+construite. Pour le paquet installé dans le même arbre, exécuter
+`check_jni_exports.py` depuis `tools/bindings` avec `pe` et le `CMAKE_OBJDUMP`
+du build Windows, ou `elf` et `CMAKE_NM` sous Linux, puis le fichier natif
+installé et le dossier de headers. Cibler aussi un export manquant et un
+export étranger avec de petits binaires temporaires recréés dans le build.
+Aucun banc C/FFM ni noyau à reconstruire pour ce contrôle.
+[Résultats](../../docs/build.md#jni-export-inventory).
+
 <!-- Scope qualifié T172 P46 : parité Java/Rust du rejeu coordonné -->
 Conserver le noyau construit et le paquet JNI85. Le banc indépendant sous
 WSL couvre les effets et reçus, la durée du prêt, le crédit exact et réduit,

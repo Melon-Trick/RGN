@@ -173,6 +173,10 @@ rappels et structures C dont d'autres familles dépendent.
 [Gradle, source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets),
 [Oracle JNI, exceptions et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [OpenJDK jextract](https://github.com/openjdk/jextract).
+Pour chaque retrait JNI, comparer le binaire aux déclarations `javac -h` avec
+le [contrôle d'exports repris de RFUI](docs/build.md#jni-export-inventory), en
+plus des scénarios qui couvrent les comportements. Les tests C/FFM conservent
+leur propre frontière et leurs vérifications.
 Garder le refus précoce des profils sans réparation et les seuils qualifiés.
 Préserver le DSL C++ commun, les budgets et la propriété des commandes et reçus
 pendant le raccord. Un consommateur JNI doit recevoir le vrai owner ; aucune

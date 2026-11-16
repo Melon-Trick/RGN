@@ -10240,6 +10240,14 @@ des rappels et de leurs ressources.
 [Rust bindgen](https://rust-lang.github.io/rust-bindgen/),
 [OpenJDK jextract](https://github.com/openjdk/jextract).
 
+Le checkout RFUI `125543f00b8727d88724ecc1a6ccf13f677fc1b2` compare aussi
+les fonctions déclarées par `javac -h` aux exports PE. RGN applique le même
+critère à PE et ELF. Chaque backend vérifie ses propres déclarations contre
+son binaire. Cette vérification détecte un raccord absent et un export
+résiduel sans maintenir un deuxième inventaire des noms.
+[Contrôle RFUI](https://github.com/Melon-Trick/RFUI/blob/125543f00b8727d88724ecc1a6ccf13f677fc1b2/scripts/native/verify-abi.py),
+[contrôle RGN et résultats](build.md#jni-export-inventory).
+
 Le banc `rgn_java_c_contract` utilise encore `transport/` pour ses contextes
 construits. [C39](build.md#resident-geometry-c-abi-retirement) concentre la
 capture des géométries résidentes sur le paquet JNI et le noyau. Le paquet

@@ -24725,6 +24725,31 @@ traces. Clang-format vérifie 804 fichiers. Le contrôle ciblé du nommage
 lit le pont et ses dépendances dans 47 fichiers sans diagnostic, avec
 757 hors périmètre. [Portée et commandes](../tools/test/DEVELOPMENT.md).
 
+<a id="jni-export-inventory"></a>
+## Inventaire binaire des exports JNI
+
+T172/P46, U25. CTest compare les noms déclarés dans les headers `javac -h`
+à tous les exports de la bibliothèque JNI. Le contrôle lit la table PE avec
+`CMAKE_OBJDUMP` sous Windows/MinGW et les symboles dynamiques définis avec
+`CMAKE_NM` sous Linux. Le build fournit déjà ces outils. L'inventaire se
+déduit des signatures au lieu de suivre une liste manuscrite. Comparer
+uniquement les noms commençant par `Java_` cacherait une entrée C publiée
+par erreur. La différence est signalée dans les deux sens.
+[RFUI, contrôle ABI](https://github.com/Melon-Trick/RFUI/blob/125543f00b8727d88724ecc1a6ccf13f677fc1b2/scripts/native/verify-abi.py),
+[javac](https://docs.oracle.com/en/java/javase/25/docs/specs/man/javac.html),
+[GNU Binutils](https://sourceware.org/binutils/docs/binutils/objdump.html),
+[CTest](https://cmake.org/cmake/help/latest/command/add_test.html).
+
+Le test passe sur Windows x64 et Linux x64 sous WSL avec **404 exports**
+chacun. Les deux binaires déjà installés dans les paquets donnent le même
+résultat. Des binaires temporaires vérifient le diagnostic pour un symbole
+manquant et un symbole étranger sur chaque format. Un export PE sans nom
+est aussi détecté. Le contrôle couvre la surface binaire. Les signatures
+C++ sont contrôlées à la compilation par les en-têtes et les durées de vie,
+les refus et les effets par les contrats ciblés. Les arbres configurés et
+les paquets existants ont suffi pour ce lot.
+[Périmètre et commandes](../tools/test/DEVELOPMENT.md).
+
 <a id="shared-c-binding-values"></a>
 ## Émission commune des valeurs C pour les bancs de bindings
 
