@@ -63,9 +63,12 @@ de retirer les owners et les branches orphelines. Conserver les codecs de
 valeurs encore partagés et les familles publiques de steering autonome
 qui utilisent des entrées C effectives.
 
-Puis inventorier par famille les exports C/FFM des plans et sessions et leurs
-consommateurs directs, et poursuivre le steering autonome, la coordination
-et la recherche de destination. Retirer les exports par lots vérifiés.
+Une fois ce retrait qualifié, éprouver le pilote Java/Rust
+`SearchChangeSet` dans `platform-test/bindings-generation`. Le pilote dépend
+du noyau et est indépendant des autres exports C/FFM historiques. Reprendre
+ensuite leur inventaire par famille et par consommateur direct, notamment les
+plans et sessions, le steering autonome, la coordination et la recherche de
+destination. Retirer les exports par lots vérifiés.
 Préserver le DSL C++ commun, les budgets et la propriété des commandes et reçus
 pendant le raccord. Un consommateur JNI doit recevoir le vrai owner ; aucune
 conversion d'un handle C en owner JNI. La fermeture d'un plan ou d'une autorité
@@ -75,7 +78,8 @@ peuvent fermer indépendamment.
 Le [contrôle de maintenabilité](docs/architecture.md#binding-maintenance-pilot)
 conserve les signatures dans les déclarations C++ et la sélection/politique
 d'export commune. Le vérificateur du générateur JNI SearchChangeSet passe.
-La comparaison avec un appel Rust réel suit le retrait du transport historique.
+La comparaison avec un appel Rust réel suit le lot Java FFM de plan, d'exécution
+et de registre.
 
 #### Décisions, raisons, alternatives et limites
 
@@ -98,9 +102,9 @@ La comparaison avec un appel Rust réel suit le retrait du transport historique.
   avec les outils Java absents. Comparer les résultats
   natifs Java/Rust sur les mêmes données, puis mesurer le code manuscrit requis
   pour une évolution C++ exportée. Les [cas et sources du pilote](docs/architecture.md#binding-maintenance-pilot)
-  précisent cette preuve. Pour P46, finir le raccord public JNI et retirer les
-  derniers chemins C/FFM historiques avec leurs consommateurs avant d'engager
-  le pilote.
+  précisent cette preuve. Le pilote est déclenché après le lot de retrait Java
+  en cours et éprouvé dans une cible hors SDK. L'adoption dans le produit reste
+  conditionnée à sa parité et à son coût de maintenance mesuré.
 - Réutiliser NativeOwner/Call, QueryScope, PMR/grants, codecs/rapports générés et
   captures existantes. Un objet garde un seul propriétaire natif. La résolution
   atomique commune/profil/requête et les permissions restent dans le kernel.

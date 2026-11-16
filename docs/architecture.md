@@ -10503,6 +10503,44 @@ qu'un emprunt, un statut ou une forme de page inconnus échouent, et qu'une
 sortie retirée disparaît du dossier de publication. Ce test couvre le
 générateur JNI et ses empreintes. La vérification croisée exige le pilote Rust.
 
+Le checkout RFUI `843cf5c0ee3a37aa60f55fcfe0ef1e41d26af4f5` confirme
+que le binding Java possède ses cibles, conversions et packaging, que le
+produit C++ est autonome et que les aides applicatives sont à part. Le dossier
+`bindings/` contient une seule implémentation, Java. `generateNativeSources`
+lit ses déclarations via gdx-jnigen 2.5.2. `preparePortableNative` traite ensuite
+les sorties générées. Cette organisation éclaire la séparation des cibles et
+le contrôle des fichiers générés. La génération de plusieurs langages reste à
+éprouver sur RGN.
+[Contrat des bindings RFUI](https://github.com/Melon-Trick/RFUI/blob/843cf5c0ee3a37aa60f55fcfe0ef1e41d26af4f5/bindings/README.md),
+[build natif Java RFUI](https://github.com/Melon-Trick/RFUI/blob/843cf5c0ee3a37aa60f55fcfe0ef1e41d26af4f5/gradle/java-native.gradle).
+
+Le pilote garde le DSL et le stockage natifs. Un contrat de lecture de
+`SearchChangeSet` sans dépendance JVM définit la fenêtre, les crédits et les
+refus une seule fois. La JVM conserve son adaptation de tableaux, ses limites
+`jsize` et ses propres coûts de conversion. La projection C du pilote expose
+un handle opaque et un tampon borné fourni par l'appelant. `bindgen` lit ce
+header pour produire les déclarations Rust. Une façade Rust vérifie les
+emprunts et ferme son handle via le contrat natif. Les tests comparent les
+résultats et les refus communs, en tenant compte des coûts de conversion de
+chaque langage. Les références JVM et les tableaux C ont des règles de
+durée de vie distinctes. Les callbacks hôtes et la clôture d'une exécution
+engagée restent des contrats à éprouver ensuite.
+[Clang LibTooling](https://clang.llvm.org/docs/LibTooling.html),
+[SQLite, handles opaques](https://www.sqlite.org/c3ref/sqlite3.html),
+[Rust bindgen](https://rust-lang.github.io/rust-bindgen/introduction.html),
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).
+
+Une fois le retrait Java des propriétaires de plan, d'exécution et de registre
+validé, le pilote peut s'exécuter sous `platform-test/bindings-generation`
+avec une cible liée à `RGN::Kernel`. La fin du retrait des autres exports
+historiques est indépendante de cette cible. Publier leur ABI Java historique
+comme contrat Rust figerait les formes historiques et leurs choix de
+conversion. Générer depuis des déclarations Java conserverait une dépendance
+JVM dans le frontend et demanderait de redécrire le contrat pour Rust.
+Le passage de tout Java à FFM ne fait pas partie de cette preuve. Une famille
+évolue vers la frontière commune lorsque ses résultats, son ownership et son
+coût de maintenance ont été vérifiés sur les deux consommateurs.
+
 L'adoption exige un prototype sur les vraies formes difficiles : représentations
 (double/IDs uint64/optional/collections), owner non copiable et close refusé avant
 règlement, callback/scopes expirants/exception et quota ignoré, chaînage natif,
