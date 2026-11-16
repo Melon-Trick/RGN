@@ -32,6 +32,8 @@ Le [champ Volume](docs/build.md#jni-volume-destination-field) rejoint ce
 propriétaire et permet le retrait du transport Java FFM des champs de destination.
 Les [préférences de champ autonomes](docs/build.md#jni-field-steering) passent
 par JNI et partagent la conversion d'observation avec Ground et Volume.
+Les [guides latéraux, voies et corridors](docs/build.md#jni-steering-guide)
+partagent aussi l'admission fixe des préférences sur JNI.
 Le [profil sur source physique](docs/build.md#jni-source-managed-profile)
 passe par JNI pour l'inspection, le planning et la publication physique.
 Les [adaptateurs Java FFM orphelins des profils](docs/build.md#java-ffm-profile-adapters-retired)

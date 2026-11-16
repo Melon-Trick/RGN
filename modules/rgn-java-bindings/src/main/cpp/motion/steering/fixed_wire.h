@@ -8,4 +8,14 @@ struct FieldWireLayout {
 };
 // Historical admission sizes, shared without passing any C records through JNI.
 FieldWireLayout fieldWireLayout() noexcept;
+
+struct SideWireLayout {
+    std::size_t guide, report, passing;
+};
+SideWireLayout sideWireLayout() noexcept;
+
+struct SectionWireLayout {
+    std::size_t lane, corridor, query, report;
+};
+SectionWireLayout sectionWireLayout() noexcept;
 }

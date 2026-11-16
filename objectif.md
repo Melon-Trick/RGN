@@ -22,7 +22,7 @@ avec évitement et la recherche échantillonnée. Le [retrait
 C29](docs/build.md#preparation-c-abi-retirement) enlève les sept exports de
 préparation générique et leurs projections. Le [retrait
 C30](docs/build.md#specialized-ground-c-abi-retirement) enlève les trois exports
-du profil Ground spécialisé. Garde actuelle **JNI75/C34**. Les classes et
+du profil Ground spécialisé. Garde actuelle **JNI76/C34**. Les classes et
 bibliothèques sont construites ensemble.
 Le [profil Ground spécialisé](docs/build.md#jni-specialized-ground-profile)
 résout et ouvre maintenant ses plans avec les propriétaires JNI communs.
@@ -69,6 +69,8 @@ partage le résultat natif immuable sous des alias JNI confinés.
 Les [préférences de champ](docs/build.md#jni-field-steering) utilisent JNI.
 Leurs observations et préférences partagent les conversions des champs
 Ground/Volume et leurs anciennes projections FFM sont retirées.
+Les [préférences latérales et de section](docs/build.md#jni-steering-guide)
+partagent l'admission fixe des champs et la projection de cible de la formation.
 
 Les dépendances qualifiées et leurs limitations sont archivées dans
 [docs/build.md](docs/build.md) et [docs/architecture.md](docs/architecture.md) :
@@ -84,13 +86,13 @@ ce fichier ne conserve pas leur journal de réalisation.
 
 #### Prochaine action concrète
 
-Raccorder `SideSteering.keep`, `SideSteering.pass` et les trois entrées
-de `SectionSteering` au JNI. Réutiliser la lecture de corps, d'époque et
-de guide et la projection de la correction de plan. Ces appels doivent
-conserver l'ordre d'admission propre à chaque famille, les crédits,
-les validations de révision et la composition des préférences dans le
-suivi Ground/Volume. Comparer les sorties et les refus aux seuils exacts,
-puis retirer les projections FFM sans consommateur après audit des bancs C.
+Raccorder les quatre opérations fixes `SteeringTargets.predictLead`,
+`intercept`, `offset` et `pose` au JNI. Réutiliser l'admission fixe,
+les conversions de repère, d'observation et de cible datée, et les reports
+structurés. Conserver l'ordre d'admission, la représentation de la vitesse
+et de l'époque, les crédits et le diagnostic détaillé. Comparer valeurs
+et refus aux seuils exacts, vérifier les consommateurs de composition,
+puis retirer les projections FFM devenues orphelines après audit C.
 Préserver le DSL C++ commun, les budgets et la propriété des commandes et reçus
 pendant le raccord. Un consommateur JNI doit recevoir le vrai owner ; aucune
 conversion d'un handle C en owner JNI. La fermeture d'un plan ou d'une autorité

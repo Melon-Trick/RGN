@@ -1,7 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "plan.h"
 #include "steering_wire.h"
-#include "../motion/steering/field_wire.h"
+#include "../motion/steering/fixed_wire.h"
 #include <rgn/motion/surface_steering.h>
 
 rgn_java::steering::FieldWireLayout rgn_java::steering::fieldWireLayout() noexcept {

@@ -23784,3 +23784,56 @@ paquets installés. Le refus volontaire de charger le JAR comme bibliothèque
 émet l'avertissement JVM attendu sous Linux. La bibliothèque installée
 déclare `GNU_STACK RW`. Les quatre exécutables de test relinkés ont été
 retirés après validation, soit 380 063 octets.
+
+<a id="jni-steering-guide"></a>
+## Préférences latérales et de section sur JNI
+
+T172/P46, U03/U04/U05/U07/U25. Les fonctions Java de maintien et de
+dépassement latéral, de suivi et de centrage en voie et de suivi de
+corridor appellent leurs fonctions C++ typées. Les champs et les guides
+partagent l'admission wire, la lecture d'époque et la projection de
+correction de plan. La projection d'une cible datée sert à la formation
+et à la section. Le cadre appartient à la valeur locale qui prête la
+vue de guide pendant la résolution. Le résultat Java possède ses valeurs.
+
+L'admission suit chaque ancien ordre. Le côté réserve le guide puis le
+rapport avant de lire le guide et la direction. Le dépassement réserve
+ensuite son échantillon. La section réserve et lit d'abord la voie ou le
+corridor, puis réserve la requête et le rapport avant de lire la requête.
+Les tailles viennent des déclarations des bancs C. La conversion et
+l'admission prennent O(1) temps et stockage auxiliaire hors JVM. Le
+travail du calcul est suivi séparément par le noyau.
+
+Une réservation globale aurait perdu le préfixe reporté et déplacé
+certains refus par rapport aux lectures. Conserver des écritures FFM
+pour simuler ces frontières aurait retenu les copies intermédiaires.
+Les projections synchrones utilisent les valeurs locales et gardent la
+validation physique dans les consommateurs de steering.
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++ et durée de vie](https://eel.is/c++draft/basic.life),
+[Conventions ABI x64](https://learn.microsoft.com/en-us/cpp/build/x64-software-conventions?view=msvc-170).
+
+Sous Windows et Linux, les six cas C directs et les contrats Java ciblés
+de steering et de destination passent sous JDK25 avec `-Xcheck:jni`.
+Ils couvrent la composition physique Ground/Volume et les consommateurs
+des conversions partagées, dont les champs et la formation.
+La comparaison à JNI75/C34 porte sur 56 696 appels par plateforme, avec
+19 scénarios, des plafonds wire de 0 à 745 octets et de 0 à 3 crédits.
+Les valeurs, statuts, compteurs et exceptions concordent, y compris les
+entrées nulles et les géométries invalides aux frontières d'admission.
+Les tailles finales sont de 336 octets pour le maintien, 744 pour le
+dépassement, 520 pour le suivi et le centrage en voie et 448 pour le corridor.
+
+JNI76/C34 garde les 716 exports précédents et ajoute cinq entrées JNI.
+Le contrôle de chargement refuse les générations croisées dans les deux
+sens. Les JAR perdent cinq appels FFM, deux constantes latérales et sept
+classes de projection. Les appels C restent exercés par leurs bancs
+directs. Clang-format a contrôlé 790 sources C++ possédées. L'audit de
+nommage couvre les sept unités du lot et leurs en-têtes, soit 71 fichiers
+sans diagnostic. Les 719 autres sont hors de ce périmètre.
+
+Le chargement et la phase de steering passent dans les deux paquets
+installés. Sous Linux, le test négatif tente de charger le JAR et émet
+l'avertissement attendu. La bibliothèque réelle déclare `GNU_STACK RW`.
+Les quatre exécutables de test ont été retirés après validation,
+soit 380 063 octets.

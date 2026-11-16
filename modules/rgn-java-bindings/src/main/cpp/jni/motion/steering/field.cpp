@@ -1,38 +1,18 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "field_values.h"
+#include "fixed_values.h"
 #include "values.h"
 #include "../../geometry/values.h"
 #include "../../movement/values.h"
 #include "../../navigation/values.h"
 #include "../../support/text.h"
-#include "../../../motion/steering/field_wire.h"
+#include "../../../motion/steering/fixed_wire.h"
 #include "rgn_internal_jni_motion_steering_BoundFieldSteering.h"
 #include <rgn/motion/surface_steering.h>
 
 namespace rgn_java::jni::steering {
 namespace {
 using Kind = rgn::SteeringStatus;
-
-jobject outcome(
-    JNIEnv& env, const char* code, Kind issue, jobject preference, std::uint64_t work, jlong wire) {
-    return construct(
-        env,
-        "rgn/motion/steering/SteeringTargets$Outcome",
-        "(Lrgn/support/Status;Lrgn/motion/steering/Steering$Issue;Ljava/util/Optional;JJJ)V",
-        status(env, code),
-        fixedIssueValue(env, issue),
-        optional(env, preference),
-        std::bit_cast<jlong>(work),
-        wire,
-        jlong{0});
-}
-
-jobject resolved(JNIEnv& env, Kind kind, jobject preference, std::uint64_t work, jlong wire) {
-    const auto* code = kind == Kind::ready && !preference ? "NATIVE_FAILURE" : statusName(kind);
-    const auto issue =
-        kind == Kind::allocationFailure || kind == Kind::callbackFailure ? Kind::ready : kind;
-    return outcome(env, code, issue, preference, work, wire);
-}
 
 jobject driveValue(JNIEnv& env, const rgn::SteeringDriveRequest& drive) {
     const auto* target = std::get_if<rgn::SteeringVelocityTarget>(&drive.target);
@@ -52,48 +32,15 @@ jobject driveValue(JNIEnv& env, const rgn::SteeringDriveRequest& drive) {
 
 jobject
 projectField(JNIEnv& env, const rgn::SteeringSurfaceResult& value, std::uint64_t work, jlong wire) {
-    jobject preference{};
-    if (value.status == Kind::ready && value.normal
-        && value.normal->strategy == rgn::steeringAlgorithms::maintainPlane) {
-        const auto& plane = value.normal->target;
-        preference = construct(
-            env,
-            "rgn/motion/steering/Steering$PlaneCorrection",
-            "(Ljava/lang/String;Lrgn/geometry/Vec3;Lrgn/geometry/Vec3;DLrgn/motion/steering/Steering$Epoch;)V",
-            textValue(env, value.normal->strategy),
-            geometry::vector(env, plane.origin),
-            geometry::vector(env, plane.normal),
-            plane.signedDistance,
-            epochValue(env, plane.epoch));
-    }
-    return resolved(env, value.status, preference, work, wire);
+    const auto preference =
+        value.status == Kind::ready && value.normal ? planeValue(env, *value.normal) : nullptr;
+    return fixedOutcome(env, fixedStatus(value.status, preference), preference, work, wire);
 }
 
 jobject
 projectField(JNIEnv& env, const rgn::SteeringFieldResult& value, std::uint64_t work, jlong wire) {
     return fieldOutcome(env, value, work, wire);
 }
-
-struct WireRefusal {};
-class Admission {
-public:
-    explicit Admission(jlong maximum) : maximum_(amount(maximum)) {}
-
-    // Only a fixed number of records are visited. O(1) work and stack storage,
-    // excluding JNI projection. Each refusal preserves the last full record.
-    void visit(std::size_t width) {
-        if (width > maximum_ - used_)
-            throw WireRefusal{};
-        used_ += width;
-    }
-    jlong used() const noexcept {
-        return static_cast<jlong>(used_);
-    }
-
-private:
-    std::size_t maximum_;
-    std::size_t used_{};
-};
 
 void requireType(JNIEnv& env, jobject value, const char* name) {
     const auto type = checked(env, env.FindClass(name));
@@ -169,7 +116,7 @@ resolveField(JNIEnv& env, jobject current, jlong work, jlong maximumWire, Resolv
     return invokeValue<jobject>(env, [&] {
         navigation::reserveLocals(env);
         const auto layout = rgn_java::steering::fieldWireLayout();
-        Admission admission(maximumWire);
+        FixedAdmission admission(maximumWire);
         try {
             admission.visit(layout.observation);
             admission.visit(layout.report);
@@ -177,8 +124,8 @@ resolveField(JNIEnv& env, jobject current, jlong work, jlong maximumWire, Resolv
             rgn::WorkBudget credits(amount(work));
             const auto value = operation(layout, admission, observed.view(), credits);
             return projectField(env, value, credits.used(), admission.used());
-        } catch (const WireRefusal&) {
-            return outcome(env, "MEMORY_LIMIT", Kind::ready, nullptr, 0, admission.used());
+        } catch (const FixedWireRefusal&) {
+            return fixedOutcome(env, {"MEMORY_LIMIT", Kind::ready}, nullptr, 0, admission.used());
         }
     });
 }
@@ -188,18 +135,17 @@ FieldObservation readFieldObservation(JNIEnv& env, jobject value) {
     Record observation(env, value);
     auto body =
         movement::readObservation(env, observation.object("body", "Lrgn/movement/Observation;"));
-    Record epoch(
-        env, observation.object("epoch", "Lrgn/motion/steering/modes/SideSteering$GuideEpoch;"));
     return {body,
-            {readEpoch(env, epoch.object("steering", "Lrgn/motion/steering/Steering$Epoch;")),
-             movement::readRevision(env, epoch.object("guide", "Lrgn/support/Revision;"))}};
+            readGuideEpoch(env,
+                           observation.object(
+                               "epoch", "Lrgn/motion/steering/modes/SideSteering$GuideEpoch;"))};
 }
 
 jobject
 fieldOutcome(JNIEnv& env, const rgn::SteeringFieldResult& value, std::uint64_t work, jlong wire) {
     const auto drive =
         value.status == Kind::ready && value.drive ? driveValue(env, *value.drive) : nullptr;
-    return resolved(env, value.status, drive, work, wire);
+    return fixedOutcome(env, fixedStatus(value.status, drive), drive, work, wire);
 }
 } // namespace rgn_java::jni::steering
 

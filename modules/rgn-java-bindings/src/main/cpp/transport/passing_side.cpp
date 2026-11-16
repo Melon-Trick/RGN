@@ -1,7 +1,14 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "plan.h"
 #include "steering_wire.h"
+#include "../motion/steering/fixed_wire.h"
 #include <rgn/motion/passing_side.h>
+
+rgn_java::steering::SideWireLayout rgn_java::steering::sideWireLayout() noexcept {
+    return {sizeof(RgnSteeringSideGuide),
+            sizeof(RgnSteeringSideReport),
+            sizeof(RgnSteeringPassingInput)};
+}
 
 namespace {
 using namespace rgn;

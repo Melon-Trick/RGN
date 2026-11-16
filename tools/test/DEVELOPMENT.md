@@ -7487,3 +7487,11 @@ Vérifier le chargement des deux paquets JNI74, le retrait des façades et
 des exports FFM orphelins et la conservation des exports C consommés.
 Vérifier le classifieur au plafond avant lecture du chemin. Contrôler le
 format et le nommage des unités modifiées.
+
+<!-- Scope T172 P46 : préférences latérales et de section sur JNI -->
+Windows/Linux et JDK25 avec `-Xcheck:jni`. Rejouer la phase steering Java,
+dont le suivi Ground/Volume et les consommateurs de guide, et les bancs C
+de steering et de destination. Comparer la parité des cinq requêtes avec
+JNI75, chaque frontière de wire, les crédits, les révisions et l'ordre des
+refus sur entrées non représentables. Vérifier les exports et les paquets
+JNI76, les projections FFM retirées et le nommage ciblé des sources possédées.

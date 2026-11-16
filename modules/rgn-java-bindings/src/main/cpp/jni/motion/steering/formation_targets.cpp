@@ -1,4 +1,5 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include "fixed_values.h"
 #include "values.h"
 #include "../avoidance/population.h"
 #include "../../geometry/values.h"
@@ -24,33 +25,6 @@ Limits readLimits(JNIEnv& env, jobject value) {
             amount(input.wide("maximumConversionBytes")),
             amount(input.wide("maximumWireBytes")),
             amount(input.wide("work"))};
-}
-
-jobject targetValue(JNIEnv& env, const rgn::SteeringTargetObservation& value) {
-    jobject motion{};
-    if (value.motion) {
-        const auto& sample = *value.motion;
-        motion = construct(
-            env,
-            "rgn/motion/steering/Steering$TargetMotion",
-            "(Lrgn/geometry/Vec3;Lrgn/support/Revision;Lrgn/support/Revision;DDLrgn/motion/steering/Steering$TimeModel;)V",
-            geometry::vector(env, sample.velocity),
-            movement::revision(env, sample.frame),
-            movement::revision(env, sample.observation),
-            sample.sampledAt,
-            sample.validUntil,
-            enumValue(env,
-                      "rgn/motion/steering/Steering$TimeModel",
-                      sample.timeModel == rgn::SteeringTargetTimeModel::instantaneous
-                          ? "INSTANTANEOUS"
-                          : "LINEAR",
-                      "Lrgn/motion/steering/Steering$TimeModel;"));
-    }
-    return construct(env,
-                     "rgn/motion/steering/Steering$Target",
-                     "(Lrgn/geometry/Vec3;Lrgn/motion/steering/Steering$TargetMotion;)V",
-                     geometry::vector(env, value.position),
-                     motion);
 }
 
 jobject placementValue(JNIEnv& env, const rgn::FormationPlacement& value) {

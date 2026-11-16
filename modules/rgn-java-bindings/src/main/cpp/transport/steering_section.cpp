@@ -1,7 +1,15 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "plan.h"
 #include "steering_wire.h"
+#include "../motion/steering/fixed_wire.h"
 #include <rgn/motion/steering_section.h>
+
+rgn_java::steering::SectionWireLayout rgn_java::steering::sectionWireLayout() noexcept {
+    return {sizeof(RgnSteeringLaneSection),
+            sizeof(RgnSteeringCorridorSection),
+            sizeof(RgnSteeringSectionQuery),
+            sizeof(RgnSteeringSectionReport)};
+}
 
 namespace {
 using namespace rgn;
