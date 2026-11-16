@@ -102,7 +102,7 @@ public final class GroundImportContract {
                     failed.report().detail() == ImportDetail.PRECISION_LOSS &&
                     failed.report().issue() == ImportIssue.VERTEX &&
                     failed.report().element().orElseThrow() == 0 && failed.mesh().isEmpty(),
-                "public precision bound");
+                "public precision bound: " + failed.report());
     }
     private static void contracts() {
         for (int fault = 0; fault < 6; ++fault) {
@@ -323,7 +323,8 @@ public final class GroundImportContract {
     }
     public static void main(String[] args) throws Exception {
         NavigationContext.load(Path.of(args[0]));
-        switch (args[1]) {
+        String category = args[args.length - 1];
+        switch (category) {
         case "values" -> values();
         case "contracts" -> contracts();
         case "resources" -> resources();
@@ -331,6 +332,6 @@ public final class GroundImportContract {
         case "consumers" -> consumers();
         default -> throw new AssertionError("Unknown import category");
         }
-        System.out.println("PASS ground import Java " + args[1]);
+        System.out.println("PASS ground import Java " + category);
     }
 }

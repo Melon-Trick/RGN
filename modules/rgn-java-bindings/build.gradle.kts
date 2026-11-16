@@ -337,7 +337,6 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnHostMovementDefinition", "RgnHostMovementRequest", "RgnHostMovementCandidate", "RgnHostMovementPrediction",
             "RgnHostMovementSample", "RgnHostMovementCubicReference", "RgnProfileHostMovement", "RgnProfileMovementExtensions", "RgnGroundSamplingProvider", "RgnNavigationGroundDomain", "RgnNavigationVolumeDomain",
             "RgnGroundMeshSource", "RgnVolumeGeometryInput", "RgnVolumeGeometrySource",
-            "RgnGroundMeshImportInput", "RgnGroundMeshImportReport",
             "RgnNavigationSourcePort", "RgnNavigationSourceTransfer", "RgnNavigationSourceCompositionLimits",
             "RgnNavigationSourceComposition", "RgnNavigationSourceCompositionReport", "RgnSessionSourcePortsReport",
             "RgnNavigationStopInfo", "RgnNavigationStopConnector", "RgnNavigationStopSetupLimits", "RgnNavigationStopSetupReport",
@@ -551,11 +550,9 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
         for (name in listOf("RgnGroundMeshBuildInput", "RgnGroundMeshStatistics",
             "RgnGroundMeshBuildReport", "RgnGroundMeshSettings", "RgnGroundMeshInfo",
             "RgnGroundPolygon", "RgnGroundCorner", "RgnVolumeBuildInput", "RgnVolumeStatistics",
-            "RgnVolumeBuildReport", "RgnVolumeInfo", "RgnVolumeCellRef", "RgnVolumeCell",
-            "RgnVolumeQueryLimits", "RgnVolumeQueryReport", "RgnVolumeCellResult",
-            "RgnVolumeRegionResult", "RgnVolumeSourceLimits"))
+            "RgnVolumeBuildReport", "RgnVolumeSourceLimits"))
             arguments.addAll(listOf("--include-struct", name))
-        for (name in listOf("RgnGroundMesh", "RgnVolume", "RgnVolumeCellVisitor"))
+        for (name in listOf("RgnGroundMesh", "RgnVolume"))
             arguments.addAll(listOf("--include-typedef", name))
         for (name in listOf("rgnGeometryConstruct", "rgnGeometryResident", "rgnGeometryFree", "rgnGeometryBlocked", "rgnGeometryMixed",
             "rgnGeometryUnknown", "rgnGeometryMixedUnknown", "rgnMeshUnavailable", "rgnMeshBuilt",
@@ -568,15 +565,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnVolumeWorkLimit", "rgnVolumeCellLimit", "rgnVolumeTemporaryMemoryLimit",
             "rgnVolumeRetainedMemoryLimit", "rgnVolumeAllocationFailure",
             "rgnVolumeResourceFailure", "rgnVolumeCallbackFailure", "rgnVolumeStale",
-            "rgnVolumeStopped", "rgnVolumeMissingData", "rgnVolumeUnsupported",
-            "rgnMeshImportUnavailable", "rgnMeshImportImported", "rgnMeshImportEmpty",
-            "rgnMeshImportInvalidInput", "rgnMeshImportInvalidSettings", "rgnMeshImportPrecisionLoss",
-            "rgnMeshImportNumericRange", "rgnMeshImportWorkLimit", "rgnMeshImportVertexLimit",
-            "rgnMeshImportPolygonLimit", "rgnMeshImportCornerLimit", "rgnMeshImportRetainedMemoryLimit",
-            "rgnMeshImportAllocationFailure", "rgnMeshImportResourceFailure", "rgnMeshImportIssueNone",
-            "rgnMeshImportIssueRevision", "rgnMeshImportIssueFrame", "rgnMeshImportIssueSettings",
-            "rgnMeshImportIssueVertex", "rgnMeshImportIssuePolygon", "rgnMeshImportIssueCorner",
-            "rgnMeshImportIssueEdge"))
+            "rgnVolumeStopped", "rgnVolumeMissingData", "rgnVolumeUnsupported"))
             arguments.addAll(listOf("--include-constant", name))
         for (name in listOf("RgnVectorResult", "RgnBoundsResult"))
             arguments.addAll(listOf("--include-struct", name))
@@ -756,8 +745,8 @@ val contractSources = jniContractFamilies.keys.map { "rgn/${it}Contract.java" } 
     "rgn/MovementRequestContract.java", "rgn/SectionRequestContract.java", "rgn/ProfileSteeringContract.java", "rgn/ProfileCompositionContract.java", "rgn/ProfileProgramContract.java", "rgn/BindingPackageContract.java", "rgn/BindingRuntimeFfmContract.java")
 // Direct C consumers, explicit comparisons and contracts that depend on their fixture helpers.
 val ffmContractSources = listOf(
-    "BindingRuntimeFfm", "ContextRegistryInterop", "DestinationTable", "Engagement", "GeometryValues",
-    "GroundImport", "IncrementalContext", "IncrementalFfm",
+    "BindingRuntimeFfm", "ContextRegistryInterop", "DestinationTable", "Engagement",
+    "IncrementalContext", "IncrementalFfm",
     "MovementCatalogue", "MovementCatalogueFfm", "MovementSource", "MovementSourceFfm",
     "NativeAbi", "PlanarControls", "RepairLayer", "Rotation", "SearchContext", "SearchDelegation",
     "SearchFfm", "SearchLayer", "SmoothingRegistry",
@@ -1260,11 +1249,9 @@ val trajectoryContracts = listOf("values", "boundaries", "contracts", "resources
     bindingTest("testTrajectory${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.TrajectoryContract", category = category)
 }
-val geometryValueContracts = listOf("vectors", "bounds", "frames", "contracts", "consumers").map { category ->
-    bindingTest("testGeometryValues${category.replaceFirstChar { it.uppercase() }}Java",
-        "rgn.GeometryValuesContract", category = category)
-}
 val packagedGeometryContracts = mapOf(
+    "GeometryValues" to listOf("vectors", "bounds", "frames", "contracts", "consumers"),
+    "GroundImport" to listOf("values", "contracts", "resources", "ownership", "consumers"),
     "GeometryResource" to listOf("topology", "volume", "resources", "ownership", "consumers"),
     "SharedGeometry" to listOf("assembly", "ownership", "journeys", "resources", "frames"),
     "VolumeProvider" to listOf("values", "contracts", "resources", "ownership", "consumers")
@@ -1275,10 +1262,6 @@ val packagedGeometryContracts = mapOf(
         bindingTest("${stem}Java", "rgn.${family}Contract", category = category)
         bindingTest("${stem}Package", "rgn.${family}Contract", packaged = true, category = category)
     }
-}
-val groundImportContracts = listOf("values", "contracts", "resources", "ownership", "consumers").map { category ->
-    bindingTest("testGroundImport${category.replaceFirstChar { it.uppercase() }}Java",
-        "rgn.GroundImportContract", category = category)
 }
 
 val profileRecoveryContracts = listOf("values", "ownership", "journeys", "resources", "epochs").map { category ->
@@ -1356,11 +1339,9 @@ tasks.named("check") {
     dependsOn(genericPreparationContracts)
     dependsOn(engagementContracts)
     dependsOn(trajectoryContracts)
-    dependsOn(geometryValueContracts)
     dependsOn(planarControlsContracts)
     dependsOn(rotationContracts)
     dependsOn(packagedGeometryContracts)
-    dependsOn(groundImportContracts)
     dependsOn(sourceProfileContracts)
     dependsOn(movementCatalogueContracts)
     dependsOn(destinationTableContracts)

@@ -296,7 +296,6 @@ if(BUILD_TESTING)
         src/main/cpp/transport/movement/model.cpp
         src/main/cpp/transport/source_composition.cpp
         src/main/cpp/transport/geometry/operations.cpp
-        src/main/cpp/transport/geometry/ground_import.cpp
         src/main/cpp/transport/movement_source.cpp
         src/main/cpp/transport/navigation_sections.cpp
         src/main/cpp/transport/rotation.cpp
@@ -531,7 +530,7 @@ if(BUILD_TESTING)
     add_executable(rgn_java_geometry_contract src/test/cpp/geometry_resource_contract.cpp)
     target_compile_features(rgn_java_geometry_contract PRIVATE cxx_std_20)
     target_link_libraries(rgn_java_geometry_contract PRIVATE rgn_java_c_contract RGN::Kernel Threads::Threads)
-    foreach(category topology volume resources ownership import-data import-contracts import-owners)
+    foreach(category topology resources ownership)
         add_test(NAME "rgn.java-geometry-${category}" COMMAND rgn_java_geometry_contract "${category}")
     endforeach()
     add_test(NAME rgn.java-geometry-consumers COMMAND rgn_java_navigation_context_contract geometry)

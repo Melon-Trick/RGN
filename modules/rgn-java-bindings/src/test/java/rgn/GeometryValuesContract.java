@@ -203,7 +203,8 @@ public final class GeometryValuesContract {
     }
     public static void main(String[] args) throws Exception {
         NavigationContext.load(Path.of(args[0]));
-        switch (args[1]) {
+        String category = args[args.length - 1];
+        switch (category) {
         case "vectors" -> vectors();
         case "bounds" -> bounds();
         case "frames" -> frames();
@@ -211,6 +212,6 @@ public final class GeometryValuesContract {
         case "consumers" -> consumers();
         default -> throw new AssertionError("Unknown geometry values category");
         }
-        System.out.println("PASS geometry values Java " + args[1]);
+        System.out.println("PASS geometry values Java " + category);
     }
 }

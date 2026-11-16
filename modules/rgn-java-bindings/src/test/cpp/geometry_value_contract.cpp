@@ -1,5 +1,5 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-#include "navigation.h"
+#include "../../main/cpp/transport/geometry/resources.h"
 #include <rgn/world/ground.h>
 #include <rgn/world/planar_controls.h>
 #include <array>
@@ -165,10 +165,12 @@ void consumers() {
     RgnVolume* volume{};
     RgnVolumeBuildReport report{};
     require(rgnVolumeBuild(&input, freeRegion, nullptr, &volume, &report) == rgnReady && volume);
-    const RgnVolumeQueryLimits limits{10000, 65536};
-    RgnVolumeCellResult cell{};
-    require(rgnVolumeLocate(volume, center.point, &limits, &cell) == rgnReady && cell.hasCell
-            && cell.cell.region == rgnGeometryFree);
+    rgn::WorkBudget work(10000);
+    rgn::WorkContext context{work, *std::pmr::new_delete_resource()};
+    const auto cell =
+        volume->value_->locate({center.point.x, center.point.y, center.point.z}, context);
+    require(cell.status == rgn::VolumeStatus::ready && cell.cell
+            && cell.cell->region == rgn::VolumeRegion::free);
     require(rgnVolumeDestroy(volume) == rgnReady);
 }
 }

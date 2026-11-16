@@ -50,7 +50,6 @@ import rgn.internal.ffm.RgnGroundCorner;
 import rgn.internal.ffm.RgnVolumeBuildInput;
 import rgn.internal.ffm.RgnVolumeStatistics;
 import rgn.internal.ffm.RgnVolumeBuildReport;
-import rgn.internal.ffm.RgnVolumeInfo;
 import rgn.internal.ffm.RgnVectorResult;
 import rgn.internal.ffm.RgnEngagementInfo;
 import rgn.internal.ffm.RgnEngagementBoundsReport;
@@ -58,16 +57,8 @@ import rgn.internal.ffm.RgnTrajectoryInfo;
 import rgn.internal.ffm.RgnAnchorBoundary;
 import rgn.internal.ffm.RgnMovementCheck;
 import rgn.internal.ffm.RgnBoundsResult;
-import rgn.internal.ffm.RgnVolumeCellRef;
-import rgn.internal.ffm.RgnVolumeCell;
-import rgn.internal.ffm.RgnVolumeQueryLimits;
-import rgn.internal.ffm.RgnVolumeQueryReport;
-import rgn.internal.ffm.RgnVolumeCellResult;
-import rgn.internal.ffm.RgnVolumeRegionResult;
 import rgn.internal.ffm.RgnVolumeSourceLimits;
 import rgn.internal.ffm.RgnGroundSamplingProvider;
-import rgn.internal.ffm.RgnGroundMeshImportInput;
-import rgn.internal.ffm.RgnGroundMeshImportReport;
 import rgn.internal.ffm.RgnGroundMeshSource;
 import rgn.internal.ffm.RgnVolumeGeometryInput;
 import rgn.internal.ffm.RgnVolumeGeometrySource;
@@ -219,19 +210,10 @@ public final class NativeAbiContract {
                           "RgnVolumeBuildInput",
                           "RgnVolumeStatistics",
                           "RgnVolumeBuildReport",
-                          "RgnVolumeInfo",
-                          "RgnVolumeCellRef",
-                          "RgnVolumeCell",
-                          "RgnVolumeQueryLimits",
-                          "RgnVolumeQueryReport",
-                          "RgnVolumeCellResult",
-                          "RgnVolumeRegionResult",
                           "RgnVolumeSourceLimits",
                           "RgnGroundMeshSource",
                           "RgnVolumeGeometryInput",
                           "RgnVolumeGeometrySource",
-                          "RgnGroundMeshImportInput",
-                          "RgnGroundMeshImportReport",
                           "RgnEngagementInfo",
                           "RgnEngagementBoundsReport",
                           "RgnTrajectoryInfo",
@@ -504,31 +486,6 @@ public final class NativeAbiContract {
              RgnVolumeBuildReport.status$offset(), RgnVolumeBuildReport.detail$offset(),
              RgnVolumeBuildReport.work$offset(), RgnVolumeBuildReport.statistics$offset(),
              RgnVolumeBuildReport.transportControlBytes$offset()},
-            {RgnVolumeInfo.sizeof(), RgnVolumeInfo.layout().byteAlignment(),
-             RgnVolumeInfo.revision$offset(), RgnVolumeInfo.origin$offset(),
-             RgnVolumeInfo.localBounds$offset(), RgnVolumeInfo.maximumDepth$offset(),
-             RgnVolumeInfo.fullyKnown$offset(), RgnVolumeInfo.statistics$offset()},
-            {RgnVolumeCellRef.sizeof(), RgnVolumeCellRef.layout().byteAlignment(),
-             RgnVolumeCellRef.revision$offset(), RgnVolumeCellRef.value$offset(),
-             RgnVolumeCellRef.reserved$offset()},
-            {RgnVolumeCell.sizeof(), RgnVolumeCell.layout().byteAlignment(),
-             RgnVolumeCell.reference$offset(), RgnVolumeCell.bounds$offset(),
-             RgnVolumeCell.region$offset(), RgnVolumeCell.depth$offset(),
-             RgnVolumeCell.leaf$offset(), RgnVolumeCell.reserved$offset()},
-            {RgnVolumeQueryLimits.sizeof(), RgnVolumeQueryLimits.layout().byteAlignment(),
-             RgnVolumeQueryLimits.work$offset(), RgnVolumeQueryLimits.scratchBytes$offset()},
-            {RgnVolumeQueryReport.sizeof(), RgnVolumeQueryReport.layout().byteAlignment(),
-             RgnVolumeQueryReport.revision$offset(), RgnVolumeQueryReport.status$offset(),
-             RgnVolumeQueryReport.detail$offset(), RgnVolumeQueryReport.work$offset(),
-             RgnVolumeQueryReport.peakTemporaryBytes$offset(),
-             RgnVolumeQueryReport.visitedCells$offset(), RgnVolumeQueryReport.offeredCells$offset(),
-             RgnVolumeQueryReport.callbackStatus$offset(), RgnVolumeQueryReport.reserved$offset()},
-            {RgnVolumeCellResult.sizeof(), RgnVolumeCellResult.layout().byteAlignment(),
-             RgnVolumeCellResult.report$offset(), RgnVolumeCellResult.cell$offset(),
-             RgnVolumeCellResult.hasCell$offset(), RgnVolumeCellResult.reserved$offset()},
-            {RgnVolumeRegionResult.sizeof(), RgnVolumeRegionResult.layout().byteAlignment(),
-             RgnVolumeRegionResult.report$offset(), RgnVolumeRegionResult.region$offset(),
-             RgnVolumeRegionResult.hasRegion$offset()},
             {RgnVolumeSourceLimits.sizeof(), RgnVolumeSourceLimits.layout().byteAlignment(),
              RgnVolumeSourceLimits.bytes$offset(), RgnVolumeSourceLimits.scratchBytes$offset(),
              RgnVolumeSourceLimits.proposalsPerState$offset()},
@@ -546,29 +503,6 @@ public final class NativeAbiContract {
              RgnVolumeGeometrySource.kind$offset(), RgnVolumeGeometrySource.reserved$offset(),
              RgnVolumeGeometrySource.build$offset(), RgnVolumeGeometrySource.classify$offset(),
              RgnVolumeGeometrySource.user$offset(), RgnVolumeGeometrySource.resident$offset()},
-            {RgnGroundMeshImportInput.sizeof(), RgnGroundMeshImportInput.layout().byteAlignment(),
-             RgnGroundMeshImportInput.revision$offset(), RgnGroundMeshImportInput.origin$offset(),
-             RgnGroundMeshImportInput.up$offset(), RgnGroundMeshImportInput.reserved$offset(),
-             RgnGroundMeshImportInput.settings$offset(), RgnGroundMeshImportInput.vertices$offset(),
-             RgnGroundMeshImportInput.polygons$offset(), RgnGroundMeshImportInput.corners$offset(),
-             RgnGroundMeshImportInput.vertexCount$offset(),
-             RgnGroundMeshImportInput.polygonCount$offset(),
-             RgnGroundMeshImportInput.cornerCount$offset(), RgnGroundMeshImportInput.work$offset(),
-             RgnGroundMeshImportInput.inputBytes$offset(),
-             RgnGroundMeshImportInput.retainedBytes$offset(),
-             RgnGroundMeshImportInput.maximumVertices$offset(),
-             RgnGroundMeshImportInput.maximumPolygons$offset(),
-             RgnGroundMeshImportInput.maximumCorners$offset()},
-            {RgnGroundMeshImportReport.sizeof(), RgnGroundMeshImportReport.layout().byteAlignment(),
-             RgnGroundMeshImportReport.status$offset(), RgnGroundMeshImportReport.detail$offset(),
-             RgnGroundMeshImportReport.issue$offset(),
-             RgnGroundMeshImportReport.hasElement$offset(),
-             RgnGroundMeshImportReport.element$offset(), RgnGroundMeshImportReport.work$offset(),
-             RgnGroundMeshImportReport.retainedBytes$offset(),
-             RgnGroundMeshImportReport.peakRetainedBytes$offset(),
-             RgnGroundMeshImportReport.controlBytes$offset(),
-             RgnGroundMeshImportReport.conversionBytes$offset(),
-             RgnGroundMeshImportReport.transportControlBytes$offset()},
             {RgnEngagementInfo.sizeof(), RgnEngagementInfo.layout().byteAlignment(),
              RgnEngagementInfo.observation$offset(), RgnEngagementInfo.receiptSequence$offset(),
              RgnEngagementInfo.remaining$offset(), RgnEngagementInfo.retainedBytes$offset()},
