@@ -299,9 +299,6 @@ if(BUILD_TESTING)
         src/main/cpp/transport/movement_source.cpp
         src/main/cpp/transport/navigation_sections.cpp
         src/main/cpp/transport/rotation.cpp
-        src/main/cpp/transport/geometry/ground_mesh.cpp
-        src/main/cpp/transport/geometry/volume.cpp
-        src/main/cpp/transport/geometry/context.cpp
         src/main/cpp/transport/planar_controls.cpp
         src/main/cpp/transport/steering.cpp
         src/main/cpp/transport/steering_targets.cpp
@@ -361,7 +358,7 @@ if(BUILD_TESTING)
     add_executable(rgn_java_geometry_value_contract src/test/cpp/geometry_value_contract.cpp)
     target_compile_features(rgn_java_geometry_value_contract PRIVATE cxx_std_20)
     target_link_libraries(rgn_java_geometry_value_contract PRIVATE rgn_java_c_contract RGN::Kernel)
-    foreach(category vectors bounds frames contracts consumers)
+    foreach(category vectors bounds frames contracts)
         add_test(NAME "rgn.java-geometry-values-${category}" COMMAND rgn_java_geometry_value_contract "${category}")
         set_tests_properties("rgn.java-geometry-values-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
@@ -523,17 +520,10 @@ if(BUILD_TESTING)
     target_include_directories(rgn_java_source_composition_contract PRIVATE src/test/cpp)
     target_compile_features(rgn_java_source_composition_contract PRIVATE c_std_11)
     target_link_libraries(rgn_java_source_composition_contract PRIVATE RGN::Kernel rgn_java_c_contract)
-    foreach(category journeys ownership resources frames repair domains gravity-table host-table catalogue resident-journeys resident-branches resident-resources)
+    foreach(category journeys ownership resources frames repair domains gravity-table host-table catalogue)
         add_test(NAME "rgn.java-composition-${category}" COMMAND rgn_java_source_composition_contract "${category}")
         set_tests_properties("rgn.java-composition-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
-    add_executable(rgn_java_geometry_contract src/test/cpp/geometry_resource_contract.cpp)
-    target_compile_features(rgn_java_geometry_contract PRIVATE cxx_std_20)
-    target_link_libraries(rgn_java_geometry_contract PRIVATE rgn_java_c_contract RGN::Kernel Threads::Threads)
-    foreach(category topology resources ownership)
-        add_test(NAME "rgn.java-geometry-${category}" COMMAND rgn_java_geometry_contract "${category}")
-    endforeach()
-    add_test(NAME rgn.java-geometry-consumers COMMAND rgn_java_navigation_context_contract geometry)
     add_executable(rgn_java_navigation_context_contract src/test/c/navigation_context_contract.c src/test/cpp/search_factory_fixture.cpp src/test/cpp/incremental_factory_fixture.cpp)
     target_compile_features(rgn_java_navigation_context_contract PRIVATE cxx_std_20)
     target_include_directories(rgn_java_navigation_context_contract PRIVATE src/test/cpp)

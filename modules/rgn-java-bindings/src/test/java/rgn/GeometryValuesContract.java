@@ -11,10 +11,13 @@ import rgn.geometry.Vec3;
 import rgn.geometry.ground.GroundFrame;
 import rgn.geometry.ground.GroundMesh;
 import rgn.geometry.ground.GroundMesh.Settings;
+import rgn.geometry.volume.VolumeGeometry;
 import rgn.motion.controls.PlanarControls;
 import rgn.navigation.context.NavigationContext;
 import rgn.navigation.ground.GroundRequest;
 import rgn.navigation.ground.GroundRequest.Up;
+import rgn.navigation.volume.VolumeHost;
+import rgn.navigation.volume.VolumeRequest.Domain;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -199,6 +202,21 @@ public final class GeometryValuesContract {
             GeometryResourceContract.consume(context, host, false, true, profile);
             require(host.samples > 0 && host.validations > 0,
                     "physical source and receipts exercised");
+        }
+        var domain = NavigationContextContract.VOLUME.domain();
+        var volumeBounds = Bounds.fromCorners(domain.localBounds().minimum(),
+                                              domain.localBounds().maximum()).orElseThrow();
+        var volume = VolumeGeometry.build(
+            new Revision(7, 1), new Domain(domain.origin(), volumeBounds, domain.maximumDepth()),
+            (box, available) -> new VolumeHost.Classification(Status.READY, VolumeHost.Region.FREE, 1),
+            new VolumeGeometry.Limits(100000, 1 << 20, 1 << 20, 1024, 65536));
+        require(volume.report().status() == Status.READY, "volume built from native bounds");
+        try (var geometry = volume.volume().orElseThrow()) {
+            var cell = geometry.locate(volumeBounds.center(),
+                                       new VolumeGeometry.QueryLimits(10000, 1 << 16, 65536));
+            require(cell.report().status() == Status.READY &&
+                        cell.cell().orElseThrow().region() == VolumeHost.Region.FREE,
+                    "native bounds center locates a free volume cell");
         }
     }
     public static void main(String[] args) throws Exception {

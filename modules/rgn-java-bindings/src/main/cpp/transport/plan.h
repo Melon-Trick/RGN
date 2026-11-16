@@ -116,9 +116,7 @@ rgn::GroundBuildResult buildGroundGeometry(const RgnGroundInput&,
                                            rgn::SourceRevision,
                                            std::span<const RgnTriangle>,
                                            rgn::WorkBudget&,
-                                           std::pmr::memory_resource&,
-                                           const rgn::GroundMesh* resident = nullptr,
-                                           bool topologyReuse = false);
+                                           std::pmr::memory_resource&);
 rgn::VolumeBuildResult buildVolumeGeometry(const RgnVolumeRegionInput&,
                                            rgn::SourceRevision,
                                            RgnVolumeClassify,

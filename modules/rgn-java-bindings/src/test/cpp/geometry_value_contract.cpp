@@ -1,5 +1,5 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-#include "../../main/cpp/transport/geometry/resources.h"
+#include "navigation.h"
 #include <rgn/world/ground.h>
 #include <rgn/world/planar_controls.h>
 #include <array>
@@ -149,30 +149,6 @@ void contracts() {
     require(rgnPlanarSettingsValid(&input, &valid) == rgnInvalid);
     require(rgnPlanarFrameDirection({}, {}, 0, 0, nullptr) == rgnInvalid);
 }
-RgnStatus
-freeRegion(void*, const RgnBounds*, uint32_t* region, uint64_t available, uint64_t* work) {
-    if (!available)
-        return rgnWorkLimit;
-    *work = 1;
-    *region = rgnGeometryFree;
-    return rgnReady;
-}
-void consumers() {
-    const RgnBounds candidate{{0, 0, 0}, {8, 8, 8}};
-    const auto prepared = box(rgnBoxCorners, &candidate);
-    const auto center = box(rgnBoxCenter, &prepared.bounds);
-    RgnVolumeBuildInput input{{7, 1}, {}, prepared.bounds, 2, 0, 1 << 20, 1 << 20, 1024, 100000};
-    RgnVolume* volume{};
-    RgnVolumeBuildReport report{};
-    require(rgnVolumeBuild(&input, freeRegion, nullptr, &volume, &report) == rgnReady && volume);
-    rgn::WorkBudget work(10000);
-    rgn::WorkContext context{work, *std::pmr::new_delete_resource()};
-    const auto cell =
-        volume->value_->locate({center.point.x, center.point.y, center.point.z}, context);
-    require(cell.status == rgn::VolumeStatus::ready && cell.cell
-            && cell.cell->region == rgn::VolumeRegion::free);
-    require(rgnVolumeDestroy(volume) == rgnReady);
-}
 }
 int main(int argc, char** argv) {
     try {
@@ -186,8 +162,6 @@ int main(int argc, char** argv) {
             frames();
         else if (category == "contracts")
             contracts();
-        else if (category == "consumers")
-            consumers();
         else
             require(false);
         std::cout << "PASS geometry values " << category << '\n';

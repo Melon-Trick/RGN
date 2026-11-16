@@ -547,25 +547,10 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
         // One bounded file per platform, overwritten on each opted-in generation.
         // A argument units: O(A) encoding/file bytes. The Java launcher expands it;
         // native command length stays independent of the selected API's size.
-        for (name in listOf("RgnGroundMeshBuildInput", "RgnGroundMeshStatistics",
-            "RgnGroundMeshBuildReport", "RgnGroundMeshSettings",
-            "RgnVolumeBuildInput", "RgnVolumeStatistics",
-            "RgnVolumeBuildReport", "RgnVolumeSourceLimits"))
+        for (name in listOf("RgnGroundMeshSettings", "RgnVolumeSourceLimits"))
             arguments.addAll(listOf("--include-struct", name))
-        for (name in listOf("RgnGroundMesh", "RgnVolume"))
-            arguments.addAll(listOf("--include-typedef", name))
-        for (name in listOf("rgnGeometryConstruct", "rgnGeometryResident", "rgnGeometryFree", "rgnGeometryBlocked", "rgnGeometryMixed",
-            "rgnGeometryUnknown", "rgnGeometryMixedUnknown", "rgnMeshUnavailable", "rgnMeshBuilt",
-            "rgnMeshEmpty", "rgnMeshInvalidInput", "rgnMeshInvalidSettings",
-            "rgnMeshPrecisionLoss", "rgnMeshNumericRange", "rgnMeshWorkLimit", "rgnMeshCellLimit",
-            "rgnMeshTemporaryMemoryLimit", "rgnMeshRetainedMemoryLimit",
-            "rgnMeshAllocationFailure", "rgnMeshResourceFailure", "rgnMeshBackendFailure",
-            "rgnMeshReentrant", "rgnVolumeUnavailable", "rgnVolumeReady", "rgnVolumeOutside",
-            "rgnVolumeInvalidInput", "rgnVolumeInvalidSettings", "rgnVolumeNumericRange",
-            "rgnVolumeWorkLimit", "rgnVolumeCellLimit", "rgnVolumeTemporaryMemoryLimit",
-            "rgnVolumeRetainedMemoryLimit", "rgnVolumeAllocationFailure",
-            "rgnVolumeResourceFailure", "rgnVolumeCallbackFailure", "rgnVolumeStale",
-            "rgnVolumeStopped", "rgnVolumeMissingData", "rgnVolumeUnsupported"))
+        for (name in listOf("rgnGeometryFree", "rgnGeometryBlocked", "rgnGeometryMixed",
+            "rgnGeometryUnknown", "rgnGeometryMixedUnknown"))
             arguments.addAll(listOf("--include-constant", name))
         for (name in listOf("RgnVectorResult", "RgnBoundsResult"))
             arguments.addAll(listOf("--include-struct", name))

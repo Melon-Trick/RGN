@@ -142,25 +142,14 @@ public final class SharedGeometryContract {
     }
     private static void ownership() throws Exception {
         var original = SourceCompositionContract.setup(new SourceCompositionContract.Host());
+        for (int mask : new int[] {1, 2}) {
+            try (var resident = residents(original)) {
+                confinedCapture(original, resident, mask);
+            }
+        }
         try (var resident = residents(original)) {
             var host = new SourceCompositionContract.Host();
             var selected = select(original, resident, 3, host);
-            var wrong = new AtomicReference<Throwable>();
-            var thread = new Thread(() -> {
-                try (var ignored = NavigationContext.composition(
-                         selected, SourceCompositionContract.LIMITS)) {
-                } catch (Throwable failure) {
-                    wrong.set(failure);
-                }
-            });
-            thread.start();
-            thread.join();
-            require(wrong.get() instanceof NavigationContext.CreationException error &&
-                        error.report().status() == Status.WRONG_THREAD &&
-                        error.report().work() == 0 &&
-                        error.getCause() instanceof GeometryException cause &&
-                        cause.status() == Status.WRONG_THREAD,
-                    "resource capture preserves the geometry refusal: " + wrong.get());
             // Ground is borrowed until the Volume construction callback returns.
             var old = original.volume().orElseThrow();
             var build = (VolumeBuild)old.geometry();
@@ -187,12 +176,36 @@ public final class SharedGeometryContract {
                     }
                 }
             }
-            resident.volume().close();
-            try {
-                NavigationContext.composition(selected, SourceCompositionContract.LIMITS);
-                throw new AssertionError("closed resource capture");
-            } catch (IllegalStateException expected) {
+        }
+    }
+    private static void confinedCapture(NavigationSourceComposition original, Residents resident,
+                                        int mask) throws InterruptedException {
+        var host = new SourceCompositionContract.Host();
+        var selected = select(original, resident, mask, host);
+        var wrong = new AtomicReference<Throwable>();
+        var thread = new Thread(() -> {
+            try (var ignored = NavigationContext.composition(selected,
+                                                              SourceCompositionContract.LIMITS)) {
+            } catch (Throwable failure) {
+                wrong.set(failure);
             }
+        });
+        thread.start();
+        thread.join();
+        require(wrong.get() instanceof NavigationContext.CreationException error &&
+                    error.report().status() == Status.WRONG_THREAD && error.report().work() == 0 &&
+                    error.getCause() instanceof GeometryException cause &&
+                    cause.status() == Status.WRONG_THREAD,
+                "resource capture preserves the geometry refusal: " + wrong.get());
+        if (mask == 1)
+            resident.mesh().close();
+        else
+            resident.volume().close();
+        try (var ignored = NavigationContext.composition(selected, SourceCompositionContract.LIMITS)) {
+            throw new AssertionError("closed resource capture");
+        } catch (IllegalStateException expected) {
+            require(host.classifications == 0 && host.acquisitions == 0 && host.samples == 0,
+                    "both refusals precede geometry and sampling calls");
         }
     }
     static void consume(NavigationContext context, SourceCompositionContract.Host host,
@@ -265,6 +278,11 @@ public final class SharedGeometryContract {
                                                  NavigationContextContract.LIMITS)
                                            : null) {
                             long ca = a.classifications, cb = b.classifications;
+                            require(first.report().geometryRetainedBytes() ==
+                                            second.report().geometryRetainedBytes() &&
+                                        first.report().geometryControlBytes() ==
+                                            second.report().geometryControlBytes(),
+                                    "equal native geometry accounting on both captures");
                             resident.close();
                             consume(first, a, custom ? "host.geometry" : null);
                             consume(second, b, custom ? "host.geometry" : null);

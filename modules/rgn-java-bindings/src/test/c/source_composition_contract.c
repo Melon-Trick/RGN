@@ -171,12 +171,10 @@ typedef struct Setup {
 static void setup(Setup* s, Host* host) {
     *s = (Setup){0};
     s->sampling = (RgnGroundSamplingProvider){acquire, sample, host, 2, 2 * sizeof(RgnState)};
-    s->groundGeometry = (RgnGroundMeshSource){.kind = rgnGeometryConstruct,
-                                              .build = &groundGeometry,
-                                              .triangles = triangles,
-                                              .triangleCount = 4};
-    s->volumeGeometry = (RgnVolumeGeometrySource){
-        .kind = rgnGeometryConstruct, .build = &volumeGeometry, .classify = classify, .user = host};
+    s->groundGeometry =
+        (RgnGroundMeshSource){.build = &groundGeometry, .triangles = triangles, .triangleCount = 4};
+    s->volumeGeometry =
+        (RgnVolumeGeometrySource){.build = &volumeGeometry, .classify = classify, .user = host};
     s->ground =
         (RgnNavigationGroundDomain){&s->groundGeometry, &groundSource, &s->sampling, &surface, 1};
     s->volume = (RgnNavigationVolumeDomain){.geometry = &s->volumeGeometry,
@@ -877,6 +875,15 @@ static void domains(void) {
     setup(&s, &host);
     RgnNavigationContext* context;
     RgnNavigationContextReport captured;
+    s.groundGeometry.triangleCount = 0;
+    REQUIRE(captureComposition(&s.input, &contextLimits, &context, &captured) == rgnInvalid
+            && captured.status == rgnInvalid && !context);
+    setup(&s, &host);
+    s.volumeGeometry.classify = NULL;
+    REQUIRE(captureComposition(&s.input, &contextLimits, &context, &captured) == rgnInvalid
+            && captured.status == rgnInvalid && !context);
+    REQUIRE(host.classifications == 0 && host.acquisitions == 0 && host.samples == 0);
+    setup(&s, &host);
     REQUIRE(captureComposition(&s.input, &contextLimits, &context, &captured) == rgnReady);
     for (uint32_t selection = rgnRoutingVolume; selection >= rgnRoutingGround; --selection) {
         REQUIRE(
@@ -1007,151 +1014,8 @@ static void repair(void) {
             && execution.authority == rgnAuthorityFree && execution.phase == rgnExecInterrupted);
     release(plan, request, context);
 }
-static void buildResidents(Host* host, RgnGroundMesh** mesh, RgnVolume** volume) {
-    const RgnGroundMeshBuildInput ground = {
-        &groundGeometry, triangles, 4, CREDITS, sizeof(triangles), NULL, 0, 0};
-    RgnGroundMeshBuildReport groundReport;
-    REQUIRE(rgnGroundMeshBuild(&ground, mesh, &groundReport) == rgnReady && *mesh);
-    const RgnVolumeBuildInput space = {volumeGeometry.revision,
-                                       volumeGeometry.origin,
-                                       volumeGeometry.localBounds,
-                                       volumeGeometry.maximumDepth,
-                                       0,
-                                       volumeGeometry.temporaryBytes,
-                                       volumeGeometry.retainedBytes,
-                                       volumeGeometry.cells,
-                                       CREDITS};
-    RgnVolumeBuildReport volumeReport;
-    REQUIRE(rgnVolumeBuild(&space, classify, host, volume, &volumeReport) == rgnReady && *volume);
-}
-static void residentSetup(
-    Setup* input, Host* host, unsigned mask, const RgnGroundMesh* mesh, const RgnVolume* volume) {
-    setup(input, host);
-    if (mask & 1)
-        input->groundGeometry =
-            (RgnGroundMeshSource){.kind = rgnGeometryResident, .resident = mesh};
-    if (mask & 2)
-        input->volumeGeometry =
-            (RgnVolumeGeometrySource){.kind = rgnGeometryResident, .resident = volume};
-}
-static void residentJourneys(void) {
-    for (unsigned mask = 0; mask < 4; ++mask) {
-        Host buildHost = {0}, firstHost = {0}, secondHost = {0};
-        RgnGroundMesh* mesh;
-        RgnVolume* volume;
-        buildResidents(&buildHost, &mesh, &volume);
-        Setup firstSetup, secondSetup;
-        residentSetup(&firstSetup, &firstHost, mask, mesh, volume);
-        residentSetup(&secondSetup, &secondHost, mask, mesh, volume);
-        RgnNavigationContext *first, *second;
-        RgnNavigationContextReport a, b;
-        REQUIRE(captureComposition(&firstSetup.input, &contextLimits, &first, &a) == rgnReady);
-        REQUIRE(captureComposition(&secondSetup.input, &contextLimits, &second, &b) == rgnReady);
-        REQUIRE(a.geometryRetainedBytes == b.geometryRetainedBytes
-                && a.geometryControlBytes == b.geometryControlBytes);
-        REQUIRE(rgnGroundMeshDestroy(mesh) == rgnReady && rgnVolumeDestroy(volume) == rgnReady);
-        if (mask & 2)
-            REQUIRE(firstHost.classifications == 0 && secondHost.classifications == 0);
-        consumeJourneys(first, &firstHost);
-        consumeJourneys(second, &secondHost);
-        REQUIRE(rgnNavigationContextDestroy(first) == rgnReady
-                && rgnNavigationContextDestroy(second) == rgnReady);
-    }
-}
-static void residentBranches(void) {
-    Host buildHost = {0};
-    RgnGroundMesh* mesh;
-    RgnVolume* volume;
-    buildResidents(&buildHost, &mesh, &volume);
-    for (unsigned fault = 0; fault < 8; ++fault) {
-        Host host = {0};
-        Setup input;
-        setup(&input, &host);
-        switch (fault) {
-            case 0:
-                input.groundGeometry.resident = mesh;
-                break;
-            case 1:
-                input.groundGeometry.kind = rgnGeometryResident;
-                input.groundGeometry.resident = mesh;
-                break;
-            case 2:
-                input.groundGeometry.kind = 99;
-                break;
-            case 3:
-                input.groundGeometry.reserved = 1;
-                break;
-            case 4:
-                input.volumeGeometry.resident = volume;
-                break;
-            case 5:
-                input.volumeGeometry.kind = rgnGeometryResident;
-                input.volumeGeometry.resident = volume;
-                break;
-            case 6:
-                input.volumeGeometry.kind = 99;
-                break;
-            case 7:
-                input.volumeGeometry.reserved = 1;
-                break;
-        }
-        RgnNavigationContext* context = NULL;
-        RgnNavigationContextReport report;
-        REQUIRE(captureComposition(&input.input, &contextLimits, &context, &report) == rgnInvalid
-                && !context);
-        REQUIRE(report.status == rgnInvalid && host.classifications == 0 && host.acquisitions == 0);
-    }
-    REQUIRE(rgnGroundMeshDestroy(mesh) == rgnReady && rgnVolumeDestroy(volume) == rgnReady);
-}
-static void residentResources(void) {
-    Host buildHost = {0}, host = {0};
-    RgnGroundMesh* mesh;
-    RgnVolume* volume;
-    buildResidents(&buildHost, &mesh, &volume);
-    Setup input;
-    residentSetup(&input, &host, 3, mesh, volume);
-    RgnNavigationContext* context;
-    RgnNavigationContextReport report;
-    REQUIRE(captureComposition(&input.input, &contextLimits, &context, &report) == rgnReady);
-    const uint64_t exact = report.work;
-    REQUIRE(rgnNavigationContextDestroy(context) == rgnReady);
-    for (unsigned fault = 0; fault < 4; ++fault) {
-        RgnNavigationContextLimits caps = contextLimits;
-        caps.work = exact;
-        if (fault == 1)
-            caps.work = exact - 1;
-        if (fault == 2)
-            caps.inputBytes = 0;
-        if (fault == 3)
-            caps.maximumBytes = 0;
-        const RgnStatus expected = fault == 0   ? rgnReady
-                                   : fault == 1 ? rgnWorkLimit
-                                                : rgnMemoryLimit;
-        REQUIRE(captureComposition(&input.input, &caps, &context, &report) == expected
-                && report.status == expected);
-        if (fault == 0)
-            REQUIRE(context && rgnNavigationContextDestroy(context) == rgnReady);
-        else
-            REQUIRE(!context);
-        REQUIRE(host.classifications == 0 && host.acquisitions == 0);
-    }
-    REQUIRE(rgnGroundMeshDestroy(mesh) == rgnReady && rgnVolumeDestroy(volume) == rgnReady);
-}
-
 int main(int argc, char** argv) {
     REQUIRE(argc == 2);
-    if (!strcmp(argv[1], "resident-journeys")) {
-        residentJourneys();
-        return 0;
-    }
-    if (!strcmp(argv[1], "resident-branches")) {
-        residentBranches();
-        return 0;
-    }
-    if (!strcmp(argv[1], "resident-resources")) {
-        residentResources();
-        return 0;
-    }
     if (!strcmp(argv[1], "repair-layers")) {
         selectedRepair = rgnTestIncrementalCreate(rgnLpaStar);
         REQUIRE(selectedRepair != NULL);

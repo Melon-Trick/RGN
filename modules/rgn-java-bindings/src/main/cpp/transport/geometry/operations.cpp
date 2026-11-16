@@ -1,10 +1,24 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-#include "resources.h"
+#include "../navigation_context.h"
 #include <rgn/world/planar_controls.h>
 #include <cstring>
 
 using namespace rgn_java;
 namespace {
+rgn::GroundSettings groundSettings(const RgnGroundMeshSettings& s) noexcept {
+    return {s.cellSize,
+            s.cellHeight,
+            s.bodyHeight,
+            s.bodyRadius,
+            s.climb,
+            s.slopeDegrees,
+            s.contourErrorCells,
+            s.edgeLengthCells,
+            s.minimumRegionCells,
+            s.mergeRegionCells,
+            s.verticesPerPolygon,
+            s.inputError};
+}
 bool zero(RgnVec3 v) noexcept {
     return vector(v) == rgn::Vec3{};
 }
@@ -154,7 +168,7 @@ extern "C" RgnStatus rgnGroundSettingsValid(const RgnGroundMeshSettings* input, 
     *output = 0;
     if (!input)
         return rgnInvalid;
-    *output = geometry::groundSettings(captured).valid();
+    *output = groundSettings(captured).valid();
     return rgnReady;
 }
 extern "C" RgnStatus rgnPlanarSettingsValid(const RgnPlanarControlInput* input, uint32_t* output) {
