@@ -4,18 +4,16 @@ project(RGNSearchFactoryBindingProbe LANGUAGES CXX)
 include(CTest)
 find_package(RGNKernel CONFIG REQUIRED)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
-find_program(RGN_BINDGEN bindgen REQUIRED)
-find_program(RGN_RUSTC rustc REQUIRED)
 
 set(root "${CMAKE_CURRENT_SOURCE_DIR}/../../..")
 set(tools "${root}/tools/bindings")
 set(kernel "${root}/modules/rgn-kernel/include/rgn")
 set(generated "${CMAKE_CURRENT_BINARY_DIR}/generated")
 include("${CMAKE_CURRENT_LIST_DIR}/../probe_exports.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/../rust_probe.cmake")
 set(header "${generated}/search_probe.h")
 set(codec "${generated}/search_probe_codec.h")
 set(exports "${generated}/probe.${probeExportFormat}")
-set(rustBindings "${generated}/bindings.rs")
 
 add_custom_command(OUTPUT "${header}" "${codec}" "${exports}"
     COMMAND "${Python3_EXECUTABLE}" -B "${tools}/search_c.py" --output "${generated}"
@@ -31,29 +29,5 @@ target_include_directories(rgn_search_probe PRIVATE "${generated}")
 target_link_libraries(rgn_search_probe PRIVATE RGN::Kernel)
 rgn_probe_exports(rgn_search_probe "${exports}")
 
-add_custom_command(OUTPUT "${rustBindings}"
-    COMMAND "${RGN_BINDGEN}" "${header}" --allowlist-type "RgnSearchProbe.*"
-        --allowlist-function "rgnSearchProbe.*" --allowlist-var "rgnSearchProbe.*"
-        --no-rustfmt-bindings --output "${rustBindings}" -- -x c -std=c11 -pedantic-errors
-    DEPENDS "${header}" VERBATIM)
-set(rustProbe "${CMAKE_CURRENT_BINARY_DIR}/rgn-search-rust${CMAKE_EXECUTABLE_SUFFIX}")
-add_custom_command(OUTPUT "${rustProbe}"
-    COMMAND "${CMAKE_COMMAND}" -E env "RGN_SEARCH_BINDINGS=${rustBindings}"
-        "${RGN_RUSTC}" --test --edition=2021 "${CMAKE_CURRENT_SOURCE_DIR}/probe.rs"
-        -L "native=$<TARGET_LINKER_FILE_DIR:rgn_search_probe>" -l dylib=rgn_search_probe
-        -o "${rustProbe}"
-    DEPENDS "${rustBindings}" rgn_search_probe probe.rs VERBATIM)
-add_custom_target(rgn_search_rust ALL DEPENDS "${rustProbe}")
-
-if(WIN32)
-    set(runtimePath PATH)
-elseif(APPLE)
-    set(runtimePath DYLD_LIBRARY_PATH)
-else()
-    set(runtimePath LD_LIBRARY_PATH)
-endif()
-foreach(scope IN ITEMS parity scope_expiration credits host_error copy_transaction query_cancel)
-    add_test(NAME "rgn.search-rust-${scope}" COMMAND "${rustProbe}" --exact "${scope}")
-    set_tests_properties("rgn.search-rust-${scope}" PROPERTIES ENVIRONMENT_MODIFICATION
-        "${runtimePath}=path_list_prepend:$<TARGET_FILE_DIR:rgn_search_probe>")
-endforeach()
+rgn_add_rust_probe(search rgn_search_probe "${header}" SearchProbe RGN_SEARCH_BINDINGS
+    SCOPES parity scope_expiration credits host_error copy_transaction query_cancel)
