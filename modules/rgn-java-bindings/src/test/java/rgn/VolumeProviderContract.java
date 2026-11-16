@@ -415,18 +415,20 @@ public final class VolumeProviderContract {
         volume.close();
         volume.close();
         expired(() -> volume.inspect(WIRE));
-        // A captured context is the only strong facade owner after this helper returns.
-        var retained = retainedContext();
-        System.gc();
-        var owner = retained.volume().get();
-        require(owner != null, "context retains external callback owner");
-        retained.context().close();
-        owner.close();
+        var retained = retainedProvider();
+        try (var ownedVolume = retained.volume(); var context = simple(ownedVolume);
+             var profile = NavigationContextContract.profile(true)) {
+            System.gc();
+            GeometryResourceContract.consume(context, new NavigationContextContract.Host(), true,
+                                             false, profile);
+            var callback = retained.provider().get();
+            require(callback != null && callback.calls > 0, "captured provider handled the plan");
+        }
     }
-    private record Retained(NavigationContext context, WeakReference<VolumeGeometry> volume) {}
-    private static Retained retainedContext() {
-        var volume = attached(provider());
-        return new Retained(simple(volume), new WeakReference<>(volume));
+    private record Retained(VolumeGeometry volume, WeakReference<Provider> provider) {}
+    private static Retained retainedProvider() {
+        var callback = provider();
+        return new Retained(attached(callback), new WeakReference<>(callback));
     }
     private static NavigationSourceComposition mixed(NavigationSourceComposition original,
                                                      VolumeGeometry geometry,

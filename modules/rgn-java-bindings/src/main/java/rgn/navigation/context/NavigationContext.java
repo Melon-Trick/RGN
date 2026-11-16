@@ -137,8 +137,8 @@ public interface NavigationContext extends AutoCloseable {
                                     IncrementalRegistry repair) {
         return BoundContext.ground(mesh, source, sampler, limits, search, repair);
     }
-    /** Capture an existing volume with context-owned source/variant configuration.
-     * No classifier is called; the volume facade may close after capture. */
+    /** Share existing geometry and copy the source and variants. Native storage permits facade
+     * closure after capture. A retained external provider refuses closure until released. */
     static NavigationContext volume(VolumeGeometry volume, List<Variant> variants,
                                     VolumeSource source, Limits limits) {
         return volume(volume, variants, source, limits, null, null);

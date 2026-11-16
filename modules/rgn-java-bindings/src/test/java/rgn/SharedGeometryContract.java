@@ -13,7 +13,6 @@ import rgn.geometry.Vec3;
 import rgn.geometry.ground.GroundMesh;
 import rgn.geometry.volume.VolumeGeometry;
 import rgn.movement.State;
-import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.context.AgentPlanRequest;
 import rgn.navigation.context.NavigationContext;
 import rgn.navigation.context.NavigationSourceComposition;
@@ -124,14 +123,6 @@ public final class SharedGeometryContract {
             require(error.status() == status, "geometry status " + error.status());
         }
     }
-    private static void planningRefused(Status status, Runnable action) {
-        try {
-            action.run();
-            throw new AssertionError("Missing planning refusal");
-        } catch (PlanningException error) {
-            require(error.report().status() == status, "planning status " + error.report());
-        }
-    }
     private static void creationRefused(Status status, Runnable action) {
         try {
             action.run();
@@ -155,9 +146,12 @@ public final class SharedGeometryContract {
             });
             thread.start();
             thread.join();
-            require(wrong.get() instanceof GeometryException error &&
-                        error.status() == Status.WRONG_THREAD,
-                    "resource capture enforces thread");
+            require(wrong.get() instanceof NavigationContext.CreationException error &&
+                        error.report().status() == Status.WRONG_THREAD &&
+                        error.report().work() == 0 &&
+                        error.getCause() instanceof GeometryException cause &&
+                        cause.status() == Status.WRONG_THREAD,
+                    "resource capture preserves the geometry refusal: " + wrong.get());
             // Ground is borrowed until the Volume construction callback returns.
             var old = original.volume().orElseThrow();
             var build = (VolumeBuild)old.geometry();
@@ -177,7 +171,7 @@ public final class SharedGeometryContract {
                 resident.mesh().close();
                 try (var request = SourceCompositionContract.request(
                          context, host, 42, false, Optional.empty(), null, null)) {
-                    planningRefused(Status.AUTHORITY_UNRESOLVED, context::close);
+                    context.close();
                     try (var plan = request.open(REQUEST, WORK)) {
                         SourceCompositionContract.ready(plan);
                         SourceCompositionContract.drive(plan, 42);
