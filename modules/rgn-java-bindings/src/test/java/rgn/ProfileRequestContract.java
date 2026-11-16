@@ -49,9 +49,8 @@ public final class ProfileRequestContract {
         var caps = FIXTURE.limits();
         return NavigationProfile.profile()
             .routing(values.strategy())
-            .execution(new PreparationSettings(values.positionError(),
-                                                          values.velocityError(),
-                                                          values.timeError(), values.maximumStep()))
+            .execution(new PreparationSettings(values.positionError(), values.velocityError(),
+                                               values.timeError(), values.maximumStep()))
             .limits(new NavigationProfile.Limits(
                 caps.searchStates(), caps.queueEntries(), caps.searchBytes(), caps.pathBytes(),
                 caps.checkBytes(), caps.sequencePhases(), caps.sequenceScratchBytes(),
@@ -61,9 +60,12 @@ public final class ProfileRequestContract {
                        List.of("surface"));
     }
 
-    static NavigationProfile root(NavigationProfile.Builder builder) {
-        return builder.resolve(new Revision(200, 1), new Revision(201, 1),
-                               new NavigationProfile.SetupLimits(8192, 4096, 4, 64, 8192, 8192));
+    static NavigationProfile root(NavigationProfile.Builder builder) { return root(builder, 4096); }
+
+    static NavigationProfile root(NavigationProfile.Builder builder, long inputBytes) {
+        return builder.resolve(
+            new Revision(200, 1), new Revision(201, 1),
+            new NavigationProfile.SetupLimits(8192, inputBytes, 4, 64, 8192, 8192));
     }
 
     private static NavigationRequest request(Optional<Search> search, OptionalLong path,

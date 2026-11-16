@@ -470,10 +470,15 @@ jobject createProfile(JNIEnv* env,
                 *env,
                 input.object("internalPolicy",
                              "Lrgn/internal/jni/navigation/profile/NativeProfile$Policy;"));
-            auto builder = rgn::NavigationConfigurationBuilder()
-                               .common(common, commonRevision)
-                               .profile(selected, profileRevision)
-                               .requestPolicy(internal);
+            const auto composition = profile::option(*env, input, "composition");
+            rgn::NavigationConfigurationBuilder builder;
+            builder.common(common, commonRevision).requestPolicy(internal);
+            // A simple profile supplies one common revision. An empty patch at
+            // that same revision adds no provenance layer. Explicit composition
+            // or a separate revision still owns its profile layer.
+            if (composition || commonRevision != profileRevision
+                || !rgn::NavigationOverridePolicy{}.permits(selected))
+                builder.profile(selected, profileRevision);
             if (!setup && !catalogueInput && existing)
                 selection =
                     readPeer<catalogue::SelectionPeer>(
@@ -530,8 +535,8 @@ jobject createProfile(JNIEnv* env,
                     profile::repair(*env, value, false, profileReader, composed);
                     checkSetup();
                 }
-                if (const auto value = profile::option(*env, input, "composition")) {
-                    auto declarations = compositionReader.overrides(value);
+                if (composition) {
+                    auto declarations = compositionReader.overrides(composition);
                     profile::compose(composed, std::move(declarations));
                     checkSetup();
                 }

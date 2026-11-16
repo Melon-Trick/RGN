@@ -2,7 +2,6 @@
 package rgn;
 
 import java.lang.WrongThreadException;
-import java.lang.ref.WeakReference;
 import java.nio.file.Path;
 import java.util.Optional;
 import java.util.Arrays;
@@ -17,6 +16,7 @@ import rgn.navigation.context.AgentPlanRequest;
 import rgn.navigation.context.AgentPlanRequest.SessionRevisions;
 import rgn.navigation.context.AgentPlanRequest.World;
 import rgn.navigation.context.NavigationContext;
+import rgn.navigation.context.NavigationContext.CreationException;
 import rgn.navigation.execution.MovementExecution;
 import rgn.navigation.execution.MovementExecution.Authority;
 import rgn.navigation.execution.MovementExecution.CommandKind;
@@ -156,6 +156,7 @@ public final class IncrementalContextContract {
         try { action.run(); throw new AssertionError("Missing refusal " + expected); }
         catch (SearchException failure) { require(failure.status() == expected, "registry refusal " + failure.status()); return failure; }
         catch (PlanningException failure) { require(failure.report().status() == expected, "planning refusal " + failure.report()); return failure.getCause(); }
+        catch (CreationException failure) { require(failure.report().status() == expected, "context refusal " + failure.report()); return failure.getCause(); }
     }
     static void repairUnderAuthority(Fixture fixture, AgentPlanRequest request, Factory factory) {
         try (var session = request.openSession(REVISIONS, WORK)) {
@@ -280,27 +281,39 @@ public final class IncrementalContextContract {
     }
     private static void ownership() throws Exception {
         var factory = new Factory("rgn.dstarlite"); var searchFactory = new SearchDelegationContract.Factory();
-        var repair = registry(4, 65536); var weak = new WeakReference<>(repair);
-        try (var search = staticRegistry(searchFactory); var fixture = new Fixture(Mode.GROUND, search, repair)) {
-            repair.add("host.repair", CAPABILITIES, factory); repair = null; System.gc();
-            var retained = weak.get(); require(retained != null, "context pins repair stubs");
-            refuses(Status.AUTHORITY_UNRESOLVED, retained::close);
+        try (var repair = registry(4, 65536);
+             var search = staticRegistry(searchFactory);
+             var fixture = new Fixture(Mode.GROUND, search, repair)) {
+            repair.add("host.repair", CAPABILITIES, factory);
+            refuses(Status.AUTHORITY_UNRESOLVED, repair::close);
             var wrong = new AtomicReference<Throwable>();
-            Thread.ofPlatform().start(() -> { try { new Fixture(Mode.GROUND, search, retained).close(); } catch (Throwable error) { wrong.set(error); } }).join();
-            require(wrong.get() instanceof WrongThreadException, "wrong-thread pair refused before capture");
+            Thread.ofPlatform().start(() -> { try { new Fixture(Mode.GROUND, search, repair).close(); } catch (Throwable error) { wrong.set(error); } }).join();
+            require(wrong.get() instanceof CreationException failure &&
+                        failure.report().status() == Status.WRONG_THREAD &&
+                        failure.getCause() instanceof WrongThreadException,
+                    "wrong-thread pair refuses capture with its cause");
             try (var request = fixture.request("host.static", "host.repair", true); var session = request.openSession(REVISIONS, WORK)) {
                 factory.onAdvance = () -> {
-                    refuses(Status.REENTRANT, retained::close); refuses(Status.REENTRANT, search::close);
+                    refuses(Status.REENTRANT, repair::close); refuses(Status.REENTRANT, search::close);
                     refuses(Status.REENTRANT, () -> request.openSession(REVISIONS, WORK));
                 };
                 ready(session); factory.onAdvance = null;
-                refuses(Status.AUTHORITY_UNRESOLVED, request::close); refuses(Status.AUTHORITY_UNRESOLVED, fixture.context::close);
             }
-            factory.onClose = () -> { refuses(Status.REENTRANT, retained::close); refuses(Status.REENTRANT, search::close); };
-            try (var request = fixture.request("host.static", "host.repair", true); var session = request.openSession(REVISIONS, WORK)) { ready(session); }
+            factory.onClose = () -> { refuses(Status.REENTRANT, repair::close); refuses(Status.REENTRANT, search::close); };
+            try (var request = fixture.request("host.static", "host.repair", true);
+                 var session = request.openSession(REVISIONS, WORK)) {
+                request.close();
+                fixture.context.close();
+                refuses(Status.AUTHORITY_UNRESOLVED, repair::close);
+                refuses(Status.AUTHORITY_UNRESOLVED, search::close);
+                int advanced = factory.advanced;
+                ready(session);
+                require(factory.advanced > advanced, "session keeps the repair strategy after request and context close");
+            }
             factory.onClose = null;
-            require(retained.inspect().liveJavaQueries() == 0, "retirement pair scope released");
-        } finally { var retained = weak.get(); if (retained != null) retained.close(); }
+            require(factory.created == factory.retired && repair.inspect().liveJavaQueries() == 0,
+                    "session releases all repair queries before the registry closes");
+        }
         // During a direct repair callback only the second role is busy. Capture
         // must release the first borrow without erasing the active repair cause.
         var guardFactory = new Factory("rgn.dstarlite");
@@ -310,7 +323,7 @@ public final class IncrementalContextContract {
             guardFactory.advanceError = error;
             guardFactory.onAdvance = () -> {
                 refuses(Status.REENTRANT, () -> new Fixture(Mode.GROUND, search, selectedRepair).close());
-                require(search.inspect().status() == Status.REENTRANT, "first Java borrow released; native global guard still active");
+                refuses(Status.REENTRANT, search::inspect);
             };
             selectedRepair.add("host.repair", CAPABILITIES, guardFactory);
             try (var direct = selectedRepair.open(new IncrementalQueryContract.Graph(1, false),

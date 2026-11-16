@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalLong;
-import rgn.internal.transport.steering.NativeSteeringProgram;
+import rgn.internal.jni.motion.steering.BoundProgram;
 import rgn.motion.steering.Steering.ExtendedComposition;
 import rgn.motion.steering.Steering.ExtendedReport;
 import rgn.motion.steering.Steering.Input;
@@ -44,9 +44,7 @@ public non-sealed interface SteeringProgram extends SteeringChoice {
             branches = List.copyOf(branches);
             Objects.requireNonNull(fallback);
         }
-        public long choices() {
-            return (long)branches.size() + 1;
-        }
+        public long choices() { return (long)branches.size() + 1; }
         public SteeringRecipe.Axes choice(long branch) {
             if (branch < 0 || branch >= choices())
                 throw new IndexOutOfBoundsException("Unknown steering branch");
@@ -95,9 +93,7 @@ public non-sealed interface SteeringProgram extends SteeringChoice {
     record Evaluation(ExtendedReport preference, OptionalLong branch,
                       Optional<Throwable> callbackFailure) {}
 
-    static Builder builder(Limits limits) {
-        return new Builder(Objects.requireNonNull(limits));
-    }
+    static Builder builder(Limits limits) { return new Builder(Objects.requireNonNull(limits)); }
     Snapshot snapshot();
     Report report();
     SteeringProgram share(long maximumWireBytes);
@@ -120,10 +116,8 @@ public non-sealed interface SteeringProgram extends SteeringChoice {
      * independent program; a failed build keeps captures until close can release them.
      */
     final class Builder implements AutoCloseable {
-        private final NativeSteeringProgram.Setup setup;
-        private Builder(Limits limits) {
-            setup = new NativeSteeringProgram.Setup(limits);
-        }
+        private final BoundProgram.Setup setup;
+        private Builder(Limits limits) { setup = new BoundProgram.Setup(limits); }
         public Builder when(SteeringGuard guard, SteeringRecipe recipe) {
             setup.when(guard, recipe);
             return this;
@@ -132,9 +126,7 @@ public non-sealed interface SteeringProgram extends SteeringChoice {
             setup.otherwise(recipe);
             return this;
         }
-        public Build build() {
-            return setup.build();
-        }
+        public Build build() { return setup.build(); }
         @Override
         public void close() {
             setup.close();

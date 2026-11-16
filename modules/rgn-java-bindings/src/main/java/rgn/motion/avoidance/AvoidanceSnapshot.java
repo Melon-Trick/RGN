@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Optional;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
-import rgn.internal.transport.avoidance.NativeAvoidanceSnapshot;
+import rgn.internal.jni.motion.avoidance.NativePopulation;
 import rgn.movement.Observation;
 import rgn.support.Revision;
 import rgn.support.Status;
@@ -43,7 +43,7 @@ public interface AvoidanceSnapshot extends AutoCloseable {
     /** Actor order supplies local indices; the input list is borrowed synchronously. */
     static Build build(Metadata snapshot, List<Actor> actors, Separation separation,
         Projection projection, Limits limits) {
-        return NativeAvoidanceSnapshot.build(snapshot, actors, separation, projection, limits);
+        return NativePopulation.build(snapshot, actors, separation, projection, limits);
     }
 
     @Override void close();

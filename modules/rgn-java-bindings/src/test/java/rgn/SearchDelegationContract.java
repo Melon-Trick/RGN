@@ -343,7 +343,8 @@ public final class SearchDelegationContract {
                 public boolean offer(SearchQuery.Step step) {
                     if (!attempted) {
                         attempted = true;
-                        expect(Status.INVALID, () -> factory.latest.copy(context, output));
+                        require(factory.latest.copy(context, output) == Status.INVALID,
+                                "recursive copy refuses through its typed result");
                     }
                     return output.offer(step);
                 }

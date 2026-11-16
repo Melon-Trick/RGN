@@ -3,7 +3,7 @@ package rgn.movement;
 
 import java.util.Optional;
 import rgn.geometry.Vec3;
-import rgn.internal.runtime.movement.NativeMovementModel;
+import rgn.internal.jni.movement.BoundModel;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -29,9 +29,9 @@ public interface MovementModel extends AutoCloseable {
         }
     }
     record Build(Status status, Info info, Optional<MovementModel> model) {}
-    /** The trace owns its own native cap; conversion, handle and FFM payload have separate caps. */
+    /** The trace has its own native cap. Conversion, handle and input payload have separate caps. */
     static Build sampled(Revision world, long body, SampledMovement trace, Limits limits) {
-        return NativeMovementModel.sampled(world, body, trace, limits);
+        return BoundModel.sampled(world, body, trace, limits);
     }
     /** Copied creation facts, valid after close. Excludes previously shared model/host/VM storage. */
     Info info();

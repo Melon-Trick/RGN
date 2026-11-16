@@ -21075,6 +21075,45 @@ le candidat. `SteeringModesContract` et `SteeringCompositionContract` consomment
 aussi les populations et résultats vérifiés. La bascule Java groupée reste en
 qualification pour les autres consommateurs directs.
 
+<a id="jni-public-factory-cutover"></a>
+### Bascule des fabriques et captures du DSL Java
+
+Les fabriques de modèles, catalogue, préparation, recherche statique et
+incrémentale, registres, profils, contextes, géométries, steering, population et
+permis ouvrent leurs propriétaires JNI. Les ouvertures Ground et Volume
+orientées avec ou sans évitement utilisent ces mêmes profils, contextes et
+autorités. Un permis peut protéger des autorités issues des deux domaines à
+partir de la même population. Les tests ferment les fabriques et les demandes
+avant de poursuivre le trajet avec leur plan ou session réellement capturé.
+
+Les rapports de configuration et les quotas viennent des propriétaires C++.
+La conversion, la capture persistante, la projection du rapport et le travail
+de la JVM gardent leurs limites propres. Les tests d'ownership vérifient les
+possibilités de fermer, partager et continuer, y compris sur mauvais thread et
+après refus, via le contrat public. Les tests de ressources utilisent les tailles
+des contrôles natifs et leurs bornes exactes et moins un. Une exception de
+sélection de pose garde sa cause et interrompt la préparation avant débit. Une
+métadonnée du monde invalide suspend la validation physique. Une émission de
+source réentrante renvoie `REENTRANT` au callback et invalide l'expansion, même si
+l'hôte absorbe l'exception. Un défaut de révision conserve la première cause
+sans relire l'hôte.
+
+Une copie JNI vers un handle C aurait scindé les états de fermeture et les
+budgets. La bascule se fait par producteurs et consommateurs qui se partagent
+une capacité, avec suppression de neuf classes C/FFM Java orphelines et des
+entrées Java d'ouverture orientée devenues inutiles. Les exports C encore
+utilisés par les tests natifs et les autres consommateurs sont au prochain
+inventaire. La garde reste JNI67/C27. Le binding Rust et le retrait complet de
+C/FFM restent ouverts, ainsi que le backlog **17/22**.
+[Propriété partagée ISO C++](https://eel.is/c++draft/util.smartptr.shared),
+[threads et références JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[captures et provenance W3C](https://www.w3.org/TR/prov-dm/).
+
+**107/107 cas par OS**, Windows et Linux sous JDK 25 avec `-Xcheck:jni`, pour
+les familles et consommateurs directs du lot. Les cinq vérificateurs des
+familles de bindings dérivées passent. Le scope exact et les suites publiques
+figurent dans [les instructions de test](../tools/test/DEVELOPMENT.md).
+
 ### Causes terminales des plans et sessions JNI
 
 La bascule des fabriques en cours a reproduit la perte d'identité de la cause

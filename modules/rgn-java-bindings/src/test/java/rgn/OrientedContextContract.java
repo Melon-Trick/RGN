@@ -8,10 +8,7 @@ import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.concurrent.atomic.AtomicReference;
 import rgn.geometry.Vec3;
-import rgn.internal.ffm.RgnAgentWorldInput;
-import rgn.internal.ffm.RgnAgentWorldBindings;
-import rgn.internal.ffm.RgnOrientedFollowingHost;
-import rgn.internal.ffm.RgnSnapshotPoseHost;
+import rgn.internal.jni.navigation.context.NativeAgentRequest;
 import rgn.motion.following.OrientedFollowing;
 import rgn.motion.following.OrientedFollowing.Binding;
 import rgn.motion.following.OrientedFollowing.PoseSample;
@@ -86,9 +83,7 @@ public final class OrientedContextContract {
         RuntimeException observeError, poseError;
         Runnable onObserve;
         boolean stale;
-        Live() {
-            base = new OrientedFollowingContract.Host(false, false, false);
-        }
+        Live() { base = new OrientedFollowingContract.Host(false, false, false); }
         Live(NavigationContextContract.Host geometry) {
             base = new OrientedFollowingContract.Host(geometry);
         }
@@ -147,25 +142,34 @@ public final class OrientedContextContract {
             new Revision(3, 1), 100, 100, 100, 10, 3.25, 2, 1, 0, 0, MovementMetric.SPATIAL,
             flying ? Contact.ENDPOINT_SUPPORT : Contact.CONTINUOUS_SUPPORT,
             flying ? EndpointSupport.FORBIDDEN : EndpointSupport.REQUIRED);
-        var composition = program == null ? null : new ProfileComposition.Settings(
-            new ProfileComposition.Revisions(new Revision(190, 1), new Revision(200, 1),
-                                             new Revision(200, 2)),
-            new NavigationProfile.SetupLimits(WORK, 262144, 1, 64, 8192, 8192),
-            new ProfileComposition.CaptureLimits(8192, 16, 32, 32, 64, 65536),
-            new ProfileComposition.StagingLimits(4096, 8, 65536, 1), 128, 65536, 1, 65536);
+        var composition =
+            program == null
+                ? null
+                : new ProfileComposition.Settings(
+                      new ProfileComposition.Revisions(new Revision(190, 1), new Revision(200, 1),
+                                                       new Revision(200, 2)),
+                      new NavigationProfile.SetupLimits(WORK, 262144, 1, 64, 8192, 8192),
+                      new ProfileComposition.CaptureLimits(8192, 16, 32, 32, 64, 65536),
+                      new ProfileComposition.StagingLimits(4096, 8, 65536, 1), 128, 65536, 1,
+                      65536);
         try (var builder = profileBuilder(flying, composition)) {
             if (program == null) {
                 builder.orientedFollowing(OrientedFollowingContract.fixedPosePolicy());
             } else {
-                builder.steering(new NavigationSections.SteeringSettings(
-                            ProfileSteeringContract.steeringSettings(true), 2, 65536,
-                            new Steering.CompositionSettings(OptionalDouble.empty(), OptionalDouble.empty()),
-                            Optional.empty()))
-                    .program(program).end()
+                builder
+                    .steering(new NavigationSections.SteeringSettings(
+                        ProfileSteeringContract.steeringSettings(true), 2, 65536,
+                        new Steering.CompositionSettings(OptionalDouble.empty(),
+                                                         OptionalDouble.empty()),
+                        Optional.empty()))
+                    .program(program)
+                    .end()
                     .following(new ProfileFollowing.Parameters(
                         1, 64, new ProfileFollowing.Limits(2, 4, 8, 1, 128, 65536, 65536),
                         Optional.empty()))
-                    .useSteeringProgram().weights(List.of(0.)).end();
+                    .useSteeringProgram()
+                    .weights(List.of(0.))
+                    .end();
             }
             return builder
                 .movements(List.of(new NavigationProfile.NamedMove("host.custom", model,
@@ -223,9 +227,7 @@ public final class OrientedContextContract {
                 throw failure;
             }
         }
-        World plain() {
-            return NavigationContextContract.world(flying, geometry);
-        }
+        World plain() { return NavigationContextContract.world(flying, geometry); }
         World world(Live host, Revision frame, long bytes) {
             var base = plain();
             return new World(base.revision(), base.gravity(), base.validator(),
@@ -260,6 +262,18 @@ public final class OrientedContextContract {
             long before = snapshot.samples;
             OrientedFollowingContract.drive(value, host, driver, goal, adjustable);
             require(snapshot.samples == before, "execution never calls the planning pose service");
+        }
+        void requireAuthorityHeld() {
+            try {
+                if (repair)
+                    session.close();
+                else
+                    plan.close();
+                throw new AssertionError("closed navigation with unresolved physical authority");
+            } catch (PlanningException expected) {
+                require(expected.report().status() == Status.AUTHORITY_UNRESOLVED,
+                        "actual " + expected.report());
+            }
         }
         @Override
         public void close() {
@@ -324,9 +338,6 @@ public final class OrientedContextContract {
             setup.live.poseError = setup.live.observeError;
             System.gc();
             setup.open();
-            refused(Status.AUTHORITY_UNRESOLVED, () -> setup.request.in(setup.plain()));
-            refused(Status.AUTHORITY_UNRESOLVED, setup.request::close);
-            refused(Status.AUTHORITY_UNRESOLVED, setup.context::close);
             var failure = new AtomicReference<Throwable>();
             var thread = new Thread(() -> {
                 try {
@@ -337,8 +348,13 @@ public final class OrientedContextContract {
             });
             thread.start();
             thread.join();
-            require(failure.get() instanceof WrongThreadException,
+            require(failure.get() instanceof PlanningException error &&
+                        error.report().status() == Status.WRONG_THREAD &&
+                        error.getCause() instanceof WrongThreadException,
                     "world setter is thread confined");
+            setup.request.in(setup.plain());
+            setup.request.close();
+            setup.context.close();
             setup.drive(setup.admit(), selected, new ExecutionDriver(42, WORLD, setup.start), true);
         }
         try (var setup = new Setup(false, true, true)) {
@@ -352,14 +368,15 @@ public final class OrientedContextContract {
         }
     }
     private static void resources() {
-        long bytes = RgnAgentWorldInput.sizeof() + RgnAgentWorldBindings.sizeof() +
-                     RgnOrientedFollowingHost.sizeof();
-        try (var setup = new Setup(false, false, false, bytes, 4096, true)) {
+        var controls = NativeAgentRequest.controls();
+        long bytes = Math.max(controls.worldBytes(), controls.stateBytes());
+        long callbackBytes = controls.followingWorldBytes();
+        try (var setup = new Setup(false, false, false, bytes, callbackBytes, true)) {
             setup.open();
         }
-        try (var setup = new Setup(false, false, false, bytes - 1, 4096, false)) {
+        try (var setup = new Setup(false, false, false, bytes, callbackBytes, false)) {
             refused(Status.MEMORY_LIMIT,
-                    () -> setup.request.in(setup.world(setup.live, FRAME, 4096)));
+                    () -> setup.request.in(setup.world(setup.live, FRAME, callbackBytes - 1)));
             try (var root = NavigationContextContract.profile(false)) {
                 setup.request.usingProfile(root);
             }
@@ -367,25 +384,15 @@ public final class OrientedContextContract {
             setup.open();
             require(setup.geometry.validations > 0, "wire refusal keeps previous callback scope");
         }
-        long snapshotBytes = RgnAgentWorldInput.sizeof() + RgnAgentWorldBindings.sizeof() +
-                             RgnSnapshotPoseHost.sizeof();
-        try (var setup = new Setup(false, false, false, snapshotBytes, 4096, false)) {
+        try (var setup = new Setup(false, false, false, bytes, callbackBytes, false)) {
             setup.request.planning(setup.snapshotWorld(setup.snapshot));
             require(setup.snapshot.samples == 0, "publishing a pose service never samples it");
-        }
-        try (var setup = new Setup(false, false, false, snapshotBytes - 1, 4096, false)) {
-            setup.request.planning(setup.plain());
-            refused(Status.MEMORY_LIMIT,
-                    () -> setup.request.planning(setup.snapshotWorld(setup.snapshot)));
-            try (var root = NavigationContextContract.profile(false)) {
-                setup.request.usingProfile(root);
+            try (var shortWire = setup.context.agent(
+                     42, new AgentPlanRequest.Limits(controls.worldBytes() - 1))) {
+                refused(Status.MEMORY_LIMIT,
+                        () -> shortWire.planning(setup.snapshotWorld(setup.snapshot)));
             }
-            System.gc();
-            try (var session = setup.request.openSession(REVISIONS, WORK)) {
-                ready(session);
-            }
-            require(setup.snapshot.samples == 0 && setup.geometry.validations > 0,
-                    "snapshot wire refusal keeps previous planning callbacks alive");
+            require(setup.snapshot.samples == 0, "short budget fails before any pose call");
         }
         try (var setup = new Setup(true, false, false, 4096, 4096, false)) {
             refused(Status.MEMORY_LIMIT, () -> setup.request.in(setup.world(setup.live, FRAME, 0)));
@@ -423,7 +430,7 @@ public final class OrientedContextContract {
             require(execution.report().authority() == Authority.FREE,
                     "callback failure before effect owns no motion");
         }
-        System.out.println("world setup wire=" + bytes + " snapshot=" + snapshotBytes);
+        System.out.println("world setup wire=" + bytes + " following controls=" + callbackBytes);
     }
     private static void journeys() {
         for (boolean flying : new boolean[] {false, true})
@@ -466,7 +473,8 @@ public final class OrientedContextContract {
                                 execution.propose(driver.current, .125).command().isEmpty() &&
                                 driver.effects == effects,
                             "unknown outcome retains authority without resubmission");
-                    refused(Status.AUTHORITY_UNRESOLVED, setup.request::close);
+                    setup.request.close();
+                    setup.requireAuthorityHeld();
                     execution.acknowledge(applied);
                 }
                 setup.drive(admitted, setup.live.base, driver, true);
@@ -488,7 +496,8 @@ public final class OrientedContextContract {
                                                            Disposition.UNKNOWN, Issue.NONE,
                                                            Status.READY, Optional.empty()));
             require(report.authority() != Authority.FREE, "unknown stop is not a release");
-            refused(Status.AUTHORITY_UNRESOLVED, setup.request::close);
+            setup.request.close();
+            setup.requireAuthorityHeld();
             report = execution.acknowledge(applied);
             require(report.phase() == Phase.INTERRUPTED && report.authority() == Authority.FREE,
                     "applied observed stop releases the sole authority");
@@ -498,13 +507,25 @@ public final class OrientedContextContract {
         var limits = new SteeringRecipe.Limits(128, 8192, 4096, 2048);
         try (var builder = SteeringProgram.builder(new SteeringProgram.Limits(
                  new SteeringGuard.Limits(1, 1, 1), 8192, 2, 8192, 8192, 8192, 32768));
-             var first = SteeringRecipe.builder(limits).linear("rgn.seek").facing("rgn.face-target")
-                             .build().recipe().orElseThrow();
-             var last = SteeringRecipe.builder(limits).facing("rgn.match-angular-velocity")
-                            .build().recipe().orElseThrow()) {
-            return builder.when(SteeringGuard.test(new Steering.Condition(
-                                    Steering.SupportCondition.PRESENT, OptionalDouble.empty())), first)
-                .otherwise(last).build().program().orElseThrow();
+             var first = SteeringRecipe.builder(limits)
+                             .linear("rgn.seek")
+                             .facing("rgn.face-target")
+                             .build()
+                             .recipe()
+                             .orElseThrow();
+             var last = SteeringRecipe.builder(limits)
+                            .facing("rgn.match-angular-velocity")
+                            .build()
+                            .recipe()
+                            .orElseThrow()) {
+            return builder
+                .when(SteeringGuard.test(new Steering.Condition(Steering.SupportCondition.PRESENT,
+                                                                OptionalDouble.empty())),
+                      first)
+                .otherwise(last)
+                .build()
+                .program()
+                .orElseThrow();
         }
     }
 
@@ -536,18 +557,20 @@ public final class OrientedContextContract {
             }
             boolean rate = axes.facing().orElseThrow().equals("rgn.match-angular-velocity");
             var value = new Steering.ExtendedComposition(
-                new Steering.Composition(new Steering.Target(query.guidePoint(), null),
-                    null, null, null,
+                new Steering.Composition(
+                    new Steering.Target(query.guidePoint(), null), null, null, null,
                     new Steering.Facing(axes.facing().orElseThrow(), facing,
-                        rate ? null : new Vec3(0, 1, 0), null,
-                        rate ? null : snapshot.facingTarget(), null)),
+                                        rate ? null : new Vec3(0, 1, 0), null,
+                                        rate ? null : snapshot.facingTarget(), null)),
                 axes.linear().orElse(null), null, null,
-                axes.linear().isPresent() ? OptionalDouble.of(3) : OptionalDouble.empty(),
-                null, null, null,
-                rate ? new Steering.AngularVelocityTarget(new Vec3(0, .25, 0), query.epoch()) : null,
+                axes.linear().isPresent() ? OptionalDouble.of(3) : OptionalDouble.empty(), null,
+                null, null,
+                rate ? new Steering.AngularVelocityTarget(new Vec3(0, .25, 0), query.epoch())
+                     : null,
                 new Steering.CompositionSettings(OptionalDouble.empty(), OptionalDouble.empty()));
             return new PathFollowing.ProgramObservation(SteeringProgram.Observation.ready(value),
-                observed.body(), observed.source(), observed.version(), query.epoch());
+                                                        observed.body(), observed.source(),
+                                                        observed.version(), query.epoch());
         }
     }
 
@@ -555,9 +578,10 @@ public final class OrientedContextContract {
         var request = OrientedFollowingContract.admission(
             setup.repair ? setup.session.followingGuide().orElseThrow()
                          : setup.plan.followingGuide().orElseThrow());
-        var source = new PathFollowing.Request(request.permissions(), request.policy(),
-            request.execution(), request.maximumPermissionBytes(), request.maximumWireBytes(),
-            request.work(), Optional.of(new PathFollowing.ProgramSource(observations, 8192)));
+        var source = new PathFollowing.Request(
+            request.permissions(), request.policy(), request.execution(),
+            request.maximumPermissionBytes(), request.maximumWireBytes(), request.work(),
+            Optional.of(new PathFollowing.ProgramSource(observations, 8192)));
         return setup.repair ? setup.session.follow(source) : setup.plan.follow(source);
     }
 
@@ -566,7 +590,8 @@ public final class OrientedContextContract {
             if (setup.repair) {
                 try (var session = setup.request.openSession(REVISIONS, WORK)) {
                     var report = session.report();
-                    for (int slice = 0; slice < 10000 && report.plan().status() == Status.PLANNING; ++slice)
+                    for (int slice = 0; slice < 10000 && report.plan().status() == Status.PLANNING;
+                         ++slice)
                         report = session.advance(64);
                     require(report.plan().status() == Status.UNSUPPORTED,
                             "missing pose service refuses session preparation " + report);
@@ -574,7 +599,8 @@ public final class OrientedContextContract {
             } else {
                 try (var plan = setup.request.open(REQUEST, WORK)) {
                     var report = plan.report();
-                    for (int slice = 0; slice < 10000 && report.status() == Status.PLANNING; ++slice)
+                    for (int slice = 0; slice < 10000 && report.status() == Status.PLANNING;
+                         ++slice)
                         report = plan.advance(64);
                     require(report.status() == Status.UNSUPPORTED,
                             "missing pose service refuses plan preparation " + report);
@@ -628,8 +654,9 @@ public final class OrientedContextContract {
             require(admitted.committed(), "admit before a stale facing observation");
             var proposal = admitted.execution().orElseThrow().propose(
                 new ExecutionDriver(42, WORLD, setup.start).current, .125);
-            require(proposal.command().isEmpty() && proposal.report().movement() == Status.STALE
-                        && proposal.report().authority() == Authority.FREE && setup.live.base.turns == 0,
+            require(proposal.command().isEmpty() && proposal.report().movement() == Status.STALE &&
+                        proposal.report().authority() == Authority.FREE &&
+                        setup.live.base.turns == 0,
                     "a stale recipe pose is rejected before the host locomotion resolver");
         }
     }

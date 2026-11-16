@@ -24,7 +24,7 @@
     "modules/rgn-java-bindings/src/main/java/rgn/support/Revision.java": "7b628801ad4d7f0ae995786d60f6816eb8b8ff864ee7eb35fcf6ad1ccc73ebbe",
     "modules/rgn-java-bindings/src/main/java/rgn/navigation/search/SearchSpace.java": "a16d88b0454addf02855490b791d04da386127f49c1325148decd0d82efed052",
     "modules/rgn-java-bindings/src/main/java/rgn/navigation/search/SearchQuery.java": "69fabc84c5a9f0ed53e65d0c64ff4e436bb807d2c0543ee04de38449d9716efb",
-    "modules/rgn-java-bindings/src/main/java/rgn/navigation/search/IncrementalQuery.java": "8e5dccee220f0836009f3f8fdfca10a81596d67d104573a90d763812927e9c76",
+    "modules/rgn-java-bindings/src/main/java/rgn/navigation/search/IncrementalQuery.java": "0019812d5d0141c8564e1746f4e308ec19bf350ccf54f9bf846dd58c62df36b1",
     "modules/rgn-java-bindings/src/main/java/rgn/navigation/search/RevisableSearchGraph.java": "71c47148d006c5c616a8ad3308bd6054524bc0d93d3d2c5be371bec1e8052fee"
   },
   "tools": {

@@ -4,7 +4,6 @@ package rgn.internal.transport.following;
 import java.lang.foreign.Arena;
 import java.lang.foreign.SegmentAllocator;
 import java.lang.foreign.MemorySegment;
-import rgn.internal.ffm.RgnAvoidingFollowingOptions;
 import rgn.internal.ffm.RgnFollowingAvoidanceSettings;
 import rgn.internal.ffm.RgnFollowingObservation;
 import rgn.internal.ffm.RgnFollowingPoseRequest;
@@ -14,7 +13,6 @@ import rgn.internal.ffm.RgnObservation;
 import rgn.internal.ffm.RgnObserveFollowing;
 import rgn.internal.ffm.RgnOrientedFollowingAxes;
 import rgn.internal.ffm.RgnOrientedFollowingHost;
-import rgn.internal.ffm.RgnOrientedFollowingOptions;
 import rgn.internal.ffm.RgnProfileOrientation;
 import rgn.internal.ffm.RgnProfileSessionOrientation;
 import rgn.internal.ffm.RgnResolveFollowingPhase;
@@ -36,7 +34,6 @@ import rgn.motion.following.OrientedFollowing.Avoidance;
 import rgn.motion.following.OrientedFollowing.Axes;
 import rgn.motion.following.OrientedFollowing.Binding;
 import rgn.motion.following.OrientedFollowing.Host;
-import rgn.motion.following.OrientedFollowing.Options;
 import rgn.motion.following.OrientedFollowing.Policy;
 import rgn.motion.following.OrientedFollowing.PoseRequest;
 import rgn.motion.following.OrientedFollowing.PoseSampler;
@@ -53,36 +50,6 @@ import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 public final class OrientedFollowingWire {
     private OrientedFollowingWire() {}
-
-    public static MemorySegment write(Arena call, Arena lifetime, HostCallbacks callbacks,
-                                      Options options) {
-        var settings = options.common().following();
-        var limits = settings.limits();
-        var wire = new SteeringWire(call, limits.maximumWireBytes(), limits.maximumKeyBytes());
-        try {
-            MemorySegment output;
-            MemorySegment oriented;
-            if (options.avoidance() == null) {
-                output = RgnOrientedFollowingOptions.allocate(wire);
-                oriented = output;
-            } else {
-                output = RgnAvoidingFollowingOptions.allocate(wire);
-                oriented = RgnAvoidingFollowingOptions.oriented(output);
-                var avoidance = RgnAvoidingFollowingOptions.avoidance(output);
-                writeAvoidance(avoidance, options.avoidance());
-            }
-            var common = RgnOrientedFollowingOptions.common(oriented);
-            NavigationOptionsWire.writeSmoothing(common, call, options.common());
-            RgnNavigationOptions.following(common, FollowingWire.write(wire, settings, true));
-            writeAxes(RgnOrientedFollowingOptions.axes(oriented), wire, options.axes());
-            var scratch = new SteeringWire(lifetime, limits.maximumWireBytes() - wire.used(), 0);
-            writeHost(RgnOrientedFollowingOptions.live(oriented), lifetime, scratch, callbacks,
-                      options.frame(), options.host(), options.pose());
-            return output;
-        } catch (SteeringWire.Failure failure) {
-            throw new PlanningException(new Report(failure.status, 0, 0, 0, 0), null);
-        }
-    }
 
     public record ProfileWire(MemorySegment common, MemorySegment orientation) {}
 

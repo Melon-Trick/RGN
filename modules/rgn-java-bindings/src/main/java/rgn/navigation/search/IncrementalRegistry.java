@@ -3,15 +3,17 @@ package rgn.navigation.search;
 
 import java.util.Objects;
 import java.util.Optional;
-import rgn.internal.runtime.search.NativeIncrementalRegistry;
+import rgn.internal.jni.navigation.search.BoundIncrementalRegistry;
 
 /** Owner-thread registry, retaining callback stubs until native retirement succeeds. */
 public interface IncrementalRegistry extends AutoCloseable {
     record Build(SearchRegistry.Report report, Optional<IncrementalRegistry> registry) {}
     static Build create(SearchRegistry.Limits limits, SearchRegistry.DelegationLimits delegation) {
-        return NativeIncrementalRegistry.create(Objects.requireNonNull(limits), Objects.requireNonNull(delegation));
+        return BoundIncrementalRegistry.create(Objects.requireNonNull(limits),
+                                               Objects.requireNonNull(delegation));
     }
-    SearchRegistry.Report add(String key, IncrementalAlgorithm.Capabilities capabilities, IncrementalAlgorithm algorithm);
+    SearchRegistry.Report add(String key, IncrementalAlgorithm.Capabilities capabilities,
+                              IncrementalAlgorithm algorithm);
     SearchRegistry.Report inspect();
     Optional<Throwable> retirementFailure();
     IncrementalQuery.Build open(RevisableSearchGraph graph, IncrementalQuery.Open input);

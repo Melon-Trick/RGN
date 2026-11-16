@@ -7,10 +7,7 @@ import rgn.movement.MovementModel;
 import rgn.movement.SampledMovement;
 import rgn.movement.SampledMovementStep;
 import rgn.movement.State;
-import rgn.internal.runtime.movement.NativeMovementModel;
-import rgn.internal.runtime.movement.catalogue.NativeMovementCatalogue;
-import rgn.internal.runtime.profile.ProfileAccess;
-import rgn.internal.transport.NativeStatus;
+import rgn.internal.jni.movement.catalogue.NativeCatalogue;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -19,10 +16,6 @@ import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicReference;
-import rgn.internal.ffm.RgnMovementCatalogueEntry;
-import rgn.internal.ffm.RgnMovementCatalogueReport;
-import rgn.internal.ffm.RgnMovementCatalogueUse;
-import rgn.internal.ffm.RgnSteeringKey;
 import rgn.geometry.Vec3;
 import rgn.geometry.Bounds;
 import rgn.movement.Contact;
@@ -116,16 +109,6 @@ public final class MovementCatalogueContract {
             throw new AssertionError(error);
         }
     }
-    private static void catalogueRoots(MovementCatalogue source, HostMovementModel... roots) {
-        try (var access = NativeMovementCatalogue.borrow(source)) {
-            require(access.modelRoots().equals(List.of(roots)), "exact catalogue capsules");
-        }
-    }
-    private static void profileRoots(NavigationProfile profile, HostMovementModel... roots) {
-        try (var access = ProfileAccess.borrow(profile)) {
-            require(access.modelRoots().equals(List.of(roots)), "exact selected/repair capsules");
-        }
-    }
     private static MovementModel trace() {
         var zero = new Vec3(0, 0, 0);
         var initial = new State(zero, zero, OptionalLong.empty(), 0);
@@ -153,7 +136,7 @@ public final class MovementCatalogueContract {
             declared.close();
             sampled.close();
             capturedHost.close();
-            catalogueRoots(composed, host);
+            refuses(Status.AUTHORITY_UNRESOLVED, host::close);
             for (var key : List.of("declared", "trace", "host")) {
                 try (var captured = composed.model(key, captureLimits).model().orElseThrow()) {
                     require(captured.info().model().equals(
@@ -165,17 +148,23 @@ public final class MovementCatalogueContract {
                 builder.movements(selected).repair(new NavigationProfile.RepairSettings(
                     new Revision(203, 1), IncrementalStrategy.D_STAR_LITE, 65536, 16));
                 try (var profile = builder.resolve(version)) {
-                    profileRoots(profile, host); // primary + repair deduplicate the same capsule.
+                    composed.close();
+                    selected.close();
+                    builder.close();
+                    refuses(Status.AUTHORITY_UNRESOLVED, host::close);
                     var query = new NavigationRequest(new Revision(300, 1),
                                                       Optional.of(new Revision(301, 1)),
                                                       Optional.empty(), OptionalLong.empty());
                     try (var child = profile.forRequest(
                              query, new NavigationRequest.Limits(work, 65536, 8, 256, 32, 65536))) {
                         profile.close();
-                        profileRoots(child, host);
+                        refuses(Status.AUTHORITY_UNRESOLVED, host::close);
+                        require(child.movementConfiguration().selected() == 1,
+                                "derived profile retains its selected model");
                     }
                 }
             }
+            host.close();
         }
     }
     private static void commonContracts() {
@@ -192,14 +181,12 @@ public final class MovementCatalogueContract {
                     }
                 });
             }
-            catalogueRoots(source);
             try (var builder = builder()) {
                 builder.movements(
                     List.of(new NavigationProfile.HostedMove("main", captured, 100, 1)),
                     List.of("main"));
                 try (var profile = builder.resolve(version)) {
                     captured.close();
-                    profileRoots(profile);
                     require(profile.movementConfiguration().selected() == 1,
                             "direct common HostedMove resolution");
                 }
@@ -207,28 +194,18 @@ public final class MovementCatalogueContract {
         }
     }
     private static void commonResources() {
-        refuses(Status.MEMORY_LIMIT,
-                () -> NativeMovementModel.captureRoots((long)Integer.MAX_VALUE + 1, slot -> {
-                    throw new AssertionError("unbounded visit");
-                }));
-        refuses(Status.MEMORY_LIMIT, () -> NativeMovementModel.captureRoots(-1, slot -> {
-            throw new AssertionError("unsigned overflow visit");
-        }));
-        refuses(Status.UNSUPPORTED,
-                ()
-                    -> NativeMovementModel.captureRoots(
-                        1, slot -> NativeStatus.encode(Status.UNSUPPORTED)));
-        try {
-            NativeMovementModel.captureRoots(1, slot -> NativeStatus.encode(Status.READY));
-            throw new AssertionError("missing READY capsule accepted");
-        } catch (LinkageError expected) {
-        }
+        long shareBytes = NativeCatalogue.controls().shareBytes();
         try (var model = unsupported(); var source = catalogue(List.of(external("host", model)))) {
-            catalogueRoots(source, model); // failed loans leave no thread-local capture installed.
             var measured = source.inspect(65536).statistics().orElseThrow();
             for (int i = 0; i < 3; ++i) {
-                try (var share = source.share(8)) {
-                    catalogueRoots(share, model);
+                refuses(Status.MEMORY_LIMIT, () -> source.share(shareBytes - 1));
+                try (var share = source.share(shareBytes)) {
+                    require(share.find("host", inspection)
+                                .entry()
+                                .orElseThrow()
+                                .model()
+                                .equals(model.info().model()),
+                            "exact-cap share preserves the hosted model");
                 }
             }
             require(source.inspect(65536).statistics().orElseThrow().equals(measured),
@@ -236,11 +213,12 @@ public final class MovementCatalogueContract {
         }
     }
     private static void commonOwnership() {
+        long shareBytes = NativeCatalogue.controls().shareBytes();
         try (
             var host = unsupported(); var initial = catalogue(List.of(external("host", host)));
             var capture = initial.model("host", captureLimits).model().orElseThrow();
             var source = catalogue(List.of(external("a", capture), external("b", capture)));
-            var share = source.share(8);
+            var share = source.share(shareBytes);
             var replacement =
                 source
                     .derive(
@@ -254,21 +232,29 @@ public final class MovementCatalogueContract {
                     .orElseThrow()) {
             initial.close();
             capture.close();
-            catalogueRoots(source, host);
-            catalogueRoots(share, host);
-            catalogueRoots(replacement);
-            try (var left = NativeMovementCatalogue.borrow(source);
-                 var right = NativeMovementCatalogue.borrow(share)) {
-                require(left.modelRoots() == right.modelRoots(), "share reuses immutable snapshot");
-            }
+            var original = source.inspect(65536).statistics().orElseThrow();
             source.close();
+            refuses(Status.AUTHORITY_UNRESOLVED, host::close);
+            var shared = share.inspect(65536).statistics().orElseThrow();
+            require(shared.work() == 0 && shared.residentBytes() == original.residentBytes() &&
+                        share.find("b", inspection)
+                            .entry()
+                            .orElseThrow()
+                            .model()
+                            .equals(host.info().model()),
+                    "share keeps the original model and directory without work");
             share.close();
             host.close();
-            require(((List<?>)retained(source, "modelRoots")).isEmpty(), "closed roots cleared");
             try (var selected = replacement.select(selectionLimits, "a"); var builder = builder()) {
                 builder.movements(selected);
                 try (var root = builder.resolve(new Revision(201, 2))) {
-                    profileRoots(root); // no root of an earlier version or replaced model retained.
+                    require(root.movementConfiguration().selected() == 1 &&
+                                replacement.find("a", inspection)
+                                    .entry()
+                                    .orElseThrow()
+                                    .model()
+                                    .equals(new Revision(9, 2)),
+                            "replacement remains usable after the old host closes");
                 }
             }
         }
@@ -394,6 +380,7 @@ public final class MovementCatalogueContract {
         }
     }
     private static void resources() {
+        var controls = NativeCatalogue.controls();
         var entries = List.of(entry("main", 3, 1));
         var measured = MovementCatalogue.create(version, entries, limits);
         var report = measured.report();
@@ -412,14 +399,13 @@ public final class MovementCatalogueContract {
                     "one less copied payload no result");
             require(source.entry(0, new InspectionLimits(4, 1, 65536)).entry().isEmpty(),
                     "duration preflight before Java references");
-            require(source.inspect(RgnMovementCatalogueReport.sizeof()).status() == Status.READY &&
-                        source.inspect(RgnMovementCatalogueReport.sizeof() - 1).status() ==
-                            Status.MEMORY_LIMIT,
+            var facts = source.inspect(controls.reportBytes());
+            require(facts.status() == Status.READY && facts.wireBytes() == controls.reportBytes() &&
+                        source.inspect(controls.reportBytes() - 1).status() == Status.MEMORY_LIMIT,
                     "fixed inspect wire bound");
-            refuses(Status.MEMORY_LIMIT, () -> source.share(7));
             refuses(Status.MEMORY_LIMIT,
                     () -> source.select(new SelectionLimits(1, 4, 2, 1), "main"));
-            long selectionWire = RgnMovementCatalogueUse.sizeof() + RgnSteeringKey.sizeof() + 4;
+            long selectionWire = controls.selectionBytes() + controls.selectionKeyBytes() + 4;
             try (var selected =
                      source.select(new SelectionLimits(1, 4, 2, selectionWire), "main")) {
                 require(selected.keys().equals(List.of("main")), "exact selection wire");
@@ -435,10 +421,9 @@ public final class MovementCatalogueContract {
             require(source.find("main", new InspectionLimits(3, 2, 65536)).status() ==
                         Status.MEMORY_LIMIT,
                     "lookup key capacity is not key syntax");
-            require(source.entry(0, new InspectionLimits(4, 2, RgnMovementCatalogueEntry.sizeof()))
-                        .entry()
-                        .isEmpty(),
-                    "no partial copy");
+            require(
+                source.entry(0, new InspectionLimits(4, 2, controls.readBytes())).entry().isEmpty(),
+                "no partial copy");
         }
         for (int index = 0; index < 7; ++index) {
             var shortLimit = new Limits(index == 0 ? 0 : 1, index == 1 ? 3 : 4, index == 2 ? 1 : 2,
@@ -519,7 +504,8 @@ public final class MovementCatalogueContract {
                 }
             }
         }
-        try (var source = catalogue(List.of(entry("main", 3, 1))); var share = source.share(8)) {
+        try (var source = catalogue(List.of(entry("main", 3, 1)));
+             var share = source.share(NativeCatalogue.controls().shareBytes())) {
             var failure = new AtomicReference<Throwable>();
             var thread = new Thread(() -> {
                 try {
@@ -611,29 +597,29 @@ public final class MovementCatalogueContract {
                 model.close();
         }
         try (var source = sourceModels;
-             var selected = source.select(keys, List.of(), selectionLimits);
-             var profile = physicalProfile(mode, selected);
              var fixture = new IncrementalContextContract.Fixture(mode, null, null)) {
-            source.close();
-            selected.close();
             for (boolean repairing : new boolean[] {false, true}) {
-                try (var request = fixture.context.agent(42, new AgentPlanRequest.Limits(4096))) {
+                try (var selected = source.select(keys, List.of(), selectionLimits);
+                     var profile = physicalProfile(mode, selected);
+                     var request = fixture.context.agent(42, new AgentPlanRequest.Limits(4096))) {
+                    selected.close();
+                    if (repairing)
+                        source.close();
                     request.usingProfile(profile)
                         .in(fixture.world(fixture.current()))
                         .from(fixture.initial())
                         .goal(fixture.terminal());
-                    if (hosted != null)
-                        require(
-                            retained(request, "profileRoots").equals(List.of(hosted)),
-                            "request captures original capsule, not closed model/profile wrappers");
+                    profile.close();
                     if (repairing) {
-                        // The request/session pins capsules, not a closable profile wrapper.
-                        profile.close();
                         request.planning(fixture.world(fixture.current()));
                         try (var session = request.openSession(
                                  new SessionRevisions(new Revision(23, 1), new Revision(24, 1),
                                                       new Revision(22, 1)),
                                  work)) {
+                            request.close();
+                            fixture.context.close();
+                            if (hosted != null)
+                                refuses(Status.AUTHORITY_UNRESOLVED, hosted::close);
                             NavigationContextContract.ready(session);
                             require(session.admit(new Revision(45, 2), work).committed(),
                                     "catalogue session admission " + mode);
@@ -641,10 +627,7 @@ public final class MovementCatalogueContract {
                         }
                     } else {
                         try (var plan = request.open(new Revision(22, 1), work)) {
-                            if (hosted != null)
-                                require(retained(retained(plan, "retainedInputs"), "profile")
-                                            .equals(List.of(hosted)),
-                                        "plan pins its own profile capsule snapshot");
+                            request.close();
                             NavigationContextContract.ready(plan);
                             fixture.drive(plan.admit(new Revision(45, 1)));
                         }
@@ -659,13 +642,12 @@ public final class MovementCatalogueContract {
         var callbacks =
             new SourceCompositionContract.TransferModel(SourceCompositionContract.HostFailure.NONE);
         try (var model = HostMovementModel.create(new Revision(4, 2), false, 4096, callbacks);
-             var watcher =
-                 catalogue(List.of(new Entry("hosted", new Hosted(new Revision(4, 2), model),
-                                             new Generation(0, List.of(2.0)))))) {
+             var watcher = catalogue(List.of(entry("watch", 4, 2)))) {
             callbacks.duringPrediction = () -> {
                 refuses(Status.REENTRANT, model::close);
                 refuses(Status.REENTRANT, watcher::close);
-                refuses(Status.REENTRANT, () -> watcher.share(8));
+                refuses(Status.REENTRANT,
+                        () -> watcher.share(NativeCatalogue.controls().shareBytes()));
             };
             System.gc();
             drive(IncrementalContextContract.Mode.MIXED, model);

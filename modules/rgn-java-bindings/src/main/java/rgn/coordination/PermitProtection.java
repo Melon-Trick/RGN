@@ -3,7 +3,7 @@ package rgn.coordination;
 
 import java.util.OptionalDouble;
 import rgn.coordination.PhaseCoordination.Permit;
-import rgn.internal.transport.coordination.NativePermitProtection;
+import rgn.internal.jni.coordination.NativePermitProtection;
 import rgn.movement.Observation;
 import rgn.navigation.execution.MovementExecution.Command;
 import rgn.navigation.execution.MovementExecution.Receipt;

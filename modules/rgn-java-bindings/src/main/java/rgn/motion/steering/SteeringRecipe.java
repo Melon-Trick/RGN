@@ -3,7 +3,7 @@ package rgn.motion.steering;
 
 import java.util.Objects;
 import java.util.Optional;
-import rgn.internal.transport.steering.NativeSteeringRecipe;
+import rgn.internal.jni.motion.steering.BoundRecipe;
 import rgn.motion.steering.Steering.ExtendedComposition;
 import rgn.motion.steering.Steering.ExtendedReport;
 import rgn.motion.steering.Steering.Input;
@@ -37,9 +37,7 @@ public non-sealed interface SteeringRecipe extends SteeringChoice {
     }
     public record Build(Report report, Optional<SteeringRecipe> recipe) {}
 
-    static Builder builder(Limits limits) {
-        return new Builder(Objects.requireNonNull(limits));
-    }
+    static Builder builder(Limits limits) { return new Builder(Objects.requireNonNull(limits)); }
 
     /** Owned snapshot, readable after close; contains no borrowed native pointer. */
     Axes axes();
@@ -58,9 +56,7 @@ public non-sealed interface SteeringRecipe extends SteeringChoice {
         private final Thread owner = Thread.currentThread();
         private String radial, tangential, linear, normal, facing, drive;
         private boolean normalVelocity, sealed;
-        private Builder(Limits limits) {
-            this.limits = limits;
-        }
+        private Builder(Limits limits) { this.limits = limits; }
         private void requireSetup() {
             if (Thread.currentThread() != owner || sealed)
                 throw new IllegalStateException(
@@ -102,11 +98,17 @@ public non-sealed interface SteeringRecipe extends SteeringChoice {
             return this;
         }
 
+        private Axes axes() {
+            return new Axes(Optional.ofNullable(radial), Optional.ofNullable(tangential),
+                            Optional.ofNullable(linear), Optional.ofNullable(normal),
+                            Optional.ofNullable(facing), Optional.ofNullable(drive),
+                            normalVelocity);
+        }
+
         public Build build() {
             requireSetup();
             sealed = true;
-            return NativeSteeringRecipe.create(limits, radial, tangential, linear, normal, facing,
-                                               drive, normalVelocity);
+            return BoundRecipe.create(limits, axes(), null);
         }
 
         /** Validates custom keys with this registry; the recipe retains data only. */
@@ -114,8 +116,7 @@ public non-sealed interface SteeringRecipe extends SteeringChoice {
             requireSetup();
             Objects.requireNonNull(registry);
             sealed = true;
-            return NativeSteeringRecipe.create(limits, radial, tangential, linear, normal, facing,
-                                               drive, normalVelocity, registry);
+            return BoundRecipe.create(limits, axes(), registry);
         }
     }
 }

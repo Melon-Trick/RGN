@@ -149,6 +149,11 @@ public final class StandaloneOpenings {
                     copiedBytes += radial + tangential + facing;
                     keyLength = Math.max(keyLength, Math.max(facing, Math.max(radial, tangential)));
                     fixed += orientedBytes(axes);
+                    if (orientation.avoidance() != null) {
+                        // One tracking error, neighbor cap, subdivision cap and
+                        // reserved tag in the existing logical input footprint.
+                        fixed += Double.BYTES + Long.BYTES + 2 * Integer.BYTES;
+                    }
                     policy = new OrientedFollowing.Policy(settings, axes, orientation.frame(),
                                                           orientation.avoidance());
                 }

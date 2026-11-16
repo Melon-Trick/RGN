@@ -4,7 +4,7 @@ package rgn.motion.steering;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import rgn.internal.runtime.steering.NativeSteeringRegistry;
+import rgn.internal.jni.motion.steering.BoundSteeringRegistry;
 import rgn.support.Status;
 
 /** Owned, thread-confined native registry with integrated modes and explicit host extensions. */
@@ -36,14 +36,12 @@ public interface SteeringRegistry extends AutoCloseable {
             super("Steering registry: " + status);
             this.status = Objects.requireNonNull(status);
         }
-        public Status status() {
-            return status;
-        }
+        public Status status() { return status; }
     }
 
     /** Load the RGN library through an existing product loader before constructing an owner. */
     static Build create(Limits limits) {
-        return NativeSteeringRegistry.create(Objects.requireNonNull(limits));
+        return BoundSteeringRegistry.create(Objects.requireNonNull(limits));
     }
 
     default Report add(String key, Axis axis, SteeringAlgorithm algorithm) {

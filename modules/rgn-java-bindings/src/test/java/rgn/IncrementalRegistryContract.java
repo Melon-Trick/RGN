@@ -157,14 +157,12 @@ public final class IncrementalRegistryContract {
             };
         }
     }
-    private static boolean jni;
     private static IncrementalRegistry registry(int strategies, int states, long children,
                                                 long depth, long callback) {
         var limits = new SearchRegistry.Limits(strategies, 256, 100000, 32768, callback, states);
         var delegation = new SearchRegistry.DelegationLimits(children, depth, 128);
-        var built = jni ? BoundIncrementalRegistry.create(limits, delegation)
-                        : IncrementalRegistry.create(limits, delegation);
-        if (jni && built.registry().isPresent())
+        var built = IncrementalRegistry.create(limits, delegation);
+        if (built.registry().isPresent())
             require(built.registry().orElseThrow() instanceof BoundIncrementalRegistry,
                     "actual JNI repair registry");
         return built.registry().orElseThrow();
@@ -186,9 +184,8 @@ public final class IncrementalRegistryContract {
                     require(solved.search().phase() == SearchQuery.Phase.FOUND &&
                                 solved.search().cost() == 1,
                             "actual native optimal route: " + solved);
-                    try (var changes = IncrementalQueryContract.changes(jni, 1, 2, 0, 1)
-                                           .changes()
-                                           .orElseThrow()) {
+                    try (var changes =
+                             IncrementalQueryContract.changes(1, 2, 0, 1).changes().orElseThrow()) {
                         require(query.update(new Graph(2, true), changes,
                                              IncrementalQueryContract.request(0, 2), 100000)
                                         .disposition() == IncrementalQuery.Disposition.ACCEPTED,
@@ -464,7 +461,7 @@ public final class IncrementalRegistryContract {
             registry.add("host.contradiction", capabilities, factory);
             try (var query = query(registry, "host.contradiction");
                  var changes =
-                     IncrementalQueryContract.changes(jni, 1, 2, 0, 1).changes().orElseThrow()) {
+                     IncrementalQueryContract.changes(1, 2, 0, 1).changes().orElseThrow()) {
                 IncrementalQueryContract.run(query);
                 factory.contradict = true;
                 var updated = query.update(new Graph(2, true), changes,
@@ -497,7 +494,6 @@ public final class IncrementalRegistryContract {
     }
     public static void main(String[] args) throws Exception {
         NativeLibrary.load(Path.of(args[0]));
-        jni = args.length == 3 && args[2].equals("jni");
         switch (args[1]) {
         case "composition" -> composition();
         case "contracts" -> contracts();

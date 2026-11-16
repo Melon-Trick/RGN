@@ -1294,10 +1294,6 @@ val preparedMovementContracts = listOf("values", "contracts", "resources", "owne
     bindingTest("testPreparedMovement${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.PreparedMovementContract", category = category)
 }
-val jniGenericPreparationContracts = listOf("values", "contracts", "resources", "ownership", "consumers").map { category ->
-    bindingTest("testJniGenericPreparation${category.replaceFirstChar { it.uppercase() }}Java",
-        "rgn.GenericPreparationContract", category = "jni:$category")
-}
 val genericPreparationContracts = listOf("values", "contracts", "resources", "ownership", "consumers").map { category ->
     bindingTest("testGenericPreparation${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.GenericPreparationContract", category = category)
@@ -1405,7 +1401,6 @@ tasks.named("check") {
     dependsOn(movementSourceContracts)
     dependsOn(preparedMovementContracts)
     dependsOn(genericPreparationContracts)
-    dependsOn(jniGenericPreparationContracts)
     dependsOn(engagementContracts)
     dependsOn(trajectoryContracts)
     dependsOn(geometryValueContracts)

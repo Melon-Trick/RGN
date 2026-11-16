@@ -14,6 +14,7 @@ import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicReference;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
+import rgn.internal.jni.movement.NativePreparation;
 import rgn.movement.Contact;
 import rgn.movement.EndpointSupport;
 import rgn.movement.HostMovementModel;
@@ -476,7 +477,7 @@ public final class PreparedMovementContract {
                 var refused = preparation.prepare(request(model, LIMITS), selection);
                 require(
                     refused.report().status() == Status.CALLBACK_FAILURE &&
-                        refused.report().detail() == MovementStatus.UNAVAILABLE &&
+                        refused.report().detail() == MovementStatus.CALLBACK_FAILURE &&
                         refused.report().statistics().work() == 0 && refused.prepared().isEmpty() &&
                         refused.cause().orElseThrow() == failure && selection.metadataReads == 0,
                     "pose selection failure is not a native quota refusal");
@@ -514,7 +515,8 @@ public final class PreparedMovementContract {
                 if (mode == Mode.METADATA_THROW || mode == Mode.LATE_METADATA_THROW ||
                     mode == Mode.VALIDATE_THROW)
                     require(result.cause().orElseThrow() == world.failure, "original host cause");
-                if (mode == Mode.METADATA_THROW || mode == Mode.LATE_METADATA_THROW)
+                if (mode == Mode.METADATA_THROW || mode == Mode.LATE_METADATA_THROW ||
+                    mode == Mode.METADATA_INVALID)
                     require(world.validations == 0,
                             "invalid metadata never reaches physical validation");
             }
@@ -704,8 +706,9 @@ public final class PreparedMovementContract {
         callbacks.during = () -> {
             refuses(Status.REENTRANT, owned::close);
             refuses(Status.REENTRANT, () -> owned.sample(0.5, SAMPLE));
-            refuses(Status.REENTRANT,
-                    () -> preparation.prepare(request(host, LIMITS), new World()));
+            var nested = preparation.prepare(request(host, LIMITS), new World());
+            require(nested.report().status() == Status.REENTRANT && nested.prepared().isEmpty(),
+                    "reentrant preparation refused before publishing a candidate");
         };
         require(owned.sample(0.5, SAMPLE).status() == Status.READY,
                 "original stubs retained and reentrance refused");
@@ -746,13 +749,13 @@ public final class PreparedMovementContract {
                 List.of(new MovementPreparation.Phase(model, MovementPreparation.Goal.INSTANCE,
                                                       phase.duration())),
                 null, null, new PreparationSettings(1e-7, 1e-7, 1e-7, 1),
-                new MovementPreparation.Limits(1, BYTES, 0, BYTES, BYTES, BYTES, BYTES, BYTES,
-                                               BYTES, WORK));
+                new MovementPreparation.Limits(1, BYTES, NativePreparation.controls().callbackBytes(),
+                                               BYTES, BYTES, BYTES, BYTES, BYTES, BYTES, WORK));
             MovementValidator.WithTrajectory validator =
                 (body, movement, bounds, trajectory,
                  available) -> new MovementValidator.Validation(Status.READY, 0);
             var planned = preparation.prepare(input, validator);
-            try (var plan = planned.plan().orElseThrow()) {
+            try (var plan = planned.plan().orElseThrow(() -> new AssertionError(planned.report()))) {
                 var execution = plan.admit(new Revision(40, 1));
                 var driver = new ExecutionDriver(42, WORLD, state(0));
                 for (int i = 0;

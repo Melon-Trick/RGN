@@ -381,12 +381,17 @@ final class BoundProfileComposition implements ProfileRouting, ProfileSmoothing,
             values.steeringAvoidance(avoidance);
         if (following != null) {
             var caps = following.limits();
+            var axes = followingAxes;
+            if (axes != null && axes.frame().isEmpty() && parent.orientation != null)
+                axes = new Axes(axes.radial(), axes.tangential(), axes.facing(),
+                                axes.facingTarget(), axes.tangentNormal(), axes.facingNormal(),
+                                axes.reversalAxis(), Optional.of(parent.orientation.frame()));
             values.following(new Following(
                 Optional.ofNullable(followingKey), followingWeights, following.lookAheadDistance(),
                 following.maximumPhaseCost(), caps.maximumLookAheadPhases(), caps.maximumModels(),
                 caps.maximumFixedJunctions(), caps.maximumCandidates(), caps.maximumKeyBytes(),
-                caps.scratchBytes(), caps.policyBytes(), guideRecovery,
-                Optional.ofNullable(followingAxes), following.avoidance(), followingProgram));
+                caps.scratchBytes(), caps.policyBytes(), guideRecovery, Optional.ofNullable(axes),
+                following.avoidance(), followingProgram));
         }
         if (execution != null)
             values.execution(execution);

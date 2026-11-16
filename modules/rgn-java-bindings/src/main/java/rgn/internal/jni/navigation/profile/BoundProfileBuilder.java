@@ -8,6 +8,7 @@ import java.util.Objects;
 import rgn.internal.jni.motion.steering.NativeChoice;
 import rgn.internal.jni.movement.catalogue.BoundSelection;
 import rgn.internal.jni.navigation.profile.NativeProfile.RepairSelection;
+import rgn.internal.jni.navigation.search.NativeRawQuery;
 import rgn.internal.navigation.AlgorithmKey;
 import rgn.motion.following.OrientedFollowing;
 import rgn.motion.following.PathFollowing;
@@ -22,6 +23,7 @@ import rgn.navigation.configuration.NavigationRequest;
 import rgn.navigation.configuration.NavigationSections;
 import rgn.navigation.configuration.NavigationSections.SteeringSettings;
 import rgn.navigation.context.NavigationSourceComposition.Domain;
+import rgn.navigation.execution.MovementExecution.ExecutionException;
 import rgn.navigation.execution.ProfileExecution;
 import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.profile.NavigationProfile.CatalogueMove;
@@ -401,6 +403,8 @@ public final class BoundProfileBuilder implements NavigationProfile.Builder {
     @Override
     public void close() {
         requireOwner();
+        if (NativeRawQuery.ownerCallActive())
+            throw new ExecutionException(Status.REENTRANT, null);
         // A busy composition must refuse before its parent's inputs are cleared.
         // Refused native retirement keeps the captured capability for explicit close.
         if (composition != null)

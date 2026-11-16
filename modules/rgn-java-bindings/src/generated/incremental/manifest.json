@@ -22,7 +22,7 @@
     "modules/rgn-java-bindings/src/main/java/rgn/support/Status.java": "5d290a12a6c89d9405830768e417afd64bcc66192ef89d360d72614f9f622233",
     "modules/rgn-java-bindings/src/main/java/rgn/navigation/search/SearchQuery.java": "69fabc84c5a9f0ed53e65d0c64ff4e436bb807d2c0543ee04de38449d9716efb",
     "modules/rgn-java-bindings/src/main/java/rgn/navigation/search/SearchSpace.java": "a16d88b0454addf02855490b791d04da386127f49c1325148decd0d82efed052",
-    "modules/rgn-java-bindings/src/main/java/rgn/navigation/search/IncrementalQuery.java": "8e5dccee220f0836009f3f8fdfca10a81596d67d104573a90d763812927e9c76",
+    "modules/rgn-java-bindings/src/main/java/rgn/navigation/search/IncrementalQuery.java": "0019812d5d0141c8564e1746f4e308ec19bf350ccf54f9bf846dd58c62df36b1",
     "modules/rgn-java-bindings/src/main/java/rgn/navigation/search/RevisableSearchGraph.java": "71c47148d006c5c616a8ad3308bd6054524bc0d93d3d2c5be371bec1e8052fee",
     "modules/rgn-java-bindings/src/generated/search/java/rgn/navigation/search/SearchAlgorithm.java": "8dab624c7e5d47178fcd010696d58ff696e12264ce7b308ab8c3a4651d97799b",
     "modules/rgn-java-bindings/src/generated/search/java/rgn/internal/jni/navigation/search/FactoryValues.java": "6dec0cdfcd19503a7e50486b1676d6eb9f785b7ef04b8ac66e7ecb5505b79742"

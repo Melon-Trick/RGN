@@ -23,21 +23,18 @@ import rgn.support.Status;
 /** Public native graph/batch/session facade, without a Java solver. */
 public final class IncrementalQueryContract {
     private IncrementalQueryContract() {}
-    private static boolean jni;
     private static IncrementalQuery.Build open(RevisableSearchGraph graph,
                                                IncrementalQuery.Open input) {
-        var built =
-            jni ? BoundIncrementalQuery.open(graph, input) : IncrementalQuery.open(graph, input);
-        if (jni && built.query().isPresent())
+        var built = IncrementalQuery.open(graph, input);
+        if (built.query().isPresent())
             require(built.query().orElseThrow() instanceof BoundIncrementalQuery,
                     "actual JNI incremental owner");
         return built;
     }
     private static SearchChanges.Build create(Revision from, Revision to, long[] states,
                                               SearchChanges.Limits limits) {
-        var built = jni ? BoundSearchChanges.create(from, to, states, limits)
-                        : SearchChanges.create(from, to, states, limits);
-        if (jni && built.changes().isPresent())
+        var built = SearchChanges.create(from, to, states, limits);
+        if (built.changes().isPresent())
             require(built.changes().orElseThrow() instanceof BoundSearchChanges,
                     "actual shared JNI batch");
         return built;
@@ -134,14 +131,8 @@ public final class IncrementalQueryContract {
         return input(key, 100000, 16384, 4096, 128, 65536);
     }
     static SearchChanges.Build changes(long from, long to, long... states) {
-        return changes(jni, from, to, states);
-    }
-    static SearchChanges.Build changes(boolean nativeJni, long from, long to, long... states) {
         var limits = new SearchChanges.Limits(64, 512, 65536, 100000, 8192);
-        return nativeJni
-            ? BoundSearchChanges.create(new Revision(71, from), new Revision(71, to), states,
-                                        limits)
-            : SearchChanges.create(new Revision(71, from), new Revision(71, to), states, limits);
+        return create(new Revision(71, from), new Revision(71, to), states, limits);
     }
     static IncrementalQuery.Report run(IncrementalQuery query) {
         var result = query.read();
@@ -159,11 +150,10 @@ public final class IncrementalQueryContract {
             require(built.report().search().status() == Status.READY, "public native open");
             try (var query = built.query().orElseThrow()) {
                 require(run(query).search().cost() == 1, "zero-cost arc native route");
-                if (jni)
-                    require(query.read().search().wireBytes() > 0 &&
-                                query.read().search().wireBytes() <=
-                                    input(key).transport().maximumWireBytes(),
-                            "actual native incremental conversion metrics");
+                require(query.read().search().wireBytes() > 0 &&
+                            query.read().search().wireBytes() <=
+                                input(key).transport().maximumWireBytes(),
+                        "actual native incremental conversion metrics");
                 long[] ids = {1, 0, 0};
                 var batch = create(new Revision(71, 1), new Revision(71, 2), ids,
                                    new SearchChanges.Limits(64, 512, 65536, 100000, 8192));
@@ -281,7 +271,7 @@ public final class IncrementalQueryContract {
         }
     }
     private static void resources() {
-        if (jni) {
+        {
             var controls = NativeChanges.controls();
             long bytes = controls.createWireBytes() + 2 * controls.stateBytes();
             var exactLimits =
@@ -500,7 +490,6 @@ public final class IncrementalQueryContract {
     }
     public static void main(String[] args) throws Exception {
         NativeLibrary.load(Path.of(args[0]));
-        jni = args.length == 3 && args[2].equals("jni");
         switch (args[1]) {
         case "search" -> search();
         case "contracts" -> contracts();
@@ -510,6 +499,6 @@ public final class IncrementalQueryContract {
         default ->
             throw new IllegalArgumentException("Unknown incremental query category: " + args[1]);
         }
-        System.out.println("PASS incremental public query " + args[1] + (jni ? " JNI" : " FFM"));
+        System.out.println("PASS incremental public query " + args[1]);
     }
 }

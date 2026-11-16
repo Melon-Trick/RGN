@@ -131,6 +131,13 @@ Java_rgn_internal_jni_movement_NativePrepared_prepareValue(JNIEnv* env,
         std::unique_ptr<movement::PreparedPeer> peer;
         try {
             peer = std::make_unique<movement::PreparedPeer>(*env, callback, source);
+            if (Call::current()->failed()) {
+                // Capability/pose selection is part of adapting the host.
+                // No preparation grant or physical callback has started.
+                pending(*env);
+                failed.status = MovementStatus::callbackFailure;
+                return movement::result(*env, failed, {});
+            }
             peer->preparation =
                 rgn::prepareMovement(*peer->model,
                                      movement::readRequest(*env, request),

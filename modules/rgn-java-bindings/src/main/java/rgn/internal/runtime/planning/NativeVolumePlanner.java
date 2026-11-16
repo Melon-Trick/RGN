@@ -13,7 +13,6 @@ import rgn.internal.runtime.session.NativeNavigationSession;
 import rgn.internal.transport.BindingFailures;
 import rgn.internal.transport.following.OrientedFollowingWire;
 import rgn.internal.transport.profile.NavigationProfileWire;
-import rgn.internal.transport.session.SessionWire;
 import rgn.internal.transport.volume.VolumeHostWire;
 import rgn.internal.transport.volume.VolumeWire;
 import rgn.motion.following.OrientedFollowing;
@@ -52,22 +51,7 @@ public final class NativeVolumePlanner implements VolumePlanner {
 
     public NavigationPlan openWithOrientedFollowing(VolumeRequest request, VolumeHost host,
                                                     OrientedFollowing.Options options) {
-        return openOriented(request, host, Objects.requireNonNull(options));
-    }
-
-    private NavigationPlan openOriented(VolumeRequest request, VolumeHost host,
-                                        OrientedFollowing.Options oriented) {
-        Objects.requireNonNull(host);
-        if (oriented.avoidance() == null)
-            return StandaloneOpenings.volumeOriented(request, host, oriented);
-        var data = VolumeWire.inputs(request);
-        return NativePlan.open(false, (call, lifetime, callback, handle, report) -> {
-            var hostData = VolumeHostWire.volumeHost(call, lifetime, callback, host);
-            return RgnNative.rgnVolumePlanWithAvoidingFollowing(
-                VolumeWire.input(call, request), data.variants(call), data.variantCount(),
-                data.moves(call), data.moveCount(), hostData,
-                OrientedFollowingWire.write(call, lifetime, callback, oriented), handle, report);
-        });
+        return StandaloneOpenings.volumeOriented(request, host, Objects.requireNonNull(options));
     }
 
     /** The static Volume search strategy field is superseded by the session strategy. */
@@ -104,31 +88,8 @@ public final class NativeVolumePlanner implements VolumePlanner {
                                                               VolumeHost initial,
                                                               MovementValidator live,
                                                               OrientedFollowing.Options options) {
-        Objects.requireNonNull(options);
-        return options.avoidance() == null
-            ? StandaloneOpenings.volumeSession(input, strategy, initial, live, null, options)
-            : openAvoidingSession(input, strategy, initial, live, options);
-    }
-
-    private NavigationSession openAvoidingSession(SessionInput input, IncrementalStrategy strategy,
-                                                  VolumeHost initial, MovementValidator live,
-                                                  OrientedFollowing.Options oriented) {
-        Objects.requireNonNull(strategy);
-        Objects.requireNonNull(initial);
-        Objects.requireNonNull(live);
-        var data = VolumeWire.inputs(input.volume());
-        return NativeNavigationSession.open(
-            input.changedStates(), NativeNavigationSession::new,
-            (call, lifetime, snapshot, callback, handle, report) -> {
-                var host = VolumeHostWire.volumeHost(call, snapshot, callback, initial);
-                var liveValidator = callback.validator(live, lifetime);
-                return RgnNative.rgnVolumeSessionWithAvoidingFollowing(
-                    SessionWire.input(call, input, strategy), data.variants(call),
-                    data.variantCount(), data.moves(call), data.moveCount(), host, liveValidator,
-                    MemorySegment.NULL,
-                    OrientedFollowingWire.write(call, lifetime, callback, oriented), handle,
-                    report);
-            });
+        return StandaloneOpenings.volumeSession(input, strategy, initial, live, null,
+                                                Objects.requireNonNull(options));
     }
 
     static NavigationSession openResolvedSession(MemorySegment profile, Object modelRoots,

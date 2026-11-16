@@ -6,7 +6,7 @@ import java.util.Set;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalDouble;
-import rgn.internal.runtime.profile.NativeNavigationProfile;
+import rgn.internal.jni.navigation.profile.NativeProfile;
 import rgn.motion.following.OrientedFollowing;
 import rgn.motion.following.PathFollowing;
 import rgn.motion.following.ProfileFollowing;
@@ -162,12 +162,12 @@ public interface NavigationProfile extends AutoCloseable {
         }
     }
 
-    static Builder profile() { return NativeNavigationProfile.builder(); }
+    static Builder profile() { return NativeProfile.builder(); }
 
     /** Native composed mode: explicit common settings, then profile subchains.
      * Close if abandoned; the first terminal releases its setup acquisitions. */
     static Builder profile(ProfileComposition.Settings settings) {
-        return NativeNavigationProfile.builder(settings);
+        return NativeProfile.builder(settings);
     }
 
     interface Builder extends AutoCloseable {

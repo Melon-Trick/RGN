@@ -126,7 +126,8 @@ public final class SteeringRecipeContract {
         var lessWire = new SteeringRecipe.Limits(128, 8192, measured.wireBytes() - 1, 2048);
         var refused = SteeringRecipe.builder(lessWire).linear("rgn.seek").build();
         require(refused.recipe().isEmpty() && refused.report().status() == Status.MEMORY_LIMIT
-            && refused.report().work() == 0, "wire refuses before native publication");
+            && refused.report().wireBytes() <= measured.wireBytes() - 1
+            && refused.report().peakBytes() == 0, "wire refuses before native publication");
         System.out.println("recipe setup " + measured);
     }
     private static ExtendedComposition facingIntent(String faceKey, String driveKey, Epoch observedEpoch) {

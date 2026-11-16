@@ -1,7 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
-import java.lang.foreign.MemorySegment;
 import java.lang.reflect.Proxy;
 import java.nio.file.Path;
 import java.util.AbstractList;
@@ -10,12 +9,9 @@ import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import rgn.geometry.Triangle;
-import rgn.internal.runtime.planning.NativeGroundPlanner;
-import rgn.internal.runtime.planning.NativeMixedPlanner;
-import rgn.internal.runtime.planning.NativeVolumePlanner;
-import rgn.internal.runtime.profile.ProfileAccess;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.configuration.NavigationRequest;
+import rgn.navigation.context.AgentPlanRequest;
 import rgn.navigation.ground.GroundPlanner;
 import rgn.navigation.ground.GroundRequest;
 import rgn.navigation.profile.NavigationProfile;
@@ -47,59 +43,35 @@ public final class ProfileOwnerContract {
     private static void scopes() throws Exception {
         var profile = ProfileRequestContract.root(ProfileRequestContract.builder());
         var setup = profile.setupWork();
-        ProfileAccess.Borrow expired;
         try (profile) {
-            try (var access = ProfileAccess.borrow(profile)) {
-                expired = access;
-                require(!access.handle().equals(MemorySegment.NULL) && access.changedStates() == 0,
-                    "borrow refers to the existing profile and repair cap");
-                busy(profile);
-                var readFailure = new AtomicReference<Throwable>();
-                var closeFailure = new AtomicReference<Throwable>();
-                var thread = new Thread(() -> {
-                    try {
-                        access.handle();
-                    } catch (Throwable failure) {
-                        readFailure.set(failure);
-                    }
-                    try {
-                        access.close();
-                    } catch (Throwable failure) {
-                        closeFailure.set(failure);
-                    }
-                });
-                thread.start();
-                thread.join();
-                require(isStatus(readFailure.get(), Status.WRONG_THREAD)
-                        && isStatus(closeFailure.get(), Status.WRONG_THREAD),
-                    "another thread cannot read or release the borrow");
-                require(!access.handle().equals(MemorySegment.NULL),
-                    "original borrow survives foreign-thread refusal");
-            }
-            try {
-                expired.handle();
-                throw new AssertionError("expired profile borrow accepted");
-            } catch (IllegalStateException expected) {
-                require(expected.getMessage().contains("borrow"), "explicit borrow expiry");
-            }
-            try {
-                try (var access = ProfileAccess.borrow(profile)) {
-                    throw new ScopeFailure();
+            var failed = new AtomicReference<Throwable>();
+            var thread = new Thread(() -> {
+                try {
+                    expect(Status.WRONG_THREAD, profile::routingDomains);
+                    expect(Status.WRONG_THREAD, profile::close);
+                } catch (Throwable failure) {
+                    failed.set(failure);
                 }
-            } catch (ScopeFailure expected) {
-            }
-            require(profile.setupWork() == setup, "scope does not spend or renew setup work");
-            try (var next = ProfileAccess.borrow(profile)) {
-                require(
-                    !next.handle().equals(MemorySegment.NULL), "exception restores scope access");
+            });
+            thread.start();
+            thread.join();
+            if (failed.get() != null)
+                throw new AssertionError("foreign thread affected the profile", failed.get());
+            try (var child = profile.forRequest(REQUEST, LIMITS)) {
+                require(child.routingDomains().equals(profile.routingDomains()) &&
+                            profile.setupWork() == setup,
+                        "refusal preserves owner and setup work");
+                profile.close();
+                require(!child.routingDomains().isEmpty() && child.requestReport().isPresent(),
+                        "resolved configuration owns its snapshot");
             }
         }
         require(profile.setupWork() == setup && profile.requestReport().isEmpty(),
             "copied metadata remains readable after close");
         profile.close();
         try {
-            ProfileAccess.borrow(profile);
-            throw new AssertionError("closed profile borrowed");
+            profile.routingDomains();
+            throw new AssertionError("closed profile queried");
         } catch (IllegalStateException expected) {
         }
     }
@@ -112,19 +84,15 @@ public final class ProfileOwnerContract {
                     calls.incrementAndGet();
                     throw new AssertionError(method);
                 }));
-        for (Runnable operation : new Runnable[] {()
-                                                      -> ProfileAccess.borrow(foreign),
-                 ()
-                     -> NativeGroundPlanner.openResolvedProfile(
-                         foreign, null, null, null, null, null, null),
-                 ()
-                     -> NativeVolumePlanner.openResolvedProfile(foreign, null, null, null),
-                 () -> NativeMixedPlanner.openResolvedProfile(foreign, null, null, null, null, null)}) {
+        try (var context = NavigationContextContract.context(
+                 false, new NavigationContextContract.Host(), NavigationContextContract.LIMITS);
+             var request = context.agent(42, new AgentPlanRequest.Limits(4096))) {
             try {
-                operation.run();
+                request.usingProfile(foreign);
                 throw new AssertionError("foreign profile admitted to native transport");
             } catch (IllegalArgumentException expected) {
-                require(expected.getMessage().contains("RGN-built"), "native capability required");
+                require(expected.getMessage().contains("RGN JNI profile"),
+                        "native capability required");
             }
         }
         require(calls.get() == 0, "foreign callbacks are not consulted as native authority");
@@ -149,7 +117,6 @@ public final class ProfileOwnerContract {
                 }
                 @Override
                 public int size() {
-                    checked();
                     return mesh.triangles().size();
                 }
             };
@@ -204,7 +171,7 @@ public final class ProfileOwnerContract {
     private static void busy(NavigationProfile profile) {
         expect(Status.REENTRANT, profile::close);
         expect(Status.REENTRANT, () -> profile.forRequest(REQUEST, LIMITS));
-        expect(Status.REENTRANT, () -> ProfileAccess.borrow(profile));
+        expect(Status.REENTRANT, profile::routingDomains);
     }
 
     private static void expect(Status status, Runnable operation) {
@@ -215,10 +182,6 @@ public final class ProfileOwnerContract {
             require(expected.report().status() == status && expected.report().work() == 0,
                 "explicit refusal without native work or new grant");
         }
-    }
-
-    private static boolean isStatus(Throwable failure, Status status) {
-        return failure instanceof PlanningException error && error.report().status() == status;
     }
 
     private static final class ScopeFailure extends RuntimeException {}

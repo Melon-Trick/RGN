@@ -37,7 +37,7 @@ final class ProfileSections {
                             -> new NativeProfile.Repair(AlgorithmKey.of(v.strategy()),
                                                         v.scratchBytes(), v.changedStates())));
         if (settings.isPresent() && request.repairRevision().isEmpty())
-            throw new PlanningException(new NavigationPlan.Report(Status.INVALID, 0, 0, 0, 0),
+            throw new PlanningException(new NavigationPlan.Report(Status.UNSUPPORTED, 0, 0, 0, 0),
                                         null);
         var overrides = new NativeProfile.Overrides(
             strategy, request.search(), sections.checks(), sections.sequence(),

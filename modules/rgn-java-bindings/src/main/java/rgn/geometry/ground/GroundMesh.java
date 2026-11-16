@@ -6,7 +6,7 @@ import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.Objects;
 import rgn.geometry.Vec3;
-import rgn.internal.runtime.geometry.NativeGroundMesh;
+import rgn.internal.jni.geometry.ground.BoundGroundMesh;
 import rgn.internal.jni.geometry.NativeGeometry;
 import rgn.navigation.ground.GroundRequest.Mesh;
 import rgn.navigation.ground.GroundRequest.Up;
@@ -113,20 +113,20 @@ public interface GroundMesh extends AutoCloseable {
     /** Structural validation and one owned native snapshot. No rasterization, renumbering,
      * convexity/manifold or physical-clearance certificate. No host table retained. */
     static Import importTopology(Topology topology, ImportLimits limits) {
-        return NativeGroundMesh.importTopology(topology, limits);
+        return BoundGroundMesh.importTopology(topology, limits);
     }
     /** Inputs stay stable for the synchronous build; they are not retained. */
     static Build build(Revision revision, Mesh input, Limits limits) {
-        return NativeGroundMesh.build(revision, input, limits);
+        return BoundGroundMesh.build(revision, input, limits);
     }
     /** Opt in to retaining a native reuse witness within the same limits. A tight grant may
      * still produce an ordinary mesh; a later reuse result reports whether sharing occurred. */
     static Build buildReusable(Revision revision, Mesh input, Limits limits) {
-        return NativeGroundMesh.buildReusable(revision, input, limits);
+        return BoundGroundMesh.buildReusable(revision, input, limits);
     }
     /** The resident is a hint checked by the native builder, never an identity mapping promise. */
     static Build buildReusing(Revision revision, Mesh input, GroundMesh resident, Limits limits) {
-        return NativeGroundMesh.buildReusing(revision, input, resident, limits);
+        return BoundGroundMesh.buildReusing(revision, input, resident, limits);
     }
     Info inspect(long maximumWireBytes);
     Page<Vec3> vertices(long first, PageLimits limits);

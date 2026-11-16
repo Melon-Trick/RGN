@@ -1,5 +1,10 @@
 # Travail restant — refonte depuis zéro
 
+Les [fabriques publiques du DSL](docs/build.md#jni-public-factory-cutover)
+utilisent les propriétaires JNI pour les modèles, la préparation, les
+recherches, les profils, les contextes, le steering et l'évitement. Retirer les
+exports C orphelins associés, puis traiter les consommateurs encore C/FFM.
+
 Les [fabriques publiques régionales](docs/build.md#jni-public-regional-route)
 utilisent JNI pour le guide, les fenêtres, la reprise et la réparation.
 Les [exports régionaux C](docs/build.md#regional-c-abi-retirement) sont retirés.

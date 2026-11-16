@@ -14,9 +14,9 @@ import rgn.movement.MovementRefusal;
 import rgn.motion.following.OrientedFollowing.PoseSampler;
 import rgn.support.Revision;
 import rgn.support.Status;
-import rgn.internal.runtime.preparation.NativeGenericPreparation;
+import rgn.internal.jni.movement.NativePreparation;
 import rgn.internal.runtime.NativeLibrary;
-import rgn.internal.runtime.preparation.NativeMovementPreparation;
+import rgn.internal.jni.movement.NativeMovementPreparation;
 import rgn.movement.MovementValidator;
 import rgn.movement.MovementWorld;
 import rgn.navigation.NavigationPlan;
@@ -74,7 +74,7 @@ public interface MovementPreparation {
     default Result prepare(Request request, MovementValidator validator) {
         Objects.requireNonNull(request);
         Objects.requireNonNull(validator);
-        return NativeGenericPreparation.prepare(request, validator);
+        return NativePreparation.prepare(request, validator);
     }
 
     /** Uses the shared loader and one stateless native implementation, without a work budget. */

@@ -140,7 +140,8 @@ public final class SteeringRecipePhaseContract {
                                key, ProfileSteeringContract.model(ground), OptionalDouble.empty())),
                            List.of(key))
                 .requestPolicy(policy)
-                .configuration(sections, caps));
+                .configuration(sections, caps),
+            ProfileSteeringContract.PROFILE_INPUT_BYTES);
     }
     private static NavigationProfile configuredProfile(boolean ground, SteeringRecipe selected,
                                                        boolean allowReplacement) {

@@ -1,22 +1,17 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
-import rgn.movement.MovementModel;
-
 import java.lang.WrongThreadException;
-import java.lang.ref.WeakReference;
 import java.lang.foreign.MemorySegment;
-import java.lang.foreign.ValueLayout;
+import java.lang.ref.WeakReference;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 import rgn.geometry.Vec3;
-import rgn.internal.ffm.RgnMovementSourceCallbacks;
-import rgn.internal.ffm.RgnMovementLookup;
-import rgn.internal.ffm.RgnMovementNodeResult;
-import rgn.internal.ffm.RgnMovementTransition;
+import rgn.internal.jni.navigation.context.NativeContext;
 import rgn.movement.HostMovementModel;
+import rgn.movement.MovementModel;
 import rgn.movement.MovementValidator;
 import rgn.movement.State;
 import rgn.movement.catalogue.MovementCatalogue;
@@ -62,7 +57,7 @@ public final class MovementSourceContract {
         long model = 1;
         boolean empty, invalidState, missingState, missingAction, blocked, drift, workFailure,
             scratchFailure;
-        boolean swallowStaging, reemit, reentered;
+        boolean swallowStaging, stagingRefused, reemit, reentered;
         Throwable revisionError, stateError, expandError, describeError;
         Availability completeness = Availability.READY;
         Context saved;
@@ -117,11 +112,13 @@ public final class MovementSourceContract {
                 ++version;
             if (!empty && id == 0) {
                 try {
-                    sink.offer(transition());
+                    if (!sink.offer(transition()) && swallowStaging)
+                        stagingRefused = true;
                 } catch (SearchException failure) {
                     if (!swallowStaging)
                         throw failure;
                     require(failure.status() == Status.MEMORY_LIMIT, "staging refusal");
+                    stagingRefused = true;
                 }
             }
             return Availability.READY;
@@ -374,10 +371,12 @@ public final class MovementSourceContract {
             long calls = host.revisions;
             host.revisionError = null;
             var second = run(request, WORK);
-            require(first.status() == Status.INVALID && second.status() == Status.INVALID &&
+            require(first.status() == Status.CALLBACK_FAILURE &&
+                        second.status() == Status.CALLBACK_FAILURE &&
                         first.cause() == MARKER && second.cause() == MARKER &&
                         host.revisions == calls,
-                    "latched revision fault retains cause without another upcall");
+                    "latched revision fault retains cause without another upcall: " + first +
+                        ", " + second + ", revisions=" + calls + "/" + host.revisions);
         }
         host = new Host();
         try (var context = context(host, 8192, LIMITS);
@@ -503,16 +502,16 @@ public final class MovementSourceContract {
         require(host.calls == 0 && host.revisions == 0, "capture does not execute topology");
         var exact =
             new NavigationContext.Limits(0, 0, 0, measured.peakBytes(), measured.work(),
-                                         RgnMovementSourceCallbacks.sizeof(), measured.wireBytes());
+                                         0, measured.wireBytes());
         try (var context = context(host, 8192, exact)) {
-            require(context.report().status() == Status.READY, "exact context caps");
+            require(context.report().status() == Status.READY,
+                    "exact context caps with no transient conversion table");
         }
-        for (int shortage = 0; shortage < 4; ++shortage) {
+        for (int shortage = 0; shortage < 3; ++shortage) {
             var limits = new NavigationContext.Limits(
                 0, 0, 0, measured.peakBytes() - (shortage == 0 ? 1 : 0),
                 measured.work() - (shortage == 1 ? 1 : 0),
-                RgnMovementSourceCallbacks.sizeof() - (shortage == 2 ? 1 : 0),
-                measured.wireBytes() - (shortage == 3 ? 1 : 0));
+                0, measured.wireBytes() - (shortage == 2 ? 1 : 0));
             try {
                 context(host, 8192, limits);
                 throw new AssertionError("context shortage accepted");
@@ -522,12 +521,9 @@ public final class MovementSourceContract {
                         "context shortage " + error.report());
             }
         }
-        long fixed = ValueLayout.JAVA_LONG.byteSize() + ValueLayout.ADDRESS.byteSize();
-        long staging =
-            fixed +
-            Math.max(RgnMovementNodeResult.sizeof(),
-                     Math.max(RgnMovementLookup.sizeof(),
-                              ValueLayout.JAVA_INT.byteSize() + RgnMovementTransition.sizeof()));
+        var controls = NativeContext.sourceControls();
+        long staging = Math.max(controls.nodeBytes(), Math.max(controls.lookupBytes(),
+            controls.statusBytes() + controls.transitionBytes()));
         require(run(new Host(), staging).status() == Status.READY, "exact callback staging");
         require(run(new Host(), staging - 1).status() == Status.MEMORY_LIMIT,
                 "callback staging one short");
@@ -541,7 +537,8 @@ public final class MovementSourceContract {
                 "ignored scratch refusal remains latched");
         host = new Host();
         host.swallowStaging = true;
-        require(run(host, fixed + RgnMovementNodeResult.sizeof()).status() == Status.MEMORY_LIMIT,
+        long offerBytes = controls.statusBytes() + controls.transitionBytes();
+        require(run(host, offerBytes - 1).status() == Status.MEMORY_LIMIT && host.stagingRefused,
                 "ignored offer staging refusal remains latched");
         host = new Host();
         try (var context = context(host, 8192, LIMITS);
@@ -574,7 +571,6 @@ public final class MovementSourceContract {
         var host = new Host();
         try (var context = context(host, 8192, LIMITS);
              var request = request(context, host, SearchStrategy.A_STAR, null)) {
-            status(Status.AUTHORITY_UNRESOLVED, context::close);
             var failure = new AtomicReference<Throwable>();
             var thread = Thread.ofPlatform().start(() -> {
                 try {
@@ -586,11 +582,12 @@ public final class MovementSourceContract {
             thread.join();
             require(failure.get() instanceof WrongThreadException, "context owner thread");
             host.during = () -> status(Status.REENTRANT, context::close);
+            context.close();
             try (var plan = request.open(new Revision(30, 1), WORK)) {
-                status(Status.AUTHORITY_UNRESOLVED, request::close);
+                request.close();
                 System.gc();
                 require(ready(plan).status() == Status.READY,
-                        "callbacks survive refused closes and GC");
+                        "callbacks survive both owner closes and GC");
                 try {
                     host.saved.remainingWork();
                     throw new AssertionError("expired scope");
@@ -625,20 +622,13 @@ public final class MovementSourceContract {
                     models.close();
                     base.close();
                     status(Status.AUTHORITY_UNRESOLVED, model::close);
-                    require(
-                        MovementCatalogueContract.retained(context, "modelRoots")
-                            .equals(List.of(model)),
-                        "source context retains available unselected host capsule after catalogue close");
                     try (var request = request(context, host, SearchStrategy.A_STAR, null)) {
-                        System.gc();
+                        context.close();
+                        status(Status.AUTHORITY_UNRESOLVED, model::close);
                         require(
                             run(request, WORK).status() == Status.READY,
-                            "native-shared directory survives original close and model close refusal");
+                            "native request retains the unselected model and source after close");
                     }
-                    context.close();
-                    require(((List<?>)MovementCatalogueContract.retained(context, "modelRoots"))
-                                .isEmpty(),
-                            "source context releases capsules on successful close");
                 }
                 model.close();
             }

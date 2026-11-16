@@ -1,5 +1,9 @@
 # RGN — refonte depuis zéro
 
+Les [fabriques publiques du DSL](docs/build.md#jni-public-factory-cutover)
+partagent leurs propriétaires JNI, jusqu'aux suivis orientés et aux permis
+Ground/Volume. Le retrait des exports et consommateurs C/FFM se poursuit.
+
 La [création du registre de steering JNI](docs/build.md#jni-steering-registry-factory)
 consomme maintenant les limites du SDK et des contrôles générés depuis le C++.
 **20 catégories ciblées Windows/Linux** passent, avec recettes, programmes et

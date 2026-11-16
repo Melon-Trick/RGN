@@ -2,7 +2,6 @@
 package rgn;
 
 import java.lang.WrongThreadException;
-import java.lang.ref.WeakReference;
 import java.nio.file.Path;
 import java.util.concurrent.atomic.AtomicReference;
 import rgn.navigation.NavigationPlan.PlanningException;
@@ -10,6 +9,7 @@ import rgn.navigation.configuration.NavigationRequest.Search;
 import rgn.navigation.context.AgentPlanRequest;
 import rgn.navigation.context.AgentPlanRequest.SessionRevisions;
 import rgn.navigation.context.NavigationContext;
+import rgn.navigation.context.NavigationContext.CreationException;
 import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.search.SearchAlgorithm;
 import rgn.navigation.search.SearchQuery;
@@ -210,33 +210,36 @@ public final class SearchContextContract {
         var factory = new Witness();
         var search = registry(1);
         search.add("host.witness", factory);
-        var weak = new WeakReference<>(search);
-        try (var context = context(false, host, search);
+        try (search;
+             var context = context(false, host, search);
              var request = request(context, host, false, "host.witness")) {
-            search = null;
-            System.gc();
-            var retained = weak.get();
-            require(retained != null, "context retains Java registry root");
-            refuses(Status.AUTHORITY_UNRESOLVED, retained::close);
+            refuses(Status.AUTHORITY_UNRESOLVED, search::close);
             var wrong = new AtomicReference<Throwable>();
             Thread.ofPlatform().start(() -> {
-                try { context(false, host, retained).close(); }
+                try { context(false, host, search).close(); }
                 catch (Throwable error) { wrong.set(error); }
             }).join();
-            require(wrong.get() instanceof WrongThreadException, "wrong-thread selection before C capture");
+            require(wrong.get() instanceof CreationException failure &&
+                        failure.report().status() == Status.WRONG_THREAD &&
+                        failure.getCause() instanceof WrongThreadException,
+                    "wrong-thread selection refuses capture with its cause");
             try (var plan = request.open(REQUEST, WORK)) {
                 factory.onAdvance = () -> {
-                    refuses(Status.REENTRANT, retained::close);
+                    refuses(Status.REENTRANT, search::close);
                     refuses(Status.REENTRANT, () -> request.open(new Revision(26, 1), WORK));
                     refuses(Status.REENTRANT, context::close);
                 };
                 require(plan.advance(1).status() == Status.PLANNING, "outer query survives refused public reentry");
                 factory.onAdvance = null;
+                request.close();
+                context.close();
+                refuses(Status.AUTHORITY_UNRESOLVED, search::close);
+                int advanced = factory.advanced;
+                require(plan.advance(1).status() == Status.PLANNING && factory.advanced > advanced,
+                        "plan still calls its captured strategy after request and context close");
             }
-            require(retained.inspect().liveJavaQueries() == 0, "query destroyed before roots");
-        } finally {
-            var retained = weak.get();
-            if (retained != null) retained.close();
+            require(factory.created == 1 && factory.destroyed == 1 && search.inspect().liveJavaQueries() == 0,
+                    "plan releases its only query before the registry closes");
         }
     }
     private static void publication() {

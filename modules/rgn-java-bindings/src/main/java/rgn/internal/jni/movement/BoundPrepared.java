@@ -59,7 +59,10 @@ public final class BoundPrepared implements PreparedMovement {
         }
     }
     private void checkOpen() {
+        rejectReentrance();
         peer.checkOpen();
+    }
+    private static void rejectReentrance() {
         if (NativeRawQuery.ownerCallActive())
             throw new PreparedException(Status.REENTRANT);
     }
@@ -85,6 +88,7 @@ public final class BoundPrepared implements PreparedMovement {
     }
     @Override
     public void close() {
+        rejectReentrance();
         peer.close();
     }
 }

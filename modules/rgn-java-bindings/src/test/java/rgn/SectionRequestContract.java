@@ -270,18 +270,22 @@ public final class SectionRequestContract {
                                     -> parent.forRequest(navigation(true), full(),
                                                          limits(8192, 0, 16384, 16, 16384)),
                                 Status.MEMORY_LIMIT);
-            require(before.movementRequestReport().isEmpty() &&
-                        before.sectionRequestReport().isEmpty() && before.report().work() == 0,
-                    "no fabricated native details before call");
-            for (var bound :
-                 List.of(limits(8192, 16384, 16384, 16, 0), limits(8192, 16384, 16384, 1, 16384))) {
-                var after = failed(
-                    () -> parent.forRequest(navigation(true), full(), bound), Status.MEMORY_LIMIT);
-                require(after.report().work() > 0 &&
-                            after.movementRequestReport().orElseThrow().status() == Status.READY &&
-                            after.sectionRequestReport().isEmpty() && after.getCause() != null,
-                        "native success retained on bounded Java report failure");
-            }
+            var conversion = before.movementRequestReport().orElseThrow();
+            require(conversion.status() == Status.MEMORY_LIMIT && conversion.navigation().isEmpty() &&
+                        conversion.configuration().isEmpty() && conversion.repair().isEmpty() &&
+                        before.sectionRequestReport().isEmpty(),
+                    "wire refusal exposes only the failed native conversion");
+            var after = failed(() -> parent.forRequest(navigation(true), full(),
+                                       limits(8192, 16384, 16384, 16, 0)), Status.MEMORY_LIMIT);
+            require(after.report().work() == work &&
+                        after.movementRequestReport().orElseThrow().status() == Status.READY &&
+                        after.sectionRequestReport().isEmpty() && after.getCause() == null,
+                    "native debit retained when the report quota refuses publication");
+            var shortPasses = failed(() -> parent.forRequest(navigation(true), full(),
+                                             limits(8192, 16384, 16384, 1, 16384)), Status.MEMORY_LIMIT);
+            require(shortPasses.movementRequestReport().orElseThrow().configuration().isEmpty() &&
+                        shortPasses.sectionRequestReport().isEmpty(),
+                    "smoothing limit refuses during native input conversion");
             try (var child = parent.forRequest(navigation(true), basic(), LIMITS)) {
                 failed(()
                            -> child.forRequest(

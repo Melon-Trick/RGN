@@ -57,7 +57,11 @@ public:
         // Refuse recursive emission BEFORE token resolution and latch its fault.
         if (active && active->query.token() == token && active->offering_) {
             active->failure_ = Status::invalid;
-            raise(env, "java/lang/IllegalStateException", "Nested physical source emission");
+            const auto refused = construct(env,
+                                           "rgn/navigation/search/SearchQuery$SearchException",
+                                           "(Lrgn/support/Status;)V",
+                                           status(env, "REENTRANT"));
+            env.Throw(static_cast<jthrowable>(refused));
             return nullptr;
         }
         const auto* query = QueryScope::find(env, token);

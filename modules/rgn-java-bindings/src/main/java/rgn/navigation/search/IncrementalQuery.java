@@ -4,7 +4,7 @@ package rgn.navigation.search;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import rgn.internal.runtime.search.NativeIncrementalQuery;
+import rgn.internal.jni.navigation.search.BoundIncrementalQuery;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -15,19 +15,21 @@ public interface IncrementalQuery extends AutoCloseable {
     record Limits(long maximumStates, long maximumQueuedEntries, long maximumRetainedBytes,
                   long maximumScratchBytes, long maximumChangedStates) {
         public Limits {
-            if (maximumStates < 0 || maximumQueuedEntries < 0 || maximumRetainedBytes < 0
-                || maximumScratchBytes < 0 || maximumChangedStates < 0)
+            if (maximumStates < 0 || maximumQueuedEntries < 0 || maximumRetainedBytes < 0 ||
+                maximumScratchBytes < 0 || maximumChangedStates < 0)
                 throw new IllegalArgumentException("Negative incremental limits");
         }
     }
     record Request(long initial, long terminal, Revision revision) {
         public Request { Objects.requireNonNull(revision); }
     }
-    record Open(String strategy, Request request, Limits limits, long work,
-                long maximumKeyBytes, long maximumOutputBytes, SearchQuery.TransportLimits transport) {
+    record Open(String strategy, Request request, Limits limits, long work, long maximumKeyBytes,
+                long maximumOutputBytes, SearchQuery.TransportLimits transport) {
         public Open {
-            Objects.requireNonNull(strategy); Objects.requireNonNull(request);
-            Objects.requireNonNull(limits); Objects.requireNonNull(transport);
+            Objects.requireNonNull(strategy);
+            Objects.requireNonNull(request);
+            Objects.requireNonNull(limits);
+            Objects.requireNonNull(transport);
             if (work < 0 || maximumKeyBytes < 0 || maximumOutputBytes < 0)
                 throw new IllegalArgumentException("Negative incremental grant");
         }
@@ -40,11 +42,13 @@ public interface IncrementalQuery extends AutoCloseable {
     enum Disposition { ACCEPTED, BUSY, TERMINAL, INVALID_UPDATE, REQUIRES_RESTART, REFUSED }
     /** Operation status, mutation disposition/problem and current snapshot are
      * separate. A pre-entry Java refusal spends no new native episode grant. */
-    record Mutation(Status status, Disposition disposition, SearchQuery.Phase problem, long work, Report current) {}
+    record Mutation(Status status, Disposition disposition, SearchQuery.Phase problem, long work,
+                    Report current) {}
     record Build(Report report, Optional<IncrementalQuery> query) {}
     record Copy(Report report, long requiredSteps, List<SearchQuery.Step> path) {}
     static Build open(RevisableSearchGraph graph, Open input) {
-        return NativeIncrementalQuery.open(Objects.requireNonNull(graph), Objects.requireNonNull(input));
+        return BoundIncrementalQuery.open(Objects.requireNonNull(graph),
+                                          Objects.requireNonNull(input));
     }
     Report read();
     /** Slice counts dirty states and queue pops, not callback wall time. */

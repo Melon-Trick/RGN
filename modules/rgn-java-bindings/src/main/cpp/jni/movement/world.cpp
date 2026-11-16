@@ -237,6 +237,9 @@ rgn::MovementPoseSample World::samplePose(rgn::SourceRevision model,
 rgn::MovementBodyCheck World::validate(const rgn::MovementCandidate& value,
                                        rgn::MovementTrajectory& trajectory,
                                        rgn::WorkContext& context) {
+    const auto status = outcome(MovementStatus::ready);
+    if (status != MovementStatus::ready)
+        return {status, {}, {}, value.sourceRevision()};
     if (!context.work.consume(1))
         return {MovementStatus::workLimit, {}, {}, value.sourceRevision()};
     TrajectoryScope scope(trajectory, value, context);

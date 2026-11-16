@@ -3,7 +3,7 @@ package rgn.movement;
 
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
-import rgn.internal.runtime.movement.NativeHostMovementModel;
+import rgn.internal.jni.movement.BoundModel;
 import rgn.support.Revision;
 import rgn.support.Status;
 import rgn.support.QueryContext;
@@ -63,8 +63,7 @@ public interface HostMovementModel extends MovementModel {
     /** Capabilities are bound for the lifetime of this native model. */
     static HostMovementModel create(Revision model, boolean passiveTranslation, long maximumBytes,
                                     Callbacks callbacks, Capabilities capabilities) {
-        return NativeHostMovementModel.create(model, passiveTranslation, maximumBytes, callbacks,
-                                              capabilities);
+        return BoundModel.hosted(model, passiveTranslation, maximumBytes, callbacks, capabilities);
     }
 
     long retainedBytes();

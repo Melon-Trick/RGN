@@ -15,7 +15,6 @@ import rgn.internal.transport.ground.GroundProfileWire;
 import rgn.internal.transport.ground.GroundWire;
 import rgn.internal.transport.navigation.HostCallbacks;
 import rgn.internal.transport.profile.NavigationProfileWire;
-import rgn.internal.transport.session.SessionWire;
 import rgn.motion.following.OrientedFollowing;
 import rgn.movement.MovementValidator;
 import rgn.navigation.NavigationPlan;
@@ -25,33 +24,11 @@ import rgn.navigation.ground.GroundRequest.AttemptLimits;
 import rgn.navigation.ground.GroundSession;
 import rgn.navigation.profile.NavigationProfile.GroundSource;
 import rgn.navigation.profile.NavigationProfile.SessionRevisions;
-import rgn.navigation.search.IncrementalStrategy;
 
 /** Ground-specific opening for a revisable navigation session. */
 public final class NativeGroundSession extends NativeNavigationSession implements GroundSession {
     private NativeGroundSession(NavigationPlan plan, Arena snapshot, long changedStates) {
         super(plan, snapshot, changedStates);
-    }
-
-    public static GroundSession openAvoiding(Input input, IncrementalStrategy strategy,
-                                             GroundHost initial, MovementValidator live,
-                                             OrientedFollowing.Options oriented) {
-        Objects.requireNonNull(strategy);
-        Objects.requireNonNull(initial);
-        Objects.requireNonNull(live);
-        var geometry = GroundWire.geometry(input.ground());
-        return open(
-            input.changedStates(), NativeGroundSession::new,
-            (call, lifetime, snapshot, callbacks, handle, report) -> {
-                var snapshotHost = snapshotHost(call, snapshot, callbacks, initial);
-                var liveHost = callbacks.preparationHost(call, live, lifetime);
-                return RgnNative.rgnGroundSessionWithAvoidingFollowing(
-                    SessionWire.input(call, input, strategy), geometry.triangles(call),
-                    geometry.triangleCount(), geometry.moves(call), geometry.moveCount(),
-                    snapshotHost, liveHost,
-                    OrientedFollowingWire.write(call, lifetime, callbacks, oriented), handle,
-                    report);
-            });
     }
 
     public static GroundSession openResolved(MemorySegment profile, Object modelRoots,

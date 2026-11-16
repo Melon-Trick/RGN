@@ -4,7 +4,7 @@ package rgn.geometry.volume;
 import java.util.Optional;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
-import rgn.internal.runtime.geometry.NativeVolume;
+import rgn.internal.jni.geometry.volume.BoundVolume;
 import rgn.navigation.volume.VolumeHost.Classifier;
 import rgn.navigation.volume.VolumeHost.Region;
 import rgn.navigation.volume.VolumeRequest.Domain;
@@ -92,13 +92,13 @@ public interface VolumeGeometry extends AutoCloseable {
         Visit offer(Cell cell, long availableWork);
     }
     static Build build(Revision revision, Domain domain, Classifier classifier, Limits limits) {
-        return NativeVolume.build(revision, domain, classifier, limits);
+        return BoundVolume.build(revision, domain, classifier, limits);
     }
     /** Attach the actual provider, without rebuilding it. External storage/cell counts are
      * declared, allocation/build fields zero, storageKind EXTERNAL. Closing refuses while
      * a context retains the provider; a refusal keeps all callbacks usable. */
     static Build attach(Info metadata, VolumeProvider provider, ProviderLimits limits) {
-        return NativeVolume.attach(metadata, provider, limits);
+        return BoundVolume.attach(metadata, provider, limits);
     }
     Info inspect(long maximumWireBytes);
     CellResult locate(Vec3 local, QueryLimits limits);

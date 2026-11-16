@@ -135,8 +135,11 @@ public final class ProfileProgramContract {
                                     (layer != 0) &&
                                 !config.origins().request().contains(Section.STEERING_CHOICE),
                             "native common/profile origins");
-                    require(report.steeringInspectionWork() == 14,
-                            "one shared inspection grant across two snapshots");
+                    var inspected = snapshot(config);
+                    long singleInspection = 1 + 3L * inspected.choices() + 2L * inspected.nodes() +
+                                            "rgn.seek".length() + "rgn.arrive".length();
+                    require(report.steeringInspectionWork() == 2 * singleInspection,
+                            "one shared inspection grant accounts for both native snapshots");
                 }
             }
         }

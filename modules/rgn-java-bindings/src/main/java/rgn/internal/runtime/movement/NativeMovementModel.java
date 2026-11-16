@@ -3,7 +3,6 @@ package rgn.internal.runtime.movement;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
-import java.lang.ref.Reference;
 import java.util.Objects;
 import java.util.List;
 import java.util.ArrayList;
@@ -43,7 +42,7 @@ public sealed class NativeMovementModel implements MovementModel permits NativeH
     private final Info info;
     protected final long creationBytes;
     private HostMovementModel callbackRoot;
-    private boolean closed, busy;
+    private boolean closed;
     protected NativeMovementModel(Arena lifetime, MemorySegment handle, Info info,
                                   long creationBytes, HostMovementModel root) {
         this.lifetime = lifetime;
@@ -76,36 +75,6 @@ public sealed class NativeMovementModel implements MovementModel permits NativeH
             throw new IllegalArgumentException("An RGN-created movement model is required");
         return value;
     }
-    public static Borrow borrow(MovementModel model) { return new Borrow(nativeModel(model)); }
-    public static final class Borrow implements AutoCloseable {
-        private NativeMovementModel value;
-        private Borrow(NativeMovementModel value) {
-            value.requireOpen();
-            if (value.busy)
-                check(NativeStatus.encode(Status.REENTRANT));
-            value.busy = true;
-            this.value = value;
-        }
-        public MemorySegment handle() {
-            if (value == null)
-                throw new IllegalStateException("Model borrow ended");
-            value.requireOpen();
-            return value.handle;
-        }
-        public HostMovementModel root() {
-            handle();
-            return value instanceof HostMovementModel host ? host : value.callbackRoot;
-        }
-        @Override
-        public void close() {
-            if (value == null)
-                return;
-            value.requireOpen();
-            value.busy = false;
-            Reference.reachabilityFence(value.callbackRoot);
-            value = null;
-        }
-    }
     @Override
     public final Info info() {
         return info;
@@ -115,8 +84,6 @@ public sealed class NativeMovementModel implements MovementModel permits NativeH
         requireOwner();
         if (closed)
             return;
-        if (busy)
-            check(NativeStatus.encode(Status.REENTRANT));
         check(RgnNative.rgnMovementModelDestroy(handle));
         lifetime.close();
         callbackRoot = null;

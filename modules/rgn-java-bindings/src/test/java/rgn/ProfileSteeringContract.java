@@ -56,6 +56,7 @@ import rgn.support.Revision;
 import rgn.support.Status;
 
 public final class ProfileSteeringContract {
+    static final long PROFILE_INPUT_BYTES = 8192;
     private static final Revision WORLD = new Revision(190, 1), FRAME = new Revision(191, 1),
                                   EXECUTION = new Revision(192, 1);
     private static final Vec3 ZERO = new Vec3(0, 0, 0);
@@ -103,7 +104,7 @@ public final class ProfileSteeringContract {
                                      List.of(KEY));
         if (pose)
             builder.orientedFollowing(OrientedFollowingContract.fixedPosePolicy());
-        try (var root = ProfileRequestContract.root(builder)) {
+        try (var root = ProfileRequestContract.root(builder, PROFILE_INPUT_BYTES)) {
             var settings = steeringSettings(pose);
             var sections =
                 NavigationSections.builder()

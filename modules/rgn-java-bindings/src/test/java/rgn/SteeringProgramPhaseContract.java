@@ -17,7 +17,6 @@ import rgn.motion.steering.SteeringPhase.ProfileNextPhase;
 import rgn.motion.steering.SteeringPhase.Request;
 import rgn.motion.steering.SteeringProgram;
 import rgn.motion.steering.SteeringRecipe;
-import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.configuration.NavigationSections;
 import rgn.navigation.execution.MovementExecution.Authority;
 import rgn.navigation.execution.MovementExecution.CommandKind;
@@ -93,7 +92,8 @@ public final class SteeringProgramPhaseContract {
                                request(ground, LIMITS).movement(),
                                ProfileSteeringContract.model(ground), OptionalDouble.empty())),
                            List.of(request(ground, LIMITS).movement()))
-                .configuration(sections, new NavigationProfile.ConfigurationLimits(128, 0, 0)));
+                .configuration(sections, new NavigationProfile.ConfigurationLimits(128, 0, 0)),
+            ProfileSteeringContract.PROFILE_INPUT_BYTES);
     }
 
     private static Acquired source(boolean ground, int[] calls) {
@@ -167,11 +167,11 @@ public final class SteeringProgramPhaseContract {
                     "diagnostics before epoch: " + refused.diagnostics());
             var blocked = new ProfileSteeringContract.Host();
             blocked.blocked = true;
-            require(
-                program.preparePhase(standalone(true).withIntent(source(true, new int[1])), blocked)
-                        .diagnostics()
-                        .status() == Status.COLLISION,
-                "geometry still mandatory");
+            var obstruction = program.preparePhase(
+                standalone(true).withIntent(source(true, new int[1])), blocked);
+            require(obstruction.phase().isEmpty() &&
+                        obstruction.diagnostics().status() == Status.COLLISION,
+                    "geometry still mandatory: " + obstruction.diagnostics());
             var invalidResponses = new SteeringPhase.ResponseSettings(null, OptionalDouble.of(-1),
                                                                       OptionalDouble.empty());
             require(program.preparePhase(standalone(true)
@@ -236,7 +236,7 @@ public final class SteeringProgramPhaseContract {
                 var thread = new Thread(() -> {
                     try {
                         selected.recipe();
-                    } catch (IllegalStateException expected) {
+                    } catch (WrongThreadException expected) {
                         wrongThread[0] = true;
                     }
                 });
@@ -265,8 +265,10 @@ public final class SteeringProgramPhaseContract {
                 })),
                                      host);
                 throw new AssertionError("upcall exception ignored");
-            } catch (PlanningException expected) {
-                require(expected.getCause() == sentinel, "contained source exception retained");
+            } catch (ExecutionException expected) {
+                require(expected.status() == Status.CALLBACK_FAILURE &&
+                            expected.getCause() == sentinel,
+                        "contained source exception retained");
             }
         }
     }

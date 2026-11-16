@@ -7,7 +7,7 @@ import java.util.OptionalDouble;
 import java.util.OptionalLong;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
-import rgn.internal.transport.steering.NativeSteeringPhase;
+import rgn.internal.jni.navigation.steering.BoundPhase;
 import rgn.motion.avoidance.AvoidanceSnapshot;
 import rgn.motion.following.OrientedFollowing.PoseSampler;
 import rgn.motion.steering.Steering.ExtendedComposition;
@@ -58,9 +58,7 @@ public interface SteeringPhase extends AutoCloseable {
         default ExtendedComposition composition() {
             return this instanceof Direct d ? d.value() : null;
         }
-        default Selection selection() {
-            return this instanceof Selected s ? s.value() : null;
-        }
+        default Selection selection() { return this instanceof Selected s ? s.value() : null; }
         default SteeringGuard.Selection guards() {
             return this instanceof Guarded g ? g.value() : null;
         }
@@ -73,24 +71,16 @@ public interface SteeringPhase extends AutoCloseable {
         }
     }
     record Direct(ExtendedComposition value) implements Intent {
-        public Direct {
-            Objects.requireNonNull(value);
-        }
+        public Direct { Objects.requireNonNull(value); }
     }
     record Selected(Selection value) implements Intent {
-        public Selected {
-            Objects.requireNonNull(value);
-        }
+        public Selected { Objects.requireNonNull(value); }
     }
     record Guarded(SteeringGuard.Selection value) implements Intent {
-        public Guarded {
-            Objects.requireNonNull(value);
-        }
+        public Guarded { Objects.requireNonNull(value); }
     }
     record Acquired(SteeringProgram.ObservationSource source) implements Intent {
-        public Acquired {
-            Objects.requireNonNull(source);
-        }
+        public Acquired { Objects.requireNonNull(source); }
     }
     /** Fixed standalone program opening responses; configured profiles retain their own resolved values. */
     record ResponseSettings(SpringSettings spring, OptionalDouble planeResponseTime,
@@ -150,25 +140,15 @@ public interface SteeringPhase extends AutoCloseable {
             this(world, body, execution, configuration, observed, duration, steering, limits,
                  physical, model, composition, null);
         }
-        public ExtendedComposition composition() {
-            return intent.composition();
-        }
-        public Selection selection() {
-            return intent.selection();
-        }
-        public SteeringGuard.Selection guards() {
-            return intent.guards();
-        }
-        public SpringSettings spring() {
-            return responses == null ? null : responses.spring();
-        }
+        public ExtendedComposition composition() { return intent.composition(); }
+        public Selection selection() { return intent.selection(); }
+        public SteeringGuard.Selection guards() { return intent.guards(); }
+        public SpringSettings spring() { return responses == null ? null : responses.spring(); }
         public Request withIntent(Intent value) {
             return new Request(world, body, execution, configuration, observed, duration, steering,
                                limits, physical, model, value, responses, registry);
         }
-        public Request withSelection(Selection value) {
-            return withIntent(new Selected(value));
-        }
+        public Request withSelection(Selection value) { return withIntent(new Selected(value)); }
         public Request withGuards(SteeringGuard.Selection value) {
             return withIntent(new Guarded(value));
         }
@@ -240,15 +220,9 @@ public interface SteeringPhase extends AutoCloseable {
             this(world, execution, observed, movement, duration, limits,
                  Intent.of(composition, selection, guards), pose, avoidance);
         }
-        public ExtendedComposition composition() {
-            return intent.composition();
-        }
-        public Selection selection() {
-            return intent.selection();
-        }
-        public SteeringGuard.Selection guards() {
-            return intent.guards();
-        }
+        public ExtendedComposition composition() { return intent.composition(); }
+        public Selection selection() { return intent.selection(); }
+        public SteeringGuard.Selection guards() { return intent.guards(); }
         public ProfileRequest withIntent(Intent value) {
             return new ProfileRequest(world, execution, observed, movement, duration, limits, value,
                                       pose, avoidance, registry);
@@ -275,15 +249,9 @@ public interface SteeringPhase extends AutoCloseable {
                                 LocalAvoidance avoidance) {
             this(movement, duration, Intent.of(composition, selection, guards), avoidance);
         }
-        public ExtendedComposition composition() {
-            return intent.composition();
-        }
-        public Selection selection() {
-            return intent.selection();
-        }
-        public SteeringGuard.Selection guards() {
-            return intent.guards();
-        }
+        public ExtendedComposition composition() { return intent.composition(); }
+        public Selection selection() { return intent.selection(); }
+        public SteeringGuard.Selection guards() { return intent.guards(); }
     }
 
     public record Locomotion(Observation observed, Revision frame,
@@ -370,15 +338,9 @@ public interface SteeringPhase extends AutoCloseable {
                                         SteeringGuard.Selection selection) {
             return new NextPhase(duration, model, new Guarded(selection));
         }
-        public ExtendedComposition composition() {
-            return intent.composition();
-        }
-        public Selection selection() {
-            return intent.selection();
-        }
-        public SteeringGuard.Selection guards() {
-            return intent.guards();
-        }
+        public ExtendedComposition composition() { return intent.composition(); }
+        public Selection selection() { return intent.selection(); }
+        public SteeringGuard.Selection guards() { return intent.guards(); }
     }
 
     public record Continuation(Diagnostics diagnostics, Proposal proposal) {}
@@ -435,22 +397,20 @@ public interface SteeringPhase extends AutoCloseable {
 
     @Override public void close();
 
-    static Preparation prepare(Request request, Host host) {
-        return NativeSteeringPhase.prepare(request, host);
-    }
+    static Preparation prepare(Request request, Host host) { return prepare(request, host, null); }
 
     static Preparation prepare(Request request, Host host, Boundary boundary) {
-        return NativeSteeringPhase.prepare(request, host, boundary);
+        return BoundPhase.prepare(request, host, boundary, null);
     }
 
     /** The program is pinned for setup; the resulting phase retains its native configuration. */
     static Preparation prepareProgram(SteeringProgram program, Request request, Host host,
                                       Boundary boundary) {
-        return NativeSteeringPhase.prepareProgram(program, request, host, boundary);
+        return BoundPhase.prepare(request, host, boundary, Objects.requireNonNull(program));
     }
 
     static Preparation prepareRecipe(SteeringRecipe recipe, Request request, Host host,
                                      Boundary boundary) {
-        return NativeSteeringPhase.prepareRecipe(recipe, request, host, boundary);
+        return BoundPhase.prepare(request, host, boundary, Objects.requireNonNull(recipe));
     }
 }

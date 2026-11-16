@@ -1,3 +1,36 @@
+<!-- Scope actif T172 P46 : retrait des premiers exports C orphelins -->
+Retirer seulement les symboles dont les consommateurs Java ont basculé.
+Rejouer les scénarios orientés avec population partagée, le permis et ses
+reçus, la préparation directe/séquentielle et la recherche échantillonnée.
+Vérifier les tests C/C++ directement liés, le changement d'ABI, les exports,
+le chargement JNI et les projections jextract restantes. Garder les objets
+et bibliothèques des arbres existants et cibler les exécutables à relier.
+
+<!-- Scope qualifié T172 P46 : fabriques et captures du DSL Java -->
+Sous Windows et Linux, JDK25 avec -Xcheck:jni. Rejouer les consommateurs
+des fabriques modifiées, par capacités et refus, scopes et causes, bornes
+exactes, fermeture/partage et aboutissement du trajet.
+
+- Préparation et source. GenericPreparationContract, PreparedMovementContract,
+  MovementSourceContract (leurs cinq catégories), SampledSearchContract.
+- Recherche et publication. SearchRegistryContract, SearchDelegationContract,
+  SearchContextContract, IncrementalRegistryContract, IncrementalQueryContract,
+  IncrementalContextContract (leurs cinq catégories).
+- Profils et requêtes. ProfileCommonContract (cinq catégories), ProfileOwnerContract,
+  ProfileCompositionContract, ProfileProgramContract, ProfileRequestContract,
+  MovementRequestContract, SectionRequestContract et ProfileSteeringContract.
+- Contextes, commandes et reçus. NavigationContextContract (onze catégories),
+  OrientedContextContract (six), GroundContract, VolumeContract, MixedContract,
+  FollowingOwnersContract, GroupContract et CoordinationContract.
+- Steering, modèles et permis. JniPublicChoiceContract, JniSteeringContract,
+  MovementCatalogueContract, JniPermitProtectionContract (cinq catégories
+  chacun), SteeringRecipeContract, SteeringProgramContract, leurs deux suites
+  Phase, SteeringModesContract et SteeringCompositionContract.
+
+Les cinq contrôles de génération sont vérifiés. Refaire les vérifications
+d'ABI, de paquet et de nettoyage au retrait de symboles qui modifie le produit
+assemblé. [Résultats et limites](../../docs/build.md#jni-public-factory-cutover).
+
 <!-- Scope qualifié T172 P46 : création du registre de steering public -->
 JniPublicChoiceContract composition/contracts/ownership/resources/consumers,
 avec création depuis SteeringRegistry.Limits, vraies extensions et recettes.

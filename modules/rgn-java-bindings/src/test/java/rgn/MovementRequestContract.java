@@ -311,9 +311,12 @@ public final class MovementRequestContract {
                                   new MovementRequest.Limits(LIMITS.navigation(), 0, 4096, 32768));
                 throw new AssertionError("wire quota bypassed");
             } catch (PlanningException error) {
+                var refusal = error.movementRequestReport().orElseThrow();
                 require(error.report().status() == Status.MEMORY_LIMIT &&
-                            error.movementRequestReport().isEmpty(),
-                        "no fabricated native report before call");
+                            refusal.status() == Status.MEMORY_LIMIT &&
+                            refusal.navigation().isEmpty() && refusal.configuration().isEmpty() &&
+                            refusal.repair().isEmpty() && refusal.tablesResidentBytes() == 0,
+                        "native wire refusal exposes no resolved layers or tables");
             }
             var failure = new AtomicReference<Throwable>();
             var thread = new Thread(() -> {

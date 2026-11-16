@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Arrays;
 import java.util.Objects;
 import java.util.Optional;
-import rgn.internal.runtime.movement.catalogue.NativeMovementCatalogue;
+import rgn.internal.jni.movement.catalogue.BoundCatalogue;
 import rgn.movement.MovementDescription;
 import rgn.movement.MovementModel;
 import rgn.internal.runtime.movement.NativeMovementModel;
@@ -112,7 +112,7 @@ public interface MovementCatalogue extends AutoCloseable {
         public Status status() { return status; }
     }
     static Build create(Revision revision, List<Entry> entries, Limits limits) {
-        return NativeMovementCatalogue.create(null, revision, entries, List.of(), limits);
+        return BoundCatalogue.create(revision, entries, limits);
     }
     Build derive(Revision revision, List<Entry> additions, List<Entry> replacements, Limits limits);
     MovementCatalogue share(long maximumWireBytes);

@@ -3,7 +3,7 @@ package rgn.navigation.search;
 
 import java.util.Objects;
 import java.util.Optional;
-import rgn.internal.runtime.search.NativeSearchRegistry;
+import rgn.internal.jni.navigation.search.BoundSearchRegistry;
 import rgn.support.Status;
 
 /** Thread-confined native registry with owned stubs and bounded Java query-state slots. */
@@ -14,8 +14,9 @@ public interface SearchRegistry extends AutoCloseable {
     record Limits(long maximumStrategies, long maximumKeyBytes, long work, long maximumWireBytes,
                   long maximumCallbackBytes, int maximumLiveQueries) {
         public Limits {
-            if (maximumStrategies < 0 || maximumStrategies > Integer.MAX_VALUE || maximumKeyBytes < 0
-                || work < 0 || maximumWireBytes < 0 || maximumCallbackBytes < 0 || maximumLiveQueries < 0)
+            if (maximumStrategies < 0 || maximumStrategies > Integer.MAX_VALUE ||
+                maximumKeyBytes < 0 || work < 0 || maximumWireBytes < 0 ||
+                maximumCallbackBytes < 0 || maximumLiveQueries < 0)
                 throw new IllegalArgumentException("Invalid search registry limits");
         }
     }
@@ -31,9 +32,12 @@ public interface SearchRegistry extends AutoCloseable {
                 throw new IllegalArgumentException("Negative delegation limit");
         }
     }
-    static Build create(Limits limits) { return NativeSearchRegistry.create(Objects.requireNonNull(limits)); }
+    static Build create(Limits limits) {
+        return BoundSearchRegistry.create(Objects.requireNonNull(limits));
+    }
     static Build create(Limits limits, DelegationLimits delegation) {
-        return NativeSearchRegistry.create(Objects.requireNonNull(limits), Objects.requireNonNull(delegation));
+        return BoundSearchRegistry.create(Objects.requireNonNull(limits),
+                                          Objects.requireNonNull(delegation));
     }
     Report add(String key, SearchAlgorithm algorithm);
     Report inspect();

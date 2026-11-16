@@ -92,33 +92,14 @@ public final class NativeGroundPlanner implements GroundPlanner {
 
     public NavigationPlan openWithOrientedFollowing(GroundRequest request, GroundHost host,
                                                     OrientedFollowing.Options options) {
-        return openOriented(request, host, null, Objects.requireNonNull(options));
+        return StandaloneOpenings.groundOriented(request, host, null, Objects.requireNonNull(options));
     }
 
     public NavigationPlan openWithOrientedFollowing(GroundRequest request, GroundHost host,
                                                     AnchorValidator anchors,
                                                     OrientedFollowing.Options options) {
-        return openOriented(request, host, Objects.requireNonNull(anchors),
-                            Objects.requireNonNull(options));
-    }
-
-    private NavigationPlan openOriented(GroundRequest request, GroundHost host,
-                                        AnchorValidator anchors,
-                                        OrientedFollowing.Options oriented) {
-        Objects.requireNonNull(host);
-        if (oriented.avoidance() == null)
-            return StandaloneOpenings.groundOriented(request, host, anchors, oriented);
-        var geometry = GroundWire.geometry(request);
-        return NativePlan.open(false, (call, lifetime, callback, result, report) -> {
-            var callbacks = GroundHostWire.write(call, host, lifetime, callback);
-            var input = GroundWire.input(call, request);
-            var triangles = geometry.triangles(call);
-            var moves = geometry.moves(call);
-            return RgnNative.rgnGroundPlanWithAvoidingFollowing(
-                input, triangles, geometry.triangleCount(), moves, geometry.moveCount(), callbacks,
-                anchors == null ? MemorySegment.NULL : callback.anchor(anchors, call),
-                OrientedFollowingWire.write(call, lifetime, callback, oriented), result, report);
-        });
+        return StandaloneOpenings.groundOriented(request, host, Objects.requireNonNull(anchors),
+                                                Objects.requireNonNull(options));
     }
 
     /** Open a revisable Ground source with separate snapshot and current-world callbacks. */
@@ -153,10 +134,8 @@ public final class NativeGroundPlanner implements GroundPlanner {
                                                           GroundHost snapshot,
                                                           MovementValidator live,
                                                           OrientedFollowing.Options options) {
-        Objects.requireNonNull(options);
-        return options.avoidance() == null
-            ? StandaloneOpenings.groundSession(input, strategy, snapshot, live, null, options)
-            : NativeGroundSession.openAvoiding(input, strategy, snapshot, live, options);
+        return StandaloneOpenings.groundSession(input, strategy, snapshot, live, null,
+                                                Objects.requireNonNull(options));
     }
 
     /** Open a typed resolved profile; its configuration is pinned through preparation. */

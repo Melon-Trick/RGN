@@ -1,7 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
-import java.lang.ref.WeakReference;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
@@ -12,8 +11,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import rgn.geometry.Bounds;
 import rgn.geometry.Triangle;
 import rgn.geometry.Vec3;
-import rgn.internal.ffm.RgnAgentWorldInput;
-import rgn.internal.ffm.RgnState;
+import rgn.internal.jni.navigation.context.NativeAgentRequest;
 import rgn.movement.Contact;
 import rgn.movement.CubicMovement;
 import rgn.movement.EndpointSupport;
@@ -146,7 +144,8 @@ public final class NavigationContextContract {
         return flying ? NavigationContext.volume(VOLUME, host, limits)
                       : NavigationContext.ground(GROUND, host, limits);
     }
-    static NavigationContext selectedContext(boolean flying, Host host, NavigationContext.Limits limits,
+    static NavigationContext selectedContext(boolean flying, Host host,
+                                             NavigationContext.Limits limits,
                                              SearchRegistry search) {
         return flying ? NavigationContext.volume(VOLUME, host, limits, search)
                       : NavigationContext.ground(GROUND, host, limits, search);
@@ -248,16 +247,11 @@ public final class NavigationContextContract {
             }
         }
     }
-    private record Detached(NavigationPlan plan, WeakReference<AgentPlanRequest> request) {}
-    private static Detached detached(NavigationContext context, Host host) {
-        var request = request(context, host, false, false);
-        return new Detached(request.open(REQUEST, WORK), new WeakReference<>(request));
-    }
     private static void ownership() throws Exception {
         var host = new Host();
         try (var context = context(false, host, LIMITS);
              var request = request(context, host, false, false)) {
-            refused(Status.AUTHORITY_UNRESOLVED, context::close);
+            context.close();
             var wrong = new AtomicReference<Throwable>();
             var thread = Thread.ofPlatform().start(() -> {
                 try {
@@ -267,11 +261,13 @@ public final class NavigationContextContract {
                 }
             });
             thread.join();
-            require(wrong.get() instanceof WrongThreadException,
+            require(wrong.get() instanceof PlanningException error &&
+                        error.report().status() == Status.WRONG_THREAD &&
+                        error.getCause() instanceof WrongThreadException,
                     "wrong-thread close before native call");
             try (var plan = request.open(REQUEST, WORK)) {
-                refused(Status.AUTHORITY_UNRESOLVED, request::close);
-                refused(Status.AUTHORITY_UNRESOLVED, () -> request.in(world(false, new Host())));
+                var replacement = new Host();
+                request.in(world(false, replacement));
                 host.reenter = () -> {
                     refused(Status.REENTRANT, request::close);
                     refused(Status.REENTRANT, context::close);
@@ -284,7 +280,8 @@ public final class NavigationContextContract {
                     }
                 };
                 ready(plan);
-                require(host.reenter == null, "real callback reentrancy exercised");
+                require(host.reenter == null && replacement.validations == 0,
+                        "real callback reentrancy and request capture exercised");
             }
             for (int i = 0; i < 256; ++i)
                 request.in(world(false, host)).planning(world(false, host));
@@ -303,17 +300,13 @@ public final class NavigationContextContract {
             }
         }
         host = new Host();
-        try (var context = context(false, host, LIMITS)) {
-            var value = detached(context, host);
-            System.gc();
-            var parent = value.request().get();
-            require(parent != null, "plan retains its Java request owner");
-            try {
-                ready(value.plan());
-            } finally {
-                value.plan().close();
-                parent.close();
-            }
+        try (var context = context(false, host, LIMITS);
+             var request = request(context, host, false, false);
+             var plan = request.open(REQUEST, WORK)) {
+            request.close();
+            context.close();
+            ready(plan);
+            drive(plan.admit(new Revision(46, 1)), new ExecutionDriver(42, WORLD, initial(false)));
         }
     }
     static void drive(MovementExecution execution, ExecutionDriver host) {
@@ -434,19 +427,24 @@ public final class NavigationContextContract {
                                            " repair=" + repair + " work=" + exact);
                     }
                 }
-                refused(Status.MEMORY_LIMIT,
-                        () -> context.agent(42, new AgentPlanRequest.Limits(0)));
+                var controls = NativeAgentRequest.controls();
+                try (var empty = context.agent(42, new AgentPlanRequest.Limits(0))) {
+                    refused(Status.MEMORY_LIMIT, () -> empty.in(world(flying, host)));
+                }
                 try (var tiny = context.agent(
-                         42, new AgentPlanRequest.Limits(RgnAgentWorldInput.sizeof() - 1))) {
+                         42, new AgentPlanRequest.Limits(controls.worldBytes() - 1))) {
                     refused(Status.MEMORY_LIMIT, () -> tiny.in(world(flying, host)));
                 }
+                try (var exact = context.agent(42, new AgentPlanRequest.Limits(controls.worldBytes()))) {
+                    exact.in(world(flying, host));
+                }
                 try (var exact =
-                         context.agent(42, new AgentPlanRequest.Limits(RgnState.sizeof()))) {
+                         context.agent(42, new AgentPlanRequest.Limits(controls.stateBytes()))) {
                     var domain = flying ? Domain.VOLUME : Domain.GROUND;
                     exact.from(domain, initial(flying)).goal(domain, terminal(flying));
                 }
                 try (var shortWire =
-                         context.agent(42, new AgentPlanRequest.Limits(RgnState.sizeof() - 1))) {
+                         context.agent(42, new AgentPlanRequest.Limits(controls.stateBytes() - 1))) {
                     var domain = flying ? Domain.VOLUME : Domain.GROUND;
                     refused(Status.MEMORY_LIMIT, () -> shortWire.from(domain, initial(flying)));
                     refused(Status.MEMORY_LIMIT, () -> shortWire.goal(domain, terminal(flying)));
@@ -664,7 +662,11 @@ public final class NavigationContextContract {
                 for (var config :
                      List.of(report.configuration().orElseThrow(), report.repair().orElseThrow())) {
                     var following = config.following().orElseThrow();
-                    require(following.axes().orElseThrow().equals(axes) &&
+                    var captured = following.axes().orElseThrow();
+                    require(captured.equals(new NavigationSections.Axes(
+                                axes.radial(), axes.tangential(), axes.facing(),
+                                axes.facingTarget(), axes.tangentNormal(), axes.facingNormal(),
+                                axes.reversalAxis(), Optional.of(frame))) &&
                                 following.strategy().isEmpty() && following.weights().isEmpty() &&
                                 following.maximumRecoveryPhases() == 0,
                             "native owned axis keys and normals survive both snapshots");
@@ -678,10 +680,41 @@ public final class NavigationContextContract {
                         .goal(terminal(false));
                     long samples = host.samples, validations = host.validations;
                     refused(Status.UNSUPPORTED, () -> request.open(REQUEST, WORK));
-                    request.planning(world(false, host));
+                    var plain = world(false, host);
+                    var oriented = new OrientedFollowingContract.Host(host);
+                    var wrongFrame = new OrientedFollowing.Binding(
+                        new Revision(frame.identity(), frame.revision() + 1), oriented,
+                        oriented::sample, WORK);
+                    request.in(new World(plain.revision(), plain.gravity(), plain.validator(),
+                                         Optional.of(wrongFrame), Optional.empty()));
+                    refused(Status.STALE, () -> request.open(REQUEST, WORK));
+                    var binding =
+                        new OrientedFollowing.Binding(frame, oriented, oriented::sample, WORK);
+                    var current = new World(plain.revision(), plain.gravity(), plain.validator(),
+                                            Optional.of(binding), Optional.empty());
+                    request.in(current).planning(plain);
                     refused(Status.UNSUPPORTED, () -> request.openSession(REVISIONS, WORK));
+                    var snapshot = new World(plain.revision(), plain.gravity(), plain.validator(),
+                                             Optional.empty(), Optional.of(oriented::sample));
+                    request.planning(snapshot).in(
+                        new World(plain.revision(), plain.gravity(), plain.validator(),
+                                  Optional.of(wrongFrame), Optional.empty()));
+                    refused(Status.STALE, () -> request.openSession(REVISIONS, WORK));
                     require(host.samples == samples && host.validations == validations,
-                            "missing oriented services refuse at open before callbacks");
+                            "incompatible services or revisions refuse before source callbacks");
+                    request.in(current);
+                    try (var session = request.openSession(REVISIONS, WORK)) {
+                        ready(session);
+                    }
+                    try (var planRequest = context.agent(42, REQUEST_LIMITS)) {
+                        planRequest.usingProfile(root)
+                            .in(current)
+                            .from(initial(false))
+                            .goal(terminal(false));
+                        try (var plan = planRequest.open(REQUEST, WORK)) {
+                            ready(plan);
+                        }
+                    }
                     try (var replacement = profile(false)) {
                         request.usingProfile(replacement);
                         try (var session = request.openSession(REVISIONS, WORK)) {
@@ -776,7 +809,7 @@ public final class NavigationContextContract {
                 var admitted = plan.follow(followRequest(plan.followingGuide().orElseThrow()));
                 require(admitted.status() == Status.READY && admitted.committed(),
                         "owned following data after setup/profile close");
-                refused(Status.AUTHORITY_UNRESOLVED, request::close);
+                request.close();
                 drive(admitted.execution().orElseThrow(),
                       new ExecutionDriver(42, WORLD, initial(false)));
             }

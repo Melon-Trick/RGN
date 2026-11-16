@@ -5,7 +5,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
-import rgn.internal.runtime.context.NativeNavigationContext;
+import rgn.internal.jni.navigation.context.BoundContext;
 import rgn.internal.runtime.NativeLibrary;
 import rgn.navigation.ground.GroundHost.Sampler;
 import rgn.navigation.ground.GroundRequest.Mesh;
@@ -90,43 +90,41 @@ public interface NavigationContext extends AutoCloseable {
     static void load(Path library) throws IOException { NativeLibrary.load(library); }
     /** Sampler remains borrowed until this context and all its dependents are closed. */
     static NavigationContext ground(Ground setup, Sampler sampler, Limits limits) {
-        return NativeNavigationContext.ground(setup, sampler, limits);
+        return ground(setup, sampler, limits, null, null);
     }
     /** Registry and sampler remain retained by this context and its dependents.
      * Close plans/requests/context before closing the selected registry. */
     static NavigationContext ground(Ground setup, Sampler sampler, Limits limits,
                                     SearchRegistry search) {
-        return NativeNavigationContext.ground(setup, sampler, limits,
-                                              Objects.requireNonNull(search));
+        return ground(setup, sampler, limits, Objects.requireNonNull(search), null);
     }
     /** Classifier is consumed synchronously; no classification callback is retained. */
     static NavigationContext volume(Volume setup, Classifier classifier, Limits limits) {
-        return NativeNavigationContext.volume(setup, classifier, limits);
+        return volume(setup, classifier, limits, null, null);
     }
     /** Classifier is synchronous; the selected registry remains retained. */
     static NavigationContext volume(Volume setup, Classifier classifier, Limits limits,
                                     SearchRegistry search) {
-        return NativeNavigationContext.volume(setup, classifier, limits,
-                                              Objects.requireNonNull(search));
+        return volume(setup, classifier, limits, Objects.requireNonNull(search), null);
     }
     /** Native shared source composition. No limit of two transfers; roles remain profile-selected. */
     static NavigationContext composition(NavigationSourceComposition setup, Limits limits) {
-        return NativeNavigationContext.composition(setup, limits);
+        return composition(setup, limits, null, null);
     }
     /** The same registry serves every selected domain; profiles retain strategy values only. */
     static NavigationContext composition(NavigationSourceComposition setup, Limits limits,
                                          SearchRegistry search) {
-        return NativeNavigationContext.composition(setup, limits, Objects.requireNonNull(search));
+        return composition(setup, limits, Objects.requireNonNull(search), null);
     }
     /** Separate static/repair registries, retained by native dependents. Null in
      * either role explicitly selects the integrated registry for that role. */
     static NavigationContext ground(Ground setup, Sampler sampler, Limits limits,
                                     SearchRegistry search, IncrementalRegistry repair) {
-        return NativeNavigationContext.ground(setup, sampler, limits, search, repair);
+        return BoundContext.ground(setup, sampler, limits, search, repair);
     }
     static NavigationContext volume(Volume setup, Classifier classifier, Limits limits,
                                     SearchRegistry search, IncrementalRegistry repair) {
-        return NativeNavigationContext.volume(setup, classifier, limits, search, repair);
+        return BoundContext.volume(setup, classifier, limits, search, repair);
     }
     /** Capture an existing immutable mesh. No triangles are copied or rebuilt.
      * The sampler remains borrowed; closing the mesh facade does not close this context. */
@@ -137,7 +135,7 @@ public interface NavigationContext extends AutoCloseable {
     static NavigationContext ground(GroundMesh mesh, GroundSource source, Sampler sampler,
                                     Limits limits, SearchRegistry search,
                                     IncrementalRegistry repair) {
-        return NativeNavigationContext.ground(mesh, source, sampler, limits, search, repair);
+        return BoundContext.ground(mesh, source, sampler, limits, search, repair);
     }
     /** Capture an existing volume with context-owned source/variant configuration.
      * No classifier is called; the volume facade may close after capture. */
@@ -148,23 +146,23 @@ public interface NavigationContext extends AutoCloseable {
     static NavigationContext volume(VolumeGeometry volume, List<Variant> variants,
                                     VolumeSource source, Limits limits, SearchRegistry search,
                                     IncrementalRegistry repair) {
-        return NativeNavigationContext.volume(volume, variants, source, limits, search, repair);
+        return BoundContext.volume(volume, variants, source, limits, search, repair);
     }
     static NavigationContext composition(NavigationSourceComposition setup, Limits limits,
                                          SearchRegistry search, IncrementalRegistry repair) {
-        return NativeNavigationContext.composition(setup, limits, search, repair);
+        return BoundContext.composition(setup, limits, search, repair);
     }
     /** Source callbacks are retained through accepted context/dependent destruction. */
     static NavigationContext source(Source setup, Limits limits) {
-        return NativeNavigationContext.source(setup, limits, null, null);
+        return BoundContext.source(setup, limits, null, null);
     }
     static NavigationContext source(Source setup, Limits limits, SearchRegistry search) {
-        return NativeNavigationContext.source(setup, limits, Objects.requireNonNull(search), null);
+        return BoundContext.source(setup, limits, Objects.requireNonNull(search), null);
     }
     /** Null in either registry role explicitly selects its integrated implementation. */
     static NavigationContext source(Source setup, Limits limits, SearchRegistry search,
                                     IncrementalRegistry repair) {
-        return NativeNavigationContext.source(setup, limits, search, repair);
+        return BoundContext.source(setup, limits, search, repair);
     }
     Report report();
     AgentPlanRequest agent(long body, AgentPlanRequest.Limits limits);

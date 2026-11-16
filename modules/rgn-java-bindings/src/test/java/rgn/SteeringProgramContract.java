@@ -7,6 +7,7 @@ import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import rgn.geometry.Vec3;
+import rgn.internal.jni.motion.steering.NativeRegistry;
 import rgn.motion.steering.Steering;
 import rgn.motion.steering.Steering.Composition;
 import rgn.motion.steering.Steering.CompositionSettings;
@@ -208,9 +209,9 @@ public final class SteeringProgramContract {
             captured.set(selected);
             var other = new Thread(() -> {
                 try {
-                    expectClosed(selected::remainingWork);
-                    expectClosed(program::close);
-                    expectClosed(
+                    expectWrongThread(selected::remainingWork);
+                    expectWrongThread(program::close);
+                    expectWrongThread(
                         ()
                             -> program.compose(input(0, false, USE),
                                                request -> Observation.ready(intent(null))));
@@ -242,13 +243,14 @@ public final class SteeringProgramContract {
             throw new AssertionError(threadFailure.get());
         expectClosed(captured.get()::recipe);
         expectClosed(() -> captured.get().consume(0));
+        long handleBytes = program.report().handleBytes();
         try {
-            program.share(7);
+            program.share(handleBytes - 1);
             throw new AssertionError("share wire cap ignored");
         } catch (ExecutionException expected) {
             require(expected.status() == Status.MEMORY_LIMIT, "public share refusal");
         }
-        try (var shared = program.share(8)) {
+        try (var shared = program.share(handleBytes)) {
             program.close();
             program.close();
             require(program.snapshot() == snapshot && shared.snapshot() == snapshot,
@@ -294,11 +296,13 @@ public final class SteeringProgramContract {
             var unknownPair = program.compose(
                 input(0, false, USE),
                 selected -> Observation.refused(Status.COLLISION, Issue.STALE_TARGET));
-            require(unknownPair.preference().preference().status() == Status.INVALID,
+            require(unknownPair.preference().preference().status() == Status.INVALID &&
+                        unknownPair.callbackFailure().isEmpty(),
                     "no invented status pairs");
             var missing = program.compose(
                 input(0, false, USE), selected -> new Observation(Status.READY, Issue.NONE, null));
-            require(missing.preference().preference().status() == Status.INVALID,
+            require(missing.preference().preference().status() == Status.INVALID &&
+                        missing.callbackFailure().isEmpty(),
                     "no fabricated empty target");
             var nullResult = program.compose(input(0, false, USE), selected -> null);
             require(nullResult.preference().preference().status() == Status.CALLBACK_FAILURE &&
@@ -347,8 +351,9 @@ public final class SteeringProgramContract {
             var noRead =
                 program.compose(input(0, false, USE), selected -> Observation.ready(intent(null)));
             require(read.preference().preference().wireBytes() ==
-                        noRead.preference().preference().wireBytes() + 8,
-                    "only chosen key bytes enter logical wire cap");
+                        noRead.preference().preference().wireBytes() +
+                            NativeRegistry.choiceControls().recipeBytes() + "rgn.seek".length(),
+                    "only the chosen axes and key enter logical wire cap");
             var metadataCap = new Steering.Limits(3, 7, 8192, 8192, 8192, 4096);
             var refusedMetadata = program.compose(input(0, false, metadataCap), selected -> {
                 selected.consume(2);
@@ -362,7 +367,8 @@ public final class SteeringProgramContract {
             var expectedRefusal =
                 program.compose(input(0, false, USE),
                                 selected -> Observation.refused(Status.MEMORY_LIMIT, Issue.NONE));
-            require(refusedMetadata.preference().preference().status() == Status.MEMORY_LIMIT &&
+            require(expectedRefusal.preference().preference().status() == Status.MEMORY_LIMIT &&
+                        refusedMetadata.preference().preference().status() == Status.MEMORY_LIMIT &&
                         refusedMetadata.preference().preference().velocity().isEmpty() &&
                         refusedMetadata.preference().preference().work() ==
                             expectedRefusal.preference().preference().work() + 2,
@@ -437,6 +443,15 @@ public final class SteeringProgramContract {
             operation.run();
             throw new AssertionError("invalid scope accepted");
         } catch (IllegalStateException expected) {
+        }
+    }
+    private static void expectWrongThread(Runnable operation) {
+        try {
+            operation.run();
+            throw new AssertionError("foreign thread admitted");
+        } catch (WrongThreadException expected) {
+        } catch (ExecutionException expected) {
+            require(expected.status() == Status.WRONG_THREAD, "typed foreign-thread refusal");
         }
     }
     private static void require(boolean value, String message) {
