@@ -210,23 +210,3 @@ extern "C" RgnStatus rgnTrajectoryCheckBoundary(uint64_t token,
         },
         true);
 }
-extern "C" RgnStatus
-rgnSteeringTrajectorySample(uint64_t token, double time, RgnReferenceSample* output) {
-    if (!output)
-        return rgnInvalid;
-    *output = {};
-    RgnHostMovementSample sample{};
-    uint32_t detail{};
-    const auto status = rgnTrajectorySample(token, time, &sample, &detail);
-    if (status == rgnReady)
-        *output = {sample.state.position,
-                   sample.state.velocity,
-                   sample.acceleration,
-                   sample.state.hostState};
-    return status;
-}
-extern "C" RgnStatus
-rgnSteeringTrajectoryBounds(uint64_t token, double begin, double end, RgnBounds* output) {
-    uint32_t detail{};
-    return rgnTrajectoryBounds(token, begin, end, output, &detail);
-}

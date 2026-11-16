@@ -75,13 +75,10 @@ RgnStatus validate(void* user,
             && !sample.hasContact && !sample.state.hasSupport);
     RgnBounds part{};
     require(rgnTrajectoryBounds(token, .25, .75, &part, &detail) == rgnReady
-            && part.minimum.x >= envelope->minimum.x && part.maximum.x <= envelope->maximum.x);
-    if (host.category == "values") {
-        RgnReferenceSample legacy{};
-        require(rgnSteeringTrajectorySample(token, .5, &legacy) == rgnReady
-                && legacy.position.y == sample.state.position.y);
-        require(rgnSteeringTrajectoryBounds(token, .25, .75, &part) == rgnReady);
-    } else if (host.category == "boundaries") {
+            && detail == rgnTrajectoryReady && part.minimum.y <= sample.state.position.y
+            && part.maximum.y >= sample.state.position.y && part.minimum.x >= envelope->minimum.x
+            && part.maximum.x <= envelope->maximum.x);
+    if (host.category == "boundaries") {
         RgnAnchorBoundary boundary{{.5, 0, 0}, .6, 8, {7, 1}};
         RgnMovementCheck check{};
         // Both endpoints fit; the interior is outside. Never infer from endpoints alone.

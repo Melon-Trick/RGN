@@ -19,7 +19,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 53
+    rgnAbiCurrent = 54
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -679,7 +679,8 @@ typedef struct RgnMovementCheck {
     RgnRevision source;
     uint32_t detail, refusal, coverage, hasCheck;
 } RgnMovementCheck;
-/* detail preserves MovementStatus independently of the projected RgnStatus.
+/* The token is valid only during the validator callback on its owner thread.
+ * detail preserves MovementStatus independently of the projected RgnStatus.
  * Sample/bounds values exist only on READY. A boundary check preserves a native
  * diagnostic on refusals too (hasCheck); it certifies only the reference point. */
 RGN_JAVA_API RgnStatus rgnTrajectoryInspect(uint64_t, RgnTrajectoryInfo*);
@@ -2200,15 +2201,6 @@ rgnNavigationProfileOpenMixedSession(const RgnNavigationProfile* profile,
                                      RgnPlan** plan,
                                      RgnSessionReport* report,
                                      RgnMixedSessionPorts* ports);
-// Tokens are usable only inside their validator callback on the owner thread.
-RGN_JAVA_API RgnStatus rgnSteeringTrajectorySample(uint64_t trajectory,
-                                                   double time,
-                                                   RgnReferenceSample* output);
-RGN_JAVA_API RgnStatus rgnSteeringTrajectoryBounds(uint64_t trajectory,
-                                                   double begin,
-                                                   double end,
-                                                   RgnBounds* output);
-
 // Static plans admit once. Planning advance and phase inspection close after
 // transfer. Both plan kinds refuse destruction with unresolved authority.
 RGN_JAVA_API RgnStatus rgnExecutionAdmit(RgnPlan* plan,

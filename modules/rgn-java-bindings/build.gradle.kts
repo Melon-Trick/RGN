@@ -533,8 +533,6 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             arguments.addAll(listOf("--include-struct", name))
         for (name in listOf("RgnTrajectoryInfo", "RgnAnchorBoundary", "RgnMovementCheck"))
             arguments.addAll(listOf("--include-struct", name))
-        for (name in listOf("rgnTrajectoryUnavailable", "rgnTrajectoryReady", "rgnTrajectoryRefused", "rgnTrajectoryUnsupported", "rgnTrajectoryInvalidInput", "rgnTrajectoryInvalidSettings", "rgnTrajectoryStale", "rgnTrajectoryWorkLimit", "rgnTrajectoryMemoryLimit", "rgnTrajectoryAllocationFailure", "rgnTrajectoryCallbackFailure", "rgnTrajectoryNumericRange", "rgnTrajectoryMissingData", "rgnTrajectoryPhaseLimit", "rgnMovementRefusalNone", "rgnMovementRefusalDuration", "rgnMovementRefusalRange", "rgnMovementRefusalVelocity", "rgnMovementRefusalAcceleration", "rgnMovementRefusalLaunch", "rgnMovementRefusalLanding", "rgnMovementRefusalSupport", "rgnMovementRefusalCollision", "rgnMovementRefusalCapability", "rgnMovementRefusalCoverage", "rgnMovementRefusalEndpoint", "rgnMovementEndpoints", "rgnMovementWhole"))
-            arguments.addAll(listOf("--include-constant", name))
         for (name in listOf("rgnMovementCatalogueBorrowModelCallbacks", "rgnNavigationProfileModelCount", "rgnNavigationProfileBorrowModelCallbacks"))
             arguments.addAll(listOf("--include-function", name))
         for (name in listOf("RgnMovementModelReport", "RgnEngagementInfo", "RgnEngagementBoundsReport"))
@@ -712,7 +710,7 @@ val ffmContractSources = listOf(
     "IncrementalFfm", "MovementCatalogueFfm",
     "NativeAbi", "PlanarControls", "RepairLayer", "Rotation", "SearchContext", "SearchDelegation",
     "SearchFfm", "SearchLayer", "SmoothingRegistry",
-    "SteeringRegistryFfm", "Trajectory"
+    "SteeringRegistryFfm"
 ).map { "rgn/${it}Contract.java" }
 require(contractSources.containsAll(ffmContractSources)) { "FFM contracts missing from the contract inventory" }
 val directCContracts = setOf(
@@ -1205,8 +1203,9 @@ val engagementContracts = listOf("values", "contracts", "resources", "ownership"
         "rgn.EngagementContract", category = category)
 }
 val trajectoryContracts = listOf("values", "boundaries", "contracts", "resources", "consumers").map { category ->
-    bindingTest("testTrajectory${category.replaceFirstChar { it.uppercase() }}Java",
-        "rgn.TrajectoryContract", category = category)
+    val name = "testTrajectory${category.replaceFirstChar { it.uppercase() }}"
+    bindingTest("${name}Package", "rgn.TrajectoryContract", packaged = true, category = category)
+    bindingTest("${name}Java", "rgn.TrajectoryContract", category = category)
 }
 val packagedGeometryContracts = mapOf(
     "GeometryValues" to listOf("vectors", "bounds", "frames", "contracts", "consumers"),

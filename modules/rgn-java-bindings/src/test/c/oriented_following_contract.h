@@ -89,8 +89,10 @@ static RgnStatus sampleOrientation(void* user,
         return rgnWorkLimit;
     OrientedFixture* fixture = user;
     if (fixture->samplingSweep) {
-        RgnReferenceSample nested;
-        if (rgnSteeringTrajectorySample(fixture->token, time, &nested) != rgnStale)
+        RgnHostMovementSample nested;
+        uint32_t detail;
+        if (rgnTrajectorySample(fixture->token, time, &nested, &detail) != rgnStale
+            || detail != rgnTrajectoryUnavailable)
             return rgnInvalid;
         ++fixture->recursionRefused;
     }
@@ -109,16 +111,19 @@ static RgnStatus validateOrientation(void* user,
     if (!available)
         return rgnWorkLimit;
     OrientedFixture* fixture = user;
-    RgnReferenceSample sample;
+    RgnHostMovementSample sample;
+    uint32_t detail;
     fixture->token = token;
     fixture->samplingSweep = 1;
-    const RgnStatus sampled = rgnSteeringTrajectorySample(token, phase->duration / 2, &sample);
+    const RgnStatus sampled = rgnTrajectorySample(token, phase->duration / 2, &sample, &detail);
     fixture->samplingSweep = 0;
     if (sampled != rgnReady)
         return sampled;
+    if (detail != rgnTrajectoryReady)
+        return rgnInvalid;
     if (phase->initial.hostState != phase->terminal.hostState) {
-        if (sample.hostState == phase->initial.hostState
-            || sample.hostState == phase->terminal.hostState)
+        if (sample.state.hostState == phase->initial.hostState
+            || sample.state.hostState == phase->terminal.hostState)
             return rgnInvalid;
         ++fixture->interior;
     }
@@ -160,9 +165,11 @@ static RgnOrientedFollowingOptions orientedOptions(RgnFollowingSettings* setting
 
 static int
 orientedDrive(RgnPlan* plan, RgnObservation start, RgnState goal, OrientedFixture* host) {
-    RgnReferenceSample stale;
+    RgnHostMovementSample stale;
+    uint32_t detail;
     return followingDrive(plan, start, goal.position, 0, NULL, &goal.hostState)
            && followingCheck(host->turns && host->interior && host->recursionRefused && host->token
-                                 && rgnSteeringTrajectorySample(host->token, 0, &stale) != rgnReady,
+                                 && rgnTrajectorySample(host->token, 0, &stale, &detail) == rgnStale
+                                 && detail == rgnTrajectoryUnavailable,
                              "oriented sweep sampled intermediate pose and closed its token");
 }

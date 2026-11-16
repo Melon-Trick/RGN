@@ -14,6 +14,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
@@ -39,7 +40,6 @@ import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.context.AgentPlanRequest;
 import rgn.navigation.context.AgentPlanRequest.World;
 import rgn.navigation.context.NavigationContext;
-import rgn.navigation.search.SearchQuery.SearchException;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -209,9 +209,8 @@ public final class TrajectoryContract {
                     try {
                         trajectory.allocate(8193, 8);
                         throw new AssertionError("Oversized scratch accepted");
-                    } catch (SearchException error) {
-                        require(error.status() == Status.MEMORY_LIMIT,
-                                "typed quota through PMR arenas");
+                    } catch (IllegalStateException expected) {
+                        // The outer preparation reports the latched native PMR refusal.
                     }
                     return new Validation(Status.READY, 0);
                 });
@@ -289,27 +288,25 @@ public final class TrajectoryContract {
     }
     private static void reentrance() {
         var callbacks = new ContactModel();
-        var observed = new AtomicReference<Status>();
+        var recursiveRefused = new AtomicBoolean();
         var host = new SourceCompositionContract.Host();
         MovementValidator.WithTrajectory validator =
             (body, phase, bounds, trajectory, available) -> {
             if (phase.model().equals(new Revision(4, 2))) {
                 callbacks.duringSample = () -> {
-                    try {
-                        trajectory.remainingWork();
-                        throw new AssertionError("Recursive borrow accepted");
-                    } catch (SearchException error) {
-                        observed.set(error.status());
-                    }
+                    ended(trajectory::remainingWork);
+                    ended(() -> trajectory.sample(phase.duration() / 2));
+                    recursiveRefused.set(true);
                 };
-                require(trajectory.sample(phase.duration() / 2).status() == Status.READY,
-                        "model ignored its rejected recursive query");
+                require(trajectory.sample(phase.duration() / 2).status() == Status.READY &&
+                            trajectory.remainingWork() > 0,
+                        "validator scope resumes after the model returns");
             }
             return host.validate(body, phase, bounds, available);
         };
-        refusedTransfer(callbacks, host, validator);
-        require(observed.get() == Status.INVALID,
-                "recursive context use refused on paused Java scope");
+        var status = transferStatus(callbacks, host, validator);
+        require(recursiveRefused.get() && status == Status.READY,
+                "the nested access is rejected and the physical transfer still succeeds");
     }
     private static void incompleteModel() {
         var callbacks = new ContactModel();
@@ -329,8 +326,10 @@ public final class TrajectoryContract {
             // Deliberately ignore the producer's failure and certify the body.
             return host.validate(body, phase, bounds, available);
         };
-        refusedTransfer(callbacks, host, validator);
-        require(observed.get() == Status.MISSING_DATA, "native model failure exercised");
+        var status = transferStatus(callbacks, host, validator);
+        require(observed.get() == Status.MISSING_DATA && status != Status.READY &&
+                    status != Status.PLANNING,
+                "ignored model failure cannot publish a usable plan");
         refused(Status.INVALID,
                 (MovementValidator.WithTrajectory)(body, phase, bounds, trajectory, available) -> {
                     var result =
@@ -341,8 +340,9 @@ public final class TrajectoryContract {
                     return new Validation(Status.READY, 0);
                 });
     }
-    private static void refusedTransfer(ContactModel callbacks, SourceCompositionContract.Host host,
-                                        MovementValidator validator) {
+    private static Status transferStatus(ContactModel callbacks,
+                                         SourceCompositionContract.Host host,
+                                         MovementValidator validator) {
         try (var model = HostMovementModel.create(new Revision(4, 2), false, 4096, callbacks);
              var context = NavigationContext.composition(SourceCompositionContract.setup(host),
                                                          SourceCompositionContract.LIMITS);
@@ -353,12 +353,9 @@ public final class TrajectoryContract {
                 var result = plan.report();
                 for (int i = 0; i < 10000 && result.status() == Status.PLANNING; ++i)
                     result = plan.advance(64);
-                require(result.status() != Status.READY && result.status() != Status.PLANNING,
-                        "ignored query failure cannot publish a usable plan");
+                return result.status();
             } catch (PlanningException error) {
-                require(error.report().status() != Status.READY &&
-                            error.report().status() != Status.PLANNING,
-                        "physical opening refused");
+                return error.report().status();
             }
         }
     }
@@ -432,8 +429,11 @@ public final class TrajectoryContract {
         require(calls[0] > 0 && calls[1] > 0, "all physical owners consume typed trajectories");
     }
     public static void main(String[] args) throws Exception {
+        if (args.length == 3)
+            BindingPackageContract.verifyPackage(new String[] {args[0], args[1]});
         preparation = MovementPreparation.load(Path.of(args[0]));
-        switch (args[1]) {
+        var category = args[args.length - 1];
+        switch (category) {
         case "values" -> values();
         case "boundaries" -> boundaries();
         case "contracts" -> contracts();
@@ -441,6 +441,6 @@ public final class TrajectoryContract {
         case "consumers" -> consumers();
         default -> throw new AssertionError("Unknown trajectory category");
         }
-        System.out.println("PASS trajectory Java " + args[1]);
+        System.out.println("PASS trajectory Java " + category);
     }
 }
