@@ -1,9 +1,9 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "execution_probe.h"
-#include "jni/navigation/execution/values.h"
 #include "simulation/movement_descriptions.h"
 #include "simulation/scene_world.h"
 #include <rgn/movement/movement_builder.h>
+#include <rgn/navigation/execution_release.h>
 #include <rgn/support/quota_resource.h>
 #include <stdexcept>
 
@@ -140,8 +140,11 @@ rgn::ExecutionUpdate ExecutionAssembly::requestInterruption() noexcept {
 void ExecutionAssembly::safetyTick(double step) {
     data_->host.safetyTick(step, data_->context);
 }
+bool ExecutionAccess::released(const ExecutionAssembly& owner) noexcept {
+    return rgn::executionReleased(owner.report().authority, owner.hasPending());
+}
 void ExecutionAccess::requireReleased(const ExecutionAssembly& owner) {
-    namespace native = rgn_java::jni::navigation::execution;
-    native::requireReleased(native::view(owner.data_->execution));
+    if (!released(owner))
+        throw std::logic_error("Resolve physical authority before closing navigation");
 }
 }

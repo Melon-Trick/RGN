@@ -11,15 +11,16 @@ JNI_PACKAGE = PACKAGE.replace(".", "/")
 PREAMBLE = "// Generated from the real C++ AST; do not edit.\n"
 
 
-def declaration(name, include=None, header="callback_probe.h"):
+def declaration(name, include=None, header="callback_probe.h", *, jni=True):
     root = common.clang_root()
     command = ["clang++-22", "-std=c++20", "-fsyntax-only",
                "-I" + root + "/modules/rgn-kernel/include",
                "-I" + root + "/platform-test/bindings-generation/cpp",
-               "-I/usr/lib/jvm/java-25-openjdk-amd64/include",
-               "-I/usr/lib/jvm/java-25-openjdk-amd64/include/linux",
                "-Xclang", "-ast-dump=json", "-Xclang", "-ast-dump-filter=" + name,
                "-x", "c++", "-"]
+    if jni:
+        command[3:3] = ["-I/usr/lib/jvm/java-25-openjdk-amd64/include",
+                        "-I/usr/lib/jvm/java-25-openjdk-amd64/include/linux"]
     if include:
         command[3:3] = ["-I" + root + "/" + include.relative_to(common.ROOT).as_posix()]
     if os.name == "nt":
@@ -53,10 +54,11 @@ def qualify(name):
 
 
 class Values:
-    def __init__(self, include=None, header="callback_probe.h"):
+    def __init__(self, include=None, header="callback_probe.h", *, jni=True):
         self.nodes = {}
         self.include = include
         self.header = header
+        self.jni = jni
 
     def add(self, name):
         name = qualify(name)
@@ -65,7 +67,7 @@ class Values:
             return
         if name in ("double", "bool", "std::uint64_t", "std::size_t") or name in self.nodes:
             return
-        node = declaration(name, self.include, self.header)
+        node = declaration(name, self.include, self.header, jni=self.jni)
         if node["kind"] == "EnumDecl":
             self.nodes[name] = ("enum", [n["name"] for n in node["inner"] if n["kind"] == "EnumConstantDecl"])
             return

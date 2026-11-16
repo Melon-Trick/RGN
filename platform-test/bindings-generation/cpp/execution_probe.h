@@ -33,17 +33,17 @@ public:
     std::uint64_t navigationUsed() const noexcept;
     std::uint64_t physicsUsed() const noexcept;
     rgn::ExecutionUpdate propose(double step);
-    rgn::ExecutionUpdate apply(ReceiptDelivery);
+    rgn::ExecutionUpdate apply(ReceiptDelivery delivery);
     rgn::ExecutionUpdate reconcile();
     rgn::ExecutionUpdate requestInterruption() noexcept;
     void safetyTick(double step);
 
 private:
-    friend struct ExecutionAccess;
     struct Impl;
     std::unique_ptr<Impl> data_;
 };
 struct ExecutionAccess {
+    static bool released(const ExecutionAssembly&) noexcept;
     static void requireReleased(const ExecutionAssembly&);
 };
 }

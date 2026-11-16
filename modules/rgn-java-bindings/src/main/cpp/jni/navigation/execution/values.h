@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
 #include "../values.h"
+#include <rgn/navigation/execution_release.h>
 #include <stdexcept>
 
 namespace rgn_java::jni::navigation::execution {
@@ -20,8 +21,9 @@ inline View view(const std::optional<rgn::MovementExecution>& owner) {
 }
 std::optional<rgn::ExecutionUpdate> current(const View&);
 inline bool released(const View& owner) {
-    return !owner.pending
-           && (!owner.report || owner.report->authority == rgn::ExecutionAuthority::notOwned);
+    const auto authority =
+        owner.report ? owner.report->authority : rgn::ExecutionAuthority::notOwned;
+    return rgn::executionReleased(authority, owner.pending != nullptr);
 }
 inline void requireReleased(const View& owner) {
     if (!released(owner))
