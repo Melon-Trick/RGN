@@ -698,6 +698,11 @@ sourceSets.main {
 // One declared family/category catalogue also supplies the contract source inventory.
 // Missing entries must not silently fall into the ordinary test source set.
 val jniBehaviorCategories = listOf("composition", "contracts", "ownership", "resources", "consumers")
+val worldContractFamilies = mapOf(
+    "JniPublicContext" to jniBehaviorCategories,
+    "JniPublicVolume" to listOf("geometry", "contracts", "resources", "ownership", "consumers"),
+    "JniExternalVolume" to listOf("geometry", "contracts", "ownership", "resources", "consumers")
+)
 val jniContractFamilies = mapOf(
     "JniPublicPlan" to jniBehaviorCategories,
     "JniPublicPhase" to jniBehaviorCategories,
@@ -707,7 +712,6 @@ val jniContractFamilies = mapOf(
     "JniPublicMovementRequest" to jniBehaviorCategories,
     "JniPublicSectionsRequest" to jniBehaviorCategories,
     "JniPublicAgentRequest" to jniBehaviorCategories,
-    "JniPublicContext" to jniBehaviorCategories,
     "JniProfileFacade" to jniBehaviorCategories,
     "JniProfileBuilder" to jniBehaviorCategories,
     "JniPublicPrepared" to jniBehaviorCategories,
@@ -731,9 +735,10 @@ val jniContractFamilies = mapOf(
     "JniProfileSmoothing" to jniBehaviorCategories,
     "JniPublicCatalogue" to jniBehaviorCategories,
     "JniProfileAlgorithm" to listOf("values", "contracts", "ownership", "resources", "consumers")
-)
-val contractSources = jniContractFamilies.keys.map { "rgn/${it}Contract.java" } + listOf("rgn/JniPublicModelContract.java", "rgn/JniPublicVolumeContract.java", "rgn/JniPublicGroundContract.java", "rgn/JniRegistrySelectionContract.java", "rgn/JniRawQueryContract.java", "rgn/JniIncrementalFactoriesContract.java", "rgn/JniSearchFactoriesContract.java", "rgn/JniChangesContract.java", "rgn/JniCoordinatedContract.java", "rgn/JniPopulationContract.java", "rgn/JniSteeringExecutionContract.java", "rgn/JniStaticExecutionContract.java", "rgn/JniFollowingContract.java", "rgn/JniSteeringContract.java", "rgn/JniSmoothingContract.java", "rgn/JniStopRecoveryContract.java", "rgn/JniExecutionContract.java", "rgn/JniSessionContract.java", "rgn/JniMovementSourceContract.java", "rgn/JniExternalVolumeContract.java", "rgn/JniCompositionContract.java", "rgn/JniGroundContract.java", "rgn/JniContextContract.java", "rgn/JniVolumeContract.java", "rgn/JniProfileContract.java", "rgn/JniChoiceContract.java", "rgn/JniSelectionContract.java", "rgn/JniCompatibilityContract.java", "rgn/JniCatalogueContract.java", "rgn/JniModelOwnersContract.java", "rgn/JniValueIsolationContract.java") + listOf("rgn/PreparedMovementContract.java", "rgn/GenericPreparationContract.java", "rgn/EngagementContract.java", "rgn/TrajectoryContract.java", "rgn/GeometryValuesContract.java", "rgn/PlanarControlsContract.java", "rgn/GroundContract.java", "rgn/GroundParityContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
+) + worldContractFamilies
+val contractSources = jniContractFamilies.keys.map { "rgn/${it}Contract.java" } + listOf("rgn/JniPublicModelContract.java", "rgn/JniPublicGroundContract.java", "rgn/JniRegistrySelectionContract.java", "rgn/JniRawQueryContract.java", "rgn/JniIncrementalFactoriesContract.java", "rgn/JniSearchFactoriesContract.java", "rgn/JniChangesContract.java", "rgn/JniCoordinatedContract.java", "rgn/JniPopulationContract.java", "rgn/JniSteeringExecutionContract.java", "rgn/JniStaticExecutionContract.java", "rgn/JniFollowingContract.java", "rgn/JniSteeringContract.java", "rgn/JniSmoothingContract.java", "rgn/JniStopRecoveryContract.java", "rgn/JniExecutionContract.java", "rgn/JniSessionContract.java", "rgn/JniMovementSourceContract.java", "rgn/JniCompositionContract.java", "rgn/JniGroundContract.java", "rgn/JniContextContract.java", "rgn/JniVolumeContract.java", "rgn/JniProfileContract.java", "rgn/JniChoiceContract.java", "rgn/JniSelectionContract.java", "rgn/JniCompatibilityContract.java", "rgn/JniCatalogueContract.java", "rgn/JniModelOwnersContract.java", "rgn/JniValueIsolationContract.java") + listOf("rgn/PreparedMovementContract.java", "rgn/GenericPreparationContract.java", "rgn/EngagementContract.java", "rgn/TrajectoryContract.java", "rgn/GeometryValuesContract.java", "rgn/PlanarControlsContract.java", "rgn/GroundContract.java", "rgn/GroundParityContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
     "rgn/MovementCatalogueFfmContract.java",
+    "rgn/ExternalVolumeFixture.java", "rgn/ContextRegistryInteropContract.java",
     "rgn/VolumeProviderContract.java", "rgn/GroundImportContract.java", "rgn/SharedGeometryContract.java", "rgn/GeometryResourceContract.java", "rgn/MovementSourceFfmContract.java",
     "rgn/MovementSourceContract.java",
     "rgn/SourceProfileContract.java",
@@ -750,11 +755,11 @@ val contractSources = jniContractFamilies.keys.map { "rgn/${it}Contract.java" } 
     "rgn/FollowingContract.java", "rgn/OrientedFollowingContract.java",
     "rgn/DestinationFieldContract.java", "rgn/ProfileRequestContract.java",
     "rgn/MovementRequestContract.java", "rgn/SectionRequestContract.java", "rgn/ProfileSteeringContract.java", "rgn/ProfileCompositionContract.java", "rgn/ProfileProgramContract.java", "rgn/BindingPackageContract.java", "rgn/BindingRuntimeFfmContract.java")
-// Direct C consumers and contracts that depend on their fixture helpers.
+// Direct C consumers, explicit comparisons and contracts that depend on their fixture helpers.
 val ffmContractSources = listOf(
-    "BindingRuntimeFfm", "DestinationTable", "Engagement", "GeometryResource", "GeometryValues",
-    "GroundImport", "IncrementalContext", "IncrementalFfm", "JniExternalVolume", "JniPublicContext",
-    "JniPublicVolume", "MovementCatalogue", "MovementCatalogueFfm", "MovementSource", "MovementSourceFfm",
+    "BindingRuntimeFfm", "ContextRegistryInterop", "DestinationTable", "Engagement", "GeometryResource", "GeometryValues",
+    "GroundImport", "IncrementalContext", "IncrementalFfm",
+    "MovementCatalogue", "MovementCatalogueFfm", "MovementSource", "MovementSourceFfm",
     "NativeAbi", "PlanarControls", "RepairLayer", "Rotation", "SearchContext", "SearchDelegation",
     "SearchFfm", "SearchLayer", "SharedGeometry", "SmoothingRegistry",
     "SourceProfile", "SteeringRegistryFfm", "Trajectory", "VolumeProvider"
@@ -764,7 +769,11 @@ val directCContracts = setOf(
     "rgn.BindingRuntimeFfmContract", "rgn.IncrementalFfmContract", "rgn.MovementCatalogueFfmContract",
     "rgn.MovementSourceFfmContract", "rgn.SearchFfmContract", "rgn.SteeringRegistryFfmContract"
 )
-val cComparisonContracts = setOf("rgn.PlanarControlsContract", "rgn.RotationContract")
+val cComparisonCategories = mapOf(
+    "rgn.PlanarControlsContract" to "wire",
+    "rgn.RotationContract" to "wire",
+    "rgn.ContextRegistryInteropContract" to "registry"
+)
 sourceSets.test {
     java.exclude(contractSources)
     java.destinationDirectory.set(layout.buildDirectory.dir("classes/java/test/$platform"))
@@ -885,7 +894,7 @@ fun bindingTest(taskName: String, entryPoint: String, measure: Provider<String>?
     tasks.register<JavaExec>(taskName) {
         val usesFfm = entryPoint.replace('.', '/') + ".java" in ffmContractSources
         val directC = entryPoint in directCContracts
-        val compareC = category == "wire" && entryPoint in cComparisonContracts
+        val compareC = category != null && cComparisonCategories[entryPoint] == category
         val abiProbe = entryPoint == "rgn.NativeAbiContract"
         require(!packaged || !usesFfm) { "Installed-package test requires an FFM fixture: $entryPoint" }
         val fixtures = if (usesFfm) bindingContract.output + ffmContract.output else bindingContract.output
@@ -953,10 +962,15 @@ val publicContingencyContracts = listOf("contingencyProposals", "contingencyRefu
 }
 for ((family, categories) in jniContractFamilies) {
     for (category in categories) {
-        bindingTest("test${family}${category.replaceFirstChar { it.uppercase() }}Java",
-            "rgn.${family}Contract", category = category)
+        val name = "test${family}${category.replaceFirstChar { it.uppercase() }}"
+        bindingTest("${name}Java", "rgn.${family}Contract", category = category)
+        if (family in worldContractFamilies) {
+            bindingTest("${name}Package", "rgn.${family}Contract", packaged = true, category = category)
+        }
     }
 }
+bindingTest("testJniContextCRegistryComparisonJava", "rgn.ContextRegistryInteropContract",
+    category = "registry")
 for (category in listOf("composition", "contracts", "ownership", "resources", "consumers")) {
     bindingTest("testJniCoordinated"+category.replaceFirstChar { it.uppercase() }+"Java",
         "rgn.JniCoordinatedContract", category = category)
@@ -1030,11 +1044,6 @@ for (category in listOf("creation", "ownership", "resources", "diagnostics", "co
         "rgn.JniPublicModelContract", category = category)
 }
 
-for (category in listOf("geometry", "contracts", "resources", "ownership", "consumers")) {
-    bindingTest("testJniPublicVolume${category.replaceFirstChar { it.uppercase() }}Java",
-        "rgn.JniPublicVolumeContract", category = category)
-}
-
 for (category in listOf("topology", "resources", "ownership", "contracts", "consumers")) {
     bindingTest("testJniPublicGround${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.JniPublicGroundContract", category = category)
@@ -1063,11 +1072,6 @@ for (category in listOf("composition", "contracts", "ownership", "resources", "c
 for (category in listOf("composition", "contracts", "ownership", "resources", "consumers")) {
     bindingTest("testJniMovementSource${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.JniMovementSourceContract", category = category)
-}
-
-for (category in listOf("geometry", "contracts", "ownership", "resources", "consumers")) {
-    bindingTest("testJniExternalVolume${category.replaceFirstChar { it.uppercase() }}Java",
-        "rgn.JniExternalVolumeContract", category = category)
 }
 
 for (category in listOf("composition", "contracts", "ownership", "resources", "consumers")) {

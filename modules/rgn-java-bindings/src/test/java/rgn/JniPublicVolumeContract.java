@@ -60,10 +60,10 @@ public final class JniPublicVolumeContract {
         }
         throw new AssertionError("Expected " + status);
     }
-    private static VolumeProviderContract.Provider provider() {
-        return new VolumeProviderContract.Provider(REVISION, DOMAIN, true);
+    private static ExternalVolumeFixture provider() {
+        return new ExternalVolumeFixture(REVISION, DOMAIN, true);
     }
-    private static VolumeGeometry attached(VolumeProviderContract.Provider provider,
+    private static VolumeGeometry attached(ExternalVolumeFixture provider,
                                            VolumeGeometry.ProviderLimits limits) {
         var value = BoundVolume.attach(provider.metadata(), provider, limits);
         require(value.report().status() == Status.READY, "actual attach " + value.report());
@@ -142,9 +142,9 @@ public final class JniPublicVolumeContract {
         }
     }
     private static final class SavedProvider implements VolumeProvider {
-        final VolumeProviderContract.Provider host;
+        final ExternalVolumeFixture host;
         Sink sink;
-        SavedProvider(VolumeProviderContract.Provider host) { this.host = host; }
+        SavedProvider(ExternalVolumeFixture host) { this.host = host; }
         @Override
         public Revision revision() {
             return host.revision();
@@ -341,7 +341,8 @@ public final class JniPublicVolumeContract {
     }
     public static void main(String[] args) throws Exception {
         NativeLibrary.load(Path.of(args[0]));
-        switch (args[1]) {
+        String category = args[args.length - 1];
+        switch (category) {
         case "geometry" -> geometry();
         case "contracts" -> contracts();
         case "resources" -> resources();
@@ -349,6 +350,6 @@ public final class JniPublicVolumeContract {
         case "consumers" -> consumers();
         default -> throw new IllegalArgumentException("Unknown public Volume category");
         }
-        System.out.println("JNI public Volume " + args[1] + ": passed");
+        System.out.println("JNI public Volume " + category + ": passed");
     }
 }

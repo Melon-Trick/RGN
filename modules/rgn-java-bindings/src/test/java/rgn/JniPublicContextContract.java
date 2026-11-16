@@ -19,7 +19,6 @@ import rgn.internal.jni.navigation.context.NativeContext;
 import rgn.internal.jni.navigation.profile.NativeProfile;
 import rgn.internal.jni.navigation.search.BoundSearchRegistry;
 import rgn.internal.runtime.NativeLibrary;
-import rgn.internal.runtime.search.NativeSearchRegistry;
 import rgn.movement.State;
 import rgn.movement.MovementValidator.Validation;
 import rgn.movement.catalogue.MovementCatalogue;
@@ -187,18 +186,15 @@ public final class JniPublicContextContract {
                 }
             }
         }
-        // A real C25 registry cannot be captured by a JNI context.
-        try (var old =
-                 NativeSearchRegistry.create(
-                     new SearchRegistry.Limits(16, 4096, WORK, BYTES, BYTES, 16))
-                     .registry()
-                     .orElseThrow()) {
-            try (var unexpected = BoundContext.volume(
-                     VOLUME, (bounds, work) -> new Classification(Status.READY, Region.FREE, 0),
-                     LIMITS, old, null)) {
-                throw new AssertionError("Mixed backend accepted");
-            } catch (IllegalArgumentException expected) {
-            }
+    }
+    static void refusesForeignRegistry(SearchRegistry foreign) {
+        try (var unexpected = BoundContext.volume(VOLUME, (bounds, work) -> {
+            throw new AssertionError("Incompatible registry reached the classifier");
+        }, LIMITS, foreign, null)) {
+            throw new AssertionError("Mixed backend accepted");
+        } catch (IllegalArgumentException expected) {
+            require("JNI registry owners required".equals(expected.getMessage()),
+                    "registry must be rejected at the owner boundary");
         }
     }
     private static void ownership() throws Exception {
@@ -352,15 +348,16 @@ public final class JniPublicContextContract {
     }
     public static void main(String[] args) throws Exception {
         NativeLibrary.load(Path.of(args[0]));
-        switch (args[1]) {
+        String category = args[args.length - 1];
+        switch (category) {
         case "composition" -> composition();
         case "contracts" -> contracts();
         case "ownership" -> ownership();
         case "resources" -> resources();
         case "consumers" -> consumers();
-        default -> throw new IllegalArgumentException(args[1]);
+        default -> throw new IllegalArgumentException(category);
         }
-        System.out.println("JNI public context " + args[1] + ": OK");
+        System.out.println("JNI public context " + category + ": OK");
     }
     private static void mixed() {
         String link = "host.link\u0000é";

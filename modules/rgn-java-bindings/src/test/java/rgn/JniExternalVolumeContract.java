@@ -61,7 +61,7 @@ public final class JniExternalVolumeContract {
         throw new AssertionError("Expected " + type.getSimpleName());
     }
     private static class Host implements VolumeProvider {
-        final VolumeProviderContract.Provider data;
+        final ExternalVolumeFixture data;
         long revisions;
         QueryContext expired;
         Sink expiredSink;
@@ -69,7 +69,7 @@ public final class JniExternalVolumeContract {
         boolean wrongId, unknown, polluted;
         Host() { this(true, ZERO); }
         Host(boolean known, Vec3 origin) {
-            data = new VolumeProviderContract.Provider(
+            data = new ExternalVolumeFixture(
                 REVISION, new VolumeRequest.Domain(origin, BOX, 3), known);
         }
         Info metadata() { return data.metadata(); }
@@ -437,7 +437,8 @@ public final class JniExternalVolumeContract {
     }
     public static void main(String[] args) throws Exception {
         NativeLibrary.load(Path.of(args[0]));
-        switch (args[1]) {
+        String category = args[args.length - 1];
+        switch (category) {
         case "geometry" -> geometry();
         case "contracts" -> contracts();
         case "ownership" -> ownership();
@@ -445,6 +446,6 @@ public final class JniExternalVolumeContract {
         case "consumers" -> consumers();
         default -> throw new IllegalArgumentException("Unknown external Volume category");
         }
-        System.out.println("JNI external Volume " + args[1] + ": passed");
+        System.out.println("JNI external Volume " + category + ": passed");
     }
 }
