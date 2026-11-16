@@ -24830,3 +24830,56 @@ Le runtime FFM direct et le refus du registre C par JNI passent également.
 La qualification de nommage lit 61 fichiers sans diagnostic, avec 741
 hors périmètre. Clang-format 22.1.8 vérifie 802 fichiers.
 [Portée et commandes](../tools/test/DEVELOPMENT.md).
+
+<a id="geometry-query-c-abi-retirement"></a>
+## Import Ground et requêtes Volume dans C37
+
+T172/P46, U03/U07/U25. `GeometryValues` et `GroundImport` utilisent
+`bindingContract` et le paquet JNI. Le même catalogue Gradle déclare
+leurs tâches de développement et de paquet. Les valeurs couvrent les
+vecteurs, les boîtes, les repères, les refus et les consommateurs
+physiques. L'import couvre l'instantané des tables, les sommets en
+double à grande origine, les seuils exacts et réduits, le propriétaire
+et les trajets Ground et Mixed.
+
+Le passage sur le paquet a reproduit une divergence pour l'import à
+x=10¹⁶. Le noyau refusait le sommet 0 avec `PRECISION_LOSS` et JNI
+publiait le statut générique `INVALID`. L'ancien adaptateur C
+traduisait ce cas par `NUMERIC_RANGE`. JNI retrouve ce statut et
+conserve le détail, l'index du sommet et l'absence de maillage.
+Modifier l'attendu du test aurait rendu le diagnostic moins précis.
+
+C37 retire `rgnGroundMeshImport` et les cinq exports C de consultation
+Volume `Inspect`, `Locate`, `CellRead`, `ClassifyRegion` et `Visit`.
+Le retrait enlève l'adaptateur d'import, les conversions de requêtes,
+neuf layouts et un type de rappel jextract, ainsi que quatre cas CTest
+propres à ces anciens exports. Les cas de visite, révision, quotas et
+propriété restent exercés via JNI. Le banc C de valeurs vérifie encore
+qu'un centre calculé par C est utilisable par le volume natif, en
+appelant le propriétaire C++ pour la recherche de cellule.
+Le SVO construit pour les scénarios résidents C garde ses opérations
+de construction et de libération.
+
+Conserver temporairement les exports de consultation imposerait un
+second passage des mêmes diagnostics et crédits. Déplacer le banc
+résident entier aurait aussi modifié la couverture du contexte C
+restant. La tranche conserve ce consommateur et qualifie les huit
+régressions C associées à la géométrie et à la composition.
+[Oracle JNI, chargement et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[Gradle, source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets),
+[CMake, enregistrement des tests](https://cmake.org/cmake/help/latest/command/add_test.html),
+[OpenJDK jextract](https://github.com/openjdk/jextract).
+
+Les quinze catégories Java passent sur Windows et Linux sous
+`-Xcheck:jni`. Gradle exécute les tâches Windows avec un chemin
+jextract absent. Sous WSL, les lancements finaux utilisent le paquet
+réinstallé après reliaison et le classpath de `bindingContract`. Les
+cinq catégories d'import Ground du noyau passent sur chaque OS.
+
+C37 passe les huit régressions C ciblées sur chaque OS. Le contrôle
+de layout C/FFM, le runtime FFM direct et le rejet du registre C par
+JNI passent après régénération jextract. Les binaires C ont chacun
+321 exports. Les anciennes projections et les quatre enregistrements
+CTest ont disparu. Le contrôle de nommage lit 55 fichiers sans
+diagnostic, avec 746 hors périmètre. Clang-format 22.1.8 vérifie
+801 fichiers. [Portée et commandes](../tools/test/DEVELOPMENT.md).

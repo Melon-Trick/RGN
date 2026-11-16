@@ -1,4 +1,27 @@
-<!-- Scope qualifié T172 P46 : diagnostics et retrait du fournisseur externe C36 -->
+<!-- Scope qualifié T172 P46 : import Ground et requêtes Volume C37 -->
+
+Avec JDK25 et un chemin jextract absent, cibler les cinq catégories
+`testGeometryValues…Package`, les cinq `testGroundImport…Package` et les
+cinq `testJniVolume…Java`. Vérifier notamment `NUMERIC_RANGE` avec détail
+`PRECISION_LOSS` et sommet 0, les quotas d'import et les trajets avec
+une géométrie importée. Côté noyau, cibler `rgn.ground-import-*`.
+
+Sous WSL, un lancement direct après installation du JNI réutilise
+le JAR Linux et les classes `bindingContract/Linux`. Passer le
+chemin JNI, le JAR et la catégorie aux deux classes de paquet.
+`JniVolumeContract` reçoit le chemin JNI et la catégorie.
+
+Pour le transport résiduel C37, régénérer les projections avec le jextract
+local. Vérifier `testNativeAbiJava`, `testBindingRuntimeFfmJava` et
+`testJniContextCRegistryComparisonJava`. Relier seulement le JNI,
+`rgn_java_c_contract`, les sondes ABI et les cibles C de géométrie,
+valeurs, contexte et composition. Exécuter les catégories C
+`rgn.java-geometry-{topology,resources,ownership,consumers,values-consumers}`
+et `rgn.java-composition-resident-{journeys,branches,resources}`.
+Vérifier les exports et l'absence des quatre cas CTest retirés.
+[Résultats C37](../../docs/build.md#geometry-query-c-abi-retirement).
+
+<!-- Scope historique T172 P46 : diagnostics et retrait du fournisseur externe C36 -->
 
 Sur Windows/Linux, avec JDK25 et un chemin jextract absent, lancer les
 catégories de `testGeometry…Package`, `testSharedGeometry…Package` et

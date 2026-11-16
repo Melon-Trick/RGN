@@ -17,6 +17,9 @@ contexte et Volume](docs/build.md#jni-context-volume-package) ont maintenant
 leurs tâches de paquet autonomes. Le [lot C36](docs/build.md#external-volume-c-abi-retirement)
 raccorde les tests de géométrie et de fournisseur à JNI et retire deux
 exports C du fournisseur Volume externe.
+Le [lot C37](docs/build.md#geometry-query-c-abi-retirement) raccorde les
+valeurs et l'import Ground au paquet JNI et retire les exports C
+d'import Ground et de consultation Volume.
 
 Les [fabriques publiques du DSL](docs/build.md#jni-public-factory-cutover)
 utilisent les propriétaires JNI pour les modèles, la préparation, les

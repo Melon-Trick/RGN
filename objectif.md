@@ -129,17 +129,21 @@ Les [diagnostics de visite et de fournisseur](docs/build.md#external-volume-c-ab
 et la géométrie partagée sont vérifiés sur JNI. C36 retire le fournisseur
 Volume externe C après le raccord de ses derniers scénarios utiles.
 
-Poursuivre la migration des consommateurs de géométrie. Mettre
-`GeometryValues` et `GroundImport` dans `bindingContract`. Leurs fixtures
-dépendent des contrats de géométrie et de composition déjà isolés.
-Vérifier leurs cinq catégories sur le paquet, dont l'import à révision
-stable, les budgets et les parcours partagés. Inventorier les appels
-restants de `rgnGroundMeshImport` et des fonctions C de requête Volume.
-Faire correspondre la couverture du test C de ressource à celle des
-propriétaires JNI et kernel. Retirer les entrées devenues sans utilisateur
-effectif avec leurs projections et leur enregistrement CMake.
-Étendre la projection Rust à la demande d'un consommateur ou d'une
-preuve ciblée.
+Le [lot C37](docs/build.md#geometry-query-c-abi-retirement) raccorde
+`GeometryValues` et `GroundImport` au paquet JNI, corrige le statut de
+perte de précision et retire l'import Ground et la consultation Volume C.
+
+Raccorder les dernières consultations Ground du banc C de géométrie.
+Les quatre entrées `rgnGroundMeshInspect`, `rgnGroundMeshVertices`,
+`rgnGroundMeshPolygons` et `rgnGroundMeshCorners` ont un seul
+consommateur, `geometry_resource_contract.cpp`. Recouper avec les
+bancs JNI publics et le noyau la pagination exacte, les limites du
+dernier index, les états après refus et le partage de topologie après
+déplacement d'origine. Préserver le témoin du partage natif et
+l'autorité de destruction par thread. Retirer les consultations C
+après migration de ces scénarios, et inventorier séparément la
+construction et la libération encore consommées par les contextes C.
+Étendre la projection Rust à la demande d'un consommateur ou d'une preuve.
 [Gradle, source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets),
 [Oracle JNI, exceptions et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [OpenJDK jextract](https://github.com/openjdk/jextract).

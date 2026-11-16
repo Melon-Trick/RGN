@@ -99,6 +99,8 @@ Les [contrats JNI de contexte et de Volume](docs/build.md#jni-context-volume-pac
 se compilent et se lancent sur le JAR et la bibliothèque installés sans jextract.
 Les [contrats de géométrie et de fournisseur externe](docs/build.md#external-volume-c-abi-retirement)
 suivent le même chemin. C36 retire les deux exports C du fournisseur externe.
+Le [lot C37](docs/build.md#geometry-query-c-abi-retirement) retire ensuite
+les six exports C d'import Ground et de consultation Volume.
 
 Le backlog global reste **17/22** ; cette qualification ne couvre pas les
 terminaux et propriétaires restants.
