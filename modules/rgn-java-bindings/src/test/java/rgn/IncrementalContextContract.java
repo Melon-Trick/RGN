@@ -87,7 +87,7 @@ public final class IncrementalContextContract {
         return IncrementalRegistry.create(new SearchRegistry.Limits(4, 256, WORK, 32768, callbackBytes, slots),
             new SearchRegistry.DelegationLimits(8, 4, 128)).registry().orElseThrow();
     }
-    static SearchRegistry staticRegistry(SearchDelegationContract.Factory factory) {
+    static SearchRegistry staticRegistry(DelegatingSearchFixture factory) {
         var registry = SearchRegistry.create(new SearchRegistry.Limits(2, 256, WORK, 32768, 65536, 16),
             new SearchRegistry.DelegationLimits(8, 4, 128)).registry().orElseThrow();
         require(registry.add("host.static", factory).status() == Status.READY, "static registry configured");
@@ -196,7 +196,7 @@ public final class IncrementalContextContract {
     }
     private static void journeys() {
         for (String backend : new String[]{"rgn.lpastar", "rgn.dstarlite", "rgn.dstar"}) {
-            var factory = new Factory(backend); var searchFactory = new SearchDelegationContract.Factory();
+            var factory = new Factory(backend); var searchFactory = new DelegatingSearchFixture();
             try (var repair = registry(16, 65536); var search = staticRegistry(searchFactory)) {
                 require(repair.add("host.repair", CAPABILITIES, factory).status() == Status.READY, "real repair registry configured");
                 for (Mode mode : Mode.values()) {
@@ -280,7 +280,7 @@ public final class IncrementalContextContract {
         }
     }
     private static void ownership() throws Exception {
-        var factory = new Factory("rgn.dstarlite"); var searchFactory = new SearchDelegationContract.Factory();
+        var factory = new Factory("rgn.dstarlite"); var searchFactory = new DelegatingSearchFixture();
         try (var repair = registry(4, 65536);
              var search = staticRegistry(searchFactory);
              var fixture = new Fixture(Mode.GROUND, search, repair)) {
@@ -317,7 +317,7 @@ public final class IncrementalContextContract {
         // During a direct repair callback only the second role is busy. Capture
         // must release the first borrow without erasing the active repair cause.
         var guardFactory = new Factory("rgn.dstarlite");
-        var staticFactory = new SearchDelegationContract.Factory();
+        var staticFactory = new DelegatingSearchFixture();
         try (var selectedRepair = registry(4, 65536); var search = staticRegistry(staticFactory)) {
             var error = new IllegalStateException("cause after failed second borrow");
             guardFactory.advanceError = error;

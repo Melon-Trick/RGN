@@ -246,9 +246,9 @@ public final class SearchLayerContract {
         selected(report, "host.request", false, true);
     }
     private static void publication() {
-        var common = new SearchDelegationContract.Factory();
-        var profile = new SearchDelegationContract.Factory();
-        var requestFactory = new SearchDelegationContract.Factory();
+        var common = new DelegatingSearchFixture();
+        var profile = new DelegatingSearchFixture();
+        var requestFactory = new DelegatingSearchFixture();
         profile.key = "rgn.dijkstra";
         try (var search = SearchRegistry.create(new SearchRegistry.Limits(4, 256, 10000, 8192, 65536, 4),
                  new SearchRegistry.DelegationLimits(1, 1, 128)).registry().orElseThrow()) {

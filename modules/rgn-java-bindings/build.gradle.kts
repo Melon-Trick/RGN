@@ -738,7 +738,7 @@ val jniContractFamilies = mapOf(
 ) + worldContractFamilies
 val contractSources = jniContractFamilies.keys.map { "rgn/${it}Contract.java" } + listOf("rgn/JniPublicModelContract.java", "rgn/JniPublicGroundContract.java", "rgn/JniRegistrySelectionContract.java", "rgn/JniRawQueryContract.java", "rgn/JniIncrementalFactoriesContract.java", "rgn/JniSearchFactoriesContract.java", "rgn/JniChangesContract.java", "rgn/JniCoordinatedContract.java", "rgn/JniPopulationContract.java", "rgn/JniSteeringExecutionContract.java", "rgn/JniStaticExecutionContract.java", "rgn/JniFollowingContract.java", "rgn/JniSteeringContract.java", "rgn/JniSmoothingContract.java", "rgn/JniStopRecoveryContract.java", "rgn/JniExecutionContract.java", "rgn/JniSessionContract.java", "rgn/JniMovementSourceContract.java", "rgn/JniCompositionContract.java", "rgn/JniGroundContract.java", "rgn/JniContextContract.java", "rgn/JniVolumeContract.java", "rgn/JniProfileContract.java", "rgn/JniChoiceContract.java", "rgn/JniSelectionContract.java", "rgn/JniCompatibilityContract.java", "rgn/JniCatalogueContract.java", "rgn/JniModelOwnersContract.java", "rgn/JniValueIsolationContract.java") + listOf("rgn/PreparedMovementContract.java", "rgn/GenericPreparationContract.java", "rgn/EngagementContract.java", "rgn/TrajectoryContract.java", "rgn/GeometryValuesContract.java", "rgn/PlanarControlsContract.java", "rgn/GroundContract.java", "rgn/GroundParityContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
     "rgn/MovementCatalogueFfmContract.java",
-    "rgn/ExternalVolumeFixture.java", "rgn/ContextRegistryInteropContract.java",
+    "rgn/ExternalVolumeFixture.java", "rgn/DelegatingSearchFixture.java", "rgn/ContextRegistryInteropContract.java",
     "rgn/VolumeProviderContract.java", "rgn/GroundImportContract.java", "rgn/SharedGeometryContract.java", "rgn/GeometryResourceContract.java", "rgn/MovementSourceFfmContract.java",
     "rgn/MovementSourceContract.java",
     "rgn/SourceProfileContract.java",
@@ -757,12 +757,12 @@ val contractSources = jniContractFamilies.keys.map { "rgn/${it}Contract.java" } 
     "rgn/MovementRequestContract.java", "rgn/SectionRequestContract.java", "rgn/ProfileSteeringContract.java", "rgn/ProfileCompositionContract.java", "rgn/ProfileProgramContract.java", "rgn/BindingPackageContract.java", "rgn/BindingRuntimeFfmContract.java")
 // Direct C consumers, explicit comparisons and contracts that depend on their fixture helpers.
 val ffmContractSources = listOf(
-    "BindingRuntimeFfm", "ContextRegistryInterop", "DestinationTable", "Engagement", "GeometryResource", "GeometryValues",
+    "BindingRuntimeFfm", "ContextRegistryInterop", "DestinationTable", "Engagement", "GeometryValues",
     "GroundImport", "IncrementalContext", "IncrementalFfm",
     "MovementCatalogue", "MovementCatalogueFfm", "MovementSource", "MovementSourceFfm",
     "NativeAbi", "PlanarControls", "RepairLayer", "Rotation", "SearchContext", "SearchDelegation",
-    "SearchFfm", "SearchLayer", "SharedGeometry", "SmoothingRegistry",
-    "SourceProfile", "SteeringRegistryFfm", "Trajectory", "VolumeProvider"
+    "SearchFfm", "SearchLayer", "SmoothingRegistry",
+    "SourceProfile", "SteeringRegistryFfm", "Trajectory"
 ).map { "rgn/${it}Contract.java" }
 require(contractSources.containsAll(ffmContractSources)) { "FFM contracts missing from the contract inventory" }
 val directCContracts = setOf(
@@ -1265,23 +1265,22 @@ val geometryValueContracts = listOf("vectors", "bounds", "frames", "contracts", 
     bindingTest("testGeometryValues${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.GeometryValuesContract", category = category)
 }
-val geometryResourceContracts = listOf("topology", "volume", "resources", "ownership", "consumers").map { category ->
-    bindingTest("testGeometry${category.replaceFirstChar { it.uppercase() }}Java",
-        "rgn.GeometryResourceContract", category = category)
-}
-val sharedGeometryContracts = listOf("assembly", "ownership", "journeys", "resources", "frames").map { category ->
-    bindingTest("testSharedGeometry${category.replaceFirstChar { it.uppercase() }}Java",
-        "rgn.SharedGeometryContract", category = category)
+val packagedGeometryContracts = mapOf(
+    "GeometryResource" to listOf("topology", "volume", "resources", "ownership", "consumers"),
+    "SharedGeometry" to listOf("assembly", "ownership", "journeys", "resources", "frames"),
+    "VolumeProvider" to listOf("values", "contracts", "resources", "ownership", "consumers")
+).flatMap { (family, categories) ->
+    val name = if (family == "GeometryResource") "Geometry" else family
+    categories.map { category ->
+        val stem = "test$name${category.replaceFirstChar { it.uppercase() }}"
+        bindingTest("${stem}Java", "rgn.${family}Contract", category = category)
+        bindingTest("${stem}Package", "rgn.${family}Contract", packaged = true, category = category)
+    }
 }
 val groundImportContracts = listOf("values", "contracts", "resources", "ownership", "consumers").map { category ->
     bindingTest("testGroundImport${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.GroundImportContract", category = category)
 }
-val volumeProviderContracts = listOf("values", "contracts", "resources", "ownership", "consumers").map { category ->
-    bindingTest("testVolumeProvider${category.replaceFirstChar { it.uppercase() }}Java",
-        "rgn.VolumeProviderContract", category = category)
-}
-
 
 val profileRecoveryContracts = listOf("values", "ownership", "journeys", "resources", "epochs").map { category ->
     bindingTest("testProfileRecovery${category.replaceFirstChar { it.uppercase() }}Java",
@@ -1361,10 +1360,8 @@ tasks.named("check") {
     dependsOn(geometryValueContracts)
     dependsOn(planarControlsContracts)
     dependsOn(rotationContracts)
-    dependsOn(geometryResourceContracts)
-    dependsOn(sharedGeometryContracts)
+    dependsOn(packagedGeometryContracts)
     dependsOn(groundImportContracts)
-    dependsOn(volumeProviderContracts)
     dependsOn(sourceProfileContracts)
     dependsOn(movementCatalogueContracts)
     dependsOn(destinationTableContracts)

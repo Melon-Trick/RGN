@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.UnaryOperator;
 import rgn.geometry.Bounds;
 import rgn.geometry.GeometryException;
 import rgn.geometry.Vec3;
@@ -67,6 +68,7 @@ public final class JniExternalVolumeContract {
         Sink expiredSink;
         Error fatal;
         boolean wrongId, unknown, polluted;
+        UnaryOperator<Cell> offeredCell;
         Host() { this(true, ZERO); }
         Host(boolean known, Vec3 origin) {
             data = new ExternalVolumeFixture(
@@ -117,6 +119,8 @@ public final class JniExternalVolumeContract {
         public VisitResult visit(Bounds local, Sink sink, QueryContext context) {
             begin(context);
             expiredSink = sink;
+            if (offeredCell != null)
+                return data.visit(local, cell -> sink.offer(offeredCell.apply(cell)), context);
             return data.visit(local, sink, context);
         }
     }
@@ -230,6 +234,22 @@ public final class JniExternalVolumeContract {
             require(malformed.report().status() == Status.CALLBACK_FAILURE &&
                         malformed.report().failure().orElseThrow() instanceof ClassCastException,
                     "erased optional type is checked safely");
+            var rejectedOffers = List.<UnaryOperator<Cell>>of(
+                cell -> new Cell(new CellRef(new Revision(7, 99), cell.reference().value()),
+                                 cell.bounds(), cell.region(), cell.depth(), cell.leaf()),
+                cell -> new Cell(cell.reference(), cell.bounds(), cell.region(),
+                                 source.maximumDepth() + 1, cell.leaf()),
+                cell -> new Cell(cell.reference(), new Bounds(new Vec3(5, 5, 5), new Vec3(6, 6, 6)),
+                                 cell.region(), cell.depth(), cell.leaf()));
+            for (var rejected : rejectedOffers) {
+                host.offeredCell = rejected;
+                var visit = volume.visit(BOX, (cell, remaining) -> {
+                    throw new AssertionError("Malformed provider cell reached the visitor");
+                }, QUERY);
+                require(visit.status() == Status.INVALID && visit.offeredCells() == 0 &&
+                            visit.failure().isEmpty(),
+                        "invalid provider offer refused before publication: " + visit);
+            }
         }
     }
     private static void ownership() throws Exception {

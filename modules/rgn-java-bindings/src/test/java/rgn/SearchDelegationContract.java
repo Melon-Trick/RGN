@@ -5,8 +5,6 @@ import java.lang.WrongThreadException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.BiConsumer;
-import java.util.function.BiFunction;
 import rgn.internal.ffm.RgnSearchDelegationLimits;
 import rgn.navigation.context.NavigationContext;
 import rgn.navigation.search.SearchAlgorithm;
@@ -48,48 +46,6 @@ public final class SearchDelegationContract {
         }
         public Availability exhaustion() { return partial ? Availability.MISSING_DATA : Availability.READY; }
     }
-    static final class Factory implements SearchAlgorithm {
-        String key = "rgn.astar";
-        boolean late, eager;
-        long maximum = -1;
-        int created, advanced, copied, closed;
-        Context initial, current;
-        Delegate latest;
-        RuntimeException advanceError, closeError;
-        BiConsumer<Context, Delegate> onAdvance;
-        BiFunction<Context, PathSink, Status> onCopy;
-        public State create(Input input, Context context) {
-            ++created;
-            initial = context;
-            var failure = advanceError;
-            var retirement = closeError;
-            var child = late ? null : context.delegate(key, input.limits());
-            latest = child;
-            if (eager && child != null) child.advance(context, 2);
-            return new State() {
-                private Delegate view = child;
-                public Snapshot report() {
-                    return view == null ? new Snapshot(input.revision(), SearchQuery.Phase.IN_PROGRESS, 0, 0, 0, 0, 0)
-                                        : view.snapshot();
-                }
-                public Snapshot advance(Context callback, long slice) {
-                    current = callback;
-                    ++advanced;
-                    if (view == null) latest = view = callback.delegate(key, input.limits());
-                    if (onAdvance != null) onAdvance.accept(callback, view);
-                    if (failure != null) throw failure;
-                    return view.advance(callback, maximum < 0 ? slice : maximum);
-                }
-                public Status copy(Context callback, PathSink output) {
-                    current = callback;
-                    ++copied;
-                    return onCopy == null ? view.copy(callback, output) : onCopy.apply(callback, output);
-                }
-                public Status cancel() { return Status.READY; }
-                public void close() { ++closed; if (retirement != null) throw retirement; }
-            };
-        }
-    }
     private static SearchRegistry registry(long children, long depth, long keyBytes, int slots, long callback) {
         var build = SearchRegistry.create(new SearchRegistry.Limits(4, 256, 10000, 8192, callback, slots),
             new SearchRegistry.DelegationLimits(children, depth, keyBytes));
@@ -122,8 +78,8 @@ public final class SearchDelegationContract {
     private static void composition() {
         require(RgnSearchDelegationLimits.sizeof() == 24, "generated x64 delegation layout");
         for (var builtin : List.of("rgn.astar", "rgn.dijkstra")) {
-            var outer = new Factory();
-            var inner = new Factory();
+            var outer = new DelegatingSearchFixture();
+            var inner = new DelegatingSearchFixture();
             outer.key = "host.inner";
             inner.key = builtin;
             try (var registry = registry(2, 2, 128, 4, 65536)) {
@@ -167,7 +123,7 @@ public final class SearchDelegationContract {
             var source = new Source();
             source.empty = true;
             source.partial = partial;
-            var factory = new Factory();
+            var factory = new DelegatingSearchFixture();
             try (var registry = registry(1, 1, 128, 1, 65536)) {
                 registry.add("host.outer", factory);
                 try (var query = open(registry, source)) {
@@ -176,8 +132,8 @@ public final class SearchDelegationContract {
                 }
             }
         }
-        var outer = new Factory();
-        var inner = new Factory();
+        var outer = new DelegatingSearchFixture();
+        var inner = new DelegatingSearchFixture();
         outer.key = "host.inner";
         outer.late = true;
         var error = new IllegalStateException("late nested state failed");
@@ -208,7 +164,7 @@ public final class SearchDelegationContract {
                         "FFM child initialization inherits the remaining slice before its eager advance");
             }
         }
-        var physicalFactory = new Factory();
+        var physicalFactory = new DelegatingSearchFixture();
         try (var registry = registry(1, 1, 128, 1, 65536)) {
             registry.add("host.outer", physicalFactory);
             for (boolean flying : new boolean[] {false, true}) {
@@ -226,7 +182,7 @@ public final class SearchDelegationContract {
                 }
             }
         }
-        var factory = new Factory();
+        var factory = new DelegatingSearchFixture();
         factory.key = "host.missing";
         try (var registry = registry(1, 1, 128, 1, 65536)) {
             registry.add("host.outer", factory);
@@ -239,7 +195,7 @@ public final class SearchDelegationContract {
         for (var limits : List.of(new SearchRegistry.DelegationLimits(0, 2, 128),
                                   new SearchRegistry.DelegationLimits(2, 0, 128),
                                   new SearchRegistry.DelegationLimits(2, 2, 1))) {
-            var factory = new Factory();
+            var factory = new DelegatingSearchFixture();
             try (var registry = SearchRegistry.create(new SearchRegistry.Limits(2, 128, 10000, 8192, 65536, 2), limits)
                      .registry().orElseThrow()) {
                 registry.add("host.outer", factory);
@@ -248,9 +204,9 @@ public final class SearchDelegationContract {
                 }
             }
         }
-        var outer = new Factory();
+        var outer = new DelegatingSearchFixture();
         outer.key = "host.inner";
-        var inner = new Factory();
+        var inner = new DelegatingSearchFixture();
         try (var registry = registry(2, 2, 128, 1, 65536)) {
             registry.add("host.outer", outer);
             registry.add("host.inner", inner);
@@ -260,7 +216,7 @@ public final class SearchDelegationContract {
             }
             require(registry.inspect().liveJavaQueries() == 0, "partial nested slot is released");
         }
-        var factory = new Factory();
+        var factory = new DelegatingSearchFixture();
         try (var registry = SearchRegistry.create(new SearchRegistry.Limits(2, 128, 10000, 8192, 65536, 2)).registry().orElseThrow()) {
             registry.add("host.outer", factory);
             try (var query = open(registry, new Source())) {
@@ -288,7 +244,7 @@ public final class SearchDelegationContract {
         }
     }
     private static void ownership() throws Exception {
-        var factory = new Factory();
+        var factory = new DelegatingSearchFixture();
         try (var registry = registry(1, 1, 128, 3, 65536)) {
             registry.add("host.outer", factory);
             SearchAlgorithm.Delegate firstView;
@@ -317,7 +273,7 @@ public final class SearchDelegationContract {
             require(firstView.snapshot().phase() == SearchQuery.Phase.FOUND, "immutable snapshot remains inspectable after retirement");
         }
         var source = new Source();
-        var paused = new Factory();
+        var paused = new DelegatingSearchFixture();
         try (var registry = registry(1, 1, 128, 1, 65536)) {
             registry.add("host.outer", paused);
             source.onEvaluate = () -> expect(Status.INVALID, () -> paused.latest.read(paused.current));
@@ -328,7 +284,7 @@ public final class SearchDelegationContract {
         }
     }
     private static void publication() {
-        var factory = new Factory();
+        var factory = new DelegatingSearchFixture();
         try (var registry = registry(1, 1, 128, 1, 65536)) {
             registry.add("host.outer", factory);
             var source = new Source();
@@ -361,8 +317,8 @@ public final class SearchDelegationContract {
                 require(finish(query).phase() == SearchQuery.Phase.CANCELLED, "explicit child cancellation reaches its parent snapshot");
             }
         }
-        var outer = new Factory();
-        var inner = new Factory();
+        var outer = new DelegatingSearchFixture();
+        var inner = new DelegatingSearchFixture();
         outer.key = "host.inner";
         var retirement = new IllegalStateException("nested retirement failure");
         inner.closeError = retirement;

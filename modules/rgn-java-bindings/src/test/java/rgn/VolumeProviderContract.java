@@ -18,20 +18,17 @@ import rgn.geometry.volume.VolumeGeometry.CellRef;
 import rgn.geometry.volume.VolumeGeometry.Detail;
 import rgn.geometry.volume.VolumeGeometry.ProviderLimits;
 import rgn.geometry.volume.VolumeGeometry.QueryLimits;
-import rgn.internal.ffm.RgnBounds;
-import rgn.internal.ffm.RgnVec3;
-import rgn.internal.ffm.RgnVolumeCell;
-import rgn.internal.ffm.RgnVolumeHostResult;
+import rgn.internal.jni.geometry.volume.NativeVolume;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.context.AgentPlanRequest;
 import rgn.navigation.context.NavigationContext;
+import rgn.navigation.context.NavigationContext.CreationException;
 import rgn.navigation.context.NavigationSourceComposition;
 import rgn.navigation.context.NavigationSourceComposition.Ground;
 import rgn.navigation.context.NavigationSourceComposition.Volume;
 import rgn.navigation.context.NavigationSourceComposition.VolumeBuild;
 import rgn.navigation.context.NavigationSourceComposition.VolumeResource;
 import rgn.navigation.volume.VolumeHost.Region;
-import rgn.navigation.search.SearchQuery.SearchException;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -159,18 +156,22 @@ public final class VolumeProviderContract {
         var broken = provider();
         broken.metadataError = marker;
         var refused = VolumeGeometry.attach(broken.metadata(), broken, LIMITS);
-        require(refused.report().status() == Status.INVALID && refused.volume().isEmpty() &&
+        require(refused.report().status() == Status.CALLBACK_FAILURE && refused.volume().isEmpty() &&
                     refused.report().failure().orElseThrow() == marker,
-                "metadata cause survives cleanup");
+                "metadata cause survives cleanup: " + refused.report());
         var metadata = provider();
         try (var volume = attached(metadata)) {
             metadata.metadataError = marker;
             for (int i = 0; i < 2; ++i) {
                 var failure = volume.locate(new Vec3(1, 2, 1), QUERY).report();
-                require(failure.status() == Status.INVALID &&
+                require(failure.status() == Status.CALLBACK_FAILURE &&
                             failure.failure().orElseThrow() == marker,
-                        "latched metadata cause survives query reset");
+                        "same metadata cause captured on each query");
             }
+            metadata.metadataError = null;
+            var recovered = volume.locate(new Vec3(1, 2, 1), QUERY).report();
+            require(recovered.status() == Status.READY && recovered.failure().isEmpty(),
+                    "subsequent query recovers without a stale cause");
         }
     }
     private static void resources() {
@@ -198,8 +199,8 @@ public final class VolumeProviderContract {
             require(refusal.report().status() == Status.MEMORY_LIMIT && refusal.volume().isEmpty(),
                     "creation quota refusal");
         }
-        long callbackBytes = ValueLayout.JAVA_LONG.byteSize() + ValueLayout.ADDRESS.byteSize() +
-                             RgnVolumeHostResult.sizeof() + RgnVec3.sizeof();
+        var controls = NativeVolume.controls();
+        long callbackBytes = controls.callbackLocateBytes();
         for (int delta = 0; delta < 2; ++delta) {
             var result = VolumeGeometry.attach(
                 provider.metadata(), provider,
@@ -211,9 +212,7 @@ public final class VolumeProviderContract {
                         "exact callback wire");
             }
         }
-        long visitBytes = ValueLayout.JAVA_LONG.byteSize() + ValueLayout.ADDRESS.byteSize() +
-                          RgnVolumeHostResult.sizeof() + RgnBounds.sizeof() +
-                          3 * RgnVolumeCell.sizeof();
+        long visitBytes = controls.callbackVisitBytes() + provider.cells.size() * controls.cellBytes();
         provider.ignoreStop = true;
         for (int delta = 0; delta < 2; ++delta) {
             var result =
@@ -340,8 +339,8 @@ public final class VolumeProviderContract {
                 provider.duringMetadata = () -> {
                     try (var ignored = second.agent(42, new AgentPlanRequest.Limits(4096))) {
                         throw new AssertionError("metadata allowed cross-request reentry");
-                    } catch (SearchException refusal) {
-                        require(refusal.status() == Status.REENTRANT,
+                    } catch (CreationException refusal) {
+                        require(refusal.report().status() == Status.REENTRANT,
                                 "reentry refused before diagnostic reset");
                         reentries.incrementAndGet();
                     }
@@ -353,8 +352,10 @@ public final class VolumeProviderContract {
                 } catch (PlanningException error) {
                     saved = error;
                 }
-                require(saved != null && saved.getCause() == marker,
-                        "cause propagated into physical request");
+                require(saved != null && saved.report().status() == Status.CALLBACK_FAILURE &&
+                            saved.getCause() == marker,
+                        "cause propagated into physical request: " + saved + " cause=" +
+                            (saved == null ? null : saved.getCause()) + " reentries=" + reentries);
                 require(reentries.get() > 0, "metadata cross-request reentry exercised");
                 provider.duringMetadata = null;
                 provider.error = null;
@@ -385,7 +386,8 @@ public final class VolumeProviderContract {
     }
     public static void main(String[] args) throws Exception {
         NavigationContext.load(Path.of(args[0]));
-        switch (args[1]) {
+        String category = args[args.length - 1];
+        switch (category) {
         case "values" -> values();
         case "contracts" -> contracts();
         case "resources" -> resources();
@@ -393,6 +395,6 @@ public final class VolumeProviderContract {
         case "consumers" -> consumers();
         default -> throw new AssertionError("unknown provider category");
         }
-        System.out.println("PASS Volume provider Java " + args[1]);
+        System.out.println("PASS Volume provider Java " + category);
     }
 }

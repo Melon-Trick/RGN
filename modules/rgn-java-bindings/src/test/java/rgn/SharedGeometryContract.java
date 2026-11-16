@@ -90,6 +90,8 @@ public final class SharedGeometryContract {
     private static void assembly() {
         var original = SourceCompositionContract.setup(new SourceCompositionContract.Host());
         try (var resident = residents(original)) {
+            var groundGeometry = resident.mesh().inspect(WIRE);
+            var volumeGeometry = resident.volume().inspect(WIRE);
             long constructed = 0;
             for (int mask = 0; mask < 4; ++mask) {
                 var host = new SourceCompositionContract.Host();
@@ -97,9 +99,16 @@ public final class SharedGeometryContract {
                          NavigationContext.composition(select(original, resident, mask, host),
                                                        SourceCompositionContract.LIMITS)) {
                     var report = context.report();
-                    require(report.status() == Status.READY && report.geometryRetainedBytes() > 0 &&
-                                report.captureWork() > 0,
-                            "native capture");
+                    long retained =
+                        ((mask & 1) == 0 ? groundGeometry.statistics().retainedBytes() : 0) +
+                        ((mask & 2) == 0 ? volumeGeometry.statistics().retainedBytes() : 0);
+                    long control =
+                        ((mask & 1) == 0 ? groundGeometry.statistics().controlBytes() : 0) +
+                        ((mask & 2) == 0 ? volumeGeometry.statistics().controlBytes() : 0);
+                    require(report.status() == Status.READY && report.captureWork() > 0 &&
+                                report.geometryRetainedBytes() == retained &&
+                                report.geometryControlBytes() == control,
+                            "native capture mask=" + mask + " " + report);
                     if (mask == 0)
                         constructed = report.work();
                     if (mask == 3)
@@ -110,8 +119,8 @@ public final class SharedGeometryContract {
                             "only selected construction calls classifier");
                 }
             }
-            require(resident.mesh().inspect(WIRE).revision().equals(WORLD) &&
-                        resident.volume().inspect(WIRE).revision().equals(new Revision(8, 1)),
+            require(groundGeometry.revision().equals(WORLD) &&
+                        volumeGeometry.revision().equals(new Revision(8, 1)),
                     "native revisions not replaced by context");
         }
     }
@@ -217,7 +226,7 @@ public final class SharedGeometryContract {
     }
     private static void journeys() {
         for (boolean custom : new boolean[] {false, true}) {
-            var factory = new SearchDelegationContract.Factory();
+            var factory = new DelegatingSearchFixture();
             try (var registry =
                      custom ? SearchRegistry
                                   .create(new SearchRegistry.Limits(1, 256, 10000, 8192, 65536, 4),
@@ -401,7 +410,8 @@ public final class SharedGeometryContract {
     }
     public static void main(String[] args) throws Exception {
         NavigationContext.load(Path.of(args[0]));
-        switch (args[1]) {
+        String category = args[args.length - 1];
+        switch (category) {
         case "assembly" -> assembly();
         case "ownership" -> ownership();
         case "journeys" -> journeys();
@@ -409,6 +419,6 @@ public final class SharedGeometryContract {
         case "frames" -> frames();
         default -> throw new AssertionError("Unknown shared geometry category");
         }
-        System.out.println("PASS shared geometry Java " + args[1]);
+        System.out.println("PASS shared geometry Java " + category);
     }
 }

@@ -262,14 +262,16 @@ public final class GeometryResourceContract {
             require(shortQuery.report().status() == Status.MEMORY_LIMIT &&
                         shortQuery.cell().isEmpty(),
                     "query wire cap");
-            for (var status : List.of(Status.CANCELLED, Status.WORK_LIMIT, Status.INVALID)) {
+            for (var status : List.of(Status.CANCELLED, Status.WORK_LIMIT, Status.INVALID,
+                                      Status.PLANNING)) {
                 var result = volume.visit(
                     BOUNDS, (cell, available) -> new VolumeGeometry.Visit(status, 1), QUERIES);
                 require(result.status() ==
-                                (status == Status.INVALID ? Status.CALLBACK_FAILURE : status) &&
+                                (status == Status.CANCELLED || status == Status.WORK_LIMIT
+                                     ? status : Status.CALLBACK_FAILURE) &&
                             result.detail() == VolumeGeometry.Detail.STOPPED &&
-                            result.callbackStatus() == status,
-                        "callback outcome " + status);
+                            result.callbackStatus() == status && result.failure().isEmpty(),
+                        "callback outcome " + status + " " + result);
             }
             var overdraw =
                 volume.visit(BOUNDS,
@@ -277,6 +279,7 @@ public final class GeometryResourceContract {
                                  -> new VolumeGeometry.Visit(Status.READY, available + 1),
                              QUERIES);
             require(overdraw.status() == Status.WORK_LIMIT &&
+                        overdraw.detail() == VolumeGeometry.Detail.WORK_LIMIT &&
                         overdraw.callbackStatus() == Status.WORK_LIMIT,
                     "cooperative overdraw");
             var thrown = volume.visit(BOUNDS, (cell, available) -> { throw marker; }, QUERIES);
@@ -412,7 +415,7 @@ public final class GeometryResourceContract {
     }
     private static void consumers() {
         for (boolean custom : new boolean[] {false, true}) {
-            var factory = new SearchDelegationContract.Factory();
+            var factory = new DelegatingSearchFixture();
             try (var registry =
                      custom ? SearchRegistry
                                   .create(new SearchRegistry.Limits(1, 256, 10000, 8192, 65536, 4),
@@ -505,7 +508,8 @@ public final class GeometryResourceContract {
     }
     public static void main(String[] args) throws Exception {
         NavigationContext.load(Path.of(args[0]));
-        switch (args[1]) {
+        String category = args[args.length - 1];
+        switch (category) {
         case "topology" -> topology();
         case "volume" -> volumes();
         case "resources" -> resources();
@@ -513,6 +517,6 @@ public final class GeometryResourceContract {
         case "consumers" -> consumers();
         default -> throw new AssertionError("Unknown geometry category");
         }
-        System.out.println("PASS geometry Java " + args[1]);
+        System.out.println("PASS geometry Java " + category);
     }
 }
