@@ -1,3 +1,13 @@
+<!-- Scope T172 P46 : raccord Rust des trois bancs de génération -->
+
+Réutiliser les arbres WSL `binding-probe/{changes,search,replay}`. Construire les
+trois cibles Rust et exécuter leurs seuls CTest, avec les inventaires d'exports.
+Comparer les headers C, codecs, exports et déclarations Rust aux octets
+antérieurs. Refaire un build ciblé et vérifier l'absence de travail redondant.
+Les scénarios vérifient les changements partagés, les rappels de recherche,
+le rejeu, les layouts et la propagation d'une modification C++.
+[Résultats](../../docs/build.md#rust-binding-probe-build).
+
 <!-- Scope T172 P46 : preuves de groupe, retrait C52 -->
 
 Cibler les cinq `testJniGroupStart…Package`, les cinq

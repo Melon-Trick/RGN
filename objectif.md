@@ -178,6 +178,12 @@ Le [lot C52](docs/build.md#group-proof-c-abi-retirement) retire les six exports
 C de preuve de groupe et son banc. Les tests des preuves directes ou partagées
 s'exécutent sur le paquet JNI.
 
+Le [raccord commun des bancs Rust](docs/build.md#rust-binding-probe-build) réunit
+la génération, la compilation et le lancement des trois consommateurs. Le
+[modèle RFUI](docs/architecture.md#binding-maintenance-rule) sert à isoler
+le packaging et les conversions par langage. Le contrat natif reste l'entrée
+commune. La maintenance des signatures du pont C reste à réduire.
+
 Auditer les phases C directes et la proposition coordonnée
 `rgnExecutionProposeWithBoundary` encore appelée par les deux bancs de phase.
 Comparer leurs comportements aux parcours JNI publics avec et sans profil,

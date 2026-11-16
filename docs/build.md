@@ -25540,3 +25540,36 @@ Le contrôle de nommage couvre les quatre fichiers natifs touchés avec deux
 unités analysées sans diagnostic. 727 fichiers sont hors de ce contrôle.
 La suppression des anciens objets et exécutables libère 6 227 272 octets.
 [Portée et commandes](../tools/test/DEVELOPMENT.md).
+
+<a id="rust-binding-probe-build"></a>
+## Raccord de build commun aux bancs Rust
+
+T172/P46, U25. RFUI sépare sa cible JNI et son paquet des aides applicatives.
+Au commit 926cc8700fb89ed0258d2d72c3ceff128a367283, sa génération démarre
+encore des déclarations Java et fragments C++ que gdx-jnigen assemble. RGN
+retient la séparation des paquets. Les types et la composition viennent
+chez RGN du contrat C++, avec des politiques explicites pour les emprunts,
+les rappels et la propriété des ressources.
+[Organisation RFUI](https://github.com/Melon-Trick/RFUI/blob/926cc8700fb89ed0258d2d72c3ceff128a367283/bindings/README.md),
+[génération RFUI](https://github.com/Melon-Trick/RFUI/blob/926cc8700fb89ed0258d2d72c3ceff128a367283/gradle/java-native.gradle).
+
+Les bancs changes, search et replay déclarent leur pont C et leurs scénarios.
+Un fichier CMake commun sélectionne les déclarations générées par bindgen,
+compile le consommateur Rust et indique à CTest où charger le pont. Il suit
+les dépendances des outils, des sources et du binaire natif. Il retire 29
+lignes nettes aux scripts de build. Rester dans CMake permet de réutiliser
+les trois arbres actuels et leurs cibles natives. Un projet Cargo dédié sera
+à examiner pour la distribution d'une crate. Ce lot livre l'outillage des
+bancs. Les six signatures C manuscrites de SearchChangeSet restent un coût
+mesurable et la projection C commune reste privée.
+[CMake, génération](https://cmake.org/cmake/help/latest/command/add_custom_command.html),
+[bindgen, sélection](https://rust-lang.github.io/rust-bindgen/allowlisting.html),
+[rustc, liaison](https://doc.rust-lang.org/rustc/command-line-arguments.html).
+
+Sous WSL, 16 CTest passent : deux changes, sept search et sept replay,
+inventaires d'exports inclus. Ils couvrent notamment les rappels hôtes, les
+emprunts, les crédits, les layouts et la propagation d'une largeur d'index.
+Les 12 sorties C, Rust et linker sont identiques octet pour octet. Un second
+build de chaque cible ne relance aucune commande. La validation s'applique à
+Linux x64. Les branches de chargement Windows et macOS n'ont pas été exécutées.
+[Portée et commandes](../tools/test/DEVELOPMENT.md).

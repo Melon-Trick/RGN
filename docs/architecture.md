@@ -10495,6 +10495,16 @@ Lorsqu'une nouvelle forme demande une adaptation, garder l'adaptateur local
 au backend et tester la durée de vie, les quotas et les refus qu'il engage.
 Les six signatures du pilote `SearchChangeSet` encore écrites à la main et
 les conversions répétées des façades JNI sont des cas concrets à réduire.
+Pour une nouvelle opération de forme connue, sélectionner son symbole C++
+et réutiliser la politique existante. Les types, signatures et conversions
+mécaniques proviennent de la déclaration lue par Clang. Le test vérifie
+qu'une modification de signature se propage jusqu'au code généré et au
+consommateur, en plus des exports. Chaque façade possède les opérations
+spécifiques à son langage, comme les références JVM ou les emprunts Rust.
+[Clang LibTooling](https://clang.llvm.org/docs/LibTooling.html),
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[Rust FFI](https://doc.rust-lang.org/nomicon/ffi.html).
+
 Un nouveau backend consomme les types et opérations sélectionnés du noyau
 et implémente ses conversions et règles de durée de vie. Le `transport/` C35
 appartient aux [bancs historiques](build.md#binding-advanced-parity-c35).
