@@ -5,6 +5,9 @@
 #include <array>
 
 namespace rgn_java::jni::navigation {
+namespace regional {
+struct RepairAttempt;
+}
 struct RegionalDestination {
     std::uint64_t topologyIdentity;
     rgn::SearchState state;
@@ -13,10 +16,9 @@ struct PlanPeer {
     PlanPeer(std::shared_ptr<movement::World> current,
              std::uint64_t maximumWork,
              std::size_t maximumBytes,
-             std::pmr::memory_resource& upstream = *std::pmr::new_delete_resource())
-        : world(std::move(current)), work(maximumWork),
-          memoryOwner(std::make_shared<rgn::QuotaResource>(maximumBytes, upstream)),
-          memory(*memoryOwner) {}
+             std::pmr::memory_resource& upstream = *std::pmr::new_delete_resource(),
+             std::shared_ptr<rgn::WorkBudget> sharedWork = {});
+    ~PlanPeer();
     // O(1) control setup, independent of graph/geometry size: open borrows its
     // request only during creation. NavigationPlan owns its resolved config,
     // source/models/geometry and query; keeping AgentPlanRequest here would also
@@ -25,7 +27,9 @@ struct PlanPeer {
     // Destruction: execution slot, plan, transferred allocator pins, local allocator/grant/world. A
     // transferred MovementExecution still borrows these three actual roots.
     std::shared_ptr<movement::World> world;
-    rgn::WorkBudget work;
+    rgn::WorkBudget localWork;
+    const std::shared_ptr<rgn::WorkBudget> sharedWork;
+    rgn::WorkBudget& work;
     std::shared_ptr<rgn::QuotaResource> memoryOwner;
     rgn::QuotaResource& memory;
     // At most current + staged sequence allocator pins. No graph/plan chain.
@@ -36,6 +40,8 @@ struct PlanPeer {
         return sizeof(PlanPeer) + sizeof(rgn::QuotaResource);
     }
     std::unique_ptr<rgn::NavigationPlan> value;
+    std::unique_ptr<regional::RepairAttempt> regionalAttempt;
+    void settleRegionalAttempt() noexcept;
     // A prepared sequence has no search configuration. Keep its actual inputs
     // on this same plan owner, before the execution slot in destruction order.
     struct DirectPreparation {

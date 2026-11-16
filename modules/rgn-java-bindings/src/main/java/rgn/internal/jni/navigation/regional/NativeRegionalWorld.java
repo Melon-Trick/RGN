@@ -239,6 +239,28 @@ public final class NativeRegionalWorld extends NativeOwner {
             departure.connector().map(value -> new Connector(value.model(), MovementValues.description(
                 value, OptionalDouble.empty(), false, Optional.empty()), value.duration())));
     }
+    public RouteBuild refineRepair(NativeRegionalRouteQuery query, long index, Revision window,
+                                   RegionalRefinement.Provider provider) {
+        return refineRepair(query, index, window, Objects.requireNonNull(provider), null);
+    }
+    public RouteBuild refineRepairGeometry(NativeRegionalRouteQuery query, long index, Revision window,
+                                           RegionalGeometry.Provider provider) {
+        return refineRepair(query, index, window, null, Objects.requireNonNull(provider));
+    }
+    private RouteBuild refineRepair(NativeRegionalRouteQuery query, long index, Revision window,
+                                    RegionalRefinement.Provider declared,
+                                    RegionalGeometry.Provider geometry) {
+        Objects.requireNonNull(query);
+        Objects.requireNonNull(window);
+        if (index < 0)
+            throw new IllegalArgumentException("Negative regional step index");
+        long handle = enter();
+        try {
+            return refineRepairValue(handle, query, index, window, declared, geometry);
+        } finally {
+            leave();
+        }
+    }
     @Override
     protected void destroy(long handle) {
         destroyValue(handle);
@@ -270,5 +292,8 @@ public final class NativeRegionalWorld extends NativeOwner {
                            NativeRegionalRouteQuery query, long index, Revision window,
                            RegionalGeometry.Provider provider, Limits limits,
                            long maximumLookupBytes, long maximumTransferBytes, Restart restart);
+    private static native RouteBuild refineRepairValue(long handle, NativeRegionalRouteQuery query,
+        long index, Revision window, RegionalRefinement.Provider declared,
+        RegionalGeometry.Provider geometry);
     private static native void destroyValue(long handle);
 }

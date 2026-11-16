@@ -4,6 +4,8 @@ package rgn.internal.jni.navigation.regional;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import rgn.internal.jni.navigation.plan.NativePlan;
+import rgn.internal.jni.navigation.profile.NativeProfile;
 import rgn.internal.jni.navigation.search.RawValues;
 import rgn.internal.jni.support.NativeOwner;
 import rgn.navigation.regional.RegionalRoute.Host;
@@ -19,6 +21,20 @@ public final class NativeRegionalRouteQuery extends NativeOwner {
     public record Build(Status status, long work, Optional<NativeRegionalRouteQuery> query) {}
     public record Page(Status status, long pathSize, List<PathStep> steps, long work) {}
     public record Resolution(Status status, Optional<Step> step, long work) {}
+    public record RepairSettings(Revision query, NativeProfile profile, NativeRegionalWorld world,
+        NativeRegionalWorld.Limits physical, long maximumLookupBytes, long maximumTransferBytes,
+        long maximumExclusions, long maximumExclusionBytes) {
+        public RepairSettings {
+            Objects.requireNonNull(query);
+            Objects.requireNonNull(profile);
+            Objects.requireNonNull(world);
+            Objects.requireNonNull(physical);
+            if (maximumLookupBytes < 0 || maximumTransferBytes < 0 || maximumExclusions < 0
+                || maximumExclusionBytes < 0)
+                throw new IllegalArgumentException("Negative regional repair limit");
+        }
+    }
+    public record RepairUpdate(Status status, Report guide) {}
 
     private final PublicRegionalTopology topology;
     private NativeRegionalRouteQuery(long handle, PublicRegionalTopology topology) {
@@ -27,7 +43,27 @@ public final class NativeRegionalRouteQuery extends NativeOwner {
     }
     public static Build open(Input input, Host host) {
         Objects.requireNonNull(input.strategy());
-        return openValue(input, new PublicRegionalTopology(input, host));
+        return openValue(input, new PublicRegionalTopology(input, host), null);
+    }
+    public static Build openRepair(Input input, Host host, RepairSettings settings) {
+        Objects.requireNonNull(input.strategy());
+        return openValue(input, new PublicRegionalTopology(input, host), Objects.requireNonNull(settings));
+    }
+    public RepairUpdate restartRepair(long start) {
+        long handle = enter();
+        try {
+            return restartValue(handle, start);
+        } finally {
+            leave();
+        }
+    }
+    public RepairUpdate exclude(NativePlan failed) {
+        long handle = enter();
+        try {
+            return excludeValue(handle, Objects.requireNonNull(failed));
+        } finally {
+            leave();
+        }
     }
     public Report report() { return advance(0); }
     public Report advance(long expansions) {
@@ -80,13 +116,19 @@ public final class NativeRegionalRouteQuery extends NativeOwner {
     private static Page page(Status status, long count, PathStep[] steps, long work) {
         return new Page(status, count, steps == null ? List.of() : List.of(steps), work);
     }
-    @Override protected void destroy(long handle) { destroyValue(handle); }
-    private static native Build openValue(Input input, PublicRegionalTopology topology);
+    @Override protected void destroy(long handle) {
+        if (!destroyValue(handle))
+            throw new IllegalStateException("A regional refinement still holds the repair view");
+    }
+    private static native Build openValue(Input input, PublicRegionalTopology topology,
+                                           RepairSettings repair);
+    private static native RepairUpdate restartValue(long handle, long start);
+    private static native RepairUpdate excludeValue(long handle, NativePlan failure);
     private static native Report advanceValue(long handle, long expansions);
     private static native Page copyPageValue(long handle, long offset, int maximumSteps,
                                              long maximumBytes);
     private static native Resolution resolveValue(long handle, long index, Revision window,
                                                    long maximumLookupBytes);
     private static native void invalidateValue(long handle);
-    private static native void destroyValue(long handle);
+    private static native boolean destroyValue(long handle);
 }

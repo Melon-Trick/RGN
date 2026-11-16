@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
 #include "topology.h"
+#include "repair.h"
 #include <rgn/planning/regional_route_search.h>
 
 namespace rgn_java::jni::navigation::regional {
@@ -10,14 +11,31 @@ struct RouteQuery {
                std::size_t callbackBytes,
                std::size_t pathBytes,
                std::uint64_t credits,
-               rgn::MovementBody body)
-        : topology(env, source, callbackBytes, Topology::Input::declared), work(credits),
-          search(topology, pathBytes, *std::pmr::new_delete_resource()), body(body) {}
-    Topology topology;
-    rgn::WorkBudget work;
-    rgn::RegionalRouteSearch search;
+               rgn::MovementBody body,
+               rgn::SearchLimits limits,
+               std::string_view strategy,
+               bool repairable)
+        : topology(
+              std::make_shared<Topology>(env, source, callbackBytes, Topology::Input::declared)),
+          localWork(credits),
+          grant(repairable ? std::make_shared<rgn::WorkBudget>(credits) : nullptr),
+          work(grant ? *grant : localWork), body(body), limits(limits), strategy(strategy),
+          search(*topology, pathBytes, *std::pmr::new_delete_resource()) {}
+    const std::shared_ptr<Topology> topology;
+    rgn::WorkBudget localWork;
+    const std::shared_ptr<rgn::WorkBudget> grant;
+    rgn::WorkBudget& work;
     const rgn::MovementBody body;
+    const rgn::SearchLimits limits;
+    const std::string_view strategy;
+    std::shared_ptr<RepairState> repair;
+    rgn::RegionalRouteSearch search;
+
+    rgn::RegionalRouteTopology& source() const noexcept {
+        return repair ? static_cast<rgn::RegionalRouteTopology&>(repair->view) : *topology;
+    }
 };
+rgn::SearchSourceStatus preparePath(RouteQuery&);
 struct RouteLookup {
     rgn::RegionalRouteStep step;
     std::optional<rgn::SearchStatus> blocked;

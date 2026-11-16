@@ -1,25 +1,55 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "publication.h"
 #include "../execution/values.h"
+#include "../regional/repair.h"
 #include <bit>
 #include "../../movement/values.h"
 #include "rgn_internal_jni_navigation_plan_NativePlan.h"
 #include "rgn_internal_jni_navigation_context_NativeAgentRequest.h"
 
 namespace rgn_java::jni::navigation {
+PlanPeer::PlanPeer(std::shared_ptr<movement::World> current,
+                   std::uint64_t maximumWork,
+                   std::size_t maximumBytes,
+                   std::pmr::memory_resource& upstream,
+                   std::shared_ptr<rgn::WorkBudget> shared)
+    : world(std::move(current)), localWork(maximumWork), sharedWork(std::move(shared)),
+      work(sharedWork ? *sharedWork : localWork),
+      memoryOwner(std::make_shared<rgn::QuotaResource>(maximumBytes, upstream)),
+      memory(*memoryOwner) {}
+
+PlanPeer::~PlanPeer() = default;
+
 PlanPeer& planPeer(jlong handle) {
     return *reinterpret_cast<PlanPeer*>(static_cast<std::uintptr_t>(handle));
 }
+void PlanPeer::settleRegionalAttempt() noexcept {
+    if (!regionalAttempt)
+        return;
+    // Releasing this transient view leaves only the cumulative grant pinned
+    // by the prepared plan. O(1) control, no route/path ownership transferred.
+    if (auto prepared = regionalAttempt->value.takePlan()) {
+        value = std::move(prepared);
+        regionalAttempt.reset();
+    }
+}
 namespace {
-jobject
-report(JNIEnv& env, rgn::NavigationProblem issue, const PlanPeer* value, bool opening = false) {
+std::optional<rgn::NavigationReport> nativeReport(const PlanPeer* value) {
+    return value && value->regionalAttempt ? std::optional{value->regionalAttempt->value.report()}
+           : value && value->value         ? std::optional{value->value->report()}
+                                           : std::nullopt;
+}
+jobject report(JNIEnv& env,
+               rgn::NavigationProblem issue,
+               const PlanPeer* value,
+               const std::optional<rgn::NavigationReport>& native = {},
+               bool opening = false) {
     reserveLocals(env);
     const auto cause = Call::current()->cause();
-    const auto native =
-        value && value->value ? std::optional{value->value->report()} : std::nullopt;
     if (native)
         issue = native->problem;
-    auto outcome = opening || !native ? statusValue(env, issue) : statusValue(env, *native);
+    auto outcome = !native || (opening && !value->regionalAttempt) ? statusValue(env, issue)
+                                                                   : statusValue(env, *native);
     if (cause)
         outcome = status(env, "CALLBACK_FAILURE");
     else if (value && value->work.exhausted())
@@ -36,7 +66,9 @@ report(JNIEnv& env, rgn::NavigationProblem issue, const PlanPeer* value, bool op
         outcome,
         problem(env, issue),
         static_cast<jlong>(value ? value->work.used() : 0),
-        static_cast<jlong>(PlanPeer::controlBytes()),
+        static_cast<jlong>(
+            PlanPeer::controlBytes()
+            + (value && value->regionalAttempt ? sizeof(regional::RepairAttempt) : 0)),
         static_cast<jlong>(value ? value->memory.resident() : 0),
         static_cast<jlong>(value ? value->memory.peak() : 0),
         optional(env, native ? snapshot(env, *native) : nullptr),
@@ -50,9 +82,16 @@ jobject publishProjectedPlan(JNIEnv& env,
                              rgn::NavigationProblem issue,
                              std::unique_ptr<PlanPeer> value,
                              PlanProjection projection) {
+    const auto native = nativeReport(value.get());
     const auto cause = Call::current()->cause();
-    const auto facts = report(env, issue, value.get(), true);
-    const bool admitted = value && (value->value || value->direct) && !cause
+    const auto facts = report(env, issue, value.get(), native, true);
+    const auto attempt = value && value->regionalAttempt ? native : std::nullopt;
+    const bool retainAttempt = attempt
+                               && (attempt->phase == rgn::NavigationPhase::planning
+                                   || (attempt->phase == rgn::NavigationPhase::failed
+                                       && attempt->problem.issue == rgn::NavigationIssue::search
+                                       && attempt->search.status == rgn::SearchStatus::noPath));
+    const bool admitted = value && (value->value || value->direct || retainAttempt) && !cause
                           && !value->work.exhausted() && !value->memory.exhausted()
                           && !value->memory.allocationFailed();
     const auto finish = [&](jobject owner) {
@@ -79,8 +118,9 @@ jobject publishProjectedPlan(JNIEnv& env,
 }
 namespace {
 jobject ownedReport(JNIEnv& env, PlanPeer& value) {
+    const auto native = nativeReport(&value);
     const auto cause = Call::current()->cause();
-    const auto output = report(env, {}, &value);
+    const auto output = report(env, {}, &value, native);
     Call::current()->resultOwnsCause(cause);
     return output;
 }
@@ -115,8 +155,12 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_context_NativeAgentRe
 }
 JNIEXPORT jobject JNICALL
 Java_rgn_internal_jni_navigation_plan_NativePlan_reportValue(JNIEnv* env, jclass, jlong handle) {
-    return invoke<jobject>(
-        *env, [&] { return navigation::ownedReport(*env, navigation::planPeer(handle)); });
+    return invoke<jobject>(*env, [&] {
+        auto& owner = navigation::planPeer(handle);
+        if (owner.regionalAttempt)
+            owner.begin();
+        return navigation::ownedReport(*env, owner);
+    });
 }
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_plan_NativePlan_advanceValue(
     JNIEnv* env, jclass, jlong handle, jlong maximumExpansions) {
@@ -125,7 +169,10 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_plan_NativePlan_advan
         if (value.world)
             value.world->reset();
         const auto maximum = navigation::size(maximumExpansions);
-        if (value.value)
+        if (value.regionalAttempt) {
+            value.regionalAttempt->value.advance(maximum);
+            value.settleRegionalAttempt();
+        } else if (value.value)
             value.value->advance(maximum);
         return navigation::ownedReport(*env, value);
     });

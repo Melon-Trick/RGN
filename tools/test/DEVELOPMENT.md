@@ -7174,3 +7174,11 @@ exacte et le connecteur physique hors ancre après changement du monde.
 Vérifier la séquence native et un nouveau reçu après fermeture du plan source.
 Rejouer la requête JNI, la route C25 et son contrat C sous Windows/Linux.
 Contrôler le garde JNI64/63, le format et le nommage C++.
+
+<!-- Scope T172 P46 : réparation régionale et preuves d'exclusion sur JNI -->
+Exercer `JniRegionalPlanContract consumers` et `JniRegionalRepairContract`
+sur un vrai port parallèle. Vérifier le budget commun, les refus de preuve
+incomplète, étrangère ou périmée, le seuil d'exclusions, le redémarrage et
+le transfert sous l'autorité existante après fermeture de la requête.
+Rejouer la route C25, le contrat C et les ouvertures de plan JNI non régionales
+sur Windows/Linux. Contrôler le garde JNI65/64, le format et le nommage C++.

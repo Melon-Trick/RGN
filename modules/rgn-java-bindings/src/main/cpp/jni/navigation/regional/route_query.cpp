@@ -1,7 +1,10 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "route_query.h"
 #include "../values.h"
+#include "../plan/plan.h"
+#include "../profile/profile.h"
 #include "../../movement/values.h"
+#include "../../support/owner_scope.h"
 #include "raw_values.h"
 #include "rgn_internal_jni_navigation_regional_NativeRegionalRouteQuery.h"
 #include <algorithm>
@@ -11,6 +14,7 @@ namespace rgn_java::jni::navigation::regional {
 namespace {
 RouteQuery& route(jlong handle) noexcept {
     return *reinterpret_cast<RouteQuery*>(static_cast<std::uintptr_t>(handle));
+}
 }
 rgn::SearchSourceStatus preparePath(RouteQuery& owner) {
     using Result = rgn::SearchSourceStatus;
@@ -33,14 +37,84 @@ rgn::SearchSourceStatus preparePath(RouteQuery& owner) {
     }
     return Result::invalid;
 }
+namespace {
+using Status = rgn::SearchSourceStatus;
+const char* failedCreation(rgn::SearchCreationStatus value) {
+    return value == rgn::SearchCreationStatus::allocationFailure ? "ALLOCATION_FAILURE"
+                                                                 : "NATIVE_FAILURE";
+}
+rgn::SearchCreationStatus start(RouteQuery& owner, jlong start) {
+    const rgn::SearchRegistry registry;
+    return owner.search.start(registry,
+                              owner.strategy,
+                              owner.source(),
+                              {std::bit_cast<std::uint64_t>(start)},
+                              owner.work,
+                              owner.limits);
+}
 jobject report(JNIEnv& env, const RouteQuery& owner) {
+    const auto search = owner.search.report().value_or(rgn::SearchReport{
+        owner.search.topologyRevision(),
+        owner.work.exhausted() ? rgn::SearchStatus::workLimit : rgn::SearchStatus::invalidSource});
     return construct(
         env,
         "rgn/internal/jni/navigation/regional/NativeRegionalRouteQuery$Report",
         "(Lrgn/support/Revision;Lrgn/internal/jni/navigation/search/RawValues$Search;J)V",
         movement::revision(env, owner.search.topologyRevision()),
-        raw::values::copyValue(env, *owner.search.report()),
+        raw::values::copyValue(env, search),
         static_cast<jlong>(owner.work.used()));
+}
+jobject update(JNIEnv& env, const RouteQuery& owner, jobject status) {
+    return construct(
+        env,
+        "rgn/internal/jni/navigation/regional/NativeRegionalRouteQuery$RepairUpdate",
+        "(Lrgn/support/Status;Lrgn/internal/jni/navigation/regional/NativeRegionalRouteQuery$Report;)V",
+        status,
+        report(env, owner));
+}
+Status
+configureRepair(JNIEnv& env, RouteQuery& owner, rgn::SourceRevision topology, jobject input) {
+    Record setup(env, input);
+    const auto query = movement::readRevision(env, setup.object("query", "Lrgn/support/Revision;"));
+    const auto limits =
+        readCaps(env,
+                 setup.object("physical",
+                              "Lrgn/internal/jni/navigation/regional/NativeRegionalWorld$Limits;"));
+    if (!query.identity || !query.revision || query.identity == topology.identity
+        || limits.work != owner.work.limit() || limits.consumedWork)
+        return Status::invalid;
+    const auto exclusions = navigation::size(setup.wide("maximumExclusions"));
+    const auto bytes = navigation::size(setup.wide("maximumExclusionBytes"));
+    if (exclusions > bytes / sizeof(rgn::RegionalRouteEdge)
+        || exclusions > std::vector<rgn::RegionalRouteEdge>{}.max_size()
+        || !limits.admitsControls(sizeof(RepairAttempt)))
+        return Status::memoryLimit;
+    const auto platform =
+        setup.object("world", "Lrgn/internal/jni/navigation/regional/NativeRegionalWorld;");
+    auto world = readWorld(env, platform);
+    OwnerScope borrowed(env, platform);
+    world->reset();
+    const auto& configuration =
+        readPeer<profile::ProfilePeer>(
+            env,
+            setup.object("profile", "Lrgn/internal/jni/navigation/profile/NativeProfile;"),
+            "rgn/internal/jni/navigation/profile/NativeProfile")
+            .value.configuration;
+    if (configuration.hasMovements()
+        || configuration.values().routingDomains != rgn::NavigationRoutingDomains::groundAndVolume)
+        return Status::unsupported;
+    owner.repair =
+        std::make_shared<RepairState>(owner.topology,
+                                      std::move(world),
+                                      owner.grant,
+                                      configuration,
+                                      owner.body,
+                                      query,
+                                      exclusions,
+                                      limits,
+                                      navigation::size(setup.wide("maximumLookupBytes")),
+                                      navigation::size(setup.wide("maximumTransferBytes")));
+    return owner.repair->view.revision() == query ? Status::ready : Status::stale;
 }
 jobject anchor(JNIEnv& env, const rgn::RegionalMovementAnchor& value) {
     return construct(env,
@@ -73,7 +147,10 @@ RouteLookup resolveStep(RouteQuery& owner,
                         rgn::SourceRevision window,
                         std::size_t maximumLookupBytes) {
     using Status = rgn::SearchSourceStatus;
-    const auto search = *owner.search.report();
+    const auto report = owner.search.report();
+    if (!report)
+        return {{Status::missingData, {}}, {}};
+    const auto& search = *report;
     if (search.status != rgn::SearchStatus::found)
         return {{Status::invalid, {}}, search.status};
     if (!window.identity || !window.revision || !search.pathSize
@@ -81,7 +158,7 @@ RouteLookup resolveStep(RouteQuery& owner,
         return {{Status::invalid, {}}, {}};
     if (const auto materialized = preparePath(owner); materialized != Status::ready)
         return {{materialized, {}}, {}};
-    return {rgn::resolveRegionalStep(owner.topology,
+    return {rgn::resolveRegionalStep(owner.source(),
                                      search,
                                      owner.search.path(),
                                      index,
@@ -106,10 +183,8 @@ using namespace rgn_java::jni;
 namespace regional = rgn_java::jni::navigation::regional;
 
 JNIEXPORT jobject JNICALL
-Java_rgn_internal_jni_navigation_regional_NativeRegionalRouteQuery_openValue(JNIEnv* env,
-                                                                             jclass,
-                                                                             jobject input,
-                                                                             jobject source) {
+Java_rgn_internal_jni_navigation_regional_NativeRegionalRouteQuery_openValue(
+    JNIEnv* env, jclass, jobject input, jobject source, jobject repair) {
     return invoke<jobject>(*env, [&] {
         navigation::reserveLocals(*env);
         const auto build = [&](jobject result, std::uint64_t work, jobject query = nullptr) {
@@ -135,39 +210,37 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalRouteQuery_openValue(JNI
         const auto edgeBytes = navigation::size(limits.wide("maximumEdgeBytes"));
         if (edges > std::min(edgeBytes, SIZE_MAX - fixedBytes) / sizeof(rgn::SearchTransition))
             return build(status(*env, "MEMORY_LIMIT"), 0);
-        auto owner = std::make_unique<regional::RouteQuery>(
-            *env,
-            source,
-            fixedBytes + edges * sizeof(rgn::SearchTransition),
-            navigation::size(limits.wide("maximumPathBytes")),
-            navigation::size(limits.wide("work")),
-            body);
         const auto strategy = route.object("strategy", "Lrgn/navigation/search/SearchStrategy;");
         const bool dijkstra = enumMatches(*env,
                                           strategy,
                                           "rgn/navigation/search/SearchStrategy",
                                           "DIJKSTRA",
                                           "Lrgn/navigation/search/SearchStrategy;");
-        const rgn::SearchRegistry registry;
-        const auto opened = owner->search.start(
-            registry,
+        auto owner = std::make_unique<regional::RouteQuery>(
+            *env,
+            source,
+            fixedBytes + edges * sizeof(rgn::SearchTransition),
+            navigation::size(limits.wide("maximumPathBytes")),
+            navigation::size(limits.wide("work")),
+            body,
+            rgn::SearchLimits{navigation::size(limits.wide("maximumStates")),
+                              navigation::size(limits.wide("maximumQueuedEntries")),
+                              navigation::size(limits.wide("maximumSearchBytes"))},
             dijkstra ? rgn::searchAlgorithms::dijkstra : rgn::searchAlgorithms::aStar,
-            owner->topology,
-            {std::bit_cast<std::uint64_t>(route.wide("start"))},
-            owner->work,
-            {navigation::size(limits.wide("maximumStates")),
-             navigation::size(limits.wide("maximumQueuedEntries")),
-             navigation::size(limits.wide("maximumSearchBytes"))});
+            repair != nullptr);
+        if (repair) {
+            const auto configured = regional::configureRepair(*env, *owner, revision, repair);
+            if (configured != rgn::SearchSourceStatus::ready)
+                return build(regional::lookupStatus(*env, {{configured, {}}, {}}), 0);
+        }
+        const auto opened = regional::start(*owner, route.wide("start"));
         const auto used = owner->work.used();
         if (opened != rgn::SearchCreationStatus::ready)
-            return build(status(*env,
-                                opened == rgn::SearchCreationStatus::allocationFailure
-                                    ? "ALLOCATION_FAILURE"
-                                    : "NATIVE_FAILURE"),
-                         used);
+            return build(status(*env, regional::failedCreation(opened)), used);
         const auto phase = owner->search.report()->status;
         const auto result = navigation::searchStatusValue(*env, phase);
-        if (phase != rgn::SearchStatus::found && phase != rgn::SearchStatus::inProgress)
+        if (phase != rgn::SearchStatus::found && phase != rgn::SearchStatus::inProgress
+            && (!repair || phase != rgn::SearchStatus::noPath))
             return build(result, used);
         return publishPeer(*env, std::move(owner), [&](jlong address) {
             return build(
@@ -179,6 +252,52 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalRouteQuery_openValue(JNI
                           address,
                           source));
         });
+    });
+}
+
+JNIEXPORT jobject JNICALL
+Java_rgn_internal_jni_navigation_regional_NativeRegionalRouteQuery_restartValue(JNIEnv* env,
+                                                                                jclass,
+                                                                                jlong handle,
+                                                                                jlong start) {
+    return invoke<jobject>(*env, [&] {
+        navigation::reserveLocals(*env);
+        auto& owner = regional::route(handle);
+        const auto result = [&](jobject status) { return regional::update(*env, owner, status); };
+        if (!owner.repair)
+            return result(status(*env, "INVALID"));
+        owner.repair->world->reset();
+        if (!owner.repair->view.revision().identity) {
+            const auto refreshed = owner.repair->view.refreshTopology(owner.topology->revision());
+            if (refreshed != rgn::SearchSourceStatus::ready)
+                return result(regional::lookupStatus(*env, {{refreshed, {}}, {}}));
+        }
+        const auto opened = regional::start(owner, start);
+        if (opened != rgn::SearchCreationStatus::ready)
+            return result(status(*env, regional::failedCreation(opened)));
+        return result(navigation::searchStatusValue(*env, owner.search.report()->status));
+    });
+}
+
+JNIEXPORT jobject JNICALL
+Java_rgn_internal_jni_navigation_regional_NativeRegionalRouteQuery_excludeValue(JNIEnv* env,
+                                                                                jclass,
+                                                                                jlong handle,
+                                                                                jobject failure) {
+    return invoke<jobject>(*env, [&] {
+        navigation::reserveLocals(*env);
+        auto& owner = regional::route(handle);
+        const auto& plan = readPeer<navigation::PlanPeer>(
+            *env, failure, "rgn/internal/jni/navigation/plan/NativePlan");
+        OwnerScope borrowed(*env, failure);
+        if (owner.repair)
+            owner.repair->world->reset();
+        const auto outcome = owner.repair && plan.regionalAttempt
+                                 ? owner.repair->view.exclude(plan.regionalAttempt->value)
+                                 : rgn::SearchSourceStatus::invalid;
+        if (outcome == rgn::SearchSourceStatus::ready)
+            owner.search.invalidatePath();
+        return regional::update(*env, owner, regional::lookupStatus(*env, {{outcome, {}}, {}}));
     });
 }
 
@@ -201,7 +320,8 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalRouteQuery_copyPageValue
     JNIEnv* env, jclass type, jlong handle, jlong offset, jint maximumSteps, jlong maximumBytes) {
     return invoke<jobject>(*env, [&] {
         auto& owner = regional::route(handle);
-        const auto search = *owner.search.report();
+        const auto search = owner.search.report().value_or(
+            rgn::SearchReport{owner.search.topologyRevision(), rgn::SearchStatus::invalidSource});
         const auto total = search.pathSize;
         const auto method = checked(
             *env,
@@ -296,12 +416,15 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalRouteQuery_invalidateVal
     });
 }
 
-JNIEXPORT void JNICALL
+JNIEXPORT jboolean JNICALL
 Java_rgn_internal_jni_navigation_regional_NativeRegionalRouteQuery_destroyValue(JNIEnv* env,
                                                                                 jclass,
                                                                                 jlong handle) {
-    invoke<bool>(*env, [&] {
-        delete &regional::route(handle);
-        return true;
+    return invoke<jboolean>(*env, [&]() -> jboolean {
+        auto& owner = regional::route(handle);
+        if (owner.repair && owner.repair.use_count() != 1)
+            return JNI_FALSE;
+        delete &owner;
+        return JNI_TRUE;
     });
 }

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "../execution/access.h"
+#include "repair.h"
 #include "../../movement/values.h"
 #include "rgn_internal_jni_navigation_execution_NativeExecution.h"
 #include <algorithm>
@@ -35,8 +36,11 @@ Java_rgn_internal_jni_navigation_execution_NativeExecution_regionalBytesValue(JN
             } else {
                 if (const auto& value = owner_access::slot(owner))
                     return value->regionalResidentBytes();
-                if constexpr (std::is_same_v<Owner, navigation::PlanPeer>)
+                if constexpr (std::is_same_v<Owner, navigation::PlanPeer>) {
+                    if (owner.regionalAttempt)
+                        return owner.regionalAttempt->value.regionalResidentBytes();
                     return owner.value ? owner.value->regionalResidentBytes() : 0;
+                }
                 invalidRole(*env);
             }
         });

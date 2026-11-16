@@ -1225,6 +1225,7 @@ public final class JniRegionalPlanContract {
         declaredProvider();
         geometryProvider();
         regionalStopRestart();
+        JniRegionalRepairContract.run();
         long referencePeak = -1;
         for (int count : List.of(4, 12))
             try (var fixture = new Fixture(); var plan = fixture.passage(0)) {

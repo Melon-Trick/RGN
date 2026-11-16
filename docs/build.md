@@ -22308,3 +22308,49 @@ de nommage de `world.cpp` passe sans diagnostic.
 [Oracle JNI, références et confinement](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [ISO C++, durée de vie des objets](https://eel.is/c++draft/basic.life) et
 [C++ Core Guidelines, RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii).
+
+<a id="jni-regional-repair-proof"></a>
+### Réparation régionale et preuve d'exclusion sur JNI
+
+La requête peut ouvrir la vue C++ `RegionalRouteRepair` avec ses plafonds
+fixes de préparation, de chargement, de transfert et d'exclusions. Le
+même budget natif alimente la recherche du guide, la pagination, la
+préparation physique, l'exclusion et l'exécution. La tâche réutilise les
+providers de régions déclarées ou géométriques et le cache de chemin
+existant. Le plan transporte la véritable tentative du noyau jusqu'à
+ce qu'elle devienne une séquence prête ou fournisse son échec.
+
+Le noyau autorise une exclusion pour une recherche physique complète
+épuisée, issue de la même vue et de sa révision courante. L'exclusion
+invalide le guide. Un redémarrage explicite adopte la topologie publiée
+ou utilise le filtre courant, avec les crédits restants. Le résultat
+de raffinement compte la copie initiale du chemin dans `lookupWork`.
+La résolution physique et le chargement sont visibles dans le compteur
+cumulé du plan et du guide.
+
+La requête garde la topologie et le chemin, et le plan retient la vue
+tant que sa tentative en dépend. La fermeture du guide est refusée
+pendant ce prêt. Lorsqu'il devient prêt, le plan libère la vue et garde
+le budget et le monde, ce qui permet de continuer ou de fermer le guide.
+Le raccord ajoute O(1) contrôles par plan et requête hors allocation
+de la table bornée de F exclusions. Cette table occupe O(F) octets et
+utilise le filtre C++ déjà appelé par C25. Créer un budget par tentative
+ou recopier une preuve depuis un rapport Java perdrait respectivement
+les crédits consommés et l'identité de la tentative.
+
+Le garde passe à JNI65. Les fabriques régionales publiques et leur
+projection des réglages restent à raccorder.
+
+Sous Windows et Linux, un port physiquement épuisé est exclu et le port
+parallèle mène à l'arrivée après fermeture du guide. Le test vérifie la
+provenance et l'usage unique de la preuve, les refus partiels et les quotas,
+la fermeture avec tentative retenue, le rafraîchissement de topologie et
+le redémarrage refusé après épuisement exact du grant. Les dix catégories
+de plan public et d'exécution statique JNI passent aussi, ainsi que les
+contrats régionaux C25 et les refus de la garde JNI65/64. L'inventaire
+Gradle compile le nouveau contrat. Le format et le nommage des sources
+C++ modifiées passent.
+
+[Oracle JNI, références et confinement](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++, propriété et durée de vie partagées](https://eel.is/c++draft/util.smartptr.shared) et
+[C++ Core Guidelines, RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii).
