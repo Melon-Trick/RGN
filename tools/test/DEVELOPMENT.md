@@ -1,3 +1,12 @@
+<!-- Scope qualifié T172 P46 : retrait du propriétaire C de protection des permis -->
+Windows/Linux, JDK25 et `-Xcheck:jni`. Vérifier les cinq catégories de
+`JniPermitProtectionContract`, puis les contrats directs de coordination,
+de proposition, de reprise et de preuves de groupe. Exécuter les bancs C
+de groupe, de suivi partagé et d'intégration des sections. Comparer les
+exports et les projections avec C33, vérifier le refus du vrai paquet C33
+et qualifier les paquets JNI68/C34 installés.
+[Résultats](../../docs/build.md#permit-protection-c-abi-retirement).
+
 <!-- Scope qualifié T172 P46 : retrait des terminaux C orphelins de plan/exécution -->
 Windows/Linux. Comparer les exports natifs et les projections jextract à C32
 avant remplacement du paquet. Vérifier la garde du vrai paquet C32 et le

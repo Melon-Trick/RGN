@@ -343,9 +343,6 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnPrepareGroundSequenceWithSamples", "rgnPlanAdvance", "rgnPlanCancel", "rgnPlanPhase",
             "rgnPlanDestroy", "rgnExecutionAdmit", "rgnExecutionPropose",
             "rgnExecutionProposeWithBoundary", "rgnExecutionAcknowledgeWithBoundary",
-            "rgnPermitProtectionCreate", "rgnPermitProtectionDestroy", "rgnPermitProtectionRead",
-            "rgnPermitProtectionOffer", "rgnPermitProtectionRevoke", "rgnPermitProtectionCommit",
-            "rgnPermitProtectionComplete", "rgnPermitProtectionCompleteVerifiedStop",
             "rgnExecutionAcknowledge", "rgnExecutionInterrupt", "rgnExecutionSample", "rgnVerifyGroupStart",
             "rgnVerifyGroupStop", "rgnVerifyGroupStartWithSnapshot", "rgnVerifyGroupStopWithSnapshot",
             "rgnVerifyAvoidanceTrace", "rgnVerifyAvoidanceTraceWithSnapshot",
@@ -450,7 +447,6 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnFollowingAvoidanceSettings",
             "RgnAvoidanceVelocityPlane",
             "RgnAvoidanceAttempt", "RgnPhasePermitPeer", "RgnPhasePermitInput", "RgnExecutionProposalDetails",
-            "RgnPermitProtectionReport", "RgnPermitEffectKey",
             "RgnSmoothingCurveConstraints", "RgnSmoothingSettings", "RgnSmoothingInput", "RgnSmoothingReport", "RgnSessionSmoothingRevision",
             "RgnSmoothingRegistryInput", "RgnSmoothingRegistryReport", "RgnSmoothingPassInfo", "RgnSmoothingPhase", "RgnSmoothingKnot", "RgnSmoothingTrial")) {
             arguments.addAll(listOf("--include-struct", name))

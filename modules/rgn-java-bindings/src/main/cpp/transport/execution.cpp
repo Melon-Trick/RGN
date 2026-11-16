@@ -361,10 +361,11 @@ RgnStatus rgnExecutionAcknowledge(RgnPlan* plan,
     return rgnExecutionAcknowledgeWithBoundary(plan, receipt, nullptr, nullptr, output);
 }
 
+namespace {
 std::optional<ExecutionReceipt>
-rgn_java::decodeExecutionReceipt(const RgnExecutionReceipt* receipt,
-                                 const RgnRevision* coordination,
-                                 const RgnRevision* steeringBoundary) noexcept {
+decodeExecutionReceipt(const RgnExecutionReceipt* receipt,
+                       const RgnRevision* coordination,
+                       const RgnRevision* steeringBoundary) noexcept {
     if (!receipt || receipt->hasObservation > 1
         || (receipt->hasObservation && !valid(receipt->observation))
         || (coordination && !validOptionalRevision(*coordination))
@@ -387,6 +388,7 @@ rgn_java::decodeExecutionReceipt(const RgnExecutionReceipt* receipt,
         optionalRevision(receipt->regionalContinuation),
         steeringBoundary ? optionalRevision(*steeringBoundary) : std::nullopt};
 }
+} // namespace
 
 RgnStatus rgnExecutionAcknowledgeWithBoundary(RgnPlan* plan,
                                               const RgnExecutionReceipt* receipt,

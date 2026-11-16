@@ -22,7 +22,7 @@ avec évitement et la recherche échantillonnée. Le [retrait
 C29](docs/build.md#preparation-c-abi-retirement) enlève les sept exports de
 préparation générique et leurs projections. Le [retrait
 C30](docs/build.md#specialized-ground-c-abi-retirement) enlève les trois exports
-du profil Ground spécialisé. Garde actuelle **JNI68/C33**. Les classes et
+du profil Ground spécialisé. Garde actuelle **JNI68/C34**. Les classes et
 bibliothèques sont construites ensemble.
 Le [profil Ground spécialisé](docs/build.md#jni-specialized-ground-profile)
 résout et ouvre maintenant ses plans avec les propriétaires JNI communs.
@@ -46,6 +46,8 @@ valide la lecture bornée commune, les propriétaires partagés et la régénér
 sur changement d'un champ natif. Son ABI C sert au banc de développement.
 Le [retrait C33](docs/build.md#plan-execution-c-abi-retirement) enlève douze
 anciennes entrées C de plan, de session, de suivi et d'exécution.
+Le [retrait C34](docs/build.md#permit-protection-c-abi-retirement) enlève
+l'ancien propriétaire C des protections de permis et ses projections FFM.
 
 Les dépendances qualifiées et leurs limitations sont archivées dans
 [docs/build.md](docs/build.md) et [docs/architecture.md](docs/architecture.md) :
@@ -61,14 +63,14 @@ ce fichier ne conserve pas leur journal de réalisation.
 
 #### Prochaine action concrète
 
-Auditer le propriétaire C historique `RgnPermitProtection`. L'inventaire
-des huit fonctions ne trouve plus d'appels directs hors de sa propre unité
-et de jextract. Vérifier aussi ses types et ses constantes, puis retirer
-le graphe orphelin en exerçant la protection JNI, les preuves de groupe
-et la compatibilité des paquets. `pendingExecution` reste utilisé par
-l'exécution et la preuve de départ C. Les preuves utilisent leurs propres
-vrais propriétaires. Reprendre ensuite l'audit du steering autonome et
-de la recherche de destination.
+Fermer le graphe Java FFM des populations partagées. La fabrique publique
+`AvoidanceSnapshot.build` crée `NativePopulation` et aucun appelant ne crée
+`NativeAvoidanceSnapshot`. Vérifier et retirer les branches de secours de
+trace, formation, flock, file, yield et trafic. Exercer le refus des snapshots
+étrangers, les plafonds et les variantes unitaires et par lots via JNI.
+Conserver le propriétaire C utilisé par les contrats directs de groupe et de
+steering par profil, avec ses preuves natives. Reprendre ensuite l'audit du
+steering autonome et de la recherche de destination.
 Préserver le DSL C++ commun, les budgets et la propriété des commandes et reçus
 pendant le raccord. Un consommateur JNI doit recevoir le vrai owner ; aucune
 conversion d'un handle C en owner JNI. La fermeture d'un plan ou d'une autorité

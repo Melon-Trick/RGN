@@ -20,10 +20,6 @@ RgnStatus writeExecutionProposal(const RgnPlan&,
                                  RgnExecutionReport&,
                                  RgnRevision* coordination = nullptr,
                                  RgnRevision* steeringBoundary = nullptr) noexcept;
-std::optional<rgn::ExecutionReceipt>
-decodeExecutionReceipt(const RgnExecutionReceipt*,
-                       const RgnRevision* coordination,
-                       const RgnRevision* steeringBoundary = nullptr) noexcept;
 RgnStatus proposeExecution(RgnPlan*,
                            const RgnObservation*,
                            double,

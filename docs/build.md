@@ -23134,3 +23134,48 @@ Les deux exécutables temporaires de smoothing ont été retirés après le test
 Le refus volontaire de charger le JAR comme bibliothèque sous Linux
 produit l'avertissement JVM attendu. La bibliothèque installée a un
 segment `GNU_STACK` `RW`.
+
+<a id="permit-protection-c-abi-retirement"></a>
+## Retrait du propriétaire C historique de protection des permis
+
+T172/P46, U03/U04/U05/U07/U14/U25. L'inventaire des appels, des
+déclarations, des scripts et des sélecteurs trouve les huit fonctions
+`rgnPermitProtection*` uniquement dans leur transport et dans jextract.
+Le lot enlève l'unité `transport/permit_protection.cpp` et son entrée
+CMake, le handle opaque, ses quatre constantes d'état et les deux
+records C `RgnPermitProtectionReport` et `RgnPermitEffectKey`.
+La protection Java utilise toujours la vraie inscription du noyau
+via le propriétaire JNI. Les bancs C partagent encore les structures
+`RgnPhasePermitInput` et `RgnPhasePermitPeer` utilisées pour la
+préparation d'une proposition.
+
+Le décodeur de reçu devient privé à `execution.cpp`. Son appelant
+restant est l'accusé de réception C avec frontière. La lecture des
+commandes en attente reste utilisée par les preuves de groupe.
+Conserver l'ancien propriétaire C laisserait deux représentations à
+maintenir pour la même inscription. Remplacer les vrais propriétaires
+par des conversions de handles romprait le contrôle de durée de vie.
+La suppression suit la frontière d'ABI existante et les sélections
+du générateur.
+[OpenJDK, guide jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md),
+[GNU binutils, symboles dynamiques](https://sourceware.org/binutils/docs/binutils/nm.html),
+[Microsoft, table d'exports PE](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format).
+
+Sur Windows et Linux, les exports passent de 700 à 692 et les types
+FFM de premier niveau de 418 à 416. Les huit méthodes, leurs classes
+de liaison et les quatre constantes retirées disparaissent des
+projections. Le chargeur JNI68/C34 refuse le vrai paquet C33. Les
+deux paquets installés passent le contrôle runtime.
+
+Sur chaque système, les trois contrats C de groupe, de suivi partagé
+et d'intégration des sections passent. Les 14 contrôles Java ciblés
+passent avec `-Xcheck:jni`, dont les cinq catégories de protection
+des permis. Le formatter valide 772 fichiers. L'audit ciblé de
+nommage valide l'unité de décodage et les deux en-têtes modifiés
+parmi 42 fichiers parsés sans diagnostic. Les 730 autres fichiers
+sont hors périmètre. Les deux anciens objets de compilation du
+transport C ont été retirés après validation des liens
+(1 788 110 octets).
+Le test Linux qui refuse le chargement du JAR comme bibliothèque
+produit l'avertissement JVM attendu. Le segment de pile de la vraie
+bibliothèque est `GNU_STACK RW`.
