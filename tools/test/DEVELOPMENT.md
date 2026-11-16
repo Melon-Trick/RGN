@@ -1,4 +1,26 @@
-<!-- Scope qualifié T172 P46 : consultations Ground et retrait C38 -->
+<!-- Scope T172 P46 : géométries résidentes sur JNI et retrait C39 -->
+
+Cibler les cinq `testSharedGeometry…Package`, `testGeometryConsumersPackage`
+et `testGeometryValuesConsumersPackage` avec un chemin jextract absent.
+Rejouer la topologie `testGeometryTopologyPackage` ou lancer son équivalent
+direct sur le paquet, avec la catégorie `topology` de `GeometryResourceContract`.
+Sous WSL, réutiliser le JAR et les classes de `bindingContract/Linux`,
+installer le JNI depuis l'arbre configuré puis lancer les mêmes catégories
+avec `-Xcheck:jni`. Rejouer `rgn.navigation-context-(composition|ownership|resources|execution)`
+dans le noyau existant.
+
+Relier les trois cibles C encore consommées, `rgn_java_geometry_value_contract`,
+`rgn_java_navigation_context_contract` et `rgn_java_source_composition_contract`.
+Cibler `rgn.java-geometry-values-(vectors|bounds|frames|contracts)`,
+`rgn.java-context-(journeys|ownership|resources)` et
+`rgn.java-composition-(journeys|ownership|resources|frames|domains)`.
+Régénérer le C/FFM avec le jextract local et vérifier `testNativeAbiJava`,
+`testBindingRuntimeFfmJava` et `testJniContextCRegistryComparisonJava`.
+Inventorier les six exports retirés, les six projections et les huit
+enregistrements CTest de ressources qui dépendaient du chemin résident.
+[Résultats C39](../../docs/build.md#resident-geometry-c-abi-retirement).
+
+<!-- Scope historique T172 P46 : consultations Ground et retrait C38 -->
 
 Cibler les cinq catégories `testJniPublicGround…Package` avec
 `testGeometryTopologyPackage`, `testGroundImportOwnershipPackage`
@@ -16,7 +38,7 @@ et le rejet du registre C par JNI. Contrôler les quatre exports supprimés
 et les projections d'inspection et de pagination.
 [Résultats C38](../../docs/build.md#ground-query-c-abi-retirement).
 
-<!-- Scope qualifié T172 P46 : import Ground et requêtes Volume C37 -->
+<!-- Scope historique T172 P46 : import Ground et requêtes Volume C37 -->
 
 Avec JDK25 et un chemin jextract absent, cibler les cinq catégories
 `testGeometryValues…Package`, les cinq `testGroundImport…Package` et les

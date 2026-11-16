@@ -140,16 +140,20 @@ consultations Ground avec leurs projections. Le paquet JNI qualifie les
 pages des trois types et la fermeture confinée. Le banc natif garde le
 témoin de partage de topologie et son test de durée de vie.
 
-Raccorder les géométries résidentes des contextes C à leurs validations
-JNI et noyau dans une seule tranche. Commencer par les appels à
-`rgnNavigationContextGroundMesh` et `rgnNavigationContextVolumeResource`
-et les branches résidentes de `RgnNavigationSourceComposition`.
-Comparer l'identité, la fermeture du handle initial, le refus de
-publication et les parcours physiques partagés. Conserver les détails
-de quota et de révision avec les mêmes propriétaires. Après le raccord
-des scénarios, retirer les ouvertures C résidentes et leurs fabriques
-Ground/Volume devenues orphelines. Les consommateurs de géométrie C
-restants sont listés dans les résultats C38.
+Le [lot C39](docs/build.md#resident-geometry-c-abi-retirement) retire les
+fabriques et ouvertures C résidentes. Les captures JNI partagées, les quotas,
+les refus de publication et les trajets réparables ont été qualifiés.
+
+Raccorder les ouvertures de contexte qui prennent un seul registre de
+recherche C à la sélection commune déjà exercée par JNI et par les bancs C.
+Auditer les trois `rgnNavigationContext…WithSearchRegistry` dans les bancs
+de contexte, de composition et `SearchFfmContract`. Pour les fixtures C
+encore nécessaires, faire passer le même registre par `WithRegistries`.
+Vérifier les trajets Ground, Volume et mixte, les rappels, les sélections
+par profil/requête et les refus de publication avant de retirer les trois
+points d'entrée et leurs projections. Réutiliser les contrats de ressources
+et d'ownership pour la comparaison. Les ouvertures encore utilisées par les
+autres scénarios C restent à migrer dans P46.
 Étendre la projection Rust à la demande d'un consommateur ou d'une preuve.
 [Gradle, source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets),
 [Oracle JNI, exceptions et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),

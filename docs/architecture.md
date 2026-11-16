@@ -10240,10 +10240,10 @@ des rappels et de leurs ressources.
 [Rust bindgen](https://rust-lang.github.io/rust-bindgen/),
 [OpenJDK jextract](https://github.com/openjdk/jextract).
 
-Le banc `rgn_java_c_contract` utilise encore `transport/` pour les derniers
-consommateurs historiques, dont les contextes à géométrie résidente après
-[C38](build.md#ground-query-c-abi-retirement). Le paquet Java lie le noyau
-via sa [cible JNI distincte](build.md#binding-separate-native-products).
+Le banc `rgn_java_c_contract` utilise encore `transport/` pour ses contextes
+construits. [C39](build.md#resident-geometry-c-abi-retirement) concentre la
+capture des géométries résidentes sur le paquet JNI et le noyau. Le paquet
+Java lie le noyau via sa [cible JNI distincte](build.md#binding-separate-native-products).
 
 RFUI expose une adresse modifiable dans `RfuiStruct`. Les contrôles de nullité,
 largeur et alignement de `BorrowedObject` ne vérifient pas la durée de vie de

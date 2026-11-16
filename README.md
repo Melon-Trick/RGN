@@ -103,6 +103,9 @@ Le [lot C37](docs/build.md#geometry-query-c-abi-retirement) retire ensuite
 les six exports C d'import Ground et de consultation Volume.
 Le [lot C38](docs/build.md#ground-query-c-abi-retirement) retire quatre
 consultations Ground couvertes par le paquet JNI.
+Le [lot C39](docs/build.md#resident-geometry-c-abi-retirement) retire six
+fabriques et ouvertures de géométries résidentes du banc C après validation
+de leurs consommateurs sur JNI.
 
 Le backlog global reste **17/22** ; cette qualification ne couvre pas les
 terminaux et propriétaires restants.

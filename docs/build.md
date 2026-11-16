@@ -24960,3 +24960,41 @@ projections Ground sont absentes. Le contrôle de nommage lit
 46 fichiers sans diagnostic, avec 755 hors périmètre. Clang-format
 22.1.8 vérifie 801 fichiers.
 [Portée et commandes](../tools/test/DEVELOPMENT.md).
+
+<a id="resident-geometry-c-abi-retirement"></a>
+## Géométries résidentes sur JNI et retrait C39
+
+T172/P46, U03/U07/U25. Le paquet JNI exerce les quatre combinaisons de
+construction et de capture Ground/Volume. Deux contextes peuvent retenir
+leur géométrie sous les mêmes compteurs natifs puis servir des trajets
+statiques et réparables après fermeture des handles initiaux. Les refus de
+capture depuis un autre thread et après fermeture sont vérifiés séparément
+pour Ground et Volume. Le test vérifie l'absence d'appels hôte sur ces refus.
+Le consommateur de valeurs projette aussi un centre issu des bornes natives
+dans une vraie cellule Volume libre. Le noyau détient la géométrie partagée.
+
+C39 retire `rgnGroundMeshBuild`, `rgnGroundMeshDestroy`, `rgnVolumeBuild`,
+`rgnVolumeDestroy`, `rgnNavigationContextGroundMesh` et
+`rgnNavigationContextVolumeResource` du banc C. Les deux descripteurs de
+composition C gardent les entrées de construction. Une description Ground
+sans triangles ou Volume sans classificateur est refusée avant les rappels
+ou la publication. Les layouts C/FFM sont révisés ensemble. Les bancs C
+restants continuent d'utiliser les contextes construits, avec leurs droits,
+leurs quotas et leurs sélections de registres.
+
+Conserver les handles C résidents jusqu'à la fin du retrait C dupliquerait
+la durée de vie déjà exercée par JNI. Convertir les handles C en propriétaires
+JNI mélangerait les garanties des deux frontières. Le retrait se borne aux
+consommateurs de ce lot et ne modifie pas les APIs résidentes Java et C++.
+[Oracle JNI, références et threads](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++, propriété partagée](https://eel.is/c++draft/util.smartptr.shared),
+[CMake, enregistrement de tests](https://cmake.org/cmake/help/latest/command/add_test.html),
+[OpenJDK jextract, sélections et layouts](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+
+Huit scénarios de paquet JNI, douze régressions C et trois contrôles ABI/FFM
+passent sur Windows et Linux x64. Quatre scénarios de contexte du noyau
+passent aussi sous Windows. Les deux bibliothèques C exposent 311 symboles.
+Les six structures jextract et les huit enregistrements CTest retirés sont
+absents des arbres régénérés. Clang-format 22.1.8 vérifie 796 fichiers. Le
+contrôle de nommage ciblé lit 68 fichiers sans diagnostic, avec 728 hors
+périmètre. [Portée et commandes](../tools/test/DEVELOPMENT.md).
