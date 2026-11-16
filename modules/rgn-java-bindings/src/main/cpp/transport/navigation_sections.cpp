@@ -1,7 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "navigation_profile.h"
 #include "smoothing_callback.h"
-#include "steering_program.h"
+#include "steering_recipe.h"
 #include "steering_wire.h"
 #include <algorithm>
 #include <bit>
@@ -160,7 +160,6 @@ NavigationOverridePolicy rgn_java::profileRequestPolicy(uint32_t sections) noexc
 }
 
 uint32_t rgn_java::requestedSections(const RgnNavigationSections& input,
-                                     const RgnSteeringChoice* choice,
                                      const RgnSearchKey* strategy) noexcept {
     return (input.strategy || strategy ? rgnProfileRequestStrategy : 0)
            | (input.checks ? rgnProfileRequestChecks : 0)
@@ -171,7 +170,7 @@ uint32_t rgn_java::requestedSections(const RgnNavigationSections& input,
            | (input.smoothing ? rgnProfileRequestSmoothing : 0)
            | (input.following ? rgnProfileRequestFollowing : 0)
            | (input.steeringAvoidance ? rgnProfileRequestSteeringAvoidance : 0)
-           | (input.steeringRecipe || choice ? rgnProfileRequestSteeringRecipe : 0);
+           | (input.steeringRecipe ? rgnProfileRequestSteeringRecipe : 0);
 }
 
 RgnStatus rgn_java::readNavigationSections(const RgnNavigationSections& input,
@@ -179,18 +178,13 @@ RgnStatus rgn_java::readNavigationSections(const RgnNavigationSections& input,
                                            SourceRevision frame,
                                            NavigationOverrides& output,
                                            WorkBudget& work,
-                                           const RgnSteeringChoice* choice,
-                                           bool useFollowingProgram,
                                            const RgnSearchKey* strategy) {
     // Ten optional descriptors: O(1) fixed conversion, plus the charged
     // following key/smoothing chain costs. Inputs borrow scalars and spans only
     // until resolution; the kernel owns published settings and immutable tables.
-    if ((strategy && (input.strategy || input.incremental)) || (choice && input.steeringRecipe)
-        || (useFollowingProgram
-            && (!input.following || input.following->strategy.data
-                || input.following->strategy.bytes)))
+    if (strategy && (input.strategy || input.incremental))
         return rgnInvalid;
-    if (!work.consume(std::popcount(requestedSections(input, choice, strategy))))
+    if (!work.consume(std::popcount(requestedSections(input, strategy))))
         return rgnWorkLimit;
     if (strategy) {
         std::string_view key;
@@ -263,11 +257,6 @@ RgnStatus rgn_java::readNavigationSections(const RgnNavigationSections& input,
         if (status != rgnReady)
             return status;
     }
-    if (choice) {
-        if (const auto status = steering_wire::copyChoice(*choice, output.steeringChoice);
-            status != rgnReady)
-            return status;
-    }
     if (input.smoothing) {
         if (const auto status = configureSmoothing(output.smoothing, *input.smoothing, work);
             status != rgnReady)
@@ -278,7 +267,6 @@ RgnStatus rgn_java::readNavigationSections(const RgnNavigationSections& input,
         if (const auto status = following(*input.following, limits, frame, values, work);
             status != rgnReady)
             return status;
-        values.useSteeringProgram = useFollowingProgram;
         output.following = std::move(values);
     }
     if (input.steeringAvoidance) {
@@ -461,82 +449,16 @@ void writeSections(const NavigationConfiguration& config,
             output.steeringRecipe = steering_wire::recipeInfo(*recipe);
     }
 }
-RgnStatus inspectSections(const RgnNavigationProfile* profile,
-                          uint32_t repair,
-                          RgnNavigationSectionInfo* output,
-                          RgnSteeringRecipe** recipe,
-                          RgnSteeringProgram** program,
-                          bool withChoice) {
-    if (CallGuard::busy())
-        return rgnReentrant;
-    if (output)
-        *output = {};
-    if (recipe)
-        *recipe = nullptr;
-    if (program)
-        *program = nullptr;
-    if (!output || (withChoice && (!recipe || !program)))
-        return rgnInvalid;
-    if (const auto status = access(profile); status != rgnReady)
-        return status;
-    if (repair > 1)
-        return rgnInvalid;
-    const auto* config = inspected(*profile, repair);
-    if (!config)
-        return rgnAbsent;
-    const auto& choice = config->values().steeringChoice;
-    const auto* fixed = steering_wire::fixedRecipe(choice);
-    if (choice && !fixed && !withChoice)
-        return rgnUnsupported;
-    const CallGuard call;
-    try {
-        RgnNavigationSectionInfo snapshot{};
-        writeSections(*config, snapshot);
-        RgnSteeringRecipe* sharedRecipe{};
-        RgnSteeringProgram* sharedProgram{};
-        // O(1) scalar/view snapshot and one fixed shared owner, no scan/copy of
-        // guard nodes or recipe keys. Allocator/refcount/last retirement excluded.
-        // Publish only after every fallible acquisition has succeeded.
-        if (withChoice && choice) {
-            if (fixed)
-                sharedRecipe = steering_wire::shareRecipe(*fixed);
-            else
-                sharedProgram = steering_wire::shareProgram(std::get<SteeringProgram>(*choice));
-        }
-        *output = snapshot;
-        if (withChoice) {
-            *recipe = sharedRecipe;
-            *program = sharedProgram;
-        }
-        return rgnReady;
-    } catch (const std::bad_alloc&) {
-        return rgnAllocationFailure;
-    } catch (...) {
-        return rgnNativeFailure;
-    }
-}
 } // namespace
 
 RgnStatus rgnNavigationProfileInspectSections(const RgnNavigationProfile* profile,
                                               uint32_t repair,
                                               RgnNavigationSectionInfo* output) {
-    return inspectSections(profile, repair, output, nullptr, nullptr, false);
-}
-RgnStatus rgnNavigationProfileInspectSectionsWithChoice(const RgnNavigationProfile* profile,
-                                                        uint32_t repair,
-                                                        RgnNavigationSectionInfo* output,
-                                                        RgnSteeringRecipe** recipe,
-                                                        RgnSteeringProgram** program) {
-    return inspectSections(profile, repair, output, recipe, program, true);
-}
-RgnStatus rgnNavigationProfileFollowingProgram(const RgnNavigationProfile* profile,
-                                               uint32_t repair,
-                                               uint32_t* enabled) {
     if (CallGuard::busy())
         return rgnReentrant;
-    if (!enabled)
+    if (!output)
         return rgnInvalid;
-    *enabled = 0;
+    *output = {};
     if (const auto status = access(profile); status != rgnReady)
         return status;
     if (repair > 1)
@@ -544,8 +466,8 @@ RgnStatus rgnNavigationProfileFollowingProgram(const RgnNavigationProfile* profi
     const auto* config = inspected(*profile, repair);
     if (!config)
         return rgnAbsent;
-    if (const auto& following = config->values().following)
-        *enabled = following->useSteeringProgram;
+    const CallGuard call;
+    writeSections(*config, *output);
     return rgnReady;
 }
 RgnStatus rgnNavigationProfileSmoothingKey(const RgnNavigationProfile* profile,

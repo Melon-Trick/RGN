@@ -7,6 +7,7 @@ import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicReference;
+import rgn.motion.following.ProfileFollowing;
 import rgn.motion.steering.Steering;
 import rgn.motion.steering.SteeringChoice;
 import rgn.motion.steering.SteeringGuard;
@@ -16,10 +17,12 @@ import rgn.motion.steering.SteeringRecipe;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.configuration.NavigationRequest;
 import rgn.navigation.configuration.NavigationSections;
+import rgn.navigation.configuration.NavigationSections.Following;
 import rgn.navigation.configuration.NavigationSections.Section;
 import rgn.navigation.ground.GroundPlanner;
 import rgn.navigation.execution.MovementExecution.ExecutionException;
 import rgn.navigation.profile.NavigationProfile;
+import rgn.navigation.profile.ProfileComposition;
 import rgn.navigation.search.IncrementalStrategy;
 import rgn.support.Revision;
 import rgn.support.Status;
@@ -44,6 +47,7 @@ public final class ProfileProgramContract {
             BindingPackageContract.verifyPackage(args);
         GroundPlanner.load(Path.of(args[0]));
         layers();
+        followingLayers();
         permissions();
         ownership();
         resources();
@@ -75,7 +79,10 @@ public final class ProfileProgramContract {
         }
     }
     private static NavigationProfile.Builder composed() {
-        return ProfileCompositionContract.builder(ProfileCompositionContract.settings())
+        return composed(ProfileCompositionContract.settings());
+    }
+    private static NavigationProfile.Builder composed(ProfileComposition.Settings settings) {
+        return ProfileCompositionContract.builder(settings)
             .repair(new NavigationProfile.RepairSettings(
                 new Revision(203, 1), IncrementalStrategy.D_STAR_LITE, 1 << 22, 1024))
             .requestPolicy(NavigationSections.Policy.allow(Section.STEERING_CHOICE));
@@ -173,6 +180,84 @@ public final class ProfileProgramContract {
                 checkSnapshot(snapshot(inspect(root, true).configuration().orElseThrow()),
                               "rgn.seek");
                 require(root.compositionReport().isEmpty(), "configured terminal stays configured");
+            }
+        }
+    }
+    private static Following conditionalFollowing(Optional<String> strategy, List<Double> weights) {
+        return new Following(strategy, weights, 1, 64, 2, 4, 8, 3, 32, 65536, 65536, 0,
+                             Optional.empty(), Optional.empty(), true);
+    }
+    private static void followingLayers() {
+        var weights = List.of(1., .5, 0.);
+        var following = conditionalFollowing(Optional.empty(), weights);
+        var limits = new NavigationProfile.ConfigurationLimits(128, 8, 65536);
+        var base = ProfileCompositionContract.settings();
+        var staging = base.staging();
+        var settings = new ProfileComposition.Settings(
+            base.revisions(), base.setup(), base.capture(),
+            new ProfileComposition.StagingLimits(staging.maximumKeyBytes(), staging.maximumPasses(),
+                                                 staging.maximumBytes(), weights.size()),
+            base.maximumStrategyKeyBytes(), base.maximumWireBytes(),
+            base.maximumFollowingCandidates(), base.maximumFollowingBytes());
+        for (int layer = 0; layer < 3; ++layer) {
+            try (var value = program("rgn.seek"); var builder = composed(settings)) {
+                builder.requestPolicy(NavigationSections.Policy.allow(Section.FOLLOWING));
+                var sections = NavigationSections.builder()
+                                   .steering(ProfileCompositionContract.steeringSettings())
+                                   .steeringProgram(value)
+                                   .following(following)
+                                   .build();
+                if (layer == 0)
+                    builder.common(sections, limits);
+                else if (layer == 1)
+                    builder.configuration(sections, limits);
+                else {
+                    builder.steering(ProfileCompositionContract.steeringSettings())
+                        .program(value)
+                        .end();
+                    var nativeLimits = new ProfileFollowing.Limits(2, 4, 8, 3, 32, 65536, 65536);
+                    builder
+                        .following(
+                            new ProfileFollowing.Parameters(1, 64, nativeLimits, Optional.empty()))
+                        .useSteeringProgram()
+                        .weights(weights)
+                        .end();
+                }
+                value.close();
+                try (var root = builder.resolve(CATALOGUE)) {
+                    var inspected = inspect(root, true);
+                    for (var config : List.of(inspected.configuration().orElseThrow(),
+                                              inspected.repair().orElseThrow())) {
+                        var policy = config.following().orElseThrow();
+                        require(policy.useSteeringProgram() && policy.weights().equals(weights),
+                                "both native snapshots keep the layer's following selection");
+                        checkSnapshot(snapshot(config), "rgn.seek");
+                    }
+                    var patch = NavigationSections.builder()
+                                    .following(conditionalFollowing(Optional.empty(), List.of(1.)))
+                                    .build();
+                    try (var child =
+                             root.forRequest(query(true), patch, SectionRequestContract.LIMITS)) {
+                        var config = child.sectionRequestReport()
+                                         .orElseThrow()
+                                         .configuration()
+                                         .orElseThrow();
+                        require(config.origins().request().contains(Section.FOLLOWING) &&
+                                    config.following().orElseThrow().useSteeringProgram(),
+                                "request replaces following and inherits the program");
+                        checkSnapshot(snapshot(config), "rgn.seek");
+                    }
+                    var mixed =
+                        NavigationSections.builder()
+                            .following(conditionalFollowing(Optional.of("rgn.seek"), weights))
+                            .build();
+                    try (var ignored =
+                             root.forRequest(query(true), mixed, SectionRequestContract.LIMITS)) {
+                        throw new AssertionError("fixed following strategy mixed with the program");
+                    } catch (PlanningException refused) {
+                        require(refused.report().status() == Status.INVALID, "exclusive selection");
+                    }
+                }
             }
         }
     }

@@ -62,21 +62,19 @@ static int followingDriveWithRegistry(RgnPlan* plan,
                                         .junctionCount = fenced ? 1 : 0,
                                         .work = 65536};
     RgnFollowingAdmissionReport admitted;
-    if (!followingCheck(rgnFollowingAdmitWithRegistry(plan, &input, NULL, registry, &admitted)
+    if (!followingCheck(rgnFollowingAdmitWithRegistry(plan, &input, registry, &admitted)
                                 == rgnMemoryLimit
                             && !admitted.admission.committed && admitted.work == 0,
                         "following permission bytes are checked before copying"))
         return 0;
     input.maximumPermissionBytes = 4096;
     ++input.guide.revision;
-    if (!followingCheck(rgnFollowingAdmitWithRegistry(plan, &input, NULL, registry, &admitted)
-                                == rgnStale
+    if (!followingCheck(rgnFollowingAdmitWithRegistry(plan, &input, registry, &admitted) == rgnStale
                             && !admitted.admission.committed,
                         "stale following permissions preserve the guide"))
         return 0;
     input.guide = guide.revision;
-    if (!followingCheck(rgnFollowingAdmitWithRegistry(plan, &input, NULL, registry, &admitted)
-                                == rgnReady
+    if (!followingCheck(rgnFollowingAdmitWithRegistry(plan, &input, registry, &admitted) == rgnReady
                             && admitted.admission.committed && admitted.admission.hasExecution
                             && admitted.hasPolicyReport && admitted.residentBytes
                             && admitted.guide.revision == guide.revision.revision,

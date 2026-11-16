@@ -15,6 +15,7 @@ rgn::SteeringPredictionSettings predictionSettings(const RgnSteeringPredictionSe
 rgn::SteeringLeadPrediction leadPrediction(const RgnSteeringLead&) noexcept;
 rgn::SteeringFrameObservation frameObservation(const RgnSteeringFrame&) noexcept;
 RgnStatus reportStatus(rgn::SteeringStatus, RgnSteeringIssue&) noexcept;
+rgn::SteeringStatus observationStatus(RgnStatus, RgnSteeringIssue) noexcept;
 rgn::SteeringStatus readGuardNodes(std::span<const RgnSteeringGuardNode>,
                                    std::pmr::vector<rgn::SteeringGuardNode>&,
                                    rgn::WorkBudget&);

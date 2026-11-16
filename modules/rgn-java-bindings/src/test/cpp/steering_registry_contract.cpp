@@ -254,53 +254,21 @@ void resources() {
                 "ignored work or scratch failure cannot publish a preference");
     }
 }
-struct ProgramSource {
-    unsigned calls{};
-    static RgnStatus acquire(void* user,
-                             uint64_t branch,
-                             const RgnSteeringRecipeInfo* info,
-                             uint64_t,
-                             uint64_t* spent,
-                             RgnSteeringIssue*,
-                             RgnSteeringExtendedComposition* output) {
-        auto& self = *static_cast<ProgramSource*>(user);
-        ++self.calls;
-        require(branch == 0 && info->linear.bytes == 15,
-                "only the selected custom recipe is acquired");
-        *spent = 1;
-        output->axes.target.position = {8, 0, 0};
-        return rgnReady;
-    }
-};
 void ownership() {
     Registry registry;
     char mutableKey[] = "host.preference";
     require(registry.add(mutableKey) == rgnReady, "lifetime calculation");
     std::memset(mutableKey, 'x', sizeof(mutableKey) - 1);
     auto input = request();
-    input.observed.hasSupport = 1;
-    input.observed.support = 1;
-    auto* first = recipe(registry.handle, "host.preference");
-    auto* last = recipe(registry.handle, "rgn.stop");
-    const RgnSteeringRecipe* choices[]{first, last};
-    const RgnSteeringGuardNode node{
-        0, 1, {rgnSteeringSupportPresent, 0, 0}, rgnSteeringGuardPredicate, 0};
-    const RgnSteeringProgramInput setup{&node, choices, 1, 2, 1, 1, 1, 8192, 2, 8192, 8192, 10000};
-    RgnSteeringProgram* program{};
-    RgnSteeringProgramReport built{};
-    require(rgnSteeringProgramCreate(&setup, &program, &built) == rgnReady, "custom program");
-    require(rgnSteeringRecipeDestroy(first) == rgnReady
-                && rgnSteeringRecipeDestroy(last) == rgnReady,
-            "program recipes outlive their setup handles");
-    ProgramSource observed;
-    const RgnSteeringDataSource source{&observed, ProgramSource::acquire};
-    RgnSteeringSelectionReport result{};
-    require(rgnSteeringRegistryComposeProgram(
-                registry.handle, program, &input, &source, nullptr, &result)
+    auto* choice = recipe(registry.handle, "host.preference");
+    RgnSteeringExtendedComposition observations{};
+    observations.axes.target.position = {8, 0, 0};
+    RgnSteeringExtendedReport result{};
+    require(rgnSteeringRegistryComposeRecipe(
+                registry.handle, choice, &input, &observations, nullptr, &result)
                     == rgnReady
-                && result.hasBranch && result.branch == 0
-                && result.selected.preference.velocity.x == 1 && observed.calls == 1,
-            "program selection and custom calculation share the chosen registry");
+                && result.preference.velocity.x == 1,
+            "owned registry key selects the custom recipe calculation");
     uint64_t remaining{1};
     require(rgnSteeringAlgorithmRemaining(registry.host.token, &remaining) == rgnStale && !remaining
                 && rgnSteeringAlgorithmConsume(registry.host.token, 0) == rgnStale,
@@ -315,7 +283,7 @@ void ownership() {
         foreign = rgnSteeringRegistryInspect(registry.handle, &report);
     }).join();
     require(foreign == rgnWrongThread, "registry operations remain thread-confined");
-    require(rgnSteeringProgramDestroy(program) == rgnReady, "retire program");
+    require(rgnSteeringRecipeDestroy(choice) == rgnReady, "retire recipe");
 }
 }
 int main(int argc, char** argv) {

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "steering_registry.h"
-#include "steering_program.h"
+#include "steering_wire.h"
 #include "borrow_token.h"
 #include "plan.h"
 #include <array>

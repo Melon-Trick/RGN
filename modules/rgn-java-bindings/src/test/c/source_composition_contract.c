@@ -307,7 +307,7 @@ static RgnStatus assembleProfileWithRouting(int alternate,
         owned.catalogue = NULL;
         owned.catalogueCount = 0;
         const RgnMovementCatalogueUse use = {catalogue, NULL, 0, 3};
-        const RgnNavigationProfilePolicies policies = {commonDomains, profileDomains, 0, 0};
+        const RgnNavigationProfilePolicies policies = {commonDomains, profileDomains, 0};
         const RgnStatus status = rgnNavigationProfileAssembleWithCatalogue(
             &owned, NULL, &policies, NULL, NULL, &use, result, report);
         REQUIRE(rgnMovementCatalogueDestroy(catalogue) == rgnReady);
@@ -353,7 +353,7 @@ static RgnStatus assembleProfileWithRouting(int alternate,
         RgnNavigationProfileAssembly selected = assembly;
         selected.common = &common;
         selected.composition = &composition;
-        const RgnNavigationProfilePolicies policies = {commonDomains, profileDomains, 0, 0};
+        const RgnNavigationProfilePolicies policies = {commonDomains, profileDomains, 0};
         return rgnNavigationProfileAssembleWithSearchKeys(
             &selected, extensions, &policies, &keys, result, report);
     }

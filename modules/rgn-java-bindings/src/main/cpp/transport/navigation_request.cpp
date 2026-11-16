@@ -182,8 +182,6 @@ RgnStatus resolveProfileRequest(const RgnNavigationProfile* parent,
                                 const RgnNavigationSections* sections = nullptr,
                                 const RgnNavigationSectionLimits* sectionLimits = nullptr,
                                 RgnNavigationSectionReport* sectionReport = nullptr,
-                                const RgnSteeringChoice* choice = nullptr,
-                                bool useFollowingProgram = false,
                                 const RgnSearchKey* strategy = nullptr,
                                 const RgnNavigationRepairOverride* repairChoice = nullptr) {
     if (CallGuard::busy())
@@ -205,7 +203,7 @@ RgnStatus resolveProfileRequest(const RgnNavigationProfile* parent,
     if (sections) {
         // The root's repair derivation needs native strategy/incremental grants.
         // Only explicit EXTERNAL bits authorize user-supplied sections.
-        const auto present = requestedSections(*sections, choice, strategy)
+        const auto present = requestedSections(*sections, strategy)
                              | (repairChoice ? rgnProfileRequestIncremental : 0);
         if (!parent->value.permitsRequest(profileRequestPolicy(present)))
             return finish(rgnRefused);
@@ -244,14 +242,8 @@ RgnStatus resolveProfileRequest(const RgnNavigationProfile* parent,
         if (request->sections & rgnProfileRequestPath)
             changes.maximumPathBytes = request->pathBytes;
         if (sections) {
-            const auto read = readNavigationSections(*sections,
-                                                     *limits,
-                                                     parent->orientationFrame,
-                                                     changes,
-                                                     work,
-                                                     choice,
-                                                     useFollowingProgram,
-                                                     strategy);
+            const auto read = readNavigationSections(
+                *sections, *limits, parent->orientationFrame, changes, work, strategy);
             if (read != rgnReady)
                 return finishWork(read);
         }
@@ -377,63 +369,20 @@ RgnStatus rgnNavigationProfileResolveSections(const RgnNavigationProfile* parent
                                               const RgnNavigationSectionLimits* limits,
                                               RgnNavigationProfile** profile,
                                               RgnNavigationSectionReport* report) {
-    return rgnNavigationProfileResolveSectionsWithChoice(
-        parent, navigation, sections, movements, limits, nullptr, profile, report);
+    return rgnNavigationProfileResolveSectionsWithStrategies(
+        parent, navigation, sections, movements, limits, nullptr, nullptr, profile, report);
 }
 
-RgnStatus rgnNavigationProfileResolveSectionsWithChoice(const RgnNavigationProfile* parent,
-                                                        const RgnNavigationRequest* navigation,
-                                                        const RgnNavigationSections* sections,
-                                                        const RgnMovementRequest* movements,
-                                                        const RgnNavigationSectionLimits* limits,
-                                                        const RgnSteeringChoice* choice,
-                                                        RgnNavigationProfile** profile,
-                                                        RgnNavigationSectionReport* report) {
-    return rgnNavigationProfileResolveSectionsWithPolicies(
-        parent, navigation, sections, movements, limits, choice, 0, profile, report);
-}
-
-RgnStatus rgnNavigationProfileResolveSectionsWithPolicies(const RgnNavigationProfile* parent,
-                                                          const RgnNavigationRequest* navigation,
-                                                          const RgnNavigationSections* sections,
-                                                          const RgnMovementRequest* movements,
-                                                          const RgnNavigationSectionLimits* limits,
-                                                          const RgnSteeringChoice* choice,
-                                                          uint32_t useFollowingProgram,
-                                                          RgnNavigationProfile** profile,
-                                                          RgnNavigationSectionReport* report) {
-    return rgnNavigationProfileResolveSectionsWithSearchKey(parent,
-                                                            navigation,
-                                                            sections,
-                                                            movements,
-                                                            limits,
-                                                            choice,
-                                                            useFollowingProgram,
-                                                            nullptr,
-                                                            profile,
-                                                            report);
-}
 RgnStatus rgnNavigationProfileResolveSectionsWithSearchKey(const RgnNavigationProfile* parent,
                                                            const RgnNavigationRequest* navigation,
                                                            const RgnNavigationSections* sections,
                                                            const RgnMovementRequest* movements,
                                                            const RgnNavigationSectionLimits* limits,
-                                                           const RgnSteeringChoice* choice,
-                                                           uint32_t useFollowingProgram,
                                                            const RgnSearchKey* strategy,
                                                            RgnNavigationProfile** profile,
                                                            RgnNavigationSectionReport* report) {
-    return rgnNavigationProfileResolveSectionsWithStrategies(parent,
-                                                             navigation,
-                                                             sections,
-                                                             movements,
-                                                             limits,
-                                                             choice,
-                                                             useFollowingProgram,
-                                                             strategy,
-                                                             nullptr,
-                                                             profile,
-                                                             report);
+    return rgnNavigationProfileResolveSectionsWithStrategies(
+        parent, navigation, sections, movements, limits, strategy, nullptr, profile, report);
 }
 RgnStatus
 rgnNavigationProfileResolveSectionsWithStrategies(const RgnNavigationProfile* parent,
@@ -441,8 +390,6 @@ rgnNavigationProfileResolveSectionsWithStrategies(const RgnNavigationProfile* pa
                                                   const RgnNavigationSections* sections,
                                                   const RgnMovementRequest* movements,
                                                   const RgnNavigationSectionLimits* limits,
-                                                  const RgnSteeringChoice* choice,
-                                                  uint32_t useFollowingProgram,
                                                   const RgnSearchKey* strategy,
                                                   const RgnNavigationRepairOverride* repairChoice,
                                                   RgnNavigationProfile** profile,
@@ -453,8 +400,7 @@ rgnNavigationProfileResolveSectionsWithStrategies(const RgnNavigationProfile* pa
         return rgnInvalid;
     *profile = nullptr;
     *report = {};
-    if (!sections || !limits || useFollowingProgram > 1
-        || (useFollowingProgram && !sections->following)) {
+    if (!sections || !limits) {
         report->movement.navigation.status = rgnInvalid;
         return rgnInvalid;
     }
@@ -469,8 +415,6 @@ rgnNavigationProfileResolveSectionsWithStrategies(const RgnNavigationProfile* pa
                                  sections,
                                  limits,
                                  report,
-                                 choice,
-                                 useFollowingProgram != 0,
                                  strategy,
                                  repairChoice);
 }

@@ -14,16 +14,12 @@ namespace rgn_java {
 // Format conversion only; permission inclusion lives in the native profile.
 rgn::NavigationOverridePolicy profileRequestPolicy(uint32_t sections) noexcept;
 RgnNavigationSectionOrigins navigationSectionOrigins(const rgn::NavigationConfiguration&) noexcept;
-uint32_t requestedSections(const RgnNavigationSections&,
-                           const RgnSteeringChoice* = nullptr,
-                           const RgnSearchKey* = nullptr) noexcept;
+uint32_t requestedSections(const RgnNavigationSections&, const RgnSearchKey* = nullptr) noexcept;
 RgnStatus readNavigationSections(const RgnNavigationSections&,
                                  const RgnNavigationResolutionLimits&,
                                  rgn::SourceRevision frame,
                                  rgn::NavigationOverrides&,
                                  rgn::WorkBudget&,
-                                 const RgnSteeringChoice* = nullptr,
-                                 bool useFollowingProgram = false,
                                  const RgnSearchKey* = nullptr);
 RgnStatus catalogueStatus(rgn::MovementCatalogueStatus) noexcept;
 uint32_t movementIssue(rgn::MovementCatalogueStatus) noexcept;

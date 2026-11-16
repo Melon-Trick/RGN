@@ -295,9 +295,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnSteeringAlgorithmPlane", "RgnSteeringAlgorithmDrive", "RgnSteeringAlgorithmInput",
             "RgnSteeringAlgorithmSettings", "RgnSteeringAlgorithmResult",
             "RgnSteeringRecipeInput", "RgnSteeringRecipeReport", "RgnSteeringRecipeInfo",
-            "RgnSteeringChoice", "RgnNavigationProfileAssembly",
-            "RgnSteeringDataSource", "RgnSteeringProgramInput",
-            "RgnSteeringProgramReport", "RgnSteeringProgramInfo",
+            "RgnNavigationProfileAssembly",
             "RgnSteeringKey", "RgnSteeringEpoch", "RgnSteeringTargetMotion", "RgnSteeringTarget",
             "RgnSteeringTerm", "RgnSteeringPredictionSettings", "RgnSteeringRangeSettings", "RgnSteeringFacingSettings",
             "RgnSteeringInput", "RgnSteeringFacingObservation", "RgnSteeringDisplacement", "RgnSteeringFacing",
@@ -313,7 +311,6 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnSteeringPhaseReport", "RgnSteeringSelectedPhaseReport", "RgnSteeringBoundary",
             "RgnFollowingSettings", "RgnNavigationOptions", "RgnFollowingGuide", "RgnFollowingAdmissionInput",
             "RgnFollowingAdmissionReport", "RgnOrientedFollowingOptions", "RgnOrientedFollowingAxes",
-            "RgnFollowingProgramQuery", "RgnFollowingProgramObservation", "RgnFollowingProgramSource",
             "RgnOrientedFollowingHost", "RgnFollowingObservation", "RgnFollowingPoseRequest",
             "RgnMove", "RgnGroundInput", "RgnVolumeInput",
             "RgnGroundProfileRequest",
@@ -361,8 +358,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnSmoothingSettings", "RgnSmoothingPhase")) {
             arguments.addAll(listOf("--include-struct", name))
         }
-        for (name in listOf("RgnAcquireSteeringData",
-            "RgnFollowingProgramFrame", "RgnAcquireFollowingProgram", "RgnHostMovementPredict",
+        for (name in listOf("RgnHostMovementPredict",
             "RgnHostMovementEvaluate", "RgnHostMovementEnclose", "RgnHostMovementAdvance",
             "RgnSteeringAlgorithm",
             "RgnHostMovementCubic", "RgnHostMovementRetarget", "RgnBorrowHostMovementCallbacks",
@@ -416,7 +412,6 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RepairRefused",
             "EndpointSupport", "TakeoffAndLanding", "SupportAny", "SupportRequired", "SupportForbidden",
             "VolumeFree", "VolumeBlocked", "VolumeMixed", "VolumeUnknown", "VolumeMixedUnknown",
-            "FollowingProgramCommon", "FollowingProgramProfile", "FollowingProgramComposition",
             "ExecReady", "ExecActive", "ExecAwaitingReceipt", "ExecNeedsInterruption", "ExecCompleted",
             "ExecInterrupted", "ExecFailed", "AuthorityFree", "AuthorityOwned", "AuthorityUnknown",
             "RecoveryStop", "RecoveryReplan", "RecoveryWaitForObservation",
@@ -1180,8 +1175,9 @@ val steeringRegistryContracts = listOf("composition", "metadata", "contracts", "
         "rgn.SteeringRegistryContract", category = category)
 }
 val followingRegistryContracts = listOf("journeys", "admission", "callbacks", "resources", "ownership").map { category ->
-    bindingTest("testFollowingRegistry${category.replaceFirstChar { it.uppercase() }}Java",
-        "rgn.FollowingRegistryContract", category = category)
+    val name = "testFollowingRegistry${category.replaceFirstChar { it.uppercase() }}"
+    bindingTest("${name}Package", "rgn.FollowingRegistryContract", packaged = true, category = category)
+    bindingTest("${name}Java", "rgn.FollowingRegistryContract", category = category)
 }
 val steeringPhaseRegistryContracts = listOf("realization", "validity", "callbacks", "resources", "continuation").map { category ->
     val name = "testSteeringPhaseRegistry${category.replaceFirstChar { it.uppercase() }}"

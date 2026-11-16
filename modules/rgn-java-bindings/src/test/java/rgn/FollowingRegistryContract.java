@@ -23,6 +23,7 @@ import rgn.navigation.NavigationPlan;
 import rgn.navigation.configuration.NavigationSections.Execution;
 import rgn.navigation.context.NavigationContext;
 import rgn.navigation.execution.MovementExecution;
+import rgn.navigation.execution.MovementExecution.ExecutionException;
 import rgn.motion.following.ProfileFollowing;
 import rgn.navigation.profile.NavigationProfile.RepairSettings;
 import rgn.navigation.search.IncrementalStrategy;
@@ -95,13 +96,12 @@ public final class FollowingRegistryContract {
             throw failure;
         }
     }
-    private static void retained(SteeringRegistry registry) {
+    private static void closeFacade(SteeringRegistry registry) {
+        registry.close();
         try {
-            registry.close();
-            throw new AssertionError("registry closed while native policy retained it");
-        } catch (RegistryException expected) {
-            require(expected.status() == Status.AUTHORITY_UNRESOLVED,
-                    "native policy retains callbacks: " + expected.status());
+            registry.inspect();
+            throw new AssertionError("closed registry facade still usable");
+        } catch (IllegalStateException expected) {
         }
     }
     private static SteeringProgram program(SteeringRegistry registry, boolean flying) {
@@ -260,19 +260,11 @@ public final class FollowingRegistryContract {
                             var execution = setup.admit(registry, source);
                             require(algorithm.calls == 0,
                                     "admission does not run steering calculations eagerly");
-                            retained(registry);
-                            try {
-                                setup.request.close();
-                                throw new AssertionError(
-                                    "request closed while borrowed by its plan");
-                            } catch (NavigationPlan.PlanningException expected) {
-                                require(expected.report().status() == Status.AUTHORITY_UNRESOLVED,
-                                        "existing request lifetime guard stays effective");
-                            }
+                            closeFacade(registry);
+                            setup.request.close();
                             NavigationContextContract.drive(execution, setup.physical());
                             require(algorithm.calls > 0 && (!program || source.calls > 0),
                                     "commands used retained Java callbacks");
-                            retained(registry);
                         }
                         registry.close();
                     } catch (RuntimeException | Error failure) {
@@ -301,7 +293,6 @@ public final class FollowingRegistryContract {
                 require(!refused.committed() && refused.status() == Status.UNSUPPORTED &&
                             refused.disposition() == NavigationSession.Disposition.RESTART_REQUIRED,
                         "LPA* preserves its fixed-start restart requirement on either domain");
-                retained(registry);
             }
         }
         for (boolean flying : List.of(false, true)) {
@@ -320,7 +311,6 @@ public final class FollowingRegistryContract {
                 missing.close();
                 var oldGuide = setup.guide();
                 var execution = setup.admit(first, source);
-                retained(first);
                 require(!setup.follow(setup.admission(oldGuide, second, candidate)).committed() &&
                             candidate.calls == 0 && replacement.calls == 0,
                         "refused replacement keeps the first program/registry");
@@ -338,7 +328,6 @@ public final class FollowingRegistryContract {
                     new NavigationSession.Departure(path.source(), path.graph(), path.request(),
                                                     new Revision(22, 2), states[1], WORK));
                 require(moved.committed(), "observed arrival allows explicit reanchor: " + moved);
-                retained(first);
                 var report = setup.session.report().plan();
                 for (int tick = 0; tick < 10000 && report.status() == Status.PLANNING; ++tick)
                     report = setup.session.advance(64).plan();
@@ -347,7 +336,6 @@ public final class FollowingRegistryContract {
                 var deniedPlain = setup.session.admit(new Revision(55, 1), WORK);
                 require(!deniedPlain.committed(),
                         "a required program cannot be bypassed by plain admission");
-                retained(first);
                 var nextGuide = setup.guide();
                 var selected = setup.admission(nextGuide, second, candidate);
                 var nextRequest = new PathFollowing.Request(
@@ -359,7 +347,7 @@ public final class FollowingRegistryContract {
                 require(admitted.committed() && !nextGuide.equals(oldGuide),
                         "replacement registry/source committed to new guide");
                 first.close();
-                retained(second);
+                closeFacade(second);
                 var next = new ExecutionDriver(42, WORLD, start);
                 next.current = new Observation(42, WORLD, physical.current.version() + 1,
                                                physical.current.time(), start, Optional.empty());
@@ -443,7 +431,7 @@ public final class FollowingRegistryContract {
                     try {
                         b.propose(physical.current, .125);
                         throw new AssertionError("shared registry reentered");
-                    } catch (RegistryException expected) {
+                    } catch (ExecutionException expected) {
                         require(expected.status() == Status.REENTRANT,
                                 "cross-plan call refused before clearing diagnostics");
                     }
@@ -456,7 +444,6 @@ public final class FollowingRegistryContract {
                 };
                 NavigationContextContract.drive(c, third.physical());
             }
-            retained(registry);
         }
         // Source errors still use the plan's original host sink, alongside the registry sink.
         algorithm = new Algorithm();
@@ -519,12 +506,12 @@ public final class FollowingRegistryContract {
              var setup = new Setup(false, false, registry, false)) {
             var request = setup.admission(registry, null);
             var refused = setup.follow(new PathFollowing.Request(
-                request.permissions(), request.policy(), request.execution(),
-                request.maximumPermissionBytes(), 0, request.work(), request.programSource(),
+                request.permissions(), request.policy(), request.execution(), 0,
+                request.maximumWireBytes(), request.work(), request.programSource(),
                 request.registry()));
             require(!refused.committed() && refused.status() == Status.MEMORY_LIMIT &&
                         algorithm.calls == 0,
-                    "wire refusal cannot publish callback ownership");
+                    "permission quota refusal cannot publish callback ownership");
             registry.close();
         }
     }
@@ -536,23 +523,25 @@ public final class FollowingRegistryContract {
              var second = new Setup(true, true, registry, false)) {
             first.admit(registry, null);
             var execution = second.admit(registry, null);
+            var physical = second.physical();
             var foreign = new AtomicReference<Throwable>();
             var thread = new Thread(() -> {
                 try {
-                    execution.propose(second.physical().current, .125);
+                    execution.propose(physical.current, .125);
                     foreign.set(new AssertionError("plan used from another thread"));
-                } catch (WrongThreadException expected) {
                 } catch (Throwable error) {
                     foreign.set(error);
                 }
             });
             thread.start();
             thread.join();
-            require(foreign.get() == null && algorithm.calls == 0,
+            require(foreign.get() instanceof ExecutionException failure &&
+                        failure.status() == Status.WRONG_THREAD &&
+                        failure.getCause() instanceof WrongThreadException && algorithm.calls == 0,
                     "thread refusal runs no native calculation");
             first.close();
-            retained(registry);
-            NavigationContextContract.drive(execution, second.physical());
+            closeFacade(registry);
+            NavigationContextContract.drive(execution, physical);
             require(algorithm.calls > 0, "remaining plan keeps the same registered calculation");
             try {
                 algorithm.expired.remainingWork();
@@ -560,7 +549,6 @@ public final class FollowingRegistryContract {
             } catch (IllegalStateException expected) {
             }
             require(!algorithm.scratch.scope().isAlive(), "physical callback scratch scope ended");
-            retained(registry);
             second.close();
             registry.close();
             try {
@@ -571,16 +559,19 @@ public final class FollowingRegistryContract {
         }
     }
     public static void main(String[] args) throws Exception {
+        if (args.length == 3)
+            BindingPackageContract.verifyPackage(new String[] {args[0], args[1]});
         NavigationContext.load(Path.of(args[0]));
-        switch (args[1]) {
+        var category = args[args.length - 1];
+        switch (category) {
         case "journeys" -> journeys();
         case "admission" -> admission();
         case "callbacks" -> callbacks();
         case "resources" -> resources();
         case "ownership" -> ownership();
         default ->
-            throw new IllegalArgumentException("Unknown following registry category: " + args[1]);
+            throw new IllegalArgumentException("Unknown following registry category: " + category);
         }
-        System.out.println("PASS following registry " + args[1]);
+        System.out.println("PASS following registry " + category);
     }
 }

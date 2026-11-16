@@ -87,7 +87,6 @@ static RgnStatus profileRootConfiguredImpl(uint32_t allowed,
                                          : 0};
         if (extra) {
             assembly.common = extra->common;
-            assembly.commonChoice = extra->commonChoice;
             assembly.maximumFollowingCandidates = extra->maximumFollowingCandidates;
             assembly.maximumFollowingBytes = extra->maximumFollowingBytes;
         }

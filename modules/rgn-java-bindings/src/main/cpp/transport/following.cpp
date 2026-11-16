@@ -1,7 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "declared_input.h"
 #include "steering_wire.h"
-#include "steering_program.h"
 #include "steering_registry.h"
 #include "../motion/steering/builtin_registry.h"
 #include <algorithm>
@@ -10,81 +9,6 @@
 namespace {
 using namespace rgn;
 using namespace rgn_java;
-
-class FollowingProgramSource final : public PathSteeringProgramSource {
-public:
-    FollowingProgramSource(RgnFollowingProgramSource source,
-                           SteeringSettings settings,
-                           std::size_t maximumKeyBytes) noexcept
-        : source_(source), settings_(settings), maximumKeyBytes_(maximumKeyBytes) {}
-
-    SourceRevision frame() const noexcept override {
-        RgnRevision result{};
-        try {
-            source_.frame(source_.user, &result);
-        } catch (...) {
-            return {};
-        }
-        return revision(result);
-    }
-    PathSteeringRecipeObservation acquire(const PathSteeringRecipeQuery& query,
-                                          const SteeringRecipe& recipe,
-                                          WorkContext& context) override {
-        using namespace steering_wire;
-        auto& work = context.work;
-        const auto failure = [](SteeringStatus status) {
-            return PathSteeringRecipeObservation{{status, {}, 0}, {}, {}, 0, {}};
-        };
-        if (!work.consume(1))
-            return failure(SteeringStatus::workLimit);
-        const RgnFollowingProgramQuery input{wireObservation(query.observed),
-                                             wireEpoch(query.epoch),
-                                             wire(query.guidePoint),
-                                             query.duration,
-                                             query.phase,
-                                             query.branch};
-        const auto selected = recipeInfo(recipe);
-        RgnFollowingProgramObservation output{};
-        RgnSteeringIssue issue{};
-        uint64_t spent{};
-        RgnStatus status;
-        try {
-            status = source_.acquire(source_.user,
-                                     &input,
-                                     &selected,
-                                     work.limit() - work.used(),
-                                     &spent,
-                                     &issue,
-                                     &output);
-        } catch (...) {
-            if (!work.consume(spent))
-                return failure(SteeringStatus::workLimit);
-            throw;
-        }
-        if (!work.consume(spent))
-            return failure(SteeringStatus::workLimit);
-        const auto decoded = observationStatus(status, issue);
-        if (decoded != SteeringStatus::ready)
-            return failure(decoded);
-        if (!matchingResponseSettings(output.composition, settings_))
-            return failure(SteeringStatus::invalidSettings);
-        // Fixed query, snapshot and recipe metadata: O(1) storage/time before
-        // key decoding. Host work and the O(B) work for B key bytes share the
-        // native grant; no allocation, retained snapshot or duplicate selection.
-        RgnSteeringInput bounds{};
-        bounds.maximumKeyBytes = maximumKeyBytes_;
-        return {bindRecipe(recipe, bounds, &output.composition, work),
-                {output.body},
-                revision(output.source),
-                output.version,
-                epoch(output.epoch)};
-    }
-
-private:
-    RgnFollowingProgramSource source_;
-    SteeringSettings settings_;
-    std::size_t maximumKeyBytes_;
-};
 
 RgnRevision wireRevision(SourceRevision value) noexcept {
     return {value.identity, value.revision};
@@ -365,7 +289,6 @@ extern "C" RgnStatus rgnFollowingGuide(RgnPlan* plan, RgnFollowingGuide* output)
 
 extern "C" RgnStatus rgnFollowingAdmitWithRegistry(RgnPlan* plan,
                                                    const RgnFollowingAdmissionInput* input,
-                                                   const RgnFollowingProgramSource* source,
                                                    const RgnSteeringRegistry* registryHandle,
                                                    RgnFollowingAdmissionReport* output) {
     if (!output)
@@ -381,11 +304,6 @@ extern "C" RgnStatus rgnFollowingAdmitWithRegistry(RgnPlan* plan,
     const auto* configured = ownerConfiguration(*plan);
     if (!configured || !configured->values().following)
         return rgnUnsupported;
-    if (source
-        && (!source->frame || !source->acquire
-            || !configured->values().following->useSteeringProgram
-            || !configured->values().steering))
-        return rgnInvalid;
     if (!input || !validRevision(input->guide) || !validRevision(input->permissions)
         || !validRevision(input->policy) || !validRevision(input->execution)
         || (input->modelCount && !input->modelPhases)
@@ -440,20 +358,13 @@ extern "C" RgnStatus rgnFollowingAdmitWithRegistry(RgnPlan* plan,
         }
         for (std::size_t index = 0; index < input->junctionCount; ++index)
             fixed.push_back(input->fixedJunctions[index]);
-        std::shared_ptr<PathSteeringProgramSource> observations;
-        if (source) {
-            if (!work.consume(1))
-                return rgnWorkLimit;
-            observations = std::make_shared<FollowingProgramSource>(
-                *source, *configured->values().steering, limits.maximumKeyBytes);
-        }
         return admit(*plan,
                      *input,
                      *output,
                      {registry ? registry : rgn_java::steering::sharedBuiltinRegistry(),
                       {revision(input->permissions), revision(input->guide), models, fixed},
                       revision(input->policy),
-                      std::move(observations)},
+                      {}},
                      work,
                      sessionWork);
     } catch (const std::bad_alloc&) {

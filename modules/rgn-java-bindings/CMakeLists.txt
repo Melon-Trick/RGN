@@ -315,7 +315,6 @@ if(BUILD_TESTING)
         src/main/cpp/transport/steering.cpp
         src/main/cpp/transport/steering_recipe.cpp
         src/main/cpp/transport/steering_registry.cpp
-        src/main/cpp/transport/steering_program.cpp
         src/main/cpp/transport/steering_phase.cpp
         src/main/cpp/transport/following.cpp
         src/main/cpp/transport/oriented_following.cpp
@@ -539,16 +538,6 @@ if(BUILD_TESTING)
         add_test(NAME "rgn.java-stop-${category}" COMMAND rgn_java_navigation_context_contract "stop-${category}")
         set_tests_properties("rgn.java-stop-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
-    add_executable(rgn_java_profile_steering_program_contract src/test/cpp/profile_steering_program_contract.cpp)
-    target_compile_features(rgn_java_profile_steering_program_contract PRIVATE cxx_std_20)
-    target_link_libraries(rgn_java_profile_steering_program_contract PRIVATE rgn_java_c_contract Threads::Threads)
-    if(MINGW)
-        target_link_options(rgn_java_profile_steering_program_contract PRIVATE -static -static-libgcc -static-libstdc++)
-    endif()
-    foreach(category layers permissions ownership resources consumers following)
-        add_test(NAME "rgn.java-profile-steering-program-${category}"
-            COMMAND rgn_java_profile_steering_program_contract "${category}")
-    endforeach()
     add_executable(rgn_java_steering_recipe_contract src/test/cpp/steering_recipe_contract.cpp)
     add_executable(rgn_java_steering_registry_contract src/test/cpp/steering_registry_contract.cpp)
     target_compile_features(rgn_java_steering_registry_contract PRIVATE cxx_std_20)
@@ -559,16 +548,6 @@ if(BUILD_TESTING)
     foreach(category composition contracts resources ownership)
         add_test(NAME "rgn.java-steering-registry-${category}"
             COMMAND rgn_java_steering_registry_contract "${category}")
-    endforeach()
-    add_executable(rgn_java_steering_program_contract src/test/cpp/steering_program_contract.cpp)
-    target_compile_features(rgn_java_steering_program_contract PRIVATE cxx_std_20)
-    target_link_libraries(rgn_java_steering_program_contract PRIVATE rgn_java_c_contract Threads::Threads)
-    if(MINGW)
-        target_link_options(rgn_java_steering_program_contract PRIVATE -static -static-libgcc -static-libstdc++)
-    endif()
-    foreach(category axes acquisition validity resources ownership)
-        add_test(NAME "rgn.java-steering-program-${category}"
-            COMMAND rgn_java_steering_program_contract "${category}")
     endforeach()
     target_compile_features(rgn_java_steering_recipe_contract PRIVATE cxx_std_20)
     target_link_libraries(rgn_java_steering_recipe_contract PRIVATE rgn_java_c_contract Threads::Threads)

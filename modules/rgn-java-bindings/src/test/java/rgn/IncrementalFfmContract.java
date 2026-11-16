@@ -471,9 +471,11 @@ public final class IncrementalFfmContract {
                 "new assembly descriptor, not a physical qualification");
             var override = RgnNavigationRepairOverride.allocate(arena);
             var report = RgnNavigationSectionReport.allocate(arena);
-            require(RgnNative.rgnNavigationProfileResolveSectionsWithStrategies(MemorySegment.NULL,
-                MemorySegment.NULL, MemorySegment.NULL, MemorySegment.NULL, MemorySegment.NULL, MemorySegment.NULL,
-                0, MemorySegment.NULL, override, address, report) == RgnNative.rgnInvalid(), "new request descriptor");
+            require(RgnNative.rgnNavigationProfileResolveSectionsWithStrategies(
+                        MemorySegment.NULL, MemorySegment.NULL, MemorySegment.NULL,
+                        MemorySegment.NULL, MemorySegment.NULL, MemorySegment.NULL, override,
+                        address, report) == RgnNative.rgnInvalid(),
+                    "new request descriptor");
             var choice = RgnNavigationRepairProvenance.allocate(arena);
             choice.fill((byte)0x5a);
             require(RgnNative.rgnNavigationProfileInspectRepairChoice(MemorySegment.NULL, choice) == RgnNative.rgnInvalid()

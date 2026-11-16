@@ -176,17 +176,8 @@ extern "C" RgnStatus rgnTestRepairLayersAssemble(const RgnNavigationProfileAssem
     limits.movement.movementBytes = 65536;
     const RgnNavigationRepairOverride choice{{"test.request", 12}, scratchBytes, changedStates};
     RgnNavigationSectionReport resolved{};
-    status = rgnNavigationProfileResolveSectionsWithStrategies(parent,
-                                                               &request,
-                                                               &empty,
-                                                               nullptr,
-                                                               &limits,
-                                                               nullptr,
-                                                               0,
-                                                               nullptr,
-                                                               &choice,
-                                                               output,
-                                                               &resolved);
+    status = rgnNavigationProfileResolveSectionsWithStrategies(
+        parent, &request, &empty, nullptr, &limits, nullptr, &choice, output, &resolved);
     const auto retired = rgnNavigationProfileDestroy(parent);
     return status == rgnReady ? retired : status;
 }

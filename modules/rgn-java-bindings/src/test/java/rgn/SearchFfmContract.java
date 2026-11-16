@@ -385,11 +385,11 @@ public final class SearchFfmContract {
                 MemorySegment.NULL, MemorySegment.NULL, MemorySegment.NULL, address,
                 RgnNavigationCompositionReport.allocate(arena)) == RgnNative.rgnInvalid(),
                 "generated profile layer key entry is linked");
-            require(RgnNative.rgnNavigationProfileResolveSectionsWithSearchKey(MemorySegment.NULL,
-                MemorySegment.NULL, MemorySegment.NULL, MemorySegment.NULL, MemorySegment.NULL,
-                MemorySegment.NULL, 0, MemorySegment.NULL, address,
-                RgnNavigationSectionReport.allocate(arena)) == RgnNative.rgnInvalid(),
-                "generated request key entry is linked");
+            require(RgnNative.rgnNavigationProfileResolveSectionsWithSearchKey(
+                        MemorySegment.NULL, MemorySegment.NULL, MemorySegment.NULL,
+                        MemorySegment.NULL, MemorySegment.NULL, MemorySegment.NULL, address,
+                        RgnNavigationSectionReport.allocate(arena)) == RgnNative.rgnInvalid(),
+                    "generated request key entry is linked");
         }
         for (Fault fault : new Fault[]{Fault.MALFORMED, Fault.THROW}) {
             try (var source = new Source()) {

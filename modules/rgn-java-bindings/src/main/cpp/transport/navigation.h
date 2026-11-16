@@ -19,7 +19,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 50
+    rgnAbiCurrent = 51
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -439,49 +439,6 @@ typedef struct RgnSteeringSelectionReport {
     uint32_t hasBranch;
 } RgnSteeringSelectionReport;
 
-/* Immutable native program; creating-thread access and no use after destroy.
- * Inputs borrow until Create returns. Recipes are shared, never copied by key.
- * The final choice is the explicit fallback. Limits are independent requested
- * allocation caps; inherited recipes and fixed handle/controller bytes are separate. */
-typedef struct RgnSteeringProgram RgnSteeringProgram;
-/* Borrowed whole native choice: exactly one typed handle is required.
- * A null pointer to this record inherits; an empty/double record is invalid. */
-typedef struct RgnSteeringChoice {
-    const RgnSteeringRecipe* recipe;
-    const RgnSteeringProgram* program;
-} RgnSteeringChoice;
-typedef struct RgnSteeringProgramInput {
-    const RgnSteeringGuardNode* nodes;
-    const RgnSteeringRecipe* const* choices;
-    uint64_t nodeCount, choiceCount, maximumConditions, maximumNodes, maximumDepth;
-    uint64_t maximumGuardBytes, maximumChoices, maximumBytes, maximumConversionBytes, work;
-} RgnSteeringProgramInput;
-typedef struct RgnSteeringProgramReport {
-    uint64_t work, guardResidentBytes, guardPeakBytes, programResidentBytes, programPeakBytes;
-    uint64_t conversionPeakBytes, quotaControlBytes, handleBytes;
-    RgnSteeringIssue issue;
-    uint32_t reserved;
-} RgnSteeringProgramReport;
-typedef struct RgnSteeringProgramInfo {
-    uint64_t choices, conditions, nodes, maximumKeyBytes;
-} RgnSteeringProgramInfo;
-/* Called only for the selected branch. Fill spent even on failure;
- * the budget rejects overspend and unsupported status/issue pairs.
- * Do not throw across a foreign upcall. The configured native
- * program supplies its actual choice count. selectedRecipe is a borrowed view
- * valid only through acquire; copy any metadata that must outlive that scope.
- * Output buffers/context still live through the enclosing downcall. */
-typedef RgnStatus (*RgnAcquireSteeringData)(void* user,
-                                            uint64_t branch,
-                                            const RgnSteeringRecipeInfo* selectedRecipe,
-                                            uint64_t remainingWork,
-                                            uint64_t* spent,
-                                            RgnSteeringIssue* issue,
-                                            RgnSteeringExtendedComposition* output);
-typedef struct RgnSteeringDataSource {
-    void* user;
-    RgnAcquireSteeringData acquire;
-} RgnSteeringDataSource;
 typedef struct RgnSteeringOwnedTarget {
     RgnVec3 position;
     RgnSteeringTargetMotion motion;
@@ -1103,24 +1060,6 @@ RGN_JAVA_API RgnStatus rgnSteeringRecipeShare(const RgnSteeringRecipe*, RgnSteer
 /* Additive ABI 5 program operations. Reentrant refusal leaves outputs untouched.
  * Inspect/Choice keys borrow the live program; Guard copies its node by value.
  * Out-of-range inspections return rgnAbsent. Compose creates no movement authority. */
-RGN_JAVA_API RgnStatus rgnSteeringProgramCreate(const RgnSteeringProgramInput*,
-                                                RgnSteeringProgram**,
-                                                RgnSteeringProgramReport*);
-RGN_JAVA_API RgnStatus rgnSteeringProgramInspect(const RgnSteeringProgram*,
-                                                 RgnSteeringProgramInfo*);
-RGN_JAVA_API RgnStatus rgnSteeringProgramChoice(const RgnSteeringProgram*,
-                                                uint64_t,
-                                                RgnSteeringRecipeInfo*);
-RGN_JAVA_API RgnStatus rgnSteeringProgramGuard(const RgnSteeringProgram*,
-                                               uint64_t,
-                                               RgnSteeringGuardNode*);
-RGN_JAVA_API RgnStatus rgnSteeringProgramShare(const RgnSteeringProgram*, RgnSteeringProgram**);
-RGN_JAVA_API RgnStatus rgnSteeringProgramDestroy(RgnSteeringProgram*);
-RGN_JAVA_API RgnStatus rgnSteeringProgramComposeSource(const RgnSteeringProgram*,
-                                                       const RgnSteeringInput*,
-                                                       const RgnSteeringDataSource*,
-                                                       const RgnSteeringSpringSettings*,
-                                                       RgnSteeringSelectionReport*);
 RGN_JAVA_API RgnStatus rgnSteeringRecipeDestroy(RgnSteeringRecipe*);
 /* Only canonical absent keys {NULL,0} inherit from the recipe. Explicit keys
  * must match it; normal/facing/drive observation blocks are never fabricated.
@@ -1651,32 +1590,6 @@ typedef struct RgnFollowingAdmissionReport {
 } RgnFollowingAdmissionReport;
 // Plans report episode 0. Sessions report the current search episode.
 RGN_JAVA_API RgnStatus rgnFollowingGuide(RgnPlan* plan, RgnFollowingGuide* output);
-typedef struct RgnFollowingProgramQuery {
-    RgnObservation observed;
-    RgnSteeringEpoch epoch;
-    RgnVec3 guidePoint;
-    double duration;
-    uint64_t phase, branch;
-} RgnFollowingProgramQuery;
-typedef struct RgnFollowingProgramObservation {
-    RgnSteeringExtendedComposition composition;
-    RgnRevision source;
-    RgnSteeringEpoch epoch;
-    uint64_t body, version;
-} RgnFollowingProgramObservation;
-typedef void (*RgnFollowingProgramFrame)(void* user, RgnRevision* output);
-typedef RgnStatus (*RgnAcquireFollowingProgram)(void* user,
-                                                const RgnFollowingProgramQuery*,
-                                                const RgnSteeringRecipeInfo*,
-                                                uint64_t remainingWork,
-                                                uint64_t* spent,
-                                                RgnSteeringIssue*,
-                                                RgnFollowingProgramObservation*);
-typedef struct RgnFollowingProgramSource {
-    void* user;
-    RgnFollowingProgramFrame frame;
-    RgnAcquireFollowingProgram acquire;
-} RgnFollowingProgramSource;
 typedef struct RgnReferenceSample {
     RgnVec3 position, velocity, acceleration;
     uint64_t hostState;
@@ -2136,7 +2049,6 @@ typedef struct RgnNavigationProfileAssembly {
     const RgnNavigationProfileComposition* composition;
     const RgnNavigationProfileSections* common;
     const RgnNavigationSections* additions;
-    const RgnSteeringChoice *commonChoice, *profileChoice, *compositionChoice;
     uint64_t maximumFollowingCandidates, maximumFollowingBytes;
 } RgnNavigationProfileAssembly;
 RGN_JAVA_API RgnStatus rgnNavigationProfileAssemble(const RgnNavigationProfileAssembly*,
@@ -2187,22 +2099,9 @@ rgnNavigationProfileAssembleWithRoutingDomains(const RgnNavigationProfileAssembl
                                                RgnNavigationCompositionReport*);
 RGN_JAVA_API RgnStatus rgnNavigationProfileRoutingDomains(const RgnNavigationProfile*,
                                                           uint32_t* domains);
-enum {
-    rgnFollowingProgramCommon = 1,
-    rgnFollowingProgramProfile = 2,
-    rgnFollowingProgramComposition = 4
-};
-/* The flag for each layer requires a following section at that layer.
-   It selects the effective native steering program instead of a fixed key. */
 typedef struct RgnNavigationProfilePolicies {
-    uint32_t commonDomains, profileDomains, followingProgramLayers, reserved;
+    uint32_t commonDomains, profileDomains, reserved;
 } RgnNavigationProfilePolicies;
-RGN_JAVA_API RgnStatus rgnNavigationProfileAssembleWithPolicies(const RgnNavigationProfileAssembly*,
-                                                                const RgnProfileMovementExtensions*,
-                                                                const RgnNavigationProfilePolicies*,
-                                                                RgnNavigationProfile**,
-                                                                RgnNavigationCompositionReport*);
-
 typedef struct RgnNavigationSectionLimits {
     RgnMovementResolutionLimits movement;
     uint64_t followingBytes; /* Combined new following-table payload peak. */
@@ -2234,32 +2133,6 @@ RGN_JAVA_API RgnStatus rgnNavigationProfileResolveSections(const RgnNavigationPr
                                                            const RgnNavigationSectionLimits* limits,
                                                            RgnNavigationProfile** profile,
                                                            RgnNavigationSectionReport* report);
-/* Same resolver, atomic replacement of the whole choice under the existing
- * steeringRecipe permission bit. Null choice inherits; sections is required. */
-RGN_JAVA_API RgnStatus
-rgnNavigationProfileResolveSectionsWithChoice(const RgnNavigationProfile*,
-                                              const RgnNavigationRequest*,
-                                              const RgnNavigationSections*,
-                                              const RgnMovementRequest*,
-                                              const RgnNavigationSectionLimits*,
-                                              const RgnSteeringChoice*,
-                                              RgnNavigationProfile**,
-                                              RgnNavigationSectionReport*);
-/* useFollowingProgram is 0 or 1 for this request's following section.
-   An absent following section inherits its existing selection. */
-RGN_JAVA_API RgnStatus
-rgnNavigationProfileResolveSectionsWithPolicies(const RgnNavigationProfile*,
-                                                const RgnNavigationRequest*,
-                                                const RgnNavigationSections*,
-                                                const RgnMovementRequest*,
-                                                const RgnNavigationSectionLimits*,
-                                                const RgnSteeringChoice*,
-                                                uint32_t useFollowingProgram,
-                                                RgnNavigationProfile**,
-                                                RgnNavigationSectionReport*);
-RGN_JAVA_API RgnStatus rgnNavigationProfileFollowingProgram(const RgnNavigationProfile*,
-                                                            uint32_t repair,
-                                                            uint32_t* enabled);
 /* Inspection values are not inputs. Scalar fields are copied. Keys/weights
    borrow the immutable profile until its destruction on the owner thread.
    Java must copy those views before releasing the profile. No self-referential
@@ -2337,16 +2210,6 @@ typedef struct RgnNavigationSectionInfo {
 RGN_JAVA_API RgnStatus rgnNavigationProfileInspectSections(const RgnNavigationProfile* profile,
                                                            uint32_t repair,
                                                            RgnNavigationSectionInfo* output);
-/* Scalars/views have InspectSections' lifetime. A present choice additionally
- * returns exactly one OWNED handle, independent of the profile; use its existing
- * Destroy/Share. A single fixed handle allocation is outside payload quotas.
- * Failure clears all outputs except reentrant refusal, which touches none.
- * Legacy InspectSections refuses programs with a fully cleared output. */
-RGN_JAVA_API RgnStatus rgnNavigationProfileInspectSectionsWithChoice(const RgnNavigationProfile*,
-                                                                     uint32_t repair,
-                                                                     RgnNavigationSectionInfo*,
-                                                                     RgnSteeringRecipe**,
-                                                                     RgnSteeringProgram**);
 RGN_JAVA_API RgnStatus rgnNavigationProfileSmoothingKey(const RgnNavigationProfile* profile,
                                                         uint32_t repair,
                                                         uint64_t index,
@@ -3068,21 +2931,11 @@ RGN_JAVA_API RgnStatus rgnSteeringRegistryComposeRecipe(const RgnSteeringRegistr
                                                         const RgnSteeringExtendedComposition*,
                                                         const RgnSteeringSpringSettings*,
                                                         RgnSteeringExtendedReport*);
-RGN_JAVA_API RgnStatus rgnSteeringRegistryComposeProgram(const RgnSteeringRegistry*,
-                                                         const RgnSteeringProgram*,
-                                                         const RgnSteeringInput*,
-                                                         const RgnSteeringDataSource*,
-                                                         const RgnSteeringSpringSettings*,
-                                                         RgnSteeringSelectionReport*);
 // Model phases are zero-based representatives of distinct guide models.
 // Fixed junctions are strictly increasing boundary indices in [1, phaseCount).
 // Plans report episode 0. Sessions require the exact current search episode.
-/* The descriptor is copied. Callback/context survive until replacement is
- * committed or the plan/session is destroyed. Query and recipe are borrowed
- * during acquire. Observation buffers survive the enclosing downcall. */
 RGN_JAVA_API RgnStatus rgnFollowingAdmitWithRegistry(RgnPlan*,
                                                      const RgnFollowingAdmissionInput*,
-                                                     const RgnFollowingProgramSource*,
                                                      const RgnSteeringRegistry*,
                                                      RgnFollowingAdmissionReport*);
 
@@ -3317,8 +3170,6 @@ rgnNavigationProfileResolveSectionsWithSearchKey(const RgnNavigationProfile* par
                                                  const RgnNavigationSections* sections,
                                                  const RgnMovementRequest* movements,
                                                  const RgnNavigationSectionLimits* limits,
-                                                 const RgnSteeringChoice* choice,
-                                                 uint32_t useFollowingProgram,
                                                  const RgnSearchKey* strategy,
                                                  RgnNavigationProfile** profile,
                                                  RgnNavigationSectionReport* report);
@@ -3630,8 +3481,6 @@ rgnNavigationProfileResolveSectionsWithStrategies(const RgnNavigationProfile*,
                                                   const RgnNavigationSections*,
                                                   const RgnMovementRequest*,
                                                   const RgnNavigationSectionLimits*,
-                                                  const RgnSteeringChoice*,
-                                                  uint32_t useFollowingProgram,
                                                   const RgnSearchKey* strategy,
                                                   const RgnNavigationRepairOverride*,
                                                   RgnNavigationProfile**,
