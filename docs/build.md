@@ -25034,3 +25034,42 @@ binaires C exposent 305 symboles et leurs projections jextract conservent les
 trois entrées communes. Clang-format 22.1.8 contrôle 796 fichiers. Le nommage
 est contrôlé sur 56 fichiers sans diagnostic, avec 740 hors périmètre.
 [Portée et commandes](../tools/test/DEVELOPMENT.md).
+
+<a id="host-movement-source-c-abi-retirement"></a>
+## Sources de mouvement hôtes sur JNI et retrait C41
+
+T172/P46, U03/U05/U25. Les consommateurs Java du noyau qualifient la
+composition physique, les contrats hôte, les quotas, la durée des prêts et la
+publication. Le profil `resolveForSource` préserve l'absence de sélection.
+Une source hôte refuse aussi les profils résolus avec une sélection vide ou
+non vide avant tout rappel. Le parcours de réparation D* Lite vérifie la
+copie d'un identifiant d'action zéro et le distingue de l'absence d'action
+au départ. LPA* vérifie la copie d'identifiants dont le bit de poids fort est
+actif. Les deux parcours conservent la publication séparée des révisions et
+les reçus de l'autorité de mouvement.
+
+`MovementSourceContract`, `SourceProfileContract` et leurs fixtures de
+catalogue et de réparation passent dans le source set `bindingContract`.
+Leurs tâches de paquet chargent le vrai consommateur JNI avec JDK25 sans
+projection C. Les contrôles bas niveau couvrent aussi les causes des erreurs
+hôtes, l'emprunt synchrone, les refus exacts et les durées de vie capturées.
+
+C41 retire `rgnNavigationContextSource`, `rgnMovementSourceEmit` et
+`rgnNavigationProfileAssembleForSource` du banc C. Leurs deux fixtures,
+quatre structures, trois types de rappel et sélections jextract sont retirés
+ensemble. Conserver le raccord C exigerait une seconde adaptation du rappel et
+du profil hôte. Remplacer le test public par un appel C++ direct laisserait
+les contrôles d'exception et de durée de vie JVM hors preuve. Les scénarios
+C++ de la source déclarée couvrent le contrat natif, tandis que le banc C
+de catalogue couvre l'assemblage généré encore consommé.
+[Oracle JNI, références et exceptions](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++, propriété partagée](https://eel.is/c++draft/util.smartptr.shared),
+[OpenJDK jextract, sélection des symboles](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+
+Sur Windows et Linux x64, quinze scénarios JNI, quatre contrôles ABI/FFM,
+cinq régressions C de catalogue et cinq scénarios natifs de source déclarée
+passent sur chaque plateforme. Les deux binaires C exposent 302 symboles.
+Les sept anciennes projections et les cinq cas CTest retirés sont absents.
+Clang-format 22.1.8 contrôle 794 fichiers. Le contrôle de nommage lit 50
+fichiers sans diagnostic, avec 744 hors périmètre.
+[Portée et commandes](../tools/test/DEVELOPMENT.md).

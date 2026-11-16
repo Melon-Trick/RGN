@@ -149,14 +149,18 @@ ouvertures par défaut et celles avec registre de recherche dans
 `WithRegistries`. Le descripteur et les sélections par profil gardent leur
 contrat. La qualification conserve les refus, rappels et trajets des bancs.
 
-Raccorder la source de mouvement hôte encore exercée dans
-`movement_source_contract.cpp` et `MovementSourceFfmContract` aux propriétaires
-JNI et au noyau. Auditer ensemble `rgnNavigationContextSource` et
-`rgnNavigationProfileAssembleForSource`, qui n'ont que ces consommateurs.
-Réutiliser `JniMovementSourceContract` et `SourceProfileContract`. Comparer
-contrats de rappel, révisions, coûts et publication, gestion du propriétaire
-hôte et trajets physiques. Migrer les preuves manquantes avant de retirer les
-adaptateurs, leurs projections et les fixtures C/FFM devenues orphelines.
+Le [lot C41](docs/build.md#host-movement-source-c-abi-retirement) retire les
+trois exports C de la source de mouvement hôte et de son profil. Les contrats
+publics de source et de profil passent par le paquet JNI sans projection C.
+
+Raccorder les tables et champs de destination des bancs C à la validation
+JNI et noyau. Auditer `destination_table_contract.cpp`,
+`destination_field_contract.c`, `DestinationTableContract` et le relevé de
+layouts dans `support/wire_layout.cpp`. Remplacer les lectures de tailles C
+par les contrôles du propriétaire effectivement utilisé. Préserver les seuils
+de quotas, le partage immuable, l'expiration des prêts, les révisions et la
+navigation Ground/Volume. Retirer les fabriques, consultations, projections
+et fixtures C dont le dernier consommateur a migré.
 Étendre la projection Rust à la demande d'un consommateur ou d'une preuve.
 [Gradle, source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets),
 [Oracle JNI, exceptions et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),

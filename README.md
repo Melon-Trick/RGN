@@ -108,6 +108,9 @@ fabriques et ouvertures de géométries résidentes du banc C après validation
 de leurs consommateurs sur JNI.
 Le [lot C40](docs/build.md#context-registry-c-abi-consolidation) conserve par
 domaine une seule ouverture C pour les contextes construits Ground, Volume et mixtes.
+Le [lot C41](docs/build.md#host-movement-source-c-abi-retirement) retire
+l'ancien raccord C des sources de mouvement hôtes et qualifie leurs profils
+et parcours sur le paquet JNI.
 
 Le backlog global reste **17/22** ; cette qualification ne couvre pas les
 terminaux et propriétaires restants.

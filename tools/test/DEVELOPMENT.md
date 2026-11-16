@@ -1,3 +1,18 @@
+<!-- Scope T172 P46 : mouvement hôte, profil source et retrait C41 -->
+
+Avec un chemin jextract absent, cibler les cinq `testMovementSource…Package`,
+les cinq `testSourceProfile…Package` et les cinq `testJniMovementSource…Java`.
+Sous WSL, réutiliser les classes `bindingContract/Linux`, le JAR et le JNI
+installé pour exécuter ces catégories avec `-Xcheck:jni`.
+
+Avec le jextract local, exécuter `testNativeAbiJava`, `testBindingRuntimeFfmJava`
+et `testMovementCatalogueFfm{Composition,Contracts}Java`. Relier le catalogue C
+`rgn_java_movement_catalogue_contract` et la source déclarée du noyau
+`rgn.declared-source-contracts`, puis cibler `rgn.java-movement-catalogue-*`
+et `rgn.declared-source-*`. Vérifier l'absence des trois exports retirés,
+des quatre structures, des trois types de rappel projetés et du banc CTest.
+[Résultats C41](../../docs/build.md#host-movement-source-c-abi-retirement).
+
 <!-- Scope T172 P46 : sélection commune des registres de contexte et retrait C40 -->
 
 Exécuter les cinq `testJniRegistrySelection…Java`, les contrats et l'ownership
