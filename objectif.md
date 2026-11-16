@@ -78,6 +78,9 @@ complètent le raccord JNI du service de cibles et retirent `TargetWire`.
 La [fabrique publique du registre de lissage](docs/build.md#jni-smoothing-registry-public-factory)
 utilise le propriétaire JNI emprunté par les plans et sessions. Ses anciennes
 projections Java FFM sont retirées, avec les points d'entrée C des bancs conservés.
+La [capture publique de modèle](docs/build.md#jni-catalogue-model-owner) appartient
+au propriétaire du catalogue. Les deux bancs FFM créent leurs propriétaires
+via le protocole C qu'ils exercent.
 
 Les dépendances qualifiées et leurs limitations sont archivées dans
 [docs/build.md](docs/build.md) et [docs/architecture.md](docs/architecture.md) :
@@ -93,12 +96,14 @@ ce fichier ne conserve pas leur journal de réalisation.
 
 #### Prochaine action concrète
 
-Retirer la dépendance de `MovementCatalogue.model` à l'implémentation
-FFM depuis l'interface publique. Le propriétaire de production `BoundCatalogue`
-fournit déjà la capture JNI. Auditer les consommateurs du propriétaire
-historique, notamment `MovementSourceFfmContract`, et vérifier la capture
-depuis les catalogues JNI et leurs profils. Garder les points C/FFM exigés
-par les bancs directs, puis retirer les projections et adaptateurs orphelins.
+Isoler les projections jextract et leurs adaptateurs restants dans la
+compilation des bancs C/FFM. L'[inventaire du JAR](docs/build.md#jni-catalogue-model-owner)
+ne trouve aucun accès statique aux projections FFM depuis les façades, JNI
+et le chargeur. Examiner les appels dynamiques, les applications de test et
+les aides communes. Faire compiler et charger le JAR autonome, vérifier
+ses opérations publiques et rejouer les bancs qui utilisent directement C.
+Retirer les classes et chemins de génération dont l'audit établit
+l'absence de consommateur.
 Préserver le DSL C++ commun, les budgets et la propriété des commandes et reçus
 pendant le raccord. Un consommateur JNI doit recevoir le vrai owner ; aucune
 conversion d'un handle C en owner JNI. La fermeture d'un plan ou d'une autorité

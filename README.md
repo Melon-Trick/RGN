@@ -40,6 +40,9 @@ Les [collections et l'échantillonnage](docs/build.md#jni-steering-target-collec
 complètent le raccord JNI du service de cibles.
 La [fabrique publique du registre de lissage](docs/build.md#jni-smoothing-registry-public-factory)
 partage le propriétaire JNI des plans et des sessions.
+La [capture de modèle du catalogue](docs/build.md#jni-catalogue-model-owner)
+relève du propriétaire JNI. Les anciens propriétaires Java FFM du catalogue
+et des modèles sont retirés.
 Le [profil sur source physique](docs/build.md#jni-source-managed-profile)
 passe par JNI pour l'inspection, le planning et la publication physique.
 Les [adaptateurs Java FFM orphelins des profils](docs/build.md#java-ffm-profile-adapters-retired)

@@ -9,6 +9,8 @@ par JNI. Les champs [Ground](docs/build.md#jni-ground-destination-field) et
 JNI commun. Les propriétaires Java FFM des champs sont retirés.
 Le [registre public de lissage](docs/build.md#jni-smoothing-registry-public-factory)
 compose les stratégies hôtes avec les plans et sessions JNI.
+La [capture de modèle](docs/build.md#jni-catalogue-model-owner) relève
+du propriétaire du catalogue. Les bancs C/FFM utilisent leurs fixtures directes.
 
 Les [fabriques publiques du DSL](docs/build.md#jni-public-factory-cutover)
 utilisent les propriétaires JNI pour les modèles, la préparation, les

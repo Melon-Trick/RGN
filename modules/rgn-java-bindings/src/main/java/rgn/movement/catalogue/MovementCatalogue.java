@@ -8,7 +8,6 @@ import java.util.Optional;
 import rgn.internal.jni.movement.catalogue.BoundCatalogue;
 import rgn.movement.MovementDescription;
 import rgn.movement.MovementModel;
-import rgn.internal.runtime.movement.NativeMovementModel;
 import rgn.navigation.configuration.MovementRequest;
 import rgn.support.Revision;
 import rgn.support.Status;
@@ -126,9 +125,7 @@ public interface MovementCatalogue extends AutoCloseable {
         return select(Arrays.asList(keys), List.of(), limits);
     }
     /** Capture just this model; catalogue closure never invalidates the returned reference. */
-    default MovementModel.Build model(String key, MovementModel.CaptureLimits limits) {
-        return NativeMovementModel.capture(this, key, limits);
-    }
+    MovementModel.Build model(String key, MovementModel.CaptureLimits limits);
     @Override void close();
     private static void nonnegative(long... values) {
         for (long value : values)

@@ -1,12 +1,15 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
-import rgn.support.QueryContext;
-
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.nio.file.Path;
 import java.util.concurrent.atomic.AtomicInteger;
+import rgn.internal.ffm.RgnBorrowHostMovementCallbacks;
+import rgn.internal.ffm.RgnHostMovementDefinition;
+import rgn.internal.ffm.RgnHostMovementEnclose;
+import rgn.internal.ffm.RgnHostMovementEvaluate;
+import rgn.internal.ffm.RgnHostMovementPredict;
 import rgn.internal.ffm.RgnMovementCatalogueEntry;
 import rgn.internal.ffm.RgnMovementCatalogueInput;
 import rgn.internal.ffm.RgnMovementCatalogueReport;
@@ -29,15 +32,6 @@ import rgn.internal.ffm.RgnRevision;
 import rgn.internal.ffm.RgnSteeringKey;
 import rgn.internal.ffm.RgnVelocityInterval;
 import rgn.internal.runtime.NativeLibrary;
-import rgn.internal.runtime.movement.NativeHostMovementModel;
-import rgn.internal.runtime.movement.NativeMovementModel;
-import rgn.movement.HostMovementModel;
-import rgn.movement.MovementModel;
-import rgn.geometry.Bounds;
-import rgn.geometry.Vec3;
-import rgn.support.Revision;
-import rgn.support.Status;
-import rgn.navigation.NavigationPlan.PlanningException;
 import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_DOUBLE;
 import static java.lang.foreign.ValueLayout.JAVA_LONG;
@@ -98,7 +92,7 @@ public final class MovementCatalogueFfmContract {
         RgnMovementCatalogueInput.work(result, credits);
         return result;
     }
-    private static final class Catalogue implements AutoCloseable {
+    static final class Catalogue implements AutoCloseable {
         MemorySegment handle = MemorySegment.NULL;
         final Arena arena = Arena.ofConfined();
         final MemorySegment report = RgnMovementCatalogueReport.allocate(arena);
@@ -318,27 +312,51 @@ public final class MovementCatalogueFfmContract {
         return value;
     }
     private static void modelLoans() {
-        var callbacks = new HostMovementModel.Callbacks() {
-            public HostMovementModel.Result<HostMovementModel.Program> predict(
-                MovementModel.Request request, Vec3 gravity, QueryContext available) {
-                return new HostMovementModel.Result<>(Status.UNSUPPORTED, null);
+        try (var call = Arena.ofConfined()) {
+            var host = RgnHostMovementDefinition.allocate(call);
+            revision(RgnHostMovementDefinition.model(host), 3, 1);
+            RgnHostMovementDefinition.predict(
+                host,
+                RgnHostMovementPredict.allocate(
+                    (user, request, gravity, token, output) -> RgnNative.rgnUnsupported(), call));
+            RgnHostMovementDefinition.evaluate(
+                host,
+                RgnHostMovementEvaluate.allocate(
+                    (user, candidate, time, token, output) -> RgnNative.rgnUnsupported(), call));
+            RgnHostMovementDefinition.enclose(
+                host, RgnHostMovementEnclose.allocate((user, candidate, begin, end, token, output)
+                                                          -> RgnNative.rgnUnsupported(),
+                                                      call));
+            var loans = new AtomicInteger();
+            var identity = call.allocate(JAVA_LONG);
+            RgnHostMovementDefinition.user(host, identity);
+            RgnHostMovementDefinition.borrowCallbacks(
+                host, RgnBorrowHostMovementCallbacks.allocate(user -> {
+                    if (user.address() != identity.address())
+                        return RgnNative.rgnInvalid();
+                    loans.incrementAndGet();
+                    return RgnNative.rgnReady();
+                }, call));
+            var address = call.allocate(ADDRESS);
+            require(RgnNative.rgnHostMovementModelCreate(
+                        host, 65536, address, call.allocate(JAVA_LONG)) == RgnNative.rgnReady(),
+                    "FFM hosted model");
+            var model = address.get(ADDRESS, 0);
+            try {
+                catalogueAndProfileLoans(call, model, loans);
+            } finally {
+                require(RgnNative.rgnMovementModelDestroy(model) == RgnNative.rgnReady(),
+                        "FFM root released after catalogue and profile");
             }
-            public HostMovementModel.Result<MovementModel.Sample> sample(
-                MovementModel.Candidate candidate, double time, QueryContext available) {
-                return new HostMovementModel.Result<>(Status.UNSUPPORTED, null);
-            }
-            public HostMovementModel.Result<Bounds> bounds(MovementModel.Candidate candidate,
-                                                           double begin, double end,
-                                                           QueryContext available) {
-                return new HostMovementModel.Result<>(Status.UNSUPPORTED, null);
-            }
-        };
-        try (var model = HostMovementModel.create(new Revision(3, 1), false, 65536, callbacks);
-             var call = Arena.ofConfined(); var source = new Catalogue()) {
+        }
+    }
+    private static void catalogueAndProfileLoans(Arena call, MemorySegment model,
+                                                 AtomicInteger loans) {
+        try (var source = new Catalogue()) {
             var row = row(call, "main", 3, 1);
             var definition = RgnMovementCatalogueRow.definition(row);
             RgnMovementDefinition.description(definition, MemorySegment.NULL);
-            RgnMovementDefinition.hosted(definition, NativeMovementModel.handle(model));
+            RgnMovementDefinition.hosted(definition, model);
             require(source.create(input(call, row)) == RgnNative.rgnReady(),
                     "FFM hosted catalogue");
             var assembly = RgnNavigationProfileAssembly.allocate(call);
@@ -359,10 +377,10 @@ public final class MovementCatalogueFfmContract {
                         MemorySegment.NULL, use, address, report) == RgnNative.rgnReady(),
                     "FFM resolved hosted profile");
             var handle = address.get(ADDRESS, 0);
-            try (var capture = NativeHostMovementModel.captureCallbacks()) {
+            try {
                 require(RgnNative.rgnMovementCatalogueBorrowModelCallbacks(source.handle, 0) ==
                                 RgnNative.rgnReady() &&
-                            capture.root() == model,
+                            loans.get() == 1,
                         "FFM catalogue loans actual original stubs");
                 var count = call.allocate(JAVA_LONG);
                 require(RgnNative.rgnNavigationProfileModelCount(handle, count) ==
@@ -372,18 +390,15 @@ public final class MovementCatalogueFfmContract {
                 source.retire();
                 require(RgnNative.rgnNavigationProfileBorrowModelCallbacks(handle, 0) ==
                                 RgnNative.rgnReady() &&
-                            capture.root() == model,
+                            loans.get() == 2,
                         "FFM profile loans after catalogue close");
                 require(RgnNative.rgnNavigationProfileBorrowModelCallbacks(handle, 1) ==
-                            RgnNative.rgnInvalid(),
+                                RgnNative.rgnInvalid() &&
+                            loans.get() == 2,
                         "FFM loan index bounded");
-                try {
-                    model.close();
-                    throw new AssertionError("model closed before dependent");
-                } catch (PlanningException expected) {
-                    require(expected.report().status() == Status.AUTHORITY_UNRESOLVED,
-                            "native dependency is unchanged by metadata");
-                }
+                require(RgnNative.rgnMovementModelDestroy(model) ==
+                            RgnNative.rgnAuthorityUnresolved(),
+                        "native dependency keeps the FFM root alive");
             } finally {
                 require(RgnNative.rgnNavigationProfileDestroy(handle) == RgnNative.rgnReady(),
                         "FFM profile released");

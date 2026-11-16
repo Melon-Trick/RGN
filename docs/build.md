@@ -24043,3 +24043,61 @@ publication Ground et Volume. Le test négatif de chargement du JAR
 déclare `GNU_STACK RW`.
 Les deux exécutables natifs du registre sont retirés après test,
 soit 770 467 octets.
+
+<a id="jni-catalogue-model-owner"></a>
+## Capture de modèle par le propriétaire du catalogue
+
+T172/P46, U03/U04/U05/U07/U14/U25. `MovementCatalogue.model` devient
+une opération du propriétaire qui implémente le catalogue.
+`MovementCatalogue.create` fournit `BoundCatalogue`, qui capture le
+modèle depuis le catalogue JNI. Le modèle capturé conserve la référence
+native nécessaire à la préparation indépendamment du catalogue.
+Les implémentations de l'interface fournissent maintenant explicitement
+cette opération. L'ancien comportement par défaut imposait un
+propriétaire FFM jusque dans le contrat public.
+
+L'inventaire a trouvé deux consommateurs Java du transport historique.
+Le banc de source construit les lignes déclaratives du catalogue avec
+les layouts générés. Le banc de prêts crée le modèle hôte via la même
+ABI C que son catalogue et son profil. Son ancienne entrée utilisait
+`HostMovementModel.create`, qui renvoie un modèle JNI, puis échouait
+en essayant de l'emprunter comme modèle FFM. Le banc vérifie désormais
+l'identité du contexte emprunté, le nombre de prêts, le refus de
+fermeture prématurée et la libération après celle du profil. La capture
+C reste exercée par le banc natif des modèles.
+
+Les six sources Java du chemin historique sont retirées avec sept
+appels et huit constantes jextract devenus orphelins. Le layout
+`RgnMovementModelReport` sert encore au banc ABI. Garder le modèle
+FFM en façade aurait maintenu un second propriétaire. Utiliser le
+handle d'un modèle JNI dans le banc C contournerait les durées de vie
+distinctes des deux transports.
+[JLS, méthodes d'interface](https://docs.oracle.com/javase/specs/jls/se25/html/jls-9.html#jls-9.4),
+[ISO C++, durée de vie](https://eel.is/c++draft/basic.life),
+[OpenJDK jextract](https://github.com/openjdk/jextract).
+
+L'analyse statique du JAR Windows avec `jdeps -verbose:class -filter:none`
+recense 1 988 classes et 10 789 dépendances internes. Elle part des
+1 292 classes des paquets de façade, de JNI et du chargeur. Aucune des
+613 classes FFM générées n'est atteinte. L'inventaire des sources C++ JNI
+ne référence ni leur paquet ni les adaptateurs FFM de géométrie et
+de recherche. La prochaine qualification doit compiler et exercer
+un JAR sans ces classes, en gardant les bancs directs construits à
+part. L'analyse statique ne qualifie pas la résolution dynamique.
+[JDK, analyse des dépendances](https://docs.oracle.com/en/java/javase/25/docs/specs/man/jdeps.html).
+
+Les 23 contrôles ciblés par OS passent sur Windows et Linux.
+Les cinq cas publics couvrent la composition, les contrats, les
+ressources, la propriété et la publication. Les autres couvrent les
+cinq cas JNI du catalogue, les huit cas Java de protocole C/FFM
+et les cinq cas C des modèles. Le chargement et le cas public de
+publication passent également depuis les paquets installés.
+L'inventaire des JAR confirme le retrait des projections et la
+présence des layouts encore utilisés par les bancs.
+
+Les 729 exports natifs concordent avec le lot précédent. Le paquet
+Linux a le même SHA-256 natif. La DLL Windows de build a le même
+SHA-256 avant et après le lot. Le strip d'installation change
+l'horodatage PE et la somme de contrôle. Les sections `.text`,
+`.rdata` et `.data` concordent avec celles de la DLL de build.
+Les deux exécutables natifs de test ont été retirés, soit 2 939 186 octets.

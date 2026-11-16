@@ -294,7 +294,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnSteeringPrepareRegisteredPhase", "rgnNavigationProfilePrepareRegisteredSteeringPhase",
             "rgnSteeringContinueRegisteredPhase", "rgnSteeringContinueRegisteredProfilePhase",
             "rgnSteeringPreparePhaseWithSpring",
-            "rgnSteeringRecipeShare", "rgnNavigationBuiltinKey", "rgnSteeringRecipeCreate", "rgnSteeringRecipeInspect", "rgnSteeringRecipeDestroy", "rgnSteeringRecipeCompose",
+            "rgnSteeringRecipeShare", "rgnSteeringRecipeCreate", "rgnSteeringRecipeInspect", "rgnSteeringRecipeDestroy", "rgnSteeringRecipeCompose",
              "rgnNavigationProfileResolveSectionsWithChoice", "rgnNavigationProfileInspectSectionsWithChoice",
              "rgnNavigationProfileResolveSectionsWithPolicies", "rgnNavigationProfileFollowingProgram",
             "rgnSteeringProgramPrepareSourcePhase", "rgnNavigationProfilePrepareSteeringProgramSourcePhase", "rgnSteeringProgramContinueSourcePhase", "rgnSteeringProgramContinueSourceProfilePhase",
@@ -420,7 +420,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnResolveSteeringPhase", "RgnValidateSteeringPhase", "RgnValidateSteeringBoundary", "RgnObserveFollowing",
             "RgnResolveFollowingPhase", "RgnSampleFollowingPose"))
             arguments.addAll(listOf("--include-typedef", name))
-        for (name in listOf("RotationCardinal", "RotationQuaternion", "AxisPositiveX", "AxisNegativeX", "AxisPositiveY", "AxisNegativeY", "AxisPositiveZ", "AxisNegativeZ", "PlanarUnavailable", "PlanarReady", "PlanarNeutral", "PlanarInvalidView", "PlanarInvalidInput", "PlanarInvalidSettings", "AlgorithmSearch", "AlgorithmIncremental", "AlgorithmSmoothing", "ProfileRequestStrategy", "ProfileRequestChecks",
+        for (name in listOf("RotationCardinal", "RotationQuaternion", "AxisPositiveX", "AxisNegativeX", "AxisPositiveY", "AxisNegativeY", "AxisPositiveZ", "AxisNegativeZ", "PlanarUnavailable", "PlanarReady", "PlanarNeutral", "PlanarInvalidView", "PlanarInvalidInput", "PlanarInvalidSettings", "ProfileRequestStrategy", "ProfileRequestChecks",
             "SteeringAxisLinear", "SteeringAxisRadial", "SteeringAxisTangential", "SteeringAxisAngular", "SteeringAxisNormal", "SteeringAxisDrive",
             "ProfileRequestSequence", "ProfileRequestExecution", "ProfileRequestIncremental",
             "ProfileRequestSteering", "ProfileRequestSmoothing", "ProfileRequestFollowing",
@@ -435,7 +435,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "MovementIssueRevisionConflict", "MovementIssueStale", "MovementIssueUnsupported", "MovementIssueEntryLimit",
             "MovementIssueKeyLimit", "MovementIssueDurationLimit", "MovementIssueWorkLimit", "MovementIssueMemoryLimit",
             "MovementIssueAllocationFailure", "ProfileRequestSearch", "ProfileRequestPath", "OriginCommon", "OriginProfile", "OriginRequest",
-            "SourceGround", "SourceVolume", "RoutingGround", "RoutingVolume", "RoutingBoth", "AbiCurrent", "AgentCurrentWorld", "AgentPlanningWorld", "SmoothGreedyShortcut", "SmoothCatmullRom", "SmoothGradientDescent", "SmoothHost", "SmoothNaturalCubic",
+            "SourceGround", "SourceVolume", "RoutingGround", "RoutingVolume", "RoutingBoth", "AbiCurrent", "AgentCurrentWorld", "AgentPlanningWorld",
             "FollowingFaceTranslation", "FollowingFaceIndependent",
             "SteeringLinearTarget", "SteeringInstantaneousTarget", "SteeringNoIssue", "SteeringInvalidInput",
             "SteeringInvalidSettings", "SteeringUnknownStrategy", "SteeringTermLimit", "SteeringMissingTargetMotion",
@@ -662,12 +662,10 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             arguments.addAll(listOf("--include-struct", name))
         for (name in listOf("rgnTrajectoryUnavailable", "rgnTrajectoryReady", "rgnTrajectoryRefused", "rgnTrajectoryUnsupported", "rgnTrajectoryInvalidInput", "rgnTrajectoryInvalidSettings", "rgnTrajectoryStale", "rgnTrajectoryWorkLimit", "rgnTrajectoryMemoryLimit", "rgnTrajectoryAllocationFailure", "rgnTrajectoryCallbackFailure", "rgnTrajectoryNumericRange", "rgnTrajectoryMissingData", "rgnTrajectoryPhaseLimit", "rgnMovementRefusalNone", "rgnMovementRefusalDuration", "rgnMovementRefusalRange", "rgnMovementRefusalVelocity", "rgnMovementRefusalAcceleration", "rgnMovementRefusalLaunch", "rgnMovementRefusalLanding", "rgnMovementRefusalSupport", "rgnMovementRefusalCollision", "rgnMovementRefusalCapability", "rgnMovementRefusalCoverage", "rgnMovementRefusalEndpoint", "rgnMovementEndpoints", "rgnMovementWhole"))
             arguments.addAll(listOf("--include-constant", name))
-        for (name in listOf("rgnMovementModelInspect", "rgnMovementModelBorrowCallbacks",
-            "rgnMovementCatalogueCaptureModel", "rgnSampledMovementModelCreate",
-            "rgnExecutionEngagementCapture", "rgnEngagementInspect",
+        for (name in listOf("rgnExecutionEngagementCapture", "rgnEngagementInspect",
             "rgnEngagementBounds", "rgnEngagementDestroy", "rgnEngagementBorrowCallbacks"))
             arguments.addAll(listOf("--include-function", name))
-        for (name in listOf("rgnMovementModelWorld", "rgnMovementModelPose", "rgnMovementCatalogueBorrowModelCallbacks", "rgnNavigationProfileModelCount", "rgnNavigationProfileBorrowModelCallbacks"))
+        for (name in listOf("rgnMovementCatalogueBorrowModelCallbacks", "rgnNavigationProfileModelCount", "rgnNavigationProfileBorrowModelCallbacks"))
             arguments.addAll(listOf("--include-function", name))
         for (name in listOf("RgnMovementModelReport", "RgnEngagementInfo", "RgnEngagementBoundsReport"))
             arguments.addAll(listOf("--include-struct", name))

@@ -4,12 +4,16 @@ package rgn;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.nio.file.Path;
-import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import rgn.internal.ffm.RgnAgentWorldInput;
 import rgn.internal.ffm.RgnAgentWorldBindings;
 import rgn.internal.ffm.RgnHostMovementRequest;
+import rgn.internal.ffm.RgnMovementCatalogueInput;
+import rgn.internal.ffm.RgnMovementCatalogueRow;
 import rgn.internal.ffm.RgnMovementConfigurationReport;
+import rgn.internal.ffm.RgnMovementDefinition;
+import rgn.internal.ffm.RgnMovementDescription;
+import rgn.internal.ffm.RgnMovementGeneration;
 import rgn.internal.ffm.RgnMovementLookup;
 import rgn.internal.ffm.RgnMovementNodeResult;
 import rgn.internal.ffm.RgnMovementSourceCallbacks;
@@ -29,14 +33,16 @@ import rgn.internal.ffm.RgnPlanReport;
 import rgn.internal.ffm.RgnRevision;
 import rgn.internal.ffm.RgnSearchRevision;
 import rgn.internal.ffm.RgnState;
+import rgn.internal.ffm.RgnSteeringKey;
 import rgn.internal.ffm.RgnValidatePhase;
 import rgn.internal.runtime.NativeLibrary;
-import rgn.internal.runtime.movement.catalogue.NativeMovementCatalogue;
 import rgn.internal.transport.GeometryWire;
-import rgn.movement.catalogue.MovementCatalogue;
+import rgn.internal.transport.MovementWire;
+import rgn.movement.catalogue.MovementCatalogue.Declared;
+import rgn.MovementCatalogueFfmContract.Catalogue;
 import rgn.support.Revision;
-import rgn.support.Status;
 import static java.lang.foreign.ValueLayout.ADDRESS;
+import static java.lang.foreign.ValueLayout.JAVA_DOUBLE;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 import static rgn.MovementSourceContract.CATALOGUE_LIMITS;
 import static rgn.MovementSourceContract.CATALOGUE_REVISION;
@@ -53,11 +59,67 @@ public final class MovementSourceFfmContract {
         if (!value)
             throw new AssertionError(text);
     }
-    private static MovementCatalogue catalogue() {
-        var result = NativeMovementCatalogue.create(null, CATALOGUE_REVISION, catalogueEntries(),
-                                                    List.of(), CATALOGUE_LIMITS);
-        require(result.report().status() == Status.READY, "FFM catalogue for the C contract");
-        return result.catalogue().orElseThrow();
+    private static Catalogue catalogue() {
+        try (var call = Arena.ofConfined()) {
+            var entries = catalogueEntries();
+            var rows = RgnMovementCatalogueRow.allocateArray(entries.size(), call);
+            for (int i = 0; i < entries.size(); ++i) {
+                var entry = entries.get(i);
+                var row = RgnMovementCatalogueRow.asSlice(rows, i);
+                var key = RgnMovementCatalogueRow.key(row);
+                var bytes = call.allocateFrom(entry.key());
+                RgnSteeringKey.data(key, bytes);
+                RgnSteeringKey.bytes(key, bytes.byteSize() - 1);
+                var definition = RgnMovementCatalogueRow.definition(row);
+                var declared = (Declared)entry.definition();
+                GeometryWire.write(RgnMovementDefinition.model(definition), declared.revision());
+                var movement = declared.description();
+                var fields = RgnMovementDescription.allocate(call);
+                RgnMovementDescription.maximumSpeed(fields, movement.maximumSpeed());
+                RgnMovementDescription.maximumAcceleration(fields, movement.maximumAcceleration());
+                RgnMovementDescription.maximumRange(fields, movement.maximumRange());
+                RgnMovementDescription.maximumDuration(fields, movement.maximumDuration());
+                RgnMovementDescription.costPerSecond(fields, movement.costPerSecond());
+                RgnMovementDescription.maximumControlAcceleration(
+                    fields, movement.maximumControlAcceleration().orElseThrow());
+                RgnMovementDescription.hasMaximumControlAcceleration(fields, 1);
+                RgnMovementDescription.metric(fields, MovementWire.metric(movement.metric()));
+                RgnMovementDescription.contact(fields, MovementWire.contact(movement.contact()));
+                RgnMovementDescription.endpoints(fields,
+                                                 MovementWire.endpoints(movement.endpoints()));
+                RgnMovementDefinition.description(definition, fields);
+                var generation = RgnMovementCatalogueRow.generation(row);
+                RgnMovementGeneration.maximumDistance(generation,
+                                                      entry.generation().maximumDistance());
+                var durations = entry.generation()
+                                    .durations()
+                                    .stream()
+                                    .mapToDouble(Double::doubleValue)
+                                    .toArray();
+                RgnMovementGeneration.durations(generation,
+                                                call.allocateFrom(JAVA_DOUBLE, durations));
+                RgnMovementGeneration.durationCount(generation, durations.length);
+            }
+            var input = RgnMovementCatalogueInput.allocate(call);
+            GeometryWire.write(RgnMovementCatalogueInput.revision(input), CATALOGUE_REVISION);
+            RgnMovementCatalogueInput.entries(input, rows);
+            RgnMovementCatalogueInput.entryCount(input, entries.size());
+            RgnMovementCatalogueInput.maximumEntries(input, CATALOGUE_LIMITS.maximumEntries());
+            RgnMovementCatalogueInput.maximumKeyBytes(input, CATALOGUE_LIMITS.maximumKeyBytes());
+            RgnMovementCatalogueInput.maximumDurations(input, CATALOGUE_LIMITS.maximumDurations());
+            RgnMovementCatalogueInput.maximumBytes(input, CATALOGUE_LIMITS.maximumBytes());
+            RgnMovementCatalogueInput.conversionBytes(input, CATALOGUE_LIMITS.conversionBytes());
+            RgnMovementCatalogueInput.work(input, CATALOGUE_LIMITS.work());
+            var catalogue = new Catalogue();
+            try {
+                require(catalogue.create(input) == RgnNative.rgnReady(),
+                        "FFM catalogue for the C contract");
+                return catalogue;
+            } catch (RuntimeException | Error error) {
+                catalogue.close();
+                throw error;
+            }
+        }
     }
     private static MemorySegment revision(Arena arena, long identity, long version) {
         var result = RgnRevision.allocate(arena);
@@ -192,17 +254,13 @@ public final class MovementSourceFfmContract {
             RgnNavigationContextLimits.work(result, WORK);
             return result;
         }
-        int capture(MovementCatalogue models, MemorySegment limits) {
+        int capture(Catalogue models, MemorySegment limits) {
             var output = RgnNavigationContextReport.allocate(lifetime);
-            try (var borrowed = NativeMovementCatalogue.borrow(models)) {
-                int status = RgnNative.rgnNavigationContextSource(callbacks, borrowed.handle(), 0,
-                                                                  GOAL, MemorySegment.NULL, limits,
-                                                                  address, output);
-                context = address.get(ADDRESS, 0);
-                require(status == RgnNavigationContextReport.status(output),
-                        "context report agrees");
-                return status;
-            }
+            int status = RgnNative.rgnNavigationContextSource(
+                callbacks, models.handle, 0, GOAL, MemorySegment.NULL, limits, address, output);
+            context = address.get(ADDRESS, 0);
+            require(status == RgnNavigationContextReport.status(output), "context report agrees");
+            return status;
         }
         void setupProfile() {
             var input = RgnNavigationProfileInput.allocate(lifetime);
@@ -316,7 +374,7 @@ public final class MovementSourceFfmContract {
             lifetime.close();
         }
     }
-    private static void setup(Source source, MovementCatalogue models) {
+    private static void setup(Source source, Catalogue models) {
         require(source.capture(models, source.limits()) == RgnNative.rgnReady(),
                 "physical source capture");
         source.setupProfile();
@@ -325,7 +383,7 @@ public final class MovementSourceFfmContract {
     private static void composition() {
         try (var source = new Source(); var models = catalogue()) {
             setup(source, models);
-            models.close();
+            models.retire();
             require(RgnNative.rgnNavigationProfileDestroy(source.profile) == RgnNative.rgnReady(),
                     "source profile input can retire");
             source.profile = MemorySegment.NULL;

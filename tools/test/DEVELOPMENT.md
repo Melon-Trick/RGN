@@ -1880,6 +1880,17 @@ Targets rgn_java/rgn_jni_foundation seulement ; kernel retenu, generateFfm et
 :rgn-kernel:configureNative exclus ; pas de campagne ni SDK/archive supplémentaires.
 Formats C++ write/check, Java tokens/idempotence, naming après headers sur DB ciblée.
 
+<!-- Scope T172 P46 : retrait du catalogue et des modèles Java FFM -->
+
+Exécuter les cinq catégories publiques de `MovementCatalogueContract` ainsi
+que les cinq catégories de `JniCatalogueContract` sur Windows et Linux.
+Exercer le banc C `rgn.java-movement-model-*` et les bancs directs
+`MovementCatalogueFfmContract` et `MovementSourceFfmContract`. Leurs
+propriétaires doivent être construits par le protocole qu'ils vérifient.
+Vérifier les paquets installés, l'inventaire des projections du JAR et
+l'identité de leurs bibliothèques JNI79/C34. Réutiliser les arbres et
+relier uniquement le banc C du modèle s'il a été retiré.
+
 <!-- Scope courant : T172 P46, propriétaires JNI modèles/préparation -->
 Avant exécution : testJniModelOwners{Creation,Captures,Physics,Resources,Diagnostics}Java,
 Windows puis Linux, -Xcheck:jni ; objets réels main JNI, interfaces de résultats et
