@@ -139,7 +139,9 @@ Le [lot C51](docs/build.md#steering-program-owner-c-abi-retirement) retire le
 propriétaire C des programmes. Le paquet JNI couvre la composition, les
 couches de profil et le suivi conditionnel des plans et sessions.
 Le [lot C52](docs/build.md#group-proof-c-abi-retirement) retire les six preuves
-C de départ, d'arrêt et de trace. Le snapshot C reste utilisé par les phases.
+C de départ, d'arrêt et de trace. Le [lot C53](docs/build.md#steering-phase-c-abi-retirement)
+retire les phases C, leur snapshot et les propositions et reçus avec permis.
+Le suivi orienté C utilise encore les prêts de trajectoire.
 
 Le backlog global reste **17/22** ; cette qualification ne couvre pas les
 terminaux et propriétaires restants.

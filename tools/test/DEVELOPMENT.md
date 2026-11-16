@@ -1,3 +1,20 @@
+<!-- Scope T172 P46 : retrait des phases C et snapshots, C53 -->
+
+Sur le paquet JNI Windows et Linux, couvrir les cinq `testJniPublicPhase…Package`
+et les cinq `testJniAvoidingExecution…Package`. Exécuter aussi
+`testSteeringPhasePackage` et `testProfileSteeringPackage`. Vérifier préparation,
+continuité, refus physique ou avant effet, quotas, permis et reçus de transition.
+Relier les seuls bancs C Ground, Volume, contexte orienté, prêts de trajectoire
+et engagement. Cibler `rgn.java-ground-contract`, `rgn.java-volume-contract`,
+`rgn.java-context-journeys`, `rgn.java-trajectory-*`,
+`rgn.java-engagement-consumers` et `rgn.java-jni-exports`.
+Exécuter `testNativeAbiJava` et `testBindingRuntimeFfmJava`. Vérifier les 15
+exports C absents ainsi que les deux anciens bancs de phase et leurs catégories.
+[Résultats C53](../../docs/build.md#steering-phase-c-abi-retirement).
+
+Les commandes des lots précédents qui appellent les bancs C de phase directe
+ou de phase par profil sont historiques à partir de C53.
+
 <!-- Scope T172 P46 : génération des signatures du pont de changements -->
 
 Exécuter `test_changes_generation.py` avec bindgen local. Le test fait varier

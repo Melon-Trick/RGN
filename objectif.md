@@ -186,15 +186,18 @@ commune. Le [pilote SearchChangeSet](docs/build.md#change-probe-native-signature
 tire les types de lecture, de construction et d'inspection des déclarations
 natives sélectionnées. Le pilotage des handles et des tampons relève du pont.
 
-Auditer les phases C directes et la proposition coordonnée
-`rgnExecutionProposeWithBoundary` encore appelée par les deux bancs de phase.
-Comparer leurs comportements aux parcours JNI publics avec et sans profil,
-permis et snapshot. Vérifier la provenance de l'observation, les quotas,
-la validation physique, les reçus et le refus avant effet. Vérifier les
-consommateurs FFM et les internals de plan avant de retirer les DTO. Le
-propriétaire C du snapshot dépend de ces phases et de la coordination.
-Les prêts de trajectoire servent aussi aux bancs C de suivi orienté et de
-trajectoire. Vérifier ces usages séparément des constructeurs de phase.
+Le [lot C53](docs/build.md#steering-phase-c-abi-retirement) retire les phases
+C, leur snapshot et leurs propositions et reçus avec permis. Les parcours
+JNI vérifient notamment le refus d'une transition sous permis et le reçu
+d'arrêt de l'autorité précédente. Le suivi orienté C garde les callbacks
+et les prêts de trajectoire qu'il exerce.
+
+Raccorder les scénarios de suivi orienté au prêt de trajectoire C générique.
+`rgnSteeringTrajectorySample` et `rgnSteeringTrajectoryBounds` délèguent déjà
+à `rgnTrajectorySample` et `rgnTrajectoryBounds`. Vérifier la projection de
+l'état du corps, le statut détaillé, les limites et l'expiration du prêt sur
+les bancs de trajectoire et de suivi orienté avant de retirer ces deux
+adaptateurs. Auditer séparément les opérations génériques et leur usage FFM.
 Étendre la projection Rust à la demande d'un consommateur ou d'une preuve.
 [Gradle, source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets),
 [Oracle JNI, exceptions et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),

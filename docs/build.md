@@ -25610,3 +25610,43 @@ Le formatter vérifie 772 fichiers. Le contrôle de nommage passe sur le pont et
 sept headers inclus. Les 764 autres fichiers sont hors de ce contrôle ciblé.
 Le contrôle de mutation et cette parité ont été exécutés sous WSL.
 [Portée et commandes](../tools/test/DEVELOPMENT.md).
+
+<a id="steering-phase-c-abi-retirement"></a>
+## Phases de steering sur le paquet JNI
+
+T172/P46, U03/U06/U07/U25. C53 retire 15 exports des deux bancs de phase C.
+Le lot enlève les ouvertures, la continuation, la frontière observée et la
+publication de phase, le propriétaire C du snapshot et les propositions et
+reçus C avec permis. Les fabriques et l'autorité JNI exercent les mêmes
+contrats de préparation et d'exécution, du choix initial à la publication du
+monde et au règlement du reçu. Le profil peut fermer sa population après la
+préparation. Une transition déclinée conserve le permis de l'autorité initiale
+jusqu'à l'observation de l'arrêt. Les vérifications de provenance, de budget et
+de refus physique sont exercées sur le paquet JNI installé.
+
+Ground, Volume et les contextes C exercent encore le suivi orienté. Ce suivi
+possède les conversions de locomotion et de preuve ainsi que la portée du prêt
+de validation. Les fonctions de lecture de ce prêt restent aux consommateurs
+existants. Les dimensions de conversion partagées avec JNI restent la
+référence pour les seuils qui utilisent ces dimensions. Garder les phases C
+comme deuxième entrée aurait conservé un autre propriétaire du monde de phase
+et de son snapshot. Le retrait se fait avec les consommateurs, les classes FFM
+et les layouts orphelins. Les commandes C de ces anciens bancs sont historiques.
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++, durée de vie](https://eel.is/c++draft/basic.life),
+[CTest](https://cmake.org/cmake/help/latest/command/add_test.html).
+
+Windows x64 et Linux x64 passent chacun 24 contrôles ciblés : 12 sur le
+paquet JNI installé, 10 CTest et deux contrôles C/FFM. Les deux bibliothèques
+C53 exposent 212 symboles. Les 15 exports et les six entrées CTest retirés
+sont absents. Les binaires JNI installés correspondent à leurs 404 déclarations.
+Sous Linux, le refus de charger le JAR comme bibliothèque déclenche
+l'avertissement JVM attendu. Le binaire installé indique `GNU_STACK RW`.
+
+Clang-format 22.1.8 vérifie 765 fichiers C/C++. Les blocs modifiés dans
+quatre fichiers Java passent le contrôle de conservation des tokens et d'idempotence.
+Le nommage couvre les sept fichiers natifs modifiés via trois unités de
+compilation sans diagnostic. 718 fichiers restent hors de ce contrôle de
+nommage. Le nettoyage retire 14 anciens fichiers de build et 16 dossiers
+vides, pour 10 977 054 octets libérés.
+[Portée et commandes](../tools/test/DEVELOPMENT.md).
