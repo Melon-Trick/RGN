@@ -153,6 +153,29 @@ public final class SourceProfileContract {
                 refused(() -> builder.resolveForSource(PROFILE, SETUP), Status.INVALID);
             }
         }
+        for (var keys : List.of(List.<String>of(), List.of("beta"))) {
+            var source = new MovementSourceContract.Host();
+            var grants = new NavigationProfile.SetupLimits(WORK, 262144, 2, 128, 65536, 65536);
+            try (var models = catalogue(); var builder = simple(); var context = context(source)) {
+                try (var selection = models.select(keys, List.of(),
+                         new MovementCatalogue.SelectionLimits(2, 64, 2, 4096))) {
+                    builder.movements(selection);
+                }
+                try (var profile = builder.resolve(PROFILE, MovementSourceContract.CATALOGUE_REVISION,
+                                                   grants);
+                     var agent = request(context, source, profile, false)) {
+                    try (var plan = agent.open(PLAN, WORK)) {
+                        require(ready(plan).status() == Status.UNSUPPORTED,
+                                "source rejects generated movement selection " + keys);
+                    } catch (PlanningException refused) {
+                        require(refused.report().status() == Status.UNSUPPORTED,
+                                "source rejects generated movement selection " + keys);
+                    }
+                    require(source.calls == 0 && source.revisions == 0,
+                            "selection refused before source callbacks");
+                }
+            }
+        }
         try (var builder = composed(settings())) {
             try {
                 builder.resolveForSource(new Revision(999, 1), settings().setup());
@@ -290,14 +313,15 @@ public final class SourceProfileContract {
     }
     public static void main(String[] args) throws Exception {
         NativeLibrary.load(Path.of(args[0]));
-        switch (args[1]) {
+        String category = args[args.length - 1];
+        switch (category) {
         case "composition" -> composition();
         case "contracts" -> contracts();
         case "resources" -> resources();
         case "ownership" -> ownership();
         case "publication" -> publication();
-        default -> throw new IllegalArgumentException(args[1]);
+        default -> throw new IllegalArgumentException(category);
         }
-        System.out.println("PASS source profile " + args[1]);
+        System.out.println("PASS source profile " + category);
     }
 }

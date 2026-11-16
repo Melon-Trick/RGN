@@ -26,10 +26,6 @@ import rgn.internal.ffm.RgnMovementProfileOverride;
 import rgn.internal.ffm.RgnMovementCatalogueUse;
 import rgn.internal.ffm.RgnDestinationTableInput;
 import rgn.internal.ffm.RgnDestinationTableReport;
-import rgn.internal.ffm.RgnMovementNodeResult;
-import rgn.internal.ffm.RgnMovementTransition;
-import rgn.internal.ffm.RgnMovementLookup;
-import rgn.internal.ffm.RgnMovementSourceCallbacks;
 import rgn.internal.ffm.RgnVelocityInterval;
 import rgn.internal.ffm.RgnProfileGravityTransfer;
 import rgn.internal.ffm.RgnPhase;
@@ -184,10 +180,6 @@ public final class NativeAbiContract {
                           "RgnMovementCatalogueUse",
                           "RgnDestinationTableInput",
                           "RgnDestinationTableReport",
-                          "RgnMovementNodeResult",
-                          "RgnMovementTransition",
-                          "RgnMovementLookup",
-                          "RgnMovementSourceCallbacks",
                           "RgnPlanarControlSelection",
                           "RgnRotationInput",
                           "RgnPlacementRotation",
@@ -374,24 +366,6 @@ public final class NativeAbiContract {
              RgnDestinationTableInput.work$offset()},
             {RgnDestinationTableReport.sizeof(), RgnDestinationTableReport.layout().byteAlignment(),
              RgnDestinationTableReport.problem$offset()},
-            {RgnMovementNodeResult.sizeof(), RgnMovementNodeResult.layout().byteAlignment(),
-             RgnMovementNodeResult.status$offset(), RgnMovementNodeResult.hasState$offset(),
-             RgnMovementNodeResult.state$offset()},
-            {RgnMovementTransition.sizeof(), RgnMovementTransition.layout().byteAlignment(),
-             RgnMovementTransition.from$offset(), RgnMovementTransition.target$offset(),
-             RgnMovementTransition.action$offset(), RgnMovementTransition.model$offset(),
-             RgnMovementTransition.request$offset()},
-            {RgnMovementLookup.sizeof(), RgnMovementLookup.layout().byteAlignment(),
-             RgnMovementLookup.status$offset(), RgnMovementLookup.hasTransition$offset(),
-             RgnMovementLookup.transition$offset()},
-            {RgnMovementSourceCallbacks.sizeof(),
-             RgnMovementSourceCallbacks.layout().byteAlignment(),
-             RgnMovementSourceCallbacks.user$offset(), RgnMovementSourceCallbacks.revision$offset(),
-             RgnMovementSourceCallbacks.state$offset(), RgnMovementSourceCallbacks.expand$offset(),
-             RgnMovementSourceCallbacks.describe$offset(),
-             RgnMovementSourceCallbacks.presence$offset(),
-             RgnMovementSourceCallbacks.incoming$offset(),
-             RgnMovementSourceCallbacks.exhaustion$offset()},
             {RgnPlanarControlSelection.sizeof(), RgnPlanarControlSelection.layout().byteAlignment(),
              RgnPlanarControlSelection.selection$offset(), RgnPlanarControlSelection.axes$offset(),
              RgnPlanarControlSelection.forward$offset(), RgnPlanarControlSelection.right$offset()},

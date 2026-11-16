@@ -296,7 +296,6 @@ if(BUILD_TESTING)
         src/main/cpp/transport/movement/model.cpp
         src/main/cpp/transport/source_composition.cpp
         src/main/cpp/transport/geometry/operations.cpp
-        src/main/cpp/transport/movement_source.cpp
         src/main/cpp/transport/navigation_sections.cpp
         src/main/cpp/transport/rotation.cpp
         src/main/cpp/transport/planar_controls.cpp
@@ -480,13 +479,6 @@ if(BUILD_TESTING)
     target_link_libraries(rgn_java_dimension_contract PRIVATE rgn_java_c_contract)
     add_test(NAME rgn.java-dimension-contract COMMAND rgn_java_dimension_contract)
     find_package(Threads REQUIRED)
-    add_executable(rgn_java_movement_source_contract src/test/cpp/movement_source_contract.cpp)
-    target_compile_features(rgn_java_movement_source_contract PRIVATE cxx_std_20)
-    target_link_libraries(rgn_java_movement_source_contract PRIVATE rgn_java_c_contract Threads::Threads)
-    foreach(category composition contracts resources ownership publication)
-        add_test(NAME "rgn.java-movement-source-${category}" COMMAND rgn_java_movement_source_contract "${category}")
-        set_tests_properties("rgn.java-movement-source-${category}" PROPERTIES TIMEOUT 30)
-    endforeach()
     add_executable(rgn_java_destination_table_contract src/test/cpp/destination_table_contract.cpp)
     target_compile_features(rgn_java_destination_table_contract PRIVATE cxx_std_20)
     target_link_libraries(rgn_java_destination_table_contract PRIVATE rgn_java_c_contract Threads::Threads)

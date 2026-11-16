@@ -81,7 +81,7 @@ public final class MovementSourceContract {
     }
     static final class Host implements MovementSource {
         long version = 1, calls, revisions, validations;
-        long model = 1;
+        long model = 1, actionId = ACTION;
         boolean empty, invalidState, missingState, missingAction, blocked, drift, workFailure,
             scratchFailure;
         boolean swallowStaging, stagingRefused, reemit, reentered, sawGoal, sawAction;
@@ -124,7 +124,7 @@ public final class MovementSourceContract {
                                                     : Optional.of(value));
         }
         Transition transition() {
-            return new Transition(0, GOAL, ACTION, model,
+            return new Transition(0, GOAL, actionId, model,
                                   new MovementModel.Request(INITIAL, TERMINAL, 42, 2));
         }
         @Override
@@ -154,11 +154,11 @@ public final class MovementSourceContract {
         @Override
         public Lookup describe(long action, Context context) {
             ++calls;
-            sawAction |= action == ACTION;
+            sawAction |= action == actionId;
             saved = context;
             if (describeError != null)
                 throw (RuntimeException)describeError;
-            return new Lookup(Availability.READY, action == ACTION && !missingAction
+            return new Lookup(Availability.READY, action == actionId && !missingAction
                                                       ? Optional.of(transition())
                                                       : Optional.empty());
         }
@@ -752,6 +752,8 @@ public final class MovementSourceContract {
         for (var strategy :
              List.of(IncrementalStrategy.LPA_STAR, IncrementalStrategy.D_STAR_LITE)) {
             host = new Host();
+            if (strategy == IncrementalStrategy.D_STAR_LITE)
+                host.actionId = 0;
             try (var context = context(host, 8192, LIMITS);
                  var request = request(context, host, SearchStrategy.A_STAR, strategy);
                  var session =
@@ -782,8 +784,8 @@ public final class MovementSourceContract {
                 }
                 var path = new NavigationSession.PathStep[2];
                 require(session.copyPathSteps(path, 65536).status() == Status.READY &&
-                            path[0].state() == 0 && path[1].state() == GOAL &&
-                            path[1].action().orElseThrow() == ACTION,
+                            path[0].state() == 0 && path[0].action().isEmpty() &&
+                            path[1].state() == GOAL && path[1].action().orElseThrow() == host.actionId,
                         "opaque path/action copy");
                 require(session.admit(new Revision(70, 1), WORK).committed(),
                         "one session authority");
@@ -793,14 +795,15 @@ public final class MovementSourceContract {
     }
     public static void main(String[] args) throws Exception {
         NavigationContext.load(Path.of(args[0]));
-        switch (args[1]) {
+        String category = args[args.length - 1];
+        switch (category) {
         case "composition" -> composition();
         case "contracts" -> contracts();
         case "resources" -> resources();
         case "ownership" -> ownership();
         case "publication" -> publication();
-        default -> throw new IllegalArgumentException(args[1]);
+        default -> throw new IllegalArgumentException(category);
         }
-        System.out.println("PASS public physical source " + args[1]);
+        System.out.println("PASS public physical source " + category);
     }
 }
