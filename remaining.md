@@ -9,8 +9,10 @@ C29](docs/build.md#preparation-c-abi-retirement) enlève la préparation génér
 C/FFM. Le [retrait C30](docs/build.md#specialized-ground-c-abi-retirement)
 enlève les trois exports du profil Ground spécialisé déjà raccordé à JNI.
 Le [profil sur source physique](docs/build.md#jni-source-managed-profile)
-est raccordé au contrat JNI jusqu'à l'arrivée observée. Le retrait des
-adaptateurs de profils FFM devenus orphelins reste à faire.
+est raccordé au contrat JNI jusqu'à l'arrivée observée. Les
+[adaptateurs Java FFM orphelins des profils](docs/build.md#java-ffm-profile-adapters-retired)
+sont retirés. La qualification des derniers consommateurs publics et le retrait
+des exports C/FFM historiques se poursuivent.
 
 Les [fabriques publiques régionales](docs/build.md#jni-public-regional-route)
 utilisent JNI pour le guide, les fenêtres, la reprise et la réparation.

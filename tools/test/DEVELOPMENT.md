@@ -1,3 +1,19 @@
+<!-- Scope qualifié T172 P46 : retrait des adaptateurs Java FFM des profils -->
+`JniProfileFacadeContract` et `SourceProfileContract`, cinq catégories chacun.
+Ground, Volume et Mixed publics, `JniPublicGroundContract` et
+`JniPublicVolumeContract` (ownership/consumers), et
+`SourceCompositionContract` (journeys, frames, repair, chain).
+Conserver les consommateurs protocolaires de ce lot, dont
+`MovementSourceFfmContract` (composition) et `MovementCatalogueFfmContract`
+(composition/publication). Vérifier aussi `NativeAbiContract`,
+`BindingRuntimeContract` et `OwnerAccessContract`. Les deux erreurs reproduites
+avant modification sont documentées avec leur cas exact.
+Windows/Linux, JDK25 et `-Xcheck:jni` sur les JAR du produit. Le contrat ABI
+consomme ses probes natifs de l'arbre de build existant. Vérifier
+l'absence des classes orphelines y compris imbriquées, l'égalité des classes
+FFM générées et l'identité des bibliothèques natives avant packaging.
+[Preuves](../../docs/build.md#java-ffm-profile-adapters-retired).
+
 <!-- Scope qualifié T172 P46 : profil sur source physique -->
 Cinq catégories de `SourceProfileContract` et de `MovementSourceContract`,
 trois de `MovementSourceFfmContract`, composition/contrats/consommateurs de

@@ -29,6 +29,9 @@ résout et ouvre maintenant ses plans avec les propriétaires JNI communs.
 Le [profil sur source physique](docs/build.md#jni-source-managed-profile)
 retrouve son inspection fixe et compose la demande publique JNI jusqu'aux
 reçus d'arrivée.
+Les [anciens adaptateurs Java FFM des profils](docs/build.md#java-ffm-profile-adapters-retired)
+et leurs dépendances exclusives sont retirés. Les bancs C/FFM directs
+consomment toujours les exports historiques dont ils ont besoin.
 
 Les dépendances qualifiées et leurs limitations sont archivées dans
 [docs/build.md](docs/build.md) et [docs/architecture.md](docs/architecture.md) :
@@ -44,19 +47,19 @@ ce fichier ne conserve pas leur journal de réalisation.
 
 #### Prochaine action concrète
 
-Retirer le graphe Java de profils FFM devenu orphelin. L'inventaire ne retrouve
-plus de fabrique pour `NativeNavigationProfile` et son builder. `ProfileAccess`
-reste référencé par leurs seuls adaptateurs d'ouverture Ground, Volume et
-Mixed. Vérifier la fermeture du graphe et retirer les méthodes d'ouverture
-spécialisées devenues inaccessibles. Les classes `NativeGroundPlanner` et
-`NativeVolumePlanner` restent instanciées par les fabriques publiques et leurs
-opérations encore utilisées doivent être préservées. Les contrats FFM directs
-`MovementSourceFfmContract` et `MovementCatalogueFfmContract` utilisent encore
-`rgnNavigationProfileInspectMovements`. Inventorier séparément chaque export
-et préserver les helpers de transport partagés et les tests C/FFM concernés.
+Raccorder à JNI les deux contrats en échec avant le retrait. Dans
+`OwnerAccessContract`, exercer la garde dans un vrai rappel physique et
+vérifier le confinement, les causes et le transfert sur le propriétaire JNI.
+Dans `SourceCompositionContract frames`, configurer la même demande pour une
+nouvelle ouverture et vérifier que le premier plan garde son tag capturé.
+La limite C historique de mutation provenait du partage de `AgentData`. Le
+[contrat de demande JNI](docs/architecture.md#jni-public-agent-request) possède
+des captures indépendantes et les setters n'accordent aucune autorité.
 
-Puis traiter les autres ouvertures du transport par famille. Le steering
-autonome, la coordination et la recherche de destination restent à inventorier.
+Puis inventorier par famille les exports C/FFM des profils, plans et sessions
+et leurs consommateurs directs, et poursuivre le steering autonome, la
+coordination et la recherche de destination. Conserver les codecs encore
+consommés et retirer les exports par lots vérifiés.
 Préserver le DSL C++ commun, les budgets et la propriété des commandes et reçus
 pendant le raccord. Un consommateur JNI doit recevoir le vrai owner ; aucune
 conversion d'un handle C en owner JNI. La fermeture d'un plan ou d'une autorité

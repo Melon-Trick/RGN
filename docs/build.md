@@ -22792,3 +22792,41 @@ modifiée analyse 61 fichiers sans diagnostic, avec 710 fichiers hors scope.
 Le formatage ciblé des sept Java préserve leurs tokens et passe l'idempotence.
 Les tests C/FFM directs gardent l'inspection C. P46 reste ouvert pour retirer
 le graphe Java FFM orphelin et migrer les autres consommateurs historiques.
+
+<a id="java-ffm-profile-adapters-retired"></a>
+## Retrait des adaptateurs Java FFM des profils — T172 P46
+
+Les fabriques de profil ouvrent les propriétaires JNI. Les anciens assistants
+de Ground, Volume et Mixed n'étaient joignables que depuis le profil FFM.
+Vingt-deux classes sources ont été retirées avec leurs dépendances exclusives
+de session, de configuration, de steering et de transport. Six packages
+vides sont supprimés. Les fabriques publiques Ground et Volume conservent
+leurs délégations JNI. Les conversions de génération, de patch et de statut
+encore appelées par le catalogue C/FFM rejoignent son codec existant.
+La composition C/FFM restante encode sa rotation avec `RotationWire`.
+
+Le retrait suit les références de production et les consommateurs de test
+conservés. Garder les anciens owners dans le JAR laisserait deux modèles de
+propriété pour les intégrations. Retirer en même temps les exports C changerait
+le périmètre et empêcherait encore les tests directs de source et de catalogue
+d'inspecter le profil. L'analyse du bytecode couvre les dépendances statiques.
+La recherche des noms dynamiques, des références dans les scripts et des
+entrées de service complète cette vérification.
+[JDK, jdeps](https://docs.oracle.com/en/java/javase/25/docs/specs/man/jdeps.html),
+[Gradle, sources et paquet Java](https://docs.gradle.org/current/userguide/java_plugin.html#sec:java_source_sets),
+[Guardsquare, appels par réflexion](https://www.guardsquare.com/manual/troubleshooting/troubleshooting).
+
+Sur Windows et Linux, 25 contrôles sur 27 par OS passent avant et après le
+retrait. Les deux écarts préexistants sont `OwnerAccessContract`, qui demande
+à `PlanAccess` FFM d'emprunter un plan JNI, et `SourceCompositionContract frames`,
+qui attend `AUTHORITY_UNRESOLVED` en modifiant le tag d'une demande JNI avec un
+plan ouvert. Leur migration reste requise. Les autres contrôles ont été rejoués
+via les JAR et bibliothèques installés. Le contrat ABI utilise les probes du
+build. Les paquets passent aussi `testBindingRuntimePackage`.
+
+Les inventaires JAR confirment le retrait des classes de premier niveau et des
+classes imbriquées de ces owners. `jdeps` ne révèle aucune dépendance statique
+manquante. Chaque JAR contient ses 418 classes FFM de premier niveau, reliées
+aux sources générées. Les bibliothèques de build gardent leurs empreintes
+SHA-256 et les paquets leurs 722 exports sous JNI68/C30. Le formatter Java
+LLVM 4/100 vérifie les tokens et l'idempotence sur les six sources modifiées.

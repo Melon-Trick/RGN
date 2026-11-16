@@ -26,6 +26,7 @@ import rgn.internal.runtime.geometry.GeometryHandle;
 import rgn.internal.runtime.geometry.NativeGroundMesh;
 import rgn.internal.runtime.geometry.NativeVolume;
 import rgn.internal.transport.geometry.GroundMeshWire;
+import rgn.internal.transport.geometry.RotationWire;
 import rgn.navigation.context.NavigationSourceComposition.GroundBuild;
 import rgn.navigation.context.NavigationSourceComposition.GroundResource;
 import rgn.navigation.context.NavigationSourceComposition.VolumeBuild;
@@ -34,7 +35,6 @@ import rgn.internal.runtime.navigation.PlanAccess;
 import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.ground.GroundSamplingWire;
-import rgn.internal.transport.mixed.MixedWire;
 import rgn.internal.transport.navigation.HostCallbacks;
 import rgn.internal.transport.steering.SteeringWire;
 import rgn.internal.transport.volume.VolumeHostWire;
@@ -218,8 +218,10 @@ public final class SourceCompositionWire {
                                                                     RgnSteeringKey.sizeof());
                 // Classifier and frame are consumed synchronously. Sampler upcalls
                 // alone use lifetime; a context never pins a classify-only host.
-                RgnNavigationVolumeDomain.frame(volume,
-                                                MixedWire.writeFrame(wire, v.frame().orElse(null)));
+                var frame = v.frame().orElse(null);
+                RgnNavigationVolumeDomain.frame(volume, frame == null
+                                                            ? MemorySegment.NULL
+                                                            : RotationWire.placement(wire, frame));
                 RgnNavigationSourceComposition.volume(out, volume);
             }
             // P ports, T transfers, K key bytes: O(P+T+K) encoding, O(P+T+K)

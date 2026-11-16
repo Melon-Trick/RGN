@@ -14,15 +14,17 @@ import rgn.internal.ffm.RgnMovementCatalogueUse;
 import rgn.internal.ffm.RgnMovementDefinition;
 import rgn.internal.ffm.RgnMovementDescription;
 import rgn.internal.ffm.RgnMovementGeneration;
+import rgn.internal.ffm.RgnMovementObjective;
+import rgn.internal.ffm.RgnMovementOverride;
 import rgn.internal.ffm.RgnMovementProfileOverride;
 import rgn.internal.ffm.RgnMovementTransfer;
+import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnSteeringKey;
 import rgn.internal.ffm.RgnVelocityInterval;
 import rgn.internal.runtime.movement.NativeMovementModel;
 import rgn.internal.transport.BindingFailures;
 import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.MovementWire;
-import rgn.internal.transport.configuration.MovementRequestWire;
 import rgn.internal.transport.steering.SteeringWire;
 import rgn.movement.GravityTransfer;
 import rgn.movement.GravityTransfer.Interval;
@@ -38,6 +40,7 @@ import rgn.movement.catalogue.MovementCatalogue.Limits;
 import rgn.movement.catalogue.MovementCatalogue.Patch;
 import rgn.movement.catalogue.MovementCatalogue.Report;
 import rgn.movement.catalogue.MovementCatalogue.Statistics;
+import rgn.navigation.configuration.MovementRequest;
 import rgn.support.Revision;
 import rgn.support.Status;
 import static java.lang.foreign.ValueLayout.JAVA_DOUBLE;
@@ -82,9 +85,8 @@ public final class MovementCatalogueWire {
             // N inline generation records already exist in the row array. Direct
             // writes avoid O(N) temporary fixed records; O(N+D) time/values for
             // D durations is unchanged. Native model/payload costs are excluded.
-            MovementRequestWire.writeGeneration(wire, RgnMovementCatalogueRow.generation(target),
-                                                generation.maximumDistance(),
-                                                generation.durations(), remaining[0]);
+            writeGeneration(wire, RgnMovementCatalogueRow.generation(target),
+                            generation.maximumDistance(), generation.durations(), remaining[0]);
             remaining[0] -= generation.durations().size();
         }
         return rows;
@@ -149,9 +151,8 @@ public final class MovementCatalogueWire {
         for (int index = 0; index < patches.size(); ++index) {
             var patch = patches.get(index);
             var row = RgnMovementProfileOverride.asSlice(output, index);
-            durations +=
-                MovementRequestWire.writeOverride(wire, RgnMovementProfileOverride.values(row),
-                                                  patch.values(), maximumDurations - durations);
+            durations += writeOverride(wire, RgnMovementProfileOverride.values(row), patch.values(),
+                                       maximumDurations - durations);
             if (patch.definition().isPresent()) {
                 var definition = RgnMovementDefinition.allocate(wire);
                 definition(wire, definition, patch.definition().orElseThrow());
@@ -161,6 +162,45 @@ public final class MovementCatalogueWire {
         RgnMovementCatalogueUse.overrides(result, output);
         RgnMovementCatalogueUse.overrideCount(result, patches.size());
         return result;
+    }
+    private static long writeOverride(SteeringWire wire, MemorySegment target,
+                                      MovementRequest.Patch patch, long maximumDurations) {
+        wire.writeProfileKey(RgnMovementOverride.key(target), patch.key());
+        if (patch.objective().isPresent()) {
+            var objective = patch.objective().orElseThrow();
+            var fields = RgnMovementObjective.allocate(wire);
+            GeometryWire.write(RgnMovementObjective.model(fields), objective.model());
+            RgnMovementObjective.costPerSecond(fields, objective.costPerSecond());
+            RgnMovementObjective.fixedCost(fields, objective.fixedCost());
+            RgnMovementObjective.priority(fields, objective.priority());
+            RgnMovementOverride.objective(target, fields);
+        }
+        if (patch.generation().isPresent()) {
+            var generation = patch.generation().orElseThrow();
+            var fields = generation(wire, generation.maximumDistance(), generation.durations(),
+                                    maximumDurations);
+            RgnMovementOverride.generation(target, fields);
+        }
+        return patch.generation().map(value -> (long)value.durations().size()).orElse(0L);
+    }
+    private static MemorySegment generation(SteeringWire wire, double distance,
+                                            List<Double> durations, long maximumDurations) {
+        if (durations.size() > maximumDurations)
+            throw BindingFailures.inputLimit();
+        var fields = RgnMovementGeneration.allocate(wire);
+        writeGeneration(wire, fields, distance, durations, maximumDurations);
+        return fields;
+    }
+    private static void writeGeneration(SteeringWire wire, MemorySegment fields, double distance,
+                                        List<Double> durations, long maximumDurations) {
+        if (durations.size() > maximumDurations)
+            throw BindingFailures.inputLimit();
+        var values = wire.allocate(JAVA_DOUBLE, durations.size());
+        for (int index = 0; index < durations.size(); ++index)
+            values.setAtIndex(JAVA_DOUBLE, index, durations.get(index));
+        RgnMovementGeneration.maximumDistance(fields, distance);
+        RgnMovementGeneration.durations(fields, values);
+        RgnMovementGeneration.durationCount(fields, durations.size());
     }
     public static Report report(Status status, MemorySegment input, long wireBytes) {
         var stats = new Statistics(
@@ -175,9 +215,38 @@ public final class MovementCatalogueWire {
             RgnMovementCatalogueReport.nativeWork(input), RgnMovementCatalogueReport.work(input),
             RgnMovementCatalogueReport.conversionPeakBytes(input),
             RgnMovementCatalogueReport.handleBytes(input));
-        return new Report(
-            status, MovementRequestWire.issue(RgnMovementCatalogueReport.movementIssue(input)),
-            Optional.of(stats), wireBytes);
+        return new Report(status, issue(RgnMovementCatalogueReport.movementIssue(input)),
+                          Optional.of(stats), wireBytes);
+    }
+    // Thirteen closed diagnostics: O(1) bounded decode, no per-call table allocation.
+    private static MovementRequest.Issue issue(int wire) {
+        if (wire == RgnNative.rgnMovementIssueNone())
+            return MovementRequest.Issue.NONE;
+        if (wire == RgnNative.rgnMovementIssueInvalid())
+            return MovementRequest.Issue.INVALID;
+        if (wire == RgnNative.rgnMovementIssueDuplicateKey())
+            return MovementRequest.Issue.DUPLICATE_KEY;
+        if (wire == RgnNative.rgnMovementIssueUnknownKey())
+            return MovementRequest.Issue.UNKNOWN_KEY;
+        if (wire == RgnNative.rgnMovementIssueRevisionConflict())
+            return MovementRequest.Issue.REVISION_CONFLICT;
+        if (wire == RgnNative.rgnMovementIssueStale())
+            return MovementRequest.Issue.STALE;
+        if (wire == RgnNative.rgnMovementIssueUnsupported())
+            return MovementRequest.Issue.UNSUPPORTED;
+        if (wire == RgnNative.rgnMovementIssueEntryLimit())
+            return MovementRequest.Issue.ENTRY_LIMIT;
+        if (wire == RgnNative.rgnMovementIssueKeyLimit())
+            return MovementRequest.Issue.KEY_LIMIT;
+        if (wire == RgnNative.rgnMovementIssueDurationLimit())
+            return MovementRequest.Issue.DURATION_LIMIT;
+        if (wire == RgnNative.rgnMovementIssueWorkLimit())
+            return MovementRequest.Issue.WORK_LIMIT;
+        if (wire == RgnNative.rgnMovementIssueMemoryLimit())
+            return MovementRequest.Issue.MEMORY_LIMIT;
+        if (wire == RgnNative.rgnMovementIssueAllocationFailure())
+            return MovementRequest.Issue.ALLOCATION_FAILURE;
+        throw new LinkageError("Unknown movement configuration issue: " + wire);
     }
     public static EntryInfo entry(SteeringWire wire, MemorySegment input, InspectionLimits limits) {
         String key = wire.readKey(RgnMovementCatalogueEntry.key(input));

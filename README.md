@@ -10,6 +10,8 @@ résout son catalogue et ouvre ses plans via JNI. Ses trois exports C historique
 sont [retirés en C30](docs/build.md#specialized-ground-c-abi-retirement).
 Le [profil sur source physique](docs/build.md#jni-source-managed-profile)
 passe par JNI pour l'inspection, le planning et la publication physique.
+Les [adaptateurs Java FFM orphelins des profils](docs/build.md#java-ffm-profile-adapters-retired)
+sont retirés des JAR Windows et Linux.
 
 La [création du registre de steering JNI](docs/build.md#jni-steering-registry-factory)
 consomme maintenant les limites du SDK et des contrôles générés depuis le C++.

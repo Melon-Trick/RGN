@@ -1,22 +1,10 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn.internal.runtime.planning;
 
-import rgn.internal.transport.navigation.HostCallbacks;
-import java.lang.foreign.MemorySegment;
 import java.util.List;
 import java.util.Objects;
-import rgn.internal.ffm.RgnGroundProfileSource;
-import rgn.internal.ffm.RgnNative;
-import rgn.internal.runtime.navigation.NativePlan;
 import rgn.internal.jni.navigation.profile.BoundGroundProfile;
 import rgn.internal.jni.navigation.profile.StandaloneOpenings;
-import rgn.internal.runtime.profile.ProfileAccess;
-import rgn.internal.runtime.session.NativeGroundSession;
-import rgn.internal.transport.BindingFailures;
-import rgn.internal.transport.following.OrientedFollowingWire;
-import rgn.internal.transport.ground.GroundHostWire;
-import rgn.internal.transport.ground.GroundProfileWire;
-import rgn.internal.transport.ground.GroundWire;
 import rgn.motion.following.OrientedFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.movement.AnchorValidator;
@@ -28,15 +16,10 @@ import rgn.navigation.ground.GroundPlanner;
 import rgn.navigation.ground.GroundProfileHandle.NamedMove;
 import rgn.navigation.ground.GroundProfileHandle.SetupLimits;
 import rgn.navigation.ground.GroundProfileHandle;
-import rgn.navigation.ground.GroundRequest.Attempt;
-import rgn.navigation.ground.GroundRequest.AttemptLimits;
 import rgn.navigation.ground.GroundRequest.Limits;
 import rgn.navigation.ground.GroundRequest.Settings;
 import rgn.navigation.ground.GroundRequest;
 import rgn.navigation.ground.GroundSession;
-import rgn.navigation.profile.NavigationProfile.GroundSource;
-import rgn.navigation.profile.NavigationProfile.SessionRevisions;
-import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.search.IncrementalStrategy;
 import rgn.support.Revision;
 
@@ -135,53 +118,5 @@ public final class NativeGroundPlanner implements GroundPlanner {
                                                           OrientedFollowing.Options options) {
         return StandaloneOpenings.groundSession(input, strategy, snapshot, live, null,
                                                 Objects.requireNonNull(options));
-    }
-
-    /** Open a typed resolved profile; its configuration is pinned through preparation. */
-    public static NavigationPlan openResolvedProfile(NavigationProfile profile, Attempt attempt,
-                                                     GroundSource source, AttemptLimits limits,
-                                                     GroundHost host, AnchorValidator anchors,
-                                                     OrientedFollowing.Binding following) {
-        try (var access = ProfileAccess.borrow(profile)) {
-            Objects.requireNonNull(host);
-            var triangles = attempt.mesh().triangles();
-            var geometry = new GroundWire.Geometry(triangles, List.of(), triangles.size(), 0);
-            if (geometry.wireBytes() > limits.inputBytes()) {
-                throw BindingFailures.inputLimit();
-            }
-            return NativePlan.open(
-                false, access.modelRoots(), new HostCallbacks(),
-                (call, lifetime, callbacks, result, report) -> {
-                    var routing = RgnGroundProfileSource.allocate(call);
-                    GroundProfileWire.writeSource(routing, source);
-                    var input = GroundProfileWire.request(call, attempt, limits);
-                    var surfaces = geometry.triangles(call);
-                    var ground = GroundHostWire.write(call, host, lifetime, callbacks);
-                    var anchor =
-                        anchors == null ? MemorySegment.NULL : callbacks.anchor(anchors, call);
-                    return following == null
-                        ? RgnNative.rgnNavigationProfileOpenGround(
-                              access.handle(), routing, input, surfaces, geometry.triangleCount(),
-                              ground, anchor, result, report)
-                        : RgnNative.rgnNavigationProfileOpenGroundWithOrientation(
-                              access.handle(), routing, input, surfaces, geometry.triangleCount(),
-                              ground, anchor,
-                              OrientedFollowingWire.writeBinding(call, lifetime, callbacks,
-                                                                 following),
-                              result, report);
-                });
-        }
-    }
-
-    public static GroundSession
-    openResolvedProfileSession(NavigationProfile profile, Attempt attempt, GroundSource source,
-                               AttemptLimits limits, SessionRevisions revisions,
-                               GroundHost snapshot, MovementValidator live,
-                               OrientedFollowing.SessionBinding following) {
-        try (var access = ProfileAccess.borrow(profile)) {
-            return NativeGroundSession.openResolved(access.handle(), access.modelRoots(), attempt,
-                                                    source, limits, revisions, snapshot, live,
-                                                    access.changedStates(), following);
-        }
     }
 }

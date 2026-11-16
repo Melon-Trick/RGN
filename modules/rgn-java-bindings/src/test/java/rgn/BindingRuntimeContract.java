@@ -26,7 +26,6 @@ import rgn.internal.runtime.NativeLibrary;
 import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.MovementWire;
 import rgn.internal.transport.NativeStatus;
-import rgn.internal.transport.session.SessionWire;
 import rgn.motion.avoidance.AvoidanceSnapshot;
 import rgn.motion.avoidance.AvoidanceTrace;
 import rgn.motion.avoidance.SeparationProof;
@@ -94,7 +93,6 @@ public final class BindingRuntimeContract {
         var path = Path.of(args[0]);
         loading(path);
         statuses();
-        repairDispositions();
         values();
         lifetime();
         controls(path);
@@ -177,21 +175,6 @@ public final class BindingRuntimeContract {
         }
         require(RgnNative.rgnAbiVersion() == RgnNative.rgnAbiCurrent(), "actual native ABI");
     }
-    private static void repairDispositions() {
-        require(SessionWire.disposition(RgnNative.rgnRepairAccepted()) ==
-                        NavigationSession.Disposition.ACCEPTED &&
-                    SessionWire.disposition(RgnNative.rgnRepairRefused()) ==
-                        NavigationSession.Disposition.REFUSED,
-                "repair decoding uses explicit native codes");
-        for (int code : new int[] {-1, Integer.MAX_VALUE}) {
-            try {
-                SessionWire.disposition(code);
-                throw new AssertionError("unknown repair disposition accepted");
-            } catch (LinkageError expected) {
-            }
-        }
-    }
-
     private static void statuses() {
         for (var status : Status.values())
             require(NativeStatus.decode(NativeStatus.encode(status)) == status,
@@ -377,6 +360,12 @@ public final class BindingRuntimeContract {
                                       "RegionalRouteWire"})
             require(Vec3.class.getResource("/rgn/" + name + ".class") == null,
                     "obsolete nested value type removed: " + name);
+
+        for (var name : new String[] {"runtime/profile/NativeNavigationProfile",
+                                      "runtime/session/NativeNavigationSession",
+                                      "runtime/planning/NativeMixedPlanner"})
+            require(Vec3.class.getResource("/rgn/internal/" + name + ".class") == null,
+                    "retired FFM owner absent: " + name);
 
         require(NavigationProfile.class.isInterface() &&
                     NavigationProfile.Builder.class.isInterface(),

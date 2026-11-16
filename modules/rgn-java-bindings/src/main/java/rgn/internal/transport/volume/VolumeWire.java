@@ -6,13 +6,11 @@ import java.lang.foreign.MemorySegment;
 import java.util.List;
 import rgn.internal.ffm.RgnVolumeInput;
 import rgn.internal.ffm.RgnVolumeMove;
-import rgn.internal.ffm.RgnVolumeProfileRequest;
 import rgn.internal.ffm.RgnVolumeVariant;
 import rgn.internal.transport.BindingFailures;
 import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.MovementWire;
 import rgn.internal.transport.search.SearchWire;
-import rgn.navigation.volume.VolumeRequest.Attempt;
 import rgn.navigation.volume.VolumeRequest.Move;
 import rgn.navigation.volume.VolumeRequest.Variant;
 import rgn.navigation.volume.VolumeRequest;
@@ -123,28 +121,5 @@ public final class VolumeWire {
     public static void write(MemorySegment output, Move value) {
         MovementWire.write(RgnVolumeMove.movement(output), value.movement());
         RgnVolumeMove.maximumControlAcceleration(output, value.maximumControlAcceleration());
-    }
-    public static MemorySegment profileRequest(Arena call, Attempt attempt) {
-        var output = RgnVolumeProfileRequest.allocate(call);
-        var domain = attempt.domain();
-        var limits = attempt.limits();
-        GeometryWire.write(RgnVolumeProfileRequest.world(output), attempt.world());
-        GeometryWire.write(RgnVolumeProfileRequest.request(output), attempt.request());
-        GeometryWire.write(RgnVolumeProfileRequest.origin(output), domain.origin());
-        GeometryWire.write(RgnVolumeProfileRequest.gravity(output), attempt.gravity());
-        GeometryWire.write(RgnVolumeProfileRequest.localBounds(output), domain.localBounds());
-        GeometryWire.write(RgnVolumeProfileRequest.initial(output), attempt.start());
-        GeometryWire.write(RgnVolumeProfileRequest.terminal(output), attempt.goal());
-        RgnVolumeProfileRequest.body(output, attempt.body());
-        RgnVolumeProfileRequest.maximumDepth(output, domain.maximumDepth());
-        RgnVolumeProfileRequest.work(output, limits.work());
-        RgnVolumeProfileRequest.inputBytes(output, limits.inputBytes());
-        RgnVolumeProfileRequest.volumeTemporaryBytes(output, limits.volumeTemporaryBytes());
-        RgnVolumeProfileRequest.volumeRetainedBytes(output, limits.volumeRetainedBytes());
-        RgnVolumeProfileRequest.volumeCells(output, limits.volumeCells());
-        RgnVolumeProfileRequest.sourceBytes(output, limits.sourceBytes());
-        RgnVolumeProfileRequest.sourceScratchBytes(output, limits.sourceScratchBytes());
-        RgnVolumeProfileRequest.proposalsPerState(output, limits.proposalsPerState());
-        return output;
     }
 }
