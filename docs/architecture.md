@@ -10518,13 +10518,16 @@ et le packaging d'un SDK Rust restent à qualifier.
 <a id="binding-maintenance-rule"></a>
 #### Règle de maintenance des bindings
 
-RFUI fournit le modèle d'organisation : une cible CMake par binding qui lie
-le produit C++, des sorties de génération contrôlées et des aides applicatives
-hors du binding. La relecture locale de `bindings/README.md`,
-`bindings/java/CMakeLists.txt` et `gradle/java-native.gradle` au commit
-`f12e31a675231d23dd8fd9645911bee910346175` confirme cette structure. Le pipeline
-RFUI génère depuis les méthodes Java et leurs fragments natifs. Pour RGN,
-une modification ordinaire de type ou de signature publique part du header C++.
+RGN reprend de RFUI la cible CMake et le packaging propres à chaque binding.
+Chaque cible lie le produit C++. Les aides de l'hôte vivent dans leur intégration.
+La relecture locale au commit `b7f45a758c61fcee4197bcbd36c35d7043a63ab8`
+confirme cette organisation et le retrait des sorties jnigen périmées.
+RFUI génère depuis les méthodes Java et leurs fragments natifs. Dans RGN,
+une modification ordinaire de type ou de signature part du header C++.
+[Organisation RFUI](https://github.com/Melon-Trick/RFUI/blob/b7f45a758c61fcee4197bcbd36c35d7043a63ab8/bindings/README.md),
+[cible CMake RFUI](https://github.com/Melon-Trick/RFUI/blob/b7f45a758c61fcee4197bcbd36c35d7043a63ab8/bindings/java/CMakeLists.txt),
+[génération RFUI](https://github.com/Melon-Trick/RFUI/blob/b7f45a758c61fcee4197bcbd36c35d7043a63ab8/gradle/java-native.gradle).
+
 La sélection d'exports décrit les choix que le type ne suffit pas à exprimer,
 par exemple la portée d'un emprunt ou le transfert d'un owner. Le backend JNI
 génère le raccord Java. Le banc Rust génère ses déclarations depuis une frontière
@@ -10536,6 +10539,18 @@ leur syntaxe, leurs erreurs et leur gestion des ressources.
 [Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [bindgen](https://rust-lang.github.io/rust-bindgen/) et
 [Rust FFI](https://doc.rust-lang.org/nomicon/ffi.html).
+
+Pour un futur langage utilisant la FFI C, ajouter les opérations nécessaires
+au pont dérivé et envelopper leurs handles avec les types sûrs du langage.
+Le linker applique la liste issue des déclarations C générées. Cette règle
+protège aussi les symboles amenés par le noyau statique. Un réglage de
+visibilité appliqué aux seuls fichiers du binding laisse ces symboles
+dépendre des options de compilation du noyau. Une liste écrite à la main
+dupliquerait les noms à maintenir.
+[GNU ld](https://sourceware.org/binutils/docs/ld/VERSION.html),
+[Microsoft LINK](https://learn.microsoft.com/en-us/cpp/build/reference/exports?view=msvc-170),
+[Apple Mach-O](https://developer.apple.com/library/archive/documentation/DeveloperTools/Conceptual/DynamicLibraries/100-Articles/DynamicLibraryDesignGuidelines.html),
+[CMake](https://cmake.org/cmake/help/latest/prop_tgt/LINK_OPTIONS.html).
 
 Pour une forme déjà couverte, mesurer le nombre de déclarations et de codecs
 modifiés à la main. Le résultat attendu est une modification de la déclaration

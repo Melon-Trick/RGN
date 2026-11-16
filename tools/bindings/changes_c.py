@@ -5,6 +5,7 @@ from pathlib import Path
 import change_contract as contract
 from common import Frontend
 from cpp_values import ValueGraph
+import probe_exports
 
 NATIVE_LIMITS = "rgn::SearchChangeLimits"
 RECORDS = {contract.REVISION: "RgnChangeRevision", NATIVE_LIMITS: "RgnChangeLimits",
@@ -83,10 +84,10 @@ RgnChangeRead rgnChangeRead(const RgnChangeHandle* handle, size_t begin, size_t 
 """
 
 
-def render(frontend, header=contract.HEADER):
+def render(frontend, header=contract.HEADER, export_format=None):
     public, codec = representations(model(frontend, header))
     note = "// Generated from RGN C++ declarations. Private development probe.\n"
-    return {
+    outputs = {
         "changes_probe.h": note + '#ifndef RGN_TEST_CHANGES_PROBE_H\n#define RGN_TEST_CHANGES_PROBE_H\n'
         '#include <stddef.h>\n#include <stdint.h>\n'
         '#ifdef __cplusplus\nextern "C" {\n#endif\n'
@@ -95,14 +96,18 @@ def render(frontend, header=contract.HEADER):
         f'#include <{contract.HEADER}>\n#include <exception>\nnamespace changes_probe {{\n'
         + codec + '}\n',
     }
+    if export_format:
+        outputs["probe." + export_format] = probe_exports.render(ENTRIES, "rgnChange", export_format)
+    return outputs
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--clang", default="clang++-22")
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--export-format", choices=probe_exports.FORMATS)
     args = parser.parse_args()
-    sources = render(Frontend(args.clang))
+    sources = render(Frontend(args.clang), export_format=args.export_format)
     args.output.mkdir(parents=True, exist_ok=True)
     for name, source in sources.items():
         path = args.output / name

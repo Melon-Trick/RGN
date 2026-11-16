@@ -23945,3 +23945,36 @@ paquets installés. Le test négatif de chargement du JAR déclenche
 l'avertissement attendu sous Linux. La bibliothèque réelle déclare
 `GNU_STACK RW`. Les quatre exécutables de test sont retirés après
 validation, soit 402 046 octets.
+
+<a id="rust-probe-exports"></a>
+## Exports bornés des pilotes Rust
+
+T172/P46, U24/U25. Les deux cibles CMake de banc lient directement
+`RGN::Kernel`. Lier l'archive statique faisait apparaître dans la table
+dynamique des symboles de C++, y compris des fonctions internes du noyau.
+Les émetteurs dérivent la liste d'exports de leurs déclarations C. Le
+linker retire les autres noms de sa table publique, quel que soit le
+réglage de visibilité des objets déjà compilés. Les fichiers de contrôle
+sont des sorties du même build et une modification de leur contenu
+déclenche une nouvelle édition de liens.
+[Règle et sources](architecture.md#binding-maintenance-rule).
+
+Sous WSL, les tables passent de 530 à 6 symboles pour SearchChangeSet
+et de 1 530 à 9 pour la recherche avec callbacks. CTest vérifie que la
+table dynamique correspond exactement à la liste dérivée. Les neuf
+entrées CTest des deux arbres passent, dont les cas Rust de crédits,
+d'expiration, de refus d'un callback, de copie et d'annulation. Le
+comparateur du produit Java JNI78/C34 et du pilote Rust reproduit la
+même trace SearchChangeSet. Les contrôles de génération couvrent la
+propagation d'un champ de statistiques et d'un nom de paramètre de
+callback du C++ aux sorties JNI, C et Rust.
+
+Sous Windows, les deux ponts C++ ont été compilés et liés au noyau
+existant avec MinGW et la même configuration d'exports. Leurs DLL
+contiennent exactement les 6 et 9 exports C attendus et leur table
+d'imports ne contient ni JVM ni binding Java. Les entrées ELF et PE
+sont vérifiées. La branche Mach-O
+et l'exécution des contrats Rust sous Windows restent à qualifier.
+Ce lot prépare une frontière de livraison et les deux bancs restent
+expérimentaux. Le prochain raccord public de P46 concerne toujours
+`SmoothingRegistry.create`.

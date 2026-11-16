@@ -16,12 +16,16 @@ set(root "${CMAKE_CURRENT_SOURCE_DIR}/../../..")
 set(tools "${root}/tools/bindings")
 set(planning "${root}/modules/rgn-kernel/include/rgn/planning")
 set(generated "${CMAKE_CURRENT_BINARY_DIR}/generated")
+include("${CMAKE_CURRENT_LIST_DIR}/../probe_exports.cmake")
 set(header "${generated}/changes_probe.h")
 set(codec "${generated}/changes_codec.h")
+set(exports "${generated}/probe.${probeExportFormat}")
 set(rustBindings "${generated}/bindings.rs")
-add_custom_command(OUTPUT "${header}" "${codec}"
+add_custom_command(OUTPUT "${header}" "${codec}" "${exports}"
     COMMAND "${Python3_EXECUTABLE}" -B "${tools}/changes_c.py" --output "${generated}"
+        --export-format "${probeExportFormat}"
     DEPENDS "${tools}/changes_c.py" "${tools}/change_contract.py" "${tools}/cpp_values.py"
+        "${tools}/probe_exports.py"
         "${tools}/common.py" "${planning}/search_change_page.h"
         "${planning}/search_graph.h" "${planning}/search.h"
         "${planning}/../support/source_revision.h"
@@ -30,7 +34,7 @@ add_library(rgn_changes_probe SHARED ../cpp/changes_probe.cpp "${header}" "${cod
 target_compile_features(rgn_changes_probe PRIVATE cxx_std_20)
 target_include_directories(rgn_changes_probe PRIVATE "${generated}")
 target_link_libraries(rgn_changes_probe PRIVATE RGN::Kernel)
-set_target_properties(rgn_changes_probe PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
+rgn_probe_exports(rgn_changes_probe "${exports}")
 
 add_custom_command(OUTPUT "${rustBindings}"
     COMMAND "${RGN_BINDGEN}" "${header}" --allowlist-type "RgnChange.*"

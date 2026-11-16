@@ -11,13 +11,17 @@ set(root "${CMAKE_CURRENT_SOURCE_DIR}/../../..")
 set(tools "${root}/tools/bindings")
 set(kernel "${root}/modules/rgn-kernel/include/rgn")
 set(generated "${CMAKE_CURRENT_BINARY_DIR}/generated")
+include("${CMAKE_CURRENT_LIST_DIR}/../probe_exports.cmake")
 set(header "${generated}/search_probe.h")
 set(codec "${generated}/search_probe_codec.h")
+set(exports "${generated}/probe.${probeExportFormat}")
 set(rustBindings "${generated}/bindings.rs")
 
-add_custom_command(OUTPUT "${header}" "${codec}"
+add_custom_command(OUTPUT "${header}" "${codec}" "${exports}"
     COMMAND "${Python3_EXECUTABLE}" -B "${tools}/search_c.py" --output "${generated}"
+        --export-format "${probeExportFormat}"
     DEPENDS "${tools}/search_c.py" "${tools}/search_contract.py" "${tools}/cpp_callables.py"
+        "${tools}/probe_exports.py"
         "${tools}/cpp_values.py" "${tools}/common.py" "${kernel}/planning/search.h"
         "${kernel}/planning/search_registry.h" "${kernel}/support/source_revision.h"
     VERBATIM)
@@ -25,7 +29,7 @@ add_library(rgn_search_probe SHARED ../cpp/search_probe.cpp "${header}" "${codec
 target_compile_features(rgn_search_probe PRIVATE cxx_std_20)
 target_include_directories(rgn_search_probe PRIVATE "${generated}")
 target_link_libraries(rgn_search_probe PRIVATE RGN::Kernel)
-set_target_properties(rgn_search_probe PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS ON)
+rgn_probe_exports(rgn_search_probe "${exports}")
 
 add_custom_command(OUTPUT "${rustBindings}"
     COMMAND "${RGN_BINDGEN}" "${header}" --allowlist-type "RgnSearchProbe.*"

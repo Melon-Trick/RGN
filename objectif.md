@@ -118,7 +118,10 @@ peuvent fermer indépendamment.
 - La [comparaison RFUI](docs/architecture.md#rfui-binding-review) motive la
   séparation produit/binding/application et la génération du glue. Son entrée
   Java avec fragments C++ convient à sa cible JNI. RGN garde les déclarations
-  natives comme autorité pour les deux backends.
+  natives comme autorité pour les deux backends. La [règle de
+  maintenance](docs/architecture.md#binding-maintenance-rule) reprend aussi la
+  cible CMake propre au binding. Les bancs Rust bornent les exports de leur
+  bibliothèque à la liste dérivée des déclarations de leur pont C.
   Le [pilote validé](docs/architecture.md#binding-maintenance-pilot) rend
   les sorties JNI et C dérivables des mêmes types natifs. Garder les
   traductions de bord et les coûts de copies propres à chaque langage. Une

@@ -75,6 +75,15 @@ avec registre, propositions avec frontière et reçus. Java JDK25 avec
 raccord de réparation avec pose demandé par l'ouverture C de session mixte.
 [Résultats](../../docs/build.md#plan-execution-c-abi-retirement).
 
+<!-- Scope T172 P46 : frontière d'exports des pilotes Rust -->
+
+Reconstruire les arbres existants `binding-probe/changes` et
+`binding-probe/search`. Sous Linux, CTest compare la table des symboles
+dynamiques définis à chaque liste dérivée. Exécuter les contrats Rust des
+deux pilotes et la comparaison Java/Rust de SearchChangeSet. Relancer les
+deux tests de génération seulement si les émetteurs changent. Un PATH réduit
+peut fournir `nm` par `-DCMAKE_NM=/chemin/vers/nm`.
+
 <!-- Scope qualifié T172 P46 : lecture SearchChangeSet commune au pilote -->
 C++ Windows/Linux : `rgn.search-change-*` pour les fenêtres, IDs uint64,
 emprunts, quotas et refus sans publication. Java JDK25 et

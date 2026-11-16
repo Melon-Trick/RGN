@@ -4,6 +4,7 @@ from pathlib import Path
 
 from common import Frontend
 from cpp_values import ValueGraph
+import probe_exports
 from search_contract import QUERY_HEADER, REGISTRY_HEADER, query_operations
 
 TYPES = {
@@ -132,13 +133,13 @@ void rgnSearchProbeRelease(RgnSearchProbe* query);
 """
 
 
-def render(frontend, query_header=QUERY_HEADER, registry_header=REGISTRY_HEADER):
+def render(frontend, query_header=QUERY_HEADER, registry_header=REGISTRY_HEADER, export_format=None):
     nodes, operations = declarations(frontend, query_header, registry_header)
     records, codecs = value_records(nodes)
     callbacks, fields, functions = query_signatures(operations)
     entries = ENTRIES.replace("@CALLBACKS@", callbacks).replace("@FIELDS@", fields)
     note = "// Generated from RGN C++ declarations. Private development probe.\n"
-    return {
+    outputs = {
         "search_probe.h": note + '#ifndef RGN_TEST_SEARCH_PROBE_H\n#define RGN_TEST_SEARCH_PROBE_H\n'
         '#include <stdbool.h>\n#include <stddef.h>\n#include <stdint.h>\n'
         '#ifdef __cplusplus\nextern "C" {\n#endif\n'
@@ -147,13 +148,17 @@ def render(frontend, query_header=QUERY_HEADER, registry_header=REGISTRY_HEADER)
         '#include <rgn/planning/search.h>\n#include <exception>\nnamespace search_probe {\n'
         + codecs + '}\n',
     }
+    if export_format:
+        outputs["probe." + export_format] = probe_exports.render(entries + functions, "rgnSearchProbe", export_format)
+    return outputs
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--export-format", choices=probe_exports.FORMATS)
     args = parser.parse_args()
-    outputs = render(Frontend("clang++-22"))
+    outputs = render(Frontend("clang++-22"), export_format=args.export_format)
     args.output.mkdir(parents=True, exist_ok=True)
     for name, contents in outputs.items():
         path = args.output / name
