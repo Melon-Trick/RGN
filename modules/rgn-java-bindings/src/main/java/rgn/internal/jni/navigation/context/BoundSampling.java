@@ -14,7 +14,7 @@ import rgn.support.Revision;
 import rgn.support.Status;
 
 /** Adapts legacy host callbacks to the same borrowed native sampling protocol. */
-final class BoundSampling implements GroundSampling {
+public final class BoundSampling implements GroundSampling {
     @FunctionalInterface
     private interface Sample {
         Availability apply(int polygon, Vec3 point, Sink sink, QueryContext context);
@@ -46,14 +46,27 @@ final class BoundSampling implements GroundSampling {
         return context.consume(work);
     }
     static GroundSampling single(Revision revision, Sampler host) {
+        return single(revision, host, false);
+    }
+    public static GroundSampling field(Revision revision, Sampler host) {
+        return single(revision, host, true);
+    }
+    private static GroundSampling single(Revision revision, Sampler host, boolean field) {
         Objects.requireNonNull(host);
         return new BoundSampling(revision, (polygon, point, sink, context) -> {
+            if (field && !context.consume(1))
+                return Availability.WORK_LIMIT;
             var result =
                 Objects.requireNonNull(host.sample(polygon, point, context.remainingWork()));
             if (!charge(context, result.work()))
                 return Availability.WORK_LIMIT;
-            if (result.status() == Status.READY)
-                sink.offer(Objects.requireNonNull(result.state()));
+            if (result.status() == Status.READY &&
+                !sink.offer(Objects.requireNonNull(result.state())) && field)
+                return Availability.INVALID;
+            if (field && result.status() != Status.READY && result.status() != Status.ABSENT &&
+                result.status() != Status.UNSUPPORTED && result.status() != Status.STALE &&
+                result.status() != Status.MISSING_DATA && result.status() != Status.WORK_LIMIT)
+                return Availability.CALLBACK_FAILURE;
             return status(result.status(), true);
         });
     }

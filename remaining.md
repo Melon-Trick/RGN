@@ -4,7 +4,9 @@ Les [évaluations pondérées](docs/build.md#jni-weighted-steering), les
 [compositions directes](docs/build.md#jni-direct-steering) et les
 [sélections autonomes](docs/build.md#jni-steering-selection) passent par JNI.
 La [table générique de destination](docs/build.md#jni-destination-table) passe
-par JNI. Les champs physiques Ground/Volume font partie du raccord restant.
+par JNI. Le [champ physique Ground](docs/build.md#jni-ground-destination-field)
+utilise le propriétaire JNI. Volume et le retrait du transport commun restent
+dans le raccord.
 
 Les [fabriques publiques du DSL](docs/build.md#jni-public-factory-cutover)
 utilisent les propriétaires JNI pour les modèles, la préparation, les

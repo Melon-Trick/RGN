@@ -305,7 +305,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnSteeringProgramComposeSource", "rgnSteeringProgramCreate", "rgnSteeringProgramInspect", "rgnSteeringProgramChoice", "rgnSteeringProgramGuard", "rgnSteeringProgramShare", "rgnSteeringProgramDestroy", "rgnSteeringProgramCompose",
             "rgnSteeringFollowVectorField", "rgnSteeringFollowSurfaceFlow", "rgnSteeringFollowSurface",
             "rgnSteeringFollowTerrain", "rgnSteeringClimbDirection",
-            "rgnDestinationFieldGround", "rgnDestinationFieldVolume", "rgnDestinationFieldShare",
+            "rgnDestinationFieldVolume", "rgnDestinationFieldShare",
             "rgnDestinationFieldDestroy", "rgnDestinationFieldLookup", "rgnDestinationFieldState",
             "rgnDestinationFieldFollow",
             "rgnSteeringResolveTrail", "rgnSteeringResolveRegion", "rgnSteeringProposeWander", "rgnSteeringSelectRandomPoint",

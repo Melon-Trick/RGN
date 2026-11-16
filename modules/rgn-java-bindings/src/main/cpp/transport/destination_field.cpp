@@ -22,6 +22,15 @@ TableWireLayout tableWireLayout() noexcept {
             sizeof(RgnDestinationTableReport),
             sizeof(RgnDestinationLookupReport)};
 }
+PhysicalWireLayout physicalWireLayout() noexcept {
+    return {sizeof(RgnGroundInput) + sizeof(RgnGroundHost) + sizeof(RgnSessionRevisions)
+                + sizeof(RgnDestinationFieldReport) + sizeof(void*),
+            sizeof(RgnTriangle),
+            sizeof(RgnMove),
+            sizeof(RgnDestinationStateReport),
+            sizeof(RgnSteeringFieldObservation),
+            sizeof(RgnSteeringSampleReport)};
+}
 }
 
 namespace {

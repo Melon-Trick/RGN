@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "../values.h"
+#include "values.h"
 #include "../search/raw/source.h"
 #include "../../movement/values.h"
 #include "../../../navigation/field/table_wire.h"
@@ -24,11 +25,13 @@ jobject owner(JNIEnv& env, jlong handle) {
     return construct(
         env, "rgn/internal/jni/navigation/field/BoundDestinationTable", "(J)V", handle);
 }
-jobject statistics(JNIEnv& env,
-                   rgn::SearchState destination,
-                   Phase phase,
-                   rgn::SourceRevision revision,
-                   const rgn::DestinationFieldStatistics& value) {
+} // namespace
+jobject tableStatistics(JNIEnv& env,
+                        rgn::SearchState destination,
+                        Phase phase,
+                        rgn::SourceRevision revision,
+                        const rgn::DestinationFieldStatistics& value,
+                        std::size_t ownerBytes) {
     return construct(
         env,
         "rgn/navigation/field/DestinationTable$Statistics",
@@ -44,9 +47,33 @@ jobject statistics(JNIEnv& env,
                   static_cast<jlong>(value.residentBytes),
                   static_cast<jlong>(value.peakBytes),
                   static_cast<jlong>(value.quotaControlBytes)),
-        static_cast<jlong>(sizeof(Table) + sizeof(Peer)),
+        static_cast<jlong>(ownerBytes),
         searchPhaseValue(env, phase));
 }
+jobject tableLookup(JNIEnv& env,
+                    const rgn::DestinationField& table,
+                    jlong state,
+                    jobject revision,
+                    jlong credits,
+                    jlong wireBytes) {
+    rgn::WorkBudget work(navigation::size(credits));
+    const auto value = table.lookup(
+        {std::bit_cast<std::uint64_t>(state)}, movement::readRevision(env, revision), work);
+    auto step = value.step ? construct(env,
+                                       "rgn/navigation/field/DestinationTable$Step",
+                                       "(JJ)V",
+                                       std::bit_cast<jlong>(value.step->target.value),
+                                       std::bit_cast<jlong>(value.step->action.value))
+                           : nullptr;
+    return construct(env,
+                     "rgn/navigation/field/DestinationTable$Lookup",
+                     "(Lrgn/support/Status;Ljava/util/Optional;JJ)V",
+                     navigation::searchStatusValue(env, value.status),
+                     optional(env, step),
+                     static_cast<jlong>(work.used()),
+                     wireBytes);
+}
+namespace {
 jobject build(JNIEnv& env, jobject graph, jobject request, jlong wireBytes) {
     Record input(env, request);
     Record limits(env, input.object("limits", "Lrgn/navigation/search/SearchQuery$Limits;"));
@@ -84,7 +111,8 @@ jobject build(JNIEnv& env, jobject graph, jobject request, jlong wireBytes) {
     auto* call = Call::current();
     const auto cause = call->cause();
     const auto revision = built.field ? built.field->revision() : rgn::SourceRevision{};
-    const auto facts = statistics(env, destination, built.status, revision, built.statistics);
+    const auto facts = tableStatistics(
+        env, destination, built.status, revision, built.statistics, sizeof(Table) + sizeof(Peer));
     const auto publish = [&](jobject table) {
         return construct(
             env,
@@ -139,11 +167,12 @@ Java_rgn_internal_jni_navigation_field_BoundDestinationTable_statisticsValue(JNI
                                                                              jlong handle) {
     return invoke<jobject>(*env, [&] {
         const auto& owner = *field::peer(handle).table;
-        return field::statistics(*env,
-                                 owner.field.destination(),
-                                 rgn::SearchStatus::found,
-                                 owner.field.revision(),
-                                 owner.statistics);
+        return field::tableStatistics(*env,
+                                      owner.field.destination(),
+                                      rgn::SearchStatus::found,
+                                      owner.field.revision(),
+                                      owner.statistics,
+                                      sizeof(field::Table) + sizeof(field::Peer));
     });
 }
 
@@ -165,22 +194,8 @@ Java_rgn_internal_jni_navigation_field_BoundDestinationTable_lookupValue(JNIEnv*
                                                                          jlong credits,
                                                                          jlong wireBytes) {
     return invoke<jobject>(*env, [&] {
-        rgn::WorkBudget work(navigation::size(credits));
-        const auto value = field::peer(handle).table->field.lookup(
-            {std::bit_cast<std::uint64_t>(state)}, movement::readRevision(*env, revision), work);
-        auto step = value.step ? construct(*env,
-                                           "rgn/navigation/field/DestinationTable$Step",
-                                           "(JJ)V",
-                                           std::bit_cast<jlong>(value.step->target.value),
-                                           std::bit_cast<jlong>(value.step->action.value))
-                               : nullptr;
-        return construct(*env,
-                         "rgn/navigation/field/DestinationTable$Lookup",
-                         "(Lrgn/support/Status;Ljava/util/Optional;JJ)V",
-                         navigation::searchStatusValue(*env, value.status),
-                         optional(*env, step),
-                         static_cast<jlong>(work.used()),
-                         wireBytes);
+        return field::tableLookup(
+            *env, field::peer(handle).table->field, state, revision, credits, wireBytes);
     });
 }
 

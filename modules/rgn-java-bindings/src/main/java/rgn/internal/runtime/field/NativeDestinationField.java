@@ -7,8 +7,6 @@ import java.util.Objects;
 import java.util.Optional;
 import rgn.internal.ffm.RgnDestinationFieldReport;
 import rgn.internal.ffm.RgnDestinationStateReport;
-import rgn.internal.ffm.RgnGroundHost;
-import rgn.internal.ffm.RgnGroundInput;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnSessionRevisions;
 import rgn.internal.ffm.RgnSteeringFieldObservation;
@@ -18,8 +16,6 @@ import rgn.internal.ffm.RgnVolumeHost;
 import rgn.internal.ffm.RgnVolumeInput;
 import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.NativeStatus;
-import rgn.internal.transport.ground.GroundHostWire;
-import rgn.internal.transport.ground.GroundWire;
 import rgn.internal.transport.steering.SteeringWire;
 import rgn.internal.transport.volume.VolumeHostWire;
 import rgn.internal.transport.volume.VolumeWire;
@@ -29,8 +25,6 @@ import rgn.motion.steering.modes.FieldSteering.Observed;
 import rgn.movement.State;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.field.DestinationField;
-import rgn.navigation.ground.GroundHost;
-import rgn.navigation.ground.GroundRequest;
 import rgn.navigation.volume.VolumeHost;
 import rgn.navigation.volume.VolumeRequest;
 import rgn.support.Status;
@@ -54,38 +48,6 @@ public final class NativeDestinationField
     @Override
     public DestinationField share() {
         return (DestinationField)super.share();
-    }
-
-    /** Existing Ground geometry/movement/check/search quotas apply; execution settings are unused.
-     * maximumWireBytes bounds flat input records and arrays, excluding the fixed VM upcall stubs.
-     */
-    public static DestinationField.Build ground(GroundRequest request, Revisions revisions,
-                                                GroundHost host, long maximumWireBytes) {
-        Objects.requireNonNull(host);
-        requireWireLimit(maximumWireBytes);
-        final GroundWire.Geometry data;
-        try {
-            data = GroundWire.geometry(request);
-        } catch (NavigationPlan.PlanningException failure) {
-            return rejected(failure.report().status());
-        }
-        long fixed = RgnGroundInput.sizeof() + RgnGroundHost.sizeof() +
-                     RgnSessionRevisions.sizeof() + RgnDestinationFieldReport.sizeof() +
-                     ADDRESS.byteSize();
-        if (!fits(fixed, data.wireBytes(), maximumWireBytes)) {
-            return rejected(Status.MEMORY_LIMIT);
-        }
-        if ((long)data.triangleCount() + data.moveCount() > request.limits().work()) {
-            return rejected(Status.WORK_LIMIT);
-        }
-        return open(fixed + data.wireBytes(),
-                    (call, owner, output, result)
-                        -> RgnNative.rgnDestinationFieldGround(
-                            GroundWire.input(call, request), writeRevisions(call, revisions),
-                            data.triangles(call), data.triangleCount(), data.moves(call),
-                            data.moveCount(),
-                            GroundHostWire.write(call, host, owner.arena, owner.callbacks), output,
-                            result));
     }
 
     /** The Volume classifier is borrowed during construction; its validator remains owned. */

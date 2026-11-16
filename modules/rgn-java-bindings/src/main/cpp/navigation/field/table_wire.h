@@ -13,4 +13,8 @@ struct TableWireLayout {
 // Compatibility widths are measured from the C records. The typed consumers
 // account for their wire footprint without passing any C records or handles.
 TableWireLayout tableWireLayout() noexcept;
+struct PhysicalWireLayout {
+    std::size_t ground, triangle, move, state, observation, follow;
+};
+PhysicalWireLayout physicalWireLayout() noexcept;
 }

@@ -22,7 +22,7 @@ avec évitement et la recherche échantillonnée. Le [retrait
 C29](docs/build.md#preparation-c-abi-retirement) enlève les sept exports de
 préparation générique et leurs projections. Le [retrait
 C30](docs/build.md#specialized-ground-c-abi-retirement) enlève les trois exports
-du profil Ground spécialisé. Garde actuelle **JNI72/C34**. Les classes et
+du profil Ground spécialisé. Garde actuelle **JNI73/C34**. Les classes et
 bibliothèques sont construites ensemble.
 Le [profil Ground spécialisé](docs/build.md#jni-specialized-ground-profile)
 résout et ouvre maintenant ses plans avec les propriétaires JNI communs.
@@ -81,17 +81,12 @@ ce fichier ne conserve pas leur journal de réalisation.
 
 #### Prochaine action concrète
 
-Raccorder le champ de destination Ground à la
-[source physique commune](docs/build.md#destination-physical-source).
-Utiliser les propriétaires JNI de géométrie, de monde et de sampler.
-Raccorder `captureGroundSampler` et `RequestWorld`
-au même résultat physique et conserver un seul budget de construction
-pour la géométrie, la source et le champ. Le champ conserve la source et son
-validateur pour ses opérations d'état et de suivi. Réutiliser les valeurs de table
-du noyau et le partage natif, en préservant les trois révisions et la
-durée de vie du sampler. Qualifier les contrôles de progression et
-l'admission des rapports aux plafonds exacts. Étendre à Volume avec le
-classifieur borné et le même contrat d'alias avant le retrait commun.
+Étendre le [propriétaire JNI du champ Ground](docs/build.md#jni-ground-destination-field)
+au champ Volume. Capturer la géométrie avec son classifieur borné pendant la
+construction, puis conserver la source et le validateur dans le propriétaire.
+Préserver le crédit cumulatif, les trois révisions, les seuils wire et la
+fermeture du dernier alias. Retirer les projections et propriétaires FFM
+orphelins après validation sur Windows et Linux et audit des consommateurs C.
 Préserver le DSL C++ commun, les budgets et la propriété des commandes et reçus
 pendant le raccord. Un consommateur JNI doit recevoir le vrai owner ; aucune
 conversion d'un handle C en owner JNI. La fermeture d'un plan ou d'une autorité

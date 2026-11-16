@@ -7461,3 +7461,12 @@ et les cinq de `rgn_java_destination_table_contract`. Rejouer le contrat public
 JDK25 avec `-Xcheck:jni`. Comparer les statuts, les compteurs et les tailles
 des rapports C sur le même ABI. Vérifier la table des exports et le nommage
 des unités C++ de ce lot en réutilisant les arbres natifs existants.
+
+<!-- Scope T172 P46 : champ physique Ground sur JNI -->
+Rejouer `DestinationFieldContract`, `DestinationTableContract` et les cinq
+catégories de `JniGroundContract`, ainsi que les consommateurs C directs.
+Comparer les seuils et statuts Ground au paquet
+JNI72 sur Windows et Linux. Vérifier les causes hôtes, la dernière fermeture
+et le refus réentrant, l'entrée Ground retirée de FFM et la compatibilité
+des exports et des paquets installés. Cibler le formateur et le nommage des
+sources possédées modifiées.

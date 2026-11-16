@@ -23626,3 +23626,57 @@ Clang-format couvre 782 fichiers C++. Le nommage couvre les deux unités
 modifiées et leurs en-têtes, soit 52 fichiers sans diagnostic. Les 730
 autres fichiers sont hors de cette portée. Les quatre exécutables de test
 sont retirés après qualification (737 935 octets).
+
+<a id="jni-ground-destination-field"></a>
+## Champ de destination Ground sur JNI
+
+T172/P46, U03/U04/U05/U07/U25. `DestinationField.ground` construit le
+maillage, la source physique et la table avec un seul crédit de travail.
+Le propriétaire JNI retient le maillage et le sampler. Le graphe retient
+le monde de validation `RequestWorld`. Les opérations de lecture utilisent
+`PhysicalSource` et les projections de table communes. Les alias
+partagent le stockage natif et la durée de vie des callbacks jusqu'à la
+dernière fermeture sur le thread propriétaire. Le garde natif commun
+refuse les changements de propriétaire depuis un callback.
+
+Les largeurs wire restent celles du contrat historique. Elles servent
+à admettre les valeurs typées avant toute opération et à comptabiliser
+les lectures refusées. Les listes passent par des itérateurs bornés par
+leurs effectifs. Pour T triangles et M mouvements, la conversion effectue
+O(T+M) appels d'itérateur, avec O(1) références JNI locales simultanées et
+des tableaux natifs plafonnés en PMR. Le modèle cubique utilise le décodeur
+et le constructeur C++ existants. Le coût du maillage, du graphe, du
+producteur Java et des références globales est distinct de la conversion.
+
+Ce choix réemploie les adaptateurs JNI confinés. Le contrôle fixe
+mesuré du champ Ground est de 728 octets, contre 480 avec le transport
+précédent. L'écart est par champ partagé. L'ajout d'un alias reste O(1).
+Conserver la fabrique FFM aurait prolongé ses stubs et sa durée de vie
+parallèle. Construire la géométrie avec un crédit autonome aurait changé
+le seuil de la construction et ses refus.
+[Oracle JNI, références et confinement](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++, propriété partagée](https://eel.is/c++draft/util.smartptr.shared),
+[Recast, construction du maillage Ground](https://recastnav.com/group__recast.html).
+
+Les contrats vérifient l'admission au travail exact et au wire exact,
+le refus à un octet près avant appel hôte, un type de mouvement effacé
+incorrect, les révisions, les causes hôtes et le partage jusqu'à la
+dernière fermeture. Sur chaque système, 74 lignes Ground/Volume
+concordent avec le paquet JNI72 hors taille de contrôle Ground. Les
+702 exports précédents sont conservés et huit exports JNI sont ajoutés.
+La garde passe à JNI73/C34 et refuse le couple incompatible dans les deux
+sens. Le JAR perd la projection FFM `rgnDestinationFieldGround`. Le
+contrat C conserve cet export pour ses consommateurs directs. Volume
+utilise encore le propriétaire FFM.
+
+Windows et Linux passent chacun 15 contrôles Java JDK25 avec
+`-Xcheck:jni` et 10 cas C/C++. Le chargement et le champ fonctionnent
+également depuis les deux paquets installés. Sous Linux, le test
+négatif du chargement du JAR affiche l'avertissement attendu. La
+bibliothèque installée déclare `GNU_STACK RW`.
+
+Clang-format contrôle 784 fichiers C++. Clang-tidy couvre les trois
+unités modifiées et leurs en-têtes, soit 78 fichiers sans diagnostic.
+Les 706 autres fichiers sont hors de cette portée. Les quatre
+exécutables de test relinkés sont retirés après validation
+(737 935 octets).

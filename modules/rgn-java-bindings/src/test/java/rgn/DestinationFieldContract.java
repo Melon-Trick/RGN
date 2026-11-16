@@ -344,6 +344,21 @@ public final class DestinationFieldContract {
         require(noWork.status() == Status.WORK_LIMIT && noWork.report().isEmpty(),
                 "known work deficit before conversion");
         var base = ground(4_000_000);
+        var probe = DestinationField.ground(base, REVISIONS, host, BUILD_WIRE);
+        long work;
+        try (var field = probe.field().orElseThrow()) {
+            work = field.report().work();
+        }
+        var exact = DestinationField.ground(ground(work), REVISIONS, host, probe.wireBytes());
+        try (var field = exact.field().orElseThrow()) {
+            require(field.report().work() == work, "Ground uses the exact cumulative build grant");
+        }
+        var untouched = new Host();
+        var shortWire = DestinationField.ground(base, REVISIONS, untouched, probe.wireBytes() - 1);
+        require(shortWire.status() == Status.MEMORY_LIMIT && shortWire.report().isEmpty() &&
+                    untouched.samples == 0 && untouched.validations == 0,
+                "Ground build rejects one missing wire byte before host calls");
+        erasedGroundMoves(base);
         var limits = new GroundRequest.Limits(4_000_000, 1024, 1 << 24, 1 << 22, 1 << 20, 1024,
                                               1 << 22, 1024, 2048, 1, 1 << 20, 1 << 18, 64, 1 << 20,
                                               1 << 20, 1 << 18, 4);
@@ -355,6 +370,24 @@ public final class DestinationFieldContract {
                     refused.report().orElseThrow().work() > 0,
                 "native search quota is transported independently");
         System.out.println("PASS Java field revisions, missing data, failure causes and quotas");
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void erasedGroundMoves(GroundRequest base) {
+        var host = new Host();
+        List<CubicMovement> malformed = (List<CubicMovement>)(List<?>)List.of(base.start());
+        var request = new GroundRequest(base.world(), base.request(), base.body(), base.mesh(),
+                                        base.gravity(), base.start(), base.goal(), malformed,
+                                        base.settings(), base.limits());
+        try {
+            DestinationField.ground(request, REVISIONS, host, BUILD_WIRE)
+                .field()
+                .ifPresent(DestinationField::close);
+            throw new AssertionError("Erased Ground movement type was accepted");
+        } catch (ClassCastException expected) {
+            require(host.samples == 0 && host.validations == 0,
+                    "Erased type is rejected before dispatching to the host");
+        }
     }
 
     private static void stationaryAction() {
