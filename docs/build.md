@@ -5420,7 +5420,7 @@ les écarts avancés de registres et de propriétaires encore constatés.
 | --- | --- | --- | --- |
 | `SteeringRecipeBuilder`, `SteeringProgramBuilder`, `SteeringRecipe.bind` | Owners C opaques ; `SteeringRecipe`, `SteeringProgram`, gardes et acquisition choisie | [Choix possédé par le profil](#java-profile-steering-choice), [suivi conditionnel](#conditional-guide-following-binding), [source retenue](#guide-program-host-binding), [regard](#guide-program-facing), [registre Java](#java-steering-registry) et [suivi personnalisé](#java-following-registry) | Préférences, recettes, programmes, suivi et [phases locales personnalisées](#java-registered-steering-phases) exposés ; voir les lignes dédiées aux autres familles de registres |
 | `support/work_budget.h`, `quota_resource.h` | Quotas numériques typés des inputs et rapports | Limites explicites par profil/demande, contrats ressources des lots | Pas d'injection d'un allocateur PMR Java ; les mesures excluent VM/allocateur/hôte |
-| Géométrie `world/` Ground/Volume/repères | `GroundMesh`, `VolumeGeometry`, `NavigationContext`, `NavigationSourceComposition` et géométrie régionale | [Lectures paginées, fournisseur externe et capture sur JNI](#binding-advanced-parity-c35) ; ports/transferts et sampler par corps | Les lectures avancées et la capture de géométries existantes sont exposées. Le précontrôle autonome de sélection de source reste interne en Java. |
+| Géométrie `world/` Ground/Volume/repères | `GroundMesh`, `VolumeGeometry`, `NavigationContext`, `NavigationSourceComposition` et géométrie régionale | [Lectures paginées, fournisseur externe et capture JNI](#binding-advanced-parity-c35), [précontrôle public des sources](#jni-public-source-selection), ports, transferts et sampler par corps | La sélection qualifie les rôles et transferts. L'ouverture vérifie ensuite la géométrie et l'admission physique. |
 | Déclarations, samples, séquences, catalogue `movement/` | Déclarations, `HostMovementModel`, séquences, `MovementCatalogue` et sélection fluide du profil | [Modèle hôte retenu](#host-movement-model-binding), [capacités cubiques et reciblage](#host-movement-capabilities-binding), sélection explicite et surcharges typées | [Catalogue autonome partagé](#java-movement-catalogue), versions/copies/quotas et profils consommateurs qualifiés ; pas d'export arbitraire d'un objet `MovementModel` C++ opaque |
 | `navigation/configuration.h` | Profils et surcharges typées ; `NavigationProfile`, `NavigationRequest`, `MovementRequest`, `NavigationSections` | Trois domaines, [T168](#java-request-configuration), [T169](#java-movement-request), [T170 Java](#java-request-sections) | Onze sections transportées sous permissions/provenance ; [phases locales depuis profil qualifiées](#profile-local-steering-java), distinctes de l'évitement du suivi ; [catalogue partagé](#java-movement-catalogue) qualifié ; parité exhaustive des extensions publiques à auditer |
 | Recherche statique `planning/search*` | `SearchStrategy`, `SearchSpace`, `SearchQuery`, `SearchRegistry`, factories/délégation et clés des sections | [Registre capturé](#captured-java-search-registry), [délégation](#java-search-delegation), [commune/profil/requête](#java-search-layers) ; parcours physiques trois domaines | Extension exposée par le contrat borné de factories ; pas d'export automatique d'un objet C++ opaque ni d'algorithme Java recopié. Les autres familles de registres gardent leurs écarts |
@@ -5429,7 +5429,7 @@ les écarts avancés de registres et de propriétaires encore constatés.
 | Steering et conditions `motion/steering.h` et familles | Programme possédé, `SteeringGuard.all/any/not`, recettes, registre et services spécialisés | [Programme natif](#owned-steering-program), [choix de profil Java](#java-profile-steering-choice), [regard du suivi](#guide-program-facing), [calculs](#java-steering-registry), [suivi personnalisés](#java-following-registry) et services T151–T166 | Les opérateurs composent les gardes d'observations ; les familles spécialisées gardent leurs entrées directes et ne sont pas toutes sélectionnables comme axes d'une recette. L'injection du registre personnalisé dans les [phases locales Java](#java-registered-steering-phases) est qualifiée dans son lot |
 | `planning/destination_field.h` | Handle C commun ; `DestinationTable` sur graphe et `DestinationField` physique | [Table générique et compteurs complets](#generic-destination-table), [champs Ground/Volume physiques](#java-shared-destination-field) | Entrées directes qualifiées ; une table abstraite ne fournit ni état physique ni admission. Pas de lecture parallèle qualifiée par ce binding owner-thread |
 | Suivi/réalisation `navigation/path_following.h`, `steering_execution.h` | `AgentPlanRequest`, `NavigationPlan`, `NavigationSession`, suivi/reprise et phases locales | [Sous-chaîne suivi/reprise](#profile-following-recovery-bindings), [arrêt/redémarrage](#owned-stop-restart-binding), [mondes orientés](#java-oriented-context-worlds) et [regard conditionnel](#guide-program-facing) | Le profil porte des décisions de reprise typées. Les preuves, observations et admissions restent explicites ; aucune politique de reprise arbitraire Java ni renouvellement automatique de l'autorité |
-| Évitement/coordination `motion/avoidance.h`, `coordination.h`, permis/replay | Snapshots/phases/groupes/reçus ; `AvoidanceSnapshot`, `PhaseCoordination`, `GroupStart`, `GroupStop`, `PermitProtection` | Appels Java directs ; [anneau coordonné](#coordinated-formation-binding) | Pas de chaîne globale multi-agent ; les parcours ne prouvent pas l'exposition de chaque service ORCA/registre bas niveau |
+| Évitement/coordination `motion/avoidance.h`, `coordination.h`, permis/replay | Snapshots, phases, groupes et reçus via `AvoidanceSnapshot`, `PhaseCoordination`, `GroupStart`, `GroupStop` et `PermitProtection` | Appels Java directs et [anneau coordonné](#coordinated-formation-binding) | Les branches de contingence et leurs fenêtres ordonnées existent dans le raccord JNI interne. Le permis public ne les expose pas. La chaîne globale multi-agent reste ouverte. |
 | Longue distance `planning/regional_*`, `navigation/regional_route.h` | `RegionalRoute`, `RegionalWorld`, `RegionalGeometry`, `RegionalRefinement` | Entrées Java directes et contrats régionaux documentés ici | Ces propriétaires restent distincts de `AgentPlanRequest` et du contexte local ; un trajet régional demande leur composition explicite. Chargement et identités restent hôtes |
 
 Les profils utilisent `NavigationProfile.profile(...)`, puis les sous-chaînes
@@ -24373,10 +24373,10 @@ libération des captures. La documentation publique précise cette condition.
 [Oracle, références JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [Java, références faibles](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/ref/WeakReference.html).
 
-Le précontrôle C++ `checkNavigationSourceSelection` existe dans le raccord
-JNI `NativeComposition.checkSelectionValue`. L'ouverture de profil l'utilise
-avant construction géométrique. L'appel autonome n'est pas exposé par la
-façade Java. Ce point reste dans la matrice U25.
+L'audit C35 a relevé le précontrôle C++ `checkNavigationSourceSelection`
+dans le raccord JNI `NativeComposition.checkSelectionValue`, utilisé par
+l'ouverture avant construction géométrique. Le [raccord suivant](#jni-public-source-selection)
+l'expose à la façade Java.
 
 Validation ciblée sur Windows et Linux x64. Les bibliothèques de vérification
 exportent exactement les 329 noms C35 déclarés. Les bibliothèques JNI80 gardent
@@ -24387,3 +24387,41 @@ Le test négatif Linux charge intentionnellement le JAR comme bibliothèque.
 Le segment `GNU_STACK` du vrai binaire JNI installé est `RW`.
 Les quatre unités C++ modifiées et le header inclus passent le contrôle ciblé
 de nommage. Le formatter de tout le périmètre C++ détenu passe.
+
+<a id="jni-public-source-selection"></a>
+## Précontrôle public de sélection d'une composition
+
+T172/P46, U25. `NavigationSourceComposition.checkSelection` emprunte un
+profil RGN ouvert sur son thread propriétaire. `SelectionMode.STATIC`
+sélectionne la configuration courante du profil. `SelectionMode.REPAIR`
+sélectionne sa configuration de réparation et rend `UNSUPPORTED` à zéro
+crédit quand elle est absente. Le rapport copie le statut et le travail
+consommé, puis reste utilisable indépendamment du profil. Les limites
+d'entrée, de scratch et de travail continuent de s'appliquer.
+
+L'appel réemploie le terminal JNI80 des ouvertures mixtes qui utilise
+`checkNavigationSourceSelection`. Garder un rapport public distinct de la
+valeur JNI permet de faire évoluer la façade Java et de garder le même
+export natif. Une copie des règles en Java aurait fait dériver les rôles,
+les crédits et l'ordre des refus. Le précontrôle lit les rôles, ports et
+transferts. L'ouverture suivante vérifie la géométrie, effectue ses propres
+rappels et applique l'admission physique.
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++, durée de vie](https://eel.is/c++draft/basic.life),
+[SWIG, conversion et propriété en Java](https://www.swig.org/Doc4.5/Java.html).
+
+Le banc de composition tire sa taille d'état des contrôles JNI. Il rejoint
+le source set JVM principal des bancs, ce qui permet de tester la façade
+sur le paquet autonome avec jextract indisponible. Les autres bancs
+réutilisent les mêmes données de test via leur classpath.
+
+Sur Windows et Linux x64, les quatre catégories sur le paquet JNI80 passent
+avec JDK25 et `-Xcheck:jni`. Elles couvrent les deux modes, les refus de
+domaine, de rôle ou de durée, les crédits exacts et réduits, la conversion,
+le scratch et la durée de vie du profil, avec zéro appel géométrique. Les
+quatre régressions Java de parcours, réparation, refus hôtes et ressources
+passent. Le C++ passe aussi les deux catégories natives `resources` et
+`domains`, qui exercent le sélecteur directement. Ninja réutilise le
+binaire JNI existant. Sous Windows, le banc `testSharedGeometryOwnershipJava`
+recompile le source set FFM avec les projections C35 déjà générées et vérifie
+qu'il consomme toujours la fixture de composition déplacée.

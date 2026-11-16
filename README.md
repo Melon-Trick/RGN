@@ -53,6 +53,9 @@ Le [chargeur JNI80](docs/build.md#binding-independent-revisions) vérifie sa
 propre révision. Les bancs FFM vérifient C35 à partir de l'export C.
 Le [lot C35](docs/build.md#binding-advanced-parity-c35) retire sept anciennes
 entrées sans consommateur et vérifie la parité des propriétaires avancés.
+Le [précontrôle public des sources](docs/build.md#jni-public-source-selection)
+vérifie les rôles et transferts sur un profil statique ou réparable avant
+la préparation géométrique.
 Le [paquet JNI](docs/build.md#binding-separate-native-products) installe sa
 propre bibliothèque sur Windows et Linux. Les bancs C/FFM utilisent leur
 cible de vérification et le paquet conserve les quotas qualifiés.

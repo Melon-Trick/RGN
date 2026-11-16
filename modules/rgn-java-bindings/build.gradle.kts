@@ -753,7 +753,7 @@ val ffmContractSources = listOf(
     "GroundImport", "IncrementalContext", "IncrementalFfm", "JniExternalVolume", "JniPublicContext",
     "JniPublicVolume", "MovementCatalogue", "MovementCatalogueFfm", "MovementSource", "MovementSourceFfm",
     "NativeAbi", "PlanarControls", "RepairLayer", "Rotation", "SearchContext", "SearchDelegation",
-    "SearchFfm", "SearchLayer", "SharedGeometry", "SmoothingRegistry", "SourceComposition",
+    "SearchFfm", "SearchLayer", "SharedGeometry", "SmoothingRegistry",
     "SourceProfile", "SteeringRegistryFfm", "Trajectory", "VolumeProvider"
 ).map { "rgn/${it}Contract.java" }
 require(contractSources.containsAll(ffmContractSources)) { "FFM contracts missing from the contract inventory" }
@@ -1209,6 +1209,10 @@ val sourceCompositionContracts = listOf("journeys", "ownership", "resources", "f
     bindingTest("testSourceComposition${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.SourceCompositionContract", category = category)
 }
+val sourceSelectionContracts = listOf("selection", "selectionRefusals", "selectionResources", "selectionOwnership").map { category ->
+    bindingTest("testSourceComposition${category.replaceFirstChar { it.uppercase() }}Package",
+        "rgn.SourceCompositionContract", packaged = true, category = category)
+}
 val contextContracts = listOf("values", "ownership", "journeys", "resources", "epochs", "programSource").map { category ->
     bindingTest("testNavigationContext${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.NavigationContextContract", category = category)
@@ -1338,7 +1342,7 @@ tasks.named("check") {
     dependsOn(destinationTableContracts)
     dependsOn(smoothingRegistryContracts, repairLayerContracts, searchFfmContracts, incrementalFfmContracts, incrementalQueryContracts, incrementalRegistryContracts, incrementalContextContracts, searchQueryContracts, searchRegistryContracts, searchContextContracts, searchDelegationContracts, searchLayerContracts, testSampledSearchJava)
     dependsOn(steeringRegistryFfmContracts, steeringRegistryContracts, followingRegistryContracts, steeringPhaseRegistryContracts)
-    dependsOn(sourceCompositionContracts, contextContracts, profileRecoveryContracts, stopRestartContracts, profileCommonContracts, orientedContextContracts, testNativeAbiJava)
+    dependsOn(sourceCompositionContracts, sourceSelectionContracts, contextContracts, profileRecoveryContracts, stopRestartContracts, profileCommonContracts, orientedContextContracts, testNativeAbiJava)
     dependsOn(testGroundJava, testGroundParityJava, testVolumeJava, testVolumeParityJava, testMixedJava, testMixedParityJava, testGroupJava, testCoordinationJava, testDimensionJava,
         testGroundSessionJava, testRegionalRouteJava, testJniRegionalRouteQueryJava,
         testSteeringJava, testDestinationFieldJava,

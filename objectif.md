@@ -105,13 +105,16 @@ ce fichier ne conserve pas leur journal de réalisation.
 Le [paquet JNI et les bancs C](docs/build.md#binding-separate-native-products)
 ont des cibles distinctes. Reprendre la [matrice de parité](docs/build.md#binding-contract-coverage)
 sur le vrai paquet JNI80 et rattacher chaque capacité C++ publique à sa chaîne
-Java, à son entrée directe ou à un écart explicite. Le précontrôle autonome de
-sélection de source est le premier écart confirmé. Exposer `checkSelectionValue`
-via une façade publique qui réutilise le propriétaire de profil existant et le
-terminal C++ `checkNavigationSourceSelection`. Qualifier la sélection statique
-et réparable, les crédits et quotas d'entrée et les refus avant géométrie ou
-rappel du fournisseur. Garder l'admission et l'ouverture de session distinctes
-du diagnostic retourné par le précontrôle.
+Java, à son entrée directe ou à un écart explicite. Le [précontrôle de sélection](docs/build.md#jni-public-source-selection)
+expose les modes statique et réparable sur le propriétaire de profil.
+L'écart suivant concerne les contingences dans la coordination publique.
+`PhaseCoordination.Permit` rattache les pairs aux vraies autorités. Le
+raccord interne `NativeAvoidance.Coordinated` accepte aussi une branche
+ou une fenêtre ordonnée avec leurs rappels de bornes. Examiner comment
+raccorder ces données bornées au permis public et réutiliser le lecteur
+de branches du même terminal, avec contrôles des reçus, des révisions,
+des quotas et du règlement avant toute publication. Exercer le parcours
+sur des propriétaires réels et comparer les refus du chemin existant.
 Garder le refus précoce des profils sans réparation et les seuils qualifiés.
 Préserver le DSL C++ commun, les budgets et la propriété des commandes et reçus
 pendant le raccord. Un consommateur JNI doit recevoir le vrai owner ; aucune

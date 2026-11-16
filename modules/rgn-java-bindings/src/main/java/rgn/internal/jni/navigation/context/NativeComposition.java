@@ -14,8 +14,11 @@ import rgn.navigation.context.NavigationSourceComposition;
 import rgn.navigation.context.NavigationSourceComposition.Domain;
 import rgn.navigation.context.NavigationSourceComposition.Limits;
 import rgn.navigation.context.NavigationSourceComposition.Port;
+import rgn.navigation.context.NavigationSourceComposition.SelectionBudget;
+import rgn.navigation.context.NavigationSourceComposition.SelectionMode;
 import rgn.navigation.context.NavigationSourceComposition.Transfer;
 import rgn.navigation.ground.GroundSampling;
+import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.profile.NavigationProfile.GroundSource;
 import rgn.navigation.volume.VolumeRequest.Variant;
 import rgn.support.Status;
@@ -71,6 +74,17 @@ public final class NativeComposition {
     }
     /** Pure platform-size information, no native capability or owner. */
     public static Controls controls() { return controlsValue(); }
+    public static NavigationSourceComposition.SelectionCheck
+    checkSelection(NavigationSourceComposition input, NavigationProfile profile, SelectionMode mode,
+                   SelectionBudget budget) {
+        Objects.requireNonNull(mode);
+        Objects.requireNonNull(budget);
+        var result =
+            checkSelection(input, NativeProfile.nativeValue(profile), mode == SelectionMode.REPAIR,
+                           budget.work(), budget.inputBytes());
+        return new NavigationSourceComposition.SelectionCheck(result.status(), result.work());
+    }
+
     public record SelectionCheck(Status status, long work) {}
     public static SelectionCheck checkSelection(NavigationSourceComposition input, NativeProfile profile,
                                                 boolean repair, long work, long inputBytes) {

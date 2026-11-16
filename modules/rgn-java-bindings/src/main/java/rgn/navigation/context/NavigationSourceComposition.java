@@ -4,6 +4,7 @@ package rgn.navigation.context;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import rgn.internal.jni.navigation.context.NativeComposition;
 import rgn.movement.State;
 import rgn.navigation.ground.GroundSamplingProvider;
 import rgn.geometry.PlacementRotation;
@@ -11,6 +12,7 @@ import rgn.geometry.Vec3;
 import rgn.geometry.ground.GroundMesh;
 import rgn.geometry.volume.VolumeGeometry;
 import rgn.navigation.ground.GroundRequest.Mesh;
+import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.profile.NavigationProfile.GroundSource;
 import rgn.navigation.volume.VolumeRequest;
 import rgn.navigation.volume.VolumeRequest.Variant;
@@ -35,6 +37,27 @@ public record
         Objects.requireNonNull(terminalDomain);
         Objects.requireNonNull(limits);
     }
+    public enum SelectionMode { STATIC, REPAIR }
+    /** One work grant for descriptor conversion and selection. Input bytes cap native staging;
+     * the composition's scratch limit separately caps the selector. */
+    public record SelectionBudget(long work, long inputBytes) {
+        public SelectionBudget {
+            if (work < 0 || inputBytes < 0)
+                throw new IllegalArgumentException("Negative source selection budget");
+        }
+    }
+    public record SelectionCheck(Status status, long work) {}
+
+    /** Check endpoints' domain permissions, movement roles and transfer choices against an open
+     * RGN profile. The result includes consumed work, including on refusal. REPAIR selects the
+     * profile's repair configuration and returns UNSUPPORTED when none is configured.
+     * Geometry, host sampling and physical admission are checked by the later opening.
+     * Use the profile's owning thread and keep it open for the duration of this call. */
+    public SelectionCheck checkSelection(NavigationProfile profile, SelectionMode mode,
+                                         SelectionBudget budget) {
+        return NativeComposition.checkSelection(this, profile, mode, budget);
+    }
+
     public enum Domain { GROUND, VOLUME }
     public sealed interface GroundGeometry permits GroundBuild, GroundResource {}
     public record GroundBuild(Revision revision, Mesh mesh, GeometryLimits limits)

@@ -11,11 +11,12 @@ import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.OptionalLong;
 import java.util.Set;
+import java.util.concurrent.FutureTask;
 import java.util.function.Consumer;
 import rgn.geometry.Bounds;
 import rgn.geometry.Triangle;
 import rgn.geometry.Vec3;
-import rgn.internal.ffm.RgnState;
+import rgn.internal.jni.navigation.context.NativeContext;
 import rgn.motion.following.PathFollowing;
 import rgn.motion.following.ProfileFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
@@ -58,6 +59,8 @@ import rgn.navigation.context.NavigationSourceComposition;
 import rgn.navigation.context.NavigationSourceComposition.Domain;
 import rgn.navigation.context.NavigationSourceComposition.Ground;
 import rgn.navigation.context.NavigationSourceComposition.Port;
+import rgn.navigation.context.NavigationSourceComposition.SelectionBudget;
+import rgn.navigation.context.NavigationSourceComposition.SelectionMode;
 import rgn.navigation.context.NavigationSourceComposition.Transfer;
 import rgn.navigation.context.NavigationSourceComposition.Volume;
 import rgn.navigation.execution.MovementExecution;
@@ -87,7 +90,7 @@ import rgn.navigation.volume.VolumeRequest;
 import rgn.support.Revision;
 import rgn.support.Status;
 
-/** Real native contexts through FFM; geometry/policies and execution remain host-owned. */
+/** Real native contexts through JNI; geometry/policies and execution remain host-owned. */
 public final class SourceCompositionContract {
     private static final long HOST_PROGRAM = 812;
     private static final Vec3 ZERO = new Vec3(0, 0, 0);
@@ -97,6 +100,7 @@ public final class SourceCompositionContract {
         new NavigationContext.Limits(16, 16, 16, 1 << 20, WORK, 65536, 65536);
     private static final NavigationSourceComposition.Limits SOURCE_LIMITS =
         new NavigationSourceComposition.Limits(16, 16, 16, 1024, 1 << 23, 1 << 23);
+    private static final SelectionBudget SELECTION = new SelectionBudget(WORK, LIMITS.inputBytes());
     private static final SessionRevisions REVISIONS =
         new SessionRevisions(new Revision(23, 1), new Revision(24, 1), REQUEST);
     static State floor(double x, long support) {
@@ -203,7 +207,8 @@ public final class SourceCompositionContract {
         var g = new Ground(
             new NavigationContext.Ground(WORLD, mesh, new GroundSource(2, 1, 256, 1 << 22),
                                          new GeometryLimits(1 << 24, 1 << 22, 1 << 20)),
-            host, new GroundSamplingProvider.Limits(2, 2 * RgnState.sizeof()), List.of("surface"));
+            host, new GroundSamplingProvider.Limits(2, 2 * NativeContext.controls().stateBytes()),
+            List.of("surface"));
         var v = new Volume(new NavigationContext.Volume(
                                new Revision(8, 1),
                                new VolumeRequest.Domain(new Vec3(0, 2, -2),
@@ -1307,10 +1312,134 @@ public final class SourceCompositionContract {
         }
     }
 
+    private static void requireNoGeometryCalls(Host host) {
+        require(host.acquisitions == 0 && host.samples == 0 && host.classifications == 0,
+                "Selection leaves geometry and sampling untouched");
+    }
+
+    private static void selection() {
+        var host = new Host();
+        var input = setup(host);
+        try (var profile = profile(42, Optional.empty())) {
+            for (var mode : SelectionMode.values()) {
+                var check = input.checkSelection(profile, mode, SELECTION);
+                require(check.status() == Status.READY && check.work() > 0,
+                        "Ground, Volume and transfers selected in " + mode + ": " + check);
+                require(input.checkSelection(profile, mode, SELECTION).equals(check),
+                        "Independent preflight has deterministic work");
+            }
+        }
+        requireNoGeometryCalls(host);
+    }
+
+    private static void selectionRefusals() {
+        var host = new Host();
+        var input = setup(host);
+        try (var staticOnly = profile(42, Optional.empty(), null, builder -> {}, null, false);
+             var wrongDomain = profile(42, Optional.empty(), null,
+                                       builder -> builder.routing().domains(Domain.VOLUME))) {
+            require(input.checkSelection(staticOnly, SelectionMode.STATIC, SELECTION).status() ==
+                        Status.READY,
+                    "A static profile accepts a static selection");
+            var noRepair = input.checkSelection(staticOnly, SelectionMode.REPAIR, SELECTION);
+            require(noRepair.status() == Status.UNSUPPORTED && noRepair.work() == 0,
+                    "Missing repair has precedence before descriptor conversion");
+            require(input.checkSelection(wrongDomain, SelectionMode.STATIC, SELECTION).status() ==
+                        Status.UNSUPPORTED,
+                    "Endpoints require a permitted domain");
+            var ground = input.ground().orElseThrow();
+            var duplicate = new Ground(ground.geometry(), ground.source(), ground.sampling(),
+                                       ground.samplingLimits(), List.of("surface", "surface"));
+            var ambiguous = new NavigationSourceComposition(
+                Optional.of(duplicate), input.volume(), input.ports(), input.transfers(),
+                input.initialDomain(), input.terminalDomain(), input.limits());
+            require(
+                ambiguous.checkSelection(staticOnly, SelectionMode.STATIC, SELECTION).status() ==
+                    Status.INVALID,
+                "A role rejects duplicate movement generations");
+            input.transfers().set(0, new Transfer(0, 1, "transfer", 3));
+            require(input.checkSelection(staticOnly, SelectionMode.STATIC, SELECTION).status() ==
+                        Status.INVALID,
+                    "Transfer must use a duration declared by its model");
+            input.transfers().set(0, new Transfer(0, 1, "missing", 2));
+            require(input.checkSelection(staticOnly, SelectionMode.STATIC, SELECTION).status() ==
+                        Status.INVALID,
+                    "Transfer requires a selected movement");
+        }
+        requireNoGeometryCalls(host);
+    }
+
+    private static void selectionResources() {
+        var host = new Host();
+        var input = setup(host);
+        try (var profile = profile(42, Optional.empty())) {
+            var complete = input.checkSelection(profile, SelectionMode.STATIC, SELECTION);
+            require(complete.status() == Status.READY, "Measure the successful check");
+            var exact = new SelectionBudget(complete.work(), SELECTION.inputBytes());
+            require(input.checkSelection(profile, SelectionMode.STATIC, exact).equals(complete),
+                    "Exact work grant succeeds");
+            var lessWork = new SelectionBudget(exact.work() - 1, exact.inputBytes());
+            var limited = input.checkSelection(profile, SelectionMode.STATIC, lessWork);
+            require(limited.status() == Status.WORK_LIMIT && limited.work() > 0 &&
+                        limited.work() <= lessWork.work(),
+                    "One short credit reports consumed work within its grant");
+            var emptyWork = input.checkSelection(profile, SelectionMode.STATIC,
+                                                 new SelectionBudget(0, exact.inputBytes()));
+            require(emptyWork.status() == Status.WORK_LIMIT && emptyWork.work() == 0,
+                    "Zero credits refuse before conversion");
+            require(input.checkSelection(profile, SelectionMode.STATIC,
+                                         new SelectionBudget(exact.work(), 0))
+                            .status() == Status.MEMORY_LIMIT,
+                    "Conversion quota is independent of work");
+            var cap = input.limits();
+            var noScratch = new NavigationSourceComposition(
+                input.ground(), input.volume(), input.ports(), input.transfers(),
+                input.initialDomain(), input.terminalDomain(),
+                new NavigationSourceComposition.Limits(
+                    cap.maximumPorts(), cap.maximumTransfers(), cap.maximumMovementKeys(),
+                    cap.maximumKeyBytes(), cap.maximumRetainedBytes(), 0));
+            require(noScratch.checkSelection(profile, SelectionMode.STATIC, exact).status() ==
+                        Status.MEMORY_LIMIT,
+                    "Selector scratch is independent of staging bytes");
+        }
+        requireNoGeometryCalls(host);
+    }
+
+    private static void selectionOwnership() throws Exception {
+        var host = new Host();
+        var input = setup(host);
+        var profile = profile(42, Optional.empty());
+        NavigationSourceComposition.SelectionCheck report;
+        try (profile) {
+            var otherThread = new FutureTask<>(() -> {
+                try {
+                    input.checkSelection(profile, SelectionMode.STATIC, SELECTION);
+                    throw new AssertionError("Expected confinement of the native profile");
+                } catch (PlanningException refusal) {
+                    return refusal.report();
+                }
+            });
+            Thread.ofVirtual().start(otherThread);
+            var refused = otherThread.get();
+            require(refused.status() == Status.WRONG_THREAD && refused.work() == 0,
+                    "Wrong thread is rejected before borrowing the profile");
+            report = input.checkSelection(profile, SelectionMode.STATIC, SELECTION);
+        }
+        require(report.status() == Status.READY && report.work() > 0,
+                "A selection report remains readable after its profile closes");
+        try {
+            input.checkSelection(profile, SelectionMode.STATIC, SELECTION);
+            throw new AssertionError("Expected refusal of a closed profile");
+        } catch (IllegalStateException expected) {
+            requireNoGeometryCalls(host);
+        }
+    }
+
     public static void main(String[] args) throws Exception {
-        require(args.length == 2, "library/category");
+        require(args.length == 2 || args.length == 3, "library/[package JAR/]category");
         NavigationContext.load(Path.of(args[0]));
-        switch (args[1]) {
+        var category = args[args.length - 1];
+        switch (category) {
         case "journeys" -> journeys(Optional.empty());
         case "gravity" -> journeys(Optional.of(gravityTransfer()));
         case "gravityRefusals" -> gravityRefusals();
@@ -1322,8 +1451,12 @@ public final class SourceCompositionContract {
         case "domains" -> routingDomains();
         case "repair" -> repair();
         case "chain" -> chain();
-        default -> throw new IllegalArgumentException(args[1]);
+        case "selection" -> selection();
+        case "selectionRefusals" -> selectionRefusals();
+        case "selectionResources" -> selectionResources();
+        case "selectionOwnership" -> selectionOwnership();
+        default -> throw new IllegalArgumentException(category);
         }
-        System.out.println("PASS source composition " + args[1]);
+        System.out.println("PASS source composition " + category);
     }
 }

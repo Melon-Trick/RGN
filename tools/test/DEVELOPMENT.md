@@ -1,3 +1,14 @@
+<!-- Scope qualifié T172 P46 : précontrôle public de sélection des sources -->
+Windows/Linux sur le paquet JNI80 et JDK25 avec `-Xcheck:jni`. Vérifier le
+précontrôle statique et réparable avec les rôles Ground, Volume et les
+transferts. Cibler le refus de rôle, de durée et de réparation avant les
+appels hôtes, les budgets de travail/conversion/scratch et la durée de vie
+du profil. Rejouer les parcours, la réparation, les refus hôtes et les
+ressources du banc de composition Java, puis les contrôles natifs
+`rgn.navigation-source-resources` et `rgn.navigation-source-domains` qui
+exercent directement le sélecteur. Les exports JNI restent identiques.
+[Résultats](../../docs/build.md#jni-public-source-selection).
+
 <!-- Scope qualifié T172 P46 : retrait des sept exports historiques C35 -->
 Windows/Linux. Comparer la table C35 aux déclarations et à C34. Vérifier le
 refus C34 avec `testNativeAbiJava`, le chargement C35 avec
