@@ -25,8 +25,9 @@ consultations Ground. Le [lot C39](docs/build.md#resident-geometry-c-abi-retirem
 retire six entrées C de géométries résidentes. Le [lot C40](docs/build.md#context-registry-c-abi-consolidation)
 ramène les ouvertures C des contextes construits à trois entrées à sélection
 de registres commune. Le [lot C41](docs/build.md#host-movement-source-c-abi-retirement)
-retire le raccord C de la source de mouvement hôte. Les tables et champs de
-destination encore consommés par les bancs C restent dans P46.
+retire le raccord C de la source de mouvement hôte. Le [lot C42](docs/build.md#destination-fields-c-abi-retirement)
+retire les fabriques et lectures C de destination. Les préférences autonomes
+de champ encore exercées par le banc C de steering restent dans P46.
 
 Les [fabriques publiques du DSL](docs/build.md#jni-public-factory-cutover)
 utilisent les propriétaires JNI pour les modèles, la préparation, les

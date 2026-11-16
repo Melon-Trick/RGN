@@ -111,6 +111,9 @@ domaine une seule ouverture C pour les contextes construits Ground, Volume et mi
 Le [lot C41](docs/build.md#host-movement-source-c-abi-retirement) retire
 l'ancien raccord C des sources de mouvement hôtes et qualifie leurs profils
 et parcours sur le paquet JNI.
+Le [lot C42](docs/build.md#destination-fields-c-abi-retirement) retire les neuf
+exports C des tables et champs de destination. Les contrôles de quotas des
+consommateurs JVM passent par leurs propriétaires JNI.
 
 Le backlog global reste **17/22** ; cette qualification ne couvre pas les
 terminaux et propriétaires restants.

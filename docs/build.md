@@ -25073,3 +25073,43 @@ Les sept anciennes projections et les cinq cas CTest retirés sont absents.
 Clang-format 22.1.8 contrôle 794 fichiers. Le contrôle de nommage lit 50
 fichiers sans diagnostic, avec 744 hors périmètre.
 [Portée et commandes](../tools/test/DEVELOPMENT.md).
+
+<a id="destination-fields-c-abi-retirement"></a>
+## Tables et champs de destination sur JNI et retrait C42
+
+T172/P46, U03/U07/U25. La table de destination publique et les champs
+physiques Ground/Volume continuent d'utiliser leurs propriétaires JNI et le
+noyau de recherche inverse. Le banc de table mesure la taille logique à
+partir des rapports du propriétaire qui exécute l'opération. Les lectures
+au plafond exact préservent le résultat. Le retrait d'un octet refuse la
+publication sans consommer de crédit, pour la table et pour les lectures de
+décision, d'état et de préférence physique. Les tests conservent aussi les
+révisions, les causes des erreurs hôtes, les prêts expirés et le partage
+après fermeture du premier propriétaire.
+
+C42 retire les neuf exports de destination du banc C, ainsi que ses deux
+fixtures, ses anciennes structures et leurs projections. Le calcul des
+tailles de compatibilité JNI combine les tailles de champs et des DTO
+communs encore utilisés. Avant suppression, les cinq expressions ont été
+comparées en compilation aux `sizeof` des anciennes structures sur MinGW
+et Linux. Les autres DTO communs de graphe et de steering restent consommés.
+Les coûts de conversion de la JVM continuent d'être distincts de cette
+mesure logique et des quotas de travail et de mémoire du noyau.
+
+Conserver des structures locales en miroir dupliquerait les champs de
+l'ancienne ABI. Calculer les plafonds à partir des objets JVM introduirait
+la taille de leurs représentations internes dans les crédits de l'appel.
+Les tailles de champs compilées préservent le contrat de compatibilité du
+binding et gardent les tests publics exécutables sans projection jextract.
+[ISO C++, tailles et alignement](https://eel.is/c++draft/expr.sizeof),
+[Oracle JNI, références et objets Java](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[OpenJDK jextract, sélection des symboles](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+
+Sur Windows et Linux x64, onze scénarios JNI, sept régressions du noyau et
+trois contrôles ABI/FFM passent sur chaque plateforme. Les deux binaires C
+exposent 293 symboles. Les trois projections et les dix cas CTest retirés
+sont absents. Le paquet Linux déclenche l'avertissement connu pendant le test
+qui présente le JAR comme bibliothèque. Le vrai binaire JNI déclare
+`GNU_STACK RW`. Clang-format 22.1.8 contrôle 791 fichiers. Le contrôle de
+nommage ciblé lit six fichiers sans diagnostic, avec 785 hors périmètre.
+[Portée et commandes](../tools/test/DEVELOPMENT.md).

@@ -153,14 +153,18 @@ Le [lot C41](docs/build.md#host-movement-source-c-abi-retirement) retire les
 trois exports C de la source de mouvement hôte et de son profil. Les contrats
 publics de source et de profil passent par le paquet JNI sans projection C.
 
-Raccorder les tables et champs de destination des bancs C à la validation
-JNI et noyau. Auditer `destination_table_contract.cpp`,
-`destination_field_contract.c`, `DestinationTableContract` et le relevé de
-layouts dans `support/wire_layout.cpp`. Remplacer les lectures de tailles C
-par les contrôles du propriétaire effectivement utilisé. Préserver les seuils
-de quotas, le partage immuable, l'expiration des prêts, les révisions et la
-navigation Ground/Volume. Retirer les fabriques, consultations, projections
-et fixtures C dont le dernier consommateur a migré.
+Le [lot C42](docs/build.md#destination-fields-c-abi-retirement) retire les
+neuf exports C de destination. Les contrôles du paquet JNI préservent les
+quotas, les révisions et le partage des tables et des champs physiques.
+
+Migrer les dernières assertions C des cinq préférences autonomes de champ
+dans `steering_phase_contract.c` vers les contrôles `FieldSteering` déjà
+exercés par `SteeringPhaseContract` et les tests du noyau. Vérifier les refus
+de révision, support et coordonnées, les crédits exacts, les préférences
+publiées et leur usage dans le suivi physique. Retirer les entrées C de
+`field_steering.cpp` et les types devenus orphelins. Auditer les
+tailles de compatibilité consommées par les champs de destination et les
+autres adaptateurs avant de supprimer leurs déclarations C partagées.
 Étendre la projection Rust à la demande d'un consommateur ou d'une preuve.
 [Gradle, source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets),
 [Oracle JNI, exceptions et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),

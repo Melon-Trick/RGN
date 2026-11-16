@@ -1,3 +1,18 @@
+<!-- Scope T172 P46 : tables et champs de destination, retrait C42 -->
+
+Avec un chemin jextract absent, exécuter les cinq `testDestinationTable…Package`,
+`testDestinationFieldPackage` et les cinq `testJniRawQuery…Java`. Sous WSL,
+relier puis installer le JNI, réutiliser le JAR et les classes de `bindingContract`
+et lancer les catégories de table, le champ et les requêtes brutes avec `-Xcheck:jni`.
+Relier dans le noyau `rgn.incremental-contracts` et `rgn.movement-graph-contracts`.
+Cibler `rgn.incremental-destination-(routes|resources)` et
+`rgn.movement-graph-(ground|volume|resources|validity|flow-field)`.
+
+Avec le jextract local, exécuter `testNativeAbiJava`, `testBindingRuntimeFfmJava`
+et `testSearchFfmContractsJava`. Vérifier les neuf exports de destination
+retirés, les trois projections jextract et les dix cas CTest de destination.
+[Résultats C42](../../docs/build.md#destination-fields-c-abi-retirement).
+
 <!-- Scope T172 P46 : mouvement hôte, profil source et retrait C41 -->
 
 Avec un chemin jextract absent, cibler les cinq `testMovementSource…Package`,
