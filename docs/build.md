@@ -5429,7 +5429,7 @@ les écarts avancés de registres et de propriétaires encore constatés.
 | Steering et conditions `motion/steering.h` et familles | Programme possédé, `SteeringGuard.all/any/not`, recettes, registre et services spécialisés | [Programme natif](#owned-steering-program), [choix de profil Java](#java-profile-steering-choice), [regard du suivi](#guide-program-facing), [calculs](#java-steering-registry), [suivi personnalisés](#java-following-registry) et services T151–T166 | Les opérateurs composent les gardes d'observations ; les familles spécialisées gardent leurs entrées directes et ne sont pas toutes sélectionnables comme axes d'une recette. L'injection du registre personnalisé dans les [phases locales Java](#java-registered-steering-phases) est qualifiée dans son lot |
 | `planning/destination_field.h` | Handle C commun ; `DestinationTable` sur graphe et `DestinationField` physique | [Table générique et compteurs complets](#generic-destination-table), [champs Ground/Volume physiques](#java-shared-destination-field) | Entrées directes qualifiées ; une table abstraite ne fournit ni état physique ni admission. Pas de lecture parallèle qualifiée par ce binding owner-thread |
 | Suivi/réalisation `navigation/path_following.h`, `steering_execution.h` | `AgentPlanRequest`, `NavigationPlan`, `NavigationSession`, suivi/reprise et phases locales | [Sous-chaîne suivi/reprise](#profile-following-recovery-bindings), [arrêt/redémarrage](#owned-stop-restart-binding), [mondes orientés](#java-oriented-context-worlds) et [regard conditionnel](#guide-program-facing) | Le profil porte des décisions de reprise typées. Les preuves, observations et admissions restent explicites ; aucune politique de reprise arbitraire Java ni renouvellement automatique de l'autorité |
-| Évitement/coordination `motion/avoidance.h`, `coordination.h`, permis/replay | `NeighborSnapshot`, `AvoidanceSnapshot`, `PhaseCoordination`, `GroupStart`, `GroupStop` et `PermitProtection` | [Index de voisinage public](#jni-public-neighbor-snapshot), [secours coordonné](#jni-public-contingency) et [anneau coordonné](#coordinated-formation-binding) | L'index public utilise la construction native. L'injection d'un index hôte et la chaîne globale multi-agent restent ouvertes. |
+| Évitement/coordination `motion/avoidance.h`, `coordination.h`, permis/replay | `NeighborSnapshot`, `AvoidanceSnapshot`, `PhaseCoordination`, `GroupStart`, `GroupStop` et `PermitProtection` | [Index de voisinage hôte](#jni-host-neighbor-index), [secours coordonné](#jni-public-contingency) et [anneau coordonné](#coordinated-formation-binding) | Le calendrier borné et le curseur de publication C++ n'ont pas de façade Java. |
 | Longue distance `planning/regional_*`, `navigation/regional_route.h` | `RegionalRoute`, `RegionalWorld`, `RegionalGeometry`, `RegionalRefinement` | Entrées Java directes et contrats régionaux documentés ici | Ces propriétaires restent distincts de `AgentPlanRequest` et du contexte local ; un trajet régional demande leur composition explicite. Chargement et identités restent hôtes |
 
 Les profils utilisent `NavigationProfile.profile(...)`, puis les sous-chaînes
@@ -24515,3 +24515,51 @@ pour le steering et le refus de la sonde JNI81. Les cinq cas natifs
 JNI modifiées et `population.h`. Les autres familles sont hors périmètre.
 Les deux paquets installés exposent les mêmes 393 symboles JNI, dont le
 nouvel alias de lecture. Le vrai binaire Linux conserve `GNU_STACK RW`.
+
+<a id="jni-host-neighbor-index"></a>
+## Index de voisinage hôte sur le propriétaire JNI
+
+T172/P46, U06/U25. `NeighborSnapshot.indexed` capture les observations dans
+l'ordre fourni et retient le rappel `NeighborIndex`. L'index hôte fournit la
+révision effectivement consultée, les indices croissants et le travail
+dépensé. L'hôte déclare des observations et enveloppes immuables et garantit
+la complétude des recouvrements dans sa couverture. Le moteur contrôle la
+révision, le cadre, la fraîcheur et la couverture avant d'appeler l'hôte,
+puis vérifie la taille, l'ordre et les enveloppes de la réponse, y compris
+l'exclusion du corps demandé.
+
+La validation scalaire des entrées provient du même contrat que le BVH.
+L'adaptateur prend possession du tableau décodé et utilise le même
+`SourceState` pour le voisinage, l'évitement et les alias. Aucun BVH n'est
+construit pour l'index fourni. Pour N acteurs et R places de résultat
+réservées, la construction vérifie les identités en O(N log N) comparaisons
+avec O(N) mémoire temporaire sous le cap. Les observations et le tampon
+restent en O(N + R). Pour K résultats, la validation et la publication
+coûtent O(K) travail natif, avec un tampon réutilisé sur le thread
+propriétaire. Les allocations du pont JVM et le stockage hôte sont distincts.
+Le rappel et la copie consomment le même grant de requête. Un refus,
+une exception ou un dépassement de crédit laisse le résultat intact.
+
+La bibliothèque et le JAR passent à JNI83 pour le terminal d'index hôte.
+Construire un deuxième index ou rescanner toutes les observations à chaque
+appel ferait double emploi avec la recherche du fournisseur. Le contrôle
+des résultats proposés vérifie leur validité. Il dépend de l'hôte pour
+établir leur complétude.
+[SQLite, recouvrement R-tree](https://sqlite.org/rtree.html),
+[Oracle JNI, tableaux et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/functions.html),
+[ISO C++, propriété partagée](https://eel.is/c++draft/util.smartptr.shared).
+
+Windows et Linux x64 passent chacun les cinq catégories du paquet JNI avec
+JDK25, `-Xcheck:jni` et jextract indisponible. Les bancs exercent la
+composition, les réponses mal formées, le confinement et la réentrance, les
+budgets et la consommation en phase physique. Sept régressions Java passent
+sur chaque système, dont les consommateurs de population, le départ de
+groupe, les propositions de secours et la compatibilité de chargement. Les
+cinq contrats natifs `rgn.neighbor-*` passent également par système. Les deux
+bibliothèques installées exposent les mêmes 394 symboles JNI. Le seul ajout
+est le terminal d'index hôte. Le binaire Linux conserve `GNU_STACK RW`.
+Clang-format 22.1.8 confirme les 798 fichiers suivis par le contrôle. L'audit
+de nommage couvre les quatre unités modifiées et leurs en-têtes, dont les
+deux nouveaux, sans diagnostic. Il lit 57 fichiers au total. Les 741 autres
+fichiers sont hors périmètre. Les deux exécutables de test ont été retirés
+après validation en conservant les objets, les bibliothèques et les paquets.

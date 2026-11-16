@@ -1,3 +1,11 @@
+<!-- Scope qualifié T172 P46 : index de voisinage hôte -->
+Paquet JNI avec JDK25 et `-Xcheck:jni` sur Windows et Linux. Vérifier la
+composition de source, les révisions, les résultats mal formés, les limites
+exactes, la portée des rappels et une vraie phase consommant l'index.
+Rejouer les contrats natifs `rgn.neighbor-*` et les régressions directes
+du voisinage public, de coordination et de compatibilité.
+[Résultats](../../docs/build.md#jni-host-neighbor-index).
+
 <!-- Scope qualifié T172 P46 : voisinage observé public -->
 Windows et Linux sur les paquets JNI82 avec JDK25 et `-Xcheck:jni`.
 Vérifier les observations et métadonnées, les requêtes par enveloppe,

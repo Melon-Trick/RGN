@@ -9958,6 +9958,12 @@ La préparation publique contrôle le monde commun déjà résumé pendant la
 capture. Les conversions d'observation et les sorties de requête sont
 communes aux consommateurs.
 
+Le [raccord JNI83](build.md#jni-host-neighbor-index) ajoute un
+`NeighborSource` dont l'index appartient à l'hôte. L'adaptateur partage les
+contrôles scalaires du BVH et conserve les observations et le tampon
+borné sous `SourceState`. Un unique rappel synchrone sur le thread
+propriétaire fournit les recouvrements, que le pont vérifie avant copie.
+
 NativeAvoidance.Independent est un input de phase explicitement sans engagements,
 contingencies ou permis coordonné. Il transmet population, selfIndex, attestation
 du hull continu et plan de vitesse optionnel au vrai AvoidancePhaseInput. Les
@@ -10649,6 +10655,43 @@ observés ; ne pas promettre un pourcentage de génération sans mesure. Le buil
 ne télécharge pas de projet GitHub en production ; outils de développement
 épinglés, licences préservées et sorties bornées sous build. Les mécanismes
 NativeOwner/Call/PMR/grants ne sont retirés qu'après preuve de remplacement.
+
+<a id="binding-coordination-maintenance-probe"></a>
+#### Prouver le coût d'une projection avec effets physiques
+
+Le checkout RFUI `f2510de74684dde3235e58910eaabc1970b84088` garde la cible,
+la génération et le paquet JNI dans `bindings/java`. Son build génère les
+entrées depuis Java. Pour RGN, la même séparation des produits s'appuie sur
+les déclarations C++ et les politiques d'export communes. La projection JNI
+et le pont C du banc Rust délèguent aux propriétaires du noyau. `bindgen`
+produit les déclarations Rust de bas niveau. La façade Java exprime la
+fermeture via ses objets et le pont JNI confine les références JVM. La façade
+Rust exprime les emprunts, les erreurs et la destruction dans ses types.
+[Organisation RFUI](https://github.com/Melon-Trick/RFUI/blob/f2510de74684dde3235e58910eaabc1970b84088/bindings/README.md),
+[Clang LibTooling](https://clang.llvm.org/docs/LibTooling.html),
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[Rust FFI](https://doc.rust-lang.org/nomicon/ffi.html),
+[bindgen](https://rust-lang.github.io/rust-bindgen/).
+
+La prochaine preuve proposée part de `CoordinationReplay`. Une fois son
+raccord Java qualifié, projeter dans le banc Rust la lecture bornée d'un
+créneau et son règlement après commande et reçus sur les vrais propriétaires.
+Comparer les deux chemins sur la même fixture : révision et résultat du
+créneau, budget exact et réduit, reçu valide ou refusé, tentative de fermer
+trop tôt et libération après règlement. Introduire puis retirer une variation
+de signature déjà prise en charge à partir du seul header C++. Compter les
+déclarations ressaisies et les adaptateurs ajoutés dans chaque backend.
+Le témoin de génération exige zéro ressaisie de la signature. Les contrôles
+de durée de vie et de publication doivent passer séparément. Chaque backend
+se construit sans les outils de l'autre.
+
+Le banc qualifie une famille de contrats avant de définir une ABI distribuée.
+Un pont C unique pour tous les langages reste une option si les premiers
+consommateurs en tirent un gain mesuré. Il demanderait ici de repasser les
+contrats JNI de références, de copies et de callbacks. Une projection
+manuscrite dans chaque langue multiplierait les signatures à maintenir. Le
+banc applique la génération existante aux seules opérations nécessaires à
+la preuve, avec les conversions de runtime dans leurs adaptateurs.
 
 ### Evidence obtenue, limites et sources
 

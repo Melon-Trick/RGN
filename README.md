@@ -60,6 +60,8 @@ Le [lot JNI81](docs/build.md#jni-public-contingency) ajoute une branche de
 secours ou une fenêtre ordonnée aux permis coordonnés publics.
 Le [lot JNI82](docs/build.md#jni-public-neighbor-snapshot) expose les
 observations et les requêtes de voisinage sur l'index partagé avec l'évitement.
+Le [lot JNI83](docs/build.md#jni-host-neighbor-index) accepte aussi un index
+de voisinage fourni par l'hôte et valide sa réponse avant publication.
 Le [paquet JNI](docs/build.md#binding-separate-native-products) installe sa
 propre bibliothèque sur Windows et Linux. Les bancs C/FFM utilisent leur
 cible de vérification et le paquet conserve les quotas qualifiés.

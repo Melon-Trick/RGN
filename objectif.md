@@ -23,7 +23,7 @@ C29](docs/build.md#preparation-c-abi-retirement) enlève les sept exports de
 préparation générique et leurs projections. Le [retrait
 C30](docs/build.md#specialized-ground-c-abi-retirement) enlève les trois exports
 du profil Ground spécialisé. Le JAR et la bibliothèque Java vérifient la
-[révision JNI82](docs/build.md#jni-public-neighbor-snapshot). Les bancs C/FFM
+[révision JNI83](docs/build.md#jni-host-neighbor-index). Les bancs C/FFM
 vérifient leur propre révision C35. Le [lot C35](docs/build.md#binding-advanced-parity-c35)
 retire sept exports sans consommateur et qualifie les propriétaires avancés
 sur le paquet JNI installé.
@@ -104,20 +104,26 @@ ce fichier ne conserve pas leur journal de réalisation.
 
 Le [paquet JNI et les bancs C](docs/build.md#binding-separate-native-products)
 ont des cibles distinctes. Reprendre la [matrice de parité](docs/build.md#binding-contract-coverage)
-sur le vrai paquet JNI82 et rattacher chaque capacité C++ publique à sa chaîne
+sur le vrai paquet JNI83 et rattacher chaque capacité C++ publique à sa chaîne
 Java, à son entrée directe ou à un écart explicite. Le [précontrôle de sélection](docs/build.md#jni-public-source-selection)
 expose les modes statique et réparable sur le propriétaire de profil.
 Le [secours coordonné](docs/build.md#jni-public-contingency) rattache la
 branche et la fenêtre du permis public au reçu appliqué du vrai pair.
 Le [voisinage JNI82](docs/build.md#jni-public-neighbor-snapshot) expose les
 lectures sous quotas et partage l'index entre les deux propriétaires publics.
-Le prochain écart concerne l'extension de `NeighborSource` par un index
-hôte. Étudier le raccord au propriétaire existant et au modèle de rappel
-borné. Conserver les observations figées, le contrôle de révision, les
-exigences de couverture et une sortie atomique en cas de refus. Distinguer
-les indices, doublons et limites vérifiables par le moteur de la complétude
-que garantissent les requêtes de l'hôte. Un budget de lecture ne renouvelle
-jamais la préparation physique.
+L'[index de voisinage hôte](docs/build.md#jni-host-neighbor-index) utilise
+le même propriétaire, le même grant de lecture et la publication atomique.
+Le prochain écart concerne le calendrier `CoordinationSchedule` et le
+[curseur `CoordinationReplay`](docs/kernel.md#coordination-slot-replay).
+Auditer le raccord des routes déclarées, du chemin sélectionné et des
+propriétaires physiques déjà publics. Qualifier la lecture bornée d'un
+créneau puis son règlement après reçus, en préservant la révision,
+l'admission et les effets appliqués à la frontière de groupe.
+Prendre ce raccord comme [preuve suivante de maintenance entre langages](docs/architecture.md#binding-coordination-maintenance-probe).
+Qualifier d'abord le chemin Java réel, puis comparer un banc Rust du même
+créneau et de ses reçus. Mesurer les signatures ressaisies et les seuls
+adaptateurs utiles, avec une variation C++ et une construction indépendante
+par backend.
 Garder le refus précoce des profils sans réparation et les seuils qualifiés.
 Préserver le DSL C++ commun, les budgets et la propriété des commandes et reçus
 pendant le raccord. Un consommateur JNI doit recevoir le vrai owner ; aucune

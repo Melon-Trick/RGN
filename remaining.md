@@ -52,7 +52,9 @@ avancés sur le paquet. Le [précontrôle autonome des sources](docs/build.md#jn
 est accessible sur JNI. Le [lot JNI81](docs/build.md#jni-public-contingency)
 raccorde aussi les secours aux permis coordonnés. Les [lectures de voisinage
 JNI82](docs/build.md#jni-public-neighbor-snapshot) partagent l'index et le grant
-de préparation. L'audit reste ouvert pour les sources de voisinage hôtes.
+de préparation. Un [index hôte](docs/build.md#jni-host-neighbor-index) peut
+fournir les recouvrements sous les mêmes quotas. Le calendrier coordonné
+et le curseur de règlement restent à raccorder en Java.
 
 Les [fabriques publiques régionales](docs/build.md#jni-public-regional-route)
 utilisent JNI pour le guide, les fenêtres, la reprise et la réparation.
