@@ -21,7 +21,7 @@ void reserveLocals(JNIEnv& env) {
 // O(1) local references per offer/classification, independently of tree size.
 // Native tree traversal and cooperative host/JVM/allocator costs are excluded.
 template <class Result, class Operation>
-Result callback(JNIEnv& env, Result failure, Operation&& operation) {
+Result callback(JNIEnv& env, Result failure, Operation&& operation, jobject* retained = nullptr) {
     auto& call = *Call::current();
     if (call.failed())
         return failure;
@@ -32,15 +32,22 @@ Result callback(JNIEnv& env, Result failure, Operation&& operation) {
     }
     auto result =
         invokeValue<std::optional<Result>>(env, [&] { return std::optional<Result>{operation()}; });
+    // Only a terminal visitor reply escapes. O(1) local refs for the whole query
+    // beyond the current callback frame, including if a provider ignores stop.
+    if (retained && result && *retained && !env.ExceptionCheck())
+        *retained = frame.pop(*retained);
     call.capture(frame);
-    return call.failed() || !result ? failure : *result;
+    if (call.failed() || !result) {
+        if (retained)
+            *retained = nullptr;
+        return failure;
+    }
+    return *result;
 }
-Kind debit(JNIEnv& env, Record& value, rgn::WorkBudget& work) {
-    const auto status = callbackStatus(env, value.object("status", "Lrgn/support/Status;"));
-    const auto declaredWork = value.wide("work");
+Kind debit(jlong declaredWork, rgn::WorkBudget& work) {
     if (declaredWork < 0)
         return Kind::callbackFailure;
-    return work.consume(static_cast<std::uint64_t>(declaredWork)) ? status : Kind::workLimit;
+    return work.consume(static_cast<std::uint64_t>(declaredWork)) ? Kind::ready : Kind::workLimit;
 }
 class Classifier final : public rgn::VolumeGeometry {
 public:
@@ -71,7 +78,10 @@ public:
                 pending(env_);
                 required(env_, value);
                 Record result(env_, value);
-                const auto status = debit(env_, result, context.work);
+                const auto reply =
+                    callbackStatus(env_, result.object("status", "Lrgn/support/Status;"));
+                const auto charged = debit(result.wide("work"), context.work);
+                const auto status = charged == Kind::ready ? reply : charged;
                 return rgn::VolumeCheck{
                     status,
                     status == Kind::ready
@@ -109,21 +119,34 @@ public:
             status_ = Kind::workLimit;
             return false;
         }
-        status_ = callback(env_, Kind::callbackFailure, [&] {
-            const auto output =
-                env_.CallObjectMethod(value_,
-                                      offer_,
-                                      cell(env_, value, revision_),
-                                      static_cast<jlong>(work_.limit() - work_.used()));
-            pending(env_);
-            required(env_, output);
-            Record result(env_, output);
-            return debit(env_, result, work_);
-        });
+        status_ = callback(
+            env_,
+            Kind::callbackFailure,
+            [&] {
+                const auto output =
+                    env_.CallObjectMethod(value_,
+                                          offer_,
+                                          cell(env_, value, revision_),
+                                          static_cast<jlong>(work_.limit() - work_.used()));
+                pending(env_);
+                required(env_, output);
+                Record result(env_, output);
+                const auto reply = result.object("status", "Lrgn/support/Status;");
+                const auto state = callbackStatus(env_, reply);
+                if (const auto charged = debit(result.wide("work"), work_); charged != Kind::ready)
+                    return charged;
+                if (state != Kind::ready)
+                    reply_ = reply;
+                return state;
+            },
+            &reply_);
         return status_ == Kind::ready;
     }
     Kind status() const noexcept {
         return status_;
+    }
+    jobject reply() const noexcept {
+        return reply_;
     }
 
 private:
@@ -133,6 +156,7 @@ private:
     rgn::WorkBudget& work_;
     jmethodID offer_{};
     Kind status_{Kind::ready};
+    jobject reply_{};
 };
 }
 rgn::VolumeBuildResult buildSparse(JNIEnv& env,
@@ -219,26 +243,29 @@ jobject report(JNIEnv& env,
                Kind outcome,
                const rgn::VolumeQueryStatistics& facts,
                const rgn::WorkBudget& work,
-               Kind callbackStatus = Kind::ready) {
+               Kind callbackStatus = Kind::ready,
+               std::optional<Kind> traversal = {},
+               jobject visitorReply = nullptr) {
     reserveLocals(env);
     const auto revision = volume.revision();
     const auto cause = Call::current()->cause();
     if (cause) {
         outcome = Kind::callbackFailure;
         callbackStatus = Kind::callbackFailure;
+        visitorReply = nullptr;
     }
     return construct(
         env,
         "rgn/internal/jni/geometry/volume/NativeVolume$QueryReport",
         "(Lrgn/support/Status;Lrgn/geometry/volume/VolumeGeometry$Detail;Lrgn/support/Revision;JJJJLrgn/support/Status;Ljava/util/Optional;)V",
         status(env, statusName(outcome)),
-        detail(env, outcome),
+        detail(env, traversal.value_or(outcome)),
         movement::revision(env, revision),
         static_cast<jlong>(work.used()),
         static_cast<jlong>(facts.peakTemporaryBytes),
         static_cast<jlong>(facts.visitedCells),
         static_cast<jlong>(facts.offeredCells),
-        status(env, statusName(callbackStatus)),
+        visitorReply ? visitorReply : status(env, statusName(callbackStatus)),
         optional(env, cause));
 }
 jobject cellResult(JNIEnv& env,
@@ -418,15 +445,23 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_geometry_volume_NativeVolume_vis
         const auto& value = *volume::peer(handle).value;
         const auto local = geometry::bounds(*env, bounds);
         volume::Visitor visitor(*env, callback, value.revision(), query.work);
-        auto result = local ? value.visit(*local, visitor, query.scratch, query.context)
-                            : rgn::VolumeVisitResult{Kind::invalidInput, {}};
+        const auto result = local ? value.visit(*local, visitor, query.scratch, query.context)
+                                  : rgn::VolumeVisitResult{Kind::invalidInput, {}};
         const auto callbackStatus = visitor.status();
+        auto outcome = result.status;
         if (callbackStatus == Kind::workLimit)
-            result.status = Kind::workLimit;
-        else if (callbackStatus != Kind::ready && callbackStatus != Kind::stopped)
-            result.status = Kind::callbackFailure;
-        const auto output = volume::report(
-            *env, value, result.status, result.statistics, query.work, callbackStatus);
+            outcome = Kind::workLimit;
+        else if (outcome != Kind::workLimit && callbackStatus != Kind::ready
+                 && callbackStatus != Kind::stopped)
+            outcome = Kind::callbackFailure;
+        const auto output = volume::report(*env,
+                                           value,
+                                           outcome,
+                                           result.statistics,
+                                           query.work,
+                                           callbackStatus,
+                                           result.status,
+                                           visitor.reply());
         Call::current()->resultOwnsCause(Call::current()->cause());
         return output;
     });

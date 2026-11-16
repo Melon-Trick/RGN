@@ -104,6 +104,7 @@ public interface VolumeGeometry extends AutoCloseable {
     CellResult locate(Vec3 local, QueryLimits limits);
     CellResult cell(CellRef reference, QueryLimits limits);
     RegionResult classify(Bounds local, QueryLimits limits);
+    /** Reports the visit outcome, the traversal detail and the terminal visitor reply. */
     QueryReport visit(Bounds local, Visitor visitor, QueryLimits limits);
     void close();
 }
