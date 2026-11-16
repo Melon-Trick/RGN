@@ -1,3 +1,20 @@
+<!-- Scope T172 P46 : phases par programme et registre, retrait C50 -->
+
+Sur le paquet JNI, exécuter les cinq `testSteeringPhaseRegistry…Package`,
+`testSteeringProgramPhasePackage` et `testSteeringRecipePhasePackage` avec
+jextract absent. Cibler réalisation Ground/Volume, refus physiques, rappels
+et fermetures, quotas et continuation de l'autorité engagée. Sous WSL,
+réutiliser le paquet et les classes existants sous `-Xcheck:jni`.
+
+Relier `rgn_java_steering_phase_contract`, `rgn_java_profile_steering_contract`
+et `rgn_java_profile_steering_program_contract`. Vérifier les phases C directes,
+les cinq catégories de phases par profil et le refus du contournement d'un
+programme configuré. Vérifier les exports C50, les exports JNI et l'absence
+des dix CTest de l'ancien banc programme. Avec jextract local, exécuter
+`testNativeAbiJava` et `testBindingRuntimeFfmJava`. Le banc C49 décrit à la
+suite est historique pour les phases source et registre retirées.
+[Résultats C50](../../docs/build.md#steering-program-phase-c-abi-retirement).
+
 <!-- Scope T172 P46 : acquisition des programmes, retrait C49 -->
 
 Avec jextract absent, exécuter `testSteeringProgramPackage`,

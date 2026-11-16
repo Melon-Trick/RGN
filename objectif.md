@@ -165,15 +165,20 @@ Le [lot C49](docs/build.md#steering-program-observation-c-abi-retirement)
 retire les cinq exports de programme à cardinalité déclarée et leurs
 enregistrements CTest. Les bancs restants partagent le rappel par source.
 
-Traiter le propriétaire `RgnSteeringProgram` et ses consommateurs restants.
-Cartographier ensemble la composition enregistrée, les phases physiques,
-l'inspection de profil et le suivi conditionnel. Comparer leur branche
-acquise, leur durée de vie et leurs refus de publication au paquet JNI.
-Vérifier la réalisation Ground/Volume et les continuations par profil avec
-leurs grants existants. Examiner les champs de `RgnNavigationProfileAssembly`
-avant retrait : le catalogue de mouvement FFM et son banc de layout utilisent
-encore ce record. Préserver la couverture des recettes, des sélections et du
-registre hors programme. Les rappels de suivi ont un contrat distinct.
+Le [lot C50](docs/build.md#steering-program-phase-c-abi-retirement)
+retire les huit entrées C de phase par programme et par registre. Les phases
+C directes conservent leurs consommateurs et leurs tests.
+
+Retirer le propriétaire `RgnSteeringProgram` avec ses derniers usages de
+composition, d'inspection, de demande et de profil, après qualification de
+leurs équivalents JNI. Distinguer les champs de sélection conditionnelle des
+contrats de recherche et de catalogue qui utilisent les mêmes records C.
+Le catalogue FFM et son banc de layout utilisent encore
+`RgnNavigationProfileAssembly`. Les requêtes de recherche et de réparation C
+utilisent les terminaux avec clés explicites. Préserver ces parcours, les
+recettes fixes, le registre hors programme et le suivi sans programme.
+Qualifier le suivi conditionnel Java avec le vrai propriétaire, les refus
+avant effet, la durée de vie du rappel et les grants d'origine.
 Étendre la projection Rust à la demande d'un consommateur ou d'une preuve.
 [Gradle, source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets),
 [Oracle JNI, exceptions et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),

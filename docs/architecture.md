@@ -4993,6 +4993,9 @@ sont qualifiées dans un raccord distinct.
 <a id="c-registered-steering-phases"></a>
 ## Registre explicite des phases physiques C — T172 P38b.3b
 
+Raccord historique retiré en [C50](build.md#steering-program-phase-c-abi-retirement).
+Les parcours de programme et de registre explicite sont exercés sur le paquet JNI.
+
 U25 demande de substituer les fonctions de steering natives dans les mêmes
 services physiques. Les deux helpers de steering_phase.cpp reçoivent maintenant
 le registre explicite ; préparation/continuation sous profil les réutilisent.

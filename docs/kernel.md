@@ -14321,6 +14321,9 @@ est qualifié séparément ; les autres écarts du backlog global restent ouvert
 <a id="c-registered-steering-phases"></a>
 ## Phases locales avec registre personnalisé C — T172 P38b.3b
 
+Les quatre entrées de ce lot historique sont retirées en
+[C50](build.md#steering-program-phase-c-abi-retirement).
+
 Les entrées rgnSteeringPrepareRegisteredPhase,
 rgnNavigationProfilePrepareRegisteredSteeringPhase,
 rgnSteeringContinueRegisteredPhase et

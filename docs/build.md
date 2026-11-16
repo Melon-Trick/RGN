@@ -25424,3 +25424,40 @@ Clang-format 22.1.8 valide les huit fichiers C++ modifiés. Le contrôle de
 nommage analyse les six unités du lot et leurs en-têtes sans diagnostic.
 721 fichiers de l'inventaire sont hors de ce contrôle ciblé.
 [Portée et commandes](../tools/test/DEVELOPMENT.md).
+
+<a id="steering-program-phase-c-abi-retirement"></a>
+## Phases par programme et registre sur le paquet JNI
+
+T172/P46, U03/U07/U25. C50 retire les quatre entrées C de phase par source et
+les quatre entrées à registre explicite. Leurs seuls appels directs vivaient
+dans le même banc C++. La phase Java utilise déjà les propriétaires JNI
+et le même `NavigationBuilder`. Le banc Java du registre permet de choisir
+un registre dans chacune des deux formes d'ouverture et de continuation.
+Il réalise les intentions directes, par recette, par sélection, par garde et
+par acquisition. Il vérifie les rappels bornés et leur fermeture, les refus
+physiques et la continuation sous le crédit et l'autorité d'origine.
+Les assertions attendent `ExecutionException` avec le statut natif et la
+cause originale pour les erreurs de rappel et le refus sur un autre thread.
+Le refus de thread précède l'acquisition et le calcul enregistré.
+
+Les cinq catégories du registre s'exécutent également sur le JAR installé.
+Préserver le banc C comme oracle prolongerait huit points d'entrée privés et
+deux formats de préparation. La composition C de profil et ses phases
+directes gardent leurs contrôles, notamment le refus d'un intent direct avec
+un programme configuré. Le suivi qui retient son registre et les préférences
+de programme sans phase restent des usages distincts à traiter.
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++, durée de vie](https://eel.is/c++draft/basic.life),
+[CTest](https://cmake.org/cmake/help/latest/command/add_test.html).
+
+Windows et Linux x64 passent chacun 17 contrôles ciblés. Sept utilisent le
+paquet JNI, huit passent par CTest et deux vérifient le layout et le runtime
+FFM. Chaque bibliothèque C50 expose 246 symboles. Les huit anciens symboles
+et les dix anciens cas CTest sont absents. Les paquets JNI conservent leurs
+404 exports conformes aux déclarations compilées. L'avertissement JVM Linux
+vient du test de rejet du JAR. Le vrai binaire indique `GNU_STACK RW`.
+Les binaires et objets de l'ancien banc ont été supprimés des deux arbres.
+Clang-format 22.1.8 vérifie 781 fichiers C++ et les blocs Java modifiés. Le
+contrôle de nommage parse l'unité C++ modifiée et son en-tête sans diagnostic.
+728 fichiers de l'inventaire sont hors du contrôle de nommage ciblé.
+[Portée et commandes](../tools/test/DEVELOPMENT.md).

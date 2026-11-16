@@ -132,6 +132,9 @@ et de programme avec des résultats attendus par scénario.
 Le [lot C49](docs/build.md#steering-program-observation-c-abi-retirement)
 retire les cinq entrées C qui demandaient à l'hôte le nombre de branches.
 Le programme natif fournit cette cardinalité aux bancs qui restent.
+Le [lot C50](docs/build.md#steering-program-phase-c-abi-retirement)
+retire les huit entrées C de phases par programme et par registre. Les cinq
+catégories de registre sont accessibles sur le paquet JNI installé.
 
 Le backlog global reste **17/22** ; cette qualification ne couvre pas les
 terminaux et propriétaires restants.
