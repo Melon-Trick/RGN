@@ -22,7 +22,7 @@ avec évitement et la recherche échantillonnée. Le [retrait
 C29](docs/build.md#preparation-c-abi-retirement) enlève les sept exports de
 préparation générique et leurs projections. Le [retrait
 C30](docs/build.md#specialized-ground-c-abi-retirement) enlève les trois exports
-du profil Ground spécialisé. Garde actuelle **JNI68/C30**. Les classes et
+du profil Ground spécialisé. Garde actuelle **JNI68/C31**. Les classes et
 bibliothèques sont construites ensemble.
 Le [profil Ground spécialisé](docs/build.md#jni-specialized-ground-profile)
 résout et ouvre maintenant ses plans avec les propriétaires JNI communs.
@@ -34,6 +34,8 @@ et leurs dépendances exclusives sont retirés. Les bancs C/FFM directs
 consomment toujours les exports historiques dont ils ont besoin.
 Les [contrats Java de propriétaires et de captures](docs/build.md#jni-owner-snapshot-contracts)
 exercent désormais le chemin JNI public.
+Le [retrait C31](docs/build.md#profile-openings-c-abi-retirement) enlève six
+ouvertures C de profils sans consommateur et leur sélection jextract.
 
 Les dépendances qualifiées et leurs limitations sont archivées dans
 [docs/build.md](docs/build.md) et [docs/architecture.md](docs/architecture.md) :
@@ -49,13 +51,14 @@ ce fichier ne conserve pas leur journal de réalisation.
 
 #### Prochaine action concrète
 
-Retirer les ouvertures C de profils sans consommateur. L'inventaire initial
-ne trouve aucun appel hors de la frontière native ou de la liste jextract
-pour `rgnNavigationProfileOpenGroundSession` et les cinq variantes de profil
-`WithOrientation` de Ground, GroundSession, Volume, VolumeSession et Mixed.
-Vérifier les dépendances internes de ces six exports et les supprimer avec
-leurs projections et les helpers dédiés. Garder les ouvertures utilisées par
-les bancs C de sections, Volume, registre de smoothing et Mixed.
+Auditer les terminaux C de steering par recette. Le premier inventaire ne
+trouve que les déclarations, implémentations et sélecteurs jextract de
+`rgnNavigationProfilePrepareSteeringRecipePhase`, `rgnSteeringRecipePreparePhase`,
+`rgnSteeringRecipeContinuePhase` et `rgnSteeringRecipeContinueProfilePhase`.
+Vérifier les appels indirects et les helpers de projection de ces quatre
+candidats. Qualifier la recette
+publique sur JNI et les consommateurs C de phases profil, registre et
+programme avant le retrait des exports réellement orphelins.
 
 Puis inventorier par famille les exports C/FFM des plans et sessions et leurs
 consommateurs directs, et poursuivre le steering autonome, la coordination

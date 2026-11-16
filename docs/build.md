@@ -22867,3 +22867,45 @@ quatre contrôles complémentaires demande/plan contracts/ownership passent
 de contrat existantes et formatées avec vérification des tokens et idempotence.
 Ce lot de tests réutilise la bibliothèque JNI68/C30 et les paquets reconstruits
 au retrait.
+
+<a id="profile-openings-c-abi-retirement"></a>
+## Retrait de six ouvertures C de profils — T172 P46
+
+Le retrait des adaptateurs Java permet de supprimer les exports
+`rgnNavigationProfileOpenGroundSession` et les cinq variantes
+`WithOrientation` de profil Ground, GroundSession, Volume, VolumeSession et
+Mixed. L'inventaire couvre l'en-tête, les sélecteurs jextract, les appels internes,
+les tests et les intégrations. Les cinq sélecteurs jextract correspondants
+disparaissent. L'ouverture de session Ground sans orientation n'était déjà pas
+sélectionnée dans ce backend.
+
+Quatre exports servaient de relais à des entrées C encore utilisées. Ground,
+Volume et VolumeSession reprennent leur corps et conservent le contrôle de
+configuration. Mixed appelle directement le helper de composition partagé
+avec sa session. L'orientation de la session Mixed reste prise en charge par
+l'entrée C utilisée par le contrat Mixed. La branche privée de résolution
+par profil de la session Ground est retirée. Les chemins bruts et le suivi
+générique conservent leurs paramètres, contrôles et propriétaires.
+Garder des alias exportés prolongerait l'ancien contrat binaire. Retirer
+toutes les ouvertures C de profils couperait encore les bancs de sections,
+Volume, Mixed et smoothing.
+[OpenJDK, sélection jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md),
+[GNU binutils, symboles dynamiques](https://sourceware.org/binutils/docs/binutils/nm.html),
+[Microsoft, table d'exports PE](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format).
+
+La garde est `JNI68/C31`. Les bibliothèques Windows et Linux passent de 722
+à 716 exports, avec exactement six suppressions. Les projections générées
+conservent 418 types de premier niveau et les noms retirés sont absents de
+`RgnNative`. Le chargeur refuse le véritable paquet précédent C30. Le formatter
+épinglé valide 771 fichiers. Le contrôle de nommage C++ couvre 49 fichiers
+depuis les quatre unités retouchées, sans diagnostic ni fichier modifié
+non parsé. Les 722 autres fichiers restent hors périmètre de ce contrôle.
+
+Sur chaque OS, les huit catégories natives et les dix-neuf contrôles Java
+et de compatibilité passent. Les paquets installés passent leur test runtime
+et leur inventaire confirme les 716 exports et l'absence des classes
+imbriquées des six anciennes fonctions. Le test négatif Linux de chargement
+d'un JAR comme bibliothèque déclenche l'avertissement JVM connu. Le segment
+`GNU_STACK` du véritable binaire est `RW`. Les deux exécutables de registre
+de smoothing construits pour cette validation sont retirés ensuite
+(770 467 octets). Les objets de compilation restent disponibles.

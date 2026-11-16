@@ -1,3 +1,14 @@
+<!-- Scope qualifié T172 P46 : retrait de six ouvertures C de profils -->
+Windows/Linux. Comparer les exports des bibliothèques avant remplacement du
+paquet C30. Vérifier les six suppressions, les déclarations et sélecteurs
+jextract, la garde C31 contre le paquet précédent et le paquet runtime.
+Rejouer les contrats C Ground et suivi partagé, Volume, Mixed, la catégorie
+intégration des sections et les catégories composition/publication du registre
+de smoothing. Côté Java, vérifier les ouvertures publiques avec suivi orienté
+et évitement, les consommateurs de profils et la composition mixte statique
+et incrémentale, sous JDK25 et -Xcheck:jni.
+[Preuves](../../docs/build.md#profile-openings-c-abi-retirement).
+
 <!-- Scope qualifié T172 P46 : migration des contrats d'ownership et de frames -->
 `OwnerAccessContract`, `GroundContract` et `SourceCompositionContract`
 (frames, journeys, ownership). Rejouer aussi les quatre catégories JNI

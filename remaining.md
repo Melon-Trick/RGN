@@ -8,6 +8,8 @@ avec évitement et la recherche échantillonnée. Le [retrait
 C29](docs/build.md#preparation-c-abi-retirement) enlève la préparation générique
 C/FFM. Le [retrait C30](docs/build.md#specialized-ground-c-abi-retirement)
 enlève les trois exports du profil Ground spécialisé déjà raccordé à JNI.
+Le [retrait C31](docs/build.md#profile-openings-c-abi-retirement) enlève six
+ouvertures C de profils déjà couvertes par les propriétaires publics JNI.
 Le [profil sur source physique](docs/build.md#jni-source-managed-profile)
 est raccordé au contrat JNI jusqu'à l'arrivée observée. Les
 [adaptateurs Java FFM orphelins des profils](docs/build.md#java-ffm-profile-adapters-retired)

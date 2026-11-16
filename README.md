@@ -8,6 +8,8 @@ des autres consommateurs C/FFM se poursuit.
 Le [profil Ground spécialisé](docs/build.md#jni-specialized-ground-profile)
 résout son catalogue et ouvre ses plans via JNI. Ses trois exports C historiques
 sont [retirés en C30](docs/build.md#specialized-ground-c-abi-retirement).
+Le [lot C31](docs/build.md#profile-openings-c-abi-retirement) retire six autres
+ouvertures C de profils sans consommateur.
 Le [profil sur source physique](docs/build.md#jni-source-managed-profile)
 passe par JNI pour l'inspection, le planning et la publication physique.
 Les [adaptateurs Java FFM orphelins des profils](docs/build.md#java-ffm-profile-adapters-retired)

@@ -437,29 +437,6 @@ RgnStatus buildRaw(RgnPlan& plan,
 
 } // namespace
 
-RgnStatus rgnNavigationProfileOpenMixed(const RgnNavigationProfile* profile,
-                                        const RgnMixedProfileRequest* request,
-                                        const RgnPlacementRotation* frame,
-                                        const RgnTriangle* triangles,
-                                        uint64_t triangleCount,
-                                        const RgnVolumeVariant* variants,
-                                        uint64_t variantCount,
-                                        const RgnMixedHost* host,
-                                        RgnPlan** handle,
-                                        RgnPlanReport* output) {
-    return rgnNavigationProfileOpenMixedWithOrientation(profile,
-                                                        request,
-                                                        frame,
-                                                        triangles,
-                                                        triangleCount,
-                                                        variants,
-                                                        variantCount,
-                                                        host,
-                                                        nullptr,
-                                                        handle,
-                                                        output);
-}
-
 namespace {
 RgnStatus openMixedProfile(const RgnNavigationProfile* profile,
                            const RgnMixedProfileRequest* request,
@@ -469,13 +446,14 @@ RgnStatus openMixedProfile(const RgnNavigationProfile* profile,
                            const RgnVolumeVariant* variants,
                            uint64_t variantCount,
                            const RgnMixedHost* host,
-                           const RgnOrientedFollowingHost* following,
+
                            RgnPlan** handle,
                            RgnPlanReport* output,
                            MixedSessionOpening* session) {
     const auto accessStatus = access(profile);
     if (accessStatus != rgnReady)
         return refuseProfileOpen(accessStatus, handle, output);
+    const auto* following = session && session->orientation ? &session->orientation->live : nullptr;
     if (const auto bound = profileFollowingStatus(*profile, following); bound != rgnReady)
         return refuseProfileOpen(bound, handle, output);
     if (session && !profile->value.repair)
@@ -517,8 +495,6 @@ RgnStatus openMixedProfile(const RgnNavigationProfile* profile,
             RgnGroundHost{host->sample, session ? nullptr : host->validate, host->user},
             ground,
             &configuration);
-        if (following && !session)
-            plan->world().configureFollowing(*following);
         if (!plan->work.consume(triangleCount) || !plan->work.consume(variantCount))
             return planReport(*output, *plan, rgnWorkLimit);
         VolumeFrame volumeFrame{{}, ground.positionError, ground.velocityError};
@@ -552,17 +528,16 @@ RgnStatus openMixedProfile(const RgnNavigationProfile* profile,
 }
 } // namespace
 
-RgnStatus rgnNavigationProfileOpenMixedWithOrientation(const RgnNavigationProfile* profile,
-                                                       const RgnMixedProfileRequest* request,
-                                                       const RgnPlacementRotation* frame,
-                                                       const RgnTriangle* triangles,
-                                                       uint64_t triangleCount,
-                                                       const RgnVolumeVariant* variants,
-                                                       uint64_t variantCount,
-                                                       const RgnMixedHost* host,
-                                                       const RgnOrientedFollowingHost* following,
-                                                       RgnPlan** handle,
-                                                       RgnPlanReport* output) {
+RgnStatus rgnNavigationProfileOpenMixed(const RgnNavigationProfile* profile,
+                                        const RgnMixedProfileRequest* request,
+                                        const RgnPlacementRotation* frame,
+                                        const RgnTriangle* triangles,
+                                        uint64_t triangleCount,
+                                        const RgnVolumeVariant* variants,
+                                        uint64_t variantCount,
+                                        const RgnMixedHost* host,
+                                        RgnPlan** handle,
+                                        RgnPlanReport* output) {
     return openMixedProfile(profile,
                             request,
                             frame,
@@ -571,7 +546,6 @@ RgnStatus rgnNavigationProfileOpenMixedWithOrientation(const RgnNavigationProfil
                             variants,
                             variantCount,
                             host,
-                            following,
                             handle,
                             output,
                             nullptr);
@@ -620,7 +594,6 @@ RgnStatus rgnNavigationProfileOpenMixedSession(const RgnNavigationProfile* profi
                                          variants,
                                          variantCount,
                                          snapshot,
-                                         following ? &following->live : nullptr,
                                          handle,
                                          &output->plan,
                                          &session);

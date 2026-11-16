@@ -696,8 +696,7 @@ RgnStatus openGroundPlan(const RgnGroundInput* input,
                          NavigationOpenOptions options,
                          RgnPlan** handle,
                          RgnPlanReport* output,
-                         const NavigationConfiguration* profile = nullptr,
-                         const RgnOrientedFollowingHost* following = nullptr) {
+                         const NavigationConfiguration* profile = nullptr) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!handle || !output)
@@ -731,8 +730,6 @@ RgnStatus openGroundPlan(const RgnGroundInput* input,
         }
         RgnStatus status;
         if (profile) {
-            if (following)
-                plan->world().configureFollowing(*following);
             status = prepareGroundMesh(*plan, *input, {triangles, triangleCount});
             if (status == rgnReady) {
                 auto builder = groundBuilder(*plan, *input);
@@ -806,24 +803,10 @@ RgnStatus rgnNavigationProfileOpenGround(const RgnNavigationProfile* profile,
                                          RgnValidateGroundAnchor anchor,
                                          RgnPlan** handle,
                                          RgnPlanReport* report) {
-    return rgnNavigationProfileOpenGroundWithOrientation(
-        profile, source, request, triangles, triangleCount, host, anchor, nullptr, handle, report);
-}
-
-RgnStatus rgnNavigationProfileOpenGroundWithOrientation(const RgnNavigationProfile* profile,
-                                                        const RgnGroundProfileSource* source,
-                                                        const RgnGroundProfileRequest* request,
-                                                        const RgnTriangle* triangles,
-                                                        uint64_t triangleCount,
-                                                        const RgnGroundHost* host,
-                                                        RgnValidateGroundAnchor anchor,
-                                                        const RgnOrientedFollowingHost* following,
-                                                        RgnPlan** handle,
-                                                        RgnPlanReport* report) {
     const auto status = access(profile);
     if (status != rgnReady)
         return refuseProfileOpen(status, handle, report);
-    if (const auto bound = profileFollowingStatus(*profile, following); bound != rgnReady)
+    if (const auto bound = profileFollowingStatus(*profile, nullptr); bound != rgnReady)
         return refuseProfileOpen(bound, handle, report);
     if (!request || request->reserved || !source
         || !validProfileGroundSpacing(source->edgeSpacing, source->projectionDistance))
@@ -839,8 +822,7 @@ RgnStatus rgnNavigationProfileOpenGroundWithOrientation(const RgnNavigationProfi
                           nullptr,
                           handle,
                           report,
-                          &profile->value.configuration,
-                          following);
+                          &profile->value.configuration);
 }
 
 uint32_t rgnAbiVersion(void) {

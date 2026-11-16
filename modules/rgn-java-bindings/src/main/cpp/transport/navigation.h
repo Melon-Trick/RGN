@@ -19,7 +19,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 30
+    rgnAbiCurrent = 31
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -1560,22 +1560,6 @@ RGN_JAVA_API RgnStatus rgnMixedPlanWithSmoothing(const RgnMixedInput* input,
                                                  const RgnSmoothingSettings* smoothing,
                                                  RgnPlan** plan,
                                                  RgnPlanReport* report);
-// Fixed canonical Ground source. The nested strategy field uses the
-// incremental strategy catalogue for this entry point.
-// The initial planning snapshot supplies both callbacks; the live world only
-// supplies validation. The initial sampler is called during construction.
-// Snapshot data must be immutable while retained; live data remain valid
-// until the session is destroyed.
-RGN_JAVA_API RgnStatus rgnNavigationProfileOpenGroundSession(const RgnNavigationProfile* profile,
-                                                             const RgnGroundProfileRequest* request,
-                                                             const RgnGroundProfileSource* source,
-                                                             const RgnSessionRevisions* revisions,
-                                                             const RgnTriangle* triangles,
-                                                             uint64_t triangleCount,
-                                                             const RgnGroundHost* snapshot,
-                                                             const RgnGroundHost* live,
-                                                             RgnPlan** plan,
-                                                             RgnSessionReport* report);
 RGN_JAVA_API RgnStatus rgnNavigationProfileOpenVolumeSession(const RgnNavigationProfile* profile,
                                                              const RgnVolumeProfileRequest* request,
                                                              const RgnSessionRevisions* revisions,
@@ -2718,41 +2702,6 @@ RGN_JAVA_API RgnStatus rgnNavigationProfileSmoothingKey(const RgnNavigationProfi
                                                         uint32_t repair,
                                                         uint64_t index,
                                                         RgnSteeringKey* output);
-/* Each static plan borrows a separate callback context until destruction. */
-RGN_JAVA_API RgnStatus
-rgnNavigationProfileOpenGroundWithOrientation(const RgnNavigationProfile* profile,
-                                              const RgnGroundProfileSource* source,
-                                              const RgnGroundProfileRequest* input,
-                                              const RgnTriangle* triangles,
-                                              uint64_t triangleCount,
-                                              const RgnGroundHost* host,
-                                              RgnValidateGroundAnchor anchor,
-                                              const RgnOrientedFollowingHost* following,
-                                              RgnPlan** plan,
-                                              RgnPlanReport* report);
-RGN_JAVA_API RgnStatus
-rgnNavigationProfileOpenVolumeWithOrientation(const RgnNavigationProfile* profile,
-                                              const RgnVolumeProfileRequest* input,
-                                              const RgnVolumeVariant* variants,
-                                              uint64_t variantCount,
-                                              const RgnVolumeHost* host,
-                                              const RgnOrientedFollowingHost* following,
-                                              RgnPlan** plan,
-                                              RgnPlanReport* report);
-/* The classifier uses Volume-local bounds. Following and pose callbacks use
-   the joined plan's world coordinates, including during Volume phases. */
-RGN_JAVA_API RgnStatus
-rgnNavigationProfileOpenMixedWithOrientation(const RgnNavigationProfile* profile,
-                                             const RgnMixedProfileRequest* input,
-                                             const RgnPlacementRotation* frame,
-                                             const RgnTriangle* triangles,
-                                             uint64_t triangleCount,
-                                             const RgnVolumeVariant* variants,
-                                             uint64_t variantCount,
-                                             const RgnMixedHost* host,
-                                             const RgnOrientedFollowingHost* following,
-                                             RgnPlan** plan,
-                                             RgnPlanReport* report);
 typedef struct RgnMixedSessionPorts {
     RgnRevision source;
     uint64_t departureFrom, departureTarget, arrivalFrom, arrivalTarget;
@@ -2776,32 +2725,6 @@ rgnNavigationProfileOpenMixedSession(const RgnNavigationProfile* profile,
                                      RgnPlan** plan,
                                      RgnSessionReport* report,
                                      RgnMixedSessionPorts* ports);
-/* Snapshot pose and validation belong to request.world. Live callbacks remain
-   callable until destruction and must track the published world revision. */
-RGN_JAVA_API RgnStatus
-rgnNavigationProfileOpenGroundSessionWithOrientation(const RgnNavigationProfile* profile,
-                                                     const RgnGroundProfileRequest* request,
-                                                     const RgnGroundProfileSource* source,
-                                                     const RgnSessionRevisions* revisions,
-                                                     const RgnTriangle* triangles,
-                                                     uint64_t triangleCount,
-                                                     const RgnGroundHost* snapshot,
-                                                     const RgnGroundHost* live,
-                                                     const RgnProfileSessionOrientation* following,
-                                                     RgnPlan** plan,
-                                                     RgnSessionReport* report);
-RGN_JAVA_API RgnStatus
-rgnNavigationProfileOpenVolumeSessionWithOrientation(const RgnNavigationProfile* profile,
-                                                     const RgnVolumeProfileRequest* request,
-                                                     const RgnSessionRevisions* revisions,
-                                                     const RgnVolumeVariant* variants,
-                                                     uint64_t variantCount,
-                                                     const RgnVolumeHost* snapshot,
-                                                     RgnValidatePhase live,
-                                                     void* liveUser,
-                                                     const RgnProfileSessionOrientation* following,
-                                                     RgnPlan** plan,
-                                                     RgnSessionReport* report);
 /* Optional initial is a canonical ID. Only a committed repair retains the new
    snapshot's validator and pose callback, both scoped to change.world. */
 RGN_JAVA_API RgnStatus rgnSessionRepairWithPose(RgnPlan* plan,

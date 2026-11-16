@@ -1,5 +1,5 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-#include "navigation_profile.h"
+#include "plan.h"
 #include <array>
 
 using namespace rgn;
@@ -140,54 +140,28 @@ RgnStatus build(RgnPlan& plan,
                 std::span<const RgnMove> moves,
                 const RgnGroundHost& snapshot,
                 const RgnGroundHost& live,
-                NavigationOpenOptions options,
-                const NavigationConfiguration* profile,
-                const RgnProfileSessionOrientation* orientation) {
-    if (profile
-        && !allowsRoutingDomain(profile->values().routingDomains, NavigationSourceDomain::ground))
-        return rgnUnsupported;
+                NavigationOpenOptions options) {
     if (!plan.work.consume(triangles.size()) || !plan.work.consume(moves.size()))
         return rgnWorkLimit;
-    std::optional<NavigationSettings> settings;
-    if (!profile) {
-        settings = groundSettings(plan, input, incrementalStrategyKey(input.strategy));
-        if (const auto status = configureOptions(*settings, options, plan.work); status != rgnReady)
-            return status;
-    }
+    auto settings = groundSettings(plan, input, incrementalStrategyKey(input.strategy));
+    if (const auto status = configureOptions(settings, options, plan.work); status != rgnReady)
+        return status;
     std::vector<MovementChoice> choices;
     if (const auto status = buildGroundInputs(
             plan, input, triangles, moves, choices, followingPoseSampler(options));
         status != rgnReady)
         return status;
     auto planning = std::make_shared<HostWorld>(snapshot, input.world, input.gravity);
-    // The Ground source pins its sampler after construction. Keep the
-    // replaceable snapshot's validator and pose out of that ownership chain.
-    auto sampler =
-        orientation
-            ? std::make_shared<HostWorld>(RgnGroundHost{snapshot.sample, nullptr, snapshot.user},
-                                          input.world,
-                                          input.gravity)
-            : planning;
     auto mesh = std::shared_ptr<GroundMesh>(std::move(plan.mesh));
     NavigationBuilder builder;
     builder.ground(mesh,
-                   std::move(sampler),
+                   planning,
                    {input.edgeSpacing, input.projectionDistance},
                    {input.sourceStates, input.sourceBytes});
-    if (profile)
-        return openResolvedSession(plan,
-                                   builder,
-                                   *profile,
-                                   session,
-                                   std::move(planning),
-                                   live.validate,
-                                   live.user,
-                                   orientation ? &orientation->live : nullptr,
-                                   orientation ? &orientation->snapshot : nullptr);
     builder.movements(choices);
     return finishSession(plan,
                          builder,
-                         std::move(*settings),
+                         std::move(settings),
                          session,
                          std::move(planning),
                          live.validate,
@@ -293,16 +267,14 @@ RgnStatus openGroundSession(const RgnGroundSessionInput* input,
                             const RgnGroundHost* live,
                             NavigationOpenOptions options,
                             RgnPlan** handle,
-                            RgnSessionReport* output,
-                            const NavigationConfiguration* profile = nullptr,
-                            const RgnProfileSessionOrientation* orientation = nullptr) {
+                            RgnSessionReport* output) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!handle || !output)
         return rgnInvalid;
     *handle = nullptr;
     *output = {};
-    if (!input || !triangles || !triangleCount || (!profile && (!moves || !moveCount)) || !snapshot
+    if (!input || !triangles || !triangleCount || !moves || !moveCount || !snapshot
         || !snapshot->sample || !snapshot->validate || !live || !live->validate)
         return output->plan.status = rgnInvalid;
     const auto& ground = input->ground;
@@ -315,14 +287,13 @@ RgnStatus openGroundSession(const RgnGroundSessionInput* input,
                                ground.body,
                                input->searchScratchBytes,
                                input->changedStates};
-    if (!validSessionInput(session)
-        || (!profile && incrementalStrategyKey(ground.strategy).empty()))
+    if (!validSessionInput(session) || incrementalStrategyKey(ground.strategy).empty())
         return output->plan.status = rgnInvalid;
     if (!groundInputWithinLimits(ground, triangleCount, moveCount))
         return output->plan.status = rgnMemoryLimit;
     const CallGuard call;
     try {
-        auto plan = std::make_unique<RgnPlan>(*snapshot, ground, profile);
+        auto plan = std::make_unique<RgnPlan>(*snapshot, ground);
         const auto status = build(*plan,
                                   ground,
                                   session,
@@ -330,9 +301,7 @@ RgnStatus openGroundSession(const RgnGroundSessionInput* input,
                                   {moves, moveCount},
                                   *snapshot,
                                   *live,
-                                  options,
-                                  profile,
-                                  orientation);
+                                  options);
         return publishSession(plan, handle, *output, status);
     } catch (const std::bad_alloc&) {
         return output->plan.status = rgnAllocationFailure;
@@ -341,69 +310,6 @@ RgnStatus openGroundSession(const RgnGroundSessionInput* input,
     }
 }
 } // namespace
-
-RgnStatus rgnNavigationProfileOpenGroundSession(const RgnNavigationProfile* profile,
-                                                const RgnGroundProfileRequest* request,
-                                                const RgnGroundProfileSource* source,
-                                                const RgnSessionRevisions* revisions,
-                                                const RgnTriangle* triangles,
-                                                uint64_t triangleCount,
-                                                const RgnGroundHost* snapshot,
-                                                const RgnGroundHost* live,
-                                                RgnPlan** handle,
-                                                RgnSessionReport* output) {
-    return rgnNavigationProfileOpenGroundSessionWithOrientation(profile,
-                                                                request,
-                                                                source,
-                                                                revisions,
-                                                                triangles,
-                                                                triangleCount,
-                                                                snapshot,
-                                                                live,
-                                                                nullptr,
-                                                                handle,
-                                                                output);
-}
-
-RgnStatus rgnNavigationProfileOpenGroundSessionWithOrientation(
-    const RgnNavigationProfile* profile,
-    const RgnGroundProfileRequest* request,
-    const RgnGroundProfileSource* source,
-    const RgnSessionRevisions* revisions,
-    const RgnTriangle* triangles,
-    uint64_t triangleCount,
-    const RgnGroundHost* snapshot,
-    const RgnGroundHost* live,
-    const RgnProfileSessionOrientation* orientation,
-    RgnPlan** handle,
-    RgnSessionReport* output) {
-    if (const auto status = access(profile); status != rgnReady)
-        return refuseSessionOpen(status, handle, output);
-    if (const auto bound =
-            profileFollowingStatus(*profile, orientation ? &orientation->live : nullptr);
-        bound != rgnReady)
-        return refuseSessionOpen(bound, handle, output);
-    if (!profile->value.repair)
-        return refuseSessionOpen(rgnUnsupported, handle, output);
-    if (!request || request->reserved || !source || !revisions
-        || (orientation && !orientation->snapshot.sample)
-        || !validProfileGroundSpacing(source->edgeSpacing, source->projectionDistance))
-        return refuseSessionOpen(rgnInvalid, handle, output);
-    const auto ground = profileGroundInput(*request, *source, *profile->value.repair);
-    const RgnGroundSessionInput input{ground, revisions->source, revisions->graph, 0, 0};
-    return openGroundSession(&input,
-                             triangles,
-                             triangleCount,
-                             nullptr,
-                             0,
-                             snapshot,
-                             live,
-                             {},
-                             handle,
-                             output,
-                             &*profile->value.repair,
-                             orientation);
-}
 
 RgnStatus rgnGroundSession(const RgnGroundSessionInput* input,
                            const RgnTriangle* triangles,

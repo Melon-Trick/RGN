@@ -267,8 +267,7 @@ RgnStatus openVolumePlan(const RgnVolumeInput* input,
                          NavigationOpenOptions options,
                          RgnPlan** handle,
                          RgnPlanReport* output,
-                         const NavigationConfiguration* profile = nullptr,
-                         const RgnOrientedFollowingHost* following = nullptr) {
+                         const NavigationConfiguration* profile = nullptr) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!handle || !output)
@@ -287,8 +286,6 @@ RgnStatus openVolumePlan(const RgnVolumeInput* input,
         auto plan = std::make_unique<RgnPlan>(*host, *input, profile);
         if (!plan->work.consume(variantCount) || !plan->work.consume(moveCount))
             return planReport(*output, *plan, rgnWorkLimit);
-        if (following)
-            plan->world().configureFollowing(*following);
         const auto status = build(
             *plan, *input, *host, {variants, variantCount}, {moves, moveCount}, options, profile);
         planReport(*output, *plan, status);
@@ -336,22 +333,10 @@ RgnStatus rgnNavigationProfileOpenVolume(const RgnNavigationProfile* profile,
                                          const RgnVolumeHost* host,
                                          RgnPlan** handle,
                                          RgnPlanReport* report) {
-    return rgnNavigationProfileOpenVolumeWithOrientation(
-        profile, request, variants, variantCount, host, nullptr, handle, report);
-}
-
-RgnStatus rgnNavigationProfileOpenVolumeWithOrientation(const RgnNavigationProfile* profile,
-                                                        const RgnVolumeProfileRequest* request,
-                                                        const RgnVolumeVariant* variants,
-                                                        uint64_t variantCount,
-                                                        const RgnVolumeHost* host,
-                                                        const RgnOrientedFollowingHost* following,
-                                                        RgnPlan** handle,
-                                                        RgnPlanReport* report) {
     const auto status = access(profile);
     if (status != rgnReady)
         return refuseProfileOpen(status, handle, report);
-    if (const auto bound = profileFollowingStatus(*profile, following); bound != rgnReady)
+    if (const auto bound = profileFollowingStatus(*profile, nullptr); bound != rgnReady)
         return refuseProfileOpen(bound, handle, report);
     if (!request || request->reserved)
         return refuseProfileOpen(rgnInvalid, handle, report);
@@ -365,8 +350,7 @@ RgnStatus rgnNavigationProfileOpenVolumeWithOrientation(const RgnNavigationProfi
                           nullptr,
                           handle,
                           report,
-                          &profile->value.configuration,
-                          following);
+                          &profile->value.configuration);
 }
 
 RgnStatus rgnVolumePlan(const RgnVolumeInput* input,
@@ -433,8 +417,7 @@ RgnStatus openVolumeSession(const RgnVolumeSessionInput* input,
                             NavigationOpenOptions options,
                             RgnPlan** handle,
                             RgnSessionReport* output,
-                            const NavigationConfiguration* profile = nullptr,
-                            const RgnProfileSessionOrientation* orientation = nullptr) {
+                            const NavigationConfiguration* profile = nullptr) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!handle || !output)
@@ -495,24 +478,23 @@ RgnStatus openVolumeSession(const RgnVolumeSessionInput* input,
                        {volume.sourceBytes, volume.sourceScratchBytes, volume.proposalsPerState});
         if (!profile)
             builder.movements(data.choices);
-        const auto status =
-            profile ? openResolvedSession(*plan,
-                                          builder,
-                                          *profile,
-                                          session,
-                                          std::move(planning),
-                                          live,
-                                          liveUser,
-                                          orientation ? &orientation->live : nullptr,
-                                          orientation ? &orientation->snapshot : nullptr)
-                    : finishSession(*plan,
-                                    builder,
-                                    std::move(*values),
-                                    session,
-                                    std::move(planning),
-                                    live,
-                                    liveUser,
-                                    options);
+        const auto status = profile ? openResolvedSession(*plan,
+                                                          builder,
+                                                          *profile,
+                                                          session,
+                                                          std::move(planning),
+                                                          live,
+                                                          liveUser,
+                                                          nullptr,
+                                                          nullptr)
+                                    : finishSession(*plan,
+                                                    builder,
+                                                    std::move(*values),
+                                                    session,
+                                                    std::move(planning),
+                                                    live,
+                                                    liveUser,
+                                                    options);
         return publishSession(plan, handle, *output, status);
     } catch (const std::bad_alloc&) {
         return output->plan.status = rgnAllocationFailure;
@@ -532,41 +514,13 @@ RgnStatus rgnNavigationProfileOpenVolumeSession(const RgnNavigationProfile* prof
                                                 void* liveUser,
                                                 RgnPlan** handle,
                                                 RgnSessionReport* output) {
-    return rgnNavigationProfileOpenVolumeSessionWithOrientation(profile,
-                                                                request,
-                                                                revisions,
-                                                                variants,
-                                                                variantCount,
-                                                                snapshot,
-                                                                live,
-                                                                liveUser,
-                                                                nullptr,
-                                                                handle,
-                                                                output);
-}
-
-RgnStatus rgnNavigationProfileOpenVolumeSessionWithOrientation(
-    const RgnNavigationProfile* profile,
-    const RgnVolumeProfileRequest* request,
-    const RgnSessionRevisions* revisions,
-    const RgnVolumeVariant* variants,
-    uint64_t variantCount,
-    const RgnVolumeHost* snapshot,
-    RgnValidatePhase live,
-    void* liveUser,
-    const RgnProfileSessionOrientation* orientation,
-    RgnPlan** handle,
-    RgnSessionReport* output) {
     if (const auto status = access(profile); status != rgnReady)
         return refuseSessionOpen(status, handle, output);
-    if (const auto bound =
-            profileFollowingStatus(*profile, orientation ? &orientation->live : nullptr);
-        bound != rgnReady)
+    if (const auto bound = profileFollowingStatus(*profile, nullptr); bound != rgnReady)
         return refuseSessionOpen(bound, handle, output);
     if (!profile->value.repair)
         return refuseSessionOpen(rgnUnsupported, handle, output);
-    if (!request || request->reserved || !revisions
-        || (orientation && !orientation->snapshot.sample))
+    if (!request || request->reserved || !revisions)
         return refuseSessionOpen(rgnInvalid, handle, output);
     const auto volume = profileVolumeInput(*request, *profile->value.repair);
     const RgnVolumeSessionInput input{volume, revisions->source, revisions->graph, 0, 0};
@@ -581,8 +535,7 @@ RgnStatus rgnNavigationProfileOpenVolumeSessionWithOrientation(
                              {},
                              handle,
                              output,
-                             &*profile->value.repair,
-                             orientation);
+                             &*profile->value.repair);
 }
 
 RgnStatus rgnVolumeSession(const RgnVolumeSessionInput* input,
