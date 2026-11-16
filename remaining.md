@@ -52,6 +52,9 @@ retire les ouvertures C de suivi orienté autonome. Le
 [lot C56](docs/build.md#oriented-world-c-abi-retirement) retire les rappels C
 orientés des contextes et des sessions mixtes après couverture sur JNI.
 Le prêt C générique conserve ses consommateurs de test.
+Le [banc d'exécution Java/Rust](docs/build.md#generated-execution-rust-parity)
+qualifie la fermeture conditionnelle et la dérive des projections sur une
+autorité partagée.
 
 Les [fabriques publiques du DSL](docs/build.md#jni-public-factory-cutover)
 utilisent les propriétaires JNI pour les modèles, la préparation, les

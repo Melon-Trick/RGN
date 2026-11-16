@@ -206,17 +206,16 @@ pose historique. Le paquet JNI couvre les mondes de planning et d'exécution
 des contextes et des sessions mixtes. Les mondes C simples et les prêts
 génériques gardent leurs bancs.
 
-Pour vérifier que la frontière inspirée de RFUI reste maintenable avec un
-deuxième langage, choisir le parcours d'exécution après la recherche déjà
-qualifiée. Repartir du [banc de fermeture JNI](docs/build.md#generated-execution-probe)
-et faire passer un client Rust de test par une projection C privée des mêmes
-opérations C++. Sur une même fixture, vérifier le refus de fermeture avec un
-effet en attente, puis le règlement du reçu et la libération unique. Mesurer
-les signatures et codecs retouchés à la main lorsqu'un champ représentable
-change. Vérifier que le pont se construit sans JDK et que ses sorties restent
-bornées. Ce critère mesure la réutilisation sur une autorité de mouvement,
-au-delà des valeurs et des rappels synchrones de `SearchQuery`. Le protocole
-de règlement appartient à `MovementExecution`.
+Le [banc d'exécution Java/Rust](docs/build.md#generated-execution-rust-parity)
+qualifie le refus de fermeture, la réconciliation du reçu et la dérive
+d'un champ depuis les mêmes déclarations C++.
+
+Auditer les quatre entrées C de prêt de trajectoire avec leur banc natif
+restant (`trajectory_contract.cpp`). Comparer chaque garantie au paquet JNI,
+y compris les emprunts imbriqués, l'expiration du jeton et les crédits des
+reprises. Vérifier les adaptateurs et descripteurs réutilisés par les
+validateurs C/FFM avant d'enlever les parties dont la preuve a migré.
+
 [Gradle, source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets),
 [Oracle JNI, exceptions et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [OpenJDK jextract](https://github.com/openjdk/jextract).
@@ -257,9 +256,9 @@ peuvent fermer indépendamment.
   factory personnalisée éprouve les appels dans les deux sens avec de vrais
   scopes et refus. Réutiliser le transport C historique du Java prolongerait
   sa maintenance. Un deuxième exemple de valeurs laisserait les callbacks
-  hors preuve. La clôture conditionnelle est qualifiée côté JNI ; sa parité
-  avec une projection C et un client Rust reste à prouver avant de qualifier
-  un SDK Rust.
+  hors preuve. Le [banc d'exécution](docs/build.md#generated-execution-rust-parity)
+  vérifie la fermeture conditionnelle sur les deux projections de test. La
+  qualification d'un SDK Rust demande une surface publique dédiée.
   [gdx-jnigen](https://github.com/libgdx/gdx-jnigen),
   [Clang AST](https://clang.llvm.org/docs/IntroductionToTheClangAST.html),
   [Rust FFI, callbacks](https://doc.rust-lang.org/nomicon/ffi.html#callbacks-from-c-code-to-rust-functions),

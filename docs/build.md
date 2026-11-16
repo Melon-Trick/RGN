@@ -25774,3 +25774,48 @@ Clang-format 22.1.8 vérifie 763 fichiers. Le contrôle de nommage parse les
 Les 694 fichiers non analysés restent hors de ce contrôle ciblé. Les blocs
 Java modifiés passent le contrôle de format, d'idempotence et de tokens.
 [Portée et commandes](../tools/test/DEVELOPMENT.md).
+
+<a id="generated-execution-rust-parity"></a>
+## Autorité d'exécution commune aux bancs Java et Rust
+
+T172/P46, U03/U07/U25. Les deux projections de `ExecutionAssembly`
+exécutent le même `MovementExecution` avec l'hôte physique du Studio. Le garde
+C++ partagé exige une autorité libérée et l'absence de commande en attente.
+Le pont C publie un slot opaque à la création. Un refus le conserve, puis
+une fermeture réussie détruit l'assemblage et vide le slot. Rust confine ce
+slot au thread appelant. Abandonner un slot non réglé fait échouer le banc.
+
+Les résultats couvrent l'échec de fermeture avant le premier effet et après
+un reçu perdu, la conservation des crédits et de la séquence, la consultation
+du reçu sans second effet, le freinage jusqu'à l'arrêt observé et la fermeture
+répétée du slot vide. Les cas limites vérifient les budgets nuls, une option
+de récupération invalide et un ordinal C inconnu qui laisse la sortie intacte.
+
+Les deux émetteurs réutilisent les valeurs de l'AST. Retenir le transport JNI
+dans le pont C aurait imposé le JDK à Rust. Ressaisir les champs aurait créé
+deux listes à maintenir à chaque évolution de layout. Le banc démontre la
+parité de cette autorité avec son hôte de test. La distribution d'un SDK Rust
+demande une qualification distincte.
+[Clang AST](https://clang.llvm.org/docs/IntroductionToTheClangAST.html),
+[Rust FFI](https://doc.rust-lang.org/nomicon/ffi.html),
+[ISO C++, durée de vie](https://eel.is/c++draft/basic.life).
+
+La copie d'`ExecutionReport` enrichie d'un diagnostic entier alimente le
+record Java et son codec JNI, le header et le codec C, puis la projection
+Rust recompilée. Zéro modification manuelle de signature ou de codec. Les deux
+premiers essais relisaient le même modèle deux fois et dépassaient les 180 s
+du test sous compilation concurrente. Le test final lit un seul modèle et
+passe en 89 s dans un environnement où `java` et `javac` sont absents du PATH.
+
+26 contrôles ciblés passent. Sous WSL, les six CTest Rust couvrent la propriété,
+le règlement, les ressources, 22 layouts, la dérive et les 16 exports du pont.
+Sous Windows et Linux, chaque plateforme passe les cinq scénarios Java générés,
+les quatre régressions JNI `ownership` et `consumers` et l'inventaire des 404
+exports JNI. Les quatre sorties C/Rust représentent 73 146 octets et gardent
+leurs empreintes après régénération. Les sous-répertoires temporaires laissés
+par les tests interrompus ont été retirés.
+
+Clang-format vérifie 764 fichiers. Le contrôle de nommage couvre quatre fichiers
+modifiés à travers trois unités, sans diagnostic. Les 682 fichiers non
+analysés restent hors du périmètre. Rustfmt vérifie le client Rust du banc.
+[Portée et commandes](../tools/test/DEVELOPMENT.md).

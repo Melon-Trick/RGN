@@ -148,6 +148,8 @@ ouvertures C de suivi orienté autonome Ground et Volume.
 Le [lot C56](docs/build.md#oriented-world-c-abi-retirement) retire le pont de
 pose historique des contextes et des sessions mixtes. Le paquet JNI exerce
 les mondes courant et de planning avec leurs rappels propres.
+Le [banc Java/Rust](docs/build.md#generated-execution-rust-parity) utilise
+la même autorité de mouvement jusqu'au règlement du reçu et à la fermeture.
 
 Le backlog global reste **17/22** ; cette qualification ne couvre pas les
 terminaux et propriétaires restants.

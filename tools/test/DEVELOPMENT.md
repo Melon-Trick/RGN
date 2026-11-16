@@ -1,3 +1,17 @@
+<!-- Scope T172 P46 : fermeture d'une autorité, consommateurs Java et Rust -->
+
+Configurer le banc C/Rust dans `binding-probe/execution` avec le paquet CMake
+RGNKernel, Clang, bindgen et rustc déjà locaux. Lancer ses seuls CTest de
+propriété, règlement, ressources, layouts, dérive et exports. L'environnement
+de configuration et de build C/Rust doit fonctionner sans JDK. La dérive
+modifie une copie du header sous le dossier généré et vérifie les sorties
+C, Rust et Java sans réécrire un codec ou une signature.
+Relancer les cinq catégories de `rgn.generated.probe.ExecutionContract` dans
+les arbres Java SWIG existants. Cibler `ownership` et `consumers` dans
+`JniExecutionContract` et `JniStaticExecutionContract`, et vérifier les exports
+JNI. Réutiliser les outils, bibliothèques et paquets en place.
+[Résultats](../../docs/build.md#generated-execution-rust-parity).
+
 <!-- Scope T172 P46 : mondes et pose du transport historique, C56 -->
 
 Sur Windows et Linux, exécuter les six `testOrientedContext…Package` et
