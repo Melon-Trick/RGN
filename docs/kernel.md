@@ -13084,8 +13084,9 @@ ce lot ne les annonce pas disponibles et ne clôt pas le grand DSL.
 Le contrat natif SteeringObservationSource::acquire(branch, recipe, work) reste
 inchangé. Son complément C RgnSteeringDataSource transmet la recette sélectionnée
 par le kernel ; l'appelant fournit les observations, jamais une sélection Java.
-La cardinalité de la query vient du programme immuable configuré. Les anciens
-RgnSteeringProgramObservations gardent leur contrôle de table explicite.
+La cardinalité de la query vient du programme immuable configuré. Le
+[lot C49](build.md#steering-program-observation-c-abi-retirement) retire la
+variante historique `RgnSteeringProgramObservations` à taille déclarée.
 
 Exports additifs ABI 5 : rgnSteeringProgramComposeSource,
 rgnSteeringProgramPrepareSourcePhase,

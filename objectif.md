@@ -161,14 +161,19 @@ Le [lot C48](docs/build.md#standalone-steering-c-abi-retirement) retire sept
 entrées de steering autonome et leur banc C. Les bancs de recette et
 de programme conservent des résultats attendus propres aux scénarios.
 
-Traiter la famille C des programmes de steering avec ses consommateurs.
-Cartographier les propriétaires `RgnSteeringProgram`, le registre,
-les phases physiques et les profils avant de désinscrire leurs bancs.
-Qualifier sur le paquet JNI la branche acquise, les observations bornées,
-le rappel source et sa durée de vie, l'exécution Ground et Volume et les
-continuations par profil. Vérifier les cas du registre et de refus de
-publication que les bancs C couvrent encore. Garder les recettes, sélections,
-rappels et structures C dont d'autres familles dépendent.
+Le [lot C49](docs/build.md#steering-program-observation-c-abi-retirement)
+retire les cinq exports de programme à cardinalité déclarée et leurs
+enregistrements CTest. Les bancs restants partagent le rappel par source.
+
+Traiter le propriétaire `RgnSteeringProgram` et ses consommateurs restants.
+Cartographier ensemble la composition enregistrée, les phases physiques,
+l'inspection de profil et le suivi conditionnel. Comparer leur branche
+acquise, leur durée de vie et leurs refus de publication au paquet JNI.
+Vérifier la réalisation Ground/Volume et les continuations par profil avec
+leurs grants existants. Examiner les champs de `RgnNavigationProfileAssembly`
+avant retrait : le catalogue de mouvement FFM et son banc de layout utilisent
+encore ce record. Préserver la couverture des recettes, des sélections et du
+registre hors programme. Les rappels de suivi ont un contrat distinct.
 Étendre la projection Rust à la demande d'un consommateur ou d'une preuve.
 [Gradle, source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets),
 [Oracle JNI, exceptions et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),

@@ -25388,3 +25388,39 @@ Clang-format 22.1.8 vérifie 782 fichiers. Le contrôle de nommage lit
 49 fichiers sans diagnostic, avec 733 hors périmètre. Le format Java
 préserve les tokens et les imports.
 [Portée et commandes](../tools/test/DEVELOPMENT.md).
+
+<a id="steering-program-observation-c-abi-retirement"></a>
+## Rappel des programmes de steering et retrait C49
+
+T172/P46, U03/U07/U25. Les cinq entrées C à cardinalité déclarée, leur
+type de callback et leur descripteur disparaissent. Leurs seuls appels
+directs provenaient des trois bancs C++ de programme, phase et profil.
+Ces bancs et les phases avec registre utilisent `RgnSteeringDataSource`.
+Le noyau fournit la cardinalité et la recette choisie. Le pont copie le
+descripteur par appel et emprunte le contexte. Une phase retenue conserve
+la configuration native. Chaque continuation reçoit son descripteur de
+rappel et dépense le crédit de l'autorité existante. Le banc vérifie qu'un rappel
+manquant ou un refus laisse les sorties physiques sans nouvelle commande.
+
+Conserver les deux formes imposerait deux contrats pour la même acquisition.
+Supprimer aussi la forme source ferait disparaître des consommateurs C encore
+valides, dont le registre et les profils. Les recettes et sélections partagées
+continuent d'alimenter les bancs. Les cinq entrées CTest privées attachées
+à la seule variante retirée disparaissent.
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++, durée de vie](https://eel.is/c++draft/basic.life),
+[CTest](https://cmake.org/cmake/help/latest/command/add_test.html).
+
+Sur Windows et Linux x64, les 22 cas CTest ciblés, les trois contrats du
+paquet JNI et les deux contrats C/FFM passent. Le paquet vérifie notamment
+la réalisation Ground/Volume, les configurations et leurs consommateurs,
+les acquisitions, les refus avant publication, la durée de vie et les quotas.
+Les bibliothèques exportent 254 symboles C49 et 404 symboles JNI. Les cinq
+anciens symboles et leurs cinq cas CTest sont absents. Les points d'entrée
+par source et les variantes avec registre sont présents.
+Sous Linux, le test de rejet du JAR comme bibliothèque produit l'avertissement
+JVM attendu. La bibliothèque JNI installée présente `GNU_STACK RW`.
+Clang-format 22.1.8 valide les huit fichiers C++ modifiés. Le contrôle de
+nommage analyse les six unités du lot et leurs en-têtes sans diagnostic.
+721 fichiers de l'inventaire sont hors de ce contrôle ciblé.
+[Portée et commandes](../tools/test/DEVELOPMENT.md).

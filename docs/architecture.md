@@ -2423,7 +2423,9 @@ Coût O(N) copie/validation et O(N) stockage, work débité avant copie ; erreur
 et réentrance conservent le premier refus. La conversion C possède son propre
 buffer O(N), retiré après capture, sans AST parallèle ni pointeur persistant.
 
-RgnSteeringProgramObservations fournit count, callback et contexte. Le callback
+Dans ce lot historique, `RgnSteeringProgramObservations` fournit count, callback
+et contexte. Cette variante est [retirée en C49](build.md#steering-program-observation-c-abi-retirement).
+Le callback
 reçoit l'index choisi et le crédit restant, remplit un ExtendedComposition et
 retourne le couple status/issue de steering ainsi que son coût externe déclaré.
 Les pointeurs de données restent valides jusqu'au retour du downcall. L'adaptateur

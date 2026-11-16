@@ -1,3 +1,22 @@
+<!-- Scope T172 P46 : acquisition des programmes, retrait C49 -->
+
+Avec jextract absent, exécuter `testSteeringProgramPackage`,
+`testSteeringProgramPhasePackage` et `testProfileProgramPackage`. Sous WSL,
+utiliser le paquet installé et les trois classes de contrat sous `-Xcheck:jni`.
+Vérifier les exports JNI avec `rgn.java-jni-exports`.
+
+Relier les bancs `rgn_java_steering_program_phase_contract`,
+`rgn_java_steering_program_contract` et `rgn_java_profile_steering_program_contract`.
+Exécuter leurs catégories CTest `steering-data-source-phase`,
+`steering-registered-phase`, `steering-program` et `profile-steering-program`.
+Elles couvrent la réalisation/continuation, les refus, les prêts et les quotas.
+Vérifier que CTest ne liste plus `steering-program-phase` et que l'inventaire
+C49 retire les cinq signatures tout en gardant les cinq entrées source.
+Avec le jextract local, relancer `testNativeAbiJava` et `testBindingRuntimeFfmJava`.
+Les références au banc `steering-program-phase` dans les anciens lots
+décrivent les validations historiques.
+[Résultats C49](../../docs/build.md#steering-program-observation-c-abi-retirement).
+
 <!-- Scope T172 P46 : steering autonome, retrait C48 -->
 
 Avec un chemin jextract absent, lancer `testSteeringCompositionPackage`,

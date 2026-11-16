@@ -35,8 +35,10 @@ adaptateurs C de circulation. Le [lot C46](docs/build.md#flock-formation-c-abi-r
 retire cinq adaptateurs C de flock et de formation. Le
 [lot C47](docs/build.md#autonomous-targets-c-abi-retirement) retire huit
 adaptateurs C de cibles autonomes. Le [lot C48](docs/build.md#standalone-steering-c-abi-retirement)
-retire le steering autonome du banc C. Les programmes et leurs consommateurs
-C ainsi que les preuves de groupe restent dans P46.
+retire le steering autonome du banc C. Le [lot C49](docs/build.md#steering-program-observation-c-abi-retirement)
+retire la variante d'acquisition de programme à cardinalité fournie par l'hôte.
+Les propriétaires C de programme, leurs consommateurs par source et les
+preuves de groupe restent dans P46.
 
 Les [fabriques publiques du DSL](docs/build.md#jni-public-factory-cutover)
 utilisent les propriétaires JNI pour les modèles, la préparation, les
