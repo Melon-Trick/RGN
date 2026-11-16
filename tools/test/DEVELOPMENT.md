@@ -1903,6 +1903,16 @@ Les lancements Java directs C/FFM ajoutent `classes/java/ffmContract/<OS>`
 à la sortie habituelle des contrats purs et au JAR produit.
 Réutiliser les bibliothèques JNI79/C34 et les deux paquets locaux.
 
+<!-- Scope T172 P46 : contrôle précoce des sessions avec profil -->
+
+Relier `rgn_java` seulement et compiler les contrats purs sans jextract.
+Exécuter les cinq catégories de `JniProfileFacadeContract` avec
+`-Xcheck:jni` sur Windows et Linux. Le cas contrats exige `UNSUPPORTED`,
+zéro crédit et aucun appel hôte pour un profil statique en Ground,
+Volume et Mixed. Rejouer `GroundSessionContract` avec l'argument
+`profile` pour le refus du DSL public, puis `testBindingPackage`
+avec la bibliothèque et le JAR installés.
+
 <!-- Scope courant : T172 P46, propriétaires JNI modèles/préparation -->
 Avant exécution : testJniModelOwners{Creation,Captures,Physics,Resources,Diagnostics}Java,
 Windows puis Linux, -Xcheck:jni ; objets réels main JNI, interfaces de résultats et

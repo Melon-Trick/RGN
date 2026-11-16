@@ -152,13 +152,13 @@ public final class JniProfileFacadeContract {
             report = session.advance(1024);
         return report;
     }
-    private static void refused(Status expected, Runnable operation) {
+    private static NavigationPlan.Report refused(Status expected, Runnable operation) {
         try {
             operation.run();
         } catch (PlanningException failed) {
             require(failed.report().status() == expected,
                     "expected " + expected + ", got " + failed.report());
-            return;
+            return failed.report();
         }
         throw new AssertionError("Expected " + expected);
     }
@@ -196,6 +196,7 @@ public final class JniProfileFacadeContract {
         }
     }
     private static void contracts() {
+        sessionRefusals();
         orientationRefusals();
         var host = new Host();
         try (var profile = groundProfile(true)) {
@@ -250,6 +251,41 @@ public final class JniProfileFacadeContract {
             refused(Status.UNSUPPORTED, () -> profile.openVolume(volumeAttempt(WORK), host));
             require(host.classifications == 0, "domain permission before classifier");
         }
+    }
+    private static void sessionRefusals() {
+        var host = new Host();
+        try (var profile = groundProfile(false)) {
+            require(profile.repairChoice().isEmpty(), "static configuration only");
+            for (long work : new long[] {0, WORK}) {
+                var ground = refused(Status.UNSUPPORTED, () -> {
+                    try (var session = profile.openGroundSession(groundAttempt(), GROUND_SOURCE,
+                                                                 groundLimits(work, BYTES),
+                                                                 REVISIONS, host, host)) {
+                        throw new AssertionError("Static profile opened Ground session " +
+                                                 session.report());
+                    }
+                });
+                var volume = refused(Status.UNSUPPORTED, () -> {
+                    try (var session = profile.openVolumeSession(volumeAttempt(work), REVISIONS,
+                                                                 host, host)) {
+                        throw new AssertionError("Static profile opened Volume session " +
+                                                 session.report());
+                    }
+                });
+                require(ground.work() == 0 && volume.work() == 0,
+                        "session selection precedes Ground and Volume preparation");
+            }
+            var mixed = refused(Status.UNSUPPORTED, () -> {
+                try (var session = profile.openMixedSession(mixedAttempt(), REVISIONS, host,
+                                                            host::classify, host)) {
+                    throw new AssertionError("Static profile opened mixed session " +
+                                             session.report());
+                }
+            });
+            require(mixed.work() == 0, "session selection precedes mixed composition");
+        }
+        require(host.samples == 0 && host.classifications == 0 && host.validations == 0,
+                "a missing repair configuration never reaches the host");
     }
     private static void ownership() throws Exception {
         var host = new Host();

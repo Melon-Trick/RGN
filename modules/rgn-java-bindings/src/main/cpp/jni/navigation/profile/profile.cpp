@@ -612,9 +612,13 @@ Java_rgn_internal_jni_navigation_profile_NativeProfile_followingWorldIssueValue(
     JNIEnv* env, jclass, jlong handle, jobject frame, jboolean session) {
     return invoke<jobject>(*env, [&] {
         const auto& owner = profile::peer(handle);
-        const auto& settings =
-            (session && owner.value.repair ? *owner.value.repair : owner.value.configuration)
-                .values();
+        // Selecting the resolved configuration takes O(1) time and space.
+        // Refuse a missing session configuration before reading the frame,
+        // reserving opening credits or building any geometry.
+        if (session && !owner.value.repair)
+            return navigation::statusValue(
+                *env, rgn::NavigationProblem{rgn::NavigationIssue::unsupported});
+        const auto& settings = (session ? *owner.value.repair : owner.value.configuration).values();
         const auto declared = frame ? movement::readRevision(*env, frame) : rgn::SourceRevision{};
         // A SessionBinding supplies both a live frame and the separate snapshot sampler.
         return navigation::statusValue(

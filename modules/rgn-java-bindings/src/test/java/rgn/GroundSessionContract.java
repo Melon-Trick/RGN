@@ -54,6 +54,11 @@ public final class GroundSessionContract {
 
     public static void main(String[] args) throws Exception {
         var planner = GroundPlanner.load(Path.of(args[0]));
+        if (args.length == 2 && args[1].equals("profile")) {
+            profileRefusals(planner);
+            System.out.println("PASS Java Ground session profile refusals");
+            return;
+        }
         for (var strategy : IncrementalStrategy.values()) {
             repairAndStop(planner, strategy, false);
             arrival(planner, strategy, false);
@@ -346,13 +351,15 @@ public final class GroundSessionContract {
         try (var profile = profile(input).resolve(revision, catalogue, setup)) {
             staticWork = profile.setupWork();
             var request = chain(planner, profile, input);
+            int samples = world.samples(), validations = world.validations();
             try (var unexpected = request.openSession(
                      input.ground().request(), new SessionRevisions(input.source(), input.graph()),
                      world, world::validate, AttemptLimits.from(input.ground().limits()))) {
                 throw new AssertionError("Static-only profile opened a session");
             } catch (PlanningException error) {
-                require(error.report().status() == Status.UNSUPPORTED && error.report().work() == 0,
-                        "missing repair policy fails before preparation");
+                require(error.report().status() == Status.UNSUPPORTED && error.report().work() == 0 &&
+                            world.samples() == samples && world.validations() == validations,
+                        "missing repair policy fails before preparation: " + error.report());
             }
             try (var plan = request.open(input.ground().request(), world,
                                          AttemptLimits.from(input.ground().limits()))) {

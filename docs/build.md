@@ -24160,3 +24160,35 @@ L'agrégat bute ensuite sur le refus d'une demande Ground de session
 avec un profil sans réparation. Le refus vaut `UNSUPPORTED` après
 233 873 crédits. Le probe ciblé reproduit exactement ces valeurs avec
 le JAR précédent et avec le JAR JNI seul. Ce refus précoce est à corriger.
+
+<a id="profile-session-repair-preflight"></a>
+## Refus précoce d'une session sans réparation
+
+T172/P46, U03/U04/U05/U07/U14/U25. Le raccord JNI ouvre une session
+seulement si le profil natif résolu possède sa configuration de réparation.
+Le propriétaire vérifie cette présence dans `followingWorldIssueValue`,
+avant la lecture du repère, la préparation de géométrie et les rappels hôtes.
+Les demandes de plan statique continuent de lire la configuration de base.
+La provenance du réglage reste facultative dans le contrat C++ et ne peut donc
+pas servir de test côté Java. Le contrôle au propriétaire commun évite un
+test par domaine et rend le refus indépendant du crédit disponible. Ce contrôle
+prend O(1) en temps et en mémoire temporaire. Il évite tout travail de
+préparation lors du refus.
+[ISO C++, lecture d'une valeur optionnelle](https://eel.is/c++draft/optional.observe),
+[Oracle, frontière JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[IETF, exemple de refus avant traitement](https://www.rfc-editor.org/rfc/rfc9110.html#name-expect).
+
+Windows et Linux passent chacun les cinq catégories de façade de profil et
+le cas direct de session Ground. Le diagnostic Ground passe de 233 873 crédits
+à zéro. Ground et Volume refusent aussi avec un grant nul. Ground, Volume et
+Mixed retournent `UNSUPPORTED` à zéro crédit et sans échantillonnage,
+classification ou validation hôte. Les paquets installés passent le contrôle
+de chargement, des valeurs publiques et des commandes. Les 729 exports
+natifs restent identiques sur les deux OS, avec compatibilité JNI79/C34.
+
+Le contrat agrégé passe aussi avec le JAR et la bibliothèque installés sous
+Windows et Linux, en recherche de bibliothèque isolée et avec `-Xcheck:jni`.
+Il couvre notamment les réparations Ground et Volume avec LPA*, D* Lite et
+D*, les reçus en attente et les consommateurs de steering et coordination.
+Sous Linux, le test de chargement d'un faux binaire affiche l'avertissement
+JVM attendu lorsqu'il soumet le JAR à `System.load`.
