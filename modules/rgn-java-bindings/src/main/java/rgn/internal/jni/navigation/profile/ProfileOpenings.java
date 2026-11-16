@@ -207,12 +207,12 @@ final class ProfileOpenings {
     }
     static NavigationPlan ground(NativeProfile profile, Attempt attempt, GroundSource source,
                                  AttemptLimits limits, GroundHost host, AnchorValidator anchors,
-                                 OrientedFollowing.Binding following) {
+                                 OrientedFollowing.Binding following, long anchorInputWork) {
         groundAllowed(profile);
         followingAllowed(profile, following, false);
         Objects.requireNonNull(host);
         try (var setup = new Setup(profile, limits.work(), limits.inputBytes())) {
-            setup.anchors(anchors, attempt);
+            setup.anchors(anchors, attempt, anchorInputWork);
             var context = setup.create(
                 ()
                     -> BoundContext.groundForOpening(ground(attempt, source, limits), host::sample,

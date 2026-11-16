@@ -8,8 +8,8 @@ import java.util.Objects;
 import rgn.internal.ffm.RgnGroundProfileSource;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.runtime.navigation.NativePlan;
+import rgn.internal.jni.navigation.profile.BoundGroundProfile;
 import rgn.internal.jni.navigation.profile.StandaloneOpenings;
-import rgn.internal.runtime.profile.NativeGroundProfileHandle;
 import rgn.internal.runtime.profile.ProfileAccess;
 import rgn.internal.runtime.session.NativeGroundSession;
 import rgn.internal.transport.BindingFailures;
@@ -55,9 +55,8 @@ public final class NativeGroundPlanner implements GroundPlanner {
                                               List<NamedMove> catalogue, List<String> selection,
                                               Settings settings, Limits limits, SetupLimits setup,
                                               NavigationOptions options) {
-        return NativeGroundProfileHandle.resolve(profile, catalogueRevision, List.copyOf(catalogue),
-                                                 List.copyOf(selection), settings, limits, setup,
-                                                 Objects.requireNonNull(options));
+        return BoundGroundProfile.resolve(profile, catalogueRevision, catalogue, selection,
+                                         settings, limits, setup, options);
     }
 
     /** Verify distinct requested anchors before building the source, including a zero-phase plan. */

@@ -1,8 +1,17 @@
-<!-- Scope actif T172 P46 : profil Ground spécialisé -->
-Contrats de `GroundContract` sur la résolution, l'encodage de l'hôte et la
-fermeture du profil après ouverture. Rejouer les consommateurs directs du
-profil et de la géométrie JNI retenus par le raccord. Vérifier les budgets de
-résolution et de tentative, les causes des refus et la propriété du plan.
+<!-- Scope actif T172 P46 : retrait C du profil Ground spécialisé -->
+Rejouer le corpus Ground, les ouvertures JNI du profil spécialisé et le
+contrat C Ground conservé. Couvrir le refus de setup sans crédit, la mutation
+des entrées hôtes après résolution, le compte des exports, le rejet de
+l'ancienne ABI et les paquets Windows/Linux.
+
+<!-- Scope qualifié T172 P46 : profil Ground spécialisé -->
+`GroundContract` vérifie la résolution, les budgets de tentative avant rappel
+hôte, l'encodage réentrant et la fermeture du profil après ouverture.
+`FollowingOwnersContract` vérifie les options de suivi. Rejouer les cinq
+catégories de `JniPublicGroundContract` et de `JniProfileFacadeContract`, puis
+le corpus `GroundParityContract` avec sa seule cible C++ et le contrat runtime
+du paquet local Windows/Linux. La compilation Java réutilise le natif JNI67/C29.
+[Preuves](../../docs/build.md#jni-specialized-ground-profile).
 
 <!-- Scope qualifié T172 P46 : retrait C de la préparation -->
 Contrats directs Java PreparedMovementContract, GenericPreparationContract et

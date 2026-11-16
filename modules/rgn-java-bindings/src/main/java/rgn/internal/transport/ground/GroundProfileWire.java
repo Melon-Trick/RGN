@@ -3,53 +3,15 @@ package rgn.internal.transport.ground;
 
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
-import rgn.internal.ffm.RgnGroundProfileInput;
 import rgn.internal.ffm.RgnGroundProfileRequest;
 import rgn.internal.ffm.RgnGroundProfileSource;
 import rgn.internal.transport.GeometryWire;
-import rgn.internal.transport.search.SearchWire;
-import rgn.navigation.ground.GroundProfileHandle.SetupLimits;
 import rgn.navigation.ground.GroundRequest.Attempt;
 import rgn.navigation.ground.GroundRequest.AttemptLimits;
-import rgn.navigation.ground.GroundRequest.Limits;
-import rgn.navigation.ground.GroundRequest.Settings;
 import rgn.navigation.profile.NavigationProfile;
-import rgn.support.Revision;
 
 public final class GroundProfileWire {
     private GroundProfileWire() {}
-
-    public static MemorySegment settings(Arena call, Revision profile, Revision catalogue,
-        Settings settings, Limits limits, SetupLimits setup) {
-        var output = RgnGroundProfileInput.allocate(call);
-        GeometryWire.write(RgnGroundProfileInput.profile(output), profile);
-        GeometryWire.write(RgnGroundProfileInput.catalogue(output), catalogue);
-        RgnGroundProfileInput.strategy(output, SearchWire.strategy(settings.strategy()));
-        RgnGroundProfileInput.edgeSpacing(output, settings.edgeSpacing());
-        RgnGroundProfileInput.projectionDistance(output, settings.projectionDistance());
-        RgnGroundProfileInput.positionError(output, settings.positionError());
-        RgnGroundProfileInput.velocityError(output, settings.velocityError());
-        RgnGroundProfileInput.timeError(output, settings.timeError());
-        RgnGroundProfileInput.maximumStep(output, settings.maximumStep());
-        RgnGroundProfileInput.sourceStates(output, limits.sourceStates());
-        RgnGroundProfileInput.sourceBytes(output, limits.sourceBytes());
-        RgnGroundProfileInput.searchStates(output, limits.searchStates());
-        RgnGroundProfileInput.queueEntries(output, limits.queueEntries());
-        RgnGroundProfileInput.searchBytes(output, limits.searchBytes());
-        RgnGroundProfileInput.pathBytes(output, limits.pathBytes());
-        RgnGroundProfileInput.checkBytes(output, limits.checkBytes());
-        RgnGroundProfileInput.sequencePhases(output, limits.sequencePhases());
-        RgnGroundProfileInput.sequenceScratchBytes(output, limits.sequenceScratchBytes());
-        RgnGroundProfileInput.sequenceBytes(output, limits.sequenceBytes());
-        RgnGroundProfileInput.samplingBytes(output, limits.samplingBytes());
-        RgnGroundProfileInput.work(output, setup.work());
-        RgnGroundProfileInput.inputBytes(output, setup.inputBytes());
-        RgnGroundProfileInput.movementEntries(output, limits.movementChoices());
-        RgnGroundProfileInput.movementKeyBytes(output, setup.keyBytes());
-        RgnGroundProfileInput.catalogueBytes(output, setup.catalogueBytes());
-        RgnGroundProfileInput.selectionBytes(output, setup.selectionBytes());
-        return output;
-    }
 
     public static MemorySegment request(Arena call, Attempt attempt, AttemptLimits limits) {
         var output = RgnGroundProfileRequest.allocate(call);

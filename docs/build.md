@@ -22665,3 +22665,42 @@ Les classes des anciens adaptateurs de préparation sont absentes.
 Les objets devenus orphelins et les deux exécutables de la vérification
 du noyau ont libéré 26 426 075 octets. Les objets du noyau restent disponibles
 pour relier ces tests. Le dossier Java des anciens adaptateurs a été supprimé.
+
+<a id="jni-specialized-ground-profile"></a>
+### Profil Ground spécialisé sur les propriétaires JNI communs
+
+Le contrat public `GroundProfileHandle` résout le catalogue et la sélection
+dans le builder JNI commun. La façade spécialisée garde le réglage de source
+Ground et les plafonds de tentative par défaut. L'ouverture compose `BoundContext`
+et `BoundAgentRequest` via `ProfileOpenings`, puis le plan retient sa propre
+capture de géométrie, de profil et de rappels. Fermer la façade libère son
+propriétaire de profil. Les plans ouverts conservent les références nécessaires
+à leurs opérations et au règlement de leurs commandes.
+
+La façade garde le profil empruntable pendant toute l'ouverture Java, y compris
+les lectures de liste pilotées par l'hôte. Les tentatives et fermetures réentrantes
+sont refusées et le `finally` rend la façade réutilisable après une exception.
+Le budget de setup reste distinct du budget de plan. L'ouverture spécialisée
+admet les tailles d'entrée de la géométrie et réserve un crédit par triangle
+avant les rappels d'ancrage. La conversion débite ces crédits une fois. Le
+profil générique conserve son contrat d'ancrage. Les quantités rapportées
+suivent les conversions et owners JNI et peuvent différer des compteurs C.
+
+Un pair JNI spécialisé aurait ajouté un propriétaire et un protocole de
+fermeture. Le partage du profil commun et des captures du contexte suffit à
+exprimer ce contrat. Le transport Java FFM spécialisé et son encodage de setup
+sont retirés. Les encodeurs encore partagés par Ground et Mixed et les exports
+C dédiés à la fixture native restent en place pendant cette bascule.
+[JNI, références et confinement](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[C++, propriété partagée](https://eel.is/c++draft/util.smartptr.shared),
+[Rustonomicon, durée de vie des rappels](https://doc.rust-lang.org/nomicon/ffi.html#asynchronous-callbacks).
+
+Sur Windows et Linux, 12 contrôles ciblés JDK25 avec `-Xcheck:jni` passent.
+Le corpus Ground produit les mêmes traces Java/C++ sur ses dix scénarios
+par système, y compris obstacle, arrêt, budgets, suivi et réparations LPA*,
+D* Lite et D*. Les deux paquets locaux passent le contrat runtime en
+JNI67/C29 et contiennent la nouvelle façade. L'ancienne classe FFM n'y figure
+plus. La qualification s'appuie sur la bibliothèque existante, avec une
+reconstruction isolée de la seule cible de parité Ground.
+Les deux exécutables de parité sont retirés après vérification. Leurs objets
+compilés restent réutilisables. Ce nettoyage libère 68 142 880 octets.

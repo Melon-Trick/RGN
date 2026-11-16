@@ -189,7 +189,7 @@ public final class BoundProfile
                                      GroundHost host, AnchorValidator anchors) {
         return call(()
                         -> ProfileOpenings.ground(nativeProfile(), attempt, source, limits, host,
-                                                  anchors, null));
+                                                  anchors, null, 0));
     }
     @Override
     public NavigationPlan openGroundWithOrientation(Attempt attempt, GroundSource source,
@@ -198,7 +198,7 @@ public final class BoundProfile
                                                     OrientedFollowing.Binding following) {
         return call(()
                         -> ProfileOpenings.ground(nativeProfile(), attempt, source, limits, host,
-                                                  anchors, Objects.requireNonNull(following)));
+                                                  anchors, Objects.requireNonNull(following), 0));
     }
     @Override
     public GroundSession openGroundSession(Attempt attempt, GroundSource source,

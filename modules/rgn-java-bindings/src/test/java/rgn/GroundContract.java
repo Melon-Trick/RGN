@@ -249,6 +249,18 @@ public final class GroundContract {
                 "specialized profile stays pinned during Java encoding");
             var next = new GroundRequest.Attempt(request.world(), request.request(), request.body(),
                 request.mesh(), request.gravity(), request.start(), request.goal());
+            var limits = request.limits();
+            var noInput = new AttemptLimits(limits.work(), 0, limits.meshTemporaryBytes(),
+                limits.meshRetainedBytes(), limits.meshCells());
+            try (var unexpected = profile.open(next, new Host(.5), (body, state, work) -> {
+                throw new AssertionError("Anchor ran before geometry input admission");
+            }, noInput)) {
+                throw new AssertionError("Opened without geometry input bytes");
+            } catch (PlanningException expected) {
+                require(expected.report().status() == Status.MEMORY_LIMIT
+                            && expected.report().work() == 0,
+                    "geometry input refuses before anchor dispatch or work");
+            }
             int[] encodes = {0};
             var guardedTriangles = new AbstractList<Triangle>() {
                 @Override
@@ -287,6 +299,8 @@ public final class GroundContract {
             var anchors = (AnchorValidator) (body, state, availableWork) -> {
                 expectProfileReentry(profile::close);
                 expectProfileReentry(() -> profile.open(next, low, null));
+                require(availableWork == limits.work() - mesh.triangles().size() - 1 - 2 * checks[0],
+                    "anchor work excludes triangle conversion and prior checks");
                 ++checks[0];
                 return new Validation(Status.READY, 1);
             };

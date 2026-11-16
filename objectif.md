@@ -22,6 +22,8 @@ avec évitement et la recherche échantillonnée. Le [retrait
 C29](docs/build.md#preparation-c-abi-retirement) enlève les sept exports de
 préparation générique et leurs projections. Garde actuelle **JNI67/C29**.
 Les classes et bibliothèques sont construites ensemble.
+Le [profil Ground spécialisé](docs/build.md#jni-specialized-ground-profile)
+résout et ouvre maintenant ses plans avec les propriétaires JNI communs.
 
 Les dépendances qualifiées et leurs limitations sont archivées dans
 [docs/build.md](docs/build.md) et [docs/architecture.md](docs/architecture.md) :
@@ -37,17 +39,17 @@ ce fichier ne conserve pas leur journal de réalisation.
 
 #### Prochaine action concrète
 
-Raccorder `GroundPlanner.resolveProfile` et les ouvertures de
-`GroundProfileHandle` aux propriétaires JNI Ground et profil existants.
-Inventorier `NativeGroundProfileHandle`, `GroundProfileWire` et les exports
-`rgnGroundProfile*`. Les méthodes d'encodage de `GroundProfileWire` servent
-encore aux sessions Ground et aux requêtes mixtes. Conserver la limite de
-résolution distincte du budget de tentative, la qualification par corps et la
-capture du profil par le plan
-après fermeture de sa fabrique. Rejouer les refus, la réentrance pendant
-l'encodage de l'hôte, la préservation de la cause et l'indépendance des plans.
-Ne retirer les entrées C devenues orphelines qu'après l'inventaire des usages
-dans les tests, builds, scripts et intégrations et qualification de la bascule.
+Retirer `rgnGroundProfileCreate`, `rgnGroundProfileOpen` et
+`rgnGroundProfileDestroy`, dont le profil Java spécialisé a quitté C/FFM.
+Confirmer l'inventaire des usages de ces exports, de leurs structures de setup,
+des sélecteurs jextract et de la fixture C Ground. Conserver les structures
+de source et de tentative partagées par `GroundProfileWire` avec les autres
+ouvertures Ground et Mixed. Reporter les dernières assertions utiles de la
+fixture `sharedGroundProfile` sur JNI, notamment le refus de setup sans crédit
+et l'indépendance de la sélection après mutation des listes hôtes. Retirer les
+registrations obsolètes et vérifier les symboles, la garde ABI et les ouvertures
+JNI et C actives. Rejouer le corpus Ground et reconstruire les paquets locaux
+dans leurs dossiers existants.
 
 Puis traiter les autres ouvertures du transport par famille. Le steering
 autonome, la coordination et la recherche de destination restent à inventorier.
