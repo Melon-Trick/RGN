@@ -46,8 +46,10 @@ passe avant toute préparation. La [séparation native](docs/architecture.md#bin
 identifie les dépendances JNI restantes au transport C des bancs.
 Le [chargeur JNI80 autonome](docs/build.md#binding-independent-revisions)
 retire la dépendance de révision. Le [paquet JNI autonome](docs/build.md#binding-separate-native-products)
-et les bancs C/FFM ont leurs propres cibles. L'audit des producteurs,
-consommateurs et capacités avancées reste ouvert.
+et les bancs C/FFM ont leurs propres cibles. Le [lot C35](docs/build.md#binding-advanced-parity-c35)
+retire sept exports historiques et qualifie les captures et propriétaires
+avancés sur le paquet. Le précontrôle autonome de sélection de source et
+l'audit de parité restent ouverts.
 
 Les [fabriques publiques régionales](docs/build.md#jni-public-regional-route)
 utilisent JNI pour le guide, les fenêtres, la reprise et la réparation.

@@ -1,3 +1,14 @@
+<!-- Scope qualifié T172 P46 : retrait des sept exports historiques C35 -->
+Windows/Linux. Comparer la table C35 aux déclarations et à C34. Vérifier le
+refus C34 avec `testNativeAbiJava`, le chargement C35 avec
+`testBindingRuntimeFfmJava` et la régénération FFM sur le header. Cibler les
+consommateurs C de modèles hôtes, de délégation incrémentale, d'assemblage
+et de réparation. Vérifier sur le paquet JNI80 installé les appels de monde
+et de pose du modèle, la délégation, les profils orientés et la géométrie
+partagée Ground/Volume. Comparer le refus sans pose de snapshot et les
+quotas déjà fixés. Réutiliser les arbres et ne relier que ces cibles.
+[Résultats](../../docs/build.md#binding-advanced-parity-c35).
+
 <!-- Scope qualifié T172 P46 : paquet JNI et bibliothèque C de vérification -->
 Windows/Linux sous JDK25 et `-Xcheck:jni`. Sélectionner séparément
 `rgn_java` et `rgn_java_c_contract` et vérifier leurs objets, leurs exports

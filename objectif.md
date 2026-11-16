@@ -24,7 +24,9 @@ préparation générique et leurs projections. Le [retrait
 C30](docs/build.md#specialized-ground-c-abi-retirement) enlève les trois exports
 du profil Ground spécialisé. Le JAR et la bibliothèque Java vérifient la
 [révision JNI80](docs/build.md#binding-independent-revisions). Les bancs C/FFM
-vérifient leur propre révision C34.
+vérifient leur propre révision C35. Le [lot C35](docs/build.md#binding-advanced-parity-c35)
+retire sept exports sans consommateur et qualifie les propriétaires avancés
+sur le paquet JNI installé.
 Le [profil Ground spécialisé](docs/build.md#jni-specialized-ground-profile)
 résout et ouvre maintenant ses plans avec les propriétaires JNI communs.
 Le [profil sur source physique](docs/build.md#jni-source-managed-profile)
@@ -103,11 +105,13 @@ ce fichier ne conserve pas leur journal de réalisation.
 Le [paquet JNI et les bancs C](docs/build.md#binding-separate-native-products)
 ont des cibles distinctes. Reprendre la [matrice de parité](docs/build.md#binding-contract-coverage)
 sur le vrai paquet JNI80 et rattacher chaque capacité C++ publique à sa chaîne
-Java, à son entrée directe ou à un écart explicite. Vérifier en priorité les
-sources et les propriétaires avancés signalés par la matrice. Les sept exports
-C sans appel relevé dans les bancs sont candidats au retrait. Vérifier leurs
-appels internes et les sélections jextract avant de supprimer leur surface.
-L'assemblage C de profil appelle encore sa variante de transfert gravitaire.
+Java, à son entrée directe ou à un écart explicite. Le précontrôle autonome de
+sélection de source est le premier écart confirmé. Exposer `checkSelectionValue`
+via une façade publique qui réutilise le propriétaire de profil existant et le
+terminal C++ `checkNavigationSourceSelection`. Qualifier la sélection statique
+et réparable, les crédits et quotas d'entrée et les refus avant géométrie ou
+rappel du fournisseur. Garder l'admission et l'ouverture de session distinctes
+du diagnostic retourné par le précontrôle.
 Garder le refus précoce des profils sans réparation et les seuils qualifiés.
 Préserver le DSL C++ commun, les budgets et la propriété des commandes et reçus
 pendant le raccord. Un consommateur JNI doit recevoir le vrai owner ; aucune

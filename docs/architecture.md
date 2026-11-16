@@ -9117,9 +9117,11 @@ C++. Les mêmes NativeContext Volume/composition et NativePlan la consomment
 comme la sparse intégrée. Aucun SVO reconstruit, prêt C, algorithme Java ou
 deuxième protocole d'owner. Le provider ne connaît pas les profils ou agents.
 
-L'adaptateur possède ses références JNI par CallbackDispatch ; le peer/capture
-partage shared_ptr<const Volume>. Fermer la façade source ne retire pas une
-géométrie déjà capturée. Pas de JNIEnv retenu ou de callback au nettoyage.
+L'adaptateur possède ses références JNI par `CallbackDispatch`. Le peer et
+la capture partagent le `shared_ptr<const Volume>`. La façade externe refuse
+sa fermeture pendant la capture. Une géométrie native intégrée reste valable
+pour la capture après fermeture de sa façade. Le nettoyage libère les références
+globales via la JVM.
 La thread Java propriétaire est vérifiée, y compris après suspension d'un thread
 virtuel. Les métadonnées sont copiées ; révisions vivantes contrôlées avant/après
 requête, identité nulle/incohérente refusée, changement -> STALE. inspect sans
@@ -10520,13 +10522,17 @@ et le packaging d'un SDK Rust restent à qualifier.
 
 RGN reprend de RFUI la cible CMake et le packaging propres à chaque binding.
 Chaque cible lie le produit C++. Les aides de l'hôte vivent dans leur intégration.
-La relecture locale au commit `b7f45a758c61fcee4197bcbd36c35d7043a63ab8`
-confirme cette organisation et le retrait des sorties jnigen périmées.
-RFUI génère depuis les méthodes Java et leurs fragments natifs. Dans RGN,
-une modification ordinaire de type ou de signature part du header C++.
-[Organisation RFUI](https://github.com/Melon-Trick/RFUI/blob/b7f45a758c61fcee4197bcbd36c35d7043a63ab8/bindings/README.md),
-[cible CMake RFUI](https://github.com/Melon-Trick/RFUI/blob/b7f45a758c61fcee4197bcbd36c35d7043a63ab8/bindings/java/CMakeLists.txt),
-[génération RFUI](https://github.com/Melon-Trick/RFUI/blob/b7f45a758c61fcee4197bcbd36c35d7043a63ab8/gradle/java-native.gradle).
+La relecture locale au commit `3869075ac4d93316a4293738b70648abb0ea632a`
+confirme cette organisation. `bindings/java` contient l'API Java de bas
+niveau, les conversions JNI, la cible liée à `RFUI::Kernel` et le packaging.
+Les aides applicatives vivent sous `java/`. `generateNativeSources` reconstruit
+l'arbre dérivé depuis les méthodes Java et leurs fragments natifs, puis une
+étape distincte rend les sources portables. L'arbre `bindings/` contient un
+seul binding et documente l'ajout de futures cibles par langage. La revue a
+porté sur les sources du checkout, en lecture seule.
+[Organisation RFUI](https://github.com/Melon-Trick/RFUI/blob/3869075ac4d93316a4293738b70648abb0ea632a/bindings/README.md),
+[cible CMake RFUI](https://github.com/Melon-Trick/RFUI/blob/3869075ac4d93316a4293738b70648abb0ea632a/bindings/java/CMakeLists.txt),
+[génération RFUI](https://github.com/Melon-Trick/RFUI/blob/3869075ac4d93316a4293738b70648abb0ea632a/gradle/java-native.gradle).
 
 La sélection d'exports décrit les choix que le type ne suffit pas à exprimer,
 par exemple la portée d'un emprunt ou le transfert d'un owner. Le backend JNI
@@ -10559,8 +10565,11 @@ Lorsqu'une nouvelle forme demande une adaptation, garder l'adaptateur local
 au backend et tester la durée de vie, les quotas et les refus qu'il engage.
 Les six signatures du pilote `SearchChangeSet` encore écrites à la main et
 les conversions répétées des façades JNI sont des cas concrets à réduire.
-Copier l'ancien `transport/` dans chaque binding ou transformer les signatures
-JNI en contrat multilangue obligerait à maintenir des descriptions parallèles.
+Un nouveau backend consomme les types et opérations sélectionnés du noyau
+et implémente ses conversions et règles de durée de vie. Le `transport/` C35
+appartient aux [bancs historiques](build.md#binding-advanced-parity-c35).
+Le paquet JNI est déjà lié séparément. Copier ce transport ou prendre les
+signatures JNI comme entrée du générateur créerait un contrat parallèle.
 L'exécution et la fermeture conditionnelle demandent une qualification propre
 avant distribution.
 

@@ -5420,7 +5420,7 @@ les écarts avancés de registres et de propriétaires encore constatés.
 | --- | --- | --- | --- |
 | `SteeringRecipeBuilder`, `SteeringProgramBuilder`, `SteeringRecipe.bind` | Owners C opaques ; `SteeringRecipe`, `SteeringProgram`, gardes et acquisition choisie | [Choix possédé par le profil](#java-profile-steering-choice), [suivi conditionnel](#conditional-guide-following-binding), [source retenue](#guide-program-host-binding), [regard](#guide-program-facing), [registre Java](#java-steering-registry) et [suivi personnalisé](#java-following-registry) | Préférences, recettes, programmes, suivi et [phases locales personnalisées](#java-registered-steering-phases) exposés ; voir les lignes dédiées aux autres familles de registres |
 | `support/work_budget.h`, `quota_resource.h` | Quotas numériques typés des inputs et rapports | Limites explicites par profil/demande, contrats ressources des lots | Pas d'injection d'un allocateur PMR Java ; les mesures excluent VM/allocateur/hôte |
-| Géométrie `world/` Ground/Volume/repères | `NavigationContext`, `NavigationSourceComposition`, requêtes et géométrie régionale | [Capture générale possédée](#captured-source-composition-binding), ports/transferts multiples et sampler par corps | [Audit fonctionnel P43b](#geometry-source-parity) : partage dans le contexte prouvé ; [source physique C et profil sans sélection](#host-physical-source-transport), puis [protocole FFM/layouts](#host-physical-source-ffm) et [terminal Java du profil](#java-source-profile) qualifiés ; [source physique Java et parcours statiques/réparables](#host-physical-source-java) raccordés ; lectures/injection/réutilisation inter-contextes restent à exposer |
+| Géométrie `world/` Ground/Volume/repères | `GroundMesh`, `VolumeGeometry`, `NavigationContext`, `NavigationSourceComposition` et géométrie régionale | [Lectures paginées, fournisseur externe et capture sur JNI](#binding-advanced-parity-c35) ; ports/transferts et sampler par corps | Les lectures avancées et la capture de géométries existantes sont exposées. Le précontrôle autonome de sélection de source reste interne en Java. |
 | Déclarations, samples, séquences, catalogue `movement/` | Déclarations, `HostMovementModel`, séquences, `MovementCatalogue` et sélection fluide du profil | [Modèle hôte retenu](#host-movement-model-binding), [capacités cubiques et reciblage](#host-movement-capabilities-binding), sélection explicite et surcharges typées | [Catalogue autonome partagé](#java-movement-catalogue), versions/copies/quotas et profils consommateurs qualifiés ; pas d'export arbitraire d'un objet `MovementModel` C++ opaque |
 | `navigation/configuration.h` | Profils et surcharges typées ; `NavigationProfile`, `NavigationRequest`, `MovementRequest`, `NavigationSections` | Trois domaines, [T168](#java-request-configuration), [T169](#java-movement-request), [T170 Java](#java-request-sections) | Onze sections transportées sous permissions/provenance ; [phases locales depuis profil qualifiées](#profile-local-steering-java), distinctes de l'évitement du suivi ; [catalogue partagé](#java-movement-catalogue) qualifié ; parité exhaustive des extensions publiques à auditer |
 | Recherche statique `planning/search*` | `SearchStrategy`, `SearchSpace`, `SearchQuery`, `SearchRegistry`, factories/délégation et clés des sections | [Registre capturé](#captured-java-search-registry), [délégation](#java-search-delegation), [commune/profil/requête](#java-search-layers) ; parcours physiques trois domaines | Extension exposée par le contrat borné de factories ; pas d'export automatique d'un objet C++ opaque ni d'algorithme Java recopié. Les autres familles de registres gardent leurs écarts |
@@ -24327,3 +24327,63 @@ Les bancs de steering conservent des libellés historiques `C25` pour des
 parcours via la façade `AvoidanceSnapshot`. Cette façade appelle aujourd'hui
 le même propriétaire JNI que `NativePopulation`. Les vraies comparaisons
 JNI/C de ce lot sont les bancs de rotation et de commandes planaires.
+
+<a id="binding-advanced-parity-c35"></a>
+## Propriétaires avancés sur JNI80 et retrait de sept exports C35
+
+T172/P46, U03/U04/U05/U07/U14/U25. La recherche des sept noms couvre les
+appels C/C++, les tests JVM, les sélections jextract, les scripts et les
+intégrations. Seul l'assemblage C ordinaire appelait encore un des sept
+points d'entrée. Il appelle directement l'assembleur des modèles avec ses
+extensions par défaut. Les transferts gravitaires restent disponibles sur
+ce dernier. Le C de vérification passe en révision 35 avec le retrait de
+ces entrées.
+
+| Retrait C | Parcours conservé |
+| --- | --- |
+| Monde et pose du modèle | `MovementWorld.View.metadata` et `samplePose` via JNI. Le callback C de modèle conserve le crédit et le scratch de `SourceScope`. |
+| Création de profil avec orientation et relais d'assemblage gravitaire | Profil résolu et configuration orientée sur JNI. L'assembleur général C conserve les tables de transferts et les diagnostics. |
+| Réparation avec pose via l'ancien plan C | Session et snapshot de pose via JNI. La réparation C générique refuse toujours une demande qui exige ce snapshot. |
+| Lecture et annulation d'un délégué incrémental | `IncrementalAlgorithm.Delegate` via JNI. Les autres opérations C de délégation conservent leurs contrôles d'épisode et de copie. |
+
+Garder les noms orphelins aurait maintenu les branches de lecture, de pose
+et d'annulation de l'ancien banc. Le contrôle C35 compare la constante
+générée du header à la bibliothèque chargée. Il conserve les layouts des
+types encore exposés. JNI80 garde son propre contrat et sa table d'exports.
+[SQLite, comparaison header/bibliothèque](https://sqlite.org/c3ref/libversion.html),
+[GNU ld, visibilité des exports](https://sourceware.org/binutils/docs/ld/VERSION.html),
+[OpenJDK, génération jextract](https://github.com/openjdk/jextract).
+
+Le paquet JNI expose les lectures de topologie de `GroundMesh` et les
+requêtes bornées `VolumeGeometry.locate`, `cell`, `classify` et `visit`. La
+capture publique accepte les maillages et volumes déjà construits. Une
+source physique hôte peut fournir états, successeurs, description, présence
+et prédécesseurs au contexte. Les lectures et le parcours source sélectionnés
+sont vérifiés avec leurs vrais propriétaires sur le paquet installé.
+
+Deux bancs reflétaient encore les règles de l'ancien transport. La capture
+sur un mauvais thread conserve `WRONG_THREAD` dans `CreationException` et
+dans sa cause géométrique à zéro crédit. Une demande peut ouvrir et exécuter
+son plan après fermeture du contexte d'origine, grâce à la capture native.
+Le banc Volume conserve la façade à fermer et vérifie le fournisseur
+réellement invoqué par le plan. Il s'appuyait auparavant sur une référence
+faible à la façade. La fermeture de la façade externe reste refusée jusqu'à
+libération des captures. La documentation publique précise cette condition.
+[ISO C++, propriétaires partagés](https://eel.is/c++draft/util.smartptr.shared),
+[Oracle, références JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[Java, références faibles](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/ref/WeakReference.html).
+
+Le précontrôle C++ `checkNavigationSourceSelection` existe dans le raccord
+JNI `NativeComposition.checkSelectionValue`. L'ouverture de profil l'utilise
+avant construction géométrique. L'appel autonome n'est pas exposé par la
+façade Java. Ce point reste dans la matrice U25.
+
+Validation ciblée sur Windows et Linux x64. Les bibliothèques de vérification
+exportent exactement les 329 noms C35 déclarés. Les bibliothèques JNI80 gardent
+leurs 392 exports. Les quatre tâches FFM passent sur chaque OS après génération
+depuis C35, ainsi que 10 contrats C, 12 cas Java sur le paquet installé avec
+`-Xcheck:jni` et le test de chargement du paquet construit sans jextract.
+Le test négatif Linux charge intentionnellement le JAR comme bibliothèque.
+Le segment `GNU_STACK` du vrai binaire JNI installé est `RW`.
+Les quatre unités C++ modifiées et le header inclus passent le contrôle ciblé
+de nommage. Le formatter de tout le périmètre C++ détenu passe.
