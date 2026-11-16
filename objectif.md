@@ -157,14 +157,17 @@ Le [lot C42](docs/build.md#destination-fields-c-abi-retirement) retire les
 neuf exports C de destination. Les contrôles du paquet JNI préservent les
 quotas, les révisions et le partage des tables et des champs physiques.
 
-Migrer les dernières assertions C des cinq préférences autonomes de champ
-dans `steering_phase_contract.c` vers les contrôles `FieldSteering` déjà
-exercés par `SteeringPhaseContract` et les tests du noyau. Vérifier les refus
-de révision, support et coordonnées, les crédits exacts, les préférences
-publiées et leur usage dans le suivi physique. Retirer les entrées C de
-`field_steering.cpp` et les types devenus orphelins. Auditer les
-tailles de compatibilité consommées par les champs de destination et les
-autres adaptateurs avant de supprimer leurs déclarations C partagées.
+Le [lot C43](docs/build.md#field-steering-c-abi-retirement) retire les cinq
+préférences autonomes de champ du banc C. Le paquet JNI préserve les refus,
+les seuils exacts et l'admission physique Ground/Volume.
+
+Migrer ensemble les assertions des guides latéraux et des sections encore
+exercées par `steering_phase_contract.c`. Auditer les deux entrées de
+`passing_side.cpp` et les trois entrées de `steering_section.cpp`, puis
+vérifier les préférences, les révisions, les refus de support et de limites,
+la progression dans les couloirs et le chaînage physique sur JNI et noyau.
+Préserver les tailles logiques de steering et des autres consommateurs
+avant de retirer les cinq entrées et leurs types devenus orphelins.
 Étendre la projection Rust à la demande d'un consommateur ou d'une preuve.
 [Gradle, source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets),
 [Oracle JNI, exceptions et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),

@@ -26,8 +26,9 @@ retire six entrées C de géométries résidentes. Le [lot C40](docs/build.md#co
 ramène les ouvertures C des contextes construits à trois entrées à sélection
 de registres commune. Le [lot C41](docs/build.md#host-movement-source-c-abi-retirement)
 retire le raccord C de la source de mouvement hôte. Le [lot C42](docs/build.md#destination-fields-c-abi-retirement)
-retire les fabriques et lectures C de destination. Les préférences autonomes
-de champ encore exercées par le banc C de steering restent dans P46.
+retire les fabriques et lectures C de destination. Le [lot C43](docs/build.md#field-steering-c-abi-retirement)
+retire les cinq préférences autonomes de champ du banc C. Les guides latéraux
+et les sections de ce banc restent dans P46.
 
 Les [fabriques publiques du DSL](docs/build.md#jni-public-factory-cutover)
 utilisent les propriétaires JNI pour les modèles, la préparation, les

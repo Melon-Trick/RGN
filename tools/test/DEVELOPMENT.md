@@ -1,3 +1,19 @@
+<!-- Scope T172 P46 : préférences autonomes de champ, retrait C43 -->
+
+Avec un chemin jextract absent, exécuter `testSteeringFieldPackage` et
+`testDestinationFieldPackage`. Sous WSL, réutiliser le JAR et les classes
+`bindingContract/Linux` après installation du JNI. Lancer `SteeringContract`
+avec la catégorie `fields`, puis `DestinationFieldContract` sur le paquet,
+avec `-Xcheck:jni`. Relier `rgn_java_steering_phase_contract` et lancer son
+seul scénario C qui conserve les guides et la phase. Relier
+`rgn.steering-target-contracts` et exécuter
+`rgn.steering-target-(field-samples|surface-guidance|climbing-support)`.
+
+Avec le jextract local, cibler `testNativeAbiJava` et
+`testBindingRuntimeFfmJava`. Vérifier l'absence des cinq exports retirés et
+la présence des entrées C de guide encore utilisées par le test de phase.
+[Résultats C43](../../docs/build.md#field-steering-c-abi-retirement).
+
 <!-- Scope T172 P46 : tables et champs de destination, retrait C42 -->
 
 Avec un chemin jextract absent, exécuter les cinq `testDestinationTable…Package`,

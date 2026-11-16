@@ -25113,3 +25113,41 @@ qui présente le JAR comme bibliothèque. Le vrai binaire JNI déclare
 `GNU_STACK RW`. Clang-format 22.1.8 contrôle 791 fichiers. Le contrôle de
 nommage ciblé lit six fichiers sans diagnostic, avec 785 hors périmètre.
 [Portée et commandes](../tools/test/DEVELOPMENT.md).
+
+<a id="field-steering-c-abi-retirement"></a>
+## Préférences de champ autonomes et retrait C43
+
+T172/P46, U03/U07/U25. `testSteeringFieldPackage` exerce les cinq opérations
+de `FieldSteering` sur le paquet JNI. Chaque opération reproduit son résultat
+au plafond exact, refuse un crédit de moins sans transmettre de préférence
+et refuse un octet de moins avant consommation de travail. Les tests vérifient
+la plage numérique, le zéro et la couverture, l'époque du corps, le support,
+la distance au plan et la révision de l'autorisation de montée. Les préférences
+Ground et Volume servent à la préparation physique et restent soumises à la
+validation continue de l'hôte.
+
+C43 retire les cinq exports autonomes de champ et les huit structures C
+qui les accompagnaient. Le banc de phase conserve ses parcours, les guides
+latéraux et les sections. Les tailles logiques des lectures de destination
+et du steering partagent le même calcul de largeur d'observation et de
+rapport. Les huit expressions ont été comparées par `static_assert` aux
+anciens `sizeof` sur MinGW et Linux avant retrait des déclarations. Le calcul
+est constant et le compteur représente les tailles logiques du binding.
+
+Maintenir les structures retirées comme miroirs obligerait à ressaisir des
+champs qui servent uniquement à la comptabilité. Mesurer les objets Java
+mêlerait le quota de compatibilité à leur représentation dans la VM. Les
+tailles de champs et des valeurs encore partagées préservent le seuil admis
+et l'ordre d'admission des enregistrements.
+[ISO C++, tailles d'objets](https://eel.is/c++draft/expr.sizeof),
+[conventions d'agrégats x64](https://learn.microsoft.com/en-us/cpp/build/x64-software-conventions?view=msvc-170),
+[Oracle JNI, objets et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).
+
+Sur Windows et Linux x64, les deux validations de paquet, les deux contrôles
+ABI/FFM, le banc C de phase et les trois régressions du noyau passent sur
+chaque plateforme. Les deux bibliothèques du banc C exposent 288 symboles RGN.
+Les quotas logiques sont de 496, 704, 520, 560 et 744 octets pour le champ
+vectoriel, le flux de surface, le plan, le terrain et la montée. Clang-format
+22.1.8 contrôle 790 fichiers. Le contrôle de nommage lit six fichiers sans
+diagnostic, avec 784 hors périmètre.
+[Portée et commandes](../tools/test/DEVELOPMENT.md).
