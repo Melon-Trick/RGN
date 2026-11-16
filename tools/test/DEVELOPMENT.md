@@ -1,3 +1,18 @@
+<!-- Scope T172 P46 : ouvertures de suivi orienté Ground/Volume, C55 -->
+
+Exécuter `testFollowingOwnersPackage` et les six `testOrientedContext…Package`.
+Vérifier la pose intermédiaire, la publication des observations, le refus
+physique, les crédits et les reçus. Les scénarios de contexte vérifient la
+distinction entre le sampler de planning et le monde courant.
+Relier les bancs C Ground, Volume, Mixte et contexte dans les arbres existants.
+Cibler `rgn.java-{ground,volume,mixed}-contract`,
+`rgn.java-following-shared-driver`, `rgn.java-steering-registry-following`,
+`rgn.java-context-{values,ownership,journeys,resources,epochs}` et
+`rgn.java-jni-exports`. Exécuter `testNativeAbiJava` et
+`testBindingRuntimeFfmJava`. Vérifier l'absence des deux ouvertures C
+orientées et la présence des terminaux C de contexte et de suivi commun.
+[Résultats C55](../../docs/build.md#standalone-oriented-c-abi-retirement).
+
 <!-- Scope T172 P46 : prêt de trajectoire générique, C54 -->
 
 Exécuter les cinq `testTrajectory{Values,Boundaries,Contracts,Resources,Consumers}Package`

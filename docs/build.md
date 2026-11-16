@@ -25695,3 +25695,45 @@ modifiés sont couverts par trois unités de nommage sans diagnostic. Les 715
 fichiers restants de cet inventaire sont hors du contrôle ciblé. Les blocs
 Java modifiés conservent leurs tokens et passent le contrôle d'idempotence.
 [Portée et commandes](../tools/test/DEVELOPMENT.md).
+
+<a id="standalone-oriented-c-abi-retirement"></a>
+## Ouvertures de suivi orienté autonome sur le paquet JNI
+
+T172/P46, U03/U06/U07/U25. C55 retire `rgnGroundPlanWithOrientedFollowing`
+et `rgnVolumeSessionWithOrientedFollowing`. Elles avaient pour consommateurs
+les parcours C de Ground et de Volume. Le paquet JNI exerce les mêmes ouvertures
+sur des cas avec pose intermédiaire, provenance d'observation, refus de
+collision et confirmation après reçu. Le banc Java de suivi couvre aussi les
+budgets, les demandes expirées et les prêts de trajectoire clos. Les six
+catégories de contexte rejoignent le paquet JNI, avec la pose du monde de
+planning distincte de la pose du monde courant.
+
+Les ouvertures C restantes reçoivent leurs options communes directement.
+Le type C d'options orientées et le sampler propre aux ouvertures autonomes
+sont retirés. Le montage de profil, les callbacks de pose des contextes C et
+la validation de suivi orienté gardent leurs consommateurs. Le scénario de
+contexte prépare ses propres valeurs locales et les transmet à la véritable
+composition C, sans passer par l'ancien type d'ouverture. Conserver les deux
+terminaux aurait prolongé une seconde capture de pose et deux formes d'options
+pour le même modèle. Le couplage des mondes courant et de planning serait une
+autre modification du contrat et reste audité séparément.
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++, durée de vie](https://eel.is/c++draft/basic.life),
+[CTest](https://cmake.org/cmake/help/latest/command/add_test.html).
+
+Windows x64 et Linux x64 passent chacun 20 contrôles ciblés, dont sept sur
+le paquet JNI, onze CTest et deux contrats C/FFM. Les deux bibliothèques C55
+exposent 208 symboles. Les deux ouvertures et le type FFM correspondant sont
+absents. Les entrées de suivi commun, de contexte et le prêt de trajectoire
+sont présents. Les deux binaires JNI correspondent à leurs 404 déclarations.
+Les classes Java de production ont été réutilisées et les bibliothèques
+natives ont été réinstallées dans les paquets existants. Le test négatif
+Linux de chargement du JAR déclenche l'avertissement JVM attendu. La vraie
+bibliothèque indique `GNU_STACK RW`.
+
+Clang-format 22.1.8 vérifie 765 fichiers C/C++, avec un passage ciblé
+après la correction du banc de contexte. Les onze fichiers natifs modifiés
+sont couverts par huit unités sans diagnostic de nommage. Les 704 autres
+fichiers de cet inventaire sont hors du contrôle ciblé. Le bloc Java
+modifié conserve ses tokens et passe le contrôle d'idempotence.
+[Portée et commandes](../tools/test/DEVELOPMENT.md).

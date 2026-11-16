@@ -197,13 +197,16 @@ bancs C de suivi orienté au prêt générique et retire ses deux adaptateurs.
 Les cinq contrats Java de trajectoire utilisent le paquet JNI et les
 projections FFM sans appelant sont retirées.
 
-Comparer les ouvertures de suivi orienté
-`rgnGroundPlanWithOrientedFollowing` et `rgnVolumeSessionWithOrientedFollowing`
-aux parcours JNI publics. Vérifier la pose intermédiaire, la provenance des
-observations, les quotas et les reçus. Les contextes C utilisent aussi un
-sampler de pose distinct pour le monde de planning. Conserver ce rôle tant
-qu'ils en dépendent et qualifier leur équivalent JNI avant de retirer
-leurs projections ou le prêt C générique.
+Le [lot C55](docs/build.md#standalone-oriented-c-abi-retirement) retire les
+deux ouvertures C de suivi orienté autonome, leur enveloppe et leur sampler.
+Les six parcours de contexte sont accessibles sur le paquet JNI.
+
+Auditer `rgnAgentRequestBindWorld` et la pose de planning encore attachée
+aux profils et sessions mixtes C. Vérifier les branches de réentrance, la
+cohérence des révisions et la pose distincte courant/planning sur les
+consommateurs JNI. Retirer les projections et contrôles de layout C devenus
+orphelins avec leurs usages, puis vérifier les consommateurs restants du
+prêt générique.
 Étendre la projection Rust à la demande d'un consommateur ou d'une preuve.
 [Gradle, source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets),
 [Oracle JNI, exceptions et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
