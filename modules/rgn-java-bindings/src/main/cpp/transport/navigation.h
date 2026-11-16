@@ -19,7 +19,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 52
+    rgnAbiCurrent = 53
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -29,7 +29,6 @@ typedef struct RgnSnapshotPoseHost RgnSnapshotPoseHost;
 typedef struct RgnNavigationStop RgnNavigationStop;
 typedef struct RgnNavigationProfile RgnNavigationProfile;
 typedef struct RgnOrientedFollowingOptions RgnOrientedFollowingOptions;
-typedef struct RgnAvoidanceSnapshot RgnAvoidanceSnapshot;
 
 typedef uint32_t RgnStatus;
 enum {
@@ -1599,19 +1598,6 @@ typedef struct RgnExecutionSamples {
     uint64_t work;
 } RgnExecutionSamples;
 
-typedef struct RgnSteeringPhaseInput {
-    RgnSteeringInput steering;
-    RgnRevision world, frame, execution, observedSource, observedOwner;
-    RgnVec3 gravity;
-    uint64_t body, observedBody, observationVersion;
-    double positionError, velocityError, timeError, maximumStep;
-    uint64_t checkBytes, samplingBytes;
-    const RgnMove* model;
-    const double* maximumControlAcceleration;
-    const RgnSampledMove* sampledModel;
-    const RgnSampledStep* sampledSteps;
-    uint64_t sampledStepCount, maximumModelBytes;
-} RgnSteeringPhaseInput;
 typedef struct RgnSteeringLocomotion {
     RgnObservation observed;
     RgnRevision frame;
@@ -1629,11 +1615,6 @@ typedef struct RgnSteeringPhaseProof {
     RgnRevision source;
     uint32_t coverage, reserved;
 } RgnSteeringPhaseProof;
-typedef RgnStatus (*RgnResolveSteeringPhase)(void* user,
-                                             const RgnSteeringLocomotion* input,
-                                             RgnState* endpoint,
-                                             uint64_t availableWork,
-                                             uint64_t* work);
 typedef RgnStatus (*RgnValidateSteeringPhase)(void* user,
                                               const RgnSteeringLocomotion* input,
                                               const RgnPhase* phase,
@@ -1641,24 +1622,6 @@ typedef RgnStatus (*RgnValidateSteeringPhase)(void* user,
                                               RgnSteeringPhaseProof* proof,
                                               uint64_t availableWork,
                                               uint64_t* work);
-typedef struct RgnSteeringPhaseHost {
-    RgnResolveSteeringPhase resolve;
-    RgnValidateSteeringPhase validate;
-    void* user;
-} RgnSteeringPhaseHost;
-// Certify the candidate and a bounded physical fallback at its endpoint.
-// The trajectory is borrowed only for this callback, like a phase sweep.
-typedef RgnStatus (*RgnValidateSteeringBoundary)(void* user,
-                                                 const RgnSteeringLocomotion* input,
-                                                 const RgnPhase* phase,
-                                                 uint64_t trajectory,
-                                                 const RgnRevision* permit,
-                                                 uint64_t availableWork,
-                                                 uint64_t* work);
-typedef struct RgnSteeringBoundary {
-    RgnRevision permit;
-    RgnValidateSteeringBoundary validate;
-} RgnSteeringBoundary;
 typedef struct RgnFollowingObservation {
     uint64_t body, version;
     RgnRevision source;
@@ -2237,93 +2200,6 @@ rgnNavigationProfileOpenMixedSession(const RgnNavigationProfile* profile,
                                      RgnPlan** plan,
                                      RgnSessionReport* report,
                                      RgnMixedSessionPorts* ports);
-typedef struct RgnSteeringPhaseReport {
-    RgnSteeringExtendedReport preference;
-    RgnExecutionReport execution;
-    uint64_t work, preparationWork, preparationPeakBytes;
-    RgnStatus preferenceStatus;
-    uint32_t hasExecution;
-} RgnSteeringPhaseReport;
-typedef struct RgnSteeringSelectedPhaseReport {
-    RgnSteeringPhaseReport phase;
-    uint64_t branch;
-    uint32_t hasBranch;
-} RgnSteeringSelectedPhaseReport;
-typedef struct RgnSteeringFrontier {
-    RgnObservation observed;
-    RgnRevision frame;
-    uint64_t remainingWork;
-} RgnSteeringFrontier;
-typedef struct RgnSteeringNextPhase {
-    RgnRevision frame, execution;
-    uint64_t observationVersion;
-    double duration;
-    const RgnMove* model;
-    const double* maximumControlAcceleration;
-    const RgnSampledMove* sampledModel;
-    const RgnSampledStep* sampledSteps;
-    uint64_t sampledStepCount;
-} RgnSteeringNextPhase;
-// The epoch in steering supplies observed time/frame. The interval supplies
-// phase duration. {0,0} is the free observed owner. Callbacks are borrowed
-// through preparation only. Use the returned plan with the execution API.
-RGN_JAVA_API RgnStatus rgnSteeringPreparePhase(const RgnSteeringPhaseInput* input,
-                                               const RgnSteeringExtendedComposition* composition,
-                                               const RgnSteeringPhaseHost* host,
-                                               RgnPlan** plan,
-                                               RgnSteeringPhaseReport* output);
-RGN_JAVA_API RgnStatus rgnSteeringPrepareSelectedPhase(const RgnSteeringPhaseInput* input,
-                                                       const RgnSteeringSelection* selection,
-                                                       const RgnSteeringPhaseHost* host,
-                                                       RgnPlan** plan,
-                                                       RgnSteeringSelectedPhaseReport* output);
-// Supply exactly one composition or selection, with a host-certified boundary.
-RGN_JAVA_API RgnStatus
-rgnSteeringPrepareRetainedPhase(const RgnSteeringPhaseInput* input,
-                                const RgnSteeringExtendedComposition* composition,
-                                const RgnSteeringSelection* selection,
-                                const RgnSteeringPhaseHost* host,
-                                const RgnSteeringBoundary* boundary,
-                                RgnPlan** plan,
-                                RgnSteeringSelectedPhaseReport* output);
-/* A null boundary releases at the end of the selected phase. */
-RGN_JAVA_API RgnStatus rgnSteeringPrepareGuardPhase(const RgnSteeringPhaseInput*,
-                                                    const RgnSteeringGuardSelection*,
-                                                    const RgnSteeringPhaseHost*,
-                                                    const RgnSteeringBoundary*,
-                                                    RgnPlan**,
-                                                    RgnSteeringSelectedPhaseReport*);
-// A null boundary releases at the endpoint. A retained phase reuses the
-// copied spring settings through the existing continuation entry points.
-RGN_JAVA_API RgnStatus rgnSteeringPreparePhaseWithSpring(const RgnSteeringPhaseInput*,
-                                                         const RgnSteeringSpringRequest*,
-                                                         const RgnSteeringPhaseHost*,
-                                                         const RgnSteeringBoundary*,
-                                                         RgnPlan**,
-                                                         RgnSteeringSelectedPhaseReport*);
-// No callbacks or work debit. An unsettled frontier has no observation.
-RGN_JAVA_API RgnStatus rgnSteeringReadFrontier(const RgnPlan*, RgnSteeringFrontier*);
-// Continue a settled retained phase with exactly one composition or selection.
-// The opening limits still apply. A null boundary makes the next phase final.
-RGN_JAVA_API RgnStatus rgnSteeringContinuePhase(RgnPlan*,
-                                                const RgnSteeringNextPhase*,
-                                                const RgnSteeringExtendedComposition*,
-                                                const RgnSteeringSelection*,
-                                                const RgnSteeringPhaseHost*,
-                                                const RgnSteeringBoundary*,
-                                                RgnExecutionCommand*,
-                                                RgnRevision* steeringBoundary,
-                                                RgnSteeringSelectedPhaseReport*);
-RGN_JAVA_API RgnStatus rgnSteeringContinueGuardPhase(RgnPlan*,
-                                                     const RgnSteeringNextPhase*,
-                                                     const RgnSteeringGuardSelection*,
-                                                     const RgnSteeringPhaseHost*,
-                                                     const RgnSteeringBoundary*,
-                                                     RgnExecutionCommand*,
-                                                     RgnRevision* steeringBoundary,
-                                                     RgnSteeringSelectedPhaseReport*);
-// Publish a newer physical world/frame before proposing further commands.
-RGN_JAVA_API RgnStatus rgnSteeringPublishWorld(RgnPlan* plan, RgnRevision world, RgnRevision frame);
 // Tokens are usable only inside their validator callback on the owner thread.
 RGN_JAVA_API RgnStatus rgnSteeringTrajectorySample(uint64_t trajectory,
                                                    double time,
@@ -2333,34 +2209,6 @@ RGN_JAVA_API RgnStatus rgnSteeringTrajectoryBounds(uint64_t trajectory,
                                                    double end,
                                                    RgnBounds* output);
 
-typedef struct RgnAvoidanceSnapshotActor {
-    RgnObservation observation;
-    RgnBounds envelope;
-    uint32_t hasVelocity, reserved;
-} RgnAvoidanceSnapshotActor;
-// Complete sampled observations in one revision and frame. Throughout the
-// horizon all actors stay inside the stated speed and radius bounds.
-typedef struct RgnAvoidanceSnapshotInput {
-    RgnRevision world, population, frame;
-    RgnBounds coverage;
-    double sampledAt, validUntil, horizon, maximumActorSpeed, maximumActorRadius, clearance;
-    RgnVec3 sideAxis;
-    double perpendicularTolerance, normalInset, maximumViolation;
-    uint64_t work, maximumBytes, maximumActors, maximumLeafActors;
-} RgnAvoidanceSnapshotInput;
-typedef struct RgnAvoidanceSnapshotReport {
-    uint64_t work, residentBytes, peakBytes;
-    RgnStatus status;
-    uint32_t reserved;
-} RgnAvoidanceSnapshotReport;
-// Inputs are borrowed through construction. The immutable handle belongs to
-// the calling thread and can be reused by multiple execution owners there.
-RGN_JAVA_API RgnStatus rgnAvoidanceSnapshotBuild(const RgnAvoidanceSnapshotInput* input,
-                                                 const RgnAvoidanceSnapshotActor* actors,
-                                                 uint64_t actorCount,
-                                                 RgnAvoidanceSnapshot** snapshot,
-                                                 RgnAvoidanceSnapshotReport* report);
-RGN_JAVA_API RgnStatus rgnAvoidanceSnapshotDestroy(RgnAvoidanceSnapshot* snapshot);
 // Static plans admit once. Planning advance and phase inspection close after
 // transfer. Both plan kinds refuse destruction with unresolved authority.
 RGN_JAVA_API RgnStatus rgnExecutionAdmit(RgnPlan* plan,
@@ -2381,103 +2229,9 @@ RGN_JAVA_API RgnStatus rgnExecutionPropose(RgnPlan* plan,
                                            double step,
                                            RgnExecutionCommand* command,
                                            RgnExecutionReport* report);
-typedef struct RgnAvoidanceVelocityPlane {
-    RgnVec3 normal;
-    double offset, maximumResidual;
-} RgnAvoidanceVelocityPlane;
-typedef struct RgnPhasePermitPeer {
-    RgnPlan* owner;
-    RgnRevision execution;
-    uint64_t actorIndex, body, observationVersion, receiptSequence;
-    double trackingError;
-} RgnPhasePermitPeer;
-typedef struct RgnPhasePermitInput {
-    RgnRevision revision, population, frame;
-    uint64_t body, observationVersion;
-    double sampledAt, duration;
-    const RgnPhasePermitPeer* peers;
-    uint64_t peerCount, work, maximumBytes;
-} RgnPhasePermitInput;
-// This borrows the population for the call. The attestation covers the self
-// envelope throughout phase preparation, including rotation.
-typedef struct RgnAvoidanceAttempt {
-    const RgnAvoidanceSnapshot* snapshot;
-    const RgnAvoidanceVelocityPlane* velocityPlane;
-    const RgnPhasePermitInput* permit;
-    uint64_t selfIndex;
-    uint32_t selfHullCoversPhase, reserved;
-} RgnAvoidanceAttempt;
-// No independent model/settings: the immutable profile owns them. The key and
-// population are borrowed through this attempt; pose callbacks outlive the plan.
-typedef struct RgnProfileSteeringPhaseInput {
-    RgnRevision world, frame, execution;
-    RgnObservation observed;
-    RgnVec3 gravity;
-    RgnSteeringKey movement;
-    double duration;
-    uint64_t work, maximumKeyBytes, maximumMovementKeyBytes, maximumConversionBytes;
-} RgnProfileSteeringPhaseInput;
-typedef struct RgnProfileSteeringNextPhase {
-    RgnRevision frame, execution;
-    uint64_t observationVersion;
-    RgnSteeringKey movement;
-    double duration;
-} RgnProfileSteeringNextPhase;
-// Exactly one intent. Null boundary makes the phase final. Missing avoidance
-// input when configured fails; peer permits currently return UNSUPPORTED.
-RGN_JAVA_API RgnStatus
-rgnNavigationProfilePrepareSteeringPhase(const RgnNavigationProfile*,
-                                         const RgnProfileSteeringPhaseInput*,
-                                         const RgnSteeringExtendedComposition*,
-                                         const RgnSteeringSelection*,
-                                         const RgnSteeringGuardSelection*,
-                                         const RgnSteeringPhaseHost*,
-                                         const RgnSnapshotPoseHost*,
-                                         const RgnAvoidanceAttempt*,
-                                         const RgnSteeringBoundary*,
-                                         RgnPlan**,
-                                         RgnSteeringSelectedPhaseReport*);
-// Uses the retained profile, original work grant, and a fresh population.
-// Pending effects refuse before decoding. Legacy free models cannot substitute.
-RGN_JAVA_API RgnStatus rgnSteeringContinueProfilePhase(RgnPlan*,
-                                                       const RgnProfileSteeringNextPhase*,
-                                                       const RgnSteeringExtendedComposition*,
-                                                       const RgnSteeringSelection*,
-                                                       const RgnSteeringGuardSelection*,
-                                                       const RgnSteeringPhaseHost*,
-                                                       const RgnAvoidanceAttempt*,
-                                                       const RgnSteeringBoundary*,
-                                                       RgnExecutionCommand*,
-                                                       RgnRevision*,
-                                                       RgnSteeringSelectedPhaseReport*);
-
-typedef struct RgnExecutionProposalDetails {
-    RgnExecutionCommand command;
-    RgnRevision coordination; // {0, 0} for commands without a phase permit.
-    uint64_t conversionWork, conversionPeakBytes;
-} RgnExecutionProposalDetails;
-// An absent attempt proposes the next ordinary effect, including an advance
-// or stop of a phase already using a permit. A permit and peer owner handles
-// are borrowed for phase preparation only, in strictly increasing actor order.
-// The extra output receives the local steering permit for the emitted command.
-// Zero denotes an ordinary command or a call that emits no command.
-RGN_JAVA_API RgnStatus rgnExecutionProposeWithBoundary(RgnPlan* plan,
-                                                       const RgnObservation* observation,
-                                                       double step,
-                                                       const RgnAvoidanceAttempt* attempt,
-                                                       RgnExecutionProposalDetails* details,
-                                                       RgnRevision* steeringBoundary,
-                                                       RgnExecutionReport* report);
 RGN_JAVA_API RgnStatus rgnExecutionAcknowledge(RgnPlan* plan,
                                                const RgnExecutionReceipt* receipt,
                                                RgnExecutionReport* report);
-// Echo the host-confirmed phase permit of an applied effect, independent of
-// regional proofs. Null has the same meaning as an uncoordinated receipt.
-RGN_JAVA_API RgnStatus rgnExecutionAcknowledgeWithBoundary(RgnPlan* plan,
-                                                           const RgnExecutionReceipt* receipt,
-                                                           const RgnRevision* coordination,
-                                                           const RgnRevision* steeringBoundary,
-                                                           RgnExecutionReport* report);
 RGN_JAVA_API RgnStatus rgnExecutionInterrupt(RgnPlan* plan, RgnExecutionReport* report);
 // References for the pending advance only. Charges the explicit host grant,
 // with the configured sampling byte ceiling. No effect or receipt is produced.

@@ -775,6 +775,8 @@ public final class JniAvoidingExecutionContract {
     }
 
     public static void main(String[] args) throws Exception {
+        if (args.length == 3)
+            BindingPackageContract.verifyPackage(new String[] {args[0], args[1]});
         NativeLibrary.load(Path.of(args[0]));
         var category = args[args.length - 1];
         switch (category) {

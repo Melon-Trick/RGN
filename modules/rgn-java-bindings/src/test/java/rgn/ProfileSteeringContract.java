@@ -48,6 +48,7 @@ import rgn.navigation.execution.MovementExecution.Command;
 import rgn.navigation.execution.MovementExecution.CommandKind;
 import rgn.navigation.execution.MovementExecution.Disposition;
 import rgn.navigation.execution.MovementExecution.Issue;
+import rgn.navigation.execution.MovementExecution.Phase;
 import rgn.navigation.execution.MovementExecution.Receipt;
 import rgn.navigation.execution.MovementExecution;
 import rgn.navigation.ground.GroundPlanner;
@@ -77,7 +78,8 @@ public final class ProfileSteeringContract {
         physics();
         resources();
         lifetime();
-        continuation();
+        continuation(false);
+        continuation(true);
         System.out.println(
             "PASS profile steering: selection, physics, resources, lifetime, continuation");
     }
@@ -367,7 +369,7 @@ public final class ProfileSteeringContract {
             profile.close();
         }
     }
-    private static void continuation() {
+    private static void continuation(boolean decline) {
         var observed = initial(false);
         var host = new Host();
         var profile = profile(false, true, 4, false);
@@ -403,6 +405,10 @@ public final class ProfileSteeringContract {
                             phase.execution().report().work() > 0,
                         "fresh population continues the same owner under the remaining grant");
                 var transition = continued.proposal().command().orElseThrow();
+                if (decline) {
+                    declineTransition(execution, transition, observed, retained.permit());
+                    return;
+                }
                 applied(execution, transition,
                         new Observation(1, WORLD, observed.version() + 1, observed.time(),
                                         observed.state(), Optional.of(EXECUTION)));
@@ -419,6 +425,30 @@ public final class ProfileSteeringContract {
             profile.close();
         }
     }
+    private static void declineTransition(MovementExecution execution, Command transition,
+                                          Observation observed, Revision permit) {
+        var declined = execution.acknowledge(
+            new Receipt(transition.execution(), transition.sequence(), Disposition.DECLINED,
+                        Issue.NONE, Status.READY, Optional.of(observed)));
+        require(declined.pendingSequence() == 0 && declined.authority() == Authority.OWNED &&
+                    declined.issue() == Issue.DECLINED,
+                "a declined transition settles the effect and retains the first authority");
+        execution.requestInterruption();
+        var stop = execution.propose(observed, .125).command().orElseThrow();
+        require(stop.kind() == CommandKind.INTERRUPT &&
+                    stop.steeringBoundary().orElseThrow().equals(permit),
+                "interruption still carries the original steering permit");
+        var state = observed.state();
+        applied(
+            execution, stop,
+            new Observation(observed.body(), observed.source(), observed.version() + 1, stop.end(),
+                            new State(state.position(), ZERO, state.support(), state.hostState()),
+                            Optional.empty()));
+        var settled = execution.report();
+        require(settled.authority() == Authority.FREE && settled.phase() == Phase.INTERRUPTED,
+                "the observed stop releases the original authority");
+    }
+
     private static void drive(SteeringPhase phase, Observation observed, double duration) {
         var execution = phase.execution();
         var begin = execution.propose(observed, .125).command().orElseThrow();

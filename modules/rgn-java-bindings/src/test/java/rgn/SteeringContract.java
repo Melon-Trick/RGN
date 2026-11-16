@@ -73,6 +73,8 @@ public final class SteeringContract {
     private SteeringContract() {}
 
     public static void main(String[] args) throws Exception {
+        if (args.length == 3 && args[2].equals("phase"))
+            BindingPackageContract.verifyPackage(new String[] {args[0], args[1]});
         var steering = Steering.load(Path.of(args[0]));
         if (args.length > 1) {
             String category = args[args.length - 1];

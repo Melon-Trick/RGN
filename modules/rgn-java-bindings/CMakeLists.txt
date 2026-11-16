@@ -315,15 +315,12 @@ if(BUILD_TESTING)
         src/main/cpp/transport/steering.cpp
         src/main/cpp/transport/steering_recipe.cpp
         src/main/cpp/transport/steering_registry.cpp
-        src/main/cpp/transport/steering_phase.cpp
         src/main/cpp/transport/following.cpp
         src/main/cpp/transport/oriented_following.cpp
         src/main/cpp/transport/declared_sequence.cpp
         src/main/cpp/transport/volume_navigation.cpp
         src/main/cpp/transport/incremental_navigation.cpp
         src/main/cpp/transport/mixed_navigation.cpp
-        src/main/cpp/transport/avoidance_snapshot.cpp
-        src/main/cpp/transport/coordination_phase.cpp
         src/main/cpp/transport/plan_smoothing.cpp
         src/main/cpp/transport/smoothing_callback.cpp
         src/main/cpp/transport/smoothing_registry.cpp)
@@ -390,13 +387,6 @@ if(BUILD_TESTING)
         set_tests_properties("rgn.java-search-delegation-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
 
-    add_executable(rgn_java_profile_steering_contract src/test/c/profile_steering_contract.c)
-    target_compile_features(rgn_java_profile_steering_contract PRIVATE c_std_11)
-    target_link_libraries(rgn_java_profile_steering_contract PRIVATE rgn_java_c_contract)
-    foreach(category selection physics resources lifetime continuation)
-        add_test(NAME "rgn.java-profile-steering-${category}"
-            COMMAND rgn_java_profile_steering_contract "${category}")
-    endforeach()
     add_executable(rgn_java_section_request_contract src/test/c/section_request_contract.c)
     target_compile_features(rgn_java_section_request_contract PRIVATE c_std_11)
     target_link_libraries(rgn_java_section_request_contract PRIVATE rgn_java_c_contract)
@@ -551,10 +541,6 @@ if(BUILD_TESTING)
         add_test(NAME "rgn.java-steering-recipe-${category}"
             COMMAND rgn_java_steering_recipe_contract "${category}")
     endforeach()
-    add_executable(rgn_java_steering_phase_contract src/test/c/steering_phase_contract.c)
-    target_compile_features(rgn_java_steering_phase_contract PRIVATE c_std_11)
-    target_link_libraries(rgn_java_steering_phase_contract PRIVATE rgn_java_c_contract)
-    add_test(NAME rgn.java-steering-phase-contract COMMAND rgn_java_steering_phase_contract)
     if(MINGW AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
         # C++ contract fixtures need the configured runtime, including direct
         # CTest/IDE runs. Keep this scoped to tests, with no DLL copies or user

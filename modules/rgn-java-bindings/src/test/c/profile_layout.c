@@ -83,7 +83,6 @@ int main(void) {
     COMPOSITION_LAYOUT(RgnPhase, extension);
     COMPOSITION_LAYOUT(RgnSmoothingPhase, begin);
     COMPOSITION_LAYOUT(RgnExecutionCommand, execution);
-    COMPOSITION_LAYOUT(RgnExecutionProposalDetails, coordination);
     COMPOSITION_LAYOUT(RgnHostMovementRequest, duration);
     COMPOSITION_LAYOUT(RgnHostMovementPrediction, extension);
     COMPOSITION_LAYOUT(RgnHostMovementCandidate, priority);

@@ -218,20 +218,13 @@ struct RgnPlan {
     RgnPlan(RgnVolumeHost host,
             const RgnVolumeInput& input,
             const rgn::NavigationConfiguration* profile = nullptr);
-    RgnPlan(std::shared_ptr<rgn::SteeringMovementWorld> world,
-            const RgnSteeringPhaseInput& input,
-            const rgn::NavigationConfiguration* profile = nullptr);
-
     RgnPlan(std::shared_ptr<rgn_java::HostWorld>,
             uint64_t work,
             const rgn::NavigationConfiguration&);
     const std::thread::id owner = std::this_thread::get_id();
     // Retired last, after native plans/executions/worlds that borrow setup callbacks.
     std::shared_ptr<const void> navigationInputs;
-    std::variant<rgn_java::HostWorld,
-                 std::shared_ptr<rgn_java::HostWorld>,
-                 std::shared_ptr<rgn::SteeringMovementWorld>>
-        worldStorage;
+    std::variant<rgn_java::HostWorld, std::shared_ptr<rgn_java::HostWorld>> worldStorage;
     rgn::WorkBudget work;
     const rgn::MovementExecutionSettings executionSettings;
     const rgn::MovementChecks checks;
@@ -240,15 +233,9 @@ struct RgnPlan {
     std::unique_ptr<rgn::NavigationPlan> plan;
     std::unique_ptr<rgn::MovementSequence> declared;
     std::optional<rgn::MovementExecution> execution;
-    bool steeringBoundaryTransport{};
     std::unique_ptr<rgn_java::IncrementalPlan> incremental;
 
     const rgn::MovementSequence* prepared() const noexcept;
-    rgn::SteeringMovementWorld* steeringWorld() const noexcept {
-        const auto* stored =
-            std::get_if<std::shared_ptr<rgn::SteeringMovementWorld>>(&worldStorage);
-        return stored ? stored->get() : nullptr;
-    }
     rgn_java::HostWorld& world() noexcept {
         if (auto* shared = std::get_if<std::shared_ptr<rgn_java::HostWorld>>(&worldStorage))
             return **shared;

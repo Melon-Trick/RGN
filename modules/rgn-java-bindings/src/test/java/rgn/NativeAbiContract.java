@@ -29,7 +29,6 @@ import rgn.internal.ffm.RgnProfileGravityTransfer;
 import rgn.internal.ffm.RgnPhase;
 import rgn.internal.ffm.RgnSmoothingPhase;
 import rgn.internal.ffm.RgnExecutionCommand;
-import rgn.internal.ffm.RgnExecutionProposalDetails;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnPlanarControlSelection;
 import rgn.internal.ffm.RgnRotationInput;
@@ -158,7 +157,6 @@ public final class NativeAbiContract {
                           "RgnPhase",
                           "RgnSmoothingPhase",
                           "RgnExecutionCommand",
-                          "RgnExecutionProposalDetails",
                           "RgnHostMovementRequest",
                           "RgnHostMovementPrediction",
                           "RgnHostMovementCandidate",
@@ -309,9 +307,6 @@ public final class NativeAbiContract {
              RgnSmoothingPhase.begin$offset()},
             {RgnExecutionCommand.sizeof(), RgnExecutionCommand.layout().byteAlignment(),
              RgnExecutionCommand.execution$offset()},
-            {RgnExecutionProposalDetails.sizeof(),
-             RgnExecutionProposalDetails.layout().byteAlignment(),
-             RgnExecutionProposalDetails.coordination$offset()},
             {RgnHostMovementRequest.sizeof(), RgnHostMovementRequest.layout().byteAlignment(),
              RgnHostMovementRequest.duration$offset()},
             {RgnHostMovementPrediction.sizeof(), RgnHostMovementPrediction.layout().byteAlignment(),

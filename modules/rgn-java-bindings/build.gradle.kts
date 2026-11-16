@@ -305,10 +305,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnSteeringRadiusProgram", "RgnSteeringEllipse", "RgnSteeringFrame", "RgnSteeringLead",
             "RgnSteeringExtendedComposition", "RgnSteeringExtendedReport",
             "RgnSteeringOwnedTarget",
-            "RgnSteeringPhaseInput", "RgnSteeringLocomotion", "RgnSteeringPhaseProof", "RgnSteeringPhaseHost",
-            "RgnSteeringFrontier", "RgnSteeringNextPhase",
-            "RgnProfileSteeringPhaseInput", "RgnProfileSteeringNextPhase",
-            "RgnSteeringPhaseReport", "RgnSteeringSelectedPhaseReport", "RgnSteeringBoundary",
+            "RgnSteeringLocomotion", "RgnSteeringPhaseProof",
             "RgnFollowingSettings", "RgnNavigationOptions", "RgnFollowingGuide", "RgnFollowingAdmissionInput",
             "RgnFollowingAdmissionReport", "RgnOrientedFollowingOptions", "RgnOrientedFollowingAxes",
             "RgnOrientedFollowingHost", "RgnFollowingObservation", "RgnFollowingPoseRequest",
@@ -353,8 +350,6 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnObservation", "RgnExecutionCommand", "RgnExecutionReceipt", "RgnExecutionReport", "RgnExecutionRecoveryReport", "RgnNavigationRecovery",
             "RgnReferenceSample", "RgnExecutionSamples",
             "RgnFollowingAvoidanceSettings",
-            "RgnAvoidanceVelocityPlane",
-            "RgnAvoidanceAttempt", "RgnPhasePermitPeer", "RgnPhasePermitInput", "RgnExecutionProposalDetails",
             "RgnSmoothingSettings", "RgnSmoothingPhase")) {
             arguments.addAll(listOf("--include-struct", name))
         }
@@ -364,7 +359,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnHostMovementCubic", "RgnHostMovementRetarget", "RgnBorrowHostMovementCallbacks",
             "RgnAcquireGroundSampling", "RgnSampleGroundStates", "RgnGroundSample", "RgnVolumeClassify", "RgnValidatePhase",
             "RgnValidateGroundAnchor",
-            "RgnResolveSteeringPhase", "RgnValidateSteeringPhase", "RgnValidateSteeringBoundary", "RgnObserveFollowing",
+            "RgnValidateSteeringPhase", "RgnObserveFollowing",
             "RgnResolveFollowingPhase", "RgnSampleFollowingPose"))
             arguments.addAll(listOf("--include-typedef", name))
         for (name in listOf("RotationCardinal", "RotationQuaternion", "AxisPositiveX", "AxisNegativeX", "AxisPositiveY", "AxisNegativeY", "AxisPositiveZ", "AxisNegativeZ", "PlanarUnavailable", "PlanarReady", "PlanarNeutral", "PlanarInvalidView", "PlanarInvalidInput", "PlanarInvalidSettings", "ProfileRequestStrategy", "ProfileRequestChecks",
@@ -919,7 +914,8 @@ for ((family, categories) in jniContractFamilies) {
     for (category in categories) {
         val name = "test${family}${category.replaceFirstChar { it.uppercase() }}"
         bindingTest("${name}Java", "rgn.${family}Contract", category = category)
-        if (family in worldContractFamilies || family == "JniGroupStart" || family == "JniGroupStop") {
+        if (family in worldContractFamilies || family == "JniGroupStart" || family == "JniGroupStop" ||
+            family == "JniPublicPhase" || family == "JniAvoidingExecution") {
             bindingTest("${name}Package", "rgn.${family}Contract", packaged = true, category = category)
         }
     }
@@ -1271,6 +1267,7 @@ val testSteeringRecipeJava = bindingTest("testSteeringRecipeJava", "rgn.Steering
 bindingTest("testSteeringRecipePackage", "rgn.SteeringRecipeContract", packaged = true)
 val testSteeringJava = bindingTest("testSteeringJava", "rgn.SteeringContract")
 bindingTest("testSteeringPhaseJava", "rgn.SteeringContract", category = "phase")
+bindingTest("testSteeringPhasePackage", "rgn.SteeringContract", packaged = true, category = "phase")
 bindingTest("testSteeringFieldPackage", "rgn.SteeringContract", packaged = true, category = "fields")
 bindingTest("testSteeringGuidePackage", "rgn.SteeringContract", packaged = true, category = "guides")
 for (category in listOf("prediction", "frame", "collections", "exploration")) {

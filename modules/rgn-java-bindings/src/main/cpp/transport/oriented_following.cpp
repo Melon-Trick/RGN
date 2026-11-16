@@ -1,6 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "plan.h"
-#include "steering_phase_host.h"
+#include "movement/trajectory.h"
 #include "steering_wire.h"
 
 namespace rgn_java {
@@ -19,7 +19,50 @@ SteeringTargetObservation ownedTarget(const RgnSteeringOwnedTarget& value) noexc
     return {target.position, motion};
 }
 
-} // namespace
+struct LocomotionWire {
+    LocomotionWire(const SteeringLocomotionInput& input, SourceRevision frame) noexcept
+        : value{wireObservation(input.observation),
+                steering_wire::wireRevision(frame),
+                nullptr,
+                nullptr,
+                nullptr,
+                nullptr,
+                input.duration,
+                input.limits.maximumSpeed,
+                input.limits.maximumAcceleration,
+                input.limits.facing ? input.limits.facing->maximumAngularSpeed : 0,
+                input.limits.facing ? input.limits.facing->maximumAngularAcceleration : 0} {
+        if (const auto* facing = input.facing) {
+            facing_ = {wire(facing->forward),
+                       wire(facing->angularVelocity),
+                       steering_wire::wireEpoch(facing->epoch),
+                       nullptr};
+            if (facing->upHint) {
+                up_ = wire(*facing->upHint);
+                facing_.upHint = &up_;
+            }
+            value.facing = &facing_;
+        }
+        if (input.velocity) {
+            velocity_ = wire(*input.velocity);
+            value.velocity = &velocity_;
+        }
+        if (input.angularVelocity) {
+            angular_ = wire(*input.angularVelocity);
+            value.angularVelocity = &angular_;
+        }
+        if (input.terminalSpeedLimit)
+            value.terminalSpeedLimit = &*input.terminalSpeedLimit;
+    }
+    LocomotionWire(const LocomotionWire&) = delete;
+    LocomotionWire& operator=(const LocomotionWire&) = delete;
+
+    RgnSteeringLocomotion value;
+
+private:
+    RgnSteeringFacingObservation facing_{};
+    RgnVec3 up_{}, velocity_{}, angular_{};
+};
 
 MovementPoseSample sampleHostPose(RgnSampleFollowingPose sample,
                                   void* user,
@@ -40,7 +83,6 @@ MovementPoseSample sampleHostPose(RgnSampleFollowingPose sample,
     return {movementCallbackStatus(result), hostState};
 }
 
-namespace {
 class HostPoseSampler final : public MovementPoseSampler {
 public:
     HostPoseSampler(RgnSampleFollowingPose sample, void* user) noexcept
@@ -136,30 +178,63 @@ rgn::PathSteeringObservationResult HostWorld::observeSteering(const MovementObse
 
 rgn::MovementEndpointResult HostWorld::resolveSteering(const SteeringLocomotionInput& input,
                                                        WorkContext& context) {
-    return following_ ? resolveHostSteering(input,
-                                            steeringFrame(),
-                                            context,
-                                            following_->user,
-                                            nullptr,
-                                            following_->resolve)
-                      : MovementEndpointResult{
-                            MovementStatus::unsupported, MovementRefusal::capability, {}};
+    if (!following_ || !following_->resolve)
+        return {MovementStatus::unsupported, MovementRefusal::capability, {}};
+    const LocomotionWire request(input, steeringFrame());
+    if (!input.guideEndpoint)
+        return {MovementStatus::invalidInput, {}, {}};
+    const auto guide = wire(*input.guideEndpoint);
+    RgnState endpoint{};
+    uint64_t spent{};
+    const auto available = context.work.limit() - context.work.used();
+    const auto status =
+        following_->resolve(following_->user, &request.value, &guide, &endpoint, available, &spent);
+    if (!context.work.consume(spent))
+        return {MovementStatus::workLimit, {}, {}};
+    if (status != rgnReady)
+        return {movementCallbackStatus(status),
+                status == rgnCollision ? MovementRefusal::collision : MovementRefusal::none,
+                {}};
+    if (!valid(endpoint))
+        return {MovementStatus::invalidInput, {}, {}};
+    return {MovementStatus::ready, {}, state(endpoint)};
 }
-
 rgn::MovementBodyCheck HostWorld::validateSteering(const SteeringLocomotionInput& input,
                                                    const MovementCandidate& candidate,
                                                    MovementTrajectory& trajectory,
                                                    WorkContext& context) {
-    return following_
-               ? validateHostSteering(input,
-                                      candidate,
-                                      trajectory,
-                                      context,
-                                      revision_,
-                                      steeringFrame(),
-                                      following_->validate,
-                                      following_->user)
-               : MovementBodyCheck{
-                     MovementStatus::unsupported, MovementRefusal::capability, {}, revision_};
+    const auto source = revision_;
+    if (!following_ || !following_->validate || TrajectoryScope::busy())
+        return {MovementStatus::unsupported, MovementRefusal::capability, {}, source};
+    const TrajectoryScope borrowed(trajectory, candidate, source, context);
+    const auto token = borrowed.token();
+    if (!token)
+        return {MovementStatus::numericRange, {}, {}, source};
+    const LocomotionWire request(input, steeringFrame());
+    const auto phase = wire(candidate);
+    RgnSteeringPhaseProof proof{};
+    uint64_t spent{};
+    const auto callbackStatus = following_->validate(following_->user,
+                                                     &request.value,
+                                                     &phase,
+                                                     token,
+                                                     &proof,
+                                                     context.work.limit() - context.work.used(),
+                                                     &spent);
+    if (!context.work.consume(spent))
+        return {MovementStatus::workLimit, {}, {}, source};
+    const auto status = borrowed.outcome(callbackStatus);
+    if (status != rgnReady)
+        return {movementCallbackStatus(status),
+                status == rgnCollision ? MovementRefusal::collision : MovementRefusal::none,
+                {},
+                source};
+    if (proof.reserved || proof.coverage > rgnSteeringWholeMovement)
+        return {MovementStatus::invalidInput, {}, {}, source};
+    return {MovementStatus::ready,
+            {},
+            proof.coverage == rgnSteeringWholeMovement ? MovementCoverage::wholeMovement
+                                                       : MovementCoverage::endpoints,
+            rgn_java::revision(proof.source)};
 }
 } // namespace rgn_java

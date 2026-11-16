@@ -165,8 +165,6 @@ std::optional<ExecutionReport> rgn_java::executionState(const RgnPlan& plan) noe
 MovementWorld& rgn_java::executionWorld(RgnPlan& plan) noexcept {
     if (plan.incremental)
         return *plan.incremental->live;
-    if (auto* steering = plan.steeringWorld())
-        return *steering;
     return plan.world();
 }
 
@@ -209,23 +207,6 @@ void rgn_java::executionReport(RgnExecutionReport& output,
         }
         output.recovery = {1, action, current.recovery->stopObserved ? 1U : 0U, 0};
     }
-}
-
-RgnStatus rgn_java::writeExecutionProposal(const RgnPlan& plan,
-                                           const ExecutionProposal& proposal,
-                                           RgnExecutionCommand& command,
-                                           RgnExecutionReport& report,
-                                           RgnRevision* coordination,
-                                           RgnRevision* steeringBoundary) noexcept {
-    if (proposal.command) {
-        command = wireCommand(*proposal.command);
-        if (coordination)
-            *coordination = ::wire(proposal.command->coordination());
-        if (steeringBoundary)
-            *steeringBoundary = ::wire(proposal.command->steeringBoundary());
-    }
-    executionReport(report, plan, proposal.update);
-    return rgnReady;
 }
 
 namespace {
@@ -316,60 +297,39 @@ std::optional<MovementEngagement> rgn_java::executionEngagement(const RgnPlan& p
     return plan.execution ? plan.execution->engagement() : std::nullopt;
 }
 
-RgnStatus rgn_java::proposeExecution(RgnPlan* plan,
-                                     const RgnObservation* observed,
-                                     double step,
-                                     const AvoidancePhaseInput* avoidance,
-                                     RgnExecutionCommand* command,
-                                     RgnExecutionReport* output,
-                                     RgnRevision* coordination,
-                                     RgnRevision* steeringBoundary) {
+RgnStatus rgnExecutionPropose(RgnPlan* plan,
+                              const RgnObservation* observed,
+                              double step,
+                              RgnExecutionCommand* command,
+                              RgnExecutionReport* output) {
     if (const auto status = access(plan); status != rgnReady)
         return status;
     const auto owner = session(*plan);
     if ((!owner && !plan->execution) || !observed || !valid(*observed) || !command || !output)
         return rgnInvalid;
-    if (plan->steeringBoundaryTransport && !steeringBoundary)
-        return rgnUnsupported;
     const CallGuard call;
     *command = {};
     try {
         const auto state = observation(*observed);
-        const auto result = owner ? owner->propose(state, step, avoidance)
-                                  : std::optional{plan->execution->propose(state, step, avoidance)};
+        const auto result = owner ? owner->propose(state, step)
+                                  : std::optional{plan->execution->propose(state, step)};
         if (!result)
             return rgnInvalid;
-        return writeExecutionProposal(
-            *plan, *result, *command, *output, coordination, steeringBoundary);
+        if (result->command)
+            *command = wireCommand(*result->command);
+        executionReport(*output, *plan, result->update);
+        return rgnReady;
     } catch (const std::bad_alloc&) {
         return rgnAllocationFailure;
     } catch (...) {
         return rgnNativeFailure;
     }
 }
-RgnStatus rgnExecutionPropose(RgnPlan* plan,
-                              const RgnObservation* observed,
-                              double step,
-                              RgnExecutionCommand* command,
-                              RgnExecutionReport* output) {
-    return proposeExecution(plan, observed, step, nullptr, command, output);
-}
-
-RgnStatus rgnExecutionAcknowledge(RgnPlan* plan,
-                                  const RgnExecutionReceipt* receipt,
-                                  RgnExecutionReport* output) {
-    return rgnExecutionAcknowledgeWithBoundary(plan, receipt, nullptr, nullptr, output);
-}
-
 namespace {
 std::optional<ExecutionReceipt>
-decodeExecutionReceipt(const RgnExecutionReceipt* receipt,
-                       const RgnRevision* coordination,
-                       const RgnRevision* steeringBoundary) noexcept {
+decodeExecutionReceipt(const RgnExecutionReceipt* receipt) noexcept {
     if (!receipt || receipt->hasObservation > 1
         || (receipt->hasObservation && !valid(receipt->observation))
-        || (coordination && !validOptionalRevision(*coordination))
-        || (steeringBoundary && !validOptionalRevision(*steeringBoundary))
         || !validOptionalRevision(receipt->regionalRevision)
         || !validOptionalRevision(receipt->regionalContinuation) || receipt->issue >= issues.size()
         || receipt->disposition >= dispositions.size())
@@ -383,24 +343,22 @@ decodeExecutionReceipt(const RgnExecutionReceipt* receipt,
         dispositions[receipt->disposition],
         {issues[receipt->issue], *movement},
         receipt->hasObservation ? std::optional{observation(receipt->observation)} : std::nullopt,
-        coordination ? optionalRevision(*coordination) : std::nullopt,
+        std::nullopt,
         optionalRevision(receipt->regionalRevision),
         optionalRevision(receipt->regionalContinuation),
-        steeringBoundary ? optionalRevision(*steeringBoundary) : std::nullopt};
+        std::nullopt};
 }
 } // namespace
 
-RgnStatus rgnExecutionAcknowledgeWithBoundary(RgnPlan* plan,
-                                              const RgnExecutionReceipt* receipt,
-                                              const RgnRevision* coordination,
-                                              const RgnRevision* steeringBoundary,
-                                              RgnExecutionReport* output) {
+RgnStatus rgnExecutionAcknowledge(RgnPlan* plan,
+                                  const RgnExecutionReceipt* receipt,
+                                  RgnExecutionReport* output) {
     if (const auto status = access(plan); status != rgnReady)
         return status;
     const auto owner = session(*plan);
     if ((!owner && !plan->execution) || !output)
         return rgnInvalid;
-    const auto received = decodeExecutionReceipt(receipt, coordination, steeringBoundary);
+    const auto received = decodeExecutionReceipt(receipt);
     if (!received)
         return rgnInvalid;
     const CallGuard call;
