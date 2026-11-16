@@ -150,6 +150,8 @@ pose historique des contextes et des sessions mixtes. Le paquet JNI exerce
 les mondes courant et de planning avec leurs rappels propres.
 Le [banc Java/Rust](docs/build.md#generated-execution-rust-parity) utilise
 la même autorité de mouvement jusqu'au règlement du reçu et à la fermeture.
+Le [lot C57](docs/build.md#trajectory-c-abi-retirement) termine le transfert
+du prêt de trajectoire vers le paquet JNI et simplifie les validateurs C.
 
 Le backlog global reste **17/22** ; cette qualification ne couvre pas les
 terminaux et propriétaires restants.

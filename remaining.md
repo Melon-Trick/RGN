@@ -51,7 +51,8 @@ au paquet JNI. Le [lot C55](docs/build.md#standalone-oriented-c-abi-retirement)
 retire les ouvertures C de suivi orienté autonome. Le
 [lot C56](docs/build.md#oriented-world-c-abi-retirement) retire les rappels C
 orientés des contextes et des sessions mixtes après couverture sur JNI.
-Le prêt C générique conserve ses consommateurs de test.
+Le [lot C57](docs/build.md#trajectory-c-abi-retirement) retire le dernier prêt
+de trajectoire C et ses descripteurs après validation sur le paquet JNI.
 Le [banc d'exécution Java/Rust](docs/build.md#generated-execution-rust-parity)
 qualifie la fermeture conditionnelle et la dérive des projections sur une
 autorité partagée.

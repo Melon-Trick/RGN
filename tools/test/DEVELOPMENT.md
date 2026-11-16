@@ -1,3 +1,15 @@
+<!-- Scope T172 P46 : prêt de trajectoire C57 transféré au paquet JNI -->
+
+Sur Windows et Linux, exécuter les cinq `testTrajectory…Package`. Vérifier
+la reprise du même crédit après un rappel imbriqué, l'expiration de la vue,
+les refus de couverture, les capteurs hébergés et les propriétaires physiques.
+Relier les seuls bancs C qui déclarent `RgnValidatePhase` et exercer leurs
+parcours de validation, de réentrance et de budget. Vérifier aussi les bancs
+de layouts et de chargement C/FFM (`testNativeAbiJava` et
+`testBindingRuntimeFfmJava`) et les exports de la bibliothèque JNI.
+Contrôler l'absence des quatre exports retirés et des trois records générés.
+[Résultats C57](../../docs/build.md#trajectory-c-abi-retirement).
+
 <!-- Scope T172 P46 : fermeture d'une autorité, consommateurs Java et Rust -->
 
 Configurer le banc C/Rust dans `binding-probe/execution` avec le paquet CMake

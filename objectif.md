@@ -203,18 +203,22 @@ Les six parcours de contexte sont accessibles sur le paquet JNI.
 
 Le [lot C56](docs/build.md#oriented-world-c-abi-retirement) retire la liaison de
 pose historique. Le paquet JNI couvre les mondes de planning et d'exécution
-des contextes et des sessions mixtes. Les mondes C simples et les prêts
-génériques gardent leurs bancs.
+des contextes et des sessions mixtes. Les mondes C simples gardent leurs bancs.
 
 Le [banc d'exécution Java/Rust](docs/build.md#generated-execution-rust-parity)
 qualifie le refus de fermeture, la réconciliation du reçu et la dérive
 d'un champ depuis les mêmes déclarations C++.
 
-Auditer les quatre entrées C de prêt de trajectoire avec leur banc natif
-restant (`trajectory_contract.cpp`). Comparer chaque garantie au paquet JNI,
-y compris les emprunts imbriqués, l'expiration du jeton et les crédits des
-reprises. Vérifier les adaptateurs et descripteurs réutilisés par les
-validateurs C/FFM avant d'enlever les parties dont la preuve a migré.
+Le [lot C57](docs/build.md#trajectory-c-abi-retirement) retire les quatre
+entrées C de prêt de trajectoire. Le paquet JNI prouve l'expiration, la
+reprise des crédits après un rappel imbriqué et la validation physique.
+
+Auditer ensemble le registre et les prêts des passes de lissage C. Relever
+les usages dans `volume_contract.c` et `smoothing_registry_contract.cpp`,
+puis comparer les chemins publics JNI pour le registre, le curseur, les
+contraintes de remaniement et les crédits avant de retirer les contrats
+C dont les preuves ont migré. Conserver les scénarios C Volume qui valident
+encore un autre propriétaire.
 
 [Gradle, source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets),
 [Oracle JNI, exceptions et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),

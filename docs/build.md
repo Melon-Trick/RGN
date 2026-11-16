@@ -25819,3 +25819,45 @@ Clang-format vérifie 764 fichiers. Le contrôle de nommage couvre quatre fichie
 modifiés à travers trois unités, sans diagnostic. Les 682 fichiers non
 analysés restent hors du périmètre. Rustfmt vérifie le client Rust du banc.
 [Portée et commandes](../tools/test/DEVELOPMENT.md).
+
+<a id="trajectory-c-abi-retirement"></a>
+## Prêt de trajectoire sur le paquet JNI
+
+T172/P46, U03/U06/U07/U25. C57 retire `rgnTrajectoryInspect`,
+`rgnTrajectorySample`, `rgnTrajectoryBounds`, `rgnTrajectoryCheckBoundary`
+et le dernier banc C qui les appelle. Les trois records propres à ces entrées
+disparaissent de C, jextract et du contrôle de layout. Les valeurs partagées
+par les modèles et les engagements physiques restent dans le transport C.
+
+Les validateurs C restants reçoivent la phase, l'enveloppe et le solde du
+budget. Leur retour débite le budget cumulatif du moteur. Le rappel physique
+masque la portée de recherche parente et sa restauration rétablit le même
+jeton et le même crédit. Le jeton de trajectoire, sa réservation d'identité et
+son scratch propres sont retirés. Une sonde C++ temporaire exerce la
+suspension, un emprunt enfant, la reprise et l'expiration sur `search_query.cpp`.
+
+Le paquet JNI continue de couvrir les valeurs, les frontières, la durée de
+vie, les ressources et les propriétaires physiques. L'essai de réentrance
+compare les deux débits d'une même requête autour du refus d'accès imbriqué.
+Après le rappel, la vue refuse aussi les lectures d'intervalle et de frontière.
+Le test FFM appelle le stub de validateur C57 avec ses six arguments et relève
+le travail rapporté. Garder les terminaux C pour leur seul banc aurait
+prolongé une autre représentation du prêt, avec un type et une portée propres.
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++, durée de vie](https://eel.is/c++draft/basic.life),
+[CTest](https://cmake.org/cmake/help/latest/command/add_test.html).
+
+Windows x64 et Linux x64 passent chacun 27 contrôles ciblés, dont cinq sur le
+paquet JNI, vingt CTest et deux contrats C/FFM. La sonde C++ de suspension
+passe aussi. Les bibliothèques C57 exposent 203 symboles. Les budgets de
+recherche et la préparation déclarée restent disponibles. Les binaires JNI
+installés correspondent à leurs 404 déclarations et les records C retirés
+sont absents des sorties FFM. Le test négatif du JAR déclenche un avertissement
+JVM sous Linux. La bibliothèque installée indique `GNU_STACK RW`.
+
+Clang-format 22.1.8 vérifie 761 fichiers. Le contrôle de nommage couvre les
+16 fichiers C/C++ modifiés encore présents via 13 unités, sans diagnostic.
+Les 698 autres fichiers restent hors du périmètre. Les blocs Java modifiés
+passent le contrôle d'idempotence et de tokens. Les exécutables et objets
+orphelins retirés des deux arbres totalisent 1 299 159 octets.
+[Portée et commandes](../tools/test/DEVELOPMENT.md).
