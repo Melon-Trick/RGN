@@ -1,31 +1,12 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn.motion.steering;
 
-import java.lang.foreign.MemoryLayout;
-import java.lang.foreign.MemorySegment;
 import java.util.List;
 import java.util.Optional;
-import java.util.function.BiConsumer;
 import rgn.geometry.Vec3;
-import rgn.internal.ffm.RgnNative;
-import rgn.internal.ffm.RgnSteeringDestinationInput;
-import rgn.internal.ffm.RgnSteeringDirection;
-import rgn.internal.ffm.RgnSteeringExplorationSample;
-import rgn.internal.ffm.RgnSteeringRandomPointReport;
-import rgn.internal.ffm.RgnSteeringRegionInput;
-import rgn.internal.ffm.RgnSteeringTargetLimits;
-import rgn.internal.ffm.RgnSteeringTargetReport;
-import rgn.internal.ffm.RgnSteeringTrailInput;
-import rgn.internal.ffm.RgnSteeringTrailSample;
-import rgn.internal.ffm.RgnSteeringWanderInput;
-import rgn.internal.ffm.RgnSteeringWanderReport;
-import rgn.internal.ffm.RgnVec3;
 import rgn.internal.jni.motion.avoidance.NativePopulation;
 import rgn.internal.jni.motion.steering.BoundSteeringTargets;
 import rgn.internal.jni.motion.steering.NativeFormationTargets;
-import rgn.internal.transport.GeometryWire;
-import rgn.internal.transport.steering.SteeringWire;
-import rgn.internal.transport.steering.TargetWire;
 import rgn.motion.avoidance.AvoidanceSnapshot;
 import rgn.motion.steering.Steering.Direction;
 import rgn.motion.steering.Steering.Epoch;
@@ -178,158 +159,24 @@ public final class SteeringTargets {
                                          limits.maximumWireBytes());
     }
 
-    public Outcome<Target> trail(
-        Trail trail, Epoch expected, TrailSettings settings, CollectionLimits limits) {
-        return TargetWire.resolve(limits.maximumWireBytes(), wire -> {
-            var input = RgnSteeringTrailInput.allocate(wire);
-            GeometryWire.write(RgnSteeringTrailInput.frame(input), trail.frame());
-            GeometryWire.write(RgnSteeringTrailInput.observation(input), trail.observation());
-            SteeringWire.writeEpoch(RgnSteeringTrailInput.expected(input), expected);
-            RgnSteeringTrailInput.advanceSpeed(input, trail.advanceSpeed());
-            RgnSteeringTrailInput.distanceBehind(input, settings.distanceBehind());
-            RgnSteeringTrailInput.maximumAge(input, settings.maximumAge());
-            RgnSteeringTrailInput.maximumSegmentLength(input, settings.maximumSegmentLength());
-            writeLimits(RgnSteeringTrailInput.limits(input), limits);
-            var output = RgnSteeringTargetReport.allocate(wire);
-            int count = trail.samples().size();
-            var samples =
-                collection(wire, limits, trail.samples(), count, RgnSteeringTrailSample.layout(),
-                    Issue.TRAIL_SAMPLE_LIMIT, SteeringTargets::writeTrailSample);
-            return TargetWire.targetOutcome(
-                RgnNative.rgnSteeringResolveTrail(input, samples, count, output), output, wire);
-        });
+    public Outcome<Target> trail(Trail trail, Epoch expected, TrailSettings settings,
+                                 CollectionLimits limits) {
+        return BoundSteeringTargets.trail(trail, expected, settings, limits);
     }
 
     /** Inside observations ignore the candidate list. Outside observations borrow it for this call. */
-    public Outcome<Target> region(
-        Region region, Vec3 observedPosition, Epoch expected, CollectionLimits limits) {
-        return TargetWire.resolve(limits.maximumWireBytes(), wire -> {
-            var input = RgnSteeringRegionInput.allocate(wire);
-            GeometryWire.write(RgnSteeringRegionInput.position(input), region.position());
-            GeometryWire.write(RgnSteeringRegionInput.observedPosition(input), observedPosition);
-            GeometryWire.write(RgnSteeringRegionInput.observation(input), region.observation());
-            SteeringWire.writeEpoch(RgnSteeringRegionInput.epoch(input), region.epoch());
-            SteeringWire.writeEpoch(RgnSteeringRegionInput.expected(input), expected);
-            RgnSteeringRegionInput.relation(input, switch (region.relation()) {
-                case INSIDE -> RgnNative.rgnSteeringRegionInside();
-                case OUTSIDE -> RgnNative.rgnSteeringRegionOutside();
-            });
-            writeLimits(RgnSteeringRegionInput.limits(input), limits);
-            var output = RgnSteeringTargetReport.allocate(wire);
-            int count = region.relation() == RegionRelation.INSIDE ? 0 : region.candidates().size();
-            var points = count == 0 ? MemorySegment.NULL
-                                    : collection(wire, limits, region.candidates(), count,
-                                          RgnVec3.layout(), Issue.TERM_LIMIT, GeometryWire::write);
-            return TargetWire.targetOutcome(
-                RgnNative.rgnSteeringResolveRegion(input, points, count, output), output, wire);
-        });
+    public Outcome<Target> region(Region region, Vec3 observedPosition, Epoch expected,
+                                  CollectionLimits limits) {
+        return BoundSteeringTargets.region(region, observedPosition, expected, limits);
     }
 
     public Exploration<Direction> wander(Vec3 heading, Vec3 planeNormal, WanderSettings settings,
-        Sample sample, FixedLimits limits) {
-        return TargetWire.withWire(limits.maximumWireBytes(),
-            wire
-            -> {
-                var input = RgnSteeringWanderInput.allocate(wire);
-                GeometryWire.write(RgnSteeringWanderInput.previousHeading(input), heading);
-                RgnSteeringWanderInput.planeNormal(
-                    input, planeNormal == null ? MemorySegment.NULL : wire.vector(planeNormal));
-                RgnSteeringWanderInput.speed(input, settings.speed());
-                RgnSteeringWanderInput.maximumTurn(input, settings.maximumTurn());
-                RgnSteeringWanderInput.work(input, limits.work());
-                writeSample(RgnSteeringWanderInput.sample(input), sample);
-                var output = RgnSteeringWanderReport.allocate(wire);
-                int status = RgnNative.rgnSteeringProposeWander(input, output);
-                var result = TargetWire.outcome(
-                    status, RgnSteeringWanderReport.diagnostics(output), wire, () -> {
-                        var target = RgnSteeringWanderReport.target(output);
-                        return new Direction(
-                            GeometryWire.point(RgnSteeringDirection.direction(target)),
-                            RgnSteeringDirection.speed(target));
-                    });
-                return new Exploration<>(result, RgnSteeringWanderReport.nextOffset(output));
-            },
-            (failure,
-                used) -> new Exploration<>(TargetWire.refusal(failure, used), sample.offset()));
+                                         Sample sample, FixedLimits limits) {
+        return BoundSteeringTargets.wander(heading, planeNormal, settings, sample, limits);
     }
 
-    public Exploration<RandomPoint> randomPoint(
-        Destinations destinations, Epoch expected, Sample sample, CollectionLimits limits) {
-        return TargetWire.withWire(limits.maximumWireBytes(),
-            wire
-            -> {
-                var input = RgnSteeringDestinationInput.allocate(wire);
-                GeometryWire.write(
-                    RgnSteeringDestinationInput.observation(input), destinations.observation());
-                SteeringWire.writeEpoch(
-                    RgnSteeringDestinationInput.epoch(input), destinations.epoch());
-                SteeringWire.writeEpoch(RgnSteeringDestinationInput.expected(input), expected);
-                writeSample(RgnSteeringDestinationInput.sample(input), sample);
-                writeLimits(RgnSteeringDestinationInput.limits(input), limits);
-                var output = RgnSteeringRandomPointReport.allocate(wire);
-                int count = destinations.points().size();
-                var points = collection(wire, limits, destinations.points(), count,
-                    RgnVec3.layout(), Issue.TERM_LIMIT, GeometryWire::write);
-                int status = RgnNative.rgnSteeringSelectRandomPoint(input, points, count, output);
-                var result = TargetWire.outcome(status,
-                    RgnSteeringRandomPointReport.diagnostics(output), wire,
-                    ()
-                        -> new RandomPoint(RgnSteeringRandomPointReport.index(output),
-                            TargetWire.readTarget(RgnSteeringRandomPointReport.target(output))));
-                return new Exploration<>(result, RgnSteeringRandomPointReport.nextOffset(output));
-            },
-            (failure,
-                used) -> new Exploration<>(TargetWire.refusal(failure, used), sample.offset()));
-    }
-
-    private static void writeSample(MemorySegment output, Sample sample) {
-        RgnSteeringExplorationSample.seed(output, sample.seed());
-        RgnSteeringExplorationSample.offset(output, sample.offset());
-    }
-
-    private static void writeLimits(MemorySegment output, CollectionLimits limits) {
-        RgnSteeringTargetLimits.maximumEntries(output, limits.maximumEntries());
-        RgnSteeringTargetLimits.maximumConversionBytes(output, limits.maximumConversionBytes());
-        RgnSteeringTargetLimits.work(output, limits.work());
-    }
-
-    private static void writeTrailSample(MemorySegment output, TrailSample sample) {
-        GeometryWire.write(RgnSteeringTrailSample.position(output), sample.position());
-        RgnSteeringTrailSample.time(output, sample.time());
-    }
-
-    // N caller-owned records are copied once into O(N) requested arena bytes
-    // after checking the count, arena quota and minimum native copy grant.
-    // No Java collection is copied.
-    private static <T> MemorySegment collection(SteeringWire wire, CollectionLimits limits,
-        List<T> values, int count, MemoryLayout layout, Issue limitIssue,
-        BiConsumer<MemorySegment, T> write) {
-        checkCollectionLimits(count, limits, limitIssue);
-        if (count == 0) {
-            return MemorySegment.NULL;
-        }
-        long stride = layout.byteSize();
-        var output = wire.allocate(Math.multiplyExact(count, stride), layout.byteAlignment());
-        int index = 0;
-        for (var value : values) {
-            if (index >= count) {
-                throw new SteeringWire.Failure(Status.INVALID, Issue.INVALID_INPUT);
-            }
-            write.accept(output.asSlice(index++ * stride, stride), value);
-        }
-        if (index != count) {
-            throw new SteeringWire.Failure(Status.INVALID, Issue.INVALID_INPUT);
-        }
-        return output;
-    }
-
-    private static void checkCollectionLimits(
-        long count, CollectionLimits limits, Issue limitIssue) {
-        if (count > limits.maximumEntries()) {
-            throw new SteeringWire.Failure(Status.MEMORY_LIMIT, limitIssue);
-        }
-        if (count > limits.work()) {
-            throw new SteeringWire.Failure(Status.WORK_LIMIT, Issue.NONE);
-        }
+    public Exploration<RandomPoint> randomPoint(Destinations destinations, Epoch expected,
+                                                Sample sample, CollectionLimits limits) {
+        return BoundSteeringTargets.randomPoint(destinations, expected, sample, limits);
     }
 }

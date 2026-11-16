@@ -27,8 +27,12 @@ FixedStatus fixedStatus(Kind kind, jobject preference) {
             kind == Kind::allocationFailure || kind == Kind::callbackFailure ? Kind::ready : kind};
 }
 
-jobject
-fixedOutcome(JNIEnv& env, FixedStatus value, jobject preference, std::uint64_t work, jlong wire) {
+jobject fixedOutcome(JNIEnv& env,
+                     FixedStatus value,
+                     jobject preference,
+                     std::uint64_t work,
+                     jlong wire,
+                     std::size_t conversionPeakBytes) {
     return construct(
         env,
         "rgn/motion/steering/SteeringTargets$Outcome",
@@ -38,7 +42,7 @@ fixedOutcome(JNIEnv& env, FixedStatus value, jobject preference, std::uint64_t w
         optional(env, preference),
         std::bit_cast<jlong>(work),
         wire,
-        jlong{0});
+        static_cast<jlong>(conversionPeakBytes));
 }
 
 rgn::SteeringGuideEpoch readGuideEpoch(JNIEnv& env, jobject value) {

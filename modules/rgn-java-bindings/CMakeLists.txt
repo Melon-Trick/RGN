@@ -102,6 +102,7 @@ add_library(rgn_java_jni OBJECT
     src/main/cpp/jni/motion/steering/fixed_values.cpp
     src/main/cpp/jni/motion/steering/guide.cpp
     src/main/cpp/jni/motion/steering/targets.cpp
+    src/main/cpp/jni/motion/steering/target_collections.cpp
     src/main/cpp/jni/motion/steering/population_guidance.cpp
     src/main/cpp/jni/motion/steering/flock_guidance.cpp
     src/main/cpp/jni/motion/steering/formation_targets.cpp

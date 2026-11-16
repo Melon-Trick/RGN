@@ -23,6 +23,19 @@ rgn_java::steering::TargetWireLayout rgn_java::steering::targetWireLayout() noex
             sizeof(RgnSteeringLocalPose)};
 }
 
+rgn_java::steering::CollectionTargetWireLayout
+rgn_java::steering::collectionTargetWireLayout() noexcept {
+    return {sizeof(RgnSteeringTrailInput),
+            sizeof(RgnSteeringTrailSample),
+            sizeof(RgnSteeringRegionInput),
+            sizeof(RgnSteeringTargetReport),
+            sizeof(RgnSteeringDestinationInput),
+            sizeof(RgnSteeringRandomPointReport),
+            sizeof(RgnSteeringWanderInput),
+            sizeof(RgnSteeringWanderReport),
+            sizeof(RgnVec3)};
+}
+
 namespace {
 using namespace rgn;
 using namespace rgn_java;

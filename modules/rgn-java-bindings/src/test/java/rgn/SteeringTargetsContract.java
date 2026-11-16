@@ -1,6 +1,8 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+import java.util.AbstractList;
+import java.util.Iterator;
 import java.util.List;
 import java.util.OptionalDouble;
 import java.util.OptionalLong;
@@ -56,6 +58,7 @@ final class SteeringTargetsContract {
         frame(steering.targets());
         relativeRoles(steering);
         collections(steering);
+        collectionBoundary(steering.targets());
         exploration(steering.targets());
         System.out.println("Steering Java targets: prediction, poses, observed collections and deterministic exploration");
     }
@@ -168,6 +171,40 @@ final class SteeringTargetsContract {
         var inside = new Region(center, RegionRelation.INSIDE, null, EPOCH, OBSERVATION);
         require(near(ready(targets.region(inside, center, EPOCH, new CollectionLimits(0, 1024, 0, 1))).position(),
             center), "inside region uses no collection quota");
+    }
+
+    private static void collectionBoundary(SteeringTargets targets) {
+        var marker = new IllegalStateException("list iterator marker");
+        var guarded = new AbstractList<Vec3>() {
+            @Override public int size() { return 1; }
+            @Override public Vec3 get(int index) { throw new AssertionError(index); }
+            @Override public Iterator<Vec3> iterator() { throw marker; }
+        };
+        var sample = new Sample(0, Long.MIN_VALUE);
+        var guardedDestinations = new Destinations(guarded, EPOCH, OBSERVATION);
+        var shortWork = targets.randomPoint(guardedDestinations, EPOCH, sample,
+            new CollectionLimits(1, 1024, 512, 0));
+        refused(shortWork.outcome(), Status.WORK_LIMIT, Issue.NONE);
+        require(shortWork.nextOffset() == sample.offset(), "admission keeps all cursor bits");
+        try {
+            targets.randomPoint(guardedDestinations, EPOCH, sample,
+                new CollectionLimits(1, 1024, 0, 4));
+            throw new AssertionError("conversion refusal must preserve the admitted iterator call");
+        } catch (IllegalStateException actual) {
+            require(actual == marker, "host iterator exception retains its identity");
+        }
+
+        var inconsistent = new AbstractList<Vec3>() {
+            @Override public int size() { return 1; }
+            @Override public Vec3 get(int index) { throw new AssertionError(index); }
+            @Override public Iterator<Vec3> iterator() { return List.of(EAST, UP).iterator(); }
+        };
+        var malformed = targets.randomPoint(
+            new Destinations(inconsistent, EPOCH, OBSERVATION), EPOCH, sample, COLLECTION);
+        refused(malformed.outcome(), Status.INVALID, Issue.INVALID_INPUT);
+        require(malformed.nextOffset() == sample.offset() && malformed.outcome().work() == 0
+                && malformed.outcome().conversionPeakBytes() == 0,
+            "inconsistent iteration never publishes the provisional copy");
     }
 
     private static void exploration(SteeringTargets targets) {

@@ -23890,3 +23890,58 @@ paquets installés. Sous Linux, la tentative volontaire de charger le JAR
 comme bibliothèque déclenche l'avertissement attendu. La bibliothèque
 installée déclare `GNU_STACK RW`. Les quatre exécutables de test ont
 été retirés après validation, soit 402 046 octets.
+
+<a id="jni-steering-target-collections"></a>
+## Collections de cibles et échantillonnage sur JNI
+
+T172/P46, U03/U04/U05/U07/U25. `trail`, `region`, `randomPoint` et
+`wander` appellent les résolveurs C++ existants. Les deux propositions
+aléatoires réutilisent le même type Java d'exploration et préservent
+les 64 bits du curseur. Une région intérieure ignore la liste.
+Le calcul et la progression du curseur appartiennent au noyau.
+
+Avant l'itérateur, le JNI lit la taille déclarée et vérifie la limite
+d'entrées, le crédit de conversion puis le wire. La traversée garde
+l'ordre des appels hôtes et détecte un élément surnuméraire ou manquant.
+Une fois la traversée cohérente, la conversion publie son pic demandé
+et débite N crédits. Si le plafond de conversion empêche de stocker
+la liste, les lectures et erreurs hôte restent observables avant le
+refus. En cas d'échec d'allocation, le statut est rendu après ces
+lectures avec le débit prévu. Une exception hôte conserve son identité.
+
+Pour N éléments admis, le JNI effectue une traversée O(N), au plus
+N+1 appels à `next` et une réservation PMR de N éléments sous plafond.
+Les références JNI par élément sont bornées et libérées à chaque tour.
+Le refus de conversion utilise O(1) stockage auxiliaire sans remplir
+le vecteur. Les coûts de la JVM, de l'itérateur fourni et du calcul
+du noyau sont distincts. Les tailles wire restent logiques et dérivent
+des déclarations des bancs C. Conserver deux copies aurait maintenu
+le tableau FFM en plus du vecteur natif. Parcourir deux fois
+une liste hôte aurait changé ses appels et les valeurs observées.
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++ et ressources mémoire](https://eel.is/c++draft/mem.res.class),
+[Conventions ABI x64](https://learn.microsoft.com/en-us/cpp/build/x64-software-conventions?view=msvc-170).
+
+Les deux bancs C de steering et les contrats Java de cibles, composition
+et suivi passent sous Windows et Linux avec JDK25 et `-Xcheck:jni`.
+Les 72 240 comparaisons par plateforme avec JNI77/C34 couvrent 24 scénarios.
+Elles balaient le wire de 0 à 377 octets et croisent les seuils d'entrées,
+de conversion et de travail. Les valeurs, statuts, préfixes, pics de
+conversion, curseurs et traces d'itérateur concordent. Les cas incluent
+la taille négative, les listes trop courtes ou longues, le type effacé
+incorrect, les références nulles et l'identité d'une exception hôte.
+
+JNI78/C34 conserve les 725 exports précédents et ajoute quatre entrées.
+Les générations croisées sont refusées dans les deux sens. Les JAR
+perdent `TargetWire`, quatre appels FFM, deux constantes et onze
+classes de layout. `RgnSteeringOwnedTarget` sert encore au layout
+de suivi `RgnFollowingObservation`. Les points d'entrée C servent
+aux bancs directs. Clang-format couvre 792 fichiers possédés.
+L'audit de nommage couvre les trois unités C++ du lot et leurs en-têtes,
+soit 60 fichiers sans diagnostic. Les 732 autres sont hors de ce périmètre.
+
+Le chargement et le contrat de steering passent aussi dans les deux
+paquets installés. Le test négatif de chargement du JAR déclenche
+l'avertissement attendu sous Linux. La bibliothèque réelle déclare
+`GNU_STACK RW`. Les quatre exécutables de test sont retirés après
+validation, soit 402 046 octets.

@@ -30,7 +30,6 @@ import rgn.internal.ffm.RgnSteeringInput;
 import rgn.internal.ffm.RgnSteeringKey;
 import rgn.internal.ffm.RgnSteeringLead;
 import rgn.internal.ffm.RgnSteeringNormalVelocity;
-import rgn.internal.ffm.RgnSteeringOwnedTarget;
 import rgn.internal.ffm.RgnSteeringPlaneCorrection;
 import rgn.internal.ffm.RgnSteeringPredictionSettings;
 import rgn.internal.ffm.RgnSteeringRadiusProgram;
@@ -304,14 +303,6 @@ public final class SteeringWire implements SegmentAllocator {
         var motion = RgnSteeringTargetMotion.allocate(this);
         writeMotion(motion, target.motion());
         RgnSteeringTarget.motion(output, motion);
-    }
-
-    public static void writeOwnedTarget(MemorySegment output, Target target) {
-        GeometryWire.write(RgnSteeringOwnedTarget.position(output), target.position());
-        if (target.motion() != null) {
-            RgnSteeringOwnedTarget.hasMotion(output, 1);
-            writeMotion(RgnSteeringOwnedTarget.motion(output), target.motion());
-        }
     }
 
     private static void writeMotion(MemorySegment motion, TargetMotion value) {

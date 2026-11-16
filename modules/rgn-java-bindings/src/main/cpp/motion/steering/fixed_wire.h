@@ -24,4 +24,10 @@ struct TargetWireLayout {
     std::size_t target, motion, epoch, lead, prediction, scalar, vector, frame, localPose;
 };
 TargetWireLayout targetWireLayout() noexcept;
+
+struct CollectionTargetWireLayout {
+    std::size_t trail, trailSample, region, targetReport, destinations, randomPointReport;
+    std::size_t wander, wanderReport, vector;
+};
+CollectionTargetWireLayout collectionTargetWireLayout() noexcept;
 }

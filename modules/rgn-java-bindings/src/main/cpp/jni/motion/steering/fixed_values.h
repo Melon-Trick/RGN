@@ -23,7 +23,12 @@ struct FixedStatus {
 };
 
 FixedStatus fixedStatus(rgn::SteeringStatus, jobject preference);
-jobject fixedOutcome(JNIEnv&, FixedStatus, jobject preference, std::uint64_t work, jlong wire);
+jobject fixedOutcome(JNIEnv&,
+                     FixedStatus,
+                     jobject preference,
+                     std::uint64_t work,
+                     jlong wire,
+                     std::size_t conversionPeakBytes = 0);
 rgn::SteeringGuideEpoch readGuideEpoch(JNIEnv&, jobject);
 rgn::SteeringTargetMotion readTargetMotion(JNIEnv&, jobject);
 rgn::SteeringLeadPrediction readLead(JNIEnv&, jobject);

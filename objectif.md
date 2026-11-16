@@ -22,7 +22,7 @@ avec évitement et la recherche échantillonnée. Le [retrait
 C29](docs/build.md#preparation-c-abi-retirement) enlève les sept exports de
 préparation générique et leurs projections. Le [retrait
 C30](docs/build.md#specialized-ground-c-abi-retirement) enlève les trois exports
-du profil Ground spécialisé. Garde actuelle **JNI77/C34**. Les classes et
+du profil Ground spécialisé. Garde actuelle **JNI78/C34**. Les classes et
 bibliothèques sont construites ensemble.
 Le [profil Ground spécialisé](docs/build.md#jni-specialized-ground-profile)
 résout et ouvre maintenant ses plans avec les propriétaires JNI communs.
@@ -73,6 +73,8 @@ Les [préférences latérales et de section](docs/build.md#jni-steering-guide)
 partagent l'admission fixe des champs et la projection de cible de la formation.
 Les [cibles fixes et la pose](docs/build.md#jni-fixed-steering-targets) utilisent
 JNI, avec la lecture du mouvement daté partagée par les compositions.
+Les [collections et l'échantillonnage](docs/build.md#jni-steering-target-collections)
+complètent le raccord JNI du service de cibles et retirent `TargetWire`.
 
 Les dépendances qualifiées et leurs limitations sont archivées dans
 [docs/build.md](docs/build.md) et [docs/architecture.md](docs/architecture.md) :
@@ -88,15 +90,13 @@ ce fichier ne conserve pas leur journal de réalisation.
 
 #### Prochaine action concrète
 
-Raccorder `SteeringTargets.trail`, `region`, `randomPoint` et `wander` au
-JNI afin de finir la migration de ce service. Réutiliser l'admission fixe,
-les projections de cible datée et le parcours borné des listes. Conserver
-l'ordre des lectures, les plafonds de nombre, de wire et de conversion, les
-crédits consommés et le curseur d'échantillonnage sur chaque refus. Une
-région intérieure ignore les candidats. Vérifier les listes incohérentes,
-les exceptions hôte et les consommateurs de composition. Comparer au
-paquet JNI77 et retirer `TargetWire` et les projections FFM orphelines
-après audit des bancs C.
+Raccorder la fabrique publique `SmoothingRegistry.create` au propriétaire
+JNI existant. Vérifier les plafonds et préfixes de setup, l'ajout,
+l'inspection, les causes des rappels et la fermeture. Exercer un registre
+créé par cette fabrique dans les profils et les sessions et supprimer
+son adaptateur FFM après audit des consommateurs. Examiner le repli par
+défaut de `MovementCatalogue.model` séparément du chemin déjà fourni
+par `BoundCatalogue`, en identifiant chaque consommateur avant retrait.
 Préserver le DSL C++ commun, les budgets et la propriété des commandes et reçus
 pendant le raccord. Un consommateur JNI doit recevoir le vrai owner ; aucune
 conversion d'un handle C en owner JNI. La fermeture d'un plan ou d'une autorité

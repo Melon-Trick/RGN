@@ -7503,3 +7503,12 @@ sorties et refus de lead, interception, offset et pose, dont les frontières
 de wire des records optionnels, le zéro crédit, les entrées nulles et le
 diagnostic `NO_PATH`. Vérifier les exports et les paquets JNI77, le retrait
 des projections FFM orphelines et le format/nommage des sources du lot.
+
+<!-- Scope T172 P46 : collections et échantillonnage steering sur JNI -->
+Windows/Linux, JDK25 et `-Xcheck:jni`. Rejouer les bancs directs des cibles
+et les consommateurs Java de composition et de suivi. Comparer à JNI77
+les valeurs, diagnostics, octets et crédits aux plafonds d'entrées, de
+wire et de conversion. Vérifier les listes ignorées ou incohérentes, les
+types effacés, l'identité des exceptions d'itérateur, le parcours borné
+et le curseur avant/après admission. Vérifier les paquets JNI78, les
+exports C conservés et la suppression de `TargetWire` et de ses layouts.

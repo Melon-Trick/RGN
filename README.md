@@ -36,6 +36,8 @@ Les [guides latéraux, voies et corridors](docs/build.md#jni-steering-guide)
 partagent aussi l'admission fixe des préférences sur JNI.
 Les [cibles fixes et la pose](docs/build.md#jni-fixed-steering-targets)
 utilisent les mêmes projections de cible et d'attitude sur JNI.
+Les [collections et l'échantillonnage](docs/build.md#jni-steering-target-collections)
+complètent le raccord JNI du service de cibles.
 Le [profil sur source physique](docs/build.md#jni-source-managed-profile)
 passe par JNI pour l'inspection, le planning et la publication physique.
 Les [adaptateurs Java FFM orphelins des profils](docs/build.md#java-ffm-profile-adapters-retired)
