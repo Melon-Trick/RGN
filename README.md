@@ -51,6 +51,9 @@ La [séparation native des bindings](docs/architecture.md#binding-native-product
 précise les dépendances restant à retirer du paquet Java.
 Le [chargeur JNI80](docs/build.md#binding-independent-revisions) vérifie sa
 propre révision. Les bancs FFM vérifient C34 à partir de l'export C.
+Le [lien de vérification JNI seul](docs/build.md#binding-shared-wire-layouts)
+passe sous Windows et Linux avec les quotas existants. La cible installée
+attend le raccord dédié des bancs C/FFM.
 Le [profil sur source physique](docs/build.md#jni-source-managed-profile)
 passe par JNI pour l'inspection, le planning et la publication physique.
 Les [adaptateurs Java FFM orphelins des profils](docs/build.md#java-ffm-profile-adapters-retired)

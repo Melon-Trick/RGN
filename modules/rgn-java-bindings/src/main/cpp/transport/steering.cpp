@@ -257,43 +257,6 @@ RgnStatus writePreference(const SteeringEvaluation& result,
 }
 } // namespace rgn_java::steering_wire
 
-namespace rgn_java::steering {
-StandaloneWireLayout standaloneWireLayout() noexcept {
-    return {sizeof(RgnSteeringInput),
-            sizeof(RgnSteeringEpoch),
-            sizeof(double),
-            sizeof(RgnSteeringPredictionSettings),
-            sizeof(RgnSteeringRangeSettings),
-            sizeof(RgnSteeringFacingSettings),
-            sizeof(RgnSteeringReport),
-            sizeof(RgnSteeringTerm),
-            sizeof(RgnSteeringTargetMotion),
-            sizeof(RgnSteeringSpringSettings),
-            {sizeof(RgnSteeringComposition),
-             sizeof(RgnSteeringExtendedComposition),
-             sizeof(RgnSteeringExtendedReport),
-             sizeof(RgnSteeringSelectionReport),
-             sizeof(RgnSteeringSpringRequest),
-             sizeof(RgnVec3),
-             sizeof(RgnSteeringTarget),
-             sizeof(RgnSteeringFacing),
-             sizeof(RgnSteeringFacingObservation),
-             sizeof(RgnSteeringDisplacement),
-             sizeof(RgnSteeringPlaneCorrection),
-             sizeof(RgnSteeringDrive),
-             sizeof(RgnSteeringNormalVelocity),
-             sizeof(RgnSteeringRadiusProgram),
-             sizeof(RgnSteeringEllipse),
-             sizeof(RgnSteeringFrame),
-             sizeof(RgnSteeringLead),
-             sizeof(RgnSteeringAngularVelocity)},
-            {sizeof(RgnSteeringSelection),
-             sizeof(RgnSteeringGuardSelection),
-             sizeof(RgnSteeringCondition),
-             sizeof(RgnSteeringGuardNode)}};
-}
-}
-
 namespace {
 using namespace rgn;
 using namespace rgn_java;

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "registry.h"
-#include "../../../transport/navigation.h"
+#include "../../../motion/smoothing/registry_wire.h"
 #include "../../support/query_context.h"
 #include "../../support/sequence.h"
 #include "../../navigation/profile/values.h"
@@ -204,7 +204,8 @@ Java_rgn_internal_jni_motion_smoothing_NativeSmoothingPass_configurationValue(JN
             // P strategies/K key bytes: O(P+K) copied values, O(P) admission
             // work and O(1) admission state. The borrowed native keys stay in
             // the settings. Wire and credits describe the public inspection.
-            constexpr auto fixed = sizeof(RgnNavigationSmoothingInfo) + sizeof(RgnSteeringKey);
+            const auto& layout = rgn_java::smoothing::registryWireLayout;
+            const auto fixed = layout.inspection + layout.key;
             if (fixed > cap)
                 return finish(memoryLimit, 0, 0);
             if (!scope.charge(1))

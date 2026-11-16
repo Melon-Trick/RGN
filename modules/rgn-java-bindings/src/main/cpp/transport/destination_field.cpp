@@ -3,39 +3,9 @@
 #include "steering_wire.h"
 #include "revisable_graph.h"
 #include "../navigation/field/physical_source.h"
-#include "../navigation/field/table_wire.h"
 
 using namespace rgn;
 using namespace rgn_java;
-
-namespace rgn_java::destination {
-TableWireLayout tableWireLayout() noexcept {
-    return {{sizeof(RgnRevision),
-             sizeof(RgnRevisableGraph),
-             sizeof(uint64_t) + sizeof(void*),
-             sizeof(RgnSearchPresence),
-             sizeof(RgnSearchBound),
-             sizeof(uint32_t),
-             sizeof(RgnSearchArc)},
-            sizeof(RgnDestinationTableInput),
-            sizeof(void*),
-            sizeof(RgnDestinationTableReport),
-            sizeof(RgnDestinationLookupReport)};
-}
-PhysicalWireLayout physicalWireLayout() noexcept {
-    return {sizeof(RgnGroundInput) + sizeof(RgnGroundHost) + sizeof(RgnSessionRevisions)
-                + sizeof(RgnDestinationFieldReport) + sizeof(void*),
-            sizeof(RgnTriangle),
-            sizeof(RgnMove),
-            sizeof(RgnVolumeInput) + sizeof(RgnVolumeHost) + sizeof(RgnSessionRevisions)
-                + sizeof(RgnDestinationFieldReport) + sizeof(void*),
-            sizeof(RgnVolumeVariant),
-            sizeof(RgnVolumeMove),
-            sizeof(RgnDestinationStateReport),
-            sizeof(RgnSteeringFieldObservation),
-            sizeof(RgnSteeringSampleReport)};
-}
-}
 
 namespace {
 // Source borrows geometry/sampler; graph owns source/world. Reverse destruction

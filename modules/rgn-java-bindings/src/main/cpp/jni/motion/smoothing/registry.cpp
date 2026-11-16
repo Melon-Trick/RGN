@@ -1,8 +1,8 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "registry.h"
+#include "../../../motion/smoothing/registry_wire.h"
 #include "../../support/text.h"
 #include "../../navigation/values.h"
-#include "../../../transport/navigation.h"
 #include "rgn_internal_jni_motion_smoothing_NativeSmoothingRegistry.h"
 #include <rgn/support/quota_resource.h>
 
@@ -72,9 +72,8 @@ Java_rgn_internal_jni_motion_smoothing_NativeSmoothingRegistry_createValue(
         if (navigation::size(maximumHandleBytes) < sizeof(smoothing::RegistryPeer))
             return finish(nullptr, nullptr, "MEMORY_LIMIT");
         // O(1) admission preserves the public setup prefix without allocating wire.
-        if (!wire.visit(sizeof(RgnSmoothingRegistryInput))
-            || !wire.visit(sizeof(RgnSmoothingRegistryReport))
-            || !wire.visit(sizeof(RgnSmoothingRegistry*)))
+        const auto& layout = rgn_java::smoothing::registryWireLayout;
+        if (!wire.visit(layout.input) || !wire.visit(layout.report) || !wire.visit(layout.owner))
             return finish(nullptr, nullptr, "MEMORY_LIMIT");
         if (rgn_java::support::OwnerCallGuard::busy())
             return finish(nullptr, nullptr, "REENTRANT");
@@ -116,7 +115,8 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_motion_smoothing_NativeSmoothing
         const auto finish = [&](const char* result) {
             return smoothing::report(*env, result, &owner, wire.used());
         };
-        if (!wire.visit(sizeof(RgnSmoothingRegistryReport)) || !wire.visit(sizeof(RgnSteeringKey)))
+        const auto& layout = rgn_java::smoothing::registryWireLayout;
+        if (!wire.visit(layout.report) || !wire.visit(layout.key))
             return finish("MEMORY_LIMIT");
         rgn::QuotaResource memory(wire.remaining(), *std::pmr::new_delete_resource());
         try {
@@ -166,7 +166,7 @@ Java_rgn_internal_jni_motion_smoothing_NativeSmoothingRegistry_inspectValue(JNIE
     return invokeValue<jobject>(*env, [&] {
         const auto* result = rgn_java::support::OwnerCallGuard::busy() ? "REENTRANT" : "READY";
         return smoothing::report(
-            *env, result, &smoothing::peer(handle), sizeof(RgnSmoothingRegistryReport));
+            *env, result, &smoothing::peer(handle), rgn_java::smoothing::registryWireLayout.report);
     });
 }
 JNIEXPORT void JNICALL Java_rgn_internal_jni_motion_smoothing_NativeSmoothingRegistry_destroyValue(

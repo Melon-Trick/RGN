@@ -9,8 +9,9 @@ native/librgn_java.so on Linux to GroundPlanner.load, VolumePlanner.load
 or MixedPlanner.load.
 The application owns this location and keeps the JAR and library paired.
 The public Java binding uses JNI. The build uses jextract only for the
-direct C/FFM contract tests. The Java loader checks both the JNI revision
-and the C ABI of the paired native library before navigation.
+direct C/FFM contract tests. The Java loader checks the JNI revision of its
+paired native library before navigation. The C/FFM contracts check their own
+C ABI revision.
 
 The qualified Windows build links the GNU/MinGW runtimes into the DLL.
 The Linux build uses the host's glibc, libstdc++ and libgcc_s. Required symbol

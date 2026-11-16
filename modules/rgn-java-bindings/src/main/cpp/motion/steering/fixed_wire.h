@@ -30,4 +30,20 @@ struct CollectionTargetWireLayout {
     std::size_t wander, wanderReport, vector;
 };
 CollectionTargetWireLayout collectionTargetWireLayout() noexcept;
+
+struct CompositionWireLayout {
+    std::size_t basic, extended, extendedReport, selectionReport, springRequest;
+    std::size_t vector, target, facing, facingObservation, displacement;
+    std::size_t planeCorrection, drive, normalVelocity, radius, ellipse, frame, lead, angular;
+};
+struct SelectionWireLayout {
+    std::size_t selection, guarded, condition, node;
+};
+struct StandaloneWireLayout {
+    std::size_t input, epoch, scalar, prediction, range, facing, report, term, motion, spring;
+    CompositionWireLayout composition;
+    SelectionWireLayout selection;
+};
+
+StandaloneWireLayout standaloneWireLayout() noexcept;
 }

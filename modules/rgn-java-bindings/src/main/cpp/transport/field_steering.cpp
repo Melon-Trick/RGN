@@ -1,19 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "plan.h"
 #include "steering_wire.h"
-#include "../motion/steering/fixed_wire.h"
 #include <rgn/motion/surface_steering.h>
-
-rgn_java::steering::FieldWireLayout rgn_java::steering::fieldWireLayout() noexcept {
-    return {sizeof(RgnSteeringFieldObservation),
-            sizeof(RgnSteeringSampleReport),
-            sizeof(RgnSteeringVectorSample),
-            sizeof(RgnSteeringSurfaceSample),
-            sizeof(RgnSteeringSurfaceReference),
-            sizeof(RgnSteeringTerrainSettings),
-            sizeof(RgnSteeringClimbSupport),
-            sizeof(RgnRevision)};
-}
 
 namespace {
 using namespace rgn;

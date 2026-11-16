@@ -24228,3 +24228,34 @@ sur 793 fichiers. Le naming est vérifié sur les trois unités modifiées.
 L'intersection Linux entre les objets JNI et C descend de neuf références
 fortes à huit. Les huit renvoient des tailles de protocole utilisées dans les
 quotas et constituent la prochaine tranche de séparation native.
+
+<a id="binding-shared-wire-layouts"></a>
+## Tailles de protocole isolées des adaptateurs C
+
+T172/P46, U03/U04/U05/U07/U14/U25. L'archive privée `rgn_java_support`
+contient les huit calculs de taille et les cinq tailles fixes du lissage.
+Une seule unité lit les structures historiques par `sizeof`. Les consommateurs
+JNI voient des octets, et chaque contrôle de quota conserve son ordre.
+Les tailles ont un nombre fixe de champs et la lecture coûte O(1) en temps et
+en mémoire temporaire. Elle ne construit aucun enregistrement C. L'archive
+porte aussi les adaptateurs C++ communs de steering et de source physique
+nécessaires au lien autonome. Recopier des constantes dépendantes du compilateur
+créerait une divergence de padding. Laisser les calculs dans les adaptateurs
+C obligerait le paquet Java à les lier pour obtenir les mêmes compteurs.
+[ISO C++, sizeof et padding](https://eel.is/c++draft/expr.sizeof),
+[CMake, archives et objets](https://cmake.org/cmake/help/latest/command/add_library.html),
+[GNU ld, références non résolues](https://sourceware.org/binutils/docs/ld/Options.html).
+
+Windows et Linux conservent les 728 exports du produit combiné et les sorties
+des huit contrats Java comparés à leurs paquets de référence. Les quatre
+contrats C/C++ de destination, steering et lissage passent par OS. Le lien
+strict utilise les 115 objets JNI actifs de la règle Ninja, l'archive de
+support et le kernel. Sur les deux OS, ce binaire temporaire expose les
+392 points JNI attendus et passe les huit mêmes contrats. Il est supprimé
+après le test. Les 14 anciens objets hors graphe ont été retirés, soit
+7 668 343 octets. Le formatter couvre 795 fichiers et le naming couvre les
+dix unités et les trois en-têtes modifiés. L'artefact combiné reste installé
+jusqu'au raccord des cibles et consommateurs C/FFM distincts.
+Le chargement et le champ de destination passent aussi depuis les paquets
+combinés installés, avec jextract absent. Le README du paquet décrit la
+révision JNI autonome introduite dans le lot précédent.

@@ -1,3 +1,16 @@
+<!-- Scope qualifié T172 P46 : séparation des tailles de protocole -->
+Windows/Linux, JDK25 et `-Xcheck:jni`. Comparer les sorties JNI du même JAR
+sur la bibliothèque installée de référence puis la bibliothèque relinkée.
+Cibler cinq familles : champs et tables de destination, lecture de graphe,
+termes et composition de steering, préférences fixes et cibles de steering,
+registre et inspection de lissage. Vérifier les refus aux plafonds dans les
+cas `resources` et le maintien des exports du produit combiné. Exercer les
+bancs C directs de steering, destination et lissage. Sur les deux OS, vérifier le
+lien strict et les exports d'une bibliothèque temporaire issue des seuls
+objets JNI, de leur support et du noyau. Exercer les mêmes consommateurs JNI
+avant de retirer ce binaire. Réutiliser les classes et les arbres existants.
+[Résultats](../../docs/build.md#binding-shared-wire-layouts).
+
 <!-- Scope qualifié T172 P46 : gardes JNI et C indépendantes -->
 Cibler `testJniCompatibilityJava`, `testBindingRuntimePackage`,
 `testNativeAbiJava` et `testBindingRuntimeFfmJava` sur Windows/Linux sous

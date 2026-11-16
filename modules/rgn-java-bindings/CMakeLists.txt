@@ -50,10 +50,14 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
 else()
     message(FATAL_ERROR "RGN Java currently qualifies Windows/Linux JNI only")
 endif()
-# One implementation of JNI ownership/scopes. The private archive also lets
-# opt-in generation benches consume the built support without source copies.
+# Common typed adapters and wire accounting. Link this archive with either
+# boundary. JNI owners also serve the opt-in generation benches.
 add_library(rgn_java_support STATIC
     src/main/cpp/support/owner_call.cpp
+    src/main/cpp/support/wire_layout.cpp
+    src/main/cpp/motion/steering/builtin_registry.cpp
+    src/main/cpp/motion/steering/standalone.cpp
+    src/main/cpp/navigation/field/physical_source.cpp
     src/main/cpp/jni/support/call.cpp src/main/cpp/jni/support/global_reference.cpp
     src/main/cpp/jni/support/query_context.cpp)
 target_link_libraries(rgn_java_support PUBLIC RGN::Kernel)
@@ -218,8 +222,6 @@ add_library(rgn_java SHARED src/main/cpp/transport/navigation.cpp src/main/cpp/t
     src/main/cpp/transport/source_composition.cpp src/main/cpp/transport/geometry/operations.cpp src/main/cpp/transport/geometry/ground_import.cpp src/main/cpp/transport/geometry/host_volume.cpp
     src/main/cpp/transport/movement_source.cpp
     src/main/cpp/transport/navigation_sections.cpp
-    src/main/cpp/motion/steering/builtin_registry.cpp
-    src/main/cpp/motion/steering/standalone.cpp
     src/main/cpp/transport/rotation.cpp src/main/cpp/transport/geometry/ground_mesh.cpp src/main/cpp/transport/geometry/volume.cpp src/main/cpp/transport/geometry/context.cpp src/main/cpp/transport/planar_controls.cpp src/main/cpp/transport/steering.cpp
     src/main/cpp/transport/steering_targets.cpp
     src/main/cpp/transport/steering_recipe.cpp
@@ -232,7 +234,6 @@ add_library(rgn_java SHARED src/main/cpp/transport/navigation.cpp src/main/cpp/t
     src/main/cpp/transport/steering_section.cpp
     src/main/cpp/transport/traffic_steering.cpp
     src/main/cpp/transport/field_steering.cpp
-    src/main/cpp/navigation/field/physical_source.cpp
     src/main/cpp/transport/destination_field.cpp
     src/main/cpp/transport/steering_phase.cpp
     src/main/cpp/transport/following.cpp

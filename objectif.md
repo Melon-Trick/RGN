@@ -100,14 +100,14 @@ ce fichier ne conserve pas leur journal de réalisation.
 
 #### Prochaine action concrète
 
-Poursuivre la [séparation du paquet natif et des bancs C](docs/architecture.md#binding-native-product-boundaries)
-sur les tailles des rapports et tampons. Extraire les huit fonctions de taille
-encore liées à `transport/`, ainsi que les deux lectures de tailles de lissage.
-Utiliser `sizeof` sur les formes de protocole existantes à la frontière de
-compatibilité, avec une seule source par taille et des tests aux seuils exacts.
-Vérifier ensuite le lien JNI sans les objets C et affecter les consommateurs
-C/FFM à leur cible dédiée. Garder le refus précoce des profils sans réparation
-et les budgets déjà qualifiés depuis le paquet installé.
+Installer le [binding lié sans les adaptateurs C](docs/build.md#binding-shared-wire-layouts)
+comme `rgn_java`. Mettre les adaptateurs C historiques et leurs bancs dans
+une cible distincte, activée par la vérification. Affecter explicitement les
+consommateurs FFM à cette bibliothèque et séparer les bancs qui comparent
+les deux interfaces des consommateurs C directs. Vérifier les ensembles
+d'exports, l'absence de compilation C dans le paquet, le chargement depuis
+les paquets isolés et les seuils qualifiés. Garder le refus précoce des
+profils sans réparation et l'autorité de chaque propriétaire natif.
 Préserver le DSL C++ commun, les budgets et la propriété des commandes et reçus
 pendant le raccord. Un consommateur JNI doit recevoir le vrai owner ; aucune
 conversion d'un handle C en owner JNI. La fermeture d'un plan ou d'une autorité

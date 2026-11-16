@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "values.h"
 #include "detail/guards.h"
+#include "../../../motion/steering/fixed_wire.h"
 #include "../../../motion/steering/standalone.h"
 #include "../../geometry/values.h"
 #include "../../movement/values.h"
