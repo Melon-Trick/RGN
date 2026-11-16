@@ -14,10 +14,8 @@ import rgn.internal.ffm.RgnSampledStep;
 import rgn.internal.ffm.RgnHostMovementRequest;
 import rgn.internal.ffm.RgnHostMovementCandidate;
 import rgn.internal.ffm.RgnHostMovementSample;
-import rgn.internal.ffm.RgnMovementCheck;
 import rgn.movement.MovementModel;
 import rgn.movement.MovementCoverage;
-import rgn.movement.MovementWorld;
 import rgn.movement.Contact;
 import rgn.movement.MovementStatus;
 import rgn.movement.MovementRefusal;
@@ -67,31 +65,6 @@ public final class MovementWire {
             return MovementCoverage.WHOLE_MOVEMENT;
         throw new LinkageError("Unknown native movement coverage: " + code);
     }
-    public static int coverage(MovementCoverage value) {
-        return switch (value) {
-            case ENDPOINTS -> RgnNative.rgnMovementEndpoints();
-            case WHOLE_MOVEMENT -> RgnNative.rgnMovementWhole();
-        };
-    }
-    public static Optional<MovementWorld.Check> bodyCheck(MemorySegment value) {
-        int flag = RgnMovementCheck.hasCheck(value);
-        if (flag != 0 && flag != 1)
-            throw new LinkageError("Invalid native body check presence");
-        return flag == 0 ? Optional.empty()
-                         : Optional.of(new MovementWorld.Check(
-                               movementStatus(RgnMovementCheck.detail(value)),
-                               movementRefusal(RgnMovementCheck.refusal(value)),
-                               coverage(RgnMovementCheck.coverage(value)),
-                               GeometryWire.revision(RgnMovementCheck.source(value))));
-    }
-    public static void writeCheck(MemorySegment output, MovementWorld.Check value) {
-        GeometryWire.write(RgnMovementCheck.source(output), value.source());
-        RgnMovementCheck.detail(output, movementStatus(value.detail()));
-        RgnMovementCheck.refusal(output, movementRefusal(value.refusal()));
-        RgnMovementCheck.coverage(output, coverage(value.coverage()));
-        RgnMovementCheck.hasCheck(output, 1);
-    }
-
     public static MovementStatus movementStatus(int code) {
         if (code == RgnNative.rgnTrajectoryUnavailable())
             return MovementStatus.UNAVAILABLE;
@@ -149,40 +122,6 @@ public final class MovementWire {
         if (code == RgnNative.rgnMovementRefusalEndpoint())
             return MovementRefusal.ENDPOINT;
         throw new LinkageError("Unknown native movement refusal: " + code);
-    }
-    public static int movementStatus(MovementStatus value) {
-        return switch (value) {
-            case UNAVAILABLE -> RgnNative.rgnTrajectoryUnavailable();
-            case READY -> RgnNative.rgnTrajectoryReady();
-            case REFUSED -> RgnNative.rgnTrajectoryRefused();
-            case UNSUPPORTED -> RgnNative.rgnTrajectoryUnsupported();
-            case INVALID_INPUT -> RgnNative.rgnTrajectoryInvalidInput();
-            case INVALID_SETTINGS -> RgnNative.rgnTrajectoryInvalidSettings();
-            case STALE -> RgnNative.rgnTrajectoryStale();
-            case WORK_LIMIT -> RgnNative.rgnTrajectoryWorkLimit();
-            case MEMORY_LIMIT -> RgnNative.rgnTrajectoryMemoryLimit();
-            case ALLOCATION_FAILURE -> RgnNative.rgnTrajectoryAllocationFailure();
-            case CALLBACK_FAILURE -> RgnNative.rgnTrajectoryCallbackFailure();
-            case NUMERIC_RANGE -> RgnNative.rgnTrajectoryNumericRange();
-            case MISSING_DATA -> RgnNative.rgnTrajectoryMissingData();
-            case PHASE_LIMIT -> RgnNative.rgnTrajectoryPhaseLimit();
-        };
-    }
-    public static int movementRefusal(MovementRefusal value) {
-        return switch (value) {
-            case NONE -> RgnNative.rgnMovementRefusalNone();
-            case DURATION -> RgnNative.rgnMovementRefusalDuration();
-            case RANGE -> RgnNative.rgnMovementRefusalRange();
-            case VELOCITY -> RgnNative.rgnMovementRefusalVelocity();
-            case ACCELERATION -> RgnNative.rgnMovementRefusalAcceleration();
-            case LAUNCH -> RgnNative.rgnMovementRefusalLaunch();
-            case LANDING -> RgnNative.rgnMovementRefusalLanding();
-            case SUPPORT -> RgnNative.rgnMovementRefusalSupport();
-            case COLLISION -> RgnNative.rgnMovementRefusalCollision();
-            case CAPABILITY -> RgnNative.rgnMovementRefusalCapability();
-            case COVERAGE -> RgnNative.rgnMovementRefusalCoverage();
-            case ENDPOINT -> RgnNative.rgnMovementRefusalEndpoint();
-        };
     }
     public static int contact(Contact value) {
         return switch (value) {

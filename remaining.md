@@ -4,8 +4,10 @@ Les [fabriques publiques du DSL](docs/build.md#jni-public-factory-cutover)
 utilisent les propriétaires JNI pour les modèles, la préparation, les
 recherches, les profils, les contextes, le steering et l'évitement. Le [retrait
 C28](docs/build.md#avoiding-sampled-c-abi-retirement) supprime les ouvertures C
-avec évitement et la recherche échantillonnée. Les exports de préparation et
-les autres consommateurs C/FFM restent à traiter.
+avec évitement et la recherche échantillonnée. Le [retrait
+C29](docs/build.md#preparation-c-abi-retirement) enlève la préparation générique
+C/FFM. Le profil Ground spécialisé et les autres consommateurs C/FFM restent
+à traiter.
 
 Les [fabriques publiques régionales](docs/build.md#jni-public-regional-route)
 utilisent JNI pour le guide, les fenêtres, la reprise et la réparation.
@@ -19,8 +21,8 @@ consommateurs physiques Ground/Volume. La bascule des fabriques publiques et
 le retrait C/FFM restent ouverts.
 
 La [source de graphe fini](docs/build.md#declared-movement-source) appartient
-au kernel C++ et est partagée par les entrées C25 et JNI. La migration conserve
-les mêmes modèles, propositions et contrôles physiques.
+au kernel C++. La recherche échantillonnée Java conserve les mêmes modèles,
+propositions et contrôles physiques via JNI.
 
 Le backlog global reste **17/22** ; cette qualification ne couvre pas les
 terminaux et propriétaires restants.

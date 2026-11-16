@@ -1,9 +1,20 @@
-<!-- Scope actif T172 P46 : retrait C de la préparation -->
+<!-- Scope actif T172 P46 : profil Ground spécialisé -->
+Contrats de `GroundContract` sur la résolution, l'encodage de l'hôte et la
+fermeture du profil après ouverture. Rejouer les consommateurs directs du
+profil et de la géométrie JNI retenus par le raccord. Vérifier les budgets de
+résolution et de tentative, les causes des refus et la propriété du plan.
+
+<!-- Scope qualifié T172 P46 : retrait C de la préparation -->
 Contrats directs Java PreparedMovementContract, GenericPreparationContract et
-JniDeclaredPreparationContract. Vérifier candidats, refus/quota, captures hôtes
-et chaîne d'admission/reçus. Identifier les tests C de préparation et les
-projections liées avant le retrait. Contrôler l'ABI, les exports, la régénération
-et le paquet dans les arbres existants, Windows/Linux avec -Xcheck:jni.
+JniDeclaredPreparationContract, cinq catégories chacun, et GroundContract pour
+l'absence de rapport de préparation sur un plan spécialisé. Vérifier candidats,
+refus et quotas, captures hôtes et chaîne d'admission/reçus. Rejouer les tests
+C/C++ Ground, dimensions, trajectoire, engagement et groupe des consommateurs
+de la séquence déclarée fixe. Le noyau couvre le protocole, les jonctions,
+observations, interruptions et ressources de cette séquence. Contrôler
+NativeAbiContract, le rejet de C28, les sept exports retirés, les dix layouts de
+préparation retirés, la régénération et le paquet existant sur Windows et Linux
+avec `-Xcheck:jni`. [Preuves](../../docs/build.md#preparation-c-abi-retirement).
 
 <!-- Scope qualifié T172 P46 : ouvertures avec évitement et recherche échantillonnée C28 -->
 FollowingOwnersContract, SampledSearchContract, JniSampledSearchContract (les

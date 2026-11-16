@@ -34,8 +34,6 @@ import rgn.motion.smoothing.SmoothingRegistry;
 import rgn.internal.runtime.smoothing.NativeSmoothingRegistry;
 import rgn.movement.MovementPhase;
 import rgn.movement.preparation.MovementPreparation;
-import rgn.internal.transport.preparation.GenericPreparationWire;
-import rgn.internal.ffm.RgnMovementSequenceReport;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.execution.MovementExecution;
 import rgn.support.Revision;
@@ -142,19 +140,8 @@ public final class NativePlan implements NavigationPlan {
     }
 
     public Optional<MovementPreparation.Report> preparation() {
-        enterNative();
-        try (var call = Arena.ofConfined()) {
-            var output = RgnMovementSequenceReport.allocate(call);
-            var status = NativeStatus.decode(RgnNative.rgnPlanMovementPreparation(handle, output));
-            if (status == Status.ABSENT)
-                return Optional.empty();
-            if (status != Status.READY)
-                throw new PlanningException(new Report(status, 0, 0, 0, 0), null);
-            return Optional.of(
-                GenericPreparationWire.report(status, output, RgnMovementSequenceReport.sizeof()));
-        } finally {
-            leaveNative();
-        }
+        requireOpen();
+        return Optional.empty();
     }
 
     public Report report() {

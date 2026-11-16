@@ -206,7 +206,7 @@ add_library(rgn_java SHARED src/main/cpp/transport/navigation.cpp src/main/cpp/t
     src/main/cpp/transport/navigation_profile.cpp src/main/cpp/transport/movement_catalogue.cpp src/main/cpp/transport/host_movement.cpp src/main/cpp/transport/navigation_request.cpp
     src/main/cpp/transport/navigation_context.cpp src/main/cpp/transport/navigation_stop.cpp
     src/main/cpp/transport/movement/trajectory.cpp src/main/cpp/transport/movement/wire.cpp
-    src/main/cpp/transport/movement/engagement.cpp src/main/cpp/transport/movement/model.cpp src/main/cpp/transport/movement/preparation.cpp src/main/cpp/transport/movement/prepared.cpp
+    src/main/cpp/transport/movement/engagement.cpp src/main/cpp/transport/movement/model.cpp
     src/main/cpp/transport/source_composition.cpp src/main/cpp/transport/geometry/operations.cpp src/main/cpp/transport/geometry/ground_import.cpp src/main/cpp/transport/geometry/host_volume.cpp
     src/main/cpp/transport/movement_source.cpp
     src/main/cpp/transport/navigation_sections.cpp
@@ -286,22 +286,6 @@ endif()
 
 include(CTest)
 if(BUILD_TESTING)
-    add_executable(rgn_java_prepared_movement_contract src/test/cpp/prepared_movement_contract.cpp)
-    target_compile_features(rgn_java_prepared_movement_contract PRIVATE cxx_std_20)
-    target_link_libraries(rgn_java_prepared_movement_contract PRIVATE rgn_java Threads::Threads)
-    foreach(category values contracts resources ownership consumers)
-        add_test(NAME "rgn.java-prepared-movement-${category}" COMMAND rgn_java_prepared_movement_contract "${category}")
-        set_tests_properties("rgn.java-prepared-movement-${category}" PROPERTIES TIMEOUT 30)
-    endforeach()
-endif()
-if(BUILD_TESTING)
-    add_executable(rgn_java_movement_preparation_contract src/test/cpp/movement_preparation_contract.cpp)
-    target_compile_features(rgn_java_movement_preparation_contract PRIVATE cxx_std_20)
-    target_link_libraries(rgn_java_movement_preparation_contract PRIVATE rgn_java Threads::Threads)
-    foreach(category values contracts resources ownership consumers)
-        add_test(NAME "rgn.java-movement-preparation-${category}" COMMAND rgn_java_movement_preparation_contract "${category}")
-        set_tests_properties("rgn.java-movement-preparation-${category}" PROPERTIES TIMEOUT 30)
-    endforeach()
     add_executable(rgn_java_movement_model_contract src/test/cpp/movement_model_contract.cpp)
     target_compile_features(rgn_java_movement_model_contract PRIVATE cxx_std_20)
     target_link_libraries(rgn_java_movement_model_contract PRIVATE rgn_java RGN::Kernel Threads::Threads)

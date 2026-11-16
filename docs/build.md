@@ -14532,6 +14532,9 @@ objets actuels si une régression future les rend nécessaires.
 <a id="generic-movement-preparation"></a>
 ## Préparation générique C et endpoints conservés — T172 P44d
 
+Archive du transport [retiré en C29](#preparation-c-abi-retirement). Les tests
+du contrat public utilisent maintenant le plan JNI.
+
 rgnPrepareMovementSequence prépare des phases sur les RgnMovementModel communs :
 objectif général, endpoint explicite ou query. Le résultat utilise le RgnPlan et
 l'unique MovementExecution existants. Le helper natif de préparation est partagé
@@ -14687,6 +14690,9 @@ Le grand DSL et l'objectif global restent ouverts, compteur **17/22**.
 
 <a id="prepared-movement-transport"></a>
 ## Préparation/échantillonnage individuels C — T172 P44e
+
+Archive du transport [retiré en C29](#preparation-c-abi-retirement). Les
+contrats publics d'échantillonnage utilisent maintenant le candidat JNI.
 
 rgnPrepareMovement appelle prepareMovement sur le modèle commun ; le
 RgnPreparedMovement résultant possède candidat natif, modèle partagé et
@@ -22606,3 +22612,56 @@ bibliothèque. Le vrai `librgn_java.so` a un segment `GNU_STACK` en lecture et
 Les objets et exécutables obsolètes de ces cibles ont été retirés des arbres
 réutilisés. Les binaires de test échantillonnés du noyau sont relinkables depuis
 leurs objets conservés. La suppression ciblée libère 68 636 792 octets.
+
+<a id="preparation-c-abi-retirement"></a>
+### Retrait C de la préparation générique
+
+Les préparations publique individuelle et séquentielle utilisent les owners
+JNI. Le chemin C correspondant contenait deux adaptateurs, sept exports et
+dix structures de layout dédiées. L'inventaire a identifié une dernière lecture
+FFM sur `NativePlan.preparation()` et aucun chemin encore utilisé capable
+d'écrire ce rapport. Les plans C restants retournent donc l'absence après leurs
+contrôles de propriétaire et de fermeture. Les plans de préparation JNI
+continuent de publier leurs rapports natifs et de conserver leurs modèles hôtes.
+
+Les déclarations de phases fixes et leurs consommateurs C appellent toujours
+`MovementSequenceBuilder`, avec les mêmes limites et sans fournisseur de points
+dynamiques. Le plan C libère son stockage de rapport et son adaptateur de points
+dynamiques devenus inutiles. Les conversions de trajectoire et les types de
+diagnostic encore utilisés sont conservés. Retirer les adaptateurs équivalents
+de Java, les sélecteurs jextract et les fixtures C dédiées évite d'entretenir
+deux contrats de transport pour la même préparation. Les fixtures de layout des
+modèles et trajectoires restent comparées. Le retrait binaire nécessite la
+reconstruction des classes et du produit natif ensemble, en **JNI67/C29**.
+[OpenJDK jextract, guide](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md),
+[CMake, tests déclarés](https://cmake.org/cmake/help/latest/command/add_test.html),
+[GNU Binutils, inventaire des symboles](https://sourceware.org/binutils/docs/binutils/nm.html).
+
+Après une compilation incrémentale alternée Windows/Linux, le fichier source
+généré `RgnMovementWorldHost.java` avait disparu, mais son `.class` et les
+anciens adaptateurs restaient dans les JARs locaux des deux systèmes. La
+désactivation de l'incrémentalité seule a laissé le même ancien `.class`
+sous Windows. `compileJava` réutilise donc le contrôle canonique de jextract
+pour repartir de sa destination de classes vide à chaque exécution. Gradle
+conserve le contrôle `UP-TO-DATE` sur les entrées et les sorties, observé
+au deuxième appel Windows. Ce choix évite une liste de classes à retirer
+manuellement à chaque évolution d'ABI et réutilise les arbres CMake.
+[Gradle, option d'incrémentalité](https://docs.gradle.org/current/kotlin-dsl/gradle/org.gradle.api.tasks.compile/-compile-options/set-incremental.html),
+[JDK 25, destination de javac](https://docs.oracle.com/en/java/javase/25/docs/specs/man/javac.html),
+[Organisation RFUI](architecture.md#rfui-binding-review).
+
+Sur chaque système, 19 contrôles JDK25 avec `-Xcheck:jni`, 13 contrats
+C/C++ conservés et 5 cas du noyau passent. La garde JNI67 refuse C28. Les
+724 exports sont l'inventaire C28 amputé des sept entrées attendues, sans
+ajout, et jextract produit 420 sources Java au lieu de 434. Le formatter épinglé
+valide 771 fichiers. Le nommage analyse les quatre unités modifiées et leurs
+headers, soit 48 fichiers. Les 723 autres sont hors périmètre.
+
+Les paquets locaux Windows et Linux ont été reconstruits dans leurs dossiers
+existants. Le contrat runtime passe depuis les deux paquets. Sur chacun, les
+420 types de premier niveau FFM du JAR correspondent aux sources générées.
+Les classes des anciens adaptateurs de préparation sont absentes.
+
+Les objets devenus orphelins et les deux exécutables de la vérification
+du noyau ont libéré 26 426 075 octets. Les objets du noyau restent disponibles
+pour relier ces tests. Le dossier Java des anciens adaptateurs a été supprimé.

@@ -378,6 +378,7 @@ public final class GroundContract {
                         && pass.phase(0).orElseThrow().model().equals(
                             request.moves().getFirst().model()),
                     "open plan owns native profile data after the handle closes");
+                require(pass.preparation().isEmpty(), "specialized Ground has no declaration report");
                 finish(blocked, Status.NO_PATH);
                 require(
                     low.validations > 0 && tall.validations > 0, "each attempt uses its own host");

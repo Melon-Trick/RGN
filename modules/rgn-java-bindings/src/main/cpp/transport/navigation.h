@@ -19,7 +19,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 28
+    rgnAbiCurrent = 29
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -864,57 +864,6 @@ typedef struct RgnMovementCheck {
     RgnRevision source;
     uint32_t detail, refusal, coverage, hasCheck;
 } RgnMovementCheck;
-/* Live, coherent physical view. Metadata is O(1), pure and non-actuating.
-   Validate uses the ordinary trajectory/work/scratch token for this callback
-   only. READY dispatch requires a complete RgnMovementCheck, including the
-   real coverage/source/refusal; it does not imply a successful body check. */
-typedef RgnStatus (*RgnReadMovementWorld)(void*, RgnRevision*, RgnVec3* gravity);
-typedef RgnStatus (*RgnValidateMovement)(void*,
-                                         uint64_t trajectory,
-                                         const RgnHostMovementCandidate*,
-                                         RgnMovementCheck*);
-typedef struct RgnMovementWorldHost {
-    void* user;
-    RgnReadMovementWorld read;
-    RgnValidateMovement validate;
-    const RgnSnapshotPoseHost* pose;
-} RgnMovementWorldHost;
-typedef struct RgnMovementPreparationInput {
-    const RgnMovementModel* model;
-    RgnHostMovementRequest request;
-    double positionError, velocityError;
-    uint64_t work, scratchBytes, maximumHandleBytes;
-} RgnMovementPreparationInput;
-typedef struct RgnMovementPreparationReport {
-    RgnHostMovementCandidate candidate;
-    RgnMovementCheck bodyCheck;
-    uint64_t work, peakBytes, handleBytes;
-    uint32_t detail, refusal, hasCandidate, reserved;
-} RgnMovementPreparationReport;
-typedef struct RgnMovementSamplingReport {
-    RgnHostMovementSample sample;
-    uint64_t work, peakBytes;
-    uint32_t detail, hasSample;
-} RgnMovementSamplingReport;
-typedef struct RgnPreparedMovement RgnPreparedMovement;
-/* Copies the native candidate and model reference, plus world callback/pose
-   descriptors. Host user/program/stubs outlive Destroy; input handles/records
-   may close after success. No plan, execution authority, actuation or retry.
-   Handle bytes exclude shared model/host/allocator storage. Owner-thread and
-   non-reentrant; sampling has explicit per-attempt grants and checks live epochs. */
-RGN_JAVA_API RgnStatus rgnPrepareMovement(const RgnMovementPreparationInput*,
-                                          const RgnMovementWorldHost*,
-                                          RgnPreparedMovement**,
-                                          RgnMovementPreparationReport*);
-RGN_JAVA_API RgnStatus rgnPreparedMovementInspect(const RgnPreparedMovement*,
-                                                  RgnMovementPreparationReport*);
-RGN_JAVA_API RgnStatus rgnPreparedMovementSample(RgnPreparedMovement*,
-                                                 double elapsed,
-                                                 uint64_t maximumWork,
-                                                 uint64_t scratchBytes,
-                                                 RgnMovementSamplingReport*);
-RGN_JAVA_API RgnStatus rgnPreparedMovementBorrowCallbacks(const RgnPreparedMovement*);
-RGN_JAVA_API RgnStatus rgnPreparedMovementDestroy(RgnPreparedMovement*);
 /* detail preserves MovementStatus independently of the projected RgnStatus.
  * Sample/bounds values exist only on READY. A boundary check preserves a native
  * diagnostic on refusals too (hasCheck); it certifies only the reference point. */
@@ -1206,76 +1155,6 @@ typedef struct RgnGroundHost {
     RgnValidatePhase validate;
     void* user;
 } RgnGroundHost;
-
-/* Domain-independent preparation. All settings/grants are explicit. */
-typedef struct RgnMovementSequenceInput {
-    RgnRevision world, request;
-    RgnState initial, terminal;
-    RgnVec3 gravity;
-    uint64_t body;
-    double positionError, velocityError, timeError, maximumStep;
-    uint64_t work, conversionBytes, checkBytes, maximumPhases;
-    uint64_t sequenceScratchBytes, sequenceBytes, samplingBytes, maximumPlanBytes;
-    const RgnSnapshotPoseHost* pose;
-} RgnMovementSequenceInput;
-enum {
-    rgnMovementGoal = 0,
-    rgnMovementEndpoint = 1,
-    rgnMovementQuery = 2
-};
-typedef struct RgnMovementSequencePhase {
-    const RgnMovementModel* model;
-    RgnState endpoint;
-    double duration;
-    uint64_t query;
-    uint32_t target, reserved;
-} RgnMovementSequencePhase;
-typedef struct RgnMovementEndpointContext {
-    RgnState start, goal, initial;
-    uint64_t body, phase;
-    double elapsed, duration;
-} RgnMovementEndpointContext;
-typedef struct RgnMovementEndpointResult {
-    RgnState state;
-    uint32_t detail, refusal, hasState, reserved;
-} RgnMovementEndpointResult;
-typedef RgnRevision (*RgnMovementEndpointRevision)(void*);
-/* READY dispatch requires a complete native result (rgnTrajectory* detail).
-   Other dispatch errors ignore the output. Tokens/context expire on return;
-   rgnSearchRemaining/Consume/ScratchAllocate use this same bounded scope. */
-typedef RgnStatus (*RgnResolveMovementEndpoint)(void* user,
-                                                uint64_t token,
-                                                uint64_t query,
-                                                const RgnMovementEndpointContext*,
-                                                RgnMovementEndpointResult*);
-typedef struct RgnMovementEndpointHost {
-    void* user;
-    RgnMovementEndpointRevision revision;
-    RgnResolveMovementEndpoint resolve;
-} RgnMovementEndpointHost;
-typedef struct RgnMovementSequenceReport {
-    RgnRevision request, source, queries;
-    uint64_t totalWork, work, preparedPhases, peakScratchBytes, residentBytes;
-    uint64_t peakRetainedBytes, controlBytes, conversionPeakBytes, planBytes;
-    double duration, cost;
-    uint32_t detail, refusal, hasSequence, hasQueries;
-} RgnMovementSequenceReport;
-/* Copies phase/model references and endpoint callbacks, never input arrays or
-   handles. Host callback/program data outlive the returned plan/execution.
-   Uses the ordinary plan/admission/commands/receipts; never actuates here.
-   A refusal publishes no plan; the report preserves native attempt statistics.
-   Plan bytes include its fixed owner/endpoint adapter, not shared model storage
-   or allocator metadata. All operations are owner-thread/non-reentrant. */
-RGN_JAVA_API RgnStatus rgnPrepareMovementSequence(const RgnMovementSequenceInput*,
-                                                  const RgnMovementSequencePhase*,
-                                                  uint64_t phaseCount,
-                                                  const RgnGroundHost*,
-                                                  const RgnMovementEndpointHost*,
-                                                  RgnPlan**,
-                                                  RgnMovementSequenceReport*);
-/* Immutable preparation facts; ABSENT for entry points that do not produce it.
-   Remains available after ordinary execution admission, without revalidation. */
-RGN_JAVA_API RgnStatus rgnPlanMovementPreparation(const RgnPlan*, RgnMovementSequenceReport*);
 
 typedef RgnStatus (*RgnValidateGroundAnchor)(
     void* user, uint64_t body, const RgnState* state, uint64_t available, uint64_t* work);

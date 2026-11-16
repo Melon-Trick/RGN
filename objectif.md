@@ -18,7 +18,9 @@ Les [fabriques du DSL Java](docs/build.md#jni-public-factory-cutover) utilisent
 JNI, y compris la recherche incrémentale, les contextes, les programmes et les
 ouvertures Ground/Volume avec suivi orienté et évitement. Le [retrait
 C28](docs/build.md#avoiding-sampled-c-abi-retirement) enlève les quatre ouvertures
-avec évitement et la recherche échantillonnée. Garde actuelle **JNI67/C28**.
+avec évitement et la recherche échantillonnée. Le [retrait
+C29](docs/build.md#preparation-c-abi-retirement) enlève les sept exports de
+préparation générique et leurs projections. Garde actuelle **JNI67/C29**.
 Les classes et bibliothèques sont construites ensemble.
 
 Les dépendances qualifiées et leurs limitations sont archivées dans
@@ -35,22 +37,22 @@ ce fichier ne conserve pas leur journal de réalisation.
 
 #### Prochaine action concrète
 
-Retirer les exports C/FFM de préparation individuelle et séquentielle, dont les
-fabriques publiques utilisent JNI. Inventorier `rgnPrepareMovement`, les quatre
-opérations `rgnPreparedMovement*`, `rgnPrepareMovementSequence` et
-`rgnPlanMovementPreparation`. Vérifier les références dans les builds, testeurs
-C/C++, Gradle/jextract, CI, scripts et intégrations. Les modèles, trajectoires,
-scopes de validation et structures de plan partagés doivent rester disponibles
-à leurs consommateurs C réels. Rejouer la préparation publique et ses budgets,
-la durée de vie des modèles hôtes, l'admission et les reçus. Retirer les
-registrations, sélecteurs et sorties obsolètes dans la même tranche, avec une
-nouvelle garde C et la preuve de compatibilité correspondante.
+Raccorder `GroundPlanner.resolveProfile` et les ouvertures de
+`GroundProfileHandle` aux propriétaires JNI Ground et profil existants.
+Inventorier `NativeGroundProfileHandle`, `GroundProfileWire` et les exports
+`rgnGroundProfile*`. Les méthodes d'encodage de `GroundProfileWire` servent
+encore aux sessions Ground et aux requêtes mixtes. Conserver la limite de
+résolution distincte du budget de tentative, la qualification par corps et la
+capture du profil par le plan
+après fermeture de sa fabrique. Rejouer les refus, la réentrance pendant
+l'encodage de l'hôte, la préservation de la cause et l'indépendance des plans.
+Ne retirer les entrées C devenues orphelines qu'après l'inventaire des usages
+dans les tests, builds, scripts et intégrations et qualification de la bascule.
 
-Puis traiter les autres consommateurs du transport en avançant par familles.
-`GroundProfileHandle` et les anciennes ouvertures, le steering autonome,
-la coordination et la recherche de destination restent à inventorier. Préserver
-le DSL C++ commun, les budgets et la propriété des commandes et reçus pendant
-le raccord. Un consommateur JNI doit recevoir le vrai owner ; aucune
+Puis traiter les autres ouvertures du transport par famille. Le steering
+autonome, la coordination et la recherche de destination restent à inventorier.
+Préserver le DSL C++ commun, les budgets et la propriété des commandes et reçus
+pendant le raccord. Un consommateur JNI doit recevoir le vrai owner ; aucune
 conversion d'un handle C en owner JNI. La fermeture d'un plan ou d'une autorité
 en mouvement reste soumise au règlement des effets, même si ses fabriques
 peuvent fermer indépendamment.

@@ -101,8 +101,50 @@ val generated = layout.buildDirectory.dir("generated/ffm/$platform")
 val temporary = layout.buildDirectory.dir("tmp/jextract/$platform")
 val header = layout.projectDirectory.file("src/main/cpp/transport/navigation.h")
 val jniHeaders = layout.buildDirectory.dir("generated/jni/$platform")
+
+// F entries, depth D. O(F) build-only visits and O(D) traversal state.
+// Reject redirected directories before descent, including Windows junctions.
+fun resetDerivedOutput(root: Path) {
+    if (Files.notExists(root, LinkOption.NOFOLLOW_LINKS)) return
+    require(Files.isDirectory(root, LinkOption.NOFOLLOW_LINKS) && root.toRealPath() == root) {
+        "Redirected generated output directory: $root"
+    }
+    Files.walkFileTree(root, object : SimpleFileVisitor<Path>() {
+        override fun preVisitDirectory(directory: Path, attributes: BasicFileAttributes): FileVisitResult {
+            require(directory.startsWith(root) && directory.toRealPath() == directory) {
+                "Redirected generated directory: $directory"
+            }
+            return FileVisitResult.CONTINUE
+        }
+        override fun visitFile(entry: Path, attributes: BasicFileAttributes): FileVisitResult {
+            require(entry.startsWith(root)) { "Generated entry outside its output: $entry" }
+            if (!attributes.isSymbolicLink)
+                require(entry.toRealPath() == entry) { "Redirected generated file: $entry" }
+            Files.delete(entry)
+            return FileVisitResult.CONTINUE
+        }
+        override fun postVisitDirectory(directory: Path, failure: IOException?): FileVisitResult {
+            if (failure != null) throw failure
+            require(directory.toRealPath() == directory)
+            Files.delete(directory)
+            return FileVisitResult.CONTINUE
+        }
+    })
+}
+
+val javaClasses = layout.buildDirectory.dir("classes/java/main/$platform")
 val compileJava = tasks.named<JavaCompile>("compileJava") {
+    // Regenerated ABI sources can disappear between platform builds. Rebuild
+    // this destination when compilation runs so a retired class leaves the JAR.
+    options.isIncremental = false
     options.headerOutputDirectory.set(layout.buildDirectory.dir("generated/jni-compiler/$platform"))
+    doFirst {
+        val output = destinationDirectory.get().asFile.toPath().toAbsolutePath().normalize()
+        require(output == javaClasses.get().asFile.toPath().toAbsolutePath().normalize()) {
+            "Unexpected Java class output directory: $output"
+        }
+        resetDerivedOutput(output)
+    }
 }
 val compilerJniHeaders = compileJava.flatMap { it.options.headerOutputDirectory }
 val publishJniHeaders = tasks.register("publishJniHeaders") {
@@ -680,14 +722,8 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnExecutionEngagementCapture", "rgnEngagementInspect",
             "rgnEngagementBounds", "rgnEngagementDestroy", "rgnEngagementBorrowCallbacks"))
             arguments.addAll(listOf("--include-function", name))
-        for (name in listOf("rgnMovementModelWorld", "rgnMovementModelPose", "rgnMovementCatalogueBorrowModelCallbacks", "rgnNavigationProfileModelCount", "rgnNavigationProfileBorrowModelCallbacks", "rgnPrepareMovement", "rgnPreparedMovementInspect", "rgnPreparedMovementSample", "rgnPreparedMovementBorrowCallbacks", "rgnPreparedMovementDestroy", "rgnPrepareMovementSequence", "rgnPlanMovementPreparation"))
+        for (name in listOf("rgnMovementModelWorld", "rgnMovementModelPose", "rgnMovementCatalogueBorrowModelCallbacks", "rgnNavigationProfileModelCount", "rgnNavigationProfileBorrowModelCallbacks"))
             arguments.addAll(listOf("--include-function", name))
-        for (name in listOf("rgnMovementGoal", "rgnMovementEndpoint", "rgnMovementQuery"))
-            arguments.addAll(listOf("--include-constant", name))
-        for (name in listOf("RgnReadMovementWorld", "RgnValidateMovement", "RgnMovementEndpointRevision", "RgnResolveMovementEndpoint"))
-            arguments.addAll(listOf("--include-typedef", name))
-        for (name in listOf("RgnMovementWorldHost", "RgnMovementPreparationInput", "RgnMovementPreparationReport", "RgnMovementSamplingReport", "RgnMovementSequenceInput", "RgnMovementSequencePhase", "RgnMovementEndpointContext", "RgnMovementEndpointResult", "RgnMovementEndpointHost", "RgnMovementSequenceReport"))
-            arguments.addAll(listOf("--include-struct", name))
         for (name in listOf("RgnMovementModelReport", "RgnEngagementInfo", "RgnEngagementBoundsReport"))
             arguments.addAll(listOf("--include-struct", name))
         val encoded = arguments.joinToString("\n", postfix = "\n", transform = ::quoteJavaArgument)
@@ -703,32 +739,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
         Files.write(argumentFile, encoded)
         // Quota, native path encoding and argument-file type are checked before
         // retiring the prior generation. Later tool failures are not transactional.
-        // F generated entries, depth D: O(F) tool-only visits, O(D) traversal state.
-        // Verify directories before descent, including Windows junctions; never
-        // follow descendant redirects. A symbolic link itself may be deleted.
-        // No runtime IO, allocator/host cost claim or other product tree.
-        if (Files.exists(generatedPath, LinkOption.NOFOLLOW_LINKS)) {
-            Files.walkFileTree(generatedPath, object : SimpleFileVisitor<Path>() {
-                override fun preVisitDirectory(directory: Path, attributes: BasicFileAttributes): FileVisitResult {
-                    require(directory.toAbsolutePath().normalize().startsWith(generatedPath))
-                    require(directory.toRealPath() == directory.toAbsolutePath().normalize()) { "Redirected FFM directory: $directory" }
-                    return FileVisitResult.CONTINUE
-                }
-                override fun visitFile(entry: Path, attributes: BasicFileAttributes): FileVisitResult {
-                    require(entry.toAbsolutePath().normalize().startsWith(generatedPath))
-                    if (!attributes.isSymbolicLink)
-                        require(entry.toRealPath() == entry.toAbsolutePath().normalize()) { "Redirected FFM file: $entry" }
-                    Files.delete(entry)
-                    return FileVisitResult.CONTINUE
-                }
-                override fun postVisitDirectory(directory: Path, failure: IOException?): FileVisitResult {
-                    if (failure != null) throw failure
-                    require(directory.toRealPath() == directory.toAbsolutePath().normalize())
-                    Files.delete(directory)
-                    return FileVisitResult.CONTINUE
-                }
-            })
-        }
+        resetDerivedOutput(generatedPath)
         // libclang uses native Windows TEMP/TMP, independently of java.io.tmpdir.
         // Keep those opted-in tool files in the same canonical owned scratch.
         if (windows) environment(mapOf("TEMP" to scratchPath.toString(), "TMP" to scratchPath.toString()))
@@ -821,7 +832,7 @@ sourceSets.main {
     java.srcDir(generatedRaw.dir("java"))
     java.srcDir(generateFfm)
     java.srcDir(generateNativeCompatibility)
-    java.destinationDirectory.set(layout.buildDirectory.dir("classes/java/main/$platform"))
+    java.destinationDirectory.set(javaClasses)
 }
 // One declared family/category catalogue also supplies the contract source inventory.
 // Missing entries must not silently fall into the ordinary test source set.

@@ -2,8 +2,8 @@
 
 Les [fabriques publiques du DSL](docs/build.md#jni-public-factory-cutover)
 partagent leurs propriétaires JNI, jusqu'aux suivis orientés et aux permis
-Ground/Volume. Le [lot JNI67/C28](docs/build.md#avoiding-sampled-c-abi-retirement)
-retire cinq exports C désormais couverts par les propriétaires JNI. Le retrait
+Ground/Volume. Le [lot JNI67/C29](docs/build.md#preparation-c-abi-retirement)
+retire les sept exports C de préparation générique couverts par JNI. Le retrait
 des autres consommateurs C/FFM se poursuit.
 
 La [création du registre de steering JNI](docs/build.md#jni-steering-registry-factory)
@@ -13,8 +13,8 @@ consommateurs physiques Ground/Volume. La bascule des fabriques publiques et
 le retrait C/FFM restent ouverts.
 
 La [source de graphe fini](docs/build.md#declared-movement-source) appartient
-au kernel C++ et est partagée par les entrées C25 et JNI. La migration conserve
-les mêmes modèles, propositions et contrôles physiques.
+au kernel C++. La recherche échantillonnée Java conserve les mêmes modèles,
+propositions et contrôles physiques via JNI.
 
 Le backlog global reste **17/22** ; cette qualification ne couvre pas les
 terminaux et propriétaires restants.
