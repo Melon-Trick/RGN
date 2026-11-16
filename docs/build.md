@@ -25650,3 +25650,48 @@ compilation sans diagnostic. 718 fichiers restent hors de ce contrôle de
 nommage. Le nettoyage retire 14 anciens fichiers de build et 16 dossiers
 vides, pour 10 977 054 octets libérés.
 [Portée et commandes](../tools/test/DEVELOPMENT.md).
+
+<a id="trajectory-borrow-c-consolidation"></a>
+## Prêt de trajectoire générique pour les bancs C
+
+T172/P46, U03/U06/U07/U25. Les deux exports de steering déléguaient à
+`rgnTrajectorySample` et `rgnTrajectoryBounds`. C54 les retire et le suivi
+orienté lit le même `RgnHostMovementSample` que les autres validateurs C.
+Il vérifie le statut détaillé, l'état hôte intermédiaire, le rejet d'un
+appel récursif depuis le sampler de pose et le rejet après la fin du prêt.
+Les quatre opérations génériques restent aux bancs C, avec leurs contrôles
+de layout. L'échantillonnage d'une commande déjà proposée reste un contrat
+séparé, avec son propre crédit et sa provenance.
+
+Le banc Java de trajectoire consomme les API publiques JNI. `MemorySegment`
+sert à vérifier l'expiration du scratch natif. Les cinq catégories passent
+sur le JAR installé, qui exclut les fixtures FFM. Les conversions
+FFM sans appelant et la sélection de leurs constantes sont retirées. Le
+contrat FFM direct conserve la conversion des contacts et des observations.
+
+Le premier essai sur le paquet a révélé deux attentes héritées de FFM.
+Le nouveau test vérifie le rejet JNI de la demande imbriquée avant accès,
+la reprise du prêt externe après le retour du modèle et une préparation
+valide. Un échec natif réellement exécuté empêche encore la préparation
+même si le validateur retourne READY. Le test de scratch vérifie le refus
+mémoire renvoyé par la préparation après interception dans le validateur.
+Le lot conserve les gardes de portée des deux backends. Maintenir les
+adaptateurs de steering et les conversions FFM en double aurait prolongé
+des surfaces qui ne servent plus leurs consommateurs.
+[ISO C++, durée de vie](https://eel.is/c++draft/basic.life),
+[Oracle JNI, exceptions et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[Rust FFI, callbacks](https://doc.rust-lang.org/nomicon/ffi.html#callbacks-from-c-code-to-rust-functions).
+
+Windows x64 et Linux x64 passent chacun 16 contrôles ciblés, dont cinq sur le
+paquet JNI, neuf CTest et deux contrats C/FFM. Les binaires C54 exposent 210
+symboles. Les deux adaptateurs ont disparu et les quatre fonctions génériques
+restent exportées. Les deux paquets JNI correspondent à leurs 404 déclarations.
+Les classes du banc Java sont absentes de la sortie FFM, ainsi que les
+constantes retirées de la génération. Le test négatif Linux de chargement du
+JAR déclenche l'avertissement JVM attendu. La bibliothèque indique `GNU_STACK RW`.
+
+Clang-format 22.1.8 vérifie 765 fichiers C/C++. Les quatre fichiers natifs
+modifiés sont couverts par trois unités de nommage sans diagnostic. Les 715
+fichiers restants de cet inventaire sont hors du contrôle ciblé. Les blocs
+Java modifiés conservent leurs tokens et passent le contrôle d'idempotence.
+[Portée et commandes](../tools/test/DEVELOPMENT.md).

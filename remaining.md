@@ -44,8 +44,10 @@ propriétaire C et les projections de programme pour la composition, les
 profils et le suivi. Le [lot C52](docs/build.md#group-proof-c-abi-retirement)
 retire les preuves C de départ, d'arrêt et de trace. Le
 [lot C53](docs/build.md#steering-phase-c-abi-retirement) retire les phases,
-leur snapshot et les propositions et reçus C avec permis. Le suivi orienté
-et les prêts de trajectoire C restent à auditer dans P46.
+leur snapshot et les propositions et reçus C avec permis. Le
+[lot C54](docs/build.md#trajectory-borrow-c-consolidation) enlève les deux
+adaptateurs C du prêt de steering et raccorde les contrats Java de trajectoire
+au paquet JNI. Le suivi orienté et le prêt C générique restent dans P46.
 
 Les [fabriques publiques du DSL](docs/build.md#jni-public-factory-cutover)
 utilisent les propriétaires JNI pour les modèles, la préparation, les

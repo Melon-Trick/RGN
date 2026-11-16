@@ -1,3 +1,14 @@
+<!-- Scope T172 P46 : prêt de trajectoire générique, C54 -->
+
+Exécuter les cinq `testTrajectory{Values,Boundaries,Contracts,Resources,Consumers}Package`
+avec le seul paquet JNI. Relier `rgn_java_trajectory_contract`, `rgn_java_contract`,
+`rgn_java_volume_contract` et `rgn_java_navigation_context_contract`. Cibler
+`rgn.java-trajectory-*`, `rgn.java-ground-contract`, `rgn.java-volume-contract`,
+`rgn.java-context-journeys` et `rgn.java-jni-exports`. Exécuter `testNativeAbiJava`
+et `testBindingRuntimeFfmJava`. Vérifier l'absence des deux anciens exports
+et la présence des quatre opérations génériques dans la bibliothèque C54.
+[Résultats C54](../../docs/build.md#trajectory-borrow-c-consolidation).
+
 <!-- Scope T172 P46 : retrait des phases C et snapshots, C53 -->
 
 Sur le paquet JNI Windows et Linux, couvrir les cinq `testJniPublicPhase…Package`

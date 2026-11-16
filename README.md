@@ -141,7 +141,8 @@ couches de profil et le suivi conditionnel des plans et sessions.
 Le [lot C52](docs/build.md#group-proof-c-abi-retirement) retire les six preuves
 C de départ, d'arrêt et de trace. Le [lot C53](docs/build.md#steering-phase-c-abi-retirement)
 retire les phases C, leur snapshot et les propositions et reçus avec permis.
-Le suivi orienté C utilise encore les prêts de trajectoire.
+Le [lot C54](docs/build.md#trajectory-borrow-c-consolidation) raccorde le suivi
+orienté C au prêt générique et qualifie le prêt Java sur son paquet JNI.
 
 Le backlog global reste **17/22** ; cette qualification ne couvre pas les
 terminaux et propriétaires restants.

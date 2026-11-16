@@ -192,12 +192,18 @@ JNI vérifient notamment le refus d'une transition sous permis et le reçu
 d'arrêt de l'autorité précédente. Le suivi orienté C garde les callbacks
 et les prêts de trajectoire qu'il exerce.
 
-Raccorder les scénarios de suivi orienté au prêt de trajectoire C générique.
-`rgnSteeringTrajectorySample` et `rgnSteeringTrajectoryBounds` délèguent déjà
-à `rgnTrajectorySample` et `rgnTrajectoryBounds`. Vérifier la projection de
-l'état du corps, le statut détaillé, les limites et l'expiration du prêt sur
-les bancs de trajectoire et de suivi orienté avant de retirer ces deux
-adaptateurs. Auditer séparément les opérations génériques et leur usage FFM.
+Le [lot C54](docs/build.md#trajectory-borrow-c-consolidation) raccorde les
+bancs C de suivi orienté au prêt générique et retire ses deux adaptateurs.
+Les cinq contrats Java de trajectoire utilisent le paquet JNI et les
+projections FFM sans appelant sont retirées.
+
+Comparer les ouvertures de suivi orienté
+`rgnGroundPlanWithOrientedFollowing` et `rgnVolumeSessionWithOrientedFollowing`
+aux parcours JNI publics. Vérifier la pose intermédiaire, la provenance des
+observations, les quotas et les reçus. Les contextes C utilisent aussi un
+sampler de pose distinct pour le monde de planning. Conserver ce rôle tant
+qu'ils en dépendent et qualifier leur équivalent JNI avant de retirer
+leurs projections ou le prêt C générique.
 Étendre la projection Rust à la demande d'un consommateur ou d'une preuve.
 [Gradle, source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets),
 [Oracle JNI, exceptions et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
