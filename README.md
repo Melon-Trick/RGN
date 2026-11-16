@@ -10,6 +10,8 @@ résout son catalogue et ouvre ses plans via JNI. Ses trois exports C historique
 sont [retirés en C30](docs/build.md#specialized-ground-c-abi-retirement).
 Le [lot C31](docs/build.md#profile-openings-c-abi-retirement) retire six autres
 ouvertures C de profils sans consommateur.
+Le [lot C32](docs/build.md#steering-recipe-phase-c-abi-retirement) retire quatre
+terminaux C de steering par recette.
 Le [profil sur source physique](docs/build.md#jni-source-managed-profile)
 passe par JNI pour l'inspection, le planning et la publication physique.
 Les [adaptateurs Java FFM orphelins des profils](docs/build.md#java-ffm-profile-adapters-retired)

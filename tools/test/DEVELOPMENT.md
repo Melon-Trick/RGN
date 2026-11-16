@@ -1,3 +1,12 @@
+<!-- Scope qualifié T172 P46 : retrait des quatre terminaux C de recette -->
+Windows/Linux, JDK25, -Xcheck:jni. Rejouer le scénario public complet de
+recette, les cinq catégories de phase JNI, le choix de recette et les
+consommateurs de steering autonome. C/C++ : phase de base, préparation et
+continuation par profil, par programme et par registre, et source de programme.
+Comparer les exports à C31 avant le remplacement du paquet. Vérifier la
+garde C32, l'absence des quatre projections jextract et le paquet installé.
+[Preuves](../../docs/build.md#steering-recipe-phase-c-abi-retirement).
+
 <!-- Scope qualifié T172 P46 : retrait de six ouvertures C de profils -->
 Windows/Linux. Comparer les exports des bibliothèques avant remplacement du
 paquet C30. Vérifier les six suppressions, les déclarations et sélecteurs

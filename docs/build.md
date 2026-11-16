@@ -22909,3 +22909,40 @@ d'un JAR comme bibliothèque déclenche l'avertissement JVM connu. Le segment
 `GNU_STACK` du véritable binaire est `RW`. Les deux exécutables de registre
 de smoothing construits pour cette validation sont retirés ensuite
 (770 467 octets). Les objets de compilation restent disponibles.
+
+<a id="steering-recipe-phase-c-abi-retirement"></a>
+## Retrait des terminaux C de phase par recette — T172 P46
+
+L'inventaire des sources, des sélecteurs et des consommateurs ne retrouve
+aucun appel aux quatre anciens exports de préparation et de continuation
+par recette, autonomes ou via profil. Ils sont supprimés de l'en-tête,
+du transport et de la sélection jextract. Le registre C utilise encore
+`borrowRecipe` et les helpers communs pour réaliser une phase enregistrée.
+Les recettes publiques Java utilisent les propriétaires JNI et les mêmes
+contrats natifs de phase, de crédits et de reçu.
+
+La suppression porte sur les terminaux historiques sans appelant. Garder
+leurs exports conserverait des points d'entrée à qualifier et à générer.
+Supprimer la prise en charge interne des recettes retirerait une capacité des
+terminaux enregistrés et des tests C directs. Les rapports et les layouts
+des valeurs conservées suivent toujours l'en-tête.
+[OpenJDK, sélection jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md),
+[GNU binutils, symboles dynamiques](https://sourceware.org/binutils/docs/binutils/nm.html),
+[Microsoft, table d'exports PE](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format).
+
+La garde passe à `JNI68/C32`. Le contrôle de nommage C++ couvre 54 fichiers
+depuis l'unité modifiée, sans diagnostic et avec l'en-tête modifié parsé.
+Les 717 autres fichiers sont hors périmètre de nommage. Le formatter valide
+les 771 fichiers C++ du dépôt.
+
+Les bibliothèques Windows et Linux passent de 716 à 712 exports. La comparaison
+avec le paquet précédent montre exactement quatre suppressions et le chargeur
+C32 refuse le vrai paquet C31. Chaque JAR possède 418 types FFM générés de premier
+niveau et les classes imbriquées des quatre appels retirés sont absentes.
+Sur chaque OS, les dix contrôles natifs et les treize validations Java et de
+compatibilité passent. Le contrôle runtime et le scénario physique de recette
+passent aussi avec chacun des deux paquets installés. Le test négatif de
+chargement du JAR sous Linux produit son avertissement connu. Le binaire
+`librgn_java.so` présente un segment `GNU_STACK` `RW`.
+Les huit exécutables temporaires de ces contrats ont été retirés après
+validation (4 270 798 octets). Les objets restent réutilisables.

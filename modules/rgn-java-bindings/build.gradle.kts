@@ -299,8 +299,6 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnSteeringResolveKeepSide", "rgnSteeringResolvePassingSide",
             "rgnSteeringFollowLane", "rgnSteeringCenterLane", "rgnSteeringFollowCorridor",
             "rgnSteeringEvaluateOvertake", "rgnSteeringEvaluateMerge",
-            "rgnSteeringRecipePreparePhase", "rgnNavigationProfilePrepareSteeringRecipePhase",
-            "rgnSteeringRecipeContinuePhase", "rgnSteeringRecipeContinueProfilePhase",
             "rgnSteeringRecipeShare", "rgnNavigationBuiltinKey", "rgnSteeringRecipeCreate", "rgnSteeringRecipeInspect", "rgnSteeringRecipeDestroy", "rgnSteeringRecipeCompose",
              "rgnNavigationProfileResolveSectionsWithChoice", "rgnNavigationProfileInspectSectionsWithChoice",
              "rgnNavigationProfileResolveSectionsWithPolicies", "rgnNavigationProfileFollowingProgram",

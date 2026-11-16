@@ -22,7 +22,7 @@ avec évitement et la recherche échantillonnée. Le [retrait
 C29](docs/build.md#preparation-c-abi-retirement) enlève les sept exports de
 préparation générique et leurs projections. Le [retrait
 C30](docs/build.md#specialized-ground-c-abi-retirement) enlève les trois exports
-du profil Ground spécialisé. Garde actuelle **JNI68/C31**. Les classes et
+du profil Ground spécialisé. Garde actuelle **JNI68/C32**. Les classes et
 bibliothèques sont construites ensemble.
 Le [profil Ground spécialisé](docs/build.md#jni-specialized-ground-profile)
 résout et ouvre maintenant ses plans avec les propriétaires JNI communs.
@@ -36,6 +36,8 @@ Les [contrats Java de propriétaires et de captures](docs/build.md#jni-owner-sna
 exercent désormais le chemin JNI public.
 Le [retrait C31](docs/build.md#profile-openings-c-abi-retirement) enlève six
 ouvertures C de profils sans consommateur et leur sélection jextract.
+Le [retrait C32](docs/build.md#steering-recipe-phase-c-abi-retirement) enlève
+quatre terminaux C par recette couverts dans le produit Java par JNI.
 
 Les dépendances qualifiées et leurs limitations sont archivées dans
 [docs/build.md](docs/build.md) et [docs/architecture.md](docs/architecture.md) :
@@ -51,14 +53,15 @@ ce fichier ne conserve pas leur journal de réalisation.
 
 #### Prochaine action concrète
 
-Auditer les terminaux C de steering par recette. Le premier inventaire ne
-trouve que les déclarations, implémentations et sélecteurs jextract de
-`rgnNavigationProfilePrepareSteeringRecipePhase`, `rgnSteeringRecipePreparePhase`,
-`rgnSteeringRecipeContinuePhase` et `rgnSteeringRecipeContinueProfilePhase`.
-Vérifier les appels indirects et les helpers de projection de ces quatre
-candidats. Qualifier la recette
-publique sur JNI et les consommateurs C de phases profil, registre et
-programme avant le retrait des exports réellement orphelins.
+Fermer le graphe Java FFM de plan, exécution et registre de steering.
+L'inventaire ne trouve plus d'appel à la création de
+`rgn.internal.runtime.navigation.NativePlan`. Recenser précisément les
+branches et adaptateurs qui attendent encore ce propriétaire, notamment
+`FollowingWire`, `GroupWire`, `ExecutionWire` et `SourceCompositionWire`.
+Qualifier les consommateurs publics JNI et les bancs C/FFM directs avant
+de retirer les owners et les branches orphelines. Conserver les codecs de
+valeurs encore partagés et les familles publiques de steering autonome
+qui utilisent des entrées C effectives.
 
 Puis inventorier par famille les exports C/FFM des plans et sessions et leurs
 consommateurs directs, et poursuivre le steering autonome, la coordination
