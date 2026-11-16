@@ -297,6 +297,9 @@ incrémental dans ce périmètre. Le grand DSL reste ouvert ; compteur **17/22**
 Le [lot C58](docs/build.md#smoothing-registry-c-abi-retirement) retire le
 registre de lissage C et ses prêts après vérification de la façade Java,
 des essais contraints et des consommateurs physiques sur le paquet JNI.
+Le [partage des dispositions wire](docs/build.md#binding-shared-wire-layout)
+retire la dépendance de compilation du paquet JNI à `transport/`. Les bancs
+C privés conservent leurs entrées jusqu'au transfert de leurs preuves.
 Le [catalogue autonome C et les profils consommateurs](docs/build.md#movement-catalogue-transport)
 sont qualifiés dans leur lot, ainsi que les
 [stubs Java et layouts](docs/build.md#movement-catalogue-ffm). La

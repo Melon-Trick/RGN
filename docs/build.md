@@ -25904,3 +25904,36 @@ Les 699 fichiers hors du périmètre restent non analysés. Les blocs Java
 modifiés passent le contrôle de format et de tokens. Les objets et
 exécutables orphelins retirés des deux arbres totalisent 3 784 743 octets.
 [Portée et commandes](../tools/test/DEVELOPMENT.md).
+
+<a id="binding-shared-wire-layout"></a>
+## Dispositions wire communes au paquet JNI et au banc C
+
+T172/P46, U25. `support/wire_records.h` possède les déclarations dont le
+calcul des quotas JNI requiert la taille. Le header C58 privé inclut ces
+mêmes déclarations. Chaque famille conserve ses formules de coût et Gradle
+suit le header partagé parmi les entrées de génération du banc FFM.
+Garder les types dans le transport aurait conservé la dépendance de
+compilation du produit. Remplacer les tailles par une liste de nombres
+aurait imposé une vérification de plus à chaque changement d'alignement.
+[C++, `sizeof` et le padding](https://eel.is/c++draft/expr.sizeof),
+[Ninja, dépendances d'en-têtes](https://ninja-build.org/manual.html#_c_c_header_dependencies),
+[jextract et sélection des déclarations](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+
+Clang compare 235 structures et unions à la version précédente pour chacune
+des deux cibles x64. Tailles, alignements et positions des champs concordent.
+Ninja confirme qu'aucun des 127 objets JNI/support de chaque plateforme ne
+dépend du répertoire `transport/`. Les bibliothèques JNI installées exposent
+chacune 404 symboles, et les binaires privés C58 en exposent 188 chacun.
+
+Sur Windows et Linux, les cinq scénarios ciblés couvrent les champs de
+destination Ground et Volume, le steering de champ, les guides, la composition
+et les cibles, puis le registre de lissage. Les exercices de quota comparent
+le budget exact au refus à un octet près. Les deux contrats C/FFM qualifient les
+dispositions de profil, le refus d'une ABI incompatible et les appels directs.
+Le test de chargement négatif émet l'avertissement JVM attendu sur le JAR Linux.
+Le `.so` installé indique `GNU_STACK RW`.
+
+Clang-format 22.1.8 vérifie 758 fichiers. Trois unités couvrent les trois
+fichiers C/C++ concernés par le changement et 47 autres sources, sans
+diagnostic. Les 708 fichiers non analysés restent hors de ce périmètre.
+[Portée et commandes](../tools/test/DEVELOPMENT.md).

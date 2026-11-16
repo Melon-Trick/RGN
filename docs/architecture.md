@@ -10571,18 +10571,17 @@ permet de partager les types et les opérations entre plusieurs langages.
 [génération RFUI](https://github.com/Melon-Trick/RFUI/blob/460e026f9ef8859f520adf063fbf6927cd4e403c/gradle/java-native.gradle),
 [exemple RFUI](https://github.com/Melon-Trick/RFUI/blob/460e026f9ef8859f520adf063fbf6927cd4e403c/bindings/java/src/main/java/dev/vriege/rfui/binding/arithmetic/NativeArithmeticBinding.java).
 
-Au C58, le paquet Java exclut la cible `rgn_java_c_contract` du lien. Dans
-les sources du paquet, `support/wire_layout.cpp` inclut encore le header C de
-`transport/` pour mesurer les tailles imputées aux crédits. Isoler les
-seules dispositions encore facturées avant de retirer ce header, en vérifiant
-les seuils exacts puis le refus à un octet près. Éviter un catalogue d'octets
-ressaisis à la main. Le contrôle de frontière doit porter sur les dépendances
-de compilation, ainsi que sur les cibles liées et les exports du paquet.
-Sous Linux, `ninja -t deps` confirme la dépendance à ce header. Les contrôles
-d'exports JNI passent sur Windows et Linux. Les six contrôles du banc Rust
-d'exécution passent sans JDK sur le PATH, y compris celui où l'ajout d'un
-champ C++ atteint les projections Java et Rust sans changement manuel de
-signature ou de codec.
+Au C58, le paquet Java exclut la cible `rgn_java_c_contract` du lien.
+Les [dispositions wire partagées](build.md#binding-shared-wire-layout)
+retirent aussi la dépendance de compilation au header de `transport/`.
+Le calcul des crédits JNI et le banc C incluent une seule définition des
+déclarations requises. Le support ne contient ni export ni propriétaire C.
+Les tailles continuent d'être calculées par le compilateur. Un tableau
+d'octets manuscrit aurait doublé la définition des dispositions. Le contrôle
+de frontière vérifie les dépendances de compilation, les cibles liées et les
+exports du paquet. Les six contrôles du banc Rust d'exécution passent sans
+JDK sur le PATH, y compris celui où l'ajout d'un champ C++ atteint les
+projections Java et Rust sans changement manuel de signature ou de codec.
 [CMake, cibles et dépendances](https://cmake.org/cmake/help/latest/command/target_link_libraries.html),
 [Ninja, dépendances du compilateur](https://ninja-build.org/manual.html#_c_c_header_dependencies),
 [Oracle JNI, lien et chargement](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html#compiling-loading-and-linking-native-methods).

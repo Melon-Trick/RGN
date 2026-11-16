@@ -1,3 +1,18 @@
+<!-- Scope T172 P46 : dispositions wire communes au paquet JNI et au banc C -->
+
+Dans les arbres Windows et Linux existants, reconstruire `rgn_java`,
+`rgn_java_c_contract`, `rgn_java_profile_layout` et `rgn_java_abi_mismatch`.
+Comparer les dispositions de l'ancien header et du header courant avec
+`clang-22 -x c -std=c11 -ffreestanding -fsyntax-only -Xclang -fdump-record-layouts-complete`
+sur `x86_64-unknown-linux-gnu` et `x86_64-w64-windows-gnu`. Vérifier dans les
+dépendances Ninja du paquet JNI l'absence de `src/main/cpp/transport/`.
+Rejouer `testDestinationFieldPackage`, `testSteeringFieldPackage`,
+`testSteeringGuidePackage`, `testSteeringCompositionPackage` et
+`testSmoothingRegistryResourcesPackage` sur les bibliothèques installées.
+Régénérer les projections de test et exécuter `testNativeAbiJava` et
+`testBindingRuntimeFfmJava`. Contrôler les exports du C privé et du JNI installé.
+[Résultats](../../docs/build.md#binding-shared-wire-layout).
+
 <!-- Scope T172 P46 : registre et passes de lissage C58 -->
 
 Sur Windows et Linux, exécuter les cinq `testSmoothingRegistry…Package`
