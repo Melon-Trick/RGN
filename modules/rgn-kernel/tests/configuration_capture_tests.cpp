@@ -58,6 +58,36 @@ void layers() {
     const auto direct = f.builder().resolve({4, 1}, resolutionLimits, work, memory);
     auto frozen = f.builder().capture(captureLimits, work, memory);
     require(direct.configuration && frozen.input, "both paths available");
+    const SourceRevision commonRevision{10, 1};
+    const SourceRevision profileRevision{11, 1};
+    const auto commonSettings = settings();
+    auto commonOnly = NavigationConfigurationBuilder()
+                          .common(commonSettings, commonRevision)
+                          .requestPolicy({})
+                          .capture(captureLimits, work, memory);
+    require(bool(commonOnly.input), "common configuration captured");
+    const auto resolveProfile = [&](NavigationConfigurationInput input, SourceRevision revision) {
+        return NavigationProfileBuilder(
+                   std::move(input), revision, revision, {64, 8, 65536}, work, memory)
+            .build(resolutionLimits, work, memory);
+    };
+    auto implicit = resolveProfile(*commonOnly.input, commonRevision);
+    auto distinct = resolveProfile(*commonOnly.input, profileRevision);
+    auto explicitLayer = NavigationConfigurationBuilder()
+                             .common(commonSettings, commonRevision)
+                             .profile({}, commonRevision)
+                             .requestPolicy({})
+                             .capture(captureLimits, work, memory);
+    require(bool(explicitLayer.input), "explicit profile declaration captured");
+    auto declared = resolveProfile(*explicitLayer.input, commonRevision);
+    require(implicit.profile && !implicit.profile->configuration.provenance().profile,
+            "empty implicit staging preserves common provenance");
+    require(distinct.profile
+                && distinct.profile->configuration.provenance().profile == profileRevision,
+            "empty distinct revision retains its provenance");
+    require(declared.profile
+                && declared.profile->configuration.provenance().profile == commonRevision,
+            "explicit declaration retains its provenance even at the same revision");
     f.common.strategy = "host.changed";
     f.profile.execution->maximumStep = 8;
     f.request.maximumPathBytes = 999;

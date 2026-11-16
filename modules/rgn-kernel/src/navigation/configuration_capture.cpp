@@ -342,7 +342,11 @@ NavigationConfigurationInput::resolveLayers(NavigationOverrides* composition,
         if (!std::holds_alternative<std::monostate>(data_->profile.values)) {
             profile = data_->profile.materialize<NavigationOverrides>(work);
         }
-        if (composition) {
+        // An implicit composition with no sections and the common revision
+        // adds no layer. A captured profile or separate revision still does.
+        if (composition
+            && (profile || profileRevision != builder.commonRevision_
+                || !NavigationOverridePolicy{}.permits(*composition))) {
             if (profile)
                 completeProfile(*profile, *composition, work);
             else

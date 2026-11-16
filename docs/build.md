@@ -20389,6 +20389,21 @@ globales restent sur leurs propriétaires historiques jusqu'à fermeture complè
 de leurs dépendances ; préparation générique, DSL et retrait C/FFM restent requis.
 P46 et **17/22** restent ouverts. Ce lot ne qualifie pas le SDK public entier.
 
+La validation du raccord public a révélé une couche de provenance synthétique
+pour le profil simple. La capture C++ conserve désormais la révision commune
+seule si le staging est vide et reprend cette révision. Une couche capturée,
+une surcharge staged ou une révision propre conserve sa provenance. La même
+résolution canonique traite ces cas avec le grant reçu. Ajouter une identité
+en Java aurait masqué le problème aux autres consommateurs du kernel. Le test
+`configuration-capture-layers` passe par le vrai `NavigationProfileBuilder` et
+contrôle les trois formes de déclaration. Les 32 contrats natifs ciblés passent
+par OS, capture, profils et consommateurs de suivi. Les cinq vérifications Java
+de la bascule candidate passent par OS sur la demande simple, la provenance de
+steering, les permissions et quotas communs, ainsi que le profil Volume.
+[Provenance W3C](https://www.w3.org/TR/prov-dm/),
+[valeurs optionnelles ISO C++](https://eel.is/c++draft/optional),
+[frontière JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).
+
 
 <a id="jni-public-prepared"></a>
 ## P46 — candidat préparé, contrat public complet
