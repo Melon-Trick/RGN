@@ -3,6 +3,7 @@
 #include "steering_wire.h"
 #include "steering_program.h"
 #include "steering_registry.h"
+#include "../motion/steering/builtin_registry.h"
 #include <algorithm>
 #include <rgn/support/quota_resource.h>
 
@@ -449,7 +450,7 @@ extern "C" RgnStatus rgnFollowingAdmitWithRegistry(RgnPlan* plan,
         return admit(*plan,
                      *input,
                      *output,
-                     {registry ? registry : steering_wire::sharedBuiltInSteeringRegistry(),
+                     {registry ? registry : rgn_java::steering::sharedBuiltinRegistry(),
                       {revision(input->permissions), revision(input->guide), models, fixed},
                       revision(input->policy),
                       std::move(observations)},

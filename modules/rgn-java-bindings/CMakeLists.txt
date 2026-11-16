@@ -210,6 +210,7 @@ add_library(rgn_java SHARED src/main/cpp/transport/navigation.cpp src/main/cpp/t
     src/main/cpp/transport/source_composition.cpp src/main/cpp/transport/geometry/operations.cpp src/main/cpp/transport/geometry/ground_import.cpp src/main/cpp/transport/geometry/host_volume.cpp
     src/main/cpp/transport/movement_source.cpp
     src/main/cpp/transport/navigation_sections.cpp
+    src/main/cpp/motion/steering/builtin_registry.cpp
     src/main/cpp/transport/rotation.cpp src/main/cpp/transport/geometry/ground_mesh.cpp src/main/cpp/transport/geometry/volume.cpp src/main/cpp/transport/geometry/context.cpp src/main/cpp/transport/planar_controls.cpp src/main/cpp/transport/steering.cpp
     src/main/cpp/transport/steering_targets.cpp
     src/main/cpp/transport/steering_recipe.cpp

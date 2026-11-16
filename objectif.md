@@ -50,6 +50,9 @@ Le [retrait C34](docs/build.md#permit-protection-c-abi-retirement) enlève
 l'ancien propriétaire C des protections de permis et ses projections FFM.
 Le [retrait Java des populations FFM](docs/build.md#java-ffm-population-retirement)
 fait passer les consommateurs de snapshots partagés directement par JNI.
+Le [registre de steering intégré commun](docs/build.md#steering-builtin-registry)
+est utilisé par le transport C et les recettes et programmes JNI. Le nouveau
+contrat ciblé fixe les seuils de référence des termes avant le raccord public.
 
 Les dépendances qualifiées et leurs limitations sont archivées dans
 [docs/build.md](docs/build.md) et [docs/architecture.md](docs/architecture.md) :
@@ -65,14 +68,17 @@ ce fichier ne conserve pas leur journal de réalisation.
 
 #### Prochaine action concrète
 
-Auditer et raccorder l'évaluation autonome `Steering.evaluate` avec et sans
-ressort. Le code public encode encore les termes dans `SteeringWire` et
-appelle les deux terminaux FFM. Réutiliser la lecture d'entrées, les valeurs
-et les plafonds du backend JNI quand leurs contrats correspondent. Vérifier
-la copie bornée des termes, l'ordre des refus et les compteurs de rapport
-contre le chemin C. Exercer les deux surcharges et leurs consommateurs
-avant de retirer la projection devenue inutile. Poursuivre la composition
-autonome et la recherche de destination avec la même démarche.
+Raccorder `Steering.evaluate` avec et sans ressort à une entrée JNI typée sur
+le registre intégré commun. La façade publique appelle encore les deux
+terminaux FFM. Conserver le plafond UTF-8 par clé, les capacités exactes et
+l'ordre observable : nombre de termes, admission wire, contrôle de la
+demande, plafond de conversion, puis débit du travail. Le lecteur du
+registre personnalisé agrège les clés et débite la conversion UTF-16/UTF-8.
+Ses compteurs ont un contrat différent. Réutiliser ses lecteurs de valeurs
+et appliquer les quotas autonomes au niveau de la requête. Rejouer
+`SteeringContract standalone-terms` contre le nouveau JNI et conserver les
+bancs C directs avant de retirer la projection FFM des deux surcharges.
+Poursuivre la composition autonome et la recherche de destination.
 Préserver le DSL C++ commun, les budgets et la propriété des commandes et reçus
 pendant le raccord. Un consommateur JNI doit recevoir le vrai owner ; aucune
 conversion d'un handle C en owner JNI. La fermeture d'un plan ou d'une autorité

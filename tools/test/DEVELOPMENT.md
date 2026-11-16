@@ -1,3 +1,11 @@
+<!-- Scope qualifié T172 P46 : fournisseur natif commun du registre intégré -->
+Windows/Linux, JDK25 et `-Xcheck:jni`. Rejouer `SteeringContract
+standalone-terms` sur le paquet de référence et la nouvelle bibliothèque.
+Vérifier les contrats de recette et du registre JNI, ainsi que les
+consommateurs C directs de steering, phase, recette et suivi. Vérifier
+la garde et les exports sans régénérer les projections FFM.
+[Résultats](../../docs/build.md#steering-builtin-registry).
+
 <!-- Scope qualifié T172 P46 : retrait des populations Java FFM orphelines -->
 Windows/Linux, JDK25 et `-Xcheck:jni`. Exercer l'ownership et les refus
 des snapshots étrangers, les traces, les variantes unitaires et par lots

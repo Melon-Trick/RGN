@@ -74,6 +74,7 @@ public final class SteeringContract {
         var steering = Steering.load(Path.of(args[0]));
         if (args.length == 2) {
             switch (args[1]) {
+            case "standalone-terms" -> standaloneTerms(steering);
             case "phase" -> SteeringPhaseContract.run(steering);
             case "population-queue" -> SteeringPhaseContract.queueBindings(steering);
             case "population-yield" -> SteeringPhaseContract.yieldBindings(steering);
@@ -162,6 +163,9 @@ public final class SteeringContract {
             OptionalDouble.empty(), null, null, null, null, NO_EXTENDED_SETTINGS);
         var gains = new SpringSettings(4, 4, .5, OptionalDouble.of(2));
         var weighted = steering.evaluate(input, List.of(new Term("rgn.spring", target, 1)), gains);
+        require(weighted.work() == 14 && weighted.wireBytes() == 634
+                    && weighted.conversionPeakBytes() == 136 && weighted.scratchPeakBytes() == 0,
+                "weighted spring keeps the reference resource counters");
         var direct = steering.composeExtended(input, spring, gains);
         velocity(direct, new Vec3(3 / 2.125, 0, 0));
         require(weighted.status() == Status.READY &&
@@ -339,6 +343,40 @@ public final class SteeringContract {
                     report.epoch().orElseThrow().equals(EPOCH) && report.work() > 0 &&
                     report.conversionPeakBytes() > 0 && report.wireBytes() > 0,
                 "weighted native preference");
+    }
+
+    private static void standaloneTerms(Steering steering) {
+        weighted(steering);
+        resources(steering);
+        springModes(steering);
+
+        int longestKeyBytes = TERMS.getFirst().strategy().length();
+        var measured = steering.evaluate(input(LIMITS), TERMS);
+        require(measured.work() == 23 && measured.wireBytes() == 576
+                    && measured.conversionPeakBytes() == 112 && measured.scratchPeakBytes() == 0,
+                "weighted steering keeps the reference resource counters");
+        var exact = new Limits(TERMS.size(), longestKeyBytes, measured.wireBytes(),
+                               measured.conversionPeakBytes(), measured.scratchPeakBytes(),
+                               measured.work());
+        require(steering.evaluate(input(exact), TERMS).equals(measured),
+                "exact wire, conversion, scratch and work budgets with repeated keys");
+        rejected(steering.evaluate(
+                     input(new Limits(TERMS.size(), longestKeyBytes, measured.wireBytes() - 1,
+                                      measured.conversionPeakBytes(), 0, 0)),
+                     TERMS),
+                 Status.MEMORY_LIMIT, Issue.NONE);
+        var utf8 = steering.evaluate(input(new Limits(1, 1, 1024, 0, 0, 0)),
+                                     List.of(new Term("é", new Target(ZERO, null), 1)));
+        rejected(utf8, Status.INVALID, Issue.INVALID_INPUT);
+        require(utf8.wireBytes() > 0 && utf8.work() == 0 && utf8.conversionPeakBytes() == 0,
+                "UTF-8 limit refuses before native conversion or work");
+        var invalidInterval = new Input(input(LIMITS).observed(), PROFILE, EPOCH, 0, SETTINGS,
+                                        new Limits(2, 32, 1024, 0, 0, 0));
+        var refused = steering.evaluate(invalidInterval, TERMS);
+        rejected(refused, Status.INVALID, Issue.INVALID_INPUT);
+        require(refused.configuration().isEmpty() && refused.epoch().isEmpty()
+                    && refused.work() == 0 && refused.conversionPeakBytes() == 0,
+                "invalid interval refuses after wire admission and before native resources");
     }
 
     private static Target movingTarget(double validUntil) {

@@ -4,6 +4,7 @@
 #include "steering_recipe.h"
 #include "steering_program.h"
 #include "steering_registry.h"
+#include "../motion/steering/builtin_registry.h"
 #include <rgn/support/quota_resource.h>
 #include <array>
 #include <cmath>
@@ -155,17 +156,6 @@ SteeringSettings settings(const RgnSteeringInput& value,
     return result;
 }
 
-const std::shared_ptr<const SteeringRegistry>& sharedBuiltInSteeringRegistry() {
-    // Built-ins have fixed setup cost and mutable reentrancy state.
-    // One registry per thread keeps all request data within its call.
-    thread_local const auto registry = std::make_shared<const SteeringRegistry>();
-    return registry;
-}
-
-const SteeringRegistry& builtInSteeringRegistry() {
-    return *sharedBuiltInSteeringRegistry();
-}
-
 RgnStatus reportStatus(SteeringStatus value, RgnSteeringIssue& issue) noexcept {
     switch (value) {
         case SteeringStatus::ready:
@@ -299,7 +289,8 @@ SteeringEvaluation evaluate(const RgnSteeringInput& input,
                     : SteeringStatus::invalidSettings,
                 {}};
     }
-    const auto& registry = selectedRegistry ? *selectedRegistry : builtInSteeringRegistry();
+    const auto& registry =
+        selectedRegistry ? *selectedRegistry : rgn_java::steering::builtinRegistry();
     auto builder = NavigationBuilder{};
     builder.configuration(*resolved.configuration);
     const auto when = input.epoch ? std::optional{epoch(*input.epoch)} : std::nullopt;

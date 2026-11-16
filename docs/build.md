@@ -23231,3 +23231,53 @@ nulle pour les guidages de file et de yield. Les trois cas C ciblés de
 groupe, de physique et de ressources du steering par profil passent.
 Les deux exécutables C de profil relinkés pour ce lot ont été retirés
 après validation (217 844 octets).
+
+<a id="steering-builtin-registry"></a>
+## Registre natif commun du steering intégré
+
+T172/P46, U04/U05/U07/U25. Le fournisseur de registre intégré appartient
+à l'adaptation native de la famille steering, commune aux entrées C et JNI.
+La création de recette et la composition de recette ou programme JNI
+réutilisent le même registre que les consommateurs C. Les registres
+personnalisés gardent leur propriétaire et leurs callbacks. Les acquisitions
+hôtes des programmes terminent avant l'évaluation dans le registre intégré.
+Le suivi C conserve sa référence partagée et son confinement existant.
+
+Un registre global partagerait les gardes mutables de réentrance entre
+threads. La reconstruction par appel JNI refaisait le catalogue. Le
+fournisseur construit au plus un catalogue par thread natif. Pour B
+algorithmes intégrés, l'initialisation coûte au plus O(B log B) et O(B)
+de stockage standard retenu par thread utilisateur. L'obtention à chaud
+coûte O(1). Le travail des algorithmes, le scratch par requête et les
+registres hôtes ont leurs propres coûts. Ce lot n'a pas mesuré le temps
+d'exécution ou la mémoire résidente.
+[ISO C++, stockage de thread](https://eel.is/c++draft/basic.stc.thread),
+[GCC, accès concurrents aux objets](https://gcc.gnu.org/onlinedocs/libstdc++/manual/using_concurrency.html),
+[Oracle JNI, interface et threads](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html#jni-interface-functions-and-pointers).
+
+Le test ciblé `SteeringContract standalone-terms` passe sur les paquets
+de référence et avec les bibliothèques reconstruites. Il compare le rapport
+à budgets exacts, mesure le refus wire un octet avant le seuil, vérifie une
+clé UTF-8 trop longue malgré un plafond suffisant en unités UTF-16 et
+rejoue les deux surcharges, y compris le ressort avec cible mobile. Le
+même plafond par clé accepte les répétitions. L'intervalle invalide est
+refusé après l'admission wire et avant travail ou conversion native.
+Les rapports de référence x64 donnent respectivement 23 et 14 crédits,
+576 et 634 octets wire, 112 et 136 octets de pic de conversion pour
+l'évaluation de deux termes statiques et pour le ressort à cible mobile.
+Les deux cas mesurent un pic scratch nul.
+[Java, contrat List](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html),
+[Unicode, format UTF-8](https://www.unicode.org/versions/Unicode17.0.0/core-spec/chapter-3/#G7404),
+[ISO C++, ressources de mémoire](https://eel.is/c++draft/mem.res).
+
+Par système, 8 contrôles Java passent avec JDK25 et `-Xcheck:jni`, ainsi
+que 7 cas C/C++ de steering, phase, recette et suivi. Comparaison avec les
+paquets installés : mêmes 692 exports, ABI JNI68/C34 et mêmes JAR utilisés
+pour les essais. Les 774 sources C++ possédées passent clang-format 22.1.8.
+Clang-tidy couvre les sept unités modifiées et leurs en-têtes, soit 81
+fichiers possédés sans diagnostic et 693 hors de cette portée.
+Les six exécutables ciblés de steering, phase et recette ont été retirés
+après validation (3 196 650 octets). Les objets et les JAR existants servent
+aux prochains essais.
+Les deux surcharges publiques `Steering.evaluate` restent sur FFM jusqu'au
+raccord typé de leurs quotas et compteurs.

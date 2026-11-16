@@ -8,6 +8,7 @@
 #include "steering_program.h"
 #include "steering_registry.h"
 #include "steering_phase_host.h"
+#include "../motion/steering/builtin_registry.h"
 #include <rgn/movement/sampled_movement.h>
 #include <rgn/support/quota_resource.h>
 #include <cmath>
@@ -573,7 +574,7 @@ RgnStatus preparePhase(const RgnSteeringPhaseInput* input,
             plan->execution,
             *world,
             model.model,
-            registry ? *registry : builtInSteeringRegistry(),
+            registry ? *registry : rgn_java::steering::builtinRegistry(),
             request,
             observed,
             steering.interval,
@@ -827,7 +828,7 @@ RgnStatus continuePhase(RgnPlan* plan,
             owner,
             *world,
             model.model,
-            registry ? *registry : builtInSteeringRegistry(),
+            registry ? *registry : rgn_java::steering::builtinRegistry(),
             request,
             observed,
             input->duration,

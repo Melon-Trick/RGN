@@ -2,6 +2,7 @@
 #include "steering_recipe.h"
 #include "steering_registry.h"
 #include "plan.h"
+#include "../motion/steering/builtin_registry.h"
 #include <limits>
 #include <thread>
 
@@ -196,7 +197,7 @@ extern "C" RgnStatus rgnSteeringRecipeCreateWithRegistry(const RgnSteeringRecipe
                 (builder.*setters[index])({key->data, static_cast<std::size_t>(key->bytes)});
         if (input->normalVelocity)
             builder.normalVelocity();
-        auto built = builder.build(registry ? *registry : builtInSteeringRegistry());
+        auto built = builder.build(registry ? *registry : rgn_java::steering::builtinRegistry());
         const auto& stats = built.statistics;
         output->keyBytes = stats.keyBytes;
         output->residentBytes = built.recipe ? stats.residentBytes : 0;

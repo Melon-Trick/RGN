@@ -2,6 +2,7 @@
 #include "choice.h"
 #include "registry.h"
 #include "detail/guards.h"
+#include "../../../motion/steering/builtin_registry.h"
 #include "../../support/objects.h"
 #include "../../support/text.h"
 #include "../../support/sequence.h"
@@ -347,20 +348,14 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_motion_steering_NativeChoice_rec
             if (values.flag("normalVelocity"))
                 builder.normalVelocity();
             steering::require(builder.status() == steering::Kind::ready, builder.status());
-            // Use the existing registry without cloning entries/callbacks. The
-            // integrated B-entry registry is constructed only for the explicit
-            // builtin factory: O(B) transient standard setup, outside payload caps.
-            // Recipes retain keys only; registry lifetime/validation is per use.
-            std::optional<rgn::SteeringRegistry> integrated;
             std::shared_ptr<steering::RegistryState> supplied;
             if (configuredRegistry)
                 supplied =
                     readPeer<steering::RegistryPeer>(
                         *env, configuredRegistry, "rgn/internal/jni/motion/steering/NativeRegistry")
                         .state;
-            else
-                integrated.emplace();
-            auto built = builder.build(supplied ? supplied->value : *integrated);
+            auto built =
+                builder.build(supplied ? supplied->value : rgn_java::steering::builtinRegistry());
             facts.recipe = built.statistics;
             facts.recipeReported = true;
             return finish(built.status,
