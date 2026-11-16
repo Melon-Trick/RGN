@@ -22830,3 +22830,40 @@ manquante. Chaque JAR contient ses 418 classes FFM de premier niveau, reliées
 aux sources générées. Les bibliothèques de build gardent leurs empreintes
 SHA-256 et les paquets leurs 722 exports sous JNI68/C30. Le formatter Java
 LLVM 4/100 vérifie les tokens et l'idempotence sur les six sources modifiées.
+
+<a id="jni-owner-snapshot-contracts"></a>
+## Propriétaires JNI et captures de demandes — T172 P46
+
+`OwnerAccessContract` vérifie le confinement et la réentrance lors d'un vrai
+rappel physique Ground. Il contrôle l'absence d'accès brut dans les interfaces,
+le refus d'un successeur étranger sans effet sur l'autorité, et la fermeture du
+plan et de sa vue d'exécution. Une exception réelle de validation conserve sa
+cause terminale. Inspecter ou réinterroger ce résultat ne déclenche aucun autre
+rappel et ne dépense aucun travail supplémentaire.
+
+La demande C historique refusait toute mutation tant que son `AgentData`
+était partagé. Le [contrat public JNI](architecture.md#jni-public-agent-request)
+sépare la durée de vie de la demande, du contexte et des captures retenues par
+les plans. `SourceCompositionContract frames` reconfigure une demande et ouvre
+un nouveau plan avant de faire avancer l'ancien. Chacun atteint la destination
+et le repère qu'il a capturés. `ownership` ouvre après fermeture du contexte,
+puis termine après fermeture de la demande. Le sampler trop volumineux est
+refusé comme `MEMORY_LIMIT`. Les exceptions d'acquisition et d'échantillonnage
+gardent leur cause sous `CALLBACK_FAILURE`. Ces scénarios conservent la limite de
+capacité et les gardes réentrantes du produit.
+
+Modifier les gardes JNI pour conserver des règles propres au conteneur C aurait
+ajouté une dépendance entre des captures indépendantes. Les tests utilisent les
+propriétaires de production. Les setters modifient la prochaine ouverture et
+l'admission reste une opération séparée.
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[WG21, références d'un propriétaire partagé](https://eel.is/c++draft/util.smartptr.shared.obs),
+[SQLite, fermeture et ressources dépendantes](https://www.sqlite.org/c3ref/close.html).
+
+Les 28 contrôles ciblés par OS passent avec les JAR et bibliothèques installés,
+sous JDK25 et `-Xcheck:jni`. Le contrat ABI utilise ses probes du build. Les
+quatre contrôles complémentaires demande/plan contracts/ownership passent
+également sur les deux OS. Trois fixtures Java sont recompilées dans les sorties
+de contrat existantes et formatées avec vérification des tokens et idempotence.
+Ce lot de tests réutilise la bibliothèque JNI68/C30 et les paquets reconstruits
+au retrait.

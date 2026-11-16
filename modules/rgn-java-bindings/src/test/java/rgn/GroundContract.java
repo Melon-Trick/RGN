@@ -556,7 +556,7 @@ public final class GroundContract {
         private int samples;
         private int validations;
         private Status sampleStatus = Status.READY;
-        private Runnable onValidate = () -> {};
+        Runnable onValidate = () -> {};
 
         Host(double bodyTop) {
             this(bodyTop, 42);

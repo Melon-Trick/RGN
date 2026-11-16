@@ -717,10 +717,8 @@ public final class SourceCompositionContract {
         var host = new Host();
         try (var context = NavigationContext.composition(setup(host), LIMITS);
              var request = request(context, host, 42, false)) {
-            refuses(Status.AUTHORITY_UNRESOLVED, context::close);
             host.reenter = () -> refuses(Status.REENTRANT, context::close);
             try (var plan = request.open(REQUEST, WORK)) {
-                refuses(Status.AUTHORITY_UNRESOLVED, request::close);
                 ready(plan);
             }
             var marker = new IllegalStateException("host policy failed");
@@ -737,13 +735,24 @@ public final class SourceCompositionContract {
             }
             host.sampleError = null;
             host.tooMany = true;
-            refuses(Status.CALLBACK_FAILURE, () -> request.open(REQUEST, WORK));
+            long samples = host.samples;
+            refuses(Status.MEMORY_LIMIT, () -> request.open(REQUEST, WORK));
+            require(host.samples > samples, "oversized sample refused as a capacity error");
             host.tooMany = false;
             host.invalidPolicy = true;
             refuses(Status.CALLBACK_FAILURE, () -> request.open(REQUEST, WORK));
             host.invalidPolicy = false;
             host.acquireStatus = Status.UNSUPPORTED;
             refuses(Status.UNSUPPORTED, () -> request.open(REQUEST, WORK));
+        }
+        var capturedHost = new Host();
+        try (var context = NavigationContext.composition(setup(capturedHost), LIMITS);
+             var request = request(context, capturedHost, 42, false)) {
+            context.close();
+            try (var plan = request.open(REQUEST, WORK)) {
+                request.close();
+                ready(plan);
+            }
         }
         for (var movements : List.of(List.of("unknown"), List.<String>of())) {
             var untouched = new Host();
@@ -870,6 +879,15 @@ public final class SourceCompositionContract {
             try (var mixed = tagged.open(REQUEST, WORK);
                  var floorPlan = defaults.open(new Revision(22, 2), WORK);
                  var session = repaired.openSession(REVISIONS, WORK)) {
+                tagged.goal(Domain.GROUND, floor(15, 2));
+                try (var replacement = tagged.open(new Revision(22, 4), WORK)) {
+                    var replacementReport = ready(replacement);
+                    require(replacement.phase(replacementReport.phases() - 1)
+                                .orElseThrow()
+                                .terminal()
+                                .equals(floor(15, 2)),
+                            "new planning capture uses the replacement tag");
+                }
                 var mixedReport = ready(mixed);
                 var floorReport = ready(floorPlan);
                 ready(session);
@@ -881,8 +899,6 @@ public final class SourceCompositionContract {
                             .equals(floor(15, 2)) &&
                         session.phase(0).orElseThrow().initial().equals(common),
                     "one context holds independent terminal and initial tags for plans and a session");
-                refuses(Status.AUTHORITY_UNRESOLVED,
-                        () -> tagged.goal(Domain.GROUND, floor(15, 2)));
             }
             tagged.goal(floor(15, 2));
             try (var plan = tagged.open(new Revision(22, 3), WORK)) {

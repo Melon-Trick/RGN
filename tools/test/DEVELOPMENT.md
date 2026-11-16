@@ -1,3 +1,13 @@
+<!-- Scope qualifié T172 P46 : migration des contrats d'ownership et de frames -->
+`OwnerAccessContract`, `GroundContract` et `SourceCompositionContract`
+(frames, journeys, ownership). Rejouer aussi les quatre catégories JNI
+publiques directement concernées, demande contracts/ownership et façade de
+plan/exécution contracts/ownership. JDK25 et `-Xcheck:jni`, avec les JAR
+Windows/Linux déjà validés. Compiler uniquement les trois fixtures modifiées
+dans les classes de contrat existantes. Le passage final ajoute ownership
+de la composition aux 27 contrôles du retrait. Le lot réutilise les JAR et
+bibliothèques installés. [Preuves](../../docs/build.md#jni-owner-snapshot-contracts).
+
 <!-- Scope qualifié T172 P46 : retrait des adaptateurs Java FFM des profils -->
 `JniProfileFacadeContract` et `SourceProfileContract`, cinq catégories chacun.
 Ground, Volume et Mixed publics, `JniPublicGroundContract` et

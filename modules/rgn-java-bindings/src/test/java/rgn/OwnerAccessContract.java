@@ -6,9 +6,10 @@ import java.lang.foreign.MemorySegment;
 import java.lang.reflect.Proxy;
 import java.nio.file.Path;
 import java.util.concurrent.atomic.AtomicReference;
-import rgn.internal.runtime.navigation.NativeExecution;
-import rgn.internal.runtime.navigation.PlanAccess;
+import rgn.internal.jni.navigation.execution.BoundExecution;
+import rgn.internal.jni.navigation.plan.BoundPlan;
 import rgn.navigation.NavigationPlan;
+import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.execution.MovementExecution;
 import rgn.navigation.ground.GroundPlanner;
 import rgn.support.Revision;
@@ -23,100 +24,84 @@ public final class OwnerAccessContract {
             BindingPackageContract.verifyPackage(args);
         var planner = GroundPlanner.load(Path.of(args[0]));
         signatures();
-        try (var plan = planner.open(
-                 GroundContract.request(12, 1024, 4_000_000), new GroundContract.Host(.5))) {
-            GroundContract.finish(plan, Status.READY);
-            var before = plan.report();
-            PlanAccess.Borrow expired;
-            try (var borrow = PlanAccess.borrow(plan)) {
-                expired = borrow;
-                require(!borrow.handle().equals(MemorySegment.NULL)
-                        && borrow.lifetime().scope().isAlive(),
-                    "borrow refers to the existing owner");
-                expectClosed(plan::report);
-                expectClosed(plan::close);
-                expectClosed(() -> PlanAccess.read(plan));
-                var accessFailure = new AtomicReference<Throwable>();
-                var closeFailure = new AtomicReference<Throwable>();
-                var thread = new Thread(() -> {
-                    try {
-                        borrow.handle();
-                    } catch (Throwable error) {
-                        accessFailure.set(error);
-                    }
-                    try {
-                        borrow.close();
-                    } catch (Throwable error) {
-                        closeFailure.set(error);
-                    }
-                });
-                thread.start();
-                thread.join();
-                require(accessFailure.get() instanceof WrongThreadException
-                        && closeFailure.get() instanceof WrongThreadException,
-                    "foreign thread neither accesses nor releases an active borrow");
-                require(
-                    !borrow.handle().equals(MemorySegment.NULL), "original borrow still active");
-            }
-            expectClosed(expired::handle);
-            require(plan.report().equals(before), "borrow neither spends nor renews native work");
-            try {
-                try (var borrow = PlanAccess.borrow(plan)) {
-                    throw new ScopeFailure();
+        ownership(planner);
+        callbackFailure(planner);
+        System.out.println(
+            "PASS owner access: values, lifetime/thread, reentrancy, errors/work, transfer");
+    }
+
+    private static void ownership(GroundPlanner planner) throws InterruptedException {
+        var host = new GroundContract.Host(.5);
+        try (var plan = planner.open(GroundContract.request(12, 1024, 4_000_000), host)) {
+            int[] callbacks = {0};
+            host.onValidate = () -> {
+                ++callbacks[0];
+                refused(Status.REENTRANT, plan::report);
+                refused(Status.REENTRANT, plan::close);
+            };
+            var before = GroundContract.finish(plan, Status.READY);
+            require(callbacks[0] > 0, "owner was exercised inside physical validation");
+            var owner = BoundPlan.nativeValue(plan);
+            owner.checkOpen();
+            require(plan.report().equals(before), "inspection does not spend or renew native work");
+            var accessFailure = new AtomicReference<Throwable>();
+            var closeFailure = new AtomicReference<Throwable>();
+            var thread = new Thread(() -> {
+                try {
+                    plan.report();
+                } catch (Throwable error) {
+                    accessFailure.set(error);
                 }
-            } catch (ScopeFailure expected) {
-            }
-            require(
-                plan.report().equals(before), "exception closes the borrow and restores access");
-            try (var read = PlanAccess.read(plan)) {
-                require(plan.report().equals(before) && read.callbackFailure() == null,
-                    "inspection does not enter execution or erase the report");
-            }
-            var callbackFailure = new ScopeFailure();
-            try (var borrow = PlanAccess.borrow(plan)) {
-                borrow.callbacks().failed(callbackFailure);
-            }
-            try (var read = PlanAccess.read(plan)) {
-                require(read.callbackFailure() == callbackFailure,
-                    "inspection preserves the owner's callback failure");
-            }
-            try (var borrow = PlanAccess.borrow(plan)) {
-                require(borrow.callbackFailure() == null,
-                    "the next entered call starts a new callback failure scope");
-            }
+                try {
+                    plan.close();
+                } catch (Throwable error) {
+                    closeFailure.set(error);
+                }
+            });
+            thread.start();
+            thread.join();
+            require(accessFailure.get() instanceof WrongThreadException &&
+                        closeFailure.get() instanceof WrongThreadException,
+                    "foreign thread cannot access or release the owner");
+            require(plan.report().equals(before), "owner remains available after the two refusals");
+
             var foreignPlan = foreign(NavigationPlan.class);
-            try {
-                PlanAccess.borrow(foreignPlan);
-                throw new AssertionError("foreign plan accepted");
-            } catch (IllegalArgumentException expected) {
-            }
+            expectInvalid(() -> BoundPlan.nativeValue(foreignPlan));
             var foreignExecution = foreign(MovementExecution.class);
-            try {
-                NativeExecution.planHandle(foreignExecution);
-                throw new AssertionError("foreign execution accepted");
-            } catch (IllegalArgumentException expected) {
-            }
+            expectInvalid(() -> BoundExecution.nativeOwner(foreignExecution));
 
             var execution = plan.admit(new Revision(911, 1));
+            require(BoundExecution.nativeOwner(execution) == owner,
+                    "execution view uses the admitted plan's owner");
             expectClosed(() -> plan.advance(1));
             expectClosed(() -> plan.admit(new Revision(911, 2)));
             var executionBefore = execution.report();
-            try {
-                execution.stageRegional(foreignPlan, new Revision(912, 1), 4096);
-                throw new AssertionError("foreign successor accepted");
-            } catch (IllegalArgumentException expected) {
-            }
+            expectInvalid(() -> execution.stageRegional(foreignPlan, new Revision(912, 1), 4096));
             require(execution.report().equals(executionBefore),
-                "foreign successor leaves authority unchanged");
-            try (var read = PlanAccess.read(plan)) {
-                plan.close();
-                expectClosed(read::handle);
-            }
-            expectClosed(execution::report);
+                    "foreign successor leaves authority unchanged");
             plan.close();
+            expectClosed(owner::checkOpen);
+            expectClosed(execution::report);
         }
-        System.out.println(
-            "PASS owner access: values, lifetime/thread, reentrancy, errors/work, transfer");
+    }
+
+    private static void callbackFailure(GroundPlanner planner) {
+        var host = new GroundContract.Host(.5);
+        try (var plan = planner.open(GroundContract.request(12, 1024, 4_000_000), host)) {
+            var original = new ScopeFailure();
+            host.onValidate = () -> { throw original; };
+            var failure =
+                refused(Status.CALLBACK_FAILURE, () -> GroundContract.finish(plan, Status.READY));
+            require(failure.getCause() == original, "first callback cause crosses JNI unchanged");
+            int validations = host.validations();
+            var inspected = plan.report();
+            var repeated = refused(Status.CALLBACK_FAILURE, () -> plan.advance(0));
+            require(repeated.getCause() == original && host.validations() == validations,
+                    "terminal preparation preserves the cause without invoking the host again");
+            require(inspected.work() == failure.report().work() &&
+                        repeated.report().work() == inspected.work(),
+                    "inspection and terminal calls preserve consumed work");
+        }
     }
 
     private static void signatures() {
@@ -139,6 +124,25 @@ public final class OwnerAccessContract {
             type.getClassLoader(), new Class<?>[] {type}, (proxy, method, arguments) -> {
                 throw new AssertionError("foreign method invoked: " + method);
             }));
+    }
+
+    private static PlanningException refused(Status status, Runnable action) {
+        try {
+            action.run();
+            throw new AssertionError("Expected " + status);
+        } catch (PlanningException failure) {
+            require(failure.report().status() == status,
+                    "Expected " + status + ": " + failure.report());
+            return failure;
+        }
+    }
+
+    private static void expectInvalid(Runnable action) {
+        try {
+            action.run();
+            throw new AssertionError("foreign owner accepted");
+        } catch (IllegalArgumentException expected) {
+        }
     }
 
     private static void expectClosed(Runnable action) {
