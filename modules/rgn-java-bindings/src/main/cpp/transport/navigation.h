@@ -19,7 +19,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 45
+    rgnAbiCurrent = 46
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -2671,89 +2671,6 @@ RGN_JAVA_API RgnStatus rgnAvoidanceSnapshotBuild(const RgnAvoidanceSnapshotInput
                                                  RgnAvoidanceSnapshot** snapshot,
                                                  RgnAvoidanceSnapshotReport* report);
 RGN_JAVA_API RgnStatus rgnAvoidanceSnapshotDestroy(RgnAvoidanceSnapshot* snapshot);
-typedef struct RgnFlockInfluence {
-    double radius, weight;
-} RgnFlockInfluence;
-typedef struct RgnFlockInput {
-    RgnObservation observed;
-    RgnRevision frame, population;
-    RgnFlockInfluence separation, cohesion, alignment;
-    double separationSpeed, cohesionSpeed;
-    uint64_t actorIndex, work, maximumGroupBytes, maximumScratchBytes, maximumCandidates;
-} RgnFlockInput;
-typedef struct RgnFlockReport {
-    RgnVec3 separation, cohesion, alignment, velocity;
-    uint64_t candidates, work, scratchPeakBytes;
-    uint32_t hasSeparation, hasCohesion, hasAlignment, hasVelocity;
-} RgnFlockReport;
-// The group table is borrowed in snapshot order. Zero denotes no group.
-// A candidate cap refusal reports the required count with no preferences.
-// Returned velocities are preferences; the host still proves physical motion.
-RGN_JAVA_API RgnStatus rgnSteeringEvaluateFlock(const RgnAvoidanceSnapshot* snapshot,
-                                                const RgnFlockInput* input,
-                                                const uint64_t* groups,
-                                                uint64_t groupCount,
-                                                RgnFlockReport* output);
-typedef struct RgnFormationCenterInput {
-    RgnSteeringEpoch epoch;
-    RgnRevision formation, rosterFormation, population;
-    RgnSteeringTargetLimits limits;
-} RgnFormationCenterInput;
-// Indices are strictly increasing within the shared snapshot. An empty
-// roster yields rgnAbsent. The target is instantaneous and owns its values.
-RGN_JAVA_API RgnStatus rgnSteeringResolveFormationCenter(const RgnAvoidanceSnapshot* snapshot,
-                                                         const RgnFormationCenterInput* input,
-                                                         const uint64_t* indices,
-                                                         uint64_t count,
-                                                         RgnSteeringTargetReport* output);
-typedef struct RgnFormationSlot {
-    uint64_t identity;
-    RgnVec3 offset;
-} RgnFormationSlot;
-typedef struct RgnFormationInput {
-    RgnSteeringFrame frame;
-    RgnSteeringEpoch epoch;
-    RgnRevision formation, assignmentFormation, population;
-    uint64_t bodyIndex;
-    RgnSteeringTargetLimits limits;
-} RgnFormationInput;
-typedef struct RgnFormationPlacementReport {
-    RgnSteeringTargetDiagnostics diagnostics;
-    RgnSteeringOwnedTarget target;
-    RgnSteeringEpoch epoch;
-    RgnRevision formation, population, world;
-    uint64_t slot, body, observationVersion;
-} RgnFormationPlacementReport;
-// Slots follow snapshot order for assignments, and strictly increasing nonzero
-// identity order for candidates. The shared conversion limits cover both arrays.
-// rgnAbsent means every candidate was unavailable. A result certifies sampled
-// endpoint occupancy only. The host owns assignment publication and admission.
-RGN_JAVA_API RgnStatus rgnSteeringSelectFormationSlot(const RgnAvoidanceSnapshot* snapshot,
-                                                      const RgnFormationInput* input,
-                                                      const RgnObservation* observed,
-                                                      const RgnFormationSlot* assignments,
-                                                      uint64_t assignmentCount,
-                                                      const RgnFormationSlot* candidates,
-                                                      uint64_t candidateCount,
-                                                      double clearance,
-                                                      RgnFormationPlacementReport* output);
-// rgnAbsent means the current body is unassigned. Only the indexed slot is
-// read. maximumEntries still caps the logical table size. No input is retained.
-RGN_JAVA_API RgnStatus rgnSteeringResolveAssignedFormationSlot(const RgnAvoidanceSnapshot* snapshot,
-                                                               const RgnFormationInput* input,
-                                                               uint64_t body,
-                                                               const RgnFormationSlot* assignments,
-                                                               uint64_t assignmentCount,
-                                                               RgnSteeringTargetReport* output);
-// Like the table call, but slot points only to its entry at input->bodyIndex.
-// assignmentCount still describes the complete snapshot-ordered table.
-RGN_JAVA_API RgnStatus
-rgnSteeringResolveAssignedFormationMember(const RgnAvoidanceSnapshot* snapshot,
-                                          const RgnFormationInput* input,
-                                          uint64_t body,
-                                          const RgnFormationSlot* slot,
-                                          uint64_t assignmentCount,
-                                          RgnSteeringTargetReport* output);
 typedef struct RgnGroupStartMember {
     RgnPlan* plan;
     RgnRevision execution;

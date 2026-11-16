@@ -1275,7 +1275,9 @@ bindingTest("testSteeringPhaseJava", "rgn.SteeringContract", category = "phase")
 bindingTest("testSteeringFieldPackage", "rgn.SteeringContract", packaged = true, category = "fields")
 bindingTest("testSteeringGuidePackage", "rgn.SteeringContract", packaged = true, category = "guides")
 mapOf("Queue" to "queue", "Yield" to "yield", "Overtake" to "overtake", "Merge" to "merge",
-    "TrafficAdmission" to "traffic-admission").forEach { (name, category) ->
+    "TrafficAdmission" to "traffic-admission", "FlockPreferences" to "flock-preferences", "FlockBatch" to "flock",
+    "FormationCenter" to "formation-center", "FormationPlacement" to "formation-placement",
+    "FormationMember" to "formation-member").forEach { (name, category) ->
     bindingTest("testSteering${name}Package", "rgn.SteeringContract", packaged = true,
         category = "population-$category")
 }

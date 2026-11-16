@@ -12,7 +12,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
-import rgn.internal.jni.motion.avoidance.NativePopulation;
 import rgn.motion.avoidance.AvoidanceSnapshot.Actor;
 import rgn.motion.avoidance.AvoidanceSnapshot;
 import rgn.motion.steering.modes.Flock.ActorRequest;
@@ -40,11 +39,7 @@ final class FlockBatchContract {
 
     static void run() {
         for (var size : List.of(new int[] {4, 3}, new int[] {16, 8}, new int[] {128, 16})) {
-            var c25 = compare(size[0], size[1], false);
-            var jni = compare(size[0], size[1], true);
-            require(c25.evaluations().equals(jni.evaluations()) && c25.work() == jni.work() &&
-                        c25.scratchPeakBytes() == jni.scratchPeakBytes(),
-                    "JNI keeps the same preferences and native cost as C25");
+            compare(size[0], size[1]);
         }
     }
 
@@ -57,7 +52,7 @@ final class FlockBatchContract {
         }
     }
 
-    private static Fixture fixture(int actorCount, int requestCount, boolean jni) {
+    private static Fixture fixture(int actorCount, int requestCount) {
         var population = new Revision(44, actorCount);
         var actors = new ArrayList<Actor>(actorCount);
         var requests = new ArrayList<ActorRequest>(requestCount);
@@ -83,16 +78,14 @@ final class FlockBatchContract {
         var separation = new AvoidanceSnapshot.Separation(1, 2, .5, 0);
         var projection = new AvoidanceSnapshot.Projection(new Vec3(1, 0, 0), 0, 0, 0);
         var snapshotLimits = new AvoidanceSnapshot.Limits(65536, 1 << 18, actorCount, 4, 1 << 18);
-        var built = jni ? NativePopulation.build(snapshotInput, actors, separation, projection,
-                                                 snapshotLimits)
-                        : AvoidanceSnapshot.build(snapshotInput, actors, separation, projection,
-                                                  snapshotLimits);
+        var built =
+            AvoidanceSnapshot.build(snapshotInput, actors, separation, projection, snapshotLimits);
         var snapshot = built.snapshot().orElseThrow(() -> new AssertionError(built));
         return new Fixture(snapshot, membership, requests, limits);
     }
 
-    private static BatchOutcome compare(int actorCount, int requestCount, boolean jni) {
-        var f = fixture(actorCount, requestCount, jni);
+    private static void compare(int actorCount, int requestCount) {
+        var f = fixture(actorCount, requestCount);
         var snapshot = f.snapshot();
         var membership = f.membership();
         var requests = f.requests();
@@ -124,9 +117,9 @@ final class FlockBatchContract {
             if (actorCount == 4) {
                 refusals(snapshot, membership, requests, limits, batch);
             }
-            System.out.printf("Flock %s A=%d G=%d: work=%d/%d wireBytes=%d/%d scratchPeak=%d%n",
-                              jni ? "JNI" : "C25", actorCount, requestCount, batch.work(),
-                              individualWork, batch.wireBytes(), individualWire, peakScratch);
+            System.out.printf("Flock JNI A=%d G=%d: work=%d/%d wireBytes=%d/%d scratchPeak=%d%n",
+                              actorCount, requestCount, batch.work(), individualWork,
+                              batch.wireBytes(), individualWire, peakScratch);
         }
         require(batch.evaluations().getFirst().preferences().orElseThrow().velocity().isPresent(),
             "returned preferences own their values after snapshot closure");
@@ -136,7 +129,6 @@ final class FlockBatchContract {
         } catch (IllegalStateException expected) {
             require(expected.getMessage().contains("closed"), "snapshot lifetime");
         }
-        return batch;
     }
 
     private static void refusals(AvoidanceSnapshot snapshot, Membership membership, List<ActorRequest> requests,
@@ -206,7 +198,7 @@ final class FlockBatchContract {
     }
 
     static void sequential() {
-        try (var f = fixture(4, 3, true)) {
+        try (var f = fixture(4, 3)) {
             var baseline =
                 Flock.evaluateBatch(f.snapshot(), f.membership(), f.requests(), f.limits());
             var reads = new AtomicInteger();
@@ -264,7 +256,7 @@ final class FlockBatchContract {
     }
 
     static void ownership() throws InterruptedException {
-        try (var f = fixture(4, 3, true)) {
+        try (var f = fixture(4, 3)) {
             var failure = new AtomicReference<Throwable>();
             Thread.ofVirtual()
                 .start(() -> {

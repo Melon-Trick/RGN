@@ -214,9 +214,7 @@ final class SteeringPhaseContract {
         formationPlacements(steering);
         formationMembers(steering);
         formationCenters(steering);
-        flockPreferences();
-        flockAdmission(steering, false);
-        flockAdmission(steering, true);
+        flockContracts(steering);
         queueBindings(steering);
         yieldBindings(steering);
         populationOwnership();
@@ -268,23 +266,7 @@ final class SteeringPhaseContract {
 
     private static AvoidanceSnapshot steeringSnapshot(
         AvoidanceSnapshot.Metadata snapshot, List<AvoidanceSnapshot.Actor> actors, double maximumActorSpeed) {
-        return steeringSnapshot(AvoidanceSnapshot::build, snapshot, actors, maximumActorSpeed);
-    }
-
-    @FunctionalInterface
-    private interface SnapshotFactory {
-        AvoidanceSnapshot.Build build(AvoidanceSnapshot.Metadata metadata,
-                                      List<AvoidanceSnapshot.Actor> actors,
-                                      AvoidanceSnapshot.Separation separation,
-                                      AvoidanceSnapshot.Projection projection,
-                                      AvoidanceSnapshot.Limits limits);
-    }
-
-    private static AvoidanceSnapshot steeringSnapshot(SnapshotFactory factory,
-                                                      AvoidanceSnapshot.Metadata snapshot,
-                                                      List<AvoidanceSnapshot.Actor> actors,
-                                                      double maximumActorSpeed) {
-        var built = factory.build(
+        var built = AvoidanceSnapshot.build(
             snapshot, actors, new AvoidanceSnapshot.Separation(2, maximumActorSpeed, .5, 0),
             new AvoidanceSnapshot.Projection(new Vec3(1, 0, 0), 0, 0, 0),
             new AvoidanceSnapshot.Limits(4096, 16384, actors.size(), 2, 4096));
@@ -294,6 +276,12 @@ final class SteeringPhaseContract {
     private static AvoidanceSnapshot.Metadata steeringSnapshotDescription(Revision population) {
         var coverage = new Bounds(new Vec3(-64, -64, -64), new Vec3(64, 64, 64));
         return new AvoidanceSnapshot.Metadata(WORLD, population, FRAME, coverage, 0, 0);
+    }
+
+    static void flockContracts(Steering steering) {
+        flockPreferences();
+        flockAdmission(steering, false);
+        flockAdmission(steering, true);
     }
 
     private static void flockPreferences() {
@@ -326,21 +314,31 @@ final class SteeringPhaseContract {
                 "independent candidate counts against the cap");
             var scratch =
                 Flock.evaluate(snapshot, request, new Flock.Limits(1024, 32, 23, 3, 4096));
+            var groups = Flock.evaluate(snapshot, request, new Flock.Limits(1024, 31, 24, 3, 4096));
             var wire = Flock.evaluate(
                 snapshot, request, new Flock.Limits(1024, 32, 24, 3, result.wireBytes() - 1));
             var work = Flock.evaluate(
                 snapshot, request, new Flock.Limits(result.work() - 1, 32, 24, 3, 4096));
-            require(scratch.status() == Status.MEMORY_LIMIT && scratch.scratchPeakBytes() == 0
-                    && wire.status() == Status.MEMORY_LIMIT && wire.work() == 0
-                    && work.status() == Status.WORK_LIMIT && work.preferences().isEmpty(),
-                "independent quotas");
+            var exact = Flock.evaluate(
+                snapshot, request,
+                new Flock.Limits(result.work(), 32, 24, result.candidates(), result.wireBytes()));
+            require(scratch.status() == Status.MEMORY_LIMIT && scratch.scratchPeakBytes() == 0 &&
+                        groups.status() == Status.MEMORY_LIMIT && groups.scratchPeakBytes() == 0 &&
+                        groups.work() == 0 && groups.preferences().isEmpty() &&
+                        wire.status() == Status.MEMORY_LIMIT && wire.work() == 0 &&
+                        work.status() == Status.WORK_LIMIT && work.preferences().isEmpty() &&
+                        exact.equals(result),
+                    "independent quotas");
             var otherFrame = new Flock.Request(
                 0, self.observation(), new Revision(FRAME.identity(), 2), membership, settings);
             var stale = new Flock.Request(0, self.observation(), FRAME,
                 new Flock.Membership(new Revision(40, 2), membership.groups()), settings);
-            require(Flock.evaluate(snapshot, otherFrame, limits).status() == Status.INVALID
-                    && Flock.evaluate(snapshot, stale, limits).status() == Status.STALE,
-                "frame and population must match");
+            var wrongFrame = Flock.evaluate(snapshot, otherFrame, limits);
+            var pastPopulation = Flock.evaluate(snapshot, stale, limits);
+            require(wrongFrame.status() == Status.INVALID && wrongFrame.preferences().isEmpty() &&
+                        pastPopulation.status() == Status.STALE &&
+                        pastPopulation.preferences().isEmpty(),
+                    "frame and population must match");
             var unrelated = new Flock.Request(0, self.observation(), FRAME,
                 new Flock.Membership(population, new long[] {1, 2, 2, 2}), settings);
             var empty = Flock.evaluate(snapshot, unrelated, limits);
@@ -689,9 +687,8 @@ final class SteeringPhaseContract {
                 }
             }
         }
-        try (var snapshot =
-                 steeringSnapshot(NativePopulation::build, steeringSnapshotDescription(revision),
-                                  List.of(formationActor(observation)), 2);
+        try (var snapshot = steeringSnapshot(steeringSnapshotDescription(revision),
+                                             List.of(formationActor(observation)), 2);
              var alias =
                  NativePopulation.nativeValue(snapshot).share(4096).snapshot().orElseThrow()) {
             var queue = (Runnable)() -> QueueSteering.evaluate(snapshot, link, request, limits);
@@ -1348,11 +1345,6 @@ final class SteeringPhaseContract {
     }
 
     static void formationPlacements(Steering steering) {
-        formationPlacement(steering, AvoidanceSnapshot::build);
-        formationPlacement(steering, NativePopulation::build);
-    }
-
-    private static void formationPlacement(Steering steering, SnapshotFactory factory) {
         var fixture = new Fixture(false);
         var self = fixture.initial();
         var peer = new Observation(2, WORLD, 1, 0,
@@ -1362,7 +1354,7 @@ final class SteeringPhaseContract {
         var population = new Revision(34, 1);
         var formation = new Revision(35, 1);
         var coverage = new Bounds(new Vec3(-8, -8, -8), new Vec3(8, 8, 8));
-        var built = factory.build(
+        var built = AvoidanceSnapshot.build(
             new AvoidanceSnapshot.Metadata(WORLD, population, FRAME, coverage, 0, 0),
             List.of(formationActor(self), formationActor(peer), formationActor(other)),
             new AvoidanceSnapshot.Separation(1, 2, .5, 0),
@@ -1384,11 +1376,12 @@ final class SteeringPhaseContract {
                 snapshot, frame, assignments, 0, self, candidates, 0, limits);
             var placement = result.target().orElseThrow(
                 () -> new AssertionError("formation selection " + result));
-            require(result.status() == Status.READY && placement.slot() == free.identity()
-                    && placement.observation().position().equals(free.offset())
-                    && placement.matches(EPOCH, formation, population, self)
-                    && placement.matches(new Epoch(FRAME, -0.0), formation, population, self),
-                "sampled placement stamp and free target");
+            require(result.status() == Status.READY && placement.slot() == free.identity() &&
+                        placement.observation().position().equals(free.offset()) &&
+                        placement.observation().motion().velocity().equals(new Vec3(1, 0, 0)) &&
+                        placement.matches(EPOCH, formation, population, self) &&
+                        placement.matches(new Epoch(FRAME, -0.0), formation, population, self),
+                    "sampled placement stamp and free target");
             var exact = targets.selectFormationSlot(
                 snapshot, frame, assignments, 0, self, candidates, 0,
                 new CollectionLimits(6, result.wireBytes(), result.conversionPeakBytes(),
@@ -1399,6 +1392,21 @@ final class SteeringPhaseContract {
             require(exact.equals(result) && shortWire.status() == Status.MEMORY_LIMIT &&
                         shortWire.work() == 0 && shortWire.target().isEmpty(),
                     "placement charges the combined exact conversion grant");
+
+            var updated = new Observation(self.body(), self.source(), self.version() + 1,
+                                          self.time(), self.state(), self.owner());
+            var pastBody = targets.selectFormationSlot(snapshot, frame, assignments, 0, updated,
+                                                       candidates, 0, limits);
+            var outside = targets.selectFormationSlot(
+                snapshot, frame, assignments, 0, self,
+                List.of(new FormationSlot(14, new Vec3(9, 0, 0))), 0, limits);
+            require(pastBody.status() == Status.STALE && pastBody.target().isEmpty() &&
+                        outside.status() == Status.MISSING_DATA && outside.target().isEmpty(),
+                    "a placement needs the sampled body and full coverage of its candidate");
+            var unassigned =
+                targets.assignedFormationSlot(snapshot, frame, assignments, 0, self.body(), limits);
+            require(unassigned.status() == Status.ABSENT && unassigned.target().isEmpty(),
+                    "unassigned table entry has no target");
 
             var next = new Revision(35, 2);
             var nextFrame = formationFrame(next);
@@ -1420,6 +1428,12 @@ final class SteeringPhaseContract {
             require(insufficient.status() == Status.MEMORY_LIMIT
                     && insufficient.conversionPeakBytes() == 0 && insufficient.target().isEmpty(),
                 "combined native conversion quota");
+            var shortWork =
+                targets.selectFormationSlot(snapshot, frame, assignments, 0, self, candidates, 0,
+                                            new CollectionLimits(6, 4096, 1024, 6));
+            require(shortWork.status() == Status.WORK_LIMIT && shortWork.work() == 6 &&
+                        shortWork.target().isEmpty(),
+                    "selection spends the remaining shared grant after copying both arrays");
             require(
                 targets.selectFormationSlot(snapshot, frame, assignments, 0, self, candidates, 0,
                            new CollectionLimits(5, 4096, 1024, 1024))
@@ -1460,11 +1474,6 @@ final class SteeringPhaseContract {
     }
 
     static void formationCenters(Steering steering) {
-        formationCenter(steering, AvoidanceSnapshot::build);
-        formationCenter(steering, NativePopulation::build);
-    }
-
-    private static void formationCenter(Steering steering, SnapshotFactory factory) {
         var outsider = formationActor(new Fixture(false).initial());
         var first = new Observation(2, WORLD, 1, 0,
             new State(new Vec3(1, 0, 0), new Vec3(.5, 0, 0), OptionalLong.empty(), 0),
@@ -1475,7 +1484,7 @@ final class SteeringPhaseContract {
         var formation = new Revision(38, 2);
         var population = new Revision(39, 1);
         var coverage = new Bounds(new Vec3(-8, -8, -8), new Vec3(8, 8, 8));
-        var built = factory.build(
+        var built = AvoidanceSnapshot.build(
             new AvoidanceSnapshot.Metadata(WORLD, population, FRAME, coverage, 0, 0),
             List.of(new AvoidanceSnapshot.Actor(outsider.observation(), outsider.envelope(), false),
                     formationActor(first), formationActor(second)),
@@ -1561,11 +1570,6 @@ final class SteeringPhaseContract {
     }
 
     static void formationMembers(Steering steering) {
-        formationLookupCost(steering, AvoidanceSnapshot::build);
-        formationLookupCost(steering, NativePopulation::build);
-    }
-
-    private static void formationLookupCost(Steering steering, SnapshotFactory factory) {
         var targets = steering.targets();
         var formation = new Revision(36, 1);
         var frame = formationFrame(formation);
@@ -1581,11 +1585,11 @@ final class SteeringPhaseContract {
                     new Observation(index + 1, WORLD, 1, 0, state, Optional.empty())));
             }
             var area = new Bounds(new Vec3(-2, -2, -2), new Vec3(count + 2, 2, 2));
-            var built =
-                factory.build(new AvoidanceSnapshot.Metadata(WORLD, population, FRAME, area, 0, 0),
-                              actors, new AvoidanceSnapshot.Separation(1, 2, .5, 0),
-                              new AvoidanceSnapshot.Projection(new Vec3(1, 0, 0), 0, 0, 0),
-                              new AvoidanceSnapshot.Limits(65536, 1 << 18, count, 4, 1 << 18));
+            var built = AvoidanceSnapshot.build(
+                new AvoidanceSnapshot.Metadata(WORLD, population, FRAME, area, 0, 0), actors,
+                new AvoidanceSnapshot.Separation(1, 2, .5, 0),
+                new AvoidanceSnapshot.Projection(new Vec3(1, 0, 0), 0, 0, 0),
+                new AvoidanceSnapshot.Limits(65536, 1 << 18, count, 4, 1 << 18));
             var reads = new AtomicInteger();
             var entries = new AbstractList<FormationSlot>() {
                 @Override
@@ -1635,17 +1639,27 @@ final class SteeringPhaseContract {
                 require(limited.status() == Status.MEMORY_LIMIT
                         && limited.conversionPeakBytes() == 0 && limited.target().isEmpty(),
                     "single entry conversion respects the byte limit");
-                if (snapshot instanceof NativePopulation) {
-                    var noConversion =
-                        targets.assignedFormationSlot(snapshot, frame, table, selected, count,
-                                                      new CollectionLimits(count, 4096, 31, 4));
-                    require(noConversion.status() == Status.MEMORY_LIMIT && reads.get() == 1,
-                            "JNI refuses an undersized cap before fetching the indexed element");
-                }
+                var noConversion =
+                    targets.assignedFormationSlot(snapshot, frame, table, selected, count,
+                                                  new CollectionLimits(count, 4096, 31, 4));
+                require(noConversion.status() == Status.MEMORY_LIMIT &&
+                            noConversion.target().isEmpty() && reads.get() == 1,
+                        "JNI refuses an undersized cap before fetching the indexed element");
                 var shortWork = targets.assignedFormationMember(snapshot, frame, assignment,
                     selected, count, new CollectionLimits(count, 4096, 32, 3));
                 require(shortWork.status() == Status.WORK_LIMIT && shortWork.target().isEmpty(),
                     "native resolution spends the balance of the same work grant");
+                var future = new FormationMemberAssignment(
+                    new Revision(formation.identity(), formation.revision() + 1), population, count,
+                    slot);
+                var pastAssignment = targets.assignedFormationMember(snapshot, frame, future,
+                                                                     selected, count, limits);
+                var wrongBody = targets.assignedFormationMember(snapshot, frame, assignment,
+                                                                selected, count + 1, limits);
+                require(
+                    pastAssignment.status() == Status.STALE && pastAssignment.target().isEmpty() &&
+                        wrongBody.status() == Status.STALE && wrongBody.target().isEmpty(),
+                    "indexed and scalar lookups require the observed body and assignment revision");
             }
         }
         System.out.printf(

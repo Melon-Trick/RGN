@@ -85,6 +85,7 @@ public final class SteeringContract {
             case "population-yield" -> SteeringPhaseContract.yieldBindings(steering);
             case "population-ownership" -> SteeringPhaseContract.populationOwnership();
             case "population-flock" -> FlockBatchContract.run();
+            case "population-flock-preferences" -> SteeringPhaseContract.flockContracts(steering);
             case "population-flock-list" -> FlockBatchContract.sequential();
             case "population-flock-ownership" -> FlockBatchContract.ownership();
             case "population-formation-center" -> SteeringPhaseContract.formationCenters(steering);

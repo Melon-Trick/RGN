@@ -304,7 +304,6 @@ if(BUILD_TESTING)
         src/main/cpp/transport/steering_recipe.cpp
         src/main/cpp/transport/steering_registry.cpp
         src/main/cpp/transport/steering_program.cpp
-        src/main/cpp/transport/flock.cpp
         src/main/cpp/transport/steering_phase.cpp
         src/main/cpp/transport/following.cpp
         src/main/cpp/transport/oriented_following.cpp
