@@ -9,6 +9,7 @@ import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnPlanarControlAxes;
 import rgn.internal.ffm.RgnPlanarControlInput;
 import rgn.internal.ffm.RgnPlanarControlSelection;
+import rgn.internal.transport.FfmLibrary;
 import rgn.internal.transport.GeometryWire;
 import rgn.motion.controls.PlanarControls;
 import rgn.motion.controls.PlanarControls.Detail;
@@ -156,7 +157,10 @@ public final class PlanarControlsContract {
         switch (args[1]) {
         case "frames" -> frames(controls);
         case "diagnostics" -> diagnostics(controls);
-        case "wire" -> wire();
+        case "wire" -> {
+            FfmLibrary.load(Path.of(args[2]));
+            wire();
+        }
         default -> throw new IllegalArgumentException(args[1]);
         }
         System.out.println("PASS complete planar controls " + args[1]);

@@ -100,14 +100,15 @@ ce fichier ne conserve pas leur journal de réalisation.
 
 #### Prochaine action concrète
 
-Installer le [binding lié sans les adaptateurs C](docs/build.md#binding-shared-wire-layouts)
-comme `rgn_java`. Mettre les adaptateurs C historiques et leurs bancs dans
-une cible distincte, activée par la vérification. Affecter explicitement les
-consommateurs FFM à cette bibliothèque et séparer les bancs qui comparent
-les deux interfaces des consommateurs C directs. Vérifier les ensembles
-d'exports, l'absence de compilation C dans le paquet, le chargement depuis
-les paquets isolés et les seuils qualifiés. Garder le refus précoce des
-profils sans réparation et l'autorité de chaque propriétaire natif.
+Le [paquet JNI et les bancs C](docs/build.md#binding-separate-native-products)
+ont des cibles distinctes. Reprendre la [matrice de parité](docs/build.md#binding-contract-coverage)
+sur le vrai paquet JNI80 et rattacher chaque capacité C++ publique à sa chaîne
+Java, à son entrée directe ou à un écart explicite. Vérifier en priorité les
+sources et les propriétaires avancés signalés par la matrice. Les sept exports
+C sans appel relevé dans les bancs sont candidats au retrait. Vérifier leurs
+appels internes et les sélections jextract avant de supprimer leur surface.
+L'assemblage C de profil appelle encore sa variante de transfert gravitaire.
+Garder le refus précoce des profils sans réparation et les seuils qualifiés.
 Préserver le DSL C++ commun, les budgets et la propriété des commandes et reçus
 pendant le raccord. Un consommateur JNI doit recevoir le vrai owner ; aucune
 conversion d'un handle C en owner JNI. La fermeture d'un plan ou d'une autorité

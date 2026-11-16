@@ -214,52 +214,26 @@ set_property(SOURCE src/main/cpp/jni/navigation/regional/guide.cpp
     src/main/cpp/jni/navigation/regional/route_query.cpp APPEND PROPERTY
     INCLUDE_DIRECTORIES "${rgnRawGenerated}/cpp")
 
-add_library(rgn_java SHARED src/main/cpp/transport/navigation.cpp src/main/cpp/transport/search_query.cpp src/main/cpp/transport/incremental_query.cpp src/main/cpp/transport/incremental_registry.cpp src/main/cpp/transport/search_registry.cpp src/main/cpp/transport/search_delegation.cpp src/main/cpp/transport/execution.cpp
-    src/main/cpp/transport/navigation_profile.cpp src/main/cpp/transport/movement_catalogue.cpp src/main/cpp/transport/host_movement.cpp src/main/cpp/transport/navigation_request.cpp
-    src/main/cpp/transport/navigation_context.cpp src/main/cpp/transport/navigation_stop.cpp
-    src/main/cpp/transport/movement/trajectory.cpp src/main/cpp/transport/movement/wire.cpp
-    src/main/cpp/transport/movement/engagement.cpp src/main/cpp/transport/movement/model.cpp
-    src/main/cpp/transport/source_composition.cpp src/main/cpp/transport/geometry/operations.cpp src/main/cpp/transport/geometry/ground_import.cpp src/main/cpp/transport/geometry/host_volume.cpp
-    src/main/cpp/transport/movement_source.cpp
-    src/main/cpp/transport/navigation_sections.cpp
-    src/main/cpp/transport/rotation.cpp src/main/cpp/transport/geometry/ground_mesh.cpp src/main/cpp/transport/geometry/volume.cpp src/main/cpp/transport/geometry/context.cpp src/main/cpp/transport/planar_controls.cpp src/main/cpp/transport/steering.cpp
-    src/main/cpp/transport/steering_targets.cpp
-    src/main/cpp/transport/steering_recipe.cpp
-    src/main/cpp/transport/steering_registry.cpp
-    src/main/cpp/transport/steering_program.cpp
-    src/main/cpp/transport/flock.cpp
-    src/main/cpp/transport/queue.cpp
-    src/main/cpp/transport/yield.cpp
-    src/main/cpp/transport/passing_side.cpp
-    src/main/cpp/transport/steering_section.cpp
-    src/main/cpp/transport/traffic_steering.cpp
-    src/main/cpp/transport/field_steering.cpp
-    src/main/cpp/transport/destination_field.cpp
-    src/main/cpp/transport/steering_phase.cpp
-    src/main/cpp/transport/following.cpp
-    src/main/cpp/transport/oriented_following.cpp
-    src/main/cpp/transport/declared_sequence.cpp
-    src/main/cpp/transport/volume_navigation.cpp src/main/cpp/transport/incremental_navigation.cpp
-    src/main/cpp/transport/mixed_navigation.cpp src/main/cpp/transport/group_start.cpp
-    src/main/cpp/transport/avoidance_snapshot.cpp
-    src/main/cpp/transport/coordination_phase.cpp
-    src/main/cpp/transport/group_proof.cpp src/main/cpp/transport/trace_proof.cpp
-    src/main/cpp/transport/plan_smoothing.cpp src/main/cpp/transport/smoothing_callback.cpp src/main/cpp/transport/smoothing_registry.cpp)
-target_link_libraries(rgn_java PRIVATE rgn_java_support RGN::Kernel)
-target_sources(rgn_java PRIVATE $<TARGET_OBJECTS:rgn_java_jni>)
-target_compile_definitions(rgn_java PRIVATE RGN_JAVA_BUILD)
-target_include_directories(rgn_java PUBLIC src/main/cpp/transport)
-set_target_properties(rgn_java PROPERTIES CXX_VISIBILITY_PRESET hidden)
-if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    target_link_options(rgn_java PRIVATE "LINKER:--exclude-libs,ALL")
-endif()
-if(WIN32)
-    set_target_properties(rgn_java PROPERTIES PREFIX "")
-endif()
-if(MINGW AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
-    # The C boundary owns its allocations and catches exceptions internally.
-    target_link_options(rgn_java PRIVATE -static -static-libgcc -static-libstdc++)
-endif()
+function(rgnConfigureBindingLibrary target exports)
+    target_link_libraries(${target} PRIVATE rgn_java_support RGN::Kernel)
+    set_target_properties(${target} PROPERTIES CXX_VISIBILITY_PRESET hidden)
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        set(exportMap "${CMAKE_CURRENT_BINARY_DIR}/${target}.exports.map")
+        file(GENERATE OUTPUT "${exportMap}" CONTENT "{ global: ${exports}; local: *; };\n")
+        set_property(TARGET ${target} APPEND PROPERTY LINK_DEPENDS "${exportMap}")
+        target_link_options(${target} PRIVATE "LINKER:--no-undefined"
+            "LINKER:--version-script,${exportMap}")
+    endif()
+    if(WIN32)
+        set_target_properties(${target} PROPERTIES PREFIX "")
+    endif()
+    if(MINGW AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+        target_link_options(${target} PRIVATE -static -static-libgcc -static-libstdc++)
+    endif()
+endfunction()
+
+add_library(rgn_java SHARED $<TARGET_OBJECTS:rgn_java_jni>)
+rgnConfigureBindingLibrary(rgn_java "Java_*")
 
 if(CMAKE_SIZEOF_VOID_P EQUAL 8 AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(AMD64|amd64|x86_64)$"
     AND (CMAKE_SYSTEM_NAME STREQUAL "Linux"
@@ -297,9 +271,70 @@ endif()
 
 include(CTest)
 if(BUILD_TESTING)
+    add_library(rgn_java_c_contract SHARED EXCLUDE_FROM_ALL
+        src/main/cpp/transport/navigation.cpp
+        src/main/cpp/transport/search_query.cpp
+        src/main/cpp/transport/incremental_query.cpp
+        src/main/cpp/transport/incremental_registry.cpp
+        src/main/cpp/transport/search_registry.cpp
+        src/main/cpp/transport/search_delegation.cpp
+        src/main/cpp/transport/execution.cpp
+        src/main/cpp/transport/navigation_profile.cpp
+        src/main/cpp/transport/movement_catalogue.cpp
+        src/main/cpp/transport/host_movement.cpp
+        src/main/cpp/transport/navigation_request.cpp
+        src/main/cpp/transport/navigation_context.cpp
+        src/main/cpp/transport/navigation_stop.cpp
+        src/main/cpp/transport/movement/trajectory.cpp
+        src/main/cpp/transport/movement/wire.cpp
+        src/main/cpp/transport/movement/engagement.cpp
+        src/main/cpp/transport/movement/model.cpp
+        src/main/cpp/transport/source_composition.cpp
+        src/main/cpp/transport/geometry/operations.cpp
+        src/main/cpp/transport/geometry/ground_import.cpp
+        src/main/cpp/transport/geometry/host_volume.cpp
+        src/main/cpp/transport/movement_source.cpp
+        src/main/cpp/transport/navigation_sections.cpp
+        src/main/cpp/transport/rotation.cpp
+        src/main/cpp/transport/geometry/ground_mesh.cpp
+        src/main/cpp/transport/geometry/volume.cpp
+        src/main/cpp/transport/geometry/context.cpp
+        src/main/cpp/transport/planar_controls.cpp
+        src/main/cpp/transport/steering.cpp
+        src/main/cpp/transport/steering_targets.cpp
+        src/main/cpp/transport/steering_recipe.cpp
+        src/main/cpp/transport/steering_registry.cpp
+        src/main/cpp/transport/steering_program.cpp
+        src/main/cpp/transport/flock.cpp
+        src/main/cpp/transport/queue.cpp
+        src/main/cpp/transport/yield.cpp
+        src/main/cpp/transport/passing_side.cpp
+        src/main/cpp/transport/steering_section.cpp
+        src/main/cpp/transport/traffic_steering.cpp
+        src/main/cpp/transport/field_steering.cpp
+        src/main/cpp/transport/destination_field.cpp
+        src/main/cpp/transport/steering_phase.cpp
+        src/main/cpp/transport/following.cpp
+        src/main/cpp/transport/oriented_following.cpp
+        src/main/cpp/transport/declared_sequence.cpp
+        src/main/cpp/transport/volume_navigation.cpp
+        src/main/cpp/transport/incremental_navigation.cpp
+        src/main/cpp/transport/mixed_navigation.cpp
+        src/main/cpp/transport/group_start.cpp
+        src/main/cpp/transport/avoidance_snapshot.cpp
+        src/main/cpp/transport/coordination_phase.cpp
+        src/main/cpp/transport/group_proof.cpp
+        src/main/cpp/transport/trace_proof.cpp
+        src/main/cpp/transport/plan_smoothing.cpp
+        src/main/cpp/transport/smoothing_callback.cpp
+        src/main/cpp/transport/smoothing_registry.cpp)
+    rgnConfigureBindingLibrary(rgn_java_c_contract "rgn[A-Z]*")
+    target_compile_definitions(rgn_java_c_contract PRIVATE RGN_JAVA_BUILD)
+    target_include_directories(rgn_java_c_contract PUBLIC src/main/cpp/transport)
+
     add_executable(rgn_java_movement_model_contract src/test/cpp/movement_model_contract.cpp)
     target_compile_features(rgn_java_movement_model_contract PRIVATE cxx_std_20)
-    target_link_libraries(rgn_java_movement_model_contract PRIVATE rgn_java RGN::Kernel Threads::Threads)
+    target_link_libraries(rgn_java_movement_model_contract PRIVATE rgn_java_c_contract RGN::Kernel Threads::Threads)
     target_include_directories(rgn_java_movement_model_contract PRIVATE src/main/cpp/transport)
     foreach(category values contracts resources ownership consumers)
         add_test(NAME "rgn.java-movement-model-${category}" COMMAND rgn_java_movement_model_contract "${category}")
@@ -307,7 +342,7 @@ if(BUILD_TESTING)
     endforeach()
     add_executable(rgn_java_engagement_contract src/test/cpp/engagement_contract.cpp)
     target_compile_features(rgn_java_engagement_contract PRIVATE cxx_std_20)
-    target_link_libraries(rgn_java_engagement_contract PRIVATE rgn_java Threads::Threads)
+    target_link_libraries(rgn_java_engagement_contract PRIVATE rgn_java_c_contract Threads::Threads)
     target_include_directories(rgn_java_engagement_contract PRIVATE src/main/cpp/transport)
     foreach(category values contracts resources ownership consumers)
         add_test(NAME "rgn.java-engagement-${category}" COMMAND rgn_java_engagement_contract "${category}")
@@ -315,21 +350,21 @@ if(BUILD_TESTING)
     endforeach()
     add_executable(rgn_java_trajectory_contract src/test/cpp/trajectory_contract.cpp)
     target_compile_features(rgn_java_trajectory_contract PRIVATE cxx_std_20)
-    target_link_libraries(rgn_java_trajectory_contract PRIVATE rgn_java Threads::Threads)
+    target_link_libraries(rgn_java_trajectory_contract PRIVATE rgn_java_c_contract Threads::Threads)
     foreach(category values boundaries contracts resources consumers)
         add_test(NAME "rgn.java-trajectory-${category}" COMMAND rgn_java_trajectory_contract "${category}")
         set_tests_properties("rgn.java-trajectory-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
     add_executable(rgn_java_geometry_value_contract src/test/cpp/geometry_value_contract.cpp)
     target_compile_features(rgn_java_geometry_value_contract PRIVATE cxx_std_20)
-    target_link_libraries(rgn_java_geometry_value_contract PRIVATE rgn_java RGN::Kernel)
+    target_link_libraries(rgn_java_geometry_value_contract PRIVATE rgn_java_c_contract RGN::Kernel)
     foreach(category vectors bounds frames contracts consumers)
         add_test(NAME "rgn.java-geometry-values-${category}" COMMAND rgn_java_geometry_value_contract "${category}")
         set_tests_properties("rgn.java-geometry-values-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
     add_executable(rgn_java_incremental_registry_contract src/test/cpp/incremental_registry_contract.cpp)
     target_compile_features(rgn_java_incremental_registry_contract PRIVATE cxx_std_20)
-    target_link_libraries(rgn_java_incremental_registry_contract PRIVATE rgn_java)
+    target_link_libraries(rgn_java_incremental_registry_contract PRIVATE rgn_java_c_contract)
     foreach(category composition contracts resources ownership publication)
         add_test(NAME "rgn.java-incremental-registry-${category}"
             COMMAND rgn_java_incremental_registry_contract "${category}")
@@ -337,7 +372,7 @@ if(BUILD_TESTING)
     endforeach()
     add_executable(rgn_java_incremental_query_contract src/test/cpp/incremental_query_contract.cpp)
     target_compile_features(rgn_java_incremental_query_contract PRIVATE cxx_std_20)
-    target_link_libraries(rgn_java_incremental_query_contract PRIVATE rgn_java)
+    target_link_libraries(rgn_java_incremental_query_contract PRIVATE rgn_java_c_contract)
     foreach(category search validity resources ownership publication)
         add_test(NAME "rgn.java-incremental-query-${category}"
             COMMAND rgn_java_incremental_query_contract "${category}")
@@ -345,7 +380,7 @@ if(BUILD_TESTING)
     endforeach()
     add_executable(rgn_java_search_query_contract src/test/cpp/search_query_contract.cpp)
     target_compile_features(rgn_java_search_query_contract PRIVATE cxx_std_20)
-    target_link_libraries(rgn_java_search_query_contract PRIVATE rgn_java)
+    target_link_libraries(rgn_java_search_query_contract PRIVATE rgn_java_c_contract)
     foreach(category search validity resources ownership publication)
         add_test(NAME "rgn.java-search-query-${category}"
             COMMAND rgn_java_search_query_contract "${category}")
@@ -358,14 +393,14 @@ if(BUILD_TESTING)
 
     add_executable(rgn_java_profile_steering_contract src/test/c/profile_steering_contract.c)
     target_compile_features(rgn_java_profile_steering_contract PRIVATE c_std_11)
-    target_link_libraries(rgn_java_profile_steering_contract PRIVATE rgn_java)
+    target_link_libraries(rgn_java_profile_steering_contract PRIVATE rgn_java_c_contract)
     foreach(category selection physics resources lifetime continuation)
         add_test(NAME "rgn.java-profile-steering-${category}"
             COMMAND rgn_java_profile_steering_contract "${category}")
     endforeach()
     add_executable(rgn_java_section_request_contract src/test/c/section_request_contract.c)
     target_compile_features(rgn_java_section_request_contract PRIVATE c_std_11)
-    target_link_libraries(rgn_java_section_request_contract PRIVATE rgn_java)
+    target_link_libraries(rgn_java_section_request_contract PRIVATE rgn_java_c_contract)
     if(UNIX)
         target_link_libraries(rgn_java_section_request_contract PRIVATE m)
     endif()
@@ -375,21 +410,21 @@ if(BUILD_TESTING)
     endforeach()
     add_executable(rgn_java_movement_request_contract src/test/c/movement_request_contract.c)
     target_compile_features(rgn_java_movement_request_contract PRIVATE c_std_11)
-    target_link_libraries(rgn_java_movement_request_contract PRIVATE rgn_java)
+    target_link_libraries(rgn_java_movement_request_contract PRIVATE rgn_java_c_contract)
     foreach(category selection objective generation resources repair)
         add_test(NAME "rgn.java-movement-request-${category}"
             COMMAND rgn_java_movement_request_contract "${category}")
     endforeach()
     add_executable(rgn_java_profile_request_contract src/test/c/profile_request_contract.c)
     target_compile_features(rgn_java_profile_request_contract PRIVATE c_std_11)
-    target_link_libraries(rgn_java_profile_request_contract PRIVATE rgn_java)
+    target_link_libraries(rgn_java_profile_request_contract PRIVATE rgn_java_c_contract)
     foreach(category resolution permissions resources lifetime repair)
         add_test(NAME "rgn.java-profile-request-${category}"
             COMMAND rgn_java_profile_request_contract "${category}")
     endforeach()
     add_executable(rgn_java_destination_field_contract src/test/c/destination_field_contract.c)
     target_compile_features(rgn_java_destination_field_contract PRIVATE c_std_11)
-    target_link_libraries(rgn_java_destination_field_contract PRIVATE rgn_java)
+    target_link_libraries(rgn_java_destination_field_contract PRIVATE rgn_java_c_contract)
     if(UNIX)
         target_link_libraries(rgn_java_destination_field_contract PRIVATE m)
     endif()
@@ -420,13 +455,13 @@ if(BUILD_TESTING)
         "${RGN_JAVA_HOME}/include" "${RGN_JAVA_HOME}/include/${rgnJniPlatform}" "${RGN_JNI_HEADERS}")
     add_executable(rgn_java_contract src/test/c/ground_contract.c)
     target_compile_features(rgn_java_contract PRIVATE c_std_11)
-    target_link_libraries(rgn_java_contract PRIVATE rgn_java)
+    target_link_libraries(rgn_java_contract PRIVATE rgn_java_c_contract)
     add_test(NAME rgn.java-ground-contract COMMAND rgn_java_contract)
     add_test(NAME rgn.java-steering-registry-following COMMAND rgn_java_contract registry)
     add_test(NAME rgn.java-following-shared-driver COMMAND rgn_java_contract following)
     add_executable(rgn_java_volume_contract src/test/c/volume_contract.c)
     target_compile_features(rgn_java_volume_contract PRIVATE c_std_11)
-    target_link_libraries(rgn_java_volume_contract PRIVATE rgn_java)
+    target_link_libraries(rgn_java_volume_contract PRIVATE rgn_java_c_contract)
     if(UNIX)
         target_link_libraries(rgn_java_contract PRIVATE m)
         target_link_libraries(rgn_java_volume_contract PRIVATE m)
@@ -434,48 +469,48 @@ if(BUILD_TESTING)
     add_test(NAME rgn.java-volume-contract COMMAND rgn_java_volume_contract)
     add_executable(rgn_java_mixed_contract src/test/c/mixed_contract.c)
     target_compile_features(rgn_java_mixed_contract PRIVATE c_std_11)
-    target_link_libraries(rgn_java_mixed_contract PRIVATE rgn_java)
+    target_link_libraries(rgn_java_mixed_contract PRIVATE rgn_java_c_contract)
     add_test(NAME rgn.java-mixed-contract COMMAND rgn_java_mixed_contract)
     add_executable(rgn_java_group_contract src/test/c/group_contract.c)
     target_compile_features(rgn_java_group_contract PRIVATE c_std_11)
-    target_link_libraries(rgn_java_group_contract PRIVATE rgn_java)
+    target_link_libraries(rgn_java_group_contract PRIVATE rgn_java_c_contract)
     add_test(NAME rgn.java-group-contract COMMAND rgn_java_group_contract)
     add_executable(rgn_java_dimension_contract src/test/c/dimension_contract.c)
     target_compile_features(rgn_java_dimension_contract PRIVATE c_std_11)
-    target_link_libraries(rgn_java_dimension_contract PRIVATE rgn_java)
+    target_link_libraries(rgn_java_dimension_contract PRIVATE rgn_java_c_contract)
     add_test(NAME rgn.java-dimension-contract COMMAND rgn_java_dimension_contract)
     find_package(Threads REQUIRED)
     add_executable(rgn_java_movement_source_contract src/test/cpp/movement_source_contract.cpp)
     target_compile_features(rgn_java_movement_source_contract PRIVATE cxx_std_20)
-    target_link_libraries(rgn_java_movement_source_contract PRIVATE rgn_java Threads::Threads)
+    target_link_libraries(rgn_java_movement_source_contract PRIVATE rgn_java_c_contract Threads::Threads)
     foreach(category composition contracts resources ownership publication)
         add_test(NAME "rgn.java-movement-source-${category}" COMMAND rgn_java_movement_source_contract "${category}")
         set_tests_properties("rgn.java-movement-source-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
     add_executable(rgn_java_destination_table_contract src/test/cpp/destination_table_contract.cpp)
     target_compile_features(rgn_java_destination_table_contract PRIVATE cxx_std_20)
-    target_link_libraries(rgn_java_destination_table_contract PRIVATE rgn_java Threads::Threads)
+    target_link_libraries(rgn_java_destination_table_contract PRIVATE rgn_java_c_contract Threads::Threads)
     foreach(category composition contracts resources ownership publication)
         add_test(NAME "rgn.java-destination-table-${category}" COMMAND rgn_java_destination_table_contract "${category}")
         set_tests_properties("rgn.java-destination-table-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
     add_executable(rgn_java_movement_catalogue_contract src/test/cpp/movement_catalogue_contract.cpp)
     target_compile_features(rgn_java_movement_catalogue_contract PRIVATE cxx_std_20)
-    target_link_libraries(rgn_java_movement_catalogue_contract PRIVATE rgn_java Threads::Threads)
+    target_link_libraries(rgn_java_movement_catalogue_contract PRIVATE rgn_java_c_contract Threads::Threads)
     foreach(category composition contracts resources ownership publication)
         add_test(NAME "rgn.java-movement-catalogue-${category}" COMMAND rgn_java_movement_catalogue_contract "${category}")
         set_tests_properties("rgn.java-movement-catalogue-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
     add_executable(rgn_java_smoothing_registry_contract src/test/cpp/smoothing_registry_contract.cpp)
     target_compile_features(rgn_java_smoothing_registry_contract PRIVATE cxx_std_20)
-    target_link_libraries(rgn_java_smoothing_registry_contract PRIVATE rgn_java Threads::Threads)
+    target_link_libraries(rgn_java_smoothing_registry_contract PRIVATE rgn_java_c_contract Threads::Threads)
     foreach(category composition contracts resources ownership publication)
         add_test(NAME "rgn.java-smoothing-registry-${category}" COMMAND rgn_java_smoothing_registry_contract "${category}")
         set_tests_properties("rgn.java-smoothing-registry-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
     add_executable(rgn_java_repair_layers_contract src/test/cpp/repair_layers_contract.cpp)
     target_compile_features(rgn_java_repair_layers_contract PRIVATE cxx_std_20)
-    target_link_libraries(rgn_java_repair_layers_contract PRIVATE rgn_java Threads::Threads)
+    target_link_libraries(rgn_java_repair_layers_contract PRIVATE rgn_java_c_contract Threads::Threads)
     foreach(category composition contracts resources ownership publication)
         add_test(NAME "rgn.java-repair-layers-${category}" COMMAND rgn_java_repair_layers_contract "${category}")
         set_tests_properties("rgn.java-repair-layers-${category}" PROPERTIES TIMEOUT 30)
@@ -484,20 +519,20 @@ if(BUILD_TESTING)
     target_compile_features(rgn_java_source_composition_contract PRIVATE cxx_std_20)
     target_include_directories(rgn_java_source_composition_contract PRIVATE src/test/cpp)
     target_compile_features(rgn_java_source_composition_contract PRIVATE c_std_11)
-    target_link_libraries(rgn_java_source_composition_contract PRIVATE RGN::Kernel rgn_java)
+    target_link_libraries(rgn_java_source_composition_contract PRIVATE RGN::Kernel rgn_java_c_contract)
     foreach(category journeys ownership resources frames repair domains gravity-table host-table catalogue resident-journeys resident-branches resident-resources)
         add_test(NAME "rgn.java-composition-${category}" COMMAND rgn_java_source_composition_contract "${category}")
         set_tests_properties("rgn.java-composition-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
     add_executable(rgn_java_geometry_contract src/test/cpp/geometry_resource_contract.cpp)
     target_compile_features(rgn_java_geometry_contract PRIVATE cxx_std_20)
-    target_link_libraries(rgn_java_geometry_contract PRIVATE rgn_java RGN::Kernel Threads::Threads)
+    target_link_libraries(rgn_java_geometry_contract PRIVATE rgn_java_c_contract RGN::Kernel Threads::Threads)
     foreach(category topology volume resources ownership import-data import-contracts import-owners)
         add_test(NAME "rgn.java-geometry-${category}" COMMAND rgn_java_geometry_contract "${category}")
     endforeach()
     add_executable(rgn_java_volume_host_contract src/test/cpp/host_volume_contract.cpp)
     target_compile_features(rgn_java_volume_host_contract PRIVATE cxx_std_20)
-    target_link_libraries(rgn_java_volume_host_contract PRIVATE rgn_java RGN::Kernel Threads::Threads)
+    target_link_libraries(rgn_java_volume_host_contract PRIVATE rgn_java_c_contract RGN::Kernel Threads::Threads)
     foreach(category values contracts resources ownership consumers)
         add_test(NAME "rgn.java-volume-host-${category}" COMMAND rgn_java_volume_host_contract "${category}")
     endforeach()
@@ -506,7 +541,7 @@ if(BUILD_TESTING)
     target_compile_features(rgn_java_navigation_context_contract PRIVATE cxx_std_20)
     target_include_directories(rgn_java_navigation_context_contract PRIVATE src/test/cpp)
     target_compile_features(rgn_java_navigation_context_contract PRIVATE c_std_11)
-    target_link_libraries(rgn_java_navigation_context_contract PRIVATE RGN::Kernel rgn_java Threads::Threads)
+    target_link_libraries(rgn_java_navigation_context_contract PRIVATE RGN::Kernel rgn_java_c_contract Threads::Threads)
     if(UNIX)
         target_link_libraries(rgn_java_navigation_context_contract PRIVATE m)
     endif()
@@ -540,7 +575,7 @@ if(BUILD_TESTING)
     endforeach()
     add_executable(rgn_java_steering_program_phase_contract src/test/cpp/steering_program_phase_contract.cpp)
     target_compile_features(rgn_java_steering_program_phase_contract PRIVATE cxx_std_20)
-    target_link_libraries(rgn_java_steering_program_phase_contract PRIVATE rgn_java Threads::Threads)
+    target_link_libraries(rgn_java_steering_program_phase_contract PRIVATE rgn_java_c_contract Threads::Threads)
     if(MINGW)
         target_link_options(rgn_java_steering_program_phase_contract PRIVATE -static -static-libgcc -static-libstdc++)
     endif()
@@ -554,7 +589,7 @@ if(BUILD_TESTING)
     endforeach()
     add_executable(rgn_java_profile_steering_program_contract src/test/cpp/profile_steering_program_contract.cpp)
     target_compile_features(rgn_java_profile_steering_program_contract PRIVATE cxx_std_20)
-    target_link_libraries(rgn_java_profile_steering_program_contract PRIVATE rgn_java Threads::Threads)
+    target_link_libraries(rgn_java_profile_steering_program_contract PRIVATE rgn_java_c_contract Threads::Threads)
     if(MINGW)
         target_link_options(rgn_java_profile_steering_program_contract PRIVATE -static -static-libgcc -static-libstdc++)
     endif()
@@ -565,7 +600,7 @@ if(BUILD_TESTING)
     add_executable(rgn_java_steering_recipe_contract src/test/cpp/steering_recipe_contract.cpp)
     add_executable(rgn_java_steering_registry_contract src/test/cpp/steering_registry_contract.cpp)
     target_compile_features(rgn_java_steering_registry_contract PRIVATE cxx_std_20)
-    target_link_libraries(rgn_java_steering_registry_contract PRIVATE rgn_java Threads::Threads)
+    target_link_libraries(rgn_java_steering_registry_contract PRIVATE rgn_java_c_contract Threads::Threads)
     if(MINGW)
         target_link_options(rgn_java_steering_registry_contract PRIVATE -static -static-libgcc -static-libstdc++)
     endif()
@@ -575,7 +610,7 @@ if(BUILD_TESTING)
     endforeach()
     add_executable(rgn_java_steering_program_contract src/test/cpp/steering_program_contract.cpp)
     target_compile_features(rgn_java_steering_program_contract PRIVATE cxx_std_20)
-    target_link_libraries(rgn_java_steering_program_contract PRIVATE rgn_java Threads::Threads)
+    target_link_libraries(rgn_java_steering_program_contract PRIVATE rgn_java_c_contract Threads::Threads)
     if(MINGW)
         target_link_options(rgn_java_steering_program_contract PRIVATE -static -static-libgcc -static-libstdc++)
     endif()
@@ -584,7 +619,7 @@ if(BUILD_TESTING)
             COMMAND rgn_java_steering_program_contract "${category}")
     endforeach()
     target_compile_features(rgn_java_steering_recipe_contract PRIVATE cxx_std_20)
-    target_link_libraries(rgn_java_steering_recipe_contract PRIVATE rgn_java Threads::Threads)
+    target_link_libraries(rgn_java_steering_recipe_contract PRIVATE rgn_java_c_contract Threads::Threads)
     if(MINGW)
         target_link_options(rgn_java_steering_recipe_contract PRIVATE -static -static-libgcc -static-libstdc++)
     endif()
@@ -594,11 +629,11 @@ if(BUILD_TESTING)
     endforeach()
     add_executable(rgn_java_steering_contract src/test/c/steering_contract.c)
     target_compile_features(rgn_java_steering_contract PRIVATE c_std_11)
-    target_link_libraries(rgn_java_steering_contract PRIVATE rgn_java)
+    target_link_libraries(rgn_java_steering_contract PRIVATE rgn_java_c_contract)
     add_test(NAME rgn.java-steering-contract COMMAND rgn_java_steering_contract)
     add_executable(rgn_java_steering_phase_contract src/test/c/steering_phase_contract.c)
     target_compile_features(rgn_java_steering_phase_contract PRIVATE c_std_11)
-    target_link_libraries(rgn_java_steering_phase_contract PRIVATE rgn_java)
+    target_link_libraries(rgn_java_steering_phase_contract PRIVATE rgn_java_c_contract)
     add_test(NAME rgn.java-steering-phase-contract COMMAND rgn_java_steering_phase_contract)
     if(MINGW AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
         # C++ contract fixtures need the configured runtime, including direct

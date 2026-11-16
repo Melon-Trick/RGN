@@ -2,6 +2,7 @@
 package rgn;
 import rgn.navigation.field.DestinationTable;
 
+import java.lang.foreign.SymbolLookup;
 import java.nio.file.Path;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
@@ -79,6 +80,8 @@ public final class BindingRuntimeContract {
             BindingPackageContract.verifyPackage(args);
         var path = Path.of(args[0]);
         loading(path);
+        if (args.length == 2 && SymbolLookup.loaderLookup().find("rgnAbiVersion").isPresent())
+            throw new AssertionError("C contract export in the installed JNI library");
         values();
         controls(path);
         System.out.println("PASS binding runtime: loading/ABI, public values, controls");

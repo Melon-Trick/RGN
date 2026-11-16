@@ -11,6 +11,7 @@ import rgn.geometry.Vec3;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnRotationInput;
 import rgn.internal.ffm.RgnVec3;
+import rgn.internal.transport.FfmLibrary;
 import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.geometry.RotationWire;
 import rgn.navigation.mixed.MixedPlanner;
@@ -192,7 +193,10 @@ public final class RotationContract {
         switch (args[1]) {
         case "axes" -> axes();
         case "values" -> values();
-        case "wire" -> wire();
+        case "wire" -> {
+            FfmLibrary.load(Path.of(args[2]));
+            wire();
+        }
         case "placements" -> MixedContract.cardinalPlacements(MixedPlanner.load(library));
         default -> throw new IllegalArgumentException(args[1]);
         }

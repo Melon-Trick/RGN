@@ -1,3 +1,20 @@
+<!-- Scope qualifié T172 P46 : paquet JNI et bibliothèque C de vérification -->
+Windows/Linux sous JDK25 et `-Xcheck:jni`. Sélectionner séparément
+`rgn_java` et `rgn_java_c_contract` et vérifier leurs objets, leurs exports
+et leurs dépendances, puis vérifier le paquet installé sans jextract.
+Sous Linux, comparer les tables ELF complètes après filtrage et vérifier le
+chargement JNI et C, les rapports de ressources et les comparaisons de wire.
+Rejouer le chargement et le contrat agrégé du paquet pour Ground, Volume,
+coordination, route régionale et steering, ainsi que les diagnostics de
+révision. Cibler les bancs C/C++ de recherche, composition, ressources et
+propriété. En FFM, vérifier le chargement C seul, les cinq familles directes,
+les layouts seuls et les comparaisons JNI/C des rotations et commandes.
+Pour chaque catégorie Java modifiée, utiliser sa vraie tâche Gradle ou
+le classpath du source set et les mêmes arguments. Réutiliser l'arbre,
+les objets actifs et les paquets existants. Nettoyer les anciens objets C
+hors graphe et les exécutables de cette qualification après le dernier test.
+[Résultats](../../docs/build.md#binding-separate-native-products).
+
 <!-- Scope qualifié T172 P46 : séparation des tailles de protocole -->
 Windows/Linux, JDK25 et `-Xcheck:jni`. Comparer les sorties JNI du même JAR
 sur la bibliothèque installée de référence puis la bibliothèque relinkée.

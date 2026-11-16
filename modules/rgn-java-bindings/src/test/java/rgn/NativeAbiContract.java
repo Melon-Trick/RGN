@@ -650,11 +650,8 @@ public final class NativeAbiContract {
     public static void main(String[] args) throws Exception {
         if (CommandKind.RETARGET.ordinal() != RgnNative.rgnCommandRetarget())
             throw new AssertionError("C/Java retarget command tag mismatch");
-        var directory = Path.of(args[0]).getParent();
-        layout(directory);
-        var wrong = directory.resolve(System.getProperty("os.name").startsWith("Windows")
-                                          ? "rgn_java_abi_mismatch.dll"
-                                          : "librgn_java_abi_mismatch.so");
+        var wrong = Path.of(args[0]);
+        layout(wrong.getParent());
         try {
             FfmLibrary.load(wrong);
             throw new AssertionError("Incompatible native layouts were accepted");

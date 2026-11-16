@@ -757,6 +757,11 @@ val ffmContractSources = listOf(
     "SourceProfile", "SteeringRegistryFfm", "Trajectory", "VolumeProvider"
 ).map { "rgn/${it}Contract.java" }
 require(contractSources.containsAll(ffmContractSources)) { "FFM contracts missing from the contract inventory" }
+val directCContracts = setOf(
+    "rgn.BindingRuntimeFfmContract", "rgn.IncrementalFfmContract", "rgn.MovementCatalogueFfmContract",
+    "rgn.MovementSourceFfmContract", "rgn.SearchFfmContract", "rgn.SteeringRegistryFfmContract"
+)
+val cComparisonContracts = setOf("rgn.PlanarControlsContract", "rgn.RotationContract")
 sourceSets.test {
     java.exclude(contractSources)
     java.destinationDirectory.set(layout.buildDirectory.dir("classes/java/test/$platform"))
@@ -810,6 +815,8 @@ val bindingPackage = layout.buildDirectory.dir("package/$platformClassifier")
 val packageReady = bindingPackage.map { it.file("READY") }
 val configuration = providers.gradleProperty("rgn.configuration").orElse("Debug")
 val libraryName = if (windows) "rgn_java.dll" else "librgn_java.so"
+val cLibraryName = if (windows) "rgn_java_c_contract.dll" else "librgn_java_c_contract.so"
+val cMismatchName = if (windows) "rgn_java_abi_mismatch.dll" else "librgn_java_abi_mismatch.so"
 fun nativeProbe(taskName: String, targets: List<String>) = tasks.register<Exec>(taskName) {
     dependsOn("configureNative")
     doFirst {
@@ -822,6 +829,7 @@ fun nativeProbe(taskName: String, targets: List<String>) = tasks.register<Exec>(
 }
 val abiProbes = nativeProbe("buildAbiProbes", listOf("rgn_java_profile_layout", "rgn_java_abi_mismatch"))
 val jniCompatibilityProbe = nativeProbe("buildJniCompatibilityProbe", listOf("rgn_java_jni_mismatch", "rgn_java_abi_mismatch"))
+val cContractLibrary = nativeProbe("buildCContractLibrary", listOf("rgn_java_c_contract"))
 val parityProbes = listOf("ground", "volume", "mixed").associateWith { domain ->
     nativeProbe("build${domain.replaceFirstChar { it.uppercase() }}ParityProbe", listOf("rgn_java_${domain}_parity"))
 }
@@ -873,18 +881,28 @@ fun bindingTest(taskName: String, entryPoint: String, measure: Provider<String>?
                 packaged: Boolean = false, parityDomain: String? = null, category: String? = null) =
     tasks.register<JavaExec>(taskName) {
         val usesFfm = entryPoint.replace('.', '/') + ".java" in ffmContractSources
+        val directC = entryPoint in directCContracts
+        val compareC = category == "wire" && entryPoint in cComparisonContracts
+        val abiProbe = entryPoint == "rgn.NativeAbiContract"
         require(!packaged || !usesFfm) { "Installed-package test requires an FFM fixture: $entryPoint" }
         val fixtures = if (usesFfm) bindingContract.output + ffmContract.output else bindingContract.output
-        dependsOn(if (usesFfm) ffmContract.classesTaskName else bindingContract.classesTaskName,
-            if (packaged) packageBinding else "buildProduct", javaJar)
+        dependsOn(if (usesFfm) ffmContract.classesTaskName else bindingContract.classesTaskName, javaJar)
+        if (packaged) dependsOn(packageBinding)
+        else if (!directC && !abiProbe) dependsOn("buildProduct")
+        if (directC || compareC) dependsOn(cContractLibrary)
+        if (abiProbe) dependsOn(abiProbes)
         if (parityDomain != null) dependsOn(parityProbes.getValue(parityDomain))
-        if (taskName == "testNativeAbiJava") dependsOn(abiProbes)
         group = "verification"
         mainClass.set(entryPoint)
         javaLauncher.set(javaToolchains.launcherFor(java.toolchain))
         classpath = fixtures + files(javaJar.flatMap { it.archiveFile })
         jvmArgs("--enable-native-access=ALL-UNNAMED", "-Xcheck:jni")
         doFirst {
+            fun nativeLibrary(name: String): File {
+                val root = nativeDirectory.get().asFile
+                return root.resolve("${configuration.get()}/$name").takeIf { it.isFile }
+                    ?: root.resolve(name)
+            }
             val library = if (packaged) {
                 val directory = bindingPackage.get()
                 val jar = directory.file("lib/${javaJar.get().archiveFileName.get()}").asFile
@@ -902,10 +920,10 @@ fun bindingTest(taskName: String, entryPoint: String, measure: Provider<String>?
                 setEnvironment(isolated)
                 args(directory.file("native/$libraryName").asFile.absolutePath, jar.absolutePath)
                 directory.file("native/$libraryName").asFile
-            } else {
-                val root = nativeDirectory.get().asFile
-                root.resolve("${configuration.get()}/$libraryName").takeIf { it.isFile }
-                    ?: root.resolve(libraryName)
+            } else when {
+                directC -> nativeLibrary(cLibraryName)
+                abiProbe -> nativeLibrary(cMismatchName)
+                else -> nativeLibrary(libraryName)
             }
             require(library.isFile) { "Native library not found: $library" }
             if (!packaged) args(library.absolutePath)
@@ -915,6 +933,11 @@ fun bindingTest(taskName: String, entryPoint: String, measure: Provider<String>?
                 args(executable.absolutePath, file("src/test/fixtures/${parityDomain}_parity.tsv").absolutePath)
             }
             if (category != null) args(category)
+            if (compareC) {
+                val nativeC = nativeLibrary(cLibraryName)
+                require(nativeC.isFile) { "C contract library not found: $nativeC" }
+                args(nativeC.absolutePath)
+            }
             if (measure?.orNull == "true") {
                 args("measure")
             }
@@ -1074,7 +1097,7 @@ bindingTest("testJniValueIsolationJava", "rgn.JniValueIsolationContract")
 bindingTest("testJniCompatibilityJava", "rgn.JniCompatibilityContract").configure {
     dependsOn(jniCompatibilityProbe)
     args(nativeDirectory.get().file(if (windows) "rgn_java_jni_mismatch.dll" else "librgn_java_jni_mismatch.so").asFile.absolutePath)
-    args(nativeDirectory.get().file(if (windows) "rgn_java_abi_mismatch.dll" else "librgn_java_abi_mismatch.so").asFile.absolutePath)
+    args(nativeDirectory.get().file(cMismatchName).asFile.absolutePath)
 }
 
 val testBindingRuntimeJava = bindingTest("testBindingRuntimeJava", "rgn.BindingRuntimeContract")

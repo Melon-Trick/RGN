@@ -45,9 +45,9 @@ Le [refus d'une session sans réparation](docs/build.md#profile-session-repair-p
 passe avant toute préparation. La [séparation native](docs/architecture.md#binding-native-product-boundaries)
 identifie les dépendances JNI restantes au transport C des bancs.
 Le [chargeur JNI80 autonome](docs/build.md#binding-independent-revisions)
-retire la dépendance de révision. Les [tailles de protocole communes](docs/build.md#binding-shared-wire-layouts)
-permettent le lien JNI seul sur les deux OS. Le paquet installé reste à
-séparer de la cible des bancs C/FFM.
+retire la dépendance de révision. Le [paquet JNI autonome](docs/build.md#binding-separate-native-products)
+et les bancs C/FFM ont leurs propres cibles. L'audit des producteurs,
+consommateurs et capacités avancées reste ouvert.
 
 Les [fabriques publiques régionales](docs/build.md#jni-public-regional-route)
 utilisent JNI pour le guide, les fenêtres, la reprise et la réparation.

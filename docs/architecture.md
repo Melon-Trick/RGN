@@ -10604,6 +10604,10 @@ des références et un inventaire des exports du paquet en fourniront la preuve.
    consommateurs ont disparu. Vérifier que produire le paquet JNI ne déclenche
    aucune compilation C historique ni génération FFM.
 
+Le [lot de séparation](build.md#binding-separate-native-products) installe ce
+paquet JNI et sélectionne explicitement la bibliothèque native de chaque banc.
+Les exports C historiques appartiennent à la cible de vérification.
+
 Un futur paquet Rust lie `RGN::Kernel` et une petite projection C des opérations
 effectivement exposées, déclarée depuis les mêmes contrats que les projections
 JNI. Le code manuscrit Rust porte ses types sûrs et la durée de vie de ses rappels.

@@ -24259,3 +24259,71 @@ jusqu'au raccord des cibles et consommateurs C/FFM distincts.
 Le chargement et le champ de destination passent aussi depuis les paquets
 combinés installés, avec jextract absent. Le README du paquet décrit la
 révision JNI autonome introduite dans le lot précédent.
+
+<a id="binding-separate-native-products"></a>
+## Paquet JNI et bibliothèque C de vérification séparés
+
+T172/P46, U03/U04/U05/U07/U14/U25. Le paquet installe `rgn_java`, issu des
+objets JNI et de leur support. La cible passe sur Linux le contrôle de lien
+sans références non résolues. Les 56 unités historiques du transport C
+entrent dans `rgn_java_c_contract` lorsque les tests CMake sont activés. Les
+33 bancs natifs qui utilisaient leurs exports lient cette cible. Le kernel et
+les calculs de taille restent partagés par source. Les handles des deux
+bibliothèques gardent chacun leur propriétaire.
+
+Gradle affecte les six consommateurs FFM directs à la bibliothèque C. Le
+banc des layouts utilise son exécutable et sa sonde C de révision. Les
+comparaisons de wire pour les rotations et les commandes planaires chargent
+les deux bibliothèques par leurs chemins explicites. Les autres catégories
+Java des mêmes classes ouvrent la bibliothèque JNI. Les bancs JNI qui lisent
+une taille générée peuvent garder la projection Java des layouts sans charger
+le transport C.
+
+Une bibliothèque combinée réservée aux tests aurait encore lié les objets
+JNI pour tester un appel C. Un runner commun aurait caché le choix de
+bibliothèque derrière le point d'entrée. Les tâches Gradle déclarent leurs
+cibles et chaque comparaison charge son transport C au moment du test. La
+recherche des symboles de la JVM est bornée ici aux bibliothèques chargées
+par le class loader du banc.
+[CMake, sélection des bibliothèques](https://cmake.org/cmake/help/latest/command/add_library.html),
+[Gradle, dépendances entre tâches](https://docs.gradle.org/current/userguide/controlling_task_execution.html),
+[Oracle, recherche de symboles par class loader](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/SymbolLookup.html#loaderLookup()).
+
+La première édition de liens Linux exposait aussi 2 514 symboles C++
+internes dans le JNI et 1 509 dans le banc C. La carte ELF propre à chaque
+cible rend locaux les symboles hors des points d'entrée `Java_*` ou
+`rgn[A-Z]*`. CMake relie la bibliothèque si la carte change. Les motifs
+évitent une deuxième liste manuscrite et les exports complets sont comparés
+aux déclarations. Les révisions de transport restent JNI80 et C34.
+[GNU ld, sélection des symboles dynamiques](https://sourceware.org/binutils/docs/ld/VERSION.html),
+[CMake, dépendances de lien](https://cmake.org/cmake/help/latest/prop_tgt/LINK_DEPENDS.html).
+
+Les tables Windows et Linux correspondent aux 392 exports JNI du paquet et
+aux 336 exports C de la bibliothèque de vérification. Les deux cibles se
+lient indépendamment. Construire le produit n'a déclenché aucune compilation
+des 56 adaptateurs C. Les traces Gradle distinguent paquet JNI, banc C seul,
+comparaison JNI/C et banc JNI avec layouts générés. Le contrat du paquet
+rejette sous les deux OS le binaire combiné précédent en détectant son export
+`rgnAbiVersion`.
+
+Quinze tâches Gradle et sept contrats C/C++ ciblés passent par OS. Après
+filtrage ELF, sept contrôles Java directs et trois contrats C/C++ passent
+sur Linux. Les deux paquets de production passent le test de chargement
+et de valeurs avec un chemin jextract absent.
+
+Le contrat agrégé des deux paquets finaux passe en recherche de bibliothèque
+isolée, avec les réparations Ground et Volume, la coordination, la route
+régionale et les consommateurs de steering. Le contrat de façade de profil
+confirme le refus d'une session sans réparation à zéro crédit et sans appel
+hôte. La vérification du paquet Linux utilise le binaire ELF filtré et
+contrôle les 392 noms après strip.
+
+Après installation et strip, le binaire Windows passe de 6 684 672 à
+5 704 192 octets et le binaire Linux de 8 026 472 à 6 376 648 octets.
+Le nettoyage des anciens objets et exécutables inactifs retire
+152 780 199 octets, avec les objets actifs réutilisables conservés.
+
+Les bancs de steering conservent des libellés historiques `C25` pour des
+parcours via la façade `AvoidanceSnapshot`. Cette façade appelle aujourd'hui
+le même propriétaire JNI que `NativePopulation`. Les vraies comparaisons
+JNI/C de ce lot sont les bancs de rotation et de commandes planaires.
