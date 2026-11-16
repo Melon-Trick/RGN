@@ -20,7 +20,7 @@ import rgn.internal.runtime.movement.catalogue.NativeMovementCatalogue;
 import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.MovementWire;
 import rgn.internal.transport.NativeStatus;
-import rgn.internal.transport.context.ContextWire.Payload;
+import rgn.internal.transport.PayloadAllocator;
 import rgn.internal.transport.movement.MovementCatalogueWire;
 import rgn.internal.transport.steering.SteeringWire;
 import rgn.movement.HostMovementModel;
@@ -179,7 +179,7 @@ public sealed class NativeMovementModel implements MovementModel permits NativeH
         MemorySegment handle = MemorySegment.NULL;
         boolean published = false;
         try (var call = Arena.ofConfined()) {
-            var wire = new Payload(call, limits.maximumWireBytes());
+            var wire = new PayloadAllocator(call, limits.maximumWireBytes());
             try {
                 var input = RgnSampledMove.allocate(wire);
                 var output = RgnMovementModelReport.allocate(wire);

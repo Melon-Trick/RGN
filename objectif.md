@@ -38,6 +38,10 @@ Le [retrait C31](docs/build.md#profile-openings-c-abi-retirement) enlève six
 ouvertures C de profils sans consommateur et leur sélection jextract.
 Le [retrait C32](docs/build.md#steering-recipe-phase-c-abi-retirement) enlève
 quatre terminaux C par recette couverts dans le produit Java par JNI.
+Le [retrait des propriétaires Java FFM](docs/build.md#java-ffm-plan-owners-retired)
+enlève les anciens adaptateurs de plan, d'exécution et du registre de steering.
+Les preuves de groupe utilisent le vérificateur JNI. La garde native reste
+JNI68/C32.
 
 Les dépendances qualifiées et leurs limitations sont archivées dans
 [docs/build.md](docs/build.md) et [docs/architecture.md](docs/architecture.md) :
@@ -53,22 +57,16 @@ ce fichier ne conserve pas leur journal de réalisation.
 
 #### Prochaine action concrète
 
-Fermer le graphe Java FFM de plan, exécution et registre de steering.
-L'inventaire ne trouve plus d'appel à la création de
-`rgn.internal.runtime.navigation.NativePlan`. Recenser précisément les
-branches et adaptateurs qui attendent encore ce propriétaire, notamment
-`FollowingWire`, `GroupWire`, `ExecutionWire` et `SourceCompositionWire`.
-Qualifier les consommateurs publics JNI et les bancs C/FFM directs avant
-de retirer les owners et les branches orphelines. Conserver les codecs de
-valeurs encore partagés et les familles publiques de steering autonome
-qui utilisent des entrées C effectives.
-
-Une fois ce retrait qualifié, éprouver le pilote Java/Rust
-`SearchChangeSet` dans `platform-test/bindings-generation`. Le pilote dépend
-du noyau et est indépendant des autres exports C/FFM historiques. Reprendre
-ensuite leur inventaire par famille et par consommateur direct, notamment les
-plans et sessions, le steering autonome, la coordination et la recherche de
-destination. Retirer les exports par lots vérifiés.
+Éprouver le pilote Java/Rust `SearchChangeSet` dans
+`platform-test/bindings-generation` avec une configuration indépendante de
+l'actuel banc CMake JNI. Clang 22 accepte `rgn/planning/search_graph.h` sans
+JDK dans WSL. Extraire d'abord la sélection de page et ses crédits hors de
+`ChangesPeer`, puis faire lire le contrat C++ et sa politique commune par les
+deux émetteurs. Rust et libclang sont disponibles dans WSL. Le pilote doit
+éprouver `bindgen` avant toute extension de la génération. Reprendre
+ensuite l'inventaire des exports C/FFM historiques par famille, avec leurs
+consommateurs directs, notamment plans, sessions, steering autonome,
+coordination et recherche de destination. Retirer les exports par lots vérifiés.
 Préserver le DSL C++ commun, les budgets et la propriété des commandes et reçus
 pendant le raccord. Un consommateur JNI doit recevoir le vrai owner ; aucune
 conversion d'un handle C en owner JNI. La fermeture d'un plan ou d'une autorité
@@ -78,8 +76,7 @@ peuvent fermer indépendamment.
 Le [contrôle de maintenabilité](docs/architecture.md#binding-maintenance-pilot)
 conserve les signatures dans les déclarations C++ et la sélection/politique
 d'export commune. Le vérificateur du générateur JNI SearchChangeSet passe.
-La comparaison avec un appel Rust réel suit le lot Java FFM de plan, d'exécution
-et de registre.
+Le banc de comparaison avec un appel Rust réel reste à réaliser.
 
 #### Décisions, raisons, alternatives et limites
 
@@ -102,9 +99,9 @@ et de registre.
   avec les outils Java absents. Comparer les résultats
   natifs Java/Rust sur les mêmes données, puis mesurer le code manuscrit requis
   pour une évolution C++ exportée. Les [cas et sources du pilote](docs/architecture.md#binding-maintenance-pilot)
-  précisent cette preuve. Le pilote est déclenché après le lot de retrait Java
-  en cours et éprouvé dans une cible hors SDK. L'adoption dans le produit reste
-  conditionnée à sa parité et à son coût de maintenance mesuré.
+  précisent cette preuve. Le pilote s'exécutera dans une cible hors SDK.
+  L'adoption dans le produit dépend de sa parité et de son coût de maintenance
+  mesuré.
 - Réutiliser NativeOwner/Call, QueryScope, PMR/grants, codecs/rapports générés et
   captures existantes. Un objet garde un seul propriétaire natif. La résolution
   atomique commune/profil/requête et les permissions restent dans le kernel.

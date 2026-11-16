@@ -1,3 +1,14 @@
+<!-- Scope T172 P46 : retrait des propriétaires Java FFM sans fabrique -->
+Windows/Linux, JDK25 et `-Xcheck:jni`, avec les bibliothèques JNI68/C32
+existantes. Vérifier la composition et le suivi publics, la propriété des
+plans/exécutions avec engagement et arrêt, les preuves de groupe brutes et
+partagées, les consommateurs du registre de steering, puis le paquet et
+les chemins directs C/FFM de géométrie/mouvements. Vérifier l'absence des
+anciens propriétaires dans le JAR et conserver le plafond de l'allocateur
+FFM de géométrie. Aucune recompilation native pour ce lot Java.
+Vérifier aussi les contrats JNI de reprise et de ressources Volume.
+[Preuves et trois échecs historiques](../../docs/build.md#java-ffm-plan-owners-retired).
+
 <!-- Scope qualifié T172 P46 : retrait des quatre terminaux C de recette -->
 Windows/Linux, JDK25, -Xcheck:jni. Rejouer le scénario public complet de
 recette, les cinq catégories de phase JNI, le choix de recette et les

@@ -2,10 +2,7 @@
 package rgn.coordination;
 
 import java.util.List;
-import rgn.internal.jni.coordination.GroupProof;
 import rgn.internal.jni.coordination.NativeGroupStart;
-import rgn.internal.jni.motion.avoidance.NativePopulation;
-import rgn.internal.transport.coordination.GroupWire;
 import rgn.motion.avoidance.AvoidanceSnapshot.Actor;
 import rgn.motion.avoidance.AvoidanceSnapshot.Metadata;
 import rgn.motion.avoidance.AvoidanceSnapshot.Separation;
@@ -32,19 +29,13 @@ public final class GroupStart {
      * commands with the declared tracking error. Receipts still go to the individual authorities.
      */
     public static Report verify(Metadata snapshot, List<Actor> actors, List<Member> members,
-        Separation separation, Limits limits) {
-        return GroupProof.verifyRaw(
-            actors, members, limits, Member::owner,
-            values
-            -> NativeGroupStart.verify(snapshot, actors, values, separation, limits),
-            values -> GroupWire.verifyStart(snapshot, actors, values, separation, limits));
+                                Separation separation, Limits limits) {
+        return NativeGroupStart.verify(snapshot, actors, members, separation, limits);
     }
 
     /** Borrows the snapshot on its owner thread. Publication and receipts follow the same rules. */
-    public static Report verify(
-        AvoidanceSnapshot snapshot, ProofEpoch epoch, List<Member> members, ProofLimits limits) {
-        if (snapshot instanceof NativePopulation population)
-            return NativeGroupStart.verify(population, epoch, members, limits);
-        return GroupWire.verifyStart(snapshot, epoch, members, limits);
+    public static Report verify(AvoidanceSnapshot snapshot, ProofEpoch epoch, List<Member> members,
+                                ProofLimits limits) {
+        return NativeGroupStart.verify(snapshot, epoch, members, limits);
     }
 }

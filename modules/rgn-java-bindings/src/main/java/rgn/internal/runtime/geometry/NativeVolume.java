@@ -21,7 +21,7 @@ import rgn.internal.ffm.RgnVolumeQueryReport;
 import rgn.internal.ffm.RgnVolumeRegionResult;
 import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.NativeStatus;
-import rgn.internal.transport.context.ContextWire.Payload;
+import rgn.internal.transport.PayloadAllocator;
 import rgn.internal.transport.geometry.VolumeResourceWire;
 import rgn.internal.transport.geometry.VolumeProviderWire;
 import rgn.internal.transport.navigation.HostCallbacks;
@@ -93,7 +93,7 @@ public final class NativeVolume implements VolumeGeometry {
         VolumeProviderWire provider = null;
         boolean published = false;
         try (var call = Arena.ofConfined()) {
-            var wire = new Payload(call, limits.maximumWireBytes());
+            var wire = new PayloadAllocator(call, limits.maximumWireBytes());
             long requiredControlBytes = 0;
             try {
                 var output = wire.allocate(ADDRESS);
@@ -171,7 +171,7 @@ public final class NativeVolume implements VolumeGeometry {
         Objects.requireNonNull(classifier);
         Objects.requireNonNull(limits);
         try (var call = Arena.ofConfined()) {
-            var wire = new Payload(call, limits.maximumWireBytes());
+            var wire = new PayloadAllocator(call, limits.maximumWireBytes());
             var callbacks = new HostCallbacks();
             var handle = MemorySegment.NULL;
             boolean transferred = false;
@@ -214,7 +214,7 @@ public final class NativeVolume implements VolumeGeometry {
             throw new IllegalArgumentException("Negative wire limit");
         try (var access = borrow(this); var call = Arena.ofConfined()) {
             var callbacks = queryCallbacks();
-            var wire = new Payload(call, maximumWireBytes);
+            var wire = new PayloadAllocator(call, maximumWireBytes);
             try {
                 var out = RgnVolumeInfo.allocate(wire);
                 var status = NativeStatus.decode(RgnNative.rgnVolumeInspect(access.handle(), out));
@@ -229,7 +229,7 @@ public final class NativeVolume implements VolumeGeometry {
     private CellResult cellQuery(Vec3 point, CellRef reference, QueryLimits limits) {
         Objects.requireNonNull(limits);
         try (var access = borrow(this); var call = Arena.ofConfined()) {
-            var wire = new Payload(call, limits.maximumWireBytes());
+            var wire = new PayloadAllocator(call, limits.maximumWireBytes());
             var callbacks = queryCallbacks();
             try {
                 var out = RgnVolumeCellResult.allocate(wire);
@@ -270,7 +270,7 @@ public final class NativeVolume implements VolumeGeometry {
         Objects.requireNonNull(local);
         Objects.requireNonNull(limits);
         try (var access = borrow(this); var call = Arena.ofConfined()) {
-            var wire = new Payload(call, limits.maximumWireBytes());
+            var wire = new PayloadAllocator(call, limits.maximumWireBytes());
             var callbacks = queryCallbacks();
             try {
                 var out = RgnVolumeRegionResult.allocate(wire);
@@ -299,7 +299,7 @@ public final class NativeVolume implements VolumeGeometry {
         Objects.requireNonNull(visitor);
         Objects.requireNonNull(limits);
         try (var access = borrow(this); var call = Arena.ofConfined()) {
-            var wire = new Payload(call, limits.maximumWireBytes());
+            var wire = new PayloadAllocator(call, limits.maximumWireBytes());
             var callbacks = queryCallbacks();
             try {
                 var out = RgnVolumeQueryReport.allocate(wire);

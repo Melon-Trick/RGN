@@ -22946,3 +22946,53 @@ chargement du JAR sous Linux produit son avertissement connu. Le binaire
 `librgn_java.so` présente un segment `GNU_STACK` `RW`.
 Les huit exécutables temporaires de ces contrats ont été retirés après
 validation (4 270 798 octets). Les objets restent réutilisables.
+
+<a id="java-ffm-plan-owners-retired"></a>
+## Retrait des propriétaires Java FFM de plan, d'exécution et de steering
+
+T172/P46, U03/U04/U05/U07/U14/U25. L'inventaire des producteurs Java,
+des tests et des intégrations ne trouve plus de création accessible de
+`rgn.internal.runtime.navigation.NativePlan` ni de ses adaptateurs
+d'exécution, de suivi, de reprise et de coordination. Les fabriques du
+registre, des recettes et des programmes de steering créent les propriétaires
+JNI. Les preuves de groupe brutes et partagées appellent leur vérificateur JNI
+et reçoivent les vrais propriétaires d'exécution. La vérification grossière
+des cardinalités intervient avant l'emprunt des éléments. La capture native
+contrôle les tailles, les propriétaires et les crédits.
+
+Dix-huit classes sources orphelines et six dossiers vides sont retirés.
+L'allocateur de payload encore utilisé par les adaptateurs de géométrie et
+de mouvement reste partagé, avec le même compteur et le même plafond.
+Les appels C/FFM directs et les conversions du steering autonome qui les
+consomment restent accessibles. Les supprimer avec le graphe orphelin ferait
+perdre leurs consommateurs directs. Garder le relais de groupe ferait
+coexister deux représentations de propriétaires et conserverait une
+inspection Java de la première entrée avant le contrôle natif.
+[JDK jdeps](https://docs.oracle.com/en/java/javase/25/docs/specs/man/jdeps.html),
+[Gradle source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:java_source_sets),
+[Guardsquare, dépendances accessibles par réflexion](https://www.guardsquare.com/manual/troubleshooting/troubleshooting),
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).
+
+Les contrôles ciblent cinq catégories de comportement. La composition source
+exerce parcours, réparation, repères et propriété. Le suivi, l'engagement et
+la reprise exercent les véritables propriétaires JNI. Les preuves de groupe
+exercent les entrées brutes, partagées et le contrat C direct. Le steering
+exerce les consommateurs de choix, de phase et du registre C/FFM. Les
+contrôles de paquet, d'ABI, de ressources Volume JNI et de géométrie partagée
+couvrent les conversions encore accessibles.
+
+`StopRestartContract` (proof/journeys) attend toujours un refus à la fermeture
+de la demande. `VolumeProviderContract` (resources) calcule son seuil de
+callback avec des tailles FFM alors que la factory publique utilise JNI.
+Les trois échecs sont reproduits avec le paquet Linux précédent.
+`JniStopRecoveryContract` (contracts/ownership) et
+`JniPublicVolumeContract` (resources) passent sur les deux systèmes. Le bilan
+est de 26 contrôles Java réussis sur 29 par système, plus le contrat C de
+groupe sur les deux systèmes. Les trois contrôles historiques restent à
+réconcilier. Les binaires natifs et la garde JNI68/C32 sont conservés.
+Les deux paquets installés passent le contrat runtime. L'inventaire des JAR
+vérifie le retrait des dix-huit familles de classes, y compris les classes
+imbriquées. Les 418 types FFM générés correspondent à leurs sources et
+`jdeps` résout toutes les dépendances de classes. Le test négatif Linux
+de chargement du JAR produit son avertissement JVM habituel. Le segment
+`GNU_STACK` de la bibliothèque native est `RW`.

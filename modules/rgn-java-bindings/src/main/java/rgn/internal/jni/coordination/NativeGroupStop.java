@@ -22,13 +22,11 @@ public final class NativeGroupStop {
     private NativeGroupStop() {}
     public static Report verify(Metadata snapshot, List<Actor> actors, List<Member> members,
                                 double duration, Separation separation, Limits limits) {
+        var status = GroupProof.rawStatus(actors, members, limits);
+        if (status != Status.READY)
+            return new Report(status, 0, 0);
         Objects.requireNonNull(snapshot);
-        Objects.requireNonNull(actors);
-        Objects.requireNonNull(members);
         Objects.requireNonNull(separation);
-        Objects.requireNonNull(limits);
-        if (NativeRawQuery.ownerCallActive())
-            return new Report(Status.REENTRANT, 0, 0);
         return verifyRawValue(snapshot, actors, members, duration, separation, limits)
             .checkedReport("RGN group stop bounds callback failed");
     }

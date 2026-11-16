@@ -10,7 +10,6 @@ import java.nio.CharBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.function.Function;
@@ -55,7 +54,6 @@ import rgn.internal.ffm.RgnVec3;
 import rgn.internal.transport.BindingFailures;
 import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.MovementWire;
-import rgn.internal.transport.NativeStatus;
 import rgn.motion.steering.Steering.Acceleration;
 import rgn.motion.steering.Steering.AngularVelocityTarget;
 import rgn.motion.steering.Steering.AttitudeTarget;
@@ -105,21 +103,11 @@ public final class SteeringWire implements SegmentAllocator {
     private final long maximumWireBytes;
     private final long maximumKeyBytes;
     private long used;
-    private final boolean recipeKeys;
-
-    public SteeringWire(SegmentAllocator arena, Limits limits) { this(arena, limits, false); }
-
-    public SteeringWire(SegmentAllocator arena, Limits limits, boolean recipeKeys) {
-        this(arena, limits.maximumWireBytes(), limits.maximumKeyBytes(), recipeKeys);
+    public SteeringWire(SegmentAllocator arena, Limits limits) {
+        this(arena, limits.maximumWireBytes(), limits.maximumKeyBytes());
     }
 
     public SteeringWire(SegmentAllocator arena, long maximumWireBytes, long maximumKeyBytes) {
-        this(arena, maximumWireBytes, maximumKeyBytes, false);
-    }
-
-    public SteeringWire(SegmentAllocator arena, long maximumWireBytes, long maximumKeyBytes,
-                        boolean recipeKeys) {
-        this.recipeKeys = recipeKeys;
         this.arena = arena;
         this.maximumWireBytes = maximumWireBytes;
         this.maximumKeyBytes = maximumKeyBytes;
@@ -461,7 +449,7 @@ public final class SteeringWire implements SegmentAllocator {
 
     private MemorySegment facing(Facing value) {
         var output = RgnSteeringFacing.allocate(this);
-        writeKey(RgnSteeringFacing.strategy(output), value.strategy(), !recipeKeys);
+        writeKey(RgnSteeringFacing.strategy(output), value.strategy(), true);
         if (value.observed() != null) {
             RgnSteeringFacing.observed(output, facingObservation(value.observed()));
         }
@@ -603,7 +591,7 @@ public final class SteeringWire implements SegmentAllocator {
         if (value.normal() != null) {
             var input = value.normal();
             var normal = RgnSteeringPlaneCorrection.allocate(this);
-            writeKey(RgnSteeringPlaneCorrection.strategy(normal), input.strategy(), !recipeKeys);
+            writeKey(RgnSteeringPlaneCorrection.strategy(normal), input.strategy(), true);
             GeometryWire.write(RgnSteeringPlaneCorrection.origin(normal), input.origin());
             GeometryWire.write(RgnSteeringPlaneCorrection.normal(normal), input.normal());
             RgnSteeringPlaneCorrection.signedDistance(normal, input.signedDistance());
@@ -650,7 +638,7 @@ public final class SteeringWire implements SegmentAllocator {
 
     private MemorySegment drive(Drive value) {
         var output = RgnSteeringDrive.allocate(this);
-        writeKey(RgnSteeringDrive.strategy(output), value.strategy(), !recipeKeys);
+        writeKey(RgnSteeringDrive.strategy(output), value.strategy(), true);
         writeEpoch(RgnSteeringDrive.epoch(output), value.epoch());
         var payload = RgnSteeringDrive.value(output);
         RgnSteeringDrive.kind(output, switch (value.target()) {
@@ -778,31 +766,14 @@ public final class SteeringWire implements SegmentAllocator {
                 ? OptionalDouble.empty()
                 : OptionalDouble.of(RgnSteeringExtendedReport.terminalSpeedLimit(output)));
     }
-    public static ExtendedReport composeRecipe(MemorySegment recipe, Input input,
-                                               ExtendedComposition observations,
-                                               SpringSettings spring) {
-        Objects.requireNonNull(observations);
-        return withWire(input, (wire, request) -> {
-            var output = RgnSteeringExtendedReport.allocate(wire);
-            var status = NativeStatus.decode(RgnNative.rgnSteeringRecipeCompose(
-                recipe, request, wire.extendedComposition(observations),
-                spring == null ? MemorySegment.NULL : wire.springSettings(spring), output));
-            return readExtended(status, output, wire.used());
-        }, failure -> new ExtendedReport(failure, false, OptionalDouble.empty()), true);
-    }
     public interface WireCall<T> {
         T run(SteeringWire wire, MemorySegment input);
     }
 
     public static <T> T withWire(Input input, WireCall<T> operation,
                                  Function<Report, T> onFailure) {
-        return withWire(input, operation, onFailure, false);
-    }
-
-    public static <T> T withWire(Input input, WireCall<T> operation, Function<Report, T> onFailure,
-                                 boolean recipeKeys) {
         try (var arena = Arena.ofConfined()) {
-            var wire = new SteeringWire(arena, input.limits(), recipeKeys);
+            var wire = new SteeringWire(arena, input.limits());
             try {
                 return operation.run(wire, wire.input(input));
             } catch (SteeringWire.Failure failure) {

@@ -361,9 +361,11 @@ public final class BindingRuntimeContract {
             require(Vec3.class.getResource("/rgn/" + name + ".class") == null,
                     "obsolete nested value type removed: " + name);
 
-        for (var name : new String[] {"runtime/profile/NativeNavigationProfile",
-                                      "runtime/session/NativeNavigationSession",
-                                      "runtime/planning/NativeMixedPlanner"})
+        for (var name : new String[] {
+                 "runtime/profile/NativeNavigationProfile",
+                 "runtime/session/NativeNavigationSession", "runtime/planning/NativeMixedPlanner",
+                 "runtime/navigation/NativePlan", "runtime/navigation/NativeExecution",
+                 "runtime/steering/NativeSteeringRegistry"})
             require(Vec3.class.getResource("/rgn/internal/" + name + ".class") == null,
                     "retired FFM owner absent: " + name);
 

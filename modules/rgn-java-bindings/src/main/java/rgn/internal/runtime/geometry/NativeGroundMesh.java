@@ -23,7 +23,7 @@ import rgn.internal.ffm.RgnVec3;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.NativeStatus;
-import rgn.internal.transport.context.ContextWire.Payload;
+import rgn.internal.transport.PayloadAllocator;
 import rgn.internal.transport.geometry.GroundMeshWire;
 import rgn.internal.transport.geometry.GroundImportWire;
 import rgn.navigation.NavigationPlan.PlanningException;
@@ -57,7 +57,7 @@ public final class NativeGroundMesh implements GroundMesh {
         Objects.requireNonNull(input);
         Objects.requireNonNull(limits);
         try (var call = Arena.ofConfined()) {
-            var wire = new Payload(call, limits.maximumWireBytes());
+            var wire = new PayloadAllocator(call, limits.maximumWireBytes());
             var handle = MemorySegment.NULL;
             boolean transferred = false;
             try {
@@ -110,7 +110,7 @@ public final class NativeGroundMesh implements GroundMesh {
         Objects.requireNonNull(limits);
         try (var previous = resident == null ? null : borrow(resident);
              var call = Arena.ofConfined()) {
-            var wire = new Payload(call, limits.maximumWireBytes());
+            var wire = new PayloadAllocator(call, limits.maximumWireBytes());
             var handle = MemorySegment.NULL;
             boolean transferred = false;
             try {
@@ -162,7 +162,7 @@ public final class NativeGroundMesh implements GroundMesh {
         if (maximumWireBytes < 0)
             throw new IllegalArgumentException("Negative wire limit");
         try (var access = borrow(this); var call = Arena.ofConfined()) {
-            var wire = new Payload(call, maximumWireBytes);
+            var wire = new PayloadAllocator(call, maximumWireBytes);
             try {
                 var out = RgnGroundMeshInfo.allocate(wire);
                 var status =
@@ -186,7 +186,7 @@ public final class NativeGroundMesh implements GroundMesh {
         if (first < 0)
             throw new IllegalArgumentException("Negative mesh offset");
         try (var access = borrow(this); var call = Arena.ofConfined()) {
-            var wire = new Payload(call, limits.maximumWireBytes());
+            var wire = new PayloadAllocator(call, limits.maximumWireBytes());
             try {
                 var count = wire.allocate(JAVA_LONG);
                 // N requested elements: O(N) bounded wire and at most N Java records.

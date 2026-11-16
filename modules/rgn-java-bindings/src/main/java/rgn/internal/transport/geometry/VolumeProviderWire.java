@@ -21,7 +21,7 @@ import rgn.internal.ffm.RgnVolumeHostResult;
 import rgn.internal.ffm.RgnVolumeHostRevision;
 import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.NativeStatus;
-import rgn.internal.transport.context.ContextWire.Payload;
+import rgn.internal.transport.PayloadAllocator;
 import rgn.internal.transport.navigation.HostCallbacks;
 import rgn.internal.transport.search.SearchCallback;
 import rgn.navigation.search.SearchQuery.SearchException;
@@ -38,8 +38,8 @@ public final class VolumeProviderWire {
     // survive resets because the native revision guard latches malformed metadata.
     private final HostCallbacks diagnostic = new HostCallbacks(null, metadata::failure);
 
-    public VolumeProviderWire(VolumeProvider provider, long maximumCallbackBytes, Payload wire,
-                              Arena lifetime) {
+    public VolumeProviderWire(VolumeProvider provider, long maximumCallbackBytes,
+                              PayloadAllocator wire, Arena lifetime) {
         this.provider = Objects.requireNonNull(provider);
         this.maximumCallbackBytes = maximumCallbackBytes;
         wire.charge(RgnRevision.sizeof());

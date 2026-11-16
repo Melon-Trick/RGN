@@ -21,13 +21,11 @@ public final class NativeGroupStart {
     private NativeGroupStart() {}
     public static Report verify(Metadata snapshot, List<Actor> actors, List<Member> members,
                                 Separation separation, Limits limits) {
+        var status = GroupProof.rawStatus(actors, members, limits);
+        if (status != Status.READY)
+            return new Report(status, 0, 0);
         Objects.requireNonNull(snapshot);
-        Objects.requireNonNull(actors);
-        Objects.requireNonNull(members);
         Objects.requireNonNull(separation);
-        Objects.requireNonNull(limits);
-        if (NativeRawQuery.ownerCallActive())
-            return new Report(Status.REENTRANT, 0, 0);
         return verifyRawValue(snapshot, actors, members, separation, limits);
     }
     public static Report verify(AvoidanceSnapshot snapshot, ProofEpoch epoch, List<Member> members,

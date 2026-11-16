@@ -15,8 +15,11 @@ quatre terminaux de préparation et de continuation C par recette.
 Le [profil sur source physique](docs/build.md#jni-source-managed-profile)
 est raccordé au contrat JNI jusqu'à l'arrivée observée. Les
 [adaptateurs Java FFM orphelins des profils](docs/build.md#java-ffm-profile-adapters-retired)
-sont retirés. La qualification des derniers consommateurs publics et le retrait
-des exports C/FFM historiques se poursuivent.
+sont retirés, ainsi que les [propriétaires Java FFM de plan, d'exécution et du
+registre de steering](docs/build.md#java-ffm-plan-owners-retired). Le
+[pilote multilangue](docs/architecture.md#binding-maintenance-pilot) part de
+`SearchChangeSet`. La qualification des derniers consommateurs publics et
+le retrait des exports C/FFM historiques se poursuivent.
 
 Les [fabriques publiques régionales](docs/build.md#jni-public-regional-route)
 utilisent JNI pour le guide, les fenêtres, la reprise et la réparation.
