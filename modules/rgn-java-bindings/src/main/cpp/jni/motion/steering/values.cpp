@@ -200,15 +200,20 @@ Kind callbackStatus(JNIEnv& env, jobject status, jobject issue) {
         // specific missing datum from the generic OTHER + MISSING_DATA pair.
         if (i == static_cast<std::size_t>(Kind::missingFormationTarget))
             continue;
-        if (matches(env, status, entry.status)
-            && enumMatches(env,
-                           issue,
-                           "rgn/motion/steering/Steering$Issue",
-                           entry.issue,
-                           "Lrgn/motion/steering/Steering$Issue;"))
-            return static_cast<Kind>(i);
+        if (!matches(env, status, entry.status))
+            continue;
+        constexpr auto issueType = "rgn/motion/steering/Steering$Issue";
+        constexpr auto issueSignature = "Lrgn/motion/steering/Steering$Issue;";
+        const auto kind = static_cast<Kind>(i);
+        const bool resourceFailure =
+            kind == Kind::memoryLimit || kind == Kind::workLimit || kind == Kind::allocationFailure;
+        if (enumMatches(env, issue, issueType, entry.issue, issueSignature)
+            || (resourceFailure && enumMatches(env, issue, issueType, "NONE", issueSignature)))
+            return kind;
     }
-    return Kind::callbackFailure;
+    // A returned pair outside the public vocabulary is malformed input.
+    // CallbackDispatch owns the distinct case where the host actually threw.
+    return Kind::invalidInput;
 }
 rgn::SteeringEpoch readEpoch(JNIEnv& env, jobject value) {
     Record input(env, value);
@@ -276,6 +281,8 @@ std::string_view Reader::key(jobject source, CompositionKeys* wireKeys) {
         throw Refusal{Kind::invalidInput};
     auto& allocator = wireKeys ? wireKeys->memory : memory_;
     auto bytes = readText(env_, static_cast<jstring>(source), maximum, &work_, allocator);
+    if (bytes.empty())
+        throw Refusal{Kind::invalidInput};
     if (wireKeys) {
         // In a standalone composition the key width is a per-axis cap. The
         // wire budget still covers the sum of all UTF-8 bytes.
@@ -284,13 +291,10 @@ std::string_view Reader::key(jobject source, CompositionKeys* wireKeys) {
         // per key. The six controls and all resulting views stay local to this
         // synchronous request without list nodes or scratch. VM costs are excluded.
         const auto& stored = wireKeys->axes[wireKeys->used++].emplace(std::move(bytes));
-        return stored.empty() ? std::string_view{} : std::string_view(stored.data(), stored.size());
+        return {stored.data(), stored.size()};
     }
     reserveKeyBytes(bytes.size());
-    if (bytes.empty())
-        strings_.emplace_back();
-    else
-        strings_.emplace_back(bytes.data(), bytes.size());
+    strings_.emplace_back(bytes.data(), bytes.size());
     return strings_.back();
 }
 rgn::SteeringTarget Reader::target(jobject input,
@@ -366,6 +370,8 @@ void Reader::composition(jobject source,
                          CompositionData& data,
                          bool recipeKeys,
                          CompositionKeys* wireKeys) {
+    if (!source)
+        throw Refusal{Kind::invalidInput};
     const auto type =
         checked(env_, env_.FindClass("rgn/motion/steering/Steering$ExtendedComposition"));
     requireInstance(env_, source, type);
@@ -374,8 +380,8 @@ void Reader::composition(jobject source,
         throw Refusal{Kind::workLimit};
     Record v(env_, source);
     Record axes(env_, v.object("axes", "Lrgn/motion/steering/Steering$Composition;"));
-    // A recipe owns the strategy names. Empty keys in supplied axes are
-    // bound by SteeringRecipe::bind, which still rejects conflicting keys.
+    // A null strategy inherits the recipe's key. An explicit strategy must
+    // be nonempty and match the recipe in SteeringRecipe::bind.
     const auto axisKey = [&](Record& axis) {
         const auto mode = axis.object("strategy", "Ljava/lang/String;");
         if (!recipeKeys)

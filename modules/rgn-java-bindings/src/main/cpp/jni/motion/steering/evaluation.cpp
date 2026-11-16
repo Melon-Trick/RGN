@@ -379,7 +379,14 @@ Java_rgn_internal_jni_motion_steering_NativeRegistry_choiceValue(JNIEnv* env,
                         rgn::SteeringProgramQuery{count, observations}, observed, work);
                 } else {
                     steering::CompositionData data;
-                    reader.composition(composition, data, true);
+                    // Standalone recipe keys occupy the caller's wire quota;
+                    // the fixed array owns at most six UTF-8 slices through bind.
+                    // K key bytes use O(K) wire storage, with no conversion list.
+                    std::optional<steering::Reader::CompositionKeys> wireKeys;
+                    if (!handle)
+                        wireKeys.emplace(
+                            steering::amount(Record(*env, limits).wide("maximumInputBytes")));
+                    reader.composition(composition, data, true, wireKeys ? &*wireKeys : nullptr);
                     if (observationSettings)
                         steering::applyObservationSettings(data, settings);
                     else

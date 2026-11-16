@@ -275,10 +275,17 @@ public final class BoundContext extends NativeOwner.View implements NavigationCo
         Objects.requireNonNull(classifier);
         return create(limits, copiedInputsOnly, capture -> {
             var selected = registries(search, repair);
-            capture.input(
-                Math.addExact(capture.controls.volumeBytes(), capture.variants(setup.variants())));
+            long variantBytes = capture.variants(setup.variants());
+            capture.input(Math.addExact(capture.controls.volumeBytes(), variantBytes));
+            // The native adapter must reserve the contiguous variant table before
+            // capture. Reject an impossible quota before invoking the classifier.
+            // Exact lower bound in O(1) time/space, excluding the list's size().
+            if (variantBytes > conversionBytes || variantBytes > limits.maximumBytes() ||
+                (!copiedInputsOnly && limits.maximumBytes() == 0))
+                throw failure(Status.MEMORY_LIMIT, capture.work, capture.wire, null);
             var geometry = capture.volume(
                 new VolumeBuild(setup.revision(), setup.domain(), setup.limits(), classifier));
+            // The classifier can change the caller's borrowed list during the build.
             capture.input(
                 Math.addExact(capture.controls.volumeBytes(), capture.variants(setup.variants())));
             return input == null

@@ -149,6 +149,21 @@ rgn::SteeringRecipeBinding ChoiceSource::acquire(std::size_t branch,
         result.status = Kind::workLimit;
         result.composition.reset();
     }
+    if (result.status == Kind::callbackFailure) {
+        auto* call = Call::current();
+        if (const auto cause = call->cause()) {
+            auto& env = call->environment();
+            const auto type = env.FindClass("java/lang/OutOfMemoryError");
+            if (type) {
+                if (env.IsInstanceOf(cause, type))
+                    result.status = Kind::allocationFailure;
+                env.DeleteLocalRef(type);
+            } else if (env.ExceptionCheck()) {
+                // Class lookup must not replace the callback's saved cause.
+                env.ExceptionClear();
+            }
+        }
+    }
     result.work = work.used() - before;
     return result;
 }

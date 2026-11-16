@@ -21042,6 +21042,39 @@ steering.txt conserve son empreinte utilisateur
 globale et son groupe de captures restent à basculer. La création est un
 prérequis qualifié ; P46 et le backlog **17/22** restent ouverts.
 
+<a id="jni-choice-refusals"></a>
+### Refus des choix de steering et préflight du contexte Volume
+
+La recette autonome utilise les six emplacements du codec JNI déjà employé
+par les phases. Les clés explicites occupent le quota d'entrée du demandeur et
+doivent correspondre aux clés de la recette. `null` hérite de la clé et une
+chaîne vide est invalide. Le travail de décodage reste débité et le quota de
+scratch reste disponible pour le calcul. Comparer les clés après avoir choisi
+le mouvement ou agrandir le quota aurait modifié le contrat. Les règles de
+conversion sont communes à la recette et aux phases JNI.
+
+Le pont de programme conserve l'exception hôte d'origine. Une allocation
+échouée conserve `ALLOCATION_FAILURE`, un retour incohérent vaut `INVALID` et
+une exception ordinaire vaut `CALLBACK_FAILURE`. Le constructeur rejette
+une réentrée par son rapport `REENTRANT` et garde les recettes capturées jusqu'à
+la fermeture explicite hors callback. La classe Java de la cause est consultée
+uniquement sur le chemin d'erreur, sans remplacer une cause déjà capturée.
+[Spécification JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[syntaxe des octets UTF-8](https://www.rfc-editor.org/rfc/rfc3629.html),
+[gestion des exceptions C++](https://eel.is/c++draft/except.handle).
+
+Le contexte Volume compare la taille native de la table de variantes avec ses
+quotas de conversion et de capture avant de classifier. Le code réexamine
+ensuite le quota d'entrée pour la liste empruntée. Le natif conserve sa
+validation et garantit séparément le coût de la capture complète.
+
+Windows/Linux, JDK 25 et `-Xcheck:jni`. Les cinq catégories de
+`JniPublicChoiceContract` et `JniSteeringContract`, les contrats publics recette,
+programme, leurs phases, le profil et les ressources du contexte passent sur
+le candidat. `SteeringModesContract` et `SteeringCompositionContract` consomment
+aussi les populations et résultats vérifiés. La bascule Java groupée reste en
+qualification pour les autres consommateurs directs.
+
 ### Causes terminales des plans et sessions JNI
 
 La bascule des fabriques en cours a reproduit la perte d'identité de la cause

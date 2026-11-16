@@ -184,19 +184,26 @@ public final class BoundProgram implements SteeringProgram, NativeChoice.Binding
                 return null;
             });
         }
-        private Build refusal() {
-            return new Build(new Report(status, issue, usedWork, 0, 0, 0, 0, 0, 0, 0, captureBytes,
+        private Build refusal(Status outcome, Steering.Issue detail) {
+            return new Build(new Report(outcome, detail, usedWork, 0, 0, 0, 0, 0, 0, 0, captureBytes,
                                         captureBytes),
                              Optional.empty());
         }
         public Build build() {
+            if (NativeRawQuery.ownerCallActive()) {
+                ready();
+                sealed = true;
+                // Report the refusal through the build contract. Capture retirement
+                // still requires an explicit close outside the active native call.
+                return refusal(Status.REENTRANT, Steering.Issue.NONE);
+            }
             return BoundRecipe.call(() -> {
                 ready();
                 sealed = true;
                 if (!fallback)
                     fail(Status.INVALID, Steering.Issue.INVALID_INPUT);
                 if (status != Status.READY)
-                    return refusal();
+                    return refusal(status, issue);
                 var branches = new ArrayList<NativeChoice.Branch>(entries.size() - 1);
                 var snapshots = new ArrayList<Branch>(entries.size() - 1);
                 for (int i = 0; i + 1 < entries.size(); ++i) {
