@@ -3,9 +3,20 @@
 #include "../motion/steering/fixed_wire.h"
 #include "../navigation/field/table_wire.h"
 #include "../transport/navigation.h"
+#include <algorithm>
 
 // Each layout has a fixed number of fields. Computing it takes O(1) time and
 // space and preserves C record padding in the compatibility byte counters.
+namespace {
+constexpr auto fieldObservationBytes =
+    sizeof(RgnObservation) + sizeof(RgnSteeringEpoch) + sizeof(RgnRevision);
+// A field result carries either a drive or a plane correction, then the
+// work counter, issue and presence flag. Destination reads use the same width.
+constexpr auto fieldReportBytes =
+    std::max(sizeof(RgnSteeringDrive), sizeof(RgnSteeringPlaneCorrection)) + sizeof(uint64_t)
+    + sizeof(RgnSteeringIssue) + sizeof(uint32_t);
+}
+
 namespace rgn_java::destination {
 namespace {
 constexpr auto counterBytes = sizeof(uint64_t);
@@ -47,20 +58,25 @@ PhysicalWireLayout physicalWireLayout() noexcept {
             sizeof(RgnVolumeVariant),
             sizeof(RgnVolumeMove),
             stateBytes,
-            sizeof(RgnSteeringFieldObservation),
-            sizeof(RgnSteeringSampleReport)};
+            fieldObservationBytes,
+            fieldReportBytes};
 }
 }
 
 namespace rgn_java::steering {
 FieldWireLayout fieldWireLayout() noexcept {
-    return {sizeof(RgnSteeringFieldObservation),
-            sizeof(RgnSteeringSampleReport),
-            sizeof(RgnSteeringVectorSample),
-            sizeof(RgnSteeringSurfaceSample),
-            sizeof(RgnSteeringSurfaceReference),
-            sizeof(RgnSteeringTerrainSettings),
-            sizeof(RgnSteeringClimbSupport),
+    // Optional samples use a presence flag and one reserved word. Climb adds
+    // a movement revision with the same two words to the observed surface.
+    constexpr auto optionalBytes = 2 * sizeof(uint32_t);
+    constexpr auto vectorBytes = sizeof(RgnVec3);
+    constexpr auto surfaceBytes = fieldObservationBytes + sizeof(uint64_t) + vectorBytes;
+    return {fieldObservationBytes,
+            fieldReportBytes,
+            fieldObservationBytes + vectorBytes + optionalBytes,
+            surfaceBytes,
+            fieldObservationBytes + 2 * vectorBytes + optionalBytes,
+            vectorBytes + 2 * sizeof(double),
+            surfaceBytes + sizeof(RgnRevision) + optionalBytes,
             sizeof(RgnRevision)};
 }
 

@@ -310,7 +310,6 @@ if(BUILD_TESTING)
         src/main/cpp/transport/passing_side.cpp
         src/main/cpp/transport/steering_section.cpp
         src/main/cpp/transport/traffic_steering.cpp
-        src/main/cpp/transport/field_steering.cpp
         src/main/cpp/transport/steering_phase.cpp
         src/main/cpp/transport/following.cpp
         src/main/cpp/transport/oriented_following.cpp

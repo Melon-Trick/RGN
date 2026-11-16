@@ -19,7 +19,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 42
+    rgnAbiCurrent = 43
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -2811,74 +2811,6 @@ typedef struct RgnYieldReport {
 RGN_JAVA_API RgnStatus rgnSteeringEvaluateYield(const RgnAvoidanceSnapshot* snapshot,
                                                 const RgnYieldInput* input,
                                                 RgnYieldReport* output);
-typedef struct RgnSteeringFieldObservation {
-    RgnObservation body;
-    RgnSteeringEpoch epoch;
-    RgnRevision field;
-} RgnSteeringFieldObservation;
-typedef struct RgnSteeringVectorSample {
-    RgnSteeringFieldObservation observed;
-    RgnVec3 velocity;
-    uint32_t hasVelocity, reserved;
-} RgnSteeringVectorSample;
-typedef struct RgnSteeringSurfaceSample {
-    RgnSteeringFieldObservation observed;
-    uint64_t support;
-    RgnVec3 normal;
-} RgnSteeringSurfaceSample;
-typedef struct RgnSteeringSurfaceReference {
-    RgnSteeringFieldObservation observed;
-    RgnVec3 point, normal;
-    uint32_t hasPlane, reserved;
-} RgnSteeringSurfaceReference;
-typedef struct RgnSteeringClimbSupport {
-    RgnSteeringSurfaceSample surface;
-    RgnRevision movement;
-    uint32_t hasMovement, reserved;
-} RgnSteeringClimbSupport;
-typedef struct RgnSteeringTerrainSettings {
-    RgnVec3 elevationAxis;
-    double clearance, minimumAlignment;
-} RgnSteeringTerrainSettings;
-typedef union RgnSteeringSampleValue {
-    RgnSteeringDrive drive;
-    RgnSteeringPlaneCorrection normal;
-} RgnSteeringSampleValue;
-typedef struct RgnSteeringSampleReport {
-    RgnSteeringSampleValue value;
-    uint64_t work;
-    RgnSteeringIssue issue;
-    uint32_t hasPreference;
-} RgnSteeringSampleReport;
-
-// Vector, surface-flow and climb results use value.drive. Surface and terrain
-// results use value.normal. Keys point to immutable library storage. Inputs
-// are borrowed only for the call. Every physical phase still needs admission.
-RGN_JAVA_API RgnStatus rgnSteeringFollowVectorField(const RgnSteeringVectorSample* sample,
-                                                    const RgnSteeringFieldObservation* current,
-                                                    uint64_t work,
-                                                    RgnSteeringSampleReport* output);
-RGN_JAVA_API RgnStatus rgnSteeringFollowSurfaceFlow(const RgnSteeringVectorSample* sample,
-                                                    const RgnSteeringSurfaceSample* surface,
-                                                    const RgnSteeringFieldObservation* current,
-                                                    uint64_t work,
-                                                    RgnSteeringSampleReport* output);
-RGN_JAVA_API RgnStatus rgnSteeringFollowSurface(const RgnSteeringSurfaceReference* sample,
-                                                const RgnSteeringFieldObservation* current,
-                                                double signedDistance,
-                                                uint64_t work,
-                                                RgnSteeringSampleReport* output);
-RGN_JAVA_API RgnStatus rgnSteeringFollowTerrain(const RgnSteeringSurfaceReference* sample,
-                                                const RgnSteeringFieldObservation* current,
-                                                const RgnSteeringTerrainSettings* settings,
-                                                uint64_t work,
-                                                RgnSteeringSampleReport* output);
-RGN_JAVA_API RgnStatus rgnSteeringClimbDirection(const RgnSteeringVectorSample* sample,
-                                                 const RgnSteeringClimbSupport* support,
-                                                 const RgnSteeringFieldObservation* current,
-                                                 RgnRevision movement,
-                                                 uint64_t work,
-                                                 RgnSteeringSampleReport* output);
 typedef uint32_t RgnTrafficStage;
 enum {
     rgnTrafficShiftToPass = 0,

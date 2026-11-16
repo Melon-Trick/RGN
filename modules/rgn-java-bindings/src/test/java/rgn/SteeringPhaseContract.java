@@ -10,6 +10,7 @@ import java.util.OptionalDouble;
 import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Function;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.internal.jni.motion.avoidance.NativePopulation;
@@ -224,9 +225,7 @@ final class SteeringPhaseContract {
         overtakeBindings();
         mergeBindings();
         trafficAdmissions(steering);
-        fieldBinding();
-        fieldPhysical(steering, true);
-        fieldPhysical(steering, false);
+        runFields(steering);
         course(steering, true);
         course(steering, false);
         course(steering, true, true);
@@ -1146,6 +1145,26 @@ final class SteeringPhaseContract {
         }
     }
 
+    static void runFields(Steering steering) {
+        fieldBinding();
+        fieldPhysical(steering, true);
+        fieldPhysical(steering, false);
+    }
+
+    private static <T> void fieldGrants(SteeringTargets.Outcome<T> expected,
+        Function<SteeringTargets.FixedLimits, SteeringTargets.Outcome<T>> evaluate) {
+        long bytes = expected.wireBytes(), work = expected.work();
+        require(expected.status() == Status.READY &&
+                    evaluate.apply(new SteeringTargets.FixedLimits(bytes, work)).equals(expected),
+                "exact field wire and work preserve the preference");
+        var shortWork = evaluate.apply(new SteeringTargets.FixedLimits(bytes, work - 1));
+        require(shortWork.status() == Status.WORK_LIMIT && shortWork.work() == work - 1 &&
+                    shortWork.target().isEmpty(), "one missing field credit publishes nothing");
+        var shortWire = evaluate.apply(new SteeringTargets.FixedLimits(bytes - 1, work));
+        require(shortWire.status() == Status.MEMORY_LIMIT && shortWire.work() == 0 &&
+                    shortWire.target().isEmpty(), "one missing field wire byte precedes native work");
+    }
+
     private static void fieldBinding() {
         var fixture = new Fixture(true);
         var body = fixture.initial();
@@ -1168,12 +1187,17 @@ final class SteeringPhaseContract {
             new FieldSteering.VectorSample(current, Optional.of(ZERO)), current, limits);
         var absent = FieldSteering.vector(
             new FieldSteering.VectorSample(current, Optional.empty()), current, limits);
+        var nonfinite = FieldSteering.vector(
+            new FieldSteering.VectorSample(current, Optional.of(new Vec3(Double.NaN, 0, 0))),
+            current, limits);
         require(zero.status() == Status.READY && zero.target().isPresent()
                 && ((Velocity) zero.target().orElseThrow().target()).velocity().equals(ZERO)
                 && absent.status() == Status.MISSING_DATA
                 && absent.issue() == Steering.Issue.MISSING_FIELD_SAMPLE
                 && absent.target().isEmpty(),
             "zero velocity and missing field coverage are distinct");
+        require(nonfinite.status() == Status.NUMERIC_RANGE && nonfinite.work() == 1 &&
+                    nonfinite.target().isEmpty(), "nonfinite vector cannot publish a preference");
         var moved = new Observation(body.body(), body.source(), body.version() + 1, body.time(),
             body.state(), body.owner());
         var newer = new FieldSteering.Observed(moved, guide);
@@ -1187,22 +1211,15 @@ final class SteeringPhaseContract {
             "exact body, field revision and frame are required");
         var detached = FieldSteering.surfaceFlow(
             vector, new FieldSteering.SurfaceSample(current, 2, UP), current, limits);
-        var work = FieldSteering.surfaceFlow(
-            vector, slope, current, new SteeringTargets.FixedLimits(8192, 1));
-        var wire = FieldSteering.surfaceFlow(
-            vector, slope, current, new SteeringTargets.FixedLimits(tangent.wireBytes() - 1, 3));
         require(detached.status() == Status.INVALID
                 && detached.issue() == Steering.Issue.INCOMPATIBLE_AXIS
-                && work.status() == Status.WORK_LIMIT && work.work() == 1 && work.target().isEmpty()
-                && wire.status() == Status.MEMORY_LIMIT && wire.work() == 0
-                && wire.target().isEmpty(),
-            "support, work and wire limits refuse the complete preference");
+                && detached.target().isEmpty(), "surface flow requires the observed support");
 
         var plane = new FieldSteering.SurfaceReference(
             current, Optional.of(new FieldSteering.Plane(ZERO, new Vec3(-1, 1, 0))));
         var following = FieldSteering.surface(plane, current, -.25, limits);
-        var terrain = FieldSteering.terrain(
-            plane, current, new FieldSteering.TerrainSettings(new Vec3(0, 2, 0), 1, .5), limits);
+        var terrainSettings = new FieldSteering.TerrainSettings(new Vec3(0, 2, 0), 1, .5);
+        var terrain = FieldSteering.terrain(plane, current, terrainSettings, limits);
         var missingPlane = FieldSteering.surface(
             new FieldSteering.SurfaceReference(current, Optional.empty()), current, 0, limits);
         var reversed = FieldSteering.terrain(
@@ -1212,6 +1229,7 @@ final class SteeringPhaseContract {
                 && following.work() == 1
                 && Math.abs(terrain.target().orElseThrow().signedDistance() - Math.sqrt(.5)) < 1e-12
                 && terrain.work() == 1 && missingPlane.status() == Status.MISSING_DATA
+                && missingPlane.issue() == Steering.Issue.MISSING_FIELD_SAMPLE
                 && missingPlane.target().isEmpty() && reversed.status() == Status.INVALID
                 && reversed.target().isEmpty(),
             "signed plane distance differs from axial clearance and both require coverage");
@@ -1225,18 +1243,20 @@ final class SteeringPhaseContract {
             new FieldSteering.ClimbSupport(wall, Optional.empty()), current, model, limits);
         var staleModel =
             FieldSteering.climb(climbing, authorized, current, new Revision(58, 2), limits);
-        var shortWork = FieldSteering.climb(
-            climbing, authorized, current, model, new SteeringTargets.FixedLimits(8192, 2));
         require(climbed.status() == Status.READY && climbed.work() == 3
                 && ((Velocity) climbed.target().orElseThrow().target())
                     .velocity()
                     .equals(new Vec3(0, .75, -.125))
                 && noPermission.status() == Status.INVALID && noPermission.target().isEmpty()
                 && staleModel.status() == Status.STALE && staleModel.target().isEmpty()
-                && shortWork.status() == Status.WORK_LIMIT && shortWork.work() == 2
-                && shortWork.target().isEmpty() && retained.signedDistance() == -.25
+                && retained.signedDistance() == -.25
                 && retained.strategy().equals("rgn.maintain-plane"),
             "climbing requires the exact model authorization and decoded values remain owned");
+        fieldGrants(spatial, grant -> FieldSteering.vector(vector, current, grant));
+        fieldGrants(tangent, grant -> FieldSteering.surfaceFlow(vector, slope, current, grant));
+        fieldGrants(following, grant -> FieldSteering.surface(plane, current, -.25, grant));
+        fieldGrants(terrain, grant -> FieldSteering.terrain(plane, current, terrainSettings, grant));
+        fieldGrants(climbed, grant -> FieldSteering.climb(climbing, authorized, current, model, grant));
         System.out.printf(
             "Field Java: vector=%d surfaceFlow=%d plane=%d terrain=%d climb=%d wireBytes%n",
             spatial.wireBytes(), tangent.wireBytes(), following.wireBytes(), terrain.wireBytes(),
