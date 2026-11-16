@@ -3,6 +3,7 @@ package rgn;
 
 import java.nio.file.Path;
 import java.util.AbstractList;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
@@ -351,13 +352,34 @@ public final class GroundContract {
             require(error.report().status() == Status.MEMORY_LIMIT && error.report().work() > 0,
                 "native selection budget");
         }
+        var noSetup = new SetupLimits(
+            0, setup.inputBytes(), setup.keyBytes(), setup.catalogueBytes(), setup.selectionBytes());
+        var selection = new ArrayList<>(List.of("floor"));
+        var moves = new ArrayList<>(catalogue);
+        var move = request.moves().getFirst();
+        moves.add(new NamedMove("unused", new CubicMovement(
+            new Revision(move.model().identity() + 1, move.model().revision()), move.speed(),
+            move.acceleration(), move.range(), move.maximumDuration(), move.generationDistance(),
+            move.duration(), 0, move.fixedCost(), move.priority(), move.metric(), move.contact(),
+            move.endpoints())));
+        var options = new NavigationOptions(null, null);
+        try (var ignored = planner.resolveProfile(profileRevision, catalogueRevision, moves,
+                 selection, request.settings(), request.limits(), noSetup, options)) {
+            throw new AssertionError("Resolved profile without setup work");
+        } catch (PlanningException error) {
+            require(error.report().status() == Status.WORK_LIMIT && error.report().work() == 0,
+                "zero setup work is refused without spending credits");
+        }
 
         var navigation = new GroundNavigation(planner);
         var low = new Host(.5);
         var tall = new Host(1);
-        try (var profile = builder.resolve(planner, profileRevision, catalogueRevision, setup)) {
+        try (var profile = planner.resolveProfile(profileRevision, catalogueRevision, moves,
+                 selection, request.settings(), request.limits(), setup, options)) {
             require(profile.setupWork() > 0 && profile.setupWork() <= setup.work(),
                 "separate setup counter");
+            moves.clear();
+            selection.set(0, "unused");
             var chain = navigation.agent(request.body())
                             .usingProfile(profile)
                             .in(new World(request.world(), request.mesh(), request.gravity()))
@@ -391,7 +413,7 @@ public final class GroundContract {
                 require(report.phases() == 1 && report.cost() == 2
                         && pass.phase(0).orElseThrow().model().equals(
                             request.moves().getFirst().model()),
-                    "open plan owns native profile data after the handle closes");
+                    "plan retains the selected model after host mutation and profile close");
                 require(pass.preparation().isEmpty(), "specialized Ground has no declaration report");
                 finish(blocked, Status.NO_PATH);
                 require(

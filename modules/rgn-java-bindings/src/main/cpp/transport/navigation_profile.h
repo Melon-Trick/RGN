@@ -10,11 +10,6 @@ struct RgnNavigationProfile {
     const rgn::SourceRevision orientationFrame{};
 };
 
-struct RgnGroundProfile {
-    const RgnGroundProfileSource source;
-    const RgnNavigationProfile resolved;
-};
-
 namespace rgn_java {
 // Format conversion only; permission inclusion lives in the native profile.
 rgn::NavigationOverridePolicy profileRequestPolicy(uint32_t sections) noexcept;

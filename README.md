@@ -6,7 +6,8 @@ Ground/Volume. Le [lot JNI67/C29](docs/build.md#preparation-c-abi-retirement)
 retire les sept exports C de préparation générique couverts par JNI. Le retrait
 des autres consommateurs C/FFM se poursuit.
 Le [profil Ground spécialisé](docs/build.md#jni-specialized-ground-profile)
-résout son catalogue et ouvre ses plans via JNI.
+résout son catalogue et ouvre ses plans via JNI. Ses trois exports C historiques
+sont [retirés en C30](docs/build.md#specialized-ground-c-abi-retirement).
 
 La [création du registre de steering JNI](docs/build.md#jni-steering-registry-factory)
 consomme maintenant les limites du SDK et des contrôles générés depuis le C++.

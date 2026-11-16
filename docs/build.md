@@ -3839,7 +3839,7 @@ try (var profile = GroundProfile.profile()
 | Publier, réparer et réancrer une session depuis l'arrêt | `NavigationSession` | `rgnSessionPublishWorld`, `rgnSessionRepairFrom`, `rgnSessionReanchorFromStop` | `NavigationSession.publishWorld`, `repair`, `reanchorFromStop`, API directe |
 | Détruire le handle | `NavigationPlan`, `NavigationSession`, `MovementExecution` | `rgnPlanDestroy` | `Plan.close`, `NavigationSession.close`, refus tant que l'autorité demeure incertaine |
 | Annuler un plan en gardant un handle consultable | `NavigationPlan::cancel` | `rgnPlanCancel` | `Plan.cancel`, rapport et fermeture séparée |
-| Résoudre et réutiliser un profil natif partagé | `MovementCatalogueBuilder`, `NavigationConfigurationBuilder` | `rgnGroundProfileCreate`, `rgnGroundProfileOpen`, `rgnGroundProfileDestroy` | `GroundProfile.Builder.resolve`, `GroundProfileHandle`, `Request.usingProfile` |
+| Résoudre et réutiliser un profil natif partagé | `MovementCatalogueBuilder`, `NavigationConfigurationBuilder` | `rgnGroundProfileCreate`, `rgnGroundProfileOpen`, `rgnGroundProfileDestroy` ([retirés en C30](#specialized-ground-c-abi-retirement)) | `GroundProfile.Builder.resolve`, `GroundProfileHandle`, `Request.usingProfile` |
 
 Les opérations de groupe, les reprises régionales, les stratégies
 avancées et leurs callbacks gardent leurs API directes. Leur raccord
@@ -22704,3 +22704,37 @@ plus. La qualification s'appuie sur la bibliothèque existante, avec une
 reconstruction isolée de la seule cible de parité Ground.
 Les deux exécutables de parité sont retirés après vérification. Leurs objets
 compilés restent réutilisables. Ce nettoyage libère 68 142 880 octets.
+
+<a id="specialized-ground-c-abi-retirement"></a>
+### Retrait des exports C du profil Ground spécialisé
+
+Les trois entrées de création, d'ouverture et de destruction du profil C
+spécialisé ne servaient plus qu'à sa fixture native et à la projection
+jextract. La fixture JNI a d'abord vérifié sur C29 le refus sans crédit de
+setup et la conservation du mouvement sélectionné après mutation du catalogue
+et des clés hôtes. Elle vérifie aussi le refus d'une clé inconnue, la limite
+de mémoire de sélection et les deux plans indépendants après fermeture.
+
+Les déclarations et adaptateurs spécialisés disparaissent avec les deux
+sélecteurs de structures et les trois sélecteurs d'exports. Les requêtes et
+sources encodées par `GroundProfileWire` restent utilisées par les ouvertures
+générales Ground et Mixed. Une façade C de compatibilité garderait deux chemins
+d'ouverture pour le même usage Java. Le retrait change la surface binaire et
+fait passer la garde à **JNI67/C30**. Les clients C/FFM concernés doivent être
+reconstruits avec les déclarations et le binaire correspondants.
+[OpenJDK jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md),
+[CMake, tests déclarés](https://cmake.org/cmake/help/latest/command/add_test.html),
+[GNU Binutils, symboles exportés](https://sourceware.org/binutils/docs/binutils/nm.html).
+
+Les inventaires Windows et Linux comptent chacun 721 symboles. Leur diff par
+rapport à C29 contient exactement les trois suppressions. Les deux paquets
+passent le contrôle runtime et chacun de leurs 418 types FFM de premier niveau
+a une source générée correspondante. Le chargeur JNI67/C30 refuse C29.
+Les 14 validations JDK25 avec `-Xcheck:jni` et les cinq contrats C conservés
+passent sur chaque OS. Les dix scénarios Ground produisent les mêmes traces en
+Java et en C++. Le formatter épinglé valide 771 fichiers et le contrôle de
+nommage analyse 55 fichiers à partir des trois unités modifiées. Les 716 autres
+restent hors périmètre du contrôle de nommage.
+Les deux exécutables de parité régénérables ont été retirés à nouveau après
+validation. Leurs objets restent disponibles. Le nettoyage libère
+68 142 880 octets.

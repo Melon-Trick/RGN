@@ -1,8 +1,20 @@
-<!-- Scope actif T172 P46 : retrait C du profil Ground spécialisé -->
-Rejouer le corpus Ground, les ouvertures JNI du profil spécialisé et le
-contrat C Ground conservé. Couvrir le refus de setup sans crédit, la mutation
-des entrées hôtes après résolution, le compte des exports, le rejet de
-l'ancienne ABI et les paquets Windows/Linux.
+<!-- Scope actif T172 P46 : profil sur source physique -->
+`SourceProfileContract` sélectionne cinq catégories de résolution, contrats,
+ressources, durée de vie et publication. En `composition`, `ABSENT` est déjà
+reproduit sur C29 et C30 dans `BoundProfile.movementConfiguration()`. Rejouer
+les contrats JNI de demandes et de source physique directement concernés par
+l'inspection et la capture retenues, puis vérifier leurs reçus observés.
+
+<!-- Scope qualifié T172 P46 : retrait C du profil Ground spécialisé -->
+Rejouer `GroundContract`, `FollowingOwnersContract`, les cinq catégories
+de `JniPublicGroundContract` et de `JniProfileFacadeContract`, ainsi que les
+dix scénarios de `GroundParityContract`. Cibler les contrats C Ground, son
+registre et son suivi, Mixed et la catégorie `integration` des sections de
+profil, qui ouvrent les plans partagés conservés. Vérifier le refus de setup
+sans crédit, la mutation des entrées hôtes après résolution, `NativeAbiContract`,
+`JniCompatibilityContract`, le rejet de C29 sur JNI67, les exports, les
+sources jextract et les paquets Windows/Linux.
+[Preuves](../../docs/build.md#specialized-ground-c-abi-retirement).
 
 <!-- Scope qualifié T172 P46 : profil Ground spécialisé -->
 `GroundContract` vérifie la résolution, les budgets de tentative avant rappel

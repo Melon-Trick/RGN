@@ -45,21 +45,6 @@ rgn_java::profileKey(RgnSteeringKey key, uint64_t limit, std::string_view& outpu
 }
 
 namespace {
-RgnNavigationProfileInput commonInput(const RgnGroundProfileInput& input) noexcept {
-    return {input.profile,        input.catalogue,       input.strategy,
-            input.reserved,       input.positionError,   input.velocityError,
-            input.timeError,      input.maximumStep,     input.searchStates,
-            input.queueEntries,   input.searchBytes,     input.pathBytes,
-            input.checkBytes,     input.sequencePhases,  input.sequenceScratchBytes,
-            input.sequenceBytes,  input.samplingBytes,   input.work,
-            input.inputBytes,     input.movementEntries, input.movementKeyBytes,
-            input.catalogueBytes, input.selectionBytes};
-}
-
-std::optional<MovementDescription> declaration(const RgnNamedGroundMove& entry) noexcept {
-    return movementBuilder(entry.movement, std::nullopt).description();
-}
-
 std::optional<MovementDescription> declaration(const RgnNamedNavigationMove& entry) noexcept {
     if (entry.reserved || entry.hasMaximumControlAcceleration > 1)
         return {};
@@ -851,34 +836,6 @@ RgnStatus rgnNavigationProfileCreateWithRepair(const RgnNavigationProfileInput* 
         repair);
 }
 
-RgnStatus rgnGroundProfileCreate(const RgnGroundProfileInput* input,
-                                 const RgnNamedGroundMove* catalogue,
-                                 uint64_t catalogueCount,
-                                 const RgnSteeringKey* selection,
-                                 uint64_t selectionCount,
-                                 const RgnNavigationOptions* options,
-                                 RgnGroundProfile** profile,
-                                 uint64_t* workUsed) {
-    const auto common = input ? commonInput(*input) : RgnNavigationProfileInput{};
-    const bool valid =
-        input && validProfileGroundSpacing(input->edgeSpacing, input->projectionDistance);
-    return createProfile(valid ? &common : nullptr,
-                         catalogue,
-                         catalogueCount,
-                         selection,
-                         selectionCount,
-                         options,
-                         profile,
-                         workUsed,
-                         [input](NavigationProfile value) {
-                             return new RgnGroundProfile{{input->edgeSpacing,
-                                                          input->projectionDistance,
-                                                          input->sourceStates,
-                                                          input->sourceBytes},
-                                                         {.value = std::move(value)}};
-                         });
-}
-
 RgnStatus rgnNavigationProfileCreateWithOrientation(const RgnNavigationProfileInput* input,
                                                     const RgnNamedProfileMove* catalogue,
                                                     uint64_t catalogueCount,
@@ -904,14 +861,6 @@ RgnStatus rgnNavigationProfileCreateWithOrientation(const RgnNavigationProfileIn
         },
         repair,
         orientation);
-}
-
-RgnStatus rgnGroundProfileDestroy(RgnGroundProfile* profile) {
-    const auto status = access(profile ? &profile->resolved : nullptr);
-    if (status != rgnReady)
-        return status;
-    delete profile;
-    return rgnReady;
 }
 
 RgnStatus rgnNavigationProfileDestroy(RgnNavigationProfile* profile) {

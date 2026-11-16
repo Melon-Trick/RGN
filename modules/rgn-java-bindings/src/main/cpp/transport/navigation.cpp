@@ -843,25 +843,6 @@ RgnStatus rgnNavigationProfileOpenGroundWithOrientation(const RgnNavigationProfi
                           following);
 }
 
-RgnStatus rgnGroundProfileOpen(const RgnGroundProfile* profile,
-                               const RgnGroundProfileRequest* request,
-                               const RgnTriangle* triangles,
-                               uint64_t triangleCount,
-                               const RgnGroundHost* host,
-                               RgnValidateGroundAnchor anchor,
-                               RgnPlan** handle,
-                               RgnPlanReport* report) {
-    return rgnNavigationProfileOpenGround(profile ? &profile->resolved : nullptr,
-                                          profile ? &profile->source : nullptr,
-                                          request,
-                                          triangles,
-                                          triangleCount,
-                                          host,
-                                          anchor,
-                                          handle,
-                                          report);
-}
-
 uint32_t rgnAbiVersion(void) {
     return rgnAbiCurrent;
 }

@@ -6,9 +6,10 @@ recherches, les profils, les contextes, le steering et l'évitement. Le [retrait
 C28](docs/build.md#avoiding-sampled-c-abi-retirement) supprime les ouvertures C
 avec évitement et la recherche échantillonnée. Le [retrait
 C29](docs/build.md#preparation-c-abi-retirement) enlève la préparation générique
-C/FFM. Le [profil Ground spécialisé](docs/build.md#jni-specialized-ground-profile)
-utilise le profil et les plans JNI communs. Ses trois exports C et les autres
-consommateurs C/FFM restent à traiter.
+C/FFM. Le [retrait C30](docs/build.md#specialized-ground-c-abi-retirement)
+enlève les trois exports du profil Ground spécialisé déjà raccordé à JNI.
+L'inspection du profil sur source physique et sa fixture restent à raccorder
+au contrat JNI de bout en bout.
 
 Les [fabriques publiques régionales](docs/build.md#jni-public-regional-route)
 utilisent JNI pour le guide, les fenêtres, la reprise et la réparation.

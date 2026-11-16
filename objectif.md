@@ -20,8 +20,10 @@ ouvertures Ground/Volume avec suivi orienté et évitement. Le [retrait
 C28](docs/build.md#avoiding-sampled-c-abi-retirement) enlève les quatre ouvertures
 avec évitement et la recherche échantillonnée. Le [retrait
 C29](docs/build.md#preparation-c-abi-retirement) enlève les sept exports de
-préparation générique et leurs projections. Garde actuelle **JNI67/C29**.
-Les classes et bibliothèques sont construites ensemble.
+préparation générique et leurs projections. Le [retrait
+C30](docs/build.md#specialized-ground-c-abi-retirement) enlève les trois exports
+du profil Ground spécialisé. Garde actuelle **JNI67/C30**. Les classes et
+bibliothèques sont construites ensemble.
 Le [profil Ground spécialisé](docs/build.md#jni-specialized-ground-profile)
 résout et ouvre maintenant ses plans avec les propriétaires JNI communs.
 
@@ -39,17 +41,22 @@ ce fichier ne conserve pas leur journal de réalisation.
 
 #### Prochaine action concrète
 
-Retirer `rgnGroundProfileCreate`, `rgnGroundProfileOpen` et
-`rgnGroundProfileDestroy`, dont le profil Java spécialisé a quitté C/FFM.
-Confirmer l'inventaire des usages de ces exports, de leurs structures de setup,
-des sélecteurs jextract et de la fixture C Ground. Conserver les structures
-de source et de tentative partagées par `GroundProfileWire` avec les autres
-ouvertures Ground et Mixed. Reporter les dernières assertions utiles de la
-fixture `sharedGroundProfile` sur JNI, notamment le refus de setup sans crédit
-et l'indépendance de la sélection après mutation des listes hôtes. Retirer les
-registrations obsolètes et vérifier les symboles, la garde ABI et les ouvertures
-JNI et C actives. Rejouer le corpus Ground et reconstruire les paquets locaux
-dans leurs dossiers existants.
+Rétablir le parcours public `resolveForSource` dans `SourceProfileContract`.
+La catégorie `composition` échoue sur C29 et C30 dans
+`BoundProfile.movementConfiguration()` avec `ABSENT`.
+`rgnNavigationProfileInspectMovements` initialise le rapport à zéro en
+l'absence de provenance, alors que le rapport JNI interne est optionnel.
+Rétablir le snapshot public fixe en préservant l'absence de catalogue,
+les permissions et la sémantique des rapports internes optionnels.
+La fixture utilise aussi `ProfileAccess`, qui attend l'ancien pair FFM.
+Utiliser le contexte et la demande JNI pour la vraie source physique,
+ses refus, sa capture et ses reçus, en réutilisant les fixtures publiques
+existantes.
+
+Après cette qualification, vérifier si `NativeNavigationProfile`, son builder
+FFM et les adaptateurs associés ont encore des consommateurs effectifs.
+Préserver les helpers de transport encore partagés. Retirer les classes et
+exports réellement orphelins en unités vérifiées.
 
 Puis traiter les autres ouvertures du transport par famille. Le steering
 autonome, la coordination et la recherche de destination restent à inventorier.
