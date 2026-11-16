@@ -1,3 +1,19 @@
+<!-- Scope T172 P46 : guides latéraux et sections, retrait C44 -->
+
+Avec un chemin jextract absent, exécuter `testSteeringGuidePackage` et
+`testSteeringFieldPackage`. Sous WSL, relier puis installer le JNI et réutiliser
+le JAR et les classes `bindingContract/Linux`. Lancer `SteeringContract` pour
+`guides` et `fields` avec `-Xcheck:jni`. Les guides vérifient les valeurs datées,
+les limites exactes et réduites, le passage entre sections et la collision du
+corps. Garder le banc `rgn.java-steering-phase-contract` pour Ground et Volume.
+Relier `rgn.steering-target-contracts` et exécuter les catégories natives
+`side-preferences`, `side-validity`, `lane-guidance` et `section-contracts`.
+
+Avec le jextract local, exécuter `testNativeAbiJava` et
+`testBindingRuntimeFfmJava`. Vérifier les cinq exports retirés et les deux
+exports de manoeuvres de trafic conservés dans les bibliothèques du banc.
+[Résultats C44](../../docs/build.md#steering-guide-c-abi-retirement).
+
 <!-- Scope T172 P46 : préférences autonomes de champ, retrait C43 -->
 
 Avec un chemin jextract absent, exécuter `testSteeringFieldPackage` et

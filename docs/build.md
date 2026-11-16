@@ -25151,3 +25151,45 @@ vectoriel, le flux de surface, le plan, le terrain et la montée. Clang-format
 22.1.8 contrôle 790 fichiers. Le contrôle de nommage lit six fichiers sans
 diagnostic, avec 784 hors périmètre.
 [Portée et commandes](../tools/test/DEVELOPMENT.md).
+
+<a id="steering-guide-c-abi-retirement"></a>
+## Guides latéraux et sections de couloir, retrait C44
+
+T172/P46, U03/U07/U25. `testSteeringGuidePackage` exerce `SideSteering` et
+`SectionSteering` via le paquet JNI. Les guides latéraux gardent la correction
+datée, l'asymétrie du corps et de l'obstacle et les refus lorsque la révision
+change ou que la correction dépasse la plage permise. Le suivi de voie garde
+le déport, le centrage conserve la cible et ajoute le plan, et le suivi de
+couloir exige la révision de la section rejointe. Le test relie les préférences
+au préparateur physique et vérifie le refus d'une collision du corps.
+
+C44 retire les deux adaptateurs C latéraux, les trois adaptateurs C de
+section et leurs sept structures. Les bancs C de trajectoire restent en
+place. Les opérations de dépassement et de fusion utilisent toujours leur
+type de côté commun. Le code JNI conserve l'ordre d'admission des
+enregistrements fixes. Les sept tailles de ces enregistrements ont été
+comparées aux anciens `sizeof` avec MinGW et GCC sous Linux avant leur retrait.
+Les quotas historiques sont de 336 octets pour garder le côté, 744 pour le
+choix d'un côté de dépassement, 520 pour chacune des opérations de voie et
+448 pour le couloir.
+Chaque opération est testée avec la limite exacte, puis avec un crédit ou
+un octet de moins. Le calcul des tailles prend un temps et un espace O(1).
+
+Garder les DTOs C pour la seule comptabilité prolongerait la duplication
+du contrat. Dériver un quota de la taille réelle des objets Java ferait
+dépendre l'admission de la JVM. Le calcul par tailles de champs traduit
+les enregistrements de compatibilité sans ajouter de format ou d'allocation.
+Les tests en x64 couvrent les compilateurs de qualification.
+[ISO C++, tailles d'objets](https://eel.is/c++draft/expr.sizeof),
+[conventions d'agrégats x64](https://learn.microsoft.com/en-us/cpp/build/x64-software-conventions?view=msvc-170),
+[Oracle JNI, objets et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).
+
+Neuf contrôles ciblés passent sur chaque plateforme x64, Windows et Linux.
+Deux couvrent le paquet JNI, deux l'ABI et FFM, un le banc de phase C et
+quatre les guides du noyau. Les bibliothèques de test C44 exposent chacune
+283 symboles RGN. Les cinq entrées retirées sont absentes et les deux
+entrées de dépassement et de fusion restent présentes. Clang-format 22.1.8
+vérifie 788 fichiers. Le contrôle de nommage lit six fichiers sans diagnostic
+avec 782 hors périmètre. Le format Java préserve les tokens et les imports
+sur les deux sources modifiées.
+[Portée et commandes](../tools/test/DEVELOPMENT.md).

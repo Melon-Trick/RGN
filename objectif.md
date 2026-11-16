@@ -157,17 +157,19 @@ Le [lot C42](docs/build.md#destination-fields-c-abi-retirement) retire les
 neuf exports C de destination. Les contrôles du paquet JNI préservent les
 quotas, les révisions et le partage des tables et des champs physiques.
 
-Le [lot C43](docs/build.md#field-steering-c-abi-retirement) retire les cinq
-préférences autonomes de champ du banc C. Le paquet JNI préserve les refus,
-les seuils exacts et l'admission physique Ground/Volume.
+Le [lot C44](docs/build.md#steering-guide-c-abi-retirement) retire les cinq
+guides latéraux et de section du banc C. Le paquet JNI vérifie leurs seuils
+historiques, leurs révisions et le refus physique du corps.
 
-Migrer ensemble les assertions des guides latéraux et des sections encore
-exercées par `steering_phase_contract.c`. Auditer les deux entrées de
-`passing_side.cpp` et les trois entrées de `steering_section.cpp`, puis
-vérifier les préférences, les révisions, les refus de support et de limites,
-la progression dans les couloirs et le chaînage physique sur JNI et noyau.
-Préserver les tailles logiques de steering et des autres consommateurs
-avant de retirer les cinq entrées et leurs types devenus orphelins.
+Qualifier ensemble les quatre préférences de circulation dont
+`group_contract.c` est le dernier consommateur C : file, priorité,
+dépassement et insertion. Reprendre ses assertions dans les catégories JNI
+de population. Vérifier l'ordre et les révisions du snapshot, l'absence
+de préférence sur refus, les quotas, l'accord de vitesse et l'admission
+du mouvement. Auditer les DTOs et helpers avant de retirer leurs exports
+et conserver les contrats C de groupe, de formation et de flock.
+Les tailles JNI de cette famille sont déjà calculées à partir des types
+natifs. Réutiliser ce calcul plutôt que maintenir un miroir C pour les quotas.
 Étendre la projection Rust à la demande d'un consommateur ou d'une preuve.
 [Gradle, source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets),
 [Oracle JNI, exceptions et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),

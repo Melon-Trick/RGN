@@ -116,6 +116,9 @@ exports C des tables et champs de destination. Les contrôles de quotas des
 consommateurs JVM passent par leurs propriétaires JNI.
 Le [lot C43](docs/build.md#field-steering-c-abi-retirement) retire cinq
 préférences autonomes du banc C et vérifie leurs quotas sur le paquet JNI.
+Le [lot C44](docs/build.md#steering-guide-c-abi-retirement) retire cinq
+adaptateurs C de guides latéraux et de couloir après leur qualification sur
+le paquet JNI.
 
 Le backlog global reste **17/22** ; cette qualification ne couvre pas les
 terminaux et propriétaires restants.
