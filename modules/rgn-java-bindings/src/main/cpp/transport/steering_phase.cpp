@@ -5,25 +5,18 @@
 #include "declared_input.h"
 #include "execution_proposal.h"
 #include "steering_wire.h"
-#include "steering_program.h"
-#include "steering_registry.h"
+#include "steering_recipe.h"
 #include "steering_phase_host.h"
 #include "../motion/steering/builtin_registry.h"
 #include <rgn/movement/sampled_movement.h>
 #include <rgn/support/quota_resource.h>
 #include <cmath>
 #include <utility>
-#include <algorithm>
 
 namespace {
 using namespace rgn;
 using namespace rgn_java;
 using namespace rgn_java::steering_wire;
-
-// Snapshot only the descriptor. Its context is borrowed through the outer call.
-std::optional<RgnSteeringDataSource> sourceSnapshot(const RgnSteeringDataSource* source) noexcept {
-    return source ? std::optional{*source} : std::nullopt;
-}
 
 bool validRevision(RgnRevision value) noexcept {
     return value.identity && value.revision;
@@ -332,8 +325,6 @@ RgnStatus decodePhaseComposition(const RgnSteeringInput& input,
                                  SteeringComposition& decoded,
                                  RgnSteeringPhaseReport& output,
                                  RgnSteeringSelectedPhaseReport* selected,
-                                 const SteeringRecipe* recipe,
-                                 std::optional<BoundSteeringComposition>& bound,
                                  const SteeringRecipe* configuredRecipe = nullptr) {
     if (selection) {
         QuotaResource conversion(input.maximumConversionBytes, *std::pmr::new_delete_resource());
@@ -349,13 +340,7 @@ RgnStatus decodePhaseComposition(const RgnSteeringInput& input,
         composition = &selection.choices()[*chosen.branch];
     }
     SteeringStatus status;
-    if (recipe) {
-        auto binding = bindRecipe(*recipe, input, composition, work);
-        status = binding.status;
-        bound = std::move(binding.composition);
-        if (bound)
-            decoded = bound->view();
-    } else if (configuredRecipe) {
+    if (configuredRecipe) {
         status =
             decodeRecipeComposition(*configuredRecipe, input, composition, work, storage, decoded);
     } else {
@@ -433,12 +418,7 @@ RgnStatus preparePhase(const RgnSteeringPhaseInput* input,
                        RgnSteeringPhaseReport* output,
                        RgnSteeringSelectedPhaseReport* selected,
                        const RgnSteeringSpringSettings* spring = nullptr,
-                       const ProfilePhase* profile = nullptr,
-                       const SteeringRecipe* recipe = nullptr,
-                       std::optional<RgnSteeringDataSource> observations = {},
-                       const SteeringProgram* program = nullptr,
-                       const RgnSteeringResponseSettings* responses = nullptr,
-                       const SteeringRegistry* registry = nullptr) {
+                       const ProfilePhase* profile = nullptr) {
     if (!handle || !output)
         return rgnInvalid;
     *handle = nullptr;
@@ -446,9 +426,8 @@ RgnStatus preparePhase(const RgnSteeringPhaseInput* input,
     output->preferenceStatus = rgnAbsent;
     if (CallGuard::busy())
         return rgnReentrant;
-    if (!input || unsigned(bool(composition)) + bool(selection) + bool(observations) != 1
-        || (recipe && (selection || observations)) || (observations && !profile && !program)
-        || !host || !host->resolve || !host->validate
+    if (!input || unsigned(bool(composition)) + bool(selection) != 1 || !host || !host->resolve
+        || !host->validate
         || (boundary && (!validRevision(boundary->permit) || !boundary->validate))
         || !validPhaseInput(*input, !profile))
         return rgnInvalid;
@@ -466,66 +445,33 @@ RgnStatus preparePhase(const RgnSteeringPhaseInput* input,
         const ReportWork reportWork{plan->work, *output};
         CompositionStorage storage;
         SteeringComposition decoded{};
-        std::optional<BoundSteeringComposition> bound;
-        if (!observations) {
-            const auto status = decodePhaseComposition(
-                steering,
-                composition,
-                selection,
-                plan->work,
-                storage,
-                decoded,
-                *output,
-                selected,
-                recipe,
-                bound,
-                profile
-                    ? steering_wire::fixedRecipe(profile->configuration->values().steeringChoice)
+        const auto status = decodePhaseComposition(
+            steering,
+            composition,
+            selection,
+            plan->work,
+            storage,
+            decoded,
+            *output,
+            selected,
+            profile ? steering_wire::fixedRecipe(profile->configuration->values().steeringChoice)
                     : nullptr);
-            if (status != rgnReady)
-                return status;
-        }
-        RgnSteeringExtendedComposition response{};
-        if (responses) {
-            response.planeResponseTime = responses->planeResponseTime;
-            response.rendezvousResponseTime = responses->rendezvousResponseTime;
-            spring = responses->spring;
-        }
+        if (status != rgnReady)
+            return status;
         std::optional<NavigationConfiguration> standalone;
         if (!profile) {
-            NavigationSettings values{
-                std::string(searchAlgorithms::aStar),
-                {0, 0, 0},
-                plan->checks,
-                {0, 0, 0},
-                plan->executionSettings,
-                0,
-                {},
-                settings(steering, observations ? &response : composition, spring),
-                {},
-                {}};
-            if (program)
-                values.steeringChoice = *program;
-            const auto key = revision(steering.configuration);
-            // Fixed configuration metadata and shared inherited keys. The local
-            // synthetic routing key is structural, not a steering decode cap;
-            // each selected key still obeys steering.maximumKeyBytes in acquire.
-            // Unlike the legacy convenience resolver, program setup spends the
-            // original phase grant, without a second budget or a node/key scan.
-            auto configured = observations
-                                  ? NavigationConfigurationBuilder()
-                                        .common(values, key)
-                                        .requestPolicy({})
-                                        .resolve(key,
-                                                 {std::max(values.strategy.size(),
-                                                           program->statistics().maximumKeyBytes),
-                                                  {}},
-                                                 plan->work,
-                                                 *std::pmr::new_delete_resource())
-                                  : configuration(values, steering.configuration);
+            NavigationSettings values{std::string(searchAlgorithms::aStar),
+                                      {0, 0, 0},
+                                      plan->checks,
+                                      {0, 0, 0},
+                                      plan->executionSettings,
+                                      0,
+                                      {},
+                                      settings(steering, composition, spring),
+                                      {},
+                                      {}};
+            auto configured = configuration(values, steering.configuration);
             if (!configured.configuration) {
-                if (observations)
-                    return configurationStatus(configured.status);
                 if (spring && configured.status != ConfigurationStatus::allocationFailure)
                     output->preferenceStatus = reportStatus(SteeringStatus::invalidSettings,
                                                             output->preference.preference.issue);
@@ -541,20 +487,6 @@ RgnStatus preparePhase(const RgnSteeringPhaseInput* input,
         if (composition && profile
             && !matchingResponseSettings(*composition, *effective.values().steering))
             return rgnInvalid;
-        std::optional<ProgramObservations> source;
-        SteeringRequest request{decoded};
-        if (observations) {
-            const auto& choice = effective.values().steeringChoice;
-            if (!choice || !std::holds_alternative<SteeringProgram>(*choice))
-                return rgnInvalid;
-            // O(1) source/variant adaptation; no pre-bind or branch table. The
-            // native builder selects/acquires exactly once under this same grant.
-            // Wire/context live through this call; the resulting binding owns
-            // observations. Selection/decode/physics/allocator costs are separate.
-            source.emplace(steering, *observations, &*effective.values().steering);
-            request = SteeringProgramQuery{std::get<SteeringProgram>(*choice).statistics().choices,
-                                           *source};
-        }
         auto model = profile
                          ? selectedPhaseModel(
                                effective, profile->movement, profile->movementKeyBytes, plan->work)
@@ -579,8 +511,8 @@ RgnStatus preparePhase(const RgnSteeringPhaseInput* input,
             plan->execution,
             *world,
             model.model,
-            registry ? *registry : rgn_java::steering::builtinRegistry(),
-            request,
+            rgn_java::steering::builtinRegistry(),
+            SteeringRequest{decoded},
             observed,
             steering.interval,
             revision(input->execution),
@@ -726,10 +658,7 @@ RgnStatus continuePhase(RgnPlan* plan,
                         RgnExecutionCommand* command,
                         RgnRevision* steeringBoundary,
                         RgnSteeringSelectedPhaseReport* output,
-                        const ProfilePhase* profile = nullptr,
-                        const SteeringRecipe* recipe = nullptr,
-                        std::optional<RgnSteeringDataSource> observations = {},
-                        const SteeringRegistry* registry = nullptr) {
+                        const ProfilePhase* profile = nullptr) {
     if (!command || !steeringBoundary || !output)
         return rgnInvalid;
     *command = {};
@@ -745,8 +674,8 @@ RgnStatus continuePhase(RgnPlan* plan,
     const ReportWork reportWork{plan->work, phase};
     phase.hasExecution = 1;
     executionReport(phase.execution, *plan, {ExecutionEvent::none, owner.report()});
-    if (!input || unsigned(bool(composition)) + bool(selection) + bool(observations) != 1
-        || (recipe && (selection || observations)) || !host || !host->resolve || !host->validate
+    if (!input || unsigned(bool(composition)) + bool(selection) != 1 || !host || !host->resolve
+        || !host->validate
         || (boundary && (!validRevision(boundary->permit) || !boundary->validate))
         || (!profile && !validPhaseModel(*input)) || !std::isfinite(input->duration)
         || input->duration <= 0)
@@ -761,8 +690,6 @@ RgnStatus continuePhase(RgnPlan* plan,
     const CallGuard call;
     auto* world = static_cast<SteeringHostWorld*>(plan->steeringWorld());
     const auto& retained = *world->continuation;
-    if (recipe && retained.configuration.values().steeringChoice)
-        return rgnInvalid;
     if (retained.profile != bool(profile))
         return rgnUnsupported;
     try {
@@ -772,23 +699,18 @@ RgnStatus continuePhase(RgnPlan* plan,
         steering.maximumConversionBytes = retained.conversionBytes;
         CompositionStorage storage;
         SteeringComposition decoded{};
-        std::optional<BoundSteeringComposition> bound;
-        if (!observations) {
-            const auto status = decodePhaseComposition(
-                steering,
-                composition,
-                selection,
-                plan->work,
-                storage,
-                decoded,
-                phase,
-                output,
-                recipe,
-                bound,
-                steering_wire::fixedRecipe(retained.configuration.values().steeringChoice));
-            if (status != rgnReady)
-                return status;
-        }
+        const auto status = decodePhaseComposition(
+            steering,
+            composition,
+            selection,
+            plan->work,
+            storage,
+            decoded,
+            phase,
+            output,
+            steering_wire::fixedRecipe(retained.configuration.values().steeringChoice));
+        if (status != rgnReady)
+            return status;
         const auto& settings = *retained.configuration.values().steering;
         if (composition && !matchingResponseSettings(*composition, settings))
             return rgnInvalid;
@@ -796,16 +718,6 @@ RgnStatus continuePhase(RgnPlan* plan,
         steering.epoch = &when;
         steering.interval = input->duration;
         steering.configuration = wireRevision(retained.configuration.provenance().effective);
-        std::optional<ProgramObservations> source;
-        SteeringRequest request{decoded};
-        if (observations) {
-            const auto& choice = retained.configuration.values().steeringChoice;
-            if (!choice || !std::holds_alternative<SteeringProgram>(*choice))
-                return rgnInvalid;
-            source.emplace(steering, *observations, &settings);
-            request = SteeringProgramQuery{std::get<SteeringProgram>(*choice).statistics().choices,
-                                           *source};
-        }
         const auto observed = observation(frontier.observed);
         auto model = profile ? selectedPhaseModel(retained.configuration,
                                                   profile->movement,
@@ -832,8 +744,8 @@ RgnStatus continuePhase(RgnPlan* plan,
             owner,
             *world,
             model.model,
-            registry ? *registry : rgn_java::steering::builtinRegistry(),
-            request,
+            rgn_java::steering::builtinRegistry(),
+            SteeringRequest{decoded},
             observed,
             input->duration,
             profile ? profile->avoidance : nullptr,
@@ -928,9 +840,8 @@ RgnStatus borrowPhaseAvoidance(const RgnAvoidanceAttempt* input,
 
 bool validProfileIntent(const RgnSteeringExtendedComposition* composition,
                         const RgnSteeringSelection* selection,
-                        const RgnSteeringGuardSelection* guards,
-                        std::optional<RgnSteeringDataSource> observations = {}) noexcept {
-    return unsigned(bool(composition)) + bool(selection) + bool(guards) + bool(observations) == 1;
+                        const RgnSteeringGuardSelection* guards) noexcept {
+    return unsigned(bool(composition)) + bool(selection) + bool(guards) == 1;
 }
 }
 
@@ -945,10 +856,7 @@ RgnStatus prepareProfilePhase(const RgnNavigationProfile* profile,
                               const RgnAvoidanceAttempt* avoidance,
                               const RgnSteeringBoundary* boundary,
                               RgnPlan** handle,
-                              RgnSteeringSelectedPhaseReport* output,
-                              const SteeringRecipe* recipe = nullptr,
-                              std::optional<RgnSteeringDataSource> observations = {},
-                              const SteeringRegistry* registry = nullptr) {
+                              RgnSteeringSelectedPhaseReport* output) {
     if (!handle || !output)
         return rgnInvalid;
     *handle = nullptr;
@@ -956,10 +864,8 @@ RgnStatus prepareProfilePhase(const RgnNavigationProfile* profile,
     output->phase.preferenceStatus = rgnAbsent;
     if (const auto status = access(profile); status != rgnReady)
         return status;
-    if (recipe && profile->value.configuration.values().steeringChoice)
-        return rgnInvalid;
-    if (!input || !validProfileIntent(composition, selection, guards, observations)
-        || !valid(input->observed) || input->observed.hasOwner || (pose && !pose->sample))
+    if (!input || !validProfileIntent(composition, selection, guards) || !valid(input->observed)
+        || input->observed.hasOwner || (pose && !pose->sample))
         return rgnInvalid;
     std::optional<AvoidancePhaseInput> population;
     if (const auto status = borrowPhaseAvoidance(avoidance, input->world, population);
@@ -997,12 +903,7 @@ RgnStatus prepareProfilePhase(const RgnNavigationProfile* profile,
                         &output->phase,
                         output,
                         nullptr,
-                        &resolved,
-                        recipe,
-                        observations,
-                        nullptr,
-                        nullptr,
-                        registry);
+                        &resolved);
 }
 
 RgnStatus continueProfilePhase(RgnPlan* plan,
@@ -1015,10 +916,7 @@ RgnStatus continueProfilePhase(RgnPlan* plan,
                                const RgnSteeringBoundary* boundary,
                                RgnExecutionCommand* command,
                                RgnRevision* permit,
-                               RgnSteeringSelectedPhaseReport* output,
-                               const SteeringRecipe* recipe = nullptr,
-                               std::optional<RgnSteeringDataSource> observations = {},
-                               const SteeringRegistry* registry = nullptr) {
+                               RgnSteeringSelectedPhaseReport* output) {
     if (!command || !permit || !output)
         return rgnInvalid;
     *command = {};
@@ -1028,7 +926,7 @@ RgnStatus continueProfilePhase(RgnPlan* plan,
     RgnSteeringFrontier frontier{};
     if (const auto status = rgnSteeringReadFrontier(plan, &frontier); status != rgnReady)
         return status;
-    if (!input || !validProfileIntent(composition, selection, guards, observations))
+    if (!input || !validProfileIntent(composition, selection, guards))
         return rgnInvalid;
     std::optional<AvoidancePhaseInput> population;
     if (const auto status = borrowPhaseAvoidance(avoidance, frontier.observed.source, population);
@@ -1047,10 +945,7 @@ RgnStatus continueProfilePhase(RgnPlan* plan,
                          command,
                          permit,
                          output,
-                         &resolved,
-                         recipe,
-                         observations,
-                         registry);
+                         &resolved);
 }
 
 } // namespace
@@ -1102,306 +997,4 @@ rgnSteeringContinueProfilePhase(RgnPlan* plan,
                                 command,
                                 permit,
                                 output);
-}
-
-extern "C" RgnStatus
-rgnSteeringProgramPrepareSourcePhase(const RgnSteeringProgram* handle,
-                                     const RgnSteeringPhaseInput* input,
-                                     const RgnSteeringDataSource* observations,
-                                     const RgnSteeringResponseSettings* responses,
-                                     const RgnSteeringPhaseHost* host,
-                                     const RgnSteeringBoundary* boundary,
-                                     RgnPlan** plan,
-                                     RgnSteeringSelectedPhaseReport* output) {
-    if (CallGuard::busy())
-        return rgnReentrant;
-    if (!plan || !output)
-        return rgnInvalid;
-    *plan = nullptr;
-    *output = {};
-    output->phase.preferenceStatus = rgnAbsent;
-    const SteeringProgram* program{};
-    if (const auto status = borrowProgram(handle, program); status != rgnReady)
-        return status;
-    return preparePhase(input,
-                        nullptr,
-                        {},
-                        host,
-                        boundary,
-                        plan,
-                        &output->phase,
-                        output,
-                        nullptr,
-                        nullptr,
-                        nullptr,
-                        sourceSnapshot(observations),
-                        program,
-                        responses);
-}
-extern "C" RgnStatus
-rgnNavigationProfilePrepareSteeringProgramSourcePhase(const RgnNavigationProfile* profile,
-                                                      const RgnProfileSteeringPhaseInput* input,
-                                                      const RgnSteeringDataSource* observations,
-                                                      const RgnSteeringPhaseHost* host,
-                                                      const RgnSnapshotPoseHost* pose,
-                                                      const RgnAvoidanceAttempt* avoidance,
-                                                      const RgnSteeringBoundary* boundary,
-                                                      RgnPlan** plan,
-                                                      RgnSteeringSelectedPhaseReport* output) {
-    if (CallGuard::busy())
-        return rgnReentrant;
-    return prepareProfilePhase(profile,
-                               input,
-                               nullptr,
-                               nullptr,
-                               nullptr,
-                               host,
-                               pose,
-                               avoidance,
-                               boundary,
-                               plan,
-                               output,
-                               nullptr,
-                               sourceSnapshot(observations));
-}
-extern "C" RgnStatus
-rgnSteeringProgramContinueSourcePhase(RgnPlan* plan,
-                                      const RgnSteeringNextPhase* input,
-                                      const RgnSteeringDataSource* observations,
-                                      const RgnSteeringPhaseHost* host,
-                                      const RgnSteeringBoundary* boundary,
-                                      RgnExecutionCommand* command,
-                                      RgnRevision* permit,
-                                      RgnSteeringSelectedPhaseReport* output) {
-    if (CallGuard::busy())
-        return rgnReentrant;
-    return continuePhase(plan,
-                         input,
-                         nullptr,
-                         {},
-                         host,
-                         boundary,
-                         command,
-                         permit,
-                         output,
-                         nullptr,
-                         nullptr,
-                         sourceSnapshot(observations));
-}
-extern "C" RgnStatus
-rgnSteeringProgramContinueSourceProfilePhase(RgnPlan* plan,
-                                             const RgnProfileSteeringNextPhase* input,
-                                             const RgnSteeringDataSource* observations,
-                                             const RgnSteeringPhaseHost* host,
-                                             const RgnAvoidanceAttempt* avoidance,
-                                             const RgnSteeringBoundary* boundary,
-                                             RgnExecutionCommand* command,
-                                             RgnRevision* permit,
-                                             RgnSteeringSelectedPhaseReport* output) {
-    if (CallGuard::busy())
-        return rgnReentrant;
-    return continueProfilePhase(plan,
-                                input,
-                                nullptr,
-                                nullptr,
-                                nullptr,
-                                host,
-                                avoidance,
-                                boundary,
-                                command,
-                                permit,
-                                output,
-                                nullptr,
-                                sourceSnapshot(observations));
-}
-
-namespace {
-enum class PhaseSelectionContext {
-    standaloneOpening,
-    profileOpening,
-    continuation
-};
-struct RegisteredPhaseSelection {
-    const SteeringRegistry* registry{};
-    const SteeringRecipe* recipe{};
-    const SteeringProgram* program{};
-    std::optional<RgnSteeringDataSource> source;
-};
-RgnStatus registeredPhaseSelection(const RgnSteeringPhaseIntent* input,
-                                   PhaseSelectionContext context,
-                                   RegisteredPhaseSelection& output) noexcept {
-    if (!input || !input->registry
-        || unsigned(bool(input->composition)) + bool(input->selection) + bool(input->guards)
-                   + bool(input->source)
-               != 1
-        || (input->recipe && !input->composition))
-        return rgnInvalid;
-    const auto standalone = context == PhaseSelectionContext::standaloneOpening;
-    if ((!standalone && (input->program || input->responses))
-        || (standalone && bool(input->program) != bool(input->source))
-        || (input->responses && !input->program
-            && (input->responses->planeResponseTime || input->responses->rendezvousResponseTime)))
-        return rgnInvalid;
-    if (const auto status = borrowRegistry(input->registry, output.registry); status != rgnReady)
-        return status;
-    if (input->recipe)
-        if (const auto status = borrowRecipe(input->recipe, output.recipe); status != rgnReady)
-            return status;
-    if (input->program)
-        if (const auto status = borrowProgram(input->program, output.program); status != rgnReady)
-            return status;
-    // Fixed views and handle checks: O(1) time/storage, no copied keys or new
-    // owner. All functions are borrowed through the enclosing operation only;
-    // movement/model preparation, conversion and host costs remain separate.
-    output.source = sourceSnapshot(input->source);
-    return rgnReady;
-}
-}
-
-extern "C" RgnStatus rgnSteeringPrepareRegisteredPhase(const RgnSteeringPhaseInput* input,
-                                                       const RgnSteeringPhaseIntent* intent,
-                                                       const RgnSteeringPhaseHost* host,
-                                                       const RgnSteeringBoundary* boundary,
-                                                       RgnPlan** plan,
-                                                       RgnSteeringSelectedPhaseReport* output) {
-    if (CallGuard::busy())
-        return rgnReentrant;
-    if (!plan || !output)
-        return rgnInvalid;
-    *plan = nullptr;
-    *output = {};
-    output->phase.preferenceStatus = rgnAbsent;
-    RegisteredPhaseSelection selected;
-    if (const auto status =
-            registeredPhaseSelection(intent, PhaseSelectionContext::standaloneOpening, selected);
-        status != rgnReady)
-        return status;
-    return preparePhase(input,
-                        intent->composition,
-                        {intent->selection, intent->guards},
-                        host,
-                        boundary,
-                        plan,
-                        &output->phase,
-                        output,
-                        nullptr,
-                        nullptr,
-                        selected.recipe,
-                        selected.source,
-                        selected.program,
-                        intent->responses,
-                        selected.registry);
-}
-
-extern "C" RgnStatus
-rgnNavigationProfilePrepareRegisteredSteeringPhase(const RgnNavigationProfile* profile,
-                                                   const RgnProfileSteeringPhaseInput* input,
-                                                   const RgnSteeringPhaseIntent* intent,
-                                                   const RgnSteeringPhaseHost* host,
-                                                   const RgnSnapshotPoseHost* pose,
-                                                   const RgnAvoidanceAttempt* avoidance,
-                                                   const RgnSteeringBoundary* boundary,
-                                                   RgnPlan** plan,
-                                                   RgnSteeringSelectedPhaseReport* output) {
-    if (CallGuard::busy())
-        return rgnReentrant;
-    if (!plan || !output)
-        return rgnInvalid;
-    *plan = nullptr;
-    *output = {};
-    output->phase.preferenceStatus = rgnAbsent;
-    RegisteredPhaseSelection selected;
-    if (const auto status =
-            registeredPhaseSelection(intent, PhaseSelectionContext::profileOpening, selected);
-        status != rgnReady)
-        return status;
-    return prepareProfilePhase(profile,
-                               input,
-                               intent->composition,
-                               intent->selection,
-                               intent->guards,
-                               host,
-                               pose,
-                               avoidance,
-                               boundary,
-                               plan,
-                               output,
-                               selected.recipe,
-                               selected.source,
-                               selected.registry);
-}
-
-extern "C" RgnStatus rgnSteeringContinueRegisteredPhase(RgnPlan* plan,
-                                                        const RgnSteeringNextPhase* input,
-                                                        const RgnSteeringPhaseIntent* intent,
-                                                        const RgnSteeringPhaseHost* host,
-                                                        const RgnSteeringBoundary* boundary,
-                                                        RgnExecutionCommand* command,
-                                                        RgnRevision* permit,
-                                                        RgnSteeringSelectedPhaseReport* output) {
-    if (CallGuard::busy())
-        return rgnReentrant;
-    if (!command || !permit || !output)
-        return rgnInvalid;
-    *command = {};
-    *permit = {};
-    *output = {};
-    output->phase.preferenceStatus = rgnAbsent;
-    RegisteredPhaseSelection selected;
-    if (const auto status =
-            registeredPhaseSelection(intent, PhaseSelectionContext::continuation, selected);
-        status != rgnReady)
-        return status;
-    return continuePhase(plan,
-                         input,
-                         intent->composition,
-                         {intent->selection, intent->guards},
-                         host,
-                         boundary,
-                         command,
-                         permit,
-                         output,
-                         nullptr,
-                         selected.recipe,
-                         selected.source,
-                         selected.registry);
-}
-
-extern "C" RgnStatus
-rgnSteeringContinueRegisteredProfilePhase(RgnPlan* plan,
-                                          const RgnProfileSteeringNextPhase* input,
-                                          const RgnSteeringPhaseIntent* intent,
-                                          const RgnSteeringPhaseHost* host,
-                                          const RgnAvoidanceAttempt* avoidance,
-                                          const RgnSteeringBoundary* boundary,
-                                          RgnExecutionCommand* command,
-                                          RgnRevision* permit,
-                                          RgnSteeringSelectedPhaseReport* output) {
-    if (CallGuard::busy())
-        return rgnReentrant;
-    if (!command || !permit || !output)
-        return rgnInvalid;
-    *command = {};
-    *permit = {};
-    *output = {};
-    output->phase.preferenceStatus = rgnAbsent;
-    RegisteredPhaseSelection selected;
-    if (const auto status =
-            registeredPhaseSelection(intent, PhaseSelectionContext::continuation, selected);
-        status != rgnReady)
-        return status;
-    return continueProfilePhase(plan,
-                                input,
-                                intent->composition,
-                                intent->selection,
-                                intent->guards,
-                                host,
-                                avoidance,
-                                boundary,
-                                command,
-                                permit,
-                                output,
-                                selected.recipe,
-                                selected.source,
-                                selected.registry);
 }

@@ -294,10 +294,9 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnSteeringRegistryInput", "RgnSteeringRegistryReport", "RgnSteeringAlgorithmDefinition",
             "RgnSteeringAlgorithmPlane", "RgnSteeringAlgorithmDrive", "RgnSteeringAlgorithmInput",
             "RgnSteeringAlgorithmSettings", "RgnSteeringAlgorithmResult",
-            "RgnSteeringPhaseIntent",
             "RgnSteeringRecipeInput", "RgnSteeringRecipeReport", "RgnSteeringRecipeInfo",
             "RgnSteeringChoice", "RgnNavigationProfileAssembly",
-            "RgnSteeringDataSource", "RgnSteeringResponseSettings", "RgnSteeringProgramInput",
+            "RgnSteeringDataSource", "RgnSteeringProgramInput",
             "RgnSteeringProgramReport", "RgnSteeringProgramInfo",
             "RgnSteeringKey", "RgnSteeringEpoch", "RgnSteeringTargetMotion", "RgnSteeringTarget",
             "RgnSteeringTerm", "RgnSteeringPredictionSettings", "RgnSteeringRangeSettings", "RgnSteeringFacingSettings",
@@ -1185,8 +1184,9 @@ val followingRegistryContracts = listOf("journeys", "admission", "callbacks", "r
         "rgn.FollowingRegistryContract", category = category)
 }
 val steeringPhaseRegistryContracts = listOf("realization", "validity", "callbacks", "resources", "continuation").map { category ->
-    bindingTest("testSteeringPhaseRegistry${category.replaceFirstChar { it.uppercase() }}Java",
-        "rgn.SteeringPhaseRegistryContract", category = category)
+    val name = "testSteeringPhaseRegistry${category.replaceFirstChar { it.uppercase() }}"
+    bindingTest("${name}Package", "rgn.SteeringPhaseRegistryContract", packaged = true, category = category)
+    bindingTest("${name}Java", "rgn.SteeringPhaseRegistryContract", category = category)
 }
 val sourceCompositionContracts = listOf("journeys", "ownership", "resources", "frames", "repair", "domains", "gravity", "gravityRefusals", "hostJourney", "hostRefusals", "chain").map { category ->
     bindingTest("testSourceComposition${category.replaceFirstChar { it.uppercase() }}Java",

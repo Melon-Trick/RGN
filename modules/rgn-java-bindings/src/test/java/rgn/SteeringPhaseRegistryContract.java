@@ -26,7 +26,6 @@ import rgn.motion.steering.SteeringProgram;
 import rgn.motion.steering.SteeringRecipe;
 import rgn.motion.steering.SteeringRegistry;
 import rgn.motion.steering.SteeringRegistry.RegistryException;
-import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.configuration.NavigationSections;
 import rgn.navigation.execution.MovementExecution.Authority;
 import rgn.navigation.execution.MovementExecution.CommandKind;
@@ -304,8 +303,10 @@ public final class SteeringPhaseRegistryContract {
             try {
                 SteeringPhase.prepare(input, host);
                 throw new AssertionError("calculation exception swallowed");
-            } catch (PlanningException expected) {
-                require(expected.getCause() == cause, "original calculation cause");
+            } catch (ExecutionException expected) {
+                require(expected.status() == Status.CALLBACK_FAILURE &&
+                            expected.getCause() == cause,
+                        "original calculation cause");
             }
             algorithm.error = null;
             var source = new Source(true);
@@ -313,8 +314,10 @@ public final class SteeringPhaseRegistryContract {
             try {
                 program.preparePhase(input.withIntent(new Acquired(source)), host);
                 throw new AssertionError("data exception swallowed");
-            } catch (PlanningException expected) {
-                require(expected.getCause() == cause, "original acquisition cause");
+            } catch (ExecutionException expected) {
+                require(expected.status() == Status.CALLBACK_FAILURE &&
+                            expected.getCause() == cause,
+                        "original acquisition cause");
             }
             try (var phase = ready(SteeringPhase.prepare(input, host))) {
             }
@@ -380,8 +383,11 @@ public final class SteeringPhaseRegistryContract {
                             });
                             thread.start();
                             thread.join();
-                            require(other.get() instanceof WrongThreadException,
-                                    "foreign-thread continuation");
+                            require(other.get() instanceof ExecutionException failure &&
+                                        failure.status() == Status.WRONG_THREAD &&
+                                        failure.getCause() instanceof WrongThreadException &&
+                                        source.calls == 0 && algorithm.calls == 1,
+                                    "foreign-thread continuation refused before either callback");
                             var continued =
                                 profiled ? phase.continueProfilePhase(frontier, profileNext, host,
                                                                       boundary(2))
@@ -445,8 +451,11 @@ public final class SteeringPhaseRegistryContract {
                 }
     }
     public static void main(String[] args) throws Exception {
+        if (args.length == 3)
+            BindingPackageContract.verifyPackage(new String[] {args[0], args[1]});
         GroundPlanner.load(Path.of(args[0]));
-        switch (args[1]) {
+        var category = args[args.length - 1];
+        switch (category) {
         case "realization" -> realization();
         case "validity" -> validity();
         case "callbacks" -> callbacks();
@@ -454,6 +463,6 @@ public final class SteeringPhaseRegistryContract {
         case "continuation" -> continuation();
         default -> throw new IllegalArgumentException("Unknown phase registry category");
         }
-        System.out.println("PASS registered Java phase " + args[1]);
+        System.out.println("PASS registered Java phase " + category);
     }
 }
