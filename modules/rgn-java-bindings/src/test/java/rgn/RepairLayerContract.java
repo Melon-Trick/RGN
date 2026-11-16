@@ -6,8 +6,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicReference;
-import rgn.internal.ffm.RgnNavigationSections;
-import rgn.internal.ffm.RgnNavigationRepairOverride;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.configuration.MovementRequest;
 import rgn.navigation.configuration.NavigationRequest;
@@ -153,18 +151,28 @@ public final class RepairLayerContract {
                                     -> root.forRequest(query(true), key(bad),
                                                        SectionRequestContract.LIMITS));
                     }
-                    if (allow)
-                        refused(Status.INVALID,
-                                ()
-                                    -> root.forRequest(query(false), key("host.next"),
-                                                       SectionRequestContract.LIMITS));
+                    if (allow) {
+                        var missing =
+                            refused(Status.UNSUPPORTED,
+                                    ()
+                                        -> root.forRequest(query(false), key("host.next"),
+                                                           SectionRequestContract.LIMITS));
+                        require(
+                            missing.report().work() == 0 &&
+                                missing.movementRequestReport().isEmpty(),
+                            "repair selection without a repair episode stops before conversion");
+                    }
                 }
             }
         }
         try (var setup = builder(null, null); var root = setup.resolve(new Revision(201, 1))) {
-            refused(
-                Status.UNSUPPORTED,
+            var unexpectedRevision = refused(
+                Status.INVALID,
                 () -> root.forRequest(query(true), key("host.new"), SectionRequestContract.LIMITS));
+            require(unexpectedRevision.report().work() == 0 &&
+                        unexpectedRevision.movementRequestReport().orElseThrow().inputPeakBytes() ==
+                            0,
+                    "a repair revision requires an existing repair configuration");
         }
         try (var setup = builder(null, "host.profile")) {
             setup.commonRepair(
@@ -194,11 +202,7 @@ public final class RepairLayerContract {
         try (var setup = builder(null, null)) {
             setup.common(key("host.no-revision"),
                          new NavigationProfile.ConfigurationLimits(128, 8, 65536));
-            try {
-                setup.resolve(new Revision(201, 1));
-                throw new AssertionError("request-only common repair");
-            } catch (IllegalArgumentException expected) {
-            }
+            refused(Status.INVALID, () -> setup.resolve(new Revision(201, 1)));
         }
     }
     private static NavigationSections.Limits limits(long work, long keys, long wire, long report) {
@@ -215,14 +219,16 @@ public final class RepairLayerContract {
     private static void resources() {
         String value = "host.é-repair";
         long bytes = value.getBytes(StandardCharsets.UTF_8).length;
-        long wire = RgnNavigationSections.sizeof() + RgnNavigationRepairOverride.sizeof() + bytes;
         try (var setup = builder("host.common", null);
              var root = setup.resolve(new Revision(201, 1))) {
-            long work, report;
+            long work, wire, report;
             try (var child =
-                     root.forRequest(query(true), key(value), limits(WORK, bytes, wire, 16384))) {
-                work = child.requestReport().orElseThrow().work();
-                report = child.sectionRequestReport().orElseThrow().copiedReportBytes();
+                     root.forRequest(query(true), key(value), SectionRequestContract.LIMITS)) {
+                var measured = child.sectionRequestReport().orElseThrow();
+                work = measured.movement().work();
+                wire = measured.movement().inputPeakBytes();
+                report = measured.copiedReportBytes();
+                require(wire > 0, "native conversion records the repair key footprint");
                 choice(child, Origin.REQUEST, REQUEST);
             }
             try (var exact =
@@ -402,8 +408,11 @@ public final class RepairLayerContract {
         }
     }
     public static void main(String[] args) throws Exception {
+        if (args.length == 3)
+            BindingPackageContract.verifyPackage(new String[] {args[0], args[1]});
         GroundPlanner.load(Path.of(args[0]));
-        switch (args[1]) {
+        var category = args[args.length - 1];
+        switch (category) {
         case "composition" -> composition();
         case "contracts" -> contracts();
         case "resources" -> resources();
@@ -411,6 +420,6 @@ public final class RepairLayerContract {
         case "publication" -> publication();
         default -> throw new IllegalArgumentException("Unknown repair-layer category");
         }
-        System.out.println("PASS repair layers " + args[1]);
+        System.out.println("PASS repair layers " + category);
     }
 }

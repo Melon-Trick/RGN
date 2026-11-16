@@ -362,28 +362,6 @@ RgnStatus rgnNavigationProfileResolveMovementRequest(const RgnNavigationProfile*
                                  report);
 }
 
-RgnStatus rgnNavigationProfileResolveSections(const RgnNavigationProfile* parent,
-                                              const RgnNavigationRequest* navigation,
-                                              const RgnNavigationSections* sections,
-                                              const RgnMovementRequest* movements,
-                                              const RgnNavigationSectionLimits* limits,
-                                              RgnNavigationProfile** profile,
-                                              RgnNavigationSectionReport* report) {
-    return rgnNavigationProfileResolveSectionsWithStrategies(
-        parent, navigation, sections, movements, limits, nullptr, nullptr, profile, report);
-}
-
-RgnStatus rgnNavigationProfileResolveSectionsWithSearchKey(const RgnNavigationProfile* parent,
-                                                           const RgnNavigationRequest* navigation,
-                                                           const RgnNavigationSections* sections,
-                                                           const RgnMovementRequest* movements,
-                                                           const RgnNavigationSectionLimits* limits,
-                                                           const RgnSearchKey* strategy,
-                                                           RgnNavigationProfile** profile,
-                                                           RgnNavigationSectionReport* report) {
-    return rgnNavigationProfileResolveSectionsWithStrategies(
-        parent, navigation, sections, movements, limits, strategy, nullptr, profile, report);
-}
 RgnStatus
 rgnNavigationProfileResolveSectionsWithStrategies(const RgnNavigationProfile* parent,
                                                   const RgnNavigationRequest* navigation,

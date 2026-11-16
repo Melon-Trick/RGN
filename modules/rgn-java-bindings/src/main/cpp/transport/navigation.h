@@ -20,7 +20,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 59
+    rgnAbiCurrent = 60
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -1482,20 +1482,6 @@ typedef struct RgnNavigationSectionReport {
     RgnFollowingConfigurationReport following, repairFollowing;
     uint64_t followingResidentBytes, followingPeakBytes;
 } RgnNavigationSectionReport;
-/* Navigation revisions/search/path use the unchanged request. Other sections
-   use explicit root permissions, including static vs repair family separation.
-   movements may be null (inherit). One work budget covers all conversion and
-   both snapshots. Unchanged tables share, changed following/movement tables
-   use separate combined peak quotas. Navigation values/keys, fixed controls,
-   allocator/VM/host storage and smoothing conversion are separate costs.
-   Failure publishes no handle; reentrant calls leave all outputs untouched. */
-RGN_JAVA_API RgnStatus rgnNavigationProfileResolveSections(const RgnNavigationProfile* parent,
-                                                           const RgnNavigationRequest* navigation,
-                                                           const RgnNavigationSections* sections,
-                                                           const RgnMovementRequest* movements,
-                                                           const RgnNavigationSectionLimits* limits,
-                                                           RgnNavigationProfile** profile,
-                                                           RgnNavigationSectionReport* report);
 /* Inspection values are not inputs. Scalar fields are copied. Keys/weights
    borrow the immutable profile until its destruction on the owner thread.
    Java must copy those views before releasing the profile. No self-referential
@@ -1558,14 +1544,10 @@ typedef struct RgnNavigationSectionInfo {
 } RgnNavigationSectionInfo;
 /* O(1) borrowed view, no allocation/callback. Optional fields use origins.present.
    On non-reentrant failure output is cleared. repair is 0 or 1; absent repair
-   returns rgnAbsent. A separate indexed view avoids allocating a key array. */
+   returns rgnAbsent. */
 RGN_JAVA_API RgnStatus rgnNavigationProfileInspectSections(const RgnNavigationProfile* profile,
                                                            uint32_t repair,
                                                            RgnNavigationSectionInfo* output);
-RGN_JAVA_API RgnStatus rgnNavigationProfileSmoothingKey(const RgnNavigationProfile* profile,
-                                                        uint32_t repair,
-                                                        uint64_t index,
-                                                        RgnSteeringKey* output);
 typedef struct RgnMixedSessionPorts {
     RgnRevision source;
     uint64_t departureFrom, departureTarget, arrivalFrom, arrivalTarget;
@@ -2167,16 +2149,6 @@ rgnNavigationProfileAssembleWithSearchKeys(const RgnNavigationProfileAssembly* a
                                            const RgnNavigationProfileSearchKeys* searchKeys,
                                            RgnNavigationProfile** profile,
                                            RgnNavigationCompositionReport* report);
-RGN_JAVA_API RgnStatus
-rgnNavigationProfileResolveSectionsWithSearchKey(const RgnNavigationProfile* parent,
-                                                 const RgnNavigationRequest* navigation,
-                                                 const RgnNavigationSections* sections,
-                                                 const RgnMovementRequest* movements,
-                                                 const RgnNavigationSectionLimits* limits,
-                                                 const RgnSearchKey* strategy,
-                                                 RgnNavigationProfile** profile,
-                                                 RgnNavigationSectionReport* report);
-
 /* Incremental sessions use the canonical revisable graph, not SearchSpace.
  * Incoming arcs retain ORIGINAL from/target orientation. Metadata callbacks
  * are constant/nonthrowing. Graph/userdata outlive every retained snapshot. */
@@ -2449,6 +2421,13 @@ rgnNavigationProfileAssembleWithRepairLayers(const RgnNavigationProfileAssembly*
                                              const RgnNavigationRepairLayers*,
                                              RgnNavigationProfile**,
                                              RgnNavigationCompositionReport*);
+/* Navigation revisions/search/path use the unchanged request. Other sections
+   use explicit root permissions, including static vs repair family separation.
+   movements may be null (inherit). One work budget covers all conversion and
+   both snapshots. Unchanged tables share, changed following/movement tables
+   use separate combined peak quotas. Navigation values/keys, fixed controls,
+   allocator/VM/host storage and smoothing conversion are separate costs.
+   Failure publishes no handle; reentrant calls leave all outputs untouched. */
 /* Static and repair choices are independent. Repair needs the external
  * Incremental section grant; STRATEGY alone never authorizes it. A duplicate
  * legacy incremental section is invalid. navigation supplies repairRevision. */

@@ -152,6 +152,26 @@ public final class SectionRequestContract {
                      new NavigationRequest.Policy(false, false)))) {
             failed(() -> parent.forRequest(navigation(false), basic(), LIMITS), Status.REFUSED);
         }
+        try (var parent = ProfileRequestContract.root(
+                 ProfileRequestContract.builder()
+                     .requestPolicy(Policy.allow(Section.INCREMENTAL))
+                     .repair(new NavigationProfile.RepairSettings(
+                         new Revision(202, 1), IncrementalStrategy.D_STAR_LITE, 1 << 22, 1024)))) {
+            var override =
+                NavigationSections.builder()
+                    .incremental(new Incremental(IncrementalStrategy.LPA_STAR, 65536, 127))
+                    .build();
+            try (var child = parent.forRequest(navigation(true), override, LIMITS)) {
+                var report = child.sectionRequestReport().orElseThrow();
+                var repair = report.repair().orElseThrow();
+                require(repair.strategy().equals("rgn.lpastar") &&
+                            repair.origins().request().contains(Section.INCREMENTAL) &&
+                            !report.configuration().orElseThrow().origins().request().contains(
+                                Section.INCREMENTAL),
+                        "the incremental grant changes only repair");
+            }
+            failed(() -> parent.forRequest(navigation(true), basic(), LIMITS), Status.REFUSED);
+        }
         try (var parent = root(false)) {
             failed(()
                        -> parent.forRequest(navigation(false),
@@ -228,6 +248,12 @@ public final class SectionRequestContract {
                         4,
                 "native smoothing chain and gradient");
             require(first.origins().request().contains(Section.FOLLOWING) &&
+                        first.origins().request().containsAll(EnumSet.of(
+                            Section.STRATEGY, Section.CHECKS, Section.SEQUENCE, Section.EXECUTION,
+                            Section.STEERING, Section.SMOOTHING, Section.STEERING_AVOIDANCE)) &&
+                        !first.origins().present().contains(Section.STEERING_CHOICE) &&
+                        saved.following().candidates() == 3 && !saved.following().sharedTable() &&
+                        !saved.repairFollowing().sharedTable() &&
                         saved.movement().configuration().orElseThrow().changedEntries() == 1,
                     "one atomic section/movement resolution");
             parent.close();

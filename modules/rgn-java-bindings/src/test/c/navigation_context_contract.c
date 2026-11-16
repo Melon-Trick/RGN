@@ -944,8 +944,8 @@ static void registeredCases(const char* category) {
             RgnSearchKey key = {"rgn.dijkstra", 12};
             RgnNavigationProfile* child = NULL;
             RgnNavigationSectionReport report;
-            REQUIRE(rgnNavigationProfileResolveSectionsWithSearchKey(
-                        parent, &request, &empty, NULL, &caps, &key, &child, &report)
+            REQUIRE(rgnNavigationProfileResolveSectionsWithStrategies(
+                        parent, &request, &empty, NULL, &caps, &key, NULL, &child, &report)
                         == rgnReady
                     && child);
             RgnNavigationSectionInfo info;
@@ -957,20 +957,20 @@ static void registeredCases(const char* category) {
             REQUIRE(rgnNavigationProfileDestroy(child) == rgnReady);
             child = NULL;
             caps.movement.navigation.maximumStrategyKeyBytes = 1;
-            REQUIRE(rgnNavigationProfileResolveSectionsWithSearchKey(
-                        parent, &request, &empty, NULL, &caps, &key, &child, &report)
+            REQUIRE(rgnNavigationProfileResolveSectionsWithStrategies(
+                        parent, &request, &empty, NULL, &caps, &key, NULL, &child, &report)
                         == rgnMemoryLimit
                     && !child);
             caps.movement.navigation.maximumStrategyKeyBytes = 128;
             const uint32_t legacy = rgnAStar;
             RgnNavigationSections duplicate = {.strategy = &legacy};
-            REQUIRE(rgnNavigationProfileResolveSectionsWithSearchKey(
-                        parent, &request, &duplicate, NULL, &caps, &key, &child, &report)
+            REQUIRE(rgnNavigationProfileResolveSectionsWithStrategies(
+                        parent, &request, &duplicate, NULL, &caps, &key, NULL, &child, &report)
                         == rgnInvalid
                     && !child);
             const RgnSearchKey absent = {"test.missing", 12};
-            REQUIRE(rgnNavigationProfileResolveSectionsWithSearchKey(
-                        parent, &request, &empty, NULL, &caps, &absent, &child, &report)
+            REQUIRE(rgnNavigationProfileResolveSectionsWithStrategies(
+                        parent, &request, &empty, NULL, &caps, &absent, NULL, &child, &report)
                         == rgnReady
                     && child);
             Host host = {0};
@@ -1003,8 +1003,8 @@ static void registeredCases(const char* category) {
                          .inputBytes = 8192,
                          .movementBytes = 65536}};
         RgnNavigationSectionReport report;
-        REQUIRE(rgnNavigationProfileResolveSectionsWithSearchKey(
-                    parent, &request, &empty, NULL, &caps, &selectedSearch, &child, &report)
+        REQUIRE(rgnNavigationProfileResolveSectionsWithStrategies(
+                    parent, &request, &empty, NULL, &caps, &selectedSearch, NULL, &child, &report)
                     == rgnRefused
                 && !child && !report.movement.navigation.work);
         REQUIRE(rgnNavigationProfileDestroy(parent) == rgnReady);

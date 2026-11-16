@@ -315,8 +315,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnNavigationFollowingAxes", "RgnNavigationFollowing", "RgnNavigationSections",
             "RgnNavigationProfilePolicies",
             "RgnNavigationProfileSections",
-            "RgnNavigationSectionLimits", "RgnFollowingConfigurationReport",
-            "RgnNavigationSectionOrigins", "RgnNavigationSectionReport",
+            "RgnFollowingConfigurationReport", "RgnNavigationSectionOrigins",
             "RgnNavigationSteeringInfo", "RgnNavigationSmoothingInfo",
             "RgnNavigationFollowingInfo", "RgnNavigationSectionInfo",
             "RgnMovementRequestPolicy", "RgnMovementObjective", "RgnMovementGeneration", "RgnMovementOverride",
@@ -421,7 +420,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnSearchRegistryInspect", "rgnSearchRegistryDestroy", "rgnSearchOpenWithRegistry",
             "rgnSearchSourceEvaluate", "rgnSearchSourceExpand", "rgnSearchSourceExhaustion", "rgnSearchWorkspaceAllocate",
             "rgnNavigationProfileAssembleWithSearchKeys",
-            "rgnNavigationProfileResolveSectionsWithSearchKey", "rgnSearchRegistryCreateWithDelegation",
+            "rgnSearchRegistryCreateWithDelegation",
             "rgnSearchDelegateCreate", "rgnSearchDelegateRead", "rgnSearchDelegateAdvance",
             "rgnSearchDelegateCancel", "rgnSearchDelegateCopyPath"))
             arguments.addAll(listOf("--include-function", name))
@@ -453,8 +452,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnIncrementalDelegateAdvance", "rgnIncrementalDelegateMutate", "rgnIncrementalDelegateCopy",
             "rgnIncrementalDelegateRelease", "rgnNavigationContextGroundWithRegistries",
             "rgnNavigationContextVolumeWithRegistries", "rgnNavigationContextCompositionWithRegistries",
-            "rgnNavigationProfileAssembleWithRepairLayers",
-            "rgnNavigationProfileResolveSectionsWithStrategies", "rgnNavigationProfileInspectRepairChoice"))
+            "rgnNavigationProfileAssembleWithRepairLayers", "rgnNavigationProfileInspectRepairChoice"))
             arguments.addAll(listOf("--include-function", name))
         for (name in listOf("RgnSearchPresence",
             "RgnSearchBound",
@@ -474,7 +472,6 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnIncrementalAlgorithmDefinition",
             "RgnNavigationRegistries",
             "RgnNavigationRepairLayers",
-            "RgnNavigationRepairOverride",
             "RgnNavigationRepairProvenance"))
             arguments.addAll(listOf("--include-struct", name))
         for (name in listOf("RgnGraphPresence",
@@ -701,8 +698,8 @@ val contractSources = jniContractFamilies.keys.map { "rgn/${it}Contract.java" } 
 val ffmContractSources = listOf(
     "BindingRuntimeFfm", "ContextRegistryInterop", "Engagement",
     "IncrementalFfm", "MovementCatalogueFfm",
-    "NativeAbi", "PlanarControls", "RepairLayer", "Rotation", "SearchContext", "SearchDelegation",
-    "SearchFfm", "SearchLayer",
+    "NativeAbi", "PlanarControls", "Rotation", "SearchContext", "SearchDelegation",
+    "SearchFfm",
     "SteeringRegistryFfm"
 ).map { "rgn/${it}Contract.java" }
 require(contractSources.containsAll(ffmContractSources)) { "FFM contracts missing from the contract inventory" }
@@ -1148,13 +1145,15 @@ bindingTest("testVolumeIntegratedSmoothingPackage", "rgn.VolumeContract", packag
     category = "integrated-smoothing")
 
 val repairLayerContracts = listOf("composition", "contracts", "resources", "ownership", "publication").map { category ->
-    bindingTest("testRepairLayer${category.replaceFirstChar { it.uppercase() }}Java",
-        "rgn.RepairLayerContract", category = category)
+    val name = "testRepairLayer${category.replaceFirstChar { it.uppercase() }}"
+    bindingTest("${name}Package", "rgn.RepairLayerContract", packaged = true, category = category)
+    bindingTest("${name}Java", "rgn.RepairLayerContract", category = category)
 }
 
 val searchLayerContracts = listOf("composition", "contracts", "resources", "ownership", "publication").map { category ->
-    bindingTest("testSearchLayer${category.replaceFirstChar { it.uppercase() }}Java",
-        "rgn.SearchLayerContract", category = category)
+    val name = "testSearchLayer${category.replaceFirstChar { it.uppercase() }}"
+    bindingTest("${name}Package", "rgn.SearchLayerContract", packaged = true, category = category)
+    bindingTest("${name}Java", "rgn.SearchLayerContract", category = category)
 }
 
 val steeringRegistryFfmContracts = listOf("composition", "contracts", "resources", "ownership").map { category ->

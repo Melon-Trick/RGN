@@ -6,8 +6,6 @@ import java.nio.file.Path;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicReference;
-import rgn.internal.ffm.RgnNavigationSections;
-import rgn.internal.ffm.RgnSearchKey;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.configuration.MovementRequest;
 import rgn.navigation.configuration.NavigationRequest;
@@ -128,23 +126,33 @@ public final class SearchLayerContract {
             try (var builder = builder(false, "host.common", null, allowed, 65536);
                  var root = builder.resolve(new Revision(201, 1));
                  var inherited = root.forRequest(query(1), EMPTY, SectionRequestContract.LIMITS)) {
-                for (var profile : new NavigationProfile[] {root, inherited}) {
-                    for (String value : new String[] {"host.request", "", "\uD800", "x".repeat(40000)}) {
-                        if (!allowed) {
-                            var error = refused(Status.REFUSED, () -> profile.forRequest(
-                                query(2), key(value), SectionRequestContract.LIMITS));
-                            require(error.report().work() == 0 && error.sectionRequestReport().orElseThrow()
-                                        .configuration().isEmpty(), "permission before key conversion, no output");
-                        } else if (value.equals("host.request")) {
-                            if (profile == inherited) {
-                                refused(Status.INVALID, () -> profile.forRequest(query(2), key(value), SectionRequestContract.LIMITS));
-                            } else try (var child = profile.forRequest(query(2), key(value), SectionRequestContract.LIMITS)) {
-                                selected(child.sectionRequestReport().orElseThrow(), value, false, true);
-                            }
-                        } else {
-                            refused(value.length() > 32768 ? Status.MEMORY_LIMIT : Status.INVALID,
-                                () -> profile.forRequest(query(2), key(value), SectionRequestContract.LIMITS));
+                for (String value :
+                     new String[] {"host.request", "", "\uD800", "x".repeat(40000)}) {
+                    var sections = key(value);
+                    var nested =
+                        refused(Status.INVALID,
+                                ()
+                                    -> inherited.forRequest(query(2), sections,
+                                                            SectionRequestContract.LIMITS));
+                    noConversion(nested,
+                                 "resolved request refuses derivation before key conversion");
+                    if (!allowed) {
+                        var error = refused(Status.REFUSED,
+                                            ()
+                                                -> root.forRequest(query(2), sections,
+                                                                   SectionRequestContract.LIMITS));
+                        noConversion(error, "permission precedes key conversion and publication");
+                    } else if (value.equals("host.request")) {
+                        try (var child = root.forRequest(query(2), sections,
+                                                         SectionRequestContract.LIMITS)) {
+                            selected(child.sectionRequestReport().orElseThrow(), value, false,
+                                     true);
                         }
+                    } else {
+                        refused(value.length() > 32768 ? Status.MEMORY_LIMIT : Status.INVALID,
+                                ()
+                                    -> root.forRequest(query(2), sections,
+                                                       SectionRequestContract.LIMITS));
                     }
                 }
                 var conflicting = NavigationSections.builder().strategy("host.request")
@@ -161,16 +169,34 @@ public final class SearchLayerContract {
         } catch (IllegalArgumentException expected) {}
         try (var builder = builder(false, "host.common", null, true, 65536)) {
             builder.requestPolicy(NavigationSections.Policy.allow(Section.STRATEGY, Section.INCREMENTAL));
-            try (var root = builder.resolve(new Revision(201, 1))) {
-                var conflicting = NavigationSections.builder().strategy("host.request")
-                    .incremental(new NavigationSections.Incremental(IncrementalStrategy.LPA_STAR, 65536, 8)).build();
-                refused(Status.INVALID, () -> root.forRequest(query(1), conflicting, SectionRequestContract.LIMITS));
+            var both = NavigationSections.builder()
+                           .strategy("host.request")
+                           .incremental(new NavigationSections.Incremental(
+                               IncrementalStrategy.D_STAR_LITE, 65536, 8))
+                           .build();
+            try (var root = builder.resolve(new Revision(201, 1));
+                 var child = root.forRequest(query(1), both, SectionRequestContract.LIMITS)) {
+                var report = child.sectionRequestReport().orElseThrow();
+                var search = report.configuration().orElseThrow();
+                var repair = report.repair().orElseThrow();
+                require(search.strategy().equals("host.request") &&
+                            search.origins().request().contains(Section.STRATEGY) &&
+                            repair.strategy().equals("rgn.dstarlite") &&
+                            repair.origins().request().contains(Section.INCREMENTAL) &&
+                            repair.incremental().orElseThrow().changedStates() == 8,
+                        "authorized static and repair requests resolve independently");
             }
         }
         try (var builder = builder(false, "host.common", "host.profile", true, 65536)) {
             builder.routing().search("host.duplicate", new NavigationRequest.Search(1024, 2048, 1 << 22));
             refused(Status.INVALID, () -> builder.resolve(new Revision(201, 1)));
         }
+    }
+    private static void noConversion(PlanningException error, String message) {
+        var report = error.movementRequestReport().orElseThrow();
+        require(error.report().work() == 0 && report.inputPeakBytes() == 0 &&
+                    report.configuration().isEmpty() && report.repair().isEmpty(),
+                message);
     }
     private static NavigationSections.Limits limits(long work, long keyBytes, long wire, long report) {
         var base = SectionRequestContract.LIMITS;
@@ -184,14 +210,16 @@ public final class SearchLayerContract {
     private static void resources() {
         String value = "host.é-long-key";
         long bytes = value.getBytes(StandardCharsets.UTF_8).length;
-        long wire = RgnNavigationSections.sizeof() + RgnSearchKey.sizeof() + bytes;
         try (var builder = builder(false, "host.common", null, true, 65536);
              var root = builder.resolve(new Revision(201, 1))) {
-            long work, report;
-            try (var child = root.forRequest(query(1), key(value), limits(8192, bytes, wire, 16384))) {
-                work = child.requestReport().orElseThrow().work();
-                report = child.sectionRequestReport().orElseThrow().copiedReportBytes();
-                selected(child.sectionRequestReport().orElseThrow(), value, false, true);
+            long work, wire, report;
+            try (var child = root.forRequest(query(1), key(value), SectionRequestContract.LIMITS)) {
+                var measured = child.sectionRequestReport().orElseThrow();
+                work = measured.movement().work();
+                wire = measured.movement().inputPeakBytes();
+                report = measured.copiedReportBytes();
+                require(wire > 0, "native conversion records the search key footprint");
+                selected(measured, value, false, true);
             }
             try (var exact = root.forRequest(query(1), key(value), limits(work, bytes, wire, report))) {
                 selected(exact.sectionRequestReport().orElseThrow(), value, false, true);
@@ -199,7 +227,10 @@ public final class SearchLayerContract {
             refused(Status.WORK_LIMIT, () -> root.forRequest(query(1), key(value), limits(work - 1, bytes, wire, report)));
             var tooLong = refused(Status.MEMORY_LIMIT,
                 () -> root.forRequest(query(1), key(value), limits(work, bytes - 1, wire, report)));
-            require(tooLong.sectionRequestReport().isPresent(), "per-key cap owned by native resolver");
+            var refusedKey = tooLong.movementRequestReport().orElseThrow();
+            require(refusedKey.inputPeakBytes() == wire && refusedKey.work() > 0 &&
+                        refusedKey.configuration().isEmpty() && refusedKey.repair().isEmpty(),
+                    "per-key cap refuses after conversion without publishing a profile");
             refused(Status.MEMORY_LIMIT, () -> root.forRequest(query(1), key(value), limits(work, bytes, wire - 1, report)));
             refused(Status.MEMORY_LIMIT, () -> root.forRequest(query(1), key(value), limits(work, bytes, wire, report - 1)));
             selected(inspect(root), "host.common", false, false);
@@ -216,11 +247,17 @@ public final class SearchLayerContract {
         try (var builder = builder(false, "host.common", "host.profile", true, exactWire - 1)) {
             refused(Status.MEMORY_LIMIT, () -> builder.resolve(new Revision(201, 1)));
         }
-        for (boolean common : new boolean[] {false, true}) {
-            try (var builder = builder(false, null, null, true, 65536)) {
-                var cap = new NavigationProfile.ConfigurationLimits(bytes - 1, 8, 65536);
-                if (common) builder.common(key(value), cap); else builder.configuration(key(value), cap);
-                refused(Status.MEMORY_LIMIT, () -> builder.resolve(new Revision(201, 1)));
+        for (String limited : new String[] {"host.ascii-key", value}) {
+            long capBytes = limited.getBytes(StandardCharsets.UTF_8).length - 1;
+            for (boolean common : new boolean[] {false, true}) {
+                try (var builder = builder(false, null, null, true, 65536)) {
+                    var cap = new NavigationProfile.ConfigurationLimits(capBytes, 8, 65536);
+                    if (common)
+                        builder.common(key(limited), cap);
+                    else
+                        builder.configuration(key(limited), cap);
+                    refused(Status.MEMORY_LIMIT, () -> builder.resolve(new Revision(201, 1)));
+                }
             }
         }
     }
@@ -319,8 +356,11 @@ public final class SearchLayerContract {
         }
     }
     public static void main(String[] args) throws Exception {
+        if (args.length == 3)
+            BindingPackageContract.verifyPackage(new String[] {args[0], args[1]});
         NavigationContext.load(Path.of(args[0]));
-        switch (args[1]) {
+        var category = args[args.length - 1];
+        switch (category) {
         case "composition" -> composition();
         case "contracts" -> contracts();
         case "resources" -> resources();
@@ -328,6 +368,6 @@ public final class SearchLayerContract {
         case "publication" -> publication();
         default -> throw new AssertionError("Unknown search layer category");
         }
-        System.out.println("PASS layered search " + args[1]);
+        System.out.println("PASS layered search " + category);
     }
 }

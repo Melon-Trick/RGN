@@ -44,11 +44,9 @@ import rgn.internal.ffm.RgnIncrementalAdvanceAlgorithm;
 import rgn.internal.ffm.RgnIncrementalMutateAlgorithm;
 import rgn.internal.ffm.RgnNavigationRegistries;
 import rgn.internal.ffm.RgnNavigationRepairLayers;
-import rgn.internal.ffm.RgnNavigationRepairOverride;
 import rgn.internal.ffm.RgnNavigationRepairProvenance;
 import rgn.internal.ffm.RgnNavigationContextReport;
 import rgn.internal.ffm.RgnNavigationCompositionReport;
-import rgn.internal.ffm.RgnNavigationSectionReport;
 import rgn.internal.transport.FfmLibrary;
 
 /** Generated protocol only; no public facade or custom physical journey claimed here. */
@@ -469,13 +467,6 @@ public final class IncrementalFfmContract {
             require(RgnNative.rgnNavigationProfileAssembleWithRepairLayers(MemorySegment.NULL, MemorySegment.NULL,
                 MemorySegment.NULL, MemorySegment.NULL, layers, address, assembly) == RgnNative.rgnInvalid(),
                 "new assembly descriptor, not a physical qualification");
-            var override = RgnNavigationRepairOverride.allocate(arena);
-            var report = RgnNavigationSectionReport.allocate(arena);
-            require(RgnNative.rgnNavigationProfileResolveSectionsWithStrategies(
-                        MemorySegment.NULL, MemorySegment.NULL, MemorySegment.NULL,
-                        MemorySegment.NULL, MemorySegment.NULL, MemorySegment.NULL, override,
-                        address, report) == RgnNative.rgnInvalid(),
-                    "new request descriptor");
             var choice = RgnNavigationRepairProvenance.allocate(arena);
             choice.fill((byte)0x5a);
             require(RgnNative.rgnNavigationProfileInspectRepairChoice(MemorySegment.NULL, choice) == RgnNative.rgnInvalid()

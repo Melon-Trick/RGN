@@ -11,7 +11,6 @@ import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnNavigationCompositionReport;
 import rgn.internal.ffm.RgnNavigationContextReport;
 import rgn.internal.ffm.RgnNavigationRegistries;
-import rgn.internal.ffm.RgnNavigationSectionReport;
 import rgn.internal.ffm.RgnRevision;
 import rgn.internal.ffm.RgnSearchAdvanceAlgorithm;
 import rgn.internal.ffm.RgnSearchAlgorithmDefinition;
@@ -385,11 +384,6 @@ public final class SearchFfmContract {
                 MemorySegment.NULL, MemorySegment.NULL, MemorySegment.NULL, address,
                 RgnNavigationCompositionReport.allocate(arena)) == RgnNative.rgnInvalid(),
                 "generated profile layer key entry is linked");
-            require(RgnNative.rgnNavigationProfileResolveSectionsWithSearchKey(
-                        MemorySegment.NULL, MemorySegment.NULL, MemorySegment.NULL,
-                        MemorySegment.NULL, MemorySegment.NULL, MemorySegment.NULL, address,
-                        RgnNavigationSectionReport.allocate(arena)) == RgnNative.rgnInvalid(),
-                    "generated request key entry is linked");
         }
         for (Fault fault : new Fault[]{Fault.MALFORMED, Fault.THROW}) {
             try (var source = new Source()) {

@@ -494,25 +494,3 @@ RgnStatus rgnNavigationProfileInspectSections(const RgnNavigationProfile* profil
     writeSections(*config, *output);
     return rgnReady;
 }
-RgnStatus rgnNavigationProfileSmoothingKey(const RgnNavigationProfile* profile,
-                                           uint32_t repair,
-                                           uint64_t index,
-                                           RgnSteeringKey* output) {
-    if (CallGuard::busy())
-        return rgnReentrant;
-    if (!output)
-        return rgnInvalid;
-    *output = {};
-    if (const auto status = access(profile); status != rgnReady)
-        return status;
-    if (repair > 1)
-        return rgnInvalid;
-    const auto* config = inspected(*profile, repair);
-    if (!config)
-        return rgnAbsent;
-    const auto& smoothing = config->values().smoothing;
-    if (!smoothing || index >= smoothing->strategies().size())
-        return rgnAbsent;
-    *output = borrowedKey(smoothing->strategies()[index]);
-    return rgnReady;
-}
