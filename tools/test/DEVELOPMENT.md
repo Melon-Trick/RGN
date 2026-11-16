@@ -7453,3 +7453,11 @@ le seuil exact de copie, le tampon intact après refus tardif et la libération
 unique de l'état. Rejouer les scénarios Rust du même banc, ses layouts et le
 test de dérive de génération. Utiliser JNI72 sur Windows et Linux, puis
 contrôler le C11 et le nommage du pont depuis la base WSL existante.
+
+<!-- Scope T172 P46 : graphe physique partagé des champs de destination -->
+Windows/Linux. Cibler les cinq catégories C de `rgn_java_destination_field_contract`
+et les cinq de `rgn_java_destination_table_contract`. Rejouer le contrat public
+`DestinationFieldContract` et les lectures de `DestinationTableContract` sous
+JDK25 avec `-Xcheck:jni`. Comparer les statuts, les compteurs et les tailles
+des rapports C sur le même ABI. Vérifier la table des exports et le nommage
+des unités C++ de ce lot en réutilisant les arbres natifs existants.

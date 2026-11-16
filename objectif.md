@@ -81,9 +81,10 @@ ce fichier ne conserve pas leur journal de réalisation.
 
 #### Prochaine action concrète
 
-Raccorder le champ de destination physique en commençant par Ground.
-Comparer la fabrique FFM avec les propriétaires JNI de géométrie, monde
-et source physique. Raccorder `captureGroundSampler` et `RequestWorld`
+Raccorder le champ de destination Ground à la
+[source physique commune](docs/build.md#destination-physical-source).
+Utiliser les propriétaires JNI de géométrie, de monde et de sampler.
+Raccorder `captureGroundSampler` et `RequestWorld`
 au même résultat physique et conserver un seul budget de construction
 pour la géométrie, la source et le champ. Le champ conserve la source et son
 validateur pour ses opérations d'état et de suivi. Réutiliser les valeurs de table

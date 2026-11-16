@@ -226,6 +226,7 @@ add_library(rgn_java SHARED src/main/cpp/transport/navigation.cpp src/main/cpp/t
     src/main/cpp/transport/steering_section.cpp
     src/main/cpp/transport/traffic_steering.cpp
     src/main/cpp/transport/field_steering.cpp
+    src/main/cpp/navigation/field/physical_source.cpp
     src/main/cpp/transport/destination_field.cpp
     src/main/cpp/transport/steering_phase.cpp
     src/main/cpp/transport/following.cpp

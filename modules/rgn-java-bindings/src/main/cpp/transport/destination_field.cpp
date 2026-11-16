@@ -2,9 +2,8 @@
 #include "plan.h"
 #include "steering_wire.h"
 #include "revisable_graph.h"
+#include "../navigation/field/physical_source.h"
 #include "../navigation/field/table_wire.h"
-#include <rgn/motion/steering_field.h>
-#include <rgn/support/quota_resource.h>
 
 using namespace rgn;
 using namespace rgn_java;
@@ -33,8 +32,7 @@ struct DestinationOwner {
     std::unique_ptr<GroundMesh> mesh;
     std::unique_ptr<Volume> volume;
     std::shared_ptr<HostWorld> world;
-    std::shared_ptr<MovementSource> source;
-    std::optional<MovementSearchGraph> graph;
+    std::optional<destination::PhysicalSource> physical;
     std::optional<DestinationField> field;
     RgnDestinationTableReport table{};
 };
@@ -86,21 +84,21 @@ void geometryStatistics(RgnDestinationFieldReport& output, const Statistics& sta
 
 template <class Input>
 RgnStatus finish(DestinationOwner& owner,
+                 std::shared_ptr<MovementSource> source,
                  const Input& input,
                  const RgnSessionRevisions& revisions,
                  WorkBudget& work,
                  RgnDestinationFieldReport& output) {
-    auto& upstream = *std::pmr::new_delete_resource();
-    owner.graph.emplace(owner.source,
-                        owner.world,
-                        MovementChecks{input.checkBytes, input.positionError, input.velocityError},
-                        revision(revisions.graph));
+    owner.physical.emplace(
+        std::move(source),
+        owner.world,
+        MovementChecks{input.checkBytes, input.positionError, input.velocityError},
+        revision(revisions.graph));
     const auto built =
-        buildDestinationField(*owner.graph,
-                              {output.destination},
+        owner.physical->build({output.destination},
                               {input.searchStates, input.queueEntries, input.searchBytes},
                               work,
-                              upstream);
+                              *std::pmr::new_delete_resource());
     tableStatistics(owner, output.destination, built);
     output.states = built.statistics.states;
     output.tableBytes = built.statistics.residentBytes;
@@ -223,10 +221,9 @@ extern "C" RgnStatus rgnDestinationFieldGround(const RgnGroundInput* input,
             sourceStatistics(report, source.statistics);
             if (!source.source)
                 return wire(source.status);
-            owner.source = std::move(source.source);
             report.initial = 0;
             report.destination = anchors[0] == anchors[1] ? 0 : 1;
-            return finish(owner, *input, *revisions, work, report);
+            return finish(owner, std::move(source.source), *input, *revisions, work, report);
         });
 }
 
@@ -306,10 +303,9 @@ extern "C" RgnStatus rgnDestinationFieldVolume(const RgnVolumeInput* input,
             sourceStatistics(report, source.statistics);
             if (!source.source)
                 return wire(source.status);
-            owner.source = std::move(source.source);
             report.initial = source.initialState.value;
             report.destination = source.goalState.value;
-            return finish(owner, *input, *revisions, work, report);
+            return finish(owner, std::move(source.source), *input, *revisions, work, report);
         });
 }
 extern "C" RgnStatus rgnDestinationFieldShare(const RgnDestinationField* handle,
@@ -428,31 +424,20 @@ extern "C" RgnStatus rgnDestinationFieldState(const RgnDestinationField* handle,
     *output = {};
     if (const auto status = access(handle); status != rgnReady)
         return status;
-    if (!handle->owner->source)
+    if (!handle->owner->physical)
         return rgnUnsupported;
     const CallGuard guard;
-    WorkBudget work(credits);
-    QuotaResource scratch(scratchBytes, *std::pmr::new_delete_resource());
-    WorkContext context{work, scratch};
-    RgnStatus status;
-    try {
-        const auto result = handle->owner->source->state({from}, context);
-        status = scratch.exhausted()          ? rgnMemoryLimit
-                 : scratch.allocationFailed() ? rgnAllocationFailure
-                                              : wire(result.status);
-        if (status == rgnReady && result.state) {
-            output->hasState = 1;
-            output->state = wire(*result.state);
-        } else if (status == rgnReady)
-            status = rgnNativeFailure;
-    } catch (const std::bad_alloc&) {
-        status = scratch.exhausted() ? rgnMemoryLimit : rgnAllocationFailure;
-    } catch (...) {
-        status = rgnCallbackFailure;
-    }
-    output->work = work.used();
-    output->scratchPeakBytes = scratch.peak();
-    return status;
+    const auto read = handle->owner->physical->state({from}, {credits, scratchBytes});
+    output->work = read.work;
+    output->scratchPeakBytes = read.scratchPeakBytes;
+    const auto status = wire(read.result.status);
+    if (status != rgnReady)
+        return status;
+    if (!read.result.state)
+        return rgnNativeFailure;
+    output->hasState = 1;
+    output->state = wire(*read.result.state);
+    return rgnReady;
 }
 
 extern "C" RgnStatus rgnDestinationFieldFollow(const RgnDestinationField* handle,
@@ -471,47 +456,26 @@ extern "C" RgnStatus rgnDestinationFieldFollow(const RgnDestinationField* handle
     *output = {};
     if (const auto status = access(handle); status != rgnReady)
         return status;
-    if (!handle->owner->source || !handle->owner->graph)
+    if (!handle->owner->physical)
         return rgnUnsupported;
     if (!location || !current || !valid(location->body) || !valid(current->body))
         return rgnInvalid;
     const CallGuard guard;
-    WorkBudget work(credits);
-    QuotaResource scratch(scratchBytes, *std::pmr::new_delete_resource());
-    WorkContext context{work, scratch};
-    RgnStatus status;
-    try {
-        const auto sampledBody = observation(location->body), body = observation(current->body);
-        const SteeringFieldObservation sampled{sampledBody,
-                                               {epoch(location->epoch), revision(location->field)}};
-        const SteeringFieldObservation observed{body,
-                                                {epoch(current->epoch), revision(current->field)}};
-        const auto result = followFlowField(*handle->owner->field,
-                                            *handle->owner->graph,
-                                            {sampled, {from}},
-                                            observed,
-                                            speed,
-                                            context);
-        const auto issue = scratch.exhausted()          ? SteeringStatus::memoryLimit
-                           : scratch.allocationFailed() ? SteeringStatus::allocationFailure
-                                                        : result.status;
-        status = reportStatus(issue, output->issue);
-        if (status == rgnReady) {
-            const auto drive = result.drive ? wireVelocityDrive(*result.drive) : std::nullopt;
-            if (!drive)
-                status = rgnNativeFailure;
-            else {
-                output->value.drive = *drive;
-                output->hasPreference = 1;
-            }
-        }
-    } catch (const std::bad_alloc&) {
-        status = reportStatus(scratch.exhausted() ? SteeringStatus::memoryLimit
-                                                  : SteeringStatus::allocationFailure,
-                              output->issue);
-    } catch (...) {
-        status = reportStatus(SteeringStatus::callbackFailure, output->issue);
-    }
-    output->work = work.used();
-    return status;
+    const auto sampledBody = observation(location->body), body = observation(current->body);
+    const SteeringFieldObservation sampled{sampledBody,
+                                           {epoch(location->epoch), revision(location->field)}};
+    const SteeringFieldObservation observed{body,
+                                            {epoch(current->epoch), revision(current->field)}};
+    const auto read = handle->owner->physical->follow(
+        *handle->owner->field, {sampled, {from}}, observed, speed, {credits, scratchBytes});
+    output->work = read.work;
+    const auto status = reportStatus(read.result.status, output->issue);
+    if (status != rgnReady)
+        return status;
+    const auto drive = read.result.drive ? wireVelocityDrive(*read.result.drive) : std::nullopt;
+    if (!drive)
+        return rgnNativeFailure;
+    output->value.drive = *drive;
+    output->hasPreference = 1;
+    return rgnReady;
 }

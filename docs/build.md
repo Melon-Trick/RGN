@@ -23590,3 +23590,39 @@ Le formateur contrôle 779 fichiers C++. Clang-tidy couvre les cinq unités
 et leurs en-têtes, soit 70 fichiers possédés sans diagnostic, avec
 709 hors de cette portée. Les quatre exécutables relinkés pour le lot
 sont retirés après validation (737 935 octets).
+
+<a id="destination-physical-source"></a>
+## Source physique commune des champs de destination
+
+T172/P46, U03/U04/U05/U07/U25. `PhysicalSource` réunit le graphe,
+la construction de la table, la lecture d'état et le guidage physique
+dans la même unité C++. Ground et Volume l'utilisent via le contrat C.
+Les formats de rapport et les refus de frontière restent dans le transport.
+Le graphe possède le monde et partage la source. Le propriétaire de
+champ garde les dépendances empruntées de la source, notamment la
+géométrie et le sampler, jusqu'à la fermeture du dernier alias.
+
+La construction reçoit le crédit déjà entamé par la géométrie et
+l'échantillonnage. Les lectures reprennent le budget explicite de leur
+appel et un plafond de scratch. Elles conservent la priorité des refus
+mémoire et le travail visité. L'adaptateur réutilise les terminaux de
+calcul du noyau. Garder des implémentations parallèles C et
+JNI aurait doublé la gestion du scratch et la traduction des refus
+natifs. Les vues de callbacks et les conversions Java seront propres au
+raccord JNI.
+[ISO C++, propriété partagée](https://eel.is/c++draft/util.smartptr.shared),
+[Oracle JNI, références et confinement](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[Recast, construction Ground](https://recastnav.com/).
+
+Windows et Linux passent chacun 10 catégories C/C++ et 10 contrôles Java
+avec JDK25 et `-Xcheck:jni`. Par système, 74 lignes de comparaison au paquet
+JNI72/C34 installé concordent, incluant révisions, compteurs, lectures de
+guidage et refus de wire aux plafonds exacts. Ground conserve 39 états
+et Volume 6 pour ces fixtures. Les 702 exports et les 480 octets de
+contrôle du propriétaire physique sont identiques. La façade publique
+des deux champs physiques passe toujours par FFM à ce stade.
+
+Clang-format couvre 782 fichiers C++. Le nommage couvre les deux unités
+modifiées et leurs en-têtes, soit 52 fichiers sans diagnostic. Les 730
+autres fichiers sont hors de cette portée. Les quatre exécutables de test
+sont retirés après qualification (737 935 octets).
