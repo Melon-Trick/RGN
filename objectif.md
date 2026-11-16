@@ -92,16 +92,17 @@ conversion d'un handle C en owner JNI. La fermeture d'un plan ou d'une autorité
 en mouvement reste soumise au règlement des effets, même si ses fabriques
 peuvent fermer indépendamment.
 
-Le [contrôle de maintenabilité](docs/architecture.md#binding-maintenance-pilot)
-conserve le contrat C++ comme source du pilote JNI/C. Pour éprouver le coût
-d'un nouveau langage au-delà des valeurs et des owners simples, prendre une
-factory de recherche personnalisée. Faire exercer la même `SearchQuery` et une
-factory hôte depuis le vrai binding Java et un banc Rust sous
-`platform-test/bindings-generation/`. Partir de ses déclarations C++ et
-réutiliser les lecteurs existants. Vérifier création, appel synchrone et
-expiration de la vue empruntée, refus sous quota, erreur hôte et fermeture
-unique de l'état. Compiler le client Rust sans JVM ni dépendance au
-`transport/` Java et relever les adaptations encore manuscrites par backend.
+Pour le [contrôle de maintenabilité](docs/architecture.md#binding-maintenance-pilot),
+prendre la factory de recherche personnalisée comme tranche suivante après le
+batch immuable déjà éprouvé. Faire exercer `SearchFactory` et `SearchQuery` depuis
+le binding Java et un banc Rust sous `platform-test/bindings-generation/`.
+Extraire la sélection des opérations natives du générateur JNI afin que les
+deux sorties lisent le même contrat, puis produire les déclarations C nécessaires
+au banc. Vérifier création, appel synchrone et expiration de la vue empruntée,
+refus sous quota, erreur hôte et libération unique de l'état. La dérive d'une
+signature prise en charge doit atteindre les deux sorties en partant d'une
+seule modification native. Relever le code manuscrit partagé et celui de chaque
+backend. Le client Rust se construit avec le noyau seul.
 
 #### Décisions, raisons, alternatives et limites
 

@@ -23070,6 +23070,15 @@ Linux JNI68/C34 après le retrait des adaptateurs FFM de population. Cette
 relecture sous WSL réutilise les exécutables et compare les mêmes champs,
 dont les deux identifiants au-delà du maximum signé sur 64 bits.
 
+La comparaison passe aussi sur le JAR et la bibliothèque Linux JNI72/C34
+de `767a60352`, avec le banc Rust existant. Le test de génération relancé
+avec Clang 22 et bindgen confirme l'ajout et le retrait de `auditTag` dans
+les sorties Java, C et Rust, les refus de formes inconnues et le retrait
+des fichiers générés obsolètes. Le test utilise une copie temporaire du
+header. La projection C du pilote écrit encore ses six signatures de
+fonction à la main. Le [lot callback](architecture.md#binding-maintenance-pilot)
+éprouve ensuite la génération des signatures et la durée de vie du rappel.
+
 Depuis la racine sous Linux/WSL, avec le noyau déjà construit et les chemins
 d'outils locaux configurés :
 

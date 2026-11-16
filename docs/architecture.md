@@ -10441,118 +10441,59 @@ Engager le pilote avec son premier consommateur après le raccord public Java.
 <a id="binding-maintenance-pilot"></a>
 #### Vérification du coût d'ajout d'un langage
 
-La relecture du checkout RFUI `6dbb0e7ed5e86d326584760cd46bc5e7aa2321e1`
-confirme trois responsabilités utiles : la cible C++ autonome, le binding Java
-avec son propre build et les aides applicatives à part. `generateNativeSources`
-découvre les méthodes `native` dans les sources Java et vérifie l'inventaire
-produit. `preparePortableNative` applique ensuite les règles de conversion et de
-frontière. `RfuiOnceUponAFrame.nGetRefFrame` illustre le coût restant : le projet
-saisit le type Java et le fragment C++ qui lit le champ. Cette saisie convient à
-la génération JNI de RFUI. Pour RGN, les deux émetteurs doivent partir du même
-champ natif et de la même politique d'export.
-[Organisation RFUI](https://github.com/Melon-Trick/RFUI/blob/6dbb0e7ed5e86d326584760cd46bc5e7aa2321e1/bindings/README.md),
-[tâches de génération RFUI](https://github.com/Melon-Trick/RFUI/blob/6dbb0e7ed5e86d326584760cd46bc5e7aa2321e1/gradle/java-native.gradle),
-[RfuiOnceUponAFrame](https://github.com/Melon-Trick/RFUI/blob/6dbb0e7ed5e86d326584760cd46bc5e7aa2321e1/bindings/java/src/main/java/dev/vriege/rfui/RfuiOnceUponAFrame.java).
+Au commit RFUI `3a50d022144bb7ba4d34e83d125e2661a954c2ca`, le binding a sa
+propre cible CMake liée à `RFUI::Kernel`, son packaging et ses conversions.
+Les aides applicatives vivent à part. Gradle efface l'arbre dérivé avant de
+générer les unités JNI, puis `preparePortableNative` applique les règles de
+frontière. Dans `NativeArithmeticBinding.info(String)`, la déclaration Java
+et le fragment qui appelle `Jni::Arithmetic::Info` restent manuscrits.
+RFUI montre comment isoler et publier un binding dédié à Java. Générer à partir
+de cette entrée obligerait RGN à redécrire le contrat pour Rust.
+[Organisation RFUI](https://github.com/Melon-Trick/RFUI/blob/3a50d022144bb7ba4d34e83d125e2661a954c2ca/bindings/README.md),
+[génération RFUI](https://github.com/Melon-Trick/RFUI/blob/3a50d022144bb7ba4d34e83d125e2661a954c2ca/gradle/java-native.gradle),
+[appel natif RFUI](https://github.com/Melon-Trick/RFUI/blob/3a50d022144bb7ba4d34e83d125e2661a954c2ca/bindings/java/src/main/java/dev/vriege/rfui/binding/arithmetic/NativeArithmeticBinding.java).
 
-Le chemin à vérifier dans RGN est `search_graph.h` → déclarations C++ lues par
-Clang et politiques d'export → JNI Java ou header C pour bindgen. La projection
-`ChangesPeer` actuelle lit des `jlongArray` et applique les limites de la JVM.
-`tools/bindings/changes.py` lit aujourd'hui le header de ce peer, qui inclut
-`jni.h`. Le modèle d'export commun reste donc à extraire pour ce pilote. Le
-premier diff doit réutiliser le lecteur de déclarations et rendre la sélection
-et les politiques de durée de vie lisibles sans header JVM. Le backend JNI
-garde le coût de ses copies et de ses références, le backend C le coût de sa
-représentation. Les budgets et fenêtres qui gouvernent l'opération native
-relèvent du même contrat C++. Le backend C généré se construit avec le noyau seul.
-Vérifier que le pilote C/Rust compile avec les outils Java absents et que le test
-Java de la même famille passe par le même propriétaire C++.
-Le pilote part de `SearchChangeSet` et de son builder, avec leur stockage
-immuable et partagé. Le header C expose une identité opaque par propriétaire
-et une lecture bornée dans un tampon fourni par l'appelant. La sélection de la
-fenêtre et le contrôle des crédits doivent avoir un propriétaire C++ commun si
-les deux adaptateurs en ont besoin. Chaque adaptateur traduit ses tailles,
-ses statuts et la durée de vie de ses propres tampons.
+Dans RGN, les déclarations C++ possèdent les types et les opérations. La sélection
+d'exports ajoute les politiques que Clang ne peut pas déduire, comme la durée de
+vie d'une vue empruntée. Le générateur réutilise ce modèle pour les valeurs, les
+signatures et les conversions répétitives. Java conserve la gestion des références
+JVM et des exceptions dans JNI. Le banc Rust compile un pont C lié au seul noyau.
+`bindgen` produit les déclarations bas niveau et la façade Rust encadre les
+emprunts et la libération. Publier l'ancienne ABI de `transport/` comme produit
+commun figerait les décisions historiques de conversion Java. Basculer Java sur
+FFM demanderait de requalifier ses propriétaires et ses callbacks.
 [Clang LibTooling](https://clang.llvm.org/docs/LibTooling.html),
-[SQLite, propriétaires C opaques](https://www.sqlite.org/c3ref/sqlite3.html),
-[Rust bindgen](https://rust-lang.github.io/rust-bindgen/),
-[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[Rust FFI](https://doc.rust-lang.org/nomicon/ffi.html),
+[Rust bindgen](https://rust-lang.github.io/rust-bindgen/).
 
-Le test de maintenance change un champ natif exporté et vérifie les deux
-sorties régénérées, puis supprime ce champ et vérifie son retrait. Pour un champ
-dont le type et la politique sont déjà pris en charge, le diff manuscrit se
-limite au contrat C++ ; aucune signature, conversion ou déclaration d'export
-Java, C ou Rust supplémentaire. Si une politique change, compter les changements
-du modèle commun et des adaptateurs séparément. Ceci mesure le coût du binding
-bas niveau. Une façade idiomatique peut demander sa propre évolution d'API.
-En revue, vérifier les propriétaires de trois changements courants. Ajouter un
-champ scalaire déjà représentable touche le record C++ et les sorties dérivées.
-Changer la durée de vie d'une vue touche le contrat natif, sa politique d'export
-et les tests de fermeture des consommateurs. Modifier l'algorithme de recherche
-à contrat constant touche l'implémentation C++ et ses tests ciblés. Une signature
-ressaisie dans les deux backends ou un quota implémenté séparément dans chacun
-fait échouer le pilote.
-Le test d'exécution appelle le vrai noyau depuis Java et Rust sur les mêmes données,
-avec un ID dont le bit haut est positionné, un budget insuffisant et une
-lecture après fermeture du premier propriétaire. Le pilote établit le coût
-du deuxième langage sur ce lot. Les callbacks physiques et le règlement de
-l'exécution demandent leurs propres cas avant extension.
+Le [pilote SearchChangeSet](build.md#search-change-java-rust-probe) couvre un
+snapshot immuable partagé et une lecture bornée. Le noyau vérifie la fenêtre,
+les octets et les crédits. Les backends possèdent la copie vers leurs tampons
+et leur gestion des handles. L'ajout puis le retrait d'un compteur pris en
+charge ne touche que la déclaration C++ dans la copie du banc. Les sorties
+Java, C et Rust suivent. Ce résultat mesure la ressaisie d'un champ. Dans le
+pilote, les fonctions C de création, partage, lecture et libération restent
+déclarées manuellement.
 
-Le 16 novembre, `test_changes_generation.py` avec Clang 22 confirme pour la
-projection JNI existante qu'un champ pris en charge suit la déclaration C++,
-qu'un emprunt, un statut ou une forme de page inconnus échouent, et qu'une
-sortie retirée disparaît du dossier de publication. Ce test couvre le
-générateur JNI et ses empreintes. La vérification croisée exige le pilote Rust.
+Le prochain lot vérifie une opération avec rappel. Le vrai Java et un banc
+Rust construisent une `SearchQuery` avec une `SearchFactory` hôte. La sélection des
+opérations natives est aujourd'hui dans `tools/bindings/search.py`. La rendre
+lisible par les deux backends à partir de `search_registry.h` et `search.h`,
+puis dériver les signatures requises par le banc C. Réutiliser le registre,
+la requête et les quotas du noyau. Les validations couvrent cinq catégories.
 
-Le checkout RFUI `843cf5c0ee3a37aa60f55fcfe0ef1e41d26af4f5` confirme
-que le binding Java possède ses cibles, conversions et packaging, que le
-produit C++ est autonome et que les aides applicatives sont à part. Le dossier
-`bindings/` contient une seule implémentation, Java. `generateNativeSources`
-lit ses déclarations via gdx-jnigen 2.5.2. `preparePortableNative` traite ensuite
-les sorties générées. Cette organisation éclaire la séparation des cibles et
-le contrôle des fichiers générés. La génération de plusieurs langages reste à
-éprouver sur RGN.
-[Contrat des bindings RFUI](https://github.com/Melon-Trick/RFUI/blob/843cf5c0ee3a37aa60f55fcfe0ef1e41d26af4f5/bindings/README.md),
-[build natif Java RFUI](https://github.com/Melon-Trick/RFUI/blob/843cf5c0ee3a37aa60f55fcfe0ef1e41d26af4f5/gradle/java-native.gradle).
+1. Création par la factory et résultat de recherche identique sur la même fixture.
+2. Rappel synchrone et refus d'une vue stockée au-delà du rappel.
+3. Plafond exact et refus avant effet quand il manque une unité de travail.
+4. Erreur hôte et libération unique de l'état sur succès et échec.
+5. Dérive d'une signature prise en charge depuis une seule modification C++,
+   retrait des sorties dérivées et construction Rust sans outils Java.
 
-Le pilote garde le DSL et le stockage natifs. Un contrat de lecture de
-`SearchChangeSet` sans dépendance JVM définit la fenêtre, les crédits et les
-refus une seule fois. La JVM conserve son adaptation de tableaux, ses limites
-`jsize` et ses propres coûts de conversion. La projection C du pilote expose
-un handle opaque et un tampon borné fourni par l'appelant. `bindgen` lit ce
-header pour produire les déclarations Rust. Une façade Rust vérifie les
-emprunts et ferme son handle via le contrat natif. Les tests comparent les
-résultats et les refus communs, en tenant compte des coûts de conversion de
-chaque langage. Les références JVM et les tableaux C ont des règles de
-durée de vie distinctes. Les callbacks hôtes et la clôture d'une exécution
-engagée restent des contrats à éprouver ensuite.
-[Clang LibTooling](https://clang.llvm.org/docs/LibTooling.html),
-[SQLite, handles opaques](https://www.sqlite.org/c3ref/sqlite3.html),
-[Rust bindgen](https://rust-lang.github.io/rust-bindgen/introduction.html),
-[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).
-
-Une fois le retrait Java des propriétaires de plan, d'exécution et de registre
-validé, le pilote peut s'exécuter sous `platform-test/bindings-generation`
-avec une cible liée à `RGN::Kernel`. La fin du retrait des autres exports
-historiques est indépendante de cette cible. Publier leur ABI Java historique
-comme contrat Rust figerait les formes historiques et leurs choix de
-conversion. Générer depuis des déclarations Java conserverait une dépendance
-JVM dans le frontend et demanderait de redécrire le contrat pour Rust.
-Le passage de tout Java à FFM ne fait pas partie de cette preuve. Une famille
-évolue vers la frontière commune lorsque ses résultats, son ownership et son
-coût de maintenance ont été vérifiés sur les deux consommateurs.
-
-Le [pilote qualifié](build.md#search-change-java-rust-probe) définit la page
-dans `search_change_page.h`, avec un emprunt à un owner lvalue. Le noyau
-contrôle la fenêtre, le plafond de bytes et les crédits avant la copie.
-JNI conserve les limites de `jsize` et la copie JVM. Le banc C dérive sa
-capacité du tampon de l'appelant, et le code Rust maintient ce tampon valide
-pendant l'appel. Le lecteur Clang est partagé. Le backend C génère les
-records, les codes d'état et leurs conversions. Les opérations d'adaptation
-de handle, de tableau et de publication restent explicites.
-La modification testée ajoute puis retire un compteur supporté de
-`SearchChangeStatistics` et ne touche que l'en-tête C++ dans la copie du
-banc. Ce cas mesure la ressaisie d'un champ. Les signatures publiques de
-plus haut niveau, les callbacks hôtes et leur coût restent à qualifier.
+Compter les changements manuscrits au contrat partagé, puis ceux de chaque
+backend. La famille passe lorsque l'ajout d'une signature représentable évite
+sa ressaisie, et que les tests préservent l'ownership et les refus. La fermeture
+conditionnelle d'une autorité de mouvement demande son propre lot.
 
 L'adoption exige un prototype sur les vraies formes difficiles : représentations
 (double/IDs uint64/optional/collections), owner non copiable et close refusé avant
