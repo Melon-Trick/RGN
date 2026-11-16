@@ -284,15 +284,6 @@ RgnStatus rgnSessionSmooth(RgnPlan* plan,
                            uint64_t episode,
                            const RgnSmoothingInput* input,
                            RgnSmoothingReport* output) {
-    return rgnSessionSmoothWithHost(plan, episode, input, nullptr, nullptr, output);
-}
-
-RgnStatus rgnSessionSmoothWithHost(RgnPlan* plan,
-                                   uint64_t episode,
-                                   const RgnSmoothingInput* input,
-                                   RgnSmoothingCallback callback,
-                                   void* user,
-                                   RgnSmoothingReport* output) {
     if (!output)
         return rgnInvalid;
     *output = {};
@@ -304,7 +295,7 @@ RgnStatus rgnSessionSmoothWithHost(RgnPlan* plan,
         return output->status = rgnStale;
     if (status != rgnReady)
         return output->status = status;
-    return smooth(*plan, session, input, callback, user, *output);
+    return smooth(*plan, session, input, nullptr, nullptr, *output);
 }
 
 RgnStatus rgnPlanSmoothWithRegistry(RgnPlan* plan,

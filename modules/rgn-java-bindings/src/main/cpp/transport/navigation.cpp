@@ -859,29 +859,6 @@ RgnStatus rgnGroundPlanChecked(const RgnGroundInput* input,
     return openGroundPlan(
         input, triangles, triangleCount, moves, moveCount, host, anchor, nullptr, handle, output);
 }
-RgnStatus rgnGroundPlanWithSmoothing(const RgnGroundInput* input,
-                                     const RgnTriangle* triangles,
-                                     uint64_t triangleCount,
-                                     const RgnMove* moves,
-                                     uint64_t moveCount,
-                                     const RgnGroundHost* host,
-                                     RgnValidateGroundAnchor anchor,
-                                     const RgnSmoothingSettings* smoothing,
-                                     RgnPlan** handle,
-                                     RgnPlanReport* output) {
-    const RgnNavigationOptions options{smoothing, nullptr};
-    return openGroundPlan(input,
-                          triangles,
-                          triangleCount,
-                          moves,
-                          moveCount,
-                          host,
-                          anchor ? std::optional{anchor} : std::nullopt,
-                          &options,
-                          handle,
-                          output);
-}
-
 RgnStatus rgnGroundPlanWithOptions(const RgnGroundInput* input,
                                    const RgnTriangle* triangles,
                                    uint64_t triangleCount,

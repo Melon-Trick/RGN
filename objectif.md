@@ -22,7 +22,7 @@ avec évitement et la recherche échantillonnée. Le [retrait
 C29](docs/build.md#preparation-c-abi-retirement) enlève les sept exports de
 préparation générique et leurs projections. Le [retrait
 C30](docs/build.md#specialized-ground-c-abi-retirement) enlève les trois exports
-du profil Ground spécialisé. Garde actuelle **JNI68/C32**. Les classes et
+du profil Ground spécialisé. Garde actuelle **JNI68/C33**. Les classes et
 bibliothèques sont construites ensemble.
 Le [profil Ground spécialisé](docs/build.md#jni-specialized-ground-profile)
 résout et ouvre maintenant ses plans avec les propriétaires JNI communs.
@@ -40,11 +40,12 @@ Le [retrait C32](docs/build.md#steering-recipe-phase-c-abi-retirement) enlève
 quatre terminaux C par recette couverts dans le produit Java par JNI.
 Le [retrait des propriétaires Java FFM](docs/build.md#java-ffm-plan-owners-retired)
 enlève les anciens adaptateurs de plan, d'exécution et du registre de steering.
-Les preuves de groupe utilisent le vérificateur JNI. La garde native reste
-JNI68/C32.
+Les preuves de groupe utilisent le vérificateur JNI.
 Le [pilote SearchChangeSet Java/Rust](docs/build.md#search-change-java-rust-probe)
 valide la lecture bornée commune, les propriétaires partagés et la régénération
 sur changement d'un champ natif. Son ABI C sert au banc de développement.
+Le [retrait C33](docs/build.md#plan-execution-c-abi-retirement) enlève douze
+anciennes entrées C de plan, de session, de suivi et d'exécution.
 
 Les dépendances qualifiées et leurs limitations sont archivées dans
 [docs/build.md](docs/build.md) et [docs/architecture.md](docs/architecture.md) :
@@ -60,13 +61,14 @@ ce fichier ne conserve pas leur journal de réalisation.
 
 #### Prochaine action concrète
 
-Recenser les fonctions historiques de plan et d'exécution dans l'en-tête C,
-la sélection jextract, les appels Java, les contrats C/C++ et les scripts.
-Les premières vérifications confirment des contrats C directs pour
-`rgnPlanCancel`, `rgnExecutionSample`, `rgnPlanSmoothingRevision` et
-`rgnPlanSourceComposition`. Auditer les autres terminaux et retirer les
-exports et projections sans consommateur par lots vérifiés. Traiter ensuite
-le steering autonome, la coordination et la recherche de destination.
+Auditer le propriétaire C historique `RgnPermitProtection`. L'inventaire
+des huit fonctions ne trouve plus d'appels directs hors de sa propre unité
+et de jextract. Vérifier aussi ses types et ses constantes, puis retirer
+le graphe orphelin en exerçant la protection JNI, les preuves de groupe
+et la compatibilité des paquets. `pendingExecution` reste utilisé par
+l'exécution et la preuve de départ C. Les preuves utilisent leurs propres
+vrais propriétaires. Reprendre ensuite l'audit du steering autonome et
+de la recherche de destination.
 Préserver le DSL C++ commun, les budgets et la propriété des commandes et reçus
 pendant le raccord. Un consommateur JNI doit recevoir le vrai owner ; aucune
 conversion d'un handle C en owner JNI. La fermeture d'un plan ou d'une autorité

@@ -358,7 +358,7 @@ RgnStatus rgnExecutionPropose(RgnPlan* plan,
 RgnStatus rgnExecutionAcknowledge(RgnPlan* plan,
                                   const RgnExecutionReceipt* receipt,
                                   RgnExecutionReport* output) {
-    return rgnExecutionAcknowledgeCoordinated(plan, receipt, nullptr, output);
+    return rgnExecutionAcknowledgeWithBoundary(plan, receipt, nullptr, nullptr, output);
 }
 
 std::optional<ExecutionReceipt>
@@ -386,13 +386,6 @@ rgn_java::decodeExecutionReceipt(const RgnExecutionReceipt* receipt,
         optionalRevision(receipt->regionalRevision),
         optionalRevision(receipt->regionalContinuation),
         steeringBoundary ? optionalRevision(*steeringBoundary) : std::nullopt};
-}
-
-RgnStatus rgnExecutionAcknowledgeCoordinated(RgnPlan* plan,
-                                             const RgnExecutionReceipt* receipt,
-                                             const RgnRevision* coordination,
-                                             RgnExecutionReport* output) {
-    return rgnExecutionAcknowledgeWithBoundary(plan, receipt, coordination, nullptr, output);
 }
 
 RgnStatus rgnExecutionAcknowledgeWithBoundary(RgnPlan* plan,

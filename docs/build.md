@@ -23081,3 +23081,56 @@ python3 -B platform-test/bindings-generation/changes/compare.py \
   --jni build/gradle/products/rgn-java-bindings/native/Linux/librgn_java.so \
   --rust build/gradle/products/rgn-kernel/binding-probe/changes/rgn-changes-rust
 ```
+
+<a id="plan-execution-c-abi-retirement"></a>
+## Retrait des entrées C orphelines des plans et de l'exécution
+
+T172/P46, U03/U04/U05/U07/U14/U25. L'inventaire a pris les 104 déclarations
+C recevant un plan, un arrêt ou un engagement. Il a vérifié les appels
+natifs, Java, C/C++, les sélections jextract et les intégrations suivies.
+Douze entrées n'ont plus de consommateur direct. Les routes C de contrôle
+conservent leurs opérations de plan, de session et de publication.
+
+| Famille | Exports retirés |
+| --- | --- |
+| Ouverture | `rgnGroundPlanWithSmoothing`, `rgnVolumePlanWithOptions`, `rgnVolumePlanWithOrientedFollowing`, `rgnGroundSessionWithSmoothing`, `rgnGroundSessionWithOptions`, `rgnGroundSessionWithOrientedFollowing` |
+| Suivi et lissage | `rgnFollowingAdmit`, `rgnFollowingAdmitWithProgramSource`, `rgnSessionSmoothWithHost` |
+| Exécution | `rgnExecutionProposeAvoiding`, `rgnExecutionProposeDetailed`, `rgnExecutionAcknowledgeCoordinated` |
+
+Les admissions directes de suivi utilisent `rgnFollowingAdmitWithRegistry`.
+Le lissage de session ordinaire appelle son opérateur avec le même ensemble
+vide de callbacks. Les variantes de preuve, proposition et reçu avec
+frontière restent disponibles. Le reçu ordinaire délègue directement à son
+terminal commun avec coordination et frontière absentes. L'ouverture C
+Ground incrémentale a une seule entrée et utilise les mêmes valeurs de
+configuration que son ancien chemin avec options absentes. Une session C
+mixte peut recevoir une pose de planification. Elle conserve donc
+`rgnSessionRepairWithPose` pour renouveler ce callback.
+
+Garder les wrappers supprimés imposerait deux surfaces capables d'appeler
+les mêmes propriétaires. Retirer les contrats C effectivement utilisés
+ferait disparaître des régressions indépendantes du JNI. Le changement
+d'ABI est explicite dans l'en-tête commun et la garde Java dérivée.
+La sélection jextract perd les quatre anciens noms qu'elle générait.
+[OpenJDK, règles de sélection jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md),
+[GNU binutils, symboles dynamiques](https://sourceware.org/binutils/docs/binutils/nm.html),
+[Microsoft, table d'exports PE](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format).
+
+Les exports natifs passent de 712 à 700 sur Windows et Linux, avec exactement
+les douze suppressions indiquées. Les types FFM de premier niveau restent au
+nombre de 418. Les anciennes méthodes et classes de liaison sont absentes
+des deux JAR. Le nouveau chargeur refuse le vrai paquet précédent C32
+avant un appel de navigation. Les deux paquets installés passent leur
+contrat runtime avec la garde JNI68/C33.
+
+Sur chaque système, neuf contrats C/C++ passent pour les routes Ground,
+Volume, Mixed, le groupe, le suivi avec registre, l'intégration des
+sections et le smoothing. Les 21 contrôles Java ciblés passent avec
+`-Xcheck:jni`. Le formatter épinglé couvre 773 fichiers. Le contrôle de
+nommage parse les sept unités modifiées et l'en-tête d'ABI, parmi
+62 fichiers sans diagnostic. Les 711 autres fichiers sont hors périmètre.
+Les deux exécutables temporaires de smoothing ont été retirés après le test
+(770 467 octets). Leurs objets restent réutilisables.
+Le refus volontaire de charger le JAR comme bibliothèque sous Linux
+produit l'avertissement JVM attendu. La bibliothèque installée a un
+segment `GNU_STACK` `RW`.

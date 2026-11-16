@@ -130,15 +130,6 @@ AvoidancePhaseInput makeAvoidance(const RgnAvoidanceAttempt& input,
 }
 } // namespace
 
-RgnStatus rgnExecutionProposeDetailed(RgnPlan* plan,
-                                      const RgnObservation* observed,
-                                      double step,
-                                      const RgnAvoidanceAttempt* attempt,
-                                      RgnExecutionProposalDetails* details,
-                                      RgnExecutionReport* report) {
-    return rgnExecutionProposeWithBoundary(plan, observed, step, attempt, details, nullptr, report);
-}
-
 RgnStatus rgnExecutionProposeWithBoundary(RgnPlan* plan,
                                           const RgnObservation* observed,
                                           double step,
@@ -179,21 +170,4 @@ RgnStatus rgnExecutionProposeWithBoundary(RgnPlan* plan,
         return rgnInvalid;
     return proposeWithPermit(
         plan, observed, step, avoidance, *attempt->permit, *details, steeringBoundary, report);
-}
-
-RgnStatus rgnExecutionProposeAvoiding(RgnPlan* plan,
-                                      const RgnObservation* observed,
-                                      double step,
-                                      const RgnAvoidanceSnapshot* snapshot,
-                                      uint64_t selfIndex,
-                                      uint32_t selfHullCoversPhase,
-                                      const RgnAvoidanceVelocityPlane* plane,
-                                      RgnExecutionCommand* command,
-                                      RgnExecutionReport* report) {
-    const RgnAvoidanceAttempt input{snapshot, plane, nullptr, selfIndex, selfHullCoversPhase, 0};
-    const AvoidancePopulation* population{};
-    if (const auto status = decodeAvoidance(input, population); status != rgnReady)
-        return status;
-    const auto avoidance = makeAvoidance(input, *population);
-    return proposeExecution(plan, observed, step, &avoidance, command, report);
 }

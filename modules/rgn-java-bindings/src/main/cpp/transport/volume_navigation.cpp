@@ -379,32 +379,6 @@ RgnStatus rgnVolumePlanWithSmoothing(const RgnVolumeInput* input,
         input, variants, variantCount, moves, moveCount, host, &options, handle, output);
 }
 
-RgnStatus rgnVolumePlanWithOptions(const RgnVolumeInput* input,
-                                   const RgnVolumeVariant* variants,
-                                   uint64_t variantCount,
-                                   const RgnVolumeMove* moves,
-                                   uint64_t moveCount,
-                                   const RgnVolumeHost* host,
-                                   const RgnNavigationOptions* options,
-                                   RgnPlan** handle,
-                                   RgnPlanReport* output) {
-    return openVolumePlan(
-        input, variants, variantCount, moves, moveCount, host, options, handle, output);
-}
-
-RgnStatus rgnVolumePlanWithOrientedFollowing(const RgnVolumeInput* input,
-                                             const RgnVolumeVariant* variants,
-                                             uint64_t variantCount,
-                                             const RgnVolumeMove* moves,
-                                             uint64_t moveCount,
-                                             const RgnVolumeHost* host,
-                                             const RgnOrientedFollowingOptions* options,
-                                             RgnPlan** handle,
-                                             RgnPlanReport* output) {
-    return openVolumePlan(
-        input, variants, variantCount, moves, moveCount, host, options, handle, output);
-}
-
 namespace {
 RgnStatus openVolumeSession(const RgnVolumeSessionInput* input,
                             const RgnVolumeVariant* variants,

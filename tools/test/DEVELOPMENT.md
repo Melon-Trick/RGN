@@ -1,3 +1,13 @@
+<!-- Scope qualifié T172 P46 : retrait des terminaux C orphelins de plan/exécution -->
+Windows/Linux. Comparer les exports natifs et les projections jextract à C32
+avant remplacement du paquet. Vérifier la garde du vrai paquet C32 et le
+paquet runtime. C/C++ : routes Ground/Volume, sessions et smoothing, suivi
+avec registre, propositions avec frontière et reçus. Java JDK25 avec
+`-Xcheck:jni` : fabriques Ground/Volume, suivi orienté, préparation avec
+évitement, rapport propriétaire et exécution coordonnée. Préserver le
+raccord de réparation avec pose demandé par l'ouverture C de session mixte.
+[Résultats](../../docs/build.md#plan-execution-c-abi-retirement).
+
 <!-- Scope qualifié T172 P46 : lecture SearchChangeSet commune au pilote -->
 C++ Windows/Linux : `rgn.search-change-*` pour les fenêtres, IDs uint64,
 emprunts, quotas et refus sans publication. Java JDK25 et

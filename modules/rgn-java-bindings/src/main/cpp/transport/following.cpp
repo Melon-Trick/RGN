@@ -362,19 +362,6 @@ extern "C" RgnStatus rgnFollowingGuide(RgnPlan* plan, RgnFollowingGuide* output)
     return rgnReady;
 }
 
-extern "C" RgnStatus rgnFollowingAdmit(RgnPlan* plan,
-                                       const RgnFollowingAdmissionInput* input,
-                                       RgnFollowingAdmissionReport* output) {
-    return rgnFollowingAdmitWithProgramSource(plan, input, nullptr, output);
-}
-
-extern "C" RgnStatus rgnFollowingAdmitWithProgramSource(RgnPlan* plan,
-                                                        const RgnFollowingAdmissionInput* input,
-                                                        const RgnFollowingProgramSource* source,
-                                                        RgnFollowingAdmissionReport* output) {
-    return rgnFollowingAdmitWithRegistry(plan, input, source, nullptr, output);
-}
-
 extern "C" RgnStatus rgnFollowingAdmitWithRegistry(RgnPlan* plan,
                                                    const RgnFollowingAdmissionInput* input,
                                                    const RgnFollowingProgramSource* source,

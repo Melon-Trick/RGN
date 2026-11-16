@@ -19,7 +19,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 32
+    rgnAbiCurrent = 33
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -1070,12 +1070,6 @@ RGN_JAVA_API RgnStatus rgnPlanSmoothWithHost(RgnPlan* plan,
                                              RgnSmoothingCallback callback,
                                              void* user,
                                              RgnSmoothingReport* report);
-RGN_JAVA_API RgnStatus rgnSessionSmoothWithHost(RgnPlan* plan,
-                                                uint64_t episode,
-                                                const RgnSmoothingInput* input,
-                                                RgnSmoothingCallback callback,
-                                                void* user,
-                                                RgnSmoothingReport* report);
 typedef struct RgnSessionReport {
     RgnPlanReport plan;
     RgnRevision source, graph, request, snapshotWorld, liveWorld;
@@ -1389,16 +1383,6 @@ RGN_JAVA_API RgnStatus rgnVolumePlan(const RgnVolumeInput* input,
                                      RgnPlanReport* report);
 // Settings and strategy IDs are borrowed at open. Null anchor selects the
 // usual Ground opening without an additional anchor callback.
-RGN_JAVA_API RgnStatus rgnGroundPlanWithSmoothing(const RgnGroundInput* input,
-                                                  const RgnTriangle* triangles,
-                                                  uint64_t triangleCount,
-                                                  const RgnMove* moves,
-                                                  uint64_t moveCount,
-                                                  const RgnGroundHost* host,
-                                                  RgnValidateGroundAnchor anchor,
-                                                  const RgnSmoothingSettings* smoothing,
-                                                  RgnPlan** plan,
-                                                  RgnPlanReport* report);
 RGN_JAVA_API RgnStatus rgnGroundPlanWithOptions(const RgnGroundInput* input,
                                                 const RgnTriangle* triangles,
                                                 uint64_t triangleCount,
@@ -1468,25 +1452,6 @@ RGN_JAVA_API RgnStatus rgnVolumePlanWithSmoothing(const RgnVolumeInput* input,
                                                   const RgnSmoothingSettings* smoothing,
                                                   RgnPlan** plan,
                                                   RgnPlanReport* report);
-RGN_JAVA_API RgnStatus rgnVolumePlanWithOptions(const RgnVolumeInput* input,
-                                                const RgnVolumeVariant* variants,
-                                                uint64_t variantCount,
-                                                const RgnVolumeMove* moves,
-                                                uint64_t moveCount,
-                                                const RgnVolumeHost* host,
-                                                const RgnNavigationOptions* options,
-                                                RgnPlan** plan,
-                                                RgnPlanReport* report);
-RGN_JAVA_API RgnStatus
-rgnVolumePlanWithOrientedFollowing(const RgnVolumeInput* input,
-                                   const RgnVolumeVariant* variants,
-                                   uint64_t variantCount,
-                                   const RgnVolumeMove* moves,
-                                   uint64_t moveCount,
-                                   const RgnVolumeHost* host,
-                                   const RgnOrientedFollowingOptions* options,
-                                   RgnPlan** plan,
-                                   RgnPlanReport* report);
 // Only a prepared and untransferred configured plan has a smoothing revision.
 RGN_JAVA_API RgnStatus rgnPlanSmoothingRevision(RgnPlan* plan, RgnRevision* sequence);
 // Borrow permissions and input arrays synchronously. The output revision
@@ -1595,37 +1560,6 @@ RGN_JAVA_API RgnStatus rgnVolumeSession(const RgnVolumeSessionInput* input,
                                         void* liveUser,
                                         RgnPlan** plan,
                                         RgnSessionReport* report);
-RGN_JAVA_API RgnStatus rgnGroundSessionWithSmoothing(const RgnGroundSessionInput* input,
-                                                     const RgnTriangle* triangles,
-                                                     uint64_t triangleCount,
-                                                     const RgnMove* moves,
-                                                     uint64_t moveCount,
-                                                     const RgnGroundHost* snapshot,
-                                                     const RgnGroundHost* live,
-                                                     const RgnSmoothingSettings* smoothing,
-                                                     RgnPlan** plan,
-                                                     RgnSessionReport* report);
-RGN_JAVA_API RgnStatus rgnGroundSessionWithOptions(const RgnGroundSessionInput* input,
-                                                   const RgnTriangle* triangles,
-                                                   uint64_t triangleCount,
-                                                   const RgnMove* moves,
-                                                   uint64_t moveCount,
-                                                   const RgnGroundHost* snapshot,
-                                                   const RgnGroundHost* live,
-                                                   const RgnNavigationOptions* options,
-                                                   RgnPlan** plan,
-                                                   RgnSessionReport* report);
-RGN_JAVA_API RgnStatus
-rgnGroundSessionWithOrientedFollowing(const RgnGroundSessionInput* input,
-                                      const RgnTriangle* triangles,
-                                      uint64_t triangleCount,
-                                      const RgnMove* moves,
-                                      uint64_t moveCount,
-                                      const RgnGroundHost* snapshot,
-                                      const RgnGroundHost* live,
-                                      const RgnOrientedFollowingOptions* options,
-                                      RgnPlan** plan,
-                                      RgnSessionReport* report);
 RGN_JAVA_API RgnStatus rgnVolumeSessionWithSmoothing(const RgnVolumeSessionInput* input,
                                                      const RgnVolumeVariant* variants,
                                                      uint64_t variantCount,
@@ -1970,13 +1904,8 @@ typedef struct RgnFollowingAdmissionReport {
     RgnStatus policyStatus;
     uint32_t hasPolicyReport;
 } RgnFollowingAdmissionReport;
-// Model phases are zero-based representatives of distinct guide models.
-// Fixed junctions are strictly increasing boundary indices in [1, phaseCount).
-// Plans report episode 0. Sessions require the exact current search episode.
+// Plans report episode 0. Sessions report the current search episode.
 RGN_JAVA_API RgnStatus rgnFollowingGuide(RgnPlan* plan, RgnFollowingGuide* output);
-RGN_JAVA_API RgnStatus rgnFollowingAdmit(RgnPlan* plan,
-                                         const RgnFollowingAdmissionInput* input,
-                                         RgnFollowingAdmissionReport* output);
 typedef struct RgnFollowingProgramQuery {
     RgnObservation observed;
     RgnSteeringEpoch epoch;
@@ -2003,13 +1932,6 @@ typedef struct RgnFollowingProgramSource {
     RgnFollowingProgramFrame frame;
     RgnAcquireFollowingProgram acquire;
 } RgnFollowingProgramSource;
-/* The descriptor is copied. Callback/context survive until replacement is
- * committed or the plan/session is destroyed. Query and recipe are borrowed
- * during acquire. Observation buffers survive the enclosing downcall. */
-RGN_JAVA_API RgnStatus rgnFollowingAdmitWithProgramSource(RgnPlan*,
-                                                          const RgnFollowingAdmissionInput*,
-                                                          const RgnFollowingProgramSource*,
-                                                          RgnFollowingAdmissionReport*);
 typedef struct RgnReferenceSample {
     RgnVec3 position, velocity, acceleration;
     uint64_t hostState;
@@ -3324,17 +3246,6 @@ typedef struct RgnAvoidanceVelocityPlane {
     RgnVec3 normal;
     double offset, maximumResidual;
 } RgnAvoidanceVelocityPlane;
-// The population is borrowed for this call. The attestation covers the self
-// envelope throughout any phase prepared from this observation, including rotation.
-RGN_JAVA_API RgnStatus rgnExecutionProposeAvoiding(RgnPlan* plan,
-                                                   const RgnObservation* observation,
-                                                   double step,
-                                                   const RgnAvoidanceSnapshot* snapshot,
-                                                   uint64_t selfIndex,
-                                                   uint32_t selfHullCoversPhase,
-                                                   const RgnAvoidanceVelocityPlane* velocityPlane,
-                                                   RgnExecutionCommand* command,
-                                                   RgnExecutionReport* report);
 typedef struct RgnPhasePermitPeer {
     RgnPlan* owner;
     RgnRevision execution;
@@ -3348,6 +3259,8 @@ typedef struct RgnPhasePermitInput {
     const RgnPhasePermitPeer* peers;
     uint64_t peerCount, work, maximumBytes;
 } RgnPhasePermitInput;
+// This borrows the population for the call. The attestation covers the self
+// envelope throughout phase preparation, including rotation.
 typedef struct RgnAvoidanceAttempt {
     const RgnAvoidanceSnapshot* snapshot;
     const RgnAvoidanceVelocityPlane* velocityPlane;
@@ -3485,12 +3398,6 @@ typedef struct RgnExecutionProposalDetails {
 // An absent attempt proposes the next ordinary effect, including an advance
 // or stop of a phase already using a permit. A permit and peer owner handles
 // are borrowed for phase preparation only, in strictly increasing actor order.
-RGN_JAVA_API RgnStatus rgnExecutionProposeDetailed(RgnPlan* plan,
-                                                   const RgnObservation* observation,
-                                                   double step,
-                                                   const RgnAvoidanceAttempt* attempt,
-                                                   RgnExecutionProposalDetails* details,
-                                                   RgnExecutionReport* report);
 // The extra output receives the local steering permit for the emitted command.
 // Zero denotes an ordinary command or a call that emits no command.
 RGN_JAVA_API RgnStatus rgnExecutionProposeWithBoundary(RgnPlan* plan,
@@ -3505,10 +3412,6 @@ RGN_JAVA_API RgnStatus rgnExecutionAcknowledge(RgnPlan* plan,
                                                RgnExecutionReport* report);
 // Echo the host-confirmed phase permit of an applied effect, independent of
 // regional proofs. Null has the same meaning as an uncoordinated receipt.
-RGN_JAVA_API RgnStatus rgnExecutionAcknowledgeCoordinated(RgnPlan* plan,
-                                                          const RgnExecutionReceipt* receipt,
-                                                          const RgnRevision* coordination,
-                                                          RgnExecutionReport* report);
 RGN_JAVA_API RgnStatus rgnExecutionAcknowledgeWithBoundary(RgnPlan* plan,
                                                            const RgnExecutionReceipt* receipt,
                                                            const RgnRevision* coordination,
@@ -3960,6 +3863,12 @@ RGN_JAVA_API RgnStatus rgnSteeringRegistryComposeProgram(const RgnSteeringRegist
                                                          const RgnSteeringDataSource*,
                                                          const RgnSteeringSpringSettings*,
                                                          RgnSteeringSelectionReport*);
+// Model phases are zero-based representatives of distinct guide models.
+// Fixed junctions are strictly increasing boundary indices in [1, phaseCount).
+// Plans report episode 0. Sessions require the exact current search episode.
+/* The descriptor is copied. Callback/context survive until replacement is
+ * committed or the plan/session is destroyed. Query and recipe are borrowed
+ * during acquire. Observation buffers survive the enclosing downcall. */
 RGN_JAVA_API RgnStatus rgnFollowingAdmitWithRegistry(RgnPlan*,
                                                      const RgnFollowingAdmissionInput*,
                                                      const RgnFollowingProgramSource*,
