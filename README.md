@@ -45,6 +45,10 @@ relève du propriétaire JNI. Les anciens propriétaires Java FFM du catalogue
 et des modèles sont retirés.
 Le [JAR du produit Java](docs/build.md#ffm-test-source-set) se construit sans
 jextract. Les projections C/FFM sont compilées avec leurs bancs.
+Le [refus de session sans réparation](docs/build.md#profile-session-repair-preflight)
+intervient dès la vérification du profil, avant la préparation de géométrie.
+La [séparation native des bindings](docs/architecture.md#binding-native-product-boundaries)
+précise les dépendances restant à retirer du paquet Java.
 Le [profil sur source physique](docs/build.md#jni-source-managed-profile)
 passe par JNI pour l'inspection, le planning et la publication physique.
 Les [adaptateurs Java FFM orphelins des profils](docs/build.md#java-ffm-profile-adapters-retired)

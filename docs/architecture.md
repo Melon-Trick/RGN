@@ -10564,6 +10564,62 @@ JNI en contrat multilangue obligerait à maintenir des descriptions parallèles.
 L'exécution et la fermeture conditionnelle demandent une qualification propre
 avant distribution.
 
+<a id="binding-native-product-boundaries"></a>
+#### Séparer le paquet JNI et les bancs C historiques
+
+Le checkout RFUI `dca6ea649224ea54998c0fc0c5f6c7d9015d4e61` confirme le
+découpage utile pour RGN. `bindings/java` possède sa cible CMake, ses conversions
+et son paquet. La cible lie `RFUI::Kernel`, et les aides applicatives sont à part.
+`generateNativeSources` prend les déclarations Java en entrée et reconstruit
+son arbre dérivé avant la conversion portable. Ce modèle organise un produit
+JNI. Le checkout contient Java comme seul binding. RGN reprend les frontières
+de packaging et l'invalidation des sorties. Ses headers C++ alimentent les
+deux projections éprouvées, avec des politiques explicites pour les emprunts,
+les rappels et la publication des résultats.
+[RFUI, organisation](https://github.com/Melon-Trick/RFUI/blob/dca6ea649224ea54998c0fc0c5f6c7d9015d4e61/bindings/README.md),
+[RFUI, cible CMake](https://github.com/Melon-Trick/RFUI/blob/dca6ea649224ea54998c0fc0c5f6c7d9015d4e61/bindings/java/CMakeLists.txt),
+[RFUI, génération](https://github.com/Melon-Trick/RFUI/blob/dca6ea649224ea54998c0fc0c5f6c7d9015d4e61/gradle/java-native.gradle).
+
+Le JAR RGN installe déjà ses classes JNI indépendamment de jextract. La
+bibliothèque native embarque encore les deux transports. L'intersection des
+références et définitions fortes sur Linux donne neuf dépendances directes
+entre 119 objets JNI et 46 objets C. Le contrôle de chargement JNI lit
+`rgnAbiVersion` et les huit autres appels obtiennent des tailles historiques
+de wire pour les champs de destination et les préférences de steering. Deux
+unités JNI de lissage lisent aussi des layouts via le header C. Ces tailles
+influencent les refus sous quotas et doivent garder leurs seuils et leur ordre.
+Le relevé de symboles donne les premiers points à isoler. Un lien avec contrôle
+des références et un inventaire des exports du paquet en fourniront la preuve.
+
+1. Rendre le contrôle Java autonome par sa révision JNI. Donner aux bancs C
+   leur contrôle de révision propre. Qualifier les refus de chargement et garder
+   l'inventaire C pendant cette première étape.
+2. Extraire les seules dimensions wire observées par les deux transports vers
+   leur support de compatibilité. Vérifier les seuils exacts et réduits pour les
+   rapports, les tableaux et les refus. Cette compatibilité appartient à la
+   frontière des bindings, avec un coût de conversion distinct du budget natif.
+3. Lier et installer `rgn_java` avec les seuls objets JNI et son support. Lier
+   les bancs C et FFM à une cible de contrat opt-in et vérifier leurs cinq
+   familles de régression pertinentes. Supprimer les adaptateurs dont tous les
+   consommateurs ont disparu. Vérifier que produire le paquet JNI ne déclenche
+   aucune compilation C historique ni génération FFM.
+
+Un futur paquet Rust lie `RGN::Kernel` et une petite projection C des opérations
+effectivement exposées, déclarée depuis les mêmes contrats que les projections
+JNI. Le code manuscrit Rust porte ses types sûrs et la durée de vie de ses rappels.
+Le pilote de recherche qualifie déjà un owner immuable et un rappel synchrone.
+Pour une nouvelle famille, mesurer les changements manuels par signature et
+vérifier les durées de vie, les causes de refus et les quotas sur chaque backend.
+Déplacer `transport/` en bloc créerait une surface publique à maintenir avant
+de connaître ses consommateurs Rust. Une ABI C universelle imposerait aussi de
+requalifier le transport Java déjà utilisé. La projection limitée réutilise le
+générateur existant et laisse les adaptateurs particuliers dans leur binding.
+[Clang LibTooling](https://clang.llvm.org/docs/LibTooling.html),
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[Rust FFI](https://doc.rust-lang.org/nomicon/ffi.html),
+[bindgen](https://rust-lang.github.io/rust-bindgen/),
+[CMake, bibliothèques et objets](https://cmake.org/cmake/help/latest/command/add_library.html).
+
 L'adoption exige un prototype sur les vraies formes difficiles : représentations
 (double/IDs uint64/optional/collections), owner non copiable et close refusé avant
 règlement, callback/scopes expirants/exception et quota ignoré, chaînage natif,

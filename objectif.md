@@ -99,14 +99,14 @@ ce fichier ne conserve pas leur journal de réalisation.
 
 #### Prochaine action concrète
 
-Refuser l'ouverture d'une session Ground via un profil sans réparation avant
-de préparer la géométrie. Le [probe du paquet](docs/build.md#ffm-test-source-set)
-reproduit `UNSUPPORTED` après 233 873 crédits sur les deux JAR. Placer le refus au
-premier propriétaire disposant de la politique résolue, sans répéter sa
-résolution dans chaque façade. Vérifier le statut, le travail nul et l'absence
-de rappel hôte pour ce refus. Relancer les cas du paquet et vérifier les entrées
-de session apparentées. Inventorier ensuite les consommateurs natifs restants de
-`transport/` avant d'isoler ou de retirer ses exports.
+Le [refus de session sans réparation](docs/build.md#profile-session-repair-preflight)
+est corrigé dans le propriétaire JNI commun. Appliquer la [séparation du paquet
+natif et des bancs C](docs/architecture.md#binding-native-product-boundaries).
+Commencer par les contrôles de révision au chargement, puis découpler les tailles
+wire encore consommées par JNI. Pour chaque lot, vérifier les clients du C
+historique et conserver les seuils de refus. La cible JNI installée doit pouvoir
+se lier sans les objets `transport/`. Les bancs directs gardent une cible dédiée
+pour les contrats C qu'ils consomment encore.
 Préserver le DSL C++ commun, les budgets et la propriété des commandes et reçus
 pendant le raccord. Un consommateur JNI doit recevoir le vrai owner ; aucune
 conversion d'un handle C en owner JNI. La fermeture d'un plan ou d'une autorité

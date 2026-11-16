@@ -41,6 +41,9 @@ registre de steering](docs/build.md#java-ffm-plan-owners-retired). Le
 [pilote multilangue SearchChangeSet](docs/build.md#search-change-java-rust-probe)
 valide le cas des snapshots paginés Java/Rust. La qualification des derniers
 consommateurs publics et le retrait des exports C/FFM historiques se poursuivent.
+Le [refus d'une session sans réparation](docs/build.md#profile-session-repair-preflight)
+passe avant toute préparation. La [séparation native](docs/architecture.md#binding-native-product-boundaries)
+identifie les dépendances JNI restantes au transport C des bancs.
 
 Les [fabriques publiques régionales](docs/build.md#jni-public-regional-route)
 utilisent JNI pour le guide, les fenêtres, la reprise et la réparation.
