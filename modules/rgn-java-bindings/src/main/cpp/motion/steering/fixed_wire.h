@@ -18,4 +18,10 @@ struct SectionWireLayout {
     std::size_t lane, corridor, query, report;
 };
 SectionWireLayout sectionWireLayout() noexcept;
+
+struct TargetWireLayout {
+    std::size_t leadReport, interceptionReport, offsetReport, poseReport;
+    std::size_t target, motion, epoch, lead, prediction, scalar, vector, frame, localPose;
+};
+TargetWireLayout targetWireLayout() noexcept;
 }

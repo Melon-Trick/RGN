@@ -25,6 +25,9 @@ struct FixedStatus {
 FixedStatus fixedStatus(rgn::SteeringStatus, jobject preference);
 jobject fixedOutcome(JNIEnv&, FixedStatus, jobject preference, std::uint64_t work, jlong wire);
 rgn::SteeringGuideEpoch readGuideEpoch(JNIEnv&, jobject);
+rgn::SteeringTargetMotion readTargetMotion(JNIEnv&, jobject);
+rgn::SteeringLeadPrediction readLead(JNIEnv&, jobject);
+rgn::SteeringPredictionSettings readPredictionSettings(JNIEnv&, jobject);
 jobject planeValue(JNIEnv&, const rgn::SteeringPlaneRequest&);
 jobject targetValue(JNIEnv&, const rgn::SteeringTargetObservation&);
 }

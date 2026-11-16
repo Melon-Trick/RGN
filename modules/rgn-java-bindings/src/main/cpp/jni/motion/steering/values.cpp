@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "values.h"
+#include "fixed_values.h"
 #include "../../geometry/values.h"
 #include "../../movement/values.h"
 #include "../../support/sequence.h"
@@ -301,34 +302,50 @@ std::string_view Reader::key(jobject source, CompositionKeys* wireKeys) {
     strings_.emplace_back(bytes.data(), bytes.size());
     return strings_.back();
 }
+rgn::SteeringLeadPrediction readLead(JNIEnv& env, jobject value) {
+    Record input(env, value);
+    return {vector(env, input, "acceleration"),
+            input.number("anticipation"),
+            input.number("modelUntil")};
+}
+
+rgn::SteeringPredictionSettings readPredictionSettings(JNIEnv& env, jobject value) {
+    Record input(env, value);
+    return {input.number("maximumTime"),
+            number(env, input.object("maximumAcceleration", "Ljava/util/OptionalDouble;"))};
+}
+
+rgn::SteeringTargetMotion readTargetMotion(JNIEnv& env, jobject value) {
+    Record m(env, value);
+    const auto mode = m.object("timeModel", "Lrgn/motion/steering/Steering$TimeModel;");
+    const bool linear = enumMatches(env,
+                                    mode,
+                                    "rgn/motion/steering/Steering$TimeModel",
+                                    "LINEAR",
+                                    "Lrgn/motion/steering/Steering$TimeModel;");
+    if (!linear
+        && !enumMatches(env,
+                        mode,
+                        "rgn/motion/steering/Steering$TimeModel",
+                        "INSTANTANEOUS",
+                        "Lrgn/motion/steering/Steering$TimeModel;"))
+        throw Refusal{Kind::invalidInput};
+    return {vector(env, m, "velocity"),
+            movement::readRevision(env, m.object("frame", "Lrgn/support/Revision;")),
+            movement::readRevision(env, m.object("observation", "Lrgn/support/Revision;")),
+            m.number("sampledAt"),
+            m.number("validUntil"),
+            linear ? rgn::SteeringTargetTimeModel::linear
+                   : rgn::SteeringTargetTimeModel::instantaneous};
+}
+
 rgn::SteeringTarget Reader::target(jobject input,
                                    std::optional<rgn::SteeringTargetMotion>& motion) {
     if (!input)
         return {};
     Record v(env_, input);
     if (const auto object = v.object("motion", "Lrgn/motion/steering/Steering$TargetMotion;")) {
-        Record m(env_, object);
-        const auto mode = m.object("timeModel", "Lrgn/motion/steering/Steering$TimeModel;");
-        const bool linear = enumMatches(env_,
-                                        mode,
-                                        "rgn/motion/steering/Steering$TimeModel",
-                                        "LINEAR",
-                                        "Lrgn/motion/steering/Steering$TimeModel;");
-        if (!linear
-            && !enumMatches(env_,
-                            mode,
-                            "rgn/motion/steering/Steering$TimeModel",
-                            "INSTANTANEOUS",
-                            "Lrgn/motion/steering/Steering$TimeModel;"))
-            throw Refusal{Kind::invalidInput};
-        motion = rgn::SteeringTargetMotion{
-            vector(env_, m, "velocity"),
-            movement::readRevision(env_, m.object("frame", "Lrgn/support/Revision;")),
-            movement::readRevision(env_, m.object("observation", "Lrgn/support/Revision;")),
-            m.number("sampledAt"),
-            m.number("validUntil"),
-            linear ? rgn::SteeringTargetTimeModel::linear
-                   : rgn::SteeringTargetTimeModel::instantaneous};
+        motion = readTargetMotion(env_, object);
     }
     return {vector(env_, v, "position"), motion ? &*motion : nullptr};
 }
@@ -474,9 +491,7 @@ void Reader::composition(jobject source,
         }
     }
     if (const auto object = v.object("lead", "Lrgn/motion/steering/Steering$Lead;")) {
-        Record l(env_, object);
-        out.lead = rgn::SteeringLeadPrediction{
-            vector(env_, l, "acceleration"), l.number("anticipation"), l.number("modelUntil")};
+        out.lead = readLead(env_, object);
     }
     if (const auto object =
             v.object("facingTarget", "Lrgn/motion/steering/Steering$FacingTarget;")) {

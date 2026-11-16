@@ -23837,3 +23837,56 @@ installés. Sous Linux, le test négatif tente de charger le JAR et émet
 l'avertissement attendu. La bibliothèque réelle déclare `GNU_STACK RW`.
 Les quatre exécutables de test ont été retirés après validation,
 soit 380 063 octets.
+
+<a id="jni-fixed-steering-targets"></a>
+## Prévision, interception, offset et pose sur JNI
+
+T172/P46, U03/U04/U05/U07/U25. Les quatre opérations fixes de
+`SteeringTargets` appellent les résolveurs C++ existants. Le lecteur du
+mouvement daté et celui de l'anticipation servent aussi aux compositions.
+Les résultats réutilisent la projection de cible datée de la formation
+et la projection d'attitude du steering. Les résolveurs empruntent leurs
+valeurs pendant l'appel et le résultat Java détient la position, la vitesse,
+les révisions, le modèle temporel et, pour la pose, l'attitude.
+
+L'admission conserve l'ordre propre à chaque appel. La pose lit les vecteurs
+locaux avant le rapport. Le lead réserve les records de mouvement et
+d'accélération maximale quand ces valeurs sont présentes. L'interception
+statique admet l'époque absente et conserve le diagnostic public
+`NO_PATH / NO_INTERCEPTION` pour une cible sans interception possible.
+Le plafond wire est logique. L'admission et la projection ont une complexité
+O(1) en temps et en stockage auxiliaire hors JVM. Les crédits du noyau sont
+comptés séparément.
+
+Un seuil unique par fonction perdrait les préfixes publics et modifierait
+l'ordre des refus en présence de données optionnelles ou nulles. Garder
+les segments FFM aurait conservé leurs allocations et leurs conversions
+pour ce même résultat. Les tailles historiques dérivent des types des
+bancs C et sont indépendantes de la disposition des objets Java.
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++ et durée de vie](https://eel.is/c++draft/basic.life),
+[Conventions ABI x64](https://learn.microsoft.com/en-us/cpp/build/x64-software-conventions?view=msvc-170).
+
+Les deux bancs C de steering et le contrat Java des cibles, compositions
+et phases passent sous Windows et Linux avec JDK25 et `-Xcheck:jni`.
+Les 41 832 comparaisons par plateforme avec JNI76/C34 couvrent
+21 scénarios, des budgets wire de 0 à 497 octets et de 0 à 3 crédits.
+Les résultats, diagnostics, préfixes facturés et types d'exceptions
+concordent. Le lead avec mouvement et accélération maximale utilise
+280 octets. L'interception en utilise 216 avec un mouvement daté et
+112 pour la cible statique sans époque. L'offset utilise 344 octets et
+la pose 496.
+
+JNI77/C34 conserve les 721 exports précédents et ajoute quatre entrées
+JNI. Les générations croisées se refusent dans les deux sens. Les
+deux JAR perdent quatre appels FFM et quatre classes de projection.
+Les entrées C servent encore aux bancs directs. Clang-format a vérifié
+791 fichiers possédés. L'audit de nommage couvre les trois unités C++
+du lot et leurs en-têtes, soit 59 fichiers sans diagnostic. Les 732
+autres sont hors de cette portée.
+
+Le chargement, les cibles et la composition passent aussi dans les deux
+paquets installés. Sous Linux, la tentative volontaire de charger le JAR
+comme bibliothèque déclenche l'avertissement attendu. La bibliothèque
+installée déclare `GNU_STACK RW`. Les quatre exécutables de test ont
+été retirés après validation, soit 402 046 octets.

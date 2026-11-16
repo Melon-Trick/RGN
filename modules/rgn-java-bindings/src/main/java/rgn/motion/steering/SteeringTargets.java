@@ -11,10 +11,6 @@ import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnSteeringDestinationInput;
 import rgn.internal.ffm.RgnSteeringDirection;
 import rgn.internal.ffm.RgnSteeringExplorationSample;
-import rgn.internal.ffm.RgnSteeringInterceptionReport;
-import rgn.internal.ffm.RgnSteeringLeadReport;
-import rgn.internal.ffm.RgnSteeringLocalPose;
-import rgn.internal.ffm.RgnSteeringPoseReport;
 import rgn.internal.ffm.RgnSteeringRandomPointReport;
 import rgn.internal.ffm.RgnSteeringRegionInput;
 import rgn.internal.ffm.RgnSteeringTargetLimits;
@@ -25,6 +21,7 @@ import rgn.internal.ffm.RgnSteeringWanderInput;
 import rgn.internal.ffm.RgnSteeringWanderReport;
 import rgn.internal.ffm.RgnVec3;
 import rgn.internal.jni.motion.avoidance.NativePopulation;
+import rgn.internal.jni.motion.steering.BoundSteeringTargets;
 import rgn.internal.jni.motion.steering.NativeFormationTargets;
 import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.steering.SteeringWire;
@@ -118,46 +115,24 @@ public final class SteeringTargets {
     /** Stateless target service; all calculations and grants remain native. */
     public SteeringTargets() {}
 
-    public Outcome<PredictedMotion> predictLead(
-        Target target, Epoch epoch, Lead lead, PredictionSettings settings, FixedLimits limits) {
-        return TargetWire.resolve(limits.maximumWireBytes(), wire -> {
-            var output = RgnSteeringLeadReport.allocate(wire);
-            int status = RgnNative.rgnSteeringPredictLead(wire.target(target), wire.epoch(epoch),
-                wire.lead(lead), wire.predictionSettings(settings), limits.work(), output);
-            return TargetWire.outcome(status, RgnSteeringLeadReport.diagnostics(output), wire,
-                ()
-                    -> new PredictedMotion(
-                        GeometryWire.point(RgnSteeringLeadReport.position(output)),
-                        GeometryWire.point(RgnSteeringLeadReport.velocity(output)),
-                        RgnSteeringLeadReport.anticipation(output)));
-        });
+    public Outcome<PredictedMotion> predictLead(Target target, Epoch epoch, Lead lead,
+                                                PredictionSettings settings, FixedLimits limits) {
+        return BoundSteeringTargets.predictLead(target, epoch, lead, settings, limits.work(),
+                                                limits.maximumWireBytes());
     }
 
     /** A null epoch is allowed for a static target. */
     public Outcome<Interception> intercept(Vec3 observer, Target target, Epoch epoch,
-        double maximumSpeed, double horizon, FixedLimits limits) {
-        return TargetWire.resolve(limits.maximumWireBytes(), wire -> {
-            var output = RgnSteeringInterceptionReport.allocate(wire);
-            int status = RgnNative.rgnSteeringPredictInterception(wire.vector(observer),
-                wire.target(target), epoch == null ? MemorySegment.NULL : wire.epoch(epoch),
-                maximumSpeed, horizon, limits.work(), output);
-            return TargetWire.outcome(status, RgnSteeringInterceptionReport.diagnostics(output),
-                wire,
-                ()
-                    -> new Interception(
-                        GeometryWire.point(RgnSteeringInterceptionReport.position(output)),
-                        RgnSteeringInterceptionReport.duration(output)));
-        });
+                                           double maximumSpeed, double horizon,
+                                           FixedLimits limits) {
+        return BoundSteeringTargets.intercept(observer, target, epoch, maximumSpeed, horizon,
+                                              limits.work(), limits.maximumWireBytes());
     }
 
-    public Outcome<Target> offset(
-        Frame frame, Vec3 localOffset, Epoch expected, FixedLimits limits) {
-        return TargetWire.resolve(limits.maximumWireBytes(), wire -> {
-            var output = RgnSteeringTargetReport.allocate(wire);
-            int status = RgnNative.rgnSteeringResolveOffset(wire.frame(frame),
-                wire.vector(localOffset), wire.epoch(expected), limits.work(), output);
-            return TargetWire.targetOutcome(status, output, wire);
-        });
+    public Outcome<Target> offset(Frame frame, Vec3 localOffset, Epoch expected,
+                                  FixedLimits limits) {
+        return BoundSteeringTargets.offset(frame, localOffset, expected, limits.work(),
+                                           limits.maximumWireBytes());
     }
 
     /** Resolve the sampled center and velocity. ABSENT means the roster is empty. */
@@ -199,25 +174,8 @@ public final class SteeringTargets {
     }
 
     public Outcome<Pose> pose(Frame frame, LocalPose local, Epoch expected, FixedLimits limits) {
-        return TargetWire.resolve(limits.maximumWireBytes(), wire -> {
-            var input = RgnSteeringLocalPose.allocate(wire);
-            GeometryWire.write(RgnSteeringLocalPose.offset(input), local.offset());
-            GeometryWire.write(RgnSteeringLocalPose.forward(input), local.forward());
-            GeometryWire.write(RgnSteeringLocalPose.upHint(input), local.upHint());
-            var output = RgnSteeringPoseReport.allocate(wire);
-            int status = RgnNative.rgnSteeringResolvePose(
-                wire.frame(frame), input, wire.epoch(expected), limits.work(), output);
-            return TargetWire.outcome(status, RgnSteeringPoseReport.diagnostics(output), wire,
-                ()
-                    -> new Pose(TargetWire.readTarget(RgnSteeringPoseReport.translation(output)),
-                        new FacingObservation(
-                            GeometryWire.point(RgnSteeringPoseReport.forward(output)),
-                            GeometryWire.point(RgnSteeringPoseReport.angularVelocity(output)),
-                            SteeringWire.readEpoch(RgnSteeringPoseReport.epoch(output)),
-                            RgnSteeringPoseReport.hasUpHint(output) == 0
-                                ? null
-                                : GeometryWire.point(RgnSteeringPoseReport.upHint(output)))));
-        });
+        return BoundSteeringTargets.pose(frame, local, expected, limits.work(),
+                                         limits.maximumWireBytes());
     }
 
     public Outcome<Target> trail(

@@ -7495,3 +7495,11 @@ de steering et de destination. Comparer la parité des cinq requêtes avec
 JNI75, chaque frontière de wire, les crédits, les révisions et l'ordre des
 refus sur entrées non représentables. Vérifier les exports et les paquets
 JNI76, les projections FFM retirées et le nommage ciblé des sources possédées.
+
+<!-- Scope T172 P46 : cibles fixes et pose sur JNI -->
+Windows/Linux, JDK25 et `-Xcheck:jni`. Rejouer les contrats Java des cibles
+et de composition ainsi que le banc C de steering. Comparer à JNI76 les
+sorties et refus de lead, interception, offset et pose, dont les frontières
+de wire des records optionnels, le zéro crédit, les entrées nulles et le
+diagnostic `NO_PATH`. Vérifier les exports et les paquets JNI77, le retrait
+des projections FFM orphelines et le format/nommage des sources du lot.

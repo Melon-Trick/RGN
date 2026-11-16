@@ -2,9 +2,26 @@
 #include "avoidance_snapshot.h"
 #include "plan.h"
 #include "steering_wire.h"
+#include "../motion/steering/fixed_wire.h"
 #include <rgn/motion/formation.h>
 #include <rgn/support/quota_resource.h>
 #include <limits>
+
+rgn_java::steering::TargetWireLayout rgn_java::steering::targetWireLayout() noexcept {
+    return {sizeof(RgnSteeringLeadReport),
+            sizeof(RgnSteeringInterceptionReport),
+            sizeof(RgnSteeringTargetReport),
+            sizeof(RgnSteeringPoseReport),
+            sizeof(RgnSteeringTarget),
+            sizeof(RgnSteeringTargetMotion),
+            sizeof(RgnSteeringEpoch),
+            sizeof(RgnSteeringLead),
+            sizeof(RgnSteeringPredictionSettings),
+            sizeof(double),
+            sizeof(RgnVec3),
+            sizeof(RgnSteeringFrame),
+            sizeof(RgnSteeringLocalPose)};
+}
 
 namespace {
 using namespace rgn;

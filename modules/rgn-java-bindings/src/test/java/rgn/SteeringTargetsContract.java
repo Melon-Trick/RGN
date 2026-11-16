@@ -74,6 +74,10 @@ final class SteeringTargetsContract {
             "moving interception includes sample age once");
         refused(targets.intercept(ZERO, new Target(new Vec3(3, 0, 0), null), null, 3, .5, FIXED),
             Status.REFUSED, Issue.PREDICTION_HORIZON_EXCEEDED);
+        var receding = new Target(new Vec3(3, 0, 0),
+            new TargetMotion(EAST, EPOCH.frame(), OBSERVATION, 3.5, 5, TimeModel.LINEAR));
+        refused(targets.intercept(ZERO, receding, EPOCH, 0, 10, FIXED),
+            Status.NO_PATH, Issue.NO_INTERCEPTION);
     }
 
     private static void frame(SteeringTargets targets) {
