@@ -31,6 +31,7 @@ struct State {
 };
 struct Peer {
     std::shared_ptr<State> value;
+    bool exclusiveClose;
 };
 std::size_t controlBytes() noexcept {
     return sizeof(Peer) + sizeof(State) + movement::World::controlBytes() - sizeof(movement::World);
@@ -243,7 +244,12 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_providerBytesValue
     return sizeof(regional::Provider);
 }
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_createValue(
-    JNIEnv* env, jclass, jobject world, jlong maximumHandleBytes, jlong maximumRegionalBytes) {
+    JNIEnv* env,
+    jclass,
+    jobject world,
+    jlong maximumHandleBytes,
+    jlong maximumRegionalBytes,
+    jboolean exclusiveClose) {
     return invoke<jobject>(*env, [&] {
         const auto bytes = regional::controlBytes();
         const bool admitted = navigation::size(maximumHandleBytes) >= bytes;
@@ -257,9 +263,9 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_regional_NativeRegion
         };
         if (!admitted)
             return finish(nullptr);
-        auto root =
-            std::make_unique<regional::Peer>(regional::Peer{std::make_shared<regional::State>(
-                *env, world, navigation::size(maximumRegionalBytes))});
+        auto root = std::make_unique<regional::Peer>(regional::Peer{
+            std::make_shared<regional::State>(*env, world, navigation::size(maximumRegionalBytes)),
+            exclusiveClose == JNI_TRUE});
         if (Call::current()->failed())
             throw JavaException{};
         return publishPeer(*env, std::move(root), [&](jlong address) {
@@ -728,10 +734,18 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_refineRepairValue(
         return publishWindow(*env, result, {{aggregate}, std::move(plan), statistics});
     });
 }
-JNIEXPORT void JNICALL Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_destroyValue(
-    JNIEnv* env, jclass, jlong handle) {
-    invoke<bool>(*env, [&] {
-        delete &regional::peer(handle);
-        return true;
+JNIEXPORT jboolean JNICALL
+Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_destroyValue(JNIEnv* env,
+                                                                           jclass,
+                                                                           jlong handle) {
+    return invoke<jboolean>(*env, [&] {
+        auto& owner = regional::peer(handle);
+        // The confined peer and its aliasing pins share one control block. The
+        // decision is O(1) in windows and plans, with no additional allocation
+        // or per-window bookkeeping. Last-owner cleanup has its own cost.
+        if (owner.exclusiveClose && owner.value.use_count() != 1)
+            return JNI_FALSE;
+        delete &owner;
+        return JNI_TRUE;
     });
 }

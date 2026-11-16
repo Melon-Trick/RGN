@@ -7182,3 +7182,13 @@ incomplète, étrangère ou périmée, le seuil d'exclusions, le redémarrage et
 le transfert sous l'autorité existante après fermeture de la requête.
 Rejouer la route C25, le contrat C et les ouvertures de plan JNI non régionales
 sur Windows/Linux. Contrôler le garde JNI65/64, le format et le nommage C++.
+
+<!-- Scope T172 P46 : fermeture exclusive du monde régional JNI -->
+`JniRegionalPlanContract` en composition, contracts, ownership, resources
+et consumers. Vérifier fermeture refusée en présence d'un plan, poursuite
+de son exécution et libération du monde après le plan. La catégorie consumers
+inclut `JniRegionalRepairContract` et le prêt du monde par la route avant,
+pendant et après un plan. Rejouer `RegionalRouteContract` public et jni-query,
+`JniPublicPlanContract`, `JniStaticExecutionContract` et le CTest
+`rgn.java-regional-route-contract` sous Windows/Linux avec JDK25 et
+`-Xcheck:jni`. Comparer JNI66/65 dans les deux sens.

@@ -17,6 +17,8 @@ import rgn.internal.jni.navigation.search.NativeRegistries;
 import rgn.navigation.search.SearchSpace;
 import rgn.internal.jni.support.NativeOwner;
 import rgn.movement.MovementWorld;
+import rgn.navigation.NavigationPlan.PlanningException;
+import rgn.navigation.NavigationPlan.Report;
 import rgn.navigation.regional.RegionalGeometry;
 import rgn.navigation.regional.RegionalRefinement;
 import rgn.navigation.regional.RegionalRefinement.Departure;
@@ -29,7 +31,7 @@ import rgn.support.Revision;
 import rgn.support.Status;
 
 /** Shared world identity and bounded regional PMR, never an execution authority.
- * Plans retain these roots after this handle closes; search/execution grants stay per plan. */
+ * Plans retain these roots; search/execution grants stay per plan. */
 public final class NativeRegionalWorld extends NativeOwner {
     private record Connector(Revision model, MovementDescription description, double duration) {}
     private record Restart(NativePlan previous, Observation observation,
@@ -84,10 +86,18 @@ public final class NativeRegionalWorld extends NativeOwner {
     public static long providerBytes() { return providerBytesValue(); }
     public static Build create(MovementWorld world, long maximumHandleBytes,
                                long maximumRegionalBytes) {
+        return create(world, maximumHandleBytes, maximumRegionalBytes, false);
+    }
+    public static Build createWithExclusiveClose(MovementWorld world, long maximumHandleBytes,
+                                                 long maximumRegionalBytes) {
+        return create(world, maximumHandleBytes, maximumRegionalBytes, true);
+    }
+    private static Build create(MovementWorld world, long maximumHandleBytes,
+                                long maximumRegionalBytes, boolean exclusiveClose) {
         Objects.requireNonNull(world);
         if (maximumHandleBytes < 0 || maximumRegionalBytes < 0)
             throw new IllegalArgumentException("Negative regional world limit");
-        return createValue(world, maximumHandleBytes, maximumRegionalBytes);
+        return createValue(world, maximumHandleBytes, maximumRegionalBytes, exclusiveClose);
     }
     /** Actual shared PMR payload, including regional plans/search; excludes fixed controls and VM/host data. */
     public long residentBytes() {
@@ -263,12 +273,13 @@ public final class NativeRegionalWorld extends NativeOwner {
     }
     @Override
     protected void destroy(long handle) {
-        destroyValue(handle);
+        if (!destroyValue(handle))
+            throw new PlanningException(new Report(Status.AUTHORITY_UNRESOLVED, 0, 0, 0, 0), null);
     }
     private static native long controlBytesValue();
     private static native long providerBytesValue();
     private static native Build createValue(MovementWorld world, long maximumHandleBytes,
-                                            long maximumRegionalBytes);
+                                            long maximumRegionalBytes, boolean exclusiveClose);
     private static native long residentBytesValue(long handle);
     private static native NativePlan.Build openValue(long handle, NativeProfile profile,
                                                      NativeRegistries search,
@@ -295,5 +306,5 @@ public final class NativeRegionalWorld extends NativeOwner {
     private static native RouteBuild refineRepairValue(long handle, NativeRegionalRouteQuery query,
         long index, Revision window, RegionalRefinement.Provider declared,
         RegionalGeometry.Provider geometry);
-    private static native void destroyValue(long handle);
+    private static native boolean destroyValue(long handle);
 }

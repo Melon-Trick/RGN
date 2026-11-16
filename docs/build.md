@@ -22354,3 +22354,36 @@ C++ modifiées passent.
 [Oracle JNI, références et confinement](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [ISO C++, propriété et durée de vie partagées](https://eel.is/c++draft/util.smartptr.shared) et
 [C++ Core Guidelines, RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii).
+
+<a id="jni-regional-world-close"></a>
+### Fermeture du monde régional retenu par un plan ou une réparation
+
+JNI66 fournit le mode de fermeture requis par la future fabrique publique
+`RegionalWorld`. Le monde, son validateur et sa mémoire résident dans la
+même racine. Les plans et la vue de réparation partagent déjà cette racine
+par les pointeurs aliasés. La tentative de fermeture observe cette propriété
+sous les gardes de thread et de réentrance existants. Si un dépendant est
+encore présent, elle renvoie `AUTHORITY_UNRESOLVED` et `NativeOwner` garde le
+handle. Le refus ne consomme aucun travail de navigation. Un nouvel appel
+après libération des dépendants détruit le handle.
+
+Le test coûte O(1) en nombre de fenêtres ou de plans, avec un mode par
+handle et aucune table de prêts. La destruction du dernier propriétaire
+libère les ressources existantes avec leurs coûts propres. Un compteur
+supplémentaire devrait refléter chaque alias détenu par le plan et la
+réparation. Le mode interne à fermeture anticipée sert aussi les plans
+ponctuels dont le propriétaire racine survit via son alias. La fabrique
+publique reste sur C25 tant que le raccord des deux façades est en cours.
+
+Sous Windows et Linux, la catégorie ownership vérifie le refus avec plan
+vivant, l'exécution après le refus, puis la libération du monde et de ses
+octets. La catégorie consumers couvre la route de réparation qui retient
+seule le monde avant et après le plan. Requête et parcours régionaux, contrat
+C et régressions directes de plan/exécution passent avec JDK25 et
+`-Xcheck:jni` pour Java. Les nouvelles et anciennes versions JNI sont refusées
+dans les deux sens. Le contrôle de nommage couvre `world.cpp` et ses headers
+analysés. Les autres unités sont hors périmètre de ce lot.
+
+[Oracle JNI, références et confinement](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++, propriété partagée et alias](https://eel.is/c++draft/util.smartptr.shared) et
+[C++ Core Guidelines, RAII](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-raii).

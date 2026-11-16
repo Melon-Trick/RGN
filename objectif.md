@@ -16,7 +16,7 @@ restent C++. Java compose les mêmes propriétaires. Les APIs internes JNI et le
 façades qualifiées ne constituent pas encore un SDK public entièrement migré.
 `SearchQuery.open` et `MixedPlanner.load` sont raccordés. IncrementalQuery,
 SearchChanges et plusieurs fabriques globales restent sur FFM dans main.
-Garde du lot **JNI65/C25**.
+Garde du lot **JNI66/C25**.
 Les classes et bibliothèques sont construites ensemble.
 
 Les dépendances qualifiées et leurs limitations sont archivées dans
@@ -72,9 +72,11 @@ Préserver les limites de transfert et de résidence, le dernier pas du guide
 et les diagnostics du plan lors du raccord aux deux fabriques publiques.
 Projeter leurs réglages physiques et les plafonds par étape de préparation
 sur le profil transmis au propriétaire natif.
-La fermeture de `RegionalWorld` public reste refusée tant qu'un plan garde
-son validateur. Le handle JNI interne peut fermer avec une racine encore
-retenue. Préserver la règle publique lors du raccord du monde et de la route.
+Raccorder la [fermeture exclusive du monde JNI](docs/build.md#jni-regional-world-close)
+à la fabrique publique. Les ouvertures ponctuelles peuvent libérer leur
+handle interne dès la publication du plan, qui garde son validateur. Partager
+la projection des limites et réglages de `RegionalRefinement` entre
+ouverture ordinaire et réparation via le builder C++ de configuration.
 
 La [capture C++ du profil simple](docs/build.md#jni-profile-configuration-input-budget)
 applique le quota aux données copiées et rapporte le stockage fixe à part,

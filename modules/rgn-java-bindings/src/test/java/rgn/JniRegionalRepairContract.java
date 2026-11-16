@@ -211,9 +211,26 @@ final class JniRegionalRepairContract {
         }
     }
 
+    private static void worldOwnership() {
+        try (var f = new JniRegionalPlanContract.Fixture(BYTES, true)) {
+            try (var route = open(f, 2310, 1, 24, LIMITS, true).query().orElseThrow()) {
+                JniRegionalPlanContract.requireRetainedWorld(f.world);
+                found(route);
+                try (var first = plan(f.world.refineRepairGeometry(route, 0, WINDOW, VOLUME))) {
+                    settle(first, Status.READY);
+                    JniRegionalPlanContract.requireRetainedWorld(f.world);
+                }
+                JniRegionalPlanContract.requireRetainedWorld(f.world);
+            }
+            require(f.world.residentBytes() == 0, "retiring the repair route releases the world");
+            f.world.close();
+        }
+    }
+
     static void run() {
         arrival();
         refusalsAndRefresh();
         exhaustedGrant();
+        worldOwnership();
     }
 }

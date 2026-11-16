@@ -46,6 +46,7 @@ import rgn.movement.EndpointSupport;
 import rgn.movement.MovementMetric;
 import rgn.movement.MovementModel;
 import rgn.movement.MovementStatus;
+import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.movement.MovementRefusal;
 import rgn.movement.State;
 import rgn.movement.Observation;
@@ -148,7 +149,8 @@ public final class JniRegionalPlanContract {
         NativeContext.SourceLimits sourceLimits =
             new NativeContext.SourceLimits(BYTES, BYTES, BYTES);
         Fixture() { this(BYTES); }
-        Fixture(long sharedBytes) {
+        Fixture(long sharedBytes) { this(sharedBytes, false); }
+        Fixture(long sharedBytes, boolean exclusiveClose) {
             models =
                 NativeCatalogue
                     .create(new Revision(90, 1),
@@ -160,7 +162,10 @@ public final class JniRegionalPlanContract {
                             new NativeCatalogue.Limits(8, 4096, 8, BYTES, BYTES, WORK, BYTES))
                     .catalogue()
                     .orElseThrow();
-            world = NativeRegionalWorld.create(host, BYTES, sharedBytes).world().orElseThrow();
+            var opened = exclusiveClose
+                ? NativeRegionalWorld.createWithExclusiveClose(host, BYTES, sharedBytes)
+                : NativeRegionalWorld.create(host, BYTES, sharedBytes);
+            world = opened.world().orElseThrow();
         }
         public NativeRegionalWorld.Load load(Revision requested, QueryContext context) {
             loads++;
@@ -1106,8 +1111,31 @@ public final class JniRegionalPlanContract {
             }
         }
     }
+    static void requireRetainedWorld(NativeRegionalWorld world) {
+        long resident = world.residentBytes();
+        try {
+            world.close();
+            throw new AssertionError("Closed a world with a live dependent");
+        } catch (PlanningException failure) {
+            require(failure.report().status() == Status.AUTHORITY_UNRESOLVED &&
+                        world.residentBytes() == resident,
+                    "refused closure preserves the regional world and its budget");
+        }
+    }
     private static void ownership() throws Exception {
         guideOwnership();
+        try (var fixture = new Fixture(BYTES, true)) {
+            try (var plan = fixture.open(0)) {
+                requireRetainedWorld(fixture.world);
+                ready(plan);
+                admit(plan);
+                JniExecutionContract.finish(plan, driver());
+            }
+            require(fixture.world.residentBytes() == 0, "retiring a plan releases the world budget");
+            fixture.world.close();
+            fixture.world.close();
+            expect(IllegalStateException.class, fixture.world::residentBytes);
+        }
         try (var fixture = new Fixture()) {
             fixture.nested = () -> expect(IllegalStateException.class, fixture.world::close);
             var built = fixture.open(0, LIMITS);
