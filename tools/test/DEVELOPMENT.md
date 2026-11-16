@@ -1891,6 +1891,18 @@ Vérifier les paquets installés, l'inventaire des projections du JAR et
 l'identité de leurs bibliothèques JNI79/C34. Réutiliser les arbres et
 relier uniquement le banc C du modèle s'il a été retiré.
 
+<!-- Scope T172 P46 : génération FFM réservée aux bancs -->
+
+Sur Windows et Linux, vérifier le graphe de `buildProduct`, `jar` et des
+contrats installés. Compiler le JAR et tester le paquet avec un chemin
+jextract inexistant. Contrôler le contenu du JAR et la résolution depuis
+le classpath du paquet. Compiler ensuite `ffmContractClasses` avec le
+jextract épinglé. Vérifier le runtime C/FFM, la recherche statique et
+incrémentale, le catalogue ou la source physique et la géométrie ciblée.
+Les lancements Java directs C/FFM ajoutent `classes/java/ffmContract/<OS>`
+à la sortie habituelle des contrats purs et au JAR produit.
+Réutiliser les bibliothèques JNI79/C34 et les deux paquets locaux.
+
 <!-- Scope courant : T172 P46, propriétaires JNI modèles/préparation -->
 Avant exécution : testJniModelOwners{Creation,Captures,Physics,Resources,Diagnostics}Java,
 Windows puis Linux, -Xcheck:jni ; objets réels main JNI, interfaces de résultats et

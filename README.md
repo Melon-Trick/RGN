@@ -43,6 +43,8 @@ partage le propriétaire JNI des plans et des sessions.
 La [capture de modèle du catalogue](docs/build.md#jni-catalogue-model-owner)
 relève du propriétaire JNI. Les anciens propriétaires Java FFM du catalogue
 et des modèles sont retirés.
+Le [JAR du produit Java](docs/build.md#ffm-test-source-set) se construit sans
+jextract. Les projections C/FFM sont compilées avec leurs bancs.
 Le [profil sur source physique](docs/build.md#jni-source-managed-profile)
 passe par JNI pour l'inspection, le planning et la publication physique.
 Les [adaptateurs Java FFM orphelins des profils](docs/build.md#java-ffm-profile-adapters-retired)

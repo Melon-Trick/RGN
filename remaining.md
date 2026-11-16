@@ -11,6 +11,8 @@ Le [registre public de lissage](docs/build.md#jni-smoothing-registry-public-fact
 compose les stratégies hôtes avec les plans et sessions JNI.
 La [capture de modèle](docs/build.md#jni-catalogue-model-owner) relève
 du propriétaire du catalogue. Les bancs C/FFM utilisent leurs fixtures directes.
+Le [JAR JNI autonome](docs/build.md#ffm-test-source-set) s'appuie sur un
+source set de production distinct des bancs C/FFM.
 
 Les [fabriques publiques du DSL](docs/build.md#jni-public-factory-cutover)
 utilisent les propriétaires JNI pour les modèles, la préparation, les

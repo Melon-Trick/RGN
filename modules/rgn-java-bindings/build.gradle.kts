@@ -132,19 +132,22 @@ fun resetDerivedOutput(root: Path) {
     })
 }
 
-val javaClasses = layout.buildDirectory.dir("classes/java/main/$platform")
-val compileJava = tasks.named<JavaCompile>("compileJava") {
-    // Regenerated ABI sources can disappear between platform builds. Rebuild
-    // this destination when compilation runs so a retired class leaves the JAR.
+fun JavaCompile.replacePreviousClasses(expected: Provider<Directory>) {
+    // Rebuild this owned destination when sources change so retired or moved
+    // classes leave the JAR and the previous contract classpath.
     options.isIncremental = false
-    options.headerOutputDirectory.set(layout.buildDirectory.dir("generated/jni-compiler/$platform"))
     doFirst {
         val output = destinationDirectory.get().asFile.toPath().toAbsolutePath().normalize()
-        require(output == javaClasses.get().asFile.toPath().toAbsolutePath().normalize()) {
+        require(output == expected.get().asFile.toPath().toAbsolutePath().normalize()) {
             "Unexpected Java class output directory: $output"
         }
         resetDerivedOutput(output)
     }
+}
+val javaClasses = layout.buildDirectory.dir("classes/java/main/$platform")
+val compileJava = tasks.named<JavaCompile>("compileJava") {
+    replacePreviousClasses(javaClasses)
+    options.headerOutputDirectory.set(layout.buildDirectory.dir("generated/jni-compiler/$platform"))
 }
 val compilerJniHeaders = compileJava.flatMap { it.options.headerOutputDirectory }
 val publishJniHeaders = tasks.register("publishJniHeaders") {
@@ -286,50 +289,17 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
         // the fixed-size direct command, preserving Unicode on Windows launchers.
         val arguments = mutableListOf("-m", "org.openjdk.jextract/org.openjdk.jextract.JextractTool",
             "--header-class-name", "RgnNative", "--target-package", "rgn.internal.ffm")
-        for (name in listOf("rgnAbiVersion", "rgnRotationInspect", "rgnRotationApply", "rgnSelectPlanarControls", "rgnSelectPlanarControlsDetailed",
-            "rgnSteeringRegistryCreate", "rgnSteeringRegistryAdd", "rgnSteeringRegistryInspect", "rgnSteeringRegistryDestroy",
-            "rgnSteeringAlgorithmRemaining", "rgnSteeringAlgorithmConsume", "rgnSteeringAlgorithmAllocate",
-            "rgnSteeringRegistryEvaluate", "rgnSteeringRegistryCompose", "rgnSteeringRecipeCreateWithRegistry",
-            "rgnSteeringRegistryComposeRecipe", "rgnSteeringRegistryComposeProgram", "rgnFollowingAdmitWithRegistry",
-            "rgnSteeringPrepareRegisteredPhase", "rgnNavigationProfilePrepareRegisteredSteeringPhase",
-            "rgnSteeringContinueRegisteredPhase", "rgnSteeringContinueRegisteredProfilePhase",
-            "rgnSteeringPreparePhaseWithSpring",
-            "rgnSteeringRecipeShare", "rgnSteeringRecipeCreate", "rgnSteeringRecipeInspect", "rgnSteeringRecipeDestroy", "rgnSteeringRecipeCompose",
-             "rgnNavigationProfileResolveSectionsWithChoice", "rgnNavigationProfileInspectSectionsWithChoice",
-             "rgnNavigationProfileResolveSectionsWithPolicies", "rgnNavigationProfileFollowingProgram",
-            "rgnSteeringProgramPrepareSourcePhase", "rgnNavigationProfilePrepareSteeringProgramSourcePhase", "rgnSteeringProgramContinueSourcePhase", "rgnSteeringProgramContinueSourceProfilePhase",
-            "rgnSteeringProgramPreparePhase", "rgnNavigationProfilePrepareSteeringProgramPhase", "rgnSteeringProgramContinuePhase", "rgnSteeringProgramContinueProfilePhase",
-            "rgnSteeringProgramComposeSource", "rgnSteeringProgramCreate", "rgnSteeringProgramInspect", "rgnSteeringProgramChoice", "rgnSteeringProgramGuard", "rgnSteeringProgramShare", "rgnSteeringProgramDestroy", "rgnSteeringProgramCompose",
-            "rgnSteeringPreparePhase", "rgnSteeringPrepareSelectedPhase", "rgnSteeringPrepareRetainedPhase",
-            "rgnSteeringReadFrontier", "rgnSteeringContinuePhase", "rgnSteeringPrepareGuardPhase", "rgnSteeringContinueGuardPhase",
-            "rgnSteeringPublishWorld",
-            "rgnSteeringTrajectorySample", "rgnSteeringTrajectoryBounds",
-            "rgnFollowingGuide",
-            "rgnNavigationProfileResolveSections", "rgnNavigationProfileInspectSections",
-            "rgnNavigationProfileSmoothingKey", "rgnNavigationProfilePrepareSteeringPhase",
-            "rgnSteeringContinueProfilePhase",
-            "rgnNavigationProfileResolveMovementRequest",
-            "rgnNavigationProfileAssemble", "rgnNavigationProfileAssembleWithGravityTransfers",
-            "rgnNavigationProfileAssembleWithMovementModels", "rgnHostMovementModelCreate", "rgnMovementModelDestroy", "rgnNavigationProfileResolveRequest",
-            "rgnNavigationProfileAssembleWithRoutingDomains", "rgnNavigationProfileRoutingDomains",
-            "rgnNavigationProfileAssembleWithPolicies",
-            "rgnNavigationContextGround", "rgnNavigationContextVolume", "rgnNavigationContextDestroy",
-            "rgnNavigationContextComposition", "rgnPlanSourceComposition", "rgnSessionSourcePorts",
-            "rgnExecutionCaptureStop", "rgnNavigationStopDestroy", "rgnAgentRequestAfterStop", "rgnNavigationContextAgent", "rgnAgentRequestUsingProfile", "rgnAgentRequestBindWorld",
-            "rgnAgentRequestFrom", "rgnAgentRequestGoal",
-            "rgnAgentRequestFromDomain", "rgnAgentRequestGoalDomain",
-            "rgnAgentRequestOpen", "rgnAgentRequestOpenSession", "rgnAgentRequestDestroy",
-            "rgnNavigationProfileDestroy", "rgnNavigationProfileOpenGround",
-            "rgnNavigationProfileOpenVolume", "rgnNavigationProfileOpenMixedSession",
-            "rgnPrepareGroundSequence",
-            "rgnSessionReport", "rgnSessionAdmit", "rgnSessionCanonicalRange", "rgnSessionPublishWorld",
-            "rgnSessionRepairWithPose",
-            "rgnSessionCopyPath", "rgnSessionReanchor",
-            "rgnSessionCopyPathSteps", "rgnSessionReanchorFromStop",
-            "rgnPrepareGroundSequenceWithSamples", "rgnPlanAdvance", "rgnPlanCancel", "rgnPlanPhase",
-            "rgnPlanDestroy", "rgnExecutionAdmit", "rgnExecutionPropose",
-            "rgnExecutionProposeWithBoundary", "rgnExecutionAcknowledgeWithBoundary",
-            "rgnExecutionAcknowledge", "rgnExecutionInterrupt", "rgnExecutionSample"))
+        for (name in listOf(
+            "rgnAbiVersion", "rgnRotationInspect", "rgnRotationApply", "rgnSelectPlanarControls",
+            "rgnSelectPlanarControlsDetailed", "rgnSteeringRegistryCreate", "rgnSteeringRegistryAdd",
+            "rgnSteeringRegistryInspect", "rgnSteeringRegistryDestroy", "rgnSteeringAlgorithmRemaining",
+            "rgnSteeringAlgorithmConsume", "rgnSteeringAlgorithmAllocate", "rgnSteeringRegistryEvaluate",
+            "rgnSteeringRegistryCompose", "rgnSteeringRecipeCreateWithRegistry",
+            "rgnSteeringRegistryComposeRecipe", "rgnSteeringRecipeDestroy", "rgnSteeringRecipeCompose",
+            "rgnHostMovementModelCreate", "rgnMovementModelDestroy", "rgnNavigationContextDestroy",
+            "rgnNavigationContextAgent", "rgnAgentRequestUsingProfile", "rgnAgentRequestBindWorld",
+            "rgnAgentRequestFrom", "rgnAgentRequestGoal", "rgnAgentRequestOpen", "rgnAgentRequestDestroy",
+            "rgnNavigationProfileDestroy", "rgnPlanAdvance", "rgnPlanPhase", "rgnPlanDestroy"))
             arguments.addAll(listOf("--include-function", name))
         // R record tags: O(R) setup/argument storage; one selector per tag.
         // Same-named typedef selectors add no classes with the pinned jextract.
@@ -506,42 +476,20 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "SourceNumericRange"))
             arguments.addAll(listOf("--include-constant", "rgnSearch$name"))
         // Incremental transport: the C header remains the single ABI authority.
-        for (name in listOf("rgnSearchChangesCreate",
-            "rgnSearchChangesInspect",
-            "rgnSearchChangesDestroy",
-            "rgnIncrementalOpen",
-            "rgnIncrementalRead",
-            "rgnIncrementalAdvance",
-            "rgnIncrementalUpdate",
-            "rgnIncrementalReanchor",
-            "rgnIncrementalRefresh",
-            "rgnIncrementalCancel",
-            "rgnIncrementalCopyPath",
-            "rgnIncrementalDestroy",
-            "rgnSearchArcEmit",
-            "rgnIncrementalRegistryCreate",
-            "rgnIncrementalRegistryAdd",
-            "rgnIncrementalRegistryInspect",
-            "rgnIncrementalRegistryDestroy",
-            "rgnIncrementalOpenWithRegistry",
-            "rgnIncrementalGraphPresence",
-            "rgnIncrementalGraphEstimate",
-            "rgnIncrementalGraphArcs",
-            "rgnIncrementalChangedState",
-            "rgnIncrementalRemainingSteps",
-            "rgnIncrementalDelegateCreate",
-            "rgnIncrementalDelegateRead",
-            "rgnIncrementalDelegateAdvance",
-            "rgnIncrementalDelegateMutate",
-            "rgnIncrementalDelegateCopy",
-            "rgnIncrementalDelegateRelease",
-            "rgnIncrementalDelegateCancel",
-            "rgnNavigationContextGroundWithRegistries",
-            "rgnNavigationContextVolumeWithRegistries",
-            "rgnNavigationContextCompositionWithRegistries",
+        for (name in listOf(
+            "rgnSearchChangesCreate", "rgnSearchChangesInspect", "rgnSearchChangesDestroy",
+            "rgnIncrementalOpen", "rgnIncrementalRead", "rgnIncrementalAdvance", "rgnIncrementalUpdate",
+            "rgnIncrementalReanchor", "rgnIncrementalRefresh", "rgnIncrementalCancel",
+            "rgnIncrementalCopyPath", "rgnIncrementalDestroy", "rgnSearchArcEmit",
+            "rgnIncrementalRegistryCreate", "rgnIncrementalRegistryAdd", "rgnIncrementalRegistryInspect",
+            "rgnIncrementalRegistryDestroy", "rgnIncrementalOpenWithRegistry",
+            "rgnIncrementalGraphPresence", "rgnIncrementalGraphEstimate", "rgnIncrementalGraphArcs",
+            "rgnIncrementalChangedState", "rgnIncrementalRemainingSteps", "rgnIncrementalDelegateCreate",
+            "rgnIncrementalDelegateAdvance", "rgnIncrementalDelegateMutate", "rgnIncrementalDelegateCopy",
+            "rgnIncrementalDelegateRelease", "rgnNavigationContextGroundWithRegistries",
+            "rgnNavigationContextVolumeWithRegistries", "rgnNavigationContextCompositionWithRegistries",
             "rgnNavigationProfileAssembleWithRepairLayers",
-            "rgnNavigationProfileResolveSectionsWithStrategies",
-            "rgnNavigationProfileInspectRepairChoice"))
+            "rgnNavigationProfileResolveSectionsWithStrategies", "rgnNavigationProfileInspectRepairChoice"))
             arguments.addAll(listOf("--include-function", name))
         for (name in listOf("RgnSearchPresence",
             "RgnSearchBound",
@@ -616,12 +564,6 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
         // One bounded file per platform, overwritten on each opted-in generation.
         // A argument units: O(A) encoding/file bytes. The Java launcher expands it;
         // native command length stays independent of the selected API's size.
-        for (name in listOf("rgnGroundMeshImport", "rgnGroundMeshBuild", "rgnGroundMeshInspect", "rgnGroundMeshVertices",
-            "rgnGroundMeshPolygons", "rgnGroundMeshCorners", "rgnGroundMeshDestroy",
-            "rgnVolumeHostCreate", "rgnVolumeHostOffer", "rgnVolumeBuild", "rgnVolumeInspect", "rgnVolumeLocate", "rgnVolumeCellRead",
-            "rgnVolumeClassifyRegion", "rgnVolumeVisit", "rgnVolumeDestroy",
-            "rgnNavigationContextGroundMesh", "rgnNavigationContextVolumeResource"))
-            arguments.addAll(listOf("--include-function", name))
         for (name in listOf("RgnGroundMeshBuildInput", "RgnGroundMeshStatistics",
             "RgnGroundMeshBuildReport", "RgnGroundMeshSettings", "RgnGroundMeshInfo",
             "RgnGroundPolygon", "RgnGroundCorner", "RgnVolumeBuildInput", "RgnVolumeStatistics",
@@ -655,16 +597,10 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             arguments.addAll(listOf("--include-constant", name))
         for (name in listOf("RgnVectorResult", "RgnBoundsResult"))
             arguments.addAll(listOf("--include-struct", name))
-        for (name in listOf("rgnTrajectoryInspect", "rgnTrajectorySample", "rgnTrajectoryBounds",
-            "rgnTrajectoryCheckBoundary"))
-            arguments.addAll(listOf("--include-function", name))
         for (name in listOf("RgnTrajectoryInfo", "RgnAnchorBoundary", "RgnMovementCheck"))
             arguments.addAll(listOf("--include-struct", name))
         for (name in listOf("rgnTrajectoryUnavailable", "rgnTrajectoryReady", "rgnTrajectoryRefused", "rgnTrajectoryUnsupported", "rgnTrajectoryInvalidInput", "rgnTrajectoryInvalidSettings", "rgnTrajectoryStale", "rgnTrajectoryWorkLimit", "rgnTrajectoryMemoryLimit", "rgnTrajectoryAllocationFailure", "rgnTrajectoryCallbackFailure", "rgnTrajectoryNumericRange", "rgnTrajectoryMissingData", "rgnTrajectoryPhaseLimit", "rgnMovementRefusalNone", "rgnMovementRefusalDuration", "rgnMovementRefusalRange", "rgnMovementRefusalVelocity", "rgnMovementRefusalAcceleration", "rgnMovementRefusalLaunch", "rgnMovementRefusalLanding", "rgnMovementRefusalSupport", "rgnMovementRefusalCollision", "rgnMovementRefusalCapability", "rgnMovementRefusalCoverage", "rgnMovementRefusalEndpoint", "rgnMovementEndpoints", "rgnMovementWhole"))
             arguments.addAll(listOf("--include-constant", name))
-        for (name in listOf("rgnExecutionEngagementCapture", "rgnEngagementInspect",
-            "rgnEngagementBounds", "rgnEngagementDestroy", "rgnEngagementBorrowCallbacks"))
-            arguments.addAll(listOf("--include-function", name))
         for (name in listOf("rgnMovementCatalogueBorrowModelCallbacks", "rgnNavigationProfileModelCount", "rgnNavigationProfileBorrowModelCallbacks"))
             arguments.addAll(listOf("--include-function", name))
         for (name in listOf("RgnMovementModelReport", "RgnEngagementInfo", "RgnEngagementBoundsReport"))
@@ -773,7 +709,6 @@ sourceSets.main {
     java.srcDir(generatedSearch.dir("java"))
     java.srcDir(generatedIncremental.dir("java"))
     java.srcDir(generatedRaw.dir("java"))
-    java.srcDir(generateFfm)
     java.srcDir(generateNativeCompatibility)
     java.destinationDirectory.set(javaClasses)
 }
@@ -828,22 +763,46 @@ val contractSources = jniContractFamilies.keys.map { "rgn/${it}Contract.java" } 
     "rgn/ProfileOwnerContract.java", "rgn/CoordinationContract.java", "rgn/OwnerAccessContract.java", "rgn/FollowingOwnersContract.java", "rgn/SteeringModesContract.java", "rgn/SteeringCompositionContract.java", "rgn/SteeringRecipePhaseContract.java", "rgn/SteeringRecipeContract.java", "rgn/SteeringProgramContract.java", "rgn/SteeringProgramPhaseContract.java", "rgn/SteeringPhaseContract.java", "rgn/FormationGroupContract.java", "rgn/FlockBatchContract.java",
     "rgn/FollowingContract.java", "rgn/OrientedFollowingContract.java",
     "rgn/DestinationFieldContract.java", "rgn/ProfileRequestContract.java",
-    "rgn/MovementRequestContract.java", "rgn/SectionRequestContract.java", "rgn/ProfileSteeringContract.java", "rgn/ProfileCompositionContract.java", "rgn/ProfileProgramContract.java", "rgn/BindingPackageContract.java")
+    "rgn/MovementRequestContract.java", "rgn/SectionRequestContract.java", "rgn/ProfileSteeringContract.java", "rgn/ProfileCompositionContract.java", "rgn/ProfileProgramContract.java", "rgn/BindingPackageContract.java", "rgn/BindingRuntimeFfmContract.java")
+// Direct C consumers and contracts that depend on their fixture helpers.
+val ffmContractSources = listOf(
+    "BindingRuntimeFfm", "DestinationTable", "Engagement", "GeometryResource", "GeometryValues",
+    "GroundImport", "IncrementalContext", "IncrementalFfm", "JniExternalVolume", "JniPublicContext",
+    "JniPublicVolume", "MovementCatalogue", "MovementCatalogueFfm", "MovementSource", "MovementSourceFfm",
+    "NativeAbi", "PlanarControls", "RepairLayer", "Rotation", "SearchContext", "SearchDelegation",
+    "SearchFfm", "SearchLayer", "SharedGeometry", "SmoothingRegistry", "SourceComposition",
+    "SourceProfile", "SteeringRegistryFfm", "Trajectory", "VolumeProvider"
+).map { "rgn/${it}Contract.java" }
+require(contractSources.containsAll(ffmContractSources)) { "FFM contracts missing from the contract inventory" }
 sourceSets.test {
     java.exclude(contractSources)
     java.destinationDirectory.set(layout.buildDirectory.dir("classes/java/test/$platform"))
 }
+val bindingContractClasses = layout.buildDirectory.dir("classes/java/bindingContract/$platform")
 val bindingContract = sourceSets.create("bindingContract") {
     java.srcDir("src/test/java")
-    java.include(contractSources)
-    java.destinationDirectory.set(layout.buildDirectory.dir("classes/java/bindingContract/$platform"))
+    java.include(contractSources - ffmContractSources.toSet())
+    java.destinationDirectory.set(bindingContractClasses)
     compileClasspath += sourceSets.main.get().output
+}
+val ffmContractClasses = layout.buildDirectory.dir("classes/java/ffmContract/$platform")
+val ffmContract = sourceSets.create("ffmContract") {
+    java.srcDir("src/test/java")
+    java.srcDir(generateFfm)
+    java.include(ffmContractSources)
+    java.include("rgn/internal/**")
+    java.destinationDirectory.set(ffmContractClasses)
+    compileClasspath += sourceSets.main.get().output + bindingContract.output
+}
+tasks.named<JavaCompile>(ffmContract.compileJavaTaskName) {
+    replacePreviousClasses(ffmContractClasses)
 }
 
 // Treat a new JNI contract as a build input even before someone registers it.
 // Otherwise an omitted fixture can stay outside this source set and its checks.
 val jniContractInventory = fileTree("src/test/java") { include("rgn/Jni*Contract.java") }
 tasks.named<JavaCompile>(bindingContract.compileJavaTaskName) {
+    replacePreviousClasses(bindingContractClasses)
     inputs.files(jniContractInventory).withPropertyName("jniContractInventory")
     doFirst {
         val declared = contractSources.toSet()
@@ -930,13 +889,17 @@ tasks.register<Delete>("cleanBindingPackage") {
 fun bindingTest(taskName: String, entryPoint: String, measure: Provider<String>? = null,
                 packaged: Boolean = false, parityDomain: String? = null, category: String? = null) =
     tasks.register<JavaExec>(taskName) {
-        dependsOn(bindingContract.classesTaskName, if (packaged) packageBinding else "buildProduct", javaJar)
+        val usesFfm = entryPoint.replace('.', '/') + ".java" in ffmContractSources
+        require(!packaged || !usesFfm) { "Installed-package test requires an FFM fixture: $entryPoint" }
+        val fixtures = if (usesFfm) bindingContract.output + ffmContract.output else bindingContract.output
+        dependsOn(if (usesFfm) ffmContract.classesTaskName else bindingContract.classesTaskName,
+            if (packaged) packageBinding else "buildProduct", javaJar)
         if (parityDomain != null) dependsOn(parityProbes.getValue(parityDomain))
         if (taskName == "testNativeAbiJava") dependsOn(abiProbes)
         group = "verification"
         mainClass.set(entryPoint)
         javaLauncher.set(javaToolchains.launcherFor(java.toolchain))
-        classpath = bindingContract.output + files(javaJar.flatMap { it.archiveFile })
+        classpath = fixtures + files(javaJar.flatMap { it.archiveFile })
         jvmArgs("--enable-native-access=ALL-UNNAMED", "-Xcheck:jni")
         doFirst {
             val library = if (packaged) {
@@ -1131,6 +1094,7 @@ bindingTest("testJniCompatibilityJava", "rgn.JniCompatibilityContract").configur
 }
 
 val testBindingRuntimeJava = bindingTest("testBindingRuntimeJava", "rgn.BindingRuntimeContract")
+val testBindingRuntimeFfmJava = bindingTest("testBindingRuntimeFfmJava", "rgn.BindingRuntimeFfmContract")
 bindingTest("testBindingRuntimePackage", "rgn.BindingRuntimeContract", packaged = true)
 val testNativeAbiJava = bindingTest("testNativeAbiJava", "rgn.NativeAbiContract")
 val testSampledSearchJava = bindingTest("testSampledSearchJava", "rgn.SampledSearchContract")
@@ -1372,5 +1336,6 @@ tasks.named("check") {
         testGroundSessionJava, testRegionalRouteJava, testJniRegionalRouteQueryJava,
         testSteeringJava, testDestinationFieldJava,
         testProfileOwnerJava, testProfileRequestJava, testMovementRequestJava, testSectionRequestJava, testProfileSteeringJava, testProfileCompositionJava, testProfileProgramJava,
-        testSteeringRecipeJava, testSteeringProgramJava, testSteeringRecipePhaseJava, testBindingRuntimeJava)
+        testSteeringRecipeJava, testSteeringProgramJava, testSteeringRecipePhaseJava,
+        testBindingRuntimeJava, testBindingRuntimeFfmJava)
 }

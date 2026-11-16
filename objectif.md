@@ -81,6 +81,9 @@ projections Java FFM sont retirées, avec les points d'entrée C des bancs conse
 La [capture publique de modèle](docs/build.md#jni-catalogue-model-owner) appartient
 au propriétaire du catalogue. Les deux bancs FFM créent leurs propriétaires
 via le protocole C qu'ils exercent.
+Le [JAR de production JNI](docs/build.md#ffm-test-source-set) et ses contrôles
+isolés se construisent sans jextract. Les projections C/FFM sont compilées
+dans le source set des bancs.
 
 Les dépendances qualifiées et leurs limitations sont archivées dans
 [docs/build.md](docs/build.md) et [docs/architecture.md](docs/architecture.md) :
@@ -96,14 +99,14 @@ ce fichier ne conserve pas leur journal de réalisation.
 
 #### Prochaine action concrète
 
-Isoler les projections jextract et leurs adaptateurs restants dans la
-compilation des bancs C/FFM. L'[inventaire du JAR](docs/build.md#jni-catalogue-model-owner)
-ne trouve aucun accès statique aux projections FFM depuis les façades, JNI
-et le chargeur. Examiner les appels dynamiques, les applications de test et
-les aides communes. Faire compiler et charger le JAR autonome, vérifier
-ses opérations publiques et rejouer les bancs qui utilisent directement C.
-Retirer les classes et chemins de génération dont l'audit établit
-l'absence de consommateur.
+Refuser l'ouverture d'une session Ground via un profil sans réparation avant
+de préparer la géométrie. Le [probe du paquet](docs/build.md#ffm-test-source-set)
+reproduit `UNSUPPORTED` après 233 873 crédits sur les deux JAR. Placer le refus au
+premier propriétaire disposant de la politique résolue, sans répéter sa
+résolution dans chaque façade. Vérifier le statut, le travail nul et l'absence
+de rappel hôte pour ce refus. Relancer les cas du paquet et vérifier les entrées
+de session apparentées. Inventorier ensuite les consommateurs natifs restants de
+`transport/` avant d'isoler ou de retirer ses exports.
 Préserver le DSL C++ commun, les budgets et la propriété des commandes et reçus
 pendant le raccord. Un consommateur JNI doit recevoir le vrai owner ; aucune
 conversion d'un handle C en owner JNI. La fermeture d'un plan ou d'une autorité

@@ -255,7 +255,7 @@ modèles a son propre plafond. Une exception Java conserve sa cause.
 La révision décrit un snapshot immuable pendant cette préparation.
 
 ```text
-./gradlew --offline :rgn-java-bindings:testNative :rgn-java-bindings:testGroundJava "-Prgn.jextract=<chemin-absolu>"
+./gradlew --offline :rgn-java-bindings:testNative :rgn-java-bindings:testGroundJava
 ```
 
 Sous Windows, utiliser `gradlew.bat` et le `PATH` du runtime
@@ -1748,16 +1748,16 @@ physique des hôtes réels et la sécurité de leur freinage restent
 
 ## Paquet local du binding Java x64
 
-Le paquet de développement T68 se construit explicitement avec
-le jextract 25 local. Il contient le JAR propre à la plateforme,
-la bibliothèque native sans symboles de débogage, le mode
-d'emploi et les notices. Le consommateur ajoute le JAR à son
+Le paquet de développement contient le JAR JNI de la plateforme,
+la bibliothèque native sans symboles de débogage, le mode d'emploi et
+les notices. La génération jextract appartient aux bancs C/FFM.
+Le consommateur ajoute le JAR à son
 classpath, autorise l'accès natif et fournit le chemin de la
 bibliothèque à `GroundPlanner.load` ou `VolumePlanner.load`.
 
 ```text
-./gradlew --offline :rgn-java-bindings:packageBinding "-Prgn.jextract=<chemin-absolu>"
-./gradlew --offline :rgn-java-bindings:testBindingPackage "-Prgn.jextract=<chemin-absolu>"
+./gradlew --offline :rgn-java-bindings:packageBinding
+./gradlew --offline :rgn-java-bindings:testBindingRuntimePackage
 ./gradlew --offline :rgn-java-bindings:cleanBindingPackage
 ```
 
@@ -24101,3 +24101,62 @@ SHA-256 avant et après le lot. Le strip d'installation change
 l'horodatage PE et la somme de contrôle. Les sections `.text`,
 `.rdata` et `.data` concordent avec celles de la DLL de build.
 Les deux exécutables natifs de test ont été retirés, soit 2 939 186 octets.
+
+<a id="ffm-test-source-set"></a>
+## FFM dans les bancs C
+
+T172/P46, U03/U04/U05/U07/U14/U25. Le source set `main` compile le
+binding JNI. `bindingContract` compile les contrats qui testent ce
+produit seul. `ffmContract` compile la génération jextract, les
+quatorze aides spécifiques et les contrats qui en dépendent. Les
+contrats du paquet installé utilisent les sorties de `bindingContract`
+et le JAR installé. Ils inspectent le contenu du JAR et vérifient
+l'absence des fixtures FFM sur leur classpath.
+
+L'inventaire des dépendances des sources et des classes compilées a
+permis de supprimer 23 sources Java orphelines et 116 sélections
+de fonctions jextract. Les sélections des layouts restent servies
+par les bancs qui mesurent leur ABI. Le build nettoie le répertoire
+de chaque compilation quand ses sources changent. Cela retire les
+anciennes classes du JAR et des classpaths après un déplacement,
+y compris dans un arbre de build réutilisé.
+
+Filtrer le JAR seul aurait laissé sa compilation et la publication
+des en-têtes JNI dépendre de jextract. Garder les deux types de
+bancs dans le même source set aurait aussi imposé cet outil à la
+qualification d'un paquet JNI. Les tests directs des statuts C,
+du layout des observations et de la durée de vie des segments
+restent dans `BindingRuntimeFfmContract`. Le chargement, la surface
+publique et les contrôles natifs sont exercés par `BindingRuntimeContract`.
+[Gradle, source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets),
+[OpenJDK jextract](https://github.com/openjdk/jextract),
+[Oracle, dépendances Java](https://docs.oracle.com/en/java/javase/25/docs/specs/man/jdeps.html),
+[Oracle, lecture des JAR](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/jar/JarFile.html).
+
+Les graphes Gradle de `buildProduct`, du JAR et du contrat de runtime
+installé n'incluent pas `generateFfm` ou `compileFfmContractJava`.
+Windows et Linux compilent le JAR, publient les en-têtes JNI et
+testent le paquet avec un chemin jextract inexistant. Les deux
+paquets exercent la composition des plans et des sessions depuis
+le classpath isolé. `JniValueIsolationContract` vérifie aussi le
+chargement et les valeurs publiques avec un chargeur qui refuse FFM.
+Le JAR passe de 1 988 à 1 297 classes. Sous Linux, les classes
+conservées sont identiques octet pour octet et le JAR passe de
+2 993 251 à 1 721 774 octets. Les bibliothèques JNI79/C34 existantes
+servent à ces vérifications.
+
+Le scope `ffmContractClasses` régénère et compile les bancs sur les
+deux OS avec le jextract 25 épinglé. Les six cas par OS couvrent
+la frontière ABI et la durée de vie, les recherches statique et
+incrémentale, les prêts du catalogue, la composition de source
+physique et la topologie Ground.
+
+Le contrat agrégé Windows a retrouvé les diagnostics de confinement
+attendus. Une session ouverte directement lève `WrongThreadException`.
+La même opération via un profil expose `WRONG_THREAD` dans son
+diagnostic de planification et conserve l'exception de confinement
+comme cause. Le lot corrige l'assertion du banc pour ces deux entrées.
+L'agrégat bute ensuite sur le refus d'une demande Ground de session
+avec un profil sans réparation. Le refus vaut `UNSUPPORTED` après
+233 873 crédits. Le probe ciblé reproduit exactement ces valeurs avec
+le JAR précédent et avec le JAR JNI seul. Ce refus précoce est à corriger.

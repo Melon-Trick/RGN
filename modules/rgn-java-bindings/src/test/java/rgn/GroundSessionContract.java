@@ -106,7 +106,7 @@ public final class GroundSessionContract {
             int initialCalls = initial.validations();
             require(initialCalls > 0 && current.get().validations() > 0,
                     "initial search uses the snapshot and preparation checks the live world");
-            verifyOwnerThread(session);
+            verifyOwnerThread(session, resolved);
             var range = session.canonicalRange().orElseThrow();
             require(range.source().equals(prepared.source()) && range.states() > 2
                 && range.states() <= CANONICAL_LIMIT && session.report().equals(prepared),
@@ -443,7 +443,8 @@ public final class GroundSessionContract {
             "refused repair preserves previous state and grant " + repair);
     }
 
-    private static void verifyOwnerThread(GroundSession session) throws InterruptedException {
+    private static void verifyOwnerThread(GroundSession session, boolean resolved)
+        throws InterruptedException {
         var failure = new AtomicReference<Throwable>();
         var other = new Thread(() -> {
             try {
@@ -454,7 +455,16 @@ public final class GroundSessionContract {
         });
         other.start();
         other.join();
-        require(failure.get() instanceof WrongThreadException, "same owner thread");
+        var problem = failure.get();
+        if (resolved) {
+            require(problem instanceof PlanningException error &&
+                        error.report().status() == Status.WRONG_THREAD &&
+                        error.getCause() instanceof WrongThreadException,
+                    "resolved session rejects foreign closure with its planning status: " + problem);
+        } else {
+            require(problem instanceof WrongThreadException,
+                    "direct session rejects foreign closure: " + problem);
+        }
     }
 
     private static void require(boolean condition, String message) {

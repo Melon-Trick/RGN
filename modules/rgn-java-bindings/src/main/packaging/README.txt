@@ -8,10 +8,9 @@ Pass the explicit path to native/rgn_java.dll on Windows or
 native/librgn_java.so on Linux to GroundPlanner.load, VolumePlanner.load
 or MixedPlanner.load.
 The application owns this location and keeps the JAR and library paired.
-JNI revision 1 serves public geometry values, rotations, planar controls and
-library loading. Other families still use the C ABI 25/FFM transport in the
-same native library. This package is an in-progress migration, not complete
-JNI parity. A mismatched JAR/library pair is rejected before navigation.
+The public Java binding uses JNI. The build uses jextract only for the
+direct C/FFM contract tests. The Java loader checks both the JNI revision
+and the C ABI of the paired native library before navigation.
 
 The qualified Windows build links the GNU/MinGW runtimes into the DLL.
 The Linux build uses the host's glibc, libstdc++ and libgcc_s. Required symbol
