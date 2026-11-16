@@ -81,16 +81,27 @@ FieldWireLayout fieldWireLayout() noexcept {
 }
 
 SideWireLayout sideWireLayout() noexcept {
-    return {sizeof(RgnSteeringSideGuide),
-            sizeof(RgnSteeringSideReport),
-            sizeof(RgnSteeringPassingInput)};
+    // The guide carries the expected stamp and two side words. Passing adds
+    // two body observations, two bounds, the epoch and two scalar settings.
+    constexpr auto guideBytes = sizeof(RgnSteeringFrame) + sizeof(RgnSteeringEpoch)
+                                + sizeof(RgnRevision) + 2 * sizeof(double) + 2 * sizeof(uint32_t);
+    constexpr auto reportBytes = sizeof(RgnSteeringPlaneCorrection) + sizeof(uint64_t)
+                                 + sizeof(RgnSteeringIssue) + sizeof(uint32_t);
+    constexpr auto passingBytes = 2 * (sizeof(RgnObservation) + sizeof(RgnBounds) + sizeof(double))
+                                  + sizeof(RgnSteeringEpoch);
+    return {guideBytes, reportBytes, passingBytes};
 }
 
 SectionWireLayout sectionWireLayout() noexcept {
-    return {sizeof(RgnSteeringLaneSection),
-            sizeof(RgnSteeringCorridorSection),
-            sizeof(RgnSteeringSectionQuery),
-            sizeof(RgnSteeringSectionReport)};
+    constexpr auto stampBytes = sizeof(RgnSteeringEpoch) + sizeof(RgnRevision);
+    constexpr auto vectorBytes = sizeof(RgnVec3);
+    // A section report adds the linear key and optional normal to an owned target report.
+    constexpr auto reportBytes = sizeof(RgnSteeringTargetReport) + sizeof(RgnSteeringKey)
+                                 + sizeof(RgnSteeringPlaneCorrection) + 2 * sizeof(uint32_t);
+    return {sizeof(RgnSteeringFrame) + 3 * sizeof(double),
+            sizeof(RgnBounds) + vectorBytes + stampBytes,
+            stampBytes + vectorBytes + sizeof(double) + sizeof(uint64_t),
+            reportBytes};
 }
 
 TargetWireLayout targetWireLayout() noexcept {

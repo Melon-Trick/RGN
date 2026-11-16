@@ -220,8 +220,7 @@ final class SteeringPhaseContract {
         queueBindings(steering);
         yieldBindings(steering);
         populationOwnership();
-        sideBinding(steering);
-        sectionBinding(steering);
+        runGuides(steering);
         overtakeBindings();
         mergeBindings();
         trafficAdmissions(steering);
@@ -736,6 +735,11 @@ final class SteeringPhaseContract {
             "a valid refuge still requires a valid swept body");
     }
 
+    static void runGuides(Steering steering) {
+        sideBinding(steering);
+        sectionBinding(steering);
+    }
+
     private static void sideBinding(Steering steering) {
         var revision = new Revision(50, 1);
         var frame = new Frame(ZERO, new Vec3(1, 0, 0), UP, ZERO, ZERO, EPOCH, revision);
@@ -756,15 +760,18 @@ final class SteeringPhaseContract {
         var leftPlane = passLeft.normal().orElseThrow(() -> new AssertionError(passLeft));
         var rightPlane = passRight.normal().orElseThrow(() -> new AssertionError(passRight));
         var leftNormal = new Vec3(0, 0, -1);
-        require(keep.status() == Status.READY && keep.work() == 1
-                && keepPlane.signedDistance() == -.5 && keepPlane.normal().equals(leftNormal)
-                && keepPlane.epoch().equals(EPOCH) && passLeft.work() == 2 && passRight.work() == 2
-                && passLeft.wireBytes() == passRight.wireBytes()
-                && leftPlane.normal().equals(leftNormal) && rightPlane.normal().equals(leftNormal)
-                && leftPlane.signedDistance() >= .7 && leftPlane.signedDistance() < .7 + 1e-12
-                && rightPlane.signedDistance() <= -1.1
-                && rightPlane.signedDistance() > -1.1 - 1e-12,
-            "both passing sides match the asymmetric native envelope corpus");
+        require(keep.status() == Status.READY && keep.work() == 1 &&
+                    keepPlane.signedDistance() == -.5 && keepPlane.normal().equals(leftNormal) &&
+                    keepPlane.epoch().equals(EPOCH) && passLeft.work() == 2 &&
+                    passRight.work() == 2 && keep.wireBytes() == 336 &&
+                    passLeft.wireBytes() == 744 && passLeft.wireBytes() == passRight.wireBytes() &&
+                    leftPlane.strategy().equals("rgn.maintain-plane") &&
+                    leftPlane.epoch().equals(EPOCH) && leftPlane.normal().equals(leftNormal) &&
+                    rightPlane.normal().equals(leftNormal) && leftPlane.signedDistance() >= .7 &&
+                    leftPlane.signedDistance() < .7 + 1e-12 &&
+                    rightPlane.signedDistance() <= -1.1 &&
+                    rightPlane.signedDistance() > -1.1 - 1e-12,
+                "both passing sides match the asymmetric native envelope corpus");
         var reversedFrame = new Frame(ZERO, new Vec3(-1, 0, 0), UP, ZERO, ZERO, EPOCH, revision);
         var reversed = SideSteering.keep(
             new SideSteering.Guide(reversedFrame, -2, 2), expected, left, .5, limits);
@@ -781,21 +788,33 @@ final class SteeringPhaseContract {
         var staleSample =
             new SideSteering.PassingRequest(next, observed, hull, obstacle, EPOCH, .5, .1);
         var staleGuide = new SideSteering.GuideEpoch(EPOCH, new Revision(50, 2));
-        require(
-            SideSteering.pass(guide, expected, right, staleSample, limits).status() == Status.STALE
-                && SideSteering.keep(guide, staleGuide, right, .5, limits).status() == Status.STALE,
-            "stale body and guide are rejected");
-        var work = SideSteering.pass(
-            guide, expected, right, passing, new SteeringTargets.FixedLimits(4096, 1));
-        var wire = SideSteering.pass(guide, expected, right, passing,
-            new SteeringTargets.FixedLimits(passRight.wireBytes() - 1, 2));
-        require(work.status() == Status.WORK_LIMIT && work.work() == 1 && work.normal().isEmpty()
-                && wire.status() == Status.MEMORY_LIMIT && wire.work() == 0
-                && wire.normal().isEmpty(),
-            "work and wire caps refuse the whole preference");
+        var stalePass = SideSteering.pass(guide, expected, right, staleSample, limits);
+        var staleKeep = SideSteering.keep(guide, staleGuide, right, .5, limits);
+        require(stalePass.status() == Status.STALE && stalePass.normal().isEmpty() &&
+                    stalePass.issue() == Steering.Issue.STALE_TARGET &&
+                    staleKeep.status() == Status.STALE && staleKeep.normal().isEmpty(),
+                "stale body and guide are rejected");
+        sideGrants(keep, grant -> SideSteering.keep(guide, expected, right, .5, grant));
+        sideGrants(passLeft, grant -> SideSteering.pass(guide, expected, left, passing, grant));
+        sideGrants(passRight, grant -> SideSteering.pass(guide, expected, right, passing, grant));
         prepareSidePreference(steering, rightPlane);
         System.out.printf("Side Java: keepWork=%d passWork=%d keepWireBytes=%d passWireBytes=%d%n",
             keep.work(), passRight.work(), keep.wireBytes(), passRight.wireBytes());
+    }
+
+    private static void
+    sideGrants(SideSteering.Outcome expected,
+               Function<SteeringTargets.FixedLimits, SideSteering.Outcome> evaluate) {
+        long bytes = expected.wireBytes(), work = expected.work();
+        require(expected.status() == Status.READY &&
+                    evaluate.apply(new SteeringTargets.FixedLimits(bytes, work)).equals(expected),
+                "exact side wire and work preserve the plane");
+        var shortWork = evaluate.apply(new SteeringTargets.FixedLimits(bytes, work - 1));
+        var shortWire = evaluate.apply(new SteeringTargets.FixedLimits(bytes - 1, work));
+        require(shortWork.status() == Status.WORK_LIMIT && shortWork.work() == work - 1 &&
+                    shortWork.normal().isEmpty() && shortWire.status() == Status.MEMORY_LIMIT &&
+                    shortWire.work() == 0 && shortWire.normal().isEmpty(),
+                "one missing side credit or wire byte leaves no plane");
     }
 
     private static void prepareSidePreference(Steering steering, PlaneCorrection normal) {
@@ -836,12 +855,12 @@ final class SteeringPhaseContract {
         var follow = followed.target().orElseThrow(() -> new AssertionError(followed));
         var center = centered.target().orElseThrow(() -> new AssertionError(centered));
         var normal = center.normal().orElseThrow();
-        require(follow.target().position().equals(new Vec3(11.5, 0, .5))
-                && follow.normal().isEmpty() && center.target().equals(follow.target())
-                && normal.normal().z() == -1 && normal.signedDistance() == 0
-                && normal.epoch().equals(EPOCH) && followed.work() == 1 && centered.work() == 1
-                && followed.wireBytes() == centered.wireBytes(),
-            "lane aim preserves lateral offset and centering adds the native center plane");
+        require(follow.target().position().equals(new Vec3(11.5, 0, .5)) &&
+                    follow.normal().isEmpty() && center.target().equals(follow.target()) &&
+                    normal.normal().z() == -1 && normal.signedDistance() == 0 &&
+                    normal.epoch().equals(EPOCH) && followed.work() == 1 && centered.work() == 1 &&
+                    followed.wireBytes() == 520 && followed.wireBytes() == centered.wireBytes(),
+                "lane aim preserves lateral offset and centering adds the native center plane");
         var end = SectionSteering.follow(
             lane, new SectionSteering.Request(expected, new Vec3(13.75, 0, .5), 4), limits);
         require(end.target().orElseThrow().target().position().equals(new Vec3(14, 0, .5)),
@@ -852,8 +871,10 @@ final class SteeringPhaseContract {
         var first = new SectionSteering.Corridor(bounds, corner, EPOCH, revision);
         var start = new SectionSteering.Request(expected, ZERO, 1.5);
         var approach = SectionSteering.follow(first, start, limits);
-        require(approach.target().orElseThrow().target().position().equals(new Vec3(1, 1, .5)),
-            "corridor aim respects look-ahead toward the overlap");
+        var approaching = approach.target().orElseThrow();
+        require(approaching.target().position().equals(new Vec3(1, 1, .5)) &&
+                    approaching.normal().isEmpty(),
+                "corridor aim respects look-ahead toward the overlap");
         var newRevision = new Revision(51, 2);
         var nextTarget = new Vec3(3, 2, 1);
         var second = new SectionSteering.Corridor(
@@ -861,35 +882,30 @@ final class SteeringPhaseContract {
         var next = new SideSteering.GuideEpoch(EPOCH, newRevision);
         var handoff = new SectionSteering.Request(next, corner, 1.5);
         var continued = SectionSteering.follow(second, handoff, limits);
-        require(continued.target().orElseThrow().target().position().equals(nextTarget)
-                && continued.target().orElseThrow().target().motion().observation().equals(
-                    newRevision)
-                && SectionSteering
-                        .follow(second, new SectionSteering.Request(expected, corner, 1.5), limits)
-                        .status()
-                    == Status.STALE,
-            "handoff from the overlap requires the new section revision");
+        var stale = SectionSteering.follow(
+            second, new SectionSteering.Request(expected, corner, 1.5), limits);
+        require(continued.target().orElseThrow().target().position().equals(nextTarget) &&
+                    continued.target().orElseThrow().target().motion().observation().equals(
+                        newRevision) &&
+                    stale.status() == Status.STALE && stale.target().isEmpty(),
+                "handoff from the overlap requires the new section revision");
         var later = new SideSteering.GuideEpoch(new Epoch(FRAME, 1), newRevision);
-        require(
-            SectionSteering.follow(second, new SectionSteering.Request(later, corner, 1.5), limits)
-                    .status()
-                == Status.STALE,
-            "an expired section is refused");
+        var expired =
+            SectionSteering.follow(second, new SectionSteering.Request(later, corner, 1.5), limits);
+        require(expired.status() == Status.STALE && expired.target().isEmpty(),
+                "an expired section is refused");
         var outside =
             SectionSteering.follow(second, new SectionSteering.Request(next, ZERO, 1.5), limits);
         require(outside.status() == Status.INVALID
                 && outside.issue() == Steering.Issue.INCOMPATIBLE_AXIS
                 && outside.target().isEmpty(),
             "the position must be inside the declared corridor");
-        var work =
-            SectionSteering.follow(second, handoff, new SteeringTargets.FixedLimits(4096, 0));
-        var memory = SectionSteering.follow(
-            second, handoff, new SteeringTargets.FixedLimits(continued.wireBytes() - 1, 1));
-        require(work.status() == Status.WORK_LIMIT && work.target().isEmpty() && work.work() == 0
-                && memory.status() == Status.MEMORY_LIMIT && memory.target().isEmpty()
-                && memory.work() == 0 && followed.conversionPeakBytes() == 0
-                && continued.conversionPeakBytes() == 0,
-            "fixed section transport and native work respect their independent limits");
+        require(continued.wireBytes() == 448 && continued.work() == 1 &&
+                    followed.conversionPeakBytes() == 0 && continued.conversionPeakBytes() == 0,
+                "fixed section preferences preserve quota accounting");
+        fixedGrants(followed, grant -> SectionSteering.follow(lane, at, grant));
+        fixedGrants(centered, grant -> SectionSteering.center(lane, at, grant));
+        fixedGrants(continued, grant -> SectionSteering.follow(second, handoff, grant));
         var motion = follow.target().motion();
         require(follow.target().position().equals(new Vec3(11.5, 0, .5))
                 && motion.observation().equals(revision) && motion.frame().equals(FRAME)
@@ -1151,18 +1167,21 @@ final class SteeringPhaseContract {
         fieldPhysical(steering, false);
     }
 
-    private static <T> void fieldGrants(SteeringTargets.Outcome<T> expected,
-        Function<SteeringTargets.FixedLimits, SteeringTargets.Outcome<T>> evaluate) {
+    private static <T> void
+    fixedGrants(SteeringTargets.Outcome<T> expected,
+                Function<SteeringTargets.FixedLimits, SteeringTargets.Outcome<T>> evaluate) {
         long bytes = expected.wireBytes(), work = expected.work();
         require(expected.status() == Status.READY &&
                     evaluate.apply(new SteeringTargets.FixedLimits(bytes, work)).equals(expected),
-                "exact field wire and work preserve the preference");
+                "exact wire and work preserve the fixed preference");
         var shortWork = evaluate.apply(new SteeringTargets.FixedLimits(bytes, work - 1));
         require(shortWork.status() == Status.WORK_LIMIT && shortWork.work() == work - 1 &&
-                    shortWork.target().isEmpty(), "one missing field credit publishes nothing");
+                    shortWork.target().isEmpty(),
+                "one missing credit publishes no preference");
         var shortWire = evaluate.apply(new SteeringTargets.FixedLimits(bytes - 1, work));
         require(shortWire.status() == Status.MEMORY_LIMIT && shortWire.work() == 0 &&
-                    shortWire.target().isEmpty(), "one missing field wire byte precedes native work");
+                    shortWire.target().isEmpty(),
+                "one missing wire byte precedes native work");
     }
 
     private static void fieldBinding() {
@@ -1252,11 +1271,13 @@ final class SteeringPhaseContract {
                 && retained.signedDistance() == -.25
                 && retained.strategy().equals("rgn.maintain-plane"),
             "climbing requires the exact model authorization and decoded values remain owned");
-        fieldGrants(spatial, grant -> FieldSteering.vector(vector, current, grant));
-        fieldGrants(tangent, grant -> FieldSteering.surfaceFlow(vector, slope, current, grant));
-        fieldGrants(following, grant -> FieldSteering.surface(plane, current, -.25, grant));
-        fieldGrants(terrain, grant -> FieldSteering.terrain(plane, current, terrainSettings, grant));
-        fieldGrants(climbed, grant -> FieldSteering.climb(climbing, authorized, current, model, grant));
+        fixedGrants(spatial, grant -> FieldSteering.vector(vector, current, grant));
+        fixedGrants(tangent, grant -> FieldSteering.surfaceFlow(vector, slope, current, grant));
+        fixedGrants(following, grant -> FieldSteering.surface(plane, current, -.25, grant));
+        fixedGrants(terrain,
+                    grant -> FieldSteering.terrain(plane, current, terrainSettings, grant));
+        fixedGrants(climbed,
+                    grant -> FieldSteering.climb(climbing, authorized, current, model, grant));
         System.out.printf(
             "Field Java: vector=%d surfaceFlow=%d plane=%d terrain=%d climb=%d wireBytes%n",
             spatial.wireBytes(), tangent.wireBytes(), following.wireBytes(), terrain.wireBytes(),

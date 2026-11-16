@@ -80,6 +80,7 @@ public final class SteeringContract {
             case "standalone-terms" -> standaloneTerms(steering);
             case "phase" -> SteeringPhaseContract.run(steering);
             case "fields" -> SteeringPhaseContract.runFields(steering);
+            case "guides" -> SteeringPhaseContract.runGuides(steering);
             case "population-queue" -> SteeringPhaseContract.queueBindings(steering);
             case "population-yield" -> SteeringPhaseContract.yieldBindings(steering);
             case "population-ownership" -> SteeringPhaseContract.populationOwnership();

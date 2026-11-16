@@ -307,8 +307,6 @@ if(BUILD_TESTING)
         src/main/cpp/transport/flock.cpp
         src/main/cpp/transport/queue.cpp
         src/main/cpp/transport/yield.cpp
-        src/main/cpp/transport/passing_side.cpp
-        src/main/cpp/transport/steering_section.cpp
         src/main/cpp/transport/traffic_steering.cpp
         src/main/cpp/transport/steering_phase.cpp
         src/main/cpp/transport/following.cpp

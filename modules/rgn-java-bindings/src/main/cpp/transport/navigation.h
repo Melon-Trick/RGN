@@ -19,7 +19,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 43
+    rgnAbiCurrent = 44
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -520,30 +520,6 @@ typedef struct RgnSteeringTargetReport {
     RgnSteeringTargetDiagnostics diagnostics;
     RgnSteeringOwnedTarget target;
 } RgnSteeringTargetReport;
-typedef struct RgnSteeringLaneSection {
-    RgnSteeringFrame frame;
-    double minimumOffset, maximumOffset, length;
-} RgnSteeringLaneSection;
-typedef struct RgnSteeringCorridorSection {
-    RgnBounds bounds;
-    RgnVec3 target;
-    RgnSteeringEpoch epoch;
-    RgnRevision revision;
-} RgnSteeringCorridorSection;
-typedef struct RgnSteeringSectionQuery {
-    RgnSteeringEpoch expected;
-    RgnRevision expectedGuide;
-    RgnVec3 position;
-    double lookAhead;
-    uint64_t work;
-} RgnSteeringSectionQuery;
-typedef struct RgnSteeringSectionReport {
-    RgnSteeringTargetDiagnostics diagnostics;
-    RgnSteeringOwnedTarget target;
-    RgnSteeringKey linear;
-    RgnSteeringPlaneCorrection normal;
-    uint32_t hasNormal, reserved;
-} RgnSteeringSectionReport;
 typedef struct RgnSteeringLeadReport {
     RgnSteeringTargetDiagnostics diagnostics;
     RgnVec3 position, velocity;
@@ -1313,17 +1289,6 @@ RGN_JAVA_API RgnStatus rgnSteeringResolvePose(const RgnSteeringFrame* frame,
                                               const RgnSteeringEpoch* expected,
                                               uint64_t work,
                                               RgnSteeringPoseReport* output);
-// Results own their dated target and geometry. Strategy keys are immutable
-// library storage. The host proves whole-body movement and section handoffs.
-RGN_JAVA_API RgnStatus rgnSteeringFollowLane(const RgnSteeringLaneSection* section,
-                                             const RgnSteeringSectionQuery* query,
-                                             RgnSteeringSectionReport* output);
-RGN_JAVA_API RgnStatus rgnSteeringCenterLane(const RgnSteeringLaneSection* section,
-                                             const RgnSteeringSectionQuery* query,
-                                             RgnSteeringSectionReport* output);
-RGN_JAVA_API RgnStatus rgnSteeringFollowCorridor(const RgnSteeringCorridorSection* section,
-                                                 const RgnSteeringSectionQuery* query,
-                                                 RgnSteeringSectionReport* output);
 RGN_JAVA_API RgnStatus rgnSteeringResolveTrail(const RgnSteeringTrailInput* input,
                                                const RgnSteeringTrailSample* samples,
                                                uint64_t count,
@@ -1779,37 +1744,6 @@ enum {
     rgnSteeringSideLeft = 0,
     rgnSteeringSideRight = 1
 };
-typedef struct RgnSteeringSideGuide {
-    RgnSteeringFrame frame;
-    RgnSteeringEpoch expected;
-    RgnRevision expectedGuide;
-    double minimumOffset, maximumOffset;
-    RgnSteeringSide side;
-    uint32_t reserved;
-} RgnSteeringSideGuide;
-typedef struct RgnSteeringPassingInput {
-    RgnObservation current, sampled;
-    RgnBounds bodyEnvelope, obstacleEnvelope;
-    RgnSteeringEpoch epoch;
-    double minimumOffset, clearance;
-} RgnSteeringPassingInput;
-typedef struct RgnSteeringSideReport {
-    RgnSteeringPlaneCorrection normal;
-    uint64_t work;
-    RgnSteeringIssue issue;
-    uint32_t hasNormal;
-} RgnSteeringSideReport;
-// Offsets are in world units along the guide's left axis. Inputs are borrowed
-// for the call. On READY the correction key is immutable library storage and
-// can be used directly in a composition while the native library is loaded.
-RGN_JAVA_API RgnStatus rgnSteeringResolveKeepSide(const RgnSteeringSideGuide* guide,
-                                                  double offset,
-                                                  uint64_t work,
-                                                  RgnSteeringSideReport* output);
-RGN_JAVA_API RgnStatus rgnSteeringResolvePassingSide(const RgnSteeringSideGuide* guide,
-                                                     const RgnSteeringPassingInput* input,
-                                                     uint64_t work,
-                                                     RgnSteeringSideReport* output);
 typedef struct RgnSessionStoppedDeparture {
     RgnSessionDeparture departure;
     RgnObservation observation;

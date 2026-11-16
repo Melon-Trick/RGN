@@ -1273,6 +1273,7 @@ bindingTest("testSteeringRecipePackage", "rgn.SteeringRecipeContract", packaged 
 val testSteeringJava = bindingTest("testSteeringJava", "rgn.SteeringContract")
 bindingTest("testSteeringPhaseJava", "rgn.SteeringContract", category = "phase")
 bindingTest("testSteeringFieldPackage", "rgn.SteeringContract", packaged = true, category = "fields")
+bindingTest("testSteeringGuidePackage", "rgn.SteeringContract", packaged = true, category = "guides")
 bindingTest("testSteeringCompositionJava", "rgn.SteeringCompositionContract")
 bindingTest("testSteeringCompositionPackage", "rgn.SteeringCompositionContract", packaged = true)
 bindingTest("testSteeringModesJava", "rgn.SteeringModesContract")
