@@ -213,12 +213,16 @@ Le [lot C57](docs/build.md#trajectory-c-abi-retirement) retire les quatre
 entrées C de prêt de trajectoire. Le paquet JNI prouve l'expiration, la
 reprise des crédits après un rappel imbriqué et la validation physique.
 
-Auditer ensemble le registre et les prêts des passes de lissage C. Relever
-les usages dans `volume_contract.c` et `smoothing_registry_contract.cpp`,
-puis comparer les chemins publics JNI pour le registre, le curseur, les
-contraintes de remaniement et les crédits avant de retirer les contrats
-C dont les preuves ont migré. Conserver les scénarios C Volume qui valident
-encore un autre propriétaire.
+Le [lot C58](docs/build.md#smoothing-registry-c-abi-retirement) retire le
+registre et les passes hôtes C après comparaison avec le paquet JNI. Les
+bancs du registre et les deux arrivées Volume couvrent ce périmètre.
+
+Auditer les terminaux C de lissage intégré et les ouvertures qui leur
+fournissent la configuration. Comparer les preuves Volume après réparation
+et nouveau départ, les restrictions de modèle et de jonction en Mixte et
+les demandes de sections C à leurs consommateurs JNI. Conserver les
+régressions qui vérifient une autre autorité physique ou une composition
+encore utilisée.
 
 [Gradle, source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets),
 [Oracle JNI, exceptions et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),

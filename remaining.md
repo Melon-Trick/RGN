@@ -294,9 +294,9 @@ jusqu’aux commandes/reçus et réparations physiques. Les choix par couche et 
 provenance Java sont qualifiés dans leur [lot](docs/build.md#java-repair-layers).
 L'[audit P40c](docs/kernel.md#java-incremental-parity-audit) clôt le raccord
 incrémental dans ce périmètre. Le grand DSL reste ouvert ; compteur **17/22**.
-Le [registre de smoothing C](docs/build.md#smoothing-registry-transport) est qualifié
-dans son lot natif ; sa [façade Java et les réglages de passe](docs/build.md#java-smoothing-registry)
-sont maintenant qualifiés, sans fermeture de T172.
+Le [lot C58](docs/build.md#smoothing-registry-c-abi-retirement) retire le
+registre de lissage C et ses prêts après vérification de la façade Java,
+des essais contraints et des consommateurs physiques sur le paquet JNI.
 Le [catalogue autonome C et les profils consommateurs](docs/build.md#movement-catalogue-transport)
 sont qualifiés dans leur lot, ainsi que les
 [stubs Java et layouts](docs/build.md#movement-catalogue-ffm). La

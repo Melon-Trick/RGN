@@ -25861,3 +25861,46 @@ Les 698 autres fichiers restent hors du périmètre. Les blocs Java modifiés
 passent le contrôle d'idempotence et de tokens. Les exécutables et objets
 orphelins retirés des deux arbres totalisent 1 299 159 octets.
 [Portée et commandes](../tools/test/DEVELOPMENT.md).
+
+<a id="smoothing-registry-c-abi-retirement"></a>
+## Registre et passes hôtes de lissage sur le paquet JNI
+
+T172/P46, U03/U06/U07/U25. C58 retire les quinze entrées C du registre de
+lissage, des passes empruntées et du raccord avec une passe hôte. Le registre
+Java rejoint les fixtures JNI du paquet. Les passes intégrées C gardent leurs
+consommateurs Volume, Mixte et sections, avec leur vérification physique, leurs
+révisions et leur budget propre. Le sélecteur C de l'ancienne passe hôte est
+refusé. L'identifiant de la spline naturelle conserve sa valeur.
+
+Le banc du registre couvre l'ordre des passes, les refus d'inscription, les
+plafonds exacts, la réentrance, le curseur expiré et l'exécution après
+publication. Les parcours Volume du paquet exercent une passe hôte seule
+puis un enchaînement avec le raccourci. Sur leur détour, ils aboutissent
+respectivement en 11 et 3 phases. L'essai contraint inchangé et le remaniement
+non naturel refusé laissent le curseur au même endroit. Les cas de travail
+excessif et de collision préservent la proposition avant publication.
+
+Réutiliser le registre JNI évite deux mécanismes de gestion des callbacks.
+Étendre ce retrait aux passes intégrées C obligerait à transférer aussi leurs
+preuves de réparation et de composition. Les largeurs facturées au registre
+JNI sont calculées à partir des quatre `uint64_t` de chacun des anciens
+records, avec le même coût de handle. Les structures C devenues orphelines
+sortent du header et de la génération FFM.
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++, durée de vie](https://eel.is/c++draft/basic.life),
+[CTest](https://cmake.org/cmake/help/latest/command/add_test.html).
+
+Windows x64 et Linux x64 passent chacun 17 contrôles ciblés, dont six sur le
+paquet installé, deux régressions JNI, deux contrats C/FFM et sept CTest. Les
+bibliothèques C58 exposent chacune 188 symboles. Les entrées C de lissage
+intégré restent accessibles et les quinze entrées du lot sont absentes. Les
+paquets JNI correspondent à leurs 404 déclarations. Le test de chargement
+négatif sur le JAR déclenche un avertissement JVM sous Linux. La bibliothèque
+installée indique `GNU_STACK RW`.
+
+Clang-format 22.1.8 vérifie 757 fichiers. Le contrôle de nommage couvre les
+sept fichiers C/C++ modifiés encore présents via six unités, sans diagnostic.
+Les 699 fichiers hors du périmètre restent non analysés. Les blocs Java
+modifiés passent le contrôle de format et de tokens. Les objets et
+exécutables orphelins retirés des deux arbres totalisent 3 784 743 octets.
+[Portée et commandes](../tools/test/DEVELOPMENT.md).

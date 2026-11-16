@@ -152,6 +152,8 @@ Le [banc Java/Rust](docs/build.md#generated-execution-rust-parity) utilise
 la même autorité de mouvement jusqu'au règlement du reçu et à la fermeture.
 Le [lot C57](docs/build.md#trajectory-c-abi-retirement) termine le transfert
 du prêt de trajectoire vers le paquet JNI et simplifie les validateurs C.
+Le [lot C58](docs/build.md#smoothing-registry-c-abi-retirement) transfère le
+registre et les passes hôtes de lissage vers les bancs JNI du paquet.
 
 Le backlog global reste **17/22** ; cette qualification ne couvre pas les
 terminaux et propriétaires restants.

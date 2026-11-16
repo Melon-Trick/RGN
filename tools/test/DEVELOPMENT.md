@@ -1,3 +1,14 @@
+<!-- Scope T172 P46 : registre et passes de lissage C58 -->
+
+Sur Windows et Linux, exécuter les cinq `testSmoothingRegistry…Package`
+et `testVolumeHostSmoothingPackage`. Vérifier les plafonds d'inscription,
+le curseur périmé, les refus réentrants, les essais contraints sans publication
+et l'arrivée physique après une passe hôte seule ou suivie d'un raccourci.
+Relier les bancs C Volume, Mixte et sections qui utilisent encore les passes
+intégrées. Vérifier l'ouverture des plans et sessions, les layouts C/FFM,
+les crédits calculés pour le registre JNI et les exports des deux binaires.
+[Résultats C58](../../docs/build.md#smoothing-registry-c-abi-retirement).
+
 <!-- Scope T172 P46 : prêt de trajectoire C57 transféré au paquet JNI -->
 
 Sur Windows et Linux, exécuter les cinq `testTrajectory…Package`. Vérifier
