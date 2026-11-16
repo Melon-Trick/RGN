@@ -40,28 +40,6 @@ RgnSteeringOwnedTarget wireTarget(const SteeringTargetObservation& target) noexc
     }
     return result;
 }
-RgnSteeringKey wireBuiltinKey(std::string_view key) noexcept {
-    return {key.data(), key.size()};
-}
-RgnSteeringPlaneCorrection wirePlaneCorrection(const SteeringPlaneRequest& plane) noexcept {
-    const auto& target = plane.target;
-    return {wireBuiltinKey(plane.strategy),
-            wire(target.origin),
-            wire(target.normal),
-            target.signedDistance,
-            wireEpoch(target.epoch)};
-}
-std::optional<RgnSteeringDrive> wireVelocityDrive(const SteeringDriveRequest& drive) noexcept {
-    const auto* velocity = std::get_if<SteeringVelocityTarget>(&drive.target);
-    if (!velocity || drive.strategy != steeringAlgorithms::moveVelocity)
-        return {};
-    RgnSteeringDrive result{};
-    result.strategy = wireBuiltinKey(drive.strategy);
-    result.epoch = wireEpoch(drive.epoch);
-    result.kind = rgnSteeringDriveVelocity;
-    result.value.velocity = wire(velocity->velocity);
-    return result;
-}
 std::optional<Vec3> optionalVector(const RgnVec3* value) noexcept {
     return value ? std::optional{vector(*value)} : std::nullopt;
 }

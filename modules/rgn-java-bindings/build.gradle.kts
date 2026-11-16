@@ -1274,6 +1274,11 @@ val testSteeringJava = bindingTest("testSteeringJava", "rgn.SteeringContract")
 bindingTest("testSteeringPhaseJava", "rgn.SteeringContract", category = "phase")
 bindingTest("testSteeringFieldPackage", "rgn.SteeringContract", packaged = true, category = "fields")
 bindingTest("testSteeringGuidePackage", "rgn.SteeringContract", packaged = true, category = "guides")
+mapOf("Queue" to "queue", "Yield" to "yield", "Overtake" to "overtake", "Merge" to "merge",
+    "TrafficAdmission" to "traffic-admission").forEach { (name, category) ->
+    bindingTest("testSteering${name}Package", "rgn.SteeringContract", packaged = true,
+        category = "population-$category")
+}
 bindingTest("testSteeringCompositionJava", "rgn.SteeringCompositionContract")
 bindingTest("testSteeringCompositionPackage", "rgn.SteeringCompositionContract", packaged = true)
 bindingTest("testSteeringModesJava", "rgn.SteeringModesContract")

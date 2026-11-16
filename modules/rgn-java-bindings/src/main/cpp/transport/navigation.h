@@ -19,7 +19,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 44
+    rgnAbiCurrent = 45
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -1739,11 +1739,6 @@ RGN_JAVA_API RgnStatus rgnEngagementBounds(RgnMovementEngagement*,
 /* NULL destruction is harmless. Never reuse a non-null pointer after destruction. */
 RGN_JAVA_API RgnStatus rgnEngagementDestroy(RgnMovementEngagement*);
 
-typedef uint32_t RgnSteeringSide;
-enum {
-    rgnSteeringSideLeft = 0,
-    rgnSteeringSideRight = 1
-};
 typedef struct RgnSessionStoppedDeparture {
     RgnSessionDeparture departure;
     RgnObservation observation;
@@ -2676,121 +2671,6 @@ RGN_JAVA_API RgnStatus rgnAvoidanceSnapshotBuild(const RgnAvoidanceSnapshotInput
                                                  RgnAvoidanceSnapshot** snapshot,
                                                  RgnAvoidanceSnapshotReport* report);
 RGN_JAVA_API RgnStatus rgnAvoidanceSnapshotDestroy(RgnAvoidanceSnapshot* snapshot);
-typedef struct RgnQueueSettings {
-    double minimumGap, timeHeadway, responseTime, maximumSpeed, brakingDeceleration;
-} RgnQueueSettings;
-typedef struct RgnQueueInput {
-    RgnObservation observed;
-    RgnSteeringEpoch epoch;
-    RgnRevision order, expectedOrder, population;
-    RgnVec3 forward;
-    RgnQueueSettings settings;
-    uint64_t rank, count, selfIndex, predecessorIndex, work;
-} RgnQueueInput;
-typedef struct RgnQueueReport {
-    RgnVec3 velocity;
-    RgnSteeringEpoch epoch;
-    double gap, terminalSpeedLimit;
-    uint64_t predecessor, work;
-    RgnSteeringIssue issue;
-    uint32_t hasPreference;
-} RgnQueueReport;
-// The host supplies two entries of the declared order. For rank zero the
-// predecessor index is ignored and READY leaves hasPreference clear.
-// Use both velocity and terminalSpeedLimit at the returned epoch.
-RGN_JAVA_API RgnStatus rgnSteeringEvaluateQueue(const RgnAvoidanceSnapshot* snapshot,
-                                                const RgnQueueInput* input,
-                                                RgnQueueReport* output);
-typedef uint32_t RgnYieldMode;
-enum {
-    rgnYieldModeApproach = 0,
-    rgnYieldModeGiveWay = 1,
-    rgnYieldModeUntilClear = 2
-};
-typedef uint32_t RgnYieldAction;
-enum {
-    rgnYieldActionApproach = 0,
-    rgnYieldActionGiveWay = 1,
-    rgnYieldActionHold = 2,
-    rgnYieldActionResume = 3
-};
-typedef uint32_t RgnYieldGuidance;
-enum {
-    rgnYieldGuidanceNone = 0,
-    rgnYieldGuidanceArrive = 1,
-    rgnYieldGuidanceStop = 2
-};
-typedef struct RgnYieldInput {
-    RgnObservation observed;
-    RgnSteeringEpoch epoch;
-    RgnRevision interaction, expectedInteraction, population;
-    RgnBounds conflict;
-    RgnVec3 waitingPoint;
-    uint64_t selfIndex, yielding, priority, work;
-    double holdRadius, clearanceHorizon;
-    RgnYieldMode mode;
-    uint32_t released, hasWaitingPoint, reserved;
-} RgnYieldInput;
-typedef struct RgnYieldReport {
-    RgnVec3 target;
-    RgnSteeringEpoch epoch;
-    double terminalSpeedLimit;
-    uint64_t possibleBlockers, work;
-    RgnYieldAction action;
-    RgnYieldGuidance guidance;
-} RgnYieldReport;
-// Read the action and guidance only on READY. Arrive uses target; stop uses
-// terminalSpeedLimit. Resume grants no execution authority. The owner must
-// still settle its phase and prove the next motion with a current observation.
-RGN_JAVA_API RgnStatus rgnSteeringEvaluateYield(const RgnAvoidanceSnapshot* snapshot,
-                                                const RgnYieldInput* input,
-                                                RgnYieldReport* output);
-typedef uint32_t RgnTrafficStage;
-enum {
-    rgnTrafficShiftToPass = 0,
-    rgnTrafficPass = 1,
-    rgnTrafficReturnToLane = 2,
-    rgnTrafficMatchFlow = 3,
-    rgnTrafficJoinFlow = 4
-};
-typedef struct RgnTrafficInput {
-    RgnSteeringFrame frame;
-    RgnObservation observed;
-    RgnSteeringEpoch expected;
-    RgnRevision expectedGuide, population;
-    double minimumOffset, maximumOffset;
-    uint64_t selfIndex, work;
-} RgnTrafficInput;
-typedef struct RgnOvertakeInput {
-    uint64_t slower;
-    double cruiseSpeed, minimumSpeedAdvantage, returnGap, minimumOffset, clearance;
-    RgnSteeringSide side;
-    uint32_t reserved;
-} RgnOvertakeInput;
-typedef struct RgnMergeInput {
-    uint64_t front, rear;
-    double minimumGap, maximumSpeed, speedTolerance, horizon;
-} RgnMergeInput;
-typedef struct RgnTrafficReport {
-    RgnSteeringDrive drive;
-    RgnSteeringPlaneCorrection normal;
-    uint64_t work;
-    RgnSteeringIssue issue;
-    RgnTrafficStage stage;
-    uint32_t hasPreference, hasNormal;
-} RgnTrafficReport;
-// READY without a preference means no usable maneuver at this observation.
-// Keys in the returned drive and normal are immutable library storage.
-// Re-evaluate at phase boundaries and prove motion against the complete
-// population. A merge phase must fit inside the configured horizon.
-RGN_JAVA_API RgnStatus rgnSteeringEvaluateOvertake(const RgnAvoidanceSnapshot* snapshot,
-                                                   const RgnTrafficInput* input,
-                                                   const RgnOvertakeInput* maneuver,
-                                                   RgnTrafficReport* output);
-RGN_JAVA_API RgnStatus rgnSteeringEvaluateMerge(const RgnAvoidanceSnapshot* snapshot,
-                                                const RgnTrafficInput* input,
-                                                const RgnMergeInput* maneuver,
-                                                RgnTrafficReport* output);
 typedef struct RgnFlockInfluence {
     double radius, weight;
 } RgnFlockInfluence;
