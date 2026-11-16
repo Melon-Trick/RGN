@@ -24766,5 +24766,67 @@ retenu positif même en réutilisant les deux ressources. Le fournisseur
 externe échoue sur deux assertions relatives au diagnostic, lors d'une
 panne de métadonnées et dans un plan physique. Ces scénarios restent dans
 leur périmètre historique pendant l'audit des règles publiques et du
-raccord JNI. Les tests C++ `host_volume_contract.cpp` et
-`geometry_resource_contract.cpp` consomment encore les entrées C Volume.
+raccord JNI. [Résolution et retrait C36](#external-volume-c-abi-retirement).
+
+<a id="external-volume-c-abi-retirement"></a>
+## Diagnostics Volume et retrait du fournisseur C dans C36
+
+T172/P46, U03/U07/U25. JNI conserve trois faits lors d'une visite. Le statut
+global exprime la décision de l'appel. Le détail vient de la traversée
+native. Le champ `callbackStatus` conserve la réponse terminale du visiteur
+après validation du travail déclaré. Une réponse `WORK_LIMIT` explicite
+peut ainsi donner le détail `STOPPED`, tandis que la dépense au-delà du
+crédit donne le détail `WORK_LIMIT`. Les valeurs refusées comme
+`INVALID` et `PLANNING` restent visibles avec un statut global
+`CALLBACK_FAILURE`. Le pont promeut une seule référence locale pour la
+réponse terminale, O(1) par requête hors allocations JVM et traversée.
+
+Les tests du fournisseur vérifient l'identité de la cause à l'attachement,
+dans les requêtes répétées et lors d'un plan physique. Le statut JNI pour
+une exception de métadonnées est `CALLBACK_FAILURE`. Le test de réentrance
+intercepte la `CreationException` du contexte frère et vérifie
+`REENTRANT` avant de provoquer la panne du fournisseur. La cause originale
+survit à la requête suivante du contexte frère. Les quatre combinaisons de
+géométries partagées comparent les octets retenus et de contrôle aux seuls
+objets construits. Une ressource Volume neuve peut retenir zéro octet de
+cellules avec un coût de contrôle positif.
+
+`GeometryResource`, `SharedGeometry` et `VolumeProvider` quittent le
+source set FFM. Le fournisseur applique les seuils générés de JNI. La fixture
+de délégation de recherche utilisée par les deux source sets possède son
+propre fichier et reprend l'implémentation existante. Les tâches installées
+gardent les cinq catégories de chaque famille. Les trois consommateurs
+directs de la fixture de délégation sont vérifiés avec le source set FFM
+sous Windows.
+
+`rgnVolumeHostCreate` et `rgnVolumeHostOffer` avaient un seul utilisateur
+effectif, l'ancien banc C du fournisseur externe. C36 retire les deux
+exports, l'adaptateur C, ses projections jextract, son banc et les champs
+externes de `RgnVolumeInfo`. Ce DTO garde les données du volume construit
+consommées par les bancs C de géométrie. Le propriétaire JNI assure la
+révision, la portée du prêt, le scratch et la publication du fournisseur
+externe. Les tests Java couvrent trois offres malformées avant publication,
+l'expiration du sink, l'arrêt ignoré, le crédit et les parcours physiques.
+Le test noyau `volume-search-validity` couvre le changement de mode d'arrondi.
+Conserver les deux adaptateurs entretiendrait des états de propriété et
+de rappel parallèles. Déplacer la validation côté Java seul perdrait la
+garde native sur les entrées hôtes.
+[Oracle JNI, références et exceptions](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[Gradle, source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets),
+[OpenJDK jextract](https://github.com/openjdk/jextract).
+
+Sur Windows et Linux, les 18 contrôles Java passent avec JDK25,
+`-Xcheck:jni` et un chemin jextract inexistant. Le JNI Linux est relié et
+installé depuis l'arbre existant avant les tâches Java. Les contrats et
+consommateurs du fournisseur repassent sur les deux paquets finaux après
+le changement C36.
+
+C36 passe les sept régressions C de géométrie et de composition sur chaque
+OS, ainsi que le test noyau `volume-search-validity`. Les deux bibliothèques
+C exportent 327 entrées. Les six projections supprimées sont absentes des
+sorties jextract. Le contrôle ABI confirme les tailles, alignements et
+offsets C/FFM, dont `RgnVolumeInfo` à 216 octets avec un alignement de 8.
+Le runtime FFM direct et le refus du registre C par JNI passent également.
+La qualification de nommage lit 61 fichiers sans diagnostic, avec 741
+hors périmètre. Clang-format 22.1.8 vérifie 802 fichiers.
+[Portée et commandes](../tools/test/DEVELOPMENT.md).

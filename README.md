@@ -97,6 +97,8 @@ propositions et contrôles physiques via JNI.
 
 Les [contrats JNI de contexte et de Volume](docs/build.md#jni-context-volume-package)
 se compilent et se lancent sur le JAR et la bibliothèque installés sans jextract.
+Les [contrats de géométrie et de fournisseur externe](docs/build.md#external-volume-c-abi-retirement)
+suivent le même chemin. C36 retire les deux exports C du fournisseur externe.
 
 Le backlog global reste **17/22** ; cette qualification ne couvre pas les
 terminaux et propriétaires restants.

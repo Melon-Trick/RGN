@@ -14,8 +14,9 @@ du propriétaire du catalogue. Les bancs C/FFM utilisent leurs fixtures directes
 Le [JAR JNI autonome](docs/build.md#ffm-test-source-set) s'appuie sur un
 source set de production distinct des bancs C/FFM. Les [contrats de
 contexte et Volume](docs/build.md#jni-context-volume-package) ont maintenant
-leurs tâches de paquet autonomes. Les écarts des scénarios historiques
-de géométrie et de fournisseur restent à traiter dans P46.
+leurs tâches de paquet autonomes. Le [lot C36](docs/build.md#external-volume-c-abi-retirement)
+raccorde les tests de géométrie et de fournisseur à JNI et retire deux
+exports C du fournisseur Volume externe.
 
 Les [fabriques publiques du DSL](docs/build.md#jni-public-factory-cutover)
 utilisent les propriétaires JNI pour les modèles, la préparation, les

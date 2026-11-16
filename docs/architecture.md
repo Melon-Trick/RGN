@@ -10209,8 +10209,10 @@ mouvement, des plans et des reçus vivent dans `rgn-kernel`. Les bindings
 portent les conversions, la durée de vie des références du langage, les
 callbacks et leur packaging. Si une opération impose une règle commune
 d'admission ou de publication, cette règle appartient au propriétaire C++.
-La surface C35 de `transport/` est compilée dans la cible de comparaison
-`rgn_java_c_contract`. Ses consommateurs sont à migrer avant retrait. Un
+La surface C de `transport/` est compilée dans la cible de comparaison
+`rgn_java_c_contract`. Le [retrait C36](build.md#external-volume-c-abi-retirement)
+place le fournisseur Volume externe sur son seul propriétaire JNI. Les
+consommateurs C restants sont à migrer avant retrait. Un
 futur binding part des contrats natifs et des politiques de propriété déjà
 établies, avec une projection C limitée aux opérations qu'il expose.
 

@@ -125,22 +125,21 @@ Les [trois familles contexte/Volume](docs/build.md#jni-context-volume-package)
 se vérifient sur le paquet JNI. La comparaison avec un vrai propriétaire C
 est une tâche distincte.
 
-La suite vise les consommateurs C35 du fournisseur Volume externe.
-Commencer par les quatre écarts observés pendant le raccord des contrats
-historiques. Vérifier le détail de visite avant et après remappage du statut,
-le coût des ressources nouvelles dans les quatre combinaisons de géométrie
-partagée, et la cause d'un rappel hôte en échec à l'attachement puis en
-planification. Tester la conservation du premier diagnostic après une
-opération sur le contexte frère. Raccorder les seuils du fournisseur aux
-contrôles JNI et isoler les fixtures sans générer de types FFM.
-Les deux entrées de fournisseur C sont exercées par
-`host_volume_contract.cpp`. Recouper ses invariants avec la couverture
-JNI et kernel avant de migrer ses derniers consommateurs ou de retirer
-des exports. Garder une preuve du contrôle d'offre après expiration,
-de l'arrêt de visite et de l'absence de publication quand un quota manque.
-Le relevé lexical des 329 entrées C35 oriente la revue des utilisateurs
-effectifs. Étendre la projection Rust à la demande d'un consommateur
-ou d'une preuve ciblée.
+Les [diagnostics de visite et de fournisseur](docs/build.md#external-volume-c-abi-retirement)
+et la géométrie partagée sont vérifiés sur JNI. C36 retire le fournisseur
+Volume externe C après le raccord de ses derniers scénarios utiles.
+
+Poursuivre la migration des consommateurs de géométrie. Mettre
+`GeometryValues` et `GroundImport` dans `bindingContract`. Leurs fixtures
+dépendent des contrats de géométrie et de composition déjà isolés.
+Vérifier leurs cinq catégories sur le paquet, dont l'import à révision
+stable, les budgets et les parcours partagés. Inventorier les appels
+restants de `rgnGroundMeshImport` et des fonctions C de requête Volume.
+Faire correspondre la couverture du test C de ressource à celle des
+propriétaires JNI et kernel. Retirer les entrées devenues sans utilisateur
+effectif avec leurs projections et leur enregistrement CMake.
+Étendre la projection Rust à la demande d'un consommateur ou d'une
+preuve ciblée.
 [Gradle, source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets),
 [Oracle JNI, exceptions et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [OpenJDK jextract](https://github.com/openjdk/jextract).

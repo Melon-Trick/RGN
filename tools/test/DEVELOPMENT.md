@@ -1,3 +1,23 @@
+<!-- Scope qualifié T172 P46 : diagnostics et retrait du fournisseur externe C36 -->
+
+Sur Windows/Linux, avec JDK25 et un chemin jextract absent, lancer les
+catégories de `testGeometry…Package`, `testSharedGeometry…Package` et
+`testVolumeProvider…Package`. Ajouter `testJniVolumeCallbacksJava`,
+`testJniPublicVolumeResourcesPackage` et `testJniExternalVolumeContractsPackage`.
+Sous WSL, relier seulement `rgn_java` dans l'arbre existant avant les tâches
+Gradle qui installent le paquet. Vérifier avec `-Xcheck:jni`.
+
+Pour C36, utiliser le jextract local et cibler `testNativeAbiJava`,
+`testBindingRuntimeFfmJava` et `testJniContextCRegistryComparisonJava`.
+Relier les cibles `rgn_java_geometry_contract`,
+`rgn_java_navigation_context_contract` et
+`rgn_java_source_composition_contract`. Lancer les tests CTest
+`rgn.java-geometry-{volume,resources,ownership,consumers}` et
+`rgn.java-composition-resident-{journeys,branches,resources}`. Vérifier
+l'absence des deux exports du fournisseur et des projections jextract
+retirées. Cibler `rgn.volume-search-validity` pour le mode d'arrondi.
+[Résultats du retrait C36](../../docs/build.md#external-volume-c-abi-retirement).
+
 <!-- Scope qualifié T172 P46 : contexte et Volume sur le paquet JNI -->
 
 Avec JDK25, cibler les cinq catégories de chaque famille `JniPublicContext`,
@@ -7467,7 +7487,8 @@ rgn_java_profile_layout, rgn_java_abi_mismatch. Génération FFM ABI 15 locale s
 cap 65536 inchangé ; Java exclut ensuite buildNative/generateFfm. Noyau/librairies
 existants consommés directement, aucune copie SDK créée.
 
-T172 P43e Volume externe, scope avant exécution : cinq catégories C
+T172 P43e Volume externe, scope historique retiré par
+[C36](../../docs/build.md#external-volume-c-abi-retirement). Cinq catégories C
 rgn.java-volume-host-{values,contracts,resources,ownership,consumers}. Provider
 de trois slabs de tailles inégales et IDs 17/203/4097, sans SVO/rebuild ; quatre
 queries, statut/presence/cellules mal formées, changement de révision, contrôle
