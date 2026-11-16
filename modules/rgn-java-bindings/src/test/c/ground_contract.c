@@ -662,23 +662,16 @@ static int followingGround(int fenced, FollowingCase mode) {
     RgnGroundHost host = {sample, validate, &world};
     RgnMove local = motion;
     local.generationDistance = 3.25;
-    const int avoiding =
-        mode == avoidingFollowing || mode == uncoveredFollowing || mode == coordinatedFollowing;
     RgnFollowingSettings settings = followingSettings();
     OrientedFixture steering = {0};
     const RgnOrientedFollowingOptions orientation = orientedOptions(&settings, &steering);
     if (mode == linearFollowing)
         settings = followingSettings();
-    const RgnAvoidingFollowingOptions avoidance =
-        avoiding ? avoidingOptions(&settings, &steering) : (RgnAvoidingFollowingOptions){0};
     const RgnNavigationOptions options = {.following = &settings};
     RgnPlan* plan = NULL;
     RgnPlanReport report;
     RgnStatus status;
-    if (avoiding)
-        status = rgnGroundPlanWithAvoidingFollowing(
-            &fixture, triangles, 2, &local, 1, &host, NULL, &avoidance, &plan, &report);
-    else if (mode == orientedFollowing)
+    if (mode == orientedFollowing)
         status = rgnGroundPlanWithOrientedFollowing(
             &fixture, triangles, 2, &local, 1, &host, NULL, &orientation, &plan, &report);
     else
@@ -688,13 +681,6 @@ static int followingGround(int fenced, FollowingCase mode) {
         status = rgnPlanAdvance(plan, 8, &report);
     const RgnObservation observed = {
         .source = fixture.world, .state = fixture.initial, .body = fixture.body, .version = 1};
-    if (mode == coordinatedFollowing)
-        return status == rgnReady && plan && coordinateAtStart(plan, observed, 1)
-               && rgnPlanDestroy(plan) == rgnReady;
-    if (avoiding)
-        return followingCheck(status == rgnReady && plan, "Ground avoidance plan is ready")
-               && avoidAtStart(plan, observed, 1, mode == uncoveredFollowing)
-               && rgnPlanDestroy(plan) == rgnReady;
     return followingCheck(status == rgnReady && plan, "Ground following plan is ready")
            && (mode == orientedFollowing
                    ? orientedDrive(plan, observed, fixture.terminal, &steering)
@@ -914,9 +900,6 @@ int main(int argc, char** argv) {
     if (argc == 2 && strcmp(argv[1], "following") == 0)
         return followingGround(0, linearFollowing) && followingGround(1, linearFollowing)
                        && followingGround(0, orientedFollowing)
-                       && followingGround(0, avoidingFollowing)
-                       && followingGround(0, uncoveredFollowing)
-                       && followingGround(0, coordinatedFollowing)
                    ? 0
                    : 1;
     Host world = {.bodyTop = .5};
@@ -927,9 +910,7 @@ int main(int argc, char** argv) {
     if (rgnAbiVersion() != rgnAbiCurrent || !planarControls() || !declaredSequence()
         || !sampledSequence() || !exercise(&world, fixture, motion, rgnReady)
         || !cancelGroundPlan(0) || !cancelGroundPlan(1) || !followingGround(0, linearFollowing)
-        || !followingGround(1, linearFollowing) || !followingGround(0, orientedFollowing)
-        || !followingGround(0, avoidingFollowing) || !followingGround(0, uncoveredFollowing)
-        || !followingGround(0, coordinatedFollowing))
+        || !followingGround(1, linearFollowing) || !followingGround(0, orientedFollowing))
         return 1;
     world = (Host){.bodyTop = 1};
     if (!exercise(&world, fixture, motion, rgnNoPath) || !world.validations)

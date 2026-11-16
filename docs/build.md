@@ -20615,9 +20615,12 @@ La portée est fixée dans tools/test/DEVELOPMENT.md avant modification.
 ```text
 cmake --build build/gradle/products/rgn-kernel/native/<OS> --target rgn.declared-source-contracts --parallel 2
 ctest --test-dir build/gradle/products/rgn-kernel/native/<OS> -R ^rgn\.declared-source- --output-on-failure
-cmake --build build/gradle/products/rgn-java-bindings/native/<OS> --target rgn_java_sampled_search_contract --parallel 2
-ctest --test-dir build/gradle/products/rgn-java-bindings/native/<OS> -R ^rgn\.java-sampled-search- --output-on-failure
 ```
+
+Le contrat de transport C25 était spécifique à cette mesure historique. La
+[qualification JNI échantillonnée](#jni-sampled-search) et le
+[retrait du transport correspondant](#avoiding-sampled-c-abi-retirement)
+documentent le produit actuel.
 
 Natif : composition, contracts, ownership, resources, consumers. Ordre/action/
 modèle/endpoints canoniques, arrêt du sink sans parcourir le suffixe, topologies
@@ -22563,3 +22566,43 @@ hors du périmètre clang-tidy.
 [OpenJDK jextract](https://github.com/openjdk/jextract),
 [CMake, sources des cibles](https://cmake.org/cmake/help/latest/command/target_sources.html) et
 [Libabigail, compatibilité des symboles](https://sourceware.org/libabigail/manual/abidiff.html).
+
+<a id="avoiding-sampled-c-abi-retirement"></a>
+### Retrait C des ouvertures avec évitement et de la recherche échantillonnée
+
+JNI ouvre les plans et sessions Ground/Volume avec suivi orienté et évitement,
+ainsi que la recherche sur un graphe échantillonné. Les cinq anciennes entrées
+C, leurs trois types dédiés et leurs sélecteurs jextract sont retirés ensemble.
+Les types échantillonnés partagés avec les mouvements et les réglages
+d'évitement des profils C encore utilisés restent dans leurs propriétaires.
+Les tests JNI de suivi couvrent la population partagée, les permis et les
+reçus. Les cas natifs de couverture insuffisante, limites, détour et refus
+continuent de vérifier le noyau C++. Les tests C conservés exercent les vraies
+entrées encore exportées.
+
+La disparition des symboles change la compatibilité du client C/FFM. La garde
+devient **JNI67/C28**. Les classes et les bibliothèques se régénèrent ensemble.
+Conserver les anciens exports après la disparition de leurs consommateurs
+entretiendrait une deuxième façade et ses structures. Le retrait des
+sélecteurs jextract évite de publier une liaison Java à un symbole absent.
+[OpenJDK jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md),
+[CMake, enregistrement des tests](https://cmake.org/cmake/help/latest/command/add_test.html),
+[GNU Binutils, inventaire des symboles dynamiques](https://sourceware.org/binutils/docs/binutils/nm.html).
+
+Windows et Linux exposent les mêmes 731 symboles restants sur ce lot. Les
+seuls exports retirés sont les cinq ciblés. Le chargeur JNI67 refuse une
+bibliothèque annoncée en C27 dans la JVM équipée des classes C28. Sur chaque
+système, jextract produit 434 sources. Les 13 contrôles JDK25 avec `-Xcheck:jni`,
+10 contrats C et 8 cas du noyau passent. Les cinq vérificateurs de génération JNI
+passent. Le formatter épinglé et le contrôle de nommage des quatre unités C++
+modifiées passent.
+
+Les paquets locaux sont actualisés sur place et vérifiés en C28. Le suivi et
+le runtime passent depuis les paquets sur les deux systèmes. Sous Linux,
+la JVM avertit lors du test négatif qui tente de charger le JAR en tant que
+bibliothèque. Le vrai `librgn_java.so` a un segment `GNU_STACK` en lecture et
+écriture, sans permission d'exécution.
+
+Les objets et exécutables obsolètes de ces cibles ont été retirés des arbres
+réutilisés. Les binaires de test échantillonnés du noyau sont relinkables depuis
+leurs objets conservés. La suppression ciblée libère 68 636 792 octets.

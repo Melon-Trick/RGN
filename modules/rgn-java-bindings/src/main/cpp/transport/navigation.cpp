@@ -963,27 +963,6 @@ RgnStatus rgnGroundPlanWithOrientedFollowing(const RgnGroundInput* input,
                           output);
 }
 
-RgnStatus rgnGroundPlanWithAvoidingFollowing(const RgnGroundInput* input,
-                                             const RgnTriangle* triangles,
-                                             uint64_t triangleCount,
-                                             const RgnMove* moves,
-                                             uint64_t moveCount,
-                                             const RgnGroundHost* host,
-                                             RgnValidateGroundAnchor anchor,
-                                             const RgnAvoidingFollowingOptions* options,
-                                             RgnPlan** handle,
-                                             RgnPlanReport* output) {
-    return openGroundPlan(input,
-                          triangles,
-                          triangleCount,
-                          moves,
-                          moveCount,
-                          host,
-                          anchor ? std::optional{anchor} : std::nullopt,
-                          options,
-                          handle,
-                          output);
-}
 RgnStatus rgnPlanAdvance(RgnPlan* plan, uint64_t expansions, RgnPlanReport* output) {
     const auto status = access(plan);
     if (status != rgnReady)

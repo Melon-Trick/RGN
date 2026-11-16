@@ -421,19 +421,6 @@ RgnStatus rgnVolumePlanWithOrientedFollowing(const RgnVolumeInput* input,
         input, variants, variantCount, moves, moveCount, host, options, handle, output);
 }
 
-RgnStatus rgnVolumePlanWithAvoidingFollowing(const RgnVolumeInput* input,
-                                             const RgnVolumeVariant* variants,
-                                             uint64_t variantCount,
-                                             const RgnVolumeMove* moves,
-                                             uint64_t moveCount,
-                                             const RgnVolumeHost* host,
-                                             const RgnAvoidingFollowingOptions* options,
-                                             RgnPlan** handle,
-                                             RgnPlanReport* output) {
-    return openVolumePlan(
-        input, variants, variantCount, moves, moveCount, host, options, handle, output);
-}
-
 namespace {
 RgnStatus openVolumeSession(const RgnVolumeSessionInput* input,
                             const RgnVolumeVariant* variants,
@@ -679,30 +666,6 @@ RgnStatus rgnVolumeSessionWithOrientedFollowing(const RgnVolumeSessionInput* inp
                                                 RgnValidatePhase live,
                                                 void* liveUser,
                                                 const RgnOrientedFollowingOptions* options,
-                                                RgnPlan** handle,
-                                                RgnSessionReport* output) {
-    return openVolumeSession(input,
-                             variants,
-                             variantCount,
-                             moves,
-                             moveCount,
-                             snapshot,
-                             live,
-                             liveUser,
-                             options,
-                             handle,
-                             output);
-}
-
-RgnStatus rgnVolumeSessionWithAvoidingFollowing(const RgnVolumeSessionInput* input,
-                                                const RgnVolumeVariant* variants,
-                                                uint64_t variantCount,
-                                                const RgnVolumeMove* moves,
-                                                uint64_t moveCount,
-                                                const RgnVolumeHost* snapshot,
-                                                RgnValidatePhase live,
-                                                void* liveUser,
-                                                const RgnAvoidingFollowingOptions* options,
                                                 RgnPlan** handle,
                                                 RgnSessionReport* output) {
     return openVolumeSession(input,

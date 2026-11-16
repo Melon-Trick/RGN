@@ -469,20 +469,6 @@ RgnStatus rgnGroundSessionWithOrientedFollowing(const RgnGroundSessionInput* inp
         input, triangles, triangleCount, moves, moveCount, snapshot, live, options, handle, output);
 }
 
-RgnStatus rgnGroundSessionWithAvoidingFollowing(const RgnGroundSessionInput* input,
-                                                const RgnTriangle* triangles,
-                                                uint64_t triangleCount,
-                                                const RgnMove* moves,
-                                                uint64_t moveCount,
-                                                const RgnGroundHost* snapshot,
-                                                const RgnGroundHost* live,
-                                                const RgnAvoidingFollowingOptions* options,
-                                                RgnPlan** handle,
-                                                RgnSessionReport* output) {
-    return openGroundSession(
-        input, triangles, triangleCount, moves, moveCount, snapshot, live, options, handle, output);
-}
-
 RgnStatus rgnSessionReport(RgnPlan* plan, RgnSessionReport* output) {
     const auto status = access(plan);
     if (status != rgnReady)

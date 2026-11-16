@@ -193,7 +193,7 @@ RgnStatus rgn_java::configureOptions(NavigationSettings& values,
     return configureProfileOptions(values,
                                    opening.common,
                                    oriented ? &oriented->axes : nullptr,
-                                   opening.avoidance,
+                                   nullptr,
                                    oriented ? oriented->live.frame : RgnRevision{},
                                    work);
 }

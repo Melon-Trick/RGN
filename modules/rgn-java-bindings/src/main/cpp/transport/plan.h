@@ -55,14 +55,9 @@ struct NavigationOpenOptions {
     NavigationOpenOptions(const RgnNavigationOptions* value) noexcept : common(value) {}
     NavigationOpenOptions(const RgnOrientedFollowingOptions* value) noexcept
         : common(value ? &value->common : nullptr), oriented(value), requiresOrientation(true) {}
-    NavigationOpenOptions(const RgnAvoidingFollowingOptions* value) noexcept
-        : NavigationOpenOptions(value ? &value->oriented : nullptr) {
-        avoidance = value ? &value->avoidance : nullptr;
-    }
 
     const RgnNavigationOptions* common{};
     const RgnOrientedFollowingOptions* oriented{};
-    const RgnFollowingAvoidanceSettings* avoidance{};
     bool requiresOrientation{};
 };
 

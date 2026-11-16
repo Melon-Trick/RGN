@@ -19,7 +19,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 27
+    rgnAbiCurrent = 28
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -30,7 +30,6 @@ typedef struct RgnNavigationStop RgnNavigationStop;
 typedef struct RgnGroundProfile RgnGroundProfile;
 typedef struct RgnNavigationProfile RgnNavigationProfile;
 typedef struct RgnOrientedFollowingOptions RgnOrientedFollowingOptions;
-typedef struct RgnAvoidingFollowingOptions RgnAvoidingFollowingOptions;
 typedef struct RgnAvoidanceSnapshot RgnAvoidanceSnapshot;
 typedef struct RgnPermitProtection RgnPermitProtection;
 
@@ -755,13 +754,6 @@ typedef struct RgnSampledMove {
     int32_t priority;
     uint32_t contact;
 } RgnSampledMove;
-typedef struct RgnSampledNode {
-    RgnState state;
-    uint64_t firstEdge, edgeCount;
-} RgnSampledNode;
-typedef struct RgnSampledEdge {
-    uint64_t target, moveIndex;
-} RgnSampledEdge;
 typedef struct RgnPhase {
     RgnState initial, terminal;
     RgnRevision model;
@@ -1623,17 +1615,6 @@ rgnGroundPlanWithOrientedFollowing(const RgnGroundInput* input,
                                    const RgnOrientedFollowingOptions* options,
                                    RgnPlan** plan,
                                    RgnPlanReport* report);
-RGN_JAVA_API RgnStatus
-rgnGroundPlanWithAvoidingFollowing(const RgnGroundInput* input,
-                                   const RgnTriangle* triangles,
-                                   uint64_t triangleCount,
-                                   const RgnMove* moves,
-                                   uint64_t moveCount,
-                                   const RgnGroundHost* host,
-                                   RgnValidateGroundAnchor anchor,
-                                   const RgnAvoidingFollowingOptions* options,
-                                   RgnPlan** plan,
-                                   RgnPlanReport* report);
 RGN_JAVA_API RgnStatus rgnVolumePlanWithSmoothing(const RgnVolumeInput* input,
                                                   const RgnVolumeVariant* variants,
                                                   uint64_t variantCount,
@@ -1660,16 +1641,6 @@ rgnVolumePlanWithOrientedFollowing(const RgnVolumeInput* input,
                                    uint64_t moveCount,
                                    const RgnVolumeHost* host,
                                    const RgnOrientedFollowingOptions* options,
-                                   RgnPlan** plan,
-                                   RgnPlanReport* report);
-RGN_JAVA_API RgnStatus
-rgnVolumePlanWithAvoidingFollowing(const RgnVolumeInput* input,
-                                   const RgnVolumeVariant* variants,
-                                   uint64_t variantCount,
-                                   const RgnVolumeMove* moves,
-                                   uint64_t moveCount,
-                                   const RgnVolumeHost* host,
-                                   const RgnAvoidingFollowingOptions* options,
                                    RgnPlan** plan,
                                    RgnPlanReport* report);
 // Only a prepared and untransferred configured plan has a smoothing revision.
@@ -1827,17 +1798,6 @@ rgnGroundSessionWithOrientedFollowing(const RgnGroundSessionInput* input,
                                       const RgnOrientedFollowingOptions* options,
                                       RgnPlan** plan,
                                       RgnSessionReport* report);
-RGN_JAVA_API RgnStatus
-rgnGroundSessionWithAvoidingFollowing(const RgnGroundSessionInput* input,
-                                      const RgnTriangle* triangles,
-                                      uint64_t triangleCount,
-                                      const RgnMove* moves,
-                                      uint64_t moveCount,
-                                      const RgnGroundHost* snapshot,
-                                      const RgnGroundHost* live,
-                                      const RgnAvoidingFollowingOptions* options,
-                                      RgnPlan** plan,
-                                      RgnSessionReport* report);
 RGN_JAVA_API RgnStatus rgnVolumeSessionWithSmoothing(const RgnVolumeSessionInput* input,
                                                      const RgnVolumeVariant* variants,
                                                      uint64_t variantCount,
@@ -1870,18 +1830,6 @@ rgnVolumeSessionWithOrientedFollowing(const RgnVolumeSessionInput* input,
                                       RgnValidatePhase live,
                                       void* liveUser,
                                       const RgnOrientedFollowingOptions* options,
-                                      RgnPlan** plan,
-                                      RgnSessionReport* report);
-RGN_JAVA_API RgnStatus
-rgnVolumeSessionWithAvoidingFollowing(const RgnVolumeSessionInput* input,
-                                      const RgnVolumeVariant* variants,
-                                      uint64_t variantCount,
-                                      const RgnVolumeMove* moves,
-                                      uint64_t moveCount,
-                                      const RgnVolumeHost* snapshot,
-                                      RgnValidatePhase live,
-                                      void* liveUser,
-                                      const RgnAvoidingFollowingOptions* options,
                                       RgnPlan** plan,
                                       RgnSessionReport* report);
 // Read both the proposal revision and the current search episode. Both must
@@ -1973,26 +1921,6 @@ RGN_JAVA_API RgnStatus rgnPrepareGroundSequenceWithSamples(const RgnGroundInput*
                                                            const RgnGroundHost* host,
                                                            RgnPlan** plan,
                                                            RgnPlanReport* report);
-// A finite sampled graph. Node ranges partition edges in order. Targets and
-// move indexes refer to the supplied arrays. Node/edge ordinals identify
-// states/actions within the request revision. Each edge must agree with both
-// canonical states. Uses the sequence and search limits from input, plus
-// sourceStates/sourceBytes for the owned graph. No mesh or sampler is needed.
-// Input arrays are borrowed for this call. The validator lives with the plan.
-RGN_JAVA_API RgnStatus rgnOpenSampledSearch(const RgnGroundInput* input,
-                                            const RgnSampledNode* nodes,
-                                            uint64_t nodeCount,
-                                            uint64_t start,
-                                            uint64_t goal,
-                                            const RgnSampledEdge* edges,
-                                            uint64_t edgeCount,
-                                            const RgnSampledMove* moves,
-                                            uint64_t moveCount,
-                                            const RgnSampledStep* steps,
-                                            uint64_t stepCount,
-                                            const RgnGroundHost* host,
-                                            RgnPlan** plan,
-                                            RgnPlanReport* report);
 RGN_JAVA_API RgnStatus rgnPlanAdvance(RgnPlan* plan, uint64_t expansions, RgnPlanReport* report);
 // Static plans before admission. On rgnReady the report describes the resulting
 // phase; repeated cancellation is safe. The caller still owns the handle.
@@ -2397,10 +2325,6 @@ typedef struct RgnFollowingAvoidanceSettings {
     uint64_t maximumNeighbors;
     uint32_t maximumSubdivision, reserved;
 } RgnFollowingAvoidanceSettings;
-struct RgnAvoidingFollowingOptions {
-    RgnOrientedFollowingOptions oriented;
-    RgnFollowingAvoidanceSettings avoidance;
-};
 /* Profile data is borrowed through resolution. The frame binds the axes and
    avoidance policy to an explicit host coordinate system. */
 typedef struct RgnProfileOrientation {

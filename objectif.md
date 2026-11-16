@@ -16,8 +16,9 @@ restent C++. Java compose les mêmes propriétaires. Les APIs internes JNI et le
 façades qualifiées ne constituent pas encore un SDK public entièrement migré.
 Les [fabriques du DSL Java](docs/build.md#jni-public-factory-cutover) utilisent
 JNI, y compris la recherche incrémentale, les contextes, les programmes et les
-ouvertures Ground/Volume avec suivi orienté et évitement. Les consommateurs et
-exports C27 restants sont encore présents. Garde actuelle **JNI67/C27**.
+ouvertures Ground/Volume avec suivi orienté et évitement. Le [retrait
+C28](docs/build.md#avoiding-sampled-c-abi-retirement) enlève les quatre ouvertures
+avec évitement et la recherche échantillonnée. Garde actuelle **JNI67/C28**.
 Les classes et bibliothèques sont construites ensemble.
 
 Les dépendances qualifiées et leurs limitations sont archivées dans
@@ -34,15 +35,16 @@ ce fichier ne conserve pas leur journal de réalisation.
 
 #### Prochaine action concrète
 
-Retirer les exports C/FFM dont le consommateur Java vient de passer sur JNI.
-Inventorier d'abord les quatre ouvertures Ground/Volume avec suivi orienté et
-évitement, la préparation individuelle et séquentielle et la recherche
-échantillonnée. Pour chaque symbole, vérifier les références dans Java, CMake,
-Gradle/jextract, CI, scripts, tests et intégrations. Remplacer le test de
-transport retiré par une preuve sur l'entrée JNI qui l'a remplacé, en conservant
-les assertions C++ des algorithmes et contrats encore utilisées. Retirer les
-déclarations, registrations, projections et dossiers vides de la même tranche.
-Ne modifier la garde C qu'avec le retrait effectif et sa preuve de compatibilité.
+Retirer les exports C/FFM de préparation individuelle et séquentielle, dont les
+fabriques publiques utilisent JNI. Inventorier `rgnPrepareMovement`, les quatre
+opérations `rgnPreparedMovement*`, `rgnPrepareMovementSequence` et
+`rgnPlanMovementPreparation`. Vérifier les références dans les builds, testeurs
+C/C++, Gradle/jextract, CI, scripts et intégrations. Les modèles, trajectoires,
+scopes de validation et structures de plan partagés doivent rester disponibles
+à leurs consommateurs C réels. Rejouer la préparation publique et ses budgets,
+la durée de vie des modèles hôtes, l'admission et les reçus. Retirer les
+registrations, sélecteurs et sorties obsolètes dans la même tranche, avec une
+nouvelle garde C et la preuve de compatibilité correspondante.
 
 Puis traiter les autres consommateurs du transport en avançant par familles.
 `GroundProfileHandle` et les anciennes ouvertures, le steering autonome,
@@ -79,7 +81,8 @@ La comparaison avec un appel Rust réel suit le retrait du transport historique.
   natifs Java/Rust sur les mêmes données, puis mesurer le code manuscrit requis
   pour une évolution C++ exportée. Les [cas et sources du pilote](docs/architecture.md#binding-maintenance-pilot)
   précisent cette preuve. Pour P46, finir le raccord public JNI et retirer les
-  derniers chemins C25 avec leurs consommateurs avant d'engager le pilote.
+  derniers chemins C/FFM historiques avec leurs consommateurs avant d'engager
+  le pilote.
 - Réutiliser NativeOwner/Call, QueryScope, PMR/grants, codecs/rapports générés et
   captures existantes. Un objet garde un seul propriétaire natif. La résolution
   atomique commune/profil/requête et les permissions restent dans le kernel.

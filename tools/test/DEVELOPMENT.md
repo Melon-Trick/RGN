@@ -1,10 +1,17 @@
-<!-- Scope actif T172 P46 : retrait des premiers exports C orphelins -->
-Retirer seulement les symboles dont les consommateurs Java ont basculé.
-Rejouer les scénarios orientés avec population partagée, le permis et ses
-reçus, la préparation directe/séquentielle et la recherche échantillonnée.
-Vérifier les tests C/C++ directement liés, le changement d'ABI, les exports,
-le chargement JNI et les projections jextract restantes. Garder les objets
-et bibliothèques des arbres existants et cibler les exécutables à relier.
+<!-- Scope actif T172 P46 : retrait C de la préparation -->
+Contrats directs Java PreparedMovementContract, GenericPreparationContract et
+JniDeclaredPreparationContract. Vérifier candidats, refus/quota, captures hôtes
+et chaîne d'admission/reçus. Identifier les tests C de préparation et les
+projections liées avant le retrait. Contrôler l'ABI, les exports, la régénération
+et le paquet dans les arbres existants, Windows/Linux avec -Xcheck:jni.
+
+<!-- Scope qualifié T172 P46 : ouvertures avec évitement et recherche échantillonnée C28 -->
+FollowingOwnersContract, SampledSearchContract, JniSampledSearchContract (les
+cinq catégories), JniPermitProtectionContract contracts/resources/consumers,
+garde JNI, NativeAbiContract et BindingRuntimeContract. CTest Ground, Volume,
+suivi et contexte C conservés, noyau adaptive-avoidance et sampled-search.
+Vérifier la disparition des cinq exports et des trois types, jextract et
+le rejet de C27 sous JNI67. [Preuves](../../docs/build.md#avoiding-sampled-c-abi-retirement).
 
 <!-- Scope qualifié T172 P46 : fabriques et captures du DSL Java -->
 Sous Windows et Linux, JDK25 avec -Xcheck:jni. Rejouer les consommateurs
