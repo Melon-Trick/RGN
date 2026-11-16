@@ -32,6 +32,13 @@ class Frontend:
                               capture_output=True, timeout=60, **kwargs)
 
     def declaration(self, name, header):
+        nodes = [node for node in self.matching_declarations(name, header)
+                 if node.get("completeDefinition") or node["kind"] in ("EnumDecl", "TypeAliasDecl")]
+        if len(nodes) != 1:
+            raise RuntimeError("Expected one complete declaration: " + name)
+        return nodes[0]
+
+    def matching_declarations(self, name, header):
         command = [self.clang, "-std=c++20", "-fsyntax-only",
                    "-I" + self.root + "/modules/rgn-kernel/include",
                    "-Xclang", "-ast-dump=json", "-Xclang", "-ast-dump-filter=" + name,
@@ -47,12 +54,10 @@ class Frontend:
         remaining = result.lstrip()
         while remaining:
             node, consumed = decoder.raw_decode(remaining)
-            if node.get("name") == name.split("::")[-1] and (node.get("completeDefinition") or node["kind"] in ("EnumDecl", "TypeAliasDecl")):
+            if node.get("name") == name.split("::")[-1]:
                 nodes.append(node)
             remaining = remaining[consumed:].lstrip()
-        if len(nodes) != 1:
-            raise RuntimeError("Expected one complete declaration: " + name)
-        return nodes[0]
+        return nodes
 
     def format(self, data, cpp=False):
         version = self.run(["clang-format-22", "--version"], text=True).stdout

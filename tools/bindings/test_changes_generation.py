@@ -63,6 +63,43 @@ def cross_language(frontend, directory, graph, baseline, bindgen):
     print("Shared C++ field addition/removal flows to Java, C and bindgen without emitter edits")
 
 
+def page_signature(frontend, directory, header, source, bindgen):
+    native = frontend.root + "/" + header.relative_to(ROOT).as_posix()
+    outputs = frontend.root + "/" + directory.relative_to(ROOT).as_posix()
+    marker = "std::size_t begin"
+    assert source.count(marker) == 1
+    baseline = changes_c.render(frontend, native, "elf")
+    header.write_text(source.replace(marker, "std::uint32_t begin"), encoding="utf-8")
+    variant = changes_c.render(frontend, native, "elf")
+    assert variant["probe.elf"] == baseline["probe.elf"]
+    assert variant["changes_probe.h"] == baseline["changes_probe.h"].replace(
+        "typedef size_t RgnChangeIndex;", "typedef uint32_t RgnChangeIndex;")
+    for name in ("changes_probe.h", "changes_codec.h"):
+        (directory / name).write_text(variant[name], encoding="utf-8")
+    probe = outputs + "/changes_probe.h"
+    frontend.run([frontend.clang, "-x", "c", "-std=c11", "-pedantic-errors", "-fsyntax-only", probe])
+    frontend.run([frontend.clang, "-std=c++20", "-fsyntax-only", "-I" + outputs,
+                  "-I" + frontend.root + "/modules/rgn-kernel/include",
+                  frontend.root + "/platform-test/bindings-generation/cpp/changes_probe.cpp"])
+    rust = frontend.run([bindgen, probe, "--no-rustfmt-bindings",
+                         "--allowlist-function", "rgnChangeRead", "--", "-x", "c", "-std=c11",
+                         "-pedantic-errors"], text=True).stdout
+    witness = directory / "page_index.rs"
+    witness.write_text(
+        "#![allow(non_camel_case_types, non_snake_case, non_upper_case_globals)]\n"
+        + rust
+        + '\nconst _: unsafe extern "C" fn(*const RgnChangeHandle, u32, usize, u64, *mut u64, usize)'
+        + " -> RgnChangeRead = rgnChangeRead;\n",
+        encoding="utf-8")
+    frontend.run(["rustc", "--edition=2021", "--crate-type", "lib", "--emit=metadata",
+                  "-o", outputs + "/page_index.rmeta", outputs + "/" + witness.name])
+    header.write_text(source.replace(marker, "std::int32_t begin"), encoding="utf-8")
+    refused(lambda: changes_c.render(frontend, native, "elf"), "Unclassified page reader range scalar")
+    header.write_text(source, encoding="utf-8")
+    assert changes_c.render(frontend, native, "elf") == baseline
+    print("Native page index width reached strict C11, the C++ bridge and generated Rust")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--wsl", action="store_true")
@@ -118,6 +155,7 @@ def main():
         if args.bindgen:
             search_header.write_text(search_source, encoding="utf-8")
             cross_language(frontend, directory, changes.NATIVE_HEADER, graph_source, args.bindgen)
+            page_signature(frontend, directory, search_header, search_source, args.bindgen)
         print("Real Clang declarations: added field follows source; unknown owner/borrow/status/page refused")
         publisher(directory)
         # The verifier must be independent of the caller's cwd and ../ spelling,

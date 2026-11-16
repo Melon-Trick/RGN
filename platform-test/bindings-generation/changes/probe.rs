@@ -57,8 +57,8 @@ impl Changes {
 
     fn read(
         &self,
-        begin: usize,
-        count: usize,
+        begin: ffi::RgnChangeIndex,
+        count: ffi::RgnChangeCount,
         work: u64,
         output: &mut [u64],
     ) -> ffi::RgnChangeRead {
@@ -120,7 +120,7 @@ fn parity() {
         (5, 4)
     );
     let mut target = [42; 4];
-    let invalid = changes.read(1, usize::MAX, 0, &mut target);
+    let invalid = changes.read(1, ffi::RgnChangeCount::MAX, 0, &mut target);
     let memory = changes.read(0, 4, 4, &mut target[..3]);
     let work = changes.read(0, 4, 3, &mut target);
     for (report, status) in [

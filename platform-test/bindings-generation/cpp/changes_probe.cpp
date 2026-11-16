@@ -80,8 +80,8 @@ RgnChangeInfo rgnChangeInspect(const RgnChangeHandle* handle) {
 }
 
 RgnChangeRead rgnChangeRead(const RgnChangeHandle* handle,
-                            size_t begin,
-                            size_t count,
+                            RgnChangeIndex begin,
+                            RgnChangeCount count,
                             uint64_t credits,
                             uint64_t* output,
                             size_t capacity) {

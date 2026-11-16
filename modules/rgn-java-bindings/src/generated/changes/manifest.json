@@ -1,7 +1,7 @@
 {
   "inputs": {
     "tools/bindings/changes.py": "c6ac00841f865726fb5b9f395e4f5c8613de556ab2ee962a368b24f5eedf3dab",
-    "tools/bindings/common.py": "6538bf87bcfb6ca743987be007217d47657485ce21d79f4eed33acc0f6b5aa7c",
+    "tools/bindings/common.py": "4ea738b4b6f7c11d581322d198293790e774bf2205e25be033a0c70c1074899b",
     "tools/bindings/cpp_values.py": "f4c100d37dcb0af5d721105356d4a04ee25fd2898a1091d8308f402e42ef1f8f",
     "tools/bindings/cpp_callables.py": "e5606ec841b6c3878eb8070f6fab381df146697b7ce5a751dc11cdec5c12b332",
     "tools/bindings/jni_values.py": "e70787984359bc60d079af43e3575fc8a60303f94e49271b6eba0d3148d6d53f",
