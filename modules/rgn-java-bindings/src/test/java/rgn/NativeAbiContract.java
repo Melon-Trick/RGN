@@ -51,7 +51,6 @@ import rgn.internal.ffm.RgnVolumeBuildInput;
 import rgn.internal.ffm.RgnVolumeStatistics;
 import rgn.internal.ffm.RgnVolumeBuildReport;
 import rgn.internal.ffm.RgnVolumeInfo;
-import rgn.internal.ffm.RgnVolumeHostResult;
 import rgn.internal.ffm.RgnVectorResult;
 import rgn.internal.ffm.RgnEngagementInfo;
 import rgn.internal.ffm.RgnEngagementBoundsReport;
@@ -59,7 +58,6 @@ import rgn.internal.ffm.RgnTrajectoryInfo;
 import rgn.internal.ffm.RgnAnchorBoundary;
 import rgn.internal.ffm.RgnMovementCheck;
 import rgn.internal.ffm.RgnBoundsResult;
-import rgn.internal.ffm.RgnVolumeHostDefinition;
 import rgn.internal.ffm.RgnVolumeCellRef;
 import rgn.internal.ffm.RgnVolumeCell;
 import rgn.internal.ffm.RgnVolumeQueryLimits;
@@ -234,8 +232,6 @@ public final class NativeAbiContract {
                           "RgnVolumeGeometrySource",
                           "RgnGroundMeshImportInput",
                           "RgnGroundMeshImportReport",
-                          "RgnVolumeHostResult",
-                          "RgnVolumeHostDefinition",
                           "RgnEngagementInfo",
                           "RgnEngagementBoundsReport",
                           "RgnTrajectoryInfo",
@@ -511,9 +507,7 @@ public final class NativeAbiContract {
             {RgnVolumeInfo.sizeof(), RgnVolumeInfo.layout().byteAlignment(),
              RgnVolumeInfo.revision$offset(), RgnVolumeInfo.origin$offset(),
              RgnVolumeInfo.localBounds$offset(), RgnVolumeInfo.maximumDepth$offset(),
-             RgnVolumeInfo.fullyKnown$offset(), RgnVolumeInfo.statistics$offset(),
-             RgnVolumeInfo.storageKind$offset(), RgnVolumeInfo.reserved$offset(),
-             RgnVolumeInfo.declaredExternalBytes$offset()},
+             RgnVolumeInfo.fullyKnown$offset(), RgnVolumeInfo.statistics$offset()},
             {RgnVolumeCellRef.sizeof(), RgnVolumeCellRef.layout().byteAlignment(),
              RgnVolumeCellRef.revision$offset(), RgnVolumeCellRef.value$offset(),
              RgnVolumeCellRef.reserved$offset()},
@@ -575,16 +569,6 @@ public final class NativeAbiContract {
              RgnGroundMeshImportReport.controlBytes$offset(),
              RgnGroundMeshImportReport.conversionBytes$offset(),
              RgnGroundMeshImportReport.transportControlBytes$offset()},
-            {RgnVolumeHostResult.sizeof(), RgnVolumeHostResult.layout().byteAlignment(),
-             RgnVolumeHostResult.detail$offset(), RgnVolumeHostResult.hasCell$offset(),
-             RgnVolumeHostResult.region$offset(), RgnVolumeHostResult.reserved$offset(),
-             RgnVolumeHostResult.cell$offset(), RgnVolumeHostResult.visitedCells$offset()},
-            {RgnVolumeHostDefinition.sizeof(), RgnVolumeHostDefinition.layout().byteAlignment(),
-             RgnVolumeHostDefinition.metadata$offset(),
-             RgnVolumeHostDefinition.maximumScratchBytes$offset(),
-             RgnVolumeHostDefinition.user$offset(), RgnVolumeHostDefinition.revision$offset(),
-             RgnVolumeHostDefinition.locate$offset(), RgnVolumeHostDefinition.cell$offset(),
-             RgnVolumeHostDefinition.classify$offset(), RgnVolumeHostDefinition.visit$offset()},
             {RgnEngagementInfo.sizeof(), RgnEngagementInfo.layout().byteAlignment(),
              RgnEngagementInfo.observation$offset(), RgnEngagementInfo.receiptSequence$offset(),
              RgnEngagementInfo.remaining$offset(), RgnEngagementInfo.retainedBytes$offset()},

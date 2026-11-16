@@ -96,10 +96,6 @@ RgnStatus query(const RgnVolume* volume,
     if (!limits)
         return report->status = rgnInvalid;
     const CallGuard guard;
-    if (const auto status = geometry::hostVolumeState(*volume); status != VolumeStatus::ready) {
-        report->detail = detail(status);
-        return report->status = wire(status);
-    }
     report->revision = geometry::revisionWire(volume->value_->revision());
     WorkBudget work(limits->work);
     const geometry::WorkReporter observed{work, report->work};
@@ -214,18 +210,13 @@ RgnStatus rgnVolumeInspect(const RgnVolume* volume, RgnVolumeInfo* output) {
     if (const auto status = geometry::access(volume); status != rgnReady)
         return status;
     const CallGuard guard;
-    if (const auto status = geometry::hostVolumeState(*volume); status != VolumeStatus::ready)
-        return wire(status);
     const auto& v = *volume->value_;
     *output = {geometry::revisionWire(v.revision()),
                wire(v.origin()),
                {wire(v.bounds().minimum()), wire(v.bounds().maximum())},
                v.settings().maximumDepth,
                v.fullyKnown() ? 1U : 0U,
-               statistics(v.statistics()),
-               volume->external_ ? rgnVolumeStorageExternal : rgnVolumeStorageNative,
-               0,
-               volume->declaredExternalBytes_};
+               statistics(v.statistics())};
     return rgnReady;
 }
 RgnStatus rgnVolumeLocate(const RgnVolume* volume,
@@ -324,8 +315,6 @@ RgnStatus rgnVolumeDestroy(RgnVolume* volume) {
     if (const auto status = geometry::access(volume); status != rgnReady)
         return status;
     const CallGuard guard;
-    if (volume->external_ && volume->value_.use_count() != 1)
-        return rgnAuthorityUnresolved;
     delete volume;
     return rgnReady;
 }

@@ -19,7 +19,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 35
+    rgnAbiCurrent = 36
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -4787,13 +4787,7 @@ typedef struct RgnVolumeInfo {
     RgnBounds localBounds;
     uint32_t maximumDepth, fullyKnown;
     RgnVolumeStatistics statistics;
-    uint32_t storageKind, reserved;
-    uint64_t declaredExternalBytes;
 } RgnVolumeInfo;
-enum {
-    rgnVolumeStorageNative = 0,
-    rgnVolumeStorageExternal = 1
-};
 /* Cell identities are meaningful only under their source revision. */
 typedef struct RgnVolumeCellRef {
     RgnRevision revision;
@@ -4830,45 +4824,6 @@ typedef RgnStatus (*RgnVolumeCellVisitor)(void*,
                                           const RgnVolumeCell*,
                                           uint64_t available,
                                           uint64_t* work);
-/* Callback-local result. For locate/cell: region=0, READY requires hasCell=1.
- * For classify: hasCell=0 and cell all-zero; region meaningful only on READY.
- * For visit: hasCell/region/cell zero; offers use rgnVolumeHostOffer instead.
- * Non-READY has no cell/region. visitedCells is producer-declared, not measured work. */
-typedef struct RgnVolumeHostResult {
-    uint32_t detail, hasCell, region, reserved;
-    RgnVolumeCell cell;
-    uint64_t visitedCells;
-} RgnVolumeHostResult;
-typedef RgnRevision (*RgnVolumeHostRevision)(void*);
-typedef RgnStatus (*RgnVolumeHostLocate)(void*,
-                                         uint64_t token,
-                                         const RgnVec3*,
-                                         RgnVolumeHostResult*);
-typedef RgnStatus (*RgnVolumeHostCell)(void*, uint64_t token, uint32_t id, RgnVolumeHostResult*);
-typedef RgnStatus (*RgnVolumeHostRegionQuery)(void*,
-                                              uint64_t token,
-                                              const RgnBounds*,
-                                              RgnVolumeHostResult*);
-/* Confined producer keeps user/stubs alive until Destroy succeeds. External
- * Destroy refuses while captured. Metadata immutable under revision. Input
- * statistics: geometry counts declared, build/work/allocation fields zero.
- * storageKind=External. No global arena, tree copy or implicit SVO build. */
-typedef struct RgnVolumeHostDefinition {
-    RgnVolumeInfo metadata;
-    uint64_t maximumScratchBytes;
-    void* user;
-    RgnVolumeHostRevision revision;
-    RgnVolumeHostLocate locate;
-    RgnVolumeHostCell cell;
-    RgnVolumeHostRegionQuery classify, visit;
-} RgnVolumeHostDefinition;
-RGN_JAVA_API RgnStatus rgnVolumeHostCreate(const RgnVolumeHostDefinition*,
-                                           uint64_t maximumControlBytes,
-                                           RgnVolume**,
-                                           uint64_t* controlBytes);
-/* Same borrowed tokens as SearchRemaining/Consume/ScratchAllocate. A false
- * sink is latched STOPPED; it cannot be converted into a successful visit. */
-RGN_JAVA_API RgnStatus rgnVolumeHostOffer(uint64_t token, const RgnVolumeCell*);
 struct RgnVolumeSourceLimits {
     uint64_t bytes, scratchBytes, proposalsPerState;
 };

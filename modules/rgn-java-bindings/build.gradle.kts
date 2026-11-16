@@ -553,12 +553,11 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnGroundPolygon", "RgnGroundCorner", "RgnVolumeBuildInput", "RgnVolumeStatistics",
             "RgnVolumeBuildReport", "RgnVolumeInfo", "RgnVolumeCellRef", "RgnVolumeCell",
             "RgnVolumeQueryLimits", "RgnVolumeQueryReport", "RgnVolumeCellResult",
-            "RgnVolumeRegionResult", "RgnVolumeSourceLimits", "RgnVolumeHostResult", "RgnVolumeHostDefinition"))
+            "RgnVolumeRegionResult", "RgnVolumeSourceLimits"))
             arguments.addAll(listOf("--include-struct", name))
-        for (name in listOf("RgnGroundMesh", "RgnVolume", "RgnVolumeCellVisitor", "RgnVolumeHostRevision",
-            "RgnVolumeHostLocate", "RgnVolumeHostCell", "RgnVolumeHostRegionQuery"))
+        for (name in listOf("RgnGroundMesh", "RgnVolume", "RgnVolumeCellVisitor"))
             arguments.addAll(listOf("--include-typedef", name))
-        for (name in listOf("rgnVolumeStorageNative", "rgnVolumeStorageExternal", "rgnGeometryConstruct", "rgnGeometryResident", "rgnGeometryFree", "rgnGeometryBlocked", "rgnGeometryMixed",
+        for (name in listOf("rgnGeometryConstruct", "rgnGeometryResident", "rgnGeometryFree", "rgnGeometryBlocked", "rgnGeometryMixed",
             "rgnGeometryUnknown", "rgnGeometryMixedUnknown", "rgnMeshUnavailable", "rgnMeshBuilt",
             "rgnMeshEmpty", "rgnMeshInvalidInput", "rgnMeshInvalidSettings",
             "rgnMeshPrecisionLoss", "rgnMeshNumericRange", "rgnMeshWorkLimit", "rgnMeshCellLimit",
