@@ -2,9 +2,10 @@
 import argparse
 from pathlib import Path
 
+import c_values
+import probe_exports
 from common import Frontend
 from cpp_values import ValueGraph
-import probe_exports
 from search_contract import QUERY_HEADER, REGISTRY_HEADER, query_operations
 
 TYPES = {
@@ -49,8 +50,8 @@ def value_records(nodes):
                 codecs.append("inline RgnSearchProbeOptionalAction encode("
                               "const std::optional<rgn::SearchAction>& value) noexcept {\n"
                               "    return {value.has_value(), value ? encode(*value) : RgnSearchProbeAction{}};\n}\n")
-            fields = "".join(f"    {TYPES[member_type]} {name};\n" for name, member_type in members)
-            records.append(f"typedef struct {target} {{\n{fields}}} {target};\n")
+            fields = ((name, TYPES[member_type]) for name, member_type in members)
+            records.append(c_values.record(target, fields))
             if native == "rgn::SearchLimits":
                 arguments = ", ".join(f"value.{name}" for name, _ in members)
                 codecs.append(f"inline {native} decode({target} value) noexcept {{ return {{{arguments}}}; }}\n")
@@ -60,15 +61,13 @@ def value_records(nodes):
                 for name, member_type in members
             )
             codecs.append(f"inline {target} encode(const {native}& value) noexcept {{ return {{{arguments}}}; }}\n")
-        else:
+        elif kind == "enum":
             prefix = "rgnSearchProbeCopy" if native == "rgn::SearchCopyStatus" else "rgnSearchProbe"
-            constants = [prefix + capitalized(name) for name in members]
-            enumerators = ",\n".join(f"    {constant} = {i}" for i, constant in enumerate(constants))
-            records.append(f"typedef uint32_t {target};\nenum {{\n{enumerators}\n}};\n")
-            cases = "".join(f"    case {native}::{name}: return {constant};\n"
-                            for name, constant in zip(members, constants, strict=True))
-            codecs.append(f"inline {target} encode({native} value) noexcept {{\n"
-                          f"    switch (value) {{\n{cases}    }}\n    std::terminate();\n}}\n")
+            declaration, conversion = c_values.status(native, target, prefix, members)
+            records.append(declaration)
+            codecs.append(conversion)
+        else:
+            raise RuntimeError("Unclassified C value: " + native)
     return "".join(records), "".join(codecs)
 
 

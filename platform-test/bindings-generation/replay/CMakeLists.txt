@@ -25,7 +25,7 @@ add_custom_command(OUTPUT "${header}" "${codec}" "${exports}"
     COMMAND "${Python3_EXECUTABLE}" -B "${generator}" --output "${generated}"
         --clang "${RGN_CLANG}" --export-format "${probeExportFormat}"
     DEPENDS "${generator}" "${contract}" "${tools}/cpp_callables.py"
-        "${tools}/cpp_values.py" "${tools}/common.py" "${tools}/probe_exports.py"
+        "${tools}/cpp_values.py" "${tools}/c_values.py" "${tools}/common.py" "${tools}/probe_exports.py"
     VERBATIM)
 add_library(rgn_replay_probe SHARED ../cpp/replay_probe.cpp "${header}" "${codec}")
 target_compile_features(rgn_replay_probe PRIVATE cxx_std_20)

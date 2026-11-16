@@ -21,7 +21,7 @@ add_custom_command(OUTPUT "${header}" "${codec}" "${exports}"
     COMMAND "${Python3_EXECUTABLE}" -B "${tools}/search_c.py" --output "${generated}"
         --export-format "${probeExportFormat}"
     DEPENDS "${tools}/search_c.py" "${tools}/search_contract.py" "${tools}/cpp_callables.py"
-        "${tools}/probe_exports.py"
+        "${tools}/c_values.py" "${tools}/probe_exports.py"
         "${tools}/cpp_values.py" "${tools}/common.py" "${kernel}/planning/search.h"
         "${kernel}/planning/search_registry.h" "${kernel}/support/source_revision.h"
     VERBATIM)

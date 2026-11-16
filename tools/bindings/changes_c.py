@@ -2,10 +2,11 @@
 import argparse
 from pathlib import Path
 
+import c_values
 import change_contract as contract
+import probe_exports
 from common import Frontend
 from cpp_values import ValueGraph
-import probe_exports
 
 NATIVE_LIMITS = "rgn::SearchChangeLimits"
 RECORDS = {contract.REVISION: "RgnChangeRevision", NATIVE_LIMITS: "RgnChangeLimits",
@@ -29,8 +30,7 @@ def representations(nodes):
         kind, fields = nodes[native]
         if kind != "record" or any(field_type not in SCALARS for _, field_type in fields):
             raise RuntimeError("Unclassified C record: " + native)
-        members = "".join(f"    {SCALARS[field_type]} {name};\n" for name, field_type in fields)
-        public.append(f"typedef struct {target} {{\n{members}}} {target};\n")
+        public.append(c_values.record(target, ((name, SCALARS[value_type]) for name, value_type in fields)))
         if native != contract.STATISTICS:
             arguments = ", ".join(f"value.{name}" for name, _ in fields)
             codec.append(f"inline {native} decode({target} value) noexcept {{"
@@ -43,13 +43,9 @@ def representations(nodes):
         kind, names = nodes[native]
         if kind != "enum":
             raise RuntimeError("Unclassified C status: " + native)
-        constants = [prefix + name[0].upper() + name[1:] for name in names]
-        values = ",\n".join(f"    {name} = {index}" for index, name in enumerate(constants))
-        public.append(f"typedef uint32_t {target};\nenum {{\n{values}\n}};\n")
-        cases = "".join(f"    case {native}::{name}: return {constant};\n"
-                        for name, constant in zip(names, constants, strict=True))
-        codec.append(f"inline {target} encode({native} status) noexcept {{\n"
-                     f"    switch(status) {{\n{cases}    }}\n    std::terminate();\n}}\n")
+        declaration, conversion = c_values.status(native, target, prefix, names)
+        public.append(declaration)
+        codec.append(conversion)
     return "".join(public), "".join(codec)
 
 

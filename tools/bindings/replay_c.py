@@ -2,10 +2,11 @@
 import argparse
 from pathlib import Path
 
+import c_values
+import probe_exports
 from common import Frontend
 from cpp_callables import surface
 from cpp_values import ValueGraph
-import probe_exports
 
 HEADER = "rgn/navigation/coordination_replay.h"
 STATUS = "rgn::CoordinationReplayStatus"
@@ -64,8 +65,7 @@ def emit(frontend, header, directory, export_format):
     kind, enumerators = values.nodes[STATUS]
     if kind != "enum":
         raise RuntimeError("Expected native replay status")
-    names = {name: "rgnReplayProbe" + name[0].upper() + name[1:] for name in enumerators}
-    cases = ",\n".join(f"    {names[name]} = {index}" for index, name in enumerate(enumerators))
+    status, conversion = c_values.status(STATUS, "RgnReplayProbeStatus", "rgnReplayProbe", enumerators)
     member_type = SCALARS[selected["approve"].parameters[0].type]
     declarations = projection(selected) + """
 RgnReplayProbe* rgnReplayProbeCreate(uint64_t work);
@@ -92,11 +92,7 @@ typedef struct RgnReplayProbe RgnReplayProbe;
 typedef struct RgnReplayProbeAuthority RgnReplayProbeAuthority;
 typedef const RgnReplayProbeAuthority* RgnReplayProbeAuthorityView;
 typedef {member_type} RgnReplayProbeMember;
-typedef uint32_t RgnReplayProbeStatus;
-enum {{
-{cases}
-}};
-typedef struct RgnReplayProbeSlot {{
+{status}typedef struct RgnReplayProbeSlot {{
     uint64_t identity, revision, index;
     double begin, end;
     uint64_t firstProgress, secondProgress, movingMask;
@@ -112,19 +108,12 @@ typedef struct RgnReplayProbeObserved {{
 #endif
 #endif
 """
-    codec_cases = "\n".join(f"        case {STATUS}::{name}: return {names[name]};" for name in enumerators)
     codec = f"""// Generated native status projection.
 #pragma once
 #include "replay_probe.h"
 #include <{HEADER}>
 #include <exception>
-inline RgnReplayProbeStatus encode({STATUS} status) noexcept {{
-    switch (status) {{
-{codec_cases}
-    }}
-    std::terminate();
-}}
-"""
+""" + conversion
     directory.mkdir(parents=True, exist_ok=True)
     outputs = {
         "replay_probe.h": bridge,
