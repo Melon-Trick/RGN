@@ -100,6 +100,7 @@ struct Observations {
     }
     static RgnStatus acquire(void* user,
                              uint64_t branch,
+                             const RgnSteeringRecipeInfo* recipe,
                              uint64_t,
                              uint64_t* spent,
                              RgnSteeringIssue* issue,
@@ -109,7 +110,8 @@ struct Observations {
         self.last = branch;
         *spent = self.spent;
         *issue = self.issue;
-        require(branch < self.values.size(), "only a kernel-selected in-range branch");
+        require(branch < self.values.size() && recipe && recipe->linear.data,
+                "only a kernel-selected in-range branch with its recipe");
         if (self.active) {
             RgnSteeringProgramInfo untouched{42, 0, 0, 0};
             require(rgnSteeringProgramDestroy(self.active) == rgnReentrant,
@@ -125,8 +127,8 @@ struct Observations {
         *output = self.values[branch];
         return self.status;
     }
-    RgnSteeringProgramObservations view() {
-        return {this, &acquire, values.size()};
+    RgnSteeringDataSource view() {
+        return {this, &acquire};
     }
 };
 void axes() {
@@ -157,10 +159,10 @@ void axes() {
     Owner fallback(input);
     Observations source;
     auto data = source.view();
-    data.choiceCount = 1;
     auto call = request();
     RgnSteeringSelectionReport result{};
-    require(rgnSteeringProgramCompose(fallback.handle, &call, &data, nullptr, &result) == rgnReady
+    require(rgnSteeringProgramComposeSource(fallback.handle, &call, &data, nullptr, &result)
+                    == rgnReady
                 && result.hasBranch && result.branch == 0,
             "unconditional explicit fallback works");
 }
@@ -178,7 +180,8 @@ void acquisition() {
         input.observed.support = 1;
         input.observed.velocity.x = branch == 2 ? 3 : 0;
         RgnSteeringSelectionReport result{};
-        require(rgnSteeringProgramCompose(owner.handle, &input, &data, nullptr, &result) == rgnReady
+        require(rgnSteeringProgramComposeSource(owner.handle, &input, &data, nullptr, &result)
+                        == rgnReady
                     && result.hasBranch && result.branch == branch && source.last == branch
                     && source.calls == branch + 1,
                 "one acquired branch in native condition order");
@@ -193,7 +196,8 @@ void acquisition() {
     auto input = request();
     source.active = owner.handle;
     RgnSteeringSelectionReport result{};
-    require(rgnSteeringProgramCompose(owner.handle, &input, &data, nullptr, &result) == rgnReady
+    require(rgnSteeringProgramComposeSource(owner.handle, &input, &data, nullptr, &result)
+                    == rgnReady
                 && result.branch == 1 && source.calls == 4,
             "rejected nested C operation cannot retire an owner or corrupt valid observations");
 }
@@ -222,30 +226,28 @@ void validity() {
     auto data = source.view();
     auto input = request();
     RgnSteeringSelectionReport result{};
-    data.choiceCount = 2;
-    require(rgnSteeringProgramCompose(owner.handle, &input, &data, nullptr, &result) == rgnInvalid
-                && !result.hasBranch && source.calls == 0,
-            "shape error requests no observations");
-    data.choiceCount = 3;
     source.values[1].linear = key("rgn.seek");
-    require(rgnSteeringProgramCompose(owner.handle, &input, &data, nullptr, &result) == rgnInvalid
+    require(rgnSteeringProgramComposeSource(owner.handle, &input, &data, nullptr, &result)
+                    == rgnInvalid
                 && result.hasBranch && result.branch == 1 && source.calls == 1
                 && !result.selected.preference.hasVelocity,
             "chosen recipe cannot be replaced");
     source.values[1].linear = {};
     source.status = rgnMissingData;
     source.issue = rgnSteeringMissingTargetMotion;
-    require(rgnSteeringProgramCompose(owner.handle, &input, &data, nullptr, &result)
+    require(rgnSteeringProgramComposeSource(owner.handle, &input, &data, nullptr, &result)
                     == rgnMissingData
                 && result.hasBranch && result.branch == 1
                 && result.selected.preference.issue == rgnSteeringMissingTargetMotion,
             "callback failure keeps exact status/issue and branch before any epoch");
     source.status = rgnReady;
-    require(rgnSteeringProgramCompose(owner.handle, &input, &data, nullptr, &result) == rgnInvalid,
+    require(rgnSteeringProgramComposeSource(owner.handle, &input, &data, nullptr, &result)
+                == rgnInvalid,
             "ready with contradictory issue refuses");
     source.issue = 0;
     source.status = 999;
-    require(rgnSteeringProgramCompose(owner.handle, &input, &data, nullptr, &result) == rgnInvalid,
+    require(rgnSteeringProgramComposeSource(owner.handle, &input, &data, nullptr, &result)
+                == rgnInvalid,
             "unknown callback status refuses");
 }
 void resources() {
@@ -278,27 +280,29 @@ void resources() {
     auto data = source.view();
     auto input = request();
     RgnSteeringSelectionReport result{};
-    require(rgnSteeringProgramCompose(bounded.handle, &input, &data, nullptr, &result) == rgnReady,
+    require(rgnSteeringProgramComposeSource(bounded.handle, &input, &data, nullptr, &result)
+                == rgnReady,
             "runtime resource witness");
     const auto credits = result.selected.preference.work;
     input.work = credits;
-    require(rgnSteeringProgramCompose(bounded.handle, &input, &data, nullptr, &result) == rgnReady,
+    require(rgnSteeringProgramComposeSource(bounded.handle, &input, &data, nullptr, &result)
+                == rgnReady,
             "exact callback/conversion/bind/evaluation grant fits");
     --input.work;
-    require(rgnSteeringProgramCompose(bounded.handle, &input, &data, nullptr, &result)
+    require(rgnSteeringProgramComposeSource(bounded.handle, &input, &data, nullptr, &result)
                     == rgnWorkLimit
                 && result.hasBranch && !result.selected.preference.hasVelocity,
             "one runtime credit less");
     input = request();
     source.spent = input.work;
-    require(rgnSteeringProgramCompose(bounded.handle, &input, &data, nullptr, &result)
+    require(rgnSteeringProgramComposeSource(bounded.handle, &input, &data, nullptr, &result)
                     == rgnWorkLimit
                 && !result.selected.preference.hasVelocity,
             "declared callback overspend latches refusal");
     source.spent = 2;
     for (unsigned fault : {1u, 2u}) {
         source.throws = fault;
-        require(rgnSteeringProgramCompose(bounded.handle, &input, &data, nullptr, &result)
+        require(rgnSteeringProgramComposeSource(bounded.handle, &input, &data, nullptr, &result)
                         == (fault == 1 ? rgnAllocationFailure : rgnCallbackFailure)
                     && result.hasBranch && !result.selected.preference.hasVelocity
                     && result.selected.preference.work >= source.spent,
@@ -337,7 +341,7 @@ void ownership() {
     auto data = source.view();
     auto input = request();
     RgnSteeringSelectionReport result{};
-    require(rgnSteeringProgramCompose(shared, &input, &data, nullptr, &result) == rgnReady
+    require(rgnSteeringProgramComposeSource(shared, &input, &data, nullptr, &result) == rgnReady
                 && result.branch == 1,
             "shared program works after all source owners retire");
     require(rgnSteeringProgramDestroy(shared) == rgnReady, "close last program owner");

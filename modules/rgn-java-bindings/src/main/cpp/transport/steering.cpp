@@ -655,7 +655,7 @@ rgnSteeringRegistryComposeRecipe(const RgnSteeringRegistry* registryHandle,
 namespace {
 RgnStatus composeProgram(const RgnSteeringProgram* handle,
                          const RgnSteeringInput* input,
-                         ProgramSource observations,
+                         const RgnSteeringDataSource* observations,
                          const RgnSteeringSpringSettings* spring,
                          RgnSteeringSelectionReport* output,
                          const SteeringRegistry* registry = nullptr) {
@@ -667,15 +667,16 @@ RgnStatus composeProgram(const RgnSteeringProgram* handle,
     const SteeringProgram* program{};
     if (const auto status = borrowProgram(handle, program); status != rgnReady)
         return status;
-    if (!observations || !observations.callable() || !observations.validCount())
+    if (!observations || !observations->acquire)
         return rgnInvalid;
+    const auto data = *observations;
     const CallGuard guard;
     return call(
         input,
         &output->selected.preference,
         [&](const auto& value, auto& work, auto&) -> SteeringEvaluation {
-            ProgramObservations source(value, observations);
-            auto bound = program->bind(SteeringProgramQuery{observations.choices(*program), source},
+            ProgramObservations source(value, data);
+            auto bound = program->bind(SteeringProgramQuery{program->statistics().choices, source},
                                        state(value.observed),
                                        work);
             if (bound.branch) {
@@ -694,15 +695,6 @@ RgnStatus composeProgram(const RgnSteeringProgram* handle,
         &output->selected);
 }
 
-}
-extern "C" RgnStatus rgnSteeringProgramCompose(const RgnSteeringProgram* handle,
-                                               const RgnSteeringInput* input,
-                                               const RgnSteeringProgramObservations* observations,
-                                               const RgnSteeringSpringSettings* spring,
-                                               RgnSteeringSelectionReport* output) {
-    if (CallGuard::busy())
-        return rgnReentrant;
-    return composeProgram(handle, input, observations, spring, output);
 }
 extern "C" RgnStatus rgnSteeringProgramComposeSource(const RgnSteeringProgram* handle,
                                                      const RgnSteeringInput* input,

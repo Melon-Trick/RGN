@@ -12,7 +12,6 @@
 #include <thread>
 
 namespace {
-bool sourceApi{};
 bool registryApi{};
 void require(bool value, const char* message) {
     if (!value) {
@@ -232,15 +231,6 @@ struct Source {
                         && sourceUntouched == reinterpret_cast<RgnPlan*>(1)
                         && sourceReport.branch == 123,
                     "source export refuses before reading inputs or touching outputs");
-            auto* untouched = reinterpret_cast<RgnPlan*>(1);
-            RgnSteeringSelectedPhaseReport report{};
-            report.branch = 123;
-            require(
-                rgnSteeringProgramPreparePhase(
-                    self.program, nullptr, nullptr, nullptr, nullptr, nullptr, &untouched, &report)
-                        == rgnReentrant
-                    && untouched == reinterpret_cast<RgnPlan*>(1) && report.branch == 123,
-                "nested new export leaves outputs untouched");
             if (self.plan)
                 require(rgnPlanDestroy(self.plan) == rgnReentrant,
                         "source cannot destroy active authority");
@@ -277,9 +267,6 @@ struct Source {
                                     : "rgn.seek"),
                 "metadata matches kernel-selected recipe");
         return acquire(user, branch, remaining, spent, issue, output);
-    }
-    RgnSteeringProgramObservations view() {
-        return {this, missingCallback ? nullptr : acquire, 2};
     }
     RgnSteeringDataSource data() {
         return {this, missingCallback ? nullptr : acquireData};
@@ -405,11 +392,10 @@ struct Fixture {
     }
     RgnStatus prepare(bool retained,
                       RgnSteeringSelectedPhaseReport& report,
-                      const RgnSteeringProgramObservations* overrideSource = nullptr,
+                      const RgnSteeringDataSource* overrideSource = nullptr,
                       const RgnSteeringResponseSettings* responses = nullptr) {
-        auto observations = source.view();
         auto selectedData = source.data();
-        const auto* data = overrideSource ? overrideSource : &observations;
+        const auto* data = overrideSource ? overrideSource : &selectedData;
         const RgnSteeringPhaseHost callbacks{Host::resolve, Host::validate, &host};
         if (profile) {
             auto fields = profileInput();
@@ -428,26 +414,16 @@ struct Fixture {
                                                                           &plan,
                                                                           &report);
             }
-            if (sourceApi && !overrideSource)
-                return rgnNavigationProfilePrepareSteeringProgramSourcePhase(profile,
-                                                                             &fields,
-                                                                             &selectedData,
-                                                                             &callbacks,
-                                                                             nullptr,
-                                                                             nullptr,
-                                                                             retained ? &boundary
-                                                                                      : nullptr,
-                                                                             &plan,
-                                                                             &report);
-            return rgnNavigationProfilePrepareSteeringProgramPhase(profile,
-                                                                   &fields,
-                                                                   data,
-                                                                   &callbacks,
-                                                                   nullptr,
-                                                                   nullptr,
-                                                                   retained ? &boundary : nullptr,
-                                                                   &plan,
-                                                                   &report);
+            return rgnNavigationProfilePrepareSteeringProgramSourcePhase(profile,
+                                                                         &fields,
+                                                                         data,
+                                                                         &callbacks,
+                                                                         nullptr,
+                                                                         nullptr,
+                                                                         retained ? &boundary
+                                                                                  : nullptr,
+                                                                         &plan,
+                                                                         &report);
         }
         if (registryApi) {
             require(!overrideSource, "registered phases use the modern source");
@@ -458,23 +434,14 @@ struct Fixture {
             return rgnSteeringPrepareRegisteredPhase(
                 &input, &intent, &callbacks, retained ? &boundary : nullptr, &plan, &report);
         }
-        if (sourceApi && !overrideSource)
-            return rgnSteeringProgramPrepareSourcePhase(program.handle,
-                                                        &input,
-                                                        &selectedData,
-                                                        responses,
-                                                        &callbacks,
-                                                        retained ? &boundary : nullptr,
-                                                        &plan,
-                                                        &report);
-        return rgnSteeringProgramPreparePhase(program.handle,
-                                              &input,
-                                              data,
-                                              responses,
-                                              &callbacks,
-                                              retained ? &boundary : nullptr,
-                                              &plan,
-                                              &report);
+        return rgnSteeringProgramPrepareSourcePhase(program.handle,
+                                                    &input,
+                                                    data,
+                                                    responses,
+                                                    &callbacks,
+                                                    retained ? &boundary : nullptr,
+                                                    &plan,
+                                                    &report);
     }
     RgnStatus next(bool fromProfile,
                    bool retained,
@@ -488,7 +455,6 @@ struct Fixture {
                 boundary = proposed;
             return status;
         };
-        auto observations = source.view();
         auto selectedData = source.data();
         const RgnSteeringPhaseHost callbacks{Host::resolve, Host::validate, &host};
         if (fromProfile) {
@@ -508,26 +474,16 @@ struct Fixture {
                                                               &permit,
                                                               &report));
             }
-            if (sourceApi)
-                return published(
-                    rgnSteeringProgramContinueSourceProfilePhase(plan,
-                                                                 &fields,
-                                                                 &selectedData,
-                                                                 &callbacks,
-                                                                 nullptr,
-                                                                 retained ? &proposed : nullptr,
-                                                                 &command,
-                                                                 &permit,
-                                                                 &report));
-            return published(rgnSteeringProgramContinueProfilePhase(plan,
-                                                                    &fields,
-                                                                    &observations,
-                                                                    &callbacks,
-                                                                    nullptr,
-                                                                    retained ? &proposed : nullptr,
-                                                                    &command,
-                                                                    &permit,
-                                                                    &report));
+            return published(
+                rgnSteeringProgramContinueSourceProfilePhase(plan,
+                                                             &fields,
+                                                             &selectedData,
+                                                             &callbacks,
+                                                             nullptr,
+                                                             retained ? &proposed : nullptr,
+                                                             &command,
+                                                             &permit,
+                                                             &report));
         }
         RgnSteeringNextPhase fields{};
         fields.frame = input.frame;
@@ -547,23 +503,14 @@ struct Fixture {
                                                                 &permit,
                                                                 &report));
         }
-        if (sourceApi)
-            return published(rgnSteeringProgramContinueSourcePhase(plan,
-                                                                   &fields,
-                                                                   &selectedData,
-                                                                   &callbacks,
-                                                                   retained ? &proposed : nullptr,
-                                                                   &command,
-                                                                   &permit,
-                                                                   &report));
-        return published(rgnSteeringProgramContinuePhase(plan,
-                                                         &fields,
-                                                         &observations,
-                                                         &callbacks,
-                                                         retained ? &proposed : nullptr,
-                                                         &command,
-                                                         &permit,
-                                                         &report));
+        return published(rgnSteeringProgramContinueSourcePhase(plan,
+                                                               &fields,
+                                                               &selectedData,
+                                                               &callbacks,
+                                                               retained ? &proposed : nullptr,
+                                                               &command,
+                                                               &permit,
+                                                               &report));
     }
     void
     acknowledge(const RgnExecutionCommand& command, const RgnRevision* permit, bool stop = false) {
@@ -636,7 +583,7 @@ struct Fixture {
     }
 };
 void realization() {
-    if (sourceApi) {
+    {
         Fixture fixture(true);
         auto data = fixture.source.data();
         RgnSteeringSelectionReport preference{};
@@ -663,15 +610,7 @@ void realization() {
         }
 }
 void validity() {
-    if (sourceApi) {
-        Fixture fixture(true);
-        fixture.source.missingCallback = true;
-        RgnSteeringSelectedPhaseReport report{};
-        require(fixture.prepare(false, report) == rgnInvalid && !fixture.plan && report.hasBranch
-                    && !fixture.source.calls && !fixture.host.resolves,
-                "missing modern callback refuses selected branch without effects");
-    }
-    for (unsigned fault = 0; fault < 8; ++fault) {
+    for (unsigned fault = 0; fault < 7; ++fault) {
         Fixture fixture(true);
         if (fault == 0) {
             fixture.source.status = rgnMissingData;
@@ -687,21 +626,18 @@ void validity() {
             fixture.host.endpointsOnly = true;
         if (fault == 5)
             fixture.host.wrongProof = true;
-        auto observations = fixture.source.view();
-        if (fault == 6)
-            observations.choiceCount = 1;
-        if (fault == 7)
-            observations.acquire = nullptr;
         RgnSteeringSelectedPhaseReport report{};
-        const auto status = fixture.prepare(false, report, &observations);
+        if (fault == 6)
+            fixture.source.missingCallback = true;
+        const auto status = fixture.prepare(false, report);
         require(status != rgnReady && !fixture.plan && !report.phase.hasExecution,
                 "refusal never publishes physical owner");
+        require(report.hasBranch && report.branch == 0,
+                "selected failure retains branch even without epoch");
         if (fault == 6)
-            require(!report.hasBranch && !fixture.source.calls, "shape checked before acquisition");
-        else
-            require(report.hasBranch && report.branch == 0,
-                    "selected failure retains branch even without epoch");
-        if (fault < 3 || fault == 7)
+            require(status == rgnInvalid && !fixture.source.calls,
+                    "missing callback refuses without acquisition");
+        if (fault < 3 || fault == 6)
             require(!fixture.host.resolves && !fixture.host.validates,
                     "invalid acquired data has no physical effects");
         if (fault == 0)
@@ -735,7 +671,7 @@ void ownership() {
         RgnSteeringSelectedPhaseReport report{};
         {
             Source temporary = fixture.source;
-            auto observations = temporary.view();
+            auto observations = temporary.data();
             require(fixture.prepare(true, report, &observations) == rgnReady
                         && temporary.calls == 1,
                     "reentrant attempts leave outer phase valid with temporary source");
@@ -1097,13 +1033,9 @@ void registeredContinuation() {
 }
 } // namespace
 int main(int argc, char** argv) {
-    require(argc == 2 || argc == 3, "choose programme phase category and optional source API");
-    if (argc == 3) {
-        const std::string_view api(argv[2]);
-        require(api == "source" || api == "registry", "known source/registry API");
-        sourceApi = api == "source";
-        registryApi = api == "registry";
-    }
+    require(argc == 2 || (argc == 3 && std::string_view(argv[2]) == "registry"),
+            "choose program phase category and optional registry API");
+    registryApi = argc == 3;
     const std::string_view name(argv[1]);
     if (registryApi) {
         if (name == "realization")

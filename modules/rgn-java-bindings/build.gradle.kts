@@ -298,7 +298,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnSteeringRecipeInput", "RgnSteeringRecipeReport", "RgnSteeringRecipeInfo",
             "RgnSteeringChoice", "RgnNavigationProfileAssembly",
             "RgnSteeringDataSource", "RgnSteeringResponseSettings", "RgnSteeringProgramInput",
-            "RgnSteeringProgramReport", "RgnSteeringProgramInfo", "RgnSteeringProgramObservations",
+            "RgnSteeringProgramReport", "RgnSteeringProgramInfo",
             "RgnSteeringKey", "RgnSteeringEpoch", "RgnSteeringTargetMotion", "RgnSteeringTarget",
             "RgnSteeringTerm", "RgnSteeringPredictionSettings", "RgnSteeringRangeSettings", "RgnSteeringFacingSettings",
             "RgnSteeringInput", "RgnSteeringFacingObservation", "RgnSteeringDisplacement", "RgnSteeringFacing",
@@ -362,7 +362,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnSmoothingSettings", "RgnSmoothingPhase")) {
             arguments.addAll(listOf("--include-struct", name))
         }
-        for (name in listOf("RgnAcquireSteeringData", "RgnAcquireSteeringObservation",
+        for (name in listOf("RgnAcquireSteeringData",
             "RgnFollowingProgramFrame", "RgnAcquireFollowingProgram", "RgnHostMovementPredict",
             "RgnHostMovementEvaluate", "RgnHostMovementEnclose", "RgnHostMovementAdvance",
             "RgnSteeringAlgorithm",

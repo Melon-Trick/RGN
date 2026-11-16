@@ -495,6 +495,7 @@ struct ObservationSource {
     unsigned calls{};
     static RgnStatus acquire(void* user,
                              uint64_t branch,
+                             const RgnSteeringRecipeInfo*,
                              uint64_t,
                              uint64_t* spent,
                              RgnSteeringIssue* issue,
@@ -568,7 +569,7 @@ void consumers() {
     require(!std::memcmp(&legacy, &zero, sizeof legacy), "legacy refusal exposes no partial views");
     Inspection native(conditional);
     ObservationSource sourceView{conditional};
-    const RgnSteeringProgramObservations observations{&sourceView, ObservationSource::acquire, 2};
+    const RgnSteeringDataSource observations{&sourceView, ObservationSource::acquire};
     const RgnSteeringEpoch epoch{{1, 1}, 2};
     RgnSteeringInput input{};
     input.configuration = {200, 2};
@@ -585,11 +586,12 @@ void consumers() {
         input.observed.hasSupport = branch == 0;
         input.observed.support = 8;
         RgnSteeringSelectionReport result{};
-        require(rgnSteeringProgramCompose(native.program, &input, &observations, nullptr, &result)
-                        == rgnReady
-                    && result.hasBranch && result.branch == branch && sourceView.calls == branch + 1
-                    && result.selected.preference.hasVelocity,
-                "profile-owned program still performs native condition and steering");
+        require(
+            rgnSteeringProgramComposeSource(native.program, &input, &observations, nullptr, &result)
+                    == rgnReady
+                && result.hasBranch && result.branch == branch && sourceView.calls == branch + 1
+                && result.selected.preference.hasVelocity,
+            "profile-owned program still performs native condition and steering");
     }
     RgnProfileSteeringPhaseInput phase{};
     phase.world = {190, 1};

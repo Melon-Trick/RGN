@@ -546,10 +546,8 @@ if(BUILD_TESTING)
         target_link_options(rgn_java_steering_program_phase_contract PRIVATE -static -static-libgcc -static-libstdc++)
     endif()
     foreach(category realization validity ownership resources continuation)
-        add_test(NAME "rgn.java-steering-program-phase-${category}"
-            COMMAND rgn_java_steering_program_phase_contract "${category}")
         add_test(NAME "rgn.java-steering-data-source-phase-${category}"
-            COMMAND rgn_java_steering_program_phase_contract "${category}" source)
+            COMMAND rgn_java_steering_program_phase_contract "${category}")
         add_test(NAME "rgn.java-steering-registered-phase-${category}"
             COMMAND rgn_java_steering_program_phase_contract "${category}" registry)
     endforeach()
