@@ -25982,3 +25982,51 @@ les sept sources C/C++ modifiées à travers six unités, sans diagnostic.
 Il couvre 53 sources, avec 705 hors périmètre. Le formatage des plages Java
 modifiées est idempotent et préserve les tokens.
 [Portée et commandes](../tools/test/DEVELOPMENT.md).
+
+<a id="profile-section-request-c-abi-consolidation"></a>
+## Sections de profil et clés de stratégie sur le paquet JNI
+
+T172/P46, U25. C60 retire les deux redirections C de résolution des sections
+et l'inspection indexée des clés de lissage. Les cas de permissions, de
+provenance, de durée de vie et d'arrivée de la requête passent par le paquet
+JNI. La composition y lit la chaîne de lissage ordonnée et conserve la
+configuration après fermeture du profil source. Les bancs C qui exercent
+les stratégies hôtes passent par l'entrée commune
+`rgnNavigationProfileResolveSectionsWithStrategies`. L'inspection C des
+structures de sections reste utilisée.
+
+Les bancs JNI de recherche et de réparation quittent le jeu de sources FFM.
+Ils reprennent le pic de conversion mesuré par la requête et le rejouent
+avec les limites de travail, de clé et de rapport exactes, puis réduites.
+Les tailles des structures C auraient conservé une dépendance de test
+inutile et un budget tiré d'une autre représentation. Les deux vérifications
+FFM de présence de symbole par arguments nuls cèdent la place aux parcours
+qui observent les fabriques choisies jusqu'à l'exécution. Les bancs FFM
+couvrent encore leurs propres appels directs.
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[Gradle, jeux de sources](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets),
+[OpenJDK jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+
+Les plafonds de clé appliqués côté Java renvoient `MEMORY_LIMIT` pour une
+clé valide trop longue, en accord avec le lecteur natif. Les diagnostics
+de mouvement indiquent si le rejet a précédé la conversion et si des
+crédits ont été consommés. Les tests vérifient séparément la nouvelle
+demande sur un profil déjà dérivé, la permission de chaque famille et la
+présence d'une configuration de réparation. Lorsque les deux permissions
+sont accordées, les choix de recherche et de réparation s'appliquent chacun
+à leur configuration.
+
+Windows x64 et Linux x64 passent chacun 12 scénarios du paquet, dix CTest
+et quatre contrats C/FFM. L'inventaire contient 178 exports privés C60 et
+404 exports JNI sur chaque plateforme. Les sorties FFM perdent les
+descripteurs de requête sans appelant. Sur Linux, la régénération redondante
+du noyau lancée par Gradle a été interrompue. La suite a repris avec les
+bibliothèques natives déjà reconstruites et vérifiées par CTest. Le contrôle
+de chargement négatif du JAR émet l'avertissement JVM connu. Le `.so`
+installé indique `GNU_STACK RW`.
+
+Clang-format 22.1.8 vérifie 758 fichiers. Quatre unités analysent les cinq
+sources C/C++ modifiées, sans diagnostic. L'audit couvre 54 sources et
+laisse 704 fichiers hors périmètre. Le formatage des plages Java modifiées
+préserve les tokens et donne le même résultat au deuxième passage.
+[Portée et commandes](../tools/test/DEVELOPMENT.md).

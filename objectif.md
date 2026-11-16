@@ -230,11 +230,16 @@ de quota sont vérifiés sans déplacer de propriétaire.
 Les ponts C générés sous `platform-test/` servent de preuve pour la génération
 multilangage.
 
-Auditer les requêtes et inspections C de sections de profil, encore utilisées
-par les bancs de résolution et de construction de contextes. Comparer au
-paquet JNI les permissions, la provenance de configuration et les quotas.
-Identifier les variantes qui lient des stratégies hôtes encore appelées par
-FFM et vérifier leur raccord avant d'en retirer les exports.
+Le [lot C60](docs/build.md#profile-section-request-c-abi-consolidation)
+transfère les preuves de requête et les choix de stratégies au paquet JNI,
+avec les quotas de conversion mesurés par le profil natif. Le C conserve une
+entrée de résolution pour les bancs qui exercent encore les stratégies hôtes.
+
+Auditer les consommateurs restants de l'inspection C des sections et de la
+provenance de réparation dans la construction de contextes et les profils.
+Transférer les preuves encore utiles au produit, puis retirer les
+projections FFM propres aux structures devenues sans consommateur. Garder
+les largeurs partagées encore utilisées dans les calculs de crédits JNI.
 
 [Gradle, source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets),
 [Oracle JNI, exceptions et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),

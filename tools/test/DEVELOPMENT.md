@@ -1,3 +1,21 @@
+<!-- Scope T172 P46 : sections de profil et choix de stratégies C60 -->
+
+Sur Windows et Linux, exécuter `testSectionRequestPackage`,
+`testProfileCompositionPackage` et les cinq catégories
+`test{Search,Repair}Layer{Composition,Contracts,Resources,Ownership,Publication}Package`.
+Sur les requêtes de stratégie, réutiliser les mesures JNI de conversion, de
+travail et de rapport. Refuser le budget exact moins un et vérifier l'absence
+de publication. Vérifier la provenance séparée de la recherche et de la
+réparation, et les fabriques hôtes jusqu'à la fin de leur usage.
+Reconstruire les bancs sections, contexte et couches de réparation.
+Rejouer `section-request-*`, `context-registry-keys`,
+`repair-layers-{composition,contracts,resources}` et `jni-exports`.
+Régénérer le seul jeu de tests FFM, puis exécuter
+`test{Search,Incremental}FfmContractsJava`, `testNativeAbiJava` et
+`testBindingRuntimeFfmJava`. Comparer les exports C60 aux 181 entrées C59 et
+vérifier les exports du paquet JNI installé.
+[Résultats](../../docs/build.md#profile-section-request-c-abi-consolidation).
+
 <!-- Scope T172 P46 : lissage intégré C59 transféré au paquet JNI -->
 
 Sur Windows et Linux, exécuter les trois `test{Volume,Mixed,Section}IntegratedSmoothingPackage`.
