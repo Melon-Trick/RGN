@@ -133,16 +133,21 @@ Le [lot C37](docs/build.md#geometry-query-c-abi-retirement) raccorde
 `GeometryValues` et `GroundImport` au paquet JNI, corrige le statut de
 perte de précision et retire l'import Ground et la consultation Volume C.
 
-Raccorder les dernières consultations Ground du banc C de géométrie.
-Les quatre entrées `rgnGroundMeshInspect`, `rgnGroundMeshVertices`,
-`rgnGroundMeshPolygons` et `rgnGroundMeshCorners` ont un seul
-consommateur, `geometry_resource_contract.cpp`. Recouper avec les
-bancs JNI publics et le noyau la pagination exacte, les limites du
-dernier index, les états après refus et le partage de topologie après
-déplacement d'origine. Préserver le témoin du partage natif et
-l'autorité de destruction par thread. Retirer les consultations C
-après migration de ces scénarios, et inventorier séparément la
-construction et la libération encore consommées par les contextes C.
+Le [lot C38](docs/build.md#ground-query-c-abi-retirement) retire les quatre
+consultations Ground avec leurs projections. Le paquet JNI qualifie les
+pages des trois types et la fermeture confinée. Le banc natif garde le
+témoin de partage de topologie et son test de durée de vie.
+
+Raccorder les géométries résidentes des contextes C à leurs validations
+JNI et noyau dans une seule tranche. Commencer par les appels à
+`rgnNavigationContextGroundMesh` et `rgnNavigationContextVolumeResource`
+et les branches résidentes de `RgnNavigationSourceComposition`.
+Comparer l'identité, la fermeture du handle initial, le refus de
+publication et les parcours physiques partagés. Conserver les détails
+de quota et de révision avec les mêmes propriétaires. Après le raccord
+des scénarios, retirer les ouvertures C résidentes et leurs fabriques
+Ground/Volume devenues orphelines. Les consommateurs de géométrie C
+restants sont listés dans les résultats C38.
 Étendre la projection Rust à la demande d'un consommateur ou d'une preuve.
 [Gradle, source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets),
 [Oracle JNI, exceptions et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),

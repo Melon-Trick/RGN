@@ -101,6 +101,8 @@ Les [contrats de géométrie et de fournisseur externe](docs/build.md#external-v
 suivent le même chemin. C36 retire les deux exports C du fournisseur externe.
 Le [lot C37](docs/build.md#geometry-query-c-abi-retirement) retire ensuite
 les six exports C d'import Ground et de consultation Volume.
+Le [lot C38](docs/build.md#ground-query-c-abi-retirement) retire quatre
+consultations Ground couvertes par le paquet JNI.
 
 Le backlog global reste **17/22** ; cette qualification ne couvre pas les
 terminaux et propriétaires restants.

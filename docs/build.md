@@ -24883,3 +24883,55 @@ JNI passent après régénération jextract. Les binaires C ont chacun
 CTest ont disparu. Le contrôle de nommage lit 55 fichiers sans
 diagnostic, avec 746 hors périmètre. Clang-format 22.1.8 vérifie
 801 fichiers. [Portée et commandes](../tools/test/DEVELOPMENT.md).
+
+<a id="ground-query-c-abi-retirement"></a>
+## Consultations Ground du paquet JNI et retrait C38
+
+T172/P46, U03/U07/U25. Le catalogue Gradle expose les cinq catégories
+de `JniPublicGround` sur le paquet. Les sommets, polygones et coins
+vérifient le contenu de la page à crédit et taille exacts après un
+refus sans résultat partiel. Une page partant du dernier élément
+copie un seul enregistrement. À la fin du tableau, une page vide est
+valide. Un index au-delà est refusé, même avec une capacité nulle.
+Le propriétaire Java refuse également une fermeture hors de son thread
+et reste lisible sur le thread propriétaire.
+
+C38 retire les quatre exports C d'inspection et de pagination Ground,
+leurs trois projections jextract et le convertisseur de pages C.
+Le test C résiduel lit les vues du maillage dans le noyau pour
+conserver le témoin de partage physique, après translation à 10⁹ et
+changement de révision. Il vérifie que la topologie reste lisible
+quand le premier handle est libéré et que la destruction du handle
+C reste confinée à son thread. La génération et la fermeture C
+restent exercées par les bancs de contextes et de composition résidents.
+
+L'inventaire des appels restants à `rgnGroundMeshBuild`,
+`rgnGroundMeshDestroy`, `rgnVolumeBuild` et `rgnVolumeDestroy` retrouve
+`geometry_resource_contract.cpp`, `navigation_context_contract.c`
+et `source_composition_contract.c`. Le banc
+`geometry_value_contract.cpp` consomme aussi les deux entrées Volume.
+Les ouvertures `rgnNavigationContextGroundMesh` et
+`rgnNavigationContextVolumeResource` sont exercées dans le contexte
+et le banc de ressources C. Les scénarios de composition résidente
+restent à raccorder avant retrait des fabriques.
+
+Un nouveau lecteur de pages propre au banc C reproduirait la
+conversion retirée. Un retrait des fabriques dans la même tranche
+supprimerait les vérifications de capture résidente C encore utilisées.
+La suite conserve leurs preuves au niveau des vrais propriétaires JNI
+et noyau avant retrait.
+[Oracle JNI, références et threads](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[Gradle, source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets),
+[CMake, enregistrement des tests](https://cmake.org/cmake/help/latest/command/add_test.html),
+[OpenJDK jextract](https://github.com/openjdk/jextract).
+
+Sur chaque OS, les huit tests Java ciblés, les sept régressions C
+et les trois catégories Ground du noyau passent. Windows exécute
+les tâches de paquet avec un chemin jextract absent. WSL lance
+les classes pures sur le paquet réinstallé. Les trois contrôles
+FFM ciblés passent avec les projections C38 fraîchement générées.
+Les bibliothèques C exposent 317 symboles et les trois anciennes
+projections Ground sont absentes. Le contrôle de nommage lit
+46 fichiers sans diagnostic, avec 755 hors périmètre. Clang-format
+22.1.8 vérifie 801 fichiers.
+[Portée et commandes](../tools/test/DEVELOPMENT.md).

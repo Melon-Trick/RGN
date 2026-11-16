@@ -10213,8 +10213,9 @@ La surface C de `transport/` est compilée dans la cible de comparaison
 `rgn_java_c_contract`. Le [retrait C36](build.md#external-volume-c-abi-retirement)
 place le fournisseur Volume externe sur son seul propriétaire JNI. Le
 [lot C37](build.md#geometry-query-c-abi-retirement) y raccorde aussi les
-requêtes Volume et l'import Ground. Le banc C de contexte conserve la
-construction des géométries résidentes. Un
+requêtes Volume et l'import Ground. Le [lot C38](build.md#ground-query-c-abi-retirement)
+concentre les consultations Ground sur JNI. Le banc C de contexte conserve
+la construction des géométries résidentes. Un
 futur binding part des contrats natifs et des politiques de propriété déjà
 établies, avec une projection C limitée aux opérations qu'il expose.
 

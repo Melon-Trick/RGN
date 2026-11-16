@@ -1,3 +1,21 @@
+<!-- Scope qualifié T172 P46 : consultations Ground et retrait C38 -->
+
+Cibler les cinq catégories `testJniPublicGround…Package` avec
+`testGeometryTopologyPackage`, `testGroundImportOwnershipPackage`
+et `testSharedGeometryJourneysPackage`. Sous Windows, passer un
+chemin jextract inexistant. Sous WSL, relier le JNI dans l'arbre
+existant puis installer et lancer les classes de `bindingContract/Linux`
+sur le JAR et le JNI du paquet avec `-Xcheck:jni`.
+
+Vérifier le noyau avec `rgn.ground-{generation,precision,resources}`.
+Pour C38, relier les trois cibles de géométrie, contexte et
+composition source. Exécuter `rgn.java-geometry-{topology,resources,ownership,consumers}`
+et `rgn.java-composition-resident-{journeys,branches,resources}`.
+Avec le jextract local, vérifier le layout C/FFM, le runtime FFM
+et le rejet du registre C par JNI. Contrôler les quatre exports supprimés
+et les projections d'inspection et de pagination.
+[Résultats C38](../../docs/build.md#ground-query-c-abi-retirement).
+
 <!-- Scope qualifié T172 P46 : import Ground et requêtes Volume C37 -->
 
 Avec JDK25 et un chemin jextract absent, cibler les cinq catégories
