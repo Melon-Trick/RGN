@@ -357,8 +357,7 @@ RgnStatus repair(RgnPlan* plan,
                  std::optional<SearchState> initial,
                  RgnValidatePhase validate,
                  void* user,
-                 RgnRepairReport* output,
-                 const RgnSnapshotPoseHost* pose = nullptr) {
+                 RgnRepairReport* output) {
     const auto accessStatus = access(plan);
     if (accessStatus != rgnReady)
         return accessStatus;
@@ -380,10 +379,8 @@ RgnStatus repair(RgnPlan* plan,
         || change->world.identity != owner.snapshotRevision.identity
         || change->world.revision < owner.snapshotRevision.revision)
         return rgnStale;
-    if (owner.needsSnapshotPose && (!pose || !pose->sample))
+    if (owner.needsSnapshotPose)
         return rgnUnsupported;
-    if (!owner.needsSnapshotPose && pose)
-        return rgnInvalid;
     output->disposition = rgnRepairRefused;
     if (changedCount > owner.changedStates
         || changedCount > change->inputBytes / sizeof(SearchState))
@@ -411,8 +408,6 @@ RgnStatus repair(RgnPlan* plan,
             return wireChangeBuild(batch.status);
         auto planning = std::make_shared<HostWorld>(
             RgnGroundHost{nullptr, validate, user}, change->world, wire(owner.live->gravity()));
-        if (pose)
-            planning->configureSnapshotPose(*pose);
         const auto request = revision(change->request);
         const auto update =
             initial ? owner.session->update(
@@ -544,19 +539,6 @@ RgnStatus rgnSessionRepairFrom(RgnPlan* plan,
                                RgnRepairReport* output) {
     return repair(
         plan, change, changed, changedCount, SearchState{initial}, validate, user, output);
-}
-
-RgnStatus rgnSessionRepairWithPose(RgnPlan* plan,
-                                   const RgnSessionChange* change,
-                                   const uint64_t* initial,
-                                   const uint64_t* changed,
-                                   uint64_t changedCount,
-                                   RgnValidatePhase validate,
-                                   void* user,
-                                   const RgnSnapshotPoseHost* pose,
-                                   RgnRepairReport* output) {
-    const auto departure = initial ? std::optional{SearchState{*initial}} : std::nullopt;
-    return repair(plan, change, changed, changedCount, departure, validate, user, output, pose);
 }
 
 RgnStatus rgnSessionCopyPath(RgnPlan* plan,

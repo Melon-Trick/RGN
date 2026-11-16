@@ -1066,11 +1066,9 @@ extern "C" RgnStatus rgnIncrementalDelegateCreate(uint64_t token,
 }
 namespace {
 enum class ChildOperation {
-    read,
     advance,
     mutate,
     copy,
-    cancel,
     release
 };
 RgnStatus operate(uint64_t token,
@@ -1087,12 +1085,12 @@ RgnStatus operate(uint64_t token,
     auto* child = context->owner.child(id);
     if (!child || !output)
         return latch(*context, rgnInvalid);
-    if (context->copyOnly && operation != ChildOperation::read && operation != ChildOperation::copy)
+    if (context->copyOnly && operation != ChildOperation::copy)
         return latch(*context, rgnInvalid);
     if (operation == ChildOperation::mutate && (!update || context->operation == UINT32_MAX))
         return latch(*context, rgnInvalid);
     if (child->episode != context->episode && operation != ChildOperation::mutate
-        && operation != ChildOperation::read && operation != ChildOperation::release)
+        && operation != ChildOperation::release)
         return latch(*context, rgnInvalid);
     Busy busy(context->scope);
     try {
@@ -1127,9 +1125,7 @@ RgnStatus operate(uint64_t token,
                        static_cast<uint32_t>(result.problem),
                        result.work,
                        {}};
-        } else if (operation == ChildOperation::cancel)
-            child->query->cancel();
-        else if (operation == ChildOperation::copy) {
+        } else if (operation == ChildOperation::copy) {
             auto report = child->query->report();
             if (!count || (!path && steps))
                 return latch(*context, rgnInvalid);
@@ -1174,10 +1170,6 @@ RgnStatus operate(uint64_t token,
     }
 }
 }
-extern "C" RgnStatus
-rgnIncrementalDelegateRead(uint64_t token, uint64_t id, RgnIncrementalReport* output) {
-    return operate(token, id, ChildOperation::read, 0, output);
-}
 extern "C" RgnStatus rgnIncrementalDelegateAdvance(uint64_t token,
                                                    uint64_t id,
                                                    uint64_t steps,
@@ -1200,11 +1192,6 @@ extern "C" RgnStatus rgnIncrementalDelegateCopy(uint64_t token,
                                                 RgnIncrementalReport* report) {
     return operate(token, id, ChildOperation::copy, capacity, report, nullptr, output, count);
 }
-extern "C" RgnStatus
-rgnIncrementalDelegateCancel(uint64_t token, uint64_t id, RgnIncrementalReport* output) {
-    return operate(token, id, ChildOperation::cancel, 0, output);
-}
-
 extern "C" RgnStatus rgnIncrementalRemainingSteps(uint64_t token, uint64_t* output) {
     auto* context = contextFor(token);
     if (!context)

@@ -19,7 +19,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 34
+    rgnAbiCurrent = 35
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -876,15 +876,6 @@ typedef RgnStatus (*RgnHostMovementEvaluate)(void*,
                                              RgnHostMovementSample*);
 typedef RgnStatus (*RgnHostMovementEnclose)(
     void*, const RgnHostMovementCandidate*, double begin, double end, uint64_t context, RgnBounds*);
-/* World observation is available only in evaluateInWorld. The scope binds the
-   current model/candidate; no preparation, validation or actuation is exposed.
-   Metadata is O(1) and pure. Pose uses the same work/scratch grant. Fatal query
-   failures are latched even if ignored; Unsupported pose is an explicit decline. */
-RGN_JAVA_API RgnStatus rgnMovementModelWorld(uint64_t, RgnRevision*, RgnVec3*);
-RGN_JAVA_API RgnStatus rgnMovementModelPose(uint64_t,
-                                            double elapsed,
-                                            uint64_t* hostState,
-                                            uint32_t* detail);
 /* Optional constant-time predicate. Return 1 to accept an advance interval. */
 typedef uint32_t (*RgnHostMovementAdvance)(void*, double begin, double end);
 typedef struct RgnHostMovementCubicReference {
@@ -2215,17 +2206,6 @@ rgnNavigationProfileResolveRequest(const RgnNavigationProfile* parent,
                                    const RgnNavigationResolutionLimits* limits,
                                    RgnNavigationProfile** profile,
                                    RgnNavigationRequestReport* report);
-RGN_JAVA_API RgnStatus
-rgnNavigationProfileCreateWithOrientation(const RgnNavigationProfileInput* input,
-                                          const RgnNamedProfileMove* catalogue,
-                                          uint64_t catalogueCount,
-                                          const RgnSteeringKey* selection,
-                                          uint64_t selectionCount,
-                                          const RgnNavigationOptions* options,
-                                          const RgnNavigationRepairSettings* repair,
-                                          const RgnProfileOrientation* orientation,
-                                          RgnNavigationProfile** profile,
-                                          uint64_t* workUsed);
 /* Movement overrides are borrowed through resolution. Null selection means
    inherit ONLY when hasSelection is zero; an explicitly empty selection removes
    all movements. No physical definition replacement is part of this contract. */
@@ -2415,15 +2395,6 @@ typedef struct RgnProfileGravityTransfer {
     uint64_t catalogueIndex;
     RgnVelocityInterval departureVelocity, arrivalVelocity, initialChange, terminalChange;
 } RgnProfileGravityTransfer;
-/* Borrowed for this call. Entries are strictly ordered by catalogueIndex.
- * Velocities and their changes are signed along the axis opposite gravity.
- * The table consumes inputBytes and one setup credit per entry. */
-RGN_JAVA_API RgnStatus
-rgnNavigationProfileAssembleWithGravityTransfers(const RgnNavigationProfileAssembly*,
-                                                 const RgnProfileGravityTransfer*,
-                                                 uint64_t transferCount,
-                                                 RgnNavigationProfile**,
-                                                 RgnNavigationCompositionReport*);
 
 /* Ordered by catalogueIndex. A hosted row of the base catalogue supplies its key.
    Its revision and generation come from the handle and this record. A hosted row
@@ -2434,6 +2405,8 @@ typedef struct RgnProfileHostMovement {
     double generationDistance, duration;
 } RgnProfileHostMovement;
 typedef struct RgnProfileMovementExtensions {
+    /* Transfers are ordered by catalogueIndex. Velocities and changes are signed
+       opposite gravity. The table consumes inputBytes and one setup credit per entry. */
     const RgnProfileGravityTransfer* transfers;
     const RgnProfileHostMovement* models;
     uint64_t transferCount, modelCount;
@@ -2646,17 +2619,6 @@ rgnNavigationProfileOpenMixedSession(const RgnNavigationProfile* profile,
                                      RgnPlan** plan,
                                      RgnSessionReport* report,
                                      RgnMixedSessionPorts* ports);
-/* Optional initial is a canonical ID. Only a committed repair retains the new
-   snapshot's validator and pose callback, both scoped to change.world. */
-RGN_JAVA_API RgnStatus rgnSessionRepairWithPose(RgnPlan* plan,
-                                                const RgnSessionChange* change,
-                                                const uint64_t* initial,
-                                                const uint64_t* changed,
-                                                uint64_t changedCount,
-                                                RgnValidatePhase validate,
-                                                void* user,
-                                                const RgnSnapshotPoseHost* pose,
-                                                RgnRepairReport* report);
 typedef struct RgnSteeringPhaseReport {
     RgnSteeringExtendedReport preference;
     RgnExecutionReport execution;
@@ -4360,7 +4322,6 @@ RGN_JAVA_API RgnStatus rgnIncrementalRemainingSteps(uint64_t, uint64_t*);
  * candidate inputs/grant; all retained children must adopt on parent commit. */
 RGN_JAVA_API RgnStatus rgnIncrementalDelegateCreate(
     uint64_t, RgnSearchKey, const RgnIncrementalLimits*, uint64_t* id, RgnIncrementalReport*);
-RGN_JAVA_API RgnStatus rgnIncrementalDelegateRead(uint64_t, uint64_t id, RgnIncrementalReport*);
 RGN_JAVA_API RgnStatus rgnIncrementalDelegateAdvance(uint64_t,
                                                      uint64_t id,
                                                      uint64_t steps,
@@ -4375,7 +4336,6 @@ RGN_JAVA_API RgnStatus rgnIncrementalDelegateCopy(uint64_t,
                                                   uint64_t* count,
                                                   RgnIncrementalReport*);
 RGN_JAVA_API RgnStatus rgnIncrementalDelegateRelease(uint64_t, uint64_t id);
-RGN_JAVA_API RgnStatus rgnIncrementalDelegateCancel(uint64_t, uint64_t id, RgnIncrementalReport*);
 
 /* Borrowed during capture. Null fields explicitly select the integrated
  * registries. A nonnull descriptor and live, owning-thread handles are required.

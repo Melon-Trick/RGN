@@ -836,33 +836,6 @@ RgnStatus rgnNavigationProfileCreateWithRepair(const RgnNavigationProfileInput* 
         repair);
 }
 
-RgnStatus rgnNavigationProfileCreateWithOrientation(const RgnNavigationProfileInput* input,
-                                                    const RgnNamedProfileMove* catalogue,
-                                                    uint64_t catalogueCount,
-                                                    const RgnSteeringKey* selection,
-                                                    uint64_t selectionCount,
-                                                    const RgnNavigationOptions* options,
-                                                    const RgnNavigationRepairSettings* repair,
-                                                    const RgnProfileOrientation* orientation,
-                                                    RgnNavigationProfile** profile,
-                                                    uint64_t* workUsed) {
-    return createProfile(
-        orientation ? input : nullptr,
-        catalogue,
-        catalogueCount,
-        selection,
-        selectionCount,
-        options,
-        profile,
-        workUsed,
-        [orientation](NavigationProfile value) {
-            return new RgnNavigationProfile{.value = std::move(value),
-                                            .orientationFrame = revision(orientation->frame)};
-        },
-        repair,
-        orientation);
-}
-
 RgnStatus rgnNavigationProfileDestroy(RgnNavigationProfile* profile) {
     const auto status = access(profile);
     if (status != rgnReady)
@@ -928,17 +901,7 @@ RgnStatus rgnNavigationProfileCreateWithMovementPolicy(const RgnNavigationProfil
 RgnStatus rgnNavigationProfileAssemble(const RgnNavigationProfileAssembly* assembly,
                                        RgnNavigationProfile** profile,
                                        RgnNavigationCompositionReport* report) {
-    return rgnNavigationProfileAssembleWithGravityTransfers(assembly, nullptr, 0, profile, report);
-}
-
-RgnStatus
-rgnNavigationProfileAssembleWithGravityTransfers(const RgnNavigationProfileAssembly* assembly,
-                                                 const RgnProfileGravityTransfer* transfers,
-                                                 uint64_t transferCount,
-                                                 RgnNavigationProfile** profile,
-                                                 RgnNavigationCompositionReport* report) {
-    const RgnProfileMovementExtensions extensions{transfers, nullptr, transferCount, 0};
-    return rgnNavigationProfileAssembleWithMovementModels(assembly, &extensions, profile, report);
+    return rgnNavigationProfileAssembleWithMovementModels(assembly, nullptr, profile, report);
 }
 
 RgnStatus
