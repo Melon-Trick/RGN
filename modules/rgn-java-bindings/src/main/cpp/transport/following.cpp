@@ -114,11 +114,6 @@ RgnStatus rgn_java::configureOptions(NavigationSettings& values,
     return configureProfileOptions(values, options, nullptr, nullptr, {}, work);
 }
 
-bool rgn_java::validFollowingHost(const RgnOrientedFollowingHost& host) noexcept {
-    return validRevision(host.frame) && host.observe && host.resolve && host.validate
-           && host.samplePose;
-}
-
 RgnStatus rgn_java::configureProfileOptions(NavigationSettings& values,
                                             const RgnNavigationOptions* options,
                                             const RgnOrientedFollowingAxes* orientation,

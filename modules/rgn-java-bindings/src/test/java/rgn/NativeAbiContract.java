@@ -67,7 +67,6 @@ import rgn.internal.ffm.RgnNavigationContextLimits;
 import rgn.internal.ffm.RgnGroundGeometryInput;
 import rgn.internal.ffm.RgnNavigationContextReport;
 import rgn.internal.ffm.RgnAgentWorldInput;
-import rgn.internal.ffm.RgnAgentWorldBindings;
 import rgn.internal.ffm.RgnNavigationCaptureLimits;
 import rgn.internal.ffm.RgnNavigationCompositionLimits;
 import rgn.internal.ffm.RgnNavigationSearchSelection;
@@ -133,7 +132,6 @@ public final class NativeAbiContract {
                           "RgnGroundGeometryInput",
                           "RgnNavigationContextReport",
                           "RgnAgentWorldInput",
-                          "RgnAgentWorldBindings",
                           "RgnNavigationRecovery",
                           "RgnNavigationExecution",
                           "RgnExecutionRecoveryReport",
@@ -241,8 +239,6 @@ public final class NativeAbiContract {
              RgnNavigationContextReport.status$offset()},
             {RgnAgentWorldInput.sizeof(), RgnAgentWorldInput.layout().byteAlignment(),
              RgnAgentWorldInput.user$offset()},
-            {RgnAgentWorldBindings.sizeof(), RgnAgentWorldBindings.layout().byteAlignment(),
-             RgnAgentWorldBindings.snapshotPose$offset()},
             {RgnNavigationRecovery.sizeof(), RgnNavigationRecovery.layout().byteAlignment(),
              RgnNavigationRecovery.maximumVelocityError$offset()},
             {RgnNavigationExecution.sizeof(), RgnNavigationExecution.layout().byteAlignment(),

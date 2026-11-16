@@ -751,15 +751,8 @@ rgn_java::refuseSessionOpen(RgnStatus status, RgnPlan** handle, RgnSessionReport
     return refuseProfileOpen(status, handle, report ? &report->plan : nullptr);
 }
 
-RgnStatus rgn_java::profileFollowingStatus(const RgnNavigationProfile& profile,
-                                           const RgnOrientedFollowingHost* host) noexcept {
-    if (!profile.orientationFrame.identity)
-        return host ? rgnInvalid : rgnReady;
-    if (!host)
-        return rgnUnsupported;
-    if (!validFollowingHost(*host))
-        return rgnInvalid;
-    return revision(host->frame) == profile.orientationFrame ? rgnReady : rgnStale;
+RgnStatus rgn_java::profileFollowingStatus(const RgnNavigationProfile& profile) noexcept {
+    return profile.orientationFrame.identity ? rgnUnsupported : rgnReady;
 }
 
 RgnStatus rgnNavigationProfileCreate(const RgnNavigationProfileInput* input,

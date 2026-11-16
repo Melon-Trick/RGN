@@ -27,8 +27,7 @@ RgnStatus profileKey(RgnSteeringKey, uint64_t limit, std::string_view&) noexcept
 RgnStatus access(const RgnNavigationProfile*) noexcept;
 RgnStatus refuseProfileOpen(RgnStatus, RgnPlan**, RgnPlanReport*) noexcept;
 RgnStatus refuseSessionOpen(RgnStatus, RgnPlan**, RgnSessionReport*) noexcept;
-RgnStatus profileFollowingStatus(const RgnNavigationProfile&,
-                                 const RgnOrientedFollowingHost*) noexcept;
+RgnStatus profileFollowingStatus(const RgnNavigationProfile&) noexcept;
 RgnGroundInput profileGroundInput(const RgnGroundProfileRequest&,
                                   const RgnGroundProfileSource&,
                                   const rgn::NavigationConfiguration&) noexcept;

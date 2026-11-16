@@ -331,7 +331,7 @@ RgnStatus rgnNavigationProfileOpenVolume(const RgnNavigationProfile* profile,
     const auto status = access(profile);
     if (status != rgnReady)
         return refuseProfileOpen(status, handle, report);
-    if (const auto bound = profileFollowingStatus(*profile, nullptr); bound != rgnReady)
+    if (const auto bound = profileFollowingStatus(*profile); bound != rgnReady)
         return refuseProfileOpen(bound, handle, report);
     if (!request || request->reserved)
         return refuseProfileOpen(rgnInvalid, handle, report);
@@ -442,23 +442,17 @@ RgnStatus openVolumeSession(const RgnVolumeSessionInput* input,
                        {volume.sourceBytes, volume.sourceScratchBytes, volume.proposalsPerState});
         if (!profile)
             builder.movements(data.choices);
-        const auto status = profile ? openResolvedSession(*plan,
-                                                          builder,
-                                                          *profile,
-                                                          session,
-                                                          std::move(planning),
-                                                          live,
-                                                          liveUser,
-                                                          nullptr,
-                                                          nullptr)
-                                    : finishSession(*plan,
-                                                    builder,
-                                                    std::move(*values),
-                                                    session,
-                                                    std::move(planning),
-                                                    live,
-                                                    liveUser,
-                                                    options);
+        const auto status =
+            profile ? openResolvedSession(
+                          *plan, builder, *profile, session, std::move(planning), live, liveUser)
+                    : finishSession(*plan,
+                                    builder,
+                                    std::move(*values),
+                                    session,
+                                    std::move(planning),
+                                    live,
+                                    liveUser,
+                                    options);
         return publishSession(plan, handle, *output, status);
     } catch (const std::bad_alloc&) {
         return output->plan.status = rgnAllocationFailure;
@@ -480,7 +474,7 @@ RgnStatus rgnNavigationProfileOpenVolumeSession(const RgnNavigationProfile* prof
                                                 RgnSessionReport* output) {
     if (const auto status = access(profile); status != rgnReady)
         return refuseSessionOpen(status, handle, output);
-    if (const auto bound = profileFollowingStatus(*profile, nullptr); bound != rgnReady)
+    if (const auto bound = profileFollowingStatus(*profile); bound != rgnReady)
         return refuseSessionOpen(bound, handle, output);
     if (!profile->value.repair)
         return refuseSessionOpen(rgnUnsupported, handle, output);

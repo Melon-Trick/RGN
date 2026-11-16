@@ -194,9 +194,7 @@ RgnStatus rgn_java::openResolvedSession(RgnPlan& plan,
                                         const SessionInput& input,
                                         std::shared_ptr<HostWorld> planning,
                                         RgnValidatePhase live,
-                                        void* liveUser,
-                                        const RgnOrientedFollowingHost* following,
-                                        const RgnSnapshotPoseHost* snapshotPose) {
+                                        void* liveUser) {
     if (!configuration.values().incremental)
         return rgnInvalid;
     auto owner = std::make_unique<IncrementalPlan>();
@@ -204,12 +202,6 @@ RgnStatus rgn_java::openResolvedSession(RgnPlan& plan,
     owner->snapshotRevision = input.world;
     owner->live = std::make_shared<HostWorld>(
         RgnGroundHost{nullptr, live, liveUser}, input.world, wire(plan.world().gravity()));
-    if (following)
-        owner->live->configureFollowing(*following);
-    if (snapshotPose) {
-        planning->configureSnapshotPose(*snapshotPose);
-        owner->needsSnapshotPose = true;
-    }
     const IncrementalSearchRegistry registry;
     auto built =
         builder.body({input.body}, owner->live)
@@ -372,8 +364,6 @@ RgnStatus repair(RgnPlan* plan,
         || change->world.identity != owner.snapshotRevision.identity
         || change->world.revision < owner.snapshotRevision.revision)
         return rgnStale;
-    if (owner.needsSnapshotPose)
-        return rgnUnsupported;
     output->disposition = rgnRepairRefused;
     if (changedCount > owner.changedStates
         || changedCount > change->inputBytes / sizeof(SearchState))

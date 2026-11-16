@@ -19,13 +19,12 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 55
+    rgnAbiCurrent = 56
 };
 
 typedef struct RgnPlan RgnPlan;
 typedef struct RgnMovementEngagement RgnMovementEngagement;
 
-typedef struct RgnSnapshotPoseHost RgnSnapshotPoseHost;
 typedef struct RgnNavigationStop RgnNavigationStop;
 typedef struct RgnNavigationProfile RgnNavigationProfile;
 
@@ -1575,78 +1574,6 @@ typedef struct RgnExecutionSamples {
     uint64_t work;
 } RgnExecutionSamples;
 
-typedef struct RgnSteeringLocomotion {
-    RgnObservation observed;
-    RgnRevision frame;
-    const RgnSteeringFacingObservation* facing;
-    const RgnVec3 *velocity, *angularVelocity;
-    const double* terminalSpeedLimit;
-    double duration, maximumSpeed, maximumAcceleration, maximumAngularSpeed,
-        maximumAngularAcceleration;
-} RgnSteeringLocomotion;
-enum {
-    rgnSteeringEndpointsOnly = 0,
-    rgnSteeringWholeMovement = 1
-};
-typedef struct RgnSteeringPhaseProof {
-    RgnRevision source;
-    uint32_t coverage, reserved;
-} RgnSteeringPhaseProof;
-typedef RgnStatus (*RgnValidateSteeringPhase)(void* user,
-                                              const RgnSteeringLocomotion* input,
-                                              const RgnPhase* phase,
-                                              uint64_t trajectory,
-                                              RgnSteeringPhaseProof* proof,
-                                              uint64_t availableWork,
-                                              uint64_t* work);
-typedef struct RgnFollowingObservation {
-    uint64_t body, version;
-    RgnRevision source;
-    RgnVec3 forward, angularVelocity, upHint;
-    RgnSteeringEpoch epoch;
-    RgnSteeringOwnedTarget target, facingTarget;
-    RgnSteeringDisplacement prediction;
-    uint32_t hasUpHint, hasFacingTarget, hasPrediction, reserved;
-} RgnFollowingObservation;
-typedef struct RgnFollowingPoseRequest {
-    RgnRevision model;
-    RgnState initial, terminal;
-    uint64_t body;
-    double duration;
-} RgnFollowingPoseRequest;
-typedef RgnStatus (*RgnObserveFollowing)(void* user,
-                                         const RgnObservation* body,
-                                         RgnFollowingObservation* output,
-                                         uint64_t availableWork,
-                                         uint64_t* work);
-typedef RgnStatus (*RgnResolveFollowingPhase)(void* user,
-                                              const RgnSteeringLocomotion* input,
-                                              const RgnState* guideEndpoint,
-                                              RgnState* endpoint,
-                                              uint64_t availableWork,
-                                              uint64_t* work);
-typedef RgnStatus (*RgnSampleFollowingPose)(void* user,
-                                            const RgnFollowingPoseRequest* request,
-                                            double time,
-                                            uint64_t* hostState,
-                                            uint64_t availableWork,
-                                            uint64_t* work);
-typedef struct RgnOrientedFollowingHost {
-    RgnRevision frame;
-    RgnObserveFollowing observe;
-    RgnResolveFollowingPhase resolve;
-    RgnValidateSteeringPhase validate;
-    RgnSampleFollowingPose samplePose;
-    void *user, *poseUser;
-} RgnOrientedFollowingHost;
-typedef struct RgnSnapshotPoseHost {
-    RgnSampleFollowingPose sample;
-    void* user;
-} RgnSnapshotPoseHost;
-typedef struct RgnProfileSessionOrientation {
-    RgnOrientedFollowingHost live;
-    RgnSnapshotPoseHost snapshot;
-} RgnProfileSessionOrientation;
 enum {
     rgnFollowingFaceTranslation = 0,
     rgnFollowingFaceIndependent = 1
@@ -2153,22 +2080,20 @@ typedef struct RgnMixedSessionPorts {
 /* Geometry callbacks are borrowed during opening. The snapshot validator
    and pose are retained until replacement. Live callbacks last until close.
    The returned IDs are qualified by source and keep directed order. */
-RGN_JAVA_API RgnStatus
-rgnNavigationProfileOpenMixedSession(const RgnNavigationProfile* profile,
-                                     const RgnMixedProfileRequest* input,
-                                     const RgnSessionRevisions* revisions,
-                                     const RgnPlacementRotation* frame,
-                                     const RgnTriangle* triangles,
-                                     uint64_t triangleCount,
-                                     const RgnVolumeVariant* variants,
-                                     uint64_t variantCount,
-                                     const RgnMixedHost* snapshot,
-                                     RgnValidatePhase live,
-                                     void* liveUser,
-                                     const RgnProfileSessionOrientation* following,
-                                     RgnPlan** plan,
-                                     RgnSessionReport* report,
-                                     RgnMixedSessionPorts* ports);
+RGN_JAVA_API RgnStatus rgnNavigationProfileOpenMixedSession(const RgnNavigationProfile* profile,
+                                                            const RgnMixedProfileRequest* input,
+                                                            const RgnSessionRevisions* revisions,
+                                                            const RgnPlacementRotation* frame,
+                                                            const RgnTriangle* triangles,
+                                                            uint64_t triangleCount,
+                                                            const RgnVolumeVariant* variants,
+                                                            uint64_t variantCount,
+                                                            const RgnMixedHost* snapshot,
+                                                            RgnValidatePhase live,
+                                                            void* liveUser,
+                                                            RgnPlan** plan,
+                                                            RgnSessionReport* report,
+                                                            RgnMixedSessionPorts* ports);
 // Static plans admit once. Planning advance and phase inspection close after
 // transfer. Both plan kinds refuse destruction with unresolved authority.
 RGN_JAVA_API RgnStatus rgnExecutionAdmit(RgnPlan* plan,
@@ -2230,14 +2155,6 @@ typedef struct RgnAgentWorldInput {
     RgnValidatePhase validate;
     void* user;
 } RgnAgentWorldInput;
-/* Additive ABI 7. One synchronous world setup; descriptors are copied, callbacks
- * and user data outlive all dependent plans. Following and snapshotPose are
- * exclusive. The current/planning role never creates or replaces an authority. */
-typedef struct RgnAgentWorldBindings {
-    const RgnAgentWorldInput* world;
-    const RgnOrientedFollowingHost* following;
-    const RgnSnapshotPoseHost* snapshotPose;
-} RgnAgentWorldBindings;
 /* ABI 8: native source composition. All setup arrays are borrowed through
  * creation; capture owns their native copies once. Geometry is shared. */
 enum {
@@ -2346,10 +2263,6 @@ RGN_JAVA_API RgnStatus rgnSessionSourcePorts(const RgnPlan*,
                                              uint64_t capacity,
                                              RgnSessionSourcePortsReport*);
 
-enum {
-    rgnAgentCurrentWorld = 0,
-    rgnAgentPlanningWorld = 1
-};
 /* Destroy refuses with authorityUnresolved while a dependent request exists. */
 RGN_JAVA_API RgnStatus rgnNavigationContextDestroy(RgnNavigationContext*);
 RGN_JAVA_API RgnStatus rgnNavigationContextAgent(const RgnNavigationContext*,
@@ -2400,9 +2313,6 @@ RGN_JAVA_API RgnStatus rgnAgentRequestAfterStop(RgnAgentRequest*,
                                                 const RgnNavigationStopSetupLimits*,
                                                 RgnNavigationStopSetupReport*);
 RGN_JAVA_API RgnStatus rgnAgentRequestUsingProfile(RgnAgentRequest*, const RgnNavigationProfile*);
-RGN_JAVA_API RgnStatus rgnAgentRequestBindWorld(RgnAgentRequest*,
-                                                uint32_t role,
-                                                const RgnAgentWorldBindings*);
 RGN_JAVA_API RgnStatus rgnAgentRequestIn(RgnAgentRequest*, const RgnAgentWorldInput*);
 RGN_JAVA_API RgnStatus rgnAgentRequestPlanning(RgnAgentRequest*, const RgnAgentWorldInput*);
 RGN_JAVA_API RgnStatus rgnAgentRequestFrom(RgnAgentRequest*, const RgnState*);

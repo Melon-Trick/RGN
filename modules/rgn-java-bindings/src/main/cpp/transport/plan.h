@@ -10,16 +10,12 @@
 #include <vector>
 
 namespace rgn_java {
-class HostWorld final : public rgn::GroundStateSampler, public rgn::SteeringFollowingWorld {
+class HostWorld final : public rgn::GroundStateSampler, public rgn::MovementWorld {
 public:
     HostWorld(RgnGroundHost host, RgnRevision revision, RgnVec3 gravity) noexcept;
     bool publish(rgn::SourceRevision) noexcept;
     rgn::SourceRevision revision() const noexcept override;
     rgn::Vec3 gravity() const noexcept override;
-    rgn::MovementPoseSample samplePose(rgn::SourceRevision,
-                                       const rgn::MovementRequest&,
-                                       double,
-                                       rgn::WorkContext&) override;
     rgn::SearchSourceStatus sample(const rgn::GroundMesh&,
                                    uint32_t,
                                    rgn::Vec3,
@@ -27,27 +23,14 @@ public:
                                    rgn::WorkContext&) override;
     rgn::MovementBodyCheck
     validate(const rgn::MovementCandidate&, rgn::MovementTrajectory&, rgn::WorkContext&) override;
-    void configureFollowing(const RgnOrientedFollowingHost&);
-    void configureSnapshotPose(const RgnSnapshotPoseHost&);
     bool samplesPose() const noexcept {
-        return (snapshotPose_ && snapshotPose_->sample) || (following_ && following_->samplePose);
+        return false;
     }
-    rgn::SourceRevision steeringFrame() const noexcept override;
-    rgn::PathSteeringObservationResult observeSteering(const rgn::MovementObservation&,
-                                                       rgn::WorkContext&) override;
-    rgn::MovementEndpointResult resolveSteering(const rgn::SteeringLocomotionInput&,
-                                                rgn::WorkContext&) override;
-    rgn::MovementBodyCheck validateSteering(const rgn::SteeringLocomotionInput&,
-                                            const rgn::MovementCandidate&,
-                                            rgn::MovementTrajectory&,
-                                            rgn::WorkContext&) override;
 
 private:
     RgnGroundHost host_;
     rgn::SourceRevision revision_;
     rgn::Vec3 gravity_;
-    std::unique_ptr<const RgnOrientedFollowingHost> following_;
-    std::unique_ptr<const RgnSnapshotPoseHost> snapshotPose_;
 };
 
 using CallGuard = support::OwnerCallGuard;
@@ -85,7 +68,6 @@ rgn::NavigationConfigurationResult configuration(const rgn::NavigationSettings&,
                                                  const RgnNavigationOptions*);
 RgnStatus configurationStatus(rgn::ConfigurationStatus) noexcept;
 RgnStatus configureOptions(rgn::NavigationSettings&, const RgnNavigationOptions*, rgn::WorkBudget&);
-bool validFollowingHost(const RgnOrientedFollowingHost&) noexcept;
 RgnStatus configureProfileOptions(rgn::NavigationSettings&,
                                   const RgnNavigationOptions*,
                                   const RgnOrientedFollowingAxes*,
@@ -174,9 +156,7 @@ RgnStatus openResolvedSession(RgnPlan&,
                               const SessionInput&,
                               std::shared_ptr<HostWorld> planning,
                               RgnValidatePhase live,
-                              void* liveUser,
-                              const RgnOrientedFollowingHost* following = nullptr,
-                              const RgnSnapshotPoseHost* snapshotPose = nullptr);
+                              void* liveUser);
 RgnStatus
 publishSession(std::unique_ptr<RgnPlan>&, RgnPlan**, RgnSessionReport&, RgnStatus) noexcept;
 
@@ -186,7 +166,6 @@ struct IncrementalPlan {
     std::unique_ptr<rgn::WorkBudget> executionWork;
     uint64_t changedStates{};
     RgnRevision snapshotRevision{};
-    bool needsSnapshotPose{};
     std::unique_ptr<rgn::NavigationSession> session;
 };
 } // namespace rgn_java

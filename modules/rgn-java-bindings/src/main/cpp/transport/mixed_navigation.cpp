@@ -25,7 +25,6 @@ struct MixedSessionOpening {
     SessionInput input;
     RgnValidatePhase live;
     void* liveUser;
-    const RgnProfileSessionOrientation* orientation;
     RgnSessionReport& report;
     RgnMixedSessionPorts& ports;
 };
@@ -263,16 +262,13 @@ RgnStatus openComposition(RgnPlan& plan,
     if (session) {
         auto snapshot = std::make_shared<HostWorld>(
             RgnGroundHost{nullptr, host.validate, host.user}, ground.world, ground.gravity);
-        const auto* orientation = session->orientation;
         status = openResolvedSession(plan,
                                      builder,
                                      profile,
                                      session->input,
                                      std::move(snapshot),
                                      session->live,
-                                     session->liveUser,
-                                     orientation ? &orientation->live : nullptr,
-                                     orientation ? &orientation->snapshot : nullptr);
+                                     session->liveUser);
         if (status == rgnReady || status == rgnPlanning) {
             const auto ids = plan.incremental->session->sourcePorts();
             if (ids.size() != ports.size())
@@ -453,8 +449,7 @@ RgnStatus openMixedProfile(const RgnNavigationProfile* profile,
     const auto accessStatus = access(profile);
     if (accessStatus != rgnReady)
         return refuseProfileOpen(accessStatus, handle, output);
-    const auto* following = session && session->orientation ? &session->orientation->live : nullptr;
-    if (const auto bound = profileFollowingStatus(*profile, following); bound != rgnReady)
+    if (const auto bound = profileFollowingStatus(*profile); bound != rgnReady)
         return refuseProfileOpen(bound, handle, output);
     if (session && !profile->value.repair)
         return refuseProfileOpen(rgnUnsupported, handle, output);
@@ -562,14 +557,12 @@ RgnStatus rgnNavigationProfileOpenMixedSession(const RgnNavigationProfile* profi
                                                const RgnMixedHost* snapshot,
                                                RgnValidatePhase live,
                                                void* liveUser,
-                                               const RgnProfileSessionOrientation* following,
                                                RgnPlan** handle,
                                                RgnSessionReport* output,
                                                RgnMixedSessionPorts* ports) {
     if (ports)
         *ports = {};
-    if (!request || !revisions || !live || !output || !ports
-        || (following && !following->snapshot.sample))
+    if (!request || !revisions || !live || !output || !ports)
         return refuseSessionOpen(rgnInvalid, handle, output);
     const auto& ground = request->ground;
     const SessionInput input{revisions->source,
@@ -585,7 +578,7 @@ RgnStatus rgnNavigationProfileOpenMixedSession(const RgnNavigationProfile* profi
         return refuseSessionOpen(rgnInvalid, handle, output);
     *output = {};
     RgnMixedSessionPorts opened{};
-    MixedSessionOpening session{input, live, liveUser, following, *output, opened};
+    MixedSessionOpening session{input, live, liveUser, *output, opened};
     const auto status = openMixedProfile(profile,
                                          request,
                                          frame,

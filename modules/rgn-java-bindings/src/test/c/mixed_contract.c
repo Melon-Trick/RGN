@@ -652,7 +652,6 @@ static void mixedSession(void) {
                                                      &callbacks,
                                                      validate,
                                                      &live,
-                                                     NULL,
                                                      &plan,
                                                      &output,
                                                      &ports)
@@ -748,7 +747,6 @@ static void mixedSession(void) {
                                                                   &snapshot,
                                                                   validate,
                                                                   &live,
-                                                                  NULL,
                                                                   &plan,
                                                                   &output,
                                                                   &ports);

@@ -281,7 +281,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnSteeringRegistryCompose", "rgnSteeringRecipeCreateWithRegistry",
             "rgnSteeringRegistryComposeRecipe", "rgnSteeringRecipeDestroy", "rgnSteeringRecipeCompose",
             "rgnHostMovementModelCreate", "rgnMovementModelDestroy", "rgnNavigationContextDestroy",
-            "rgnNavigationContextAgent", "rgnAgentRequestUsingProfile", "rgnAgentRequestBindWorld",
+            "rgnNavigationContextAgent", "rgnAgentRequestUsingProfile",
             "rgnAgentRequestFrom", "rgnAgentRequestGoal", "rgnAgentRequestOpen", "rgnAgentRequestDestroy",
             "rgnNavigationProfileDestroy", "rgnPlanAdvance", "rgnPlanPhase", "rgnPlanDestroy"))
             arguments.addAll(listOf("--include-function", name))
@@ -304,11 +304,8 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnSteeringPlaneCorrection", "RgnSteeringNormalVelocity", "RgnSteeringAngularVelocity",
             "RgnSteeringRadiusProgram", "RgnSteeringEllipse", "RgnSteeringFrame", "RgnSteeringLead",
             "RgnSteeringExtendedComposition", "RgnSteeringExtendedReport",
-            "RgnSteeringOwnedTarget",
-            "RgnSteeringLocomotion", "RgnSteeringPhaseProof",
             "RgnFollowingSettings", "RgnNavigationOptions", "RgnFollowingGuide", "RgnFollowingAdmissionInput",
             "RgnFollowingAdmissionReport", "RgnOrientedFollowingAxes",
-            "RgnOrientedFollowingHost", "RgnFollowingObservation", "RgnFollowingPoseRequest",
             "RgnMove", "RgnGroundInput", "RgnVolumeInput",
             "RgnGroundProfileRequest",
             "RgnNavigationChecks", "RgnNavigationSequence", "RgnNavigationExecution",
@@ -324,7 +321,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnMovementRequest", "RgnMovementResolutionLimits", "RgnMovementConfigurationReport", "RgnMovementRequestReport",
             "RgnNavigationCaptureLimits", "RgnNavigationCompositionLimits",
             "RgnNavigationSearchSelection", "RgnNavigationRepairSelection",
-            "RgnNavigationContextLimits", "RgnGroundGeometryInput", "RgnNavigationContextReport", "RgnAgentWorldInput", "RgnAgentWorldBindings",
+            "RgnNavigationContextLimits", "RgnGroundGeometryInput", "RgnNavigationContextReport", "RgnAgentWorldInput",
             "RgnVelocityInterval", "RgnProfileGravityTransfer",
             "RgnHostMovementDefinition", "RgnHostMovementRequest", "RgnHostMovementCandidate", "RgnHostMovementPrediction",
             "RgnHostMovementSample", "RgnHostMovementCubicReference", "RgnProfileHostMovement", "RgnProfileMovementExtensions", "RgnGroundSamplingProvider", "RgnNavigationGroundDomain", "RgnNavigationVolumeDomain",
@@ -337,7 +334,6 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnNavigationConfigurationInfo", "RgnNavigationRequestReport", "RgnNavigationProfileInput", "RgnGroundProfileSource", "RgnVolumeProfileRequest", "RgnNamedNavigationMove",
             "RgnNavigationRepairSettings", "RgnSessionRevisions",
             "RgnNamedProfileMove", "RgnProfileOrientation",
-            "RgnProfileSessionOrientation", "RgnSnapshotPoseHost",
             "RgnVolumeRegionInput", "RgnMixedPort", "RgnMixedInput", "RgnMixedHost", "RgnRotationInput", "RgnPlacementRotation", "RgnMixedSessionPorts",
             "RgnMixedProfilePort", "RgnMixedProfileRequest",
             "RgnGroundSessionInput", "RgnSessionReport", "RgnSessionCanonicalRange", "RgnGroundChange", "RgnRepairReport",
@@ -358,9 +354,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnSteeringAlgorithm",
             "RgnHostMovementCubic", "RgnHostMovementRetarget", "RgnBorrowHostMovementCallbacks",
             "RgnAcquireGroundSampling", "RgnSampleGroundStates", "RgnGroundSample", "RgnVolumeClassify", "RgnValidatePhase",
-            "RgnValidateGroundAnchor",
-            "RgnValidateSteeringPhase", "RgnObserveFollowing",
-            "RgnResolveFollowingPhase", "RgnSampleFollowingPose"))
+            "RgnValidateGroundAnchor"))
             arguments.addAll(listOf("--include-typedef", name))
         for (name in listOf("RotationCardinal", "RotationQuaternion", "AxisPositiveX", "AxisNegativeX", "AxisPositiveY", "AxisNegativeY", "AxisPositiveZ", "AxisNegativeZ", "PlanarUnavailable", "PlanarReady", "PlanarNeutral", "PlanarInvalidView", "PlanarInvalidInput", "PlanarInvalidSettings", "ProfileRequestStrategy", "ProfileRequestChecks",
             "SteeringAxisLinear", "SteeringAxisRadial", "SteeringAxisTangential", "SteeringAxisAngular", "SteeringAxisNormal", "SteeringAxisDrive",
@@ -377,7 +371,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "MovementIssueRevisionConflict", "MovementIssueStale", "MovementIssueUnsupported", "MovementIssueEntryLimit",
             "MovementIssueKeyLimit", "MovementIssueDurationLimit", "MovementIssueWorkLimit", "MovementIssueMemoryLimit",
             "MovementIssueAllocationFailure", "ProfileRequestSearch", "ProfileRequestPath", "OriginCommon", "OriginProfile", "OriginRequest",
-            "SourceGround", "SourceVolume", "RoutingGround", "RoutingVolume", "RoutingBoth", "AbiCurrent", "AgentCurrentWorld", "AgentPlanningWorld",
+            "SourceGround", "SourceVolume", "RoutingGround", "RoutingVolume", "RoutingBoth", "AbiCurrent",
             "FollowingFaceTranslation", "FollowingFaceIndependent",
             "SteeringLinearTarget", "SteeringInstantaneousTarget", "SteeringNoIssue", "SteeringInvalidInput",
             "SteeringInvalidSettings", "SteeringUnknownStrategy", "SteeringTermLimit", "SteeringMissingTargetMotion",
@@ -392,7 +386,6 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "SteeringNoInterception", "SteeringTrailSampleLimit", "SteeringDiscontinuousTrail", "SteeringInsufficientTrail",
             "SteeringMissingRegionCandidate",
             "SteeringMissingFieldSample",
-            "SteeringEndpointsOnly", "SteeringWholeMovement",
             "YieldModeApproach", "YieldModeGiveWay", "YieldModeUntilClear",
             "YieldActionApproach", "YieldActionGiveWay", "YieldActionHold", "YieldActionResume",
             "YieldGuidanceNone", "YieldGuidanceArrive", "YieldGuidanceStop",
@@ -1244,6 +1237,7 @@ val orientedContextContracts = listOf("values", "ownership", "resources", "journ
 
 val testVolumeParityJava = bindingTest("testVolumeParityJava", "rgn.VolumeParityContract", parityDomain = "volume")
 val testMixedJava = bindingTest("testMixedJava", "rgn.MixedContract")
+bindingTest("testMixedOrientedPackage", "rgn.MixedContract", packaged = true, category = "oriented")
 val testMixedParityJava = bindingTest("testMixedParityJava", "rgn.MixedParityContract", parityDomain = "mixed")
 val testGroupJava = bindingTest("testGroupJava", "rgn.GroupContract")
 bindingTest("testGroupPackage", "rgn.GroupContract", packaged = true)

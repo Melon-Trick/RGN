@@ -88,6 +88,12 @@ public final class MixedContract {
     private MixedContract() {}
 
     public static void main(String[] args) throws Exception {
+        if (args.length == 3 && "oriented".equals(args[2])) {
+            BindingPackageContract.verifyPackage(new String[] {args[0], args[1]});
+            MixedPlanner.load(Path.of(args[0]));
+            orientedJourneys();
+            return;
+        }
         var planner = MixedPlanner.load(Path.of(args[0]));
         journey(planner, false, FrameCase.TRANSLATED);
         journey(planner, true, FrameCase.TRANSLATED);
@@ -103,13 +109,17 @@ public final class MixedContract {
         revisable(FrameCase.TRANSLATED, IncrementalStrategy.D_STAR_LITE);
         revisable(FrameCase.NONCARDINAL, IncrementalStrategy.LPA_STAR);
         revisable(FrameCase.CARDINAL, IncrementalStrategy.D_STAR);
-        for (var mode : FrameCase.values()) {
-            oriented(mode);
-        }
+        orientedJourneys();
         frameFailures(planner);
         failures(planner);
         System.out.println(
             "mixed Java: arrival, airborne receipt reconciliation, callbacks, ports, quotas");
+    }
+
+    private static void orientedJourneys() {
+        for (var mode : FrameCase.values()) {
+            oriented(mode);
+        }
     }
 
     private static MixedRequest fixture(long bytes, long work, long choices) {

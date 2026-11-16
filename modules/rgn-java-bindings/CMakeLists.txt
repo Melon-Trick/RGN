@@ -316,7 +316,6 @@ if(BUILD_TESTING)
         src/main/cpp/transport/steering_recipe.cpp
         src/main/cpp/transport/steering_registry.cpp
         src/main/cpp/transport/following.cpp
-        src/main/cpp/transport/oriented_following.cpp
         src/main/cpp/transport/declared_sequence.cpp
         src/main/cpp/transport/volume_navigation.cpp
         src/main/cpp/transport/incremental_navigation.cpp

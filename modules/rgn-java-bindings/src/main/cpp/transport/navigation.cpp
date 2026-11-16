@@ -789,7 +789,7 @@ RgnStatus rgnNavigationProfileOpenGround(const RgnNavigationProfile* profile,
     const auto status = access(profile);
     if (status != rgnReady)
         return refuseProfileOpen(status, handle, report);
-    if (const auto bound = profileFollowingStatus(*profile, nullptr); bound != rgnReady)
+    if (const auto bound = profileFollowingStatus(*profile); bound != rgnReady)
         return refuseProfileOpen(bound, handle, report);
     if (!request || request->reserved || !source
         || !validProfileGroundSpacing(source->edgeSpacing, source->projectionDistance))
