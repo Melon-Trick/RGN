@@ -1,3 +1,20 @@
+<!-- Scope T172 P46 : sélection commune des registres de contexte et retrait C40 -->
+
+Exécuter les cinq `testJniRegistrySelection…Java`, les contrats et l'ownership
+de `SearchFfm`, les contrats de `IncrementalFfm`, `testNativeAbiJava`,
+`testBindingRuntimeFfmJava` et `testJniContextCRegistryComparisonJava`. Sous
+Linux, réutiliser les classes `bindingContract/Linux` et `ffmContract/Linux`,
+le JAR et les bibliothèques reconstruites. Cibler les classes correspondantes
+avec `-Xcheck:jni`, le jextract local et la catégorie demandée.
+
+Relier `rgn_java_navigation_context_contract` et `rgn_java_source_composition_contract`.
+Cibler `rgn.java-context-registry-(journeys|ownership|resources|epochs|keys)`,
+`rgn.java-context-(journeys|ownership|resources|repair-layers)` et
+`rgn.java-composition-(registry|journeys|ownership|resources|repair-layers|domains)`.
+Vérifier l'absence des six exports historiques et la présence des trois
+entrées `WithRegistries` dans les deux binaires C et leurs projections.
+[Résultats C40](../../docs/build.md#context-registry-c-abi-consolidation).
+
 <!-- Scope T172 P46 : géométries résidentes sur JNI et retrait C39 -->
 
 Cibler les cinq `testSharedGeometry…Package`, `testGeometryConsumersPackage`

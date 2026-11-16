@@ -106,6 +106,8 @@ consultations Ground couvertes par le paquet JNI.
 Le [lot C39](docs/build.md#resident-geometry-c-abi-retirement) retire six
 fabriques et ouvertures de géométries résidentes du banc C après validation
 de leurs consommateurs sur JNI.
+Le [lot C40](docs/build.md#context-registry-c-abi-consolidation) conserve par
+domaine une seule ouverture C pour les contextes construits Ground, Volume et mixtes.
 
 Le backlog global reste **17/22** ; cette qualification ne couvre pas les
 terminaux et propriétaires restants.

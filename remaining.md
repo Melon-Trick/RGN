@@ -22,8 +22,9 @@ valeurs et l'import Ground au paquet JNI et retire les exports C
 d'import Ground et de consultation Volume.
 Le [lot C38](docs/build.md#ground-query-c-abi-retirement) retire les quatre
 consultations Ground. Le [lot C39](docs/build.md#resident-geometry-c-abi-retirement)
-retire six entrées C de géométries résidentes. Les contextes construits et
-les sélections de registres encore consommés par les bancs C restent dans P46.
+retire six entrées C de géométries résidentes. Le [lot C40](docs/build.md#context-registry-c-abi-consolidation)
+ramène les ouvertures C des contextes construits à trois entrées à sélection
+de registres commune. Le raccord de la source de mouvement hôte reste dans P46.
 
 Les [fabriques publiques du DSL](docs/build.md#jni-public-factory-cutover)
 utilisent les propriétaires JNI pour les modèles, la préparation, les

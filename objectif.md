@@ -144,16 +144,19 @@ Le [lot C39](docs/build.md#resident-geometry-c-abi-retirement) retire les
 fabriques et ouvertures C résidentes. Les captures JNI partagées, les quotas,
 les refus de publication et les trajets réparables ont été qualifiés.
 
-Raccorder les ouvertures de contexte qui prennent un seul registre de
-recherche C à la sélection commune déjà exercée par JNI et par les bancs C.
-Auditer les trois `rgnNavigationContext…WithSearchRegistry` dans les bancs
-de contexte, de composition et `SearchFfmContract`. Pour les fixtures C
-encore nécessaires, faire passer le même registre par `WithRegistries`.
-Vérifier les trajets Ground, Volume et mixte, les rappels, les sélections
-par profil/requête et les refus de publication avant de retirer les trois
-points d'entrée et leurs projections. Réutiliser les contrats de ressources
-et d'ownership pour la comparaison. Les ouvertures encore utilisées par les
-autres scénarios C restent à migrer dans P46.
+Le [lot C40](docs/build.md#context-registry-c-abi-consolidation) regroupe les
+ouvertures par défaut et celles avec registre de recherche dans
+`WithRegistries`. Le descripteur et les sélections par profil gardent leur
+contrat. La qualification conserve les refus, rappels et trajets des bancs.
+
+Raccorder la source de mouvement hôte encore exercée dans
+`movement_source_contract.cpp` et `MovementSourceFfmContract` aux propriétaires
+JNI et au noyau. Auditer ensemble `rgnNavigationContextSource` et
+`rgnNavigationProfileAssembleForSource`, qui n'ont que ces consommateurs.
+Réutiliser `JniMovementSourceContract` et `SourceProfileContract`. Comparer
+contrats de rappel, révisions, coûts et publication, gestion du propriétaire
+hôte et trajets physiques. Migrer les preuves manquantes avant de retirer les
+adaptateurs, leurs projections et les fixtures C/FFM devenues orphelines.
 Étendre la projection Rust à la demande d'un consommateur ou d'une preuve.
 [Gradle, source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets),
 [Oracle JNI, exceptions et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),

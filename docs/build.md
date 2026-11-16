@@ -24998,3 +24998,39 @@ Les six structures jextract et les huit enregistrements CTest retirés sont
 absents des arbres régénérés. Clang-format 22.1.8 vérifie 796 fichiers. Le
 contrôle de nommage ciblé lit 68 fichiers sans diagnostic, avec 728 hors
 périmètre. [Portée et commandes](../tools/test/DEVELOPMENT.md).
+
+<a id="context-registry-c-abi-consolidation"></a>
+## Sélection commune des registres de contexte et retrait C40
+
+T172/P46, U05/U25. Chacun des trois contextes C construits, Ground, Volume
+et mixte, utilise `WithRegistries`. Les bancs renseignent `search`, `repair`
+ou les deux selon le scénario. Un descripteur avec deux champs nuls sélectionne
+les registres intégrés. Un descripteur absent reste une erreur. Quand un
+registre est fourni, le contexte retient sa valeur native avec les contrôles
+de propriétaire existants. Les sélections de stratégie et les quotas restent
+portés par les profils et requêtes.
+
+L'inventaire a retrouvé l'ensemble des consommateurs des variantes par défaut
+dans les deux bancs C de contexte et de composition. Les variantes avec un
+seul registre de recherche étaient aussi utilisées par `SearchFfmContract`.
+Faire passer ces consommateurs par le descripteur existant retire les six
+exports dans une même révision. Conserver les variantes par défaut laisserait
+deux protocoles de construction par domaine. Déplacer les algorithmes de
+sélection dans les bancs répéterait les règles de propriété et de publication.
+[ISO C++, propriété partagée](https://eel.is/c++draft/util.smartptr.shared),
+[Oracle JNI, confinement des références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[OpenJDK jextract, sélection des symboles](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+
+Le contrat FFM exerce les trois entrées communes avec un descripteur absent
+et avec un vrai registre détenu par un autre thread. Dans les deux cas, le
+statut de refus remplace le rapport initial, avec zéro crédit consommé et
+aucun contexte publié. Les parcours et leurs rappels sont vérifiés par les
+bancs C, avec stratégies intégrées, un registre de recherche fourni et les
+couches de réparation. La comparaison JNI refuse toujours un registre C.
+
+Sur Windows et Linux x64, quinze régressions C, cinq scénarios JNI et six
+contrôles d'ABI et d'interopérabilité passent sur chaque plateforme. Les deux
+binaires C exposent 305 symboles et leurs projections jextract conservent les
+trois entrées communes. Clang-format 22.1.8 contrôle 796 fichiers. Le nommage
+est contrôlé sur 56 fichiers sans diagnostic, avec 740 hors périmètre.
+[Portée et commandes](../tools/test/DEVELOPMENT.md).
