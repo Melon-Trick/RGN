@@ -521,6 +521,9 @@ private:
     ExecutionProblem problem_{};
     double elapsed_{}, startTime_{};
     std::uint64_t sequence_{};
+    friend class CoordinationReplay;
+    std::uint64_t coordinationIdentity() const noexcept;
+    mutable std::uint64_t coordinationIdentity_{};
     std::size_t peakSamplingBytes_{};
     bool interruptRequested_{}, interruptIssued_{}, busy_{};
     std::size_t movementIndex_{}, peakPreparationBytes_{};

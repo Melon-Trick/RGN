@@ -16,7 +16,7 @@ struct CoordinationReplayInput {
 };
 struct CoordinationReplayMember {
     // Caller-owned storage reserved for the cursor until it is destroyed.
-    const MovementExecution* execution{};
+    std::uint64_t authorityIdentity{};
     MovementObservation before{};
     MovementState terminal{};
     SourceRevision model{};
@@ -36,9 +36,10 @@ enum class CoordinationReplayStatus {
 };
 
 // Owner-thread calendar cursor. Borrow the exact copied path and the same
-// ordered immutable body routes used by its planning world. Each open slot
-// borrows one fresh, single-phase execution per member until settlement. The
-// caller owns command publication, atomic permit checks and reconciliation.
+// ordered immutable body routes used by its planning world. Each operation
+// borrows live executions only during the call. After open, it verifies
+// their instance identities in route order. The caller owns command
+// publication, atomic permit checks and reconciliation.
 // This cursor creates no authority, issues no commands and writes no receipts.
 class CoordinationReplay {
 public:
@@ -58,11 +59,14 @@ public:
                                                 WorkBudget&) noexcept;
     // Immediately before submit, validate this member's pending begin against
     // a fresh host observation. The host still atomically checks actual effects.
-    [[nodiscard]] CoordinationReplayStatus
-    approve(std::size_t member, const MovementObservation& fresh, WorkBudget&) noexcept;
+    [[nodiscard]] CoordinationReplayStatus approve(std::size_t member,
+                                                   const MovementExecution&,
+                                                   const MovementObservation& fresh,
+                                                   WorkBudget&) noexcept;
     // Read arrivals accepted by the existing authorities. A stale calendar
     // still settles past effects; only later publications are refused.
-    [[nodiscard]] CoordinationReplayStatus settle(WorkBudget&) noexcept;
+    [[nodiscard]] CoordinationReplayStatus settle(std::span<const MovementExecution* const>,
+                                                  WorkBudget&) noexcept;
 
 private:
     const CoordinationSchedule& schedule_;

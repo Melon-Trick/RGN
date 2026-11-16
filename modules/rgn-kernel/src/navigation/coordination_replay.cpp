@@ -1,7 +1,9 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include <rgn/navigation/coordination_replay.h>
 #include <algorithm>
+#include <atomic>
 #include <cmath>
+#include <limits>
 
 namespace rgn {
 namespace {
@@ -31,6 +33,24 @@ bool timeMatches(double observed, double planned, double tolerance) noexcept {
     return std::isfinite(observed) && std::abs(observed - planned) <= tolerance;
 }
 } // namespace
+
+std::uint64_t MovementExecution::coordinationIdentity() const noexcept {
+    if (coordinationIdentity_)
+        return coordinationIdentity_;
+    // One stamp per participating authority, regardless of slots or ticks.
+    // O(1) space and one uncontended CAS; concurrent enrolments may retry.
+    // The stamp is local to this process and never crosses the host ABI.
+    // Exhaustion refuses enrolment instead of reusing a retired stamp.
+    static std::atomic_uint64_t lastIdentity{};
+    auto previous = lastIdentity.load(std::memory_order_relaxed);
+    do {
+        if (previous == std::numeric_limits<std::uint64_t>::max())
+            return 0;
+    } while (
+        !lastIdentity.compare_exchange_weak(previous, previous + 1, std::memory_order_relaxed));
+    coordinationIdentity_ = previous + 1;
+    return coordinationIdentity_;
+}
 
 CoordinationReplay::CoordinationReplay(const CoordinationSchedule& schedule,
                                        const SearchReport& report,
@@ -100,6 +120,8 @@ Status CoordinationReplay::open(std::span<const CoordinationReplayInput> input,
             if (previous.execution == entry.execution
                 || previous.observation.body.value == entry.observation.body.value)
                 return Status::invalid;
+        if (!entry.execution->coordinationIdentity())
+            return Status::numericRange;
     }
     if (schedule_.revision() != report_.revision)
         return Status::stale;
@@ -110,7 +132,7 @@ Status CoordinationReplay::open(std::span<const CoordinationReplayInput> input,
         const auto endpoint = progressIndex + (moving ? 1 : 0);
         const auto model =
             moving ? route.legModels[progressIndex] : route.holdModels[progressIndex];
-        storage_[member] = {input[member].execution,
+        storage_[member] = {input[member].execution->coordinationIdentity_,
                             input[member].observation,
                             route.states[endpoint],
                             model,
@@ -123,6 +145,7 @@ Status CoordinationReplay::open(std::span<const CoordinationReplayInput> input,
 }
 
 Status CoordinationReplay::approve(std::size_t member,
+                                   const MovementExecution& execution,
                                    const MovementObservation& fresh,
                                    WorkBudget& work) noexcept {
     if (!open_ || member >= routes_.size())
@@ -132,7 +155,9 @@ Status CoordinationReplay::approve(std::size_t member,
     if (!work.consume(1))
         return Status::workLimit;
     auto& entry = storage_[member];
-    const auto& pending = entry.execution->pending();
+    if (execution.coordinationIdentity_ != entry.authorityIdentity)
+        return Status::stale;
+    const auto& pending = execution.pending();
     if (!pending || pending->kind() != MovementCommandKind::begin || !pending->releasesAtPhaseEnd()
         || !sameObservation(fresh, entry.before)
         || !sameObservation(pending->before(), entry.before))
@@ -150,15 +175,20 @@ Status CoordinationReplay::approve(std::size_t member,
     return Status::ready;
 }
 
-Status CoordinationReplay::settle(WorkBudget& work) noexcept {
-    if (!open_)
+Status CoordinationReplay::settle(std::span<const MovementExecution* const> authorities,
+                                  WorkBudget& work) noexcept {
+    if (!open_ || authorities.size() != routes_.size())
         return Status::invalid;
     if (!work.consume(routes_.size()))
         return Status::workLimit;
     bool pending = false, running = false, refused = false;
     std::optional<double> time;
-    for (const auto& entry : storage_.first(routes_.size())) {
-        const auto& execution = *entry.execution;
+    for (std::size_t member = 0; member < authorities.size(); ++member) {
+        const auto* authority = authorities[member];
+        const auto& entry = storage_[member];
+        if (!authority || authority->coordinationIdentity_ != entry.authorityIdentity)
+            return Status::stale;
+        const auto& execution = *authority;
         if (execution.pending()) {
             pending = true;
             continue;

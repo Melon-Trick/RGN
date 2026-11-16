@@ -3177,7 +3177,10 @@ struct Corridor {
         auto moving = nominate(mover, target, true);
         auto waiting = nominate(waiter, waitState, false);
         const auto slot = replay ? replay->calendar.nextSlot() : 0;
+        std::array<const MovementExecution*, 2> authorities{};
         if (replay) {
+            authorities[replay->movingMember] = moving.get();
+            authorities[1 - replay->movingMember] = waiting.get();
             std::array<CoordinationReplayInput, 2> members;
             members[replay->movingMember] = {moving.get(), mover.host.snapshot()};
             members[1 - replay->movingMember] = {waiting.get(), waiter.host.snapshot()};
@@ -3189,7 +3192,7 @@ struct Corridor {
             const auto begin = waiting->propose(waiter.host.snapshot(), tick);
             require(begin.command
                         && replay->calendar.approve(
-                               1 - replay->movingMember, waiter.host.snapshot(), work)
+                               1 - replay->movingMember, *waiting, waiter.host.snapshot(), work)
                                == CoordinationReplayStatus::ready,
                     "calendar approves the actual hold before publication");
             apply(waiter, *waiting, begin);
@@ -3207,11 +3210,11 @@ struct Corridor {
         }
         const auto begin = propose(mover, *moving, *hold);
         if (replay)
-            require(
-                begin.command
-                    && replay->calendar.approve(replay->movingMember, mover.host.snapshot(), work)
-                           == CoordinationReplayStatus::ready,
-                "calendar approves the prepared moving command before publication");
+            require(begin.command
+                        && replay->calendar.approve(
+                               replay->movingMember, *moving, mover.host.snapshot(), work)
+                               == CoordinationReplayStatus::ready,
+                    "calendar approves the prepared moving command before publication");
         apply(mover, *moving, begin);
         for (unsigned step = 0; step < ticks; ++step) {
             const auto a = waiting->propose(waiter.host.snapshot(), tick);
@@ -3228,14 +3231,16 @@ struct Corridor {
                 moving->acknowledge(unresolved);
                 if (replay->reviseWhilePending)
                     ++replay->reviseWhilePending->revision;
-                require(replay->calendar.settle(work) == CoordinationReplayStatus::awaitingReceipt
+                require(replay->calendar.settle(authorities, work)
+                                == CoordinationReplayStatus::awaitingReceipt
                             && replay->calendar.nextSlot() == slot
                             && !moving->propose(mover.host.snapshot(), tick).command,
                         "unknown terminal effect cannot advance the calendar");
                 auto wrong = applied;
                 wrong.coordination.reset();
                 moving->acknowledge(wrong);
-                require(replay->calendar.settle(work) == CoordinationReplayStatus::awaitingReceipt,
+                require(replay->calendar.settle(authorities, work)
+                            == CoordinationReplayStatus::awaitingReceipt,
                         "receipt without the original permit does not settle the calendar");
                 const auto effects = mover.host.appliedCommands;
                 const auto settled =
@@ -3260,7 +3265,7 @@ struct Corridor {
                     && moving->report().phase == ExecutionPhase::completed,
                 "both terminal receipts precede role changes");
         if (replay) {
-            const auto settled = replay->calendar.settle(work);
+            const auto settled = replay->calendar.settle(authorities, work);
             require((settled == CoordinationReplayStatus::ready
                      || settled == CoordinationReplayStatus::completed)
                         && replay->calendar.nextSlot() == slot + 1,
@@ -3595,7 +3600,7 @@ void scheduleReplayStale() {
                     "open a current slot and prepare its first command without effect");
         }
         ++selected.world.version.revision;
-        const auto status = afterOpen ? calendar.approve(1, hold, corridor.work)
+        const auto status = afterOpen ? calendar.approve(1, *waiter, hold, corridor.work)
                                       : calendar.open(members, progress, corridor.work);
         require(status == CoordinationReplayStatus::stale && calendar.nextSlot() == 0
                     && corridor.left.host.appliedCommands == 0
@@ -3661,6 +3666,7 @@ void scheduleReplayBoundary() {
                              corridor.memory);
     std::array members{CoordinationReplayInput{wrongMover.get(), corridor.left.host.snapshot()},
                        CoordinationReplayInput{&waiter, hold}};
+    const std::array<const MovementExecution*, 2> authorities{wrongMover.get(), &waiter};
     std::array<std::uint64_t, 2> progress{99, 99};
     auto forged = selected.path;
     forged[1].action = SearchAction{2};
@@ -3681,24 +3687,74 @@ void scheduleReplayBoundary() {
             "different observed clocks cannot open a shared slot");
     members[1].observation = hold;
     require(calendar.open(members, progress, corridor.work) == CoordinationReplayStatus::ready
-                && calendar.settle(corridor.work) == CoordinationReplayStatus::awaitingBoundary,
+                && calendar.settle(authorities, corridor.work)
+                       == CoordinationReplayStatus::awaitingBoundary,
             "a fresh planned slot is not yet an observed arrival");
     const auto start = corridor.left.host.snapshot();
     require(wrongMover->propose(start, Corridor::tick).command
-                && calendar.approve(0, start, corridor.work) == CoordinationReplayStatus::refused,
+                && calendar.approve(0, *wrongMover, start, corridor.work)
+                       == CoordinationReplayStatus::refused,
             "a valid physical command cannot publish a different selected endpoint");
     require(waiter.propose(hold, Corridor::tick).command.has_value(),
             "prepared alternate hold command");
-    require(calendar.approve(1, hold, corridor.work) == CoordinationReplayStatus::refused,
+    require(calendar.approve(1, waiter, hold, corridor.work) == CoordinationReplayStatus::refused,
             "same endpoints cannot substitute a different physical model for the hold");
     auto changedObservation = hold;
     ++changedObservation.version;
-    require(calendar.approve(1, changedObservation, corridor.work)
+    require(calendar.approve(1, waiter, changedObservation, corridor.work)
                     == CoordinationReplayStatus::refused
-                && calendar.settle(corridor.work) == CoordinationReplayStatus::awaitingReceipt
+                && calendar.settle(authorities, corridor.work)
+                       == CoordinationReplayStatus::awaitingReceipt
                 && calendar.nextSlot() == 0 && corridor.left.host.appliedCommands == 0
                 && corridor.right.host.appliedCommands == 0,
             "replay cannot publish a changed observation or fabricate a receipt");
+}
+
+void scheduleReplayAuthority() {
+    SelectedCorridor selected(true, 0);
+    auto calendar = selected.calendar();
+    auto& corridor = selected.corridor;
+    auto mover = corridor.nominate(corridor.left, selected.world.route(0)[1], false);
+    const auto hold = corridor.right.host.snapshot();
+    const auto& model = corridor.models[0];
+    const auto prepared = prepareMovement(*model,
+                                          {hold.state, hold.state, hold.body, Corridor::duration},
+                                          corridor.right.world,
+                                          Corridor::checks,
+                                          corridor.work,
+                                          corridor.memory);
+    require(prepared.candidate.has_value(), "prepare a hold for the same-slot replacement test");
+    std::optional<MovementExecution> waiter;
+    const auto admit = [&] {
+        waiter.emplace(model,
+                       *prepared.candidate,
+                       corridor.right.world,
+                       Corridor::executionSettings,
+                       SourceRevision{97, 2},
+                       corridor.work,
+                       corridor.memory);
+    };
+    admit();
+    const auto id = waiter->executionRevision();
+    const auto address = reinterpret_cast<std::uintptr_t>(&*waiter);
+    const std::array members{CoordinationReplayInput{mover.get(), corridor.left.host.snapshot()},
+                             CoordinationReplayInput{&*waiter, hold}};
+    std::array<std::uint64_t, 2> progress;
+    require(calendar.open(members, progress, corridor.work) == CoordinationReplayStatus::ready,
+            "record the first instance only");
+    const std::array<const MovementExecution*, 2> missing{mover.get(), nullptr};
+    require(calendar.settle(missing, corridor.work) == CoordinationReplayStatus::stale,
+            "a missing authority cannot settle a slot");
+    waiter.reset();
+    admit();
+    const std::array<const MovementExecution*, 2> replacement{mover.get(), &*waiter};
+    require(
+        reinterpret_cast<std::uintptr_t>(&*waiter) == address && waiter->executionRevision() == id
+            && waiter->propose(hold, Corridor::tick).command
+            && calendar.approve(1, *waiter, hold, corridor.work) == CoordinationReplayStatus::stale
+            && calendar.settle(replacement, corridor.work) == CoordinationReplayStatus::stale
+            && calendar.nextSlot() == 0 && corridor.right.host.appliedCommands == 0,
+        "reusing the address and public revision never substitutes the enrolled authority");
 }
 
 void scheduleRefusals() {
@@ -4348,6 +4404,8 @@ int main(int argc, char** argv) {
             scheduleReplayReceipts();
         else if (c == "schedule-replay-boundary")
             scheduleReplayBoundary();
+        else if (c == "schedule-replay-authority")
+            scheduleReplayAuthority();
         else
             return 2;
         std::printf("navigation following %s passed\n", argv[1]);
