@@ -1,3 +1,13 @@
+<!-- Scope qualifié T172 P46 : contingences publiques des permis coordonnés -->
+Windows/Linux, JDK25 et `-Xcheck:jni`. Exercices sur le paquet JNI81
+avec hôte générique. Cibler la branche, la fenêtre, la correspondance des
+preuves et reçus appliqués, la durée des emprunts de rappel, les quotas et
+le règlement. Rejouer le permis sans contingence, les contrats JNI internes
+de contingence, l'enregistrement de protection et le refus ABI JNI80.
+Banc natif `rgn.navigation-following-contracts`, catégories
+`contingency-(execution|binding|window-execution|window-binding|window-resources)`.
+[Résultats](../../docs/build.md#jni-public-contingency).
+
 <!-- Scope qualifié T172 P46 : précontrôle public de sélection des sources -->
 Windows/Linux sur le paquet JNI80 et JDK25 avec `-Xcheck:jni`. Vérifier le
 précontrôle statique et réparable avec les rôles Ground, Volume et les

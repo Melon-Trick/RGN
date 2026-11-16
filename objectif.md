@@ -23,7 +23,7 @@ C29](docs/build.md#preparation-c-abi-retirement) enlève les sept exports de
 préparation générique et leurs projections. Le [retrait
 C30](docs/build.md#specialized-ground-c-abi-retirement) enlève les trois exports
 du profil Ground spécialisé. Le JAR et la bibliothèque Java vérifient la
-[révision JNI80](docs/build.md#binding-independent-revisions). Les bancs C/FFM
+[révision JNI81](docs/build.md#jni-public-contingency). Les bancs C/FFM
 vérifient leur propre révision C35. Le [lot C35](docs/build.md#binding-advanced-parity-c35)
 retire sept exports sans consommateur et qualifie les propriétaires avancés
 sur le paquet JNI installé.
@@ -104,17 +104,19 @@ ce fichier ne conserve pas leur journal de réalisation.
 
 Le [paquet JNI et les bancs C](docs/build.md#binding-separate-native-products)
 ont des cibles distinctes. Reprendre la [matrice de parité](docs/build.md#binding-contract-coverage)
-sur le vrai paquet JNI80 et rattacher chaque capacité C++ publique à sa chaîne
+sur le vrai paquet JNI81 et rattacher chaque capacité C++ publique à sa chaîne
 Java, à son entrée directe ou à un écart explicite. Le [précontrôle de sélection](docs/build.md#jni-public-source-selection)
 expose les modes statique et réparable sur le propriétaire de profil.
-L'écart suivant concerne les contingences dans la coordination publique.
-`PhaseCoordination.Permit` rattache les pairs aux vraies autorités. Le
-raccord interne `NativeAvoidance.Coordinated` accepte aussi une branche
-ou une fenêtre ordonnée avec leurs rappels de bornes. Examiner comment
-raccorder ces données bornées au permis public et réutiliser le lecteur
-de branches du même terminal, avec contrôles des reçus, des révisions,
-des quotas et du règlement avant toute publication. Exercer le parcours
-sur des propriétaires réels et comparer les refus du chemin existant.
+Le [secours coordonné](docs/build.md#jni-public-contingency) rattache la
+branche et la fenêtre du permis public au reçu appliqué du vrai pair.
+L'écart suivant concerne le voisinage. `AvoidanceSnapshot` prépare déjà
+la population construite dans le kernel. `NativeNeighbors` possède aussi
+les lectures autonomes plus riches de `NeighborSource` sous quotas.
+Rattacher les métadonnées, les observations et les requêtes par enveloppe
+à un accès public partageant cet owner, puis qualifier les évolutions
+de révision, la sortie atomique et la consommation par la population.
+L'injection d'une source hôte est une capacité distincte à auditer en
+gardant ses exigences de couverture et de fraîcheur.
 Garder le refus précoce des profils sans réparation et les seuils qualifiés.
 Préserver le DSL C++ commun, les budgets et la propriété des commandes et reçus
 pendant le raccord. Un consommateur JNI doit recevoir le vrai owner ; aucune

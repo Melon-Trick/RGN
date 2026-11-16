@@ -12801,6 +12801,12 @@ Le raccord de la vue publique complète, l'extraction des peers publics, les per
 physiques et les métadonnées régionales restent à terminer dans P46 ; ce lot
 interne ne bascule pas une fabrique isolée et ne clôture pas le jalon.
 
+Le [raccord JNI81 des secours publics](build.md#jni-public-contingency) réutilise
+la même conversion et le même propriétaire. La preuve hôte nomme la révision de
+la branche ou de la fenêtre. Le lecteur valide le vrai pair appliqué et emprunte
+ses descripteurs de secours pendant la proposition. La protection conserve les
+métadonnées de la phase jusqu'au reçu qui règle ses effets.
+
 <a id="jni-regional-guide"></a>
 ## Guide régional natif et destination d'arrêt authentique
 

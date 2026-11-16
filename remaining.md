@@ -49,8 +49,9 @@ retire la dépendance de révision. Le [paquet JNI autonome](docs/build.md#bindi
 et les bancs C/FFM ont leurs propres cibles. Le [lot C35](docs/build.md#binding-advanced-parity-c35)
 retire sept exports historiques et qualifie les captures et propriétaires
 avancés sur le paquet. Le [précontrôle autonome des sources](docs/build.md#jni-public-source-selection)
-est accessible sur JNI. L'audit de parité reste ouvert pour les familles
-restantes, dont les contingences dans les permis coordonnés publics.
+est accessible sur JNI. Le [lot JNI81](docs/build.md#jni-public-contingency)
+raccorde aussi les secours aux permis coordonnés. L'audit reste ouvert,
+notamment pour les lectures avancées et les sources de voisinage hôtes.
 
 Les [fabriques publiques régionales](docs/build.md#jni-public-regional-route)
 utilisent JNI pour le guide, les fenêtres, la reprise et la réparation.

@@ -5429,7 +5429,7 @@ les écarts avancés de registres et de propriétaires encore constatés.
 | Steering et conditions `motion/steering.h` et familles | Programme possédé, `SteeringGuard.all/any/not`, recettes, registre et services spécialisés | [Programme natif](#owned-steering-program), [choix de profil Java](#java-profile-steering-choice), [regard du suivi](#guide-program-facing), [calculs](#java-steering-registry), [suivi personnalisés](#java-following-registry) et services T151–T166 | Les opérateurs composent les gardes d'observations ; les familles spécialisées gardent leurs entrées directes et ne sont pas toutes sélectionnables comme axes d'une recette. L'injection du registre personnalisé dans les [phases locales Java](#java-registered-steering-phases) est qualifiée dans son lot |
 | `planning/destination_field.h` | Handle C commun ; `DestinationTable` sur graphe et `DestinationField` physique | [Table générique et compteurs complets](#generic-destination-table), [champs Ground/Volume physiques](#java-shared-destination-field) | Entrées directes qualifiées ; une table abstraite ne fournit ni état physique ni admission. Pas de lecture parallèle qualifiée par ce binding owner-thread |
 | Suivi/réalisation `navigation/path_following.h`, `steering_execution.h` | `AgentPlanRequest`, `NavigationPlan`, `NavigationSession`, suivi/reprise et phases locales | [Sous-chaîne suivi/reprise](#profile-following-recovery-bindings), [arrêt/redémarrage](#owned-stop-restart-binding), [mondes orientés](#java-oriented-context-worlds) et [regard conditionnel](#guide-program-facing) | Le profil porte des décisions de reprise typées. Les preuves, observations et admissions restent explicites ; aucune politique de reprise arbitraire Java ni renouvellement automatique de l'autorité |
-| Évitement/coordination `motion/avoidance.h`, `coordination.h`, permis/replay | Snapshots, phases, groupes et reçus via `AvoidanceSnapshot`, `PhaseCoordination`, `GroupStart`, `GroupStop` et `PermitProtection` | Appels Java directs et [anneau coordonné](#coordinated-formation-binding) | Les branches de contingence et leurs fenêtres ordonnées existent dans le raccord JNI interne. Le permis public ne les expose pas. La chaîne globale multi-agent reste ouverte. |
+| Évitement/coordination `motion/avoidance.h`, `coordination.h`, permis/replay | Snapshots, phases, groupes et reçus via `AvoidanceSnapshot`, `PhaseCoordination`, `GroupStart`, `GroupStop` et `PermitProtection` | [Secours coordonné public](#jni-public-contingency) et [anneau coordonné](#coordinated-formation-binding) | Le permis public prend une branche ou une fenêtre. Les lectures avancées de voisinage restent internes et la chaîne globale multi-agent reste ouverte. |
 | Longue distance `planning/regional_*`, `navigation/regional_route.h` | `RegionalRoute`, `RegionalWorld`, `RegionalGeometry`, `RegionalRefinement` | Entrées Java directes et contrats régionaux documentés ici | Ces propriétaires restent distincts de `AgentPlanRequest` et du contexte local ; un trajet régional demande leur composition explicite. Chargement et identités restent hôtes |
 
 Les profils utilisent `NavigationProfile.profile(...)`, puis les sous-chaînes
@@ -24425,3 +24425,49 @@ passent. Le C++ passe aussi les deux catégories natives `resources` et
 binaire JNI existant. Sous Windows, le banc `testSharedGeometryOwnershipJava`
 recompile le source set FFM avec les projections C35 déjà générées et vérifie
 qu'il consomme toujours la fixture de composition déplacée.
+
+<a id="jni-public-contingency"></a>
+## Branches de secours des permis publics
+
+T172/P46, U25. `PhaseCoordination.Peer` accepte une `Alternative` optionnelle.
+Le permis indique la révision autorisée indépendamment de la branche ou de
+la fenêtre proposée. Les anciens constructeurs construisent les mêmes
+permis nominaux. Les [modèles natifs de secours](kernel.md#coordination-contingency) vérifient la
+révision, l'observation et le reçu appliqués, la couverture continue et les
+temps de bascule dans le même terminal C++. L'hôte conserve la responsabilité
+du programme nominal ou de l'alternative qu'il applique.
+
+Le lecteur emprunte l'autorité réellement appliquée et les descripteurs
+pendant la proposition. Les modèles internes et publics partagent les mêmes
+`Contingency` et callbacks. Le nombre de branches, le travail, le wire et le
+PMR de conversion sont bornés séparément. Le coût par branche est un
+descripteur natif et une référence de callback. La fenêtre et la déclaration
+de révision ajoutent chacune une révision et une référence. Le lecteur refuse
+une fenêtre trop grande avant de lire ses éléments. Le seuil nominal reste
+112 octets fixes et 64 par pair sur x64. Le callback de bornes utilise une
+limite par appel et le grant physique existant. Les projections excluent les
+allocations JVM, les contrôles de références et le calcul hôte.
+
+Le paquet passe à JNI81 pour refuser une bibliothèque plus ancienne qui
+ignorerait l'alternative. La révision C35 reste celle des bancs historiques.
+Le permis ne gagne aucun propriétaire supplémentaire. `PermitProtection`
+enregistre les métadonnées, authentifie la vraie commande pendante et attend
+le règlement de la phase protégée après révocation. Dupliquer le vérificateur
+ou produire une preuve depuis les copies Java aurait séparé le secours de
+l'autorité physique.
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++, durée de vie](https://eel.is/c++draft/basic.life),
+[SQLite, accord bibliothèque/en-tête](https://sqlite.org/c3ref/libversion.html).
+
+Sur chaque OS x64, les quatre catégories du paquet JNI81 passent avec
+JDK25 et `-Xcheck:jni`, sans jextract. Elles couvrent le plan avec branche
+et la session avec fenêtre, le règlement de la phase depuis les vrais reçus
+après révocation, les refus de révision, de reçu, d'ordre et d'enveloppe,
+les plafonds indépendants et la première cause d'un rappel avec fermeture
+du scratch. Les huit régressions Java ciblées et les cinq bancs C++ de
+contingence passent aussi sur Windows et Linux. Le chargeur refuse la
+sonde JNI80 et la bibliothèque dépourvue de révision JNI. Le contrôle
+de nommage parse les deux unités C++ modifiées et leur header commun.
+Les deux paquets installés exportent les mêmes 392 symboles JNI. Le vrai
+binaire Linux a une pile `GNU_STACK RW`. L'avertissement du banc de
+chargement concerne le JAR soumis intentionnellement comme bibliothèque.

@@ -49,13 +49,15 @@ Le [refus de session sans réparation](docs/build.md#profile-session-repair-pref
 intervient dès la vérification du profil, avant la préparation de géométrie.
 La [séparation native des bindings](docs/architecture.md#binding-native-product-boundaries)
 précise les dépendances restant à retirer du paquet Java.
-Le [chargeur JNI80](docs/build.md#binding-independent-revisions) vérifie sa
+Le [chargeur JNI](docs/build.md#binding-independent-revisions) vérifie sa
 propre révision. Les bancs FFM vérifient C35 à partir de l'export C.
 Le [lot C35](docs/build.md#binding-advanced-parity-c35) retire sept anciennes
 entrées sans consommateur et vérifie la parité des propriétaires avancés.
 Le [précontrôle public des sources](docs/build.md#jni-public-source-selection)
 vérifie les rôles et transferts sur un profil statique ou réparable avant
 la préparation géométrique.
+Le [lot JNI81](docs/build.md#jni-public-contingency) ajoute une branche de
+secours ou une fenêtre ordonnée aux permis coordonnés publics.
 Le [paquet JNI](docs/build.md#binding-separate-native-products) installe sa
 propre bibliothèque sur Windows et Linux. Les bancs C/FFM utilisent leur
 cible de vérification et le paquet conserve les quotas qualifiés.
