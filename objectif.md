@@ -157,19 +157,18 @@ Le [lot C42](docs/build.md#destination-fields-c-abi-retirement) retire les
 neuf exports C de destination. Les contrôles du paquet JNI préservent les
 quotas, les révisions et le partage des tables et des champs physiques.
 
-Le [lot C44](docs/build.md#steering-guide-c-abi-retirement) retire les cinq
-guides latéraux et de section du banc C. Le paquet JNI vérifie leurs seuils
-historiques, leurs révisions et le refus physique du corps.
+Le [lot C45](docs/build.md#traffic-steering-c-abi-retirement) retire les quatre
+adaptateurs C de circulation. Les tests du paquet JNI gardent les seuils,
+la fraîcheur des observations et la preuve d'admission.
 
-Qualifier ensemble les quatre préférences de circulation dont
-`group_contract.c` est le dernier consommateur C : file, priorité,
-dépassement et insertion. Reprendre ses assertions dans les catégories JNI
-de population. Vérifier l'ordre et les révisions du snapshot, l'absence
-de préférence sur refus, les quotas, l'accord de vitesse et l'admission
-du mouvement. Auditer les DTOs et helpers avant de retirer leurs exports
-et conserver les contrats C de groupe, de formation et de flock.
-Les tailles JNI de cette famille sont déjà calculées à partir des types
-natifs. Réutiliser ce calcul plutôt que maintenir un miroir C pour les quotas.
+Qualifier ensemble le flock et les quatre résolutions de formation dont
+`group_contract.c` est le dernier consommateur C. Auditer les DTOs et helpers
+réutilisés par les autres cibles avant le retrait. Reprendre les cas de
+composition du flock, d'absence et de révision, puis les choix de place
+avec leurs limites. Vérifier que la lecture d'un seul membre conserve
+un coût indépendant du nombre d'entrées et que le quota est appliqué avant
+lecture. Utiliser le constructeur public du snapshot et conserver les
+parcours C de groupe et de preuve de trajectoire.
 Étendre la projection Rust à la demande d'un consommateur ou d'une preuve.
 [Gradle, source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets),
 [Oracle JNI, exceptions et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),

@@ -29,8 +29,10 @@ retire le raccord C de la source de mouvement hôte. Le [lot C42](docs/build.md#
 retire les fabriques et lectures C de destination. Le [lot C43](docs/build.md#field-steering-c-abi-retirement)
 retire les cinq préférences autonomes de champ du banc C. Le
 [lot C44](docs/build.md#steering-guide-c-abi-retirement) retire les cinq
-adaptateurs C de guides latéraux et de section. Les préférences de circulation
-du banc de groupe restent dans P46.
+adaptateurs C de guides latéraux et de section. Le
+[lot C45](docs/build.md#traffic-steering-c-abi-retirement) retire quatre
+adaptateurs C de circulation. Le flock, les formations et les preuves de
+groupe restent dans P46.
 
 Les [fabriques publiques du DSL](docs/build.md#jni-public-factory-cutover)
 utilisent les propriétaires JNI pour les modèles, la préparation, les

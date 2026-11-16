@@ -25193,3 +25193,45 @@ vérifie 788 fichiers. Le contrôle de nommage lit six fichiers sans diagnostic
 avec 782 hors périmètre. Le format Java préserve les tokens et les imports
 sur les deux sources modifiées.
 [Portée et commandes](../tools/test/DEVELOPMENT.md).
+
+<a id="traffic-steering-c-abi-retirement"></a>
+## Préférences de circulation et retrait C45
+
+T172/P46, U03/U07/U25. Les cinq tests du paquet JNI exercent la file,
+la priorité, le dépassement, l'insertion et la preuve physique avant
+admission. Le cas de file rapprochée vérifie un dégagement de 0,25 unité,
+la vitesse de freinage qui en résulte et sa limite terminale. Les cas
+de priorité vérifient la couverture et la révision du corps. L'insertion
+refuse un changement du snapshot, du corps ou de l'heure du guide ainsi
+qu'une ouverture définie par deux indices identiques. Un budget réduit
+ou un refus ne publie aucune préférence partielle. La preuve physique
+garde le contrôle du corps et des acteurs tiers.
+
+Le scénario Java utilise le constructeur public `AvoidanceSnapshot.build`
+qui délègue à `NativePopulation.build`. Depuis cette délégation, les anciens
+passages « C25 » et « JNI » des tests exerçaient le même chemin.
+Les tailles logiques déjà calculées
+à partir des types C++ et le coût des opérations JNI sont conservés.
+
+C45 retire les quatre exports C privés, leurs types de circulation et
+les convertisseurs devenus orphelins. Le banc C conserve les parcours de
+groupe, la preuve de trajectoire, le flock et les formations. Garder les
+façades C pour doubler les tests entretiendrait les mêmes translations sur
+deux chemins. Recréer un snapshot Java contournerait son propriétaire natif,
+sa révision et la durée de vie de ses références. La qualification exerce
+les façades publiques avec leur propriétaire actuel et des budgets distincts
+pour la projection et l'évaluation.
+[Oracle JNI, références et threads](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++, durée de vie](https://eel.is/c++draft/basic.life),
+[SWIG, politique de propriété côté Java](https://www.swig.org/Doc4.5/Java.html).
+
+Le lot passe quatorze contrôles ciblés sur Windows x64 et autant sur Linux
+x64. Les cinq scénarios du paquet JNI se complètent avec les deux tests
+ABI/FFM, le banc C de groupe et six catégories natives. Les comptes logiques
+observés sur les deux plateformes sont de 397 octets pour la file, 427
+pour la priorité, 625 pour le dépassement et 621 pour l'insertion.
+Les deux bibliothèques de test C45 exposent 279 symboles RGN et conservent
+les entrées de flock et de formation. Clang-format 22.1.8 contrôle 785 fichiers.
+Le contrôle de nommage lit 48 fichiers sans diagnostic et laisse les 737
+autres hors périmètre. Le format Java conserve les tokens et les imports.
+[Portée et commandes](../tools/test/DEVELOPMENT.md).

@@ -119,6 +119,8 @@ préférences autonomes du banc C et vérifie leurs quotas sur le paquet JNI.
 Le [lot C44](docs/build.md#steering-guide-c-abi-retirement) retire cinq
 adaptateurs C de guides latéraux et de couloir après leur qualification sur
 le paquet JNI.
+Le [lot C45](docs/build.md#traffic-steering-c-abi-retirement) retire quatre
+adaptateurs C de circulation après la qualification du paquet JNI.
 
 Le backlog global reste **17/22** ; cette qualification ne couvre pas les
 terminaux et propriétaires restants.

@@ -1,3 +1,23 @@
+<!-- Scope T172 P46 : préférences de circulation, retrait C45 -->
+
+Avec un chemin jextract absent, exécuter
+`testSteering{Queue,Yield,Overtake,Merge,TrafficAdmission}Package`.
+Sous WSL, utiliser le cache Gradle existant `build/gradle/root/cache`,
+puis lancer `SteeringContract` sur le paquet JNI installé avec les catégories
+`population-{queue,yield,overtake,merge,traffic-admission}` et `-Xcheck:jni`.
+Le banc couvre le freinage derrière un prédécesseur proche, le maintien
+et la levée de priorité, les étapes du dépassement, les refus d'insertion
+et la preuve du corps avant admission.
+
+Relier `rgn_java_group_contract` et exécuter `rgn.java-group-contract` pour les
+preuves et préférences C restant sur le snapshot partagé.
+Relier `rgn.steering-target-contracts` et exécuter
+`rgn.steering-target-(queue-order|queue-braking|yield-decisions|yield-clearance|overtaking-stages|merge-openings)`.
+Avec le jextract local, exécuter `testNativeAbiJava` et
+`testBindingRuntimeFfmJava`. Vérifier les quatre exports retirés et la
+présence des entrées C de flock et de formation.
+[Résultats C45](../../docs/build.md#traffic-steering-c-abi-retirement).
+
 <!-- Scope T172 P46 : guides latéraux et sections, retrait C44 -->
 
 Avec un chemin jextract absent, exécuter `testSteeringGuidePackage` et
