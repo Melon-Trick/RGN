@@ -126,6 +126,9 @@ adaptateurs C de flock et de formation. Les appels JNI de place attribuée
 sont qualifiés de 1 à 128 acteurs.
 Le [lot C47](docs/build.md#autonomous-targets-c-abi-retirement) retire huit
 adaptateurs C de cibles autonomes et vérifie les quotas sur le paquet JNI.
+Le [lot C48](docs/build.md#standalone-steering-c-abi-retirement) retire sept
+entrées C de steering autonome et préserve les comparaisons de recette
+et de programme avec des résultats attendus par scénario.
 
 Le backlog global reste **17/22** ; cette qualification ne couvre pas les
 terminaux et propriétaires restants.

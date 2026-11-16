@@ -1,3 +1,25 @@
+<!-- Scope T172 P46 : steering autonome, retrait C48 -->
+
+Avec un chemin jextract absent, lancer `testSteeringCompositionPackage`,
+`testSteeringRecipePackage` et `testSteeringProgramPackage`. Sous WSL,
+exécuter les trois contrats correspondants sur le paquet installé avec
+`-Xcheck:jni`. La composition couvre les valeurs, les refus, les quotas,
+les sélections et les extensions. Les recettes et programmes vérifient
+leurs propriétaires et consommateurs.
+
+Relier les bancs `rgn_java_steering_recipe_contract` et
+`rgn_java_steering_program_contract`. Exécuter les catégories de recette
+`axes` et `composition`, puis `acquisition` pour le programme. Vérifier
+les vitesses et la révision à partir des paramètres des scénarios.
+Relier et exécuter `rgn.java-steering-phase-contract`, qui conserve
+les mêmes structures C de sélection. Avec jextract local, exécuter
+`testNativeAbiJava` et `testBindingRuntimeFfmJava`. Vérifier l'absence des
+sept exports et de l'ancien cas CTest ainsi que la présence des opérations
+enregistrées, des recettes et des programmes.
+Les commandes des lots précédents qui citent `rgn_java_steering_contract`
+ou `rgn.java-steering-contract` documentent les validations historiques.
+[Résultats C48](../../docs/build.md#standalone-steering-c-abi-retirement).
+
 <!-- Scope T172 P46 : cibles autonomes, retrait C47 -->
 
 Avec un chemin jextract absent, exécuter

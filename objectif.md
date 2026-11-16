@@ -157,19 +157,18 @@ Le [lot C42](docs/build.md#destination-fields-c-abi-retirement) retire les
 neuf exports C de destination. Les contrôles du paquet JNI préservent les
 quotas, les révisions et le partage des tables et des champs physiques.
 
-Le [lot C47](docs/build.md#autonomous-targets-c-abi-retirement) retire huit
-cibles autonomes du banc C et conserve leurs quotas dans le paquet JNI.
+Le [lot C48](docs/build.md#standalone-steering-c-abi-retirement) retire sept
+entrées de steering autonome et leur banc C. Les bancs de recette et
+de programme conservent des résultats attendus propres aux scénarios.
 
-Qualifier les sept entrées C de steering autonome et leurs comparaisons
-résiduelles. Reprendre le steering pondéré et les ressorts, puis les
-compositions par axes et les sélections dans les tests du paquet JNI.
-`steering_recipe_contract.cpp` et `steering_program_contract.cpp` utilisent
-encore `rgnSteeringComposeExtended` comme référence. Remplacer ces
-comparaisons par des résultats attendus issus du contrat natif et garder
-les tests de recettes et programmes qui vérifient les autres entrées.
-Retirer `steering_contract.c` lorsque sa couverture a été transférée.
-Auditer les fonctions et les structures que le steering enregistré,
-les phases et les projections de quotas consomment encore.
+Traiter la famille C des programmes de steering avec ses consommateurs.
+Cartographier les propriétaires `RgnSteeringProgram`, le registre,
+les phases physiques et les profils avant de désinscrire leurs bancs.
+Qualifier sur le paquet JNI la branche acquise, les observations bornées,
+le rappel source et sa durée de vie, l'exécution Ground et Volume et les
+continuations par profil. Vérifier les cas du registre et de refus de
+publication que les bancs C couvrent encore. Garder les recettes, sélections,
+rappels et structures C dont d'autres familles dépendent.
 Étendre la projection Rust à la demande d'un consommateur ou d'une preuve.
 [Gradle, source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets),
 [Oracle JNI, exceptions et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),

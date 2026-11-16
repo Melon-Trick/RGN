@@ -25320,3 +25320,46 @@ tirage parmi trois destinations 328. Clang-format 22.1.8 vérifie 783
 fichiers. Le contrôle de nommage en lit 52 sans diagnostic et laisse
 731 hors périmètre. Le format Java préserve les tokens et les imports.
 [Portée et commandes](../tools/test/DEVELOPMENT.md).
+
+<a id="standalone-steering-c-abi-retirement"></a>
+## Steering autonome et retrait C48
+
+T172/P46, U03/U07/U25. Le scénario JNI de composition couvre le
+steering pondéré, les ressorts, la sélection et les extensions par axes.
+Il vérifie que la sélection retient son indice lorsque le ressort
+refuse l'intervalle, que le travail est partagé entre conversion, parcours
+et composition, et qu'une commande périmée ne publie aucun mouvement.
+Le plafond terminal nul conserve la vitesse atteignable sous accélération
+bornée. Le noyau refuse aussi la coexistence des deux commandes sur l'axe
+normal et un repère d'orbite périmé.
+
+Le banc C++ de recette compare directement la vitesse de déplacement,
+la rotation et la révision aux données du scénario. Le banc de programme
+compare les trois branches à leur résultat attendu. La cible d'arrivée
+à mi-distance du rayon de ralentissement distingue la réduction de
+vitesse de l'approche à vitesse maximale. Les assertions continuent de
+vérifier l'ordre et le nombre des observations acquises.
+
+C48 retire sept exports, leur auxiliaire de composition autonome et
+l'ancien banc C. Les structures de configuration et de résultat restent
+consommées par le registre, les recettes, les programmes et les phases.
+Garder la passerelle C comme référence créerait un deuxième chemin
+à maintenir pour démontrer un comportement déjà exposé par JNI.
+Recalculer une préférence en Java dupliquerait la décision du kernel.
+Les résultats attendus des scénarios et l'accès JNI valident ces contrats
+avec les mêmes quotas et le même moteur.
+[Oracle JNI, types et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++, taille des objets](https://eel.is/c++draft/expr.sizeof),
+[CMake, enregistrement des tests](https://cmake.org/cmake/help/latest/command/add_test.html).
+
+Neuf contrôles ciblés passent sur chaque plateforme x64 Windows et Linux.
+Trois couvrent le paquet JNI, quatre les bancs C/C++ et deux les contrats
+ABI/FFM. CTest ne liste plus l'ancien scénario de steering autonome.
+Les bibliothèques C48 exposent 259 symboles chacune. La vérification
+confirme les entrées de registre, de recette et de programme.
+Sous Linux, l'essai de rejet du JAR comme binaire provoque l'avertissement
+connu de la JVM. `readelf` indique `GNU_STACK RW` pour le vrai binaire JNI.
+Clang-format 22.1.8 vérifie 782 fichiers. Le contrôle de nommage lit
+49 fichiers sans diagnostic, avec 733 hors périmètre. Le format Java
+préserve les tokens et les imports.
+[Portée et commandes](../tools/test/DEVELOPMENT.md).
