@@ -10559,6 +10559,34 @@ Le [lot de séparation](build.md#binding-separate-native-products) installe ce
 paquet JNI et sélectionne explicitement la bibliothèque native de chaque banc.
 Les exports C historiques appartiennent à la cible de vérification.
 
+La relecture de RFUI au commit `460e026f9ef8859f520adf063fbf6927cd4e403c`
+confirme trois frontières concrètes. `bindings/java` possède la cible CMake
+liée au noyau et son paquet. Gradle reconstruit le JNI à partir des méthodes
+Java et de fragments C++ locaux. Les aides d'application vivent sous `java/`.
+Par exemple, `NativeArithmeticBinding.info` déclare une méthode Java et son
+appel C++ dans le même fichier. Cette génération couvre le raccord JNI de
+RFUI. Pour RGN, placer le point d'entrée de génération dans le contrat C++
+permet de partager les types et les opérations entre plusieurs langages.
+[Organisation RFUI](https://github.com/Melon-Trick/RFUI/blob/460e026f9ef8859f520adf063fbf6927cd4e403c/bindings/README.md),
+[génération RFUI](https://github.com/Melon-Trick/RFUI/blob/460e026f9ef8859f520adf063fbf6927cd4e403c/gradle/java-native.gradle),
+[exemple RFUI](https://github.com/Melon-Trick/RFUI/blob/460e026f9ef8859f520adf063fbf6927cd4e403c/bindings/java/src/main/java/dev/vriege/rfui/binding/arithmetic/NativeArithmeticBinding.java).
+
+Au C58, le paquet Java exclut la cible `rgn_java_c_contract` du lien. Dans
+les sources du paquet, `support/wire_layout.cpp` inclut encore le header C de
+`transport/` pour mesurer les tailles imputées aux crédits. Isoler les
+seules dispositions encore facturées avant de retirer ce header, en vérifiant
+les seuils exacts puis le refus à un octet près. Éviter un catalogue d'octets
+ressaisis à la main. Le contrôle de frontière doit porter sur les dépendances
+de compilation, ainsi que sur les cibles liées et les exports du paquet.
+Sous Linux, `ninja -t deps` confirme la dépendance à ce header. Les contrôles
+d'exports JNI passent sur Windows et Linux. Les six contrôles du banc Rust
+d'exécution passent sans JDK sur le PATH, y compris celui où l'ajout d'un
+champ C++ atteint les projections Java et Rust sans changement manuel de
+signature ou de codec.
+[CMake, cibles et dépendances](https://cmake.org/cmake/help/latest/command/target_link_libraries.html),
+[Ninja, dépendances du compilateur](https://ninja-build.org/manual.html#_c_c_header_dependencies),
+[Oracle JNI, lien et chargement](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html#compiling-loading-and-linking-native-methods).
+
 Un futur paquet Rust lie `RGN::Kernel` et une petite projection C des opérations
 effectivement exposées, déclarée depuis les mêmes contrats que les projections
 JNI. Le code manuscrit Rust porte ses types sûrs et la durée de vie de ses rappels.

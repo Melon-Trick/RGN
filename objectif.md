@@ -224,6 +224,13 @@ les demandes de sections C à leurs consommateurs JNI. Conserver les
 régressions qui vérifient une autre autorité physique ou une composition
 encore utilisée.
 
+Pour le retrait de `transport/`, le [relevé des frontières du paquet](docs/architecture.md#binding-native-product-boundaries)
+identifie `support/wire_layout.cpp` comme lecteur du header de test C. Traiter
+ces dimensions avec les propriétaires concernés et vérifier les seuils exacts
+et réduits. Le contrôle final doit couvrir les dépendances de compilation en
+plus du lien et des exports JNI. Les ponts C générés sous `platform-test/`
+servent de preuve pour la génération multilangage.
+
 [Gradle, source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets),
 [Oracle JNI, exceptions et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [OpenJDK jextract](https://github.com/openjdk/jextract).
