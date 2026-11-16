@@ -62,6 +62,8 @@ Le [lot JNI82](docs/build.md#jni-public-neighbor-snapshot) expose les
 observations et les requêtes de voisinage sur l'index partagé avec l'évitement.
 Le [lot JNI83](docs/build.md#jni-host-neighbor-index) accepte aussi un index
 de voisinage fourni par l'hôte et valide sa réponse avant publication.
+Le [calendrier JNI84](docs/build.md#jni-coordination-schedule) sélectionne
+et relit les créneaux natifs sur les routes déclarées.
 Le [paquet JNI](docs/build.md#binding-separate-native-products) installe sa
 propre bibliothèque sur Windows et Linux. Les bancs C/FFM utilisent leur
 cible de vérification et le paquet conserve les quotas qualifiés.

@@ -53,8 +53,9 @@ est accessible sur JNI. Le [lot JNI81](docs/build.md#jni-public-contingency)
 raccorde aussi les secours aux permis coordonnés. Les [lectures de voisinage
 JNI82](docs/build.md#jni-public-neighbor-snapshot) partagent l'index et le grant
 de préparation. Un [index hôte](docs/build.md#jni-host-neighbor-index) peut
-fournir les recouvrements sous les mêmes quotas. Le calendrier coordonné
-et le curseur de règlement restent à raccorder en Java.
+fournir les recouvrements sous les mêmes quotas. Le [calendrier JNI84](docs/build.md#jni-coordination-schedule)
+capture les routes, sélectionne le chemin et décode ses créneaux. Le curseur
+de règlement et son banc Java/Rust restent à raccorder.
 
 Les [fabriques publiques régionales](docs/build.md#jni-public-regional-route)
 utilisent JNI pour le guide, les fenêtres, la reprise et la réparation.

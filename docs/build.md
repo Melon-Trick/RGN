@@ -5429,7 +5429,7 @@ les écarts avancés de registres et de propriétaires encore constatés.
 | Steering et conditions `motion/steering.h` et familles | Programme possédé, `SteeringGuard.all/any/not`, recettes, registre et services spécialisés | [Programme natif](#owned-steering-program), [choix de profil Java](#java-profile-steering-choice), [regard du suivi](#guide-program-facing), [calculs](#java-steering-registry), [suivi personnalisés](#java-following-registry) et services T151–T166 | Les opérateurs composent les gardes d'observations ; les familles spécialisées gardent leurs entrées directes et ne sont pas toutes sélectionnables comme axes d'une recette. L'injection du registre personnalisé dans les [phases locales Java](#java-registered-steering-phases) est qualifiée dans son lot |
 | `planning/destination_field.h` | Handle C commun ; `DestinationTable` sur graphe et `DestinationField` physique | [Table générique et compteurs complets](#generic-destination-table), [champs Ground/Volume physiques](#java-shared-destination-field) | Entrées directes qualifiées ; une table abstraite ne fournit ni état physique ni admission. Pas de lecture parallèle qualifiée par ce binding owner-thread |
 | Suivi/réalisation `navigation/path_following.h`, `steering_execution.h` | `AgentPlanRequest`, `NavigationPlan`, `NavigationSession`, suivi/reprise et phases locales | [Sous-chaîne suivi/reprise](#profile-following-recovery-bindings), [arrêt/redémarrage](#owned-stop-restart-binding), [mondes orientés](#java-oriented-context-worlds) et [regard conditionnel](#guide-program-facing) | Le profil porte des décisions de reprise typées. Les preuves, observations et admissions restent explicites ; aucune politique de reprise arbitraire Java ni renouvellement automatique de l'autorité |
-| Évitement/coordination `motion/avoidance.h`, `coordination.h`, permis/replay | `NeighborSnapshot`, `AvoidanceSnapshot`, `PhaseCoordination`, `GroupStart`, `GroupStop` et `PermitProtection` | [Index de voisinage hôte](#jni-host-neighbor-index), [secours coordonné](#jni-public-contingency) et [anneau coordonné](#coordinated-formation-binding) | Le calendrier borné et le curseur de publication C++ n'ont pas de façade Java. |
+| Évitement/coordination `motion/avoidance.h`, `coordination.h`, permis/replay | `NeighborSnapshot`, `AvoidanceSnapshot`, `PhaseCoordination`, `GroupStart`, `GroupStop`, `PermitProtection` et `CoordinationSchedule` | [Index de voisinage hôte](#jni-host-neighbor-index), [secours coordonné](#jni-public-contingency), [anneau coordonné](#coordinated-formation-binding) et [créneaux JNI](#jni-coordination-schedule) | Publication et règlement par `CoordinationReplay` restent à raccorder. |
 | Longue distance `planning/regional_*`, `navigation/regional_route.h` | `RegionalRoute`, `RegionalWorld`, `RegionalGeometry`, `RegionalRefinement` | Entrées Java directes et contrats régionaux documentés ici | Ces propriétaires restent distincts de `AgentPlanRequest` et du contexte local ; un trajet régional demande leur composition explicite. Chargement et identités restent hôtes |
 
 Les profils utilisent `NavigationProfile.profile(...)`, puis les sous-chaînes
@@ -24563,3 +24563,54 @@ de nommage couvre les quatre unités modifiées et leurs en-têtes, dont les
 deux nouveaux, sans diagnostic. Il lit 57 fichiers au total. Les 741 autres
 fichiers sont hors périmètre. Les deux exécutables de test ont été retirés
 après validation en conservant les objets, les bibliothèques et les paquets.
+
+<a id="jni-coordination-schedule"></a>
+## Sélection et relecture Java des créneaux de coordination
+
+T172/P46, U06/U25. Le propriétaire JNI84 capture les routes et révisions
+de modèles dans l'ordre déclaré. Le `CoordinationSchedule` C++ emprunte
+les comptes et sous-groupes figés. La Java `World` répond pour un créneau
+entier sous la révision du monde, avec les mêmes garanties que le
+[fournisseur C++](kernel.md#coordination-slot-search). Les callbacks de
+preuve empruntent le crédit et le scratch borné via `QueryScope`. Leurs
+valeurs Java sont des copies de progression et de sélection des membres.
+Les métadonnées de révision et d'exhaustion sont de coût constant selon
+le contrat du fournisseur. La première exception hôte est propagée et
+fige la recherche en `CALLBACK_FAILURE`, y compris si une lecture de
+révision ultérieure aurait retourné une valeur de repli périmée.
+
+Le registre statique du noyau fournit A* et Dijkstra. Le client borne
+chaque appel à `advance`, puis `select` fige le chemin trouvé dans
+un tampon PMR et libère les structures d'exploration. `slot` emprunte ce
+chemin et appelle `readSlot` du noyau, sous la révision d'origine. Un refus
+n'offre aucune valeur Java. Le crédit initial couvre la capture, les
+preuves, la sélection et la relecture. Les limites de recherche, de
+stockage et de rappel sont explicites. Pour A membres, S états déclarés,
+G masques et K nœuds choisis, le pont retient O(A + S + G + K) valeurs.
+La capture coûte O(S + G + A log A) travail, le tri utilisant O(A) octets
+temporaires à taille d'identifiant constante. La recopie ajoute O(A)
+travail et O(1) scratch natif par créneau, en plus du décodeur C++ et
+des allocations JVM. Les coûts physiques du fournisseur restent distincts.
+
+Une réimplémentation Java des actions ou la numérotation du chemin par
+l'hôte dupliquerait la géométrie temporelle et sa validation. Conserver
+la requête entière après sélection garderait la mémoire d'exploration.
+La preuve hôte reste responsable des phases, des maintiens et de la
+couverture. Le curseur `CoordinationReplay` reste à intégrer aux
+autorités physiques pour qualifier le règlement des reçus. Le pont C
+de vérification conserve sa révision C35.
+[Oracle JNI, références et exceptions](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++, emprunts de tableaux](https://eel.is/c++draft/views.span),
+[Hönig et al., exécution observée](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses).
+
+Windows et Linux x64 passent chacun cinq catégories sur le paquet installé
+sous JDK25 et `-Xcheck:jni`, plus cinq régressions de recherche, groupe et
+chargement. Les cas vérifient la pause imposée, A*/Dijkstra, les sous-groupes,
+le calendrier vide, la révision périmée, l'expiration du rappel et les
+limites exactes. Les six régressions C++ ciblées passent aussi par système.
+Les bibliothèques installées ont les mêmes 400 exports JNI, dont les six
+terminaux de calendrier. Le binaire Linux conserve `GNU_STACK RW`.
+Clang-format 22.1.8 vérifie les 801 fichiers du contrôle. Le nommage C++
+couvre les deux unités et leur en-tête sans diagnostic, avec 59 fichiers
+lus et 742 hors périmètre. Les deux exécutables de test ciblés ont été retirés
+après qualification, libérant 82 Mo.

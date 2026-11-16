@@ -10673,7 +10673,9 @@ Rust exprime les emprunts, les erreurs et la destruction dans ses types.
 [Rust FFI](https://doc.rust-lang.org/nomicon/ffi.html),
 [bindgen](https://rust-lang.github.io/rust-bindgen/).
 
-La prochaine preuve proposée part de `CoordinationReplay`. Une fois son
+La prochaine preuve proposée part de `CoordinationReplay`. Le
+[calendrier JNI84](build.md#jni-coordination-schedule) conserve déjà les
+routes déclarées et le chemin natif sélectionné. Une fois son
 raccord Java qualifié, projeter dans le banc Rust la lecture bornée d'un
 créneau et son règlement après commande et reçus sur les vrais propriétaires.
 Comparer les deux chemins sur la même fixture : révision et résultat du

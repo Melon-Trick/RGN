@@ -1,3 +1,12 @@
+<!-- Scope qualifié T172 P46 : sélection et lecture du calendrier de coordination -->
+Paquet JNI avec JDK25 et `-Xcheck:jni` sur Windows et Linux. Cibler le cycle
+sélection/relecture, le refus et la révision, la propriété et le prêt des
+rappels, les quotas et les propositions de sous-groupes. Rejouer les cas
+natifs de calendrier (`corridor`, `refusals`, `bounds`, `epochs`,
+`subgroups`, `replay-boundary`) et les régressions Java directes de
+recherche brute, coordination et compatibilité.
+[Résultats](../../docs/build.md#jni-coordination-schedule).
+
 <!-- Scope qualifié T172 P46 : index de voisinage hôte -->
 Paquet JNI avec JDK25 et `-Xcheck:jni` sur Windows et Linux. Vérifier la
 composition de source, les révisions, les résultats mal formés, les limites
