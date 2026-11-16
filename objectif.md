@@ -207,7 +207,17 @@ cohérence des révisions et la pose distincte courant/planning sur les
 consommateurs JNI. Retirer les projections et contrôles de layout C devenus
 orphelins avec leurs usages, puis vérifier les consommateurs restants du
 prêt générique.
-Étendre la projection Rust à la demande d'un consommateur ou d'une preuve.
+Pour vérifier que la frontière inspirée de RFUI reste maintenable avec un
+deuxième langage, choisir le parcours d'exécution après la recherche déjà
+qualifiée. Repartir du [banc de fermeture JNI](docs/build.md#generated-execution-probe)
+et faire passer un client Rust de test par une projection C privée des mêmes
+opérations C++. Sur une même fixture, vérifier le refus de fermeture avec un
+effet en attente, puis le règlement du reçu et la libération unique. Mesurer
+les signatures et codecs retouchés à la main lorsqu'un champ représentable
+change. Vérifier que le pont se construit sans JDK et que ses sorties restent
+bornées. Ce critère mesure la réutilisation sur une autorité de mouvement,
+au-delà des valeurs et des rappels synchrones de `SearchQuery`. Le protocole
+de règlement appartient à `MovementExecution`.
 [Gradle, source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets),
 [Oracle JNI, exceptions et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [OpenJDK jextract](https://github.com/openjdk/jextract).
@@ -248,8 +258,9 @@ peuvent fermer indépendamment.
   factory personnalisée éprouve les appels dans les deux sens avec de vrais
   scopes et refus. Réutiliser le transport C historique du Java prolongerait
   sa maintenance. Un deuxième exemple de valeurs laisserait les callbacks
-  hors preuve. La clôture conditionnelle des autorités et la qualification
-  d'un SDK Rust restent hors du banc.
+  hors preuve. La clôture conditionnelle est qualifiée côté JNI ; sa parité
+  avec une projection C et un client Rust reste à prouver avant de qualifier
+  un SDK Rust.
   [gdx-jnigen](https://github.com/libgdx/gdx-jnigen),
   [Clang AST](https://clang.llvm.org/docs/IntroductionToTheClangAST.html),
   [Rust FFI, callbacks](https://doc.rust-lang.org/nomicon/ffi.html#callbacks-from-c-code-to-rust-functions),
