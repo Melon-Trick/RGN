@@ -24724,3 +24724,47 @@ Linux. La comparaison SearchChangeSet repasse avec le même lecteur de
 traces. Clang-format vérifie 804 fichiers. Le contrôle ciblé du nommage
 lit le pont et ses dépendances dans 47 fichiers sans diagnostic, avec
 757 hors périmètre. [Portée et commandes](../tools/test/DEVELOPMENT.md).
+
+<a id="jni-context-volume-package"></a>
+## Contrats de contexte et de Volume sur le paquet JNI
+
+T172/P46, U03/U07/U25. `JniPublicContext`, `JniPublicVolume` et
+`JniExternalVolume` sont compilés avec `bindingContract`. La fixture
+`ExternalVolumeFixture` fournit trois cellules irrégulières par les API Java
+de géométrie et de requêtes hôtes. Les trois consommateurs de la fixture
+partagent les mêmes réponses et défauts injectés. `MemorySegment` y sert à
+contrôler la durée de vie du scratch fourni par JNI. Les layouts générés
+depuis C relèvent du source set `ffmContract`.
+
+Le même catalogue Gradle ouvre les tâches `Java` de développement et
+`Package` pour le JAR et la bibliothèque installés. Chaque famille conserve
+cinq catégories. Elles couvrent la construction ou la géométrie, les refus,
+les propriétaires, les crédits et l'utilisation dans des plans physiques.
+Une comparaison séparée charge aussi la bibliothèque C35 et crée un vrai
+registre C. Le contexte JNI refuse son propriétaire avant d'appeler le
+classificateur. Garder tous les tests dans FFM imposerait son outillage à
+chaque changement JNI. Remplacer le registre C par un objet factice perdrait
+le contrôle de la frontière entre deux bibliothèques chargées.
+[Gradle, source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets),
+[Oracle JNI, chargement et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[OpenJDK jextract](https://github.com/openjdk/jextract).
+
+Les quinze catégories passent sur chaque OS avec JDK25 et `-Xcheck:jni`.
+Sous Windows, les tâches de paquet vont jusqu'au bout avec le chemin
+jextract absent. Sous WSL, Gradle compile les contrats sans génération FFM.
+Les quinze lancements directs utilisent les classes ainsi compilées et le
+paquet Linux existant, car CMake attendait le disque partagé pendant la
+configuration native. Le refus du registre C passe avec la bibliothèque
+C35 reconstruite sur Windows et avec la bibliothèque C35 existante sur
+Linux. [Portée et commandes](../tools/test/DEVELOPMENT.md).
+
+Le raccord exploratoire des trois contrats historiques de géométrie et de
+fournisseur a exposé quatre écarts sous Windows. La visite Volume ne
+présente pas le détail d'arrêt attendu par le scénario en cas de refus du
+visiteur. Le scénario d'assemblage de géométries partagées exige un coût
+retenu positif même en réutilisant les deux ressources. Le fournisseur
+externe échoue sur deux assertions relatives au diagnostic, lors d'une
+panne de métadonnées et dans un plan physique. Ces scénarios restent dans
+leur périmètre historique pendant l'audit des règles publiques et du
+raccord JNI. Les tests C++ `host_volume_contract.cpp` et
+`geometry_resource_contract.cpp` consomment encore les entrées C Volume.

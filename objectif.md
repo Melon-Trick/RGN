@@ -121,21 +121,29 @@ Le [banc Java/Rust](docs/build.md#coordination-replay-java-rust) vérifie le
 même rejeu et la propagation d'une largeur de membre depuis l'en-tête C++
 jusqu'au contrôle de types Rust. La projection C du banc est privée.
 
-Le prochain raccord retire la dépendance des scénarios JNI de contexte et
-de Volume envers le source set FFM. Inventorier les partages de fixtures
-dans `JniPublicContext`, `JniPublicVolume` et `JniExternalVolume`. Rendre
-les fixtures d'hôte utiles indépendantes de FFM, puis vérifier les contrats
-publics JNI sur le JAR et sa bibliothèque sans jextract. Conserver le
-contrôle du registre C incompatible comme test explicite d'interopérabilité.
-L'inventaire lexical des 329 entrées C35 trouve des références dans les
-tests ou bancs de plateforme pour chacune. Ce relevé oriente la revue
-des consommateurs effectifs et ne justifie aucune suppression à lui seul.
-La séparation permet de qualifier les changements Java avec leurs seules
-dépendances et d'isoler les usages C qui restent à raccorder. Étendre la
-projection Rust seulement quand le consommateur ou la preuve l'exige.
-[Organisation des bindings RFUI](https://github.com/Melon-Trick/RFUI/blob/3869075ac4d93316a4293738b70648abb0ea632a/bindings/README.md),
-[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
-[OpenJDK jextract](https://jdk.java.net/jextract/).
+Les [trois familles contexte/Volume](docs/build.md#jni-context-volume-package)
+se vérifient sur le paquet JNI. La comparaison avec un vrai propriétaire C
+est une tâche distincte.
+
+La suite vise les consommateurs C35 du fournisseur Volume externe.
+Commencer par les quatre écarts observés pendant le raccord des contrats
+historiques. Vérifier le détail de visite avant et après remappage du statut,
+le coût des ressources nouvelles dans les quatre combinaisons de géométrie
+partagée, et la cause d'un rappel hôte en échec à l'attachement puis en
+planification. Tester la conservation du premier diagnostic après une
+opération sur le contexte frère. Raccorder les seuils du fournisseur aux
+contrôles JNI et isoler les fixtures sans générer de types FFM.
+Les deux entrées de fournisseur C sont exercées par
+`host_volume_contract.cpp`. Recouper ses invariants avec la couverture
+JNI et kernel avant de migrer ses derniers consommateurs ou de retirer
+des exports. Garder une preuve du contrôle d'offre après expiration,
+de l'arrêt de visite et de l'absence de publication quand un quota manque.
+Le relevé lexical des 329 entrées C35 oriente la revue des utilisateurs
+effectifs. Étendre la projection Rust à la demande d'un consommateur
+ou d'une preuve ciblée.
+[Gradle, source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets),
+[Oracle JNI, exceptions et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[OpenJDK jextract](https://github.com/openjdk/jextract).
 Garder le refus précoce des profils sans réparation et les seuils qualifiés.
 Préserver le DSL C++ commun, les budgets et la propriété des commandes et reçus
 pendant le raccord. Un consommateur JNI doit recevoir le vrai owner ; aucune

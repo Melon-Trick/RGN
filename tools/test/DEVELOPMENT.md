@@ -1,3 +1,25 @@
+<!-- Scope qualifié T172 P46 : contexte et Volume sur le paquet JNI -->
+
+Avec JDK25, cibler les cinq catégories de chaque famille `JniPublicContext`,
+`JniPublicVolume` et `JniExternalVolume` via `test<Famille><Catégorie>Package`
+sur Windows/Linux. Utiliser `--offline -Prgn.jobs=2` et passer à
+`-Prgn.jextract` un chemin inexistant. Vérifier le graphe réel des tâches,
+sans exclure la génération FFM par un filtre Gradle. Sous WSL réutiliser
+`--project-cache-dir build/gradle/root/cache`.
+
+Avec un paquet Linux déjà construit, lancer directement les classes
+`rgn.<Famille>Contract` avec `-Xcheck:jni --enable-native-access=ALL-UNNAMED`.
+Le classpath contient `classes/java/bindingContract/Linux` et le JAR installé.
+Passer dans l'ordre le JNI installé, le JAR et le nom de la catégorie.
+
+Exécuter séparément `testJniContextCRegistryComparisonJava` avec le jextract
+local et le runtime de compilation natif disponible dans le PATH. Ce scénario
+charge C35 et JNI85 et exige le refus d'un registre C avant le rappel hôte.
+Le lancement direct ajoute `classes/java/ffmContract/Linux` au classpath
+et passe le JNI, `registry` et la bibliothèque C dans cet ordre. Réutiliser
+les paquets, caches et bibliothèques existants.
+[Résultats de contexte et de Volume](../../docs/build.md#jni-context-volume-package).
+
 <!-- Scope qualifié T172 P46 : parité Java/Rust du rejeu coordonné -->
 Conserver le noyau construit et le paquet JNI85. Le banc indépendant sous
 WSL couvre les effets et reçus, la durée du prêt, le crédit exact et réduit,

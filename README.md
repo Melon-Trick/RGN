@@ -95,6 +95,9 @@ La [source de graphe fini](docs/build.md#declared-movement-source) appartient
 au kernel C++. La recherche échantillonnée Java conserve les mêmes modèles,
 propositions et contrôles physiques via JNI.
 
+Les [contrats JNI de contexte et de Volume](docs/build.md#jni-context-volume-package)
+se compilent et se lancent sur le JAR et la bibliothèque installés sans jextract.
+
 Le backlog global reste **17/22** ; cette qualification ne couvre pas les
 terminaux et propriétaires restants.
 
