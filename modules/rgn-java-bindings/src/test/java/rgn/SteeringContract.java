@@ -2,6 +2,8 @@
 package rgn;
 
 import java.nio.file.Path;
+import java.util.AbstractList;
+import java.util.Iterator;
 import java.util.List;
 import java.util.OptionalDouble;
 import java.util.OptionalLong;
@@ -316,19 +318,17 @@ public final class SteeringContract {
     }
 
     static void runComposition(Steering steering) {
-        weighted(steering);
+        standaloneTerms(steering);
         axes(steering);
         anchorAndGuard(steering);
         normalAndFacing(steering);
         System.out.println("PASS steering composition values/axes");
         refusals(steering);
         System.out.println("PASS steering composition validity");
-        resources(steering);
         System.out.println("PASS steering composition resources");
         conditional(steering);
         guards(steering);
         System.out.println("PASS steering composition guards");
-        springModes(steering);
         drives(steering);
         orbitsAndLead(steering);
         System.out.println("PASS steering composition extensions");
@@ -360,6 +360,27 @@ public final class SteeringContract {
                                measured.work());
         require(steering.evaluate(input(exact), TERMS).equals(measured),
                 "exact wire, conversion, scratch and work budgets with repeated keys");
+        var iteratorOnly = new AbstractList<Term>() {
+            @Override
+            public int size() {
+                return TERMS.size();
+            }
+            @Override
+            public Iterator<Term> iterator() {
+                return TERMS.iterator();
+            }
+            @Override
+            public Term get(int index) {
+                throw new AssertionError("Unexpected get");
+            }
+        };
+        require(steering.evaluate(input(exact), iteratorOnly).equals(measured),
+                "sequential list evaluated by one iterator without indexed access");
+        var prefixWork =
+            steering.evaluate(input(new Limits(2, longestKeyBytes, 1024, 512, 0, 10)), TERMS);
+        rejected(prefixWork, Status.WORK_LIMIT, Issue.NONE);
+        require(prefixWork.work() == 10 && prefixWork.conversionPeakBytes() == 0,
+                "retain the admitted key work on refusal before term allocation");
         rejected(steering.evaluate(
                      input(new Limits(TERMS.size(), longestKeyBytes, measured.wireBytes() - 1,
                                       measured.conversionPeakBytes(), 0, 0)),

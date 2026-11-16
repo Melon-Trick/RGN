@@ -4,6 +4,20 @@
 #include <limits>
 
 namespace rgn_java::jni {
+namespace {
+void writeBytes(JNIEnv& env, jclass type, jstring input, std::span<char> output) {
+    if (output.empty())
+        return;
+    // U UTF-16 units/K UTF-8 bytes: O(U+K) work and O(1) JNI references.
+    // The JDK encodes directly into K owned bytes; VM/codec costs are separate.
+    const auto buffer = checked(env, env.NewDirectByteBuffer(output.data(), output.size()));
+    const auto write = checked(
+        env, env.GetStaticMethodID(type, "write", "(Ljava/lang/String;Ljava/nio/ByteBuffer;)V"));
+    env.CallStaticVoidMethod(type, write, input, buffer);
+    pending(env);
+    env.DeleteLocalRef(buffer);
+}
+}
 std::pmr::vector<char> readText(JNIEnv& env,
                                 jstring input,
                                 std::size_t maximum,
@@ -31,20 +45,14 @@ std::pmr::vector<char> readText(JNIEnv& env,
         throw TextError(TextFailure::workLimit);
     std::pmr::vector<char> output(&memory);
     output.resize(static_cast<std::size_t>(bytes));
-    // U UTF-16 units/K UTF-8 bytes: O(U+K) work, O(K) exact native payload, O(1)
-    // JNI refs/codec state. JDK encoding writes directly into this bounded PMR
-    // buffer: no temporary byte[] or per-byte JNI. VM/allocator costs excluded.
-    if (bytes) {
-        const auto buffer = checked(env, env.NewDirectByteBuffer(output.data(), bytes));
-        const auto write = checked(
-            env,
-            env.GetStaticMethodID(type, "write", "(Ljava/lang/String;Ljava/nio/ByteBuffer;)V"));
-        env.CallStaticVoidMethod(type, write, input, buffer);
-        pending(env);
-        env.DeleteLocalRef(buffer);
-    }
+    writeBytes(env, type, input, output);
     env.DeleteLocalRef(type);
     return output;
+}
+void writeText(JNIEnv& env, jstring input, std::span<char> output) {
+    const auto type = checked(env, env.FindClass("rgn/internal/jni/support/Utf8"));
+    writeBytes(env, type, input, output);
+    env.DeleteLocalRef(type);
 }
 jstring textValue(JNIEnv& env, std::string_view input) {
     if (input.size() > static_cast<std::size_t>(std::numeric_limits<jint>::max()))

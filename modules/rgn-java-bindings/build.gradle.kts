@@ -286,7 +286,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
         // the fixed-size direct command, preserving Unicode on Windows launchers.
         val arguments = mutableListOf("-m", "org.openjdk.jextract/org.openjdk.jextract.JextractTool",
             "--header-class-name", "RgnNative", "--target-package", "rgn.internal.ffm")
-        for (name in listOf("rgnAbiVersion", "rgnRotationInspect", "rgnRotationApply", "rgnSelectPlanarControls", "rgnSelectPlanarControlsDetailed", "rgnSteeringEvaluate", "rgnSteeringCompose",
+        for (name in listOf("rgnAbiVersion", "rgnRotationInspect", "rgnRotationApply", "rgnSelectPlanarControls", "rgnSelectPlanarControlsDetailed", "rgnSteeringCompose",
             "rgnSteeringRegistryCreate", "rgnSteeringRegistryAdd", "rgnSteeringRegistryInspect", "rgnSteeringRegistryDestroy",
             "rgnSteeringAlgorithmRemaining", "rgnSteeringAlgorithmConsume", "rgnSteeringAlgorithmAllocate",
             "rgnSteeringRegistryEvaluate", "rgnSteeringRegistryCompose", "rgnSteeringRecipeCreateWithRegistry",
@@ -294,7 +294,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnSteeringPrepareRegisteredPhase", "rgnNavigationProfilePrepareRegisteredSteeringPhase",
             "rgnSteeringContinueRegisteredPhase", "rgnSteeringContinueRegisteredProfilePhase",
             "rgnSteeringComposeExtended", "rgnSteeringComposeSelection", "rgnSteeringComposeGuardSelection",
-            "rgnSteeringEvaluateWithSpring", "rgnSteeringComposeWithSpring", "rgnSteeringPreparePhaseWithSpring",
+            "rgnSteeringComposeWithSpring", "rgnSteeringPreparePhaseWithSpring",
             "rgnSteeringPredictLead", "rgnSteeringPredictInterception", "rgnSteeringResolveOffset", "rgnSteeringResolvePose",
             "rgnSteeringResolveKeepSide", "rgnSteeringResolvePassingSide",
             "rgnSteeringFollowLane", "rgnSteeringCenterLane", "rgnSteeringFollowCorridor",

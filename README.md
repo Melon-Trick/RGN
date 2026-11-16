@@ -18,6 +18,8 @@ Le [lot C34](docs/build.md#permit-protection-c-abi-retirement) retire l'ancien
 propriétaire C de protection des permis, désormais exercée par JNI.
 Le [retrait Java des populations FFM](docs/build.md#java-ffm-population-retirement)
 unifie les appels de trace et de guidage sur les snapshots partagés JNI.
+Les [deux surcharges pondérées de steering](docs/build.md#jni-weighted-steering)
+passent par JNI avec leurs rapports et seuils publics.
 Le [profil sur source physique](docs/build.md#jni-source-managed-profile)
 passe par JNI pour l'inspection, le planning et la publication physique.
 Les [adaptateurs Java FFM orphelins des profils](docs/build.md#java-ffm-profile-adapters-retired)

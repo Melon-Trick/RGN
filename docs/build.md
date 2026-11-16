@@ -23279,5 +23279,63 @@ fichiers possédés sans diagnostic et 693 hors de cette portée.
 Les six exécutables ciblés de steering, phase et recette ont été retirés
 après validation (3 196 650 octets). Les objets et les JAR existants servent
 aux prochains essais.
-Les deux surcharges publiques `Steering.evaluate` restent sur FFM jusqu'au
-raccord typé de leurs quotas et compteurs.
+Ce lot préparait le [raccord typé des surcharges publiques](#jni-weighted-steering).
+
+<a id="jni-weighted-steering"></a>
+## Évaluation pondérée autonome sur JNI
+
+T172/P46, U04/U05/U07/U25. Les deux surcharges publiques capturent les termes
+dans l'ordre de l'itérateur après admission du bloc par le quota wire. Elles
+vérifient chaque clé UTF-8, y compris lorsque plusieurs termes la répètent,
+et transmettent les valeurs typées au JNI. Les largeurs publiques viennent
+des tailles des records C qui définissent encore ces mesures. Le JNI reçoit
+des références Java et des largeurs, puis publie directement `Steering.Report`.
+Le C et le JNI partagent le terminal C++ de configuration et d'évaluation,
+le registre intégré et les seuils de conversion de termes et de cibles.
+
+L'évaluation pondérée du registre personnalisé compte une enveloppe de
+clés cumulée et facture son décodage UTF-16/UTF-8. La réutiliser telle quelle
+changerait les budgets de la façade autonome. Faire transiter les buffers
+C historiques par un point d'entrée JNI conserverait la projection FFM
+et ses allocations. La capture typée conserve l'ordre de refus du contrat
+public. Elle comptabilise le wire avant la validation native, puis vérifie
+le plafond du tableau de termes, débite chaque clé dans l'ordre, et vérifie
+le plafond des cibles mobiles avant la conversion native.
+
+Pour N termes, M motions et K octets UTF-8 admis, la capture coûte
+O(N+K) temps et O(N) références et largeurs côté Java. Le JNI encode dans
+K octets contigus et réserve O(N+M) stockage PMR pour les valeurs natives
+avant d'y former des vues. Les tableaux Java ne conservent aucune autorité.
+Les allocations du codec JVM et le scratch du calcul restent distincts.
+Le compteur wire mesure la forme du protocole historique, tandis que la
+mesure PMR compte les octets natifs de conversion. Ce lot ne mesure pas le RSS.
+[Oracle JNI, références et accès aux valeurs](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++, ressources de mémoire](https://eel.is/c++draft/mem.res),
+[Unicode, encodage UTF-8](https://www.unicode.org/versions/Unicode17.0.0/core-spec/chapter-3/).
+
+Les deux formes gardent les compteurs vérifiés sur les paquets de référence.
+Le test couvre les plafonds exacts et raccourcis, l'UTF-8 multioctet, la
+priorité des refus et le débit partiel des clés avant refus. Une liste à
+itération séquentielle donne le même rapport sans accès indexé. La
+projection FFM des deux fonctions sort du JAR. Le type `RgnSteeringTerm`
+reste consommé par le banc FFM du registre et les entrées C sont exercées
+par le banc C autonome. La garde passe à JNI69/C34.
+
+Windows et Linux passent chacun 14 contrôles Java JDK25 avec
+`-Xcheck:jni`, 8 cas C/C++ et le contrôle runtime du paquet. Les deux
+paquets JNI68 précédents sont refusés, les 692 exports précédents sont
+conservés et seuls les deux nouveaux points d'entrée JNI sont ajoutés.
+Un comparatif temporaire de 640 appels par système avec la même graine
+vérifie l'égalité des rapports complets avec FFM. Il varie nombres de
+termes, clés intégrées et inconnues, Unicode, cibles mobiles, ressort,
+révisions, réglages, intervalles et les enveloppes de ressources.
+Le contrat des termes passe également sur les paquets installés.
+Le test Linux essaie aussi de charger le JAR comme bibliothèque lors d'un
+refus attendu. Le vrai `librgn_java.so` installé a un segment `GNU_STACK RW`.
+
+Le formateur épinglé contrôle 777 fichiers C++ et l'audit de nommage couvre
+les quatre unités modifiées et leurs en-têtes. Sur 61 fichiers possédés
+couverts, aucun diagnostic. Les 716 autres fichiers sont hors scope.
+Les six exécutables de test relinkés sont retirés après validation
+(5 830 070 octets). Les produits locaux sont remplacés dans leurs dossiers
+existants.

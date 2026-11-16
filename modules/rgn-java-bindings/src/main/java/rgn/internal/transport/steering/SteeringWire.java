@@ -49,7 +49,6 @@ import rgn.internal.ffm.RgnSteeringSpringRequest;
 import rgn.internal.ffm.RgnSteeringSpringSettings;
 import rgn.internal.ffm.RgnSteeringTarget;
 import rgn.internal.ffm.RgnSteeringTargetMotion;
-import rgn.internal.ffm.RgnSteeringTerm;
 import rgn.internal.ffm.RgnVec3;
 import rgn.internal.transport.BindingFailures;
 import rgn.internal.transport.GeometryWire;
@@ -82,7 +81,6 @@ import rgn.motion.steering.Steering.Selection;
 import rgn.motion.steering.Steering.SpringSettings;
 import rgn.motion.steering.Steering.Target;
 import rgn.motion.steering.Steering.TargetMotion;
-import rgn.motion.steering.Steering.Term;
 import rgn.motion.steering.Steering.Velocity;
 import rgn.motion.steering.SteeringGuard;
 import rgn.motion.steering.modes.FieldSteering.Observed;
@@ -268,12 +266,6 @@ public final class SteeringWire implements SegmentAllocator {
                                                     optionalScalar(value.preferredDistance()));
     }
 
-    public MemorySegment springSettings(SpringSettings value) {
-        var output = RgnSteeringSpringSettings.allocate(this);
-        writeSpringSettings(output, value);
-        return output;
-    }
-
     public MemorySegment springRequest(SpringSettings value, MemorySegment composition,
                                        MemorySegment selection, MemorySegment guards) {
         var output = RgnSteeringSpringRequest.allocate(this);
@@ -311,21 +303,6 @@ public final class SteeringWire implements SegmentAllocator {
     public MemorySegment target(Target value) {
         var output = RgnSteeringTarget.allocate(this);
         writeTarget(output, value);
-        return output;
-    }
-
-    /** T terms: O(T + total UTF-8 key bytes) encoding under the existing wire cap.
-     * The list must stay coherent for this synchronous call; native calculation is separate. */
-    public MemorySegment terms(List<Term> values, int count) {
-        var output = count == 0 ? MemorySegment.NULL : RgnSteeringTerm.allocateArray(count, this);
-        int index = 0;
-        for (var term : values) {
-            if (index >= count)
-                throw new Failure(Status.INVALID, Issue.INVALID_INPUT);
-            writeTerm(RgnSteeringTerm.asSlice(output, index++), term);
-        }
-        if (index != count)
-            throw new Failure(Status.INVALID, Issue.INVALID_INPUT);
         return output;
     }
 
@@ -409,12 +386,6 @@ public final class SteeringWire implements SegmentAllocator {
             case LINEAR -> RgnNative.rgnSteeringLinearTarget();
             case INSTANTANEOUS -> RgnNative.rgnSteeringInstantaneousTarget();
         });
-    }
-
-    public void writeTerm(MemorySegment output, Term term) {
-        writeKey(RgnSteeringTerm.strategy(output), term.strategy(), true);
-        writeTarget(RgnSteeringTerm.target(output), term.target());
-        RgnSteeringTerm.weight(output, term.weight());
     }
 
     public MemorySegment composition(Composition value) {

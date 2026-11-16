@@ -95,6 +95,7 @@ add_library(rgn_java_jni OBJECT
     src/main/cpp/jni/motion/steering/detail/request.cpp
     src/main/cpp/jni/motion/steering/values.cpp src/main/cpp/jni/motion/steering/callbacks.cpp
     src/main/cpp/jni/motion/steering/registry.cpp src/main/cpp/jni/motion/steering/evaluation.cpp
+    src/main/cpp/jni/motion/steering/standalone.cpp
     src/main/cpp/jni/motion/steering/population_guidance.cpp
     src/main/cpp/jni/motion/steering/flock_guidance.cpp
     src/main/cpp/jni/motion/steering/formation_targets.cpp
@@ -211,6 +212,7 @@ add_library(rgn_java SHARED src/main/cpp/transport/navigation.cpp src/main/cpp/t
     src/main/cpp/transport/movement_source.cpp
     src/main/cpp/transport/navigation_sections.cpp
     src/main/cpp/motion/steering/builtin_registry.cpp
+    src/main/cpp/motion/steering/standalone.cpp
     src/main/cpp/transport/rotation.cpp src/main/cpp/transport/geometry/ground_mesh.cpp src/main/cpp/transport/geometry/volume.cpp src/main/cpp/transport/geometry/context.cpp src/main/cpp/transport/planar_controls.cpp src/main/cpp/transport/steering.cpp
     src/main/cpp/transport/steering_targets.cpp
     src/main/cpp/transport/steering_recipe.cpp

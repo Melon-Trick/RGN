@@ -16,6 +16,7 @@ import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnSteeringExtendedReport;
 import rgn.internal.ffm.RgnSteeringReport;
 import rgn.internal.ffm.RgnSteeringSelectionReport;
+import rgn.internal.jni.motion.steering.NativeStandaloneSteering;
 import rgn.internal.runtime.NativeLibrary;
 import rgn.internal.transport.NativeStatus;
 import rgn.internal.transport.steering.SteeringWire;
@@ -259,26 +260,11 @@ public final class Steering {
 
     /** Terms and observations must remain coherent throughout this synchronous call. */
     public Report evaluate(Input input, List<Term> terms) {
-        return evaluateTerms(input, terms, null);
+        return NativeStandaloneSteering.evaluate(input, terms, null);
     }
 
     public Report evaluate(Input input, List<Term> terms, SpringSettings spring) {
-        return evaluateTerms(input, terms, Objects.requireNonNull(spring));
-    }
-
-    private Report evaluateTerms(Input input, List<Term> terms, SpringSettings spring) {
-        Objects.requireNonNull(terms);
-        int count = terms.size();
-        if (count > input.limits().maximumTerms()) {
-            return SteeringWire.refusal(Status.MEMORY_LIMIT, Issue.TERM_LIMIT, 0);
-        }
-        return call(input, (wire, request, output) -> {
-            var nativeTerms = wire.terms(terms, count);
-            return spring == null
-                ? RgnNative.rgnSteeringEvaluate(request, nativeTerms, count, output)
-                : RgnNative.rgnSteeringEvaluateWithSpring(request, nativeTerms, count,
-                                                          wire.springSettings(spring), output);
-        });
+        return NativeStandaloneSteering.evaluate(input, terms, Objects.requireNonNull(spring));
     }
 
     public Report compose(Input input, Composition composition) {

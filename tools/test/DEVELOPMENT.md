@@ -1,3 +1,16 @@
+<!-- Scope qualifié T172 P46 : évaluation autonome des termes sur JNI -->
+Windows/Linux, JDK25 et `-Xcheck:jni`. Vérifier `SteeringContract
+standalone-terms` avec les deux surcharges contre les compteurs de référence
+et le refus combiné des plafonds. Exercer les appels déjà intégrés depuis
+le registre et son code de conversion texte, la composition et les recettes,
+`SteeringRegistryFfmContract` et les contrats C/C++ des termes, du registre
+et de la recette. Comparer exports, absence des deux appels FFM dans le JAR
+et refus de la bibliothèque JNI68 avec le nouvel adaptateur.
+Comparer 640 rapports complets de la façade avec le paquet FFM précédent
+par système. Exercer le runtime du paquet installé avant de nettoyer les
+exécutables de test relinkés.
+[Résultats](../../docs/build.md#jni-weighted-steering).
+
 <!-- Scope qualifié T172 P46 : fournisseur natif commun du registre intégré -->
 Windows/Linux, JDK25 et `-Xcheck:jni`. Rejouer `SteeringContract
 standalone-terms` sur le paquet de référence et la nouvelle bibliothèque.

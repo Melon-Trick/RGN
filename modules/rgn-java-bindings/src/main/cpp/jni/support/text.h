@@ -3,6 +3,7 @@
 #include <jni.h>
 #include <rgn/support/work_budget.h>
 #include <memory_resource>
+#include <span>
 #include <string_view>
 #include <vector>
 #include <exception>
@@ -24,5 +25,7 @@ struct TextError final : std::exception {
 // and direct buffers are borrowed through this synchronous conversion only.
 std::pmr::vector<char>
 readText(JNIEnv&, jstring, std::size_t, rgn::WorkBudget*, std::pmr::memory_resource&);
+// Writes a previously sized, standard UTF-8 String into a synchronous borrow.
+void writeText(JNIEnv&, jstring, std::span<char>);
 jstring textValue(JNIEnv&, std::string_view);
 }

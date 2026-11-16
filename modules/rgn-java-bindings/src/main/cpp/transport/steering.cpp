@@ -4,7 +4,7 @@
 #include "steering_recipe.h"
 #include "steering_program.h"
 #include "steering_registry.h"
-#include "../motion/steering/builtin_registry.h"
+#include "../motion/steering/standalone.h"
 #include <rgn/support/quota_resource.h>
 #include <array>
 #include <cmath>
@@ -257,6 +257,21 @@ RgnStatus writePreference(const SteeringEvaluation& result,
 }
 } // namespace rgn_java::steering_wire
 
+namespace rgn_java::steering {
+WeightedWireLayout weightedWireLayout() noexcept {
+    return {sizeof(RgnSteeringInput),
+            sizeof(RgnSteeringEpoch),
+            sizeof(double),
+            sizeof(RgnSteeringPredictionSettings),
+            sizeof(RgnSteeringRangeSettings),
+            sizeof(RgnSteeringFacingSettings),
+            sizeof(RgnSteeringReport),
+            sizeof(RgnSteeringTerm),
+            sizeof(RgnSteeringTargetMotion),
+            sizeof(RgnSteeringSpringSettings)};
+}
+}
+
 namespace {
 using namespace rgn;
 using namespace rgn_java;
@@ -269,37 +284,16 @@ SteeringEvaluation evaluate(const RgnSteeringInput& input,
                             const RgnSteeringExtendedComposition* extension,
                             const RgnSteeringSpringSettings* spring,
                             const SteeringRegistry* selectedRegistry = nullptr) {
-    // Disable unused search/physical resources. The interval provides a valid
-    // time unit for configuration validation; execution is never constructed.
-    const auto profile = settings(input, extension, spring);
-    const NavigationSettings values{std::string(searchAlgorithms::aStar),
-                                    {0, 0, 0},
-                                    {0, 0, 0},
-                                    {0, 0, 0},
-                                    {0, 0, 0, input.interval, 0},
-                                    0,
-                                    {},
-                                    profile,
-                                    {},
-                                    {}};
-    const auto resolved = configuration(values, input.configuration);
-    if (!resolved.configuration) {
-        return {resolved.status == ConfigurationStatus::allocationFailure
-                    ? SteeringStatus::allocationFailure
-                    : SteeringStatus::invalidSettings,
-                {}};
-    }
-    const auto& registry =
-        selectedRegistry ? *selectedRegistry : rgn_java::steering::builtinRegistry();
-    auto builder = NavigationBuilder{};
-    builder.configuration(*resolved.configuration);
     const auto when = input.epoch ? std::optional{epoch(*input.epoch)} : std::nullopt;
-    auto& memory = *std::pmr::new_delete_resource();
-    const auto observed = state(input.observed);
-    return composition
-               ? builder.composeSteering(
-                     registry, *composition, observed, input.interval, work, memory, when)
-               : builder.steer(registry, terms, observed, input.interval, work, memory, when);
+    return rgn_java::steering::evaluateStandalone(settings(input, extension, spring),
+                                                  revision(input.configuration),
+                                                  state(input.observed),
+                                                  input.interval,
+                                                  when,
+                                                  terms,
+                                                  composition,
+                                                  work,
+                                                  selectedRegistry);
 }
 
 template <class Evaluation>
@@ -348,7 +342,7 @@ SteeringEvaluation evaluateTerms(const RgnSteeringInput& input,
         return {SteeringStatus::invalidInput, {}};
     if (count > input.maximumTerms)
         return {SteeringStatus::termLimit, {}};
-    if (count > input.maximumConversionBytes / sizeof(SteeringTerm))
+    if (!rgn_java::steering::weightedTermsFit(count, input.maximumConversionBytes))
         return {SteeringStatus::memoryLimit, {}};
     if (!work.consume(count))
         return {SteeringStatus::workLimit, {}};
@@ -365,8 +359,7 @@ SteeringEvaluation evaluateTerms(const RgnSteeringInput& input,
             return {SteeringStatus::invalidInput, {}};
         motionCount += term.target.motion != nullptr;
     }
-    const auto available = input.maximumConversionBytes - count * sizeof(SteeringTerm);
-    if (motionCount > available / sizeof(SteeringTargetMotion))
+    if (!rgn_java::steering::weightedMotionsFit(count, motionCount, input.maximumConversionBytes))
         return {SteeringStatus::memoryLimit, {}};
     std::pmr::vector<SteeringTerm> converted(&conversion);
     std::pmr::vector<SteeringTargetMotion> motions(&conversion);

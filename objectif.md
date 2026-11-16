@@ -22,7 +22,7 @@ avec évitement et la recherche échantillonnée. Le [retrait
 C29](docs/build.md#preparation-c-abi-retirement) enlève les sept exports de
 préparation générique et leurs projections. Le [retrait
 C30](docs/build.md#specialized-ground-c-abi-retirement) enlève les trois exports
-du profil Ground spécialisé. Garde actuelle **JNI68/C34**. Les classes et
+du profil Ground spécialisé. Garde actuelle **JNI69/C34**. Les classes et
 bibliothèques sont construites ensemble.
 Le [profil Ground spécialisé](docs/build.md#jni-specialized-ground-profile)
 résout et ouvre maintenant ses plans avec les propriétaires JNI communs.
@@ -53,6 +53,10 @@ fait passer les consommateurs de snapshots partagés directement par JNI.
 Le [registre de steering intégré commun](docs/build.md#steering-builtin-registry)
 est utilisé par le transport C et les recettes et programmes JNI. Le nouveau
 contrat ciblé fixe les seuils de référence des termes avant le raccord public.
+Les [deux surcharges pondérées](docs/build.md#jni-weighted-steering) utilisent
+le terminal JNI du même registre. L'admission wire conserve les largeurs
+de référence et précède l'évaluation native. Les appels Java FFM orphelins
+sont retirés et les bancs C consomment encore leurs points d'entrée.
 
 Les dépendances qualifiées et leurs limitations sont archivées dans
 [docs/build.md](docs/build.md) et [docs/architecture.md](docs/architecture.md) :
@@ -68,17 +72,14 @@ ce fichier ne conserve pas leur journal de réalisation.
 
 #### Prochaine action concrète
 
-Raccorder `Steering.evaluate` avec et sans ressort à une entrée JNI typée sur
-le registre intégré commun. La façade publique appelle encore les deux
-terminaux FFM. Conserver le plafond UTF-8 par clé, les capacités exactes et
-l'ordre observable : nombre de termes, admission wire, contrôle de la
-demande, plafond de conversion, puis débit du travail. Le lecteur du
-registre personnalisé agrège les clés et débite la conversion UTF-16/UTF-8.
-Ses compteurs ont un contrat différent. Réutiliser ses lecteurs de valeurs
-et appliquer les quotas autonomes au niveau de la requête. Rejouer
-`SteeringContract standalone-terms` contre le nouveau JNI et conserver les
-bancs C directs avant de retirer la projection FFM des deux surcharges.
-Poursuivre la composition autonome et la recherche de destination.
+Raccorder `Steering.compose` et la composition étendue directe, avec et sans
+ressort. Réutiliser le terminal typé, le registre intégré et les lecteurs
+d'observations JNI. Auditer la phase d'admission autonome, notamment les
+clés par axe, la publication de la vitesse passive et du plafond terminal,
+les réponses plan/rendez-vous et l'ordre des refus. Vérifier les branches
+et gardes publiques sur leur voie FFM avant de migrer les sélections
+qui partagent aujourd'hui le terminal avec ressort. Poursuivre la recherche
+de destination après les terminaux autonomes.
 Préserver le DSL C++ commun, les budgets et la propriété des commandes et reçus
 pendant le raccord. Un consommateur JNI doit recevoir le vrai owner ; aucune
 conversion d'un handle C en owner JNI. La fermeture d'un plan ou d'une autorité
