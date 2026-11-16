@@ -25461,3 +25461,44 @@ Clang-format 22.1.8 vérifie 781 fichiers C++ et les blocs Java modifiés. Le
 contrôle de nommage parse l'unité C++ modifiée et son en-tête sans diagnostic.
 728 fichiers de l'inventaire sont hors du contrôle de nommage ciblé.
 [Portée et commandes](../tools/test/DEVELOPMENT.md).
+
+<a id="steering-program-owner-c-abi-retirement"></a>
+## Propriétaire des programmes de steering sur JNI
+
+T172/P46, U03/U07/U25. C51 retire le propriétaire `RgnSteeringProgram`, ses
+exports de composition et d'inspection ainsi que les entrées C propres à la
+sélection conditionnelle dans les profils et les demandes. Le choix reste
+dans le noyau C++. Les tests Java utilisent les vrais objets JNI pour la
+composition enregistrée, la sélection et le suivi physique. Le test de
+profil vérifie le choix de suivi dans les couches commune, profil et fluide,
+sa présence dans les snapshots de recherche et de réparation, la demande qui
+remplace le suivi et le refus qui mélange un programme avec une clé fixe.
+
+Le plan et la session JNI retiennent les fonctions et le rappel source après
+fermeture des façades d'origine. Les trajets Ground et Volume, la réparation
+avec un nouveau registre, le rejet avant effet et le confinement des rappels
+exercent cette propriété. Les admissions C avec registre gardent leurs
+recettes fixes. Les requêtes C de recherche et de réparation gardent leurs
+clés et leurs vérifications de permission. Les projections FFM suivent les
+arguments et les records réduits pour conserver leurs bancs actifs.
+Garder l'ancien owner C prolongerait une deuxième gestion des mêmes choix.
+Retirer l'assembleur C entier enlèverait aussi les bancs du catalogue et des
+domaines, qui empruntent d'autres champs du même record.
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++, durée de vie](https://eel.is/c++draft/basic.life),
+[OpenJDK jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+
+Windows et Linux x64 passent chacun 33 contrôles ciblés, dont 20 CTest,
+huit contrôles sur le paquet JNI et cinq contrats C/FFM. C51 expose 233
+symboles C. Les 13 anciens exports et les 11 cas CTest désinscrits sont
+absents. Le paquet de chaque plateforme expose les 404 déclarations JNI.
+Le layout FFM suit `RgnNavigationProfileAssembly` et les appels de recherche
+et d'incrémental utilisent les signatures réduites. L'avertissement JVM
+Linux vient du test de rejet du JAR comme bibliothèque. Le vrai binaire
+indique `GNU_STACK RW`.
+
+Le contrôle de nommage analyse 12 unités et couvre les 17 fichiers natifs
+visés sans diagnostic. 705 fichiers de l'inventaire sont hors de ce contrôle.
+Le format des blocs Java modifiés conserve les tokens. Les objets et
+exécutables retirés libèrent 6 218 481 octets dans les arbres de build.
+[Portée et commandes](../tools/test/DEVELOPMENT.md).

@@ -13081,6 +13081,10 @@ ce lot ne les annonce pas disponibles et ne clôt pas le grand DSL.
 <a id="steering-selected-data-source"></a>
 ## Transport du choix natif vers les sources — T172 P35c2d3a
 
+Cette projection historique est retirée en
+[C51](build.md#steering-program-owner-c-abi-retirement). Les callbacks de
+programme du paquet Java utilisent les propriétaires JNI.
+
 Le contrat natif SteeringObservationSource::acquire(branch, recipe, work) reste
 inchangé. Son complément C RgnSteeringDataSource transmet la recette sélectionnée
 par le kernel ; l'appelant fournit les observations, jamais une sélection Java.

@@ -1,3 +1,23 @@
+<!-- Scope T172 P46 : retrait du propriétaire C de programme, C51 -->
+
+Sur le paquet JNI, exécuter `testProfileProgramPackage`,
+`testSteeringProgramPackage` et les cinq `testFollowingRegistry…Package`.
+Exécuter aussi `SteeringRegistryContract composition` avec la bibliothèque
+installée. Couvrir le choix par profil et par requête, la composition, le
+suivi conditionnel avec rappels et les refus avant effet.
+
+Relier les bancs C de profil et de sections, de composition et de contexte,
+du catalogue de mouvement, de réparation et de registre. Cibler les clés
+explicites et leurs refus, l'assemblage par domaine, l'admission fixe avec
+registre et les layouts C/FFM. Avec jextract local, exécuter `testNativeAbiJava`,
+`testBindingRuntimeFfmJava`, `testMovementCatalogueFfmCompositionJava`,
+`testSearchFfmContractsJava` et `testIncrementalFfmContractsJava`. Vérifier
+l'absence des 13 exports et des 11 cas CTest retirés. Les deux anciens bancs
+de programme documentés dans les lots précédents sont historiques.
+Relier `rgn_java_contract` et cibler `steering-registry-following` et
+`following-shared-driver` pour les admissions C avec et sans registre fourni.
+[Résultats C51](../../docs/build.md#steering-program-owner-c-abi-retirement).
+
 <!-- Scope T172 P46 : phases par programme et registre, retrait C50 -->
 
 Sur le paquet JNI, exécuter les cinq `testSteeringPhaseRegistry…Package`,

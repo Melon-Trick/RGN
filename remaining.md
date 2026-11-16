@@ -38,9 +38,10 @@ adaptateurs C de cibles autonomes. Le [lot C48](docs/build.md#standalone-steerin
 retire le steering autonome du banc C. Le [lot C49](docs/build.md#steering-program-observation-c-abi-retirement)
 retire la variante d'acquisition de programme à cardinalité fournie par l'hôte.
 Le [lot C50](docs/build.md#steering-program-phase-c-abi-retirement)
-retire les phases C par programme et par registre. Les propriétaires C de
-programme, leurs consommateurs de composition et de profil ainsi que les
-preuves de groupe restent dans P46.
+retire les phases C par programme et par registre. Le
+[lot C51](docs/build.md#steering-program-owner-c-abi-retirement) retire le
+propriétaire C et les projections de programme pour la composition, les
+profils et le suivi. Les preuves de groupe restent dans P46.
 
 Les [fabriques publiques du DSL](docs/build.md#jni-public-factory-cutover)
 utilisent les propriétaires JNI pour les modèles, la préparation, les

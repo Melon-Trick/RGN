@@ -135,6 +135,9 @@ Le programme natif fournit cette cardinalité aux bancs qui restent.
 Le [lot C50](docs/build.md#steering-program-phase-c-abi-retirement)
 retire les huit entrées C de phases par programme et par registre. Les cinq
 catégories de registre sont accessibles sur le paquet JNI installé.
+Le [lot C51](docs/build.md#steering-program-owner-c-abi-retirement) retire le
+propriétaire C des programmes. Le paquet JNI couvre la composition, les
+couches de profil et le suivi conditionnel des plans et sessions.
 
 Le backlog global reste **17/22** ; cette qualification ne couvre pas les
 terminaux et propriétaires restants.

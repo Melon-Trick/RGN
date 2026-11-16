@@ -169,16 +169,17 @@ Le [lot C50](docs/build.md#steering-program-phase-c-abi-retirement)
 retire les huit entrées C de phase par programme et par registre. Les phases
 C directes conservent leurs consommateurs et leurs tests.
 
-Retirer le propriétaire `RgnSteeringProgram` avec ses derniers usages de
-composition, d'inspection, de demande et de profil, après qualification de
-leurs équivalents JNI. Distinguer les champs de sélection conditionnelle des
-contrats de recherche et de catalogue qui utilisent les mêmes records C.
-Le catalogue FFM et son banc de layout utilisent encore
-`RgnNavigationProfileAssembly`. Les requêtes de recherche et de réparation C
-utilisent les terminaux avec clés explicites. Préserver ces parcours, les
-recettes fixes, le registre hors programme et le suivi sans programme.
-Qualifier le suivi conditionnel Java avec le vrai propriétaire, les refus
-avant effet, la durée de vie du rappel et les grants d'origine.
+Le [lot C51](docs/build.md#steering-program-owner-c-abi-retirement) retire le
+propriétaire C des programmes et leurs projections de composition, de profil
+et de suivi. Les bancs restants utilisent les phases, recettes fixes et
+signatures de recherche et de réparation qu'ils exercent encore.
+
+Auditer les preuves C de départ, d'arrêt et de trace de groupe, en comparant
+les entrées directes et celles à snapshot partagé. Vérifier les consommateurs
+réels dans le banc de groupe et les projections FFM. Exercer sur le paquet
+JNI les propriétaires, les snapshots réutilisés, les refus sans publication
+et les budgets aux seuils exact et réduit. Conserver les snapshots et leurs
+opérations tant que les autres bancs C de navigation les utilisent.
 Étendre la projection Rust à la demande d'un consommateur ou d'une preuve.
 [Gradle, source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets),
 [Oracle JNI, exceptions et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
