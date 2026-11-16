@@ -5,9 +5,6 @@ import java.lang.foreign.MemorySegment;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
-import rgn.internal.ffm.RgnDestinationLookupReport;
-import rgn.internal.ffm.RgnDestinationTableReport;
-import rgn.internal.ffm.RgnRevision;
 import rgn.navigation.context.NavigationContext;
 import rgn.navigation.field.DestinationField;
 import rgn.navigation.field.DestinationTable;
@@ -145,14 +142,16 @@ public final class DestinationTableContract {
             if (mode == 3)
                 graph.stale = true;
             var built = DestinationTable.build(graph, input());
-            require(built.status() != Status.READY && built.table().isEmpty(),
-                    "failed graph cannot publish " + mode);
-            if (mode == 0)
-                require(built.status() == Status.MISSING_DATA,
-                        "partial graph never becomes noPath");
+            var status = switch (mode) {
+            case 0 -> Status.MISSING_DATA;
+            case 1 -> Status.CALLBACK_FAILURE;
+            case 2 -> Status.INVALID;
+            default -> Status.STALE;
+            };
+            require(built.status() == status && built.table().isEmpty(),
+                    "failed graph cannot publish " + mode + ": " + built);
             if (mode == 1)
-                require(built.status() == Status.CALLBACK_FAILURE &&
-                            built.callbackFailure().orElseThrow() == error,
+                require(built.callbackFailure().orElseThrow() == error,
                         "original callback cause");
         }
         try (var table = table(new Graph(false))) {
@@ -182,20 +181,23 @@ public final class DestinationTableContract {
         require(built.status() == Status.READY, "exact table and wire caps " + built);
         try (var table = built.table().orElseThrow()) {
             var lookup = table.lookup(0, REVISION, READ);
-            long wire = RgnRevision.sizeof() + RgnDestinationLookupReport.sizeof();
+            long wire = lookup.wireBytes();
             require(table.lookup(0, REVISION, new ReadLimits(wire, 0, lookup.work())).status() ==
                         Status.READY,
                     "exact lookup grant/wire");
-            require(table.lookup(0, REVISION, new ReadLimits(wire - 1, 0, 10000)).step().isEmpty(),
-                    "no partial lookup on short wire");
+            var shortLookup = table.lookup(0, REVISION, new ReadLimits(wire - 1, 0, 10000));
+            require(shortLookup.status() == Status.MEMORY_LIMIT && shortLookup.step().isEmpty() &&
+                        shortLookup.work() == 0, "no partial lookup on short wire");
             require(
                 table.lookup(0, REVISION, new ReadLimits(wire, 0, lookup.work() - 1)).status() ==
                     Status.WORK_LIMIT,
                 "no renewed lookup grant");
-            require(
-                table.statistics(RgnDestinationTableReport.sizeof()).status() == Status.READY &&
-                    table.statistics(RgnDestinationTableReport.sizeof() - 1).statistics().isEmpty(),
-                "fixed inspection wire");
+            var inspection = table.statistics(READ.maximumWireBytes());
+            long reportBytes = inspection.wireBytes();
+            require(table.statistics(reportBytes).equals(inspection), "exact inspection wire");
+            var shortInspection = table.statistics(reportBytes - 1);
+            require(shortInspection.status() == Status.MEMORY_LIMIT &&
+                        shortInspection.statistics().isEmpty(), "no partial inspection on short wire");
         }
         for (int mode = 0; mode < 6; ++mode) {
             var less =
@@ -274,14 +276,15 @@ public final class DestinationTableContract {
     }
     public static void main(String[] args) throws Exception {
         NavigationContext.load(Path.of(args[0]));
-        switch (args[1]) {
+        String category = args[args.length - 1];
+        switch (category) {
         case "composition" -> composition();
         case "contracts" -> contracts();
         case "resources" -> resources();
         case "ownership" -> ownership();
         case "publication" -> publication();
-        default -> throw new IllegalArgumentException(args[1]);
+        default -> throw new IllegalArgumentException(category);
         }
-        System.out.println("PASS generic destination table " + args[1]);
+        System.out.println("PASS generic destination table " + category);
     }
 }

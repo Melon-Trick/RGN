@@ -311,7 +311,6 @@ if(BUILD_TESTING)
         src/main/cpp/transport/steering_section.cpp
         src/main/cpp/transport/traffic_steering.cpp
         src/main/cpp/transport/field_steering.cpp
-        src/main/cpp/transport/destination_field.cpp
         src/main/cpp/transport/steering_phase.cpp
         src/main/cpp/transport/following.cpp
         src/main/cpp/transport/oriented_following.cpp
@@ -421,16 +420,6 @@ if(BUILD_TESTING)
         add_test(NAME "rgn.java-profile-request-${category}"
             COMMAND rgn_java_profile_request_contract "${category}")
     endforeach()
-    add_executable(rgn_java_destination_field_contract src/test/c/destination_field_contract.c)
-    target_compile_features(rgn_java_destination_field_contract PRIVATE c_std_11)
-    target_link_libraries(rgn_java_destination_field_contract PRIVATE rgn_java_c_contract)
-    if(UNIX)
-        target_link_libraries(rgn_java_destination_field_contract PRIVATE m)
-    endif()
-    foreach(category ground volume lifetime validity resources)
-        add_test(NAME "rgn.java-destination-field-${category}"
-            COMMAND rgn_java_destination_field_contract "${category}")
-    endforeach()
     foreach(domain IN ITEMS ground volume mixed)
         add_executable(rgn_java_${domain}_parity src/test/cpp/${domain}_parity.cpp)
         target_link_libraries(rgn_java_${domain}_parity PRIVATE RGN::Kernel)
@@ -479,13 +468,6 @@ if(BUILD_TESTING)
     target_link_libraries(rgn_java_dimension_contract PRIVATE rgn_java_c_contract)
     add_test(NAME rgn.java-dimension-contract COMMAND rgn_java_dimension_contract)
     find_package(Threads REQUIRED)
-    add_executable(rgn_java_destination_table_contract src/test/cpp/destination_table_contract.cpp)
-    target_compile_features(rgn_java_destination_table_contract PRIVATE cxx_std_20)
-    target_link_libraries(rgn_java_destination_table_contract PRIVATE rgn_java_c_contract Threads::Threads)
-    foreach(category composition contracts resources ownership publication)
-        add_test(NAME "rgn.java-destination-table-${category}" COMMAND rgn_java_destination_table_contract "${category}")
-        set_tests_properties("rgn.java-destination-table-${category}" PROPERTIES TIMEOUT 30)
-    endforeach()
     add_executable(rgn_java_movement_catalogue_contract src/test/cpp/movement_catalogue_contract.cpp)
     target_compile_features(rgn_java_movement_catalogue_contract PRIVATE cxx_std_20)
     target_link_libraries(rgn_java_movement_catalogue_contract PRIVATE rgn_java_c_contract Threads::Threads)

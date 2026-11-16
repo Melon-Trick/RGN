@@ -10,8 +10,8 @@ struct TableWireLayout {
     GraphWireLayout graph;
     std::size_t input, pointer, report, lookup;
 };
-// Compatibility widths are measured from the C records. The typed consumers
-// account for their wire footprint without passing any C records or handles.
+// Logical compatibility widths combine fixed field sizes and shared input layouts.
+// Typed consumers account for their wire footprint before invoking native owners.
 TableWireLayout tableWireLayout() noexcept;
 struct PhysicalWireLayout {
     std::size_t ground, triangle, move, volume, variant, volumeMove, state, observation, follow;

@@ -19,7 +19,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 41
+    rgnAbiCurrent = 42
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -31,7 +31,6 @@ typedef struct RgnNavigationProfile RgnNavigationProfile;
 typedef struct RgnOrientedFollowingOptions RgnOrientedFollowingOptions;
 typedef struct RgnAvoidanceSnapshot RgnAvoidanceSnapshot;
 
-typedef struct RgnDestinationField RgnDestinationField;
 typedef uint32_t RgnStatus;
 enum {
     rgnReady = 0,
@@ -2852,75 +2851,6 @@ typedef struct RgnSteeringSampleReport {
     uint32_t hasPreference;
 } RgnSteeringSampleReport;
 
-typedef struct RgnDestinationFieldReport {
-    RgnRevision source, graph, world;
-    uint64_t initial, destination, work, states;
-    uint64_t tableBytes, tablePeakBytes, tableControlBytes;
-    uint64_t sourceBytes, sourcePeakBytes, sourceControlBytes;
-    uint64_t geometryBytes, geometryPeakBytes, geometryControlBytes;
-    uint64_t ownerBytes;
-} RgnDestinationFieldReport;
-
-typedef struct RgnDestinationLookupReport {
-    uint64_t target, action, work;
-    uint32_t hasStep, reserved;
-} RgnDestinationLookupReport;
-
-typedef struct RgnDestinationStateReport {
-    RgnState state;
-    uint64_t work, scratchPeakBytes;
-    uint32_t hasState, reserved;
-} RgnDestinationStateReport;
-
-// Native reverse field over ORIGINAL physical arcs, destination = terminal
-// anchor. Uses geometry/source/check/search/input/work quotas. Static strategy,
-// path/sequence/execution settings are unused. No partial field is published.
-// Source/graph revisions cover profile/body/sampling semantics. Host callbacks
-// outlive the LAST handle; arrays/classifier are borrowed only during build.
-RGN_JAVA_API RgnStatus rgnDestinationFieldGround(const RgnGroundInput*,
-                                                 const RgnSessionRevisions*,
-                                                 const RgnTriangle*,
-                                                 uint64_t triangleCount,
-                                                 const RgnMove*,
-                                                 uint64_t moveCount,
-                                                 const RgnGroundHost*,
-                                                 RgnDestinationField**,
-                                                 RgnDestinationFieldReport*);
-RGN_JAVA_API RgnStatus rgnDestinationFieldVolume(const RgnVolumeInput*,
-                                                 const RgnSessionRevisions*,
-                                                 const RgnVolumeVariant*,
-                                                 uint64_t variantCount,
-                                                 const RgnVolumeMove*,
-                                                 uint64_t moveCount,
-                                                 const RgnVolumeHost*,
-                                                 RgnDestinationField**,
-                                                 RgnDestinationFieldReport*);
-// Handles share source/table. Owner-thread, non-reentrant.
-RGN_JAVA_API RgnStatus rgnDestinationFieldShare(const RgnDestinationField*, RgnDestinationField**);
-RGN_JAVA_API RgnStatus rgnDestinationFieldDestroy(RgnDestinationField*);
-RGN_JAVA_API RgnStatus rgnDestinationFieldLookup(const RgnDestinationField*,
-                                                 uint64_t state,
-                                                 RgnRevision expectedGraph,
-                                                 uint64_t work,
-                                                 RgnDestinationLookupReport*);
-// Explicit localization, without nearest-state snapping or profile inference.
-RGN_JAVA_API RgnStatus rgnDestinationFieldState(const RgnDestinationField*,
-                                                uint64_t state,
-                                                uint64_t work,
-                                                uint64_t scratchBytes,
-                                                RgnDestinationStateReport*);
-// Location must match this observation and a compatible profile. Original
-// action displacement gives a dated preference only. Zero at root is not an
-// arrival certificate. Prepare/admit the body's movement through steering.
-RGN_JAVA_API RgnStatus rgnDestinationFieldFollow(const RgnDestinationField*,
-                                                 uint64_t state,
-                                                 const RgnSteeringFieldObservation* location,
-                                                 const RgnSteeringFieldObservation* current,
-                                                 double speed,
-                                                 uint64_t work,
-                                                 uint64_t scratchBytes,
-                                                 RgnSteeringSampleReport*);
-
 // Vector, surface-flow and climb results use value.drive. Surface and terrain
 // results use value.normal. Keys point to immutable library storage. Inputs
 // are borrowed only for the call. Every physical phase still needs admission.
@@ -4462,30 +4392,6 @@ rgnNavigationProfileAssembleWithCatalogue(const RgnNavigationProfileAssembly*,
 /* Root snapshot statistics/provenance, without deriving a request snapshot. */
 RGN_JAVA_API RgnStatus rgnNavigationProfileInspectMovements(const RgnNavigationProfile*,
                                                             RgnMovementConfigurationReport*);
-
-/* Generic immutable destination table. The graph/callbacks borrow through build
- * only; published tables retain no graph, world or execution authority.
- * Counters are build-attempt requested payloads, excluding allocator/host/VM
- * metadata. Share/lookup/destroy use the existing destination-field handle. */
-typedef struct RgnDestinationTableInput {
-    RgnRevisableGraph graph;
-    uint64_t destination;
-    RgnSearchLimits limits;
-    uint64_t work;
-} RgnDestinationTableInput;
-typedef struct RgnDestinationTableReport {
-    RgnRevision graph;
-    uint64_t destination, work, states;
-    RgnSearchStatistics traversal;
-    uint64_t residentBytes, peakBytes, quotaControlBytes, ownerBytes;
-    RgnStatus status;
-    uint32_t problem;
-} RgnDestinationTableReport;
-RGN_JAVA_API RgnStatus rgnDestinationTableBuild(const RgnDestinationTableInput*,
-                                                RgnDestinationField**,
-                                                RgnDestinationTableReport*);
-RGN_JAVA_API RgnStatus rgnDestinationTableInspect(const RgnDestinationField*,
-                                                  RgnDestinationTableReport*);
 
 /* Geometry resources. Build callbacks are borrowed synchronously; consumers
  * retain the native immutable value, not these owner-thread handles.

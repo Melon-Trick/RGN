@@ -308,7 +308,6 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnSteeringRadiusProgram", "RgnSteeringEllipse", "RgnSteeringFrame", "RgnSteeringLead",
             "RgnSteeringExtendedComposition", "RgnSteeringExtendedReport",
             "RgnSteeringOwnedTarget",
-            "RgnDestinationLookupReport",
             "RgnSteeringPhaseInput", "RgnSteeringLocomotion", "RgnSteeringPhaseProof", "RgnSteeringPhaseHost",
             "RgnSteeringFrontier", "RgnSteeringNextPhase",
             "RgnProfileSteeringPhaseInput", "RgnProfileSteeringNextPhase",
@@ -533,8 +532,6 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnMovementCatalogueReport", "RgnMovementCatalogueEntry",
             "RgnMovementProfileOverride", "RgnMovementCatalogueUse"))
             arguments.addAll(listOf("--include-struct", name))
-        for (name in listOf("RgnDestinationTableInput", "RgnDestinationTableReport"))
-            arguments.addAll(listOf("--include-struct", name))
         // One bounded file per platform, overwritten on each opted-in generation.
         // A argument units: O(A) encoding/file bytes. The Java launcher expands it;
         // native command length stays independent of the selected API's size.
@@ -722,7 +719,7 @@ val contractSources = jniContractFamilies.keys.map { "rgn/${it}Contract.java" } 
     "rgn/MovementRequestContract.java", "rgn/SectionRequestContract.java", "rgn/ProfileSteeringContract.java", "rgn/ProfileCompositionContract.java", "rgn/ProfileProgramContract.java", "rgn/BindingPackageContract.java", "rgn/BindingRuntimeFfmContract.java")
 // Direct C consumers, explicit comparisons and contracts that depend on their fixture helpers.
 val ffmContractSources = listOf(
-    "BindingRuntimeFfm", "ContextRegistryInterop", "DestinationTable", "Engagement",
+    "BindingRuntimeFfm", "ContextRegistryInterop", "Engagement",
     "IncrementalFfm", "MovementCatalogueFfm",
     "NativeAbi", "PlanarControls", "RepairLayer", "Rotation", "SearchContext", "SearchDelegation",
     "SearchFfm", "SearchLayer", "SmoothingRegistry",
@@ -1127,8 +1124,9 @@ val movementCatalogueContracts = listOf("composition", "contracts", "resources",
         "rgn.MovementCatalogueContract", category = category)
 }
 val destinationTableContracts = listOf("composition", "contracts", "resources", "ownership", "publication").map { category ->
-    bindingTest("testDestinationTable${category.replaceFirstChar { it.uppercase() }}Java",
-        "rgn.DestinationTableContract", category = category)
+    val name = "testDestinationTable" + category.replaceFirstChar { it.uppercase() }
+    bindingTest("${name}Package", "rgn.DestinationTableContract", packaged = true, category = category)
+    bindingTest("${name}Java", "rgn.DestinationTableContract", category = category)
 }
 val incrementalQueryContracts = listOf("search", "contracts", "resources", "ownership", "publication").map { category ->
     bindingTest("testIncrementalQuery${category.replaceFirstChar { it.uppercase() }}Java",

@@ -51,7 +51,7 @@ import rgn.navigation.volume.VolumeRequest;
 import rgn.support.Revision;
 import rgn.support.Status;
 
-/** Public Java consumer of the same zero-cost physical cases as the C contract. */
+/** Public Java consumer of zero-cost physical destination fields. */
 public final class DestinationFieldContract {
     private static final Vec3 ZERO = new Vec3(0, 0, 0);
     private static final Revisions REVISIONS =
@@ -167,7 +167,7 @@ public final class DestinationFieldContract {
             require(report.revisions().equals(REVISIONS) && report.states() == (volume ? 6 : 39) &&
                         report.table().residentBytes() > 0 && report.source().residentBytes() > 0 &&
                         report.table().peakBytes() >= report.table().residentBytes(),
-                    "separate owners and revisions match the C cases");
+                    "separate owners and dated field revisions");
             long state = report.initial();
             int steps = 0;
             // These IDs belong only to the declared source/version/fixtures;
@@ -180,7 +180,7 @@ public final class DestinationFieldContract {
                         "dated original decision found");
                 var step = decision.step().orElseThrow();
                 require(steps < expected.length && step.target() == expected[steps++],
-                        "directed zero-cost decisions match the native C trace");
+                        "directed zero-cost decisions match the reference route");
                 var from = field.state(state, READ).state().orElseThrow();
                 var to = field.state(step.target(), READ).state().orElseThrow();
                 double x = to.position().x() - from.position().x(),
@@ -323,7 +323,8 @@ public final class DestinationFieldContract {
                             field.state(report.initial(), noWire).status() == Status.MEMORY_LIMIT &&
                             field.follow(report.initial(), current, current, 1, noWire).status() ==
                                 Status.MEMORY_LIMIT,
-                        "readers bound FFM conversion before native work");
+                        "readers bound logical input before native work");
+                exactReadGrants(field, report.initial(), current);
                 require(field.follow(report.initial(), current, current, 1, READ).status() ==
                             Status.READY,
                         "one reader's refusal preserves shared storage");
@@ -384,6 +385,29 @@ public final class DestinationFieldContract {
                     refused.report().orElseThrow().work() > 0,
                 "native search quota is transported independently");
         System.out.println("PASS Java field revisions, missing data, failure causes and quotas");
+    }
+
+    private static ReadLimits readWire(long bytes) {
+        return new ReadLimits(bytes, READ.scratchBytes(), READ.work());
+    }
+
+    private static void exactReadGrants(DestinationField field, long id, Observed current) {
+        var decision = field.lookup(id, REVISIONS.graph(), READ);
+        var state = field.state(id, READ);
+        var preference = field.follow(id, current, current, 1, READ);
+        require(field.lookup(id, REVISIONS.graph(), readWire(decision.wireBytes())).equals(decision) &&
+                    field.state(id, readWire(state.wireBytes())).equals(state) &&
+                    field.follow(id, current, current, 1, readWire(preference.wireBytes())).equals(preference),
+                "exact wire caps preserve decisions, states and preferences");
+        var shortDecision = field.lookup(id, REVISIONS.graph(), readWire(decision.wireBytes() - 1));
+        var shortState = field.state(id, readWire(state.wireBytes() - 1));
+        var shortPreference = field.follow(id, current, current, 1, readWire(preference.wireBytes() - 1));
+        require(shortDecision.status() == Status.MEMORY_LIMIT && shortDecision.step().isEmpty() &&
+                    shortDecision.work() == 0 && shortState.status() == Status.MEMORY_LIMIT &&
+                    shortState.state().isEmpty() && shortState.work() == 0 &&
+                    shortPreference.status() == Status.MEMORY_LIMIT && shortPreference.target().isEmpty() &&
+                    shortPreference.work() == 0,
+                "read grants one byte short refuse before native work");
     }
 
     private static void volumeClassification() {

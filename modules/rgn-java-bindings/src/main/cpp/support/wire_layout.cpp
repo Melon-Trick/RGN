@@ -7,29 +7,46 @@
 // Each layout has a fixed number of fields. Computing it takes O(1) time and
 // space and preserves C record padding in the compatibility byte counters.
 namespace rgn_java::destination {
+namespace {
+constexpr auto counterBytes = sizeof(uint64_t);
+constexpr auto flagBytes = sizeof(uint32_t);
+constexpr auto revisionBytes = sizeof(RgnRevision);
+constexpr auto lookupBytes = 3 * counterBytes + 2 * flagBytes;
+static_assert(sizeof(RgnRevisableGraph) % alignof(uint64_t) == 0);
+}
 TableWireLayout tableWireLayout() noexcept {
-    return {{sizeof(RgnRevision),
+    // Input carries the graph, limits, destination and work. The report carries
+    // the graph revision, three counters, traversal, four memory counters and two flags.
+    constexpr auto inputBytes =
+        sizeof(RgnRevisableGraph) + sizeof(RgnSearchLimits) + 2 * counterBytes;
+    constexpr auto reportBytes =
+        revisionBytes + sizeof(RgnSearchStatistics) + (3 + 4) * counterBytes + 2 * flagBytes;
+    return {{revisionBytes,
              sizeof(RgnRevisableGraph),
              sizeof(uint64_t) + sizeof(void*),
              sizeof(RgnSearchPresence),
              sizeof(RgnSearchBound),
              sizeof(uint32_t),
              sizeof(RgnSearchArc)},
-            sizeof(RgnDestinationTableInput),
+            inputBytes,
             sizeof(void*),
-            sizeof(RgnDestinationTableReport),
-            sizeof(RgnDestinationLookupReport)};
+            reportBytes,
+            lookupBytes};
 }
 PhysicalWireLayout physicalWireLayout() noexcept {
+    // Source/graph/world revisions, four setup counters, three memory triples,
+    // and owner bytes. The state result adds work, scratch peak and two flags.
+    constexpr auto reportBytes = 3 * revisionBytes + (4 + 3 * 3 + 1) * counterBytes;
+    constexpr auto stateBytes = sizeof(RgnState) + 2 * counterBytes + 2 * flagBytes;
     return {sizeof(RgnGroundInput) + sizeof(RgnGroundHost) + sizeof(RgnSessionRevisions)
-                + sizeof(RgnDestinationFieldReport) + sizeof(void*),
+                + reportBytes + sizeof(void*),
             sizeof(RgnTriangle),
             sizeof(RgnMove),
             sizeof(RgnVolumeInput) + sizeof(RgnVolumeHost) + sizeof(RgnSessionRevisions)
-                + sizeof(RgnDestinationFieldReport) + sizeof(void*),
+                + reportBytes + sizeof(void*),
             sizeof(RgnVolumeVariant),
             sizeof(RgnVolumeMove),
-            sizeof(RgnDestinationStateReport),
+            stateBytes,
             sizeof(RgnSteeringFieldObservation),
             sizeof(RgnSteeringSampleReport)};
 }
