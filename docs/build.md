@@ -23387,3 +23387,55 @@ modifiées et leurs en-têtes, soit 60 fichiers possédés sans diagnostic
 et 717 en dehors de cette portée. Les six exécutables de test relinkés
 ont été retirés (5 830 070 octets) et les paquets ont été remplacés dans
 leurs répertoires existants.
+
+<a id="jni-steering-selection"></a>
+## Sélections et gardes autonomes sur JNI
+
+T172/P46, U04/U05/U07/U25. Les quatre surcharges, avec et sans ressort,
+utilisent le sélecteur C++ ordonné. L'admission Java inspecte les formes de
+toutes les branches et du repli dans leur ordre historique. Le JNI vérifie
+les quotas de conditions ou de nœuds et passe la forêt au sélecteur du noyau.
+Il charge les valeurs physiques de la seule composition choisie. Le rapport
+garde l'indice natif lorsque la composition renvoie un refus. Un défaut de
+forme wire dans une branche inutilisée refuse avant la sélection.
+
+Réutiliser le builder de programmes configurerait un propriétaire et
+facturerait les opérations du builder. Le contrat autonome convertit le
+nombre exact de conditions ou de nœuds sous PMR, puis évalue sous le même
+budget. Un encodage FFM suivi d'un relais JNI conserverait une table de
+copies et la couche de pointeurs de Java. Ici le JNI lit les conditions
+existantes et aplatit chaque garde une seule fois, avec parent et fin de
+sous-arbre. Le noyau vérifie le suffixe et décide du résultat.
+
+Pour B branches, K octets de clé, N nœuds et une profondeur D,
+l'admission Java coûte O(B + K) en temps et O(1) en état hors objets
+d'entrée. La conversion garde O(B) conditions ou O(N) nœuds en PMR.
+Le parcours itératif des gardes coûte O(N) et utilise O(D) de références
+et d'indices en dehors du compteur de conversion des nœuds. Les références
+JNI temporaires sont bornées par étape. Le décodage de la composition
+sélectionnée garde ses quotas et le registre intégré commun.
+[Oracle JNI, références locales](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/functions.html#pushlocalframe),
+[ISO C++, ressources de mémoire](https://eel.is/c++draft/mem.res),
+[Boost.Graph, parcours itératif en profondeur](https://github.com/boostorg/graph/blob/develop/include/boost/graph/depth_first_search.hpp).
+
+Les tests figent la conversion de 24 ou 48 octets pour une condition ou
+un nœud et le seuil d'une garde profonde de 513 nœuds. Ils vérifient le
+refus à un octet de conversion près et la priorité du refus dans une
+branche inutilisée. Le JAR perd trois appels et sept types FFM devenus
+orphelins. La façade `Steering` utilise JNI pour ses opérations autonomes.
+Les contrats C maintiennent leurs entrées directes. La garde passe à JNI71/C34.
+
+Windows et Linux passent chacun 18 contrôles Java avec `-Xcheck:jni`,
+8 cas C/C++ et les tests runtime et composition sur le paquet installé.
+Les 965 comparaisons par système concordent avec la façade FFM précédente,
+rapports et indices compris. Les bibliothèques JNI70 sont refusées. Les
+695 exports précédents sont conservés et le point d'entrée JNI de sélection
+est ajouté. Les signatures Java de `Steering`, `SelectionReport` et
+`SteeringGuard.Selection` sont identiques selon `javap -public -s`.
+Le test Linux émet l'avertissement attendu du chargement négatif du JAR.
+La bibliothèque Linux installée déclare `GNU_STACK RW`.
+
+Le formateur contrôle 777 sources C++. L'audit de nommage des trois unités
+modifiées et de leurs en-têtes couvre 61 fichiers possédés sans diagnostic.
+Les 716 autres sont hors de cette portée. Les six binaires de test du lot
+sont retirés (5 830 070 octets) et les paquets locaux sont réutilisés.

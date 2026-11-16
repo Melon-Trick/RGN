@@ -1,3 +1,12 @@
+<!-- Scope qualifié T172 P46 : sélection et gardes autonomes sur JNI -->
+Windows/Linux sous JDK25 et `-Xcheck:jni`. Comparer les quatre surcharges
+avec la façade FFM installée, y compris le suffixe invalide, la branche
+retenue après un refus, les plafonds exacts et le parcours de gardes
+profondes. Exercer aussi la composition directe, les programmes et recettes,
+les consommateurs physiques de gardes et le contrat C de sélection.
+Vérifier la garde du paquet et le retrait des projections orphelines.
+[Résultats](../../docs/build.md#jni-steering-selection).
+
 <!-- Scope qualifié T172 P46 : composition autonome directe sur JNI -->
 Windows/Linux, JDK25 et `-Xcheck:jni`. Exercer le banc de composition, le
 ressort, les sélections et gardes encore en FFM, et les contrats de

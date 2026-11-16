@@ -2,7 +2,6 @@
 package rgn.motion.steering;
 
 import java.io.IOException;
-import java.lang.foreign.MemorySegment;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -11,12 +10,8 @@ import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.OptionalLong;
 import rgn.geometry.Vec3;
-import rgn.internal.ffm.RgnNative;
-import rgn.internal.ffm.RgnSteeringSelectionReport;
 import rgn.internal.jni.motion.steering.NativeStandaloneSteering;
 import rgn.internal.runtime.NativeLibrary;
-import rgn.internal.transport.NativeStatus;
-import rgn.internal.transport.steering.SteeringWire;
 import rgn.motion.steering.SteeringPhase;
 import rgn.movement.State;
 import rgn.support.Revision;
@@ -280,70 +275,22 @@ public final class Steering {
 
     /** Evaluate one selected composition. The fallback index equals the branch count. */
     public SelectionReport composeSelection(Input input, Selection selection) {
-        Objects.requireNonNull(selection);
-        return composeSelection(input,
-                                (wire, request, output)
-                                    -> RgnNative.rgnSteeringComposeSelection(
-                                        request, wire.selection(selection), output));
+        return NativeStandaloneSteering.select(input, Objects.requireNonNull(selection), null);
     }
 
     public SelectionReport composeSelection(Input input, Selection selection,
                                             SpringSettings spring) {
-        Objects.requireNonNull(selection);
-        Objects.requireNonNull(spring);
-        return composeSelection(
-            input,
-            (wire, request, output)
-                -> RgnNative.rgnSteeringComposeWithSpring(
-                    request,
-                    wire.springRequest(spring, MemorySegment.NULL, wire.selection(selection),
-                                       MemorySegment.NULL),
-                    output));
+        return NativeStandaloneSteering.select(input, Objects.requireNonNull(selection),
+                                               Objects.requireNonNull(spring));
     }
 
     public SelectionReport composeGuards(Input input, SteeringGuard.Selection selection) {
-        Objects.requireNonNull(selection);
-        return composeSelection(
-            input,
-            (wire, request, output)
-                -> RgnNative.rgnSteeringComposeGuardSelection(
-                    request, wire.guardSelection(selection, input.limits().work()), output));
+        return NativeStandaloneSteering.select(input, Objects.requireNonNull(selection), null);
     }
 
     public SelectionReport composeGuards(Input input, SteeringGuard.Selection selection,
                                          SpringSettings spring) {
-        Objects.requireNonNull(selection);
-        Objects.requireNonNull(spring);
-        return composeSelection(
-            input,
-            (wire, request, output)
-                -> RgnNative.rgnSteeringComposeWithSpring(
-                    request,
-                    wire.springRequest(spring, MemorySegment.NULL, MemorySegment.NULL,
-                                       wire.guardSelection(selection, input.limits().work())),
-                    output));
-    }
-
-    private static SelectionReport composeSelection(Input input, NativeCall operation) {
-        return SteeringWire.withWire(
-            input,
-            (wire, request)
-                -> {
-                var output = RgnSteeringSelectionReport.allocate(wire);
-                var status = NativeStatus.decode(operation.run(wire, request, output));
-                return new SelectionReport(
-                    SteeringWire.readExtended(status, RgnSteeringSelectionReport.selected(output),
-                                              wire.used()),
-                    RgnSteeringSelectionReport.hasBranch(output) == 0
-                        ? OptionalLong.empty()
-                        : OptionalLong.of(RgnSteeringSelectionReport.branch(output)));
-            },
-            failure
-            -> new SelectionReport(new ExtendedReport(failure, false, OptionalDouble.empty()),
-                                   OptionalLong.empty()));
-    }
-
-    private interface NativeCall {
-        int run(SteeringWire wire, MemorySegment input, MemorySegment output);
+        return NativeStandaloneSteering.select(input, Objects.requireNonNull(selection),
+                                               Objects.requireNonNull(spring));
     }
 }

@@ -29,6 +29,11 @@ final class StandaloneComposition {
     static void admit(WireBudget wire, Layout layout, ExtendedComposition value, long maximumKey,
                       boolean basic) {
         wire.charge(basic ? layout.basic() : layout.extended());
+        fields(wire, layout, value, maximumKey, basic);
+    }
+
+    static void fields(WireBudget wire, Layout layout, ExtendedComposition value, long maximumKey,
+                       boolean basic) {
         var axes = value.axes();
         wire.target(axes.target());
         optionalKey(wire, axes.radial(), maximumKey);

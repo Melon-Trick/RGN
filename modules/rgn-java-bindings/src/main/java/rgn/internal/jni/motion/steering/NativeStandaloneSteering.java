@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalDouble;
+import java.util.OptionalLong;
 import rgn.internal.jni.support.Utf8;
 import rgn.motion.steering.Steering.Composition;
 import rgn.motion.steering.Steering.CompositionSettings;
@@ -14,9 +15,12 @@ import rgn.motion.steering.Steering.ExtendedReport;
 import rgn.motion.steering.Steering.Input;
 import rgn.motion.steering.Steering.Issue;
 import rgn.motion.steering.Steering.Report;
+import rgn.motion.steering.Steering.Selection;
+import rgn.motion.steering.Steering.SelectionReport;
 import rgn.motion.steering.Steering.SpringSettings;
 import rgn.motion.steering.Steering.Target;
 import rgn.motion.steering.Steering.Term;
+import rgn.motion.steering.SteeringGuard;
 import rgn.navigation.configuration.NavigationSections.SteeringSettings;
 import rgn.support.Status;
 
@@ -24,7 +28,9 @@ import rgn.support.Status;
 public final class NativeStandaloneSteering {
     private record Layout(long input, long epoch, long scalar, long prediction, long range,
                           long facing, long report, long term, long motion, long spring,
-                          StandaloneComposition.Layout composition) {}
+                          StandaloneComposition.Layout composition, SelectionLayout selection) {}
+
+    private record SelectionLayout(long selection, long guarded, long condition, long node) {}
 
     private static final Layout LAYOUT = wireLayout();
     private static final CompositionSettings NO_AXIS_SETTINGS =
@@ -114,6 +120,60 @@ public final class NativeStandaloneSteering {
                                     Optional.ofNullable(spring));
     }
 
+    public static SelectionReport select(Input input, Selection selection, SpringSettings spring) {
+        return select(input, selection, spring, null);
+    }
+
+    public static SelectionReport select(Input input, SteeringGuard.Selection selection,
+                                         SpringSettings spring) {
+        return select(input, null, spring, selection);
+    }
+
+    private static SelectionReport select(Input input, Selection simple, SpringSettings spring,
+                                          SteeringGuard.Selection guarded) {
+        var limits = input.limits();
+        var wire = new WireBudget(limits.maximumWireBytes());
+        var composition = LAYOUT.composition();
+        var layout = LAYOUT.selection();
+        try {
+            wire.input(input);
+            wire.charge(composition.selectionReport());
+            // O(B+K) for B immutable branches and K key bytes. Charge the
+            // entire wire array before visiting branch values. Guard shape
+            // is already recorded and its forest is converted only in JNI.
+            if (guarded == null) {
+                wire.chargeArray(simple.branches().size(), layout.condition());
+                wire.chargeArray((long)simple.branches().size() + 1, composition.extended());
+                for (var branch : simple.branches())
+                    StandaloneComposition.fields(wire, composition, branch.composition(),
+                                                 limits.maximumKeyBytes(), false);
+                StandaloneComposition.fields(wire, composition, simple.fallback(),
+                                             limits.maximumKeyBytes(), false);
+                wire.charge(layout.selection());
+            } else {
+                if (guarded.nodes() > limits.work())
+                    throw new Refusal(Status.WORK_LIMIT, Issue.NONE);
+                wire.chargeArray(guarded.nodes(), layout.node());
+                wire.chargeArray((long)guarded.branches().size() + 1, composition.extended());
+                for (var branch : guarded.branches())
+                    StandaloneComposition.fields(wire, composition, branch.composition(),
+                                                 limits.maximumKeyBytes(), false);
+                StandaloneComposition.fields(wire, composition, guarded.fallback(),
+                                             limits.maximumKeyBytes(), false);
+                wire.charge(layout.guarded());
+            }
+            if (spring != null)
+                wire.spring(spring, composition.springRequest());
+            return selectValue(input, settings(input, spring), guarded == null ? simple : guarded,
+                               guarded != null, wire.keyBytes, wire.used);
+        } catch (Refusal failure) {
+            return new SelectionReport(
+                new ExtendedReport(refusal(failure.status, failure.issue, wire.used), false,
+                                   OptionalDouble.empty()),
+                OptionalLong.empty());
+        }
+    }
+
     private static Report refusal(Status status, Issue issue, long wireBytes) {
         return new Report(status, issue, Optional.empty(), Optional.empty(), Optional.empty(),
                           Optional.empty(), 0, wireBytes, 0, 0);
@@ -141,6 +201,12 @@ public final class NativeStandaloneSteering {
             if (bytes > maximum - used)
                 throw new Refusal(Status.MEMORY_LIMIT, Issue.NONE);
             used += bytes;
+        }
+
+        void chargeArray(long count, long bytes) {
+            if (count > (maximum - used) / bytes)
+                throw new Refusal(Status.MEMORY_LIMIT, Issue.NONE);
+            used += count * bytes;
         }
 
         void option(OptionalDouble option) {
@@ -213,5 +279,9 @@ public final class NativeStandaloneSteering {
 
     private static native ExtendedReport composeValue(Input input, SteeringSettings settings,
                                                       ExtendedComposition composition,
+                                                      long keyBytes, long wireBytes);
+
+    private static native SelectionReport selectValue(Input input, SteeringSettings settings,
+                                                      Object selection, boolean guarded,
                                                       long keyBytes, long wireBytes);
 }

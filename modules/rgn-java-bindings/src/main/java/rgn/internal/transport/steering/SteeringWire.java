@@ -2,22 +2,17 @@
 package rgn.internal.transport.steering;
 
 import rgn.internal.jni.support.Utf8;
-import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.lang.foreign.SegmentAllocator;
 import java.lang.foreign.ValueLayout;
 import java.nio.CharBuffer;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayDeque;
-import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
-import java.util.function.Function;
 import rgn.geometry.Vec3;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnSteeringAngularVelocity;
 import rgn.internal.ffm.RgnSteeringComposition;
-import rgn.internal.ffm.RgnSteeringCondition;
 import rgn.internal.ffm.RgnSteeringDirectedAcceleration;
 import rgn.internal.ffm.RgnSteeringDirection;
 import rgn.internal.ffm.RgnSteeringDisplacement;
@@ -32,8 +27,6 @@ import rgn.internal.ffm.RgnSteeringFacingObservation;
 import rgn.internal.ffm.RgnSteeringFacingSettings;
 import rgn.internal.ffm.RgnSteeringFieldObservation;
 import rgn.internal.ffm.RgnSteeringFrame;
-import rgn.internal.ffm.RgnSteeringGuardNode;
-import rgn.internal.ffm.RgnSteeringGuardSelection;
 import rgn.internal.ffm.RgnSteeringInput;
 import rgn.internal.ffm.RgnSteeringKey;
 import rgn.internal.ffm.RgnSteeringLead;
@@ -44,9 +37,6 @@ import rgn.internal.ffm.RgnSteeringPredictionSettings;
 import rgn.internal.ffm.RgnSteeringRadiusProgram;
 import rgn.internal.ffm.RgnSteeringRangeSettings;
 import rgn.internal.ffm.RgnSteeringReport;
-import rgn.internal.ffm.RgnSteeringSelection;
-import rgn.internal.ffm.RgnSteeringSpringRequest;
-import rgn.internal.ffm.RgnSteeringSpringSettings;
 import rgn.internal.ffm.RgnSteeringTarget;
 import rgn.internal.ffm.RgnSteeringTargetMotion;
 import rgn.internal.ffm.RgnVec3;
@@ -59,7 +49,6 @@ import rgn.motion.steering.Steering.AttitudeTarget;
 import rgn.motion.steering.Steering.Brake;
 import rgn.motion.steering.Steering.Coast;
 import rgn.motion.steering.Steering.Composition;
-import rgn.motion.steering.Steering.Condition;
 import rgn.motion.steering.Steering.DirectedAcceleration;
 import rgn.motion.steering.Steering.Direction;
 import rgn.motion.steering.Steering.Drive;
@@ -77,12 +66,9 @@ import rgn.motion.steering.Steering.Orbit;
 import rgn.motion.steering.Steering.PlaneCorrection;
 import rgn.motion.steering.Steering.PredictionSettings;
 import rgn.motion.steering.Steering.Report;
-import rgn.motion.steering.Steering.Selection;
-import rgn.motion.steering.Steering.SpringSettings;
 import rgn.motion.steering.Steering.Target;
 import rgn.motion.steering.Steering.TargetMotion;
 import rgn.motion.steering.Steering.Velocity;
-import rgn.motion.steering.SteeringGuard;
 import rgn.motion.steering.modes.FieldSteering.Observed;
 import rgn.support.Status;
 
@@ -258,24 +244,6 @@ public final class SteeringWire implements SegmentAllocator {
         return output;
     }
 
-    private void writeSpringSettings(MemorySegment output, SpringSettings value) {
-        RgnSteeringSpringSettings.stiffness(output, value.stiffness());
-        RgnSteeringSpringSettings.damping(output, value.damping());
-        RgnSteeringSpringSettings.maximumInterval(output, value.maximumInterval());
-        RgnSteeringSpringSettings.preferredDistance(output,
-                                                    optionalScalar(value.preferredDistance()));
-    }
-
-    public MemorySegment springRequest(SpringSettings value, MemorySegment composition,
-                                       MemorySegment selection, MemorySegment guards) {
-        var output = RgnSteeringSpringRequest.allocate(this);
-        RgnSteeringSpringRequest.composition(output, composition);
-        RgnSteeringSpringRequest.selection(output, selection);
-        RgnSteeringSpringRequest.guards(output, guards);
-        writeSpringSettings(RgnSteeringSpringRequest.settings(output), value);
-        return output;
-    }
-
     public MemorySegment lead(Lead value) {
         var output = RgnSteeringLead.allocate(this);
         GeometryWire.write(RgnSteeringLead.acceleration(output), value.acceleration());
@@ -438,110 +406,6 @@ public final class SteeringWire implements SegmentAllocator {
             RgnSteeringFacing.prediction(output, prediction);
         }
         return output;
-    }
-
-    public MemorySegment selection(Selection selection) {
-        var count = selection.branches().size();
-        var conditions =
-            count == 0 ? MemorySegment.NULL : RgnSteeringCondition.allocateArray(count, this);
-        var choices = RgnSteeringExtendedComposition.allocateArray((long)count + 1, this);
-        int index = 0;
-        for (var branch : selection.branches()) {
-            writeCondition(RgnSteeringCondition.asSlice(conditions, index), branch.condition());
-            writeExtendedComposition(RgnSteeringExtendedComposition.asSlice(choices, index++),
-                                     branch.composition());
-        }
-        writeExtendedComposition(RgnSteeringExtendedComposition.asSlice(choices, count),
-                                 selection.fallback());
-        var output = RgnSteeringSelection.allocate(this);
-        RgnSteeringSelection.conditions(output, conditions);
-        RgnSteeringSelection.choices(output, choices);
-        RgnSteeringSelection.conditionCount(output, count);
-        RgnSteeringSelection.choiceCount(output, (long)count + 1);
-        RgnSteeringSelection.maximumConditions(output, selection.maximumConditions());
-        return output;
-    }
-
-    public MemorySegment guardSelection(SteeringGuard.Selection selection, long work) {
-        var nodes =
-            guardNodes(selection.branches(), SteeringGuard.Branch::guard, selection.nodes(), work);
-        var count = selection.branches().size();
-        var choices = RgnSteeringExtendedComposition.allocateArray((long)count + 1, this);
-        for (int choice = 0; choice < count; ++choice)
-            writeExtendedComposition(RgnSteeringExtendedComposition.asSlice(choices, choice),
-                                     selection.branches().get(choice).composition());
-        writeExtendedComposition(RgnSteeringExtendedComposition.asSlice(choices, count),
-                                 selection.fallback());
-        var output = RgnSteeringGuardSelection.allocate(this);
-        RgnSteeringGuardSelection.nodes(output, nodes);
-        RgnSteeringGuardSelection.choices(output, choices);
-        RgnSteeringGuardSelection.nodeCount(output, selection.nodes());
-        RgnSteeringGuardSelection.choiceCount(output, (long)count + 1);
-        RgnSteeringGuardSelection.maximumConditions(output, selection.limits().maximumConditions());
-        RgnSteeringGuardSelection.maximumNodes(output, selection.limits().maximumNodes());
-        RgnSteeringGuardSelection.maximumDepth(output, selection.limits().maximumDepth());
-        return output;
-    }
-
-    /** Shared forest encoding: O(N) wire/time and O(D) pending sibling records.
-     * Cached structural counts bound allocation before traversal; no guard is evaluated here.
-     */
-    public <T> MemorySegment guardNodes(List<T> branches, Function<T, SteeringGuard> expressionOf,
-                                        long nodeCount, long work) {
-        if (nodeCount > work)
-            throw new Failure(Status.WORK_LIMIT, Issue.NONE);
-        if (nodeCount > (maximumWireBytes - used) / RgnSteeringGuardNode.sizeof())
-            throw new Failure(Status.MEMORY_LIMIT, Issue.NONE);
-        var nodes = nodeCount == 0 ? MemorySegment.NULL
-                                   : RgnSteeringGuardNode.allocateArray(nodeCount, this);
-        var pending = new ArrayDeque<GuardVisit>();
-        long root = 0;
-        // O(N) conversion and wire bytes. Keep only unvisited siblings, at
-        // most O(D) transient Java records for the declared depth D.
-        for (var branch : branches) {
-            var expression = expressionOf.apply(branch);
-            pending.push(new GuardVisit(expression, root, root));
-            while (!pending.isEmpty()) {
-                var visit = pending.pop();
-                var guard = visit.guard();
-                var index = visit.index();
-                var node = RgnSteeringGuardNode.asSlice(nodes, index);
-                RgnSteeringGuardNode.parent(node, visit.parent());
-                RgnSteeringGuardNode.end(node, index + guard.nodes());
-                RgnSteeringGuardNode.kind(node, switch (guard.kind()) {
-                    case PREDICATE -> RgnNative.rgnSteeringGuardPredicate();
-                    case ALL -> RgnNative.rgnSteeringGuardAll();
-                    case ANY -> RgnNative.rgnSteeringGuardAny();
-                    case NOT -> RgnNative.rgnSteeringGuardNot();
-                });
-                if (guard.predicate() != null) {
-                    writeCondition(RgnSteeringGuardNode.predicate(node), guard.predicate());
-                } else {
-                    if (guard.right() != null) {
-                        pending.push(
-                            new GuardVisit(guard.right(), index + 1 + guard.left().nodes(), index));
-                    }
-                    pending.push(new GuardVisit(guard.left(), index + 1, index));
-                }
-            }
-            root += expression.nodes();
-        }
-        return nodes;
-    }
-
-    private record GuardVisit(SteeringGuard guard, long index, long parent) {}
-
-    private static void writeCondition(MemorySegment output, Condition condition) {
-        RgnSteeringCondition.support(output, switch (condition.support()) {
-            case ANY -> RgnNative.rgnSteeringSupportAny();
-            case PRESENT -> RgnNative.rgnSteeringSupportPresent();
-            case ABSENT -> RgnNative.rgnSteeringSupportAbsent();
-        });
-        var maximumSpeed = condition.maximumSpeed();
-        if (maximumSpeed.isPresent()) {
-            RgnSteeringCondition.hasMaximumSpeed(output, 1);
-            RgnSteeringCondition.maximumSpeed(output, maximumSpeed.getAsDouble());
-        }
     }
 
     public MemorySegment extendedComposition(ExtendedComposition value) {
@@ -731,22 +595,6 @@ public final class SteeringWire implements SegmentAllocator {
                 ? OptionalDouble.empty()
                 : OptionalDouble.of(RgnSteeringExtendedReport.terminalSpeedLimit(output)));
     }
-    public interface WireCall<T> {
-        T run(SteeringWire wire, MemorySegment input);
-    }
-
-    public static <T> T withWire(Input input, WireCall<T> operation,
-                                 Function<Report, T> onFailure) {
-        try (var arena = Arena.ofConfined()) {
-            var wire = new SteeringWire(arena, input.limits());
-            try {
-                return operation.run(wire, wire.input(input));
-            } catch (SteeringWire.Failure failure) {
-                return onFailure.apply(refusal(failure.status, failure.issue, wire.used()));
-            }
-        }
-    }
-
     public static Report refusal(Status status, Issue issue, long wireBytes) {
         return new Report(status, issue, Optional.empty(), Optional.empty(), Optional.empty(),
                           Optional.empty(), 0, wireBytes, 0, 0);

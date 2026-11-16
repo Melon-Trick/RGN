@@ -58,6 +58,62 @@ rgn::SteeringGuardKind guardKind(JNIEnv& env, jobject value) {
             return values[index];
     throw Refusal{Kind::invalidInput};
 }
+void appendGuardNodes(JNIEnv& env,
+                      jobject source,
+                      std::size_t maximumNodes,
+                      std::pmr::vector<rgn::SteeringGuardNode>& nodes) {
+    Record root(env, source);
+    const auto depth = amount(root.wide("depth")), occurrences = amount(root.wide("nodes"));
+    const auto first = nodes.size();
+    require(first <= maximumNodes && depth && depth <= occurrences
+                && occurrences <= maximumNodes - first,
+            Kind::invalidInput);
+    require(depth <= static_cast<std::size_t>(std::numeric_limits<jsize>::max()),
+            Kind::memoryLimit);
+    const auto end = first + occurrences;
+    // For N occurrences and depth D: O(N) preorder conversion, O(D) pending
+    // siblings in Java references and native indices. The pending stack stays
+    // outside the historical node-conversion counter. The caller reserves the
+    // N destination rows and charges their work once before this traversal.
+    const auto type = checked(env, env.FindClass("rgn/motion/steering/SteeringGuard"));
+    const auto stack = checked(env, env.NewObjectArray(static_cast<jsize>(depth), type, nullptr));
+    env.DeleteLocalRef(type);
+    std::vector<std::size_t> parents(depth);
+    std::size_t pendingCount{};
+    const auto push = [&](jobject node, std::size_t parent) {
+        require(pendingCount < depth, Kind::invalidInput);
+        env.SetObjectArrayElement(stack, static_cast<jsize>(pendingCount), node);
+        pending(env);
+        parents[pendingCount++] = parent;
+    };
+    push(source, first);
+    while (pendingCount) {
+        LocalFrame frame(env, 32);
+        if (!frame.valid())
+            throw JavaException{};
+        const auto slot = static_cast<jsize>(--pendingCount);
+        Record row(env, checked(env, env.GetObjectArrayElement(stack, slot)));
+        env.SetObjectArrayElement(stack, slot, nullptr);
+        pending(env);
+        const auto index = nodes.size();
+        const auto count = amount(row.wide("nodes"));
+        require(count && count <= end - index, Kind::invalidInput);
+        const auto kind =
+            guardKind(env, row.object("kind", "Lrgn/motion/steering/SteeringGuard$Kind;"));
+        rgn::SteeringGuardNode node{kind, parents[pendingCount], index + count};
+        if (kind == rgn::SteeringGuardKind::predicate) {
+            node.predicate = readCondition(
+                env, row.object("predicate", "Lrgn/motion/steering/Steering$Condition;"));
+        } else {
+            if (kind != rgn::SteeringGuardKind::negate)
+                push(row.object("right", "Lrgn/motion/steering/SteeringGuard;"), index);
+            push(row.object("left", "Lrgn/motion/steering/SteeringGuard;"), index);
+        }
+        nodes.push_back(node);
+    }
+    env.DeleteLocalRef(stack);
+    require(nodes.size() == end, Kind::invalidInput);
+}
 void readGuard(JNIEnv& env,
                jobject source,
                rgn::SteeringGuardBuilder& builder,

@@ -8,9 +8,13 @@ struct CompositionWireLayout {
     std::size_t vector, target, facing, facingObservation, displacement;
     std::size_t planeCorrection, drive, normalVelocity, radius, ellipse, frame, lead, angular;
 };
+struct SelectionWireLayout {
+    std::size_t selection, guarded, condition, node;
+};
 struct StandaloneWireLayout {
     std::size_t input, epoch, scalar, prediction, range, facing, report, term, motion, spring;
     CompositionWireLayout composition;
+    SelectionWireLayout selection;
 };
 
 // Compatibility accounting for the public Java wire counter. Layout is measured

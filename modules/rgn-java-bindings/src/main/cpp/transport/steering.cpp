@@ -286,7 +286,11 @@ StandaloneWireLayout standaloneWireLayout() noexcept {
              sizeof(RgnSteeringEllipse),
              sizeof(RgnSteeringFrame),
              sizeof(RgnSteeringLead),
-             sizeof(RgnSteeringAngularVelocity)}};
+             sizeof(RgnSteeringAngularVelocity)},
+            {sizeof(RgnSteeringSelection),
+             sizeof(RgnSteeringGuardSelection),
+             sizeof(RgnSteeringCondition),
+             sizeof(RgnSteeringGuardNode)}};
 }
 }
 

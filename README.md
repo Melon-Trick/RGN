@@ -22,6 +22,8 @@ Les [deux surcharges pondérées de steering](docs/build.md#jni-weighted-steerin
 passent par JNI avec leurs rapports et seuils publics.
 Les [trois formes de composition directe](docs/build.md#jni-direct-steering)
 utilisent le même terminal C++ depuis JNI.
+Les [sélections et gardes autonomes](docs/build.md#jni-steering-selection)
+complètent la bascule de la façade `Steering` sur JNI.
 Le [profil sur source physique](docs/build.md#jni-source-managed-profile)
 passe par JNI pour l'inspection, le planning et la publication physique.
 Les [adaptateurs Java FFM orphelins des profils](docs/build.md#java-ffm-profile-adapters-retired)

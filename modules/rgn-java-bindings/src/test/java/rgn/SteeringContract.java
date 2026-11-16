@@ -329,6 +329,7 @@ public final class SteeringContract {
         System.out.println("PASS steering composition resources");
         conditional(steering);
         guards(steering);
+        selectionResources(steering);
         System.out.println("PASS steering composition guards");
         drives(steering);
         orbitsAndLead(steering);
@@ -440,6 +441,64 @@ public final class SteeringContract {
         rejected(refused, Status.MEMORY_LIMIT, Issue.NONE);
         require(refused.work() == 0 && refused.wireBytes() < spring.preference().wireBytes(),
                 "wire cap refuses before the native grant is consumed");
+    }
+
+    private static void selectionResources(Steering steering) {
+        var present =
+            new Steering.Condition(Steering.SupportCondition.PRESENT, OptionalDouble.empty());
+        var axes = new Composition(new Target(new Vec3(8, 0, 3), null), null, null, null, null);
+        var limited = new ExtendedComposition(axes, "rgn.seek", null, null, OptionalDouble.of(2),
+                                              null, null, null, null, NO_EXTENDED_SETTINGS);
+        var stop = new ExtendedComposition(axes, "rgn.stop", null, null, OptionalDouble.of(2), null,
+                                           null, null, null, NO_EXTENDED_SETTINGS);
+        var simple = Steering.selection(1).when(present, stop).otherwise(limited);
+        var guarded = SteeringGuard.selection(new SteeringGuard.Limits(1, 1, 1))
+                          .when(SteeringGuard.test(present), stop)
+                          .otherwise(limited);
+        var gains = new SpringSettings(4, 4, .5, OptionalDouble.of(2));
+        var simpleReport =
+            steering.composeSelection(input(new Limits(8, 8, 968, 24, 0, 14)), simple);
+        var guardedReport =
+            steering.composeGuards(input(new Limits(8, 8, 1072, 48, 0, 15)), guarded, gains);
+        require(simpleReport.branch().orElseThrow() == 1
+                    && simpleReport.selected().preference().status() == Status.READY
+                    && simpleReport.selected().preference().wireBytes() == 968
+                    && simpleReport.selected().preference().work() == 14
+                    && simpleReport.selected().preference().conversionPeakBytes() == 24,
+                "simple selection uses exact budgets and publishes the fallback index");
+        require(guardedReport.branch().orElseThrow() == 1
+                    && guardedReport.selected().preference().status() == Status.READY
+                    && guardedReport.selected().preference().wireBytes() == 1072
+                    && guardedReport.selected().preference().work() == 15
+                    && guardedReport.selected().preference().conversionPeakBytes() == 48,
+                "spring guard selection uses exact budgets and publishes the fallback index");
+        var shortConversion =
+            steering.composeGuards(input(new Limits(8, 8, 1072, 47, 0, 15)), guarded, gains);
+        rejected(shortConversion.selected().preference(), Status.MEMORY_LIMIT, Issue.NONE);
+        require(shortConversion.branch().isEmpty()
+                    && shortConversion.selected().preference().work() == 0,
+                "guard conversion limit refuses before spending native work");
+        var malformed = Steering.selection(1).when(present, linear("")).otherwise(limited);
+        var refused = steering.composeSelection(input(LIMITS), malformed);
+        rejected(refused.selected().preference(), Status.INVALID, Issue.INVALID_INPUT);
+        require(refused.branch().isEmpty() && refused.selected().preference().work() == 0,
+                "an unselected malformed key refuses during admission");
+
+        var expression = SteeringGuard.test(
+            new Steering.Condition(Steering.SupportCondition.ABSENT, OptionalDouble.empty()));
+        for (int depth = 1; depth < 513; ++depth)
+            expression = SteeringGuard.not(expression);
+        var deep = SteeringGuard.selection(new SteeringGuard.Limits(1, 513, 513))
+                       .when(expression, limited)
+                       .otherwise(stop);
+        var deepReport =
+            steering.composeGuards(input(new Limits(8, 8, 21488, 24624, 0, 1551)), deep);
+        require(deepReport.branch().orElseThrow() == 0
+                    && deepReport.selected().preference().status() == Status.READY
+                    && deepReport.selected().preference().wireBytes() == 21488
+                    && deepReport.selected().preference().conversionPeakBytes() == 24624
+                    && deepReport.selected().preference().work() == 1551,
+                "deep repeated negations use the admitted forest and no Java recursion");
     }
 
     private static Target movingTarget(double validUntil) {
