@@ -88,7 +88,8 @@ La comparaison avec un appel Rust réel suit le retrait du transport historique.
   deuxième émetteur, avec les mêmes politiques de partage et d'emprunt. La
   première frontière à éprouver avec un consommateur Rust est un header C
   généré, consommé par bindgen. Le pilote part du batch immuable et vérifie
-  partage, lecture bornée et dérive des deux sorties. Comparer les résultats
+  partage, lecture bornée et dérive des deux sorties. Construire le pilote C/Rust
+  avec les outils Java absents. Comparer les résultats
   natifs Java/Rust sur les mêmes données, puis mesurer le code manuscrit requis
   pour une évolution C++ exportée. Les [cas et sources du pilote](docs/architecture.md#binding-maintenance-pilot)
   précisent cette preuve. Pour P46, finir le raccord public JNI et retirer les

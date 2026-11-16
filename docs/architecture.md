@@ -10337,15 +10337,19 @@ les frontières ; leur disponibilité ne prouve pas la couverture du binding RGN
 <a id="binding-backend-contract"></a>
 ### Frontière recommandée et critères d'adoption
 
-Relecture RFUI du 15 novembre, HEAD local `462b100864b819a96b27bc0bf65a74d359020124`.
-`bindings/README.md`, `bindings/java/CMakeLists.txt` et `gradle/java-native.gradle`
-confirment que le binding possède son assemblage et sa génération, et consomme
-la cible native. `NativeArithmeticBinding.info` conserve la déclaration Java
-et délègue depuis son fragment C++ à `Jni::Arithmetic::Info`. Pour RGN, la
-sélection des symboles et des politiques réutilisables précède le choix de
-l'émetteur. Le backend JNI possède ensuite les
-références JVM, les exceptions et le packaging Java. La façade fluide délègue
-aux mêmes builders C++ que le consommateur natif.
+Relecture locale de RFUI le 16 novembre, au commit
+`2fb4a3b82827d8c7a70b831293244be60c3a03a6`. `bindings/README.md` sépare le
+produit C++, le binding qui le consomme et les aides applicatives.
+`gradle/java-native.gradle` découvre les méthodes `native` dans les sources
+Java, vérifie le nombre d'unités générées, puis applique les contrôles de
+frontière dans `preparePortableNative`. `NativeArithmeticBinding.info`
+illustre le travail manuel restant. Le développeur maintient la déclaration
+Java et le fragment qui appelle `Jni::Arithmetic::Info`. La séparation des
+produits et la vérification des sorties s'appliquent à RGN. Le DSL fluent et
+les signatures partent des builders C++. JNI possède les références JVM, les
+exceptions et le packaging Java. [gdx-jnigen](https://github.com/libgdx/gdx-jnigen),
+[Clang LibTooling](https://clang.llvm.org/docs/LibTooling.html),
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).
 
 Le répertoire `bindings/` de cette révision contient uniquement Java et son
 README. RFUI a donc validé une séparation de responsabilités observable dans
@@ -10460,6 +10464,8 @@ et les politiques de durée de vie lisibles sans header JVM. Le backend JNI
 garde le coût de ses copies et de ses références, le backend C le coût de sa
 représentation. Les budgets et fenêtres qui gouvernent l'opération native
 relèvent du même contrat C++. Le backend C généré se construit avec le noyau seul.
+Vérifier que le pilote C/Rust compile avec les outils Java absents et que le test
+Java de la même famille passe par le même propriétaire C++.
 Le pilote part de `SearchChangeSet` et de son builder, avec leur stockage
 immuable et partagé. Le header C expose une identité opaque par propriétaire
 et une lecture bornée dans un tampon fourni par l'appelant. La sélection de la
