@@ -300,6 +300,9 @@ des essais contraints et des consommateurs physiques sur le paquet JNI.
 Le [partage des dispositions wire](docs/build.md#binding-shared-wire-layout)
 retire la dépendance de compilation du paquet JNI à `transport/`. Les bancs
 C privés conservent leurs entrées jusqu'au transfert de leurs preuves.
+Le [lot C59](docs/build.md#integrated-smoothing-c-abi-retirement) retire les
+sept entrées C de lissage intégré. Les requêtes et inspections de sections
+encore utilisées dans les bancs C et FFM restent à auditer.
 Le [catalogue autonome C et les profils consommateurs](docs/build.md#movement-catalogue-transport)
 sont qualifiés dans leur lot, ainsi que les
 [stubs Java et layouts](docs/build.md#movement-catalogue-ffm). La

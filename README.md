@@ -156,6 +156,8 @@ Le [lot C58](docs/build.md#smoothing-registry-c-abi-retirement) transfère le
 registre et les passes hôtes de lissage vers les bancs JNI du paquet.
 Le [partage des dispositions wire](docs/build.md#binding-shared-wire-layout)
 rend la compilation du paquet JNI indépendante de l'ancien transport C.
+Le [lot C59](docs/build.md#integrated-smoothing-c-abi-retirement)
+retire les entrées C de lissage intégré vérifiées sur le paquet JNI.
 
 Le backlog global reste **17/22** ; cette qualification ne couvre pas les
 terminaux et propriétaires restants.

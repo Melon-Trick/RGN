@@ -1,3 +1,18 @@
+<!-- Scope T172 P46 : lissage intégré C59 transféré au paquet JNI -->
+
+Sur Windows et Linux, exécuter les trois `test{Volume,Mixed,Section}IntegratedSmoothingPackage`.
+Vérifier les permissions périmées après réparation et départ, le règlement du
+reçu encore engagé, les jonctions protégées, les essais contraints et l'arrivée
+après fermeture des profils. Rejouer `testVolumeHostSmoothingPackage` et
+`testMixedOrientedPackage` pour les autres formes de la même chaîne.
+Rejouer les contrats Volume et sections complets pour les refus à l'ouverture
+et la composition du profil autour du plan conservé.
+Reconstruire les bancs Volume, Mixte, contexte et sections. Exécuter
+`rgn.java-{volume-contract,mixed-contract,context-values,section-request-resolution,section-request-resources,section-request-integration,jni-exports}`.
+Régénérer le banc FFM et vérifier ses contrats d'ABI et de chargement. Comparer
+les exports C59 à C58 et vérifier les symboles JNI du paquet installé.
+[Résultats](../../docs/build.md#integrated-smoothing-c-abi-retirement).
+
 <!-- Scope T172 P46 : dispositions wire communes au paquet JNI et au banc C -->
 
 Dans les arbres Windows et Linux existants, reconstruire `rgn_java`,

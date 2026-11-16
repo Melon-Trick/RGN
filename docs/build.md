@@ -25937,3 +25937,48 @@ Clang-format 22.1.8 vérifie 758 fichiers. Trois unités couvrent les trois
 fichiers C/C++ concernés par le changement et 47 autres sources, sans
 diagnostic. Les 708 fichiers non analysés restent hors de ce périmètre.
 [Portée et commandes](../tools/test/DEVELOPMENT.md).
+
+<a id="integrated-smoothing-c-abi-retirement"></a>
+## Lissage intégré sur le paquet JNI
+
+T172/P46, U03/U06/U07/U25. C59 retire sept exports et les trois records
+propres à la révision et à la publication d'un lissage sur plan ou session.
+Les ouvertures Volume et Mixte restantes, les paramètres de profil et leur
+inspection C conservent leurs consommateurs. Les bancs C gardent les
+arrivées physiques, les reprises et les compositions qui ont encore un intérêt
+pour leurs autres contrats.
+
+- Volume refuse une configuration incomplète avant d'appeler l'hôte. Le
+  lissage vérifie les crédits, la collision et le périmètre autorisé, puis
+  mène à une arrivée observée. Après réparation, le reçu engagé reste
+  réglable sur l'ancienne autorité. La reprise demande une autorisation de
+  lissage de l'épisode courant et une nouvelle admission explicite.
+- Mixte exerce les trois repères, via l'ouverture directe et le profil
+  résolu. Les refus préservent le plan. Le transfert et les jonctions
+  protégées gardent leurs modèles, leurs limites et leurs dates après
+  publication et jusqu'à l'arrivée.
+- Sections ferme le profil parent et son dérivé avant de lisser le plan.
+  Les deux passes configurées publient la nouvelle révision et le pilote
+  observe l'arrivée avec le pas et la tolérance de la demande.
+
+Ajouter d'autres entrées C aurait prolongé la représentation parallèle des
+permissions et des épisodes. Le paquet JNI observe directement les
+propriétaires C++ avec les tests de révision, de quotas et de vie ci-dessus.
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++, durée de vie](https://eel.is/c++draft/basic.life),
+[CTest](https://cmake.org/cmake/help/latest/command/add_test.html).
+
+Windows x64 et Linux x64 passent chacun cinq scénarios du paquet, deux
+régressions Java, sept CTest et deux contrats C/FFM. Les 181 exports C59
+correspondent à C58 moins les sept entrées retirées. Les paquets installés
+correspondent aux 404 déclarations JNI. Le premier lancement Linux a
+chevauché la réinstallation du `.so` et subi un SIGBUS au chargement.
+Les tests ont été rejoués après la fin de l'installation et le journal
+de l'échec a été retiré. Le chargement négatif du JAR émet l'avertissement JVM
+déjà observé sous Linux.
+
+Clang-format 22.1.8 vérifie 758 fichiers. Le contrôle de nommage analyse
+les sept sources C/C++ modifiées à travers six unités, sans diagnostic.
+Il couvre 53 sources, avec 705 hors périmètre. Le formatage des plages Java
+modifiées est idempotent et préserve les tokens.
+[Portée et commandes](../tools/test/DEVELOPMENT.md).

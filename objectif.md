@@ -217,20 +217,24 @@ Le [lot C58](docs/build.md#smoothing-registry-c-abi-retirement) retire le
 registre et les passes hôtes C après comparaison avec le paquet JNI. Les
 bancs du registre et les deux arrivées Volume couvrent ce périmètre.
 
-Auditer les terminaux C de lissage intégré et les ouvertures qui leur
-fournissent la configuration. Comparer les preuves Volume après réparation
-et nouveau départ, les restrictions de modèle et de jonction en Mixte et
-les demandes de sections C à leurs consommateurs JNI. Conserver les
-régressions qui vérifient une autre autorité physique ou une composition
-encore utilisée.
+Le [lot C59](docs/build.md#integrated-smoothing-c-abi-retirement) transfère le
+lissage intégré au paquet JNI. Volume couvre réparation, changement d'épisode
+et règlement du reçu précédent. Mixte protège transferts et jonctions dans
+trois repères. Les sections appliquent leurs deux passes après fermeture des
+profils et conduisent jusqu'à l'arrivée observée.
 
 Les [dispositions wire partagées](docs/build.md#binding-shared-wire-layout)
 retirent la dépendance de compilation du paquet JNI au header de test C.
 Les dimensions restent calculées depuis les mêmes déclarations et les seuils
-de quota sont vérifiés sans déplacer de propriétaire. Les trois bancs
-historiques mentionnés ci-dessus utilisent encore sept entrées de lissage C.
+de quota sont vérifiés sans déplacer de propriétaire.
 Les ponts C générés sous `platform-test/` servent de preuve pour la génération
 multilangage.
+
+Auditer les requêtes et inspections C de sections de profil, encore utilisées
+par les bancs de résolution et de construction de contextes. Comparer au
+paquet JNI les permissions, la provenance de configuration et les quotas.
+Identifier les variantes qui lient des stratégies hôtes encore appelées par
+FFM et vérifier leur raccord avant d'en retirer les exports.
 
 [Gradle, source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets),
 [Oracle JNI, exceptions et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
