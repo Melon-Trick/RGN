@@ -120,6 +120,8 @@ physiques, avec un prêt par opération et une identité distincte des adresses.
 Le [banc Java/Rust](docs/build.md#coordination-replay-java-rust) vérifie le
 même rejeu et la propagation d'une largeur de membre depuis l'en-tête C++
 jusqu'au contrôle de types Rust. La projection C du banc est privée.
+Les trois bancs Rust [partagent l'émetteur des valeurs C](docs/build.md#shared-c-binding-values).
+Cette extraction préserve les déclarations C/Rust et les exports des trois ponts.
 
 Les [trois familles contexte/Volume](docs/build.md#jni-context-volume-package)
 se vérifient sur le paquet JNI. La comparaison avec un vrai propriétaire C
@@ -176,8 +178,9 @@ peuvent fermer indépendamment.
   Java avec fragments C++ convient à sa cible JNI. RGN garde les déclarations
   natives comme autorité pour les deux backends. La [règle de
   maintenance](docs/architecture.md#binding-maintenance-rule) reprend aussi la
-  cible CMake propre au binding. Les bancs Rust bornent les exports de leur
-  bibliothèque à la liste dérivée des déclarations de leur pont C.
+  cible CMake propre au binding. Les langages qui appellent du C partageront
+  une projection générée des opérations qualifiées. Les bancs Rust vérifient
+  déjà la génération, les exports et les politiques sur trois ponts privés.
   Le [pilote validé](docs/architecture.md#binding-maintenance-pilot) rend
   les sorties JNI et C dérivables des mêmes types natifs. Garder les
   traductions de bord et les coûts de copies propres à chaque langage. Une

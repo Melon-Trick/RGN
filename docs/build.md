@@ -24725,6 +24725,31 @@ traces. Clang-format vérifie 804 fichiers. Le contrôle ciblé du nommage
 lit le pont et ses dépendances dans 47 fichiers sans diagnostic, avec
 757 hors périmètre. [Portée et commandes](../tools/test/DEVELOPMENT.md).
 
+<a id="shared-c-binding-values"></a>
+## Émission commune des valeurs C pour les bancs de bindings
+
+T172/P46, U25. Les projections de `SearchChangeSet`, de `SearchQuery` et
+du rejeu coordonné réutilisent `tools/bindings/c_values.py`. Les trois
+émetteurs partagent la déclaration des statuts `uint32_t` et leur conversion
+par nom d'énumérateur C++. Les deux premiers partagent aussi l'émission des
+structures de valeurs. Chaque famille conserve la sélection des champs, les
+largeurs, les politiques d'ownership et les adaptations des appels. CMake
+suit `c_values.py` comme entrée des trois générations.
+
+Sous Linux x64 dans WSL, **16/16** contrôles ciblés passent. Ils couvrent les
+exports, les lectures de snapshots, les callbacks et les budgets de recherche,
+puis les prêts, reçus, layouts et la dérive d'index du rejeu. La comparaison
+SHA256 conserve les trois en-têtes C, les trois sorties bindgen et les trois
+listes ELF. Les codecs C++ reconstruits utilisent la conversion partagée.
+La trace du rejeu Rust reconstruit est identique à celle du paquet JNI
+Linux existant sous `-Xcheck:jni`, du départ jusqu'au règlement des reçus.
+L'ajout puis le retrait d'un champ C++ de `SearchChangeStatistics` se
+propagent aux valeurs Java, au header C et aux déclarations Rust dans le
+test de génération.
+Cette qualification porte sur les ponts privés des bancs.
+[Frontière RFUI/RGN](architecture.md#rfui-binding-review),
+[portée et commandes](../tools/test/DEVELOPMENT.md).
+
 <a id="jni-context-volume-package"></a>
 ## Contrats de contexte et de Volume sur le paquet JNI
 

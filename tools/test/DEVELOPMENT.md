@@ -81,6 +81,18 @@ et passe le JNI, `registry` et la bibliothèque C dans cet ordre. Réutiliser
 les paquets, caches et bibliothèques existants.
 [Résultats de contexte et de Volume](../../docs/build.md#jni-context-volume-package).
 
+<!-- Scope qualifié T172 P46 : émission commune des valeurs C -->
+Sous WSL, reconstruire les arbres existants `binding-probe/changes`,
+`binding-probe/search` et `binding-probe/replay` avec `cmake --build`, puis
+leurs seuls tests `ctest --test-dir <arbre> --output-on-failure`. Comparer les
+SHA256 des en-têtes C, des sorties bindgen et des listes d'exports avant et
+après régénération. Pour la dérive Java/C/Rust, exécuter
+`test_changes_generation.py` et `test_search_generation.py` sous Linux avec
+`--clang-java-home /usr/lib/jvm/java-25-openjdk-amd64 --bindgen <RGN_BINDGEN>`.
+Lire `RGN_BINDGEN` dans le `CMakeCache.txt` du banc `changes`. Réutiliser le
+noyau, les outils et les répertoires configurés.
+[Résultats](../../docs/build.md#shared-c-binding-values).
+
 <!-- Scope qualifié T172 P46 : parité Java/Rust du rejeu coordonné -->
 Conserver le noyau construit et le paquet JNI85. Le banc indépendant sous
 WSL couvre les effets et reçus, la durée du prêt, le crédit exact et réduit,

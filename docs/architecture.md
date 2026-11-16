@@ -10204,165 +10204,54 @@ de référence et d'exception [JNI](https://docs.oracle.com/en/java/javase/25/do
 <a id="rfui-binding-review"></a>
 ### Ce que reprendre de RFUI
 
-La séparation de RFUI donne une règle concrète pour RGN. Les propriétaires du
-mouvement, des plans et des reçus vivent dans `rgn-kernel`. Les bindings
-portent les conversions, la durée de vie des références du langage, les
-callbacks et leur packaging. Si une opération impose une règle commune
-d'admission ou de publication, cette règle appartient au propriétaire C++.
-La surface C de `transport/` est compilée dans la cible de comparaison
-`rgn_java_c_contract`. Le [retrait C36](build.md#external-volume-c-abi-retirement)
-place le fournisseur Volume externe sur son seul propriétaire JNI. Le
-[lot C37](build.md#geometry-query-c-abi-retirement) y raccorde aussi les
-requêtes Volume et l'import Ground. Le [lot C38](build.md#ground-query-c-abi-retirement)
-concentre les consultations Ground sur JNI. Le banc C de contexte conserve
-la construction des géométries résidentes. Un
-futur binding part des contrats natifs et des politiques de propriété déjà
-établies, avec une projection C limitée aux opérations qu'il expose.
+Relecture locale de `cea02ba71b954fa2d5d5e4c552f70bf011be67b1`. RFUI sépare le
+noyau C++, le binding et les aides applicatives. Le binding a sa cible CMake.
+Gradle découvre les méthodes `native` et reconstruit les unités JNI dérivées.
+`NativeArithmeticBinding.info` maintient la signature Java et le fragment qui
+appelle `Jni::Arithmetic::Info` dans le même fichier Java. Cette organisation
+donne une frontière de responsabilités et un exemple de publication
+reproductible pour JNI.
+[Organisation RFUI](https://github.com/Melon-Trick/RFUI/blob/cea02ba71b954fa2d5d5e4c552f70bf011be67b1/bindings/README.md),
+[génération RFUI](https://github.com/Melon-Trick/RFUI/blob/cea02ba71b954fa2d5d5e4c552f70bf011be67b1/gradle/java-native.gradle),
+[gdx-jnigen](https://github.com/libgdx/gdx-jnigen).
 
-Relecture locale renouvelée à la demande de l'utilisateur le 14 novembre 2026 au
-commit `843d2b663cbec8f9c69987411986525bc6c28e66` : `bindings/README.md`,
-`gradle/java-native.gradle`, `bindings/java/build.gradle`,
-`bindings/java/CMakeLists.txt`, `NativeArithmeticBinding.java`,
-`binding/RfuiStruct.java` et `support/jni_borrowed_object.h`.
-RFUI sépare effectivement produit natif, binding et composition applicative.
-`generateNativeSources` découvre les méthodes native Java, appelle gdx-jnigen,
-puis `preparePortableNative` applique les gardes communs ; la publication retire
-les unités devenues orphelines. Le générateur est une dépendance d'outil seulement.
-Cette inspection ne qualifie pas son runtime et ne modifie pas RFUI.
+Pour RGN, une évolution part du header C++ et de la politique d'export de
+l'opération. Clang fournit les types et signatures. La politique précise la
+portée d'un emprunt ou le règlement d'effets avant fermeture. Le backend JNI
+produit le raccord Java. Pour les langages qui appellent du C, les opérations
+qualifiées rejoignent une seule projection C dérivée et réutilisable. Rust peut
+en tirer ses déclarations avec `bindgen` et garder une façade idiomatique pour
+`Result`, les emprunts et la fermeture. Les références JVM et le packaging
+restent dans le binding Java. Le DSL, la validation et les décisions de
+navigation restent dans `rgn-kernel`.
+[Clang LibTooling](https://clang.llvm.org/docs/LibTooling.html),
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[Rust FFI](https://doc.rust-lang.org/nomicon/ffi.html),
+[Wasmtime, API multilangue via C](https://docs.wasmtime.dev/lang.html).
 
-La différence importante pour la maintenance multilangue est vérifiable dans
-`gradle/java-native.gradle` : gdx-jnigen 2.5.2 reçoit les sources/classes Java,
-pas les headers publics C++. Dans
-`binding/arithmetic/NativeArithmeticBinding.java`, la méthode `info(String)` et
-son fragment `Jni::Arithmetic::Info(env,key)` restent des entrées maintenues.
-Générer leurs wrappers JNI évite du travail répétitif ; cela ne génère ni leur
-contrat depuis le C++, ni un adaptateur Rust. Le fichier
-`scripts/native/portable-jni.py` centralise ensuite les gardes de frontière,
-conversions et retraits des sorties orphelines. Ces mécanismes sont une référence
-d'organisation, sans reprendre leurs passes textuelles comme analyseur C++.
+Le [premier émetteur C partagé](build.md#shared-c-binding-values) sert les bancs
+de changements, de callbacks de recherche et de rejeu. Les ponts restent
+privés. Le premier consommateur d'une cible distribuable devra exercer un
+parcours qui vérifie valeurs, rappel hôte, durée de vie, refus avant effet
+et symboles du binaire. Les codes publics et les layouts devront alors suivre
+une politique de compatibilité explicite. Copier `transport/` prolongerait
+le banc historique. Un passage de Java à FFM demanderait une qualification
+des rappels et de leurs ressources.
+[Rust bindgen](https://rust-lang.github.io/rust-bindgen/),
+[OpenJDK jextract](https://github.com/openjdk/jextract).
 
-Conséquence pour P46 : réutiliser le frontend Clang, les politiques SWIG et la
-publication déjà présents dans RGN, plutôt que lancer un autre générateur.
-Les déclarations natives possèdent signatures et champs ; la sélection d'exports
-ajoute les politiques de propriété, callbacks et erreurs. Le backend Java possède
-les références JVM et le glue JNI dérivé. Une adaptation future Rust reprend les
-mêmes contrats C++ et les politiques applicables, avec son propre backend ; elle
-ne consomme pas les peers JNI. Aucune promesse d'un backend Rust déjà livré ni
-d'une ABI C++ stable entre compilateurs. Les formes non représentables nécessitent
-une adaptation explicite ; le générateur ne peut inférer les durées de vie.
-La suppression des doubles chemins C/FFM/JNI reste conditionnée au raccord de
-leurs consommateurs réels, sans prolonger leur coexistence comme architecture
-finale ni créer un nouveau lot interne à la place de ce raccord public.
+Le banc `rgn_java_c_contract` utilise encore `transport/` pour les derniers
+consommateurs historiques, dont les contextes à géométrie résidente après
+[C38](build.md#ground-query-c-abi-retirement). Le paquet Java lie le noyau
+via sa [cible JNI distincte](build.md#binding-separate-native-products).
 
-Le cas concret `NativeArithmeticBinding.info` délègue à
-`Jni::Arithmetic::Info` : le fragment adapte un appel, il ne réimplémente pas
-l'algorithme UI. C'est la frontière recherchée pour RGN : conversions, références,
-callbacks et packaging dans le binding ; calculs, profils et DSL dans le produit
-C++ autonome. Une future adaptation Rust consommera ce même produit avec ses
-propres règles de représentation et de durée de vie. Elle ne consommera pas JNI.
-
-Ne pas reprendre automatiquement sa représentation des vues : `RfuiStruct`
-expose un `long ptr` public modifiable ; `BorrowedObject` vérifie nullité, largeur
-et alignement, mais ces vérifications ne prouvent pas que l'objet existe encore.
-Ce constat sur ces deux helpers n'est pas un audit de tous leurs consommateurs.
-RGN conserve ses owners et scopes existants, y compris expiration, thread,
-réentrance et règlement des effets avant fermeture. Sources indépendantes :
-[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
-(références, threads et exceptions),
-[SWIG Java](https://www.swig.org/Doc4.5/Java.html)
-(proxies et politiques de propriété),
-[ISO basic.life](https://eel.is/c++draft/basic.life)
-(durée de vie des objets C++). Ces sources expliquent les contraintes ; elles ne
-certifient ni RFUI ni notre implémentation.
-
-Le point à reprendre est la propriété claire des couches et des conversions,
-pas une copie de son entrée Java/C++ : `NativeArithmeticBinding` contient encore
-une déclaration Java et un fragment C++ maintenus. Cette méthode génère le JNI,
-pas une API Rust depuis le C++. RGN garde donc ses déclarations natives comme
-autorité ; lecteurs de déclarations et politiques réutilisables restent distincts
-des détails JVM. Ajouter un langage demandera son backend et sa qualification,
-sans reprendre les références JNI ni recopier la logique du transport Java.
-Les sources gdx-jnigen, Clang et SWIG ci-dessous motivent cette distinction.
-Ni un nouveau classement de dossiers ni une génération partielle ne clôturent
-le retrait des anciens consommateurs C/FFM.
-
-Relecture locale le 15 novembre 2026, renouvelée au commit RFUI
-`fc302ffbb8bf887d6112d3c176e349a01f5dbd08` : bindings/README.md,
-bindings/java/{build.gradle,CMakeLists.txt}, gradle/java-native.gradle,
-scripts/native/portable-jni.py, NativeArithmeticBinding.java,
-support/jni_arithmetic.cpp, RfuiStruct.java et support/jni_borrowed_object.h
-(première lecture), puis RfuiOnceUponAFrame.java lors de la relecture.
-Inspection en lecture seule : aucune compilation ou qualification du runtime RFUI.
-
-| Observation dans RFUI | Application à RGN |
-| --- | --- |
-| Le produit natif possède ses cibles ; le binding les consomme. | Garder algorithmes, profils et DSL dans rgn-kernel ; aucune dépendance JNI dans ce module. |
-| bindings/java possède transport, conversions et packaging ; java/application possède les aides applicatives. | rgn-java-bindings possède l'adaptation JVM ; platform-test héberge les intégrations. Le nom et l'organisation approuvés des modules ne changent pas. |
-| generateNativeSources dérive le glue depuis les méthodes native Java et leurs fragments C++. | Dériver les déclarations Java et le glue depuis les déclarations C++ et leurs politiques d'export, pour conserver l'autorité native demandée. |
-| preparePortableNative applique les contrôles de frontière et publie leurs empreintes. | Centraliser les règles de référence, erreur, emprunt, collection et publication dans le backend ; vérifier les sorties dérivées. |
-| La génération retire les anciennes unités ; la passe portable retire les sorties orphelines. | Retirer seulement les sorties possédées devenues obsolètes, sans effacer les arbres réutilisables ou les modifications utilisateur. |
-
-**Écart restant concret.** RFUI génère les points d'entrée, mais
-`support/jni_arithmetic.cpp` écrit encore les signatures de constructeurs Java
-et leur conversion. Dans RGN, `cpp_callables.py`/`cpp_values.py` lisent déjà des
-contrats C++ et `jni_values.py` émet des codecs ; cette couverture est partielle.
-`navigation/search/raw/query.h` contient `JNIEnv`/`jobject` : cette projection est
-propre à Java, même lorsqu'elle est générée. Les signatures natives de
-NativeSteeringExecution et leurs lecteurs restent manuscrits. Ni ces projections
-ni un répertoire nommé transport ne constituent un contrat multilangue commun.
-Les opérations du produit restent dans le kernel ; chaque backend adapte ces
-opérations avec ses politiques de représentation et d'emprunt. Une correction
-de navigation réutilisable ne doit pas résider dans le glue Java. Le progrès
-attendu est de supprimer une ressaisie effective pour une famille consommable,
-en réutilisant les outils existants, puis de retirer son ancien chemin après son
-dernier consommateur. Générer les seuls wrappers ne prouve pas la parité du DSL.
-
-La direction retenue est donc : **contrats C++ → sélection et politiques explicites
-→ génération par backend → API du langage → même kernel**. La sélection ne
-ressaisit pas les champs ou signatures. Les règles de copie, partage, emprunt,
-callback, erreur et fermeture sont nécessaires : ni Clang ni un générateur ne
-déduisent l'effet physique ou la durée de vie de l'hôte depuis un type pointeur.
-Les mécanismes techniques réutilisables sont communs ; JNI et ses références
-restent propres au backend Java. Un futur backend Rust partira des mêmes contrats
-natifs avec ses propres représentations, sans dépendre de JNI ou du transport C25.
-
-Le cas RfuiOnceUponAFrame confirme la limite : nGet/nGetRefFrame/nSetRefFrame
-et leurs fragments C++ sont maintenus dans Java, puis le pont est généré.
-Cette organisation simplifie JNI, mais ne fournit pas les contrats Rust.
-[CXX](https://cxx.rs/) illustre une autre adaptation générée, propre au couple
-Rust/C++, avec un sous-ensemble de types et des signatures de frontière explicites.
-Cela ne justifie ni son ajout anticipé ni une promesse de génération universelle.
-Pour RGN, le critère concret reste : une règle de navigation corrigée une fois
-dans le kernel, des signatures/champs dérivés, et uniquement la représentation
-et les garanties du langage dans son backend. Le lot de
-[registration physique](#jni-permit-protection) applique ce premier critère ;
-ses points d'entrée JNI restent manuscrits, il n'est pas présenté comme une
-nouvelle famille d'opérations entièrement générée.
-
-La première famille NativeChanges générée dans le produit est maintenant
-[qualifiée dans son périmètre](build.md#generated-change-bindings). Cela ne rend
-pas encore le générateur indépendant du langage : changes.py et changes.i portent
-des politiques JNI spécifiques, et common.py fournit seulement les mécanismes de
-frontend, formatage et publication. Le prochain lot doit réutiliser et extraire
-les conversions réellement communes à une deuxième famille, sans dupliquer un
-générateur complet par fonctionnalité. Ne pas créer un framework universel ou
-des modules de langages vides avant un besoin démontré.
-
-Alternatives écartées : recopier l'entrée Java de gdx-jnigen comme contrat RGN,
-faire dépendre Rust de l'adaptation JVM, ou réécrire tout le binding à la main.
-La suppression du C/FFM existant attend la migration cohérente de ses consumers ;
-la coexistence actuelle n'est pas l'architecture finale. Aucune promesse de
-binding arbitraire sans travail de backend, de zéro copie ou de parité complète.
-
-Sources primaires indépendantes relues :
-[gdx-jnigen](https://github.com/libgdx/gdx-jnigen) pour son entrée Java/C++,
-[Clang AST](https://clang.llvm.org/docs/IntroductionToTheClangAST.html) pour les
-déclarations natives,
-[SWIG Java](https://www.swig.org/Doc4.5/Java.html) pour la génération des proxies et
-appels JNI, et
-[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html)
-pour les contraintes de threads, références et exceptions. Ces travaux motivent
-les frontières ; leur disponibilité ne prouve pas la couverture du binding RGN.
+RFUI expose une adresse modifiable dans `RfuiStruct`. Les contrôles de nullité,
+largeur et alignement de `BorrowedObject` ne vérifient pas la durée de vie de
+l'objet. RGN encode ses prêts avec l'identité, l'expiration et le thread, puis
+le propriétaire C++ contrôle la fermeture quand un effet reste à régler.
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++, durée de vie](https://eel.is/c++draft/basic.life),
+[SWIG Java, proxies et propriété](https://www.swig.org/Doc4.5/Java.html).
 
 <a id="binding-backend-contract"></a>
 ### Frontière recommandée et critères d'adoption
@@ -10386,8 +10275,8 @@ README. RFUI a donc validé une séparation de responsabilités observable dans
 son dépôt. Sa génération vise JNI. Pour RGN, une règle de maintenance en découle :
 un ajout de champ doit partir du contrat C++ et régénérer les projections
 concernées. Les adaptateurs de langage possèdent la représentation et les
-conversions propres à leur environnement. Le test de bout en bout qui reste à
-faire est la consommation Rust du vrai lot de changements natif.
+conversions propres à leur environnement. Le [banc de changements](build.md#search-change-java-rust-probe)
+éprouve maintenant un consommateur Rust du lot natif sur une projection privée.
 
 `SearchChangeSet` donne un contrôle concret. Clang 22.1.8, via les lecteurs
 existants, a extrait cinq déclarations de valeurs et douze méthodes publiques
