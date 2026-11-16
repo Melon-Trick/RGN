@@ -22,7 +22,7 @@ avec évitement et la recherche échantillonnée. Le [retrait
 C29](docs/build.md#preparation-c-abi-retirement) enlève les sept exports de
 préparation générique et leurs projections. Le [retrait
 C30](docs/build.md#specialized-ground-c-abi-retirement) enlève les trois exports
-du profil Ground spécialisé. Garde actuelle **JNI74/C34**. Les classes et
+du profil Ground spécialisé. Garde actuelle **JNI75/C34**. Les classes et
 bibliothèques sont construites ensemble.
 Le [profil Ground spécialisé](docs/build.md#jni-specialized-ground-profile)
 résout et ouvre maintenant ses plans avec les propriétaires JNI communs.
@@ -66,6 +66,9 @@ Les [sélections et gardes autonomes](docs/build.md#jni-steering-selection)
 utilisent le noyau C++ depuis JNI. La façade `Steering` est libérée de FFM.
 La [table générique de destination](docs/build.md#jni-destination-table)
 partage le résultat natif immuable sous des alias JNI confinés.
+Les [préférences de champ](docs/build.md#jni-field-steering) utilisent JNI.
+Leurs observations et préférences partagent les conversions des champs
+Ground/Volume et leurs anciennes projections FFM sont retirées.
 
 Les dépendances qualifiées et leurs limitations sont archivées dans
 [docs/build.md](docs/build.md) et [docs/architecture.md](docs/architecture.md) :
@@ -81,14 +84,13 @@ ce fichier ne conserve pas leur journal de réalisation.
 
 #### Prochaine action concrète
 
-Raccorder les cinq opérations autonomes de `FieldSteering` au JNI.
-Les [champs de destination](docs/build.md#jni-volume-destination-field)
-utilisent le propriétaire natif commun. Réutiliser les conversions
-d'observation, d'époque, de guidage et de préférence pour les requêtes
-vectorielles, de surface, terrain et montée. Conserver l'ordre des contrôles
-de révision, de corps, de crédit et d'admission wire. Comparer les valeurs
-et les refus aux seuils exacts, puis retirer les projections orphelines
-après audit des consommateurs C.
+Raccorder `SideSteering.keep`, `SideSteering.pass` et les trois entrées
+de `SectionSteering` au JNI. Réutiliser la lecture de corps, d'époque et
+de guide et la projection de la correction de plan. Ces appels doivent
+conserver l'ordre d'admission propre à chaque famille, les crédits,
+les validations de révision et la composition des préférences dans le
+suivi Ground/Volume. Comparer les sorties et les refus aux seuils exacts,
+puis retirer les projections FFM sans consommateur après audit des bancs C.
 Préserver le DSL C++ commun, les budgets et la propriété des commandes et reçus
 pendant le raccord. Un consommateur JNI doit recevoir le vrai owner ; aucune
 conversion d'un handle C en owner JNI. La fermeture d'un plan ou d'une autorité
@@ -102,11 +104,11 @@ peuvent fermer indépendamment.
   explicites. Réutiliser Clang, les lecteurs/émetteurs communs et contrôles dérivés.
   Les projections contenant JNIEnv/jobject restent propres à Java ; un backend
   Rust ne consommera pas JNI et n'est pas annoncé comme disponible.
-  Pour la tranche `FieldSteering`, réutiliser les codecs ou lecteurs communs pour
-  les valeurs déjà prises en charge. Garder manuscrite la politique spécifique
-  d'admission wire, avec ses seuils et son ordre observables. Le [critère de
-  maintenance](docs/architecture.md#binding-maintenance-rule) est une
-  déclaration C++ modifiée pour chaque évolution d'une forme déjà générée.
+  Pour les préférences fixes, réutiliser les codecs ou lecteurs communs pour
+  les valeurs déjà prises en charge. Garder explicite la politique d'admission
+  wire propre à chaque famille, avec ses seuils et son ordre observables.
+  Le [critère de maintenance](docs/architecture.md#binding-maintenance-rule)
+  est une déclaration C++ modifiée pour chaque évolution d'une forme déjà générée.
 - La [comparaison RFUI](docs/architecture.md#rfui-binding-review) motive la
   séparation produit/binding/application et la génération du glue. Son entrée
   Java avec fragments C++ convient à sa cible JNI. RGN garde les déclarations

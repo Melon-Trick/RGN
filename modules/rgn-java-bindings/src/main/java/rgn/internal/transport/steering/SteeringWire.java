@@ -25,7 +25,6 @@ import rgn.internal.ffm.RgnSteeringExtendedReport;
 import rgn.internal.ffm.RgnSteeringFacing;
 import rgn.internal.ffm.RgnSteeringFacingObservation;
 import rgn.internal.ffm.RgnSteeringFacingSettings;
-import rgn.internal.ffm.RgnSteeringFieldObservation;
 import rgn.internal.ffm.RgnSteeringFrame;
 import rgn.internal.ffm.RgnSteeringInput;
 import rgn.internal.ffm.RgnSteeringKey;
@@ -42,7 +41,6 @@ import rgn.internal.ffm.RgnSteeringTargetMotion;
 import rgn.internal.ffm.RgnVec3;
 import rgn.internal.transport.BindingFailures;
 import rgn.internal.transport.GeometryWire;
-import rgn.internal.transport.MovementWire;
 import rgn.motion.steering.Steering.Acceleration;
 import rgn.motion.steering.Steering.AngularVelocityTarget;
 import rgn.motion.steering.Steering.AttitudeTarget;
@@ -69,7 +67,6 @@ import rgn.motion.steering.Steering.Report;
 import rgn.motion.steering.Steering.Target;
 import rgn.motion.steering.Steering.TargetMotion;
 import rgn.motion.steering.Steering.Velocity;
-import rgn.motion.steering.modes.FieldSteering.Observed;
 import rgn.support.Status;
 
 public final class SteeringWire implements SegmentAllocator {
@@ -218,16 +215,6 @@ public final class SteeringWire implements SegmentAllocator {
                                    GeometryWire.point(RgnSteeringPlaneCorrection.normal(input)),
                                    RgnSteeringPlaneCorrection.signedDistance(input),
                                    readEpoch(RgnSteeringPlaneCorrection.epoch(input)));
-    }
-
-    public static Drive readVelocityDrive(MemorySegment input) {
-        if (RgnSteeringDrive.kind(input) != RgnNative.rgnSteeringDriveVelocity()) {
-            throw new IllegalStateException("Unexpected native velocity drive kind");
-        }
-        return new Drive(readBuiltinKey(RgnSteeringDrive.strategy(input)),
-                         readEpoch(RgnSteeringDrive.epoch(input)),
-                         new Velocity(GeometryWire.point(
-                             RgnSteeringDriveValue.velocity(RgnSteeringDrive.value(input)))));
     }
 
     public MemorySegment epoch(Epoch value) {
@@ -598,11 +585,5 @@ public final class SteeringWire implements SegmentAllocator {
     public static Report refusal(Status status, Issue issue, long wireBytes) {
         return new Report(status, issue, Optional.empty(), Optional.empty(), Optional.empty(),
                           Optional.empty(), 0, wireBytes, 0, 0);
-    }
-    public static void writeFieldObservation(MemorySegment output, Observed input) {
-        MovementWire.write(RgnSteeringFieldObservation.body(output), input.body());
-        SteeringWire.writeEpoch(RgnSteeringFieldObservation.epoch(output),
-                                input.epoch().steering());
-        GeometryWire.write(RgnSteeringFieldObservation.field(output), input.epoch().guide());
     }
 }

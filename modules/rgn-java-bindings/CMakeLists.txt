@@ -98,6 +98,7 @@ add_library(rgn_java_jni OBJECT
     src/main/cpp/jni/motion/steering/values.cpp src/main/cpp/jni/motion/steering/callbacks.cpp
     src/main/cpp/jni/motion/steering/registry.cpp src/main/cpp/jni/motion/steering/evaluation.cpp
     src/main/cpp/jni/motion/steering/standalone.cpp
+    src/main/cpp/jni/motion/steering/field.cpp
     src/main/cpp/jni/motion/steering/population_guidance.cpp
     src/main/cpp/jni/motion/steering/flock_guidance.cpp
     src/main/cpp/jni/motion/steering/formation_targets.cpp

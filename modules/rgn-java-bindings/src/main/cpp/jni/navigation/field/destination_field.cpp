@@ -4,10 +4,9 @@
 #include "../context/ground_sampler.h"
 #include "../../geometry/ground/values.h"
 #include "../../geometry/volume/values.h"
-#include "../../motion/steering/values.h"
+#include "../../motion/steering/field_values.h"
 #include "../../movement/values.h"
 #include "../../movement/world.h"
-#include "../../support/text.h"
 #include "../../../navigation/field/physical_source.h"
 #include "../../../navigation/field/table_wire.h"
 #include "rgn_internal_jni_navigation_field_BoundDestinationField.h"
@@ -536,28 +535,6 @@ jobject buildVolumetric(JNIEnv& env,
     });
 }
 
-rgn::SteeringGuideEpoch readEpoch(JNIEnv& env, Record& observation) {
-    Record epoch(
-        env, observation.object("epoch", "Lrgn/motion/steering/modes/SideSteering$GuideEpoch;"));
-    return {
-        steering::readEpoch(env, epoch.object("steering", "Lrgn/motion/steering/Steering$Epoch;")),
-        readRevision(env, epoch, "guide")};
-}
-jobject driveValue(JNIEnv& env, const rgn::SteeringDriveRequest& drive) {
-    const auto* velocity = std::get_if<rgn::SteeringVelocityTarget>(&drive.target);
-    if (!velocity)
-        return nullptr;
-    return construct(
-        env,
-        "rgn/motion/steering/Steering$Drive",
-        "(Ljava/lang/String;Lrgn/motion/steering/Steering$Epoch;Lrgn/motion/steering/Steering$DriveTarget;)V",
-        textValue(env, drive.strategy),
-        steering::epochValue(env, drive.epoch),
-        construct(env,
-                  "rgn/motion/steering/Steering$Velocity",
-                  "(Lrgn/geometry/Vec3;)V",
-                  geometry::vector(env, velocity->velocity)));
-}
 } // namespace
 } // namespace rgn_java::jni::navigation::field
 
@@ -681,37 +658,16 @@ Java_rgn_internal_jni_navigation_field_BoundDestinationField_followValue(JNIEnv*
                                                                          jlong wireBytes) {
     return invoke<jobject>(*env, [&] {
         navigation::reserveLocals(*env);
-        Record sampled(*env, location), observed(*env, current);
-        const auto from =
-            movement::readObservation(*env, sampled.object("body", "Lrgn/movement/Observation;"));
-        const auto now =
-            movement::readObservation(*env, observed.object("body", "Lrgn/movement/Observation;"));
+        const auto from = steering::readFieldObservation(*env, location);
+        const auto now = steering::readFieldObservation(*env, current);
         const auto& fieldValue = *field::physicalPeer(handle).field;
         const auto value =
             fieldValue.source->follow(*fieldValue.table,
-                                      {{from, field::readEpoch(*env, sampled)}, field::id(state)},
-                                      {now, field::readEpoch(*env, observed)},
+                                      {from.view(), field::id(state)},
+                                      now.view(),
                                       speed,
                                       {navigation::size(work), navigation::size(scratch)});
-        const auto kind = value.result.status;
-        const auto drive =
-            value.result.drive ? field::driveValue(*env, *value.result.drive) : nullptr;
-        const auto code = kind == rgn::SteeringStatus::ready && !drive ? "NATIVE_FAILURE"
-                                                                       : steering::statusName(kind);
-        return construct(
-            *env,
-            "rgn/motion/steering/SteeringTargets$Outcome",
-            "(Lrgn/support/Status;Lrgn/motion/steering/Steering$Issue;Ljava/util/Optional;JJJ)V",
-            status(*env, code),
-            steering::fixedIssueValue(*env,
-                                      kind == rgn::SteeringStatus::allocationFailure
-                                              || kind == rgn::SteeringStatus::callbackFailure
-                                          ? rgn::SteeringStatus::ready
-                                          : kind),
-            optional(*env, drive),
-            field::bits(value.work),
-            wireBytes,
-            jlong{0});
+        return steering::fieldOutcome(*env, value.result, value.work, wireBytes);
     });
 }
 JNIEXPORT void JNICALL Java_rgn_internal_jni_navigation_field_BoundDestinationField_closeValue(

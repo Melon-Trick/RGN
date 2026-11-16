@@ -303,8 +303,6 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnSteeringProgramPrepareSourcePhase", "rgnNavigationProfilePrepareSteeringProgramSourcePhase", "rgnSteeringProgramContinueSourcePhase", "rgnSteeringProgramContinueSourceProfilePhase",
             "rgnSteeringProgramPreparePhase", "rgnNavigationProfilePrepareSteeringProgramPhase", "rgnSteeringProgramContinuePhase", "rgnSteeringProgramContinueProfilePhase",
             "rgnSteeringProgramComposeSource", "rgnSteeringProgramCreate", "rgnSteeringProgramInspect", "rgnSteeringProgramChoice", "rgnSteeringProgramGuard", "rgnSteeringProgramShare", "rgnSteeringProgramDestroy", "rgnSteeringProgramCompose",
-            "rgnSteeringFollowVectorField", "rgnSteeringFollowSurfaceFlow", "rgnSteeringFollowSurface",
-            "rgnSteeringFollowTerrain", "rgnSteeringClimbDirection",
             "rgnSteeringResolveTrail", "rgnSteeringResolveRegion", "rgnSteeringProposeWander", "rgnSteeringSelectRandomPoint",
             "rgnSteeringPreparePhase", "rgnSteeringPrepareSelectedPhase", "rgnSteeringPrepareRetainedPhase",
             "rgnSteeringReadFrontier", "rgnSteeringContinuePhase", "rgnSteeringPrepareGuardPhase", "rgnSteeringContinueGuardPhase",
@@ -368,9 +366,6 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnSteeringTargetLimits", "RgnSteeringTargetDiagnostics", "RgnSteeringOwnedTarget", "RgnSteeringTargetReport",
             "RgnSteeringSideGuide", "RgnSteeringPassingInput", "RgnSteeringSideReport",
             "RgnSteeringLaneSection", "RgnSteeringCorridorSection", "RgnSteeringSectionQuery", "RgnSteeringSectionReport",
-            "RgnSteeringFieldObservation", "RgnSteeringVectorSample", "RgnSteeringSurfaceSample",
-            "RgnSteeringSurfaceReference", "RgnSteeringClimbSupport", "RgnSteeringTerrainSettings",
-            "RgnSteeringSampleReport",
             "RgnDestinationLookupReport",
             "RgnSteeringLeadReport", "RgnSteeringInterceptionReport", "RgnSteeringLocalPose", "RgnSteeringPoseReport",
             "RgnSteeringTrailSample", "RgnSteeringTrailInput", "RgnSteeringRegionInput", "RgnSteeringExplorationSample",
@@ -501,7 +496,6 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "EventFailed", "EventIgnored"))
             arguments.addAll(listOf("--include-constant", "rgn$name"))
         arguments.addAll(listOf("--include-union", "RgnSteeringDriveValue", "--include-typedef", "RgnSteeringDriveValue"))
-        arguments.addAll(listOf("--include-union", "RgnSteeringSampleValue", "--include-typedef", "RgnSteeringSampleValue"))
         for (name in listOf("rgnSearchOpen", "rgnSearchQueryRead", "rgnSearchQueryAdvance", "rgnSearchQueryCancel",
             "rgnSearchQueryCopyPath", "rgnSearchQueryDestroy", "rgnSearchEmit", "rgnSearchRemaining",
             "rgnSearchConsume", "rgnSearchScratchAllocate", "rgnSearchRegistryCreate", "rgnSearchRegistryAdd",

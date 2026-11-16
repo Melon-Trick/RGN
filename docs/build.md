@@ -23729,3 +23729,58 @@ Clang-format contrôle 784 fichiers C++. L'audit de nommage des deux
 unités et de leurs en-têtes couvre 71 fichiers sans diagnostic. Les 713
 autres fichiers sont hors de cette portée. Les quatre exécutables de test
 sont retirés après validation (737 935 octets).
+
+<a id="jni-field-steering"></a>
+## Préférences de champ autonomes sur JNI
+
+T172/P46, U03/U04/U05/U07/U25. Les cinq opérations publiques de
+`FieldSteering` appellent leurs fonctions C++ typées. Le lecteur de corps
+et d'époque et la publication de la préférence de vitesse servent aussi
+au champ de destination Ground/Volume. Les valeurs natives restent dans
+la pile pendant l'appel. Les vues sont empruntées et leur création sur une
+valeur temporaire est interdite. Le résultat Java possède ses valeurs.
+
+Le JNI conserve l'admission historique par record. Les tailles viennent
+des types du contrat C encore consommés par les bancs directs. L'observation
+et le rapport précèdent les entrées propres à chaque opération. La lecture
+de chaque entrée suit son admission, ce qui préserve le préfixe compté et
+l'ordre des refus au plafond. La conversion et l'admission ont un coût
+O(1) en temps et en stockage auxiliaire hors travail de la JVM. Le crédit
+du noyau reste distinct du plafond wire. Ce plafond est une mesure logique
+de compatibilité et ne mesure pas les allocations JVM.
+
+L'admission reste en C++ avec les conversions et les cinq appels au noyau.
+Une vérification Java qui précéderait l'appel dupliquerait la lecture des
+observations. Faire passer des segments C dans JNI prolongerait les layouts
+et l'allocation FFM côté Java. La fonction JNI locale n'ouvre aucun contexte
+de propriétaire, ce qui permet son utilisation dans un rappel hôte
+synchrone. La préférence doit encore être admise par l'exécution physique.
+[Oracle JNI et références locales](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++ et durée de vie](https://eel.is/c++draft/basic.life),
+[Conventions ABI et tailles d'agrégats x64](https://learn.microsoft.com/en-us/cpp/build/x64-software-conventions?view=msvc-170).
+
+Windows et Linux passent chacun les six cas C directs et les contrats Java
+de steering et de destination sous JDK25 avec `-Xcheck:jni`. L'appel
+`FieldSteering.vector` depuis le validateur hôte reste possible, et la
+fermeture réentrante du champ reste refusée. Sur chaque plateforme,
+59 680 appels Java concordent avec JNI74/C34 pour les plafonds wire de
+0 à 745 octets, les crédits de 0 à 4 et seize scénarios. Les cas comprennent
+les cinq préférences admises, le zéro, la donnée manquante, les révisions,
+le support, la plage numérique, les références nulles et un élément
+`Optional` de type incorrect. Les tailles complètes sont de 496, 704, 520,
+560 et 744 octets pour les cinq opérations dans l'ordre vectorielle,
+tangentielle, surface, terrain et montée.
+
+La garde passe à JNI75/C34. Chaque bibliothèque garde les 711 exports
+précédents et ajoute cinq entrées JNI. Les deux générations incompatibles
+sont refusées dans les deux sens. Les deux JAR perdent les cinq appels FFM
+et huit classes de projection. Les bancs C consomment encore leurs
+points d'entrée historiques. Clang-format contrôle 787 fichiers possédés.
+L'audit de nommage couvre les trois unités modifiées et leurs en-têtes,
+soit 73 fichiers sans diagnostic. Les 714 autres sont hors de son périmètre.
+
+Le chargement du produit et le contrat de steering passent dans les deux
+paquets installés. Le refus volontaire de charger le JAR comme bibliothèque
+émet l'avertissement JVM attendu sous Linux. La bibliothèque installée
+déclare `GNU_STACK RW`. Les quatre exécutables de test relinkés ont été
+retirés après validation, soit 380 063 octets.

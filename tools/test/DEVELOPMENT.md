@@ -7471,6 +7471,14 @@ et le refus réentrant, l'entrée Ground retirée de FFM et la compatibilité
 des exports et des paquets installés. Cibler le formateur et le nommage des
 sources possédées modifiées.
 
+<!-- Scope T172 P46 : préférences de champ autonomes sur JNI -->
+Rejouer le contrat Java des cinq projections de champ et ses consommateurs
+de physique, les champs de destination et les catégories C directement liées.
+Comparer au paquet JNI74 les résultats, les seuils de wire à chaque record,
+les crédits et les refus de révision. Vérifier l'appel depuis un callback
+sans transfert d'autorité, les paquets JNI75 et les projections FFM retirées.
+Limiter le format et le nommage aux sources possédées.
+
 <!-- Scope T172 P46 : champs Volume sur JNI et retrait FFM commun -->
 Rejouer `DestinationFieldContract`, `DestinationTableContract`,
 `JniVolumeContract` et les dix catégories C/C++ de destination sur Windows

@@ -28,7 +28,10 @@ import rgn.motion.steering.SteeringPhase.Request;
 import rgn.motion.steering.SteeringPhase.Trajectory;
 import rgn.motion.steering.SteeringPhase.World;
 import rgn.motion.steering.SteeringPhase;
+import rgn.motion.steering.SteeringTargets.FixedLimits;
+import rgn.motion.steering.modes.FieldSteering;
 import rgn.motion.steering.modes.FieldSteering.Observed;
+import rgn.motion.steering.modes.FieldSteering.VectorSample;
 import rgn.motion.steering.modes.SideSteering.GuideEpoch;
 import rgn.movement.CubicMovement;
 import rgn.movement.MovementPhase;
@@ -249,6 +252,11 @@ public final class DestinationFieldContract {
                         "shared lifetime stays owner-thread");
                 var other = new Host();
                 other.hook = () -> {
+                    var sampled = FieldSteering.vector(
+                        new VectorSample(current, Optional.of(new Vec3(1, 0, 0))),
+                        current, new FixedLimits(4096, 1));
+                    require(sampled.status() == Status.READY && sampled.work() == 1,
+                            "pure field resolution remains callable inside a host callback");
                     try {
                         shared.close();
                         throw new AssertionError("close during a native callback succeeded");
