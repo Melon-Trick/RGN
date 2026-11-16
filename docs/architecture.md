@@ -10541,6 +10541,19 @@ Le passage de tout Java à FFM ne fait pas partie de cette preuve. Une famille
 évolue vers la frontière commune lorsque ses résultats, son ownership et son
 coût de maintenance ont été vérifiés sur les deux consommateurs.
 
+Le [pilote qualifié](build.md#search-change-java-rust-probe) définit la page
+dans `search_change_page.h`, avec un emprunt à un owner lvalue. Le noyau
+contrôle la fenêtre, le plafond de bytes et les crédits avant la copie.
+JNI conserve les limites de `jsize` et la copie JVM. Le banc C dérive sa
+capacité du tampon de l'appelant, et le code Rust maintient ce tampon valide
+pendant l'appel. Le lecteur Clang est partagé. Le backend C génère les
+records, les codes d'état et leurs conversions. Les opérations d'adaptation
+de handle, de tableau et de publication restent explicites.
+La modification testée ajoute puis retire un compteur supporté de
+`SearchChangeStatistics` et ne touche que l'en-tête C++ dans la copie du
+banc. Ce cas mesure la ressaisie d'un champ. Les signatures publiques de
+plus haut niveau, les callbacks hôtes et leur coût restent à qualifier.
+
 L'adoption exige un prototype sur les vraies formes difficiles : représentations
 (double/IDs uint64/optional/collections), owner non copiable et close refusé avant
 règlement, callback/scopes expirants/exception et quota ignoré, chaînage natif,

@@ -22996,3 +22996,88 @@ imbriquées. Les 418 types FFM générés correspondent à leurs sources et
 `jdeps` résout toutes les dépendances de classes. Le test négatif Linux
 de chargement du JAR produit son avertissement JVM habituel. Le segment
 `GNU_STACK` de la bibliothèque native est `RW`.
+
+<a id="search-change-java-rust-probe"></a>
+## Pilote Java/Rust de SearchChangeSet
+
+T172/P46, U03/U04/U05/U07/U14/U25. La stratégie de lecture bornée vivait
+dans le propriétaire JNI. Elle appartient désormais à la famille de recherche
+du noyau. Le service choisit une fenêtre empruntée sur le batch immuable et
+réserve un crédit par identifiant. Il refuse une fenêtre invalide avant le
+plafond de sortie, puis le travail insuffisant. Les refus ne publient aucune
+vue et aucun crédit partiel. La sélection est en O(1) en temps et en espace.
+La copie de K identifiants dans le tampon de l'appelant coûte O(K) et suit
+la réservation. Les deux transports gardent leurs propres coûts de conversion,
+de publication du handle et de gestion de mémoire.
+
+La déclaration dédiée évite d'ajouter cette dépendance aux autres clients du
+graphe. Garder la sélection en JNI demanderait de reproduire ses règles dans
+le pilote C. Donner un pointeur direct sur le stockage à Rust demanderait de
+propager la durée de vie native jusqu'au tampon applicatif. Le C du pilote
+expose donc un handle opaque et lit dans un tampon borné par l'appelant.
+La façade Rust emprunte la tranche pendant l'appel et libère chaque handle
+avec `Drop`. Le backend JNI conserve ses contrôles de `jsize` et la
+copie immédiate vers un tableau Java.
+[ISO C++, sous-vues de span](https://eel.is/c++draft/span.sub),
+[Oracle JNI, types et tailles](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/types.html),
+[SQLite, handles opaques](https://www.sqlite.org/c3ref/sqlite3.html),
+[Rust bindgen](https://rust-lang.github.io/rust-bindgen/introduction.html).
+
+Clang 22 lit les types natifs sélectionnés par `change_contract.py`.
+Le JNI génère ses records et ses lecteurs. Le générateur C dérive les
+records, statuts et conversions pour six fonctions du banc. Le contrat de
+ces fonctions et l'ownership de leurs handles sont explicites dans le
+transport du pilote. Ajouter puis retirer `auditTag` en `uint64_t` sur une
+copie de `SearchChangeStatistics` modifie les sorties Java, codec JNI,
+en-tête C, codec C++ et déclarations Rust. Le test modifie une seule
+déclaration C++, avec zéro ligne modifiée dans les émetteurs.
+Les mutations de statut, de type emprunté et de forme de page non prises en
+charge sont refusées. Le test de publication vérifie aussi les empreintes
+et le retrait des sorties périmées.
+
+Les cinq catégories C++ SearchChangeSet et les cinq catégories Java JNI
+passent sur Windows et Linux. Java utilise le nouveau binaire et le JAR
+dont les classes générées sont identiques. Le test de génération a retiré
+le numéro historique JNI12 de sa fixture. Le chargement du produit et le
+test de compatibilité dédié possèdent la garde. Les 712 exports C/JNI
+du produit ont les mêmes noms que le paquet précédent. Clang-format 22.1.8
+contrôle les 773 fichiers C++ possédés. L'audit clang-tidy couvre les quatre
+unités modifiées et leurs en-têtes possédés, soit 18 fichiers sans diagnostic.
+Les 755 autres fichiers sont hors de la portée de cet audit.
+
+Le banc Rust s'est construit sous WSL avec un PATH d'outils C/C++/Rust
+dans lequel ni `java` ni `javac` n'étaient accessibles. Le header passe
+en C11 strict, puis les layouts générés et le contrat Rust passent.
+`compare.py` compare la sortie du vrai JNI à celle du banc. Les deux
+retrouvent quatre identifiants canoniques à partir de cinq entrées, dont
+`2^63` et `2^64−1`. Ils partagent le snapshot et le relisent après
+fermeture du premier propriétaire. La lecture de quatre IDs consomme quatre
+crédits. Le test couvre page vide, plage invalide, plafond d'entrée, seuil
+de partage, plafond de sortie et crédit manquant.
+
+Le répertoire `platform-test/bindings-generation/changes` possède sa
+configuration CMake et son interface C expérimentale. Le build du produit
+Java ne lance pas bindgen. Le pilote testé utilise Rust 1.75, libclang 22
+et le paquet Ubuntu `bindgen_0.66.1-4_amd64.deb` vérifié par SHA-256
+`e04098379b1e815e82d612adf39f75608b969c5b0e1b8a345787428e5d8fb4fe`.
+Le paquet a été extrait sous `build/tools/bindgen/0.66.1` pour les
+seuls essais locaux. Le Rust du pilote est qualifié sous WSL.
+Les callbacks, les clôtures conditionnelles et la distribution d'un SDK
+Rust restent hors de cette preuve.
+
+Depuis la racine sous Linux/WSL, avec le noyau déjà construit et les chemins
+d'outils locaux configurés :
+
+```sh
+cmake -S platform-test/bindings-generation/changes \
+  -B build/gradle/products/rgn-kernel/binding-probe/changes -G Ninja \
+  -DRGNKernel_DIR="$PWD/build/gradle/products/rgn-kernel/native/Linux" \
+  -DRGN_BINDGEN="$PWD/build/tools/bindgen/0.66.1/usr/bin/bindgen"
+LIBCLANG_PATH=/usr/lib/llvm-22/lib cmake --build build/gradle/products/rgn-kernel/binding-probe/changes
+ctest --test-dir build/gradle/products/rgn-kernel/binding-probe/changes --output-on-failure
+python3 -B platform-test/bindings-generation/changes/compare.py \
+  --java /usr/lib/jvm/java-25-openjdk-amd64/bin/java \
+  --jar build/gradle/products/rgn-java-bindings/package/linux-x64/lib/rgn-java-bindings-linux-x64.jar \
+  --jni build/gradle/products/rgn-java-bindings/native/Linux/librgn_java.so \
+  --rust build/gradle/products/rgn-kernel/binding-probe/changes/rgn-changes-rust
+```

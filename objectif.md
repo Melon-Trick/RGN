@@ -42,6 +42,9 @@ Le [retrait des propriétaires Java FFM](docs/build.md#java-ffm-plan-owners-reti
 enlève les anciens adaptateurs de plan, d'exécution et du registre de steering.
 Les preuves de groupe utilisent le vérificateur JNI. La garde native reste
 JNI68/C32.
+Le [pilote SearchChangeSet Java/Rust](docs/build.md#search-change-java-rust-probe)
+valide la lecture bornée commune, les propriétaires partagés et la régénération
+sur changement d'un champ natif. Son ABI C sert au banc de développement.
 
 Les dépendances qualifiées et leurs limitations sont archivées dans
 [docs/build.md](docs/build.md) et [docs/architecture.md](docs/architecture.md) :
@@ -57,16 +60,13 @@ ce fichier ne conserve pas leur journal de réalisation.
 
 #### Prochaine action concrète
 
-Éprouver le pilote Java/Rust `SearchChangeSet` dans
-`platform-test/bindings-generation` avec une configuration indépendante de
-l'actuel banc CMake JNI. Clang 22 accepte `rgn/planning/search_graph.h` sans
-JDK dans WSL. Extraire d'abord la sélection de page et ses crédits hors de
-`ChangesPeer`, puis faire lire le contrat C++ et sa politique commune par les
-deux émetteurs. Rust et libclang sont disponibles dans WSL. Le pilote doit
-éprouver `bindgen` avant toute extension de la génération. Reprendre
-ensuite l'inventaire des exports C/FFM historiques par famille, avec leurs
-consommateurs directs, notamment plans, sessions, steering autonome,
-coordination et recherche de destination. Retirer les exports par lots vérifiés.
+Recenser les fonctions historiques de plan et d'exécution dans l'en-tête C,
+la sélection jextract, les appels Java, les contrats C/C++ et les scripts.
+Les premières vérifications confirment des contrats C directs pour
+`rgnPlanCancel`, `rgnExecutionSample`, `rgnPlanSmoothingRevision` et
+`rgnPlanSourceComposition`. Auditer les autres terminaux et retirer les
+exports et projections sans consommateur par lots vérifiés. Traiter ensuite
+le steering autonome, la coordination et la recherche de destination.
 Préserver le DSL C++ commun, les budgets et la propriété des commandes et reçus
 pendant le raccord. Un consommateur JNI doit recevoir le vrai owner ; aucune
 conversion d'un handle C en owner JNI. La fermeture d'un plan ou d'une autorité
@@ -74,9 +74,8 @@ en mouvement reste soumise au règlement des effets, même si ses fabriques
 peuvent fermer indépendamment.
 
 Le [contrôle de maintenabilité](docs/architecture.md#binding-maintenance-pilot)
-conserve les signatures dans les déclarations C++ et la sélection/politique
-d'export commune. Le vérificateur du générateur JNI SearchChangeSet passe.
-Le banc de comparaison avec un appel Rust réel reste à réaliser.
+conserve le contrat C++ comme source du pilote JNI/C. Étendre cette méthode à
+une autre famille seulement après vérification ciblée de ses propres contrats.
 
 #### Décisions, raisons, alternatives et limites
 
@@ -90,18 +89,11 @@ Le banc de comparaison avec un appel Rust réel reste à réaliser.
   une qualification de son runtime. Son entrée Java avec fragments C++ ne
   remplace pas l'autorité native demandée pour RGN. Ne pas relancer une étude du
   frontend ou un lot de projections à la place de consommateurs utilisables.
-  Le [contrôle sur SearchChangeSet](docs/architecture.md#binding-backend-contract)
-  identifie une première famille à consommer depuis son header natif par un
-  deuxième émetteur, avec les mêmes politiques de partage et d'emprunt. La
-  première frontière à éprouver avec un consommateur Rust est un header C
-  généré, consommé par bindgen. Le pilote part du batch immuable et vérifie
-  partage, lecture bornée et dérive des deux sorties. Construire le pilote C/Rust
-  avec les outils Java absents. Comparer les résultats
-  natifs Java/Rust sur les mêmes données, puis mesurer le code manuscrit requis
-  pour une évolution C++ exportée. Les [cas et sources du pilote](docs/architecture.md#binding-maintenance-pilot)
-  précisent cette preuve. Le pilote s'exécutera dans une cible hors SDK.
-  L'adoption dans le produit dépend de sa parité et de son coût de maintenance
-  mesuré.
+  Le [pilote validé](docs/architecture.md#binding-maintenance-pilot) rend
+  les sorties JNI et C dérivables des mêmes types natifs. Garder les
+  traductions de bord et les coûts de copies propres à chaque langage.
+  L'adoption d'un contrat de SDK demande encore une preuve sur les callbacks,
+  la clôture conditionnelle des autorités et les autres plateformes.
 - Réutiliser NativeOwner/Call, QueryScope, PMR/grants, codecs/rapports générés et
   captures existantes. Un objet garde un seul propriétaire natif. La résolution
   atomique commune/profil/requête et les permissions restent dans le kernel.

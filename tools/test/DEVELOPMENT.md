@@ -1,3 +1,15 @@
+<!-- Scope qualifié T172 P46 : lecture SearchChangeSet commune au pilote -->
+C++ Windows/Linux : `rgn.search-change-*` pour les fenêtres, IDs uint64,
+emprunts, quotas et refus sans publication. Java JDK25 et
+`-Xcheck:jni` : catégories generation, collections, ownership, resources
+et consumers de `JniChangesContract`. Vérifier aussi le générateur de la
+famille sur les vrais headers, deux mutations de politique refusées et les
+empreintes. Réutiliser les arbres et les JAR existants si les classes
+générées sont identiques. Banc C/Rust sous WSL avec Java et javac absents du
+PATH, contrôle C11, layouts de bindgen et parité du résultat avec JNI.
+Éprouver l'ajout et le retrait d'un champ natif sur des copies des headers.
+[Résultats et commandes](../../docs/build.md#search-change-java-rust-probe).
+
 <!-- Scope T172 P46 : retrait des propriétaires Java FFM sans fabrique -->
 Windows/Linux, JDK25 et `-Xcheck:jni`, avec les bibliothèques JNI68/C32
 existantes. Vérifier la composition et le suivi publics, la propriété des
