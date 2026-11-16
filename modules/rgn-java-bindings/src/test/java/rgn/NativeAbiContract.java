@@ -30,7 +30,6 @@ import rgn.internal.ffm.RgnMovementCatalogueUse;
 import rgn.internal.ffm.RgnVelocityInterval;
 import rgn.internal.ffm.RgnProfileGravityTransfer;
 import rgn.internal.ffm.RgnPhase;
-import rgn.internal.ffm.RgnSmoothingPhase;
 import rgn.internal.ffm.RgnExecutionCommand;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnPlanarControlSelection;
@@ -153,7 +152,6 @@ public final class NativeAbiContract {
                           "RgnVelocityInterval",
                           "RgnProfileGravityTransfer",
                           "RgnPhase",
-                          "RgnSmoothingPhase",
                           "RgnExecutionCommand",
                           "RgnHostMovementRequest",
                           "RgnHostMovementPrediction",
@@ -296,8 +294,6 @@ public final class NativeAbiContract {
             {RgnProfileGravityTransfer.sizeof(), RgnProfileGravityTransfer.layout().byteAlignment(),
              RgnProfileGravityTransfer.terminalChange$offset()},
             {RgnPhase.sizeof(), RgnPhase.layout().byteAlignment(), RgnPhase.extension$offset()},
-            {RgnSmoothingPhase.sizeof(), RgnSmoothingPhase.layout().byteAlignment(),
-             RgnSmoothingPhase.begin$offset()},
             {RgnExecutionCommand.sizeof(), RgnExecutionCommand.layout().byteAlignment(),
              RgnExecutionCommand.execution$offset()},
             {RgnHostMovementRequest.sizeof(), RgnHostMovementRequest.layout().byteAlignment(),

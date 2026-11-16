@@ -202,9 +202,12 @@ StandaloneWireLayout standaloneWireLayout() noexcept {
 }
 
 namespace rgn_java::smoothing {
-constinit const RegistryWireLayout registryWireLayout{sizeof(RgnSmoothingRegistryInput),
-                                                      sizeof(RgnSmoothingRegistryReport),
-                                                      sizeof(RgnSmoothingRegistry*),
+// The setup and report each carried four consecutive uint64_t fields. Keep
+// their charged widths after retirement of the two C adapters.
+constexpr auto registryRecordBytes = sizeof(uint64_t[4]);
+constinit const RegistryWireLayout registryWireLayout{registryRecordBytes,
+                                                      registryRecordBytes,
+                                                      sizeof(void*),
                                                       sizeof(RgnSteeringKey),
                                                       sizeof(RgnNavigationSmoothingInfo)};
 }

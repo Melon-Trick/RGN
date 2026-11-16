@@ -80,7 +80,6 @@ int main(void) {
     COMPOSITION_LAYOUT(RgnVelocityInterval, maximum);
     COMPOSITION_LAYOUT(RgnProfileGravityTransfer, terminalChange);
     COMPOSITION_LAYOUT(RgnPhase, extension);
-    COMPOSITION_LAYOUT(RgnSmoothingPhase, begin);
     COMPOSITION_LAYOUT(RgnExecutionCommand, execution);
     COMPOSITION_LAYOUT(RgnHostMovementRequest, duration);
     COMPOSITION_LAYOUT(RgnHostMovementPrediction, extension);

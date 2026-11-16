@@ -409,15 +409,18 @@ public final class SmoothingRegistryContract {
         }
     }
     public static void main(String[] args) throws Exception {
+        if (args.length == 3)
+            BindingPackageContract.verifyPackage(new String[] {args[0], args[1]});
         GroundPlanner.load(Path.of(args[0]));
-        switch (args[1]) {
+        var category = args[args.length - 1];
+        switch (category) {
         case "composition" -> composition();
         case "contracts" -> contracts();
         case "resources" -> resources();
         case "ownership" -> ownership();
         case "publication" -> publication();
-        default -> throw new IllegalArgumentException(args[1]);
+        default -> throw new IllegalArgumentException(category);
         }
-        System.out.println("PASS smoothing registry Java " + args[1]);
+        System.out.println("PASS smoothing registry Java " + category);
     }
 }

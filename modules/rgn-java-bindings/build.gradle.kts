@@ -346,7 +346,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnObservation", "RgnExecutionCommand", "RgnExecutionReceipt", "RgnExecutionReport", "RgnExecutionRecoveryReport", "RgnNavigationRecovery",
             "RgnReferenceSample", "RgnExecutionSamples",
             "RgnFollowingAvoidanceSettings",
-            "RgnSmoothingSettings", "RgnSmoothingPhase")) {
+            "RgnSmoothingSettings")) {
             arguments.addAll(listOf("--include-struct", name))
         }
         for (name in listOf("RgnHostMovementPredict",
@@ -700,7 +700,7 @@ val ffmContractSources = listOf(
     "BindingRuntimeFfm", "ContextRegistryInterop", "Engagement",
     "IncrementalFfm", "MovementCatalogueFfm",
     "NativeAbi", "PlanarControls", "RepairLayer", "Rotation", "SearchContext", "SearchDelegation",
-    "SearchFfm", "SearchLayer", "SmoothingRegistry",
+    "SearchFfm", "SearchLayer",
     "SteeringRegistryFfm"
 ).map { "rgn/${it}Contract.java" }
 require(contractSources.containsAll(ffmContractSources)) { "FFM contracts missing from the contract inventory" }
@@ -835,7 +835,7 @@ fun bindingTest(taskName: String, entryPoint: String, measure: Provider<String>?
         val directC = entryPoint in directCContracts
         val compareC = category != null && cComparisonCategories[entryPoint] == category
         val abiProbe = entryPoint == "rgn.NativeAbiContract"
-        require(!packaged || !usesFfm) { "Installed-package test requires an FFM fixture: $entryPoint" }
+        require(!packaged || !usesFfm) { "Installed-package test depends on an FFM fixture: $entryPoint" }
         val fixtures = if (usesFfm) bindingContract.output + ffmContract.output else bindingContract.output
         dependsOn(if (usesFfm) ffmContract.classesTaskName else bindingContract.classesTaskName, javaJar)
         if (packaged) dependsOn(packageBinding)
@@ -1137,9 +1137,11 @@ val searchDelegationContracts = listOf("composition", "contracts", "resources", 
 }
 
 val smoothingRegistryContracts = listOf("composition", "contracts", "resources", "ownership", "publication").map { category ->
-    bindingTest("testSmoothingRegistry${category.replaceFirstChar { it.uppercase() }}Java",
-        "rgn.SmoothingRegistryContract", category = category)
+    val name = "testSmoothingRegistry${category.replaceFirstChar { it.uppercase() }}"
+    bindingTest("${name}Package", "rgn.SmoothingRegistryContract", packaged = true, category = category)
+    bindingTest("${name}Java", "rgn.SmoothingRegistryContract", category = category)
 }
+bindingTest("testVolumeHostSmoothingPackage", "rgn.VolumeContract", packaged = true, category = "host-smoothing")
 
 val repairLayerContracts = listOf("composition", "contracts", "resources", "ownership", "publication").map { category ->
     bindingTest("testRepairLayer${category.replaceFirstChar { it.uppercase() }}Java",

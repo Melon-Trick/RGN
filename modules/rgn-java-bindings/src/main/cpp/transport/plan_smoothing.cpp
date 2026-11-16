@@ -1,17 +1,18 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "plan.h"
-#include "smoothing_callback.h"
 #include "../motion/smoothing/keys.h"
 #include "../motion/smoothing/transfer_permissions.h"
 #include <rgn/support/quota_resource.h>
-#include <algorithm>
-#include <array>
 
 namespace {
 using namespace rgn;
 using namespace rgn_java;
 
-constexpr auto& smoothingKeys = builtinSmoothingKeys;
+std::string_view smoothingKey(uint32_t id) noexcept {
+    if (id >= builtinSmoothingKeys.size() || builtinSmoothingKeys[id] == hostSmoothingKey)
+        return {};
+    return builtinSmoothingKeys[id];
+}
 
 RgnStatus planSmoothingAccess(const RgnPlan* plan) noexcept {
     const auto status = access(plan);
@@ -45,39 +46,14 @@ extern "C" RgnStatus rgnNavigationBuiltinKey(uint32_t family, uint32_t id, RgnSt
         key = strategyKey(id);
     else if (family == rgnAlgorithmIncremental)
         key = incrementalStrategyKey(id);
-    else if (family == rgnAlgorithmSmoothing && id < smoothingKeys.size())
-        key = smoothingKeys[id];
+    else if (family == rgnAlgorithmSmoothing)
+        key = smoothingKey(id);
     if (key.empty())
         return rgnUnsupported;
     *output = {key.data(), key.size()};
     return rgnReady;
 }
 
-RgnNavigationSmoothingInfo rgn_java::smoothingInfo(const SmoothingSettings& value) noexcept {
-    RgnNavigationSmoothingInfo result{};
-    result.strategyCount = value.strategies().size();
-    result.maximumPasses = value.maximumPasses;
-    result.maximumAttempts = value.maximumAttempts;
-    result.maximumSpan = value.maximumSpan;
-    result.maximumModels = value.maximumModels;
-    result.maximumFixedJunctions = value.maximumFixedJunctions;
-    result.scratchBytes = value.maximumScratchBytes;
-    result.outputBytes = value.maximumOutputBytes;
-    if (value.gradient) {
-        result.hasGradient = 1;
-        result.maximumGradientIterations = value.gradient->maximumIterations;
-        result.gradientFidelity = value.gradient->fidelityWeight;
-        result.gradientStep = value.gradient->step;
-        result.maximumDisplacement = value.gradient->maximumDisplacement;
-        result.convergenceDistance = value.gradient->convergenceDistance;
-    }
-    if (value.natural) {
-        result.hasNatural = 1;
-        result.naturalMaximumDisplacement = value.natural->maximumDisplacement;
-        result.maximumAccelerationError = value.natural->maximumAccelerationError;
-    }
-    return result;
-}
 RgnStatus rgn_java::configureSmoothingParameters(std::optional<SmoothingSettings>& settings,
                                                  const RgnSmoothingSettings& input) {
     if (input.reserved || input.naturalReserved || input.hasGradient > 1 || input.hasNatural > 1)
@@ -124,9 +100,10 @@ RgnStatus rgn_java::configureSmoothing(std::optional<SmoothingSettings>& setting
     auto& values = *decoded;
     values.chain.reserve(input.strategyCount);
     for (const auto id : std::span(input.strategies, input.strategyCount)) {
-        if (id >= smoothingKeys.size())
+        const auto key = smoothingKey(id);
+        if (key.empty())
             return rgnUnsupported;
-        values.chain.emplace_back(smoothingKeys[id]);
+        values.chain.emplace_back(key);
     }
     if (!validSmoothingSettings(values))
         return rgnInvalid;
@@ -165,13 +142,8 @@ RgnStatus rgnSessionSmoothingRevision(RgnPlan* plan, RgnSessionSmoothingRevision
 }
 
 namespace {
-RgnStatus smooth(RgnPlan& plan,
-                 auto& owner,
-                 const RgnSmoothingInput* input,
-                 RgnSmoothingCallback callback,
-                 void* user,
-                 RgnSmoothingReport& output,
-                 const SmoothingRegistry* selected = nullptr) {
+RgnStatus
+smooth(RgnPlan& plan, auto& owner, const RgnSmoothingInput* input, RgnSmoothingReport& output) {
     const auto finish = [&](RgnStatus status) {
         planReport(output.plan, plan, wire(owner.report()));
         output.hasPlanReport = 1;
@@ -235,15 +207,9 @@ RgnStatus smooth(RgnPlan& plan,
                 junctions);
             status != MovementStatus::ready)
             return complete(wire(status));
-        std::optional<SmoothingRegistry> fallback;
-        if (!selected) {
-            fallback.emplace();
-            if (callback && !addSmoothing(*fallback, std::string(hostSmoothingKey), callback, user))
-                return complete(rgnInvalid);
-            selected = &*fallback;
-        }
+        const SmoothingRegistry registry;
         const auto result = owner.smooth(
-            *selected,
+            registry,
             {revision(input->permissions), models, junctions, current, input->allowReshape != 0},
             revision(input->output),
             work);
@@ -264,20 +230,12 @@ RgnStatus smooth(RgnPlan& plan,
 } // namespace
 
 RgnStatus rgnPlanSmooth(RgnPlan* plan, const RgnSmoothingInput* input, RgnSmoothingReport* output) {
-    return rgnPlanSmoothWithHost(plan, input, nullptr, nullptr, output);
-}
-
-RgnStatus rgnPlanSmoothWithHost(RgnPlan* plan,
-                                const RgnSmoothingInput* input,
-                                RgnSmoothingCallback callback,
-                                void* user,
-                                RgnSmoothingReport* output) {
     if (!output)
         return rgnInvalid;
     *output = {};
     if (const auto status = planSmoothingAccess(plan); status != rgnReady)
         return output->status = status;
-    return smooth(*plan, *plan->plan, input, callback, user, *output);
+    return smooth(*plan, *plan->plan, input, *output);
 }
 
 RgnStatus rgnSessionSmooth(RgnPlan* plan,
@@ -295,45 +253,5 @@ RgnStatus rgnSessionSmooth(RgnPlan* plan,
         return output->status = rgnStale;
     if (status != rgnReady)
         return output->status = status;
-    return smooth(*plan, session, input, nullptr, nullptr, *output);
-}
-
-RgnStatus rgnPlanSmoothWithRegistry(RgnPlan* plan,
-                                    const RgnSmoothingInput* input,
-                                    const RgnSmoothingRegistry* registry,
-                                    RgnSmoothingReport* output) {
-    if (CallGuard::busy())
-        return rgnReentrant;
-    if (!output)
-        return rgnInvalid;
-    *output = {};
-    const SmoothingRegistry* selected{};
-    if (const auto status = borrowSmoothingRegistry(registry, selected); status != rgnReady)
-        return output->status = status;
-    if (const auto status = planSmoothingAccess(plan); status != rgnReady)
-        return output->status = status;
-    return smooth(*plan, *plan->plan, input, nullptr, nullptr, *output, selected);
-}
-RgnStatus rgnSessionSmoothWithRegistry(RgnPlan* plan,
-                                       uint64_t episode,
-                                       const RgnSmoothingInput* input,
-                                       const RgnSmoothingRegistry* registry,
-                                       RgnSmoothingReport* output) {
-    if (CallGuard::busy())
-        return rgnReentrant;
-    if (!output)
-        return rgnInvalid;
-    *output = {};
-    const SmoothingRegistry* selected{};
-    if (const auto status = borrowSmoothingRegistry(registry, selected); status != rgnReady)
-        return output->status = status;
-    const auto status = sessionSmoothingAccess(plan);
-    if (status != rgnReady && status != rgnAbsent)
-        return output->status = status;
-    auto& session = *plan->incremental->session;
-    if (episode != session.report().search.episode)
-        return output->status = rgnStale;
-    if (status != rgnReady)
-        return output->status = status;
-    return smooth(*plan, session, input, nullptr, nullptr, *output, selected);
+    return smooth(*plan, session, input, *output);
 }

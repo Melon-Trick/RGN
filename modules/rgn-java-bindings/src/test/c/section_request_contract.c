@@ -170,7 +170,7 @@ static void orientedSections(void) {
 }
 
 static void naturalSmoothing(void) {
-    REQUIRE(rgnAbiVersion() == rgnAbiCurrent && rgnSmoothHost == 3 && rgnSmoothNaturalCubic == 4);
+    REQUIRE(rgnAbiVersion() == rgnAbiCurrent && rgnSmoothNaturalCubic == 4);
     const uint32_t pass = rgnSmoothNaturalCubic;
     RgnSmoothingSettings values = smoothing;
     values.strategies = &pass;
@@ -504,6 +504,8 @@ static void composed(int category) {
         REQUIRE(rgnNavigationBuiltinKey(rgnAlgorithmSmoothing, rgnSmoothNaturalCubic, &key)
                     == rgnReady
                 && equalKey(key, "rgn.natural-cubic"));
+        REQUIRE(rgnNavigationBuiltinKey(rgnAlgorithmSmoothing, 3, &key) == rgnUnsupported
+                && !key.data && !key.bytes);
         REQUIRE(rgnNavigationBuiltinKey(99, 0, &key) == rgnUnsupported && !key.data && !key.bytes);
     }
     char searchKey[] = "rgn.dijkstra";

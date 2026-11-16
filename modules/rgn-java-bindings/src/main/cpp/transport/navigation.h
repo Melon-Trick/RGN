@@ -19,7 +19,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 57
+    rgnAbiCurrent = 58
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -725,8 +725,7 @@ enum {
     rgnSmoothGreedyShortcut,
     rgnSmoothCatmullRom,
     rgnSmoothGradientDescent,
-    rgnSmoothHost,
-    rgnSmoothNaturalCubic
+    rgnSmoothNaturalCubic = 4
 };
 typedef struct RgnSmoothingSettings {
     const uint32_t* strategies;
@@ -772,91 +771,6 @@ typedef struct RgnSessionSmoothingRevision {
     RgnRevision sequence;
     uint64_t episode;
 } RgnSessionSmoothingRevision;
-typedef struct RgnSmoothingPassInfo {
-    uint64_t phases, position, windowEnd, attemptsRemaining, availableWork, maximumScratchBytes;
-    uint32_t allowReshape, reserved;
-} RgnSmoothingPassInfo;
-typedef struct RgnSmoothingPhase {
-    RgnPhase phase;
-    double begin, end;
-} RgnSmoothingPhase;
-typedef struct RgnSmoothingKnot {
-    RgnVec3 position, velocity;
-    double time;
-} RgnSmoothingKnot;
-typedef struct RgnSmoothingTrial {
-    RgnStatus status;
-    uint32_t accepted;
-} RgnSmoothingTrial;
-// The token belongs to this synchronous call and the calling thread.
-// Report only host work outside the pass operations, which charge separately.
-typedef RgnStatus (*RgnSmoothingCallback)(void* user,
-                                          uint64_t token,
-                                          uint64_t available,
-                                          uint64_t* work);
-/* Reusable owner-thread registry. Keys and callback/user records are retained;
- * callback/user payloads remain host-owned until destroy. No replacement/removal.
- * maximumBytes/logicalBytes count string/function records and key payload only,
- * excluding map nodes, allocator metadata, integrated entries and host payloads.
- * N custom entries and K key bytes bound retained standard storage to O(N+K).
- * Setup work is cumulative; refused additions spend their examined credits.
- * Calls are synchronous: no plan/session retains the registry after smooth. */
-typedef struct RgnSmoothingRegistry RgnSmoothingRegistry;
-typedef struct RgnSmoothingRegistryInput {
-    uint64_t maximumStrategies, maximumKeyBytes, maximumBytes, work;
-} RgnSmoothingRegistryInput;
-typedef struct RgnSmoothingRegistryReport {
-    uint64_t strategies, keyBytes, logicalBytes, work;
-} RgnSmoothingRegistryReport;
-RGN_JAVA_API RgnStatus rgnSmoothingRegistryCreate(const RgnSmoothingRegistryInput*,
-                                                  RgnSmoothingRegistry**,
-                                                  RgnSmoothingRegistryReport*);
-RGN_JAVA_API RgnStatus rgnSmoothingRegistryAdd(RgnSmoothingRegistry*,
-                                               RgnSteeringKey,
-                                               RgnSmoothingCallback,
-                                               void*,
-                                               RgnSmoothingRegistryReport*);
-RGN_JAVA_API RgnStatus rgnSmoothingRegistryInspect(const RgnSmoothingRegistry*,
-                                                   RgnSmoothingRegistryReport*);
-RGN_JAVA_API RgnStatus rgnSmoothingRegistryDestroy(RgnSmoothingRegistry*);
-RGN_JAVA_API RgnStatus rgnPlanSmoothWithRegistry(RgnPlan*,
-                                                 const RgnSmoothingInput*,
-                                                 const RgnSmoothingRegistry*,
-                                                 RgnSmoothingReport*);
-RGN_JAVA_API RgnStatus rgnSessionSmoothWithRegistry(RgnPlan*,
-                                                    uint64_t episode,
-                                                    const RgnSmoothingInput*,
-                                                    const RgnSmoothingRegistry*,
-                                                    RgnSmoothingReport*);
-
-RGN_JAVA_API RgnStatus rgnSmoothingPassRead(uint64_t token, RgnSmoothingPassInfo* output);
-RGN_JAVA_API RgnStatus rgnSmoothingPassPhase(uint64_t token,
-                                             uint64_t index,
-                                             RgnSmoothingPhase* output);
-RGN_JAVA_API RgnStatus rgnSmoothingPassKeep(uint64_t token);
-RGN_JAVA_API RgnStatus rgnSmoothingPassShortcut(uint64_t token,
-                                                uint64_t end,
-                                                RgnSmoothingTrial* output);
-typedef struct RgnSmoothingCurveConstraints {
-    double maximumAccelerationError;
-    uint32_t zeroBoundaryAcceleration, reserved;
-} RgnSmoothingCurveConstraints;
-/* Exact realized cubic checks; absent model attestation refuses the trial. */
-RGN_JAVA_API RgnStatus
-rgnSmoothingPassReshapeConstrained(uint64_t token,
-                                   const RgnSmoothingKnot* knots,
-                                   uint64_t count,
-                                   const RgnSmoothingCurveConstraints* constraints,
-                                   RgnSmoothingTrial* output);
-RGN_JAVA_API RgnStatus rgnSmoothingPassReshape(uint64_t token,
-                                               const RgnSmoothingKnot* knots,
-                                               uint64_t count,
-                                               RgnSmoothingTrial* output);
-RGN_JAVA_API RgnStatus rgnPlanSmoothWithHost(RgnPlan* plan,
-                                             const RgnSmoothingInput* input,
-                                             RgnSmoothingCallback callback,
-                                             void* user,
-                                             RgnSmoothingReport* report);
 typedef struct RgnSessionReport {
     RgnPlanReport plan;
     RgnRevision source, graph, request, snapshotWorld, liveWorld;
@@ -2001,8 +1915,6 @@ typedef struct RgnNavigationSmoothingInfo {
 /* Immutable callback-local settings. Indexed keys borrow the active pass;
  * no allocation or implicit grant. Each successful access consumes one credit.
  * Conversion-only maximumConfigurationBytes has no native value here. */
-RGN_JAVA_API RgnStatus rgnSmoothingPassSettings(uint64_t token, RgnNavigationSmoothingInfo*);
-RGN_JAVA_API RgnStatus rgnSmoothingPassKey(uint64_t token, uint64_t index, RgnSteeringKey*);
 
 typedef struct RgnNavigationFollowingInfo {
     RgnSteeringKey strategy;

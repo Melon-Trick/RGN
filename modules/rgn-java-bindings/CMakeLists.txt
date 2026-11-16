@@ -319,9 +319,7 @@ if(BUILD_TESTING)
         src/main/cpp/transport/volume_navigation.cpp
         src/main/cpp/transport/incremental_navigation.cpp
         src/main/cpp/transport/mixed_navigation.cpp
-        src/main/cpp/transport/plan_smoothing.cpp
-        src/main/cpp/transport/smoothing_callback.cpp
-        src/main/cpp/transport/smoothing_registry.cpp)
+        src/main/cpp/transport/plan_smoothing.cpp)
     rgnConfigureBindingLibrary(rgn_java_c_contract "rgn[A-Z]*")
     target_compile_definitions(rgn_java_c_contract PRIVATE RGN_JAVA_BUILD)
     target_include_directories(rgn_java_c_contract PUBLIC src/main/cpp/transport)
@@ -452,13 +450,6 @@ if(BUILD_TESTING)
     foreach(category composition contracts resources ownership publication)
         add_test(NAME "rgn.java-movement-catalogue-${category}" COMMAND rgn_java_movement_catalogue_contract "${category}")
         set_tests_properties("rgn.java-movement-catalogue-${category}" PROPERTIES TIMEOUT 30)
-    endforeach()
-    add_executable(rgn_java_smoothing_registry_contract src/test/cpp/smoothing_registry_contract.cpp)
-    target_compile_features(rgn_java_smoothing_registry_contract PRIVATE cxx_std_20)
-    target_link_libraries(rgn_java_smoothing_registry_contract PRIVATE rgn_java_c_contract Threads::Threads)
-    foreach(category composition contracts resources ownership publication)
-        add_test(NAME "rgn.java-smoothing-registry-${category}" COMMAND rgn_java_smoothing_registry_contract "${category}")
-        set_tests_properties("rgn.java-smoothing-registry-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
     add_executable(rgn_java_repair_layers_contract src/test/cpp/repair_layers_contract.cpp)
     target_compile_features(rgn_java_repair_layers_contract PRIVATE cxx_std_20)

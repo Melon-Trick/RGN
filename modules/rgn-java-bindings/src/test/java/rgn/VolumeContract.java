@@ -75,6 +75,13 @@ public final class VolumeContract {
     private VolumeContract() {}
 
     public static void main(String[] args) throws Exception {
+        if (args.length == 3 && "host-smoothing".equals(args[2])) {
+            BindingPackageContract.verifyPackage(new String[] {args[0], args[1]});
+            var planner = VolumePlanner.load(Path.of(args[0]));
+            observedArrival(planner, SmoothingCase.HOST_SINGLE);
+            observedArrival(planner, SmoothingCase.HOST_CHAIN);
+            return;
+        }
         var planner = VolumePlanner.load(Path.of(args[0]));
         journey(planner, false);
         journey(planner, true);
@@ -475,7 +482,7 @@ public final class VolumeContract {
         }
     }
 
-    private enum SmoothingCase { NONE, NATIVE, HOST_CHAIN }
+    private enum SmoothingCase { NONE, NATIVE, HOST_SINGLE, HOST_CHAIN }
 
     private static SmoothingPass.Result runHostPass(Host host, SmoothingPass pass) {
         host.lastPass = pass;
@@ -490,9 +497,30 @@ public final class VolumeContract {
                 if (!reshaped) {
                     var phase = pass.phase(info.position()).value().orElseThrow();
                     var state = phase.phase().terminal();
-                    var result = pass.reshape(List.of(new SmoothingPass.Knot(
-                        state.position(), state.velocity(), phase.end())));
-                    require(result.status() == Status.READY && !result.accepted(), "unchanged knot leaves the input");
+                    var knot =
+                        new SmoothingPass.Knot(state.position(), state.velocity(), phase.end());
+                    var unchanged = pass.reshape(List.of(knot));
+                    require(unchanged.status() == Status.READY && !unchanged.accepted(),
+                            "unchanged knot leaves the input");
+                    var constraints = new SmoothingPass.CurveConstraints(1e-6, true);
+                    var constrained = pass.reshape(List.of(knot), constraints);
+                    require(constrained.status() == Status.READY && !constrained.accepted(),
+                            "constrained unchanged trial preserves the input");
+                    var alteredVelocity = new Vec3(state.velocity().x() + STEP,
+                                                   state.velocity().y(), state.velocity().z());
+                    var altered =
+                        new SmoothingPass.Knot(state.position(), alteredVelocity, phase.end());
+                    var rejected = pass.reshape(List.of(altered), constraints);
+                    require(rejected.status() == Status.READY && !rejected.accepted() &&
+                                pass.inspect().position() == info.position(),
+                            "the realized non-natural trial leaves the cursor in place");
+                    try {
+                        pass.reshape(List.of(knot), null);
+                        throw new AssertionError("A constrained pass requires constraints");
+                    } catch (NullPointerException expected) {
+                        require(pass.inspect().position() == info.position(),
+                                "null leaves the cursor in place");
+                    }
                     reshaped = true;
                 }
                 host.trialPass = pass;
@@ -504,10 +532,14 @@ public final class VolumeContract {
         }
     }
 
-    private static NavigationPlan prepareHostSmoothed(VolumePlanner planner, VolumeRequest request, Host host) {
+    private static NavigationPlan prepareHostSmoothed(VolumePlanner planner, VolumeRequest request,
+                                                      Host host, boolean chain) {
         host.solid = true;
-        var settings = new PlanSmoothing.Settings(List.of(PlanSmoothing.Strategy.HOST,
-            PlanSmoothing.Strategy.GREEDY_SHORTCUT), new PlanSmoothing.Limits(2, 1024, 64, 8, 1, 0, 1 << 18, 1 << 18),
+        var strategies =
+            chain ? List.of(PlanSmoothing.Strategy.HOST, PlanSmoothing.Strategy.GREEDY_SHORTCUT)
+                  : List.of(PlanSmoothing.Strategy.HOST);
+        var settings = new PlanSmoothing.Settings(
+            strategies, new PlanSmoothing.Limits(2, 1024, 64, 8, 1, 0, 1 << 18, 1 << 18),
             Optional.empty());
         var plan = planner.openWithSmoothing(request, host, settings);
         boolean prepared = false;
@@ -538,10 +570,11 @@ public final class VolumeContract {
             require(excessive.status() == Status.WORK_LIMIT && !excessive.committed() && plan.report().equals(original),
                 "host work shares the smoothing grant");
             var result = plan.smooth(input, (pass, available) -> runHostPass(host, pass));
-            require(result.status() == Status.READY && result.changed() && result.committed()
-                && result.completedPasses() == 2 && result.work() <= input.work()
-                && host.physicalRefusals > 0 && host.lastPass.keep() == Status.STALE,
-                "host pass and native shortcut compose with physical validation");
+            require(result.status() == Status.READY && result.changed() == chain &&
+                        result.committed() && result.completedPasses() == strategies.size() &&
+                        result.work() <= input.work() && host.physicalRefusals > 0 &&
+                        host.lastPass.keep() == Status.STALE,
+                    "host pass and native shortcut compose with physical validation");
             prepared = true;
             return plan;
         } finally {
@@ -557,7 +590,8 @@ public final class VolumeContract {
         try (var plan = switch (smoothing) {
             case NONE -> prepareDetour(planner, request, world);
             case NATIVE -> prepareSmoothed(planner, request, world);
-            case HOST_CHAIN -> prepareHostSmoothed(planner, request, world);
+            case HOST_SINGLE, HOST_CHAIN ->
+                prepareHostSmoothed(planner, request, world, smoothing == SmoothingCase.HOST_CHAIN);
         }) {
             var prepared = plan.report();
             var validated = world.validations;
