@@ -1,3 +1,22 @@
+<!-- Scope T172 P46 : cibles autonomes, retrait C47 -->
+
+Avec un chemin jextract absent, exécuter
+`testSteeringTargets{Prediction,Frame,Collections,Exploration}Package` et
+`testSteeringGuidePackage`. Sous WSL, utiliser le cache Gradle existant et
+lancer `SteeringContract` sur le paquet JNI installé avec `-Xcheck:jni`,
+les catégories `targets-{prediction,frame,collections,exploration}` et
+`guides`. Vérifier les quotas logiques, leur ordre, les valeurs datées
+et le curseur du tirage rejeté.
+
+Relier `rgn_java_steering_contract` et `rgn_java_navigation_context_contract`
+et exécuter `rgn.java-steering-contract` et `rgn.java-context-values`.
+Relier `rgn.steering-target-contracts` pour `offset-frame`, `region-selection`,
+`wander-sampling`, `random-point-sampling` et `trail-contracts`.
+Avec le jextract local, exécuter `testNativeAbiJava` et
+`testBindingRuntimeFfmJava`. Vérifier l'absence des huit exports retirés,
+et la présence des compositions et du suivi orienté toujours utilisés.
+[Résultats C47](../../docs/build.md#autonomous-targets-c-abi-retirement).
+
 <!-- Scope T172 P46 : flock et formations, retrait C46 -->
 
 Avec un chemin jextract absent, exécuter

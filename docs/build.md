@@ -25279,3 +25279,44 @@ le même inventaire. Le format C/C++ vérifie 784 fichiers. Le contrôle de
 nommage lit 44 fichiers sans diagnostic, avec 740 hors périmètre. Le
 format Java conserve les tokens et les imports des trois sources modifiées.
 [Portée et commandes](../tools/test/DEVELOPMENT.md).
+
+<a id="autonomous-targets-c-abi-retirement"></a>
+## Cibles autonomes de steering et retrait C47
+
+T172/P46, U03/U07/U25. Quatre scénarios sur le paquet JNI couvrent
+la prédiction, les repères, les collections et l'exploration. Ils
+vérifient l'interception à l'horizon, la vitesse du point dans son repère,
+les cibles datées, l'égalité sous quota exact et les refus sous quota
+réduit. Un tirage rejeté épuise le quatrième crédit sans modifier le
+curseur de l'hôte. Avec cinq crédits, le second tirage atteint sa
+destination et publie le nouvel offset.
+
+C47 retire huit exports et le fichier C++ de leurs adaptateurs C.
+Les rapports et entrées fixes reprennent leur largeur historique par
+composition des champs existants. Quinze expressions ont été comparées
+aux tailles des structures avant retrait sous MinGW et GCC Linux.
+Les sections partagent la largeur du rapport de cible. Le suivi orienté C
+reçoit encore `RgnSteeringOwnedTarget`. Le banc C conserve le steering
+pondéré, les compositions et les sélections.
+
+Le calcul de largeur prend un temps et un espace O(1). Les consommations
+de conversion, de travail et de lecture du producteur restent des
+contrats distincts. Garder des structures C pour porter seulement
+leurs tailles prolongerait les miroirs. Facturer la représentation
+du tas de la VM ferait varier la limite logique selon la JVM.
+[ISO C++, tailles d'objets](https://eel.is/c++draft/expr.sizeof),
+[conventions d'agrégats x64](https://learn.microsoft.com/en-us/cpp/build/x64-software-conventions?view=msvc-170),
+[Oracle JNI, objets et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).
+
+Les cinq scénarios du paquet JNI, les deux contrôles ABI/FFM, les deux
+bancs C et les cinq catégories natives passent sur Windows et Linux x64.
+Les bibliothèques de test C47 exposent chacune 266 symboles. Le suivi
+orienté Ground/Volume et la composition étendue restent disponibles.
+Pour les entrées des scénarios, les quotas fixes sont de 280 octets pour
+la prédiction, 216 pour l'interception mobile, 344 pour le point déporté,
+496 pour la pose et 160 pour le wander plan. La trace de quatre points
+consomme 376 octets, la région extérieure à trois candidats 352 et le
+tirage parmi trois destinations 328. Clang-format 22.1.8 vérifie 783
+fichiers. Le contrôle de nommage en lit 52 sans diagnostic et laisse
+731 hors périmètre. Le format Java préserve les tokens et les imports.
+[Portée et commandes](../tools/test/DEVELOPMENT.md).

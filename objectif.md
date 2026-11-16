@@ -157,21 +157,19 @@ Le [lot C42](docs/build.md#destination-fields-c-abi-retirement) retire les
 neuf exports C de destination. Les contrôles du paquet JNI préservent les
 quotas, les révisions et le partage des tables et des champs physiques.
 
-Le [lot C46](docs/build.md#flock-formation-c-abi-retirement) retire cinq
-adaptateurs C de flock et de formation. Les tests JNI conservent les quotas
-et la lecture d'une seule place attribuée.
+Le [lot C47](docs/build.md#autonomous-targets-c-abi-retirement) retire huit
+cibles autonomes du banc C et conserve leurs quotas dans le paquet JNI.
 
-Qualifier les huit cibles C consommées exclusivement par `steering_contract.c`
-et regroupées dans `transport/steering_targets.cpp`. Reprendre les cas
-de prédiction, repère, collections et exploration via `SteeringTargetsContract`.
-Vérifier les tailles logiques fixes, l'ordre des refus, les cibles datées et
-la progression déterministe du tirage avant retrait. Les tailles des
-rapports restent partagées avec les sections JNI. Préserver
-`RgnSteeringOwnedTarget`, que le suivi orienté C reçoit encore, et les
-autres parcours du banc de steering C.
-La vérification préalable sur MinGW et GCC Linux a comparé quinze tailles
-de structures à leur décomposition en champs. Conserver cette égalité
-et les seuils observés sur les façades JNI après retrait.
+Qualifier les sept entrées C de steering autonome et leurs comparaisons
+résiduelles. Reprendre le steering pondéré et les ressorts, puis les
+compositions par axes et les sélections dans les tests du paquet JNI.
+`steering_recipe_contract.cpp` et `steering_program_contract.cpp` utilisent
+encore `rgnSteeringComposeExtended` comme référence. Remplacer ces
+comparaisons par des résultats attendus issus du contrat natif et garder
+les tests de recettes et programmes qui vérifient les autres entrées.
+Retirer `steering_contract.c` lorsque sa couverture a été transférée.
+Auditer les fonctions et les structures que le steering enregistré,
+les phases et les projections de quotas consomment encore.
 Étendre la projection Rust à la demande d'un consommateur ou d'une preuve.
 [Gradle, source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets),
 [Oracle JNI, exceptions et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),

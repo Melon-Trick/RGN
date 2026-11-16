@@ -124,6 +124,8 @@ adaptateurs C de circulation après la qualification du paquet JNI.
 Le [lot C46](docs/build.md#flock-formation-c-abi-retirement) retire cinq
 adaptateurs C de flock et de formation. Les appels JNI de place attribuée
 sont qualifiés de 1 à 128 acteurs.
+Le [lot C47](docs/build.md#autonomous-targets-c-abi-retirement) retire huit
+adaptateurs C de cibles autonomes et vérifie les quotas sur le paquet JNI.
 
 Le backlog global reste **17/22** ; cette qualification ne couvre pas les
 terminaux et propriétaires restants.
