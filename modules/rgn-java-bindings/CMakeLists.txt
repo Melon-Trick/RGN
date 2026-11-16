@@ -66,6 +66,7 @@ add_library(rgn_java_jni OBJECT
     "${rgnRawGenerated}/cpp/raw_wrap.cpp"
     src/main/cpp/jni/navigation/search/raw/query.cpp
     src/main/cpp/jni/navigation/search/raw/source.cpp
+    src/main/cpp/jni/navigation/field/destination_table.cpp
     "${rgnIncrementalGenerated}/cpp/incremental_wrap.cpp"
     src/main/cpp/jni/navigation/search/incremental/factory.cpp
     src/main/cpp/jni/navigation/search/incremental/session.cpp

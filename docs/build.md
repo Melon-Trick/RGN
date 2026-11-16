@@ -23439,3 +23439,58 @@ Le formateur contrôle 777 sources C++. L'audit de nommage des trois unités
 modifiées et de leurs en-têtes couvre 61 fichiers possédés sans diagnostic.
 Les 716 autres sont hors de cette portée. Les six binaires de test du lot
 sont retirés (5 830 070 octets) et les paquets locaux sont réutilisés.
+
+<a id="jni-destination-table"></a>
+## Table générique de destination sur JNI
+
+T172/P46, U03/U04/U05/U07/U25. `DestinationTable.build` appelle la
+recherche inverse du noyau via le dispatch JNI de graphe révisable.
+Le graphe, les sinks, le crédit et l'arène temporaire sont empruntés
+pendant la construction. Une publication réussie retient le résultat C++
+immuable et ses statistiques. Les alias utilisent le protocole
+`NativeOwner` et partagent ce résultat, y compris après fermeture de
+l'alias d'origine.
+
+Le dispatch du graphe existant possède un mode de comptage wire pour
+conserver les seuils publics de la table. Les largeurs viennent des
+records C de référence, sans transit de ces records par JNI. Le crédit
+d'arc, le plafond wire du callback et le scratch natif couvrent les mêmes
+opérations. L'arène de scratch se libère après chaque callback. Une
+exception effective conserve sa cause. Lorsqu'elle interrompt le
+dispatch, une relecture de révision sans nouvelle valeur ne peut pas
+effacer la cause primaire par un diagnostic de révision obsolète.
+
+Un registre ou une session de recherche persistante retiendrait des
+callbacks après la construction. Une délégation au transport C
+conserverait ses stubs et la structure de champ physique. Le propriétaire
+générique contient seulement la table et les métriques. Le partage coûte
+O(1) avec un handle distinct et une référence au stockage commun.
+L'inspection est O(1). Le lookup effectue O(log V) comparaisons natives
+chargées pour V états conservés, sans callback ni scratch de parcours.
+Les métadonnées d'allocateur, de JVM et de `shared_ptr` sont hors des
+compteurs de contrôle, qui ne mesurent pas la RSS.
+[Oracle JNI, références et exceptions](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++, ressources de mémoire](https://eel.is/c++draft/mem.res),
+[Boost.Graph, contrat de Dijkstra](https://www.boost.org/latest/libs/graph/doc/html/graph/algorithms/shortest_paths/dijkstra_shortest_paths.html).
+
+Le contrat couvre les causes hôtes, les refus explicites, les révisions,
+l'expiration du scratch et le seuil de 60 octets de wire par callback
+pour le graphe en chaîne. Le seul appel FFM retiré est la construction
+de table générique. Les champs physiques et plusieurs types de layout
+gardent leurs consommateurs FFM et leurs contrats C. La garde passe à
+JNI72/C34.
+
+Windows et Linux passent chacun 14 contrôles Java JDK25 avec `-Xcheck:jni`
+et 10 cas C/C++. Les 720 comparaisons par système conservent les statuts,
+les compteurs de recherche et de wire, les causes et les résultats de
+lecture. Le contrôle fixe du propriétaire passe de 384 à 152 octets
+sur les deux systèmes. Les paquets JNI71 sont refusés, les 696 exports
+précédents sont conservés et six points d'entrée JNI sont ajoutés.
+Le runtime et les cinq catégories de la table passent sur les paquets
+installés. Le chargement négatif du JAR produit l'avertissement attendu
+sous Linux. La bibliothèque installée déclare `GNU_STACK RW`.
+
+Le formateur contrôle 779 fichiers C++. Clang-tidy couvre les cinq unités
+et leurs en-têtes, soit 70 fichiers possédés sans diagnostic, avec
+709 hors de cette portée. Les quatre exécutables relinkés pour le lot
+sont retirés après validation (737 935 octets).

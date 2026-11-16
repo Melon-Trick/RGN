@@ -3,7 +3,7 @@ package rgn.navigation.field;
 
 import java.util.Objects;
 import java.util.Optional;
-import rgn.internal.runtime.field.NativeDestinationTable;
+import rgn.internal.jni.navigation.field.BoundDestinationTable;
 import rgn.navigation.search.RevisableSearchGraph;
 import rgn.navigation.search.SearchQuery;
 import rgn.support.Revision;
@@ -39,8 +39,7 @@ public interface DestinationTable extends AutoCloseable {
                  long wireBytes, Optional<Throwable> callbackFailure) {}
     /** Graph and its metadata must be coherent/immutable through this synchronous build only. */
     static Build build(RevisableSearchGraph graph, Input input) {
-        return NativeDestinationTable.build(Objects.requireNonNull(graph),
-                                            Objects.requireNonNull(input));
+        return BoundDestinationTable.build(Objects.requireNonNull(graph), Objects.requireNonNull(input));
     }
     DestinationTable share();
     Lookup lookup(long state, Revision expectedGraph, ReadLimits limits);

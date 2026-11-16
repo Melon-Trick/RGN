@@ -2,18 +2,24 @@
 #include "source.h"
 #include "raw_values.h"
 #include "raw_methods.h"
+#include "../../../../navigation/field/table_wire.h"
 #include <bit>
 #include <cmath>
 namespace rgn_java::jni::navigation::raw {
 namespace {
 using Status = rgn::SearchSourceStatus;
+const destination::GraphWireLayout& graphWire() noexcept {
+    static const auto layout = destination::tableWireLayout().graph;
+    return layout;
+}
 class Scope {
 public:
-    Scope(rgn::WorkContext& parent, std::size_t cap)
-        : memory(cap, parent.memory), context{parent.work, memory}, previous_(activeScope) {
+    Scope(rgn::WorkContext& parent, std::size_t cap, bool wire)
+        : memory(cap, parent.memory), context{parent.work, wire ? parent.memory : memory},
+          wire(wire), wireScratch_(&parent.memory), previous_(activeScope) {
         if (auto* previous = QueryScope::current())
             suspended_.emplace(*previous);
-        query.emplace(context);
+        query.emplace(context, wire ? &wireScratch_ : nullptr);
         activeScope = this;
     }
     ~Scope() {
@@ -59,7 +65,8 @@ public:
         }
         if (outcome(Status::ready) != Status::ready)
             return false;
-        if (!memory.visit(sizeof(T)) || !context.work.consume(1))
+        const auto bytes = wire ? graphWire().arc : sizeof(T);
+        if (!memory.visit(bytes) || !context.work.consume(1))
             return false;
         try {
             const SuspendedQueryScope guard(*query);
@@ -82,8 +89,10 @@ public:
     rgn::SearchState state{};
     rgn::SearchAdjacency direction{};
     Status failure{Status::ready};
+    const bool wire;
 
 private:
+    std::pmr::monotonic_buffer_resource wireScratch_;
     std::optional<SuspendedQueryScope> suspended_;
     Scope* previous_;
     bool stopped_{};
@@ -91,8 +100,9 @@ private:
 };
 thread_local Scope* Scope::activeScope{};
 }
-Host::Host(JNIEnv& env, jobject source, bool graph, std::size_t cap)
-    : dispatch_(env, source, values::callbackClass, 64), callbackBytes_(cap) {
+Host::Host(JNIEnv& env, jobject source, bool graph, std::size_t cap, GraphAccounting accounting)
+    : dispatch_(env, source, values::callbackClass, 64), callbackBytes_(cap),
+      accounting_(accounting) {
     auto expected = checked(env,
                             env.FindClass(graph ? "rgn/navigation/search/RevisableSearchGraph"
                                                 : "rgn/navigation/search/SearchSpace"));
@@ -134,7 +144,8 @@ Host::run(rgn::WorkContext& context, std::size_t fixed, Result failure, Function
         failure.status = Status::invalid;
         return failure;
     }
-    if (!context.work.consume(1)) {
+    const bool wire = accounting_ == GraphAccounting::wire;
+    if (!wire && !context.work.consume(1)) {
         failure.status = Status::workLimit;
         return failure;
     }
@@ -146,8 +157,8 @@ Host::run(rgn::WorkContext& context, std::size_t fixed, Result failure, Function
         }
     } leave{busy_};
     try {
-        Scope scope(context, callbackBytes_);
-        if (!scope.memory.visit(fixed)) {
+        Scope scope(context, callbackBytes_, wire);
+        if ((wire && !scope.memory.visit(graphWire().callback)) || !scope.memory.visit(fixed)) {
             failure.status = Status::memoryLimit;
             return failure;
         }
@@ -210,7 +221,8 @@ Host::expand(rgn::SearchState state, rgn::SearchTransitionSink& sink, rgn::WorkC
 }
 rgn::SearchPresence Host::presence(rgn::SearchState state, rgn::WorkContext& work) {
     return run(work,
-               sizeof(rgn::SearchPresence),
+               accounting_ == GraphAccounting::wire ? graphWire().presence
+                                                    : sizeof(rgn::SearchPresence),
                rgn::SearchPresence{Status::callbackFailure, false},
                [&](JNIEnv& env, jclass type, jobject callback, Scope& scope) {
                    return values::readValue<rgn::SearchPresence>(
@@ -226,7 +238,7 @@ rgn::SearchPresence Host::presence(rgn::SearchState state, rgn::WorkContext& wor
 rgn::SearchBound
 Host::estimate(rgn::SearchState from, rgn::SearchState to, rgn::WorkContext& work) {
     return run(work,
-               sizeof(rgn::SearchBound),
+               accounting_ == GraphAccounting::wire ? graphWire().bound : sizeof(rgn::SearchBound),
                rgn::SearchBound{Status::callbackFailure, 0},
                [&](JNIEnv& env, jclass type, jobject callback, Scope& scope) {
                    auto result = values::readValue<rgn::SearchBound>(
@@ -251,7 +263,7 @@ Status Host::arcs(rgn::SearchState state,
                   rgn::WorkContext& work) {
     auto result =
         run(work,
-            sizeof(Status),
+            accounting_ == GraphAccounting::wire ? graphWire().arcs : sizeof(Status),
             rgn::SearchPresence{Status::callbackFailure, false},
             [&](JNIEnv& env, jclass type, jobject callback, Scope& scope) {
                 scope.arcs = &sink;
@@ -281,9 +293,10 @@ bool offerTransition(std::uint64_t token, rgn::SearchTransition value) {
 }
 bool offerArc(std::uint64_t token, rgn::SearchArc value) {
     auto& scope = Scope::find(token);
-    if (!std::isfinite(value.cost) || value.cost < 0
-        || (scope.direction == rgn::SearchAdjacency::outgoing ? value.from != scope.state
-                                                              : value.target != scope.state)) {
+    if (!scope.wire
+        && (!std::isfinite(value.cost) || value.cost < 0
+            || (scope.direction == rgn::SearchAdjacency::outgoing ? value.from != scope.state
+                                                                  : value.target != scope.state))) {
         scope.failure = Status::invalid;
         return false;
     }

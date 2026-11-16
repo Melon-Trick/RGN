@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+import java.lang.foreign.MemorySegment;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
@@ -42,6 +43,9 @@ public final class DestinationTableContract {
         Sink sink;
         SearchSpace.Availability availability = SearchSpace.Availability.READY;
         RuntimeException error;
+        RuntimeException revisionError;
+        long scratchBytes;
+        MemorySegment scratch;
         boolean invalid, stale, exhausted;
         Runnable during;
         Graph(boolean chain) {
@@ -49,13 +53,19 @@ public final class DestinationTableContract {
                           : List.of(new Arc(0, MIDDLE, -5, 0, 0), new Arc(MIDDLE, 0, -6, 0, 0),
                                     new Arc(MIDDLE, ROOT, 99, 2, 0), new Arc(0, ROOT, 77, 4, 0));
         }
-        public Revision revision() { return stale ? new Revision(811, ++calls) : REVISION; }
+        public Revision revision() {
+            if (revisionError != null)
+                throw revisionError;
+            return stale ? new Revision(811, ++calls) : REVISION;
+        }
         public SearchSpace.Availability exhaustion() { return availability; }
         public Presence presence(long state, SearchSpace.Context context) {
             ++calls;
             captured = context;
             require(!exhausted, "table must not call retired graph");
             context.consume(1);
+            if (scratchBytes != 0)
+                scratch = context.allocate(scratchBytes, Long.BYTES);
             if (during != null)
                 during.run();
             if (error != null)
@@ -149,6 +159,17 @@ public final class DestinationTableContract {
             require(table.lookup(0, new Revision(811, 2), READ).status() == Status.STALE,
                     "explicit expected revision");
         }
+        var graph = new Graph(true);
+        graph.error = new SearchQuery.SearchException(Status.MISSING_DATA);
+        var refusal = DestinationTable.build(graph, input());
+        require(refusal.status() == Status.MISSING_DATA && refusal.callbackFailure().isEmpty(),
+                "explicit host refusal uses its status rather than retaining an exception");
+        var metadata = new IllegalStateException("original metadata failure");
+        graph.revisionError = metadata;
+        var invalid = DestinationTable.build(graph, input());
+        require(invalid.status() == Status.INVALID && invalid.table().isEmpty()
+                    && invalid.callbackFailure().orElseThrow() == metadata,
+                "invalid revision preserves the original metadata cause");
     }
     private static void resources() {
         var graph = new Graph(true);
@@ -188,6 +209,23 @@ public final class DestinationTableContract {
                         rejected.table().isEmpty(),
                     "short native/wire/callback cap " + mode + " " + rejected);
         }
+        var scratch = new Graph(true);
+        scratch.scratchBytes = 32;
+        var ordinary = input();
+        var exactCallback =
+            new Input(ROOT, ordinary.limits(), ordinary.work(), ordinary.maximumWireBytes(), 60);
+        var withScratch = DestinationTable.build(scratch, exactCallback);
+        require(withScratch.status() == Status.READY, "graph wire and native scratch are separate");
+        try (var table = withScratch.table().orElseThrow()) {
+            require(!scratch.scratch.scope().isAlive()
+                        && table.lookup(0, REVISION, READ).status() == Status.READY,
+                    "callback scratch ends before table publication");
+        }
+        var shortCallback =
+            new Input(ROOT, ordinary.limits(), ordinary.work(), ordinary.maximumWireBytes(), 59);
+        var shortResult = DestinationTable.build(scratch, shortCallback);
+        require(shortResult.status() == Status.MEMORY_LIMIT && shortResult.table().isEmpty(),
+                "one missing callback wire byte refuses the reverse graph");
     }
     private static void ownership() throws Exception {
         var graph = new Graph(false);

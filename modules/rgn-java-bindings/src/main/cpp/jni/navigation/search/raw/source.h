@@ -4,9 +4,17 @@
 #include "../detail/factory_state.h"
 #include "../../../support/callback_dispatch.h"
 namespace rgn_java::jni::navigation::raw {
+enum class GraphAccounting : unsigned char {
+    typed,
+    wire
+};
 class Host {
 public:
-    Host(JNIEnv&, jobject, bool graph, std::size_t maximumCallbackBytes);
+    Host(JNIEnv&,
+         jobject,
+         bool graph,
+         std::size_t maximumCallbackBytes,
+         GraphAccounting = GraphAccounting::typed);
     rgn::SourceRevision revision() const noexcept;
     bool matchesSource(jobject source) const {
         return dispatch_.call(false, [&](JNIEnv& env, jclass, jobject retained) {
@@ -30,6 +38,7 @@ private:
     CallbackDispatch dispatch_;
     const std::size_t callbackBytes_;
     jmethodID revision_{}, exhaustion_{}, evaluate_{}, expand_{}, presence_{}, estimate_{}, arcs_{};
+    const GraphAccounting accounting_;
     bool busy_{};
     mutable bool invalidMetadata_{};
 };
@@ -61,7 +70,11 @@ private:
 };
 class Graph final : public rgn::RevisableSearchGraph {
 public:
-    Graph(JNIEnv& env, jobject source, std::size_t cap) : host_(env, source, true, cap) {}
+    Graph(JNIEnv& env,
+          jobject source,
+          std::size_t cap,
+          GraphAccounting accounting = GraphAccounting::typed)
+        : host_(env, source, true, cap, accounting) {}
     rgn::SourceRevision revision() const noexcept override {
         return host_.revision();
     }

@@ -22,7 +22,7 @@ avec évitement et la recherche échantillonnée. Le [retrait
 C29](docs/build.md#preparation-c-abi-retirement) enlève les sept exports de
 préparation générique et leurs projections. Le [retrait
 C30](docs/build.md#specialized-ground-c-abi-retirement) enlève les trois exports
-du profil Ground spécialisé. Garde actuelle **JNI71/C34**. Les classes et
+du profil Ground spécialisé. Garde actuelle **JNI72/C34**. Les classes et
 bibliothèques sont construites ensemble.
 Le [profil Ground spécialisé](docs/build.md#jni-specialized-ground-profile)
 résout et ouvre maintenant ses plans avec les propriétaires JNI communs.
@@ -61,6 +61,8 @@ Les [compositions directes](docs/build.md#jni-direct-steering) passent par le
 terminal JNI commun. Les deux projections FFM directes sont retirées.
 Les [sélections et gardes autonomes](docs/build.md#jni-steering-selection)
 utilisent le noyau C++ depuis JNI. La façade `Steering` est libérée de FFM.
+La [table générique de destination](docs/build.md#jni-destination-table)
+partage le résultat natif immuable sous des alias JNI confinés.
 
 Les dépendances qualifiées et leurs limitations sont archivées dans
 [docs/build.md](docs/build.md) et [docs/architecture.md](docs/architecture.md) :
@@ -76,13 +78,14 @@ ce fichier ne conserve pas leur journal de réalisation.
 
 #### Prochaine action concrète
 
-Raccorder la table autonome de destination. Auditer les appels FFM de
-`DestinationTable.build`, les callbacks du graphe et les opérations
-d'inspection, partage, lookup et fermeture. Exercer le vrai propriétaire
-C++ JNI, les quotas et la révision, les causes des refus hôtes et la vie
-des alias après fermeture du producteur. Vérifier les sous-classes et les
-consommateurs du champ Ground et Volume avant de retirer la projection
-commune. Poursuivre la capture physique et le suivi et l'état du champ.
+Raccorder le champ de destination physique en commençant par Ground.
+Comparer la fabrique FFM avec les propriétaires JNI de géométrie, monde
+et source physique. Le champ conserve la source et son validateur pour
+ses opérations d'état et de suivi. Réutiliser les valeurs de table
+du noyau et le partage natif, en préservant les trois révisions et la
+durée de vie du sampler. Qualifier les contrôles de progression et
+l'admission des rapports aux plafonds exacts. Étendre à Volume avec le
+classifieur borné et le même contrat d'alias avant le retrait commun.
 Préserver le DSL C++ commun, les budgets et la propriété des commandes et reçus
 pendant le raccord. Un consommateur JNI doit recevoir le vrai owner ; aucune
 conversion d'un handle C en owner JNI. La fermeture d'un plan ou d'une autorité

@@ -23,8 +23,8 @@ jlong reserveToken() {
     throw std::overflow_error("Native scope identity exhausted");
 }
 }
-QueryScope::QueryScope(rgn::WorkContext& context)
-    : context_(context), allocations_(&context.memory),
+QueryScope::QueryScope(rgn::WorkContext& context, std::pmr::monotonic_buffer_resource* arena)
+    : context_(context), arena_(arena), allocations_(&context.memory),
       token_(activeScope ? throw std::logic_error("Unmasked parent query scope") : reserveToken()) {
     activeScope = this;
 }
@@ -57,6 +57,8 @@ void* QueryScope::allocate(std::size_t bytes, std::size_t alignment) {
     if (failure() != ResourceFailure::none)
         return nullptr;
     try {
+        if (arena_)
+            return arena_->allocate(bytes, alignment);
         auto* pointer = context_.memory.allocate(bytes, alignment);
         try {
             allocations_.push_back({pointer, bytes, alignment});

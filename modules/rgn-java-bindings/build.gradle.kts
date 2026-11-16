@@ -629,7 +629,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnMovementCatalogueReport", "RgnMovementCatalogueEntry",
             "RgnMovementProfileOverride", "RgnMovementCatalogueUse"))
             arguments.addAll(listOf("--include-struct", name))
-        for (name in listOf("rgnDestinationTableBuild", "rgnDestinationTableInspect"))
+        for (name in listOf("rgnDestinationTableInspect"))
             arguments.addAll(listOf("--include-function", name))
         for (name in listOf("RgnDestinationTableInput", "RgnDestinationTableReport"))
             arguments.addAll(listOf("--include-struct", name))

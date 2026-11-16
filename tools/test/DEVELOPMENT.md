@@ -1,3 +1,12 @@
+<!-- Scope qualifié T172 P46 : table générique de destination sur JNI -->
+Windows/Linux, JDK25 et `-Xcheck:jni`. Cibler les cinq catégories de
+`DestinationTableContract`, la table C et les consommateurs physiques
+Ground/Volume. Rejouer les contrats des callbacks, du graphe révisable et
+des sources JNI qui partagent le dispatch. Comparer les compteurs de
+travail, de wire et la révision avec le paquet JNI71. Vérifier le refus du
+paquet précédent, les exports et le runtime du paquet installé.
+[Résultats](../../docs/build.md#jni-destination-table).
+
 <!-- Scope qualifié T172 P46 : sélection et gardes autonomes sur JNI -->
 Windows/Linux sous JDK25 et `-Xcheck:jni`. Comparer les quatre surcharges
 avec la façade FFM installée, y compris le suffixe invalide, la branche

@@ -14,6 +14,7 @@ jobject snapshot(JNIEnv&, const rgn::NavigationReport&);
 jobject searchSnapshot(JNIEnv&, const rgn::SearchReport&);
 jobject searchStatusValue(JNIEnv&, rgn::SearchStatus);
 jobject searchPhaseValue(JNIEnv&, rgn::SearchStatus);
+jobject searchStatistics(JNIEnv&, const rgn::SearchStatistics&);
 jobject sequenceStatistics(JNIEnv&, const rgn::MovementSequenceStatistics&);
 jobject preparedSequence(JNIEnv&, const rgn::MovementSequence*);
 jobject preparedPhase(JNIEnv&, const rgn::MovementSequence*, std::size_t);

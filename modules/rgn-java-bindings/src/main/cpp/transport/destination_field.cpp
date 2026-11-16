@@ -2,11 +2,28 @@
 #include "plan.h"
 #include "steering_wire.h"
 #include "revisable_graph.h"
+#include "../navigation/field/table_wire.h"
 #include <rgn/motion/steering_field.h>
 #include <rgn/support/quota_resource.h>
 
 using namespace rgn;
 using namespace rgn_java;
+
+namespace rgn_java::destination {
+TableWireLayout tableWireLayout() noexcept {
+    return {{sizeof(RgnRevision),
+             sizeof(RgnRevisableGraph),
+             sizeof(uint64_t) + sizeof(void*),
+             sizeof(RgnSearchPresence),
+             sizeof(RgnSearchBound),
+             sizeof(uint32_t),
+             sizeof(RgnSearchArc)},
+            sizeof(RgnDestinationTableInput),
+            sizeof(void*),
+            sizeof(RgnDestinationTableReport),
+            sizeof(RgnDestinationLookupReport)};
+}
+}
 
 namespace {
 // Source borrows geometry/sampler; graph owns source/world. Reverse destruction

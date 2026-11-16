@@ -188,21 +188,22 @@ jobject searchPhaseValue(JNIEnv& env, rgn::SearchStatus value) {
                      searchPhases.at(static_cast<std::size_t>(value)),
                      "Lrgn/navigation/search/SearchQuery$Phase;");
 }
+jobject searchStatistics(JNIEnv& env, const rgn::SearchStatistics& counters) {
+    return construct(env,
+                     "rgn/navigation/search/SearchQuery$Statistics",
+                     "(JJJJJJJJJJ)V",
+                     static_cast<jlong>(counters.work),
+                     static_cast<jlong>(counters.sourceCalls),
+                     static_cast<jlong>(counters.expansions),
+                     static_cast<jlong>(counters.generated),
+                     static_cast<jlong>(counters.staleEntries),
+                     static_cast<jlong>(counters.states),
+                     static_cast<jlong>(counters.queued),
+                     static_cast<jlong>(counters.residentBytes),
+                     static_cast<jlong>(counters.peakBytes),
+                     static_cast<jlong>(counters.controlBytes));
+}
 jobject searchSnapshot(JNIEnv& env, const rgn::SearchReport& search) {
-    const auto& counters = search.statistics;
-    const auto stats = construct(env,
-                                 "rgn/navigation/search/SearchQuery$Statistics",
-                                 "(JJJJJJJJJJ)V",
-                                 static_cast<jlong>(counters.work),
-                                 static_cast<jlong>(counters.sourceCalls),
-                                 static_cast<jlong>(counters.expansions),
-                                 static_cast<jlong>(counters.generated),
-                                 static_cast<jlong>(counters.staleEntries),
-                                 static_cast<jlong>(counters.states),
-                                 static_cast<jlong>(counters.queued),
-                                 static_cast<jlong>(counters.residentBytes),
-                                 static_cast<jlong>(counters.peakBytes),
-                                 static_cast<jlong>(counters.controlBytes));
     return construct(
         env,
         "rgn/internal/jni/navigation/plan/NativePlan$Search",
@@ -211,7 +212,7 @@ jobject searchSnapshot(JNIEnv& env, const rgn::SearchReport& search) {
         searchPhaseValue(env, search.status),
         static_cast<jlong>(search.pathSize),
         search.cost,
-        stats);
+        searchStatistics(env, search.statistics));
 }
 jobject sequenceStatistics(JNIEnv& env, const rgn::MovementSequenceStatistics& sequence) {
     return construct(env,

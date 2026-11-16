@@ -16,7 +16,9 @@ enum class ResourceFailure {
 // movement/search status. A family maps the failure to its own result type.
 class QueryScope {
 public:
-    explicit QueryScope(rgn::WorkContext&);
+    // An explicit synchronous arena owns and releases all its allocations.
+    // Other callers retain the existing individually tracked scratch.
+    explicit QueryScope(rgn::WorkContext&, std::pmr::monotonic_buffer_resource* arena = nullptr);
     ~QueryScope();
     QueryScope(const QueryScope&) = delete;
     QueryScope& operator=(const QueryScope&) = delete;
@@ -37,6 +39,7 @@ private:
         std::size_t bytes, alignment;
     };
     rgn::WorkContext& context_;
+    std::pmr::monotonic_buffer_resource* const arena_;
     std::pmr::vector<Allocation> allocations_;
     const jlong token_;
     ResourceFailure failure_{};

@@ -24,6 +24,8 @@ Les [trois formes de composition directe](docs/build.md#jni-direct-steering)
 utilisent le même terminal C++ depuis JNI.
 Les [sélections et gardes autonomes](docs/build.md#jni-steering-selection)
 complètent la bascule de la façade `Steering` sur JNI.
+La [table générique de destination](docs/build.md#jni-destination-table)
+utilise le résultat natif partagé et des callbacks limités à la construction.
 Le [profil sur source physique](docs/build.md#jni-source-managed-profile)
 passe par JNI pour l'inspection, le planning et la publication physique.
 Les [adaptateurs Java FFM orphelins des profils](docs/build.md#java-ffm-profile-adapters-retired)
