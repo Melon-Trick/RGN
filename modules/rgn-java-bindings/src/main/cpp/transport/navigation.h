@@ -19,7 +19,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 25
+    rgnAbiCurrent = 27
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -29,8 +29,6 @@ typedef struct RgnSnapshotPoseHost RgnSnapshotPoseHost;
 typedef struct RgnNavigationStop RgnNavigationStop;
 typedef struct RgnGroundProfile RgnGroundProfile;
 typedef struct RgnNavigationProfile RgnNavigationProfile;
-typedef struct RgnRegionalRoute RgnRegionalRoute;
-typedef struct RgnRegionalWorld RgnRegionalWorld;
 typedef struct RgnOrientedFollowingOptions RgnOrientedFollowingOptions;
 typedef struct RgnAvoidingFollowingOptions RgnAvoidingFollowingOptions;
 typedef struct RgnAvoidanceSnapshot RgnAvoidanceSnapshot;
@@ -1187,135 +1185,6 @@ typedef struct RgnSessionPathStep {
     uint64_t state, action;
     uint32_t hasAction, reserved;
 } RgnSessionPathStep;
-typedef struct RgnRegionalRouteInput {
-    RgnRevision topology;
-    uint64_t start, goal, body, work;
-    uint64_t maximumStates, maximumQueuedEntries, maximumSearchBytes;
-    uint64_t maximumEdgesPerExpansion, maximumEdgeBytes, maximumPathBytes;
-    uint32_t strategy, complete;
-} RgnRegionalRouteInput;
-typedef struct RgnRegionalRouteEdge {
-    uint64_t target, action;
-    double cost;
-    int32_t priority;
-    uint32_t reserved;
-} RgnRegionalRouteEdge;
-typedef struct RgnRegionalAnchor {
-    RgnRevision region;
-    uint64_t local;
-} RgnRegionalAnchor;
-typedef struct RgnRegionalPort {
-    uint64_t departure, arrival;
-    RgnMove move;
-    uint32_t present, reserved;
-} RgnRegionalPort;
-typedef struct RgnRegionalRouteReport {
-    RgnRevision topology;
-    uint64_t pathSteps, work, sourceCalls, expansions, peakSearchBytes;
-    double cost;
-    RgnStatus status;
-    uint32_t reserved;
-} RgnRegionalRouteReport;
-typedef struct RgnRegionalRouteStep {
-    RgnRegionalAnchor initial, terminal;
-    RgnRevision window, model;
-    uint64_t departure, arrival;
-    double duration;
-    uint32_t hasPort, reserved;
-} RgnRegionalRouteStep;
-typedef RgnStatus (*RgnRegionalEvaluate)(
-    void* user, uint64_t state, double* heuristic, uint64_t available, uint64_t* work);
-// READY promises complete enumeration. Return a limit status rather than
-// truncating the expansion to capacity.
-typedef RgnStatus (*RgnRegionalExpand)(void* user,
-                                       uint64_t state,
-                                       RgnRegionalRouteEdge* edges,
-                                       uint64_t capacity,
-                                       uint64_t* count,
-                                       uint64_t available,
-                                       uint64_t* work);
-typedef RgnStatus (*RgnRegionalLookupAnchor)(
-    void* user, uint64_t state, RgnRegionalAnchor* anchor, uint64_t available, uint64_t* work);
-typedef RgnStatus (*RgnRegionalLookupPort)(void* user,
-                                           uint64_t from,
-                                           uint64_t target,
-                                           uint64_t action,
-                                           RgnRegionalPort* port,
-                                           uint64_t available,
-                                           uint64_t* work);
-typedef struct RgnRegionalRouteHost {
-    RgnRegionalEvaluate evaluate;
-    RgnRegionalExpand expand;
-    RgnRegionalLookupAnchor anchor;
-    RgnRegionalLookupPort port;
-    void* user;
-} RgnRegionalRouteHost;
-// The callbacks and user are borrowed until destruction, on the opening
-// thread. Topology data remain immutable under their declared revision.
-RGN_JAVA_API RgnStatus rgnRegionalRouteOpen(const RgnRegionalRouteInput* input,
-                                            const RgnRegionalRouteHost* host,
-                                            RgnRegionalRoute** route,
-                                            RgnRegionalRouteReport* report);
-RGN_JAVA_API RgnStatus rgnRegionalRouteAdvance(RgnRegionalRoute* route,
-                                               uint64_t expansions,
-                                               RgnRegionalRouteReport* report);
-// A complete path or no writes. The copied IDs carry the report's topology.
-RGN_JAVA_API RgnStatus rgnRegionalRouteCopy(RgnRegionalRoute* route,
-                                            RgnSessionPathStep* path,
-                                            uint64_t capacity,
-                                            RgnRegionalRouteReport* report);
-// Resolve metadata for one selected step, without loading region detail.
-RGN_JAVA_API RgnStatus rgnRegionalRouteResolve(RgnRegionalRoute* route,
-                                               uint64_t index,
-                                               const RgnRevision* window,
-                                               uint64_t maximumLookupBytes,
-                                               RgnRegionalRouteStep* step,
-                                               RgnRegionalRouteReport* report);
-// Publish a newer revision of the same topology. The old route becomes stale.
-RGN_JAVA_API RgnStatus rgnRegionalRoutePublishRevision(RgnRegionalRoute* route,
-                                                       const RgnRevision* topology);
-RGN_JAVA_API RgnStatus rgnRegionalRouteDestroy(RgnRegionalRoute* route);
-
-typedef struct RgnRegionalPlanInput {
-    RgnRevision world, window;
-    RgnVec3 gravity;
-    double positionError, velocityError, timeError, maximumStep;
-    uint64_t work, maximumLookupBytes, maximumTransferBytes, maximumLoadBytes;
-    uint64_t searchStates, queueEntries, searchBytes, pathBytes, checkBytes;
-    uint64_t sequencePhases, sequenceScratchBytes, sequenceBytes, samplingBytes;
-    uint32_t strategy, reserved;
-} RgnRegionalPlanInput;
-typedef struct RgnRegionalLocalNode {
-    RgnState state;
-    uint64_t firstEdge, edgeCount;
-} RgnRegionalLocalNode;
-typedef struct RgnRegionalLocalEdge {
-    uint64_t target;
-    RgnMove movement;
-} RgnRegionalLocalEdge;
-typedef struct RgnRegionalLocalView {
-    RgnRevision region;
-    RgnBounds bounds;
-    const RgnRegionalLocalNode* nodes;
-    const RgnRegionalLocalEdge* edges;
-    uint64_t nodeCount, edgeCount;
-    uint32_t complete, reserved;
-} RgnRegionalLocalView;
-// Ordinals identify states and actions within region. Node ranges partition
-// the edges in order. The callback lends the arrays until the next load call
-// or return from refine. Only the currently requested region is transferred.
-typedef RgnStatus (*RgnRegionalLoad)(void* user,
-                                     const RgnRevision* region,
-                                     RgnRegionalLocalView* view,
-                                     uint64_t transferBytes,
-                                     uint64_t availableWork,
-                                     uint64_t* work);
-typedef struct RgnRegionalPlanReport {
-    RgnRegionalRouteReport route;
-    RgnPlanReport plan;
-    uint64_t detailResidentBytes, detailPeakBytes;
-    uint32_t finalStep, reserved;
-} RgnRegionalPlanReport;
 typedef struct RgnSessionDeparture {
     RgnRevision source, graph, fromRequest, request;
     uint64_t initial, work;
@@ -1416,33 +1285,6 @@ RGN_JAVA_API RgnStatus rgnPrepareMovementSequence(const RgnMovementSequenceInput
    Remains available after ordinary execution admission, without revalidation. */
 RGN_JAVA_API RgnStatus rgnPlanMovementPreparation(const RgnPlan*, RgnMovementSequenceReport*);
 
-// Loads at most two immutable local views under one native window quota.
-// The validator remains borrowed for the returned plan's full lifetime.
-// finalStep describes the guide only. Arrival is observed by the ordinary
-// execution protocol of the returned plan, which owns the loaded window.
-RGN_JAVA_API RgnStatus rgnRegionalRouteRefine(RgnRegionalRoute* route,
-                                              uint64_t index,
-                                              const RgnRegionalPlanInput* input,
-                                              RgnRegionalLoad load,
-                                              void* loadUser,
-                                              const RgnGroundHost* host,
-                                              RgnPlan** plan,
-                                              RgnRegionalPlanReport* report);
-// The world borrows the validator until destruction. Destruction returns
-// rgnAuthorityUnresolved while any plan still holds this exact world.
-RGN_JAVA_API RgnStatus rgnRegionalWorldCreate(const RgnRevision* revision,
-                                              const RgnVec3* gravity,
-                                              const RgnGroundHost* host,
-                                              RgnRegionalWorld** world);
-RGN_JAVA_API RgnStatus rgnRegionalWorldDestroy(RgnRegionalWorld* world);
-RGN_JAVA_API RgnStatus rgnRegionalRouteRefineInWorld(RgnRegionalRoute* route,
-                                                     uint64_t index,
-                                                     const RgnRegionalPlanInput* input,
-                                                     RgnRegionalLoad load,
-                                                     void* loadUser,
-                                                     RgnRegionalWorld* world,
-                                                     RgnPlan** plan,
-                                                     RgnRegionalPlanReport* report);
 typedef RgnStatus (*RgnValidateGroundAnchor)(
     void* user, uint64_t body, const RgnState* state, uint64_t available, uint64_t* work);
 enum {
@@ -1514,76 +1356,6 @@ RGN_JAVA_API RgnStatus rgnRotationApply(const RgnRotationInput*,
                                         RgnVec3,
                                         uint32_t inverse,
                                         RgnVec3*);
-typedef struct RgnRegionalGroundView {
-    // Only mesh, frame, sampling settings and their limits are read.
-    const RgnGroundInput* geometry;
-    const RgnTriangle* triangles;
-    const RgnState* anchors;
-    const RgnMove* moves;
-    uint64_t triangleCount, anchorCount, moveCount;
-    RgnGroundSample sample;
-    void* user;
-} RgnRegionalGroundView;
-typedef struct RgnRegionalVolumeView {
-    RgnVolumeRegionInput geometry;
-    RgnState entry, exit;
-    const RgnVolumeVariant* variants;
-    const RgnVolumeMove* moves;
-    uint64_t variantCount, moveCount;
-    RgnVolumeClassify classify;
-    void* user;
-} RgnRegionalVolumeView;
-typedef struct RgnRegionalNativeView {
-    RgnRevision region;
-    RgnBounds bounds; // Anchor bounds in the common world frame.
-    RgnVec3 translation;
-    const RgnPlacementRotation* frame;
-    const RgnRegionalGroundView* ground;
-    const RgnRegionalVolumeView* volume;
-} RgnRegionalNativeView;
-// READY lends exactly one source descriptor and its inputs until the next
-// load or return from refine. Geometry callbacks are used during build only.
-typedef RgnStatus (*RgnRegionalNativeLoad)(void* user,
-                                           const RgnRevision* region,
-                                           RgnRegionalNativeView* view,
-                                           uint64_t transferBytes,
-                                           uint64_t availableWork,
-                                           uint64_t* work);
-typedef struct RgnRegionalRepairInput {
-    RgnRevision query, configuration;
-    RgnRegionalPlanInput physical; // Window is selected per attempt. Work equals the route grant.
-    uint64_t maximumExclusions, maximumExclusionBytes;
-} RgnRegionalRepairInput;
-RGN_JAVA_API RgnStatus rgnRegionalRepairOpen(const RgnRegionalRouteInput* route,
-                                             const RgnRegionalRouteHost* host,
-                                             const RgnRegionalRepairInput* input,
-                                             RgnRegionalWorld* world,
-                                             RgnRegionalRoute** output,
-                                             RgnRegionalRouteReport* report);
-RGN_JAVA_API RgnStatus rgnRegionalRepairRestart(RgnRegionalRoute* route,
-                                                uint64_t start,
-                                                RgnRegionalRouteReport* report);
-RGN_JAVA_API RgnStatus rgnRegionalRepairExclude(RgnRegionalRoute* route,
-                                                const RgnPlan* attempt,
-                                                RgnRegionalRouteReport* report);
-// Exactly one load callback. A retained noPath attempt is eligible for
-// exclusion only if the native refinement proves complete search exhaustion.
-RGN_JAVA_API RgnStatus rgnRegionalRepairRefine(RgnRegionalRoute* route,
-                                               uint64_t index,
-                                               const RgnRevision* window,
-                                               RgnRegionalLoad load,
-                                               RgnRegionalNativeLoad loadGeometry,
-                                               void* user,
-                                               RgnPlan** attempt,
-                                               RgnRegionalPlanReport* report);
-RGN_JAVA_API RgnStatus rgnRegionalRouteRefineGeometry(RgnRegionalRoute* route,
-                                                      uint64_t index,
-                                                      const RgnRegionalPlanInput* input,
-                                                      RgnRegionalNativeLoad load,
-                                                      void* loadUser,
-                                                      RgnRegionalWorld* world,
-                                                      RgnPlan** plan,
-                                                      RgnRegionalPlanReport* report);
 typedef struct RgnMixedHost {
     RgnGroundSample sample;
     RgnVolumeClassify classify;
@@ -2421,19 +2193,6 @@ typedef struct RgnExecutionReport {
     uint32_t interruptionRequested, hasArrival, reserved;
     RgnExecutionRecoveryReport recovery;
 } RgnExecutionReport;
-typedef struct RgnRegionalExecutionFrontier {
-    RgnRevision permit;
-    uint32_t recoveryNeeded, reserved;
-} RgnRegionalExecutionFrontier;
-typedef struct RgnRegionalStopped {
-    RgnObservation observation;
-    uint64_t topologyIdentity, destination;
-} RgnRegionalStopped;
-typedef struct RgnRegionalStoppedInput {
-    const RgnPlan* previous;
-    RgnObservation observation;
-    const RgnMove* connector;
-} RgnRegionalStoppedInput;
 typedef struct RgnSessionAdmissionReport {
     RgnExecutionReport execution;
     uint32_t committed, hasExecution;
@@ -4121,44 +3880,6 @@ RGN_JAVA_API RgnStatus rgnPermitProtectionCompleteVerifiedStop(RgnPermitProtecti
                                                                const RgnRevision* coordination,
                                                                RgnPermitProtectionReport* report);
 RGN_JAVA_API RgnStatus rgnExecutionInterrupt(RgnPlan* plan, RgnExecutionReport* report);
-// Transfers the prepared successor under a single authority and a combined
-// window quota. On success the successor retains only a destructible handle.
-RGN_JAVA_API RgnStatus rgnRegionalExecutionStage(RgnPlan* current,
-                                                 RgnPlan* successor,
-                                                 const RgnRevision* permit,
-                                                 uint64_t maximumRegionalBytes);
-RGN_JAVA_API RgnStatus rgnRegionalExecutionResidentBytes(RgnPlan* plan, uint64_t* bytes);
-// ABSENT means there is no settled frontier with a staged successor.
-RGN_JAVA_API RgnStatus rgnRegionalExecutionFrontier(RgnPlan* plan,
-                                                    RgnRegionalExecutionFrontier* frontier);
-// ABSENT means no observed release was confirmed by an interruption receipt.
-RGN_JAVA_API RgnStatus rgnRegionalExecutionStopped(RgnPlan* plan, RgnRegionalStopped* stopped);
-// Refine step zero of a new guide to the previous plan's destination. The
-// previous owner is borrowed for this call; the new plan owns its stop proof.
-RGN_JAVA_API RgnStatus rgnRegionalRouteRefineFromStop(RgnRegionalRoute* route,
-                                                      const RgnRegionalPlanInput* input,
-                                                      RgnRegionalLoad load,
-                                                      void* loadUser,
-                                                      RgnRegionalWorld* world,
-                                                      const RgnRegionalStoppedInput* departure,
-                                                      RgnPlan** plan,
-                                                      RgnRegionalPlanReport* report);
-RGN_JAVA_API RgnStatus
-rgnRegionalRouteRefineGeometryFromStop(RgnRegionalRoute* route,
-                                       const RgnRegionalPlanInput* input,
-                                       RgnRegionalNativeLoad load,
-                                       void* loadUser,
-                                       RgnRegionalWorld* world,
-                                       const RgnRegionalStoppedInput* departure,
-                                       RgnPlan** plan,
-                                       RgnRegionalPlanReport* report);
-// Revalidate the incoming first phase from the actual observation under the
-// current authority and grant. As with propose, a zero sequence issues no effect.
-RGN_JAVA_API RgnStatus rgnRegionalExecutionProposeContinuation(RgnPlan* plan,
-                                                               const RgnObservation* observation,
-                                                               const RgnRevision* renewedPermit,
-                                                               RgnExecutionCommand* command,
-                                                               RgnExecutionReport* report);
 // References for the pending advance only. Charges the explicit host grant,
 // with the configured sampling byte ceiling. No effect or receipt is produced.
 RGN_JAVA_API RgnStatus rgnExecutionSample(RgnPlan* plan,

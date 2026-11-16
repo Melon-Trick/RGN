@@ -22433,3 +22433,46 @@ de l'ABI historique. Leur retrait appartient à la suite de P46.
 [Oracle JNI, accès typés](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/functions.html),
 [C++ Core Guidelines, interfaces typées](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Ri-typed) et
 [Abseil, propagation des statuts](https://abseil.io/docs/cpp/guides/status).
+
+<a id="regional-c-abi-retirement"></a>
+### Retrait du transport régional C après la bascule publique
+
+La route, le monde, la réparation et les transferts régionaux publics
+utilisent les propriétaires JNI. Les 22 exports qui leur étaient dédiés,
+leurs structures et callbacks C, les sélecteurs jextract et le contrat
+C régional sont supprimés ensemble. Le plan et l'exécution C restants
+perdent leurs membres et branches propres au régional. Leurs records
+communs de commandes et reçus gardent leur disposition et la validation
+des révisions portée par le protocole ordinaire.
+
+Un plan créé par le transport C n'a plus de producteur de fenêtres
+régionales. Sa façade Java expose des inspections absentes et un volume
+résident nul. Une demande de transfert entre plans ordinaires ou de
+continuation reçoit `UNSUPPORTED`. Il s'agit d'une décision de capacité
+sur le propriétaire de l'exécution. Elle évite de retenir des appels
+natifs dont aucune entrée de production ne peut créer les préconditions.
+Le contrôle Java de capacité a un coût O(1) en taille du plan, sans
+conversion ni consultation du monde.
+
+La surface binaire supprimée exige de recompiler le client C/FFM. La
+constante passe à C27 car C26 identifiait un essai distinct mis de côté.
+JNI garde la révision 67. Les 736 autres exports C/JNI inventoriés sont
+présents sous Windows et Linux. Le nombre de sources jextract passe de
+462 à 437 sur chaque système. Le contrat C régional disparaît de CTest.
+Les 53 classes régionales orphelines par système sont retirées de l'arbre
+de compilation réutilisé. Les dix objets et exécutables régionaux C
+devenus inutiles libèrent 18 228 806 octets.
+
+Les vérifications sous JDK25 avec `-Xcheck:jni` couvrent la route publique,
+la requête et ses pages JNI, les trois contrats de plan et d'exécution
+avec cinq catégories chacun, puis les layouts C/FFM encore utilisés.
+Les trois catégories C de Ground et du suivi passent. Une ouverture Ground
+par C vérifie le refus de transfert et de continuation sans changement
+d'autorité ou consommation du plan candidat. Le garde JNI67 refuse les
+couples C27/C25 et C27/C26 dans les deux sens. Le nommage couvre les deux
+unités C++ modifiées et leurs headers analysés. Les autres unités sont
+hors du périmètre clang-tidy.
+
+[OpenJDK jextract](https://github.com/openjdk/jextract),
+[CMake, sources des cibles](https://cmake.org/cmake/help/latest/command/target_sources.html) et
+[Libabigail, compatibilité des symboles](https://sourceware.org/libabigail/manual/abidiff.html).

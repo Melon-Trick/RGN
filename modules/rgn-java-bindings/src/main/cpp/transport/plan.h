@@ -4,17 +4,12 @@
 #include "../support/owner_call.h"
 #include <rgn/movement/movement_builder.h>
 #include <rgn/navigation/navigation.h>
-#include <rgn/navigation/regional_route.h>
 #include <array>
 #include <thread>
 #include <variant>
 #include <vector>
 
 namespace rgn_java {
-struct RegionalDestination {
-    uint64_t topologyIdentity, state;
-    bool operator==(const RegionalDestination&) const noexcept = default;
-};
 class HostWorld final : public rgn::GroundStateSampler, public rgn::SteeringFollowingWorld {
 public:
     HostWorld(RgnGroundHost host, RgnRevision revision, RgnVec3 gravity) noexcept;
@@ -230,9 +225,6 @@ struct RgnPlan {
     RgnPlan(RgnVolumeHost host,
             const RgnVolumeInput& input,
             const rgn::NavigationConfiguration* profile = nullptr);
-    RgnPlan(std::shared_ptr<rgn_java::HostWorld> world,
-            const RgnGroundInput& input,
-            const rgn::NavigationConfiguration* profile = nullptr);
     RgnPlan(std::shared_ptr<rgn::SteeringMovementWorld> world,
             const RgnSteeringPhaseInput& input,
             const rgn::NavigationConfiguration* profile = nullptr);
@@ -248,7 +240,6 @@ struct RgnPlan {
                  std::shared_ptr<rgn::SteeringMovementWorld>>
         worldStorage;
     rgn::WorkBudget work;
-    std::shared_ptr<rgn::WorkBudget> regionalWork;
     const rgn::MovementExecutionSettings executionSettings;
     const rgn::MovementChecks checks;
     std::unique_ptr<rgn::GroundMesh> mesh;
@@ -261,9 +252,6 @@ struct RgnPlan {
     std::optional<rgn::MovementExecution> execution;
     bool steeringBoundaryTransport{};
     std::unique_ptr<rgn_java::IncrementalPlan> incremental;
-    std::optional<rgn_java::RegionalDestination> regionalDestination;
-    std::shared_ptr<rgn::RegionalRouteRepair> regionalRepair;
-    std::optional<rgn::RegionalRouteRefinement> regionalAttempt;
 
     const rgn::MovementSequence* prepared() const noexcept;
     rgn::SteeringMovementWorld* steeringWorld() const noexcept {

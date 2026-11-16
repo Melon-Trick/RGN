@@ -16,8 +16,6 @@ import rgn.internal.ffm.RgnExecutionReport;
 import rgn.internal.ffm.RgnExecutionSamples;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnObservation;
-import rgn.internal.ffm.RgnRegionalExecutionFrontier;
-import rgn.internal.ffm.RgnRegionalStopped;
 import rgn.internal.ffm.RgnRevision;
 import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.NativeStatus;
@@ -31,8 +29,6 @@ import rgn.navigation.NavigationPlan;
 import rgn.navigation.execution.MovementExecution;
 import rgn.support.Revision;
 import rgn.support.Status;
-
-import static java.lang.foreign.ValueLayout.JAVA_LONG;
 
 /** Internal execution view; native buffers and lifetime remain with its single plan. */
 public final class NativeExecution implements MovementExecution {
@@ -183,62 +179,24 @@ public final class NativeExecution implements MovementExecution {
         }
     }
 
-    /** Read the settled boundary. A newer observation may differ from the last receipt. */
+    @Override
     public Optional<RegionalFrontier> regionalFrontier() {
-        plan.enterNative();
-        try (var call = Arena.ofConfined()) {
-            var frontier = RgnRegionalExecutionFrontier.allocate(call);
-            var status =
-                NativeStatus.decode(RgnNative.rgnRegionalExecutionFrontier(handle, frontier));
-            return switch (status) {
-                case READY ->
-                    Optional.of(new RegionalFrontier(
-                        GeometryWire.revision(RgnRegionalExecutionFrontier.permit(frontier)),
-                        RgnRegionalExecutionFrontier.recoveryNeeded(frontier) != 0));
-                case ABSENT -> Optional.empty();
-                default -> throw new ExecutionException(status, plan.callbackFailure());
-            };
-        } finally {
-            plan.leaveNative();
-        }
+        plan.requireOpen();
+        return Optional.empty();
     }
 
-    /** The confirmed stop and original destination, available after the window is released. */
+    @Override
     public Optional<RegionalStop> regionalStop() {
-        plan.enterNative();
-        try (var call = Arena.ofConfined()) {
-            var stopped = RgnRegionalStopped.allocate(call);
-            var status =
-                NativeStatus.decode(RgnNative.rgnRegionalExecutionStopped(handle, stopped));
-            return switch (status) {
-                case READY ->
-                    Optional.of(new RegionalStop(
-                        ExecutionWire.observation(RgnRegionalStopped.observation(stopped)),
-                        RgnRegionalStopped.topologyIdentity(stopped),
-                        RgnRegionalStopped.destination(stopped)));
-                case ABSENT -> Optional.empty();
-                default -> throw new ExecutionException(status, plan.callbackFailure());
-            };
-        } finally {
-            plan.leaveNative();
-        }
+        plan.requireOpen();
+        return Optional.empty();
     }
 
-    /** Reprepare the first incoming phase under the current authority and grant. */
+    @Override
     public Proposal proposeRegionalContinuation(Observation current, Revision renewedPermit) {
-        plan.enterNative();
-        try {
-            ExecutionWire.write(observation, current);
-            GeometryWire.write(revision, renewedPermit);
-            return finishProposal(RgnNative.rgnRegionalExecutionProposeContinuation(
-                handle, observation, revision, command, output));
-        } finally {
-            plan.leaveNative();
-        }
-    }
-
-    private Proposal finishProposal(int status) {
-        return finishProposal(status, Optional.empty(), Optional.empty());
+        plan.requireOpen();
+        Objects.requireNonNull(current);
+        Objects.requireNonNull(renewedPermit);
+        throw new ExecutionException(Status.UNSUPPORTED, null);
     }
 
     private Proposal finishProposal(int status, Optional<Revision> coordination,
@@ -250,55 +208,24 @@ public final class NativeExecution implements MovementExecution {
         return new Proposal(update, issued);
     }
 
-    /** Stage one successor. READY transfers its window and closes the consumed plan. */
+    /** Regional windows are prepared and transferred by the JNI execution owner. */
+    @Override
     public Status stageRegional(NavigationPlan successor, Revision permit,
                                 long maximumRegionalBytes) {
         Objects.requireNonNull(successor);
         Objects.requireNonNull(permit);
-        if (maximumRegionalBytes < 0) {
+        if (maximumRegionalBytes < 0)
             throw new IllegalArgumentException("Negative regional memory limit");
-        }
-        if (successor == plan) {
+        plan.requireOpen();
+        if (successor == plan || permit.identity() == 0 || permit.revision() == 0)
             return Status.INVALID;
-        }
-        var next = NativePlan.require(successor);
-        Status status;
-        plan.enterNative();
-        try {
-            next.enterNative();
-            try {
-                GeometryWire.write(revision, permit);
-                status = NativeStatus.decode(RgnNative.rgnRegionalExecutionStage(
-                    handle, next.handle(), revision, maximumRegionalBytes));
-                if (plan.callbackFailure() != null) {
-                    throw new ExecutionException(status, plan.callbackFailure());
-                }
-            } finally {
-                next.leaveNative();
-            }
-        } finally {
-            plan.leaveNative();
-        }
-        if (status == Status.READY) {
-            successor.close();
-        }
-        return status;
+        return Status.UNSUPPORTED;
     }
 
-    /** Payload retained by the current and staged windows under this authority. */
+    @Override
     public long regionalResidentBytes() {
-        plan.enterNative();
-        try (var call = Arena.ofConfined()) {
-            var bytes = call.allocate(JAVA_LONG);
-            var status =
-                NativeStatus.decode(RgnNative.rgnRegionalExecutionResidentBytes(handle, bytes));
-            if (status != Status.READY) {
-                throw new ExecutionException(status, plan.callbackFailure());
-            }
-            return bytes.get(JAVA_LONG, 0);
-        } finally {
-            plan.leaveNative();
-        }
+        plan.requireOpen();
+        return 0;
     }
 
     /** The host supplies the actual observed outcome, including an explicit unknown outcome. */

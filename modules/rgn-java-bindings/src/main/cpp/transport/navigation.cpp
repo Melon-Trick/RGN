@@ -1,6 +1,5 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "navigation_profile.h"
-#include "regional_input.h"
 #include "movement/trajectory.h"
 #include <rgn/movement/movement_builder.h>
 #include <rgn/navigation/navigation.h>
@@ -406,20 +405,6 @@ RgnPlan::RgnPlan(RgnGroundHost host,
 }
 
 RgnPlan::RgnPlan(std::shared_ptr<rgn_java::HostWorld> world,
-                 const RgnGroundInput& input,
-                 const NavigationConfiguration* profile)
-    : worldStorage(std::move(world)), work(input.work),
-      executionSettings(profile ? profile->values().execution
-                                : MovementExecutionSettings{input.positionError,
-                                                            input.velocityError,
-                                                            input.timeError,
-                                                            input.maximumStep,
-                                                            input.samplingBytes}),
-      checks(profile ? profile->values().checks
-                     : MovementChecks{input.checkBytes, input.positionError, input.velocityError}) {
-}
-
-RgnPlan::RgnPlan(std::shared_ptr<rgn_java::HostWorld> world,
                  uint64_t maximumWork,
                  const NavigationConfiguration& profile)
     : worldStorage(std::move(world)), work(maximumWork),
@@ -432,8 +417,7 @@ const MovementSequence* RgnPlan::prepared() const noexcept {
 }
 
 RgnStatus rgn_java::planReport(RgnPlanReport& out, const RgnPlan& plan, RgnStatus status) noexcept {
-    const auto work = plan.regionalWork ? plan.regionalWork->used()
-                      : plan.incremental && plan.incremental->repairWork
+    const auto work = plan.incremental && plan.incremental->repairWork
                           ? plan.incremental->repairWork->used()
                           : plan.work.used();
     out = {work, 0, 0, 0, status, 0};
@@ -1004,13 +988,10 @@ RgnStatus rgnPlanAdvance(RgnPlan* plan, uint64_t expansions, RgnPlanReport* outp
     const auto status = access(plan);
     if (status != rgnReady)
         return status;
-    if (!output || plan->execution
-        || (!plan->plan && !plan->incremental && !plan->declared && !plan->regionalAttempt))
+    if (!output || plan->execution || (!plan->plan && !plan->incremental && !plan->declared))
         return rgnInvalid;
     const CallGuard call;
     try {
-        if (plan->regionalAttempt)
-            return planReport(*output, *plan, updateRegionalAttempt(*plan, expansions));
         if (plan->incremental)
             return planReport(
                 *output, *plan, wire(plan->incremental->session->advance(expansions)));
@@ -1028,7 +1009,7 @@ RgnStatus rgnPlanCancel(RgnPlan* plan, RgnPlanReport* output) {
         return status;
     if (!output || plan->execution)
         return rgnInvalid;
-    if (!plan->plan || plan->incremental || plan->regionalAttempt)
+    if (!plan->plan || plan->incremental)
         return rgnUnsupported;
     const CallGuard call;
     plan->plan->cancel();

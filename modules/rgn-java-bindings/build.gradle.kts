@@ -318,14 +318,6 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnPlanSmoothingRevision", "rgnPlanSmooth",
             "rgnSessionSmoothingRevision", "rgnSessionSmooth",
             "rgnPlanSmoothWithHost", "rgnSessionSmoothWithHost", "rgnSmoothingPassRead",
-            "rgnRegionalRouteOpen", "rgnRegionalRouteAdvance", "rgnRegionalRouteCopy",
-            "rgnRegionalRouteResolve", "rgnRegionalRouteRefine", "rgnRegionalRoutePublishRevision", "rgnRegionalRouteDestroy",
-            "rgnRegionalWorldCreate", "rgnRegionalWorldDestroy", "rgnRegionalRouteRefineInWorld",
-            "rgnRegionalRouteRefineGeometry",
-            "rgnRegionalExecutionStage", "rgnRegionalExecutionResidentBytes",
-            "rgnRegionalExecutionFrontier", "rgnRegionalExecutionProposeContinuation",
-            "rgnRegionalExecutionStopped", "rgnRegionalRouteRefineFromStop", "rgnRegionalRouteRefineGeometryFromStop",
-            "rgnRegionalRepairOpen", "rgnRegionalRepairRestart", "rgnRegionalRepairExclude", "rgnRegionalRepairRefine",
             "rgnSmoothingRegistryCreate", "rgnSmoothingRegistryAdd", "rgnSmoothingRegistryInspect", "rgnSmoothingRegistryDestroy",
             "rgnPlanSmoothWithRegistry", "rgnSessionSmoothWithRegistry", "rgnSmoothingPassSettings", "rgnSmoothingPassKey",
             "rgnSmoothingPassPhase", "rgnSmoothingPassKeep", "rgnSmoothingPassShortcut", "rgnSmoothingPassReshape", "rgnSmoothingPassReshapeConstrained"))
@@ -416,8 +408,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnSessionAdmissionReport",
             "RgnDeclaredPhase", "RgnSampledMove", "RgnSampledStep", "RgnSampledNode", "RgnSampledEdge",
             "RgnPhase", "RgnPlanReport", "RgnGroundHost", "RgnVolumeHost",
-            "RgnObservation", "RgnExecutionCommand", "RgnExecutionReceipt", "RgnExecutionReport", "RgnExecutionRecoveryReport", "RgnNavigationRecovery", "RgnRegionalExecutionFrontier",
-            "RgnRegionalStopped", "RgnRegionalStoppedInput",
+            "RgnObservation", "RgnExecutionCommand", "RgnExecutionReceipt", "RgnExecutionReport", "RgnExecutionRecoveryReport", "RgnNavigationRecovery",
             "RgnReferenceSample", "RgnExecutionSamples", "RgnGroupStartActor", "RgnGroupStartMember",
             "RgnGroupStartInput", "RgnGroupProofInput", "RgnGroupStartReport", "RgnGroupStopMember",
             "RgnAvoidanceTrace",
@@ -427,11 +418,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnAvoidanceAttempt", "RgnPhasePermitPeer", "RgnPhasePermitInput", "RgnExecutionProposalDetails",
             "RgnPermitProtectionReport", "RgnPermitEffectKey",
             "RgnSmoothingCurveConstraints", "RgnSmoothingSettings", "RgnSmoothingInput", "RgnSmoothingReport", "RgnSessionSmoothingRevision",
-            "RgnSmoothingRegistryInput", "RgnSmoothingRegistryReport", "RgnSmoothingPassInfo", "RgnSmoothingPhase", "RgnSmoothingKnot", "RgnSmoothingTrial",
-            "RgnRegionalRouteInput", "RgnRegionalRouteEdge", "RgnRegionalAnchor", "RgnRegionalPort",
-            "RgnRegionalRouteReport", "RgnRegionalRouteStep", "RgnRegionalRouteHost", "RgnRegionalPlanInput",
-            "RgnRegionalLocalNode", "RgnRegionalLocalEdge", "RgnRegionalLocalView", "RgnRegionalPlanReport",
-            "RgnRegionalGroundView", "RgnRegionalVolumeView", "RgnRegionalNativeView", "RgnRegionalRepairInput")) {
+            "RgnSmoothingRegistryInput", "RgnSmoothingRegistryReport", "RgnSmoothingPassInfo", "RgnSmoothingPhase", "RgnSmoothingKnot", "RgnSmoothingTrial")) {
             arguments.addAll(listOf("--include-struct", name))
         }
         for (name in listOf("RgnAcquireSteeringData", "RgnAcquireSteeringObservation",
@@ -440,8 +427,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnSteeringAlgorithm",
             "RgnHostMovementCubic", "RgnHostMovementRetarget", "RgnBorrowHostMovementCallbacks",
             "RgnAcquireGroundSampling", "RgnSampleGroundStates", "RgnGroundSample", "RgnVolumeClassify", "RgnValidatePhase", "RgnGroupStopBounds",
-            "RgnValidateGroundAnchor", "RgnSmoothingCallback", "RgnRegionalEvaluate", "RgnRegionalExpand",
-            "RgnRegionalLookupAnchor", "RgnRegionalLookupPort", "RgnRegionalLoad", "RgnRegionalNativeLoad",
+            "RgnValidateGroundAnchor", "RgnSmoothingCallback",
             "RgnResolveSteeringPhase", "RgnValidateSteeringPhase", "RgnValidateSteeringBoundary", "RgnObserveFollowing",
             "RgnResolveFollowingPhase", "RgnSampleFollowingPose"))
             arguments.addAll(listOf("--include-typedef", name))

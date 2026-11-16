@@ -234,10 +234,7 @@ add_library(rgn_java SHARED src/main/cpp/transport/navigation.cpp src/main/cpp/t
     src/main/cpp/transport/coordination_phase.cpp
     src/main/cpp/transport/permit_protection.cpp
     src/main/cpp/transport/group_proof.cpp src/main/cpp/transport/trace_proof.cpp
-    src/main/cpp/transport/plan_smoothing.cpp src/main/cpp/transport/smoothing_callback.cpp src/main/cpp/transport/smoothing_registry.cpp
-    src/main/cpp/transport/regional_route.cpp
-    src/main/cpp/transport/regional_plan.cpp
-    src/main/cpp/transport/regional_geometry.cpp)
+    src/main/cpp/transport/plan_smoothing.cpp src/main/cpp/transport/smoothing_callback.cpp src/main/cpp/transport/smoothing_registry.cpp)
 target_link_libraries(rgn_java PRIVATE rgn_java_support RGN::Kernel)
 target_sources(rgn_java PRIVATE $<TARGET_OBJECTS:rgn_java_jni>)
 target_compile_definitions(rgn_java PRIVATE RGN_JAVA_BUILD)
@@ -552,10 +549,6 @@ if(BUILD_TESTING)
         add_test(NAME "rgn.java-stop-${category}" COMMAND rgn_java_navigation_context_contract "stop-${category}")
         set_tests_properties("rgn.java-stop-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
-    add_executable(rgn_java_regional_route_contract src/test/c/regional_route_contract.c)
-    target_compile_features(rgn_java_regional_route_contract PRIVATE c_std_11)
-    target_link_libraries(rgn_java_regional_route_contract PRIVATE rgn_java)
-    add_test(NAME rgn.java-regional-route-contract COMMAND rgn_java_regional_route_contract)
     add_executable(rgn_java_steering_program_phase_contract src/test/cpp/steering_program_phase_contract.cpp)
     target_compile_features(rgn_java_steering_program_phase_contract PRIVATE cxx_std_20)
     target_link_libraries(rgn_java_steering_program_phase_contract PRIVATE rgn_java Threads::Threads)

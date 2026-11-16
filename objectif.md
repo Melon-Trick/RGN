@@ -16,7 +16,7 @@ restent C++. Java compose les mêmes propriétaires. Les APIs internes JNI et le
 façades qualifiées ne constituent pas encore un SDK public entièrement migré.
 `SearchQuery.open` et `MixedPlanner.load` sont raccordés. IncrementalQuery,
 SearchChanges et plusieurs fabriques globales restent sur FFM dans main.
-Garde du lot **JNI67/C25**.
+Garde du lot **JNI67/C27**.
 Les classes et bibliothèques sont construites ensemble.
 
 Les dépendances qualifiées et leurs limitations sont archivées dans
@@ -65,11 +65,11 @@ connecteur dans le monde courant. La [réparation régionale JNI](docs/build.md#
 fait partager le grant par la route, sa tentative physique et l'exécution.
 Le [raccord des deux fabriques régionales publiques](docs/build.md#jni-public-regional-route)
 utilise le builder de configuration C++ et la fermeture exclusive du monde.
-Les propriétaires et convertisseurs Java régionaux C/FFM sont retirés.
-Auditer les références aux exports et projections C25 régionaux, puis retirer
-ensemble ceux devenus sans consommateur de production, leurs déclarations
-générées et les tests C qu'ils desservent. Qualifier le binding public
-et les autres fonctions de plan partagées après ce retrait.
+Le [retrait du transport régional C](docs/build.md#regional-c-abi-retirement)
+enlève ses exports, projections et test dédié. Reprendre le raccord des
+fabriques restantes, en particulier profils, population, permis et ouvertures
+orientées Ground/Volume. Valider les propriétaires partagés sur les parcours
+publics avant chaque retrait de symbole.
 
 La [capture C++ du profil simple](docs/build.md#jni-profile-configuration-input-budget)
 applique le quota aux données copiées et rapporte le stockage fixe à part,
@@ -225,7 +225,7 @@ source/repair/provenance, update/reanchor/refresh.
 
 Après le dernier consommateur, supprimer ensemble les anciennes classes C/FFM,
 exports, writers, imports, tests et registrations devenus inutiles. Retirer aussi
-le garde C25 temporaire avec son dernier usage. Ne pas réappliquer le stash ABI26,
+le garde C27 temporaire avec son dernier usage. Ne pas réappliquer le stash ABI26,
 restaurer l'ancien moteur ou promouvoir C25 comme contrat multilangue.
 
 #### Décisions, raisons, alternatives et limites

@@ -7201,3 +7201,14 @@ révisions et pages via jni-query. Ajouter les cinq catégories de chacun de
 et le contrat C régional encore exporté. JDK25 avec `-Xcheck:jni` et garde
 JNI67/66 dans les deux sens sous Windows et Linux. Format et nommage sur les
 unités modifiées.
+
+<!-- Scope T172 P46 : retrait des exports régionaux C -->
+Régénérer FFM et la constante C27. Comparer les tables d'exports Windows/Linux
+et contrôler l'absence des types, appels et du CTest régionaux historiques.
+Exercer l'incompatibilité C25/C26 avec JNI67 dans les deux sens et
+`NativeAbiContract` pour les autres layouts C. Rejouer la route publique,
+ses pages JNI, les cinq catégories de `JniRegionalPlanContract`,
+`JniPublicPlanContract` et `JniStaticExecutionContract`. Ground C et
+ses catégories de suivi contrôlent les consommateurs restants. Vérifier
+la capacité régionale depuis un vrai plan statique issu de C/FFM avec JDK25
+et `-Xcheck:jni`. Auditer le format et le nommage C++ modifiés.
