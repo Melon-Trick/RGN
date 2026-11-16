@@ -109,10 +109,21 @@ public final class SearchFactoryParity {
                     require(report.phase() == SearchQuery.Phase.FOUND && report.cost() == 2.0 &&
                                 report.pathSize() == 2 && report.statistics().expansions() == 1,
                             "native result");
+                    var copy = query.copyPath();
+                    require(copy.report().status() == Status.READY && copy.path().size() == 2,
+                            "native path copied");
+                    var root = copy.path().get(0);
+                    var goal = copy.path().get(1);
+                    require(root.state() == 0 && root.action().isEmpty() && goal.state() == -1 &&
+                                goal.action().orElseThrow() == -2 && goal.cost() == 2.0,
+                            "native path preserves IDs, optional action and cost");
                     System.out.println("search-parity " + report.revision().identity() + " " +
                                        report.revision().revision() + " " + report.pathSize() +
                                        " " + report.cost() + " " +
-                                       report.statistics().expansions());
+                                       report.statistics().expansions() + " " +
+                                       Long.toUnsignedString(root.state()) + " " +
+                                       Long.toUnsignedString(goal.state()) + " " +
+                                       Long.toUnsignedString(goal.action().orElseThrow()));
                 }
                 require(factory.closed == 1, "factory state retires once");
             }

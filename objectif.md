@@ -44,6 +44,9 @@ Les preuves de groupe utilisent le vérificateur JNI.
 Le [pilote SearchChangeSet Java/Rust](docs/build.md#search-change-java-rust-probe)
 valide la lecture bornée commune, les propriétaires partagés et la régénération
 sur changement d'un champ natif. Son ABI C sert au banc de développement.
+Le [pilote d'état hôte Rust](docs/build.md#search-rust-query-state-probe)
+raccorde les quatre opérations d'une requête à un état Rust qui pilote le
+solveur natif. Il qualifie le refus de publication après copie préparée.
 Le [retrait C33](docs/build.md#plan-execution-c-abi-retirement) enlève douze
 anciennes entrées C de plan, de session, de suivi et d'exécution.
 Le [retrait C34](docs/build.md#permit-protection-c-abi-retirement) enlève
@@ -80,8 +83,10 @@ ce fichier ne conserve pas leur journal de réalisation.
 
 Raccorder le champ de destination physique en commençant par Ground.
 Comparer la fabrique FFM avec les propriétaires JNI de géométrie, monde
-et source physique. Le champ conserve la source et son validateur pour
-ses opérations d'état et de suivi. Réutiliser les valeurs de table
+et source physique. Raccorder `captureGroundSampler` et `RequestWorld`
+au même résultat physique et conserver un seul budget de construction
+pour la géométrie, la source et le champ. Le champ conserve la source et son
+validateur pour ses opérations d'état et de suivi. Réutiliser les valeurs de table
 du noyau et le partage natif, en préservant les trois révisions et la
 durée de vie du sampler. Qualifier les contrôles de progression et
 l'admission des rapports aux plafonds exacts. Étendre à Volume avec le
@@ -91,16 +96,6 @@ pendant le raccord. Un consommateur JNI doit recevoir le vrai owner ; aucune
 conversion d'un handle C en owner JNI. La fermeture d'un plan ou d'une autorité
 en mouvement reste soumise au règlement des effets, même si ses fabriques
 peuvent fermer indépendamment.
-
-Pour le [contrôle de maintenabilité](docs/architecture.md#binding-maintenance-pilot),
-prolonger le [pilote de factory statique](docs/build.md#search-factory-java-rust-probe)
-avec un état de requête implémenté côté Rust. La sélection synchrone d'un
-solveur natif, l'emprunt et les crédits sont exercés. Dériver les projections
-des opérations de cet état depuis `SearchQuery`, puis qualifier l'avancement,
-l'annulation et la copie complète ou refusée avec les vraies vues hôtes.
-Réutiliser le lecteur commun et le registre du noyau. Vérifier la fermeture
-unique quand l'échec survient après la publication, la préservation du tampon
-de sortie après refus et la dérive des signatures prises en charge.
 
 #### Décisions, raisons, alternatives et limites
 

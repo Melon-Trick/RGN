@@ -48,7 +48,7 @@ elseif(APPLE)
 else()
     set(runtimePath LD_LIBRARY_PATH)
 endif()
-foreach(scope IN ITEMS parity scope_expiration credits host_error)
+foreach(scope IN ITEMS parity scope_expiration credits host_error copy_transaction query_cancel)
     add_test(NAME "rgn.search-rust-${scope}" COMMAND "${rustProbe}" --exact "${scope}")
     set_tests_properties("rgn.search-rust-${scope}" PROPERTIES ENVIRONMENT_MODIFICATION
         "${runtimePath}=path_list_prepend:$<TARGET_FILE_DIR:rgn_search_probe>")

@@ -7443,3 +7443,13 @@ Exercer les quatre catégories Rust et comparer le résultat de la factory
 avec `SearchFactoryParity` sous JDK25 et `-Xcheck:jni`. Rejouer
 `SearchRegistryContract` avec les produits Java Windows et Linux existants.
 Réutiliser les builds, les outils et les paquets déjà présents.
+
+<!-- Scope T172 P46 : état hôte Rust et publication de chemin -->
+
+Cibler le pont du pilote de recherche, les callbacks de lecture, avancement,
+annulation et copie issus de `SearchQuery`, et le partage du grant. Vérifier
+la parité publique Java/Rust sur les étapes du chemin, l'expiration des vues,
+le seuil exact de copie, le tampon intact après refus tardif et la libération
+unique de l'état. Rejouer les scénarios Rust du même banc, ses layouts et le
+test de dérive de génération. Utiliser JNI72 sur Windows et Linux, puis
+contrôler le C11 et le nommage du pont depuis la base WSL existante.

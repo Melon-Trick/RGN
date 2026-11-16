@@ -36,7 +36,9 @@ Le [pilote Java/Rust de SearchChangeSet](docs/build.md#search-change-java-rust-p
 partage la lecture bornée du noyau et vérifie la régénération sur le même
 contrat C++. Le [banc de factory statique](docs/build.md#search-factory-java-rust-probe)
 ajoute une sélection synchrone d'algorithme par l'hôte sous le même contrat
-de recherche natif.
+de recherche natif. Son [état de requête Rust](docs/build.md#search-rust-query-state-probe)
+pilote le solveur C++ et exerce l'annulation, les refus et la copie complète
+du chemin depuis les callbacks issus de `SearchQuery`.
 
 La [création du registre de steering JNI](docs/build.md#jni-steering-registry-factory)
 consomme maintenant les limites du SDK et des contrôles générés depuis le C++.

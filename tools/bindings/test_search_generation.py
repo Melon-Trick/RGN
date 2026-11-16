@@ -23,13 +23,19 @@ def native_signature_drift(frontend, directory, projection, bindgen):
     output = search_c.render(frontend, query_header)['search_probe.h']
     assert 'uint64_t sliceExpansions);' in output
     assert 'uint64_t maxExpansions);' not in output
+    assert '(*RgnSearchProbeOnAdvance)(void* state, RgnSearchProbeScope scope, uint64_t sliceExpansions)' in output
+    for callback in ('Report', 'Cancel', 'CopyPath'):
+        assert f'(*RgnSearchProbeOn{callback})' in output
+    assert 'RgnSearchProbeStep* output, size_t capacity' in output
     if bindgen:
         c_header = directory / 'search_probe.h'
         c_header.write_text(output, encoding='utf-8')
         source = frontend.root + '/' + c_header.relative_to(ROOT).as_posix()
         rust = frontend.run([bindgen, source, '--no-rustfmt-bindings', '--allowlist-function',
-                             'rgnSearchProbeAdvance', '--', '-x', 'c', '-std=c11'], text=True).stdout
-        assert 'sliceExpansions:u64' in ''.join(rust.split()) and 'maxExpansions' not in rust
+                             'rgnSearchProbeAdvance', '--allowlist-type', 'RgnSearchProbeHost',
+                             '--', '-x', 'c', '-std=c11'], text=True).stdout
+        normalized = ''.join(rust.split())
+        assert normalized.count('sliceExpansions:u64') == 2 and 'maxExpansions' not in rust
 
     query.write_text(baseline.replace(needle, 'advance(double sliceExpansions)'), encoding='utf-8')
     refused(lambda: query_operations(frontend, query_header), 'Unclassified query signature')

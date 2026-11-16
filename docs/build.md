@@ -23134,10 +23134,54 @@ et Rust. Il refuse un changement de type non représenté et un changement
 de propriété de la factory. L'audit de nommage couvre le pont et cinq
 headers natifs. Les 774 autres fichiers sont hors de ce périmètre.
 
-Les coûts de front restent propres à chaque langage. Le banc expose la
-sélection d'un solveur natif et l'avancement jusqu'au rapport. Le retour
-d'un état de requête Rust arbitraire, la copie de chemin et la distribution
-d'un SDK Rust restent à qualifier.
+Les coûts de front restent propres à chaque langage. Cette première
+version du banc expose la sélection d'un solveur natif et l'avancement
+jusqu'au rapport. Le [lot suivant](#search-rust-query-state-probe) étend
+cette surface à la copie et aux rappels d'état.
+
+<a id="search-rust-query-state-probe"></a>
+## État hôte Rust et copie de chemin transactionnelle
+
+T172/P46, U03/U05/U25. Le banc C utilise le lecteur commun pour exposer les
+quatre opérations de la requête. La génération produit aussi les rappels
+associés et le record de chemin avec une action optionnelle. Le registre
+construit une `SearchQuery` qui possède l'état Rust et son solveur natif
+délégué. Rust déclenche la lecture, l'avancement, l'annulation et la copie
+à travers les vues synchrones du banc. Chaque vue peut déclencher son
+opération une fois et expire au retour du rappel. Le solveur est détruit
+avant la libération de l'état Rust. Les sorties JNI existantes passent les
+contrôles de manifestes.
+[AST Clang](https://clang.llvm.org/docs/IntroductionToTheClangAST.html),
+[durée de vie des vues en C++](https://eel.is/c%2B%2Bdraft/views.span),
+[callbacks Rust](https://doc.rust-lang.org/nomicon/ffi.html#callbacks-from-c-code-to-rust-functions).
+
+La copie réserve uniquement les K étapes attendues sous le plafond PMR
+partagé. Rust peut observer la copie préparée et refuser sa publication.
+L'adaptateur écrit alors le tampon appelant uniquement après un résultat
+natif complet et un acquittement du rappel. Le coût supplémentaire est de
+K étapes temporaires et O(K) pour la conversion. Les crédits du solveur
+restent dépensés après un refus tardif. Transmettre le tampon extérieur
+directement permettrait au rappel de publier même en cas d'échec. Un
+second solveur côté Rust empêcherait le contrôle du même propriétaire
+et des mêmes crédits.
+
+Les six scénarios Rust et dix contrôles de layout passent sous WSL. Ils
+vérifient la copie avec une capacité trop courte, un puis deux crédits
+restants, l'expiration de la vue, le refus après lecture du premier pas
+et la libération unique après échec avant et après publication. Java sous
+JDK25 et `-Xcheck:jni`
+retrouve le même chemin sous Windows et Linux. Pour A* et Dijkstra, le
+coût vaut 2 et l'action finale conserve les bits de `2^64-2`. La
+comparaison Linux Java/Rust porte aussi sur les IDs, la révision, la
+taille et le nombre d'expansions. L'en-tête passe en C11 strict. L'audit
+de nommage couvre le pont et six en-têtes natifs sans diagnostic.
+Les 773 autres fichiers sont hors de ce périmètre.
+
+La projection Rust reste un banc extérieur au produit. Le solveur natif
+calcule le chemin, et l'état Rust décide si l'opération de ce solveur doit
+être engagée ou si sa sortie doit être publiée. Une extension Rust qui
+fournit son propre calcul et la distribution d'un SDK demandent un lot
+dédié.
 
 <a id="plan-execution-c-abi-retirement"></a>
 ## Retrait des entrées C orphelines des plans et de l'exécution

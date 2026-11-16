@@ -15,11 +15,25 @@ struct Observation {
     closes: Cell<usize>,
     scope: Cell<u64>,
     remaining: Cell<Option<u64>>,
+    advances: Cell<usize>,
+    cancellations: Cell<usize>,
+    copies: Cell<usize>,
+    copy_scope: Cell<u64>,
+    saw_first_step: Cell<bool>,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Fault {
+    None,
+    AdvanceAfterDelegate,
+    Report,
+    CopyAfterReading,
 }
 
 struct Host {
     observations: Rc<Observation>,
     choice: ffi::RgnSearchProbeChoice,
+    fault: Fault,
 }
 
 unsafe extern "C" fn create(
@@ -42,6 +56,52 @@ unsafe extern "C" fn create(
     host.choice
 }
 
+unsafe extern "C" fn report(state: *mut c_void, scope: ffi::RgnSearchProbeScope) -> bool {
+    let host = unsafe { &*state.cast::<Host>() };
+    host.fault != Fault::Report && unsafe { ffi::rgnSearchProbeRun(scope) }
+}
+
+unsafe extern "C" fn advance(
+    state: *mut c_void,
+    scope: ffi::RgnSearchProbeScope,
+    _max_expansions: u64,
+) -> bool {
+    let host = unsafe { &*state.cast::<Host>() };
+    let count = &host.observations.advances;
+    count.set(count.get().saturating_add(1));
+    let ran = unsafe { ffi::rgnSearchProbeRun(scope) };
+    ran && host.fault != Fault::AdvanceAfterDelegate
+}
+
+unsafe extern "C" fn cancel(state: *mut c_void, scope: ffi::RgnSearchProbeScope) -> bool {
+    let host = unsafe { &*state.cast::<Host>() };
+    let count = &host.observations.cancellations;
+    count.set(count.get().saturating_add(1));
+    unsafe { ffi::rgnSearchProbeRun(scope) }
+}
+
+unsafe extern "C" fn copy_path(
+    state: *mut c_void,
+    scope: ffi::RgnSearchProbeScope,
+    capacity: usize,
+) -> bool {
+    let host = unsafe { &*state.cast::<Host>() };
+    let events = &host.observations;
+    events.copies.set(events.copies.get().saturating_add(1));
+    events.copy_scope.set(scope);
+    if !unsafe { ffi::rgnSearchProbeRun(scope) } {
+        return false;
+    }
+    let mut first = step(u64::MAX);
+    let read = capacity != 0 && unsafe { ffi::rgnSearchProbeReadStep(scope, 0, &mut first) };
+    events.saw_first_step.set(read && first.state.value == 0 && !first.action.present);
+    // Even a faulty host cannot run the same operation and debit the path twice.
+    if unsafe { ffi::rgnSearchProbeRun(scope) } {
+        return false;
+    }
+    host.fault != Fault::CopyAfterReading
+}
+
 unsafe extern "C" fn retire(state: *mut c_void) {
     // Each call to open transfers one Box to C++, including unsuccessful opens.
     let host = unsafe { Box::from_raw(state.cast::<Host>()) };
@@ -51,17 +111,41 @@ unsafe extern "C" fn retire(state: *mut c_void) {
 
 struct Query(NonNull<ffi::RgnSearchProbe>);
 
+fn step(state: u64) -> ffi::RgnSearchProbeStep {
+    ffi::RgnSearchProbeStep {
+        state: ffi::RgnSearchProbeState { value: state },
+        action: ffi::RgnSearchProbeOptionalAction {
+            present: false,
+            value: ffi::RgnSearchProbeAction { value: 0 },
+        },
+        cost: 0.0,
+    }
+}
+
 impl Query {
     fn open(
         observations: Rc<Observation>,
         choice: ffi::RgnSearchProbeChoice,
         work: u64,
     ) -> (ffi::RgnSearchProbeStatus, Option<Self>) {
-        let state = Box::into_raw(Box::new(Host { observations, choice })).cast();
+        Self::open_with_fault(observations, choice, work, Fault::None)
+    }
+
+    fn open_with_fault(
+        observations: Rc<Observation>,
+        choice: ffi::RgnSearchProbeChoice,
+        work: u64,
+        fault: Fault,
+    ) -> (ffi::RgnSearchProbeStatus, Option<Self>) {
+        let state = Box::into_raw(Box::new(Host { observations, choice, fault })).cast();
         let host = ffi::RgnSearchProbeHost {
             state,
             create: Some(create),
             retire: Some(retire),
+            report: Some(report),
+            advance: Some(advance),
+            cancel: Some(cancel),
+            copyPath: Some(copy_path),
         };
         let limits = ffi::RgnSearchProbeLimits {
             maximumStates: 16,
@@ -74,6 +158,18 @@ impl Query {
 
     fn advance(&mut self, slice: u64) -> ffi::RgnSearchProbeReport {
         unsafe { ffi::rgnSearchProbeAdvance(self.0.as_ptr(), slice) }
+    }
+
+    fn report(&self) -> ffi::RgnSearchProbeReport {
+        unsafe { ffi::rgnSearchProbeReportQuery(self.0.as_ptr()) }
+    }
+
+    fn cancel(&mut self) {
+        unsafe { ffi::rgnSearchProbeCancel(self.0.as_ptr()) }
+    }
+
+    fn copy(&mut self, output: &mut [ffi::RgnSearchProbeStep]) -> ffi::RgnSearchProbeCopyStatus {
+        unsafe { ffi::rgnSearchProbeCopyPath(self.0.as_ptr(), output.as_mut_ptr(), output.len()) }
     }
 }
 
@@ -96,16 +192,24 @@ fn parity() {
         assert_eq!((result.revision.identity, result.revision.revision), (71, 1));
         assert_eq!((result.pathSize, result.cost), (2, 2.0));
         assert_eq!(result.statistics.expansions, 1);
+        let mut path = [step(61); 2];
+        assert_eq!(query.copy(&mut path), ffi::rgnSearchProbeCopyCopied);
+        assert_eq!((path[0].state.value, path[1].state.value), (0, u64::MAX));
+        assert!(!path[0].action.present && path[1].action.present);
+        assert_eq!((path[1].action.value.value, path[1].cost), (u64::MAX - 1, 2.0));
         assert_eq!(events.closes.get(), 0);
         drop(query);
         assert_eq!(events.closes.get(), 1);
         println!(
-            "search-parity {} {} {} {:.1} {}",
+            "search-parity {} {} {} {:.1} {} {} {} {}",
             result.revision.identity,
             result.revision.revision,
             result.pathSize,
             result.cost,
-            result.statistics.expansions
+            result.statistics.expansions,
+            path[0].state.value,
+            path[1].state.value,
+            path[1].action.value.value
         );
     }
 }
@@ -148,4 +252,92 @@ fn host_error() {
     let mut sentinel = 61;
     assert!(!unsafe { ffi::rgnSearchProbeAvailable(events.scope.get(), &mut sentinel) });
     assert_eq!(sentinel, 61);
+
+    let events = Rc::new(Observation::default());
+    let (status, query) = Query::open_with_fault(
+        events.clone(), ffi::rgnSearchProbeUseAStar, 128, Fault::Report,
+    );
+    assert_eq!(status, ffi::rgnSearchProbeCallbackFailure);
+    assert!(query.is_none());
+    assert_eq!((events.opens.get(), events.closes.get()), (1, 1));
+
+    let events = Rc::new(Observation::default());
+    let (_, query) = Query::open_with_fault(
+        events.clone(), ffi::rgnSearchProbeUseAStar, 128, Fault::AdvanceAfterDelegate,
+    );
+    let mut query = query.unwrap();
+    let failed = query.advance(8);
+    assert_eq!(failed.status, ffi::rgnSearchProbeCallbackFailure);
+    assert_eq!(failed.statistics.expansions, 1);
+    assert_eq!(failed.pathSize, 0);
+    assert_eq!(query.advance(8).status, failed.status);
+    assert_eq!(query.report().statistics.work, failed.statistics.work);
+    assert_eq!(events.advances.get(), 1);
+    drop(query);
+    assert_eq!(events.closes.get(), 1);
+}
+
+#[test]
+fn copy_transaction() {
+    let events = Rc::new(Observation::default());
+    let (_, query) = Query::open(events.clone(), ffi::rgnSearchProbeUseDijkstra, 128);
+    let mut query = query.unwrap();
+    let work = query.advance(8).statistics.work;
+    let mut output = [step(61); 3];
+    assert_eq!(query.copy(&mut output[..1]), ffi::rgnSearchProbeCopyBufferTooSmall);
+    assert_eq!(output[0].state.value, 61);
+    assert_eq!(query.report().statistics.work, work);
+    assert_eq!(events.copies.get(), 0);
+    assert_eq!(query.copy(&mut output), ffi::rgnSearchProbeCopyCopied);
+    assert_eq!(output[2].state.value, 61);
+    assert_eq!(query.report().statistics.work, work + 2);
+    assert!(events.saw_first_step.get());
+    assert!(!unsafe { ffi::rgnSearchProbeReadStep(events.copy_scope.get(), 0, &mut output[2]) });
+    assert_eq!(output[2].state.value, 61);
+
+    for (remaining, expected) in [(1, ffi::rgnSearchProbeCopyWorkLimit),
+                                  (2, ffi::rgnSearchProbeCopyCopied)] {
+        let events = Rc::new(Observation::default());
+        let (_, query) = Query::open(events, ffi::rgnSearchProbeUseDijkstra, work + remaining);
+        let mut query = query.unwrap();
+        assert_eq!(query.advance(8).status, ffi::rgnSearchProbeFound);
+        let mut limited = [step(61); 2];
+        assert_eq!(query.copy(&mut limited), expected);
+        assert_eq!(limited[0].state.value, if remaining == 1 { 61 } else { 0 });
+        assert_eq!(limited[1].state.value, if remaining == 1 { 61 } else { u64::MAX });
+    }
+
+    let events = Rc::new(Observation::default());
+    let (_, query) = Query::open_with_fault(
+        events.clone(), ffi::rgnSearchProbeUseDijkstra, 128, Fault::CopyAfterReading,
+    );
+    let mut query = query.unwrap();
+    let found = query.advance(8);
+    let mut refused = [step(61); 2];
+    assert_eq!(query.copy(&mut refused), ffi::rgnSearchProbeCopyNotReady);
+    assert_eq!((refused[0].state.value, refused[1].state.value), (61, 61));
+    assert!(events.saw_first_step.get());
+    let failure = query.report();
+    assert_eq!(failure.status, ffi::rgnSearchProbeCallbackFailure);
+    assert_eq!(failure.statistics.work, found.statistics.work + 2);
+    drop(query);
+    assert_eq!(events.closes.get(), 1);
+}
+
+#[test]
+fn query_cancel() {
+    let events = Rc::new(Observation::default());
+    let (_, query) = Query::open(events.clone(), ffi::rgnSearchProbeUseAStar, 128);
+    let mut query = query.unwrap();
+    query.cancel();
+    let cancelled = query.report();
+    assert_eq!(cancelled.status, ffi::rgnSearchProbeCancelled);
+    assert_eq!(events.cancellations.get(), 1);
+    let mut output = [step(61); 2];
+    assert_eq!(query.copy(&mut output), ffi::rgnSearchProbeCopyNotReady);
+    assert_eq!(output[0].state.value, 61);
+    assert_eq!(query.report().statistics.work, cancelled.statistics.work);
+    assert_eq!(events.copies.get(), 0);
+    drop(query);
+    assert_eq!(events.closes.get(), 1);
 }

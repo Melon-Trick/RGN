@@ -10503,8 +10503,17 @@ intégré pendant un appel synchrone. Le registre C++ construit la requête sur
 le crédit d'origine. La vue de crédits expire au retour et la destruction de
 la requête précède la libération de l'état hôte. Ce premier choix traverse la
 frontière réelle avec un contrat plus étroit que l'état Java qui implémente
-la requête. Un état de requête arbitraire côté Rust reste à éprouver avant
-d'étendre la génération à d'autres familles.
+la requête.
+
+Le [pilote d'état Rust](build.md#search-rust-query-state-probe) étend cette
+frontière aux rappels de `SearchQuery`. Une unique zone bornée prépare le
+chemin natif. Le rappel hôte peut l'observer, puis l'acquitter ou le
+refuser. Le même solveur calcule le résultat et comptabilise la traversée.
+Les fonctions C du banc et les signatures des rappels partent des rôles
+sélectionnés depuis C++. Les méthodes de manipulation de la vue et les
+règles de copie appartiennent au pont. Cette preuve porte sur un état Rust
+qui orchestre le solveur natif. Une autre implémentation de l'algorithme
+et le packaging d'un SDK Rust restent à qualifier.
 
 L'adoption exige un prototype sur les vraies formes difficiles : représentations
 (double/IDs uint64/optional/collections), owner non copiable et close refusé avant

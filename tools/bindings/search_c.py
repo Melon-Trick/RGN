@@ -15,7 +15,14 @@ TYPES = {
     "rgn::SearchStatistics": "RgnSearchProbeStatistics",
     "rgn::SearchReport": "RgnSearchProbeReport",
     "rgn::SourceRevision": "RgnSearchProbeRevision",
+    "rgn::SearchCopyStatus": "RgnSearchProbeCopyStatus",
+    "rgn::SearchState": "RgnSearchProbeState",
+    "rgn::SearchAction": "RgnSearchProbeAction",
+    "rgn::SearchPathStep": "RgnSearchProbeStep",
+    "std::optional<rgn::SearchAction>": "RgnSearchProbeOptionalAction",
 }
+
+OPTIONAL_ACTION = "std::optional<rgn::SearchAction>"
 
 
 def declarations(frontend, query_header, registry_header):
@@ -34,18 +41,27 @@ def value_records(nodes):
     for native, (kind, members) in nodes.items():
         target = TYPES[native]
         if kind == "record":
+            if native == "rgn::SearchPathStep":
+                records.append("typedef struct RgnSearchProbeOptionalAction {\n"
+                               "    bool present;\n    RgnSearchProbeAction value;\n"
+                               "} RgnSearchProbeOptionalAction;\n")
+                codecs.append("inline RgnSearchProbeOptionalAction encode("
+                              "const std::optional<rgn::SearchAction>& value) noexcept {\n"
+                              "    return {value.has_value(), value ? encode(*value) : RgnSearchProbeAction{}};\n}\n")
             fields = "".join(f"    {TYPES[member_type]} {name};\n" for name, member_type in members)
             records.append(f"typedef struct {target} {{\n{fields}}} {target};\n")
             if native == "rgn::SearchLimits":
                 arguments = ", ".join(f"value.{name}" for name, _ in members)
                 codecs.append(f"inline {native} decode({target} value) noexcept {{ return {{{arguments}}}; }}\n")
             arguments = ", ".join(
-                f"encode(value.{name})" if member_type.startswith("rgn::") else f"value.{name}"
+                f"encode(value.{name})" if member_type.startswith("rgn::") or member_type == OPTIONAL_ACTION
+                else f"value.{name}"
                 for name, member_type in members
             )
             codecs.append(f"inline {target} encode(const {native}& value) noexcept {{ return {{{arguments}}}; }}\n")
         else:
-            constants = [f"rgnSearchProbe{capitalized(name)}" for name in members]
+            prefix = "rgnSearchProbeCopy" if native == "rgn::SearchCopyStatus" else "rgnSearchProbe"
+            constants = [prefix + capitalized(name) for name in members]
             enumerators = ",\n".join(f"    {constant} = {i}" for i, constant in enumerate(constants))
             records.append(f"typedef uint32_t {target};\nenum {{\n{enumerators}\n}};\n")
             cases = "".join(f"    case {native}::{name}: return {constant};\n"
@@ -55,10 +71,31 @@ def value_records(nodes):
     return "".join(records), "".join(codecs)
 
 
-def advance_signature(operation):
-    (parameter,) = operation.parameters
-    # The selected native query policy guarantees a report and a scalar slice.
-    return f"RgnSearchProbeReport rgnSearchProbeAdvance(RgnSearchProbe* query, {TYPES[parameter.type]} {parameter.name})"
+def query_signatures(operations):
+    callbacks, fields, functions = [], [], []
+    for role, operation in operations.items():
+        if role == "advance":
+            (parameter,) = operation.parameters
+            args = f", {TYPES[parameter.type]} {parameter.name}"
+        elif role == "copyPath":
+            args = ", RgnSearchProbeStep* output, size_t capacity"
+        else:
+            args = ""
+        result = {
+            "advance": "RgnSearchProbeReport",
+            "report": "RgnSearchProbeReport",
+            "cancel": "void",
+            "copyPath": "RgnSearchProbeCopyStatus",
+        }[role]
+        suffix = capitalized(role)
+        name = "ReportQuery" if role == "report" else suffix
+        functions.append(f"{result} rgnSearchProbe{name}(RgnSearchProbe* query{args});\n")
+        # The span is scoped. The callback gets a capacity, never the caller's buffer.
+        callback_args = ", size_t capacity" if role == "copyPath" else args
+        callback = "RgnSearchProbeOn" + suffix
+        callbacks.append(f"typedef bool (*{callback})(void* state, RgnSearchProbeScope scope{callback_args});\n")
+        fields.append(f"    {callback} {role};\n")
+    return "".join(callbacks), "".join(fields), "".join(functions)
 
 
 ENTRIES = """typedef struct RgnSearchProbe RgnSearchProbe;
@@ -72,11 +109,12 @@ enum {
 typedef RgnSearchProbeChoice (*RgnSearchProbeFactory)(void* state, RgnSearchProbeScope scope,
                                                      uint64_t initial, RgnSearchProbeLimits limits);
 typedef void (*RgnSearchProbeRetire)(void* state);
+@CALLBACKS@
 typedef struct RgnSearchProbeHost {
     void* state;
     RgnSearchProbeFactory create;
     RgnSearchProbeRetire retire;
-} RgnSearchProbeHost;
+@FIELDS@} RgnSearchProbeHost;
 typedef struct RgnSearchProbeOpened {
     RgnSearchProbeStatus status;
     RgnSearchProbe* query;
@@ -86,6 +124,10 @@ typedef struct RgnSearchProbeOpened {
 RgnSearchProbeOpened rgnSearchProbeOpen(RgnSearchProbeHost host, RgnSearchProbeLimits limits, uint64_t work);
 /* The scope expires when create returns. False leaves remaining untouched. */
 bool rgnSearchProbeAvailable(RgnSearchProbeScope scope, uint64_t* remaining);
+/* The pending operation can run once, on the callback's thread and before it returns. */
+bool rgnSearchProbeRun(RgnSearchProbeScope scope);
+/* A completed delegate copy is visible here until the host callback returns. */
+bool rgnSearchProbeReadStep(RgnSearchProbeScope scope, size_t index, RgnSearchProbeStep* value);
 void rgnSearchProbeRelease(RgnSearchProbe* query);
 """
 
@@ -93,13 +135,14 @@ void rgnSearchProbeRelease(RgnSearchProbe* query);
 def render(frontend, query_header=QUERY_HEADER, registry_header=REGISTRY_HEADER):
     nodes, operations = declarations(frontend, query_header, registry_header)
     records, codecs = value_records(nodes)
-    advance = advance_signature(operations["advance"])
+    callbacks, fields, functions = query_signatures(operations)
+    entries = ENTRIES.replace("@CALLBACKS@", callbacks).replace("@FIELDS@", fields)
     note = "// Generated from RGN C++ declarations. Private development probe.\n"
     return {
         "search_probe.h": note + '#ifndef RGN_TEST_SEARCH_PROBE_H\n#define RGN_TEST_SEARCH_PROBE_H\n'
         '#include <stdbool.h>\n#include <stddef.h>\n#include <stdint.h>\n'
         '#ifdef __cplusplus\nextern "C" {\n#endif\n'
-        + records + ENTRIES + advance + ';\n#ifdef __cplusplus\n}\n#endif\n#endif\n',
+        + records + entries + functions + '#ifdef __cplusplus\n}\n#endif\n#endif\n',
         "search_probe_codec.h": note + '#pragma once\n#include "search_probe.h"\n'
         '#include <rgn/planning/search.h>\n#include <exception>\nnamespace search_probe {\n'
         + codecs + '}\n',
