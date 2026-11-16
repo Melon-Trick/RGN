@@ -151,6 +151,8 @@ add_library(rgn_java_jni OBJECT
     src/main/cpp/jni/navigation/execution/permit_protection.cpp
     src/main/cpp/jni/navigation/execution/group_start.cpp
     src/main/cpp/jni/navigation/execution/group_stop.cpp
+    src/main/cpp/jni/navigation/coordination/schedule.cpp
+    src/main/cpp/jni/navigation/coordination/schedule_world.cpp
     src/main/cpp/jni/navigation/profile/profile.cpp
     src/main/cpp/jni/navigation/profile/composition.cpp
     src/main/cpp/jni/navigation/profile/values.cpp src/main/cpp/jni/navigation/profile/values_output.cpp
@@ -212,6 +214,7 @@ set_source_files_properties(
     PROPERTIES INCLUDE_DIRECTORIES "${rgnRawGenerated}/cpp;${rgnIncrementalGenerated}/cpp")
 set_property(SOURCE src/main/cpp/jni/navigation/regional/guide.cpp
     src/main/cpp/jni/navigation/regional/topology.cpp
+    src/main/cpp/jni/navigation/coordination/schedule.cpp
     src/main/cpp/jni/navigation/regional/route_query.cpp APPEND PROPERTY
     INCLUDE_DIRECTORIES "${rgnRawGenerated}/cpp")
 
