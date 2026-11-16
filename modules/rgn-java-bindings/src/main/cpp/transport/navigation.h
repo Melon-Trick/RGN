@@ -19,7 +19,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 47
+    rgnAbiCurrent = 48
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -1112,16 +1112,6 @@ RGN_JAVA_API RgnStatus rgnSelectPlanarControls(const RgnPlanarControlInput* inpu
  * output. Neutral/algorithm failures preserve the kernel's zero axes/frame. */
 RGN_JAVA_API RgnStatus rgnSelectPlanarControlsDetailed(const RgnPlanarControlInput*,
                                                        RgnPlanarControlSelection*);
-// Synchronous preferences only. Input records, keys and arrays are borrowed.
-// Absent optional keys use {NULL, 0}; all other keys are counted byte spans.
-// The output must not overlap inputs. A refusal never returns a vector.
-RGN_JAVA_API RgnStatus rgnSteeringEvaluate(const RgnSteeringInput* input,
-                                           const RgnSteeringTerm* terms,
-                                           uint64_t termCount,
-                                           RgnSteeringReport* output);
-RGN_JAVA_API RgnStatus rgnSteeringCompose(const RgnSteeringInput* input,
-                                          const RgnSteeringComposition* composition,
-                                          RgnSteeringReport* output);
 // The drive tag selects one union member. Coast reads no payload.
 // Optional scalar pointers distinguish an absent value from a literal zero.
 RGN_JAVA_API RgnStatus rgnSteeringRecipeCreate(const RgnSteeringRecipeInput*,
@@ -1166,25 +1156,6 @@ RGN_JAVA_API RgnStatus rgnSteeringRecipeCompose(const RgnSteeringRecipe*,
                                                 const RgnSteeringExtendedComposition*,
                                                 const RgnSteeringSpringSettings*,
                                                 RgnSteeringExtendedReport*);
-RGN_JAVA_API RgnStatus rgnSteeringComposeExtended(const RgnSteeringInput* input,
-                                                  const RgnSteeringExtendedComposition* composition,
-                                                  RgnSteeringExtendedReport* output);
-// Choices contains one composition per condition, then the explicit fallback.
-// The selected index is retained on a composition refusal.
-RGN_JAVA_API RgnStatus rgnSteeringComposeSelection(const RgnSteeringInput* input,
-                                                   const RgnSteeringSelection* selection,
-                                                   RgnSteeringSelectionReport* output);
-RGN_JAVA_API RgnStatus rgnSteeringComposeGuardSelection(const RgnSteeringInput* input,
-                                                        const RgnSteeringGuardSelection* selection,
-                                                        RgnSteeringSelectionReport* output);
-RGN_JAVA_API RgnStatus rgnSteeringEvaluateWithSpring(const RgnSteeringInput*,
-                                                     const RgnSteeringTerm*,
-                                                     uint64_t termCount,
-                                                     const RgnSteeringSpringSettings*,
-                                                     RgnSteeringReport*);
-RGN_JAVA_API RgnStatus rgnSteeringComposeWithSpring(const RgnSteeringInput*,
-                                                    const RgnSteeringSpringRequest*,
-                                                    RgnSteeringSelectionReport*);
 RGN_JAVA_API RgnStatus rgnGroundPlan(const RgnGroundInput* input,
                                      const RgnTriangle* triangles,
                                      uint64_t triangleCount,

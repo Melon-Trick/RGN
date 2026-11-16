@@ -1,8 +1,10 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "navigation.h"
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <numbers>
 #include <string_view>
 #include <thread>
 namespace {
@@ -65,16 +67,15 @@ void axes() {
             "inspect native choices");
     auto request = input();
     auto intent = observation();
-    RgnSteeringExtendedReport actual{}, expected{};
+    RgnSteeringExtendedReport actual{};
     require(rgnSteeringRecipeCompose(owner.handle, &request, &intent, nullptr, &actual) == rgnReady,
             "supply linear");
-    intent.linear = seek;
-    require(rgnSteeringComposeExtended(&request, &intent, &expected) == rgnReady
-                && actual.preference.hasVelocity
-                && actual.preference.velocity.x == expected.preference.velocity.x
-                && actual.preference.configuration.identity
-                       == expected.preference.configuration.identity,
-            "canonical result");
+    const auto& preference = actual.preference;
+    require(preference.hasVelocity && preference.velocity.x == request.maximumSpeed
+                && preference.velocity.y == 0 && preference.velocity.z == 0
+                && preference.configuration.identity == request.configuration.identity
+                && preference.configuration.revision == request.configuration.revision,
+            "seek reaches the configured speed along the observed X axis");
 }
 void ownership() {
     char mutableKey[] = "rgn.seek";
@@ -194,16 +195,15 @@ void composition() {
     drive.epoch = when;
     intent.axes.facing = &facing;
     intent.drive = &drive;
-    RgnSteeringExtendedReport output{}, expected{};
+    RgnSteeringExtendedReport output{};
     require(rgnSteeringRecipeCompose(owner.handle, &request, &intent, nullptr, &output) == rgnReady
                 && output.preference.hasVelocity && output.preference.hasAngularVelocity,
             "nested absent keys");
-    drive.strategy = driveKey;
-    facing.strategy = faceKey;
-    require(rgnSteeringComposeExtended(&request, &intent, &expected) == rgnReady
-                && output.preference.velocity.x == expected.preference.velocity.x
-                && output.preference.angularVelocity.y == expected.preference.angularVelocity.y,
-            "shared axis calculations");
+    const auto& velocity = output.preference.velocity;
+    const auto& turn = output.preference.angularVelocity;
+    require(velocity.x == 2 && velocity.y == 0 && velocity.z == 0 && turn.x == 0 && turn.z == 0
+                && std::abs(turn.y - std::numbers::pi / (2 * facingSettings.responseTime)) < 1e-11,
+            "a quarter turn in the configured response time composes with the drive");
     observed.epoch.time -= .25;
     require(rgnSteeringRecipeCompose(owner.handle, &request, &intent, nullptr, &output) == rgnStale
                 && output.preference.issue == rgnSteeringStaleFacing

@@ -193,6 +193,11 @@ public final class SteeringContract {
                     "spring request preserves the selected branch");
             velocity(selected.selected(), new Vec3(1 / 2.125, 0, 0));
         }
+        var shortInterval = new SpringSettings(4, 4, .125, OptionalDouble.of(2));
+        var incompatible = steering.composeGuards(input, guarded, shortInterval);
+        rejected(incompatible.selected().preference(), Status.INVALID, Issue.INCOMPATIBLE_INTERVAL);
+        require(incompatible.branch().orElseThrow() == 1,
+                "the guard preserves its selected branch when the spring interval is refused");
         rejected(steering
                      .composeExtended(input, spring,
                                       new SpringSettings(4, -1, .5, OptionalDouble.empty()))
@@ -486,6 +491,11 @@ public final class SteeringContract {
         require(shortConversion.branch().isEmpty()
                     && shortConversion.selected().preference().work() == 0,
                 "guard conversion limit refuses before spending native work");
+        var shortWork =
+            steering.composeGuards(input(new Limits(8, 8, 1072, 48, 0, 14)), guarded, gains);
+        rejected(shortWork.selected().preference(), Status.WORK_LIMIT, Issue.NONE);
+        require(shortWork.selected().preference().work() == 14,
+                "guard conversion, traversal and composition share the exact work grant");
         var malformed = Steering.selection(1).when(present, linear("")).otherwise(limited);
         var refused = steering.composeSelection(input(LIMITS), malformed);
         rejected(refused.selected().preference(), Status.INVALID, Issue.INVALID_INPUT);
@@ -597,6 +607,26 @@ public final class SteeringContract {
                                                          EMPTY_AXES, OptionalDouble.of(0)));
         velocity(cap, ZERO);
         require(cap.terminalSpeedLimit().orElseThrow() == 0, "zero terminal limit remains present");
+        var bounded =
+            new Settings(10, 4, 0, 1, OptionalDouble.empty(), null, null, empty, SETTINGS.facing());
+        var fast = new Input(new State(ZERO, new Vec3(4, 0, 0), OptionalLong.empty(), 0), PROFILE,
+                             EPOCH, .25, bounded, LIMITS);
+        var limited = drive("rgn.move-velocity", new Velocity(new Vec3(8, 0, 0)), EMPTY_AXES,
+                            OptionalDouble.of(0));
+        var decelerating = steering.composeExtended(fast, limited);
+        velocity(decelerating, new Vec3(3, 0, 0));
+        require(decelerating.terminalSpeedLimit().orElseThrow() == 0,
+                "the reachable velocity and the zero terminal limit remain separate");
+        var oldDrive =
+            new Drive(limited.drive().strategy(), new Epoch(EPOCH.frame(), EPOCH.time() - .25),
+                      limited.drive().target());
+        var past =
+            new ExtendedComposition(EMPTY_AXES, null, null, oldDrive, limited.terminalSpeedLimit(),
+                                    null, null, null, null, NO_EXTENDED_SETTINGS);
+        var stale = steering.composeExtended(fast, past);
+        rejected(stale.preference(), Status.STALE, Issue.STALE_TARGET);
+        require(stale.terminalSpeedLimit().isEmpty() && !stale.passiveTranslation(),
+                "the expired drive publishes no terminal limit or translation preference");
         var aim = new Composition(new Target(new Vec3(4, 0, 0), null), null, null, null, facing());
         var passive = steering.composeExtended(moving, drive("rgn.coast", new Coast(), aim, empty));
         require(passive.preference().status() == Status.READY && passive.passiveTranslation() &&
@@ -634,6 +664,12 @@ public final class SteeringContract {
         var stale = new AngularVelocityTarget(new Vec3(0, 2, 0), new Epoch(EPOCH.frame(), 1));
         var plane = new PlaneCorrection("rgn.maintain-plane", ZERO, UP, 2, EPOCH);
         var settings = new CompositionSettings(OptionalDouble.of(2), OptionalDouble.empty());
+        var conflicting = new ExtendedComposition(axes, null, plane, null, OptionalDouble.empty(),
+                                                  normal, null, null, attitude, settings);
+        var conflictInput = new Input(moving.observed(), PROFILE, EPOCH, moving.interval(),
+                                      SETTINGS, new Limits(3, 32, 4096, 512, 0, 256));
+        rejected(steering.composeExtended(conflictInput, conflicting).preference(), Status.INVALID,
+                 Issue.INCOMPATIBLE_AXIS);
         var planeAndRate = new ExtendedComposition(
             rateAxes, null, plane, null, OptionalDouble.empty(), null, null, null,
             new AngularVelocityTarget(new Vec3(0, 2, 0), EPOCH), settings);
@@ -668,6 +704,14 @@ public final class SteeringContract {
         var atMajorAxis = new Input(new State(new Vec3(6, 4, 10), ZERO, OptionalLong.empty(), 0),
                                     PROFILE, EPOCH, .25, orbitSettings, LIMITS);
         velocity(steering.composeExtended(atMajorAxis, local), new Vec3(-.75, .5, .75));
+        var oldFrame = new Frame(frame.origin(), frame.forward(), frame.upHint(),
+                                 frame.linearVelocity(), frame.angularVelocity(),
+                                 new Epoch(EPOCH.frame(), EPOCH.time() - .25), frame.observation());
+        var oldOrbit = new ExtendedComposition(
+            EMPTY_AXES, local.linear(), null, null, OptionalDouble.empty(), null,
+            new Orbit(FORWARD, null, ellipse, oldFrame), null, null, response);
+        rejected(steering.composeExtended(atMajorAxis, oldOrbit).preference(), Status.STALE,
+                 Issue.STALE_TARGET);
         var target = new Target(new Vec3(1, 0, 0),
                                 new TargetMotion(new Vec3(2, 0, 0), EPOCH.frame(),
                                                  new Revision(2, 1), 2, 3, TimeModel.LINEAR));

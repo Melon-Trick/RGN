@@ -169,8 +169,11 @@ void acquisition() {
     Owner owner(f.input());
     Observations source;
     auto data = source.view();
+    // The arrival target is halfway within its slowing radius. Seek maintains cruise speed.
+    const std::array<RgnVec3, 3> expected{{{10, 0, 0}, {0, 0, 5}, {-10, 0, 0}}};
     for (unsigned branch = 0; branch < 3; ++branch) {
         auto input = request();
+        input.slowingRadius = 18;
         input.observed.hasSupport = branch == 0;
         input.observed.support = 1;
         input.observed.velocity.x = branch == 2 ? 3 : 0;
@@ -179,13 +182,13 @@ void acquisition() {
                     && result.hasBranch && result.branch == branch && source.last == branch
                     && source.calls == branch + 1,
                 "one acquired branch in native condition order");
-        auto expected = source.values[branch];
-        expected.linear = key(branch == 1 ? "rgn.arrive" : "rgn.seek");
-        RgnSteeringExtendedReport reference{};
-        require(rgnSteeringComposeExtended(&input, &expected, &reference) == rgnReady
-                    && result.selected.preference.velocity.x == reference.preference.velocity.x
-                    && result.selected.preference.velocity.z == reference.preference.velocity.z,
-                "same real native calculation and configuration");
+        const auto& preference = result.selected.preference;
+        const auto& velocity = expected[branch];
+        require(preference.hasVelocity && preference.velocity.x == velocity.x
+                    && preference.velocity.y == velocity.y && preference.velocity.z == velocity.z
+                    && preference.configuration.identity == input.configuration.identity
+                    && preference.configuration.revision == input.configuration.revision,
+                "the acquired target uses the selected seek or arrival settings and revision");
     }
     auto input = request();
     source.active = owner.handle;
