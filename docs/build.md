@@ -23978,3 +23978,68 @@ et l'exécution des contrats Rust sous Windows restent à qualifier.
 Ce lot prépare une frontière de livraison et les deux bancs restent
 expérimentaux. Le prochain raccord public de P46 concerne toujours
 `SmoothingRegistry.create`.
+
+<a id="jni-smoothing-registry-public-factory"></a>
+## Fabrique publique du registre de lissage sur JNI
+
+T172/P46, U24/U25. `SmoothingRegistry.create` crée le propriétaire JNI
+que les plans et les sessions savent emprunter. Le registre garde les
+stratégies C++ et leurs rappels jusqu'à la fermeture. Son emprunt couvre
+la transaction de lissage et expire à sa sortie. Un plan préparé et
+une session qui ont déjà lissé leur proposition peuvent la publier
+après fermeture du registre.
+
+Le setup contrôle les champs du wire historique dans l'ordre défini
+par leurs déclarations C et restitue les préfixes 0, 32, 64 et 72 sur
+x64. La création réserve un crédit. L'ajout vérifie le wire, la clé
+UTF-8 et les plafonds du registre avant de débiter un crédit puis le
+nombre d'octets de la clé. Les compteurs décrivent les stratégies
+acceptées et le travail consommé, y compris le débit partiel d'un
+refus. Les contrôles fixes ne construisent aucun tampon wire. Pour K
+octets de clé, la conversion conserve O(K) octets sous plafond.
+Les références JVM et les nœuds de l'allocateur sont hors des octets
+logiques. Une stratégie enregistrée retient un seul dispatch.
+
+La lecture bornée de la configuration d'une passe reproduit le
+préfixe de lecture et l'ordre de réservation des clés. Elle permet
+au rappel de continuer après un refus sur ses seuls plafonds
+d'inspection. L'épuisement du grant natif reste terminal. Une passe
+expirée renvoie `STALE`. La première exception Java du rappel reste
+accessible jusqu'au rapport. La transaction peut encore vérifier les
+observations courantes avant de rendre son résultat. Un échec du
+rappel ne publie aucune proposition et le propriétaire libère sa
+référence temporaire sur tous les chemins de sortie.
+
+Garder la fabrique FFM aurait maintenu deux propriétaires
+incompatibles. Laisser l'exception de passe interrompre les rappels
+du monde empêcherait de distinguer un échec de stratégie d'une
+révision réellement périmée. Le mode HOST direct garde son protocole
+de passe déjà qualifié. Les largeurs de report sont vérifiées pour
+Windows et Linux x64.
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++ et ressources mémoire](https://eel.is/c++draft/mem.res.class),
+[Conventions ABI x64](https://learn.microsoft.com/en-us/cpp/build/x64-software-conventions?view=msvc-170).
+
+Les cinq catégories C du registre et les dix catégories Java
+des deux contrats passent sur Windows et Linux avec JDK25 et
+`-Xcheck:jni`. Les cas publics relient des profils Ground et Volume
+aux plans et sessions. Ils vérifient les plafonds d'inspection exacts
+et diminués, les rappels réentrants, la fermeture, l'identité d'une
+exception et le réessai avec une révision toujours courante.
+`JNI79/C34` reproduit les rapports de création, ajout et inspection de
+`JNI78/C34` sur 10 215 scénarios par OS. Les matrices couvrent la clé
+vide, le NUL, l'UTF-8 multioctet, le surrogate isolé, les doublons,
+les clés intégrées et les plafonds de crédits et d'octets.
+
+Les 729 symboles natifs sont conservés et les générations JNI78/79
+sont refusées dans les deux sens. Les JAR retirent quatre classes de
+transport et 19 sélections d'appels FFM. L'audit de nommage couvre
+les trois unités modifiées et les en-têtes qu'elles incluent, soit
+68 fichiers sans diagnostic. Les 724 autres fichiers sortent de la
+portée de l'audit. Clang-format contrôle les 792 fichiers possédés.
+Les deux paquets installés passent le chargement et le cas de
+publication Ground et Volume. Le test négatif de chargement du JAR
+émet l'avertissement attendu sous Linux. La bibliothèque ELF réelle
+déclare `GNU_STACK RW`.
+Les deux exécutables natifs du registre sont retirés après test,
+soit 770 467 octets.

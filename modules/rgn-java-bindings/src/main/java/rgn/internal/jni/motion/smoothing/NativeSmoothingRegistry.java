@@ -3,15 +3,16 @@ package rgn.internal.jni.motion.smoothing;
 
 import java.util.Objects;
 import java.util.Optional;
+import rgn.internal.jni.navigation.search.NativeRawQuery;
 import rgn.internal.jni.support.NativeOwner;
 import rgn.motion.smoothing.SmoothingPass;
 import rgn.motion.smoothing.SmoothingRegistry;
 import rgn.support.Status;
 
-/** Direct native registry. Public factory cutover remains part of the complete migration. */
+/** Confined JNI owner for registered smoothing passes. */
 public final class NativeSmoothingRegistry extends NativeOwner {
     public record Report(Status status, long strategies, long keyBytes, long logicalBytes,
-                         long work, long conversionBytes, long handleBytes) {}
+                         long work, long wireBytes, long handleBytes) {}
     public record Build(Report report, Optional<NativeSmoothingRegistry> registry) {}
     private NativeSmoothingRegistry(long handle) { super(handle); }
     /** Actual fixed native control; does not allocate a registry or consume setup work. */
@@ -42,6 +43,8 @@ public final class NativeSmoothingRegistry extends NativeOwner {
     }
     @Override
     protected void destroy(long handle) {
+        if (NativeRawQuery.ownerCallActive())
+            throw new SmoothingRegistry.RegistryException(Status.REENTRANT);
         destroyValue(handle);
     }
     private static native Build createValue(SmoothingRegistry.Limits limits,

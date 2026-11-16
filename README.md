@@ -38,6 +38,8 @@ Les [cibles fixes et la pose](docs/build.md#jni-fixed-steering-targets)
 utilisent les mêmes projections de cible et d'attitude sur JNI.
 Les [collections et l'échantillonnage](docs/build.md#jni-steering-target-collections)
 complètent le raccord JNI du service de cibles.
+La [fabrique publique du registre de lissage](docs/build.md#jni-smoothing-registry-public-factory)
+partage le propriétaire JNI des plans et des sessions.
 Le [profil sur source physique](docs/build.md#jni-source-managed-profile)
 passe par JNI pour l'inspection, le planning et la publication physique.
 Les [adaptateurs Java FFM orphelins des profils](docs/build.md#java-ffm-profile-adapters-retired)

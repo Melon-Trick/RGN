@@ -7,6 +7,8 @@ La [table générique de destination](docs/build.md#jni-destination-table) passe
 par JNI. Les champs [Ground](docs/build.md#jni-ground-destination-field) et
 [Volume](docs/build.md#jni-volume-destination-field) utilisent le propriétaire
 JNI commun. Les propriétaires Java FFM des champs sont retirés.
+Le [registre public de lissage](docs/build.md#jni-smoothing-registry-public-factory)
+compose les stratégies hôtes avec les plans et sessions JNI.
 
 Les [fabriques publiques du DSL](docs/build.md#jni-public-factory-cutover)
 utilisent les propriétaires JNI pour les modèles, la préparation, les

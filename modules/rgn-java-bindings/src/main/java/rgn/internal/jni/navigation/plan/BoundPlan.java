@@ -5,6 +5,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Supplier;
 import rgn.internal.jni.motion.smoothing.SmoothingValues;
+import rgn.internal.jni.motion.smoothing.BoundSmoothingRegistry;
 import rgn.internal.jni.motion.steering.BoundSteeringRegistry;
 import rgn.internal.jni.navigation.execution.BoundExecution;
 import rgn.internal.jni.navigation.execution.ExecutionValues;
@@ -160,7 +161,8 @@ public final class BoundPlan implements NavigationPlan {
     @Override
     public PlanSmoothing.Report smoothWithRegistry(PlanSmoothing.Input input,
                                                    SmoothingRegistry registry) {
-        return call(() -> SmoothingValues.report(peer.smooth(registry, input)));
+        return BoundSmoothingRegistry.withRegistry(
+            registry, owner -> call(() -> SmoothingValues.report(peer.smooth(owner, input))));
     }
     @Override
     public MovementExecution admit(Revision revision) {

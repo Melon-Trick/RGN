@@ -2,16 +2,36 @@
 #include "registry.h"
 #include "../../support/text.h"
 #include "../../navigation/values.h"
+#include "../../../transport/navigation.h"
 #include "rgn_internal_jni_motion_smoothing_NativeSmoothingRegistry.h"
 #include <rgn/support/quota_resource.h>
 
 namespace rgn_java::jni::smoothing {
 namespace {
+class SetupWire {
+public:
+    explicit SetupWire(std::size_t cap) noexcept : cap_(cap) {}
+    bool visit(std::size_t bytes) noexcept {
+        if (bytes > remaining())
+            return false;
+        used_ += bytes;
+        return true;
+    }
+    std::size_t remaining() const noexcept {
+        return cap_ - used_;
+    }
+    std::size_t used() const noexcept {
+        return used_;
+    }
+
+private:
+    const std::size_t cap_;
+    std::size_t used_{};
+};
 RegistryPeer& peer(jlong handle) {
     return *reinterpret_cast<RegistryPeer*>(static_cast<std::uintptr_t>(handle));
 }
-jobject
-report(JNIEnv& env, const char* result, const RegistryPeer* owner, std::size_t conversion = 0) {
+jobject report(JNIEnv& env, const char* result, const RegistryPeer* owner, std::size_t wire) {
     return construct(env,
                      "rgn/internal/jni/motion/smoothing/NativeSmoothingRegistry$Report",
                      "(Lrgn/support/Status;JJJJJJ)V",
@@ -20,7 +40,7 @@ report(JNIEnv& env, const char* result, const RegistryPeer* owner, std::size_t c
                      static_cast<jlong>(owner ? owner->keys : 0),
                      static_cast<jlong>(owner ? owner->bytes : 0),
                      static_cast<jlong>(owner ? owner->work.used() : 0),
-                     static_cast<jlong>(conversion),
+                     static_cast<jlong>(wire),
                      static_cast<jlong>(sizeof(RegistryPeer)));
 }
 }
@@ -34,8 +54,11 @@ Java_rgn_internal_jni_motion_smoothing_NativeSmoothingRegistry_controlBytesValue
 JNIEXPORT jobject JNICALL
 Java_rgn_internal_jni_motion_smoothing_NativeSmoothingRegistry_createValue(
     JNIEnv* env, jclass, jobject limits, jlong maximumHandleBytes) {
-    return invoke<jobject>(*env, [&] {
+    return invokeValue<jobject>(*env, [&] {
         navigation::reserveLocals(*env);
+        Record input(*env, limits);
+        const auto maximumWire = navigation::size(input.wide("maximumWireBytes"));
+        smoothing::SetupWire wire(maximumWire);
         const auto finish = [&](jobject owner,
                                 const smoothing::RegistryPeer* peer,
                                 const char* result) {
@@ -43,77 +66,108 @@ Java_rgn_internal_jni_motion_smoothing_NativeSmoothingRegistry_createValue(
                 *env,
                 "rgn/internal/jni/motion/smoothing/NativeSmoothingRegistry$Build",
                 "(Lrgn/internal/jni/motion/smoothing/NativeSmoothingRegistry$Report;Ljava/util/Optional;)V",
-                smoothing::report(*env, result, peer),
+                smoothing::report(*env, result, peer, wire.used()),
                 optional(*env, owner));
         };
         if (navigation::size(maximumHandleBytes) < sizeof(smoothing::RegistryPeer))
             return finish(nullptr, nullptr, "MEMORY_LIMIT");
-        Record input(*env, limits);
-        auto owner = std::make_unique<smoothing::RegistryPeer>(
-            navigation::size(input.wide("maximumStrategies")),
-            navigation::size(input.wide("maximumKeyBytes")),
-            navigation::size(input.wide("maximumBytes")),
-            navigation::size(input.wide("maximumWireBytes")),
-            navigation::size(input.wide("work")));
-        if (!owner->work.consume(1))
-            return finish(nullptr, owner.get(), "WORK_LIMIT");
-        auto* facts = owner.get();
-        return publishPeer(*env, std::move(owner), [&](jlong address) {
-            return finish(construct(*env,
-                                    "rgn/internal/jni/motion/smoothing/NativeSmoothingRegistry",
-                                    "(J)V",
-                                    address),
-                          facts,
-                          "READY");
+        // O(1) admission preserves the public setup prefix without allocating wire.
+        if (!wire.visit(sizeof(RgnSmoothingRegistryInput))
+            || !wire.visit(sizeof(RgnSmoothingRegistryReport))
+            || !wire.visit(sizeof(RgnSmoothingRegistry*)))
+            return finish(nullptr, nullptr, "MEMORY_LIMIT");
+        if (rgn_java::support::OwnerCallGuard::busy())
+            return finish(nullptr, nullptr, "REENTRANT");
+        const auto credits = static_cast<std::uint64_t>(input.wide("work"));
+        if (!credits)
+            return finish(nullptr, nullptr, "WORK_LIMIT");
+        return invoke<jobject>(*env, [&] {
+            std::unique_ptr<smoothing::RegistryPeer> owner;
+            try {
+                owner = std::make_unique<smoothing::RegistryPeer>(
+                    navigation::size(input.wide("maximumStrategies")),
+                    navigation::size(input.wide("maximumKeyBytes")),
+                    navigation::size(input.wide("maximumBytes")),
+                    maximumWire,
+                    credits);
+            } catch (const std::bad_alloc&) {
+                return finish(nullptr, nullptr, "ALLOCATION_FAILURE");
+            }
+            (void)owner->work.consume(1);
+            auto* facts = owner.get();
+            return publishPeer(*env, std::move(owner), [&](jlong address) {
+                return finish(construct(*env,
+                                        "rgn/internal/jni/motion/smoothing/NativeSmoothingRegistry",
+                                        "(J)V",
+                                        address),
+                              facts,
+                              "READY");
+            });
         });
     });
 }
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_motion_smoothing_NativeSmoothingRegistry_addValue(
     JNIEnv* env, jclass, jlong handle, jstring key, jobject strategy) {
-    return invoke<jobject>(*env, [&] {
+    return invokeValue<jobject>(*env, [&] {
         navigation::reserveLocals(*env);
         auto& owner = smoothing::peer(handle);
         constexpr auto recordBytes = sizeof(std::string) + sizeof(rgn::SmoothingFunction) + 1;
-        const auto fixedBytes = recordBytes + smoothing::callbackBytes();
-        if (owner.strategies >= owner.maximumStrategies
-            || fixedBytes > owner.maximumBytes - owner.bytes)
-            return smoothing::report(*env, "MEMORY_LIMIT", &owner);
-        rgn::QuotaResource memory(owner.maximumConversion, *std::pmr::new_delete_resource());
-        const char* failure = "READY";
+        smoothing::SetupWire wire(owner.maximumWire);
+        const auto finish = [&](const char* result) {
+            return smoothing::report(*env, result, &owner, wire.used());
+        };
+        if (!wire.visit(sizeof(RgnSmoothingRegistryReport)) || !wire.visit(sizeof(RgnSteeringKey)))
+            return finish("MEMORY_LIMIT");
+        rgn::QuotaResource memory(wire.remaining(), *std::pmr::new_delete_resource());
         try {
-            auto bytes = readText(*env, key, owner.maximumKeys - owner.keys, &owner.work, memory);
+            auto bytes = readText(*env, key, wire.remaining(), nullptr, memory);
             if (bytes.empty())
-                return smoothing::report(*env, "INVALID", &owner, memory.peak());
-            if (bytes.size() > owner.maximumBytes - owner.bytes - fixedBytes)
-                return smoothing::report(*env, "MEMORY_LIMIT", &owner, memory.peak());
-            // N custom/R builtins, K key bytes: O(K log(N+R)) lookup/insertion,
-            // O(K) transient bytes and O(N+sum(K)) logical retained payload.
-            // Dispatch owns three references per entry. Tree/allocator/VM/host
-            // payload costs excluded; N/K and the conversion cap bound growth.
-            auto function = smoothing::callback(*env, strategy);
-            if (!owner.value.add(std::string(bytes.data(), bytes.size()), std::move(function)))
-                return smoothing::report(*env, "INVALID", &owner, memory.peak());
-            ++owner.strategies;
-            owner.keys += bytes.size();
-            owner.bytes += fixedBytes + bytes.size();
+                return finish("INVALID");
+            const auto count = bytes.size();
+            (void)wire.visit(count);
+            if (rgn_java::support::OwnerCallGuard::busy())
+                return finish("REENTRANT");
+            const auto remaining = owner.maximumBytes - owner.bytes;
+            if (owner.strategies >= owner.maximumStrategies
+                || count > owner.maximumKeys - owner.keys || recordBytes > remaining
+                || count > remaining - recordBytes)
+                return finish("MEMORY_LIMIT");
+            if (!owner.work.consume(1) || !owner.work.consume(count))
+                return finish("WORK_LIMIT");
+            return invoke<jobject>(*env, [&] {
+                // N custom/R builtins, K key bytes: O(K log(N+R)) lookup and insertion,
+                // O(K) transient bytes and O(N+sum(K)) logical retained payload.
+                // Dispatch/VM/tree costs are separate, with one dispatch per accepted entry.
+                try {
+                    auto function = smoothing::callback(*env, strategy, &owner.callbackFailure);
+                    if (!owner.value.add(std::string(bytes.data(), count), std::move(function)))
+                        return finish("INVALID");
+                    ++owner.strategies;
+                    owner.keys += count;
+                    owner.bytes += recordBytes + count;
+                } catch (const std::bad_alloc&) {
+                    return finish("ALLOCATION_FAILURE");
+                }
+                return finish("READY");
+            });
         } catch (const TextError& error) {
-            failure = error.failure == TextFailure::workLimit     ? "WORK_LIMIT"
-                      : error.failure == TextFailure::memoryLimit ? "MEMORY_LIMIT"
-                                                                  : "INVALID";
+            return finish(error.failure == TextFailure::memoryLimit ? "MEMORY_LIMIT" : "INVALID");
         } catch (const rgn::QuotaResource::LimitExceeded&) {
-            failure = "MEMORY_LIMIT";
+            return finish("MEMORY_LIMIT");
         } catch (const std::bad_alloc&) {
-            failure = "ALLOCATION_FAILURE";
+            return finish("ALLOCATION_FAILURE");
         }
-        return smoothing::report(*env, failure, &owner, memory.peak());
     });
 }
 JNIEXPORT jobject JNICALL
 Java_rgn_internal_jni_motion_smoothing_NativeSmoothingRegistry_inspectValue(JNIEnv* env,
                                                                             jclass,
                                                                             jlong handle) {
-    return invoke<jobject>(
-        *env, [&] { return smoothing::report(*env, "READY", &smoothing::peer(handle)); });
+    return invokeValue<jobject>(*env, [&] {
+        const auto* result = rgn_java::support::OwnerCallGuard::busy() ? "REENTRANT" : "READY";
+        return smoothing::report(
+            *env, result, &smoothing::peer(handle), sizeof(RgnSmoothingRegistryReport));
+    });
 }
 JNIEXPORT void JNICALL Java_rgn_internal_jni_motion_smoothing_NativeSmoothingRegistry_destroyValue(
     JNIEnv* env, jclass, jlong handle) {

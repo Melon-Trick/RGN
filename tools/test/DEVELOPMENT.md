@@ -764,6 +764,16 @@ La fabrique publique C25 ne bascule pas avant fermeture de ses consommateurs.
 Résultat : 18/18 cellules ciblées, quatre gardes JNI17/16 et deux compositions
 Gradle/jar passent ; zéro avertissement JNI. [Preuves et limites](../../docs/build.md#jni-public-smoothing-registry).
 
+<!-- Scope T172 P46 : bascule de la fabrique publique du registre de lissage -->
+
+Exécuter les cinq catégories de `SmoothingRegistryContract` et les régressions
+directes de `JniSmoothingContract` sur Windows et Linux avec JDK25/-Xcheck:jni.
+Comparer création, ajout et inspection au paquet JNI78/C34 sur les préfixes,
+les clés UTF-8 et les plafonds exacts. Conserver les bancs C du registre, le
+chargement du paquet et les vérifications croisées JNI78/JNI79. Réutiliser
+les arbres CMake et les paquets existants. Contrôler le retrait des projections
+du JAR et la composition avec les plans et sessions Ground et Volume.
+
 <!-- Scope qualifié T172 P46 : résolution de guide régional et origine d'arrêt -->
 JniRegionalPlanContract cinq catégories, nouveaux guides A* réels/local/port et
 origine après arrêt/transfert, capture avant FOUND/source étrangère/stale, callbacks/cause/

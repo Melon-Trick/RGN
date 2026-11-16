@@ -2,7 +2,7 @@
 package rgn.internal.jni.motion.smoothing;
 
 import java.util.Objects;
-import java.util.Optional;
+import java.util.function.Function;
 import rgn.internal.jni.navigation.search.NativeRawQuery;
 import rgn.motion.smoothing.SmoothingPass;
 import rgn.motion.smoothing.SmoothingRegistry;
@@ -11,13 +11,12 @@ import rgn.support.Status;
 /** Complete public registry contract over its one native owner, without copied callbacks. */
 public final class BoundSmoothingRegistry implements SmoothingRegistry {
     private final NativeSmoothingRegistry peer;
+    private boolean inUse;
 
     private BoundSmoothingRegistry(NativeSmoothingRegistry peer) { this.peer = peer; }
 
     public static Build create(Limits limits) {
         Objects.requireNonNull(limits);
-        if (NativeRawQuery.ownerCallActive())
-            return new Build(new Report(Status.REENTRANT, 0, 0, 0, 0, 0), Optional.empty());
         // One fixed native control, sized by C++, not a retry with a larger grant.
         // O(1) adapter state; native registry/setup and host/VM storage are separate.
         var built = NativeSmoothingRegistry.create(limits, NativeSmoothingRegistry.controlBytes());
@@ -36,10 +35,8 @@ public final class BoundSmoothingRegistry implements SmoothingRegistry {
     }
 
     private static Report report(NativeSmoothingRegistry.Report value) {
-        // No C25 wire is allocated. This reports actual per-call JNI conversion
-        // payload high-water, excluding fixed controls, VM and allocator metadata.
         return new Report(value.status(), value.strategies(), value.keyBytes(),
-                          value.logicalBytes(), value.work(), value.conversionBytes());
+                          value.logicalBytes(), value.work(), value.wireBytes());
     }
 
     private static void reentrant() {
@@ -47,8 +44,7 @@ public final class BoundSmoothingRegistry implements SmoothingRegistry {
             throw new RegistryException(Status.REENTRANT);
     }
 
-    /** Borrow the actual owner for a connected consumer. Native entry rechecks it. */
-    public static NativeSmoothingRegistry nativeValue(SmoothingRegistry registry) {
+    private static BoundSmoothingRegistry checked(SmoothingRegistry registry) {
         if (!(Objects.requireNonNull(registry) instanceof BoundSmoothingRegistry value))
             throw new IllegalArgumentException("An RGN JNI smoothing registry is required");
         try {
@@ -56,25 +52,38 @@ public final class BoundSmoothingRegistry implements SmoothingRegistry {
         } catch (WrongThreadException error) {
             throw new RegistryException(Status.WRONG_THREAD);
         }
+        if (value.inUse)
+            throw new RegistryException(Status.REENTRANT);
+        return value;
+    }
+
+    /** One confined loan for the whole native smoothing transaction. */
+    public static <T> T withRegistry(SmoothingRegistry registry,
+                                     Function<NativeSmoothingRegistry, T> operation) {
+        var owner = checked(registry);
         reentrant();
-        return value.peer;
+        owner.inUse = true;
+        try {
+            return operation.apply(owner.peer);
+        } finally {
+            owner.inUse = false;
+        }
     }
 
     @Override
     public Report add(String key, SmoothingPass.Strategy strategy) {
         Objects.requireNonNull(key);
         Objects.requireNonNull(strategy);
-        return report(nativeValue(this).add(key, strategy));
+        return report(checked(this).peer.add(key, strategy));
     }
 
     @Override
     public Report inspect() {
-        return report(nativeValue(this).inspect());
+        return report(checked(this).peer.inspect());
     }
 
     @Override
     public void close() {
-        reentrant();
         try {
             peer.close();
         } catch (WrongThreadException error) {

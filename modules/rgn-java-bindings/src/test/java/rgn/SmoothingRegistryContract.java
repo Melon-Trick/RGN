@@ -7,10 +7,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
-import rgn.internal.ffm.RgnSmoothingRegistryInput;
-import rgn.internal.ffm.RgnSmoothingRegistryReport;
-import rgn.internal.ffm.RgnSteeringKey;
-import rgn.internal.ffm.RgnNavigationSmoothingInfo;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.motion.smoothing.SmoothingPass;
 import rgn.motion.smoothing.SmoothingRegistry;
@@ -203,9 +199,7 @@ public final class SmoothingRegistryContract {
             require(registry.add("rgn.greedy-shortcut", first).status() == Status.INVALID,
                     "builtin cannot be replaced");
             var cause = new IllegalArgumentException("pass fault");
-            first.inside = () -> {
-                throw cause;
-            };
+            first.inside = () -> { throw cause; };
             try {
                 plan.smoothWithRegistry(input(original, WORK), registry);
                 throw new AssertionError("Missing callback error");
@@ -233,14 +227,14 @@ public final class SmoothingRegistryContract {
         var callback = new Callback(FIRST, order);
         callback.inspectCaps = true;
         var generous = new SmoothingRegistry.Limits(1, 256, 8192, WORK, 8192);
-        long bytes, work, createWire;
-        try (var registry = SmoothingRegistry.create(generous).registry().orElseThrow()) {
+        long bytes, work;
+        var built = SmoothingRegistry.create(generous);
+        try (var registry = built.registry().orElseThrow()) {
             var added = registry.add(FIRST, callback);
             bytes = added.logicalBytes();
             work = added.work();
         }
-        createWire =
-            RgnSmoothingRegistryInput.sizeof() + RgnSmoothingRegistryReport.sizeof() + Long.BYTES;
+        long createWire = built.report().wireBytes();
         for (int cap = 0; cap < 4; ++cap) {
             long keyBytes = FIRST.getBytes(StandardCharsets.UTF_8).length;
             var exact = new SmoothingRegistry.Limits(1, keyBytes, bytes, work, createWire);
@@ -264,7 +258,13 @@ public final class SmoothingRegistryContract {
                 "bounded create wire");
         String longKey = "host.é".repeat(30);
         long keyBytes = longKey.getBytes(StandardCharsets.UTF_8).length;
-        long addWire = RgnSmoothingRegistryReport.sizeof() + RgnSteeringKey.sizeof() + keyBytes;
+        long addWire;
+        try (var generousRegistry = SmoothingRegistry.create(generous).registry().orElseThrow()) {
+            var result = generousRegistry.add(longKey, callback);
+            require(result.status() == Status.READY && result.keyBytes() == keyBytes,
+                    "UTF-8 key bytes");
+            addWire = result.wireBytes();
+        }
         try (var registry =
                  SmoothingRegistry
                      .create(new SmoothingRegistry.Limits(1, keyBytes, 8192, WORK, addWire - 1))
@@ -323,14 +323,24 @@ public final class SmoothingRegistryContract {
             NavigationContextContract.ready(plan);
             NavigationContextContract.ready(otherPlan);
             var otherInput = input(otherPlan.smoothingRevision().orElseThrow(), WORK);
+            long inspectionWire = other.inspect().wireBytes();
             first.inside = () -> {
                 rejected(Status.REENTRANT, registry::close);
                 rejected(Status.REENTRANT, registry::inspect);
                 rejected(Status.REENTRANT, () -> registry.add("nested", last));
+                rejected(Status.REENTRANT, other::close);
                 rejected(Status.REENTRANT,
                          () -> otherPlan.smoothWithRegistry(otherInput, registry));
-                require(other.add("nested", last).status() == Status.REENTRANT,
+                var nestedAdd = other.add("nested", last);
+                require(nestedAdd.status() == Status.REENTRANT && nestedAdd.work() == 1 &&
+                            nestedAdd.wireBytes() > inspectionWire,
                         "global guard preserves other registry counters");
+                var nested =
+                    SmoothingRegistry.create(new SmoothingRegistry.Limits(1, 64, 8192, WORK, 8192));
+                require(
+                    nested.registry().isEmpty() && nested.report().status() == Status.REENTRANT &&
+                        nested.report().work() == 0 && nested.report().wireBytes() > inspectionWire,
+                    "global guard after admission of the fixed creation prefix");
             };
             var wrong = new AtomicReference<Throwable>();
             var thread = new Thread(() -> {

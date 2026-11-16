@@ -10,8 +10,10 @@
 
 namespace rgn_java::jni::navigation {
 namespace {
-jobject
-smoothingReport(JNIEnv& env, const rgn::NavigationSmoothing& result, std::size_t conversion) {
+jobject smoothingReport(JNIEnv& env,
+                        const rgn::NavigationSmoothing& result,
+                        std::size_t conversion,
+                        jthrowable registryFailure) {
     const auto& value = result.report;
     const auto& statistics = value.statistics;
     const auto facts =
@@ -48,7 +50,7 @@ smoothingReport(JNIEnv& env, const rgn::NavigationSmoothing& result, std::size_t
         static_cast<jlong>(result.work),
         static_cast<jlong>(conversion),
         facts,
-        optional(env, cause));
+        optional(env, registryFailure ? registryFailure : cause));
     Call::current()->resultOwnsCause(cause);
     return output;
 }
@@ -59,11 +61,20 @@ jobject smooth(JNIEnv& env, Owner& owner, jobject registry, jobject input, jobje
         raise(env, "java/lang/IllegalArgumentException", "Choose a registry or a HOST pass");
         throw JavaException{};
     }
-    const auto* selected =
+    auto* registryPeer =
         registry ? &readPeer<smoothing::RegistryPeer>(
-                        env, registry, "rgn/internal/jni/motion/smoothing/NativeSmoothingRegistry")
-                        .value
+                       env, registry, "rgn/internal/jni/motion/smoothing/NativeSmoothingRegistry")
                  : nullptr;
+    auto* selected = registryPeer ? &registryPeer->value : nullptr;
+    // A public pass can refuse with a cause while the transaction still
+    // checks the live world. The first cause stays only until report/exit.
+    struct RetireFailure {
+        smoothing::RegistryPeer* peer;
+        ~RetireFailure() {
+            if (peer)
+                peer->callbackFailure.reset();
+        }
+    } retireFailure{registryPeer};
     Record values(env, input);
     rgn::WorkBudget work(size(values.wide("work")));
     rgn::QuotaResource memory(size(values.wide("maximumInputBytes")),
@@ -166,7 +177,10 @@ jobject smooth(JNIEnv& env, Owner& owner, jobject registry, jobject input, jobje
     if constexpr (requires { owner.settled(); })
         owner.settled();
     result.work = work.used();
-    return smoothingReport(env, result, memory.peak());
+    const auto failure = registryPeer && registryPeer->callbackFailure
+                             ? static_cast<jthrowable>(registryPeer->callbackFailure->get())
+                             : nullptr;
+    return smoothingReport(env, result, memory.peak(), failure);
 }
 }
 }

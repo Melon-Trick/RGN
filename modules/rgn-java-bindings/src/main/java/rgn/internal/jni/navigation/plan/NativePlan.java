@@ -134,7 +134,7 @@ public final class NativePlan extends NativeOwner implements NativeExecution.Own
     }
     /** Uses the public registry's actual owner; no second registry or callback copy. */
     public NativeSmoothing.Report smooth(SmoothingRegistry registry, PlanSmoothing.Input input) {
-        return smooth(BoundSmoothingRegistry.nativeValue(registry), input);
+        return BoundSmoothingRegistry.withRegistry(registry, owner -> smooth(owner, input));
     }
     public NativeExecution.Admission admit(Revision execution) {
         Objects.requireNonNull(execution);

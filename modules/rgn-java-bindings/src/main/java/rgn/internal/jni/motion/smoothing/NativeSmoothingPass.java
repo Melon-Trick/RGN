@@ -36,10 +36,19 @@ public final class NativeSmoothingPass extends NativeCallback implements Smoothi
                 throw new IllegalStateException("RGN smoothing callback failed", failure);
         }
     }
-    private static Result run(Strategy callback, long token) {
+    private static Object run(Strategy callback, long token, boolean publicPass) {
         var pass = new NativeSmoothingPass(token);
+        pass.reportScopeStatus = publicPass;
         try (pass.context) {
-            return Objects.requireNonNull(callback.run(pass, pass.context.remainingWork()));
+            long available = pass.context.remainingWork();
+            if (!publicPass)
+                return Objects.requireNonNull(callback.run(pass, available));
+            try {
+                return Objects.requireNonNull(callback.run(pass, available));
+            } catch (Throwable failure) {
+                // Native code keeps the cause while it checks the live world.
+                return failure;
+            }
         }
     }
     private Status scopeStatus() {

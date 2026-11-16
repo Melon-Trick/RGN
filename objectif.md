@@ -22,7 +22,7 @@ avec évitement et la recherche échantillonnée. Le [retrait
 C29](docs/build.md#preparation-c-abi-retirement) enlève les sept exports de
 préparation générique et leurs projections. Le [retrait
 C30](docs/build.md#specialized-ground-c-abi-retirement) enlève les trois exports
-du profil Ground spécialisé. Garde actuelle **JNI78/C34**. Les classes et
+du profil Ground spécialisé. Garde actuelle **JNI79/C34**. Les classes et
 bibliothèques sont construites ensemble.
 Le [profil Ground spécialisé](docs/build.md#jni-specialized-ground-profile)
 résout et ouvre maintenant ses plans avec les propriétaires JNI communs.
@@ -75,6 +75,9 @@ Les [cibles fixes et la pose](docs/build.md#jni-fixed-steering-targets) utilisen
 JNI, avec la lecture du mouvement daté partagée par les compositions.
 Les [collections et l'échantillonnage](docs/build.md#jni-steering-target-collections)
 complètent le raccord JNI du service de cibles et retirent `TargetWire`.
+La [fabrique publique du registre de lissage](docs/build.md#jni-smoothing-registry-public-factory)
+utilise le propriétaire JNI emprunté par les plans et sessions. Ses anciennes
+projections Java FFM sont retirées, avec les points d'entrée C des bancs conservés.
 
 Les dépendances qualifiées et leurs limitations sont archivées dans
 [docs/build.md](docs/build.md) et [docs/architecture.md](docs/architecture.md) :
@@ -90,13 +93,12 @@ ce fichier ne conserve pas leur journal de réalisation.
 
 #### Prochaine action concrète
 
-Raccorder la fabrique publique `SmoothingRegistry.create` au propriétaire
-JNI existant. Vérifier les plafonds et préfixes de setup, l'ajout,
-l'inspection, les causes des rappels et la fermeture. Exercer un registre
-créé par cette fabrique dans les profils et les sessions et supprimer
-son adaptateur FFM après audit des consommateurs. Examiner le repli par
-défaut de `MovementCatalogue.model` séparément du chemin déjà fourni
-par `BoundCatalogue`, en identifiant chaque consommateur avant retrait.
+Retirer la dépendance de `MovementCatalogue.model` à l'implémentation
+FFM depuis l'interface publique. Le propriétaire de production `BoundCatalogue`
+fournit déjà la capture JNI. Auditer les consommateurs du propriétaire
+historique, notamment `MovementSourceFfmContract`, et vérifier la capture
+depuis les catalogues JNI et leurs profils. Garder les points C/FFM exigés
+par les bancs directs, puis retirer les projections et adaptateurs orphelins.
 Préserver le DSL C++ commun, les budgets et la propriété des commandes et reçus
 pendant le raccord. Un consommateur JNI doit recevoir le vrai owner ; aucune
 conversion d'un handle C en owner JNI. La fermeture d'un plan ou d'une autorité

@@ -283,7 +283,7 @@ public final class NativeSession extends NativeOwner implements NativeExecution.
     }
     /** The public registry borrows its sole native owner for this transaction. */
     public NativeSmoothing.Report smooth(SmoothingRegistry registry, PlanSmoothing.Input input) {
-        return smooth(BoundSmoothingRegistry.nativeValue(registry), input);
+        return BoundSmoothingRegistry.withRegistry(registry, owner -> smooth(owner, input));
     }
     private static native NativeSmoothing.Report smoothValue(long handle,
                                                              NativeSmoothingRegistry registry,

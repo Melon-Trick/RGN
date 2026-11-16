@@ -329,13 +329,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnPrepareGroundSequenceWithSamples", "rgnPlanAdvance", "rgnPlanCancel", "rgnPlanPhase",
             "rgnPlanDestroy", "rgnExecutionAdmit", "rgnExecutionPropose",
             "rgnExecutionProposeWithBoundary", "rgnExecutionAcknowledgeWithBoundary",
-            "rgnExecutionAcknowledge", "rgnExecutionInterrupt", "rgnExecutionSample",
-            "rgnPlanSmoothingRevision", "rgnPlanSmooth",
-            "rgnSessionSmoothingRevision", "rgnSessionSmooth",
-            "rgnPlanSmoothWithHost", "rgnSmoothingPassRead",
-            "rgnSmoothingRegistryCreate", "rgnSmoothingRegistryAdd", "rgnSmoothingRegistryInspect", "rgnSmoothingRegistryDestroy",
-            "rgnPlanSmoothWithRegistry", "rgnSessionSmoothWithRegistry", "rgnSmoothingPassSettings", "rgnSmoothingPassKey",
-            "rgnSmoothingPassPhase", "rgnSmoothingPassKeep", "rgnSmoothingPassShortcut", "rgnSmoothingPassReshape", "rgnSmoothingPassReshapeConstrained"))
+            "rgnExecutionAcknowledge", "rgnExecutionInterrupt", "rgnExecutionSample"))
             arguments.addAll(listOf("--include-function", name))
         // R record tags: O(R) setup/argument storage; one selector per tag.
         // Same-named typedef selectors add no classes with the pinned jextract.
@@ -413,8 +407,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnFollowingAvoidanceSettings",
             "RgnAvoidanceVelocityPlane",
             "RgnAvoidanceAttempt", "RgnPhasePermitPeer", "RgnPhasePermitInput", "RgnExecutionProposalDetails",
-            "RgnSmoothingCurveConstraints", "RgnSmoothingSettings", "RgnSmoothingInput", "RgnSmoothingReport", "RgnSessionSmoothingRevision",
-            "RgnSmoothingRegistryInput", "RgnSmoothingRegistryReport", "RgnSmoothingPassInfo", "RgnSmoothingPhase", "RgnSmoothingKnot", "RgnSmoothingTrial")) {
+            "RgnSmoothingSettings", "RgnSmoothingPhase")) {
             arguments.addAll(listOf("--include-struct", name))
         }
         for (name in listOf("RgnAcquireSteeringData", "RgnAcquireSteeringObservation",
@@ -423,7 +416,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnSteeringAlgorithm",
             "RgnHostMovementCubic", "RgnHostMovementRetarget", "RgnBorrowHostMovementCallbacks",
             "RgnAcquireGroundSampling", "RgnSampleGroundStates", "RgnGroundSample", "RgnVolumeClassify", "RgnValidatePhase",
-            "RgnValidateGroundAnchor", "RgnSmoothingCallback",
+            "RgnValidateGroundAnchor",
             "RgnResolveSteeringPhase", "RgnValidateSteeringPhase", "RgnValidateSteeringBoundary", "RgnObserveFollowing",
             "RgnResolveFollowingPhase", "RgnSampleFollowingPose"))
             arguments.addAll(listOf("--include-typedef", name))

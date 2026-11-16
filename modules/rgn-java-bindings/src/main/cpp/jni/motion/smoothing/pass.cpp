@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "registry.h"
+#include "../../../transport/navigation.h"
 #include "../../support/query_context.h"
 #include "../../support/sequence.h"
 #include "../../navigation/profile/values.h"
@@ -10,6 +11,7 @@
 #include "rgn_internal_jni_motion_smoothing_NativeSmoothingPass.h"
 #include <rgn/support/quota_resource.h>
 #include <array>
+#include <limits>
 #include <utility>
 
 namespace rgn_java::jni::smoothing {
@@ -19,8 +21,9 @@ class PassScope;
 thread_local PassScope* activePass{};
 class PassScope {
 public:
-    PassScope(rgn::SmoothingPass& pass, rgn::WorkContext& context)
-        : pass(pass), query(context), previous_(std::exchange(activePass, this)) {}
+    PassScope(rgn::SmoothingPass& pass, rgn::WorkContext& context, bool publicInspection)
+        : pass(pass), query(context), publicInspection(publicInspection),
+          previous_(std::exchange(activePass, this)) {}
     ~PassScope() {
         activePass = previous_;
     }
@@ -50,6 +53,7 @@ public:
     }
     rgn::SmoothingPass& pass;
     QueryScope query;
+    const bool publicInspection;
 
 private:
     PassScope* previous_;
@@ -73,19 +77,31 @@ Status returnedStatus(JNIEnv& env, jobject value) {
 }
 class Callback {
 public:
-    Callback(JNIEnv& env, jobject function)
-        : dispatch_(env, function, "rgn/internal/jni/motion/smoothing/NativeSmoothingPass", 96) {
+    Callback(JNIEnv& env, jobject function, std::optional<GlobalReference>* publicFailure)
+        : dispatch_(env, function, "rgn/internal/jni/motion/smoothing/NativeSmoothingPass", 96),
+          publicFailure_(publicFailure) {
         run_ = dispatch_.method(
-            env,
-            "run",
-            "(Lrgn/motion/smoothing/SmoothingPass$Strategy;J)Lrgn/motion/smoothing/SmoothingPass$Result;");
+            env, "run", "(Lrgn/motion/smoothing/SmoothingPass$Strategy;JZ)Ljava/lang/Object;");
     }
     Status operator()(rgn::SmoothingPass& pass, rgn::WorkContext& context) const {
-        PassScope scope(pass, context);
+        const auto publicPass = publicFailure_ != nullptr;
+        if (publicPass && !context.work.consume(1))
+            return Status::workLimit;
+        PassScope scope(pass, context, publicPass);
         auto result = dispatch_.call(
             Status::callbackFailure, [&](JNIEnv& env, jclass type, jobject function) {
-                const auto output = checked(
-                    env, env.CallStaticObjectMethod(type, run_, function, scope.query.token()));
+                const auto output =
+                    checked(env,
+                            env.CallStaticObjectMethod(
+                                type, run_, function, scope.query.token(), jboolean(publicPass)));
+                if (publicFailure_) {
+                    const auto throwable = checked(env, env.FindClass("java/lang/Throwable"));
+                    if (env.IsInstanceOf(output, throwable)) {
+                        if (!*publicFailure_)
+                            publicFailure_->emplace(env, output);
+                        return Status::callbackFailure;
+                    }
+                }
                 Record record(env, output);
                 const auto work = record.wide("work");
                 if (work < 0)
@@ -99,6 +115,7 @@ public:
 
 private:
     CallbackDispatch dispatch_;
+    std::optional<GlobalReference>* const publicFailure_;
     jmethodID run_{};
 };
 jobject trial(JNIEnv& env, rgn::SmoothingTrial value) {
@@ -128,15 +145,13 @@ rgn::SmoothingTrial apply(PassScope& scope, Function&& function) {
     return {scope.outcome(), false};
 }
 }
-rgn::SmoothingFunction callback(JNIEnv& env, jobject value) {
+rgn::SmoothingFunction
+callback(JNIEnv& env, jobject value, std::optional<GlobalReference>* publicFailure) {
     required(env, value);
-    auto owner = std::make_shared<Callback>(env, value);
+    auto owner = std::make_shared<Callback>(env, value, publicFailure);
     return [owner = std::move(owner)](rgn::SmoothingPass& pass, rgn::WorkContext& context) {
         return (*owner)(pass, context);
     };
-}
-std::size_t callbackBytes() noexcept {
-    return sizeof(Callback);
 }
 }
 using namespace rgn_java::jni;
@@ -172,16 +187,52 @@ Java_rgn_internal_jni_motion_smoothing_NativeSmoothingPass_configurationValue(JN
         const auto& settings = scope.pass.settings();
         const auto strategies = settings.strategies();
         const auto cap = navigation::size(bounded.wide("maximumWireBytes"));
+        const auto maximumKeys = navigation::size(bounded.wide("maximumKeyBytes"));
+        const auto maximumPasses = navigation::size(bounded.wide("maximumPasses"));
+        using enum smoothing::Status;
+        const auto finish = [&](smoothing::Status status, std::size_t keys, std::size_t bytes) {
+            return construct(
+                *env,
+                "rgn/motion/smoothing/SmoothingPass$ConfigurationResult",
+                "(Lrgn/support/Status;Ljava/util/Optional;JJ)V",
+                movement::publicStatus(*env, status),
+                optional(*env, status == ready ? profile::smoothingValue(*env, settings) : nullptr),
+                static_cast<jlong>(keys),
+                static_cast<jlong>(bytes));
+        };
+        if (scope.publicInspection) {
+            // P strategies/K key bytes: O(P+K) copied values, O(P) admission
+            // work and O(1) admission state. The borrowed native keys stay in
+            // the settings. Wire and credits describe the public inspection.
+            constexpr auto fixed = sizeof(RgnNavigationSmoothingInfo) + sizeof(RgnSteeringKey);
+            if (fixed > cap)
+                return finish(memoryLimit, 0, 0);
+            if (!scope.charge(1))
+                return finish(scope.outcome(), 0, fixed);
+            if (strategies.size() > maximumPasses || strategies.size() > maximumKeys
+                || strategies.size() > cap - fixed
+                || strategies.size() > std::numeric_limits<jint>::max())
+                return finish(memoryLimit, 0, fixed);
+            std::size_t copied = 0;
+            for (const auto& key : strategies) {
+                if (!scope.charge(1))
+                    return finish(scope.outcome(), copied, fixed + copied);
+                if (key.size() > maximumKeys - copied || key.size() > cap - fixed - copied
+                    || key.size() > std::numeric_limits<jint>::max())
+                    return finish(memoryLimit, copied, fixed + copied);
+                copied += key.size();
+            }
+            return finish(ready, copied, fixed + copied);
+        }
         std::size_t keys = 0, bytes = sizeof(rgn::SmoothingSettings);
         if (!scope.charge(strategies.size())) { /* retain the first refusal */
-        } else if (strategies.size() > navigation::size(bounded.wide("maximumPasses"))
-                   || bytes > cap)
-            scope.latch(smoothing::Status::memoryLimit);
+        } else if (strategies.size() > maximumPasses || bytes > cap)
+            scope.latch(memoryLimit);
         else
             for (const auto& key : strategies) {
                 if (sizeof(std::string) > cap - bytes
                     || key.size() > cap - bytes - sizeof(std::string)) {
-                    scope.latch(smoothing::Status::memoryLimit);
+                    scope.latch(memoryLimit);
                     break;
                 }
                 bytes += sizeof(std::string) + key.size();
@@ -189,19 +240,9 @@ Java_rgn_internal_jni_motion_smoothing_NativeSmoothingPass_configurationValue(JN
                 if (!scope.charge(key.size()))
                     break;
             }
-        if (keys > navigation::size(bounded.wide("maximumKeyBytes")))
-            scope.latch(smoothing::Status::memoryLimit);
-        const auto status = scope.outcome();
-        return construct(*env,
-                         "rgn/motion/smoothing/SmoothingPass$ConfigurationResult",
-                         "(Lrgn/support/Status;Ljava/util/Optional;JJ)V",
-                         movement::publicStatus(*env, status),
-                         optional(*env,
-                                  status == smoothing::Status::ready
-                                      ? profile::smoothingValue(*env, settings)
-                                      : nullptr),
-                         static_cast<jlong>(keys),
-                         static_cast<jlong>(bytes));
+        if (keys > maximumKeys)
+            scope.latch(memoryLimit);
+        return finish(scope.outcome(), keys, bytes);
     });
 }
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_motion_smoothing_NativeSmoothingPass_phaseValue(

@@ -5,7 +5,6 @@ import java.lang.foreign.MemorySegment;
 import rgn.internal.navigation.AlgorithmKey;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.transport.NativeStatus;
-import rgn.internal.transport.smoothing.SmoothingWire;
 import rgn.internal.transport.steering.SteeringWire;
 import rgn.motion.smoothing.PlanSmoothing.Strategy;
 import rgn.motion.steering.Steering.Issue;
@@ -35,7 +34,13 @@ public final class AlgorithmKeyWire {
             id = SearchWire.strategy(value);
         } else {
             family = RgnNative.rgnAlgorithmSmoothing();
-            id = SmoothingWire.strategy((Strategy)builtin);
+            id = switch ((Strategy)builtin) {
+                case GREEDY_SHORTCUT -> RgnNative.rgnSmoothGreedyShortcut();
+                case CATMULL_ROM -> RgnNative.rgnSmoothCatmullRom();
+                case GRADIENT_DESCENT -> RgnNative.rgnSmoothGradientDescent();
+                case HOST -> RgnNative.rgnSmoothHost();
+                case NATURAL_CUBIC -> RgnNative.rgnSmoothNaturalCubic();
+            };
         }
         var status = NativeStatus.decode(RgnNative.rgnNavigationBuiltinKey(family, id, output));
         if (status != Status.READY)

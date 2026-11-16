@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 import rgn.internal.jni.motion.smoothing.NativeSmoothingRegistry;
-import rgn.internal.jni.motion.smoothing.BoundSmoothingRegistry;
 import rgn.internal.jni.motion.smoothing.NativeSmoothing;
 import rgn.internal.jni.motion.smoothing.SmoothingValues;
 import rgn.internal.jni.navigation.context.NativeAgentRequest;
@@ -52,11 +51,15 @@ public final class JniSmoothingContract {
         return result.registry().orElseThrow();
     }
     private static SmoothingRegistry publicRegistry() {
-        var result = BoundSmoothingRegistry.create(
-            new SmoothingRegistry.Limits(8, 4096, BYTES, WORK, BYTES));
+        var result =
+            SmoothingRegistry.create(new SmoothingRegistry.Limits(8, 4096, BYTES, WORK, BYTES));
         require(result.report().status() == Status.READY, "public registry " + result);
         var registry = result.registry().orElseThrow();
-        require(registry.inspect().equals(result.report()), "actual public opening counters");
+        var inspected = registry.inspect();
+        require(inspected.status() == Status.READY && inspected.work() == result.report().work() &&
+                    inspected.strategies() == 0 &&
+                    inspected.wireBytes() < result.report().wireBytes(),
+                "actual public opening counters and operation wire");
         return registry;
     }
     static final class Fixture implements AutoCloseable {
@@ -348,19 +351,13 @@ public final class JniSmoothingContract {
             var failed = session.smooth(registry, input(initial, false, WORK, BYTES, List.of()));
             require(!failed.committed() && failed.failure().orElseThrow() == first,
                     "same throwable");
-            expect(IllegalStateException.class, () -> retained.get().inspect());
-            require(
-                session.report().status() == Status.STALE,
-                "unknown metadata after callback failure requires an explicit new planning attempt");
-            try (var next = new Fixture(List.of(CUSTOM), true)) {
-                var fresh = next.session();
-                var result = fresh.smooth(
-                    registry, input(fresh.sequence().orElseThrow(), false, WORK, BYTES, List.of()));
-                require(result.committed() && result.failure().isEmpty() &&
-                            failed.failure().orElseThrow() == first,
-                        "new planning succeeds without altering the first captured cause: " +
-                            result);
-            }
+            require(retained.get().inspect().status() == Status.STALE, "expired public pass");
+            require(session.sequence().orElseThrow().equals(initial),
+                    "a failed public pass leaves a current sequence available for retry");
+            var retry = session.smooth(registry, input(initial, false, WORK, BYTES, List.of()));
+            require(retry.committed() && retry.failure().isEmpty() &&
+                        failed.failure().orElseThrow() == first,
+                    "explicit retry succeeds without altering the first captured cause: " + retry);
             var error = new AtomicReference<Throwable>();
             var thread = Thread.ofVirtual().start(() -> {
                 try {
@@ -383,7 +380,6 @@ public final class JniSmoothingContract {
         closed.close();
         expect(IllegalStateException.class, closed::inspect);
         expect(IllegalStateException.class, () -> closed.add(CUSTOM, (pass, work) -> keep(pass)));
-        expect(IllegalStateException.class, () -> BoundSmoothingRegistry.nativeValue(closed));
     }
     private static void resources() {
         for (boolean repair : List.of(false, true)) {
@@ -454,41 +450,45 @@ public final class JniSmoothingContract {
         require(shortControl.report().status() == Status.MEMORY_LIMIT &&
                     shortControl.report().work() == 0 && shortControl.registry().isEmpty(),
                 "one byte short fixed control");
-        var noWork = BoundSmoothingRegistry.create(new SmoothingRegistry.Limits(0, 0, 0, 0, 0));
+        var noWork = SmoothingRegistry.create(new SmoothingRegistry.Limits(0, 0, 0, 0, BYTES));
         require(noWork.report().status() == Status.WORK_LIMIT && noWork.registry().isEmpty(),
                 "public creation does not grow the setup grant");
-        try (var exact = BoundSmoothingRegistry.create(new SmoothingRegistry.Limits(0, 0, 0, 1, 0))
-                             .registry()
-                             .orElseThrow()) {
-            require(exact.inspect().work() == 1 && exact.inspect().wireBytes() == 0,
-                    "one setup credit, no synthetic C25 wire");
+        try (var exact =
+                 SmoothingRegistry
+                     .create(new SmoothingRegistry.Limits(0, 0, 0, 1, noWork.report().wireBytes()))
+                     .registry()
+                     .orElseThrow()) {
+            require(exact.inspect().work() == 1 && exact.inspect().wireBytes() > 0,
+                    "one setup credit with a fixed inspection prefix");
             require(exact.add(CUSTOM, (pass, work) -> keep(pass)).status() == Status.MEMORY_LIMIT &&
                         exact.inspect().work() == 1,
                     "zero entry cap cannot be bypassed by the public view");
         }
         try (var exact = publicRegistry()) {
             var result = exact.add(CUSTOM, (pass, work) -> keep(pass));
-            var nativeReport = BoundSmoothingRegistry.nativeValue(exact).inspect();
+            var inspected = exact.inspect();
             require(result.status() == Status.READY && result.strategies() == 1 &&
-                        result.keyBytes() == nativeReport.keyBytes() &&
-                        result.logicalBytes() == nativeReport.logicalBytes() &&
-                        result.work() == nativeReport.work() && result.wireBytes() > 0,
+                        result.keyBytes() == inspected.keyBytes() &&
+                        result.logicalBytes() == inspected.logicalBytes() &&
+                        result.work() == inspected.work() && result.wireBytes() > 0,
                     "public reports use the real native counters");
         }
-        try (var registry = registry(); var fixture = new Fixture(List.of(CUSTOM), true)) {
-            registry.add(CUSTOM, (pass, work) -> {
+        try (var fixture = new Fixture(List.of(HOST), true)) {
+            SmoothingPass.Strategy ignoredInspection = (pass, work) -> {
                 pass.configuration(new SmoothingPass.InspectionLimits(0, 0, 0));
                 return new SmoothingPass.Result(Status.READY, 0);
-            });
+            };
             var session = fixture.session();
             var sequence = session.sequence().orElseThrow();
-            var work = session.smooth(registry, input(sequence, false, 0, BYTES, List.of()));
+            var work =
+                session.smooth(input(sequence, false, 0, BYTES, List.of()), ignoredInspection);
             require(!work.committed() && work.status() == Status.WORK_LIMIT, "work " + work);
-            var memory =
-                session.smooth(registry, input(sequence, false, WORK, Long.BYTES, List.of()));
+            var memory = session.smooth(input(sequence, false, WORK, Long.BYTES, List.of()),
+                                        ignoredInspection);
             require(!memory.committed() && memory.status() == Status.MEMORY_LIMIT,
                     "conversion memory " + memory);
-            var ignored = session.smooth(registry, input(sequence, false, WORK, BYTES, List.of()));
+            var ignored =
+                session.smooth(input(sequence, false, WORK, BYTES, List.of()), ignoredInspection);
             require(!ignored.committed() && ignored.status() == Status.MEMORY_LIMIT &&
                         ignored.failure().isEmpty() &&
                         session.sequence().orElseThrow().equals(sequence),
