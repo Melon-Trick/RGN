@@ -141,6 +141,10 @@ public final class JniGroupStartContract {
             this(crossing, mixedWorld, duration, 2);
         }
         Fixture(boolean crossing, boolean mixedWorld, double duration, double speed) {
+            this(crossing, mixedWorld, duration, speed, true);
+        }
+        Fixture(boolean crossing, boolean mixedWorld, double duration, double speed,
+                boolean prepareCommands) {
             for (int index = 0; index < 2; ++index) {
                 double direction = index == 0 ? 1 : -1;
                 double lane = crossing ? 0 : (index == 0 ? -2 : 2);
@@ -168,10 +172,6 @@ public final class JniGroupStartContract {
                 owners.add(execution);
                 var driver = new ExecutionDriver(index + 1, WORLD, start);
                 drivers.add(driver);
-                var command = execution.propose(driver.current, .125).command().orElseThrow();
-                commands.add(command);
-                members.add(
-                    new Member(execution, command.execution(), command.sequence(), index, 1e-6));
                 var point = start.position();
                 actors.add(new Actor(driver.current,
                                      new Bounds(point.subtract(new Vec3(.125, .125, .125)),
@@ -210,6 +210,19 @@ public final class JniGroupStartContract {
                                        : neighbors.prepare(WORLD, SEPARATION, projection, BYTES);
                 population = built.snapshot().orElseThrow();
             }
+            if (prepareCommands)
+                prepareBegins();
+        }
+        void prepareBegins() {
+            require(commands.isEmpty(), "begin commands are created once");
+            for (int index = 0; index < owners.size(); ++index) {
+                var execution = owners.get(index);
+                var driver = drivers.get(index);
+                var command = execution.propose(driver.current, .125).command().orElseThrow();
+                commands.add(command);
+                members.add(
+                    new Member(execution, command.execution(), command.sequence(), index, 1e-6));
+            }
         }
         Report shared(ProofLimits limits) {
             return GroupStart.verify(population, EPOCH, members, limits);
@@ -241,7 +254,7 @@ public final class JniGroupStartContract {
         public void close() {
             source.onQuery = null;
             source.error = null;
-            for (int index = 0; index < owners.size(); ++index) {
+            for (int index = 0; index < commands.size(); ++index) {
                 var command = commands.get(index);
                 if (drivers.get(index).effects == 0 &&
                     owners.get(index).report().pendingSequence() == command.sequence())
@@ -309,10 +322,14 @@ public final class JniGroupStartContract {
                 METADATA, fixture.actors, SEPARATION,
                 new AvoidanceSnapshot.Projection(new Vec3(1, 0, 0), 0, 0, 0),
                 new AvoidanceSnapshot.Limits(WORK, BYTES, 3, 2, BYTES));
-            try (var legacy = built.snapshot().orElseThrow()) {
-                expect(IllegalArgumentException.class,
-                       () -> GroupStart.verify(legacy, EPOCH, fixture.members, proof(WORK, BYTES)));
+            try (var population = built.snapshot().orElseThrow()) {
+                require(GroupStart.verify(population, EPOCH, fixture.members, proof(WORK, BYTES))
+                                .status() == Status.READY,
+                        "the public factory now produces the same native population");
             }
+            AvoidanceSnapshot foreign = () -> {};
+            expect(IllegalArgumentException.class,
+                   () -> GroupStart.verify(foreign, EPOCH, fixture.members, proof(WORK, BYTES)));
             fixture.untouched();
         }
     }

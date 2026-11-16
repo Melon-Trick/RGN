@@ -30,6 +30,15 @@ View currentView(const Owner& owner) {
         return view(slot(owner));
 }
 template <class Owner>
+const rgn::MovementExecution* currentAuthority(const Owner& owner) {
+    if constexpr (std::is_same_v<Owner, SessionPeer>)
+        return owner.value->currentAuthority();
+    else {
+        const auto& execution = slot(owner);
+        return execution ? &*execution : nullptr;
+    }
+}
+template <class Owner>
 rgn::WorkBudget& work(Owner& owner) {
     if constexpr (std::is_same_v<Owner, SessionPeer>) {
         if (!owner.executionWork)

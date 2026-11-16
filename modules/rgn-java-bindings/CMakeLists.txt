@@ -153,6 +153,7 @@ add_library(rgn_java_jni OBJECT
     src/main/cpp/jni/navigation/execution/group_stop.cpp
     src/main/cpp/jni/navigation/coordination/schedule.cpp
     src/main/cpp/jni/navigation/coordination/schedule_world.cpp
+    src/main/cpp/jni/navigation/coordination/replay.cpp
     src/main/cpp/jni/navigation/profile/profile.cpp
     src/main/cpp/jni/navigation/profile/composition.cpp
     src/main/cpp/jni/navigation/profile/values.cpp src/main/cpp/jni/navigation/profile/values_output.cpp

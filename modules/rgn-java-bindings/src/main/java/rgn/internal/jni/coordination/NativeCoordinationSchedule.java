@@ -2,6 +2,7 @@
 package rgn.internal.jni.coordination;
 
 import java.util.List;
+import rgn.coordination.CoordinationReplay;
 import rgn.coordination.CoordinationSchedule;
 import rgn.internal.jni.support.NativeCallback;
 import rgn.internal.jni.support.NativeOwner;
@@ -11,6 +12,8 @@ import rgn.navigation.search.SearchStrategy;
 import rgn.support.Revision;
 
 public final class NativeCoordinationSchedule extends NativeOwner implements CoordinationSchedule {
+    private final CoordinationReplay replay = new NativeCoordinationReplay(this);
+
     private NativeCoordinationSchedule(long address) { super(address); }
 
     public static Build open(World world, Revision revision, List<Route> routes, Settings settings,
@@ -57,6 +60,12 @@ public final class NativeCoordinationSchedule extends NativeOwner implements Coo
         } finally {
             leave();
         }
+    }
+
+    @Override
+    public CoordinationReplay replay() {
+        checkOpen();
+        return replay;
     }
     @Override
     protected void destroy(long address) {

@@ -74,5 +74,7 @@ public interface CoordinationSchedule extends AutoCloseable {
     Availability select();
     /** An unsuccessful read returns no slot. Index zero is the first edge, if present. */
     SlotRead slot(long index);
+    /** The single borrowed replay cursor. Select a path before opening its first slot. */
+    CoordinationReplay replay();
     @Override void close();
 }

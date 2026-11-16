@@ -1,0 +1,281 @@
+// Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+package rgn;
+
+import static rgn.support.Status.READY;
+
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
+import rgn.JniGroupStartContract.Fixture;
+import rgn.coordination.CoordinationReplay;
+import rgn.coordination.CoordinationReplay.Member;
+import rgn.coordination.CoordinationReplay.Status;
+import rgn.coordination.CoordinationSchedule;
+import rgn.coordination.CoordinationSchedule.Check;
+import rgn.coordination.CoordinationSchedule.Limits;
+import rgn.coordination.CoordinationSchedule.Route;
+import rgn.coordination.CoordinationSchedule.Settings;
+import rgn.coordination.CoordinationSchedule.Slot;
+import rgn.internal.runtime.NativeLibrary;
+import rgn.movement.Observation;
+import rgn.movement.State;
+import rgn.navigation.execution.MovementExecution.Command;
+import rgn.navigation.execution.MovementExecution.Disposition;
+import rgn.navigation.execution.MovementExecution.Issue;
+import rgn.navigation.execution.MovementExecution.Receipt;
+import rgn.navigation.search.SearchQuery;
+import rgn.navigation.search.SearchSpace.Availability;
+import rgn.navigation.search.SearchStrategy;
+import rgn.support.QueryContext;
+import rgn.support.Revision;
+
+public final class JniCoordinationReplayContract {
+    private static final long WORK = 65_536, BYTES = 1 << 18;
+    private static final double DURATION = 2, STEP = .125;
+    private static final Revision CALENDAR = new Revision(707, 1);
+    private static final Settings SETTINGS =
+        new Settings(0, DURATION, 0, 2, 1, true, false, new long[0], 0);
+    private static final SearchQuery.Limits SEARCH = new SearchQuery.Limits(16, 16, BYTES);
+
+    private static final class World implements CoordinationSchedule.World {
+        private Revision revision = new Revision(788, 1);
+        @Override
+        public Revision revision() {
+            return revision;
+        }
+        @Override
+        public Availability exhaustion() {
+            return Availability.READY;
+        }
+        @Override
+        public Check check(Slot slot, QueryContext context) {
+            return new Check(Availability.READY, slot.moving()[0] && slot.moving()[1]);
+        }
+        void revise() { revision = new Revision(revision.identity(), revision.revision() + 1); }
+    }
+
+    private static Fixture fresh() { return new Fixture(false, false, DURATION, 2, false); }
+
+    private static List<Route> routes(Fixture fixture) {
+        var model = fixture.model.info().model();
+        return fixture.drivers.stream()
+            .map(driver -> {
+                var initial = driver.current.state();
+                var terminal =
+                    new State(initial.position().add(initial.velocity().multiply(DURATION)),
+                              initial.velocity(), initial.support(), initial.hostState());
+                return new Route(driver.current.body(), List.of(initial, terminal), List.of(model),
+                                 List.of(model, model));
+            })
+            .toList();
+    }
+
+    private static CoordinationSchedule selected(World world, List<Route> routes, long work,
+                                                 long bytes) {
+        var build =
+            CoordinationSchedule.open(world, CALENDAR, routes, SETTINGS, SearchStrategy.A_STAR,
+                                      new Limits(work, bytes, BYTES, BYTES, 2, SEARCH));
+        JniGroupStartContract.require(build.status() == Availability.READY, build.toString());
+        var calendar = build.schedule().orElseThrow();
+        try {
+            var found = calendar.advance(16);
+            JniGroupStartContract.require(found.phase() == SearchQuery.Phase.FOUND &&
+                                              calendar.select() == Availability.READY,
+                                          found.toString());
+            return calendar;
+        } catch (Throwable failure) {
+            calendar.close();
+            throw failure;
+        }
+    }
+
+    private static List<Member> members(Fixture fixture) {
+        return List.of(new Member(fixture.owners.get(0), fixture.drivers.get(0).current),
+                       new Member(fixture.owners.get(1), fixture.drivers.get(1).current));
+    }
+
+    private static void check(CoordinationReplay.Report report, Status expected, long next) {
+        JniGroupStartContract.require(report.status() == expected && report.nextSlot() == next,
+                                      expected + " at slot " + next + ", received " + report);
+    }
+
+    private static void composition() {
+        try (var fixture = fresh();
+             var calendar = selected(new World(), routes(fixture), WORK, BYTES)) {
+            var cursor = calendar.replay();
+            JniGroupStartContract.require(calendar.replay() == cursor && cursor.nextSlot() == 0,
+                                          "one cursor on the same calendar");
+            check(cursor.open(members(fixture)), Status.READY, 0);
+            check(cursor.settle(fixture.owners), Status.AWAITING_BOUNDARY, 0);
+            check(cursor.approve(0, fixture.owners.get(0), fixture.drivers.get(0).current),
+                  Status.REFUSED, 0);
+            fixture.prepareBegins();
+            for (int i = 0; i < fixture.owners.size(); ++i)
+                check(cursor.approve(i, fixture.owners.get(i), fixture.drivers.get(i).current),
+                      Status.READY, 0);
+            check(cursor.settle(fixture.owners), Status.AWAITING_RECEIPT, 0);
+            fixture.untouched();
+        }
+        try (var fixture = fresh()) {
+            var state = fixture.drivers.getFirst().current.state();
+            var model = fixture.model.info().model();
+            var empty = new Route(1, List.of(state), List.of(), List.of(model));
+            try (var calendar = selected(new World(), List.of(empty), WORK, BYTES)) {
+                check(calendar.replay().open(List.of()), Status.COMPLETED, 0);
+            }
+        }
+    }
+
+    private static void contracts() {
+        try (var fixture = fresh()) {
+            var world = new World();
+            var routes = new ArrayList<>(routes(fixture));
+            var first = routes.getFirst();
+            routes.set(0, new Route(first.body(), first.states(), List.of(new Revision(999, 1)),
+                                    first.holdModels()));
+            try (var calendar = selected(world, routes, WORK, BYTES)) {
+                var cursor = calendar.replay();
+                check(cursor.open(members(fixture).reversed()), Status.INVALID, 0);
+                check(cursor.open(members(fixture)), Status.READY, 0);
+                fixture.prepareBegins();
+                check(cursor.approve(0, fixture.owners.getFirst(),
+                                     fixture.drivers.getFirst().current),
+                      Status.REFUSED, 0);
+                var second = fixture.drivers.get(1).current;
+                var changed = new Observation(second.body(), second.source(), second.version() + 1,
+                                              second.time(), second.state(), second.owner());
+                check(cursor.approve(1, fixture.owners.get(1), changed), Status.REFUSED, 0);
+                world.revise();
+                check(cursor.approve(1, fixture.owners.get(1), second), Status.STALE, 0);
+                fixture.untouched();
+            }
+        }
+    }
+
+    private static void ownership() throws InterruptedException {
+        try (var fixture = fresh(); var replacement = fresh();
+             var calendar = selected(new World(), routes(fixture), WORK, BYTES)) {
+            var cursor = calendar.replay();
+            check(cursor.open(members(fixture)), Status.READY, 0);
+            replacement.prepareBegins();
+            check(cursor.approve(0, replacement.owners.getFirst(),
+                                 replacement.drivers.getFirst().current),
+                  Status.STALE, 0);
+            check(cursor.settle(replacement.owners), Status.STALE, 0);
+            check(cursor.settle(fixture.owners.reversed()), Status.STALE, 0);
+            var foreign = new AtomicReference<Throwable>();
+            Thread
+                .startVirtualThread(() -> {
+                    try {
+                        cursor.settle(fixture.owners);
+                    } catch (Throwable error) {
+                        foreign.set(error);
+                    }
+                })
+                .join();
+            JniGroupStartContract.require(foreign.get() instanceof WrongThreadException,
+                                          "cursor remains owner-thread confined");
+            fixture.plans.getFirst().close();
+            JniGroupStartContract.expect(IllegalStateException.class,
+                                         () -> cursor.settle(fixture.owners));
+            JniGroupStartContract.require(cursor.nextSlot() == 0,
+                                          "closed owner never advances the cursor");
+            calendar.close();
+            JniGroupStartContract.expect(IllegalStateException.class, cursor::nextSlot);
+        }
+    }
+
+    private static void resources() {
+        try (var fixture = fresh()) {
+            long exactWork;
+            long calendarPeak;
+            var routes = routes(fixture);
+            try (var size = selected(new World(), routes, WORK, BYTES)) {
+                calendarPeak = size.read().resources().peakStorageBytes();
+                var open = size.replay().open(members(fixture));
+                check(open, Status.READY, 0);
+                exactWork = open.work();
+            }
+            try (var exact = selected(new World(), routes, exactWork, BYTES)) {
+                check(exact.replay().open(members(fixture)), Status.READY, 0);
+                check(exact.replay().settle(fixture.owners), Status.WORK_LIMIT, 0);
+            }
+            try (var tight = selected(new World(), routes, exactWork - 1, BYTES)) {
+                check(tight.replay().open(members(fixture)), Status.WORK_LIMIT, 0);
+            }
+            try (var tight = selected(new World(), routes, WORK, calendarPeak)) {
+                check(tight.replay().open(members(fixture)), Status.MEMORY_LIMIT, 0);
+            }
+            fixture.untouched();
+        }
+    }
+
+    private static List<Command> prepareAdvances(Fixture fixture) {
+        var commands = new ArrayList<Command>(2);
+        for (int i = 0; i < fixture.owners.size(); ++i)
+            commands.add(fixture.owners.get(i)
+                             .propose(fixture.drivers.get(i).current, STEP)
+                             .command()
+                             .orElseThrow());
+        return commands;
+    }
+
+    private static void consumers() {
+        var world = new World();
+        try (var fixture = fresh(); var calendar = selected(world, routes(fixture), WORK, BYTES)) {
+            var cursor = calendar.replay();
+            check(cursor.open(members(fixture)), Status.READY, 0);
+            fixture.prepareBegins();
+            for (int i = 0; i < fixture.owners.size(); ++i)
+                check(cursor.approve(i, fixture.owners.get(i), fixture.drivers.get(i).current),
+                      Status.READY, 0);
+            JniGroupStartContract.require(
+                fixture.shared(JniGroupStartContract.proof(WORK, BYTES)).status() == READY,
+                "physical group admitted using existing proof");
+            fixture.untouched();
+            fixture.apply(fixture.commands);
+            for (int tick = 0; tick < DURATION / STEP - 1; ++tick)
+                fixture.apply(prepareAdvances(fixture));
+            var commands = prepareAdvances(fixture);
+            var second = fixture.owners.get(1);
+            var driver = fixture.drivers.get(1);
+            var firstCommand = commands.getFirst();
+            var first = fixture.owners.getFirst();
+            var firstDriver = fixture.drivers.getFirst();
+            var firstReference = ExecutionDriver.references(first, firstCommand);
+            var secondReference = ExecutionDriver.references(second, commands.get(1));
+            var arrived = firstDriver.apply(firstCommand, firstReference);
+            var receipt = driver.apply(commands.get(1), secondReference);
+            first.acknowledge(arrived);
+            second.acknowledge(new Receipt(receipt.execution(), receipt.sequence(),
+                                           Disposition.UNKNOWN, Issue.OUTCOME_UNKNOWN,
+                                           receipt.movement(), Optional.empty()));
+            world.revise();
+            check(cursor.settle(fixture.owners), Status.AWAITING_RECEIPT, 0);
+            ExecutionDriver.expectRetained(fixture.plans.get(1));
+            int applied = driver.effects;
+            second.acknowledge(receipt);
+            check(cursor.settle(fixture.owners), Status.COMPLETED, 1);
+            JniGroupStartContract.require(
+                driver.effects == applied && driver.current.owner().isEmpty() &&
+                    firstDriver.current.time() == DURATION && driver.current.time() == DURATION,
+                "both genuine receipts settle once after the old world changes");
+            check(cursor.open(members(fixture)), Status.STALE, 1);
+        }
+    }
+
+    public static void main(String[] args) throws Exception {
+        NativeLibrary.load(Path.of(args[0]));
+        switch (args[args.length - 1]) {
+        case "composition" -> composition();
+        case "contracts" -> contracts();
+        case "ownership" -> ownership();
+        case "resources" -> resources();
+        case "consumers" -> consumers();
+        default -> throw new AssertionError("Unknown coordination replay category");
+        }
+        System.out.println("PASS coordination replay " + args[args.length - 1]);
+    }
+}

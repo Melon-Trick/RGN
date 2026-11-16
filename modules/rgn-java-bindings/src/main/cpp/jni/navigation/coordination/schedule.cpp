@@ -1,5 +1,5 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-#include "schedule_world.h"
+#include "schedule.h"
 #include "../values.h"
 #include "../../movement/values.h"
 #include "../../support/list_cursor.h"
@@ -13,6 +13,73 @@
 #include <vector>
 
 namespace rgn_java::jni::navigation::coordination {
+SchedulePeer& schedulePeer(jlong handle) {
+    return *reinterpret_cast<SchedulePeer*>(static_cast<std::uintptr_t>(handle));
+}
+
+SchedulePeer::SchedulePeer(JNIEnv& env,
+                           jobject source,
+                           std::size_t callback,
+                           std::size_t bytes,
+                           std::size_t steps,
+                           std::uint64_t maximumWork)
+    : work(maximumWork), storage(bytes, *std::pmr::new_delete_resource()),
+      world(env, source, callback), routes(&storage), legs(&storage), subgroups(&storage),
+      progress(&storage), path(&storage), maximumPathSteps(steps) {}
+
+rgn::SearchReport SchedulePeer::report() const noexcept {
+    auto value = query ? query->report() : selected;
+    if (callbackFailed) {
+        value.status = rgn::SearchStatus::callbackFailure;
+        value.pathSize = 0;
+    }
+    return value;
+}
+
+rgn::SearchReport SchedulePeer::advance(std::uint64_t maximum) {
+    if (query && !callbackFailed) {
+        static_cast<void>(query->advance(maximum));
+        // A later revision check can return stale after dispatch skips a
+        // failed Java call. Preserve the original cause and terminal phase.
+        callbackFailed = Call::current()->failed();
+    }
+    return report();
+}
+
+rgn::SearchSourceStatus SchedulePeer::select() {
+    using Status = rgn::SearchSourceStatus;
+    if (callbackFailed)
+        return Status::callbackFailure;
+    if (schedule->revision() != report().revision)
+        return Status::stale;
+    if (!query)
+        return Status::ready;
+    auto result = query->report();
+    if (result.status != rgn::SearchStatus::found || !result.pathSize)
+        return Status::invalid;
+    if (result.pathSize > maximumPathSteps)
+        return Status::stateLimit;
+    // Copy only the K selected nodes, with O(K) retained bytes and no second
+    // path copy. The query owns the output work check; the result remains
+    // retryable after a transport failure, using the original grant.
+    std::pmr::vector<rgn::SearchPathStep> staged(&storage);
+    staged.resize(result.pathSize);
+    switch (query->copyPath(staged)) {
+        case rgn::SearchCopyStatus::copied:
+            selected = query->report();
+            selected.statistics.residentBytes = 0;
+            path.swap(staged);
+            query.reset();
+            return Status::ready;
+        case rgn::SearchCopyStatus::stale:
+            return Status::stale;
+        case rgn::SearchCopyStatus::workLimit:
+            return Status::workLimit;
+        default:
+            return Status::invalid;
+    }
+}
+
 namespace {
 using Availability = rgn::SearchSourceStatus;
 using raw::values::copyValue;
@@ -51,94 +118,6 @@ void visit(JNIEnv& env, jobject values, std::size_t length, const char* type, Fu
     if (cursor.hasNext())
         throw Refusal{Availability::invalid};
 }
-
-struct Route {
-    explicit Route(std::pmr::memory_resource& storage)
-        : states(&storage), legModels(&storage), holdModels(&storage) {}
-
-    rgn::MovementBody body{};
-    std::pmr::vector<rgn::MovementState> states;
-    std::pmr::vector<rgn::SourceRevision> legModels, holdModels;
-};
-
-class SchedulePeer {
-public:
-    SchedulePeer(JNIEnv& env,
-                 jobject world,
-                 std::size_t callback,
-                 std::size_t bytes,
-                 std::size_t steps,
-                 std::uint64_t maximumWork)
-        : work(maximumWork), storage(bytes, *std::pmr::new_delete_resource()),
-          world(env, world, callback), routes(&storage), legs(&storage), subgroups(&storage),
-          progress(&storage), path(&storage), maximumPathSteps(steps) {}
-
-    rgn::SearchReport report() const noexcept {
-        auto value = query ? query->report() : selected;
-        if (callbackFailed) {
-            value.status = rgn::SearchStatus::callbackFailure;
-            value.pathSize = 0;
-        }
-        return value;
-    }
-
-    rgn::SearchReport advance(std::uint64_t maximum) {
-        if (query && !callbackFailed) {
-            static_cast<void>(query->advance(maximum));
-            // A later revision check can return stale after dispatch skips a
-            // failed Java call. Preserve the original cause and terminal phase.
-            callbackFailed = Call::current()->failed();
-        }
-        return report();
-    }
-
-    Availability select() {
-        if (callbackFailed)
-            return Availability::callbackFailure;
-        if (schedule->revision() != report().revision)
-            return Availability::stale;
-        if (!query)
-            return Availability::ready;
-        auto result = query->report();
-        if (result.status != rgn::SearchStatus::found || !result.pathSize)
-            return Availability::invalid;
-        if (result.pathSize > maximumPathSteps)
-            return Availability::stateLimit;
-        // Copy only the K selected nodes, with O(K) retained bytes and no second
-        // path copy. The query owns the output work check; the result remains
-        // retryable after a transport failure, using the original grant.
-        std::pmr::vector<rgn::SearchPathStep> staged(&storage);
-        staged.resize(result.pathSize);
-        switch (query->copyPath(staged)) {
-            case rgn::SearchCopyStatus::copied:
-                selected = query->report();
-                selected.statistics.residentBytes = 0;
-                path.swap(staged);
-                query.reset();
-                return Availability::ready;
-            case rgn::SearchCopyStatus::stale:
-                return Availability::stale;
-            case rgn::SearchCopyStatus::workLimit:
-                return Availability::workLimit;
-            default:
-                return Availability::invalid;
-        }
-    }
-
-    rgn::WorkBudget work;
-    rgn::QuotaResource storage;
-    ScheduleWorld world;
-    std::pmr::vector<Route> routes;
-    std::pmr::vector<std::uint64_t> legs;
-    std::pmr::vector<rgn::CoordinationSubgroup> subgroups;
-    std::pmr::vector<std::uint64_t> progress;
-    std::pmr::vector<rgn::SearchPathStep> path;
-    const std::size_t maximumPathSteps;
-    bool callbackFailed{};
-    rgn::SearchReport selected;
-    std::optional<rgn::CoordinationSchedule> schedule;
-    std::unique_ptr<rgn::SearchQuery> query;
-};
 
 void captureRoutes(JNIEnv& env, SchedulePeer& peer, jobject values, std::size_t maximumMembers) {
     Sequence sequence(env);
@@ -335,10 +314,6 @@ jobject open(JNIEnv& env,
     } catch (const std::bad_alloc&) {
         return refused(Availability::allocationFailure);
     }
-}
-
-SchedulePeer& schedulePeer(jlong handle) {
-    return *reinterpret_cast<SchedulePeer*>(static_cast<std::uintptr_t>(handle));
 }
 
 jobject report(JNIEnv& env, const SchedulePeer& peer, const rgn::SearchReport& value) {
