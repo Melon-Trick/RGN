@@ -48,8 +48,10 @@ leur snapshot et les propositions et reçus C avec permis. Le
 [lot C54](docs/build.md#trajectory-borrow-c-consolidation) enlève les deux
 adaptateurs C du prêt de steering et raccorde les contrats Java de trajectoire
 au paquet JNI. Le [lot C55](docs/build.md#standalone-oriented-c-abi-retirement)
-retire les ouvertures C de suivi orienté autonome. Les rôles de pose dans
-les contextes et le prêt C générique restent dans P46.
+retire les ouvertures C de suivi orienté autonome. Le
+[lot C56](docs/build.md#oriented-world-c-abi-retirement) retire les rappels C
+orientés des contextes et des sessions mixtes après couverture sur JNI.
+Le prêt C générique conserve ses consommateurs de test.
 
 Les [fabriques publiques du DSL](docs/build.md#jni-public-factory-cutover)
 utilisent les propriétaires JNI pour les modèles, la préparation, les

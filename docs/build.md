@@ -25737,3 +25737,40 @@ sont couverts par huit unités sans diagnostic de nommage. Les 704 autres
 fichiers de cet inventaire sont hors du contrôle ciblé. Le bloc Java
 modifié conserve ses tokens et passe le contrôle d'idempotence.
 [Portée et commandes](../tools/test/DEVELOPMENT.md).
+
+<a id="oriented-world-c-abi-retirement"></a>
+## Rôles de pose des contextes et des sessions mixtes
+
+T172/P46, U03/U06/U07/U25. C56 retire `rgnAgentRequestBindWorld`, ses rôles,
+les descripteurs de pose C et l'adaptateur historique de suivi orienté.
+L'ouverture mixte C garde les ports physiques testés et perd son argument de
+pose, toujours nul dans ses deux appels suivis. Les bancs de profil conservent
+les valeurs d'orientation. Les entrées C qui reçoivent ce profil avec leur
+monde ordinaire refusent avant le premier rappel de l'hôte. `rgnAgentRequestIn`
+et `rgnAgentRequestPlanning` continuent de copier les descripteurs simples.
+Le contrôle de réentrance précède la validation du descripteur. Le prêt
+générique de trajectoire conserve ses quatre entrées.
+
+Les six contrats de contexte du paquet JNI vérifient les révisions,
+la pose de planning distincte du monde courant, les refus sous quotas et la
+réentrance pendant l'observation. `testMixedOrientedPackage` réutilise les
+trajets orientés sur trois repères, dont une session avec réparation,
+remplacement du sampler et règlement du reçu. Garder l'adaptateur C aurait
+conservé une seconde capture de pose maintenue pour les seuls bancs. Le noyau
+garde un monde courant et un monde de planning distincts.
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++, durée de vie](https://eel.is/c++draft/basic.life),
+[CTest](https://cmake.org/cmake/help/latest/command/add_test.html).
+
+Windows x64 et Linux x64 passent chacun 22 contrôles ciblés, dont sept sur le
+paquet JNI, treize CTest et deux contrats C/FFM. Les 207 exports C conservent
+les deux setters, l'ouverture mixte et les quatre fonctions de prêt. L'ancien
+export et ses projections FFM sont absents. Les binaires JNI installés
+correspondent à leurs 404 déclarations. L'avertissement JVM sous Linux provient
+du test de chargement négatif sur le JAR ; le `.so` indique `GNU_STACK RW`.
+
+Clang-format 22.1.8 vérifie 763 fichiers. Le contrôle de nommage parse les
+13 fichiers C/C++ modifiés encore présents via 10 unités, sans diagnostic.
+Les 694 fichiers non analysés restent hors de ce contrôle ciblé. Les blocs
+Java modifiés passent le contrôle de format, d'idempotence et de tokens.
+[Portée et commandes](../tools/test/DEVELOPMENT.md).

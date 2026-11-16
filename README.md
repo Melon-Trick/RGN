@@ -145,6 +145,9 @@ Le [lot C54](docs/build.md#trajectory-borrow-c-consolidation) raccorde le suivi
 orienté C au prêt générique et qualifie le prêt Java sur son paquet JNI.
 Le [lot C55](docs/build.md#standalone-oriented-c-abi-retirement) retire les
 ouvertures C de suivi orienté autonome Ground et Volume.
+Le [lot C56](docs/build.md#oriented-world-c-abi-retirement) retire le pont de
+pose historique des contextes et des sessions mixtes. Le paquet JNI exerce
+les mondes courant et de planning avec leurs rappels propres.
 
 Le backlog global reste **17/22** ; cette qualification ne couvre pas les
 terminaux et propriétaires restants.

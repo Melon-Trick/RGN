@@ -201,12 +201,11 @@ Le [lot C55](docs/build.md#standalone-oriented-c-abi-retirement) retire les
 deux ouvertures C de suivi orienté autonome, leur enveloppe et leur sampler.
 Les six parcours de contexte sont accessibles sur le paquet JNI.
 
-Auditer `rgnAgentRequestBindWorld` et la pose de planning encore attachée
-aux profils et sessions mixtes C. Vérifier les branches de réentrance, la
-cohérence des révisions et la pose distincte courant/planning sur les
-consommateurs JNI. Retirer les projections et contrôles de layout C devenus
-orphelins avec leurs usages, puis vérifier les consommateurs restants du
-prêt générique.
+Le [lot C56](docs/build.md#oriented-world-c-abi-retirement) retire la liaison de
+pose historique. Le paquet JNI couvre les mondes de planning et d'exécution
+des contextes et des sessions mixtes. Les mondes C simples et les prêts
+génériques gardent leurs bancs.
+
 Pour vérifier que la frontière inspirée de RFUI reste maintenable avec un
 deuxième langage, choisir le parcours d'exécution après la recherche déjà
 qualifiée. Repartir du [banc de fermeture JNI](docs/build.md#generated-execution-probe)

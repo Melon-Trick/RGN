@@ -1,3 +1,14 @@
+<!-- Scope T172 P46 : mondes et pose du transport historique, C56 -->
+
+Sur Windows et Linux, exécuter les six `testOrientedContext…Package` et
+`testMixedOrientedPackage`. Vérifier les rôles distincts des rappels, la pose
+intermédiaire, les révisions, les crédits et la réparation avec reçu.
+Relier les bancs C Ground, Volume, Mixte, contexte et sections dans leurs
+arbres configurés. Exécuter les contrats de contexte, de suivi linéaire, de
+composition de sections et d'exports JNI, plus `testNativeAbiJava` et
+`testBindingRuntimeFfmJava`. Contrôler l'absence de `rgnAgentRequestBindWorld`
+et la présence des deux setters C, de l'ouverture mixte et du prêt générique.
+
 <!-- Scope T172 P46 : ouvertures de suivi orienté Ground/Volume, C55 -->
 
 Exécuter `testFollowingOwnersPackage` et les six `testOrientedContext…Package`.
