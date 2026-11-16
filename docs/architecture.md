@@ -9951,6 +9951,13 @@ préfixe ; tout refus rapporté laisse le tableau Java intact. Un manque de cré
 après READY natif reste un refus de publication, sans réécrire le résultat natif.
 Les alias n'ajoutent pas de mémoire permanente par agent/query.
 
+La [façade JNI82](build.md#jni-public-neighbor-snapshot) réutilise ce même
+propriétaire pour `NeighborSnapshot`. Le propriétaire de lecture et celui
+de l'évitement préservent chacun la durée de vie du même `SourceState`.
+La préparation publique contrôle le monde commun déjà résumé pendant la
+capture. Les conversions d'observation et les sorties de requête sont
+communes aux consommateurs.
+
 NativeAvoidance.Independent est un input de phase explicitement sans engagements,
 contingencies ou permis coordonné. Il transmet population, selfIndex, attestation
 du hull continu et plan de vitesse optionnel au vrai AvoidancePhaseInput. Les

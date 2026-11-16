@@ -1,3 +1,12 @@
+<!-- Scope qualifié T172 P46 : voisinage observé public -->
+Windows et Linux sur les paquets JNI82 avec JDK25 et `-Xcheck:jni`.
+Vérifier les observations et métadonnées, les requêtes par enveloppe,
+les refus de révision/couverture et l'écriture atomique, les quotas
+de lecture/setup, les alias et la consommation par l'évitement.
+Cibler les contrats natifs `rgn.neighbor-*` et les consommateurs Java
+directs de population, de coordination, de protection et de steering.
+[Résultats](../../docs/build.md#jni-public-neighbor-snapshot).
+
 <!-- Scope qualifié T172 P46 : contingences publiques des permis coordonnés -->
 Windows/Linux, JDK25 et `-Xcheck:jni`. Exercices sur le paquet JNI81
 avec hôte générique. Cibler la branche, la fenêtre, la correspondance des

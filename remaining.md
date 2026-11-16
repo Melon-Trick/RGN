@@ -50,8 +50,9 @@ et les bancs C/FFM ont leurs propres cibles. Le [lot C35](docs/build.md#binding-
 retire sept exports historiques et qualifie les captures et propriétaires
 avancés sur le paquet. Le [précontrôle autonome des sources](docs/build.md#jni-public-source-selection)
 est accessible sur JNI. Le [lot JNI81](docs/build.md#jni-public-contingency)
-raccorde aussi les secours aux permis coordonnés. L'audit reste ouvert,
-notamment pour les lectures avancées et les sources de voisinage hôtes.
+raccorde aussi les secours aux permis coordonnés. Les [lectures de voisinage
+JNI82](docs/build.md#jni-public-neighbor-snapshot) partagent l'index et le grant
+de préparation. L'audit reste ouvert pour les sources de voisinage hôtes.
 
 Les [fabriques publiques régionales](docs/build.md#jni-public-regional-route)
 utilisent JNI pour le guide, les fenêtres, la reprise et la réparation.
