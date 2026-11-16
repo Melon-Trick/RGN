@@ -230,7 +230,10 @@ public interface NavigationProfile extends AutoCloseable {
 
     /** Present only for a profile created by the native composition terminal. */
     public Optional<ProfileComposition.Report> compositionReport();
-    /** Fixed-size native snapshot inspection; does not derive a request or copy movement tables. */
+    /**
+     * Fixed-size native snapshot. A source-managed profile returns zero revisions and counts
+     * with no request revision or shared table. Its source context supplies the movement models.
+     */
     public MovementRequest.Configuration movementConfiguration();
     /** Effective provider permission. The captured context supplies available providers. */
     public Set<Domain> routingDomains();

@@ -384,6 +384,14 @@ public final class NativeProfile extends NativeOwner {
             leave();
         }
     }
+    MovementRequest.Configuration inspectMovementConfiguration() {
+        long handle = enter();
+        try {
+            return inspectMovementConfigurationValue(handle);
+        } finally {
+            leave();
+        }
+    }
     public Optional<MovementRequest.Configuration> movementConfiguration(boolean repair) {
         long handle = enter();
         try {
@@ -510,6 +518,8 @@ public final class NativeProfile extends NativeOwner {
                                                          NavigationSections.Limits limits);
     private static native Optional<NavigationRequest.Configuration>
     navigationConfigurationValue(long handle, boolean repair);
+    private static native MovementRequest.Configuration
+    inspectMovementConfigurationValue(long handle);
     private static native Optional<MovementRequest.Configuration>
     movementConfigurationValue(long handle, boolean repair);
 }

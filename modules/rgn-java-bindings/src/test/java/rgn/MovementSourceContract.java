@@ -7,10 +7,16 @@ import java.lang.ref.WeakReference;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalDouble;
+import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicReference;
 import rgn.geometry.Vec3;
 import rgn.internal.jni.navigation.context.NativeContext;
+import rgn.movement.Contact;
+import rgn.movement.EndpointSupport;
 import rgn.movement.HostMovementModel;
+import rgn.movement.MovementDescription;
+import rgn.movement.MovementMetric;
 import rgn.movement.MovementModel;
 import rgn.movement.MovementValidator;
 import rgn.movement.State;
@@ -40,9 +46,13 @@ public final class MovementSourceContract {
     private static final long WORK = 10_000_000;
     private static final long GOAL = Long.MIN_VALUE + 7, ACTION = Long.MIN_VALUE + 91;
     private static final Vec3 ZERO = new Vec3(0, 0, 0);
-    private static final State INITIAL = MovementSourceFfmContract.INITIAL;
-    private static final State TERMINAL = MovementSourceFfmContract.TERMINAL;
-    private static final Revision SOURCE = new Revision(22, 1), WORLD = new Revision(7, 1);
+    static final State INITIAL = new State(ZERO, ZERO, OptionalLong.empty(), 9);
+    static final State TERMINAL = new State(new Vec3(2, 0, 0), ZERO, OptionalLong.empty(), 9);
+    private static final Revision SOURCE = new Revision(22, 1);
+    static final Revision WORLD = new Revision(7, 1);
+    static final Revision CATALOGUE_REVISION = new Revision(201, 1);
+    static final MovementCatalogue.Limits CATALOGUE_LIMITS =
+        new MovementCatalogue.Limits(2, 64, 2, 65536, 65536, WORK, 65536);
     private static final NavigationContext.Limits LIMITS =
         new NavigationContext.Limits(0, 0, 0, 65536, WORK, 4096, 65536);
     private static final IllegalStateException MARKER =
@@ -52,18 +62,35 @@ public final class MovementSourceContract {
         if (!value)
             throw new AssertionError(text);
     }
-    private static final class Host implements MovementSource {
-        long version = 1, calls, revisions;
+    static List<MovementCatalogue.Entry> catalogueEntries() {
+        var physical = new MovementDescription(100, 100, 100, 10, 1, 0, 0, MovementMetric.SPATIAL,
+                                               Contact.ENDPOINT_SUPPORT, EndpointSupport.FORBIDDEN,
+                                               OptionalDouble.of(100), false, Optional.empty());
+        var generation = new MovementCatalogue.Generation(100, List.of(1.0));
+        return List.of(
+            new MovementCatalogue.Entry(
+                "beta", new MovementCatalogue.Declared(new Revision(4, 1), physical), generation),
+            new MovementCatalogue.Entry(
+                "alpha", new MovementCatalogue.Declared(new Revision(3, 1), physical), generation));
+    }
+    static MovementCatalogue catalogue() {
+        var result =
+            MovementCatalogue.create(CATALOGUE_REVISION, catalogueEntries(), CATALOGUE_LIMITS);
+        require(result.report().status() == Status.READY, "native directory for physical source");
+        return result.catalogue().orElseThrow();
+    }
+    static final class Host implements MovementSource {
+        long version = 1, calls, revisions, validations;
         long model = 1;
         boolean empty, invalidState, missingState, missingAction, blocked, drift, workFailure,
             scratchFailure;
-        boolean swallowStaging, stagingRefused, reemit, reentered;
+        boolean swallowStaging, stagingRefused, reemit, reentered, sawGoal, sawAction;
         Throwable revisionError, stateError, expandError, describeError;
         Availability completeness = Availability.READY;
         Context saved;
         Sink savedSink;
         MemorySegment scratch;
-        Runnable during;
+        Runnable during, duringValidation;
         @Override
         public Revision revision() {
             ++revisions;
@@ -74,6 +101,7 @@ public final class MovementSourceContract {
         @Override
         public Node state(long id, Context context) {
             ++calls;
+            sawGoal |= id == GOAL;
             saved = context;
             if (stateError != null)
                 throw (RuntimeException)stateError;
@@ -126,6 +154,7 @@ public final class MovementSourceContract {
         @Override
         public Lookup describe(long action, Context context) {
             ++calls;
+            sawAction |= action == ACTION;
             saved = context;
             if (describeError != null)
                 throw (RuntimeException)describeError;
@@ -151,8 +180,11 @@ public final class MovementSourceContract {
         }
         MovementValidator validator(boolean collision) {
             return (body, phase, bounds, work) -> {
+                ++validations;
                 require(body == 42 && phase.model().equals(new Revision(4, 1)),
                         "sorted model and body");
+                if (duringValidation != null)
+                    duringValidation.run();
                 if (reemit && savedSink != null) {
                     reemit = false;
                     try {
@@ -181,9 +213,10 @@ public final class MovementSourceContract {
             }
         };
     }
+    static NavigationContext context(Host host) { return context(host, 8192, LIMITS); }
     private static NavigationContext context(MovementSource source, long callbackBytes,
                                              NavigationContext.Limits limits) {
-        try (var models = MovementSourceFfmContract.catalogue()) {
+        try (var models = catalogue()) {
             return NavigationContext.source(
                 new NavigationContext.Source(source, models, 0, GOAL,
                                              new MovementSource.Limits(callbackBytes)),
@@ -209,9 +242,15 @@ public final class MovementSourceContract {
     }
     private static AgentPlanRequest request(NavigationContext context, Host host,
                                             SearchStrategy search, IncrementalStrategy repair) {
+        try (var profile = profile(search, repair)) {
+            return request(context, host, profile, repair != null);
+        }
+    }
+    static AgentPlanRequest request(NavigationContext context, Host host, NavigationProfile profile,
+                                    boolean repairing) {
         var request = context.agent(42, new AgentPlanRequest.Limits(65536));
         boolean transferred = false;
-        try (var profile = profile(search, repair)) {
+        try {
             request.usingProfile(profile)
                 .in(new AgentPlanRequest.World(
                     WORLD, ZERO,
@@ -219,7 +258,7 @@ public final class MovementSourceContract {
                      work) -> host.validator(host.blocked).validate(body, phase, bounds, work)))
                 .from(INITIAL)
                 .goal(TERMINAL);
-            if (repair != null)
+            if (repairing)
                 request.planning(new AgentPlanRequest.World(WORLD, ZERO, host.validator(false)));
             transferred = true;
             return request;
@@ -228,7 +267,7 @@ public final class MovementSourceContract {
                 request.close();
         }
     }
-    private static NavigationPlan.Report ready(NavigationPlan plan) {
+    static NavigationPlan.Report ready(NavigationPlan plan) {
         var report = plan.report();
         for (int i = 0; i < 64 && report.status() == Status.PLANNING; ++i)
             report = plan.advance(4);
@@ -281,7 +320,7 @@ public final class MovementSourceContract {
     }
     private static void registryCapture() {
         var host = new Host();
-        try (var models = MovementSourceFfmContract.catalogue();
+        try (var models = catalogue();
              var search =
                  SearchRegistry.create(new SearchRegistry.Limits(1, 128, 1000, 8192, 8192, 2))
                      .registry()
@@ -604,8 +643,7 @@ public final class MovementSourceContract {
         }
     }
     private static void modelOwnership() {
-        try (var model = MovementCatalogueContract.unsupported();
-             var base = MovementSourceFfmContract.catalogue()) {
+        try (var model = MovementCatalogueContract.unsupported(); var base = catalogue()) {
             var row = new MovementCatalogue.Entry(
                 "zeta", new MovementCatalogue.Hosted(new Revision(9, 1), model),
                 new MovementCatalogue.Generation(100, List.of(1.0)));

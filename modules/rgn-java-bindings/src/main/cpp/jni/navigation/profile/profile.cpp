@@ -206,29 +206,34 @@ jobject origins(JNIEnv& env, const rgn::NavigationOrigins& v) {
     env.DeleteLocalRef(type);
     return list;
 }
-jobject movementConfiguration(JNIEnv& env, const rgn::NavigationConfiguration& config) {
-    const auto& p = config.movementProvenance();
-    if (!p)
-        return optional(env, nullptr);
-    const auto s = config.movementStatistics();
-    return optional(
+jobject copyMovementConfiguration(JNIEnv& env, const rgn::NavigationConfiguration& config) {
+    const auto& provenance = config.movementProvenance();
+    // Fixed snapshot: O(1) time, stack and local references in catalogue size,
+    // excluding VM allocation. The empty profile view carries no provenance.
+    const auto facts = provenance.value_or(
+        rgn::MovementConfigurationProvenance{{}, {}, {}, {}, rgn::ConfigurationOrigin::common});
+    const auto statistics =
+        provenance ? config.movementStatistics() : rgn::MovementConfigurationStatistics{};
+    return construct(
         env,
-        construct(
-            env,
-            "rgn/navigation/configuration/MovementRequest$Configuration",
-            "(Lrgn/support/Revision;Lrgn/support/Revision;Lrgn/support/Revision;Ljava/util/Optional;Lrgn/navigation/configuration/NavigationRequest$Origin;ZJJJJJJ)V",
-            movement::revision(env, p->effective),
-            movement::revision(env, p->catalogue),
-            movement::revision(env, p->profile),
-            optional(env, p->request ? movement::revision(env, *p->request) : nullptr),
-            origin(env, p->selection),
-            jboolean(s.sharedTable),
-            static_cast<jlong>(s.selected),
-            static_cast<jlong>(s.sharedEntries),
-            static_cast<jlong>(s.changedEntries),
-            static_cast<jlong>(s.residentBytes),
-            static_cast<jlong>(s.peakBytes),
-            static_cast<jlong>(s.quotaControlBytes)));
+        "rgn/navigation/configuration/MovementRequest$Configuration",
+        "(Lrgn/support/Revision;Lrgn/support/Revision;Lrgn/support/Revision;Ljava/util/Optional;Lrgn/navigation/configuration/NavigationRequest$Origin;ZJJJJJJ)V",
+        movement::revision(env, facts.effective),
+        movement::revision(env, facts.catalogue),
+        movement::revision(env, facts.profile),
+        optional(env, facts.request ? movement::revision(env, *facts.request) : nullptr),
+        origin(env, facts.selection),
+        jboolean(statistics.sharedTable),
+        static_cast<jlong>(statistics.selected),
+        static_cast<jlong>(statistics.sharedEntries),
+        static_cast<jlong>(statistics.changedEntries),
+        static_cast<jlong>(statistics.residentBytes),
+        static_cast<jlong>(statistics.peakBytes),
+        static_cast<jlong>(statistics.quotaControlBytes));
+}
+jobject movementConfiguration(JNIEnv& env, const rgn::NavigationConfiguration& config) {
+    return optional(env,
+                    config.movementProvenance() ? copyMovementConfiguration(env, config) : nullptr);
 }
 jobject navigationConfiguration(JNIEnv& env, const rgn::NavigationConfiguration& config) {
     const auto& p = config.provenance();
@@ -818,6 +823,13 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_profile_NativeProfile
         facts.work = work.used();
         facts.conversionPeak = memory.peak();
         return profile::build(*env, issue, movementIssue, facts, std::move(result));
+    });
+}
+JNIEXPORT jobject JNICALL
+Java_rgn_internal_jni_navigation_profile_NativeProfile_inspectMovementConfigurationValue(
+    JNIEnv* env, jclass, jlong handle) {
+    return invoke<jobject>(*env, [&] {
+        return profile::copyMovementConfiguration(*env, profile::peer(handle).value.configuration);
     });
 }
 JNIEXPORT jobject JNICALL

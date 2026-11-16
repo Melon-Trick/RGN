@@ -118,9 +118,7 @@ public final class BoundProfile
     }
     @Override
     public MovementRequest.Configuration movementConfiguration() {
-        return call(()
-                        -> nativeProfile().movementConfiguration(false).orElseThrow(
-                            () -> failure(Status.ABSENT, 0, null, null)));
+        return call(() -> nativeProfile().inspectMovementConfiguration());
     }
     @Override
     public Set<Domain> routingDomains() {

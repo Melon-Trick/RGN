@@ -1,16 +1,11 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
-import rgn.movement.MovementDescription;
 import java.lang.foreign.Arena;
 import java.lang.foreign.MemorySegment;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.Optional;
-import java.util.OptionalDouble;
-import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicInteger;
-import rgn.geometry.Vec3;
 import rgn.internal.ffm.RgnAgentWorldInput;
 import rgn.internal.ffm.RgnAgentWorldBindings;
 import rgn.internal.ffm.RgnHostMovementRequest;
@@ -38,43 +33,30 @@ import rgn.internal.ffm.RgnValidatePhase;
 import rgn.internal.runtime.NativeLibrary;
 import rgn.internal.runtime.movement.catalogue.NativeMovementCatalogue;
 import rgn.internal.transport.GeometryWire;
-import rgn.movement.Contact;
-import rgn.movement.EndpointSupport;
-import rgn.movement.MovementMetric;
-import rgn.movement.State;
 import rgn.movement.catalogue.MovementCatalogue;
 import rgn.support.Revision;
 import rgn.support.Status;
 import static java.lang.foreign.ValueLayout.ADDRESS;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
+import static rgn.MovementSourceContract.CATALOGUE_LIMITS;
+import static rgn.MovementSourceContract.CATALOGUE_REVISION;
+import static rgn.MovementSourceContract.INITIAL;
+import static rgn.MovementSourceContract.TERMINAL;
+import static rgn.MovementSourceContract.catalogueEntries;
 
 /** Generated protocol only. The public source facade and observed execution are separate lots. */
 public final class MovementSourceFfmContract {
     private static final long WORK = 10_000_000;
     private static final long GOAL = Long.MIN_VALUE + 7, ACTION = Long.MIN_VALUE + 91;
-    static final State INITIAL =
-        new State(new Vec3(0, 0, 0), new Vec3(0, 0, 0), OptionalLong.empty(), 9);
-    static final State TERMINAL =
-        new State(new Vec3(2, 0, 0), new Vec3(0, 0, 0), OptionalLong.empty(), 9);
     private MovementSourceFfmContract() {}
     private static void require(boolean value, String text) {
         if (!value)
             throw new AssertionError(text);
     }
-    static MovementCatalogue catalogue() {
-        var physical = new MovementDescription(100, 100, 100, 10, 1, 0, 0, MovementMetric.SPATIAL,
-                                               Contact.ENDPOINT_SUPPORT, EndpointSupport.FORBIDDEN,
-                                               OptionalDouble.of(100), false, Optional.empty());
-        var generation = new MovementCatalogue.Generation(100, List.of(1.0));
-        var rows = List.of(
-            new MovementCatalogue.Entry(
-                "beta", new MovementCatalogue.Declared(new Revision(4, 1), physical), generation),
-            new MovementCatalogue.Entry(
-                "alpha", new MovementCatalogue.Declared(new Revision(3, 1), physical), generation));
-        var result = MovementCatalogue.create(
-            new Revision(201, 1), rows,
-            new MovementCatalogue.Limits(2, 64, 2, 65536, 65536, WORK, 65536));
-        require(result.report().status() == Status.READY, "native directory for raw FFM source");
+    private static MovementCatalogue catalogue() {
+        var result = NativeMovementCatalogue.create(null, CATALOGUE_REVISION, catalogueEntries(),
+                                                    List.of(), CATALOGUE_LIMITS);
+        require(result.report().status() == Status.READY, "FFM catalogue for the C contract");
         return result.catalogue().orElseThrow();
     }
     private static MemorySegment revision(Arena arena, long identity, long version) {
@@ -91,7 +73,6 @@ public final class MovementSourceFfmContract {
         MemorySegment context = MemorySegment.NULL, profile = MemorySegment.NULL;
         MemorySegment request = MemorySegment.NULL, plan = MemorySegment.NULL;
         Throwable failure;
-        Runnable duringValidation;
         long sourceVersion = 1, stateCalls, describes, validations, lastToken;
         boolean badFlags, badModel, throwState, throwMetadata, workFailure, scratchFailure, reenter,
             drift;
@@ -259,14 +240,12 @@ public final class MovementSourceFfmContract {
                             0,
                     "source profile has no resolved movement catalogue");
         }
-        void agent() { agentWithProfile(profile); }
-        void agentWithProfile(MemorySegment borrowedProfile) {
+        void agent() {
             require(RgnNative.rgnNavigationContextAgent(context, 42, address) ==
                         RgnNative.rgnReady(),
                     "request from source context");
             request = address.get(ADDRESS, 0);
-            require(RgnNative.rgnAgentRequestUsingProfile(request, borrowedProfile) ==
-                        RgnNative.rgnReady(),
+            require(RgnNative.rgnAgentRequestUsingProfile(request, profile) == RgnNative.rgnReady(),
                     "snapshot source profile");
             var world = RgnAgentWorldInput.allocate(lifetime);
             GeometryWire.write(RgnAgentWorldInput.revision(world), new Revision(7, 1));
@@ -276,8 +255,6 @@ public final class MovementSourceFfmContract {
                     .allocate((user, body, phase, bounds, trajectory, available, used) -> {
                         try {
                             ++validations;
-                            if (duringValidation != null)
-                                duringValidation.run();
                             var value = phase.reinterpret(RgnPhase.sizeof());
                             require(body == 42 && RgnRevision.identity(RgnPhase.model(value)) == 4,
                                     "sorted model reaches physical validator");

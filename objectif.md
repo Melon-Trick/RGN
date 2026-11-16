@@ -22,10 +22,13 @@ avec évitement et la recherche échantillonnée. Le [retrait
 C29](docs/build.md#preparation-c-abi-retirement) enlève les sept exports de
 préparation générique et leurs projections. Le [retrait
 C30](docs/build.md#specialized-ground-c-abi-retirement) enlève les trois exports
-du profil Ground spécialisé. Garde actuelle **JNI67/C30**. Les classes et
+du profil Ground spécialisé. Garde actuelle **JNI68/C30**. Les classes et
 bibliothèques sont construites ensemble.
 Le [profil Ground spécialisé](docs/build.md#jni-specialized-ground-profile)
 résout et ouvre maintenant ses plans avec les propriétaires JNI communs.
+Le [profil sur source physique](docs/build.md#jni-source-managed-profile)
+retrouve son inspection fixe et compose la demande publique JNI jusqu'aux
+reçus d'arrivée.
 
 Les dépendances qualifiées et leurs limitations sont archivées dans
 [docs/build.md](docs/build.md) et [docs/architecture.md](docs/architecture.md) :
@@ -41,22 +44,16 @@ ce fichier ne conserve pas leur journal de réalisation.
 
 #### Prochaine action concrète
 
-Rétablir le parcours public `resolveForSource` dans `SourceProfileContract`.
-La catégorie `composition` échoue sur C29 et C30 dans
-`BoundProfile.movementConfiguration()` avec `ABSENT`.
-`rgnNavigationProfileInspectMovements` initialise le rapport à zéro en
-l'absence de provenance, alors que le rapport JNI interne est optionnel.
-Rétablir le snapshot public fixe en préservant l'absence de catalogue,
-les permissions et la sémantique des rapports internes optionnels.
-La fixture utilise aussi `ProfileAccess`, qui attend l'ancien pair FFM.
-Utiliser le contexte et la demande JNI pour la vraie source physique,
-ses refus, sa capture et ses reçus, en réutilisant les fixtures publiques
-existantes.
-
-Après cette qualification, vérifier si `NativeNavigationProfile`, son builder
-FFM et les adaptateurs associés ont encore des consommateurs effectifs.
-Préserver les helpers de transport encore partagés. Retirer les classes et
-exports réellement orphelins en unités vérifiées.
+Retirer le graphe Java de profils FFM devenu orphelin. L'inventaire ne retrouve
+plus de fabrique pour `NativeNavigationProfile` et son builder. `ProfileAccess`
+reste référencé par leurs seuls adaptateurs d'ouverture Ground, Volume et
+Mixed. Vérifier la fermeture du graphe et retirer les méthodes d'ouverture
+spécialisées devenues inaccessibles. Les classes `NativeGroundPlanner` et
+`NativeVolumePlanner` restent instanciées par les fabriques publiques et leurs
+opérations encore utilisées doivent être préservées. Les contrats FFM directs
+`MovementSourceFfmContract` et `MovementCatalogueFfmContract` utilisent encore
+`rgnNavigationProfileInspectMovements`. Inventorier séparément chaque export
+et préserver les helpers de transport partagés et les tests C/FFM concernés.
 
 Puis traiter les autres ouvertures du transport par famille. Le steering
 autonome, la coordination et la recherche de destination restent à inventorier.

@@ -6,13 +6,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicReference;
-import rgn.internal.ffm.RgnNative;
-import rgn.internal.ffm.RgnRevision;
+import rgn.internal.jni.navigation.profile.NativeProfile;
 import rgn.internal.runtime.NativeLibrary;
-import rgn.internal.runtime.navigation.NativePlan;
-import rgn.internal.runtime.profile.ProfileAccess;
-import rgn.internal.transport.GeometryWire;
-import rgn.internal.transport.navigation.HostCallbacks;
+import rgn.motion.smoothing.PlanSmoothing;
 import rgn.movement.catalogue.MovementCatalogue;
 import rgn.movement.preparation.PreparationSettings;
 import rgn.navigation.NavigationPlan;
@@ -26,11 +22,19 @@ import rgn.navigation.search.IncrementalStrategy;
 import rgn.navigation.search.SearchStrategy;
 import rgn.support.Revision;
 import rgn.support.Status;
+import static rgn.MovementSourceContract.INITIAL;
+import static rgn.MovementSourceContract.TERMINAL;
+import static rgn.MovementSourceContract.WORLD;
+import static rgn.MovementSourceContract.catalogue;
+import static rgn.MovementSourceContract.context;
+import static rgn.MovementSourceContract.ready;
+import static rgn.MovementSourceContract.request;
 
 /** Public profile terminal over the native physical-source fixture; no second generator. */
 public final class SourceProfileContract {
     private static final long WORK = 10_000_000;
     private static final Revision PROFILE = new Revision(200, 1);
+    private static final Revision PLAN = new Revision(30, 1);
     private static final NavigationProfile.SetupLimits SETUP =
         new NavigationProfile.SetupLimits(WORK, 262144, 0, 128, 0, 0);
     private SourceProfileContract() {}
@@ -80,50 +84,38 @@ public final class SourceProfileContract {
         }
     }
     private static void emptyModels(NavigationProfile profile) {
-        var config = profile.movementConfiguration();
-        require(config.catalogue().identity() == 0 && config.selected() == 0 &&
-                    config.sharedEntries() == 0,
+        var absent = new Revision(0, 0);
+        var expected = new MovementRequest.Configuration(absent, absent, absent, Optional.empty(),
+                                                         NavigationRequest.Origin.COMMON, false, 0,
+                                                         0, 0, 0, 0, 0);
+        require(profile.movementConfiguration().equals(expected),
                 "source profile invents neither catalogue nor selection");
+        var owner = NativeProfile.nativeValue(profile);
+        require(owner.movementConfiguration(false).isEmpty() &&
+                    owner.movementConfiguration(true).isEmpty(),
+                "request reports retain optional movement provenance");
     }
-    private static NativePlan open(MovementSourceFfmContract.Source source) {
-        var plan = NativePlan.open(false, source, new HostCallbacks(null, () -> source.failure),
-                                   (call, lifetime, callbacks, output, report) -> {
-                                       var revision = RgnRevision.allocate(call);
-                                       GeometryWire.write(revision, new Revision(30, 1));
-                                       return RgnNative.rgnAgentRequestOpen(
-                                           source.request, revision, WORK, output, report);
-                                   });
-        for (int i = 0; i < 32 && plan.report().status() == Status.PLANNING; ++i)
-            plan.advance(4);
-        require(plan.report().status() == Status.READY, "physical preparation completes");
-        return plan;
-    }
-    private static void attach(MovementSourceFfmContract.Source source, NavigationProfile profile) {
-        try (var models = MovementSourceFfmContract.catalogue()) {
-            require(source.capture(models, source.limits()) == RgnNative.rgnReady(),
-                    "context captures real source models");
-        }
-        try (var access = ProfileAccess.borrow(profile)) {
-            source.agentWithProfile(access.handle());
-        }
+    private static void prepared(NavigationPlan plan) {
+        var report = ready(plan);
+        require(report.status() == Status.READY, "physical preparation: " + report);
     }
     private static void composition() {
         try (var simple = simple(); var plain = simple.resolveForSource(PROFILE, SETUP);
              var composed = composed(settings()); var chained = composed.resolveForSource()) {
             for (var profile : List.of(plain, chained)) {
                 emptyModels(profile);
-                try (var source = new MovementSourceFfmContract.Source()) {
-                    attach(source, profile);
-                    try (var plan = open(source)) {
-                        var phase = plan.phase(0).orElseThrow();
-                        require(
-                            phase.model().equals(new Revision(4, 1)) && phase.duration() == 2,
-                            "host source selects sorted model and duration outside generation table");
-                        require(
-                            source.sawIds && source.sawAction && source.validations > 0 &&
-                                source.failure == null,
-                            "zero/high IDs, opaque action and physical validator reach native search");
-                    }
+                var source = new MovementSourceContract.Host();
+                try (var context = context(source);
+                     var agent = request(context, source, profile, false);
+                     var plan = agent.open(PLAN, WORK)) {
+                    prepared(plan);
+                    var phase = plan.phase(0).orElseThrow();
+                    require(
+                        phase.model().equals(new Revision(4, 1)) && phase.duration() == 2,
+                        "host source selects sorted model and duration outside generation table");
+                    require(
+                        source.sawGoal && source.sawAction && source.validations > 0,
+                        "zero/high IDs, opaque action and physical validator reach native search");
                 }
             }
             require(plain.compositionReport().isEmpty() && chained.compositionReport().isPresent(),
@@ -143,7 +135,7 @@ public final class SourceProfileContract {
                 illegal(
                     () -> builder.resolveForSource(PROFILE, chain ? settings().setup() : SETUP));
             }
-            try (var models = MovementSourceFfmContract.catalogue();
+            try (var models = catalogue();
                  var selection =
                      models.select(new MovementCatalogue.SelectionLimits(0, 0, 0, 4096));
                  var builder = chain ? composed(settings()) : simple()) {
@@ -173,14 +165,25 @@ public final class SourceProfileContract {
             illegal(builder::resolveForSource);
         }
     }
+    private static NavigationProfile.Builder resourceProfile(ProfileComposition.Settings settings) {
+        var parameters = new PlanSmoothing.Parameters(
+            new PlanSmoothing.Limits(4, 4096, 32, 8, 8, 16, 4096, 4096), Optional.empty(),
+            Optional.empty());
+        return composed(settings).smoothing(parameters).then("rgn.greedy-shortcut").end();
+    }
     private static void resources() {
-        ProfileComposition.Report measured;
         try (var builder = composed(settings()); var profile = builder.resolveForSource()) {
-            measured = profile.compositionReport().orElseThrow();
-            require(measured.work() > 0 && measured.wireBytes() > 0,
-                    "measure actual source-profile assembly");
+            require(profile.compositionReport().orElseThrow().conversionPeakBytes() == 0,
+                    "scalar source profile requires no conversion scratch");
         }
-        try (var builder = composed(
+        ProfileComposition.Report measured;
+        try (var builder = resourceProfile(settings()); var profile = builder.resolveForSource()) {
+            measured = profile.compositionReport().orElseThrow();
+            require(measured.work() > 0 && measured.wireBytes() > 0 &&
+                        measured.conversionPeakBytes() > 0,
+                    "measure actual source-profile assembly: " + measured);
+        }
+        try (var builder = resourceProfile(
                  settings(measured.work(), measured.conversionPeakBytes(), measured.wireBytes()));
              var profile = builder.resolveForSource()) {
             require(profile.compositionReport().orElseThrow().equals(measured),
@@ -190,7 +193,7 @@ public final class SourceProfileContract {
             var caps = settings(measured.work() - (bound == 0 ? 1 : 0),
                                 measured.conversionPeakBytes() - (bound == 1 ? 1 : 0),
                                 measured.wireBytes() - (bound == 2 ? 1 : 0));
-            try (var builder = composed(caps)) {
+            try (var builder = resourceProfile(caps)) {
                 var failure = refused(builder::resolveForSource,
                                       bound == 0 ? Status.WORK_LIMIT : Status.MEMORY_LIMIT);
                 require(failure.compositionReport().isPresent() == (bound != 2),
@@ -217,21 +220,22 @@ public final class SourceProfileContract {
                 emptyModels(profile);
             }
         }
-        try (var source = new MovementSourceFfmContract.Source(); var builder = simple();
-             var profile = builder.resolveForSource(PROFILE, SETUP)) {
-            attach(source, profile);
+        var source = new MovementSourceContract.Host();
+        try (var context = context(source); var builder = simple();
+             var profile = builder.resolveForSource(PROFILE, SETUP);
+             var agent = request(context, source, profile, false); var nested = simple()) {
             source.duringValidation = () -> {
-                try (var nested = simple()) {
-                    var failure =
-                        refused(() -> nested.resolveForSource(PROFILE, SETUP), Status.REENTRANT);
-                    require(failure.compositionReport().isEmpty() && failure.report().work() == 0,
-                            "unwritten reentrant report is not READY");
-                }
+                source.duringValidation = null;
+                var failure =
+                    refused(() -> nested.resolveForSource(PROFILE, SETUP), Status.REENTRANT);
+                require(failure.compositionReport().isEmpty() && failure.report().work() == 0,
+                        "unwritten reentrant report is not READY");
             };
             profile.close();
             builder.close();
-            try (var plan = open(source)) {
-                require(source.validations > 0 && source.failure == null,
+            try (var plan = agent.open(PLAN, WORK)) {
+                prepared(plan);
+                require(source.validations > 0,
                         "request snapshot outlives profile and rejects nested assembly");
             }
         }
@@ -245,23 +249,25 @@ public final class SourceProfileContract {
             try (var profile = builder.resolveForSource()) {
                 require(profile.repairChoice().orElseThrow().revision().equals(repair.revision()),
                         "native repair declaration retains provenance");
-                var request = new NavigationRequest(
+                var override = new NavigationRequest(
                     new Revision(810, 1), Optional.of(new Revision(811, 1)),
                     Optional.of(new NavigationRequest.Search(16, 32, 1 << 20)),
                     OptionalLong.of(65536));
+                var source = new MovementSourceContract.Host();
                 try (var child = profile.forRequest(
-                         request, new NavigationRequest.Limits(WORK, 128, 0, 0, 0, 0));
-                     var source = new MovementSourceFfmContract.Source()) {
+                         override, new NavigationRequest.Limits(WORK, 128, 0, 0, 0, 0));
+                     var context = context(source);
+                     var agent = request(context, source, child, false)) {
                     require(child.requestReport().orElseThrow().configuration().searchOrigin() ==
                                 NavigationRequest.Origin.REQUEST,
                             "source profile uses common request resolver");
-                    attach(source, child);
+                    emptyModels(child);
                     child.close();
                     profile.close();
-                    try (var plan = open(source)) {
+                    try (var plan = agent.open(PLAN, WORK)) {
+                        prepared(plan);
                         var execution = plan.admit(new Revision(820, 1));
-                        var driver = new ExecutionDriver(42, new Revision(7, 1),
-                                                         MovementSourceFfmContract.INITIAL);
+                        var driver = new ExecutionDriver(42, WORLD, INITIAL);
                         for (int step = 0; step < 32 && execution.report().arrival().isEmpty();
                              ++step) {
                             var command =
@@ -275,8 +281,7 @@ public final class SourceProfileContract {
                                 execution.report().authority() == Authority.FREE,
                             "physical effects and receipts finish with released owner");
                         require(Math.abs(driver.current.state().position().x() - 2) < 1e-6 &&
-                                    driver.current.state().velocity().equals(
-                                        MovementSourceFfmContract.TERMINAL.velocity()),
+                                    driver.current.state().velocity().equals(TERMINAL.velocity()),
                                 "observed arrival respects host endpoint");
                     }
                 }

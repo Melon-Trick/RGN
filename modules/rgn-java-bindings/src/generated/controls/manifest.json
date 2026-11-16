@@ -25,7 +25,7 @@
     "modules/rgn-kernel/include/rgn/navigation/configuration.h": "18facc0d00eef2511a9772a01e3ba0a68df1fe153c260362d1e7db5a3981a63f",
     "modules/rgn-kernel/include/rgn/navigation/profile.h": "7522f92c2c1e49a5cede7bd281e8475d2664499c106d8a243b66d4028e9cc53e",
     "modules/rgn-java-bindings/src/main/java/rgn/navigation/profile/ProfileComposition.java": "ea59f30e70b650d1549a00f4c2015e963810d4e799359d59581ff5f6b39c3a17",
-    "modules/rgn-java-bindings/src/main/java/rgn/navigation/profile/NavigationProfile.java": "ebe90a2500b8e1d5da25445939e89930c3542aa02afa1a48b48c4a3176baf560",
+    "modules/rgn-java-bindings/src/main/java/rgn/navigation/profile/NavigationProfile.java": "654d0523ac2482e5920549a5a15aeb56b8ddf1df5bd275dc38a85aa476681eae",
     "modules/rgn-java-bindings/src/main/java/rgn/navigation/mixed/MixedSession.java": "607498e035ceb005fa0e5868810c9e5bb05be24483efea6e06f37b4146d1385e",
     ".clang-format": "78508518e1127f0b30be45692f202fae1da5f71cfbeceb091e1f9a4e7f042733",
     ".clang-format-version": "b142d5574981f749fa36d1c345f626c01fcebc09cf188a34c33306c5b1119f76"

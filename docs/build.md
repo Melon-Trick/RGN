@@ -22738,3 +22738,57 @@ restent hors périmètre du contrôle de nommage.
 Les deux exécutables de parité régénérables ont été retirés à nouveau après
 validation. Leurs objets restent disponibles. Le nettoyage libère
 68 142 880 octets.
+
+<a id="jni-source-managed-profile"></a>
+## Profil Java sur source physique — T172 P46
+
+`resolveForSource` laisse la source physique fournir le catalogue. Le profil
+public expose une inspection fixe, comme le contrat C30. La façade JNI
+réutilisait son diagnostic optionnel de demande et renvoyait `ABSENT` pour un
+profil valide. Elle lit désormais un snapshot sur le propriétaire JNI. Celui-ci
+renvoie des révisions et compteurs à zéro, sans révision de demande ni table
+partagée. La valeur conventionnelle `COMMON` accompagne le snapshot vide.
+`MovementRequest.Report` conserve son diagnostic optionnel et partage le
+constructeur de la projection JNI.
+
+Le snapshot fixe conserve la sémantique publique et évite de définir une
+seconde valeur vide en Java. L'alternative consistant à rendre la méthode
+publique optionnelle changerait son contrat. La projection ne parcourt aucune
+entrée et n'alloue aucun propriétaire de catalogue. Son coût est O(1) en
+taille de catalogue, hors allocation JVM. Les contrôles de thread et les
+durées de vie continuent de relever du propriétaire existant.
+[Spécification JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[WG21, valeurs optionnelles](https://eel.is/c++draft/optional),
+[SQLite, exemple de projection scalaire d'une valeur absente](https://sqlite.org/c3ref/column_blob.html).
+
+Le contrat public ouvre maintenant `NavigationContext.source` et
+`AgentPlanRequest`. Les fixtures partagent les scénarios et construisent
+chacune le catalogue adapté à leur entrée JNI ou C. La catégorie ressources
+vérifie une conversion à zéro sur le profil scalaire. Elle choisit ensuite
+un vrai lissage par clé pour vérifier les trois bornes indépendantes de
+travail, conversion et encodage, avec budget exact puis une unité de moins.
+Le refus réentrant de résolution est observé dans le rappel hôte. Son
+builder est fermé après la sortie du rappel.
+
+`SourceProfileContract` couvre la composition simple et fluide, les refus de
+sélection explicite et de permissions, les ressources, la capture après
+fermeture et la publication. Le scénario mixe ID zéro et bit haut, modèle
+trié et durée hors de sa table de génération. La demande dérivée confirme
+la provenance de recherche et le dernier reçu libère l'autorité à la
+position et la vitesse observées.
+
+Les 27 contrôles ciblés par OS passent sous JDK25 et `-Xcheck:jni`, soit 54.
+Le chargeur refuse le vrai paquet précédent JNI67/C30. Les deux bibliothèques
+comptent 722 exports. Le diff ajoute uniquement
+`NativeProfile_inspectMovementConfigurationValue` côté JNI, avec C30 conservé.
+Les paquets Windows/Linux passent le contrôle runtime et les cinq catégories
+de `SourceProfileContract` rejouées avec le JAR et la bibliothèque installés.
+Les 418 types FFM de premier niveau correspondent aux sources générées sur
+chaque OS. Sous Linux, le test négatif de chargement d'un JAR comme bibliothèque
+déclenche l'avertissement JVM déjà observé. Le segment `GNU_STACK` du véritable
+`librgn_java.so` est `RW`.
+Clang-format 22.1.8 valide 771 fichiers C++. L'audit de nommage de l'unité
+modifiée analyse 61 fichiers sans diagnostic, avec 710 fichiers hors scope.
+Le formatage ciblé des sept Java préserve leurs tokens et passe l'idempotence.
+Les tests C/FFM directs gardent l'inspection C. P46 reste ouvert pour retirer
+le graphe Java FFM orphelin et migrer les autres consommateurs historiques.

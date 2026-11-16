@@ -1,9 +1,12 @@
-<!-- Scope actif T172 P46 : profil sur source physique -->
-`SourceProfileContract` sélectionne cinq catégories de résolution, contrats,
-ressources, durée de vie et publication. En `composition`, `ABSENT` est déjà
-reproduit sur C29 et C30 dans `BoundProfile.movementConfiguration()`. Rejouer
-les contrats JNI de demandes et de source physique directement concernés par
-l'inspection et la capture retenues, puis vérifier leurs reçus observés.
+<!-- Scope qualifié T172 P46 : profil sur source physique -->
+Cinq catégories de `SourceProfileContract` et de `MovementSourceContract`,
+trois de `MovementSourceFfmContract`, composition/contrats/consommateurs de
+`JniPublicMovementRequestContract` et `JniPublicProfileRequestContract`,
+et les cinq catégories de `JniProfileFacadeContract`. Windows/Linux,
+JDK25 et `-Xcheck:jni`. Vérifier aussi le contrat ABI et la garde JNI68
+contre la bibliothèque de test et le vrai paquet précédent JNI67/C30.
+Comparer les exports avant packaging et contrôler le paquet final.
+[Preuves](../../docs/build.md#jni-source-managed-profile).
 
 <!-- Scope qualifié T172 P46 : retrait C du profil Ground spécialisé -->
 Rejouer `GroundContract`, `FollowingOwnersContract`, les cinq catégories
