@@ -524,8 +524,6 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             arguments.addAll(listOf("--include-constant", name))
         for (name in listOf("RgnVectorResult", "RgnBoundsResult"))
             arguments.addAll(listOf("--include-struct", name))
-        for (name in listOf("RgnTrajectoryInfo", "RgnAnchorBoundary", "RgnMovementCheck"))
-            arguments.addAll(listOf("--include-struct", name))
         for (name in listOf("rgnMovementCatalogueBorrowModelCallbacks", "rgnNavigationProfileModelCount", "rgnNavigationProfileBorrowModelCallbacks"))
             arguments.addAll(listOf("--include-function", name))
         for (name in listOf("RgnMovementModelReport", "RgnEngagementInfo", "RgnEngagementBoundsReport"))

@@ -195,28 +195,6 @@ int main(void) {
            offsetof(RgnEngagementBoundsReport, peakBytes),
            offsetof(RgnEngagementBoundsReport, detail),
            offsetof(RgnEngagementBoundsReport, hasBounds));
-    printf("RgnTrajectoryInfo %zu %zu %zu %zu %zu %zu\n",
-           sizeof(RgnTrajectoryInfo),
-           _Alignof(RgnTrajectoryInfo),
-           offsetof(RgnTrajectoryInfo, source),
-           offsetof(RgnTrajectoryInfo, model),
-           offsetof(RgnTrajectoryInfo, body),
-           offsetof(RgnTrajectoryInfo, duration));
-    printf("RgnAnchorBoundary %zu %zu %zu %zu %zu %zu\n",
-           sizeof(RgnAnchorBoundary),
-           _Alignof(RgnAnchorBoundary),
-           offsetof(RgnAnchorBoundary, center),
-           offsetof(RgnAnchorBoundary, radius),
-           offsetof(RgnAnchorBoundary, maximumSubdivision),
-           offsetof(RgnAnchorBoundary, source));
-    printf("RgnMovementCheck %zu %zu %zu %zu %zu %zu %zu\n",
-           sizeof(RgnMovementCheck),
-           _Alignof(RgnMovementCheck),
-           offsetof(RgnMovementCheck, source),
-           offsetof(RgnMovementCheck, detail),
-           offsetof(RgnMovementCheck, refusal),
-           offsetof(RgnMovementCheck, coverage),
-           offsetof(RgnMovementCheck, hasCheck));
     printf("RgnVectorResult %zu %zu %zu %zu %zu %zu\n",
            sizeof(RgnVectorResult),
            _Alignof(RgnVectorResult),

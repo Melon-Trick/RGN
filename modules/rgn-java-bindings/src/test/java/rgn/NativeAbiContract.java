@@ -1,12 +1,15 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+import java.lang.foreign.Arena;
+import java.lang.foreign.ValueLayout;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.FutureTask;
 import rgn.internal.ffm.RgnHostMovementRequest;
+import rgn.internal.ffm.RgnValidatePhase;
 import rgn.internal.ffm.RgnMovementModelReport;
 import rgn.internal.ffm.RgnHostMovementPrediction;
 import rgn.internal.ffm.RgnHostMovementCandidate;
@@ -37,9 +40,6 @@ import rgn.internal.ffm.RgnGroundMeshSettings;
 import rgn.internal.ffm.RgnVectorResult;
 import rgn.internal.ffm.RgnEngagementInfo;
 import rgn.internal.ffm.RgnEngagementBoundsReport;
-import rgn.internal.ffm.RgnTrajectoryInfo;
-import rgn.internal.ffm.RgnAnchorBoundary;
-import rgn.internal.ffm.RgnMovementCheck;
 import rgn.internal.ffm.RgnBoundsResult;
 import rgn.internal.ffm.RgnVolumeSourceLimits;
 import rgn.internal.ffm.RgnGroundSamplingProvider;
@@ -182,9 +182,6 @@ public final class NativeAbiContract {
                           "RgnVolumeGeometrySource",
                           "RgnEngagementInfo",
                           "RgnEngagementBoundsReport",
-                          "RgnTrajectoryInfo",
-                          "RgnAnchorBoundary",
-                          "RgnMovementCheck",
                           "RgnVectorResult",
                           "RgnBoundsResult"};
         long[] expected = {RgnNative.rgnAbiCurrent(),
@@ -393,16 +390,6 @@ public final class NativeAbiContract {
              RgnEngagementBoundsReport.peakBytes$offset(),
              RgnEngagementBoundsReport.detail$offset(),
              RgnEngagementBoundsReport.hasBounds$offset()},
-            {RgnTrajectoryInfo.sizeof(), RgnTrajectoryInfo.layout().byteAlignment(),
-             RgnTrajectoryInfo.source$offset(), RgnTrajectoryInfo.model$offset(),
-             RgnTrajectoryInfo.body$offset(), RgnTrajectoryInfo.duration$offset()},
-            {RgnAnchorBoundary.sizeof(), RgnAnchorBoundary.layout().byteAlignment(),
-             RgnAnchorBoundary.center$offset(), RgnAnchorBoundary.radius$offset(),
-             RgnAnchorBoundary.maximumSubdivision$offset(), RgnAnchorBoundary.source$offset()},
-            {RgnMovementCheck.sizeof(), RgnMovementCheck.layout().byteAlignment(),
-             RgnMovementCheck.source$offset(), RgnMovementCheck.detail$offset(),
-             RgnMovementCheck.refusal$offset(), RgnMovementCheck.coverage$offset(),
-             RgnMovementCheck.hasCheck$offset()},
             {RgnVectorResult.sizeof(), RgnVectorResult.layout().byteAlignment(),
              RgnVectorResult.vector$offset(), RgnVectorResult.scalar$offset(),
              RgnVectorResult.hasValue$offset(), RgnVectorResult.value$offset()},
@@ -447,11 +434,33 @@ public final class NativeAbiContract {
         }
         System.out.println("PASS native C/FFM profile layouts: ABI, sizes, alignment and offsets");
     }
+    private static void phaseCallback() {
+        try (var arena = Arena.ofConfined()) {
+            var user = arena.allocate(1);
+            var phase = arena.allocate(1);
+            var bounds = arena.allocate(1);
+            var work = arena.allocate(ValueLayout.JAVA_LONG);
+            long body = Long.MIN_VALUE, available = 11;
+            var validate = RgnValidatePhase.allocate((u, id, p, b, credits, reported) -> {
+                if (u.address() != user.address() || id != body || p.address() != phase.address() ||
+                    b.address() != bounds.address() || credits != available ||
+                    reported.address() != work.address())
+                    return RgnNative.rgnInvalid();
+                work.set(ValueLayout.JAVA_LONG, 0, credits);
+                return RgnNative.rgnReady();
+            }, arena);
+            if (RgnValidatePhase.invoke(validate, user, body, phase, bounds, available, work) !=
+                    RgnNative.rgnReady() ||
+                work.get(ValueLayout.JAVA_LONG, 0) != available)
+                throw new AssertionError("C/FFM phase validator signature mismatch");
+        }
+    }
     public static void main(String[] args) throws Exception {
         if (CommandKind.RETARGET.ordinal() != RgnNative.rgnCommandRetarget())
             throw new AssertionError("C/Java retarget command tag mismatch");
         var wrong = Path.of(args[0]);
         layout(wrong.getParent());
+        phaseCallback();
         try {
             FfmLibrary.load(wrong);
             throw new AssertionError("Incompatible native layouts were accepted");

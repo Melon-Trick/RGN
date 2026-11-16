@@ -303,7 +303,6 @@ if(BUILD_TESTING)
         src/main/cpp/transport/navigation_request.cpp
         src/main/cpp/transport/navigation_context.cpp
         src/main/cpp/transport/navigation_stop.cpp
-        src/main/cpp/transport/movement/trajectory.cpp
         src/main/cpp/transport/movement/wire.cpp
         src/main/cpp/transport/movement/engagement.cpp
         src/main/cpp/transport/movement/model.cpp
@@ -342,13 +341,6 @@ if(BUILD_TESTING)
     foreach(category values contracts resources ownership consumers)
         add_test(NAME "rgn.java-engagement-${category}" COMMAND rgn_java_engagement_contract "${category}")
         set_tests_properties("rgn.java-engagement-${category}" PROPERTIES TIMEOUT 30)
-    endforeach()
-    add_executable(rgn_java_trajectory_contract src/test/cpp/trajectory_contract.cpp)
-    target_compile_features(rgn_java_trajectory_contract PRIVATE cxx_std_20)
-    target_link_libraries(rgn_java_trajectory_contract PRIVATE rgn_java_c_contract Threads::Threads)
-    foreach(category values boundaries contracts resources consumers)
-        add_test(NAME "rgn.java-trajectory-${category}" COMMAND rgn_java_trajectory_contract "${category}")
-        set_tests_properties("rgn.java-trajectory-${category}" PROPERTIES TIMEOUT 30)
     endforeach()
     add_executable(rgn_java_geometry_value_contract src/test/cpp/geometry_value_contract.cpp)
     target_compile_features(rgn_java_geometry_value_contract PRIVATE cxx_std_20)

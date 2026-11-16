@@ -15,8 +15,7 @@ void require(bool value, std::source_location at = std::source_location::current
 }
 thread_local RgnMovementEngagement* recursiveOwner{};
 thread_local unsigned recursiveCalls{};
-RgnStatus
-validate(void*, uint64_t, const RgnPhase*, const RgnBounds*, uint64_t, uint64_t, uint64_t* work) {
+RgnStatus validate(void*, uint64_t, const RgnPhase*, const RgnBounds*, uint64_t, uint64_t* work) {
     *work = 0;
     if (recursiveOwner) {
         RgnEngagementInfo output{};

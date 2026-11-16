@@ -1,6 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "navigation_profile.h"
-#include "movement/trajectory.h"
+#include "search_query.h"
 #include <rgn/movement/movement_builder.h>
 #include <rgn/navigation/navigation.h>
 #include <algorithm>
@@ -332,24 +332,18 @@ MovementBodyCheck HostWorld::validate(const MovementCandidate& candidate,
     const auto enclosure = trajectory.bounds(0, trajectory.duration());
     if (enclosure.status != ready || !enclosure.bounds)
         return result(enclosure.status == ready ? invalidInput : enclosure.status);
-    if (TrajectoryScope::busy())
-        return result(callbackFailure);
-    const TrajectoryScope borrowed(trajectory, candidate, revision_, context);
-    if (!borrowed.token())
-        return result(numericRange);
     const auto phase = wire(candidate);
     const RgnBounds bounds{wire(enclosure.bounds->minimum()), wire(enclosure.bounds->maximum())};
     uint64_t work{};
-    const auto callbackStatus = host_.validate(host_.user,
-                                               candidate.request().body.value,
-                                               &phase,
-                                               &bounds,
-                                               borrowed.token(),
-                                               context.work.limit() - context.work.used(),
-                                               &work);
+    const search_wire::SourceSuspension suspended;
+    const auto status = host_.validate(host_.user,
+                                       candidate.request().body.value,
+                                       &phase,
+                                       &bounds,
+                                       context.work.limit() - context.work.used(),
+                                       &work);
     if (!context.work.consume(work))
         return result(workLimit);
-    const auto status = borrowed.outcome(callbackStatus);
     switch (status) {
         case rgnReady:
             return result(ready);

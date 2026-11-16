@@ -378,7 +378,6 @@ static RgnStatus validate(void* user,
                           uint64_t body,
                           const RgnPhase* phase,
                           const RgnBounds* bounds,
-                          uint64_t trajectoryToken,
                           uint64_t available,
                           uint64_t* work) {
     (void)user;

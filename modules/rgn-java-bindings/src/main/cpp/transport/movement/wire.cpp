@@ -79,7 +79,4 @@ uint32_t refusal(MovementRefusal refusal) noexcept {
     }
     return rgnMovementRefusalNone;
 }
-uint32_t coverage(MovementCoverage value) noexcept {
-    return value == MovementCoverage::wholeMovement ? rgnMovementWhole : rgnMovementEndpoints;
-}
 }

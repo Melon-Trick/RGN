@@ -43,6 +43,16 @@ struct SourceScope {
     rgn::SearchSourceStatus status(rgn::SearchSourceStatus) const noexcept;
 };
 SourceScope* sourceScope(uint64_t) noexcept;
+class SourceSuspension {
+public:
+    SourceSuspension() noexcept;
+    ~SourceSuspension();
+    SourceSuspension(const SourceSuspension&) = delete;
+    SourceSuspension& operator=(const SourceSuspension&) = delete;
+
+private:
+    SourceScope* previous_;
+};
 RgnStatus shareRegistry(const RgnSearchRegistry*,
                         std::shared_ptr<const rgn::SearchRegistry>&) noexcept;
 }

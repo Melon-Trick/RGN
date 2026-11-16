@@ -180,6 +180,8 @@ public final class TrajectoryContract {
         ended(() -> saved.get().duration());
         ended(() -> saved.get().source());
         ended(() -> saved.get().sample(.5));
+        ended(() -> saved.get().bounds(.25, .75));
+        ended(() -> saved.get().checkAnchorBoundary(new AnchorBoundary(ZERO, 2, 4, WORLD)));
         ended(() -> saved.get().remainingWork());
         ended(() -> scratch.get().get(ValueLayout.JAVA_LONG, 0));
         var marker = new IllegalArgumentException("trajectory validator marker");
@@ -298,9 +300,15 @@ public final class TrajectoryContract {
                     ended(() -> trajectory.sample(phase.duration() / 2));
                     recursiveRefused.set(true);
                 };
-                require(trajectory.sample(phase.duration() / 2).status() == Status.READY &&
-                            trajectory.remainingWork() > 0,
+                long before = trajectory.remainingWork();
+                double elapsed = phase.duration() / 2;
+                require(trajectory.sample(elapsed).status() == Status.READY,
                         "validator scope resumes after the model returns");
+                long resumed = trajectory.remainingWork();
+                require(resumed > 0 && resumed < before &&
+                            trajectory.sample(elapsed).status() == Status.READY &&
+                            resumed - trajectory.remainingWork() == before - resumed,
+                        "the next query debits the same grant after nested access was refused");
             }
             return host.validate(body, phase, bounds, available);
         };

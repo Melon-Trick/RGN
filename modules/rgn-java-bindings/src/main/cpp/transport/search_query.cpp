@@ -129,6 +129,14 @@ SourceScope* sourceScope(uint64_t token) noexcept {
                ? activeSource
                : nullptr;
 }
+SourceSuspension::SourceSuspension() noexcept : previous_(activeSource) {
+    // O(1) stack/TLS and no allocation. A physical host must not inherit
+    // a parent's search capability. The host's own work is charged separately.
+    activeSource = nullptr;
+}
+SourceSuspension::~SourceSuspension() {
+    activeSource = previous_;
+}
 }
 namespace {
 using namespace rgn;
