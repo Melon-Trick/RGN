@@ -2,7 +2,7 @@
 #include "../motion/smoothing/registry_wire.h"
 #include "../motion/steering/fixed_wire.h"
 #include "../navigation/field/table_wire.h"
-#include "../transport/navigation.h"
+#include "wire_records.h"
 #include <algorithm>
 
 // Each layout has a fixed number of fields. Computing it takes O(1) time and

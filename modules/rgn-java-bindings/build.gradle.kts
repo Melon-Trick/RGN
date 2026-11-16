@@ -100,6 +100,7 @@ val architecture = System.getProperty("os.arch").lowercase()
 val generated = layout.buildDirectory.dir("generated/ffm/$platform")
 val temporary = layout.buildDirectory.dir("tmp/jextract/$platform")
 val header = layout.projectDirectory.file("src/main/cpp/transport/navigation.h")
+val wireRecords = layout.projectDirectory.file("src/main/cpp/support/wire_records.h")
 val jniHeaders = layout.buildDirectory.dir("generated/jni/$platform")
 
 // F entries, depth D. O(F) build-only visits and O(D) traversal state.
@@ -246,6 +247,7 @@ fun requireNativeLauncherArguments(values: List<String>) {
 }
 val generateFfm = tasks.register<Exec>("generateFfm") {
     inputs.file(header)
+    inputs.file(wireRecords)
     inputs.property("maximumArgumentBytes", maximumArgumentBytes)
     inputs.property("jextractHome", extractHome.orElse(""))
     outputs.dir(generated)
