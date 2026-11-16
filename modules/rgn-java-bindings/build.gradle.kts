@@ -307,7 +307,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnSteeringOwnedTarget",
             "RgnSteeringLocomotion", "RgnSteeringPhaseProof",
             "RgnFollowingSettings", "RgnNavigationOptions", "RgnFollowingGuide", "RgnFollowingAdmissionInput",
-            "RgnFollowingAdmissionReport", "RgnOrientedFollowingOptions", "RgnOrientedFollowingAxes",
+            "RgnFollowingAdmissionReport", "RgnOrientedFollowingAxes",
             "RgnOrientedFollowingHost", "RgnFollowingObservation", "RgnFollowingPoseRequest",
             "RgnMove", "RgnGroundInput", "RgnVolumeInput",
             "RgnGroundProfileRequest",
@@ -1237,7 +1237,9 @@ val profileCommonContracts = listOf("values", "permissions", "ownership", "resou
 
 val orientedContextContracts = listOf("values", "ownership", "resources", "journeys", "epochs", "program-facing").map { category ->
     val suffix = category.split('-').joinToString("") { part -> part.replaceFirstChar { it.uppercase() } }
-    bindingTest("testOrientedContext${suffix}Java", "rgn.OrientedContextContract", category = category)
+    val name = "testOrientedContext$suffix"
+    bindingTest("${name}Package", "rgn.OrientedContextContract", packaged = true, category = category)
+    bindingTest("${name}Java", "rgn.OrientedContextContract", category = category)
 }
 
 val testVolumeParityJava = bindingTest("testVolumeParityJava", "rgn.VolumeParityContract", parityDomain = "volume")

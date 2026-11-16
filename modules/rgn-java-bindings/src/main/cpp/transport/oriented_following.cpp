@@ -83,31 +83,7 @@ MovementPoseSample sampleHostPose(RgnSampleFollowingPose sample,
     return {movementCallbackStatus(result), hostState};
 }
 
-class HostPoseSampler final : public MovementPoseSampler {
-public:
-    HostPoseSampler(RgnSampleFollowingPose sample, void* user) noexcept
-        : sample_(sample), user_(user) {}
-
-    MovementPoseSample sample(SourceRevision model,
-                              const MovementRequest& request,
-                              double time,
-                              WorkContext& context) const override {
-        return sampleHostPose(sample_, user_, model, request, time, context);
-    }
-
-private:
-    RgnSampleFollowingPose sample_;
-    void* user_;
-};
 } // namespace
-
-std::shared_ptr<const rgn::MovementPoseSampler>
-followingPoseSampler(NavigationOpenOptions options) {
-    if (!options.oriented)
-        return {};
-    const auto& host = options.oriented->live;
-    return std::make_shared<const HostPoseSampler>(host.samplePose, host.poseUser);
-}
 
 void HostWorld::configureFollowing(const RgnOrientedFollowingHost& host) {
     following_ = std::make_unique<const RgnOrientedFollowingHost>(host);

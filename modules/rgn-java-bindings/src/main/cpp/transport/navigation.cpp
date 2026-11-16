@@ -428,11 +428,9 @@ RgnStatus rgn_java::planReport(RgnPlanReport& out, const RgnPlan& plan, RgnStatu
     }
     return status;
 }
-MovementCreation
-rgn_java::makeModel(const RgnMove& item,
-                    std::optional<double> controlAcceleration,
-                    const std::shared_ptr<const MovementPoseSampler>& pose) noexcept {
-    return movementBuilder(item, controlAcceleration).build(revision(item.model), pose);
+MovementCreation rgn_java::makeModel(const RgnMove& item,
+                                     std::optional<double> controlAcceleration) noexcept {
+    return movementBuilder(item, controlAcceleration).build(revision(item.model));
 }
 
 MovementBuilder rgn_java::movementBuilder(const RgnMove& item,
@@ -497,11 +495,10 @@ RgnStatus rgn_java::finishPlanning(RgnPlan& plan,
                                    RgnRevision request,
                                    RgnState initial,
                                    RgnState terminal,
-                                   NavigationOpenOptions options) {
-    auto resolved = configuration(settings, request, plan.work, options.common);
+                                   const RgnNavigationOptions* options) {
+    auto resolved = configuration(settings, request, plan.work, options);
     if (!resolved.configuration)
-        return options.common && options.common->following ? configurationStatus(resolved.status)
-                                                           : rgnInvalid;
+        return options && options->following ? configurationStatus(resolved.status) : rgnInvalid;
     return openResolvedPlan(
         plan, builder, *resolved.configuration, body, request, initial, terminal);
 }
@@ -560,13 +557,12 @@ RgnStatus rgn_java::buildGroundInputs(RgnPlan& plan,
                                       const RgnGroundInput& input,
                                       std::span<const RgnTriangle> triangles,
                                       std::span<const RgnMove> moves,
-                                      std::vector<MovementChoice>& choices,
-                                      const std::shared_ptr<const MovementPoseSampler>& pose) {
+                                      std::vector<MovementChoice>& choices) {
     if (const auto status = prepareGroundMesh(plan, input, triangles); status != rgnReady)
         return status;
     choices.reserve(moves.size());
     for (const auto& item : moves) {
-        const auto model = makeModel(item, std::nullopt, pose);
+        const auto model = makeModel(item);
         if (!model.model)
             return wire(model.status);
         choices.push_back({model.model, item.generationDistance, {&item.duration, 1}});
@@ -624,18 +620,15 @@ RgnStatus build(RgnPlan& plan,
                 const RgnGroundInput& input,
                 std::span<const RgnTriangle> triangles,
                 std::span<const RgnMove> moves,
-                NavigationOpenOptions options) {
+                const RgnNavigationOptions* options) {
     const auto strategy = strategyKey(input.strategy);
     if (strategy.empty())
         return rgnInvalid;
     auto settings = groundSettings(plan, input, strategy);
     if (const auto status = configureOptions(settings, options, plan.work); status != rgnReady)
         return status;
-    if (options.oriented)
-        plan.world().configureFollowing(options.oriented->live);
     std::vector<MovementChoice> choices;
-    if (const auto status = buildGroundInputs(
-            plan, input, triangles, moves, choices, followingPoseSampler(options));
+    if (const auto status = buildGroundInputs(plan, input, triangles, moves, choices);
         status != rgnReady)
         return status;
     auto builder = groundBuilder(plan, input);
@@ -683,7 +676,7 @@ RgnStatus openGroundPlan(const RgnGroundInput* input,
                          uint64_t moveCount,
                          const RgnGroundHost* host,
                          std::optional<RgnValidateGroundAnchor> anchor,
-                         NavigationOpenOptions options,
+                         const RgnNavigationOptions* options,
                          RgnPlan** handle,
                          RgnPlanReport* output,
                          const NavigationConfiguration* profile = nullptr) {
@@ -859,28 +852,6 @@ RgnStatus rgnGroundPlanWithOptions(const RgnGroundInput* input,
                                    const RgnNavigationOptions* options,
                                    RgnPlan** handle,
                                    RgnPlanReport* output) {
-    return openGroundPlan(input,
-                          triangles,
-                          triangleCount,
-                          moves,
-                          moveCount,
-                          host,
-                          anchor ? std::optional{anchor} : std::nullopt,
-                          options,
-                          handle,
-                          output);
-}
-
-RgnStatus rgnGroundPlanWithOrientedFollowing(const RgnGroundInput* input,
-                                             const RgnTriangle* triangles,
-                                             uint64_t triangleCount,
-                                             const RgnMove* moves,
-                                             uint64_t moveCount,
-                                             const RgnGroundHost* host,
-                                             RgnValidateGroundAnchor anchor,
-                                             const RgnOrientedFollowingOptions* options,
-                                             RgnPlan** handle,
-                                             RgnPlanReport* output) {
     return openGroundPlan(input,
                           triangles,
                           triangleCount,

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "navigation.h"
-#include "oriented_following_contract.h"
+#include "following_contract.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -1293,7 +1293,7 @@ static void smoothingAcrossRepair(void) {
         "new smoothed authority settles the observed arrival");
 }
 
-static void followingVolume(int blocked, FollowingCase mode) {
+static void followingVolume(int blocked) {
     Host initial = {.solid = 1}, live = {.solid = 1};
     const RgnVolumeHost snapshot = {classify, validate, &initial};
     RgnVolumeSessionInput input = {.volume = fixture,
@@ -1303,40 +1303,21 @@ static void followingVolume(int blocked, FollowingCase mode) {
                                    .changedStates = 512};
     input.volume.strategy = rgnLpaStar;
     RgnFollowingSettings settings = followingSettings();
-    OrientedFixture steering = {.predict = mode == orientedFollowing};
-    const RgnOrientedFollowingOptions orientation = orientedOptions(&settings, &steering);
-    if (mode == linearFollowing)
-        settings = followingSettings();
     const RgnNavigationOptions options = {.following = &settings};
     RgnPlan* plan = NULL;
     RgnSessionReport report;
-    RgnStatus status;
-    if (mode == orientedFollowing)
-        status = rgnVolumeSessionWithOrientedFollowing(&input,
-                                                       &variant,
-                                                       1,
-                                                       &move,
-                                                       1,
-                                                       &snapshot,
-                                                       validate,
-                                                       &live,
-                                                       &orientation,
-                                                       &plan,
-                                                       &report);
-    else
-        status = rgnVolumeSessionWithOptions(
-            &input, &variant, 1, &move, 1, &snapshot, validate, &live, &options, &plan, &report);
+    const RgnStatus status = rgnVolumeSessionWithOptions(
+        &input, &variant, 1, &move, 1, &snapshot, validate, &live, &options, &plan, &report);
     require(status == rgnPlanning && plan, "Volume following session opens");
     settleSession(plan, rgnReady, &report);
     const RgnObservation observed = {
         .source = fixture.world, .state = fixture.initial, .body = fixture.body, .version = 1};
-    require(mode == orientedFollowing ? orientedDrive(plan, observed, fixture.terminal, &steering)
-                                      : followingDrive(plan,
-                                                       observed,
-                                                       fixture.terminal.position,
-                                                       0,
-                                                       blocked ? &live.validateStatus : NULL,
-                                                       NULL),
+    require(followingDrive(plan,
+                           observed,
+                           fixture.terminal.position,
+                           0,
+                           blocked ? &live.validateStatus : NULL,
+                           NULL),
             "Volume following session settles its observed recovery or stop");
     require(rgnPlanDestroy(plan) == rgnReady, "closed settled Volume following session");
 }
@@ -1345,9 +1326,8 @@ int main(void) {
     sharedProfile();
     journey(0);
     journey(1);
-    followingVolume(0, linearFollowing);
-    followingVolume(1, linearFollowing);
-    followingVolume(0, orientedFollowing);
+    followingVolume(0);
+    followingVolume(1);
     rejected(fixture, (Host){.unknown = 1}, rgnMissingData);
     rejected(fixture, (Host){.classifyStatus = rgnStale}, rgnStale);
     rejected(fixture, (Host){.validateStatus = rgnStale}, rgnStale);

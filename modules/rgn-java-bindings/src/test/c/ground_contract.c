@@ -1,6 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "navigation.h"
-#include "oriented_following_contract.h"
+#include "following_contract.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -657,34 +657,23 @@ static int incrementalGround(uint32_t strategy) {
     return 1;
 }
 
-static int followingGround(int fenced, FollowingCase mode) {
+static int followingGround(int fenced) {
     Host world = {.bodyTop = .5};
     RgnGroundHost host = {sample, validate, &world};
     RgnMove local = motion;
     local.generationDistance = 3.25;
     RgnFollowingSettings settings = followingSettings();
-    OrientedFixture steering = {0};
-    const RgnOrientedFollowingOptions orientation = orientedOptions(&settings, &steering);
-    if (mode == linearFollowing)
-        settings = followingSettings();
     const RgnNavigationOptions options = {.following = &settings};
     RgnPlan* plan = NULL;
     RgnPlanReport report;
-    RgnStatus status;
-    if (mode == orientedFollowing)
-        status = rgnGroundPlanWithOrientedFollowing(
-            &fixture, triangles, 2, &local, 1, &host, NULL, &orientation, &plan, &report);
-    else
-        status = rgnGroundPlanWithOptions(
-            &fixture, triangles, 2, &local, 1, &host, NULL, &options, &plan, &report);
+    RgnStatus status = rgnGroundPlanWithOptions(
+        &fixture, triangles, 2, &local, 1, &host, NULL, &options, &plan, &report);
     for (unsigned slice = 0; status == rgnPlanning && slice < 1024; ++slice)
         status = rgnPlanAdvance(plan, 8, &report);
     const RgnObservation observed = {
         .source = fixture.world, .state = fixture.initial, .body = fixture.body, .version = 1};
     return followingCheck(status == rgnReady && plan, "Ground following plan is ready")
-           && (mode == orientedFollowing
-                   ? orientedDrive(plan, observed, fixture.terminal, &steering)
-                   : followingDrive(plan, observed, fixture.terminal.position, fenced, NULL, NULL))
+           && followingDrive(plan, observed, fixture.terminal.position, fenced, NULL, NULL)
            && rgnPlanDestroy(plan) == rgnReady;
 }
 
@@ -777,15 +766,12 @@ int main(int argc, char** argv) {
     if (argc == 2 && strcmp(argv[1], "registry") == 0)
         return registeredFollowing() ? 0 : 1;
     if (argc == 2 && strcmp(argv[1], "following") == 0)
-        return followingGround(0, linearFollowing) && followingGround(1, linearFollowing)
-                       && followingGround(0, orientedFollowing)
-                   ? 0
-                   : 1;
+        return followingGround(0) && followingGround(1) ? 0 : 1;
     Host world = {.bodyTop = .5};
     if (rgnAbiVersion() != rgnAbiCurrent || !planarControls() || !declaredSequence()
         || !sampledSequence() || !exercise(&world, fixture, motion, rgnReady)
-        || !cancelGroundPlan(0) || !cancelGroundPlan(1) || !followingGround(0, linearFollowing)
-        || !followingGround(1, linearFollowing) || !followingGround(0, orientedFollowing))
+        || !cancelGroundPlan(0) || !cancelGroundPlan(1) || !followingGround(0)
+        || !followingGround(1))
         return 1;
     world = (Host){.bodyTop = 1};
     if (!exercise(&world, fixture, motion, rgnNoPath) || !world.validations)

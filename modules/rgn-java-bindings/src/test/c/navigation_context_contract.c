@@ -118,7 +118,7 @@ static RgnStatus create(int flying,
         &registries, &ground, &groundSource, triangles, 2, sample, host, caps, context, report);
 }
 static RgnNavigationProfile*
-profileSetup(int flying, int unknownRepair, const RgnOrientedFollowingOptions* orientation) {
+profileSetup(int flying, int unknownRepair, const OrientedSetup* orientation) {
     const RgnNavigationProfileInput input = {.profile = {200, 1},
                                              .catalogue = {201, 1},
                                              .strategy = rgnAStar,
@@ -271,9 +271,10 @@ profileSetup(int flying, int unknownRepair, const RgnOrientedFollowingOptions* o
         RgnNamedProfileMove entry = {.entry = move, .poseFromWorld = 1};
         entry.entry.movement.generationDistance = 3.25;
         const RgnProfileOrientation axes = {orientation->live.frame, orientation->axes, NULL};
+        const RgnFollowingSettings* following = &orientation->settings;
+        const RgnNavigationOptions navigation = {.following = following};
         const RgnNavigationProfileOptions options = {
-            .navigation = &orientation->common, .orientation = &axes, .repair = &repair};
-        const RgnFollowingSettings* following = orientation->common.following;
+            .navigation = &navigation, .orientation = &axes, .repair = &repair};
         const RgnNavigationProfileAssembly assembly = {
             .input = &input,
             .catalogue = &entry,
@@ -896,8 +897,7 @@ static void orientedCases(int category) {
             Host host = {0};
             OrientedFixture live = {0};
             PoseCounter snapshot = {0};
-            RgnFollowingSettings settings;
-            RgnOrientedFollowingOptions orientation = orientedOptions(&settings, &live);
+            OrientedSetup orientation = orientedSetup(&live);
             RgnNavigationContext* context = NULL;
             RgnNavigationContextReport setup;
             REQUIRE(create(flying, &host, &limits, &context, &setup) == rgnReady && context);

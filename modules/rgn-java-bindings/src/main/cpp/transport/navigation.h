@@ -19,7 +19,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 54
+    rgnAbiCurrent = 55
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -28,7 +28,6 @@ typedef struct RgnMovementEngagement RgnMovementEngagement;
 typedef struct RgnSnapshotPoseHost RgnSnapshotPoseHost;
 typedef struct RgnNavigationStop RgnNavigationStop;
 typedef struct RgnNavigationProfile RgnNavigationProfile;
-typedef struct RgnOrientedFollowingOptions RgnOrientedFollowingOptions;
 
 typedef uint32_t RgnStatus;
 enum {
@@ -1152,17 +1151,6 @@ RGN_JAVA_API RgnStatus rgnNavigationProfileOpenVolume(const RgnNavigationProfile
                                                       const RgnVolumeHost* host,
                                                       RgnPlan** plan,
                                                       RgnPlanReport* report);
-RGN_JAVA_API RgnStatus
-rgnGroundPlanWithOrientedFollowing(const RgnGroundInput* input,
-                                   const RgnTriangle* triangles,
-                                   uint64_t triangleCount,
-                                   const RgnMove* moves,
-                                   uint64_t moveCount,
-                                   const RgnGroundHost* host,
-                                   RgnValidateGroundAnchor anchor,
-                                   const RgnOrientedFollowingOptions* options,
-                                   RgnPlan** plan,
-                                   RgnPlanReport* report);
 RGN_JAVA_API RgnStatus rgnVolumePlanWithSmoothing(const RgnVolumeInput* input,
                                                   const RgnVolumeVariant* variants,
                                                   uint64_t variantCount,
@@ -1302,18 +1290,6 @@ RGN_JAVA_API RgnStatus rgnVolumeSessionWithOptions(const RgnVolumeSessionInput* 
                                                    const RgnNavigationOptions* options,
                                                    RgnPlan** plan,
                                                    RgnSessionReport* report);
-RGN_JAVA_API RgnStatus
-rgnVolumeSessionWithOrientedFollowing(const RgnVolumeSessionInput* input,
-                                      const RgnVolumeVariant* variants,
-                                      uint64_t variantCount,
-                                      const RgnVolumeMove* moves,
-                                      uint64_t moveCount,
-                                      const RgnVolumeHost* snapshot,
-                                      RgnValidatePhase live,
-                                      void* liveUser,
-                                      const RgnOrientedFollowingOptions* options,
-                                      RgnPlan** plan,
-                                      RgnSessionReport* report);
 // Read both the proposal revision and the current search episode. Both must
 // match at smoothing. Only the future proposal is eligible for replacement.
 RGN_JAVA_API RgnStatus rgnSessionSmoothingRevision(RgnPlan* plan,
@@ -1684,14 +1660,6 @@ typedef struct RgnOrientedFollowingAxes {
     RgnSteeringFacingSettings angular;
     uint32_t facingTarget, reserved;
 } RgnOrientedFollowingAxes;
-// Borrowed during opening. The callbacks and user pointers are copied and
-// remain callable until plan/session destruction. samplePose is a pure
-// model query and may run while either planning or executing the same model.
-struct RgnOrientedFollowingOptions {
-    RgnNavigationOptions common;
-    RgnOrientedFollowingAxes axes;
-    RgnOrientedFollowingHost live;
-};
 typedef struct RgnFollowingAvoidanceSettings {
     double trackingError;
     uint64_t maximumNeighbors;

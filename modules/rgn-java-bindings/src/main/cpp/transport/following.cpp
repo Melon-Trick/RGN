@@ -109,18 +109,9 @@ RgnStatus rgn_java::configurationStatus(ConfigurationStatus status) noexcept {
 }
 
 RgnStatus rgn_java::configureOptions(NavigationSettings& values,
-                                     NavigationOpenOptions opening,
+                                     const RgnNavigationOptions* options,
                                      WorkBudget& work) {
-    if (opening.requiresOrientation
-        && (!opening.oriented || !validFollowingHost(opening.oriented->live)))
-        return rgnInvalid;
-    const auto* oriented = opening.oriented;
-    return configureProfileOptions(values,
-                                   opening.common,
-                                   oriented ? &oriented->axes : nullptr,
-                                   nullptr,
-                                   oriented ? oriented->live.frame : RgnRevision{},
-                                   work);
+    return configureProfileOptions(values, options, nullptr, nullptr, {}, work);
 }
 
 bool rgn_java::validFollowingHost(const RgnOrientedFollowingHost& host) noexcept {

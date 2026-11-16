@@ -178,21 +178,14 @@ RgnStatus rgn_java::finishSession(RgnPlan& plan,
                                   std::shared_ptr<HostWorld> planning,
                                   RgnValidatePhase live,
                                   void* liveUser,
-                                  NavigationOpenOptions options) {
+                                  const RgnNavigationOptions* options) {
     settings.incremental =
         NavigationIncrementalResources{input.searchScratchBytes, input.changedStates};
-    auto resolved = configuration(settings, input.request, plan.work, options.common);
+    auto resolved = configuration(settings, input.request, plan.work, options);
     if (!resolved.configuration)
-        return options.common && options.common->following ? configurationStatus(resolved.status)
-                                                           : rgnInvalid;
-    return openResolvedSession(plan,
-                               builder,
-                               *resolved.configuration,
-                               input,
-                               std::move(planning),
-                               live,
-                               liveUser,
-                               options.oriented ? &options.oriented->live : nullptr);
+        return options && options->following ? configurationStatus(resolved.status) : rgnInvalid;
+    return openResolvedSession(
+        plan, builder, *resolved.configuration, input, std::move(planning), live, liveUser);
 }
 
 RgnStatus rgn_java::openResolvedSession(RgnPlan& plan,

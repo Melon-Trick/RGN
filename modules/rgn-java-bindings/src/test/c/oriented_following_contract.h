@@ -2,10 +2,11 @@
 #pragma once
 #include "following_contract.h"
 
-typedef enum FollowingCase {
-    linearFollowing,
-    orientedFollowing
-} FollowingCase;
+typedef struct OrientedSetup {
+    RgnFollowingSettings settings;
+    RgnOrientedFollowingAxes axes;
+    RgnOrientedFollowingHost live;
+} OrientedSetup;
 
 typedef struct OrientedFixture {
     uint64_t token;
@@ -133,34 +134,33 @@ static RgnStatus validateOrientation(void* user,
     return rgnReady;
 }
 
-static RgnOrientedFollowingOptions orientedOptions(RgnFollowingSettings* settings,
-                                                   OrientedFixture* fixture) {
+static OrientedSetup orientedSetup(OrientedFixture* fixture) {
     static const char face[] = "rgn.face-target", look[] = "rgn.look-ahead";
     static const RgnVec3 up = {0, 1, 0};
     static const RgnSteeringPredictionSettings prediction = {.maximumTime = 4};
-    *settings = followingSettings();
-    settings->strategy = (RgnSteeringKey){0};
-    settings->weights = NULL;
-    settings->weightCount = 0;
-    settings->lookAheadDistance = 0;
-    settings->maximumLookAheadPhases = 0;
-    settings->maximumRecoveryPhases = 0;
-    return (RgnOrientedFollowingOptions){
-        .common = {.following = settings},
-        .axes = {.facing = fixture->predict ? (RgnSteeringKey){look, sizeof(look) - 1}
-                                            : (RgnSteeringKey){face, sizeof(face) - 1},
-                 .facingNormal = &up,
-                 .prediction = fixture->predict ? &prediction : NULL,
-                 .angular = {2, 3, 12},
-                 .facingTarget =
-                     fixture->predict ? rgnFollowingFaceTranslation : rgnFollowingFaceIndependent},
-        .live = {.frame = orientationFrame,
-                 .observe = observeOrientation,
-                 .resolve = resolveOrientation,
-                 .validate = validateOrientation,
-                 .samplePose = sampleOrientation,
-                 .user = fixture,
-                 .poseUser = fixture}};
+    RgnFollowingSettings settings = followingSettings();
+    settings.strategy = (RgnSteeringKey){0};
+    settings.weights = NULL;
+    settings.weightCount = 0;
+    settings.lookAheadDistance = 0;
+    settings.maximumLookAheadPhases = 0;
+    settings.maximumRecoveryPhases = 0;
+    return (OrientedSetup){.settings = settings,
+                           .axes = {.facing = fixture->predict
+                                                  ? (RgnSteeringKey){look, sizeof(look) - 1}
+                                                  : (RgnSteeringKey){face, sizeof(face) - 1},
+                                    .facingNormal = &up,
+                                    .prediction = fixture->predict ? &prediction : NULL,
+                                    .angular = {2, 3, 12},
+                                    .facingTarget = fixture->predict ? rgnFollowingFaceTranslation
+                                                                     : rgnFollowingFaceIndependent},
+                           .live = {.frame = orientationFrame,
+                                    .observe = observeOrientation,
+                                    .resolve = resolveOrientation,
+                                    .validate = validateOrientation,
+                                    .samplePose = sampleOrientation,
+                                    .user = fixture,
+                                    .poseUser = fixture}};
 }
 
 static int

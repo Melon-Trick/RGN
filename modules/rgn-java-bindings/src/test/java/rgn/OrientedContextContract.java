@@ -1,7 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
-import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
@@ -661,9 +660,12 @@ public final class OrientedContextContract {
         }
     }
 
-    public static void main(String[] args) throws IOException, InterruptedException {
+    public static void main(String[] args) throws Exception {
+        if (args.length == 3)
+            BindingPackageContract.verifyPackage(new String[] {args[0], args[1]});
         NavigationContext.load(Path.of(args[0]));
-        switch (args[1]) {
+        var category = args[args.length - 1];
+        switch (category) {
         case "values" -> values();
         case "ownership" -> ownership();
         case "resources" -> resources();
@@ -672,6 +674,6 @@ public final class OrientedContextContract {
         case "program-facing" -> programFacing();
         default -> throw new AssertionError("unknown category");
         }
-        System.out.println("PASS oriented context " + args[1]);
+        System.out.println("PASS oriented context " + category);
     }
 }

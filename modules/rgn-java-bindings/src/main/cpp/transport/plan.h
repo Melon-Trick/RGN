@@ -50,19 +50,6 @@ private:
     std::unique_ptr<const RgnSnapshotPoseHost> snapshotPose_;
 };
 
-struct NavigationOpenOptions {
-    NavigationOpenOptions(std::nullptr_t = nullptr) noexcept {}
-    NavigationOpenOptions(const RgnNavigationOptions* value) noexcept : common(value) {}
-    NavigationOpenOptions(const RgnOrientedFollowingOptions* value) noexcept
-        : common(value ? &value->common : nullptr), oriented(value), requiresOrientation(true) {}
-
-    const RgnNavigationOptions* common{};
-    const RgnOrientedFollowingOptions* oriented{};
-    bool requiresOrientation{};
-};
-
-std::shared_ptr<const rgn::MovementPoseSampler> followingPoseSampler(NavigationOpenOptions);
-
 using CallGuard = support::OwnerCallGuard;
 
 RgnStatus access(const RgnPlan* plan) noexcept;
@@ -86,10 +73,8 @@ RgnStatus wire(const rgn::NavigationProblem& value) noexcept;
 RgnStatus wire(const rgn::NavigationReport& value) noexcept;
 RgnStatus wire(const rgn::NavigationSessionReport& value) noexcept;
 RgnStatus wire(const rgn::NavigationSessionBuild&) noexcept;
-rgn::MovementCreation
-makeModel(const RgnMove&,
-          std::optional<double> controlAcceleration = std::nullopt,
-          const std::shared_ptr<const rgn::MovementPoseSampler>& = {}) noexcept;
+rgn::MovementCreation makeModel(const RgnMove&,
+                                std::optional<double> controlAcceleration = std::nullopt) noexcept;
 rgn::MovementBuilder movementBuilder(const RgnMove&, std::optional<double>) noexcept;
 std::optional<rgn::MovementContact> movementContact(uint32_t) noexcept;
 std::string_view strategyKey(uint32_t) noexcept;
@@ -99,7 +84,7 @@ rgn::NavigationConfigurationResult configuration(const rgn::NavigationSettings&,
                                                  rgn::WorkBudget&,
                                                  const RgnNavigationOptions*);
 RgnStatus configurationStatus(rgn::ConfigurationStatus) noexcept;
-RgnStatus configureOptions(rgn::NavigationSettings&, NavigationOpenOptions, rgn::WorkBudget&);
+RgnStatus configureOptions(rgn::NavigationSettings&, const RgnNavigationOptions*, rgn::WorkBudget&);
 bool validFollowingHost(const RgnOrientedFollowingHost&) noexcept;
 RgnStatus configureProfileOptions(rgn::NavigationSettings&,
                                   const RgnNavigationOptions*,
@@ -129,8 +114,7 @@ RgnStatus buildGroundInputs(RgnPlan&,
                             const RgnGroundInput&,
                             std::span<const RgnTriangle>,
                             std::span<const RgnMove>,
-                            std::vector<rgn::MovementChoice>&,
-                            const std::shared_ptr<const rgn::MovementPoseSampler>& = {});
+                            std::vector<rgn::MovementChoice>&);
 struct VolumeInputs {
     std::vector<rgn::VolumeMovementVariant> variants;
     std::vector<rgn::MovementChoice> choices;
@@ -141,8 +125,7 @@ RgnStatus buildVolumeInputs(RgnPlan&,
                             void*,
                             std::span<const RgnVolumeVariant>,
                             std::span<const RgnVolumeMove>,
-                            VolumeInputs&,
-                            const std::shared_ptr<const rgn::MovementPoseSampler>& = {});
+                            VolumeInputs&);
 rgn::NavigationSettings groundSettings(const RgnPlan&, const RgnGroundInput&, std::string_view);
 rgn::NavigationSettings groundSettings(const RgnGroundInput&, std::string_view);
 RgnStatus finishPlanning(RgnPlan&,
@@ -152,7 +135,7 @@ RgnStatus finishPlanning(RgnPlan&,
                          RgnRevision request,
                          RgnState initial,
                          RgnState terminal,
-                         NavigationOpenOptions = {});
+                         const RgnNavigationOptions* = nullptr);
 RgnStatus openResolvedPlan(RgnPlan&,
                            rgn::NavigationBuilder&,
                            const rgn::NavigationConfiguration&,
@@ -184,7 +167,7 @@ RgnStatus finishSession(RgnPlan&,
                         std::shared_ptr<HostWorld> planning,
                         RgnValidatePhase live,
                         void* liveUser,
-                        NavigationOpenOptions = {});
+                        const RgnNavigationOptions* = nullptr);
 RgnStatus openResolvedSession(RgnPlan&,
                               rgn::NavigationBuilder&,
                               const rgn::NavigationConfiguration&,
