@@ -13,7 +13,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.internal.jni.motion.avoidance.NativeAvoidance;
-import rgn.internal.jni.motion.avoidance.NativeNeighbors;
+import rgn.motion.avoidance.NeighborSnapshot;
 import rgn.internal.jni.motion.avoidance.NativePopulation;
 import rgn.internal.jni.motion.steering.NativeInputs;
 import rgn.internal.jni.navigation.steering.NativeSteeringExecution;
@@ -32,12 +32,18 @@ public final class JniPopulationContract {
                                   POP = new Revision(Long.MIN_VALUE + 1, 3),
                                   EXECUTION = new Revision(500, 1);
     private static final Vec3 ZERO = new Vec3(0, 0, 0);
-    private static final NativeNeighbors.Limits LIMITS =
-        new NativeNeighbors.Limits(WORK, BYTES, BYTES, 512, 8, BYTES, BYTES);
-    private static final NativeNeighbors.QueryLimits QUERY =
-        new NativeNeighbors.QueryLimits(WORK, BYTES);
+    private static final NeighborSnapshot.Limits LIMITS =
+        new NeighborSnapshot.Limits(WORK, BYTES, BYTES, 512, 8, BYTES, BYTES);
+    private static final NeighborSnapshot.QueryLimits QUERY =
+        new NeighborSnapshot.QueryLimits(WORK, BYTES);
     private static final NativePopulation.Settings SETTINGS =
         new NativePopulation.Settings(1, 1, 1, 0, new Vec3(0, 0, 1), 1e-8, 1e-8, 1e-8);
+    private static final AvoidanceSnapshot.Separation SEPARATION =
+        new AvoidanceSnapshot.Separation(SETTINGS.horizon(), SETTINGS.maximumActorSpeed(),
+                                         SETTINGS.maximumActorRadius(), SETTINGS.clearance());
+    private static final AvoidanceSnapshot.Projection PROJECTION =
+        new AvoidanceSnapshot.Projection(SETTINGS.sideAxis(), SETTINGS.perpendicularTolerance(),
+                                         SETTINGS.normalInset(), SETTINGS.maximumViolation());
     private static final AvoidanceSnapshot.Limits SNAPSHOT_LIMITS =
         new AvoidanceSnapshot.Limits(WORK, BYTES, 512, 8, BYTES);
     private static void require(boolean value, String message) {
@@ -58,42 +64,37 @@ public final class JniPopulationContract {
         return new Bounds(new Vec3(x - radius, y - radius, z - radius),
                           new Vec3(x + radius, y + radius, z + radius));
     }
-    private static NativeNeighbors.Description description(Optional<Bounds> coverage) {
-        return new NativeNeighbors.Description(POP, FRAME, 0, 2, coverage);
+    private static NeighborSnapshot.Description description(Optional<Bounds> coverage) {
+        return new NeighborSnapshot.Description(POP, FRAME, 0, 2, coverage);
     }
-    private static NativeNeighbors.Description description() {
+    private static NeighborSnapshot.Description description() {
         return description(Optional.of(bounds(0, 0, 0, 100)));
     }
-    private static NativeNeighbors.Actor actor(long body, double x, boolean known) {
-        return new NativeNeighbors.Actor(
+    private static NeighborSnapshot.Actor actor(long body, double x, boolean known) {
+        return new NeighborSnapshot.Actor(
             new Observation(body, WORLD, 1, 0,
                             new State(new Vec3(x, 0, 0), ZERO, OptionalLong.empty(), 42),
                             Optional.empty()),
             bounds(x, 0, 0, .3),
-            known ? NativeNeighbors.Knowledge.LINEAR_VELOCITY
-                  : NativeNeighbors.Knowledge.POSITION_ONLY,
+            known ? NeighborSnapshot.Knowledge.LINEAR_VELOCITY
+                  : NeighborSnapshot.Knowledge.POSITION_ONLY,
             Optional.empty());
     }
-    private static NativeNeighbors neighbors(NativeNeighbors.Build build) {
+    private static NeighborSnapshot neighbors(NeighborSnapshot.Build build) {
         require(build.report().status() == Status.READY && build.report().failure().isEmpty(),
                 "index " + build.report());
-        return build.neighbors().orElseThrow();
+        return build.snapshot().orElseThrow();
     }
-    private static NativePopulation prepared(NativePopulation.Build build) {
+    private static NativePopulation prepared(AvoidanceSnapshot.Preparation build) {
         require(build.report().status() == Status.READY, "prepared " + build.report());
-        return build.population().orElseThrow();
+        return NativePopulation.nativeValue(build.snapshot().orElseThrow());
     }
     private static AvoidanceSnapshot.Build snapshot(Revision world,
         List<AvoidanceSnapshot.Actor> actors, AvoidanceSnapshot.Limits limits) {
         return NativePopulation.build(
             new AvoidanceSnapshot.Metadata(world, POP, FRAME,
                                            description().coverage().orElseThrow(), 0, 2),
-            actors,
-            new AvoidanceSnapshot.Separation(SETTINGS.horizon(), SETTINGS.maximumActorSpeed(),
-                                             SETTINGS.maximumActorRadius(), SETTINGS.clearance()),
-            new AvoidanceSnapshot.Projection(SETTINGS.sideAxis(), SETTINGS.perpendicularTolerance(),
-                                             SETTINGS.normalInset(), SETTINGS.maximumViolation()),
-            limits);
+            actors, SEPARATION, PROJECTION, limits);
     }
     private static AvoidanceSnapshot.Actor snapshotActor(long body, double x, boolean known) {
         var source = actor(body, x, known);
@@ -172,29 +173,43 @@ public final class JniPopulationContract {
         var input = new ArrayList<>(List.of(actor));
         try (var population = snapshotOwner(snapshot(WORLD, input, SNAPSHOT_LIMITS));
              var alias = prepared(population.share(BYTES))) {
-            input.clear();
-            population.close();
+            var refused = population.neighbors(0);
+            require(refused.report().status() == Status.MEMORY_LIMIT &&
+                        refused.snapshot().isEmpty(),
+                    "The observation alias has an explicit handle quota");
+            try (var observed = neighbors(population.neighbors(refused.report().handleBytes()))) {
+                input.clear();
+                population.close();
+                var output = new long[] {-1};
+                require(
+                    observed.inspect().setupWork() == alias.share(0).report().totalSetupWork() &&
+                        observed.query(query(bounds(0, 0, 0, 1)), output, QUERY).published() &&
+                        output[0] == 0 &&
+                        observed.actor(0).orElseThrow().observation().equals(actor.observation()),
+                    "The prepared factory shares the same index and grant with its reader");
+            }
             require(alias.inspect().statistics().actors() == 1,
                     "published alias owns the native index after the list and original retire");
         }
     }
-    private static NativeNeighbors.Query query(Bounds bounds) {
-        return new NativeNeighbors.Query(POP, FRAME, 1, bounds, OptionalLong.empty());
+    private static NeighborSnapshot.Query query(Bounds bounds) {
+        return new NeighborSnapshot.Query(POP, FRAME, 1, bounds, OptionalLong.empty());
     }
-    private static void unchanged(NativeNeighbors.QueryResult report, long[] actual,
-                                  long[] expected, Status status, NativeNeighbors.Detail detail) {
+    private static void unchanged(NeighborSnapshot.QueryResult report, long[] actual,
+                                  long[] expected, Status status, NeighborSnapshot.Detail detail) {
         require(report.status() == status && !report.published() &&
                     Arrays.equals(actual, expected) &&
-                    report.nativeResult().orElseThrow().detail() == detail,
+                    report.indexResult().orElseThrow().detail() == detail,
                 "atomic refusal " + report);
     }
     private static void composition() {
-        var actors = new ArrayList<NativeNeighbors.Actor>();
+        var actors = new ArrayList<NeighborSnapshot.Actor>();
         for (int i = 0; i < 150; i++)
             actors.add(actor(i == 0 ? BODY : i, i - 75, true));
-        try (var source = neighbors(NativeNeighbors.build(description(), actors, LIMITS))) {
+        try (var source = neighbors(NeighborSnapshot.build(description(), actors, LIMITS))) {
             require(source.inspect().statistics().actors() == 150 &&
-                        source.inspect().statistics().nodes() > 1,
+                        source.inspect().statistics().nodes() > 1 &&
+                        source.inspect().world().orElseThrow().equals(WORLD),
                     "real BVH");
             actors.clear();
             require(source.actor(149).orElseThrow().observation().body() == 149,
@@ -202,7 +217,7 @@ public final class JniPopulationContract {
             var output = new long[160];
             Arrays.fill(output, -91);
             var result = source.query(query(bounds(0, 0, 0, 90)), output, QUERY);
-            var nativeResult = result.nativeResult().orElseThrow();
+            var nativeResult = result.indexResult().orElseThrow();
             require(result.status() == Status.READY && result.published() &&
                         nativeResult.count() == 150 && nativeResult.requiredCount() == 150 &&
                         output[150] == -91,
@@ -212,74 +227,100 @@ public final class JniPopulationContract {
                 found.add(output[i]);
             require(found.size() == 150 && found.contains(0L) && found.contains(149L),
                     "local index identities, no distance order promised");
-            var excluded = new NativeNeighbors.Query(POP, FRAME, 1, bounds(0, 0, 0, 90),
-                                                     OptionalLong.of(BODY));
+            var excluded = new NeighborSnapshot.Query(POP, FRAME, 1, bounds(0, 0, 0, 90),
+                                                      OptionalLong.of(BODY));
             result = source.query(excluded, output, QUERY);
-            require(result.nativeResult().orElseThrow().count() == 149, "uint64 body exclusion");
+            require(result.indexResult().orElseThrow().count() == 149, "uint64 body exclusion");
             var edge = source.query(query(new Bounds(new Vec3(.3, -.3, -.3), new Vec3(.3, .3, .3))),
                                     output, QUERY);
-            require(edge.status() == Status.READY && edge.nativeResult().orElseThrow().count() >= 1,
+            require(edge.status() == Status.READY && edge.indexResult().orElseThrow().count() >= 1,
                     "closed AABB touching boundary");
             require(source.actor(150).isEmpty(), "out of range inspection absent");
         }
-        try (var empty = neighbors(NativeNeighbors.build(description(), List.of(), LIMITS))) {
+        try (var empty = neighbors(NeighborSnapshot.build(description(), List.of(), LIMITS))) {
             var result = empty.query(query(bounds(0, 0, 0, 1)), new long[0], QUERY);
             require(result.status() == Status.READY &&
-                        result.nativeResult().orElseThrow().count() == 0,
+                        result.indexResult().orElseThrow().count() == 0,
                     "actual empty index");
+            require(empty.inspect().world().isEmpty() &&
+                        empty.prepare(WORLD, SEPARATION, PROJECTION, BYTES).report().status() ==
+                            Status.INVALID,
+                    "An empty index supplies no physical population");
         }
     }
     private static void contracts() {
         var list = List.of(actor(BODY, 0, true), actor(-1, 3, false));
-        try (var source = neighbors(NativeNeighbors.build(description(), list, LIMITS))) {
+        try (var source = neighbors(NeighborSnapshot.build(description(), list, LIMITS))) {
             var output = new long[] {71};
             var original = output.clone();
             unchanged(source.query(query(bounds(0, 0, 0, 10)), output, QUERY), output, original,
-                      Status.MEMORY_LIMIT, NativeNeighbors.Detail.OUTPUT_LIMIT);
-            var stale = new NativeNeighbors.Query(new Revision(POP.identity(), 4), FRAME, 1,
-                                                  bounds(0, 0, 0, 10), OptionalLong.empty());
+                      Status.MEMORY_LIMIT, NeighborSnapshot.Detail.OUTPUT_LIMIT);
+            var stale = new NeighborSnapshot.Query(new Revision(POP.identity(), 4), FRAME, 1,
+                                                   bounds(0, 0, 0, 10), OptionalLong.empty());
             unchanged(source.query(stale, output, QUERY), output, original, Status.STALE,
-                      NativeNeighbors.Detail.STALE);
-            var frame = new NativeNeighbors.Query(POP, new Revision(99, 2), 1, bounds(0, 0, 0, 10),
-                                                  OptionalLong.empty());
+                      NeighborSnapshot.Detail.STALE);
+            var frame = new NeighborSnapshot.Query(POP, new Revision(99, 2), 1, bounds(0, 0, 0, 10),
+                                                   OptionalLong.empty());
             unchanged(source.query(frame, output, QUERY), output, original, Status.INVALID,
-                      NativeNeighbors.Detail.INCOMPATIBLE_FRAME);
+                      NeighborSnapshot.Detail.INCOMPATIBLE_FRAME);
             unchanged(source.query(query(bounds(150, 0, 0, 1)), output, QUERY), output, original,
-                      Status.MISSING_DATA, NativeNeighbors.Detail.MISSING_COVERAGE);
-            var expired =
-                new NativeNeighbors.Query(POP, FRAME, 3, bounds(0, 0, 0, 10), OptionalLong.empty());
+                      Status.MISSING_DATA, NeighborSnapshot.Detail.MISSING_COVERAGE);
+            var expired = new NeighborSnapshot.Query(POP, FRAME, 3, bounds(0, 0, 0, 10),
+                                                     OptionalLong.empty());
             unchanged(source.query(expired, output, QUERY), output, original, Status.STALE,
-                      NativeNeighbors.Detail.STALE);
+                      NeighborSnapshot.Detail.STALE);
             require(source.actor(1).orElseThrow().knowledge() ==
-                            NativeNeighbors.Knowledge.POSITION_ONLY &&
+                            NeighborSnapshot.Knowledge.POSITION_ONLY &&
                         source.actor(1).orElseThrow().reciprocalPolicy().isEmpty(),
                     "unknown is not cooperative or known velocity");
         }
         try (var source =
-                 neighbors(NativeNeighbors.build(description(Optional.empty()), list, LIMITS))) {
-            var prepared = source.prepare(SETTINGS, BYTES);
-            require(prepared.report().detail() == NativeNeighbors.Detail.MISSING_COVERAGE &&
-                        prepared.population().isEmpty(),
+                 neighbors(NeighborSnapshot.build(description(Optional.empty()), list, LIMITS))) {
+            var prepared = source.prepare(WORLD, SEPARATION, PROJECTION, BYTES);
+            require(prepared.report().detail() == NeighborSnapshot.Detail.MISSING_COVERAGE &&
+                        prepared.snapshot().isEmpty(),
                     "missing coverage never empty space");
         }
-        var duplicate = NativeNeighbors.build(
+        var duplicate = NeighborSnapshot.build(
             description(), List.of(actor(1, 0, true), actor(1, 2, true)), LIMITS);
-        require(duplicate.report().detail() == NativeNeighbors.Detail.DUPLICATE_BODY &&
-                    duplicate.neighbors().isEmpty(),
+        require(duplicate.report().detail() == NeighborSnapshot.Detail.DUPLICATE_BODY &&
+                    duplicate.snapshot().isEmpty(),
                 "native duplicate detection");
         var base = actor(3, 0, false);
-        var forged = new NativeNeighbors.Actor(base.observation(), base.envelope(),
-                                               base.knowledge(), Optional.of(new Revision(4, 1)));
-        require(NativeNeighbors.build(description(), List.of(forged), LIMITS).report().status() ==
+        var forged = new NeighborSnapshot.Actor(base.observation(), base.envelope(),
+                                                base.knowledge(), Optional.of(new Revision(4, 1)));
+        require(NeighborSnapshot.build(description(), List.of(forged), LIMITS).report().status() ==
                     Status.INVALID,
                 "unknown velocity cannot advertise reciprocity");
+        var observed = base.observation();
+        var nextWorld = new Revision(WORLD.identity(), WORLD.revision() + 1);
+        var foreign = new NeighborSnapshot.Actor(
+            new Observation(observed.body(), nextWorld, observed.version(), observed.time(),
+                            observed.state(), observed.owner()),
+            base.envelope(), base.knowledge(), base.reciprocalPolicy());
+        try (var current = neighbors(NeighborSnapshot.build(description(), list, LIMITS));
+             var mixed = neighbors(NeighborSnapshot.build(
+                 description(), List.of(list.getFirst(), foreign), LIMITS))) {
+            require(mixed.inspect().world().isEmpty(),
+                    "Mixed observations publish no common epoch");
+            for (var source : List.of(current, mixed)) {
+                var before = source.inspect().setupWork();
+                var refusal = source.prepare(nextWorld, SEPARATION, PROJECTION, BYTES);
+                require(refusal.report().status() == Status.STALE && refusal.report().work() == 0 &&
+                            refusal.report().totalSetupWork() == before &&
+                            refusal.snapshot().isEmpty(),
+                        "A different or mixed world cannot supply a physical population");
+            }
+        }
     }
     private static void ownership() throws Exception {
         var source =
-            neighbors(NativeNeighbors.build(description(), List.of(actor(BODY, 0, true)), LIMITS));
+            neighbors(NeighborSnapshot.build(description(), List.of(actor(BODY, 0, true)), LIMITS));
         var shared = neighbors(source.share(BYTES));
-        var population = prepared(source.prepare(SETTINGS, BYTES));
+        var population = prepared(source.prepare(WORLD, SEPARATION, PROJECTION, BYTES));
         source.close();
+        require(shared.actor(0).orElseThrow().observation().body() == BODY,
+                "The public read alias survives the original owner");
         shared.close();
         var second = prepared(population.share(BYTES));
         population.close();
@@ -302,9 +343,9 @@ public final class JniPopulationContract {
         var virtual = new AtomicReference<Throwable>();
         Thread.ofVirtual()
             .start(() -> {
-                try (var index = neighbors(NativeNeighbors.build(
+                try (var index = neighbors(NeighborSnapshot.build(
                          description(), List.of(actor(BODY, 0, true)), LIMITS));
-                     var p = prepared(index.prepare(SETTINGS, BYTES))) {
+                     var p = prepared(index.prepare(WORLD, SEPARATION, PROJECTION, BYTES))) {
                     Thread.sleep(1);
                     require(p.inspect().settings().equals(SETTINGS), "virtual owner snapshot");
                 } catch (Throwable error) {
@@ -317,52 +358,54 @@ public final class JniPopulationContract {
     private static void resources() {
         var actors = List.of(actor(BODY, 0, true));
         for (var limits :
-             List.of(new NativeNeighbors.Limits(0, BYTES, BYTES, 8, 1, BYTES, BYTES),
-                     new NativeNeighbors.Limits(WORK, 0, BYTES, 8, 1, BYTES, BYTES),
-                     new NativeNeighbors.Limits(WORK, BYTES, 0, 8, 1, BYTES, BYTES),
-                     new NativeNeighbors.Limits(WORK, BYTES, BYTES, 0, 1, BYTES, BYTES),
-                     new NativeNeighbors.Limits(WORK, BYTES, BYTES, 8, 1, 0, BYTES),
-                     new NativeNeighbors.Limits(WORK, BYTES, BYTES, 8, 1, BYTES, 0))) {
-            var refused = NativeNeighbors.build(description(), actors, limits);
-            require(refused.neighbors().isEmpty() &&
+             List.of(new NeighborSnapshot.Limits(0, BYTES, BYTES, 8, 1, BYTES, BYTES),
+                     new NeighborSnapshot.Limits(WORK, 0, BYTES, 8, 1, BYTES, BYTES),
+                     new NeighborSnapshot.Limits(WORK, BYTES, 0, 8, 1, BYTES, BYTES),
+                     new NeighborSnapshot.Limits(WORK, BYTES, BYTES, 0, 1, BYTES, BYTES),
+                     new NeighborSnapshot.Limits(WORK, BYTES, BYTES, 8, 1, 0, BYTES),
+                     new NeighborSnapshot.Limits(WORK, BYTES, BYTES, 8, 1, BYTES, 0))) {
+            var refused = NeighborSnapshot.build(description(), actors, limits);
+            require(refused.snapshot().isEmpty() &&
                         (refused.report().status() == Status.WORK_LIMIT ||
                          refused.report().status() == Status.MEMORY_LIMIT),
                     "bounded setup " + refused.report());
         }
         long exact;
-        try (var source = neighbors(NativeNeighbors.build(description(), actors, LIMITS))) {
+        try (var source = neighbors(NeighborSnapshot.build(description(), actors, LIMITS))) {
             exact = source.inspect().setupWork();
             var output = new long[] {73};
-            for (var limits : List.of(new NativeNeighbors.QueryLimits(0, BYTES),
-                                      new NativeNeighbors.QueryLimits(WORK, 0))) {
+            for (var limits : List.of(new NeighborSnapshot.QueryLimits(0, BYTES),
+                                      new NeighborSnapshot.QueryLimits(WORK, 0))) {
                 var refusal = source.query(query(bounds(0, 0, 0, 1)), output, limits);
-                require(!refusal.published() && output[0] == 73 && refusal.nativeResult().isEmpty(),
+                require(!refusal.published() && output[0] == 73 && refusal.indexResult().isEmpty(),
                         "query preflight cannot publish or invent measurement");
             }
             var measured = source.query(query(bounds(0, 0, 0, 1)), output, QUERY);
-            long exactQuery = 2 + measured.nativeResult().orElseThrow().statistics().work();
+            long exactQuery = 2 + measured.indexResult().orElseThrow().statistics().work();
             output[0] = 73;
             var conversionRefusal =
                 source.query(query(bounds(0, 0, 0, 1)), output,
-                             new NativeNeighbors.QueryLimits(exactQuery, BYTES));
+                             new NeighborSnapshot.QueryLimits(exactQuery, BYTES));
             require(conversionRefusal.status() == Status.WORK_LIMIT &&
                         !conversionRefusal.published() && output[0] == 73 &&
-                        conversionRefusal.nativeResult().orElseThrow().detail() ==
-                            NativeNeighbors.Detail.READY,
+                        conversionRefusal.indexResult().orElseThrow().detail() ==
+                            NeighborSnapshot.Detail.READY,
                     "post-query conversion refuses atomically without rewriting native result");
             require(source.inspect().setupWork() == exact,
                     "read grants do not debit or reset setup");
-            var refused = source.prepare(
-                new NativePopulation.Settings(1, 1, .01, 0, new Vec3(0, 0, 1), 0, 0, 0), BYTES);
+            var refused = source.prepare(WORLD, new AvoidanceSnapshot.Separation(1, 1, .01, 0),
+                                         PROJECTION, BYTES);
             require(refused.report().status() == Status.INVALID, "native radius settings");
         }
-        try (var source = neighbors(NativeNeighbors.build(
+        try (var source = neighbors(NeighborSnapshot.build(
                  description(), actors,
-                 new NativeNeighbors.Limits(exact, BYTES, BYTES, 512, 8, BYTES, BYTES)))) {
-            require(source.prepare(SETTINGS, BYTES).report().status() == Status.WORK_LIMIT,
+                 new NeighborSnapshot.Limits(exact, BYTES, BYTES, 512, 8, BYTES, BYTES)))) {
+            require(source.prepare(WORLD, SEPARATION, PROJECTION, BYTES).report().status() ==
+                        Status.WORK_LIMIT,
                     "setup grant is exact and cumulative");
             try (var share = neighbors(source.share(BYTES))) {
-                require(share.prepare(SETTINGS, BYTES).report().status() == Status.WORK_LIMIT &&
+                require(share.prepare(WORLD, SEPARATION, PROJECTION, BYTES).report().status() ==
+                                Status.WORK_LIMIT &&
                             share.inspect().setupWork() == exact,
                         "sharing cannot renew exhausted setup grant");
             }
@@ -406,22 +449,23 @@ public final class JniPopulationContract {
         var peer = actor(-1, 20, false);
         var observed = new Observation(peer.observation().body(), WORLD, 1, self.time(),
                                        peer.observation().state(), Optional.empty());
-        var current =
-            new NativeNeighbors.Actor(self, bounds(self.state().position().x(), 0, 0, .3),
-                                      NativeNeighbors.Knowledge.LINEAR_VELOCITY, Optional.empty());
-        var next = new NativeNeighbors.Actor(observed, peer.envelope(), peer.knowledge(),
-                                             Optional.empty());
+        var current = new NeighborSnapshot.Actor(
+            self, bounds(self.state().position().x(), 0, 0, .3),
+            NeighborSnapshot.Knowledge.LINEAR_VELOCITY, Optional.empty());
+        var next = new NeighborSnapshot.Actor(observed, peer.envelope(), peer.knowledge(),
+                                              Optional.empty());
         var info =
-            new NativeNeighbors.Description(new Revision(POP.identity(), 4), FRAME, self.time(),
-                                            self.time() + 2, description().coverage());
-        try (var source = neighbors(NativeNeighbors.build(info, List.of(current, next), LIMITS))) {
-            return prepared(source.prepare(SETTINGS, BYTES));
+            new NeighborSnapshot.Description(new Revision(POP.identity(), 4), FRAME, self.time(),
+                                             self.time() + 2, description().coverage());
+        try (var source = neighbors(NeighborSnapshot.build(info, List.of(current, next), LIMITS))) {
+            return prepared(source.prepare(WORLD, SEPARATION, PROJECTION, BYTES));
         }
     }
     private static void continuation() {
-        var source = neighbors(NativeNeighbors.build(
+        var source = neighbors(NeighborSnapshot.build(
             description(), List.of(actor(BODY, 0, true), actor(-1, 20, false)), LIMITS));
-        try (source; var population = prepared(source.prepare(SETTINGS, BYTES));
+        try (source;
+             var population = prepared(source.prepare(WORLD, SEPARATION, PROJECTION, BYTES));
              var registry = JniSteeringExecutionContract.registry();
              var profile = JniSteeringExecutionContract.profile(Optional.empty(), true);
              var model = JniSteeringExecutionContract.model()) {
@@ -464,9 +508,9 @@ public final class JniPopulationContract {
         }
     }
     private static void velocityPlane() {
-        try (var source = neighbors(NativeNeighbors.build(
+        try (var source = neighbors(NeighborSnapshot.build(
                  description(), List.of(actor(BODY, 0, true), actor(-1, 20, false)), LIMITS));
-             var population = prepared(source.prepare(SETTINGS, BYTES));
+             var population = prepared(source.prepare(WORLD, SEPARATION, PROJECTION, BYTES));
              var registry = JniSteeringExecutionContract.registry();
              var profile = JniSteeringExecutionContract.profile(Optional.empty(), true);
              var model = JniSteeringExecutionContract.model()) {
@@ -498,7 +542,8 @@ public final class JniPopulationContract {
     }
     public static void main(String[] args) throws Exception {
         NativeLibrary.load(Path.of(args[0]));
-        switch (args[1]) {
+        var category = args[args.length - 1];
+        switch (category) {
         case "composition" -> composition();
         case "contracts" -> {
             contracts();
@@ -517,8 +562,8 @@ public final class JniPopulationContract {
             continuation();
             velocityPlane();
         }
-        default -> throw new IllegalArgumentException(args[1]);
+        default -> throw new IllegalArgumentException(category);
         }
-        System.out.println("JNI population " + args[1] + " passed");
+        System.out.println("JNI population " + category + " passed");
     }
 }

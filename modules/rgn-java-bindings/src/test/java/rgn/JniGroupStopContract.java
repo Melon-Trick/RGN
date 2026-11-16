@@ -11,9 +11,9 @@ import rgn.coordination.GroupStop.Member;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.internal.jni.navigation.execution.BoundExecution;
-import rgn.internal.jni.motion.avoidance.NativeNeighbors;
-import rgn.internal.jni.motion.avoidance.NativePopulation;
+import rgn.motion.avoidance.NeighborSnapshot;
 import rgn.internal.runtime.NativeLibrary;
+import rgn.motion.avoidance.AvoidanceSnapshot;
 import rgn.motion.avoidance.AvoidanceSnapshot.Actor;
 import rgn.motion.avoidance.SeparationProof.BoundsResult;
 import rgn.motion.avoidance.SeparationProof.Report;
@@ -46,7 +46,7 @@ public final class JniGroupStopContract {
         final List<Member> members = new ArrayList<>();
         final List<Actor> actors = new ArrayList<>();
         final List<ExecutionDriver.Braking> brakes = new ArrayList<>();
-        final NativePopulation population;
+        final AvoidanceSnapshot population;
         boolean stopped;
         int calls;
         Runnable onBounds = () -> {};
@@ -73,26 +73,22 @@ public final class JniGroupStopContract {
             var nativeActors =
                 actors.stream()
                     .map(value
-                         -> new NativeNeighbors.Actor(value.observation(), value.envelope(),
-                                                      NativeNeighbors.Knowledge.LINEAR_VELOCITY,
-                                                      Optional.empty()))
+                         -> new NeighborSnapshot.Actor(value.observation(), value.envelope(),
+                                                       NeighborSnapshot.Knowledge.LINEAR_VELOCITY,
+                                                       Optional.empty()))
                     .toList();
-            try (
-                var neighbors =
-                    NativeNeighbors
-                        .build(new NativeNeighbors.Description(EPOCH.population(), EPOCH.frame(), 0,
-                                                               0, Optional.of(METADATA.coverage())),
-                               nativeActors,
-                               new NativeNeighbors.Limits(WORK, BYTES, BYTES, 2, 2, BYTES, BYTES))
-                        .neighbors()
-                        .orElseThrow()) {
-                population = neighbors
-                                 .prepare(new NativePopulation.Settings(
-                                              SEPARATION.horizon(), SEPARATION.maximumActorSpeed(),
-                                              SEPARATION.maximumActorRadius(),
-                                              SEPARATION.clearance(), new Vec3(1, 0, 0), 0, 0, 0),
-                                          BYTES)
-                                 .population()
+            try (var neighbors =
+                     NeighborSnapshot
+                         .build(new NeighborSnapshot.Description(EPOCH.population(), EPOCH.frame(),
+                                                                 0, 0,
+                                                                 Optional.of(METADATA.coverage())),
+                                nativeActors,
+                                new NeighborSnapshot.Limits(WORK, BYTES, BYTES, 2, 2, BYTES, BYTES))
+                         .snapshot()
+                         .orElseThrow()) {
+                var projection = new AvoidanceSnapshot.Projection(new Vec3(1, 0, 0), 0, 0, 0);
+                population = neighbors.prepare(EPOCH.world(), SEPARATION, projection, BYTES)
+                                 .snapshot()
                                  .orElseThrow();
             }
         }

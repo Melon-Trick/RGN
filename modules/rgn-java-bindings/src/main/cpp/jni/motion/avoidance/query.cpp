@@ -35,20 +35,20 @@ jobject queryReport(JNIEnv& env,
         const auto& v = *native;
         snapshot = construct(
             env,
-            "rgn/internal/jni/motion/avoidance/NativeNeighbors$NativeResult",
-            "(Lrgn/internal/jni/motion/avoidance/NativeNeighbors$Detail;JJLrgn/internal/jni/motion/avoidance/NativeNeighbors$QueryStatistics;)V",
+            "rgn/motion/avoidance/NeighborSnapshot$IndexResult",
+            "(Lrgn/motion/avoidance/NeighborSnapshot$Detail;JJLrgn/motion/avoidance/NeighborSnapshot$QueryStatistics;)V",
             detail(env, v.status),
             static_cast<jlong>(v.count),
             static_cast<jlong>(v.requiredCount),
             construct(env,
-                      "rgn/internal/jni/motion/avoidance/NativeNeighbors$QueryStatistics",
+                      "rgn/motion/avoidance/NeighborSnapshot$QueryStatistics",
                       "(JJJ)V",
                       static_cast<jlong>(v.statistics.work),
                       static_cast<jlong>(v.statistics.visitedNodes),
                       static_cast<jlong>(v.statistics.testedBodies)));
     }
     return construct(env,
-                     "rgn/internal/jni/motion/avoidance/NativeNeighbors$QueryResult",
+                     "rgn/motion/avoidance/NeighborSnapshot$QueryResult",
                      "(Lrgn/support/Status;ZLjava/util/Optional;JJ)V",
                      publicStatus(env, status),
                      jboolean(published),
@@ -117,7 +117,7 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_motion_avoidance_NativeNeighbors
         // allocation/conversion failure cannot leave an unreported buffer write.
         const auto report =
             avoidance::queryReport(*env, kind, native, published, work.used(), memory.peak());
-        if (published) {
+        if (published && native->count != 0) {
             env->SetLongArrayRegion(output, 0, static_cast<jsize>(native->count), values.data());
             pending(*env);
         }

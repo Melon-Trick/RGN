@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "population.h"
+#include "../../movement/values.h"
 #include "../../support/sequence.h"
 #include "rgn_internal_jni_motion_avoidance_NativeNeighbors.h"
 #include "rgn_internal_jni_motion_avoidance_NativePopulation.h"
@@ -40,8 +41,8 @@ jobject result(JNIEnv& env, const Facts& facts) {
         kind = resourceStatus(*s, kind);
     const auto report = construct(
         env,
-        "rgn/internal/jni/motion/avoidance/NativeNeighbors$Report",
-        "(Lrgn/support/Status;Lrgn/internal/jni/motion/avoidance/NativeNeighbors$Detail;JJJJJLjava/util/Optional;Ljava/util/Optional;)V",
+        "rgn/motion/avoidance/NeighborSnapshot$Report",
+        "(Lrgn/support/Status;Lrgn/motion/avoidance/NeighborSnapshot$Detail;JJJJJLjava/util/Optional;Ljava/util/Optional;)V",
         cause ? status(env, "CALLBACK_FAILURE") : publicStatus(env, kind),
         detail(env, kind),
         static_cast<jlong>(s ? s->work.used() : 0),
@@ -52,12 +53,11 @@ jobject result(JNIEnv& env, const Facts& facts) {
         optional(env, facts.native ? statistics(env, *facts.native) : nullptr),
         optional(env, cause));
     const auto finish = [&](jobject owner) {
-        return construct(
-            env,
-            "rgn/internal/jni/motion/avoidance/NativeNeighbors$Build",
-            "(Lrgn/internal/jni/motion/avoidance/NativeNeighbors$Report;Ljava/util/Optional;)V",
-            report,
-            optional(env, owner));
+        return construct(env,
+                         "rgn/motion/avoidance/NeighborSnapshot$Build",
+                         "(Lrgn/motion/avoidance/NeighborSnapshot$Report;Ljava/util/Optional;)V",
+                         report,
+                         optional(env, owner));
     };
     const auto output =
         kind == Kind::ready && s && s->source && !cause
@@ -145,6 +145,21 @@ jobject snapshotResult(JNIEnv& env,
                 env, "rgn/internal/jni/motion/avoidance/NativePopulation", "(J)V", handle));
         });
 }
+}
+jobject shareSnapshot(JNIEnv& env, const std::shared_ptr<SourceState>& source, jlong bytes) {
+    Facts facts;
+    facts.handleBytes = sizeof(NeighborsPeer);
+    facts.observeResources = false;
+    if (amount(bytes) < sizeof(NeighborsPeer))
+        facts.status = Kind::memoryLimit;
+    else {
+        // O(1) alias. The same grant/PMR remain live, with only a fixed peer
+        // added. Refcount/VM and immutable source storage are separate.
+        facts.state = source;
+        facts.status = Kind::ready;
+        facts.native = source->source->statistics();
+    }
+    return result(env, facts);
 }
 }
 using namespace rgn_java::jni;
@@ -258,19 +273,8 @@ Java_rgn_internal_jni_motion_avoidance_NativePopulation_buildValue(JNIEnv* env,
 }
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_motion_avoidance_NativeNeighbors_shareValue(
     JNIEnv* env, jclass, jlong handle, jlong bytes) {
-    return invoke<jobject>(*env, [&] {
-        avoidance::Facts facts;
-        facts.handleBytes = sizeof(avoidance::NeighborsPeer);
-        facts.observeResources = false;
-        if (avoidance::amount(bytes) < sizeof(avoidance::NeighborsPeer))
-            facts.status = avoidance::Kind::memoryLimit;
-        else {
-            facts.state = avoidance::peer(handle).state;
-            facts.status = avoidance::Kind::ready;
-            facts.native = facts.state->source->statistics();
-        }
-        return avoidance::result(*env, facts);
-    });
+    return invoke<jobject>(
+        *env, [&] { return avoidance::shareSnapshot(*env, avoidance::peer(handle).state, bytes); });
 }
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_motion_avoidance_NativeNeighbors_inspectValue(
     JNIEnv* env, jclass, jlong handle) {
@@ -278,9 +282,10 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_motion_avoidance_NativeNeighbors
         const auto& state = *avoidance::peer(handle).state;
         return construct(
             *env,
-            "rgn/internal/jni/motion/avoidance/NativeNeighbors$Info",
-            "(Lrgn/internal/jni/motion/avoidance/NativeNeighbors$Description;Lrgn/internal/jni/motion/avoidance/NativeNeighbors$Statistics;JJJ)V",
+            "rgn/motion/avoidance/NeighborSnapshot$Info",
+            "(Lrgn/motion/avoidance/NeighborSnapshot$Description;Ljava/util/Optional;Lrgn/motion/avoidance/NeighborSnapshot$Statistics;JJJ)V",
             avoidance::description(*env, state.source->description()),
+            optional(*env, state.world ? movement::revision(*env, *state.world) : nullptr),
             avoidance::statistics(*env, state.source->statistics()),
             static_cast<jlong>(state.work.used()),
             static_cast<jlong>(state.memory.resident()),

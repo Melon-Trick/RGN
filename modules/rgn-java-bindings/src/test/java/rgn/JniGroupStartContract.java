@@ -14,8 +14,8 @@ import rgn.coordination.GroupStart;
 import rgn.coordination.GroupStart.Member;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
+import rgn.motion.avoidance.NeighborSnapshot;
 import rgn.internal.jni.motion.avoidance.NativeNeighbors;
-import rgn.internal.jni.motion.avoidance.NativePopulation;
 import rgn.internal.jni.movement.BoundModel;
 import rgn.internal.jni.movement.NativePreparation;
 import rgn.internal.jni.motion.steering.NativeInputs;
@@ -132,7 +132,7 @@ public final class JniGroupStartContract {
         final List<Command> commands = new ArrayList<>();
         final List<Member> members = new ArrayList<>();
         final List<Actor> actors = new ArrayList<>();
-        final NativePopulation population;
+        final AvoidanceSnapshot population;
         Fixture() { this(false, false, 2); }
         Fixture(boolean crossing) { this(crossing, false, 2); }
         Fixture(boolean crossing, boolean mixedWorld) { this(crossing, mixedWorld, 2); }
@@ -181,35 +181,34 @@ public final class JniGroupStartContract {
             var input = new ArrayList<>(
                 actors.stream()
                     .map(actor
-                         -> new NativeNeighbors.Actor(actor.observation(), actor.envelope(),
-                                                      NativeNeighbors.Knowledge.LINEAR_VELOCITY,
-                                                      Optional.<Revision>empty()))
+                         -> new NeighborSnapshot.Actor(actor.observation(), actor.envelope(),
+                                                       NeighborSnapshot.Knowledge.LINEAR_VELOCITY,
+                                                       Optional.<Revision>empty()))
                     .toList());
             if (mixedWorld) {
                 var point = new Vec3(24, 2, 24);
                 var observed = new Observation(3, new Revision(9, 1), 1, 0,
                                                new State(point, ZERO, OptionalLong.empty(), 0),
                                                Optional.empty());
-                input.add(new NativeNeighbors.Actor(
+                input.add(new NeighborSnapshot.Actor(
                     observed,
                     new Bounds(point.subtract(new Vec3(.125, .125, .125)),
                                point.add(new Vec3(.125, .125, .125))),
-                    NativeNeighbors.Knowledge.POSITION_ONLY, Optional.empty()));
+                    NeighborSnapshot.Knowledge.POSITION_ONLY, Optional.empty()));
             }
             try (var neighbors =
-                     NativeNeighbors
-                         .build(new NativeNeighbors.Description(POPULATION, FRAME, 0, 0,
-                                                                Optional.of(METADATA.coverage())),
+                     NeighborSnapshot
+                         .build(new NeighborSnapshot.Description(POPULATION, FRAME, 0, 0,
+                                                                 Optional.of(METADATA.coverage())),
                                 input,
-                                new NativeNeighbors.Limits(WORK, BYTES, BYTES, 3, 2, BYTES, BYTES))
-                         .neighbors()
+                                new NeighborSnapshot.Limits(WORK, BYTES, BYTES, 3, 2, BYTES, BYTES))
+                         .snapshot()
                          .orElseThrow()) {
-                population = neighbors
-                                 .prepare(new NativePopulation.Settings(2, 4, 1, .125,
-                                                                        new Vec3(1, 0, 0), 0, 0, 0),
-                                          BYTES)
-                                 .population()
-                                 .orElseThrow();
+                var projection = new AvoidanceSnapshot.Projection(new Vec3(1, 0, 0), 0, 0, 0);
+                var built = mixedWorld ? ((NativeNeighbors)neighbors)
+                                             .prepareUnscoped(SEPARATION, projection, BYTES)
+                                       : neighbors.prepare(WORLD, SEPARATION, projection, BYTES);
+                population = built.snapshot().orElseThrow();
             }
         }
         Report shared(ProofLimits limits) {

@@ -958,6 +958,10 @@ for (category in listOf("composition", "contracts", "ownership", "resources", "c
     bindingTest("testJniCoordinated"+category.replaceFirstChar { it.uppercase() }+"Java",
         "rgn.JniCoordinatedContract", category = category)
 }
+val publicNeighborContracts = jniBehaviorCategories.map { category ->
+    bindingTest("testJniPopulation${category.replaceFirstChar { it.uppercase() }}Package",
+        "rgn.JniPopulationContract", packaged = true, category = category)
+}
 for (category in listOf("composition", "contracts", "ownership", "resources", "consumers")) {
     bindingTest("testJniPopulation"+category.replaceFirstChar { it.uppercase() }+"Java",
         "rgn.JniPopulationContract", category = category)
@@ -1347,7 +1351,7 @@ tasks.named("check") {
     dependsOn(destinationTableContracts)
     dependsOn(smoothingRegistryContracts, repairLayerContracts, searchFfmContracts, incrementalFfmContracts, incrementalQueryContracts, incrementalRegistryContracts, incrementalContextContracts, searchQueryContracts, searchRegistryContracts, searchContextContracts, searchDelegationContracts, searchLayerContracts, testSampledSearchJava)
     dependsOn(steeringRegistryFfmContracts, steeringRegistryContracts, followingRegistryContracts, steeringPhaseRegistryContracts)
-    dependsOn(sourceCompositionContracts, sourceSelectionContracts, publicContingencyContracts, contextContracts, profileRecoveryContracts, stopRestartContracts, profileCommonContracts, orientedContextContracts, testNativeAbiJava)
+    dependsOn(sourceCompositionContracts, sourceSelectionContracts, publicNeighborContracts, publicContingencyContracts, contextContracts, profileRecoveryContracts, stopRestartContracts, profileCommonContracts, orientedContextContracts, testNativeAbiJava)
     dependsOn(testGroundJava, testGroundParityJava, testVolumeJava, testVolumeParityJava, testMixedJava, testMixedParityJava, testGroupJava, testCoordinationJava, testDimensionJava,
         testGroundSessionJava, testRegionalRouteJava, testJniRegionalRouteQueryJava,
         testSteeringJava, testDestinationFieldJava,

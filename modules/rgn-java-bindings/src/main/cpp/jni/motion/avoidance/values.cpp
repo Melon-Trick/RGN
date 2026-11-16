@@ -41,9 +41,9 @@ jobject detail(JNIEnv& env, Kind value) {
                                "NUMERIC_RANGE"};
     static_assert(names.size() == static_cast<std::size_t>(Kind::numericRange) + 1);
     return enumValue(env,
-                     "rgn/internal/jni/motion/avoidance/NativeNeighbors$Detail",
+                     "rgn/motion/avoidance/NeighborSnapshot$Detail",
                      names.at(static_cast<std::size_t>(value)),
-                     "Lrgn/internal/jni/motion/avoidance/NativeNeighbors$Detail;");
+                     "Lrgn/motion/avoidance/NeighborSnapshot$Detail;");
 }
 jobject publicStatus(JNIEnv& env, Kind value) {
     constexpr std::array names{"READY",
@@ -65,7 +65,7 @@ jobject publicStatus(JNIEnv& env, Kind value) {
 }
 jobject statistics(JNIEnv& env, const rgn::NeighborBuildStatistics& s) {
     return construct(env,
-                     "rgn/internal/jni/motion/avoidance/NativeNeighbors$Statistics",
+                     "rgn/motion/avoidance/NeighborSnapshot$Statistics",
                      "(JJJJJJJJJ)V",
                      static_cast<jlong>(s.work),
                      static_cast<jlong>(s.actors),
@@ -93,7 +93,7 @@ rgn::NeighborDescription readDescription(JNIEnv& env, jobject value) {
 }
 jobject description(JNIEnv& env, const rgn::NeighborDescription& v) {
     return construct(env,
-                     "rgn/internal/jni/motion/avoidance/NativeNeighbors$Description",
+                     "rgn/motion/avoidance/NeighborSnapshot$Description",
                      "(Lrgn/support/Revision;Lrgn/support/Revision;DDLjava/util/Optional;)V",
                      movement::revision(env, v.revision),
                      movement::revision(env, v.frame),
@@ -102,8 +102,7 @@ jobject description(JNIEnv& env, const rgn::NeighborDescription& v) {
                      optional(env, v.coverage ? geometry::bounds(env, *v.coverage) : nullptr));
 }
 rgn::NeighborObservation readActor(JNIEnv& env, jobject value) {
-    const auto type =
-        checked(env, env.FindClass("rgn/internal/jni/motion/avoidance/NativeNeighbors$Actor"));
+    const auto type = checked(env, env.FindClass("rgn/motion/avoidance/NeighborSnapshot$Actor"));
     requireInstance(env, value, type);
     env.DeleteLocalRef(type);
     Record v(env, value);
@@ -111,19 +110,19 @@ rgn::NeighborObservation readActor(JNIEnv& env, jobject value) {
     if (!box)
         throw Refusal{Kind::invalidInput};
     const auto knowledge =
-        v.object("knowledge", "Lrgn/internal/jni/motion/avoidance/NativeNeighbors$Knowledge;");
+        v.object("knowledge", "Lrgn/motion/avoidance/NeighborSnapshot$Knowledge;");
     rgn::NeighborKnowledge k;
     if (enumMatches(env,
                     knowledge,
-                    "rgn/internal/jni/motion/avoidance/NativeNeighbors$Knowledge",
+                    "rgn/motion/avoidance/NeighborSnapshot$Knowledge",
                     "POSITION_ONLY",
-                    "Lrgn/internal/jni/motion/avoidance/NativeNeighbors$Knowledge;"))
+                    "Lrgn/motion/avoidance/NeighborSnapshot$Knowledge;"))
         k = rgn::NeighborKnowledge::positionOnly;
     else if (enumMatches(env,
                          knowledge,
-                         "rgn/internal/jni/motion/avoidance/NativeNeighbors$Knowledge",
+                         "rgn/motion/avoidance/NeighborSnapshot$Knowledge",
                          "LINEAR_VELOCITY",
-                         "Lrgn/internal/jni/motion/avoidance/NativeNeighbors$Knowledge;"))
+                         "Lrgn/motion/avoidance/NeighborSnapshot$Knowledge;"))
         k = rgn::NeighborKnowledge::linearVelocity;
     else
         throw Refusal{Kind::invalidInput};
@@ -168,20 +167,16 @@ rgn::AvoidancePopulationSettings readSnapshotSettings(JNIEnv& env, jobject limit
 jobject actor(JNIEnv& env, const rgn::NeighborObservation& v) {
     return construct(
         env,
-        "rgn/internal/jni/motion/avoidance/NativeNeighbors$Actor",
-        "(Lrgn/movement/Observation;Lrgn/geometry/Bounds;Lrgn/internal/jni/motion/avoidance/NativeNeighbors$Knowledge;Ljava/util/Optional;)V",
+        "rgn/motion/avoidance/NeighborSnapshot$Actor",
+        "(Lrgn/movement/Observation;Lrgn/geometry/Bounds;Lrgn/motion/avoidance/NeighborSnapshot$Knowledge;Ljava/util/Optional;)V",
         movement::observation(env, v.observation),
         geometry::bounds(env, v.envelope),
         enumValue(env,
-                  "rgn/internal/jni/motion/avoidance/NativeNeighbors$Knowledge",
+                  "rgn/motion/avoidance/NeighborSnapshot$Knowledge",
                   v.knowledge == rgn::NeighborKnowledge::linearVelocity ? "LINEAR_VELOCITY"
                                                                         : "POSITION_ONLY",
-                  "Lrgn/internal/jni/motion/avoidance/NativeNeighbors$Knowledge;"),
+                  "Lrgn/motion/avoidance/NeighborSnapshot$Knowledge;"),
         optional(env, v.reciprocalPolicy ? movement::revision(env, *v.reciprocalPolicy) : nullptr));
-}
-rgn::AvoidancePopulationSettings readSettings(JNIEnv& env, jobject value) {
-    Record v(env, value);
-    return readSettings(env, v, v);
 }
 jobject settings(JNIEnv& env, const rgn::AvoidancePopulationSettings& v) {
     return construct(env,

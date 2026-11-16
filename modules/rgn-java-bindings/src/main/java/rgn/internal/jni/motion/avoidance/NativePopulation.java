@@ -7,7 +7,7 @@ import java.util.Optional;
 import rgn.geometry.Vec3;
 import rgn.internal.jni.support.NativeOwner;
 import rgn.motion.avoidance.AvoidanceSnapshot;
-import rgn.support.Status;
+import rgn.motion.avoidance.NeighborSnapshot;
 
 /** Real prepared AvoidancePopulation, sharing its source and its source's PMR lifetime. */
 public final class NativePopulation extends NativeOwner implements AvoidanceSnapshot {
@@ -29,11 +29,8 @@ public final class NativePopulation extends NativeOwner implements AvoidanceSnap
                            double normalInset, double maximumViolation) {
         public Settings { Objects.requireNonNull(sideAxis); }
     }
-    public record Report(Status status, NativeNeighbors.Detail detail, long work,
-                         long totalSetupWork, long handleBytes) {}
-    public record Build(Report report, Optional<NativePopulation> population) {}
-    public record Info(NativeNeighbors.Description description, Settings settings,
-                       NativeNeighbors.Statistics statistics) {}
+    public record Info(NeighborSnapshot.Description description, Settings settings,
+                       NeighborSnapshot.Statistics statistics) {}
     private NativePopulation(long handle) { super(handle); }
     public static AvoidanceSnapshot.Build
     build(Metadata metadata, List<Actor> actors, Separation separation, Projection projection,
@@ -42,12 +39,22 @@ public final class NativePopulation extends NativeOwner implements AvoidanceSnap
                           Objects.requireNonNull(separation), Objects.requireNonNull(projection),
                           Objects.requireNonNull(limits));
     }
-    public Build share(long maximumHandleBytes) {
+    public Preparation share(long maximumHandleBytes) {
         if (maximumHandleBytes < 0)
             throw new IllegalArgumentException("Negative population handle limit");
         long handle = enter();
         try {
             return shareValue(handle, maximumHandleBytes);
+        } finally {
+            leave();
+        }
+    }
+    public NeighborSnapshot.Build shareNeighbors(long maximumHandleBytes) {
+        if (maximumHandleBytes < 0)
+            throw new IllegalArgumentException("Negative neighbor handle limit");
+        long handle = enter();
+        try {
+            return shareNeighborsValue(handle, maximumHandleBytes);
         } finally {
             leave();
         }
@@ -64,7 +71,9 @@ public final class NativePopulation extends NativeOwner implements AvoidanceSnap
     protected void destroy(long handle) {
         destroyValue(handle);
     }
-    private static native Build shareValue(long handle, long maximumHandleBytes);
+    private static native Preparation shareValue(long handle, long maximumHandleBytes);
+    private static native NeighborSnapshot.Build shareNeighborsValue(long handle,
+                                                                     long maximumHandleBytes);
     private static native AvoidanceSnapshot.Build
     buildValue(Metadata metadata, List<Actor> actors, Separation separation, Projection projection,
                Limits limits);

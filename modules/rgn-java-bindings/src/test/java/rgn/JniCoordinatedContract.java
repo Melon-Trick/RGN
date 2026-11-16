@@ -11,7 +11,8 @@ import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.internal.jni.motion.avoidance.NativeAvoidance;
 import rgn.motion.avoidance.Contingency;
-import rgn.internal.jni.motion.avoidance.NativeNeighbors;
+import rgn.motion.avoidance.AvoidanceSnapshot;
+import rgn.motion.avoidance.NeighborSnapshot;
 import rgn.internal.jni.motion.avoidance.NativePopulation;
 import rgn.internal.jni.motion.steering.NativeInputs;
 import rgn.internal.jni.motion.steering.NativeRegistry;
@@ -71,27 +72,26 @@ public final class JniCoordinatedContract {
             -10, WORLD, 1, self.time(),
             new State(new Vec3(20, 0, 0), ZERO, OptionalLong.empty(), 42), Optional.empty());
         var actors = List.of(
-            new NativeNeighbors.Actor(self, envelope(self),
-                                      NativeNeighbors.Knowledge.LINEAR_VELOCITY, Optional.empty()),
-            new NativeNeighbors.Actor(peer, envelope(peer),
-                                      NativeNeighbors.Knowledge.LINEAR_VELOCITY, Optional.empty()),
-            new NativeNeighbors.Actor(independent, envelope(independent),
-                                      NativeNeighbors.Knowledge.LINEAR_VELOCITY, Optional.empty()));
-        var description = new NativeNeighbors.Description(
+            new NeighborSnapshot.Actor(
+                self, envelope(self), NeighborSnapshot.Knowledge.LINEAR_VELOCITY, Optional.empty()),
+            new NeighborSnapshot.Actor(
+                peer, envelope(peer), NeighborSnapshot.Knowledge.LINEAR_VELOCITY, Optional.empty()),
+            new NeighborSnapshot.Actor(independent, envelope(independent),
+                                       NeighborSnapshot.Knowledge.LINEAR_VELOCITY,
+                                       Optional.empty()));
+        var description = new NeighborSnapshot.Description(
             revision, FRAME, self.time(), self.time() + 2,
             Optional.of(new Bounds(new Vec3(-100, -100, -100), new Vec3(100, 100, 100))));
         try (var source =
-                 NativeNeighbors
+                 NeighborSnapshot
                      .build(description, actors,
-                            new NativeNeighbors.Limits(WORK, BYTES, BYTES, 8, 2, BYTES, BYTES))
-                     .neighbors()
+                            new NeighborSnapshot.Limits(WORK, BYTES, BYTES, 8, 2, BYTES, BYTES))
+                     .snapshot()
                      .orElseThrow()) {
-            return source
-                .prepare(
-                    new NativePopulation.Settings(1, 1, 1, 0, new Vec3(0, 0, 1), 1e-8, 1e-8, 1e-8),
-                    BYTES)
-                .population()
-                .orElseThrow();
+            var built = source.prepare(
+                self.source(), new AvoidanceSnapshot.Separation(1, 1, 1, 0),
+                new AvoidanceSnapshot.Projection(new Vec3(0, 0, 1), 1e-8, 1e-8, 1e-8), BYTES);
+            return NativePopulation.nativeValue(built.snapshot().orElseThrow());
         }
     }
     static final class BoundsSource implements Contingency.Source {

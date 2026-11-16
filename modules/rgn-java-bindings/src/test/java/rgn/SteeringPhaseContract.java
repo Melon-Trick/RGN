@@ -673,7 +673,7 @@ final class SteeringPhaseContract {
                  steeringSnapshot(NativePopulation::build, steeringSnapshotDescription(revision),
                                   List.of(formationActor(observation)), 2);
              var alias =
-                 NativePopulation.nativeValue(snapshot).share(4096).population().orElseThrow()) {
+                 NativePopulation.nativeValue(snapshot).share(4096).snapshot().orElseThrow()) {
             var queue = (Runnable)() -> QueueSteering.evaluate(snapshot, link, request, limits);
             var priority =
                 (Runnable)() -> YieldSteering.evaluate(snapshot, directive, yielding, limits);

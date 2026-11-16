@@ -39,11 +39,20 @@ public interface AvoidanceSnapshot extends AutoCloseable {
 
     public record Build(Status status, Optional<AvoidanceSnapshot> snapshot, long work,
         long residentBytes, long peakBytes) {}
+    /** Work spent on this call and cumulatively on the shared source's setup grant. */
+    public record PreparationReport(Status status, NeighborSnapshot.Detail detail, long work,
+                                    long totalSetupWork, long handleBytes) {}
+    public record Preparation(PreparationReport report, Optional<AvoidanceSnapshot> snapshot) {}
 
     /** Actor order supplies local indices; the input list is borrowed synchronously. */
     static Build build(Metadata snapshot, List<Actor> actors, Separation separation,
         Projection projection, Limits limits) {
         return NativePopulation.build(snapshot, actors, separation, projection, limits);
+    }
+
+    /** Opens a bounded read alias to this population's existing observation index. */
+    default NeighborSnapshot.Build neighbors(long maximumHandleBytes) {
+        return NativePopulation.requireBuilt(this).shareNeighbors(maximumHandleBytes);
     }
 
     @Override void close();
