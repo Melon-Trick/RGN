@@ -5429,7 +5429,7 @@ les écarts avancés de registres et de propriétaires encore constatés.
 | Steering et conditions `motion/steering.h` et familles | Programme possédé, `SteeringGuard.all/any/not`, recettes, registre et services spécialisés | [Programme natif](#owned-steering-program), [choix de profil Java](#java-profile-steering-choice), [regard du suivi](#guide-program-facing), [calculs](#java-steering-registry), [suivi personnalisés](#java-following-registry) et services T151–T166 | Les opérateurs composent les gardes d'observations ; les familles spécialisées gardent leurs entrées directes et ne sont pas toutes sélectionnables comme axes d'une recette. L'injection du registre personnalisé dans les [phases locales Java](#java-registered-steering-phases) est qualifiée dans son lot |
 | `planning/destination_field.h` | Handle C commun ; `DestinationTable` sur graphe et `DestinationField` physique | [Table générique et compteurs complets](#generic-destination-table), [champs Ground/Volume physiques](#java-shared-destination-field) | Entrées directes qualifiées ; une table abstraite ne fournit ni état physique ni admission. Pas de lecture parallèle qualifiée par ce binding owner-thread |
 | Suivi/réalisation `navigation/path_following.h`, `steering_execution.h` | `AgentPlanRequest`, `NavigationPlan`, `NavigationSession`, suivi/reprise et phases locales | [Sous-chaîne suivi/reprise](#profile-following-recovery-bindings), [arrêt/redémarrage](#owned-stop-restart-binding), [mondes orientés](#java-oriented-context-worlds) et [regard conditionnel](#guide-program-facing) | Le profil porte des décisions de reprise typées. Les preuves, observations et admissions restent explicites ; aucune politique de reprise arbitraire Java ni renouvellement automatique de l'autorité |
-| Évitement/coordination `motion/avoidance.h`, `coordination.h`, permis/replay | `NeighborSnapshot`, `AvoidanceSnapshot`, `PhaseCoordination`, `GroupStart`, `GroupStop`, `PermitProtection`, `CoordinationSchedule` et `CoordinationReplay` | [Index de voisinage hôte](#jni-host-neighbor-index), [secours coordonné](#jni-public-contingency), [anneau coordonné](#coordinated-formation-binding), [créneaux JNI](#jni-coordination-schedule) et [rejeu JNI](#jni-coordination-replay) | Le banc comparatif Java/Rust des reçus reste à réaliser. |
+| Évitement/coordination `motion/avoidance.h`, `coordination.h`, permis/replay | `NeighborSnapshot`, `AvoidanceSnapshot`, `PhaseCoordination`, `GroupStart`, `GroupStop`, `PermitProtection`, `CoordinationSchedule` et `CoordinationReplay` | [Index de voisinage hôte](#jni-host-neighbor-index), [secours coordonné](#jni-public-contingency), [anneau coordonné](#coordinated-formation-binding), [créneaux JNI](#jni-coordination-schedule) et [rejeu JNI](#jni-coordination-replay) | [Parité Java/Rust du rejeu](#coordination-replay-java-rust) qualifiée sur un créneau simultané à deux agents sous WSL. |
 | Longue distance `planning/regional_*`, `navigation/regional_route.h` | `RegionalRoute`, `RegionalWorld`, `RegionalGeometry`, `RegionalRefinement` | Entrées Java directes et contrats régionaux documentés ici | Ces propriétaires restent distincts de `AgentPlanRequest` et du contexte local ; un trajet régional demande leur composition explicite. Chargement et identités restent hôtes |
 
 Les profils utilisent `NavigationProfile.profile(...)`, puis les sous-chaînes
@@ -24674,3 +24674,53 @@ Clang-format 22.1.8 vérifie 803 fichiers. L'audit de nommage couvre les
 cinq unités et les en-têtes touchés sans diagnostic. Il lit 103 fichiers
 et laisse 700 hors périmètre. Les deux exécutables de test ciblés ont
 été retirés après validation, libérant 82 Mo.
+
+<a id="coordination-replay-java-rust"></a>
+## Parité Java et Rust du rejeu coordonné
+
+T172/P46, U06/U25. Le banc Rust indépendant compile le noyau déjà
+construit avec une projection C privée. Clang lit les quatre opérations
+du curseur et ses statuts. Le générateur sélectionne les représentations
+des prêts et émet les déclarations C et la liste d'exports. Bindgen
+projette ces déclarations dans Rust. Le pont C fait correspondre les
+autorités opaques aux vrais propriétaires du banc, avant lecture.
+La façade Rust confine le propriétaire au thread et lie les emprunts
+à sa durée de vie. Fermer appelle le contrôle du propriétaire physique.
+Les dix entrées de fixture et les quatre adaptations des opérations
+restent explicites. La projection Rust ne ressaisit aucune signature.
+[Clang LibTooling](https://clang.llvm.org/docs/LibTooling.html),
+[génération bindgen](https://rust-lang.github.io/rust-bindgen/introduction.html),
+[Rust FFI, contrats de pointeurs et de threads](https://doc.rust-lang.org/nomicon/ffi.html),
+[ISO C++, durées de vie](https://eel.is/c++draft/basic.life).
+
+Les bancs comparent une seule ligne issue des exécutions indépendantes.
+Elle couvre la révision 707/1, les bornes du créneau [0, 2], la progression
+initiale, l'avance des deux agents, leurs approbations, les reçus et
+l'index final. Rust réutilise l'actuation atomique `ForceGroup` de Studio.
+Java compare le départ dans son pont JNI85 et applique les commandes dans
+son hôte de test. Les deux hôtes utilisent les mêmes états, vitesses,
+durée et pas. Le reçu inconnu puis celui portant une autre séquence
+gardent l'index à zéro et empêchent la fermeture prématurée. Le reçu
+d'origine permet le règlement après révision. Le curseur arrive à 1.
+Les positions finales sont x=2 et x=-2 au temps 2, avec 17 effets chacun.
+Le crédit exact et le crédit réduit sont vérifiés dans chaque backend
+à partir de sa propre dépense, conversions incluses.
+
+Le test de génération change `std::size_t` en `std::uint32_t` pour le
+membre approuvé dans une copie temporaire du seul en-tête C++. Une
+seule déclaration générée change dans l'en-tête C. Le pont compile
+avec la nouvelle signature et la façade Rust passe le contrôle de
+types avec un membre `u32`. La variante signée est refusée avant
+émission. Le registre d'exports et les sources d'origine sont vérifiés.
+Une liste C et des signatures Rust écrites en parallèle ne suivraient
+pas cette variation. La preuve porte sur ce cas de modification et cette
+projection du curseur. Les déclarations JNI de production gardent leur
+propre frontière JVM.
+
+Sous Linux x64 dans WSL, les sept contrôles passent. Ils couvrent les
+cinq catégories du banc, les layouts bindgen et les 14 exports. Le
+scénario JNI85 et son contrôle de ressources repassent sur Windows et
+Linux. La comparaison SearchChangeSet repasse avec le même lecteur de
+traces. Clang-format vérifie 804 fichiers. Le contrôle ciblé du nommage
+lit le pont et ses dépendances dans 47 fichiers sans diagnostic, avec
+757 hors périmètre. [Portée et commandes](../tools/test/DEVELOPMENT.md).

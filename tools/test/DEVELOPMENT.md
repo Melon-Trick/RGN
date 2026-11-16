@@ -1,3 +1,27 @@
+<!-- Scope qualifié T172 P46 : parité Java/Rust du rejeu coordonné -->
+Conserver le noyau construit et le paquet JNI85. Le banc indépendant sous
+WSL couvre les effets et reçus, la durée du prêt, le crédit exact et réduit,
+la sortie sans écriture en cas de refus et la régénération d'une largeur.
+Vérifier aussi le layout bindgen et les exports. Comparer la même ligne
+avec Java sous `-Xcheck:jni`, rejouer les catégories Java consommateurs
+et ressources sur Windows/Linux, puis vérifier la comparaison SearchChangeSet
+qui partage le lecteur de traces. Aucun build global.
+
+Sous WSL, réutiliser le paquet noyau dans
+`build/gradle/products/rgn-kernel/native/Linux`. Configurer la source
+`platform-test/bindings-generation/replay` dans
+`build/gradle/products/rgn-kernel/binding-probe/replay` avec Ninja et
+`-DCMAKE_BUILD_TYPE=Release`. Donner le chemin absolu du paquet à
+`-DRGNKernel_DIR` et rendre clang++-22, bindgen et rustc disponibles
+sur le PATH ou via `RGN_CLANG`, `RGN_BINDGEN` et `RGN_RUSTC` dans CMake.
+Construire `rgn_replay_rust` et exécuter `ctest --test-dir <banc> --output-on-failure`.
+Côté Java, les tâches Gradle ciblées sont `testJniCoordinationReplayConsumersPackage`
+et `testJniCoordinationReplayResourcesPackage`. Passer au script
+`platform-test/bindings-generation/replay/compare.py` le JDK25 (`--java`),
+le JAR et le JNI Linux x64 (`--jar`, `--jni`), les classes de contrat Linux
+(`--classes`) et l'exécutable `rgn-replay-rust` (`--rust`).
+[Résultats du rejeu](../../docs/build.md#coordination-replay-java-rust).
+
 <!-- Scope qualifié T172 P46 : autorités et reçus de rejeu coordonné -->
 Paquets JNI85 Windows/Linux avec JDK25 et `-Xcheck:jni`. Cibler les
 cinq catégories de rejeu, puis les régressions directes de calendrier,

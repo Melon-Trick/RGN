@@ -56,7 +56,8 @@ de préparation. Un [index hôte](docs/build.md#jni-host-neighbor-index) peut
 fournir les recouvrements sous les mêmes quotas. Le [calendrier JNI84](docs/build.md#jni-coordination-schedule)
 capture les routes, sélectionne le chemin et décode ses créneaux. Le
 [rejeu JNI85](docs/build.md#jni-coordination-replay) contrôle la frontière
-réelle et les reçus Java. Le banc comparatif Rust reste à réaliser.
+réelle et les reçus Java. Le [banc comparatif Rust](docs/build.md#coordination-replay-java-rust)
+qualifie ce scénario et la génération d'une variation de signature.
 
 Les [fabriques publiques régionales](docs/build.md#jni-public-regional-route)
 utilisent JNI pour le guide, les fenêtres, la reprise et la réparation.

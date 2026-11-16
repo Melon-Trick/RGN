@@ -66,6 +66,8 @@ Le [calendrier JNI84](docs/build.md#jni-coordination-schedule) sélectionne
 et relit les créneaux natifs sur les routes déclarées.
 Le [rejeu JNI85](docs/build.md#jni-coordination-replay) contrôle leur début
 et avance après les reçus confirmés par les autorités de mouvement existantes.
+Un [banc Rust indépendant](docs/build.md#coordination-replay-java-rust)
+retrouve la même trace sur un créneau simultané à deux agents.
 Le [paquet JNI](docs/build.md#binding-separate-native-products) installe sa
 propre bibliothèque sur Windows et Linux. Les bancs C/FFM utilisent leur
 cible de vérification et le paquet conserve les quotas qualifiés.

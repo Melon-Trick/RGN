@@ -10204,6 +10204,16 @@ de référence et d'exception [JNI](https://docs.oracle.com/en/java/javase/25/do
 <a id="rfui-binding-review"></a>
 ### Ce que reprendre de RFUI
 
+La séparation de RFUI donne une règle concrète pour RGN. Les propriétaires du
+mouvement, des plans et des reçus vivent dans `rgn-kernel`. Les bindings
+portent les conversions, la durée de vie des références du langage, les
+callbacks et leur packaging. Si une opération impose une règle commune
+d'admission ou de publication, cette règle appartient au propriétaire C++.
+La surface C35 de `transport/` est compilée dans la cible de comparaison
+`rgn_java_c_contract`. Ses consommateurs sont à migrer avant retrait. Un
+futur binding part des contrats natifs et des politiques de propriété déjà
+établies, avec une projection C limitée aux opérations qu'il expose.
+
 Relecture locale renouvelée à la demande de l'utilisateur le 14 novembre 2026 au
 commit `843d2b663cbec8f9c69987411986525bc6c28e66` : `bindings/README.md`,
 `gradle/java-native.gradle`, `bindings/java/build.gradle`,
@@ -10673,21 +10683,16 @@ Rust exprime les emprunts, les erreurs et la destruction dans ses types.
 [Rust FFI](https://doc.rust-lang.org/nomicon/ffi.html),
 [bindgen](https://rust-lang.github.io/rust-bindgen/).
 
-La prochaine preuve part du [rejeu JNI85](build.md#jni-coordination-replay).
-Le curseur conserve le calendrier sélectionné et emprunte les autorités
-pour chaque opération. Le lecteur Clang existant reconnaît `open`,
-`approve`, `settle` et `nextSlot` avec leurs types C++. La politique
-de projection précisera les portées des prêts. Projeter dans le banc
-Rust la lecture bornée d'un créneau et son
-règlement après commande et reçus sur les vrais propriétaires.
-Comparer les deux chemins sur la même fixture : révision et résultat du
-créneau, budget exact et réduit, reçu valide ou refusé, tentative de fermer
-trop tôt et libération après règlement. Introduire puis retirer une variation
-de signature déjà prise en charge à partir du seul header C++. Compter les
-déclarations ressaisies et les adaptateurs ajoutés dans chaque backend.
-Le témoin de génération exige zéro ressaisie de la signature. Les contrôles
-de durée de vie et de publication doivent passer séparément. Chaque backend
-se construit sans les outils de l'autre.
+Le [banc de rejeu](build.md#coordination-replay-java-rust) valide la
+lecture bornée et le règlement sur les propriétaires physiques.
+Le lecteur Clang sélectionne les quatre opérations du curseur.
+Le pont applique des politiques de prêt explicites. Il produit l'en-tête
+C et la liste d'exports, et bindgen construit les déclarations Rust.
+La façade Rust limite chaque prêt à la durée de vie du propriétaire
+confiné. Les preuves Java et Rust partagent le contrat du noyau et un
+même scénario, avec leur propre hôte de test. La variation de largeur
+du membre se propage au pont C et à la façade Rust. Ce témoin complète
+les deux preuves précédentes de lecture partagée et de rappel synchrone.
 
 Le banc qualifie une famille de contrats avant de définir une ABI distribuée.
 Un pont C unique pour tous les langages reste une option si les premiers
