@@ -10437,15 +10437,18 @@ Engager le pilote avec son premier consommateur après le raccord public Java.
 <a id="binding-maintenance-pilot"></a>
 #### Vérification du coût d'ajout d'un langage
 
-La révision RFUI `3c606d78e` sépare cibles C++, binding bas niveau et aides
-applicatives. `generateNativeSources` découvre ses entrées dans les sources Java
-et vérifie l'inventaire des unités produites. `preparePortableNative` applique
-ensuite les adaptations communes. `NativeArithmeticBinding.info` fournit la
-déclaration Java et le fragment C++ à gdx-jnigen. RGN reprend cette séparation
-des responsabilités et ce contrôle des sorties. Son point d'entrée commun à
-plusieurs langages est le contrat C++ et ses politiques d'export.
-[Organisation RFUI](https://github.com/Melon-Trick/RFUI/blob/3c606d78ed7f01949b83d93eac4dd121ad3d098f/bindings/README.md),
-[tâches de génération RFUI](https://github.com/Melon-Trick/RFUI/blob/3c606d78ed7f01949b83d93eac4dd121ad3d098f/gradle/java-native.gradle).
+La relecture du checkout RFUI `6dbb0e7ed5e86d326584760cd46bc5e7aa2321e1`
+confirme trois responsabilités utiles : la cible C++ autonome, le binding Java
+avec son propre build et les aides applicatives à part. `generateNativeSources`
+découvre les méthodes `native` dans les sources Java et vérifie l'inventaire
+produit. `preparePortableNative` applique ensuite les règles de conversion et de
+frontière. `RfuiOnceUponAFrame.nGetRefFrame` illustre le coût restant : le projet
+saisit le type Java et le fragment C++ qui lit le champ. Cette saisie convient à
+la génération JNI de RFUI. Pour RGN, les deux émetteurs doivent partir du même
+champ natif et de la même politique d'export.
+[Organisation RFUI](https://github.com/Melon-Trick/RFUI/blob/6dbb0e7ed5e86d326584760cd46bc5e7aa2321e1/bindings/README.md),
+[tâches de génération RFUI](https://github.com/Melon-Trick/RFUI/blob/6dbb0e7ed5e86d326584760cd46bc5e7aa2321e1/gradle/java-native.gradle),
+[RfuiOnceUponAFrame](https://github.com/Melon-Trick/RFUI/blob/6dbb0e7ed5e86d326584760cd46bc5e7aa2321e1/bindings/java/src/main/java/dev/vriege/rfui/RfuiOnceUponAFrame.java).
 
 Le chemin à vérifier dans RGN est `search_graph.h` → déclarations C++ lues par
 Clang et politiques d'export → JNI Java ou header C pour bindgen. La projection
@@ -10468,6 +10471,13 @@ limite au contrat C++ ; aucune signature, conversion ou déclaration d'export
 Java, C ou Rust supplémentaire. Si une politique change, compter les changements
 du modèle commun et des adaptateurs séparément. Ceci mesure le coût du binding
 bas niveau. Une façade idiomatique peut demander sa propre évolution d'API.
+En revue, vérifier les propriétaires de trois changements courants. Ajouter un
+champ scalaire déjà représentable touche le record C++ et les sorties dérivées.
+Changer la durée de vie d'une vue touche le contrat natif, sa politique d'export
+et les tests de fermeture des consommateurs. Modifier l'algorithme de recherche
+à contrat constant touche l'implémentation C++ et ses tests ciblés. Une signature
+ressaisie dans les deux backends ou un quota implémenté séparément dans chacun
+fait échouer le pilote.
 Le test d'exécution appelle le vrai noyau depuis Java et Rust sur les mêmes données,
 avec un ID dont le bit haut est positionné, un budget insuffisant et une
 lecture après fermeture du premier propriétaire. Le pilote établit le coût
