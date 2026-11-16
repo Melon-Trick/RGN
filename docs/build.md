@@ -25573,3 +25573,40 @@ Les 12 sorties C, Rust et linker sont identiques octet pour octet. Un second
 build de chaque cible ne relance aucune commande. La validation s'applique à
 Linux x64. Les branches de chargement Windows et macOS n'ont pas été exécutées.
 [Portée et commandes](../tools/test/DEVELOPMENT.md).
+
+<a id="change-probe-native-signatures"></a>
+## Projection des signatures de SearchChangeSet
+
+T172/P46, U25. Clang lit le prototype du lecteur, la méthode de construction
+du batch et les trois accès d'inspection. Le pont rejette un lecteur ambigu ou une
+forme incompatible avec ses règles d'emprunt et de budget. L'index et le
+nombre d'éléments prennent leur largeur du lecteur natif. Le header C fournit
+les typedefs que la définition du pont et la façade Rust utilisent à leur tour.
+Le raccord de construction vérifie le type du résultat et la provenance des
+révisions, limites, crédits et ressources. L'inspection dérive les types des
+valeurs copiées du propriétaire du batch.
+
+Les fonctions d'allocation, partage et libération des handles ainsi que les
+capacités des tampons restent des contrats propres au pont. Générer aussi les
+corps de ces fonctions déplacerait leurs règles de possession, de refus et de
+copie dans un second langage. Le générateur dérive les types représentables et
+laisse ces corps dans le pont existant. Le banc reste une projection privée.
+[Clang LibTooling](https://clang.llvm.org/docs/LibTooling.html),
+[bindgen, sélection](https://rust-lang.github.io/rust-bindgen/allowlisting.html),
+[Rust FFI](https://doc.rust-lang.org/nomicon/ffi.html),
+[annotations GObject, portée et transferts](https://gi.readthedocs.io/en/latest/annotations/giannotations.html).
+
+Sous WSL, les deux CTest valident les six exports, la lecture bornée et la
+possession après libération du premier handle. Le scénario de parité retrouve
+les mêmes révisions, crédits et IDs 64 bits dans le paquet JNI et en Rust.
+Sur une copie du header, passer l'index de `std::size_t` à `std::uint32_t`
+modifie son seul typedef C. Le header passe en C11 strict et le pont passe en
+C++. Rustc vérifie le prototype généré avec un index `u32`. Un index signé est
+refusé avant émission et restaurer le header reproduit les mêmes sorties.
+La liste des exports et le codec gardent leurs octets. Les cinq producteurs
+JNI qui partagent le lecteur Clang ont été régénérés. Les 73 sorties gardent
+leurs octets, avec la nouvelle empreinte du lecteur dans les manifestes.
+Le formatter vérifie 772 fichiers. Le contrôle de nommage passe sur le pont et
+sept headers inclus. Les 764 autres fichiers sont hors de ce contrôle ciblé.
+Le contrôle de mutation et cette parité ont été exécutés sous WSL.
+[Portée et commandes](../tools/test/DEVELOPMENT.md).

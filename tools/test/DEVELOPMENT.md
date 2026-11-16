@@ -1,3 +1,14 @@
+<!-- Scope T172 P46 : génération des signatures du pont de changements -->
+
+Exécuter `test_changes_generation.py` avec bindgen local. Le test fait varier
+la largeur de l'index dans une copie du prototype, compile le header en C11
+strict et le pont en C++, fait vérifier le type par rustc et contrôle le refus
+d'un index signé.
+Relier `rgn_changes_rust` dans l'arbre existant et cibler ses deux CTest.
+Comparer le scénario paritaire Java/Rust avec le paquet JNI installé.
+Vérifier les manifestes des producteurs qui partagent le lecteur Clang.
+[Résultats](../../docs/build.md#change-probe-native-signatures).
+
 <!-- Scope T172 P46 : raccord Rust des trois bancs de génération -->
 
 Réutiliser les arbres WSL `binding-probe/{changes,search,replay}`. Construire les

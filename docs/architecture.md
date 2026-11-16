@@ -10493,8 +10493,10 @@ modifiés à la main. Le résultat attendu est une modification de la déclarati
 C++ avec des sorties qui suivent automatiquement dans les backends concernés.
 Lorsqu'une nouvelle forme demande une adaptation, garder l'adaptateur local
 au backend et tester la durée de vie, les quotas et les refus qu'il engage.
-Les six signatures du pilote `SearchChangeSet` encore écrites à la main et
-les conversions répétées des façades JNI sont des cas concrets à réduire.
+Le [pilote SearchChangeSet](build.md#change-probe-native-signatures) applique
+cette règle à son lecteur, à sa construction et à son inspection.
+Les opérations de possession gardent des contrats propres au pont
+et les conversions répétées des façades JNI restent à réduire.
 Pour une nouvelle opération de forme connue, sélectionner son symbole C++
 et réutiliser la politique existante. Les types, signatures et conversions
 mécaniques proviennent de la déclaration lue par Clang. Le test vérifie

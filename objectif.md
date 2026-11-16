@@ -182,7 +182,9 @@ Le [raccord commun des bancs Rust](docs/build.md#rust-binding-probe-build) réun
 la génération, la compilation et le lancement des trois consommateurs. Le
 [modèle RFUI](docs/architecture.md#binding-maintenance-rule) sert à isoler
 le packaging et les conversions par langage. Le contrat natif reste l'entrée
-commune. La maintenance des signatures du pont C reste à réduire.
+commune. Le [pilote SearchChangeSet](docs/build.md#change-probe-native-signatures)
+tire les types de lecture, de construction et d'inspection des déclarations
+natives sélectionnées. Le pilotage des handles et des tampons relève du pont.
 
 Auditer les phases C directes et la proposition coordonnée
 `rgnExecutionProposeWithBoundary` encore appelée par les deux bancs de phase.
