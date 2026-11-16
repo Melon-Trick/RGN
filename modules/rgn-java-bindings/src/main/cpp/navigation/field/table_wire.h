@@ -14,7 +14,7 @@ struct TableWireLayout {
 // account for their wire footprint without passing any C records or handles.
 TableWireLayout tableWireLayout() noexcept;
 struct PhysicalWireLayout {
-    std::size_t ground, triangle, move, state, observation, follow;
+    std::size_t ground, triangle, move, volume, variant, volumeMove, state, observation, follow;
 };
 PhysicalWireLayout physicalWireLayout() noexcept;
 }

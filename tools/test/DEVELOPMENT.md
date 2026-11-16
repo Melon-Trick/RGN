@@ -7470,3 +7470,12 @@ JNI72 sur Windows et Linux. Vérifier les causes hôtes, la dernière fermeture
 et le refus réentrant, l'entrée Ground retirée de FFM et la compatibilité
 des exports et des paquets installés. Cibler le formateur et le nommage des
 sources possédées modifiées.
+
+<!-- Scope T172 P46 : champs Volume sur JNI et retrait FFM commun -->
+Rejouer `DestinationFieldContract`, `DestinationTableContract`,
+`JniVolumeContract` et les dix catégories C/C++ de destination sur Windows
+et Linux. Comparer les rapports, seuils, causes et alias au paquet JNI73.
+Vérifier le chargement des deux paquets JNI74, le retrait des façades et
+des exports FFM orphelins et la conservation des exports C consommés.
+Vérifier le classifieur au plafond avant lecture du chemin. Contrôler le
+format et le nommage des unités modifiées.

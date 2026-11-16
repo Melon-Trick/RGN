@@ -305,9 +305,6 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnSteeringProgramComposeSource", "rgnSteeringProgramCreate", "rgnSteeringProgramInspect", "rgnSteeringProgramChoice", "rgnSteeringProgramGuard", "rgnSteeringProgramShare", "rgnSteeringProgramDestroy", "rgnSteeringProgramCompose",
             "rgnSteeringFollowVectorField", "rgnSteeringFollowSurfaceFlow", "rgnSteeringFollowSurface",
             "rgnSteeringFollowTerrain", "rgnSteeringClimbDirection",
-            "rgnDestinationFieldVolume", "rgnDestinationFieldShare",
-            "rgnDestinationFieldDestroy", "rgnDestinationFieldLookup", "rgnDestinationFieldState",
-            "rgnDestinationFieldFollow",
             "rgnSteeringResolveTrail", "rgnSteeringResolveRegion", "rgnSteeringProposeWander", "rgnSteeringSelectRandomPoint",
             "rgnSteeringPreparePhase", "rgnSteeringPrepareSelectedPhase", "rgnSteeringPrepareRetainedPhase",
             "rgnSteeringReadFrontier", "rgnSteeringContinuePhase", "rgnSteeringPrepareGuardPhase", "rgnSteeringContinueGuardPhase",
@@ -374,7 +371,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnSteeringFieldObservation", "RgnSteeringVectorSample", "RgnSteeringSurfaceSample",
             "RgnSteeringSurfaceReference", "RgnSteeringClimbSupport", "RgnSteeringTerrainSettings",
             "RgnSteeringSampleReport",
-            "RgnDestinationFieldReport", "RgnDestinationLookupReport", "RgnDestinationStateReport",
+            "RgnDestinationLookupReport",
             "RgnSteeringLeadReport", "RgnSteeringInterceptionReport", "RgnSteeringLocalPose", "RgnSteeringPoseReport",
             "RgnSteeringTrailSample", "RgnSteeringTrailInput", "RgnSteeringRegionInput", "RgnSteeringExplorationSample",
             "RgnSteeringWanderInput", "RgnSteeringWanderReport", "RgnSteeringDestinationInput", "RgnSteeringRandomPointReport",
@@ -386,7 +383,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnFollowingAdmissionReport", "RgnOrientedFollowingOptions", "RgnOrientedFollowingAxes",
             "RgnFollowingProgramQuery", "RgnFollowingProgramObservation", "RgnFollowingProgramSource",
             "RgnOrientedFollowingHost", "RgnFollowingObservation", "RgnFollowingPoseRequest",
-            "RgnMove", "RgnGroundInput", "RgnVolumeInput", "RgnVolumeMove", "RgnVolumeVariant",
+            "RgnMove", "RgnGroundInput", "RgnVolumeInput",
             "RgnGroundProfileRequest",
             "RgnNavigationChecks", "RgnNavigationSequence", "RgnNavigationExecution",
             "RgnNavigationIncremental", "RgnNavigationSteering", "RgnNavigationAvoidance",
@@ -424,7 +421,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnSessionPathStep", "RgnSessionStoppedDeparture",
             "RgnSessionAdmissionReport",
             "RgnDeclaredPhase", "RgnSampledMove", "RgnSampledStep",
-            "RgnPhase", "RgnPlanReport", "RgnGroundHost", "RgnVolumeHost",
+            "RgnPhase", "RgnPlanReport", "RgnGroundHost",
             "RgnObservation", "RgnExecutionCommand", "RgnExecutionReceipt", "RgnExecutionReport", "RgnExecutionRecoveryReport", "RgnNavigationRecovery",
             "RgnReferenceSample", "RgnExecutionSamples",
             "RgnFollowingAvoidanceSettings",
@@ -629,8 +626,6 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnMovementCatalogueReport", "RgnMovementCatalogueEntry",
             "RgnMovementProfileOverride", "RgnMovementCatalogueUse"))
             arguments.addAll(listOf("--include-struct", name))
-        for (name in listOf("rgnDestinationTableInspect"))
-            arguments.addAll(listOf("--include-function", name))
         for (name in listOf("RgnDestinationTableInput", "RgnDestinationTableReport"))
             arguments.addAll(listOf("--include-struct", name))
         for (name in listOf("rgnNavigationProfileAssembleForSource", "rgnNavigationContextSource",

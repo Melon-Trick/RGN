@@ -21,13 +21,19 @@ import rgn.navigation.field.DestinationField;
 import rgn.navigation.ground.GroundHost;
 import rgn.navigation.ground.GroundRequest;
 import rgn.navigation.ground.GroundSampling;
+import rgn.navigation.volume.VolumeHost;
+import rgn.navigation.volume.VolumeHost.Classification;
+import rgn.navigation.volume.VolumeHost.Classifier;
+import rgn.navigation.volume.VolumeRequest;
+import rgn.navigation.volume.VolumeRequest.Move;
 import rgn.support.Revision;
 import rgn.support.Status;
 
 /** A confined alias of the native physical field. */
 public final class BoundDestinationField extends NativeOwner implements DestinationField {
-    private record Layout(long ground, long triangle, long move, long revision, long table,
-                          long lookup, long state, long observation, long follow) {}
+    private record
+        Layout(long ground, long triangle, long move, long volume, long variant, long volumeMove,
+               long revision, long table, long lookup, long state, long observation, long follow) {}
     private static final Layout LAYOUT = layout();
     private final Report report;
 
@@ -38,9 +44,7 @@ public final class BoundDestinationField extends NativeOwner implements Destinat
 
     public static DestinationField.Build ground(GroundRequest request, Revisions revisions,
                                                 GroundHost host, long maximumWireBytes) {
-        Objects.requireNonNull(host);
-        if (maximumWireBytes < 0)
-            throw new IllegalArgumentException("Field wire limit must be nonnegative");
+        requireWireLimit(host, maximumWireBytes);
         int triangles = request.mesh().triangles().size();
         int moves = request.moves().size();
         long arrays = triangles * LAYOUT.triangle() + moves * LAYOUT.move();
@@ -61,9 +65,56 @@ public final class BoundDestinationField extends NativeOwner implements Destinat
                            LAYOUT.ground() + arrays);
     }
 
+    public static DestinationField.Build volume(VolumeRequest request, Revisions revisions,
+                                                VolumeHost host, long maximumWireBytes) {
+        requireWireLimit(host, maximumWireBytes);
+        int variants = request.variants().size();
+        int moves = request.moves().size();
+        long arrays = variants * LAYOUT.variant() + moves * LAYOUT.volumeMove();
+        var limits = request.limits().preparation();
+        if (variants < 0 || moves < 0)
+            return rejected(Status.INVALID);
+        if (arrays > limits.inputBytes() || moves > limits.movementChoices() ||
+            LAYOUT.volume() > maximumWireBytes || arrays > maximumWireBytes - LAYOUT.volume())
+            return rejected(Status.MEMORY_LIMIT);
+        if ((long)variants + moves > limits.work())
+            return rejected(Status.WORK_LIMIT);
+        if (NativeRawQuery.ownerCallActive())
+            return rejected(Status.REENTRANT);
+        Objects.requireNonNull(request.settings().strategy());
+        var world = RequestWorld.create(new World(request.world(), request.gravity(), host));
+        Classifier classifier =
+            (bounds, available) -> classification(host.classify(bounds, available), available);
+        return volumeValue(request, revisions, variants, moves, classifier, world,
+                           LAYOUT.volume() + arrays);
+    }
+
+    private static void requireWireLimit(Object host, long maximumWireBytes) {
+        Objects.requireNonNull(host);
+        if (maximumWireBytes < 0)
+            throw new IllegalArgumentException("Field wire limit must be nonnegative");
+    }
+
+    private static Classification classification(Classification result, long available) {
+        if (result.status() == Status.READY)
+            Objects.requireNonNull(result.region());
+        if (result.work() < 0 || result.work() > available)
+            return new Classification(Status.WORK_LIMIT, null, 0);
+        return switch (result.status()) {
+            case READY, STALE, MISSING_DATA, UNSUPPORTED, WORK_LIMIT -> result;
+            default -> new Classification(Status.CALLBACK_FAILURE, null, result.work());
+        };
+    }
+
     private static MovementDescription description(CubicMovement movement) {
         return MovementValues.description(movement, OptionalDouble.empty(), false,
                                           Optional.empty());
+    }
+
+    private static MovementDescription volumeDescription(Move move) {
+        return MovementValues.description(move.movement(),
+                                          OptionalDouble.of(move.maximumControlAcceleration()),
+                                          false, Optional.empty());
     }
 
     private static DestinationField.Build rejected(Status status) {
@@ -179,6 +230,10 @@ public final class BoundDestinationField extends NativeOwner implements Destinat
     private static native DestinationField.Build groundValue(GroundRequest request,
                                                              Revisions revisions, int triangles,
                                                              int moves, GroundSampling sampler,
+                                                             MovementWorld world, long wireBytes);
+    private static native DestinationField.Build volumeValue(VolumeRequest request,
+                                                             Revisions revisions, int variants,
+                                                             int moves, Classifier classifier,
                                                              MovementWorld world, long wireBytes);
     private static native BoundDestinationField shareValue(long handle, Report report);
     private static native Statistics statisticsValue(long handle);

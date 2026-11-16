@@ -70,6 +70,8 @@ public final class DestinationFieldContract {
         Status validation = Status.READY;
         Status sampling = Status.READY;
         Runnable hook = () -> {};
+        Runnable classificationHook = () -> {};
+        long classificationWork = 1;
 
         @Override
         public Sample sample(int polygon, Vec3 point, long available) {
@@ -84,12 +86,13 @@ public final class DestinationFieldContract {
         @Override
         public Classification classify(Bounds bounds, long available) {
             ++classifications;
+            classificationHook.run();
             if (available == 0)
                 return new Classification(Status.WORK_LIMIT, null, 0);
             var region = bounds.maximum().y() <= 8   ? Region.FREE
                          : bounds.minimum().y() >= 8 ? Region.BLOCKED
                                                      : Region.MIXED;
-            return new Classification(Status.READY, region, 1);
+            return new Classification(Status.READY, region, classificationWork);
         }
 
         @Override
@@ -128,7 +131,7 @@ public final class DestinationFieldContract {
         var move = base.moves().getFirst();
         return new VolumeRequest(
             base.world(), base.request(), base.body(), base.domain(), base.gravity(), base.start(),
-            base.goal(), base.variants(),
+            base.goal(), new ArrayList<>(base.variants()),
             new ArrayList<>(List.of(new VolumeRequest.Move(zeroCost(move.movement(), 9),
                                                            move.maximumControlAcceleration()))),
             base.settings(), base.limits());
@@ -224,11 +227,13 @@ public final class DestinationFieldContract {
                     require(shared.report().equals(report), "one close preserves shared metadata");
                 }
                 int validations = host.validations;
+                int classifications = host.classifications;
                 var current =
                     observed(shared.state(report.initial(), READ).state().orElseThrow(), 42);
                 require(shared.follow(report.initial(), current, current, 1, READ).status() ==
                                 Status.READY &&
-                            host.validations == validations,
+                            host.validations == validations &&
+                            host.classifications == classifications,
                         "source survives construction handle");
                 var wrongThread = new AtomicReference<Throwable>();
                 var thread = new Thread(() -> {
@@ -267,6 +272,7 @@ public final class DestinationFieldContract {
 
     private static void validity() {
         stationaryAction();
+        volumeClassification();
         for (boolean volume : new boolean[] {false, true}) {
             var host = new Host();
             try (var field = build(volume, host).field().orElseThrow()) {
@@ -370,6 +376,52 @@ public final class DestinationFieldContract {
                     refused.report().orElseThrow().work() > 0,
                 "native search quota is transported independently");
         System.out.println("PASS Java field revisions, missing data, failure causes and quotas");
+    }
+
+    private static void volumeClassification() {
+        var request = volume();
+        var host = new Host();
+        var original = DestinationField.volume(request, REVISIONS, host, BUILD_WIRE);
+        long work;
+        try (var field = original.field().orElseThrow()) {
+            work = field.report().work();
+        }
+        var missing = new Host();
+        var shortWire =
+            DestinationField.volume(request, REVISIONS, missing, original.wireBytes() - 1);
+        require(shortWire.status() == Status.MEMORY_LIMIT && shortWire.report().isEmpty() &&
+                    missing.classifications == 0,
+                "Volume refuses one missing wire byte before classification");
+
+        var mutable = volume();
+        var mutating = new Host();
+        mutating.classificationHook = () -> {
+            mutable.variants().clear();
+            mutable.moves().clear();
+        };
+        var exact = DestinationField.volume(mutable, REVISIONS, mutating, original.wireBytes());
+        try (var field = exact.field().orElseThrow()) {
+            require(field.report().work() == work && field.report().states() == 6 &&
+                        mutable.variants().isEmpty() && mutable.moves().isEmpty(),
+                    "Classifier cannot alter the captured variants or movements");
+        }
+
+        for (long refused : new long[] {-1, Long.MAX_VALUE}) {
+            var over = new Host();
+            over.classificationWork = refused;
+            var limited = DestinationField.volume(request, REVISIONS, over, original.wireBytes());
+            require(limited.status() == Status.WORK_LIMIT && limited.field().isEmpty() &&
+                        limited.callbackFailure().isEmpty() && over.classifications == 1 &&
+                        over.validations == 0,
+                    "Malformed or excessive classifier debit stops before physical validation");
+        }
+        var failing = new Host();
+        var cause = new IllegalStateException("Volume classifier failed");
+        failing.classificationHook = () -> { throw cause; };
+        var result = DestinationField.volume(request, REVISIONS, failing, original.wireBytes());
+        require(result.status() == Status.CALLBACK_FAILURE && result.field().isEmpty() &&
+                    result.callbackFailure().orElseThrow() == cause && failing.validations == 0,
+                "Borrowed classifier preserves the first thrown cause");
     }
 
     @SuppressWarnings("unchecked")

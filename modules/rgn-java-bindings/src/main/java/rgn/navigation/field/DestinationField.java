@@ -3,7 +3,6 @@ package rgn.navigation.field;
 
 import java.util.Optional;
 import rgn.internal.jni.navigation.field.BoundDestinationField;
-import rgn.internal.runtime.field.NativeDestinationField;
 import rgn.motion.steering.Steering.Drive;
 import rgn.motion.steering.SteeringTargets.Outcome;
 import rgn.motion.steering.modes.FieldSteering.Observed;
@@ -45,7 +44,7 @@ public interface DestinationField extends DestinationTable {
     /** The Volume classifier is borrowed during construction; its validator remains owned. */
     public static Build volume(VolumeRequest request, Revisions revisions, VolumeHost host,
                                long maximumWireBytes) {
-        return NativeDestinationField.volume(request, revisions, host, maximumWireBytes);
+        return BoundDestinationField.volume(request, revisions, host, maximumWireBytes);
     }
 
     public Report report();

@@ -27,6 +27,10 @@ PhysicalWireLayout physicalWireLayout() noexcept {
                 + sizeof(RgnDestinationFieldReport) + sizeof(void*),
             sizeof(RgnTriangle),
             sizeof(RgnMove),
+            sizeof(RgnVolumeInput) + sizeof(RgnVolumeHost) + sizeof(RgnSessionRevisions)
+                + sizeof(RgnDestinationFieldReport) + sizeof(void*),
+            sizeof(RgnVolumeVariant),
+            sizeof(RgnVolumeMove),
             sizeof(RgnDestinationStateReport),
             sizeof(RgnSteeringFieldObservation),
             sizeof(RgnSteeringSampleReport)};

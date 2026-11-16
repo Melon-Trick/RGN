@@ -6,27 +6,17 @@ import java.lang.foreign.MemorySegment;
 import rgn.internal.ffm.RgnBounds;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnVolumeClassify;
-import rgn.internal.ffm.RgnVolumeHost;
 import rgn.internal.transport.CallbackStatus;
 import rgn.internal.transport.GeometryWire;
 import rgn.internal.transport.navigation.HostCallbacks;
 import rgn.navigation.volume.VolumeHost.Classifier;
 import rgn.navigation.volume.VolumeHost.Region;
-import rgn.navigation.volume.VolumeHost;
 import rgn.support.Status;
 import static java.lang.foreign.ValueLayout.JAVA_INT;
 
 /** Domain classification transport; retains no host memory or movement authority. */
 public final class VolumeHostWire {
     private VolumeHostWire() {}
-
-    public static MemorySegment volumeHost(
-        Arena call, Arena validatorLifetime, HostCallbacks callback, VolumeHost host) {
-        var output = RgnVolumeHost.allocate(call);
-        RgnVolumeHost.classify(output, classifier(call, callback, host::classify));
-        RgnVolumeHost.validate(output, callback.validator(host::validate, validatorLifetime));
-        return output;
-    }
 
     public static MemorySegment classifier(Arena call, HostCallbacks callback, Classifier host) {
         return RgnVolumeClassify.allocate(

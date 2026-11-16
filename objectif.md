@@ -22,7 +22,7 @@ avec évitement et la recherche échantillonnée. Le [retrait
 C29](docs/build.md#preparation-c-abi-retirement) enlève les sept exports de
 préparation générique et leurs projections. Le [retrait
 C30](docs/build.md#specialized-ground-c-abi-retirement) enlève les trois exports
-du profil Ground spécialisé. Garde actuelle **JNI73/C34**. Les classes et
+du profil Ground spécialisé. Garde actuelle **JNI74/C34**. Les classes et
 bibliothèques sont construites ensemble.
 Le [profil Ground spécialisé](docs/build.md#jni-specialized-ground-profile)
 résout et ouvre maintenant ses plans avec les propriétaires JNI communs.
@@ -81,12 +81,14 @@ ce fichier ne conserve pas leur journal de réalisation.
 
 #### Prochaine action concrète
 
-Étendre le [propriétaire JNI du champ Ground](docs/build.md#jni-ground-destination-field)
-au champ Volume. Capturer la géométrie avec son classifieur borné pendant la
-construction, puis conserver la source et le validateur dans le propriétaire.
-Préserver le crédit cumulatif, les trois révisions, les seuils wire et la
-fermeture du dernier alias. Retirer les projections et propriétaires FFM
-orphelins après validation sur Windows et Linux et audit des consommateurs C.
+Raccorder les cinq opérations autonomes de `FieldSteering` au JNI.
+Les [champs de destination](docs/build.md#jni-volume-destination-field)
+utilisent le propriétaire natif commun. Réutiliser les conversions
+d'observation, d'époque, de guidage et de préférence pour les requêtes
+vectorielles, de surface, terrain et montée. Conserver l'ordre des contrôles
+de révision, de corps, de crédit et d'admission wire. Comparer les valeurs
+et les refus aux seuils exacts, puis retirer les projections orphelines
+après audit des consommateurs C.
 Préserver le DSL C++ commun, les budgets et la propriété des commandes et reçus
 pendant le raccord. Un consommateur JNI doit recevoir le vrai owner ; aucune
 conversion d'un handle C en owner JNI. La fermeture d'un plan ou d'une autorité

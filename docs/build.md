@@ -23666,8 +23666,8 @@ concordent avec le paquet JNI72 hors taille de contrôle Ground. Les
 702 exports précédents sont conservés et huit exports JNI sont ajoutés.
 La garde passe à JNI73/C34 et refuse le couple incompatible dans les deux
 sens. Le JAR perd la projection FFM `rgnDestinationFieldGround`. Le
-contrat C conserve cet export pour ses consommateurs directs. Volume
-utilise encore le propriétaire FFM.
+contrat C conserve cet export pour ses consommateurs directs. La bascule
+de Volume est décrite dans le [lot suivant](#jni-volume-destination-field).
 
 Windows et Linux passent chacun 15 contrôles Java JDK25 avec
 `-Xcheck:jni` et 10 cas C/C++. Le chargement et le champ fonctionnent
@@ -23680,3 +23680,52 @@ unités modifiées et leurs en-têtes, soit 78 fichiers sans diagnostic.
 Les 706 autres fichiers sont hors de cette portée. Les quatre
 exécutables de test relinkés sont retirés après validation
 (737 935 octets).
+
+<a id="jni-volume-destination-field"></a>
+## Champ de destination Volume sur JNI
+
+T172/P46, U03/U04/U05/U07/U25. `DestinationField.volume` construit l'arbre
+sparse, la source physique puis la table sous un même crédit. Le classifieur
+JNI est emprunté au constructeur d'arbre. Le monde de validation `RequestWorld`
+reste retenu par le graphe, avec l'arbre sous le même propriétaire partagé.
+L'alias C++ pointe vers les opérations communes tout en possédant l'allocation
+qui contient la géométrie. Le dernier alias libère la source avant l'arbre.
+
+Les V variantes et M mouvements sont capturés avant le premier rappel de
+classification. Le décodage parcourt O(V+M) éléments et retient O(V+M)
+valeurs temporaires sous plafond. Le coût du modèle, du classifieur hôte
+et de l'arbre est distinct. Un refus de construction d'un modèle est
+restitué après la phase de géométrie, comme avec le transport historique.
+Lire les listes après ce rappel laisserait une mutation hôte changer le
+problème en cours de construction. Le crédit d'un rappel hors grant refuse
+la classification avant toute validation physique.
+[Oracle JNI, références locales](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++, constructeurs de `shared_ptr`](https://eel.is/c++draft/util.smartptr.shared.const),
+[Oracle, contrat d'itérateur](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Iterator.html).
+
+Ground conserve 728 octets de contrôle partagé. Volume passe de 480 à
+624 octets avec le validateur JNI. La comparaison au couple JNI73/C34
+retrouve les mêmes statuts, révisions, compteurs, guidages et refus de
+quota sur 74 lignes par système hors taille de contrôle Volume. Le
+contrat Java couvre aussi la mutation des listes dans le classifieur,
+le refus à un octet de wire près, l'identité d'une cause hôte et la
+lecture via un alias après fermeture de l'original.
+
+Le package Java FFM des champs est supprimé avec ses deux propriétaires,
+la conversion `VolumeWire` et l'ancien adaptateur hôte composé. Le JAR
+perd sept appels FFM et huit classes devenues orphelines, propriétaires
+compris. `RgnVolumeInput` reste requis par le layout de session et les
+rapports de table conservent leurs contrôles ABI. Les exports directs C
+gardent leurs consommateurs C/C++. Un point d'entrée JNI est ajouté,
+pour 711 exports et une garde JNI74/C34.
+
+Chaque plateforme passe 15 contrôles Java JDK25 avec `-Xcheck:jni` et
+10 cas C/C++. Les deux générations se refusent dans les deux sens.
+Le chargement et la lecture des champs sont également vérifiés dans
+les paquets installés. Le test Linux tente volontairement de charger
+le JAR comme bibliothèque. La bibliothèque réelle déclare `GNU_STACK RW`.
+
+Clang-format contrôle 784 fichiers C++. L'audit de nommage des deux
+unités et de leurs en-têtes couvre 71 fichiers sans diagnostic. Les 713
+autres fichiers sont hors de cette portée. Les quatre exécutables de test
+sont retirés après validation (737 935 octets).

@@ -3,6 +3,7 @@
 #include "../values.h"
 #include "../context/ground_sampler.h"
 #include "../../geometry/ground/values.h"
+#include "../../geometry/volume/values.h"
 #include "../../motion/steering/values.h"
 #include "../../movement/values.h"
 #include "../../movement/world.h"
@@ -12,6 +13,7 @@
 #include "rgn_internal_jni_navigation_field_BoundDestinationField.h"
 #include <array>
 #include <bit>
+#include <rgn/planning/volume_movement.h>
 
 namespace rgn_java::jni::navigation::field {
 namespace {
@@ -26,18 +28,24 @@ struct Report {
     Memory sourceMemory{}, geometryMemory{};
     std::size_t ownerBytes{};
 };
-struct GroundField {
-    // The movement source borrows the mesh and sampler. The native graph
-    // retains the validation world. Retire these borrowers before dependencies.
+struct GroundStorage {
     std::unique_ptr<rgn::GroundMesh> mesh;
     std::shared_ptr<rgn::GroundStateSampler> sampler;
+};
+struct PhysicalField {
     std::optional<destination::PhysicalSource> source;
     std::optional<rgn::DestinationField> table;
     rgn::DestinationFieldStatistics statistics{};
     std::size_t ownerBytes{};
 };
+template <class Geometry>
+struct OwnedField {
+    // The source retires before its borrowed geometry and optional sampler.
+    Geometry geometry;
+    PhysicalField field;
+};
 struct PhysicalPeer {
-    std::shared_ptr<const GroundField> field;
+    std::shared_ptr<const PhysicalField> field;
 };
 PhysicalPeer& physicalPeer(jlong handle) {
     return *reinterpret_cast<PhysicalPeer*>(static_cast<std::uintptr_t>(handle));
@@ -179,123 +187,154 @@ rgn::GroundBuildResult meshValue(JNIEnv& env,
         *std::pmr::new_delete_resource());
 }
 
-jobject build(JNIEnv& env,
-              jclass type,
-              jobject request,
-              jobject revisionInput,
-              jint triangleCount,
-              jint moveCount,
-              jobject sampler,
-              jobject world,
-              jlong wireBytes) {
-    Record input(env, request), revisions(env, revisionInput);
-    Record limits(env, input.object("limits", "Lrgn/navigation/ground/GroundRequest$Limits;"));
-    rgn::WorkBudget work(size(limits.wide("work")));
-    Report report;
-    report.ownerBytes = sizeof(GroundField) + sizeof(PhysicalPeer);
-    std::unique_ptr<PhysicalPeer> peer;
-    auto* call = Call::current();
-    const auto finish = [&]() -> jobject {
-        const auto sourceRevision = readRevision(env, revisions, "source");
-        const auto graphRevision = readRevision(env, revisions, "graph");
-        const auto worldRevision = readRevision(env, input, "world");
-        const rgn::MovementBody body{std::bit_cast<std::uint64_t>(input.wide("body"))};
-        const auto gravity = geometry::vector(env, input.object("gravity", "Lrgn/geometry/Vec3;"));
-        if (!valid(sourceRevision) || !valid(graphRevision) || !valid(worldRevision) || !body.value
-            || !gravity.finite() || triangleCount <= 0 || moveCount <= 0)
-            return status(env, "INVALID");
-        if (!work.consume(triangleCount) || !work.consume(moveCount))
-            return status(env, "WORK_LIMIT");
-        auto& upstream = *std::pmr::new_delete_resource();
-        rgn::QuotaResource conversion(size(limits.wide("inputBytes")), upstream);
-        Record meshRecord(env, input.object("mesh", "Lrgn/navigation/ground/GroundRequest$Mesh;"));
-        auto mesh =
-            meshValue(env, meshRecord, triangleCount, worldRevision, limits, work, conversion);
-        const auto& raster = mesh.statistics;
-        report.geometryMemory = {
-            raster.retainedBytes, raster.peakRetainedBytes, raster.controlBytes};
-        if (!mesh.mesh)
-            return status(env, ground::statusName(mesh.status));
+struct FieldInput {
+    rgn::SourceRevision source, graph, world;
+    rgn::MovementBody body;
+    std::array<rgn::MovementState, 2> anchors;
+};
 
-        auto field = std::make_shared<GroundField>();
-        field->mesh = std::move(mesh.mesh);
-        field->sampler = captureGroundSampler(env, sampler);
-        auto capturedWorld = std::make_shared<movement::World>(env, world);
-        report.ownerBytes += groundSamplerControlBytes() + movement::World::controlBytes();
-        std::pmr::vector<rgn::MovementChoice> choices(&conversion);
-        std::pmr::vector<double> durations(&conversion);
-        choices.reserve(static_cast<std::size_t>(moveCount));
-        durations.reserve(static_cast<std::size_t>(moveCount));
-        const auto describe =
-            checked(env,
-                    env.GetStaticMethodID(
-                        type,
-                        "description",
-                        "(Lrgn/movement/CubicMovement;)Lrgn/movement/MovementDescription;"));
-        const auto moveType = checked(env, env.FindClass("rgn/movement/CubicMovement"));
-        each(env, input.object("moves", "Ljava/util/List;"), moveCount, [&](jobject item) {
-            requireInstance(env, item, moveType);
-            const auto parameters = checked(env, env.CallStaticObjectMethod(type, describe, item));
-            Record choice(env, item);
-            const auto model = rgn::MovementBuilder(movement::description(env, parameters))
-                                   .build(readRevision(env, choice, "model"), {});
-            if (!model.model)
-                throw Refusal{model.status == rgn::MovementStatus::allocationFailure
-                                  ? "ALLOCATION_FAILURE"
-                                  : "INVALID"};
-            durations.push_back(choice.number("duration"));
-            choices.push_back(
-                {model.model, choice.number("generationDistance"), {&durations.back(), 1}});
-        });
-        const std::array anchors{
-            movement::readState(env, input.object("start", "Lrgn/movement/State;")),
-            movement::readState(env, input.object("goal", "Lrgn/movement/State;"))};
-        Record settings(env,
-                        input.object("settings", "Lrgn/navigation/ground/GroundRequest$Settings;"));
-        auto source = rgn::buildGroundMovementSource(
-            *field->mesh,
-            *field->sampler,
-            choices,
-            body,
-            {settings.number("edgeSpacing"), settings.number("projectionDistance")},
-            {size(limits.wide("sourceStates")), size(limits.wide("sourceBytes"))},
-            sourceRevision,
-            work,
-            upstream,
-            anchors);
-        report.sourceMemory = {source.statistics.residentBytes,
-                               source.statistics.peakBytes,
-                               source.statistics.controlBytes};
-        if (!source.source)
-            return status(env, sourceStatus(source.status));
-        report.source = sourceRevision;
-        report.graph = graphRevision;
-        report.world = worldRevision;
-        report.destination = {anchors[0] == anchors[1] ? 0U : 1U};
-        field->source.emplace(std::move(source.source),
-                              movement::shareWorld(capturedWorld),
-                              rgn::MovementChecks{size(limits.wide("checkBytes")),
-                                                  settings.number("positionError"),
-                                                  settings.number("velocityError")},
-                              graphRevision);
-        auto built = field->source->build(report.destination,
-                                          {size(limits.wide("searchStates")),
-                                           size(limits.wide("queueEntries")),
-                                           size(limits.wide("searchBytes"))},
-                                          work,
-                                          upstream);
-        report.table = built.statistics;
-        if (built.field && !call->failed()) {
-            field->table = std::move(built.field);
-            field->statistics = built.statistics;
-            field->ownerBytes = report.ownerBytes;
-            peer = std::make_unique<PhysicalPeer>(PhysicalPeer{std::move(field)});
-        }
-        return searchStatusValue(env, built.status);
+FieldInput readInput(JNIEnv& env, Record& input, jobject revisions) {
+    Record keys(env, revisions);
+    FieldInput value{readRevision(env, keys, "source"),
+                     readRevision(env, keys, "graph"),
+                     readRevision(env, input, "world"),
+                     {std::bit_cast<std::uint64_t>(input.wide("body"))},
+                     {movement::readState(env, input.object("start", "Lrgn/movement/State;")),
+                      movement::readState(env, input.object("goal", "Lrgn/movement/State;"))}};
+    const auto gravity = geometry::vector(env, input.object("gravity", "Lrgn/geometry/Vec3;"));
+    if (!valid(value.source) || !valid(value.graph) || !valid(value.world) || !value.body.value
+        || !gravity.finite())
+        throw Refusal{"INVALID"};
+    return value;
+}
+
+void admitInputs(jint first, jint moves, rgn::WorkBudget& work) {
+    if (first <= 0 || moves <= 0)
+        throw Refusal{"INVALID"};
+    if (!work.consume(static_cast<std::uint64_t>(first))
+        || !work.consume(static_cast<std::uint64_t>(moves)))
+        throw Refusal{"WORK_LIMIT"};
+}
+
+class Choices {
+public:
+    explicit Choices(std::pmr::memory_resource& memory) : values_(&memory), durations_(&memory) {}
+
+    enum class Domain {
+        ground,
+        volume
     };
+
+    void read(JNIEnv& env, jclass ownerType, jobject values, jint count, Domain domain) {
+        values_.reserve(static_cast<std::size_t>(count));
+        durations_.reserve(static_cast<std::size_t>(count));
+        const bool volume = domain == Domain::volume;
+        const auto type = checked(env,
+                                  env.FindClass(volume ? "rgn/navigation/volume/VolumeRequest$Move"
+                                                       : "rgn/movement/CubicMovement"));
+        const auto method = checked(
+            env,
+            env.GetStaticMethodID(
+                ownerType,
+                volume ? "volumeDescription" : "description",
+                volume
+                    ? "(Lrgn/navigation/volume/VolumeRequest$Move;)Lrgn/movement/MovementDescription;"
+                    : "(Lrgn/movement/CubicMovement;)Lrgn/movement/MovementDescription;"));
+        each(env, values, count, [&](jobject item) {
+            requireInstance(env, item, type);
+            const auto parameters =
+                checked(env, env.CallStaticObjectMethod(ownerType, method, item));
+            const auto cubic =
+                volume ? Record(env, item).object("movement", "Lrgn/movement/CubicMovement;")
+                       : item;
+            Record choice(env, cubic);
+            const auto revision = readRevision(env, choice, "model");
+            const auto duration = choice.number("duration");
+            const auto distance = choice.number("generationDistance");
+            const auto description = movement::description(env, parameters);
+            if (failure_)
+                return;
+            const auto model = rgn::MovementBuilder(description).build(revision, {});
+            if (!model.model) {
+                failure_ = model.status == rgn::MovementStatus::allocationFailure
+                               ? "ALLOCATION_FAILURE"
+                               : "INVALID";
+                return;
+            }
+            durations_.push_back(duration);
+            values_.push_back({model.model, distance, {&durations_.back(), 1}});
+        });
+    }
+
+    std::span<const rgn::MovementChoice> values() const {
+        if (failure_)
+            throw Refusal{failure_};
+        return values_;
+    }
+
+private:
+    // Reserved once before storing spans, and kept alive until the source
+    // copies its choices. O(M) bounded payload for M movement choices.
+    std::pmr::vector<rgn::MovementChoice> values_;
+    std::pmr::vector<double> durations_;
+    const char* failure_{};
+};
+
+struct FieldBuild {
+    explicit FieldBuild(std::uint64_t credits) : work(credits) {}
+    rgn::WorkBudget work;
+    Report report;
+    std::unique_ptr<PhysicalPeer> peer;
+};
+
+template <class Geometry, class Source>
+jobject finishField(JNIEnv& env,
+                    FieldBuild& building,
+                    std::shared_ptr<OwnedField<Geometry>> owner,
+                    Source source,
+                    const FieldInput& input,
+                    rgn::SearchState initial,
+                    rgn::SearchState destination,
+                    jobject world,
+                    rgn::MovementChecks checks,
+                    rgn::SearchLimits limits) {
+    auto& report = building.report;
+    report.sourceMemory = {source.statistics.residentBytes,
+                           source.statistics.peakBytes,
+                           source.statistics.controlBytes};
+    if (!source.source)
+        return status(env, sourceStatus(source.status));
+    report.source = input.source;
+    report.graph = input.graph;
+    report.world = input.world;
+    report.initial = initial;
+    report.destination = destination;
+    auto captured = std::make_shared<movement::World>(env, world);
+    report.ownerBytes += movement::World::controlBytes();
+    auto& field = owner->field;
+    field.source.emplace(
+        std::move(source.source), movement::shareWorld(captured), checks, input.graph);
+    auto built =
+        field.source->build(destination, limits, building.work, *std::pmr::new_delete_resource());
+    report.table = built.statistics;
+    if (built.field && !Call::current()->failed()) {
+        field.table = std::move(built.field);
+        field.statistics = built.statistics;
+        field.ownerBytes = report.ownerBytes;
+        // The alias points at the common operations and owns the allocation
+        // containing the geometry. No independent lifetime or extra control block.
+        building.peer = std::make_unique<PhysicalPeer>(
+            PhysicalPeer{std::shared_ptr<const PhysicalField>(std::move(owner), &field)});
+    }
+    return searchStatusValue(env, built.status);
+}
+
+template <class Construct>
+jobject publishBuild(JNIEnv& env, jlong wireBytes, FieldBuild& building, Construct constructField) {
+    auto* call = Call::current();
     jobject outcome;
     try {
-        outcome = finish();
+        outcome = constructField();
     } catch (const Refusal& refused) {
         outcome = status(env, refused.status);
     } catch (const rgn::QuotaResource::LimitExceeded&) {
@@ -307,7 +346,7 @@ jobject build(JNIEnv& env,
     const auto cause = call->cause();
     if (call->failed())
         outcome = status(env, "CALLBACK_FAILURE");
-    const auto facts = reportValue(env, report, work.used());
+    const auto facts = reportValue(env, building.report, building.work.used());
     const auto publish = [&](jobject value) {
         return construct(
             env,
@@ -320,12 +359,181 @@ jobject build(JNIEnv& env,
             optional(env, cause));
     };
     const auto value =
-        peer ? publishPeer(env,
-                           std::move(peer),
-                           [&](jlong address) { return publish(owner(env, address, facts)); })
-             : publish(nullptr);
+        building.peer
+            ? publishPeer(env,
+                          std::move(building.peer),
+                          [&](jlong address) { return publish(owner(env, address, facts)); })
+            : publish(nullptr);
     call->resultOwnsCause(cause);
     return value;
+}
+
+rgn::SearchLimits searchLimits(Record& limits) {
+    return {size(limits.wide("searchStates")),
+            size(limits.wide("queueEntries")),
+            size(limits.wide("searchBytes"))};
+}
+
+jobject buildGround(JNIEnv& env,
+                    jclass type,
+                    jobject request,
+                    jobject revisionInput,
+                    jint triangleCount,
+                    jint moveCount,
+                    jobject sampler,
+                    jobject world,
+                    jlong wireBytes) {
+    Record input(env, request);
+    Record limits(env, input.object("limits", "Lrgn/navigation/ground/GroundRequest$Limits;"));
+    FieldBuild building(size(limits.wide("work")));
+    using Owner = OwnedField<GroundStorage>;
+    building.report.ownerBytes = sizeof(Owner) + sizeof(PhysicalPeer);
+    return publishBuild(env, wireBytes, building, [&] {
+        auto& work = building.work;
+        const auto configured = readInput(env, input, revisionInput);
+        admitInputs(triangleCount, moveCount, work);
+        auto& upstream = *std::pmr::new_delete_resource();
+        rgn::QuotaResource conversion(size(limits.wide("inputBytes")), upstream);
+        Record meshRecord(env, input.object("mesh", "Lrgn/navigation/ground/GroundRequest$Mesh;"));
+        auto mesh =
+            meshValue(env, meshRecord, triangleCount, configured.world, limits, work, conversion);
+        const auto& raster = mesh.statistics;
+        building.report.geometryMemory = {
+            raster.retainedBytes, raster.peakRetainedBytes, raster.controlBytes};
+        if (!mesh.mesh)
+            return status(env, ground::statusName(mesh.status));
+
+        auto field = std::make_shared<Owner>();
+        field->geometry.mesh = std::move(mesh.mesh);
+        field->geometry.sampler = captureGroundSampler(env, sampler);
+        building.report.ownerBytes += groundSamplerControlBytes();
+        Choices choices(conversion);
+        choices.read(env,
+                     type,
+                     input.object("moves", "Ljava/util/List;"),
+                     moveCount,
+                     Choices::Domain::ground);
+        Record settings(env,
+                        input.object("settings", "Lrgn/navigation/ground/GroundRequest$Settings;"));
+        auto source = rgn::buildGroundMovementSource(
+            *field->geometry.mesh,
+            *field->geometry.sampler,
+            choices.values(),
+            configured.body,
+            {settings.number("edgeSpacing"), settings.number("projectionDistance")},
+            {size(limits.wide("sourceStates")), size(limits.wide("sourceBytes"))},
+            configured.source,
+            work,
+            upstream,
+            configured.anchors);
+        return finishField(env,
+                           building,
+                           std::move(field),
+                           std::move(source),
+                           configured,
+                           {0},
+                           {configured.anchors[0] == configured.anchors[1] ? 0U : 1U},
+                           world,
+                           {size(limits.wide("checkBytes")),
+                            settings.number("positionError"),
+                            settings.number("velocityError")},
+                           searchLimits(limits));
+    });
+}
+
+jobject buildVolumetric(JNIEnv& env,
+                        jclass type,
+                        jobject request,
+                        jobject revisionInput,
+                        jint variantCount,
+                        jint moveCount,
+                        jobject classifier,
+                        jobject world,
+                        jlong wireBytes) {
+    Record input(env, request);
+    Record limits(env, input.object("limits", "Lrgn/navigation/volume/VolumeRequest$Limits;"));
+    Record preparation(
+        env, limits.object("preparation", "Lrgn/movement/preparation/PreparationLimits;"));
+    FieldBuild building(size(preparation.wide("work")));
+    using Owner = OwnedField<std::unique_ptr<rgn::Volume>>;
+    building.report.ownerBytes = sizeof(Owner) + sizeof(PhysicalPeer);
+    return publishBuild(env, wireBytes, building, [&] {
+        auto& work = building.work;
+        const auto configured = readInput(env, input, revisionInput);
+        if (configured.anchors[0].support || configured.anchors[1].support)
+            return status(env, "INVALID");
+        admitInputs(variantCount, moveCount, work);
+        auto& upstream = *std::pmr::new_delete_resource();
+        rgn::QuotaResource conversion(size(preparation.wide("inputBytes")), upstream);
+        std::pmr::vector<rgn::VolumeMovementVariant> variants(&conversion);
+        variants.reserve(static_cast<std::size_t>(variantCount));
+        const auto variantType =
+            checked(env, env.FindClass("rgn/navigation/volume/VolumeRequest$Variant"));
+        each(env, input.object("variants", "Ljava/util/List;"), variantCount, [&](jobject item) {
+            requireInstance(env, item, variantType);
+            Record variant(env, item);
+            variants.push_back(
+                {geometry::vector(env, variant.object("velocity", "Lrgn/geometry/Vec3;")),
+                 std::bit_cast<std::uint64_t>(variant.wide("hostState"))});
+        });
+        // Snapshot the bounded lists before the classifier can call the host.
+        // A model build refusal is reported after geometry, as in the C entry.
+        Choices choices(conversion);
+        choices.read(env,
+                     type,
+                     input.object("moves", "Ljava/util/List;"),
+                     moveCount,
+                     Choices::Domain::volume);
+        auto shape = volume::buildSparse(
+            env,
+            configured.world,
+            input.object("domain", "Lrgn/navigation/volume/VolumeRequest$Domain;"),
+            classifier,
+            {size(limits.wide("volumeTemporaryBytes")),
+             size(limits.wide("volumeRetainedBytes")),
+             size(limits.wide("volumeCells"))},
+            work,
+            upstream);
+        const auto& tree = shape.statistics;
+        building.report.geometryMemory = {
+            tree.retainedBytes, tree.peakRetainedBytes, tree.controlBytes};
+        if (!shape.volume)
+            return status(env,
+                          shape.status == rgn::VolumeStatus::stopped
+                              ? "NATIVE_FAILURE"
+                              : volume::statusName(shape.status));
+        auto field = std::make_shared<Owner>();
+        field->geometry = std::move(shape.volume);
+        auto source = rgn::buildVolumeMovementSource(*field->geometry,
+                                                     configured.anchors[0],
+                                                     configured.anchors[1],
+                                                     variants,
+                                                     choices.values(),
+                                                     configured.body,
+                                                     {size(limits.wide("sourceBytes")),
+                                                      size(limits.wide("sourceScratchBytes")),
+                                                      size(limits.wide("proposalsPerState"))},
+                                                     configured.source,
+                                                     work,
+                                                     upstream);
+        const auto initial = source.initialState, destination = source.goalState;
+        Record settings(env,
+                        input.object("settings", "Lrgn/navigation/volume/VolumeRequest$Settings;"));
+        Record execution(
+            env, settings.object("execution", "Lrgn/movement/preparation/PreparationSettings;"));
+        return finishField(env,
+                           building,
+                           std::move(field),
+                           std::move(source),
+                           configured,
+                           initial,
+                           destination,
+                           world,
+                           {size(preparation.wide("checkBytes")),
+                            execution.number("positionError"),
+                            execution.number("velocityError")},
+                           searchLimits(limits));
+    });
 }
 
 rgn::SteeringGuideEpoch readEpoch(JNIEnv& env, Record& observation) {
@@ -363,10 +571,13 @@ Java_rgn_internal_jni_navigation_field_BoundDestinationField_layout(JNIEnv* env,
         const auto physical = rgn_java::destination::physicalWireLayout();
         return construct(*env,
                          "rgn/internal/jni/navigation/field/BoundDestinationField$Layout",
-                         "(JJJJJJJJJ)V",
+                         "(JJJJJJJJJJJJ)V",
                          field::bits(physical.ground),
                          field::bits(physical.triangle),
                          field::bits(physical.move),
+                         field::bits(physical.volume),
+                         field::bits(physical.variant),
+                         field::bits(physical.volumeMove),
                          field::bits(table.graph.revision),
                          field::bits(table.report),
                          field::bits(table.lookup),
@@ -387,8 +598,24 @@ Java_rgn_internal_jni_navigation_field_BoundDestinationField_groundValue(JNIEnv*
                                                                          jlong wireBytes) {
     return invoke<jobject>(*env, [&] {
         navigation::reserveLocals(*env);
-        return field::build(
+        return field::buildGround(
             *env, type, request, revisions, triangles, moves, sampler, world, wireBytes);
+    });
+}
+JNIEXPORT jobject JNICALL
+Java_rgn_internal_jni_navigation_field_BoundDestinationField_volumeValue(JNIEnv* env,
+                                                                         jclass type,
+                                                                         jobject request,
+                                                                         jobject revisions,
+                                                                         jint variants,
+                                                                         jint moves,
+                                                                         jobject classifier,
+                                                                         jobject world,
+                                                                         jlong wireBytes) {
+    return invoke<jobject>(*env, [&] {
+        navigation::reserveLocals(*env);
+        return field::buildVolumetric(
+            *env, type, request, revisions, variants, moves, classifier, world, wireBytes);
     });
 }
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_field_BoundDestinationField_shareValue(
