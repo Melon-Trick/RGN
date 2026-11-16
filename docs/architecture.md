@@ -10453,6 +10453,13 @@ champ natif et de la même politique d'export.
 Le chemin à vérifier dans RGN est `search_graph.h` → déclarations C++ lues par
 Clang et politiques d'export → JNI Java ou header C pour bindgen. La projection
 `ChangesPeer` actuelle lit des `jlongArray` et applique les limites de la JVM.
+`tools/bindings/changes.py` lit aujourd'hui le header de ce peer, qui inclut
+`jni.h`. Le modèle d'export commun reste donc à extraire pour ce pilote. Le
+premier diff doit réutiliser le lecteur de déclarations et rendre la sélection
+et les politiques de durée de vie lisibles sans header JVM. Le backend JNI
+garde le coût de ses copies et de ses références, le backend C le coût de sa
+représentation. Les budgets et fenêtres qui gouvernent l'opération native
+relèvent du même contrat C++. Le backend C généré se construit avec le noyau seul.
 Le pilote part de `SearchChangeSet` et de son builder, avec leur stockage
 immuable et partagé. Le header C expose une identité opaque par propriétaire
 et une lecture bornée dans un tampon fourni par l'appelant. La sélection de la
