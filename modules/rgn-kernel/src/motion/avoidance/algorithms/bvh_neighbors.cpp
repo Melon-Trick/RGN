@@ -1,12 +1,11 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-#include <rgn/motion/neighborhood.h>
+#include <rgn/motion/neighbor_validation.h>
 #include "../builtins.h"
 #include <rgn/support/quota_resource.h>
 #include <rgn/support/shared_resource_allocator.h>
 #include <algorithm>
 #include <array>
 #include <bit>
-#include <cmath>
 #include <limits>
 #include <vector>
 
@@ -22,13 +21,6 @@ void require(bool value, Status status) {
 }
 void charge(WorkBudget& work, std::uint64_t amount = 1) {
     require(work.consume(amount), Status::workLimit);
-}
-bool valid(SourceRevision r) {
-    return r.identity && r.revision;
-}
-bool contained(const Aabb& query, const Aabb& coverage) {
-    return coverage.classify(query.minimum()) == PointRelation::inside
-           && coverage.classify(query.maximum()) == PointRelation::inside;
 }
 double component(Vec3 value, unsigned axis) {
     return std::array{value.x, value.y, value.z}[axis];
@@ -58,15 +50,8 @@ public:
         const auto before = work.used();
         try {
             charge(work);
-            require(valid(query.population) && valid(query.frame) && std::isfinite(query.time)
-                        && (!query.excluded || query.excluded->value),
-                    Status::invalidInput);
-            require(query.population == description_.revision, Status::stale);
-            require(query.frame == description_.frame, Status::incompatibleFrame);
-            require(query.time >= description_.sampledAt && query.time <= description_.validUntil,
-                    Status::stale);
-            require(description_.coverage && contained(query.envelope, *description_.coverage),
-                    Status::missingCoverage);
+            const auto admission = neighborQueryStatus(description_, query);
+            require(admission == Status::ready, admission);
             std::size_t required{};
             std::uint64_t matches{};
             const bool fitsMask = order_.size() <= std::numeric_limits<std::uint64_t>::digits;
@@ -205,10 +190,7 @@ NeighborBuild neighbor_detail::buildBvhNeighbors(std::span<const NeighborObserva
     try {
         charge(work);
         require(limits.maximumLeafActors > 0, Status::invalidSettings);
-        require(valid(description.revision) && valid(description.frame)
-                    && std::isfinite(description.sampledAt) && std::isfinite(description.validUntil)
-                    && description.sampledAt <= description.validUntil,
-                Status::invalidInput);
+        require(validNeighborDescription(description), Status::invalidInput);
         const auto count = observations.size();
         require(count <= limits.maximumActors, Status::actorLimit);
         require(count <= (std::uint64_t(std::numeric_limits<std::uint32_t>::max()) + 1) / 2,
@@ -236,17 +218,7 @@ NeighborBuild neighbor_detail::buildBvhNeighbors(std::span<const NeighborObserva
         for (std::size_t index = 0; index < count; ++index) {
             charge(work);
             const auto& actor = observations[index];
-            const auto& observed = actor.observation;
-            require(observed.body.value && valid(observed.source) && observed.version
-                        && observed.time == description.sampledAt
-                        && observed.state.position.finite() && observed.state.velocity.finite()
-                        && (!observed.owner || valid(*observed.owner))
-                        && (actor.knowledge == NeighborKnowledge::positionOnly
-                            || actor.knowledge == NeighborKnowledge::linearVelocity)
-                        && (!actor.reciprocalPolicy
-                            || (valid(*actor.reciprocalPolicy)
-                                && actor.knowledge == NeighborKnowledge::linearVelocity)),
-                    Status::invalidInput);
+            require(validNeighborObservation(actor, description.sampledAt), Status::invalidInput);
             data->actors_.push_back(actor);
             data->order_.push_back(static_cast<std::uint32_t>(index));
         }

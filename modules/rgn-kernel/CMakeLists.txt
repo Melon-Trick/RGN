@@ -150,7 +150,7 @@ install(FILES include/rgn/motion/steering.h include/rgn/motion/smoothing.h inclu
     include/rgn/motion/steering_field.h
     include/rgn/motion/surface_steering.h
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/motion")
-install(FILES include/rgn/motion/neighborhood.h include/rgn/motion/avoidance.h include/rgn/motion/coordination.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/motion")
+install(FILES include/rgn/motion/neighborhood.h include/rgn/motion/neighbor_validation.h include/rgn/motion/avoidance.h include/rgn/motion/coordination.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/motion")
 install(FILES include/rgn/navigation/coordination.h include/rgn/navigation/execution.h include/rgn/navigation/configuration.h include/rgn/navigation/navigation.h include/rgn/navigation/regional_route.h include/rgn/navigation/coordination_replay.h include/rgn/navigation/coordination_permit.h include/rgn/navigation/waypoint_cursor.h
     include/rgn/navigation/path_following.h include/rgn/navigation/steering_execution.h
     include/rgn/navigation/steering_configuration.h
