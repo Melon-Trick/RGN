@@ -10437,12 +10437,15 @@ Engager le pilote avec son premier consommateur après le raccord public Java.
 <a id="binding-maintenance-pilot"></a>
 #### Vérification du coût d'ajout d'un langage
 
-La révision RFUI `56bb0f205` confirme la séparation entre cibles C++, binding
-bas niveau et aides applicatives. Dans `NativeArithmeticBinding.info`, une
-déclaration Java et un fragment C++ alimentent gdx-jnigen. Le mécanisme produit
-le JNI de RFUI. La partie réutilisable pour RGN est la séparation des
-responsabilités et la publication vérifiée des sorties.
-[Organisation RFUI](https://github.com/Melon-Trick/RFUI/blob/56bb0f205c8e94dc1d2b82f111926027c45c35ba/bindings/README.md).
+La révision RFUI `3c606d78e` sépare cibles C++, binding bas niveau et aides
+applicatives. `generateNativeSources` découvre ses entrées dans les sources Java
+et vérifie l'inventaire des unités produites. `preparePortableNative` applique
+ensuite les adaptations communes. `NativeArithmeticBinding.info` fournit la
+déclaration Java et le fragment C++ à gdx-jnigen. RGN reprend cette séparation
+des responsabilités et ce contrôle des sorties. Son point d'entrée commun à
+plusieurs langages est le contrat C++ et ses politiques d'export.
+[Organisation RFUI](https://github.com/Melon-Trick/RFUI/blob/3c606d78ed7f01949b83d93eac4dd121ad3d098f/bindings/README.md),
+[tâches de génération RFUI](https://github.com/Melon-Trick/RFUI/blob/3c606d78ed7f01949b83d93eac4dd121ad3d098f/gradle/java-native.gradle).
 
 Le chemin à vérifier dans RGN est `search_graph.h` → déclarations C++ lues par
 Clang et politiques d'export → JNI Java ou header C pour bindgen. La projection
@@ -10459,8 +10462,13 @@ ses statuts et la durée de vie de ses propres tampons.
 [Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).
 
 Le test de maintenance change un champ natif exporté et vérifie les deux
-sorties régénérées, puis supprime ce champ et vérifie son retrait. Le test
-d'exécution appelle le vrai noyau depuis Java et Rust sur les mêmes données,
+sorties régénérées, puis supprime ce champ et vérifie son retrait. Pour un champ
+dont le type et la politique sont déjà pris en charge, le diff manuscrit se
+limite au contrat C++ ; aucune signature, conversion ou déclaration d'export
+Java, C ou Rust supplémentaire. Si une politique change, compter les changements
+du modèle commun et des adaptateurs séparément. Ceci mesure le coût du binding
+bas niveau. Une façade idiomatique peut demander sa propre évolution d'API.
+Le test d'exécution appelle le vrai noyau depuis Java et Rust sur les mêmes données,
 avec un ID dont le bit haut est positionné, un budget insuffisant et une
 lecture après fermeture du premier propriétaire. Le pilote établit le coût
 du deuxième langage sur ce lot. Les callbacks physiques et le règlement de
