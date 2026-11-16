@@ -6,6 +6,7 @@ import static rgn.support.Status.READY;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 import rgn.JniGroupStartContract.Fixture;
@@ -222,15 +223,21 @@ public final class JniCoordinationReplayContract {
         return commands;
     }
 
-    private static void consumers() {
+    private static void consumers(boolean parity) {
         var world = new World();
         try (var fixture = fresh(); var calendar = selected(world, routes(fixture), WORK, BYTES)) {
             var cursor = calendar.replay();
-            check(cursor.open(members(fixture)), Status.READY, 0);
+            var revision = calendar.read().revision();
+            var slot = calendar.slot(0).slot().orElseThrow();
+            var opened = cursor.open(members(fixture));
+            check(opened, Status.READY, 0);
             fixture.prepareBegins();
-            for (int i = 0; i < fixture.owners.size(); ++i)
-                check(cursor.approve(i, fixture.owners.get(i), fixture.drivers.get(i).current),
-                      Status.READY, 0);
+            var firstApproved =
+                cursor.approve(0, fixture.owners.getFirst(), fixture.drivers.getFirst().current);
+            var secondApproved =
+                cursor.approve(1, fixture.owners.get(1), fixture.drivers.get(1).current);
+            check(firstApproved, Status.READY, 0);
+            check(secondApproved, Status.READY, 0);
             JniGroupStartContract.require(
                 fixture.shared(JniGroupStartContract.proof(WORK, BYTES)).status() == READY,
                 "physical group admitted using existing proof");
@@ -253,16 +260,43 @@ public final class JniCoordinationReplayContract {
                                            Disposition.UNKNOWN, Issue.OUTCOME_UNKNOWN,
                                            receipt.movement(), Optional.empty()));
             world.revise();
-            check(cursor.settle(fixture.owners), Status.AWAITING_RECEIPT, 0);
+            var unknown = cursor.settle(fixture.owners);
+            check(unknown, Status.AWAITING_RECEIPT, 0);
             ExecutionDriver.expectRetained(fixture.plans.get(1));
             int applied = driver.effects;
+            second.acknowledge(
+                new Receipt(receipt.execution(), receipt.sequence() + 1, receipt.disposition(),
+                            receipt.issue(), receipt.movement(), receipt.observation(),
+                            receipt.regionalRevision(), receipt.regionalContinuation(),
+                            receipt.coordination(), receipt.steeringBoundary()));
+            var wrong = cursor.settle(fixture.owners);
+            check(wrong, Status.AWAITING_RECEIPT, 0);
             second.acknowledge(receipt);
-            check(cursor.settle(fixture.owners), Status.COMPLETED, 1);
+            var settled = cursor.settle(fixture.owners);
+            check(settled, Status.COMPLETED, 1);
             JniGroupStartContract.require(
                 driver.effects == applied && driver.current.owner().isEmpty() &&
                     firstDriver.current.time() == DURATION && driver.current.time() == DURATION,
                 "both genuine receipts settle once after the old world changes");
             check(cursor.open(members(fixture)), Status.STALE, 1);
+            var stale = calendar.slot(0);
+            JniGroupStartContract.require(stale.status() == Availability.STALE &&
+                                              stale.slot().isEmpty(),
+                                          "a completed old slot remains stale for publication");
+            if (parity) {
+                var a = first.report().arrival().orElseThrow();
+                var b = second.report().arrival().orElseThrow();
+                int mask = (slot.moving()[0] ? 1 : 0) | (slot.moving()[1] ? 2 : 0);
+                System.out.printf(
+                    Locale.ROOT,
+                    "coordination-replay-parity rev=%d/%d slot=%d time=%.3f-%.3f progress=%d,%d moving=%d open=%s approve=%s,%s unknown=%s wrong=%s close=REFUSED receipt=%s next=%d stale=%s arrivals=%d:%.3f:%.3f:%d,%d:%.3f:%.3f:%d%n",
+                    revision.identity(), revision.revision(), slot.index(), slot.begin(),
+                    slot.end(), slot.progress()[0], slot.progress()[1], mask, opened.status(),
+                    firstApproved.status(), secondApproved.status(), unknown.status(),
+                    wrong.status(), settled.status(), cursor.nextSlot(), stale.status(), a.body(),
+                    a.time(), a.state().position().x(), firstDriver.effects, b.body(), b.time(),
+                    b.state().position().x(), driver.effects);
+            }
         }
     }
 
@@ -273,7 +307,8 @@ public final class JniCoordinationReplayContract {
         case "contracts" -> contracts();
         case "ownership" -> ownership();
         case "resources" -> resources();
-        case "consumers" -> consumers();
+        case "consumers" -> consumers(false);
+        case "parity" -> consumers(true);
         default -> throw new AssertionError("Unknown coordination replay category");
         }
         System.out.println("PASS coordination replay " + args[args.length - 1]);
