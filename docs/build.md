@@ -25235,3 +25235,47 @@ les entrées de flock et de formation. Clang-format 22.1.8 contrôle 785 fichier
 Le contrôle de nommage lit 48 fichiers sans diagnostic et laisse les 737
 autres hors périmètre. Le format Java conserve les tokens et les imports.
 [Portée et commandes](../tools/test/DEVELOPMENT.md).
+
+<a id="flock-formation-c-abi-retirement"></a>
+## Flock et formations, retrait C46
+
+T172/P46, U03/U07/U25. Les cas JNI couvrent la composition du flock et ses
+limites de table, de scratch et de travail, y compris les refus dus à une
+révision périmée. Le banc batch couvre aussi la réutilisation de la table
+entre plusieurs demandes. Les formations vérifient le centre daté, la
+sélection d'une place couverte et libre et la lecture de la place attribuée.
+Une observation périmée, une couverture insuffisante ou un quota épuisé
+laisse le résultat vide. Le test raccorde les cibles à la préparation
+physique et vérifie que le balayage peut les refuser.
+
+Les lectures par table et par membre produisent le même résultat avec
+quatre crédits et 32 octets de conversion sur des populations de 1, 3,
+16 et 128 acteurs. Le banc instrumente les accès à la liste pour vérifier
+la lecture du seul index demandé et le refus avant lecture avec 31 octets.
+Le coût de projection reste O(1) pour une liste à accès indexé O(1), hors
+construction de la population et de la liste. Les consommateurs passent
+par le constructeur public du snapshot, qui accède au même propriétaire
+JNI que l'ancien appel direct du test.
+
+C46 retire cinq exports du banc C et les structures qui leur étaient
+propres. Les parcours de groupe et la preuve de trajectoire conservent
+leurs entrées C. Les cibles C restantes utilisent leur convertisseur borné
+après fusion de son unique auxiliaire. Garder les adaptateurs de formation
+en parallèle imposerait de maintenir leurs traductions et leurs refus.
+Copier une liste entière pour lire un seul membre ferait croître la
+conversion avec sa taille. Les projections existantes préservent le
+propriétaire, le coût de la lecture indexée et la validation native.
+[Oracle JNI, références et threads](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++, durée de vie](https://eel.is/c++draft/basic.life),
+[contrat Java List et accès indexé](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html).
+
+Sur Windows et Linux x64, les cinq tests du paquet JNI, les deux bancs
+ABI/FFM, les deux tests C et les cinq catégories natives passent, soit
+quatorze contrôles ciblés par plateforme. Les deux bibliothèques C46
+exposent 274 symboles et conservent les entrées de preuve et de cible.
+La première génération FFM Windows a échoué dans libclang. La seconde
+génération et les contrôles ABI/FFM ont abouti avec les mêmes outils et
+le même inventaire. Le format C/C++ vérifie 784 fichiers. Le contrôle de
+nommage lit 44 fichiers sans diagnostic, avec 740 hors périmètre. Le
+format Java conserve les tokens et les imports des trois sources modifiées.
+[Portée et commandes](../tools/test/DEVELOPMENT.md).

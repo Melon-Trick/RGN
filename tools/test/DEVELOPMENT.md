@@ -1,3 +1,22 @@
+<!-- Scope T172 P46 : flock et formations, retrait C46 -->
+
+Avec un chemin jextract absent, exécuter
+`testSteering{FlockPreferences,FlockBatch,FormationCenter,FormationPlacement,FormationMember}Package`.
+Sous WSL, utiliser le cache Gradle existant `build/gradle/root/cache`, puis
+lancer `SteeringContract` avec `-Xcheck:jni` et les catégories
+`population-{flock-preferences,flock,formation-center,formation-placement,formation-member}`
+sur le paquet installé. Vérifier les budgets de table et de scratch du flock,
+la sélection couverte, la révision et la lecture indexée sous quota.
+
+Relier `rgn_java_group_contract` pour la preuve de groupe et
+`rgn_java_steering_contract` pour les cibles C qui partagent le convertisseur.
+Exécuter ces deux bancs et les catégories de `rgn.steering-target-contracts`
+`flock-preferences`, `flock-limits`, `formation-center`, `formation-slots`
+et `formation-revisions`. Avec le jextract local, exécuter `testNativeAbiJava`
+et `testBindingRuntimeFfmJava`. Vérifier les cinq exports absents et la
+présence des entrées de preuve et de cible encore consommées.
+[Résultats C46](../../docs/build.md#flock-formation-c-abi-retirement).
+
 <!-- Scope T172 P46 : préférences de circulation, retrait C45 -->
 
 Avec un chemin jextract absent, exécuter

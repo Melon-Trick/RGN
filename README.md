@@ -121,6 +121,9 @@ adaptateurs C de guides latéraux et de couloir après leur qualification sur
 le paquet JNI.
 Le [lot C45](docs/build.md#traffic-steering-c-abi-retirement) retire quatre
 adaptateurs C de circulation après la qualification du paquet JNI.
+Le [lot C46](docs/build.md#flock-formation-c-abi-retirement) retire cinq
+adaptateurs C de flock et de formation. Les appels JNI de place attribuée
+sont qualifiés de 1 à 128 acteurs.
 
 Le backlog global reste **17/22** ; cette qualification ne couvre pas les
 terminaux et propriétaires restants.

@@ -157,18 +157,21 @@ Le [lot C42](docs/build.md#destination-fields-c-abi-retirement) retire les
 neuf exports C de destination. Les contrôles du paquet JNI préservent les
 quotas, les révisions et le partage des tables et des champs physiques.
 
-Le [lot C45](docs/build.md#traffic-steering-c-abi-retirement) retire les quatre
-adaptateurs C de circulation. Les tests du paquet JNI gardent les seuils,
-la fraîcheur des observations et la preuve d'admission.
+Le [lot C46](docs/build.md#flock-formation-c-abi-retirement) retire cinq
+adaptateurs C de flock et de formation. Les tests JNI conservent les quotas
+et la lecture d'une seule place attribuée.
 
-Qualifier ensemble le flock et les quatre résolutions de formation dont
-`group_contract.c` est le dernier consommateur C. Auditer les DTOs et helpers
-réutilisés par les autres cibles avant le retrait. Reprendre les cas de
-composition du flock, d'absence et de révision, puis les choix de place
-avec leurs limites. Vérifier que la lecture d'un seul membre conserve
-un coût indépendant du nombre d'entrées et que le quota est appliqué avant
-lecture. Utiliser le constructeur public du snapshot et conserver les
-parcours C de groupe et de preuve de trajectoire.
+Qualifier les huit cibles C consommées exclusivement par `steering_contract.c`
+et regroupées dans `transport/steering_targets.cpp`. Reprendre les cas
+de prédiction, repère, collections et exploration via `SteeringTargetsContract`.
+Vérifier les tailles logiques fixes, l'ordre des refus, les cibles datées et
+la progression déterministe du tirage avant retrait. Les tailles des
+rapports restent partagées avec les sections JNI. Préserver
+`RgnSteeringOwnedTarget`, que le suivi orienté C reçoit encore, et les
+autres parcours du banc de steering C.
+La vérification préalable sur MinGW et GCC Linux a comparé quinze tailles
+de structures à leur décomposition en champs. Conserver cette égalité
+et les seuils observés sur les façades JNI après retrait.
 Étendre la projection Rust à la demande d'un consommateur ou d'une preuve.
 [Gradle, source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets),
 [Oracle JNI, exceptions et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),

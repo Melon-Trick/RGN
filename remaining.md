@@ -31,8 +31,9 @@ retire les cinq préférences autonomes de champ du banc C. Le
 [lot C44](docs/build.md#steering-guide-c-abi-retirement) retire les cinq
 adaptateurs C de guides latéraux et de section. Le
 [lot C45](docs/build.md#traffic-steering-c-abi-retirement) retire quatre
-adaptateurs C de circulation. Le flock, les formations et les preuves de
-groupe restent dans P46.
+adaptateurs C de circulation. Le [lot C46](docs/build.md#flock-formation-c-abi-retirement)
+retire cinq adaptateurs C de flock et de formation. Les cibles autonomes
+et les preuves de groupe restent dans P46.
 
 Les [fabriques publiques du DSL](docs/build.md#jni-public-factory-cutover)
 utilisent les propriétaires JNI pour les modèles, la préparation, les
