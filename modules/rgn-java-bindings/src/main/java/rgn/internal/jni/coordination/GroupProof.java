@@ -13,8 +13,7 @@ import rgn.support.Status;
 final class GroupProof {
     private GroupProof() {}
     static NativePopulation snapshot(AvoidanceSnapshot snapshot) {
-        if (!(snapshot instanceof NativePopulation population))
-            throw new IllegalArgumentException("An RGN-built avoidance snapshot is required");
+        var population = NativePopulation.requireBuilt(snapshot);
         try {
             population.checkOpen();
             return population;

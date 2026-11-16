@@ -652,6 +652,23 @@ final class SteeringPhaseContract {
                                                     Optional.of(new Vec3(2, 0, 0)));
         var yielding = new YieldSteering.Request(observation, 0, revision, EPOCH,
                                                  new YieldSteering.Settings(.125, .5));
+        AvoidanceSnapshot foreign = () -> {
+            throw new AssertionError("A rejected snapshot remains host-owned");
+        };
+        for (var snapshot : new AvoidanceSnapshot[] {foreign, null}) {
+            for (var evaluate : List.<Runnable>of(
+                     ()
+                         -> QueueSteering.evaluate(snapshot, link, request, limits),
+                     () -> YieldSteering.evaluate(snapshot, directive, yielding, limits))) {
+                try {
+                    evaluate.run();
+                    throw new AssertionError("A host snapshot is not a native population");
+                } catch (IllegalArgumentException expected) {
+                    require(expected.getMessage().contains("RGN-built avoidance snapshot"),
+                            "reject a snapshot without an RGN capability");
+                }
+            }
+        }
         try (var snapshot =
                  steeringSnapshot(NativePopulation::build, steeringSnapshotDescription(revision),
                                   List.of(formationActor(observation)), 2);

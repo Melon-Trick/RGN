@@ -1,3 +1,13 @@
+<!-- Scope qualifié T172 P46 : retrait des populations Java FFM orphelines -->
+Windows/Linux, JDK25 et `-Xcheck:jni`. Exercer l'ownership et les refus
+des snapshots étrangers, les traces, les variantes unitaires et par lots
+du flock, les trois opérations de formation et les guidages de file,
+yield et trafic. Vérifier aussi les contrats JNI de population et les
+preuves de groupe. Contrôler l'inventaire et les dépendances des JAR
+installés, ainsi que les consommateurs C directs de groupe et de steering
+par profil. Réutiliser les bibliothèques JNI68/C34.
+[Résultats](../../docs/build.md#java-ffm-population-retirement).
+
 <!-- Scope qualifié T172 P46 : retrait du propriétaire C de protection des permis -->
 Windows/Linux, JDK25 et `-Xcheck:jni`. Vérifier les cinq catégories de
 `JniPermitProtectionContract`, puis les contrats directs de coordination,

@@ -16,6 +16,8 @@ Le [lot C33](docs/build.md#plan-execution-c-abi-retirement) retire douze entrée
 C de plan, de session, de suivi et d'exécution devenues orphelines.
 Le [lot C34](docs/build.md#permit-protection-c-abi-retirement) retire l'ancien
 propriétaire C de protection des permis, désormais exercée par JNI.
+Le [retrait Java des populations FFM](docs/build.md#java-ffm-population-retirement)
+unifie les appels de trace et de guidage sur les snapshots partagés JNI.
 Le [profil sur source physique](docs/build.md#jni-source-managed-profile)
 passe par JNI pour l'inspection, le planning et la publication physique.
 Les [adaptateurs Java FFM orphelins des profils](docs/build.md#java-ffm-profile-adapters-retired)

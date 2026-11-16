@@ -23179,3 +23179,50 @@ transport C ont été retirés après validation des liens
 Le test Linux qui refuse le chargement du JAR comme bibliothèque
 produit l'avertissement JVM attendu. Le segment de pile de la vraie
 bibliothèque est `GNU_STACK RW`.
+
+<a id="java-ffm-population-retirement"></a>
+## Retrait du graphe Java FFM des populations d'évitement
+
+T172/P46, U03/U04/U05/U07/U14/U25. La fabrique publique
+`AvoidanceSnapshot.build` publie uniquement `NativePopulation`.
+La recherche dans les sources Java, les intégrations, les tests et les
+points de création ne trouve aucun producteur de l'ancien
+`NativeAvoidanceSnapshot`. Les consommateurs partagés de trace, flock,
+file, yield, trafic et formation délèguent directement aux opérations
+JNI déjà en service. Le contrôle de représentation commun conserve le
+diagnostic des snapshots étrangers. Les opérations JNI conservent le
+moment de l'emprunt et les plafonds natifs de chaque appel.
+
+Le propriétaire Java FFM, son codec de séparation et leur package
+devenu vide sont retirés. Les enums de yield et de trafic gardent leurs
+valeurs publiques et perdent leur ancien chargement de constantes FFM.
+Les preuves de groupe partagent aussi le contrôle de représentation.
+Garder le relais FFM laisserait une deuxième traduction de tableaux,
+quotas et rapports à maintenir. Supprimer le propriétaire C en même
+temps retirerait des bancs C directs de groupe et de steering par
+profil. Le lot réduit donc la sélection jextract et conserve les
+symboles C utilisés par ces bancs.
+[Oracle, dépendances de classe jdeps](https://docs.oracle.com/en/java/javase/25/docs/specs/man/jdeps.html),
+[Gradle, source sets Java](https://docs.gradle.org/current/userguide/java_plugin.html#sec:java_source_sets),
+[Guardsquare, dépendances dynamiques](https://www.guardsquare.com/manual/troubleshooting/troubleshooting),
+[OpenJDK, guide jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+
+Les JAR Windows et Linux perdent 16 appels jextract et 26 projections
+de types, de 416 à 390 types FFM de premier niveau. L'inventaire vérifie
+également l'absence des classes imbriquées de ces appels et de l'ancien
+package. `jdeps` résout toutes les dépendances de classes et confirme
+que les quatre modes de guidage modifiés et la façade de trace
+n'utilisent plus de types FFM. `javap -public -s` relève les mêmes
+signatures publiques pour dix façades, résultats et enums comparés
+avant et après. Les deux bibliothèques réutilisées
+gardent leur SHA-256, leurs 692 exports et la garde JNI68/C34.
+
+Par système, les 25 contrôles Java ciblés et le contrôle runtime du
+paquet passent. Les catégories exercent les populations, la propriété
+et les refus, les traces et les preuves, les lots et les limites de
+guidage, ainsi que les consommateurs physiques. Le test de propriété
+couvre aussi le refus d'un snapshot fourni par l'hôte et d'une référence
+nulle pour les guidages de file et de yield. Les trois cas C ciblés de
+groupe, de physique et de ressources du steering par profil passent.
+Les deux exécutables C de profil relinkés pour ce lot ont été retirés
+après validation (217 844 octets).

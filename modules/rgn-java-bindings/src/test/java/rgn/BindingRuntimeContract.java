@@ -365,7 +365,9 @@ public final class BindingRuntimeContract {
                  "runtime/profile/NativeNavigationProfile",
                  "runtime/session/NativeNavigationSession", "runtime/planning/NativeMixedPlanner",
                  "runtime/navigation/NativePlan", "runtime/navigation/NativeExecution",
-                 "runtime/steering/NativeSteeringRegistry"})
+                 "runtime/steering/NativeSteeringRegistry",
+                 "transport/avoidance/NativeAvoidanceSnapshot",
+                 "transport/avoidance/SeparationWire"})
             require(Vec3.class.getResource("/rgn/internal/" + name + ".class") == null,
                     "retired FFM owner absent: " + name);
 

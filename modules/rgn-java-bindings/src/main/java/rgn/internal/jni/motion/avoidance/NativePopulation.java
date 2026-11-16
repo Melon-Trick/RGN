@@ -11,6 +11,13 @@ import rgn.support.Status;
 
 /** Real prepared AvoidancePopulation, sharing its source and its source's PMR lifetime. */
 public final class NativePopulation extends NativeOwner implements AvoidanceSnapshot {
+    /** Checks the representation before a facade delegates to its borrowing operation. */
+    public static NativePopulation requireBuilt(AvoidanceSnapshot value) {
+        if (!(value instanceof NativePopulation population))
+            throw new IllegalArgumentException("An RGN-built avoidance snapshot is required");
+        return population;
+    }
+
     public static NativePopulation nativeValue(AvoidanceSnapshot value) {
         if (!(Objects.requireNonNull(value) instanceof NativePopulation peer))
             throw new IllegalArgumentException("An RGN JNI avoidance population is required");

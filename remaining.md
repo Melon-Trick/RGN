@@ -16,6 +16,9 @@ Le [retrait C33](docs/build.md#plan-execution-c-abi-retirement) enlève douze
 entrées C orphelines de plan, de session, de suivi et d'exécution.
 Le [retrait C34](docs/build.md#permit-protection-c-abi-retirement) supprime
 le transport C de protection des permis dont le produit Java utilise JNI.
+Le [retrait Java des populations FFM](docs/build.md#java-ffm-population-retirement)
+enlève le propriétaire et les projections Java de secours. Les bancs C
+continuent d'exercer la trace, le groupe et le guidage partagé.
 Le [profil sur source physique](docs/build.md#jni-source-managed-profile)
 est raccordé au contrat JNI jusqu'à l'arrivée observée. Les
 [adaptateurs Java FFM orphelins des profils](docs/build.md#java-ffm-profile-adapters-retired)

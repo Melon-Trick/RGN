@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.Objects;
 import rgn.internal.jni.motion.avoidance.NativeAvoidanceTrace;
 import rgn.internal.jni.motion.avoidance.NativePopulation;
-import rgn.internal.transport.avoidance.SeparationWire;
 import rgn.motion.avoidance.AvoidanceSnapshot.Actor;
 import rgn.motion.avoidance.AvoidanceSnapshot.Metadata;
 import rgn.motion.avoidance.AvoidanceSnapshot.Separation;
@@ -44,10 +43,9 @@ public final class AvoidanceTrace {
     }
 
     /** Borrows one observed population on its owner thread, under the same host publication contract. */
-    public static Report verify(
-        AvoidanceSnapshot snapshot, ProofEpoch epoch, Trace trace, ProofLimits limits) {
-        if (snapshot instanceof NativePopulation population)
-            return NativeAvoidanceTrace.verify(population, epoch, trace, limits);
-        return SeparationWire.verifyTrace(snapshot, epoch, trace, limits);
+    public static Report verify(AvoidanceSnapshot snapshot, ProofEpoch epoch, Trace trace,
+                                ProofLimits limits) {
+        return NativeAvoidanceTrace.verify(NativePopulation.requireBuilt(snapshot), epoch, trace,
+                                           limits);
     }
 }
