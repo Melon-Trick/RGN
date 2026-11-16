@@ -4,7 +4,15 @@
 #include <rgn/support/quota_resource.h>
 
 namespace rgn_java {
+namespace {
 using namespace rgn;
+
+struct PopulationBuildInput {
+    rgn::SourceRevision world;
+    rgn::NeighborDescription description;
+    rgn::NeighborLimits limits;
+    rgn::AvoidancePopulationSettings avoidance;
+};
 
 RgnStatus neighborStatus(NeighborStatus status) noexcept {
     using enum NeighborStatus;
@@ -37,7 +45,7 @@ RgnStatus neighborStatus(NeighborStatus status) noexcept {
 }
 
 RgnStatus buildPopulation(const PopulationBuildInput& input,
-                          std::span<const RgnGroupStartActor> actors,
+                          std::span<const RgnAvoidanceSnapshotActor> actors,
                           WorkContext& context,
                           std::optional<AvoidancePopulation>& output) {
     // A observed actors require O(A) conversion payload. Index construction
@@ -67,6 +75,7 @@ RgnStatus buildPopulation(const PopulationBuildInput& input,
     output = std::move(population.population);
     return rgnReady;
 }
+} // namespace
 } // namespace rgn_java
 
 struct RgnAvoidanceSnapshot {
@@ -96,7 +105,7 @@ RgnStatus rgn_java::borrowPopulation(const RgnAvoidanceSnapshot* snapshot,
 }
 
 extern "C" RgnStatus rgnAvoidanceSnapshotBuild(const RgnAvoidanceSnapshotInput* input,
-                                               const RgnGroupStartActor* actors,
+                                               const RgnAvoidanceSnapshotActor* actors,
                                                uint64_t actorCount,
                                                RgnAvoidanceSnapshot** handle,
                                                RgnAvoidanceSnapshotReport* report) {
@@ -118,7 +127,7 @@ extern "C" RgnStatus rgnAvoidanceSnapshotBuild(const RgnAvoidanceSnapshotInput* 
     if (input->maximumBytes < controlBytes || input->maximumBytes > SIZE_MAX
         || actorCount > input->maximumActors
         || actorCount > (input->maximumBytes - controlBytes) / sizeof(NeighborObservation)
-        || actorCount > static_cast<uint64_t>(PTRDIFF_MAX) / sizeof(RgnGroupStartActor))
+        || actorCount > static_cast<uint64_t>(PTRDIFF_MAX) / sizeof(RgnAvoidanceSnapshotActor))
         return report->status = rgnMemoryLimit;
     WorkBudget work(input->work);
     if (!work.consume(actorCount))

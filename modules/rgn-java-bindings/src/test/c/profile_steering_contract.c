@@ -172,7 +172,7 @@ static RgnAvoidanceSnapshot* population(RgnObservation observed, int neighbor, R
                                              .maximumActors = 4,
                                              .maximumLeafActors = 2};
     observed.source = source;
-    RgnGroupStartActor actors[2] = {
+    RgnAvoidanceSnapshotActor actors[2] = {
         {.observation = observed, .envelope = {{-.1, -.1, -.1}, {.1, .1, .1}}, .hasVelocity = 1}};
     actors[0].envelope.minimum.x += observed.state.position.x;
     actors[0].envelope.maximum.x += observed.state.position.x;

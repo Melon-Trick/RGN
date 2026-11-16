@@ -78,15 +78,18 @@ public final class GroupContract {
     private enum Scenario { ARRIVAL, CROSSING, BRAKING, HOLDING, WORLD_CHANGED }
 
     public static void main(String[] args) throws Exception {
-        if (args.length == 2 && args[1].startsWith("independent-trace")) {
+        var category = args[args.length - 1];
+        if (category.startsWith("independent-trace")) {
+            if (args.length == 3)
+                BindingPackageContract.verifyPackage(new String[] {args[0], args[1]});
             NativeLibrary.load(Path.of(args[0]));
-            switch (args[1]) {
+            switch (category) {
             case "independent-trace" -> externalTrace();
             case "independent-trace-resources" -> traceResources();
             case "independent-trace-ownership" -> traceOwnership();
-            default -> throw new IllegalArgumentException(args[1]);
+            default -> throw new IllegalArgumentException(category);
             }
-            System.out.println("PASS " + args[1]);
+            System.out.println("PASS " + category);
             return;
         }
         if (args.length == 2)

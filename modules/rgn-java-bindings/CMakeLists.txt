@@ -322,11 +322,8 @@ if(BUILD_TESTING)
         src/main/cpp/transport/volume_navigation.cpp
         src/main/cpp/transport/incremental_navigation.cpp
         src/main/cpp/transport/mixed_navigation.cpp
-        src/main/cpp/transport/group_start.cpp
         src/main/cpp/transport/avoidance_snapshot.cpp
         src/main/cpp/transport/coordination_phase.cpp
-        src/main/cpp/transport/group_proof.cpp
-        src/main/cpp/transport/trace_proof.cpp
         src/main/cpp/transport/plan_smoothing.cpp
         src/main/cpp/transport/smoothing_callback.cpp
         src/main/cpp/transport/smoothing_registry.cpp)
@@ -463,10 +460,6 @@ if(BUILD_TESTING)
     target_compile_features(rgn_java_mixed_contract PRIVATE c_std_11)
     target_link_libraries(rgn_java_mixed_contract PRIVATE rgn_java_c_contract)
     add_test(NAME rgn.java-mixed-contract COMMAND rgn_java_mixed_contract)
-    add_executable(rgn_java_group_contract src/test/c/group_contract.c)
-    target_compile_features(rgn_java_group_contract PRIVATE c_std_11)
-    target_link_libraries(rgn_java_group_contract PRIVATE rgn_java_c_contract)
-    add_test(NAME rgn.java-group-contract COMMAND rgn_java_group_contract)
     add_executable(rgn_java_dimension_contract src/test/c/dimension_contract.c)
     target_compile_features(rgn_java_dimension_contract PRIVATE c_std_11)
     target_link_libraries(rgn_java_dimension_contract PRIVATE rgn_java_c_contract)

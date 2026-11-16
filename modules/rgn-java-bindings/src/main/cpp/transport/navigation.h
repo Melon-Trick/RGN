@@ -19,7 +19,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 51
+    rgnAbiCurrent = 52
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -2333,11 +2333,11 @@ RGN_JAVA_API RgnStatus rgnSteeringTrajectoryBounds(uint64_t trajectory,
                                                    double end,
                                                    RgnBounds* output);
 
-typedef struct RgnGroupStartActor {
+typedef struct RgnAvoidanceSnapshotActor {
     RgnObservation observation;
     RgnBounds envelope;
     uint32_t hasVelocity, reserved;
-} RgnGroupStartActor;
+} RgnAvoidanceSnapshotActor;
 // Complete sampled observations in one revision and frame. Throughout the
 // horizon all actors stay inside the stated speed and radius bounds.
 typedef struct RgnAvoidanceSnapshotInput {
@@ -2356,116 +2356,11 @@ typedef struct RgnAvoidanceSnapshotReport {
 // Inputs are borrowed through construction. The immutable handle belongs to
 // the calling thread and can be reused by multiple execution owners there.
 RGN_JAVA_API RgnStatus rgnAvoidanceSnapshotBuild(const RgnAvoidanceSnapshotInput* input,
-                                                 const RgnGroupStartActor* actors,
+                                                 const RgnAvoidanceSnapshotActor* actors,
                                                  uint64_t actorCount,
                                                  RgnAvoidanceSnapshot** snapshot,
                                                  RgnAvoidanceSnapshotReport* report);
 RGN_JAVA_API RgnStatus rgnAvoidanceSnapshotDestroy(RgnAvoidanceSnapshot* snapshot);
-typedef struct RgnGroupStartMember {
-    RgnPlan* plan;
-    RgnRevision execution;
-    uint64_t sequence, actorIndex;
-    double trackingError;
-} RgnGroupStartMember;
-typedef struct RgnGroupStartInput {
-    RgnRevision world, population, frame;
-    RgnBounds coverage;
-    double sampledAt, validUntil, horizon, maximumActorSpeed, maximumActorRadius, clearance;
-    uint64_t work, maximumBytes, maximumActors, maximumLeafActors, maximumMembers, maximumNeighbors;
-    uint32_t maximumSubdivision, reserved;
-} RgnGroupStartInput;
-typedef struct RgnGroupStartReport {
-    uint64_t work, peakBytes;
-    RgnStatus status;
-    uint32_t reserved;
-} RgnGroupStartReport;
-
-// Epoch expected by the host and scratch limits for one proof. Population
-// construction and resident storage are charged by the snapshot owner.
-typedef struct RgnGroupProofInput {
-    RgnRevision world, population, frame;
-    uint64_t work, maximumBytes, maximumMembers, maximumNeighbors;
-    uint32_t maximumSubdivision, reserved;
-} RgnGroupProofInput;
-
-// Verify the complete closed snapshot and single-phase pending begins in actor
-// order. All data is borrowed synchronously on the plans' owner thread. A
-// successful proof covers the native reference paths within the declared
-// tracking error and the displacement bound for outside actors. The host
-// atomically compares exact observations and publishes only the proved commands.
-// Insufficient continuous clearance or coverage reports rgnUnsupported.
-// No command is issued, changed or acknowledged by this call.
-RGN_JAVA_API RgnStatus rgnVerifyGroupStart(const RgnGroupStartInput* input,
-                                           const RgnGroupStartActor* actors,
-                                           uint64_t actorCount,
-                                           const RgnGroupStartMember* members,
-                                           uint64_t memberCount,
-                                           RgnGroupStartReport* report);
-// Same proof with an immutable snapshot borrowed on its owner thread.
-RGN_JAVA_API RgnStatus rgnVerifyGroupStartWithSnapshot(const RgnGroupProofInput* input,
-                                                       const RgnAvoidanceSnapshot* snapshot,
-                                                       const RgnGroupStartMember* members,
-                                                       uint64_t memberCount,
-                                                       RgnGroupStartReport* report);
-
-// Bounds enclose the reference point over the entire closed interval in world
-// coordinates, including the hold. Times are relative to the applied receipt.
-// Callback data are borrowed synchronously. READY writes the complete bounds.
-typedef RgnStatus (*RgnGroupStopBounds)(
-    void* user, double begin, double end, RgnBounds* bounds, uint64_t available, uint64_t* work);
-typedef struct RgnGroupStopMember {
-    RgnPlan* plan;
-    RgnRevision execution;
-    uint64_t receiptSequence, actorIndex;
-    double trackingError;
-    RgnState terminal;
-    RgnGroupStopBounds bounds;
-    void* user;
-} RgnGroupStopMember;
-// Verify at a settled boundary, before requesting interruption. The host
-// validates static physics and publishes only the proved traces atomically.
-// Each interrupt must name the same execution, exact observation and
-// receiptSequence + 1. The host also compares the snapshot and deadline.
-RGN_JAVA_API RgnStatus rgnVerifyGroupStop(const RgnGroupStartInput* input,
-                                          const RgnGroupStartActor* actors,
-                                          uint64_t actorCount,
-                                          const RgnGroupStopMember* members,
-                                          uint64_t memberCount,
-                                          double duration,
-                                          RgnGroupStartReport* report);
-RGN_JAVA_API RgnStatus rgnVerifyGroupStopWithSnapshot(const RgnGroupProofInput* input,
-                                                      const RgnAvoidanceSnapshot* snapshot,
-                                                      const RgnGroupStopMember* members,
-                                                      uint64_t memberCount,
-                                                      double duration,
-                                                      RgnGroupStartReport* report);
-
-typedef struct RgnAvoidanceTrace {
-    RgnObservation observation;
-    RgnRevision frame;
-    RgnState terminal;
-    uint64_t actorIndex;
-    double duration, trackingError;
-    RgnGroupStopBounds bounds;
-    void* user;
-} RgnAvoidanceTrace;
-// Verify one host trace against a complete snapshot. Every peer is independent.
-// maximumActorSpeed bounds displacement throughout the horizon, including for
-// peers outside coverage. Hull radii remain bounded and new peers cannot appear
-// within the queried region. Bounds use closed intervals relative to observation.
-// The host validates world physics and compares the exact snapshot, observation
-// and clock before publishing the proved trace under its existing authority.
-RGN_JAVA_API RgnStatus rgnVerifyAvoidanceTrace(const RgnGroupStartInput* input,
-                                               const RgnGroupStartActor* actors,
-                                               uint64_t actorCount,
-                                               const RgnAvoidanceTrace* trace,
-                                               RgnGroupStartReport* report);
-// Borrow the same immutable population for multiple independent traces of one epoch.
-RGN_JAVA_API RgnStatus rgnVerifyAvoidanceTraceWithSnapshot(const RgnGroupProofInput* input,
-                                                           const RgnAvoidanceSnapshot* snapshot,
-                                                           const RgnAvoidanceTrace* trace,
-                                                           RgnGroupStartReport* report);
-
 // Static plans admit once. Planning advance and phase inspection close after
 // transfer. Both plan kinds refuse destruction with unresolved authority.
 RGN_JAVA_API RgnStatus rgnExecutionAdmit(RgnPlan* plan,

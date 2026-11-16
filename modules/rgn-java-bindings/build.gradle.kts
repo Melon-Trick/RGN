@@ -919,7 +919,7 @@ for ((family, categories) in jniContractFamilies) {
     for (category in categories) {
         val name = "test${family}${category.replaceFirstChar { it.uppercase() }}"
         bindingTest("${name}Java", "rgn.${family}Contract", category = category)
-        if (family in worldContractFamilies) {
+        if (family in worldContractFamilies || family == "JniGroupStart" || family == "JniGroupStop") {
             bindingTest("${name}Package", "rgn.${family}Contract", packaged = true, category = category)
         }
     }
@@ -1250,6 +1250,9 @@ val testMixedJava = bindingTest("testMixedJava", "rgn.MixedContract")
 val testMixedParityJava = bindingTest("testMixedParityJava", "rgn.MixedParityContract", parityDomain = "mixed")
 val testGroupJava = bindingTest("testGroupJava", "rgn.GroupContract")
 bindingTest("testGroupPackage", "rgn.GroupContract", packaged = true)
+bindingTest("testGroupTraceGeometryPackage", "rgn.GroupContract", packaged = true, category = "independent-trace")
+bindingTest("testGroupTraceResourcesPackage", "rgn.GroupContract", packaged = true, category = "independent-trace-resources")
+bindingTest("testGroupTraceOwnershipPackage", "rgn.GroupContract", packaged = true, category = "independent-trace-ownership")
 val testCoordinationJava = bindingTest("testCoordinationJava", "rgn.CoordinationContract")
 bindingTest("testCoordinationPackage", "rgn.CoordinationContract", packaged = true)
 val testDimensionJava = bindingTest("testDimensionJava", "rgn.DimensionContract")

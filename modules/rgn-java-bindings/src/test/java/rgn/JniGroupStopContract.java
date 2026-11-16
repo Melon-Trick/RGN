@@ -288,15 +288,18 @@ public final class JniGroupStopContract {
         }
     }
     public static void main(String[] args) throws Exception {
+        if (args.length == 3)
+            BindingPackageContract.verifyPackage(new String[] {args[0], args[1]});
         NativeLibrary.load(Path.of(args[0]));
-        switch (args[1]) {
+        var category = args[args.length - 1];
+        switch (category) {
         case "composition" -> composition();
         case "contracts" -> contracts();
         case "ownership" -> ownership();
         case "resources" -> resources();
         case "consumers" -> consumers();
-        default -> throw new IllegalArgumentException(args[1]);
+        default -> throw new IllegalArgumentException(category);
         }
-        System.out.println("JNI group stop " + args[1] + ": OK");
+        System.out.println("JNI group stop " + category + ": OK");
     }
 }
