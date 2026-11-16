@@ -24,12 +24,12 @@ final class ProfileInputs {
     static long keyBytes(String key, long maximum) {
         Objects.requireNonNull(key);
         if (key.length() > maximum)
-            throw failed(Status.INVALID);
+            throw inputLimit();
         long bytes = Utf8.length(key);
         if (bytes < 0 || bytes == 0)
             throw failed(Status.INVALID);
         if (bytes > maximum || bytes > Integer.MAX_VALUE)
-            throw failed(Status.INVALID);
+            throw inputLimit();
         return bytes;
     }
     static long retainedBytes(AlgorithmKey key) {
