@@ -218,7 +218,7 @@ RgnStatus contextGround(const RgnGroundGeometryInput* input,
                         RgnNavigationContext** output,
                         RgnNavigationContextReport* report,
                         std::shared_ptr<const SearchRegistry> search,
-                        std::shared_ptr<const IncrementalSearchRegistry> repair = {}) {
+                        std::shared_ptr<const IncrementalSearchRegistry> repair) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!output || !report)
@@ -271,47 +271,6 @@ RgnStatus contextGround(const RgnGroundGeometryInput* input,
     return report->status = status;
 }
 }
-RgnStatus rgnNavigationContextGround(const RgnGroundGeometryInput* input,
-                                     const RgnGroundProfileSource* source,
-                                     const RgnTriangle* triangles,
-                                     uint64_t triangleCount,
-                                     RgnGroundSample sampler,
-                                     void* user,
-                                     const RgnNavigationContextLimits* limits,
-                                     RgnNavigationContext** output,
-                                     RgnNavigationContextReport* report) {
-    return contextGround(
-        input, source, triangles, triangleCount, sampler, user, limits, output, report, {});
-}
-RgnStatus rgnNavigationContextGroundWithSearchRegistry(const RgnSearchRegistry* registry,
-                                                       const RgnGroundGeometryInput* input,
-                                                       const RgnGroundProfileSource* source,
-                                                       const RgnTriangle* triangles,
-                                                       uint64_t triangleCount,
-                                                       RgnGroundSample sampler,
-                                                       void* user,
-                                                       const RgnNavigationContextLimits* limits,
-                                                       RgnNavigationContext** output,
-                                                       RgnNavigationContextReport* report) {
-    if (CallGuard::busy())
-        return rgnReentrant;
-    if (!output || !report)
-        return rgnInvalid;
-    std::shared_ptr<const SearchRegistry> selected;
-    if (const auto status = search_wire::shareRegistry(registry, selected); status != rgnReady)
-        return refuseContext(status, output, report);
-    return contextGround(input,
-                         source,
-                         triangles,
-                         triangleCount,
-                         sampler,
-                         user,
-                         limits,
-                         output,
-                         report,
-                         std::move(selected));
-}
-
 namespace {
 RgnStatus contextVolume(const RgnRevision* source,
                         const RgnVolumeRegionInput* input,
@@ -323,7 +282,7 @@ RgnStatus contextVolume(const RgnRevision* source,
                         RgnNavigationContext** output,
                         RgnNavigationContextReport* report,
                         std::shared_ptr<const SearchRegistry> search,
-                        std::shared_ptr<const IncrementalSearchRegistry> repair = {}) {
+                        std::shared_ptr<const IncrementalSearchRegistry> repair) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!output || !report)
@@ -381,47 +340,6 @@ RgnStatus contextVolume(const RgnRevision* source,
     return report->status = status;
 }
 }
-RgnStatus rgnNavigationContextVolume(const RgnRevision* source,
-                                     const RgnVolumeRegionInput* input,
-                                     const RgnVolumeVariant* variants,
-                                     uint64_t variantCount,
-                                     RgnVolumeClassify classify,
-                                     void* user,
-                                     const RgnNavigationContextLimits* limits,
-                                     RgnNavigationContext** output,
-                                     RgnNavigationContextReport* report) {
-    return contextVolume(
-        source, input, variants, variantCount, classify, user, limits, output, report, {});
-}
-RgnStatus rgnNavigationContextVolumeWithSearchRegistry(const RgnSearchRegistry* registry,
-                                                       const RgnRevision* source,
-                                                       const RgnVolumeRegionInput* input,
-                                                       const RgnVolumeVariant* variants,
-                                                       uint64_t variantCount,
-                                                       RgnVolumeClassify classify,
-                                                       void* user,
-                                                       const RgnNavigationContextLimits* limits,
-                                                       RgnNavigationContext** output,
-                                                       RgnNavigationContextReport* report) {
-    if (CallGuard::busy())
-        return rgnReentrant;
-    if (!output || !report)
-        return rgnInvalid;
-    std::shared_ptr<const SearchRegistry> selected;
-    if (const auto status = search_wire::shareRegistry(registry, selected); status != rgnReady)
-        return refuseContext(status, output, report);
-    return contextVolume(source,
-                         input,
-                         variants,
-                         variantCount,
-                         classify,
-                         user,
-                         limits,
-                         output,
-                         report,
-                         std::move(selected));
-}
-
 RgnStatus rgnNavigationContextGroundWithRegistries(const RgnNavigationRegistries* registries,
                                                    const RgnGroundGeometryInput* input,
                                                    const RgnGroundProfileSource* source,

@@ -100,59 +100,22 @@ static RgnStatus create(int flying,
                         const RgnNavigationContextLimits* caps,
                         RgnNavigationContext** context,
                         RgnNavigationContextReport* report) {
-    if (selectedRepair) {
-        const RgnNavigationRegistries registries = {
-            selectedFactory ? rgnTestSearchRegistry(selectedFactory) : NULL,
-            rgnTestIncrementalRegistry(selectedRepair)};
-        return flying ? rgnNavigationContextVolumeWithRegistries(&registries,
-                                                                 &worldRevision,
-                                                                 &volume,
-                                                                 &variant,
-                                                                 1,
-                                                                 classify,
-                                                                 host,
-                                                                 caps,
-                                                                 context,
-                                                                 report)
-                      : rgnNavigationContextGroundWithRegistries(&registries,
-                                                                 &ground,
-                                                                 &groundSource,
-                                                                 triangles,
-                                                                 2,
-                                                                 sample,
-                                                                 host,
-                                                                 caps,
-                                                                 context,
-                                                                 report);
-    }
-    if (selectedFactory) {
-        RgnSearchRegistry* registry = rgnTestSearchRegistry(selectedFactory);
-        return flying ? rgnNavigationContextVolumeWithSearchRegistry(registry,
-                                                                     &worldRevision,
-                                                                     &volume,
-                                                                     &variant,
-                                                                     1,
-                                                                     classify,
-                                                                     host,
-                                                                     caps,
-                                                                     context,
-                                                                     report)
-                      : rgnNavigationContextGroundWithSearchRegistry(registry,
-                                                                     &ground,
-                                                                     &groundSource,
-                                                                     triangles,
-                                                                     2,
-                                                                     sample,
-                                                                     host,
-                                                                     caps,
-                                                                     context,
-                                                                     report);
-    }
+    const RgnNavigationRegistries registries = {
+        selectedFactory ? rgnTestSearchRegistry(selectedFactory) : NULL,
+        selectedRepair ? rgnTestIncrementalRegistry(selectedRepair) : NULL};
     if (flying)
-        return rgnNavigationContextVolume(
-            &worldRevision, &volume, &variant, 1, classify, host, caps, context, report);
-    return rgnNavigationContextGround(
-        &ground, &groundSource, triangles, 2, sample, host, caps, context, report);
+        return rgnNavigationContextVolumeWithRegistries(&registries,
+                                                        &worldRevision,
+                                                        &volume,
+                                                        &variant,
+                                                        1,
+                                                        classify,
+                                                        host,
+                                                        caps,
+                                                        context,
+                                                        report);
+    return rgnNavigationContextGroundWithRegistries(
+        &registries, &ground, &groundSource, triangles, 2, sample, host, caps, context, report);
 }
 static RgnNavigationProfile*
 profileSetup(int flying, int unknownRepair, const RgnOrientedFollowingOptions* orientation) {
@@ -1045,17 +1008,17 @@ static void registeredCases(const char* category) {
     } else if (!strcmp(category, "keys")) {
         RgnNavigationContext* invalidContext = (RgnNavigationContext*)(uintptr_t)1;
         RgnNavigationContextReport invalidReport;
-        REQUIRE(rgnNavigationContextGroundWithSearchRegistry(
+        REQUIRE(rgnNavigationContextGroundWithRegistries(
                     NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, &invalidContext, &invalidReport)
                     == rgnInvalid
                 && !invalidContext && invalidReport.status == rgnInvalid && !invalidReport.work);
         invalidContext = (RgnNavigationContext*)(uintptr_t)1;
-        REQUIRE(rgnNavigationContextVolumeWithSearchRegistry(
+        REQUIRE(rgnNavigationContextVolumeWithRegistries(
                     NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, &invalidContext, &invalidReport)
                     == rgnInvalid
                 && !invalidContext && invalidReport.status == rgnInvalid && !invalidReport.work);
         invalidContext = (RgnNavigationContext*)(uintptr_t)1;
-        REQUIRE(rgnNavigationContextCompositionWithSearchRegistry(
+        REQUIRE(rgnNavigationContextCompositionWithRegistries(
                     NULL, NULL, NULL, &invalidContext, &invalidReport)
                     == rgnInvalid
                 && !invalidContext && invalidReport.status == rgnInvalid && !invalidReport.work);

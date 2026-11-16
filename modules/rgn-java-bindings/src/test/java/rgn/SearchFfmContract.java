@@ -10,6 +10,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import rgn.internal.ffm.RgnNative;
 import rgn.internal.ffm.RgnNavigationCompositionReport;
 import rgn.internal.ffm.RgnNavigationContextReport;
+import rgn.internal.ffm.RgnNavigationRegistries;
 import rgn.internal.ffm.RgnNavigationSectionReport;
 import rgn.internal.ffm.RgnRevision;
 import rgn.internal.ffm.RgnSearchAdvanceAlgorithm;
@@ -353,21 +354,33 @@ public final class SearchFfmContract {
                 && registry.failure == null && source.failure == null, "full generated factory cycle");
         }
     }
+    private static void contextSelectionRefused(Arena arena, MemorySegment registries, int expected) {
+        var address = arena.allocate(ValueLayout.ADDRESS);
+        var report = RgnNavigationContextReport.allocate(arena);
+        for (int domain = 0; domain < 3; ++domain) {
+            address.set(ValueLayout.ADDRESS, 0, MemorySegment.ofAddress(1));
+            RgnNavigationContextReport.work(report, 99);
+            RgnNavigationContextReport.status(report, RgnNative.rgnReady());
+            int status = switch (domain) {
+            case 0 -> RgnNative.rgnNavigationContextGroundWithRegistries(registries,
+                MemorySegment.NULL, MemorySegment.NULL, MemorySegment.NULL, 0, MemorySegment.NULL,
+                MemorySegment.NULL, MemorySegment.NULL, address, report);
+            case 1 -> RgnNative.rgnNavigationContextVolumeWithRegistries(registries,
+                MemorySegment.NULL, MemorySegment.NULL, MemorySegment.NULL, 0, MemorySegment.NULL,
+                MemorySegment.NULL, MemorySegment.NULL, address, report);
+            default -> RgnNative.rgnNavigationContextCompositionWithRegistries(registries,
+                MemorySegment.NULL, MemorySegment.NULL, address, report);
+            };
+            require(status == expected && address.get(ValueLayout.ADDRESS, 0).address() == 0 &&
+                RgnNavigationContextReport.status(report) == expected &&
+                RgnNavigationContextReport.work(report) == 0,
+                "context selection refused without publication or work for domain " + domain);
+        }
+    }
     private static void contracts() {
         try (var arena = Arena.ofConfined()) {
+            contextSelectionRefused(arena, MemorySegment.NULL, RgnNative.rgnInvalid());
             var address = arena.allocate(ValueLayout.ADDRESS);
-            var report = RgnNavigationContextReport.allocate(arena);
-            require(RgnNative.rgnNavigationContextGroundWithSearchRegistry(MemorySegment.NULL,
-                MemorySegment.NULL, MemorySegment.NULL, MemorySegment.NULL, 0, MemorySegment.NULL,
-                MemorySegment.NULL, MemorySegment.NULL, address, report) == RgnNative.rgnInvalid(),
-                "generated Ground selection entry is linked");
-            require(RgnNative.rgnNavigationContextVolumeWithSearchRegistry(MemorySegment.NULL,
-                MemorySegment.NULL, MemorySegment.NULL, MemorySegment.NULL, 0, MemorySegment.NULL,
-                MemorySegment.NULL, MemorySegment.NULL, address, report) == RgnNative.rgnInvalid(),
-                "generated Volume selection entry is linked");
-            require(RgnNative.rgnNavigationContextCompositionWithSearchRegistry(MemorySegment.NULL,
-                MemorySegment.NULL, MemorySegment.NULL, address, report) == RgnNative.rgnInvalid(),
-                "generated mixed selection entry is linked");
             require(RgnNative.rgnNavigationProfileAssembleWithSearchKeys(MemorySegment.NULL,
                 MemorySegment.NULL, MemorySegment.NULL, MemorySegment.NULL, address,
                 RgnNavigationCompositionReport.allocate(arena)) == RgnNative.rgnInvalid(),
@@ -461,6 +474,9 @@ public final class SearchFfmContract {
                         require(RgnNative.rgnSearchQueryAdvance(first.handle, 1, report) == RgnNative.rgnWrongThread()
                             && RgnSearchReport.pathSize(report) == 999 && source.evaluations == calls,
                             "wrong thread refuses before output/callback");
+                        var registries = RgnNavigationRegistries.allocate(local);
+                        RgnNavigationRegistries.search(registries, registry.handle);
+                        contextSelectionRefused(local, registries, RgnNative.rgnWrongThread());
                     } catch (Throwable error) { failure.set(error); }
                 });
                 thread.start();

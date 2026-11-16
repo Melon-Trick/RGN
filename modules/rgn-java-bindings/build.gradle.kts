@@ -437,8 +437,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnSearchConsume", "rgnSearchScratchAllocate", "rgnSearchRegistryCreate", "rgnSearchRegistryAdd",
             "rgnSearchRegistryInspect", "rgnSearchRegistryDestroy", "rgnSearchOpenWithRegistry",
             "rgnSearchSourceEvaluate", "rgnSearchSourceExpand", "rgnSearchSourceExhaustion", "rgnSearchWorkspaceAllocate",
-            "rgnNavigationContextGroundWithSearchRegistry", "rgnNavigationContextVolumeWithSearchRegistry",
-            "rgnNavigationContextCompositionWithSearchRegistry", "rgnNavigationProfileAssembleWithSearchKeys",
+            "rgnNavigationProfileAssembleWithSearchKeys",
             "rgnNavigationProfileResolveSectionsWithSearchKey", "rgnSearchRegistryCreateWithDelegation",
             "rgnSearchDelegateCreate", "rgnSearchDelegateRead", "rgnSearchDelegateAdvance",
             "rgnSearchDelegateCancel", "rgnSearchDelegateCopyPath"))

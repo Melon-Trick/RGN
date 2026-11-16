@@ -1,7 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "rotation.h"
 #include "navigation_context.h"
-#include "search_query.h"
 #include "navigation_profile.h"
 #include <rgn/support/quota_resource.h>
 #include <algorithm>
@@ -347,7 +346,7 @@ RgnStatus compositionContext(const RgnNavigationSourceComposition* input,
                              RgnNavigationContext** output,
                              RgnNavigationContextReport* report,
                              std::shared_ptr<const SearchRegistry> search,
-                             std::shared_ptr<const IncrementalSearchRegistry> repair = {}) {
+                             std::shared_ptr<const IncrementalSearchRegistry> repair) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!output || !report)
@@ -425,28 +424,6 @@ RgnStatus compositionContext(const RgnNavigationSourceComposition* input,
     return report->status = status;
 }
 }
-RgnStatus rgnNavigationContextComposition(const RgnNavigationSourceComposition* input,
-                                          const RgnNavigationContextLimits* limits,
-                                          RgnNavigationContext** output,
-                                          RgnNavigationContextReport* report) {
-    return compositionContext(input, limits, output, report, {});
-}
-RgnStatus
-rgnNavigationContextCompositionWithSearchRegistry(const RgnSearchRegistry* registry,
-                                                  const RgnNavigationSourceComposition* input,
-                                                  const RgnNavigationContextLimits* limits,
-                                                  RgnNavigationContext** output,
-                                                  RgnNavigationContextReport* report) {
-    if (CallGuard::busy())
-        return rgnReentrant;
-    if (!output || !report)
-        return rgnInvalid;
-    std::shared_ptr<const SearchRegistry> selected;
-    if (const auto status = search_wire::shareRegistry(registry, selected); status != rgnReady)
-        return refuseContext(status, output, report);
-    return compositionContext(input, limits, output, report, std::move(selected));
-}
-
 RgnStatus rgnNavigationContextCompositionWithRegistries(const RgnNavigationRegistries* registries,
                                                         const RgnNavigationSourceComposition* input,
                                                         const RgnNavigationContextLimits* limits,

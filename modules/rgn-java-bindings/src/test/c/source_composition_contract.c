@@ -58,16 +58,11 @@ static RgnStatus captureComposition(const RgnNavigationSourceComposition* input,
                                     const RgnNavigationContextLimits* limits,
                                     RgnNavigationContext** output,
                                     RgnNavigationContextReport* report) {
-    if (selectedRepair) {
-        const RgnNavigationRegistries registries = {NULL,
-                                                    rgnTestIncrementalRegistry(selectedRepair)};
-        return rgnNavigationContextCompositionWithRegistries(
-            &registries, input, limits, output, report);
-    }
-    return selectedFactory
-               ? rgnNavigationContextCompositionWithSearchRegistry(
-                     rgnTestSearchRegistry(selectedFactory), input, limits, output, report)
-               : rgnNavigationContextComposition(input, limits, output, report);
+    const RgnNavigationRegistries registries = {
+        selectedFactory ? rgnTestSearchRegistry(selectedFactory) : NULL,
+        selectedRepair ? rgnTestIncrementalRegistry(selectedRepair) : NULL};
+    return rgnNavigationContextCompositionWithRegistries(
+        &registries, input, limits, output, report);
 }
 typedef struct Host {
     unsigned acquisitions, samples, classifications, validations;

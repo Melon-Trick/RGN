@@ -19,7 +19,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 39
+    rgnAbiCurrent = 40
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -3523,10 +3523,6 @@ typedef struct RgnSessionSourcePortsReport {
     uint64_t ports;
     uint32_t status, reserved;
 } RgnSessionSourcePortsReport;
-RGN_JAVA_API RgnStatus rgnNavigationContextComposition(const RgnNavigationSourceComposition*,
-                                                       const RgnNavigationContextLimits*,
-                                                       RgnNavigationContext**,
-                                                       RgnNavigationContextReport*);
 RGN_JAVA_API RgnStatus rgnPlanSourceComposition(const RgnPlan*,
                                                 RgnNavigationSourceCompositionReport*);
 /* Copies active port IDs in declaration order. Insufficient capacity returns memoryLimit with
@@ -3540,27 +3536,6 @@ enum {
     rgnAgentCurrentWorld = 0,
     rgnAgentPlanningWorld = 1
 };
-/* Ground sampler/user remain borrowed through all requests/plans using the
- * context. Triangle/input pointers are consumed synchronously. Volume classify
- * and user are borrowed only during creation. Geometry has its own quotas. */
-RGN_JAVA_API RgnStatus rgnNavigationContextGround(const RgnGroundGeometryInput*,
-                                                  const RgnGroundProfileSource*,
-                                                  const RgnTriangle*,
-                                                  uint64_t triangleCount,
-                                                  RgnGroundSample,
-                                                  void*,
-                                                  const RgnNavigationContextLimits*,
-                                                  RgnNavigationContext**,
-                                                  RgnNavigationContextReport*);
-RGN_JAVA_API RgnStatus rgnNavigationContextVolume(const RgnRevision*,
-                                                  const RgnVolumeRegionInput*,
-                                                  const RgnVolumeVariant*,
-                                                  uint64_t variantCount,
-                                                  RgnVolumeClassify,
-                                                  void*,
-                                                  const RgnNavigationContextLimits*,
-                                                  RgnNavigationContext**,
-                                                  RgnNavigationContextReport*);
 /* Destroy refuses with authorityUnresolved while a dependent request exists. */
 RGN_JAVA_API RgnStatus rgnNavigationContextDestroy(RgnNavigationContext*);
 RGN_JAVA_API RgnStatus rgnNavigationContextAgent(const RgnNavigationContext*,
@@ -4028,38 +4003,6 @@ RGN_JAVA_API RgnStatus rgnSearchDelegateCopyPath(uint64_t token,
                                                  uint64_t* count,
                                                  RgnSearchReport*);
 
-/* Selected static registry is shared by the captured context and its users.
- * A valid live handle on its owning thread is required during creation.
- * Null/wrong-thread selections are errors; old creators use integrated modes. */
-RGN_JAVA_API RgnStatus
-rgnNavigationContextGroundWithSearchRegistry(const RgnSearchRegistry* registry,
-                                             const RgnGroundGeometryInput* input,
-                                             const RgnGroundProfileSource* source,
-                                             const RgnTriangle* triangles,
-                                             uint64_t triangleCount,
-                                             RgnGroundSample sampler,
-                                             void* user,
-                                             const RgnNavigationContextLimits* limits,
-                                             RgnNavigationContext** output,
-                                             RgnNavigationContextReport* report);
-RGN_JAVA_API RgnStatus
-rgnNavigationContextVolumeWithSearchRegistry(const RgnSearchRegistry* registry,
-                                             const RgnRevision* source,
-                                             const RgnVolumeRegionInput* input,
-                                             const RgnVolumeVariant* variants,
-                                             uint64_t variantCount,
-                                             RgnVolumeClassify classify,
-                                             void* user,
-                                             const RgnNavigationContextLimits* limits,
-                                             RgnNavigationContext** output,
-                                             RgnNavigationContextReport* report);
-RGN_JAVA_API RgnStatus
-rgnNavigationContextCompositionWithSearchRegistry(const RgnSearchRegistry* registry,
-                                                  const RgnNavigationSourceComposition* input,
-                                                  const RgnNavigationContextLimits* limits,
-                                                  RgnNavigationContext** output,
-                                                  RgnNavigationContextReport* report);
-
 /* Pure strategy values in explicit common/profile roles. Their corresponding
  * section descriptor supplies the key cap; no registry/callback is retained. */
 typedef struct RgnNavigationProfileSearchKeys {
@@ -4333,6 +4276,9 @@ typedef struct RgnNavigationRegistries {
     const RgnSearchRegistry* search;
     const RgnIncrementalRegistry* repair;
 } RgnNavigationRegistries;
+/* Ground sampler/user remain borrowed through all requests/plans using the
+ * context. Triangle/input pointers are consumed synchronously. Volume classify
+ * and user are borrowed only during creation. Geometry has its own quotas. */
 RGN_JAVA_API RgnStatus rgnNavigationContextGroundWithRegistries(const RgnNavigationRegistries*,
                                                                 const RgnGroundGeometryInput*,
                                                                 const RgnGroundProfileSource*,
