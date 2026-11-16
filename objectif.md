@@ -80,8 +80,15 @@ en mouvement reste soumise au règlement des effets, même si ses fabriques
 peuvent fermer indépendamment.
 
 Le [contrôle de maintenabilité](docs/architecture.md#binding-maintenance-pilot)
-conserve le contrat C++ comme source du pilote JNI/C. Étendre cette méthode à
-une autre famille seulement après vérification ciblée de ses propres contrats.
+conserve le contrat C++ comme source du pilote JNI/C. Pour éprouver le coût
+d'un nouveau langage au-delà des valeurs et des owners simples, prendre une
+factory de recherche personnalisée. Faire exercer la même `SearchQuery` et une
+factory hôte depuis le vrai binding Java et un banc Rust sous
+`platform-test/bindings-generation/`. Partir de ses déclarations C++ et
+réutiliser les lecteurs existants. Vérifier création, appel synchrone et
+expiration de la vue empruntée, refus sous quota, erreur hôte et fermeture
+unique de l'état. Compiler le client Rust sans JVM ni dépendance au
+`transport/` Java et relever les adaptations encore manuscrites par backend.
 
 #### Décisions, raisons, alternatives et limites
 
@@ -91,15 +98,21 @@ une autre famille seulement après vérification ciblée de ses propres contrats
   Les projections contenant JNIEnv/jobject restent propres à Java ; un backend
   Rust ne consommera pas JNI et n'est pas annoncé comme disponible.
 - La [comparaison RFUI](docs/architecture.md#rfui-binding-review) motive la
-  séparation produit/binding/application et la génération du glue. Ce n'est pas
-  une qualification de son runtime. Son entrée Java avec fragments C++ ne
-  remplace pas l'autorité native demandée pour RGN. Ne pas relancer une étude du
-  frontend ou un lot de projections à la place de consommateurs utilisables.
+  séparation produit/binding/application et la génération du glue. Son entrée
+  Java avec fragments C++ convient à sa cible JNI. RGN garde les déclarations
+  natives comme autorité pour les deux backends.
   Le [pilote validé](docs/architecture.md#binding-maintenance-pilot) rend
   les sorties JNI et C dérivables des mêmes types natifs. Garder les
-  traductions de bord et les coûts de copies propres à chaque langage.
-  L'adoption d'un contrat de SDK demande encore une preuve sur les callbacks,
-  la clôture conditionnelle des autorités et les autres plateformes.
+  traductions de bord et les coûts de copies propres à chaque langage. Une
+  factory personnalisée éprouve les appels dans les deux sens avec de vrais
+  scopes et refus. Réutiliser le transport C historique du Java prolongerait
+  sa maintenance. Un deuxième exemple de valeurs laisserait les callbacks
+  hors preuve. La clôture conditionnelle des autorités et la qualification
+  d'un SDK Rust restent hors du banc.
+  [gdx-jnigen](https://github.com/libgdx/gdx-jnigen),
+  [Clang AST](https://clang.llvm.org/docs/IntroductionToTheClangAST.html),
+  [Rust FFI, callbacks](https://doc.rust-lang.org/nomicon/ffi.html#callbacks-from-c-code-to-rust-functions),
+  [Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).
 - Réutiliser NativeOwner/Call, QueryScope, PMR/grants, codecs/rapports générés et
   captures existantes. Un objet garde un seul propriétaire natif. La résolution
   atomique commune/profil/requête et les permissions restent dans le kernel.

@@ -23065,6 +23065,11 @@ seuls essais locaux. Le Rust du pilote est qualifié sous WSL.
 Les callbacks, les clôtures conditionnelles et la distribution d'un SDK
 Rust restent hors de cette preuve.
 
+Le banc Rust et la comparaison Java/Rust passent également avec le JAR
+Linux JNI68/C34 après le retrait des adaptateurs FFM de population. Cette
+relecture sous WSL réutilise les exécutables et compare les mêmes champs,
+dont les deux identifiants au-delà du maximum signé sur 64 bits.
+
 Depuis la racine sous Linux/WSL, avec le noyau déjà construit et les chemins
 d'outils locaux configurés :
 
