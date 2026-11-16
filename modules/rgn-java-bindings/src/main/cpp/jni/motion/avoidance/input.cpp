@@ -11,6 +11,9 @@
 
 namespace rgn_java::jni::avoidance {
 namespace {
+constexpr auto branchWireBytes = sizeof(rgn::MovementContingencyDescription) + sizeof(void*);
+constexpr auto revisionAndReferenceBytes = sizeof(rgn::SourceRevision) + sizeof(void*);
+
 void typed(JNIEnv& env, jobject value, const char* name) {
     const auto type = checked(env, env.FindClass(name));
     requireInstance(env, value, type);
@@ -152,23 +155,35 @@ Input::Input(JNIEnv& env,
     // conversion exception, the member meter records only the visited prefix.
     meter_.finish();
 }
+void Input::admitWire(std::size_t bytes) {
+    if (!wireRemaining_)
+        return;
+    if (bytes > *wireRemaining_)
+        throw steering::Refusal{rgn::SteeringStatus::memoryLimit};
+    *wireRemaining_ -= bytes;
+}
 const Branch& Input::branch(JNIEnv& env, jobject value, rgn::WorkBudget& work) {
-    typed(env, value, "rgn/internal/jni/motion/avoidance/NativeContingencies$Branch");
+    typed(env, value, "rgn/motion/avoidance/Contingency$Branch");
     if (branches_.size() >= maximumBranches_)
         throw steering::Refusal{rgn::SteeringStatus::memoryLimit};
+    admitWire(branchWireBytes);
     charge(work, 1);
     branches_.emplace_back(env, value, maximumCallbackBytes_);
     return branches_.back();
 }
 const Window& Input::window(JNIEnv& env, jobject value, rgn::WorkBudget& work) {
-    typed(env, value, "rgn/internal/jni/motion/avoidance/NativeContingencies$Window");
+    typed(env, value, "rgn/motion/avoidance/Contingency$Window");
     Record input(env, value);
+    admitWire(revisionAndReferenceBytes);
+    Sequence sequence(env);
+    const auto values = input.object("branches", "Ljava/util/List;");
+    auto maximum = maximumBranches_ - branches_.size();
+    if (wireRemaining_)
+        maximum = std::min(maximum, *wireRemaining_ / branchWireBytes);
+    const auto size = count(sequence, values, maximum);
     windows_.emplace_back(
         movement::readRevision(env, input.object("revision", "Lrgn/support/Revision;")), memory_);
     auto& result = windows_.back();
-    Sequence sequence(env);
-    const auto values = input.object("branches", "Ljava/util/List;");
-    const auto size = count(sequence, values, maximumBranches_ - branches_.size());
     result.branches_.reserve(size);
     for (std::size_t i = 0; i < size; ++i) {
         LocalFrame frame(env, 48);
@@ -232,6 +247,27 @@ void Input::permit(JNIEnv& env, jobject value, rgn::WorkBudget& work) {
     }
     permitFields(env, input);
 }
+std::optional<rgn::SourceRevision>
+Input::publicAlternative(JNIEnv& env, Record& peer, rgn::AvoidanceCommitment& commitment) {
+    const auto value = optionalValue(env, peer.object("alternative", "Ljava/util/Optional;"));
+    if (!value)
+        return {};
+    admitWire(revisionAndReferenceBytes);
+    typed(env, value, "rgn/coordination/PhaseCoordination$Alternative");
+    Record alternative(env, value);
+    const auto expected =
+        movement::readRevision(env, alternative.object("revision", "Lrgn/support/Revision;"));
+    if (!expected.identity || !expected.revision)
+        throw Refusal{Kind::invalidInput};
+    const auto choice = alternative.object("value", "Lrgn/motion/avoidance/Contingency;");
+    auto& work = *conversionWork_;
+    if (navigation::execution::detail::instance(
+            env, choice, "rgn/motion/avoidance/Contingency$Branch"))
+        commitment.contingency = &branch(env, choice, work);
+    else
+        commitment.window = &window(env, choice, work);
+    return expected;
+}
 void Input::publicPermit(JNIEnv& env,
                          jobject value,
                          jobject conversion,
@@ -272,9 +308,13 @@ void Input::publicPermit(JNIEnv& env,
     if (size >= source.observations().size())
         throw Refusal{Kind::invalidInput};
     charge(*conversionWork_, size);
-    // P peers: O(P) time and scratch with one charged read per row.
-    // Reserved vectors preserve stable engagement references. Host list,
-    // JVM, refcount and downstream verification costs are separate.
+    wireRemaining_ = wire - fixedBytes - size * peerBytes;
+    maximumBranches_ = amount(limits.wide("maximumBranches"));
+    maximumCallbackBytes_ = amount(limits.wide("maximumCallbackBytes"));
+    // P peers and B branches: O(P+B) staging work and temporary PMR, with
+    // one charged read per peer/branch. Wire headroom bounds each window
+    // before accessing its branches. Reserved vectors and list nodes keep
+    // borrows stable; host list, JVM, refcount/verification costs excluded.
     engagements_.reserve(size);
     commitments_.reserve(size);
     peers_.reserve(size);
@@ -319,8 +359,9 @@ void Input::publicPermit(JNIEnv& env,
         if (applied.owner != execution || applied.body.value != body || applied.version != version
             || engagement.receiptSequence() != receipt)
             throw Refusal{Kind::stale};
-        commitments_.push_back({actor, engagement, tracking});
-        peers_.push_back({{body}, execution, version, receipt, tracking});
+        auto& commitment = commitments_.emplace_back(actor, engagement, tracking);
+        const auto expected = publicAlternative(env, peer, commitment);
+        peers_.push_back({{body}, execution, version, receipt, tracking, expected});
         previous = actor;
     }
     permit.peers = peers_;

@@ -2,6 +2,9 @@
 package rgn.coordination;
 
 import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import rgn.motion.avoidance.Contingency;
 import rgn.navigation.execution.MovementExecution;
 import rgn.support.Revision;
 
@@ -9,15 +12,37 @@ import rgn.support.Revision;
 public final class PhaseCoordination {
     private PhaseCoordination() {}
 
+    /** The permit names the authorized revision independently of the offered bounds. */
+    public record Alternative(Revision revision, Contingency value) {
+        public Alternative {
+            Objects.requireNonNull(revision);
+            Objects.requireNonNull(value);
+        }
+    }
+
     /** Names a peer by the applied receipt and its index in the borrowed population. */
     public record Peer(MovementExecution owner, Revision execution, long actorIndex, long body,
-        long observationVersion, long receiptSequence, double trackingError) {}
+                       long observationVersion, long receiptSequence, double trackingError,
+                       Optional<Alternative> alternative) {
+        public Peer { Objects.requireNonNull(alternative); }
+        public Peer(MovementExecution owner, Revision execution, long actorIndex, long body,
+                    long observationVersion, long receiptSequence, double trackingError) {
+            this(owner, execution, actorIndex, body, observationVersion, receiptSequence,
+                 trackingError, Optional.empty());
+        }
+    }
 
-    public record Limits(long work, long maximumBytes, long maximumWireBytes) {
+    /** Maximum branches across all peers. The callback cap applies per query under the execution grant. */
+    public record Limits(long work, long maximumBytes, long maximumWireBytes, long maximumBranches,
+                         long maximumCallbackBytes) {
         public Limits {
-            if (work < 0 || maximumBytes < 0 || maximumWireBytes < 0) {
+            if (work < 0 || maximumBytes < 0 || maximumWireBytes < 0 || maximumBranches < 0 ||
+                maximumCallbackBytes < 0) {
                 throw new IllegalArgumentException("Phase permit quotas must be nonnegative");
             }
+        }
+        public Limits(long work, long maximumBytes, long maximumWireBytes) {
+            this(work, maximumBytes, maximumWireBytes, 0, 0);
         }
     }
 

@@ -943,6 +943,11 @@ fun bindingTest(taskName: String, entryPoint: String, measure: Provider<String>?
             }
         }
     }
+val publicContingencyContracts = listOf("contingencyProposals", "contingencyRefusals",
+    "contingencyResources", "contingencyScopes").map { category ->
+    bindingTest("testJni${category.replaceFirstChar { it.uppercase() }}Package",
+        "rgn.JniAvoidingExecutionContract", packaged = true, category = category)
+}
 for ((family, categories) in jniContractFamilies) {
     for (category in categories) {
         bindingTest("test${family}${category.replaceFirstChar { it.uppercase() }}Java",
@@ -1342,7 +1347,7 @@ tasks.named("check") {
     dependsOn(destinationTableContracts)
     dependsOn(smoothingRegistryContracts, repairLayerContracts, searchFfmContracts, incrementalFfmContracts, incrementalQueryContracts, incrementalRegistryContracts, incrementalContextContracts, searchQueryContracts, searchRegistryContracts, searchContextContracts, searchDelegationContracts, searchLayerContracts, testSampledSearchJava)
     dependsOn(steeringRegistryFfmContracts, steeringRegistryContracts, followingRegistryContracts, steeringPhaseRegistryContracts)
-    dependsOn(sourceCompositionContracts, sourceSelectionContracts, contextContracts, profileRecoveryContracts, stopRestartContracts, profileCommonContracts, orientedContextContracts, testNativeAbiJava)
+    dependsOn(sourceCompositionContracts, sourceSelectionContracts, publicContingencyContracts, contextContracts, profileRecoveryContracts, stopRestartContracts, profileCommonContracts, orientedContextContracts, testNativeAbiJava)
     dependsOn(testGroundJava, testGroundParityJava, testVolumeJava, testVolumeParityJava, testMixedJava, testMixedParityJava, testGroupJava, testCoordinationJava, testDimensionJava,
         testGroundSessionJava, testRegionalRouteJava, testJniRegionalRouteQueryJava,
         testSteeringJava, testDestinationFieldJava,

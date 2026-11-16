@@ -10,10 +10,8 @@ namespace rgn_java::jni::avoidance {
 namespace {
 rgn::MovementContingencyDescription description(JNIEnv& env, jobject value) {
     Record input(env, value);
-    Record metadata(
-        env,
-        input.object("description",
-                     "Lrgn/internal/jni/motion/avoidance/NativeContingencies$Description;"));
+    Record metadata(env,
+                    input.object("description", "Lrgn/motion/avoidance/Contingency$Description;"));
     return {movement::readRevision(env, metadata.object("revision", "Lrgn/support/Revision;")),
             movement::readObservation(env,
                                       metadata.object("observation", "Lrgn/movement/Observation;")),
@@ -23,7 +21,7 @@ rgn::MovementContingencyDescription description(JNIEnv& env, jobject value) {
 }
 jobject source(JNIEnv& env, jobject value) {
     Record input(env, value);
-    return input.object("source", "Lrgn/internal/jni/motion/avoidance/NativeContingencies$Source;");
+    return input.object("source", "Lrgn/motion/avoidance/Contingency$Source;");
 }
 }
 Branch::Branch(JNIEnv& env, jobject value, std::size_t maximumCallbackBytes)
@@ -36,7 +34,7 @@ Branch::Branch(JNIEnv& env, jobject value, std::size_t maximumCallbackBytes)
     bounds_ = dispatch_.method(
         env,
         "bounds",
-        "(Lrgn/internal/jni/motion/avoidance/NativeContingencies$Source;DDJ)Lrgn/internal/jni/motion/avoidance/NativeContingencies$Result;");
+        "(Lrgn/motion/avoidance/Contingency$Source;DDJ)Lrgn/motion/avoidance/Contingency$Result;");
 }
 rgn::MovementBoundsResult Branch::bounds(double begin, double end, rgn::WorkContext& parent) const {
     using Kind = rgn::MovementStatus;

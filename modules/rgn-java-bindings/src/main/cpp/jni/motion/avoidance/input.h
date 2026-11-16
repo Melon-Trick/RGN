@@ -51,6 +51,9 @@ private:
     };
     const Branch& branch(JNIEnv&, jobject, rgn::WorkBudget&);
     const Window& window(JNIEnv&, jobject, rgn::WorkBudget&);
+    void admitWire(std::size_t bytes);
+    std::optional<rgn::SourceRevision>
+    publicAlternative(JNIEnv&, Record&, rgn::AvoidanceCommitment&);
     void commitments(JNIEnv&, jobject, rgn::WorkBudget&);
     void permit(JNIEnv&, jobject, rgn::WorkBudget&);
     void publicPermit(
@@ -62,6 +65,7 @@ private:
     rgn::QuotaResource memory_;
     Meter meter_;
     std::size_t maximumPeers_{}, maximumBranches_{}, maximumCallbackBytes_{};
+    std::optional<std::size_t> wireRemaining_;
     std::pmr::vector<rgn::MovementEngagement> engagements_;
     std::pmr::list<Branch> branches_;
     std::pmr::list<Window> windows_;

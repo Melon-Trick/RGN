@@ -7,11 +7,14 @@ import java.nio.file.Path;
 import java.util.AbstractList;
 import java.util.Optional;
 import java.util.List;
+import rgn.coordination.PermitProtection;
 import rgn.geometry.Vec3;
 import rgn.coordination.PhaseCoordination;
+import rgn.internal.jni.navigation.execution.BoundExecution;
 import rgn.internal.jni.navigation.following.NativeFollowing;
 import rgn.internal.jni.navigation.plan.NativePlan;
 import rgn.motion.following.OrientedFollowing;
+import rgn.motion.avoidance.Contingency;
 import rgn.navigation.configuration.NavigationSections;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.CountDownLatch;
@@ -21,6 +24,9 @@ import rgn.internal.jni.navigation.session.NativeSession;
 import rgn.internal.runtime.NativeLibrary;
 import rgn.movement.MovementRefusal;
 import rgn.movement.MovementStatus;
+import rgn.movement.Observation;
+import rgn.navigation.execution.MovementExecution;
+import rgn.navigation.execution.MovementExecution.ExecutionException;
 import rgn.navigation.execution.MovementExecution.Authority;
 import rgn.navigation.execution.MovementExecution.Disposition;
 import rgn.navigation.execution.MovementExecution.Issue;
@@ -56,13 +62,14 @@ public final class JniAvoidingExecutionContract {
         final Status admissionStatus;
         boolean closed;
         Fixture(int kind) { this(kind, WORK); }
-        Fixture(int kind, long grant) {
+        Fixture(int kind, long grant) { this(kind, grant, new Vec3(10, 0, 0)); }
+        Fixture(int kind, long grant, Vec3 peerPosition) {
             var local = JniSteeringExecutionContract.driver(false).current;
             driver = kind < 2 ? new ExecutionDriver(local.body(), local.source(),
                                                     JniMovementSourceContract.state(0))
                               : JniSteeringExecutionContract.driver(false);
             driver.acceptRetarget = true;
-            peers = new JniCoordinatedContract.Fixture(driver, new Vec3(10, 0, 0));
+            peers = new JniCoordinatedContract.Fixture(driver, peerPosition);
             if (kind < 2) {
                 world = new JniFollowingContract.World();
                 var context = JniMovementSourceContract.context(new JniFollowingContract.Host());
@@ -563,16 +570,225 @@ public final class JniAvoidingExecutionContract {
             }
         }
     }
+    private static final Revision BRANCH = new Revision(901, 2), WINDOW = new Revision(902, 2);
+    private static final PhaseCoordination.Limits ALTERNATIVES =
+        new PhaseCoordination.Limits(WORK, BYTES, BYTES, 2, BYTES);
+
+    private static Fixture contingencyFixture(int kind) {
+        return new Fixture(kind, WORK, new Vec3(2, 0, 1.5));
+    }
+
+    private static PhaseCoordination.Permit permit(Fixture fixture, Contingency choice,
+                                                   Revision revision,
+                                                   PhaseCoordination.Limits limits) {
+        var header = fixture.coordinated().permit().orElseThrow();
+        var applied = header.peers().getFirst();
+        var peer = new PhaseCoordination.Peer(
+            BoundExecution.view(fixture.peers.peer), applied.execution(), 1, applied.body(),
+            applied.observationVersion(), applied.receiptSequence(), applied.trackingError(),
+            Optional.of(new PhaseCoordination.Alternative(revision, choice)));
+        return new PhaseCoordination.Permit(header.revision(), header.population(), header.frame(),
+                                            header.body(), header.observationVersion(),
+                                            header.sampledAt(), header.duration(), List.of(peer),
+                                            limits);
+    }
+
+    private static Contingency.Window window(Fixture fixture) {
+        return new Contingency.Window(WINDOW,
+                                      List.of(fixture.peers.branch(0, 1, BRANCH),
+                                              fixture.peers.branch(.5, 1, new Revision(903, 2))));
+    }
+
+    private static MovementExecution.CoordinatedProposal
+    propose(Fixture fixture, MovementExecution owner, PhaseCoordination.Permit permit) {
+        return owner.proposeCoordinated(fixture.driver.current, .25, fixture.peers.population, 0,
+                                        true, null, permit);
+    }
+
+    private static void refusesAlternative(Fixture fixture, PhaseCoordination.Permit permit,
+                                           Status status, Throwable cause) {
+        var owner = BoundExecution.view(fixture.owner);
+        try {
+            var proposal = propose(fixture, owner, permit).proposal();
+            require(cause == null && proposal.command().isEmpty() &&
+                        proposal.report().movement() == status,
+                    "Expected " + status + ", got " + proposal.report());
+        } catch (ExecutionException failure) {
+            require(failure.status() == status && failure.getCause() == cause,
+                    "Expected " + status + ", got " + failure.status());
+        }
+        require(fixture.driver.effects == 0 && fixture.owner.pending().command().isEmpty(),
+                "Refusal precedes any command or host effect");
+    }
+
+    private static void contingencyProposals() throws Exception {
+        for (int kind = 0; kind < 2; ++kind) {
+            try (var fixture = contingencyFixture(kind)) {
+                var owner = BoundExecution.view(fixture.owner);
+                var choice = kind == 0 ? fixture.peers.branch(0, 1, BRANCH) : window(fixture);
+                var permit = permit(fixture, choice, kind == 0 ? BRANCH : WINDOW, ALTERNATIVES);
+                // The public permit reads the applied authority, even without the old snapshot.
+                fixture.peers.engagement.close();
+                var result = propose(fixture, owner, permit);
+                var command = result.proposal().command().orElseThrow(
+                    ()
+                        -> new AssertionError("Coordinated proposal failed: " + result +
+                                              ", calls " + fixture.peers.source.calls));
+                require(result.conversionWork() == 2 + kind && result.conversionPeakBytes() > 0 &&
+                            command.coordination().orElseThrow().equals(permit.revision()) &&
+                            fixture.peers.source.calls > 0 && fixture.driver.effects == 0,
+                        "Alternative for owner " + kind + ", conversion " +
+                            result.conversionWork() + ", callbacks " + fixture.peers.source.calls);
+                try (var protection = PermitProtection.open(permit.revision().identity(), BYTES)) {
+                    require(protection.offer(permit, fixture.driver.current).status() ==
+                                Status.READY,
+                            "Offer the permit metadata");
+                    require(
+                        protection.commit(owner, command, fixture.driver.current, WORK).status() ==
+                            Status.READY,
+                        "Protect the actual pending begin");
+                    fixture.apply(fixture.owner.pending());
+                    require(protection.revoke(permit.revision()).state() ==
+                                PermitProtection.State.RETIRING,
+                            "Revoke waits for the physical settlement");
+                    for (int index = 0;
+                         index < 16 && protection.read().protectedUntil().isPresent(); ++index) {
+                        var advance = owner.proposeAvoiding(fixture.driver.current, .25,
+                                                            fixture.peers.population, 0, true);
+                        var next = advance.command().orElseThrow(
+                            ()
+                                -> new AssertionError("Admitted phase did not continue: " +
+                                                      advance.report()));
+                        var receipt =
+                            fixture.driver.apply(next, ExecutionDriver.references(owner, next));
+                        if (next.phaseFinal()) {
+                            var observed = receipt.observation().orElseThrow();
+                            var endpoint = new Observation(
+                                observed.body(), observed.source(), observed.version(),
+                                observed.time(), observed.state(), Optional.of(next.execution()));
+                            require(
+                                protection.complete(owner, next, endpoint, 1e-6, 1e-6).status() ==
+                                    Status.READY,
+                                "Final observed advance releases registration");
+                        }
+                        owner.acknowledge(receipt);
+                    }
+                    require(protection.read().state() == PermitProtection.State.IDLE &&
+                                fixture.driver.effects > 1,
+                            "Applied receipts settle the protected phase");
+                }
+            }
+        }
+    }
+
+    private static void contingencyRefusals() throws Exception {
+        try (var fixture = contingencyFixture(0)) {
+            var branch = fixture.peers.branch(0, 1, BRANCH);
+            refusesAlternative(fixture, permit(fixture, branch, WINDOW, ALTERNATIVES), Status.STALE,
+                               null);
+            require(fixture.peers.source.calls == 0, "Wrong revision refused before bounds");
+        }
+        try (var fixture = contingencyFixture(0)) {
+            var branch = fixture.peers.branch(0, 1, BRANCH);
+            var info = branch.description();
+            var stale = new Contingency.Branch(
+                new Contingency.Description(BRANCH, info.observation(), info.receiptSequence() + 1,
+                                            0, 1),
+                branch.source());
+            refusesAlternative(fixture, permit(fixture, stale, BRANCH, ALTERNATIVES), Status.STALE,
+                               null);
+            require(fixture.peers.source.calls == 0, "Stale receipt refused before bounds");
+        }
+        try (var fixture = contingencyFixture(0)) {
+            var branch = fixture.peers.branch(0, 1, BRANCH);
+            var other = fixture.peers.branch(.5, 1, new Revision(903, 2));
+            var reversed = new Contingency.Window(WINDOW, List.of(other, branch));
+            refusesAlternative(fixture, permit(fixture, reversed, WINDOW, ALTERNATIVES),
+                               Status.INVALID, null);
+            require(fixture.peers.source.calls == 0, "Metadata refusals precede bounds callbacks");
+        }
+        try (var fixture = contingencyFixture(0)) {
+            var branch = fixture.peers.branch(0, 1, BRANCH);
+            fixture.peers.source.overlap = true;
+            refusesAlternative(fixture, permit(fixture, branch, BRANCH, ALTERNATIVES),
+                               Status.UNSUPPORTED, null);
+            require(fixture.peers.source.calls > 0,
+                    "An unsafe envelope reaches the native verifier");
+        }
+    }
+
+    private static void contingencyResources() throws Exception {
+        try (var fixture = contingencyFixture(0)) {
+            var unvisited = new Contingency.Window(WINDOW, new AbstractList<>() {
+                @Override
+                public int size() {
+                    return 2;
+                }
+                @Override
+                public Contingency.Branch get(int index) {
+                    throw new AssertionError("Window preflight must run before reading branches");
+                }
+            });
+            for (var limits : List.of(new PhaseCoordination.Limits(WORK, BYTES, BYTES, 1, BYTES),
+                                      new PhaseCoordination.Limits(WORK, BYTES, 112 + 64, 2, BYTES),
+                                      new PhaseCoordination.Limits(WORK, 0, BYTES, 2, BYTES))) {
+                refusesAlternative(fixture, permit(fixture, unvisited, WINDOW, limits),
+                                   Status.MEMORY_LIMIT, null);
+            }
+            var branch = fixture.peers.branch(0, 1, BRANCH);
+            var shortWork = new PhaseCoordination.Limits(1, BYTES, BYTES, 2, BYTES);
+            refusesAlternative(fixture, permit(fixture, branch, BRANCH, shortWork),
+                               Status.WORK_LIMIT, null);
+            var noCallback = new PhaseCoordination.Limits(WORK, BYTES, BYTES, 2, 0);
+            refusesAlternative(fixture, permit(fixture, branch, BRANCH, noCallback),
+                               Status.MEMORY_LIMIT, null);
+            require(fixture.peers.source.calls == 0, "No callback dispatched without its quota");
+        }
+        try (var fixture = contingencyFixture(0)) {
+            var exact = new PhaseCoordination.Limits(3, BYTES, BYTES, 2, BYTES);
+            var result = propose(fixture, BoundExecution.view(fixture.owner),
+                                 permit(fixture, window(fixture), WINDOW, exact));
+            require(result.conversionWork() == 3 && result.proposal().command().isPresent(),
+                    "One peer and two branches consume exactly three conversion credits: " +
+                        result);
+            fixture.apply(fixture.owner.pending());
+        }
+    }
+
+    private static void contingencyScopes() throws Exception {
+        try (var fixture = contingencyFixture(0)) {
+            var error = new IllegalArgumentException("Host bounds failure");
+            var permit = permit(fixture, fixture.peers.branch(0, 1, BRANCH), BRANCH, ALTERNATIVES);
+            fixture.peers.source.error = error;
+            refusesAlternative(fixture, permit, Status.CALLBACK_FAILURE, error);
+            expect(IllegalStateException.class, fixture.peers.source.borrowed::remainingWork);
+        }
+        try (var fixture = contingencyFixture(0)) {
+            var permit = permit(fixture, fixture.peers.branch(0, 1, BRANCH), BRANCH, ALTERNATIVES);
+            var result = propose(fixture, BoundExecution.view(fixture.owner), permit);
+            require(result.proposal().command().isPresent() &&
+                        !fixture.peers.source.memory.scope().isAlive(),
+                    "Callback scratch expires before the command is published: " + result);
+            expect(IllegalStateException.class, fixture.peers.source.borrowed::remainingWork);
+            fixture.apply(fixture.owner.pending());
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         NativeLibrary.load(Path.of(args[0]));
-        switch (args[1]) {
+        var category = args[args.length - 1];
+        switch (category) {
         case "composition" -> composition();
         case "contracts" -> contracts();
         case "ownership" -> ownership();
         case "resources" -> resources();
         case "consumers" -> consumers();
-        default -> throw new IllegalArgumentException(args[1]);
+        case "contingencyProposals" -> contingencyProposals();
+        case "contingencyRefusals" -> contingencyRefusals();
+        case "contingencyResources" -> contingencyResources();
+        case "contingencyScopes" -> contingencyScopes();
+        default -> throw new IllegalArgumentException(category);
         }
-        System.out.println("JNI avoiding execution " + args[1] + " passed");
+        System.out.println("JNI avoiding execution " + category + " passed");
     }
 }

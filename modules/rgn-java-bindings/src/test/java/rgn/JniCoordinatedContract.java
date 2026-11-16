@@ -10,7 +10,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
 import rgn.internal.jni.motion.avoidance.NativeAvoidance;
-import rgn.internal.jni.motion.avoidance.NativeContingencies;
+import rgn.motion.avoidance.Contingency;
 import rgn.internal.jni.motion.avoidance.NativeNeighbors;
 import rgn.internal.jni.motion.avoidance.NativePopulation;
 import rgn.internal.jni.motion.steering.NativeInputs;
@@ -94,15 +94,17 @@ public final class JniCoordinatedContract {
                 .orElseThrow();
         }
     }
-    static final class BoundsSource implements NativeContingencies.Source {
+    static final class BoundsSource implements Contingency.Source {
+        final Vec3 origin;
         int calls;
         QueryContext borrowed;
         MemorySegment memory;
         boolean overdraw, ignoredAllocation, overlap;
         RuntimeException error;
         Runnable nested;
+        BoundsSource(Vec3 origin) { this.origin = origin; }
         @Override
-        public NativeContingencies.Result bounds(double begin, double end, QueryContext context) {
+        public Contingency.Result bounds(double begin, double end, QueryContext context) {
             require(begin >= 0 && end >= begin && end <= 1, "native closed bounds interval");
             calls++;
             borrowed = context;
@@ -121,10 +123,10 @@ public final class JniCoordinatedContract {
             }
             if (overdraw)
                 context.consume(context.remainingWork() + 1);
-            return new NativeContingencies.Result(
+            return new Contingency.Result(
                 MovementStatus.READY,
-                Optional.of(overlap ? new Bounds(ZERO, new Vec3(4, 0, 0))
-                                    : new Bounds(new Vec3(2, 0, 0), new Vec3(4, 0, 0))));
+                Optional.of(new Bounds(overlap ? ZERO : origin,
+                                       new Vec3(origin.x() + 2, origin.y(), origin.z()))));
         }
     }
     static final class Fixture implements AutoCloseable {
@@ -137,11 +139,12 @@ public final class JniCoordinatedContract {
         final NativeSteeringExecution peer;
         final NativeEngagement engagement;
         final NativePopulation population;
-        final BoundsSource source = new BoundsSource();
+        final BoundsSource source;
         Fixture() { this(JniSteeringExecutionContract.driver(false)); }
         Fixture(ExecutionDriver self) { this(self, new Vec3(2, 0, 0)); }
         Fixture(ExecutionDriver self, Vec3 peerPosition) {
             this.self = self;
+            source = new BoundsSource(peerPosition);
             peerDriver = new ExecutionDriver(
                 PEER, WORLD, new State(peerPosition, ZERO, OptionalLong.empty(), 42));
             peer = JniSteeringExecutionContract.owner(NativeSteeringExecution.create(
@@ -157,15 +160,15 @@ public final class JniCoordinatedContract {
                     "actual applied receipt-backed engagement");
             population = population(self.current, peerDriver.current, POP);
         }
-        NativeContingencies.Branch branch(double offset, double coverage, Revision revision) {
+        Contingency.Branch branch(double offset, double coverage, Revision revision) {
             var info = engagement.inspect();
-            return new NativeContingencies.Branch(
-                new NativeContingencies.Description(revision, info.observation(),
-                                                    info.receiptSequence(), offset, coverage),
-                source);
+            return new Contingency.Branch(new Contingency.Description(revision, info.observation(),
+                                                                      info.receiptSequence(),
+                                                                      offset, coverage),
+                                          source);
         }
-        NativeAvoidance.Commitment commitment(Optional<NativeContingencies.Branch> branch,
-                                              Optional<NativeContingencies.Window> window) {
+        NativeAvoidance.Commitment commitment(Optional<Contingency.Branch> branch,
+                                              Optional<Contingency.Window> window) {
             return new NativeAvoidance.Commitment(1, engagement, 0, branch, window);
         }
         NativeAvoidance.Permit permit(Optional<Revision> alternative) {
@@ -180,11 +183,11 @@ public final class JniCoordinatedContract {
         }
         NativeAvoidance.Coordinated input(int kind) {
             var branch = kind == 1 ? Optional.of(branch(0, 1, BRANCH))
-                                   : Optional.<NativeContingencies.Branch>empty();
-            var window = kind == 2 ? Optional.of(new NativeContingencies.Window(
+                                   : Optional.<Contingency.Branch>empty();
+            var window = kind == 2 ? Optional.of(new Contingency.Window(
                                          WINDOW, List.of(branch(0, 1, BRANCH),
                                                          branch(.5, 1, new Revision(903, 1)))))
-                                   : Optional.<NativeContingencies.Window>empty();
+                                   : Optional.<Contingency.Window>empty();
             return input(List.of(commitment(branch, window)),
                          Optional.of(permit(kind == 1   ? Optional.of(BRANCH)
                                             : kind == 2 ? Optional.of(WINDOW)
@@ -272,7 +275,7 @@ public final class JniCoordinatedContract {
             refused(f.build(f.input(List.of(shortBranch),
                                     Optional.of(f.permit(Optional.of(BRANCH))), LIMITS)),
                     Status.UNSUPPORTED);
-            var window = new NativeContingencies.Window(
+            var window = new Contingency.Window(
                 WINDOW, List.of(f.branch(.5, 1, BRANCH), f.branch(0, 1, new Revision(903, 1))));
             refused(f.build(f.input(List.of(f.commitment(Optional.empty(), Optional.of(window))),
                                     Optional.of(f.permit(Optional.of(WINDOW))), LIMITS)),
