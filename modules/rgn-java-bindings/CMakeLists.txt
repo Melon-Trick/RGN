@@ -276,6 +276,19 @@ endif()
 
 include(CTest)
 if(BUILD_TESTING)
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux" OR (MINGW AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU"))
+        if(WIN32)
+            set(rgnJniExportFormat pe)
+            set(rgnJniExportTool "${CMAKE_OBJDUMP}")
+        else()
+            set(rgnJniExportFormat elf)
+            set(rgnJniExportTool "${CMAKE_NM}")
+        endif()
+        add_test(NAME rgn.java-jni-exports
+            COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/../../tools/bindings/check_jni_exports.py"
+                "${rgnJniExportFormat}" "${rgnJniExportTool}" "$<TARGET_FILE:rgn_java>" "${RGN_JNI_HEADERS}")
+    endif()
+
     add_library(rgn_java_c_contract SHARED EXCLUDE_FROM_ALL
         src/main/cpp/transport/navigation.cpp
         src/main/cpp/transport/search_query.cpp
