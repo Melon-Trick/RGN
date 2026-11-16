@@ -102,6 +102,11 @@ peuvent fermer indépendamment.
   explicites. Réutiliser Clang, les lecteurs/émetteurs communs et contrôles dérivés.
   Les projections contenant JNIEnv/jobject restent propres à Java ; un backend
   Rust ne consommera pas JNI et n'est pas annoncé comme disponible.
+  Pour la tranche `FieldSteering`, réutiliser les codecs ou lecteurs communs pour
+  les valeurs déjà prises en charge. Garder manuscrite la politique spécifique
+  d'admission wire, avec ses seuils et son ordre observables. Le [critère de
+  maintenance](docs/architecture.md#binding-maintenance-rule) est une
+  déclaration C++ modifiée pour chaque évolution d'une forme déjà générée.
 - La [comparaison RFUI](docs/architecture.md#rfui-binding-review) motive la
   séparation produit/binding/application et la génération du glue. Son entrée
   Java avec fragments C++ convient à sa cible JNI. RGN garde les déclarations

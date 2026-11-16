@@ -10515,6 +10515,40 @@ règles de copie appartiennent au pont. Cette preuve porte sur un état Rust
 qui orchestre le solveur natif. Une autre implémentation de l'algorithme
 et le packaging d'un SDK Rust restent à qualifier.
 
+<a id="binding-maintenance-rule"></a>
+#### Règle de maintenance des bindings
+
+RFUI fournit le modèle d'organisation : une cible CMake par binding qui lie
+le produit C++, des sorties de génération contrôlées et des aides applicatives
+hors du binding. La relecture locale de `bindings/README.md`,
+`bindings/java/CMakeLists.txt` et `gradle/java-native.gradle` au commit
+`f12e31a675231d23dd8fd9645911bee910346175` confirme cette structure. Le pipeline
+RFUI génère depuis les méthodes Java et leurs fragments natifs. Pour RGN,
+une modification ordinaire de type ou de signature publique part du header C++.
+La sélection d'exports décrit les choix que le type ne suffit pas à exprimer,
+par exemple la portée d'un emprunt ou le transfert d'un owner. Le backend JNI
+génère le raccord Java. Le banc Rust génère ses déclarations depuis une frontière
+C limitée aux opérations exposées. Les consommateurs s'appuient sur le même
+noyau. Le DSL et la validation restent communs et les façades de langage portent
+leur syntaxe, leurs erreurs et leur gestion des ressources.
+[gdx-jnigen](https://github.com/libgdx/gdx-jnigen),
+[Clang LibTooling](https://clang.llvm.org/docs/LibTooling.html),
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[bindgen](https://rust-lang.github.io/rust-bindgen/) et
+[Rust FFI](https://doc.rust-lang.org/nomicon/ffi.html).
+
+Pour une forme déjà couverte, mesurer le nombre de déclarations et de codecs
+modifiés à la main. Le résultat attendu est une modification de la déclaration
+C++ avec des sorties qui suivent automatiquement dans les backends concernés.
+Lorsqu'une nouvelle forme demande une adaptation, garder l'adaptateur local
+au backend et tester la durée de vie, les quotas et les refus qu'il engage.
+Les six signatures du pilote `SearchChangeSet` encore écrites à la main et
+les conversions répétées des façades JNI sont des cas concrets à réduire.
+Copier l'ancien `transport/` dans chaque binding ou transformer les signatures
+JNI en contrat multilangue obligerait à maintenir des descriptions parallèles.
+L'exécution et la fermeture conditionnelle demandent une qualification propre
+avant distribution.
+
 L'adoption exige un prototype sur les vraies formes difficiles : représentations
 (double/IDs uint64/optional/collections), owner non copiable et close refusé avant
 règlement, callback/scopes expirants/exception et quota ignoré, chaînage natif,
