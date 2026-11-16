@@ -3598,6 +3598,10 @@ compilation. Les 66 autres fichiers restent hors des bases utilisées.
 
 ## Voisinage partagé entre preuves de groupe en C et Java — T129
 
+Les six entrées C de cette qualification historique sont retirées en
+[C52](#group-proof-c-abi-retirement). Le paquet JNI couvre les preuves de
+départ, d'arrêt et de trace directe ou à snapshot partagé.
+
 `rgnVerifyGroupStartWithSnapshot` et `rgnVerifyGroupStopWithSnapshot`,
 ainsi que les surcharges Java de `GroupStart.verify` et `GroupStop.verify`,
 empruntent l'instantané immuable de T125 sur son thread propriétaire.
@@ -25501,4 +25505,38 @@ Le contrôle de nommage analyse 12 unités et couvre les 17 fichiers natifs
 visés sans diagnostic. 705 fichiers de l'inventaire sont hors de ce contrôle.
 Le format des blocs Java modifiés conserve les tokens. Les objets et
 exécutables retirés libèrent 6 218 481 octets dans les arbres de build.
+[Portée et commandes](../tools/test/DEVELOPMENT.md).
+
+<a id="group-proof-c-abi-retirement"></a>
+## Preuves de groupe sur le paquet JNI
+
+T172/P46, U03/U07/U25. C52 retire les six exports C qui vérifiaient le départ,
+l'arrêt et une trace indépendante, en direct ou avec snapshot. Le banc de
+groupe C était leur seul appelant. Ses projections d'enveloppes, de commandes
+et de traces sont retirées. Les bancs Java sur le paquet exercent les mêmes
+primitives du noyau avec les propriétaires réels, des snapshots réutilisés,
+les grants exacts et réduits et les refus sans publication. Les scénarios
+de départ et d'arrêt suivent les reçus jusqu'au règlement de l'autorité.
+
+Le snapshot C sert encore aux phases de steering et à la coordination.
+Il garde ses deux exports et sa ligne acteur est nommée pour le snapshot.
+Sa conversion de population et ses statuts sont confinés à son unité.
+Retirer ce propriétaire avec les preuves casserait les phases C encore
+exercées. Conserver le vérificateur C comme oracle prolongerait six
+terminaux et des conversions parallèles pour les mêmes primitives.
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++, durée de vie](https://eel.is/c++draft/basic.life),
+[CTest](https://cmake.org/cmake/help/latest/command/add_test.html).
+
+Windows et Linux x64 passent chacun 20 contrôles ciblés, dont 14 sur le
+paquet JNI, quatre cas CTest et deux contrats C/FFM. Chaque bibliothèque
+C52 expose 227 symboles. Les six anciens exports et le scénario CTest du
+banc retiré sont absents. Les 404 déclarations JNI correspondent aux
+exports des paquets. Le test négatif de chargement du JAR produit son
+avertissement JVM habituel sous Linux. Le vrai binaire indique `GNU_STACK RW`.
+
+Clang-format 22.1.8 vérifie 772 fichiers natifs et les blocs Java modifiés.
+Le contrôle de nommage couvre les quatre fichiers natifs touchés avec deux
+unités analysées sans diagnostic. 727 fichiers sont hors de ce contrôle.
+La suppression des anciens objets et exécutables libère 6 227 272 octets.
 [Portée et commandes](../tools/test/DEVELOPMENT.md).

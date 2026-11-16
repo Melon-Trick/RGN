@@ -41,7 +41,9 @@ Le [lot C50](docs/build.md#steering-program-phase-c-abi-retirement)
 retire les phases C par programme et par registre. Le
 [lot C51](docs/build.md#steering-program-owner-c-abi-retirement) retire le
 propriétaire C et les projections de programme pour la composition, les
-profils et le suivi. Les preuves de groupe restent dans P46.
+profils et le suivi. Le [lot C52](docs/build.md#group-proof-c-abi-retirement)
+retire les preuves C de départ, d'arrêt et de trace. Les phases et leurs
+snapshots C restent dans P46.
 
 Les [fabriques publiques du DSL](docs/build.md#jni-public-factory-cutover)
 utilisent les propriétaires JNI pour les modèles, la préparation, les

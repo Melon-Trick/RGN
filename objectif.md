@@ -174,12 +174,19 @@ propriétaire C des programmes et leurs projections de composition, de profil
 et de suivi. Les bancs restants utilisent les phases, recettes fixes et
 signatures de recherche et de réparation qu'ils exercent encore.
 
-Auditer les preuves C de départ, d'arrêt et de trace de groupe, en comparant
-les entrées directes et celles à snapshot partagé. Vérifier les consommateurs
-réels dans le banc de groupe et les projections FFM. Exercer sur le paquet
-JNI les propriétaires, les snapshots réutilisés, les refus sans publication
-et les budgets aux seuils exact et réduit. Conserver les snapshots et leurs
-opérations tant que les autres bancs C de navigation les utilisent.
+Le [lot C52](docs/build.md#group-proof-c-abi-retirement) retire les six exports
+C de preuve de groupe et son banc. Les tests des preuves directes ou partagées
+s'exécutent sur le paquet JNI.
+
+Auditer les phases C directes et la proposition coordonnée
+`rgnExecutionProposeWithBoundary` encore appelée par les deux bancs de phase.
+Comparer leurs comportements aux parcours JNI publics avec et sans profil,
+permis et snapshot. Vérifier la provenance de l'observation, les quotas,
+la validation physique, les reçus et le refus avant effet. Vérifier les
+consommateurs FFM et les internals de plan avant de retirer les DTO. Le
+propriétaire C du snapshot dépend de ces phases et de la coordination.
+Les prêts de trajectoire servent aussi aux bancs C de suivi orienté et de
+trajectoire. Vérifier ces usages séparément des constructeurs de phase.
 Étendre la projection Rust à la demande d'un consommateur ou d'une preuve.
 [Gradle, source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets),
 [Oracle JNI, exceptions et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),

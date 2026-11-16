@@ -1,3 +1,17 @@
+<!-- Scope T172 P46 : preuves de groupe, retrait C52 -->
+
+Cibler les cinq `testJniGroupStart…Package`, les cinq
+`testJniGroupStop…Package`, `testGroupPackage` et les trois
+`testGroupTrace{Geometry,Resources,Ownership}Package`. Ils couvrent les preuves
+directes et partagées, les limites, les reçus, les prêts et le refus avant effet.
+Préserver le snapshot C et relier le banc `rgn_java_profile_steering_contract`.
+Cibler `rgn.java-profile-steering-{physics,continuation,resources}` et
+`rgn.java-jni-exports`. Vérifier les six exports retirés et l'absence de l'ancien
+`rgn.java-group-contract`. Les commandes historiques de ce banc restent des
+preuves des lots précédents. Exécuter `testNativeAbiJava` et
+`testBindingRuntimeFfmJava` avec jextract local.
+[Résultats C52](../../docs/build.md#group-proof-c-abi-retirement).
+
 <!-- Scope T172 P46 : retrait du propriétaire C de programme, C51 -->
 
 Sur le paquet JNI, exécuter `testProfileProgramPackage`,
