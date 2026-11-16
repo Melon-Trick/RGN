@@ -19,7 +19,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 37
+    rgnAbiCurrent = 38
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -4700,21 +4700,6 @@ typedef struct RgnGroundMeshSettings {
     int32_t edgeLengthCells, minimumRegionCells, mergeRegionCells, verticesPerPolygon;
 } RgnGroundMeshSettings;
 RGN_JAVA_API RgnStatus rgnGroundSettingsValid(const RgnGroundMeshSettings*, uint32_t*);
-typedef struct RgnGroundMeshInfo {
-    RgnRevision revision;
-    RgnVec3 origin;
-    uint32_t up, reserved;
-    RgnGroundMeshSettings settings;
-    RgnGroundMeshStatistics statistics;
-    uint64_t vertices, polygons, corners;
-} RgnGroundMeshInfo;
-typedef struct RgnGroundPolygon {
-    uint64_t firstCorner, cornerCount;
-    RgnVec3 center;
-} RgnGroundPolygon;
-typedef struct RgnGroundCorner {
-    uint32_t vertex, neighbor, hasNeighbor, reserved;
-} RgnGroundCorner;
 typedef struct RgnVolumeBuildInput {
     RgnRevision revision;
     RgnVec3 origin;
@@ -4740,28 +4725,6 @@ struct RgnVolumeSourceLimits {
 RGN_JAVA_API RgnStatus rgnGroundMeshBuild(const RgnGroundMeshBuildInput*,
                                           RgnGroundMesh**,
                                           RgnGroundMeshBuildReport*);
-RGN_JAVA_API RgnStatus rgnGroundMeshInspect(const RgnGroundMesh*, RgnGroundMeshInfo*);
-/* Pages copy min(capacity, size-first) elements. All work is checked first;
- * written=0 on refusal after the reentrant fence, elements untouched.
- * No allocation/cached cursor; caller output/callback/allocator costs are separate. */
-RGN_JAVA_API RgnStatus rgnGroundMeshVertices(const RgnGroundMesh*,
-                                             uint64_t first,
-                                             RgnVec3*,
-                                             uint64_t capacity,
-                                             uint64_t work,
-                                             uint64_t* written);
-RGN_JAVA_API RgnStatus rgnGroundMeshPolygons(const RgnGroundMesh*,
-                                             uint64_t first,
-                                             RgnGroundPolygon*,
-                                             uint64_t capacity,
-                                             uint64_t work,
-                                             uint64_t* written);
-RGN_JAVA_API RgnStatus rgnGroundMeshCorners(const RgnGroundMesh*,
-                                            uint64_t first,
-                                            RgnGroundCorner*,
-                                            uint64_t capacity,
-                                            uint64_t work,
-                                            uint64_t* written);
 RGN_JAVA_API RgnStatus rgnGroundMeshDestroy(RgnGroundMesh*);
 RGN_JAVA_API RgnStatus rgnVolumeBuild(
     const RgnVolumeBuildInput*, RgnVolumeClassify, void*, RgnVolume**, RgnVolumeBuildReport*);

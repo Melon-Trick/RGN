@@ -548,8 +548,8 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
         // A argument units: O(A) encoding/file bytes. The Java launcher expands it;
         // native command length stays independent of the selected API's size.
         for (name in listOf("RgnGroundMeshBuildInput", "RgnGroundMeshStatistics",
-            "RgnGroundMeshBuildReport", "RgnGroundMeshSettings", "RgnGroundMeshInfo",
-            "RgnGroundPolygon", "RgnGroundCorner", "RgnVolumeBuildInput", "RgnVolumeStatistics",
+            "RgnGroundMeshBuildReport", "RgnGroundMeshSettings",
+            "RgnVolumeBuildInput", "RgnVolumeStatistics",
             "RgnVolumeBuildReport", "RgnVolumeSourceLimits"))
             arguments.addAll(listOf("--include-struct", name))
         for (name in listOf("RgnGroundMesh", "RgnVolume"))
@@ -688,6 +688,7 @@ sourceSets.main {
 val jniBehaviorCategories = listOf("composition", "contracts", "ownership", "resources", "consumers")
 val worldContractFamilies = mapOf(
     "JniPublicContext" to jniBehaviorCategories,
+    "JniPublicGround" to listOf("topology", "resources", "ownership", "contracts", "consumers"),
     "JniPublicVolume" to listOf("geometry", "contracts", "resources", "ownership", "consumers"),
     "JniExternalVolume" to listOf("geometry", "contracts", "ownership", "resources", "consumers")
 )
@@ -724,7 +725,7 @@ val jniContractFamilies = mapOf(
     "JniPublicCatalogue" to jniBehaviorCategories,
     "JniProfileAlgorithm" to listOf("values", "contracts", "ownership", "resources", "consumers")
 ) + worldContractFamilies
-val contractSources = jniContractFamilies.keys.map { "rgn/${it}Contract.java" } + listOf("rgn/JniPublicModelContract.java", "rgn/JniPublicGroundContract.java", "rgn/JniRegistrySelectionContract.java", "rgn/JniRawQueryContract.java", "rgn/JniIncrementalFactoriesContract.java", "rgn/JniSearchFactoriesContract.java", "rgn/JniChangesContract.java", "rgn/JniCoordinatedContract.java", "rgn/JniPopulationContract.java", "rgn/JniSteeringExecutionContract.java", "rgn/JniStaticExecutionContract.java", "rgn/JniFollowingContract.java", "rgn/JniSteeringContract.java", "rgn/JniSmoothingContract.java", "rgn/JniStopRecoveryContract.java", "rgn/JniExecutionContract.java", "rgn/JniSessionContract.java", "rgn/JniMovementSourceContract.java", "rgn/JniCompositionContract.java", "rgn/JniGroundContract.java", "rgn/JniContextContract.java", "rgn/JniVolumeContract.java", "rgn/JniProfileContract.java", "rgn/JniChoiceContract.java", "rgn/JniSelectionContract.java", "rgn/JniCompatibilityContract.java", "rgn/JniCatalogueContract.java", "rgn/JniModelOwnersContract.java", "rgn/JniValueIsolationContract.java") + listOf("rgn/PreparedMovementContract.java", "rgn/GenericPreparationContract.java", "rgn/EngagementContract.java", "rgn/TrajectoryContract.java", "rgn/GeometryValuesContract.java", "rgn/PlanarControlsContract.java", "rgn/GroundContract.java", "rgn/GroundParityContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
+val contractSources = jniContractFamilies.keys.map { "rgn/${it}Contract.java" } + listOf("rgn/JniPublicModelContract.java", "rgn/JniRegistrySelectionContract.java", "rgn/JniRawQueryContract.java", "rgn/JniIncrementalFactoriesContract.java", "rgn/JniSearchFactoriesContract.java", "rgn/JniChangesContract.java", "rgn/JniCoordinatedContract.java", "rgn/JniPopulationContract.java", "rgn/JniSteeringExecutionContract.java", "rgn/JniStaticExecutionContract.java", "rgn/JniFollowingContract.java", "rgn/JniSteeringContract.java", "rgn/JniSmoothingContract.java", "rgn/JniStopRecoveryContract.java", "rgn/JniExecutionContract.java", "rgn/JniSessionContract.java", "rgn/JniMovementSourceContract.java", "rgn/JniCompositionContract.java", "rgn/JniGroundContract.java", "rgn/JniContextContract.java", "rgn/JniVolumeContract.java", "rgn/JniProfileContract.java", "rgn/JniChoiceContract.java", "rgn/JniSelectionContract.java", "rgn/JniCompatibilityContract.java", "rgn/JniCatalogueContract.java", "rgn/JniModelOwnersContract.java", "rgn/JniValueIsolationContract.java") + listOf("rgn/PreparedMovementContract.java", "rgn/GenericPreparationContract.java", "rgn/EngagementContract.java", "rgn/TrajectoryContract.java", "rgn/GeometryValuesContract.java", "rgn/PlanarControlsContract.java", "rgn/GroundContract.java", "rgn/GroundParityContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
     "rgn/MovementCatalogueFfmContract.java",
     "rgn/ExternalVolumeFixture.java", "rgn/DelegatingSearchFixture.java", "rgn/ContextRegistryInteropContract.java",
     "rgn/VolumeProviderContract.java", "rgn/GroundImportContract.java", "rgn/SharedGeometryContract.java", "rgn/GeometryResourceContract.java", "rgn/MovementSourceFfmContract.java",
@@ -1030,11 +1031,6 @@ for (category in listOf("composition", "ownership", "resources", "failures", "mu
 for (category in listOf("creation", "ownership", "resources", "diagnostics", "consumers")) {
     bindingTest("testJniPublicModel${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.JniPublicModelContract", category = category)
-}
-
-for (category in listOf("topology", "resources", "ownership", "contracts", "consumers")) {
-    bindingTest("testJniPublicGround${category.replaceFirstChar { it.uppercase() }}Java",
-        "rgn.JniPublicGroundContract", category = category)
 }
 
 for (category in listOf("composition", "ownership", "resources", "failures", "consumers")) {

@@ -44,9 +44,6 @@ import rgn.internal.ffm.RgnGroundMeshBuildInput;
 import rgn.internal.ffm.RgnGroundMeshStatistics;
 import rgn.internal.ffm.RgnGroundMeshBuildReport;
 import rgn.internal.ffm.RgnGroundMeshSettings;
-import rgn.internal.ffm.RgnGroundMeshInfo;
-import rgn.internal.ffm.RgnGroundPolygon;
-import rgn.internal.ffm.RgnGroundCorner;
 import rgn.internal.ffm.RgnVolumeBuildInput;
 import rgn.internal.ffm.RgnVolumeStatistics;
 import rgn.internal.ffm.RgnVolumeBuildReport;
@@ -204,9 +201,6 @@ public final class NativeAbiContract {
                           "RgnGroundMeshStatistics",
                           "RgnGroundMeshBuildReport",
                           "RgnGroundMeshSettings",
-                          "RgnGroundMeshInfo",
-                          "RgnGroundPolygon",
-                          "RgnGroundCorner",
                           "RgnVolumeBuildInput",
                           "RgnVolumeStatistics",
                           "RgnVolumeBuildReport",
@@ -452,18 +446,6 @@ public final class NativeAbiContract {
              RgnGroundMeshSettings.minimumRegionCells$offset(),
              RgnGroundMeshSettings.mergeRegionCells$offset(),
              RgnGroundMeshSettings.verticesPerPolygon$offset()},
-            {RgnGroundMeshInfo.sizeof(), RgnGroundMeshInfo.layout().byteAlignment(),
-             RgnGroundMeshInfo.revision$offset(), RgnGroundMeshInfo.origin$offset(),
-             RgnGroundMeshInfo.up$offset(), RgnGroundMeshInfo.reserved$offset(),
-             RgnGroundMeshInfo.settings$offset(), RgnGroundMeshInfo.statistics$offset(),
-             RgnGroundMeshInfo.vertices$offset(), RgnGroundMeshInfo.polygons$offset(),
-             RgnGroundMeshInfo.corners$offset()},
-            {RgnGroundPolygon.sizeof(), RgnGroundPolygon.layout().byteAlignment(),
-             RgnGroundPolygon.firstCorner$offset(), RgnGroundPolygon.cornerCount$offset(),
-             RgnGroundPolygon.center$offset()},
-            {RgnGroundCorner.sizeof(), RgnGroundCorner.layout().byteAlignment(),
-             RgnGroundCorner.vertex$offset(), RgnGroundCorner.neighbor$offset(),
-             RgnGroundCorner.hasNeighbor$offset(), RgnGroundCorner.reserved$offset()},
             {RgnVolumeBuildInput.sizeof(), RgnVolumeBuildInput.layout().byteAlignment(),
              RgnVolumeBuildInput.revision$offset(), RgnVolumeBuildInput.origin$offset(),
              RgnVolumeBuildInput.localBounds$offset(), RgnVolumeBuildInput.maximumDepth$offset(),

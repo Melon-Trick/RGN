@@ -6,7 +6,6 @@
 #include <source_location>
 #include <stdexcept>
 #include <thread>
-#include <vector>
 
 namespace {
 void require(bool value, std::source_location location = std::source_location::current()) {
@@ -55,44 +54,23 @@ RgnVolume* tree(Classifier& classifier) {
 }
 void topology() {
     auto* original = mesh(true);
-    RgnGroundMeshInfo info{};
-    require(rgnGroundMeshInspect(original, &info) == rgnReady);
-    require(info.vertices >= 4 && info.polygons && info.corners >= 3 && info.up == rgnPositiveY
-            && info.revision.identity == ground.revision.identity
-            && info.settings.bodyHeight == ground.bodyHeight
-            && info.settings.cellSize == ground.cellSize);
-    std::vector<RgnVec3> vertices(info.vertices);
-    std::vector<RgnGroundPolygon> polygons(info.polygons);
-    std::vector<RgnGroundCorner> corners(info.corners);
-    uint64_t count{};
-    require(rgnGroundMeshVertices(
-                original, 0, vertices.data(), vertices.size(), vertices.size(), &count)
-                == rgnReady
-            && count == vertices.size());
-    require(rgnGroundMeshPolygons(
-                original, 0, polygons.data(), polygons.size(), polygons.size(), &count)
-                == rgnReady
-            && count == polygons.size());
-    require(
-        rgnGroundMeshCorners(original, 0, corners.data(), corners.size(), corners.size(), &count)
-            == rgnReady
-        && count == corners.size());
-    for (const auto& p : polygons)
-        require(p.cornerCount >= 3 && p.firstCorner + p.cornerCount <= corners.size());
-    for (const auto& c : corners)
-        require(c.vertex < vertices.size() && (!c.hasNeighbor || c.neighbor < polygons.size()));
-    for (const auto& v : vertices)
-        require(v.x >= 0 && v.x <= 8 && v.z >= 0 && v.z <= 8);
-    RgnVec3 sentinel{77, 78, 79};
-    count = 99;
-    require(rgnGroundMeshVertices(original, 0, &sentinel, 1, 0, &count) == rgnWorkLimit
-            && count == 0 && sentinel.x == 77);
-    require(rgnGroundMeshVertices(original, info.vertices, nullptr, 0, 0, &count) == rgnReady
-            && !count);
-    require(rgnGroundMeshVertices(original, info.vertices + 1, nullptr, 0, 0, &count) == rgnInvalid
-            && !count);
-    require(rgnGroundMeshVertices(original, 1, &sentinel, 1, 1, &count) == rgnReady && count == 1
-            && sentinel.x == vertices[1].x && sentinel.z == vertices[1].z);
+    const auto& native = *original->value_;
+    const auto vertices = native.vertices();
+    const auto polygons = native.polygons();
+    const auto corners = native.corners();
+    require(vertices.size() >= 4 && !polygons.empty() && corners.size() >= 3
+            && native.frame().up == rgn::GroundUpAxis::positiveY
+            && native.revision().identity == ground.revision.identity
+            && native.settings().bodyHeight == ground.bodyHeight
+            && native.settings().cellSize == ground.cellSize);
+    for (const auto& polygon : polygons)
+        require(polygon.cornerCount >= 3
+                && polygon.firstCorner + polygon.cornerCount <= corners.size());
+    for (const auto& corner : corners)
+        require(corner.vertex < vertices.size()
+                && (!corner.neighbor || *corner.neighbor < polygons.size()));
+    for (const auto& vertex : vertices)
+        require(vertex.x >= 0 && vertex.x <= 8 && vertex.z >= 0 && vertex.z <= 8);
     auto shifted = ground;
     shifted.origin = {1e9, 0, 1e9};
     ++shifted.revision.revision;
@@ -104,12 +82,13 @@ void topology() {
             v->z += 1e9;
         }
     auto* reused = mesh(true, original, &shifted, translated);
-    require(rgnGroundMeshInspect(reused, &info) == rgnReady && info.statistics.topologyReused
-            && info.origin.x == 1e9 && info.revision.revision == shifted.revision.revision);
-    require(reused->value_->vertices().data() == original->value_->vertices().data());
+    require(reused->statistics_.topologyReused
+            && reused->value_->frame().origin.x == shifted.origin.x
+            && reused->value_->revision().revision == shifted.revision.revision);
+    require(reused->value_->vertices().data() == vertices.data());
+    const auto firstVertex = vertices.front();
     require(rgnGroundMeshDestroy(original) == rgnReady);
-    require(rgnGroundMeshVertices(reused, 0, &sentinel, 1, 1, &count) == rgnReady
-            && sentinel.x < 9);
+    require(reused->value_->vertices().front() == firstVertex);
     require(rgnGroundMeshDestroy(reused) == rgnReady);
 }
 void resources() {
@@ -165,14 +144,10 @@ RgnStatus sample(void*, uint32_t, const RgnVec3*, RgnState*, uint64_t, uint64_t*
 void ownership() {
     auto* m = mesh();
     std::weak_ptr<const rgn::GroundMesh> retained = m->value_;
-    RgnStatus wrong{}, destruction{};
-    std::thread other([&] {
-        RgnGroundMeshInfo info{};
-        wrong = rgnGroundMeshInspect(m, &info);
-        destruction = rgnGroundMeshDestroy(m);
-    });
+    RgnStatus destruction{};
+    std::thread other([&] { destruction = rgnGroundMeshDestroy(m); });
     other.join();
-    require(wrong == rgnWrongThread && destruction == rgnWrongThread);
+    require(destruction == rgnWrongThread);
     RgnNavigationContext* contexts[2]{};
     RgnNavigationContextReport report{};
     for (auto& c : contexts)

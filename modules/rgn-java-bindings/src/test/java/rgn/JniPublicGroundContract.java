@@ -5,6 +5,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BiFunction;
 import rgn.geometry.GeometryException;
 import rgn.geometry.Vec3;
 import rgn.geometry.ground.GroundMesh;
@@ -20,7 +21,7 @@ import rgn.navigation.profile.NavigationProfile.GroundSource;
 import rgn.support.Revision;
 import rgn.support.Status;
 
-/** Public Ground values/operations using JNI; default factories await context cutover. */
+/** Public Ground inspection, pagination and native ownership on JNI. */
 public final class JniPublicGroundContract {
     private static final long BYTES = 1 << 20, WORK = 10000000;
     private static final Revision REVISION = new Revision(31, 1);
@@ -102,15 +103,10 @@ public final class JniPublicGroundContract {
                     built.report().transportControlBytes() == controls.peerBytes(),
                 "actual controls/footprint");
         try (var mesh = built.mesh().orElseThrow()) {
-            long page = controls.pageBytes() + 4 * controls.vertexBytes();
-            require(
-                mesh.vertices(0, new GroundMesh.PageLimits(4, WORK, page - 1)).values().isEmpty(),
-                "no partial over-cap page");
-            require(mesh.vertices(0, new GroundMesh.PageLimits(4, WORK, page)).values().size() == 4,
-                    "exact page footprint");
-            require(mesh.vertices(0, new GroundMesh.PageLimits(4, 0, page)).status() ==
-                        Status.WORK_LIMIT,
-                    "work not renewed");
+            var data = topology();
+            checkPages(mesh::vertices, data.vertices(), controls.pageBytes(), controls.vertexBytes());
+            checkPages(mesh::polygons, data.polygons(), controls.pageBytes(), controls.polygonBytes());
+            checkPages(mesh::corners, data.corners(), controls.pageBytes(), controls.cornerBytes());
             expect(GeometryException.class, () -> mesh.inspect(controls.infoBytes() - 1));
             require(mesh.inspect(controls.infoBytes()).vertices() == 4, "exact info footprint");
         }
@@ -124,9 +120,34 @@ public final class JniPublicGroundContract {
         require(noWork.report().status() == Status.WORK_LIMIT && noWork.mesh().isEmpty(),
                 "no implicit work growth");
     }
+    private static <T> void checkPages(BiFunction<Long, GroundMesh.PageLimits, GroundMesh.Page<T>> read,
+                                       List<T> expected, long baseBytes, long elementBytes) {
+        int size = expected.size();
+        long exact = baseBytes + size * elementBytes;
+        var overCap = read.apply(0L, new GroundMesh.PageLimits(size, size, exact - 1));
+        require(overCap.status() == Status.MEMORY_LIMIT && overCap.values().isEmpty(),
+                "no partial page on wire refusal");
+        var shortWork = read.apply(0L, new GroundMesh.PageLimits(size, size - 1L, exact));
+        require(shortWork.status() == Status.WORK_LIMIT && shortWork.values().isEmpty(),
+                "no partial page on work refusal");
+        var all = read.apply(0L, new GroundMesh.PageLimits(size, size, exact));
+        require(all.status() == Status.READY && all.wireBytes() == exact &&
+                    all.values().equals(expected),
+                "exact grants preserve all records after refusal");
+        var last = read.apply(size - 1L, new GroundMesh.PageLimits(2, 1, baseBytes + 2 * elementBytes));
+        require(last.status() == Status.READY && last.values().equals(List.of(expected.getLast())),
+                "last page clips to the remaining record");
+        var zero = new GroundMesh.PageLimits(0, 0, baseBytes);
+        var end = read.apply((long)size, zero);
+        var outside = read.apply(size + 1L, zero);
+        require(end.status() == Status.READY && end.values().isEmpty() &&
+                    outside.status() == Status.INVALID && outside.values().isEmpty(),
+                "the end is valid and an offset beyond it is invalid even for a zero page");
+    }
     private static void ownership() throws Exception {
         var mesh = imported();
         var failure = new AtomicReference<Throwable>();
+        var closeFailure = new AtomicReference<Throwable>();
         Thread.ofVirtual()
             .start(() -> {
                 try {
@@ -134,11 +155,19 @@ public final class JniPublicGroundContract {
                 } catch (Throwable value) {
                     failure.set(value);
                 }
+                try {
+                    mesh.close();
+                } catch (Throwable value) {
+                    closeFailure.set(value);
+                }
             })
             .join();
         require(failure.get() instanceof GeometryException refusal &&
                     refusal.status() == Status.WRONG_THREAD,
                 "owner check before quota check");
+        require(closeFailure.get() instanceof GeometryException refusal &&
+                    refusal.status() == Status.WRONG_THREAD && mesh.inspect(BYTES).vertices() == 4,
+                "wrong thread cannot close the owner");
         mesh.close();
         mesh.close();
         expect(IllegalStateException.class, () -> mesh.inspect(0));
@@ -151,11 +180,6 @@ public final class JniPublicGroundContract {
             expect(IllegalArgumentException.class, () -> mesh.inspect(-1));
             expect(IllegalArgumentException.class,
                    () -> mesh.vertices(-1, new GroundMesh.PageLimits(1, WORK, BYTES)));
-            var outside = mesh.vertices(5, new GroundMesh.PageLimits(1, WORK, BYTES));
-            require(outside.status() == Status.INVALID && outside.values().isEmpty(),
-                    "native invalid range");
-            var empty = mesh.vertices(4, new GroundMesh.PageLimits(1, WORK, BYTES));
-            require(empty.status() == Status.READY && empty.values().isEmpty(), "end range");
         }
         var data = topology();
         var bad =
@@ -213,7 +237,8 @@ public final class JniPublicGroundContract {
     }
     public static void main(String[] args) throws Exception {
         NativeLibrary.load(Path.of(args[0]));
-        switch (args[1]) {
+        String category = args[args.length - 1];
+        switch (category) {
         case "topology" -> topologyCase();
         case "resources" -> resources();
         case "ownership" -> ownership();
@@ -221,6 +246,6 @@ public final class JniPublicGroundContract {
         case "consumers" -> consumers();
         default -> throw new IllegalArgumentException("Unknown public Ground category");
         }
-        System.out.println("JNI public Ground " + args[1] + ": passed");
+        System.out.println("JNI public Ground " + category + ": passed");
     }
 }
