@@ -2,14 +2,54 @@
 import argparse
 from pathlib import Path
 import search
+import search_c
 from common import ROOT, Frontend, owned, verify
+from search_contract import QUERY_HEADER, REGISTRY_HEADER, query_operations
 from test_changes_generation import refused, publisher
+
+
+def native_signature_drift(frontend, directory, projection, bindgen):
+    native_includes = ROOT / 'modules/rgn-kernel/include'
+    query = directory / 'native_search.h'
+    registry = directory / 'native_registry.h'
+    query_header = frontend.root + '/' + query.relative_to(ROOT).as_posix()
+    registry_header = frontend.root + '/' + registry.relative_to(ROOT).as_posix()
+    baseline = (native_includes / QUERY_HEADER).read_text(encoding='utf-8')
+    needle = 'advance(std::uint64_t maxExpansions)'
+    assert baseline.count(needle) == 1
+    query.write_text(baseline.replace(needle, 'advance(std::uint64_t sliceExpansions)'), encoding='utf-8')
+    projection.operations = query_operations(frontend, query_header)
+    assert 'long sliceExpansions' in projection.state()
+    output = search_c.render(frontend, query_header)['search_probe.h']
+    assert 'uint64_t sliceExpansions);' in output
+    assert 'uint64_t maxExpansions);' not in output
+    if bindgen:
+        c_header = directory / 'search_probe.h'
+        c_header.write_text(output, encoding='utf-8')
+        source = frontend.root + '/' + c_header.relative_to(ROOT).as_posix()
+        rust = frontend.run([bindgen, source, '--no-rustfmt-bindings', '--allowlist-function',
+                             'rgnSearchProbeAdvance', '--', '-x', 'c', '-std=c11'], text=True).stdout
+        assert 'sliceExpansions:u64' in ''.join(rust.split()) and 'maxExpansions' not in rust
+
+    query.write_text(baseline.replace(needle, 'advance(double sliceExpansions)'), encoding='utf-8')
+    refused(lambda: query_operations(frontend, query_header), 'Unclassified query signature')
+    refused(lambda: search_c.render(frontend, query_header), 'Unclassified query signature')
+
+    native_factory = (native_includes / REGISTRY_HEADER).read_text(encoding='utf-8')
+    result = 'std::unique_ptr<SearchQuery>('
+    assert native_factory.count(result) == 1
+    registry.write_text(native_factory.replace(result, 'std::shared_ptr<SearchQuery>('), encoding='utf-8')
+    refused(lambda: query_operations(frontend, registry_header=registry_header), 'Unclassified native factory role')
+    refused(lambda: search_c.render(frontend, registry_header=registry_header), 'Unclassified native factory role')
+    outputs = 'JNI, C and Rust' if bindgen else 'JNI and C'
+    print(f'One C++ parameter rename reaches {outputs}; unsupported query and factory changes refused')
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--wsl', action='store_true')
     parser.add_argument('--clang-java-home', required=True)
+    parser.add_argument('--bindgen', help='Optional executable in the Clang environment for Rust signature drift')
     args = parser.parse_args()
     frontend = Frontend('clang++-22', args.clang_java_home, args.wsl)
     directory = owned(ROOT / 'build/gradle/products/rgn-java-bindings/generated/search-tests')
@@ -79,6 +119,7 @@ def main():
         refused(lambda: search.validate_exports(generated + '\n native long evaluate();'),
                 'Unclassified native export/overload policy')
         verify(search.OUTPUT, search.inputs() if search.HEADER == original else original_inputs(original))
+        native_signature_drift(frontend, directory, model, args.bindgen)
     finally:
         search.HEADER = original
         # Exact test-owned subtree, bounded by publisher's inventory limits.

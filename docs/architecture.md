@@ -10495,6 +10495,17 @@ backend. La famille passe lorsque l'ajout d'une signature représentable évite
 sa ressaisie, et que les tests préservent l'ownership et les refus. La fermeture
 conditionnelle d'une autorité de mouvement demande son propre lot.
 
+Le [banc de factory statique](build.md#search-factory-java-rust-probe) extrait
+la sélection des opérations dans `search_contract.py`. Les deux projections
+vérifient que la factory rend un owner unique de `SearchQuery` et que les quatre
+opérations gardent leurs rôles. Dans le banc, l'hôte Rust choisit le solveur
+intégré pendant un appel synchrone. Le registre C++ construit la requête sur
+le crédit d'origine. La vue de crédits expire au retour et la destruction de
+la requête précède la libération de l'état hôte. Ce premier choix traverse la
+frontière réelle avec un contrat plus étroit que l'état Java qui implémente
+la requête. Un état de requête arbitraire côté Rust reste à éprouver avant
+d'étendre la génération à d'autres familles.
+
 L'adoption exige un prototype sur les vraies formes difficiles : représentations
 (double/IDs uint64/optional/collections), owner non copiable et close refusé avant
 règlement, callback/scopes expirants/exception et quota ignoré, chaînage natif,

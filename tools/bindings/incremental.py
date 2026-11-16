@@ -35,7 +35,7 @@ EXPORTS=frozenset(('add','presence','estimate','arcs','exhaustion','workspace','
 
 def inputs():
     paths=[Path(__file__).resolve(),*[ROOT/'tools/bindings'/name for name in (
-        'search.py','common.py','cpp_values.py','cpp_callables.py','jni_values.py','jni_arguments.i',
+        'search.py','search_contract.py','common.py','cpp_values.py','cpp_callables.py','jni_values.py','jni_arguments.i',
         'incremental.i','incremental_algorithm.java.in')],ROOT/'modules/rgn-java-bindings/src/main/cpp'/HEADER,
         ROOT/'modules/rgn-java-bindings/src/main/cpp/jni/navigation/search/factory.h',
         ROOT/'modules/rgn-java-bindings/src/main/cpp/jni/support/generated_values.h',

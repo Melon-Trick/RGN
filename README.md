@@ -34,7 +34,9 @@ Les [anciens propriétaires Java FFM du plan, de l'exécution et du steering](do
 sont aussi retirés. Les preuves Java de groupe passent directement par JNI.
 Le [pilote Java/Rust de SearchChangeSet](docs/build.md#search-change-java-rust-probe)
 partage la lecture bornée du noyau et vérifie la régénération sur le même
-contrat C++.
+contrat C++. Le [banc de factory statique](docs/build.md#search-factory-java-rust-probe)
+ajoute une sélection synchrone d'algorithme par l'hôte sous le même contrat
+de recherche natif.
 
 La [création du registre de steering JNI](docs/build.md#jni-steering-registry-factory)
 consomme maintenant les limites du SDK et des contrôles générés depuis le C++.

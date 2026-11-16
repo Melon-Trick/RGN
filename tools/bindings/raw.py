@@ -26,7 +26,7 @@ EXPORTS=frozenset(('controls','ownerCallActive','openStatic','openIncremental','
 
 
 def inputs():
- paths=[Path(__file__).resolve(),*[ROOT/'tools/bindings'/n for n in ('search.py','incremental.py','common.py','cpp_values.py','cpp_callables.py','jni_values.py','jni_arguments.i','raw.i')],
+ paths=[Path(__file__).resolve(),*[ROOT/'tools/bindings'/n for n in ('search.py','search_contract.py','incremental.py','common.py','cpp_values.py','cpp_callables.py','jni_values.py','jni_arguments.i','raw.i')],
  ROOT/'modules/rgn-java-bindings/src/main/cpp'/HEADER,
  ROOT/'modules/rgn-java-bindings/src/main/cpp/jni/navigation/search/factory.h',
  ROOT/'modules/rgn-java-bindings/src/main/cpp/jni/navigation/search/incremental/factory.h',

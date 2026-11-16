@@ -93,16 +93,14 @@ en mouvement reste soumise au règlement des effets, même si ses fabriques
 peuvent fermer indépendamment.
 
 Pour le [contrôle de maintenabilité](docs/architecture.md#binding-maintenance-pilot),
-prendre la factory de recherche personnalisée comme tranche suivante après le
-batch immuable déjà éprouvé. Faire exercer `SearchFactory` et `SearchQuery` depuis
-le binding Java et un banc Rust sous `platform-test/bindings-generation/`.
-Extraire la sélection des opérations natives du générateur JNI afin que les
-deux sorties lisent le même contrat, puis produire les déclarations C nécessaires
-au banc. Vérifier création, appel synchrone et expiration de la vue empruntée,
-refus sous quota, erreur hôte et libération unique de l'état. La dérive d'une
-signature prise en charge doit atteindre les deux sorties en partant d'une
-seule modification native. Relever le code manuscrit partagé et celui de chaque
-backend. Le client Rust se construit avec le noyau seul.
+prolonger le [pilote de factory statique](docs/build.md#search-factory-java-rust-probe)
+avec un état de requête implémenté côté Rust. La sélection synchrone d'un
+solveur natif, l'emprunt et les crédits sont exercés. Dériver les projections
+des opérations de cet état depuis `SearchQuery`, puis qualifier l'avancement,
+l'annulation et la copie complète ou refusée avec les vraies vues hôtes.
+Réutiliser le lecteur commun et le registre du noyau. Vérifier la fermeture
+unique quand l'échec survient après la publication, la préservation du tampon
+de sortie après refus et la dérive des signatures prises en charge.
 
 #### Décisions, raisons, alternatives et limites
 

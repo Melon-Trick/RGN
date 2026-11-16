@@ -4,7 +4,7 @@ from pathlib import Path
 import re
 from common import ROOT, Frontend, digest, verify
 from cpp_values import ValueGraph
-from cpp_callables import function, surface
+from search_contract import query_operations
 from jni_values import copy_record, read_record, enum_name, generate_bundle, phase_refusal
 
 CPP = "rgn_java::jni::navigation::factory::"
@@ -55,7 +55,7 @@ def validate_exports(text, exports=EXPORTS):
 
 def inputs():
     paths = [Path(__file__).resolve(), *[ROOT / 'tools/bindings' / name for name in (
-        'common.py', 'cpp_values.py', 'cpp_callables.py', 'jni_values.py', 'jni_arguments.i', 'search.i', 'search_algorithm.java.in')],
+        'common.py', 'cpp_values.py', 'cpp_callables.py', 'search_contract.py', 'jni_values.py', 'jni_arguments.i', 'search.i', 'search_algorithm.java.in')],
         ROOT / 'modules/rgn-java-bindings/src/main/cpp' / HEADER,
         ROOT / 'modules/rgn-java-bindings/src/main/cpp/jni/navigation/search/registry.h',
         ROOT / 'modules/rgn-java-bindings/src/main/cpp/jni/support/generated_values.h',
@@ -86,23 +86,7 @@ class Projection:
     scoped_values = {'rgn::SearchEvaluation', 'rgn::SearchSourceStatus', CPP+'OperationStatus', CPP+'AlgorithmSnapshot', CPP+'DelegateBuild'}
     def __init__(self, frontend):
         self.graph = ValueGraph(frontend, {name: HEADER for name in self.targets}, LEAVES).load()
-        query = surface(frontend, 'rgn::SearchQuery', 'rgn/planning/search.h')
-        factory = function(frontend, 'rgn::SearchFactory', 'rgn/planning/search_registry.h')
-        if factory.result != 'std::unique_ptr<SearchQuery>' or factory.parameters != (
-                'SearchSpace &', 'SearchState', 'WorkBudget &', 'SearchLimits', 'std::pmr::memory_resource &'):
-            raise RuntimeError('Unclassified native factory role')
-        operations = [item for item in query.methods if not item.deleted]
-        if {item.name for item in operations} != {'report', 'advance', 'cancel', 'copyPath'} or len(operations) != 4:
-            raise RuntimeError('Unclassified query operation')
-        self.operations = {item.name: query.method(item.name) for item in operations}
-        if (not query.destructor or not query.destructor.declared_virtual
-                or query.bases or query.fields or query.static_fields
-                or any(item.static or item.access != 'public' for item in operations)
-                or self.operations['advance'].type != 'SearchReport (std::uint64_t)'
-                or self.operations['report'].type != 'SearchReport () const noexcept'
-                or self.operations['cancel'].type != 'void () noexcept'
-                or self.operations['copyPath'].type != 'SearchCopyStatus (std::span<SearchPathStep>) noexcept'):
-            raise RuntimeError('Unclassified query signature/exception policy')
+        self.operations = query_operations(frontend)
         for name in ('rgn::SearchState', 'rgn::SearchAction'):
             if self.graph.nodes[name] != ('record', [('value', 'std::uint64_t')]):
                 raise RuntimeError('ID representation changed')

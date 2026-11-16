@@ -7433,3 +7433,13 @@ ses pages JNI, les cinq catégories de `JniRegionalPlanContract`,
 ses catégories de suivi contrôlent les consommateurs restants. Vérifier
 la capacité régionale depuis un vrai plan statique issu de C/FFM avec JDK25
 et `-Xcheck:jni`. Auditer le format et le nommage C++ modifiés.
+<!-- Scope T172 P46 : pilote multilangue de la factory statique -->
+
+Cibler `SearchFactory` et `SearchQuery`. Régénérer search, incremental et
+raw et comparer leurs artefacts, puis tester les refus du producteur et le
+renommage d'un paramètre C++ dans les deux projections. Compiler le pont et
+bindgen en C11 strict avec le noyau installé et sans outils Java dans le PATH.
+Exercer les quatre catégories Rust et comparer le résultat de la factory
+avec `SearchFactoryParity` sous JDK25 et `-Xcheck:jni`. Rejouer
+`SearchRegistryContract` avec les produits Java Windows et Linux existants.
+Réutiliser les builds, les outils et les paquets déjà présents.

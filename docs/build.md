@@ -23096,6 +23096,49 @@ python3 -B platform-test/bindings-generation/changes/compare.py \
   --rust build/gradle/products/rgn-kernel/binding-probe/changes/rgn-changes-rust
 ```
 
+<a id="search-factory-java-rust-probe"></a>
+## Pilote Java/Rust de la factory de recherche statique
+
+T172/P46, U03/U05/U25. La sélection des rôles de `SearchFactory` et des
+opérations de `SearchQuery` sort de l'émetteur Java. Le lecteur commun
+réutilise Clang et refuse les changements de propriété ou les signatures non
+classifiées. Le pilote C dérive les valeurs `SearchLimits`, `SearchReport` et
+leurs conversions ainsi que la signature d'avancement. `bindgen` lit ce
+header. Le protocole d'ouverture, les fonctions de rappel et la libération
+sont détenus par le banc. Les trois manifestes JNI suivent la dépendance
+commune. Les empreintes des fichiers Java et C++ produits sont identiques.
+[Clang AST](https://clang.llvm.org/docs/IntroductionToTheClangAST.html),
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[Rust FFI](https://doc.rust-lang.org/nomicon/ffi.html),
+[bindgen](https://rust-lang.github.io/rust-bindgen/).
+
+Rust transfère un état à la factory de test. Le pont débite un crédit avant
+l'appel hôte. Le registre natif construit le solveur choisi sous le budget
+restant. L'hôte inspecte ses crédits à travers une vue confinée
+à son appel. Le token est monotone et la vue expire même si le propriétaire
+de recherche vit encore. L'état hôte est libéré une fois après l'échec
+d'ouverture ou après la destruction de la requête. Une réécriture du solver
+dans la fixture masquerait la véritable composition. Étendre le transport
+Java couplerait le banc à la JVM et à ses représentations historiques.
+
+Sous WSL, le pont passe en C11 strict et se compile avec le noyau existant
+et un PATH sans Java. Les quatre catégories Rust et les six contrôles de
+layout bindgen passent. Un appel est refusé avant effet avec zéro crédit
+et admis avec un.
+Les factories Java et Rust choisissent A* puis Dijkstra sur le même graphe
+à un arc de coût 2. Elles rapportent chacune deux états dans le chemin et
+une expansion. Les cinq catégories du registre Java passent sur Windows et
+Linux sous JDK25 avec `-Xcheck:jni`. Le test de dérive renomme un paramètre
+dans une copie du header C++ et retrouve le nom dans les sorties Java, C
+et Rust. Il refuse un changement de type non représenté et un changement
+de propriété de la factory. L'audit de nommage couvre le pont et cinq
+headers natifs. Les 774 autres fichiers sont hors de ce périmètre.
+
+Les coûts de front restent propres à chaque langage. Le banc expose la
+sélection d'un solveur natif et l'avancement jusqu'au rapport. Le retour
+d'un état de requête Rust arbitraire, la copie de chemin et la distribution
+d'un SDK Rust restent à qualifier.
+
 <a id="plan-execution-c-abi-retirement"></a>
 ## Retrait des entrées C orphelines des plans et de l'exécution
 
