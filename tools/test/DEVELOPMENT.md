@@ -1,3 +1,13 @@
+<!-- Scope qualifié T172 P46 : autorités et reçus de rejeu coordonné -->
+Paquets JNI85 Windows/Linux avec JDK25 et `-Xcheck:jni`. Cibler les
+cinq catégories de rejeu, puis les régressions directes de calendrier,
+de départ de groupe, de plan/session/exécution et de compatibilité.
+Rejouer `rgn.coordination-schedule-(corridor|replay-stale|replay-receipts|replay-boundary|replay-authority)`
+sur les deux noyaux. L'instance remplacée conserve l'adresse et la révision
+publique dans le banc natif. Le banc Java règle les reçus originaux de deux
+autorités physiques et vérifie le refus de fermeture pendant l'incertitude.
+[Résultats](../../docs/build.md#jni-coordination-replay).
+
 <!-- Scope qualifié T172 P46 : sélection et lecture du calendrier de coordination -->
 Paquet JNI avec JDK25 et `-Xcheck:jni` sur Windows et Linux. Cibler le cycle
 sélection/relecture, le refus et la révision, la propriété et le prêt des

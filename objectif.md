@@ -23,7 +23,7 @@ C29](docs/build.md#preparation-c-abi-retirement) enlève les sept exports de
 préparation générique et leurs projections. Le [retrait
 C30](docs/build.md#specialized-ground-c-abi-retirement) enlève les trois exports
 du profil Ground spécialisé. Le JAR et la bibliothèque Java vérifient la
-[révision JNI84](docs/build.md#jni-coordination-schedule). Les bancs C/FFM
+[révision JNI85](docs/build.md#jni-coordination-replay). Les bancs C/FFM
 vérifient leur propre révision C35. Le [lot C35](docs/build.md#binding-advanced-parity-c35)
 retire sept exports sans consommateur et qualifie les propriétaires avancés
 sur le paquet JNI installé.
@@ -104,7 +104,7 @@ ce fichier ne conserve pas leur journal de réalisation.
 
 Le [paquet JNI et les bancs C](docs/build.md#binding-separate-native-products)
 ont des cibles distinctes. Reprendre la [matrice de parité](docs/build.md#binding-contract-coverage)
-sur le vrai paquet JNI84 et rattacher chaque capacité C++ publique à sa chaîne
+sur le vrai paquet JNI85 et rattacher chaque capacité C++ publique à sa chaîne
 Java, à son entrée directe ou à un écart explicite. Le [précontrôle de sélection](docs/build.md#jni-public-source-selection)
 expose les modes statique et réparable sur le propriétaire de profil.
 Le [secours coordonné](docs/build.md#jni-public-contingency) rattache la
@@ -114,24 +114,21 @@ lectures sous quotas et partage l'index entre les deux propriétaires publics.
 L'[index de voisinage hôte](docs/build.md#jni-host-neighbor-index) utilise
 le même propriétaire, le même grant de lecture et la publication atomique.
 Le [calendrier JNI84](docs/build.md#jni-coordination-schedule) conserve les
-routes déclarées et le chemin sélectionné. Raccorder le
-[curseur `CoordinationReplay`](docs/kernel.md#coordination-slot-replay) à ce
-propriétaire et aux autorités physiques existantes. Qualifier l'approbation
-du début exact, les reçus incomplets, le règlement après révision et la
-fermeture à la frontière de groupe. Vérifier la durée du prêt entre opérations.
-`PlanPeer` et `steering_execution::Peer` possèdent un slot ; `NavigationSession`
-peut réadmettre un slot à la même adresse. Une référence JVM maintient le proxy
-atteignable sans empêcher sa fermeture explicite. Identifier l'autorité
-native de chaque membre et revalider son prêt ou sa rétention avant d'exposer
-le curseur. L'adresse seule ne prouve ni l'identité ni la durée de vie.
-[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
-[ISO C++, durée de vie d'un objet](https://eel.is/c++draft/basic.life),
-[Hönig et al., exécution observée](https://www.amazon.science/publications/persistent-and-robust-execution-of-mapf-schedules-in-warehouses).
-Prendre ce raccord comme [preuve suivante de maintenance entre langages](docs/architecture.md#binding-coordination-maintenance-probe).
-Qualifier d'abord le chemin Java réel, puis comparer un banc Rust du même
-créneau et de ses reçus. Mesurer les signatures ressaisies et les seuls
-adaptateurs utiles, avec une variation C++ et une construction indépendante
-par backend.
+routes déclarées et le chemin sélectionné. Le [rejeu JNI85](docs/build.md#jni-coordination-replay)
+contrôle les débuts en attente et règle les reçus sur les mêmes autorités
+physiques, avec un prêt par opération et une identité distincte des adresses.
+La [preuve de maintenance suivante](docs/architecture.md#binding-coordination-maintenance-probe)
+projette ce contrat dans le banc Rust indépendant. Appliquer le lecteur
+Clang existant aux quatre opérations du curseur et projeter les statuts,
+les identités opaques et les emprunts sous quotas. Rejouer le même créneau,
+la fermeture refusée après effet, le reçu inconnu puis le reçu original et
+la révision périmée. Mesurer les signatures ressaisies et les adaptations
+nécessaires, avec une variation prise en charge depuis le header C++.
+La sonde Rust lie le noyau et la projection C du banc. Les durées de vie
+dépendent des propriétaires réels et des prêts de la façade sûre.
+[Clang LibTooling](https://clang.llvm.org/docs/LibTooling.html),
+[Rust FFI](https://doc.rust-lang.org/nomicon/ffi.html),
+[ISO C++, durée de vie d'un objet](https://eel.is/c++draft/basic.life).
 Garder le refus précoce des profils sans réparation et les seuils qualifiés.
 Préserver le DSL C++ commun, les budgets et la propriété des commandes et reçus
 pendant le raccord. Un consommateur JNI doit recevoir le vrai owner ; aucune

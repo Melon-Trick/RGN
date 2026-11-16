@@ -11349,6 +11349,14 @@ créneau peut être épuisé sans produire d'arrivée physique.
 
 Le curseur garde un seul index pour la frontière du groupe. Il évite
 un index par agent qui pourrait progresser sur des reçus différents.
+Depuis le [lot JNI85](build.md#jni-coordination-replay), `approve` et
+`settle` reçoivent de nouveaux prêts des autorités en vie. Le curseur
+mémorise l'identifiant de leur instance. Une réadmission peut réoccuper
+la même adresse avec la même révision publique. L'identifiant attribué
+à la première participation détecte ce remplacement, ainsi que l'ordre
+inversé ou la disparition d'un membre pendant le règlement. Le stockage
+du curseur contient les données de frontière et des identifiants, ce qui
+permet de relire les effets après la fin du prêt précédent.
 L'horloge et les états suivent les hypothèses de suivi et de calendrier
 explicite des sources. La réconciliation reprend l'identité de l'effet
 original selon le protocole existant.

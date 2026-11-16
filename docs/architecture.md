@@ -10673,11 +10673,13 @@ Rust exprime les emprunts, les erreurs et la destruction dans ses types.
 [Rust FFI](https://doc.rust-lang.org/nomicon/ffi.html),
 [bindgen](https://rust-lang.github.io/rust-bindgen/).
 
-La prochaine preuve proposée part de `CoordinationReplay`. Le
-[calendrier JNI84](build.md#jni-coordination-schedule) conserve déjà les
-routes déclarées et le chemin natif sélectionné. Une fois son
-raccord Java qualifié, projeter dans le banc Rust la lecture bornée d'un
-créneau et son règlement après commande et reçus sur les vrais propriétaires.
+La prochaine preuve part du [rejeu JNI85](build.md#jni-coordination-replay).
+Le curseur conserve le calendrier sélectionné et emprunte les autorités
+pour chaque opération. Le lecteur Clang existant reconnaît `open`,
+`approve`, `settle` et `nextSlot` avec leurs types C++. La politique
+de projection précisera les portées des prêts. Projeter dans le banc
+Rust la lecture bornée d'un créneau et son
+règlement après commande et reçus sur les vrais propriétaires.
 Comparer les deux chemins sur la même fixture : révision et résultat du
 créneau, budget exact et réduit, reçu valide ou refusé, tentative de fermer
 trop tôt et libération après règlement. Introduire puis retirer une variation
