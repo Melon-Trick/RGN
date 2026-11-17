@@ -41,6 +41,22 @@ public final class BoundPlan implements NavigationPlan {
         execution = BoundExecution.view(peer);
     }
     public static BoundPlan adopt(NativePlan peer) { return adopt(peer, Optional.empty(), false); }
+    public static BoundPlan adoptBuild(NativePlan.Build built, boolean standalone) {
+        var report = built.report();
+        if (built.plan().isEmpty())
+            throw new PlanningException(new Report(report.status(), report.work(), 0, 0, 0),
+                                        report.failure().orElse(null));
+        var plan = built.plan().orElseThrow();
+        boolean published = false;
+        try {
+            var value = standalone ? adoptStandalone(plan) : adopt(plan);
+            published = true;
+            return value;
+        } finally {
+            if (!published)
+                plan.close();
+        }
+    }
     /** Direct Ground/Volume plan factories expose the owner-thread exception to callers. */
     public static BoundPlan adoptStandalone(NativePlan peer) {
         return adopt(peer, Optional.empty(), true);

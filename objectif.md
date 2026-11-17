@@ -77,6 +77,22 @@ un chemin vers la destination choisie sur la topologie réellement comparée.
 [OMPL, identité des sommets et durée de vie du graphe](https://ompl.kavrakilab.org/classompl_1_1base_1_1PlannerData.html) ·
 [C++ Core Guidelines, partage de propriété explicite](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-sharedptr).
 
+La projection Java transmet un tableau de candidats sous le quota
+d'entrée et conserve le résultat comme une liste immuable. JNI réserve
+les lignes dans le graphe de sortie d'un seul appel, puis recycle ses
+références locales par entrée. Le propriétaire natif du classement
+prépare la mémoire et les crédits du futur plan. La sélection réussie
+transfère ce propriétaire au plan ordinaire. La fermeture de la requête
+ou de la vue de classement ne peut donc pas invalider le plan transféré.
+Un appel par ligne ajouterait des franchissements. Une reconstruction
+Java perdrait l'identité des ancrages et la vérification physique.
+La copie d'entrée et la publication débitent le même budget que le
+noyau. Les objets JVM et les contrôles fixes sont comptés séparément
+des octets PMR.
+[Spécification JNI, durée de vie des références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html#global-and-local-references) ·
+[Android NDK, volume de conversion et appels JNI](https://developer.android.com/ndk/guides/jni-tips#general-tips) ·
+[C++ Core Guidelines, transfert de propriété unique](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-unique).
+
 [Dijkstra, coûts minimaux et relaxation](https://doi.org/10.1007/BF01386390) ·
 [Boost Graph, événement de sommet extrait](https://github.com/boostorg/graph/blob/develop/include/boost/graph/dijkstra_shortest_paths.hpp) ·
 [OMPL, coûts additifs et objectifs composés](https://ompl.kavrakilab.org/optimalPlanning.html).
@@ -103,6 +119,8 @@ Le [terminal de classement du DSL](docs/navigation.md#ranked-navigation-destinat
 ouvre la sélection sur le graphe généré, y compris lorsqu'un autre
 candidat sert d'étape intermédiaire. Les tests ciblés valident les
 ancrages directs et mixtes, la couverture, les révisions et les quotas.
-Poursuivre avec la projection de cet unique propriétaire dans les bindings
-Java et Studio. Mesurer aussi le coût croissant des ancrages de Volume
-avec plusieurs destinations par feuille avant de qualifier U27.
+La [projection Java](docs/navigation.md#ranked-destinations-java)
+rend les lignes et transfère le plan natif en gardant son quota.
+Poursuivre avec le consommateur Studio. Mesurer aussi le coût croissant
+des ancrages de Volume avec plusieurs destinations par feuille avant
+de qualifier U27.

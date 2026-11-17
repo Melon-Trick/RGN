@@ -1098,7 +1098,7 @@ La même demande avec seulement le but lointain est inaccessible. Les bancs
 Volume et mixtes vérifient la couverture, le coût choisi, les repères déplacés
 et obliques, puis la conservation de la source après fermeture du contexte.
 La matrice couvre aussi les quotas, le refus d'un but explicite et une
-nouvelle révision du monde. La projection Java et Studio reste ouverte.
+nouvelle révision du monde.
 Les 21 contrôles ciblés passent sur Windows Release et sur Linux Debug,
 où les unités concernées sont recompilées puis reliées aux archives
 existantes. Le groupement des indicateurs rétablit le pic PMR du banc
@@ -1108,3 +1108,47 @@ canonique malgré la nouvelle information d'ancrage. Le pic reste de
 [Detour, parcours dans la topologie explorée](https://recastnav.com/classdtNavMeshQuery.html) ·
 [OMPL, identités et propriété du graphe](https://ompl.kavrakilab.org/classompl_1_1base_1_1PlannerData.html) ·
 [C++ Core Guidelines, propriété partagée](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-sharedptr).
+
+<a id="ranked-destinations-java"></a>
+
+### Classement et choix en Java
+
+Avec JNI 118, `AgentPlanRequest.rank(revision, candidates, maximumWork)`
+transmet les états typés à l'implémentation C++. `DestinationRanking`
+rend les lignes dans leur ordre natif, les coûts conditionnels, les
+révisions et les compteurs. Les identifiants Java conservent leurs
+64 bits. La liste est immuable et peut être lue après fermeture.
+`ranking.open(id, revision)` conserve les règles du thread propriétaire.
+Il transfère le plan natif, sa mémoire et son budget d'origine. Ce plan
+peut préparer et admettre le mouvement après fermeture de la requête, du
+contexte et du classement.
+
+Le quota d'entrée couvre une révision et les descripteurs C++ des
+candidats. Le binding contrôle la taille avant la copie Java et contrôle
+de nouveau le tableau reçu. Pour C lignes, le décodage et la publication
+utilisent O(C) travail et stockage, ainsi qu'un nombre constant de
+références JNI vivantes en dehors du tableau. La liste Java enveloppe
+le tableau de sortie sans recopier ses références. Le PMR agrégé du futur
+plan couvre la conversion et le calcul. Le budget commun facture un
+crédit d'entrée et un crédit de sortie par ligne, en plus du noyau et
+des services hôtes. Les allocations JVM et les contrôles fixes sont hors
+de la mesure PMR. Sans ligne accessible, le binding libère la mémoire
+native de sélection.
+
+Les quatre catégories ciblées couvrent le parcours mixte et l'ordre,
+le transfert de propriétaire et les restrictions de thread, les limites
+exactes de travail et de mémoire, puis les causes hôtes et la réentrance.
+La publication de 1 024 lignes exerce les références locales sous
+`-Xcheck:jni`. Une unité de crédit manquante au moment de la publication
+refuse l'ensemble des lignes. Les tests de régression vérifient aussi
+les repères du DSL, la durée de vie de la requête existante et le refus
+des bibliothèques antérieures ou dépourvues de révision.
+Les sept contrôles passent avec le JAR et `-Xcheck:jni` sous Windows
+Release et Linux. La validation Linux recompile les unités dépendantes
+dans un emplacement temporaire, réutilise les autres objets et vérifie
+le lien sans symbole non résolu. Clang-tidy 22 analyse les trois unités
+JNI et tous les en-têtes modifiés, sans diagnostic.
+
+[Spécification JNI, références locales](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html#global-and-local-references) ·
+[Android NDK, transfert groupé à la frontière JNI](https://developer.android.com/ndk/guides/jni-tips#general-tips) ·
+[C++ Core Guidelines, transfert de propriété unique](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-unique).

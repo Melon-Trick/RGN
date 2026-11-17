@@ -119,6 +119,7 @@ add_library(rgn_java_jni OBJECT
     src/main/cpp/jni/geometry/volume/external.cpp
     src/main/cpp/jni/navigation/values.cpp src/main/cpp/jni/navigation/search/registry.cpp
     src/main/cpp/jni/navigation/context/context.cpp src/main/cpp/jni/navigation/context/agent.cpp
+    src/main/cpp/jni/navigation/context/destination_ranking.cpp
     src/main/cpp/jni/navigation/plan/plan.cpp
     src/main/cpp/jni/navigation/regional/world.cpp
     src/main/cpp/jni/navigation/regional/configuration.cpp

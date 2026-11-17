@@ -12,7 +12,8 @@ L'[objectif](objectif.md) suit le lot courant.
 - [ ] U27 — Filtrer et classer les destinations candidates sous quotas.
   [Classement C++ des états canoniques](docs/navigation.md#canonical-destination-ranking).
   [Positions Ground, Volume et mixtes dans le DSL](docs/navigation.md#ranked-navigation-destinations).
-  Reste à exposer le classement et la sélection dans Java et Studio,
+  [Classement et sélection Java](docs/navigation.md#ranked-destinations-java).
+  Reste à exposer le classement et la sélection dans Studio,
   puis à mesurer le coût de l'ensemble.
 - [ ] U28 — Préparer, exposer et reprendre un trajet partiel autorisé.
 - [x] U29 — Choisir la préférence de corridor et préserver la marge après lissage.

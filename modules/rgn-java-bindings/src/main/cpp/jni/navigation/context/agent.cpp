@@ -41,7 +41,8 @@ Java_rgn_internal_jni_navigation_context_NativeAgentRequest_controlsValue(JNIEnv
                                         sizeof(rgn::NavigationStopConnector),
                                         navigation::PlanPeer::controlBytes(),
                                         movement::World::controlBytes(),
-                                        2 * movement::World::controlBytes()});
+                                        2 * movement::World::controlBytes(),
+                                        sizeof(rgn::NavigationDestination)});
     });
 }
 JNIEXPORT jlong JNICALL Java_rgn_internal_jni_navigation_context_NativeAgentRequest_profileValue(

@@ -11,6 +11,6 @@ struct ContextControls {
 };
 struct RequestControls {
     std::size_t peerBytes, stateBytes, revisionBytes, sessionRevisionsBytes, worldBytes, stopBytes,
-        connectorBytes, planBytes, followingWorldBytes, followingSessionBytes;
+        connectorBytes, planBytes, followingWorldBytes, followingSessionBytes, destinationBytes;
 };
 }

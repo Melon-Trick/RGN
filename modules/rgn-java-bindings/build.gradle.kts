@@ -710,7 +710,8 @@ val steeringPhaseRegistryContracts = listOf("realization", "validity", "callback
     bindingTest("${name}Package", "rgn.SteeringPhaseRegistryContract", packaged = true, category = category)
     bindingTest("${name}Java", "rgn.SteeringPhaseRegistryContract", category = category)
 }
-val sourceCompositionContracts = listOf("journeys", "ownership", "resources", "frames", "repair", "domains", "gravity", "gravityRefusals", "hostJourney", "hostRefusals", "chain").map { category ->
+val sourceCompositionContracts = listOf("journeys", "ownership", "resources", "frames", "repair", "domains", "gravity", "gravityRefusals", "hostJourney", "hostRefusals", "chain",
+    "rankedJourney", "rankedOwnership", "rankedResources", "rankedCallbacks").map { category ->
     bindingTest("testSourceComposition${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.SourceCompositionContract", category = category)
 }

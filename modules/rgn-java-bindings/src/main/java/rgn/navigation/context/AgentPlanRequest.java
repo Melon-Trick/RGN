@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn.navigation.context;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import rgn.movement.Observation;
@@ -75,6 +76,10 @@ public interface AgentPlanRequest extends AutoCloseable {
     /** Last native setup result; a Java preflight refusal leaves it unchanged. */
     Optional<NavigationStop.SetupReport> stopSetupReport();
     NavigationPlan open(Revision request, long maximumWork);
+    /** Classifies a stable candidate list with the configured static profile and from() state.
+     * Exclusive with goal(), planning() and afterStop(). Selection shares this work grant. */
+    DestinationRanking rank(Revision request, List<DestinationRanking.Candidate> candidates,
+                            long maximumWork);
     NavigationSession openSession(SessionRevisions revisions, long maximumWork);
     void close();
 }

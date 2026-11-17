@@ -7,6 +7,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.LinkedList;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.OptionalLong;
@@ -17,6 +18,7 @@ import rgn.geometry.Bounds;
 import rgn.geometry.Triangle;
 import rgn.geometry.Vec3;
 import rgn.internal.jni.navigation.context.NativeContext;
+import rgn.internal.jni.navigation.context.NativeAgentRequest;
 import rgn.motion.following.PathFollowing;
 import rgn.motion.following.ProfileFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
@@ -51,6 +53,8 @@ import rgn.navigation.configuration.NavigationSections;
 import rgn.navigation.context.AgentPlanRequest;
 import rgn.navigation.context.AgentPlanRequest.SessionRevisions;
 import rgn.navigation.context.AgentPlanRequest.World;
+import rgn.navigation.context.DestinationRanking;
+import rgn.navigation.context.DestinationRanking.Eligibility;
 import rgn.navigation.context.NavigationContext;
 import rgn.navigation.context.NavigationContext.CreationException;
 import rgn.navigation.context.NavigationContext.GeometryLimits;
@@ -1492,6 +1496,188 @@ public final class SourceCompositionContract {
         }
     }
 
+    private static AgentPlanRequest rankingRequest(NavigationContext context, Host host,
+                                                   AgentPlanRequest.Limits limits) {
+        var request = context.agent(42, limits);
+        try (var profile = profile(42, Optional.empty())) {
+            return request.usingProfile(profile)
+                .in(new World(WORLD, new Vec3(0, -10, 0), host))
+                .from(Domain.GROUND, floor(1, 1));
+        }
+    }
+
+    private static void rankedJourney() {
+        var host = new Host();
+        var candidates = new LinkedList<>(
+            List.of(new DestinationRanking.Candidate(83, Domain.GROUND, floor(15, 2), true, 100),
+                    new DestinationRanking.Candidate(17, Domain.VOLUME, air(13), true, 0),
+                    new DestinationRanking.Candidate(10, Domain.VOLUME, air(20), true, 0),
+                    new DestinationRanking.Candidate(3, Domain.GROUND, floor(3, 1), false, 0),
+                    new DestinationRanking.Candidate(-1, Domain.GROUND, floor(1, 1), true, 300)));
+        try (var context = NavigationContext.composition(setup(host), LIMITS);
+             var request = rankingRequest(context, host, new AgentPlanRequest.Limits(4096));
+             var ranking = request.rank(REQUEST, candidates, WORK)) {
+            candidates.clear();
+            var entries = ranking.entries();
+            require(entries.size() == 5 && entries.get(0).id() == 17 && entries.get(1).id() == 83 &&
+                        entries.get(2).id() == -1 &&
+                        entries.get(2).costs().orElseThrow().route() == 0 &&
+                        entries.get(3).eligibility() == Eligibility.EXCLUDED &&
+                        entries.get(4).eligibility() == Eligibility.ABSENT &&
+                        entries.get(3).costs().isEmpty() && entries.get(4).costs().isEmpty(),
+                    "the native order, exact origin, excluded and absent values are preserved");
+            require(ranking.report().graph().equals(REQUEST) &&
+                        ranking.report().world().equals(WORLD) &&
+                        ranking.report().traversal().expansions() > 0,
+                    "the snapshot reports the native revisions and traversal");
+            try {
+                entries.clear();
+                throw new AssertionError("ranking entries can be mutated");
+            } catch (UnsupportedOperationException expected) {
+                require(entries.size() == 5, "immutable published entries");
+            }
+            refuses(Status.INVALID, () -> ranking.open(10, new Revision(22, 2)));
+            try (var selected = ranking.open(17, new Revision(22, 3))) {
+                var report = ready(selected);
+                require(
+                    selected.phase(report.phases() - 1)
+                            .orElseThrow()
+                            .terminal()
+                            .position()
+                            .equals(new Vec3(13, 3, 0)) &&
+                        report.cost() == entries.getFirst().costs().orElseThrow().route() &&
+                        host.acquisitions == 1,
+                    "selected Volume endpoint keeps its ranked cost, frame and generated source");
+            }
+            refuses(Status.INVALID, () -> ranking.open(83, new Revision(22, 4)));
+        }
+    }
+
+    private static void rankedOwnership() throws Exception {
+        var host = new Host();
+        var replacement = new Host();
+        var targets =
+            List.of(new DestinationRanking.Candidate(91, Domain.GROUND, floor(15, 2), true, 0));
+        DestinationRanking ranking;
+        try (var context = NavigationContext.composition(setup(host), LIMITS);
+             var request = rankingRequest(context, host, new AgentPlanRequest.Limits(4096))) {
+            ranking = request.rank(REQUEST, targets, WORK);
+            request.in(new World(new Revision(7, 2), new Vec3(0, -10, 0), replacement))
+                .goal(floor(3, 1));
+        }
+        try (ranking) {
+            var thread = new FutureTask<>(() -> {
+                refuses(Status.WRONG_THREAD, () -> ranking.open(91, new Revision(22, 2)));
+                return ranking.entries().getFirst().id();
+            });
+            Thread.startVirtualThread(thread);
+            require(thread.get() == 91, "facts are transferable, selection is owner-thread");
+            try (var plan = ranking.open(91, new Revision(22, 3))) {
+                require(plan.report().work() > ranking.report().work(),
+                        "selection increases the existing grant instead of restarting it");
+                ranking.close();
+                require(ranking.entries().size() == 1 && ranking.report().world().equals(WORLD),
+                        "copied facts survive ranking closure");
+                ready(plan);
+                drive(plan, 42);
+            }
+            require(host.acquisitions == 1 && replacement.acquisitions == 0,
+                    "plan survives both handles and uses the original world");
+        }
+    }
+
+    private static void rankedResources() {
+        var host = new Host();
+        var controls = NativeAgentRequest.controls();
+        var targets = List.of(new DestinationRanking.Candidate(5, Domain.VOLUME, air(13), true, 0));
+        long wire = controls.revisionBytes() + controls.destinationBytes();
+        try (var context = NavigationContext.composition(setup(host), LIMITS);
+             var shortWire = rankingRequest(context, host, new AgentPlanRequest.Limits(wire - 1));
+             var shortMemory =
+                 rankingRequest(context, host, new AgentPlanRequest.Limits(wire, 0, 0));
+             var request = rankingRequest(context, host, new AgentPlanRequest.Limits(wire))) {
+            refuses(Status.MEMORY_LIMIT, () -> shortWire.rank(REQUEST, targets, WORK));
+            refuses(Status.MEMORY_LIMIT, () -> shortMemory.rank(REQUEST, targets, WORK));
+            refuses(Status.WORK_LIMIT, () -> request.rank(REQUEST, targets, 0));
+            require(host.acquisitions == 0,
+                    "conversion quotas checked before any host acquisition");
+            long work;
+            long peak;
+            try (var ranked = request.rank(REQUEST, targets, WORK)) {
+                work = ranked.report().work();
+                peak = ranked.report().peakBytes();
+                require(peak >= ranked.report().residentBytes() && work > 2,
+                        "measured aggregate PMR and work include decoding and publication");
+            }
+            try (var exact = request.rank(REQUEST, targets, work)) {
+                require(exact.report().work() == work && exact.entries().size() == 1,
+                        "the measured grant publishes the full result");
+                refuses(Status.WORK_LIMIT, () -> exact.open(5, new Revision(22, 2)));
+            }
+            try {
+                request.rank(REQUEST, targets, work - 1).close();
+                throw new AssertionError("the output budget was silently renewed");
+            } catch (PlanningException expected) {
+                require(expected.report().status() == Status.WORK_LIMIT &&
+                            expected.report().work() == work - 1,
+                        "an exhausted publication releases the staged ranking");
+            }
+            try (var capped = rankingRequest(context, host,
+                                             new AgentPlanRequest.Limits(wire, peak - 1, 0))) {
+                refuses(Status.MEMORY_LIMIT, () -> capped.rank(REQUEST, targets, WORK));
+            }
+            var many = new ArrayList<DestinationRanking.Candidate>();
+            for (int index = 0; index < 1024; ++index)
+                many.add(
+                    new DestinationRanking.Candidate(index, Domain.GROUND, floor(3, 1), false, 0));
+            try (var large = rankingRequest(
+                     context, host,
+                     new AgentPlanRequest.Limits(controls.revisionBytes() +
+                                                 controls.destinationBytes() * many.size()));
+                 var ranked = large.rank(REQUEST, many, WORK)) {
+                require(
+                    ranked.entries().size() == many.size() &&
+                        ranked.entries().getLast().id() == 1023 &&
+                        ranked.report().residentBytes() == 0,
+                    "bulk publication bounds local references and releases an unselectable owner");
+            }
+        }
+    }
+
+    private static void rankedCallbacks() {
+        var host = new Host();
+        var targets =
+            List.of(new DestinationRanking.Candidate(7, Domain.GROUND, floor(15, 2), true, 0));
+        try (var context = NavigationContext.composition(setup(host), LIMITS);
+             var request = rankingRequest(context, host, new AgentPlanRequest.Limits(4096))) {
+            var witness = new IllegalArgumentException("destination sampling");
+            host.sampleError = witness;
+            try {
+                request.rank(REQUEST, targets, WORK).close();
+                throw new AssertionError("lost sampling failure");
+            } catch (PlanningException error) {
+                require(error.report().status() == Status.CALLBACK_FAILURE &&
+                            error.getCause() == witness,
+                        "the original host cause is preserved by the ranking result");
+            }
+            host.sampleError = null;
+            host.reenter = () -> request.rank(REQUEST, targets, WORK).close();
+            try {
+                request.rank(REQUEST, targets, WORK).close();
+                throw new AssertionError("reentrant ranking published an owner");
+            } catch (PlanningException error) {
+                require(error.report().status() == Status.CALLBACK_FAILURE &&
+                            error.getCause() instanceof PlanningException reentrant &&
+                            reentrant.report().status() == Status.REENTRANT,
+                        "callbacks cannot open another ranking");
+            }
+            try (var recovered = request.rank(REQUEST, targets, WORK)) {
+                require(recovered.entries().getFirst().eligibility() == Eligibility.REACHABLE,
+                        "an explicit fresh call remains possible after refused callbacks");
+            }
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         require(args.length == 2 || args.length == 3, "library/[package JAR/]category");
         NavigationContext.load(Path.of(args[0]));
@@ -1506,6 +1692,10 @@ public final class SourceCompositionContract {
         case "resources" -> resources();
         case "frames" -> frames();
         case "domains" -> routingDomains();
+        case "rankedJourney" -> rankedJourney();
+        case "rankedOwnership" -> rankedOwnership();
+        case "rankedResources" -> rankedResources();
+        case "rankedCallbacks" -> rankedCallbacks();
         case "repair" -> repair();
         case "chain" -> chain();
         case "selection" -> selection();

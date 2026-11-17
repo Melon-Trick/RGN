@@ -74,9 +74,22 @@ jobject report(JNIEnv& env,
         optional(env, native ? snapshot(env, *native) : nullptr),
         optional(env, cause));
 }
+jobject planBuild(JNIEnv& env, jobject facts, jobject owner) {
+    return construct(env,
+                     "rgn/internal/jni/navigation/plan/NativePlan$Build",
+                     "(Lrgn/internal/jni/navigation/plan/NativePlan$Report;Ljava/util/Optional;)V",
+                     facts,
+                     optional(env, owner));
+}
 }
 jobject publishPlan(JNIEnv& env, rgn::NavigationProblem issue, std::unique_ptr<PlanPeer> value) {
     return publishProjectedPlan(env, issue, std::move(value), {});
+}
+jobject publishPlanRefusal(JNIEnv& env, rgn::NavigationProblem issue, const PlanPeer* value) {
+    const auto cause = Call::current()->cause();
+    const auto output = planBuild(env, report(env, issue, value), nullptr);
+    Call::current()->resultOwnsCause(cause);
+    return output;
 }
 jobject publishProjectedPlan(JNIEnv& env,
                              rgn::NavigationProblem issue,
@@ -95,12 +108,7 @@ jobject publishProjectedPlan(JNIEnv& env,
                           && !value->work.exhausted() && !value->memory.exhausted()
                           && !value->memory.allocationFailed();
     const auto finish = [&](jobject owner) {
-        const auto build =
-            construct(env,
-                      "rgn/internal/jni/navigation/plan/NativePlan$Build",
-                      "(Lrgn/internal/jni/navigation/plan/NativePlan$Report;Ljava/util/Optional;)V",
-                      facts,
-                      optional(env, owner));
+        const auto build = planBuild(env, facts, owner);
         return projection.wrap ? projection.wrap(env, projection.context, build) : build;
     };
     const auto output =

@@ -11,4 +11,6 @@ struct PlanProjection {
 };
 jobject
 publishProjectedPlan(JNIEnv&, rgn::NavigationProblem, std::unique_ptr<PlanPeer>, PlanProjection);
+// Reports a refused opening while the caller keeps its existing grant/peer.
+jobject publishPlanRefusal(JNIEnv&, rgn::NavigationProblem, const PlanPeer*);
 }

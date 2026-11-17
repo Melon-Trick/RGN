@@ -1,6 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn.internal.jni.navigation.context;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalLong;
@@ -17,6 +18,7 @@ import rgn.movement.State;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.context.AgentPlanRequest;
+import rgn.navigation.context.DestinationRanking;
 import rgn.navigation.context.NavigationSourceComposition.Domain;
 import rgn.navigation.execution.NavigationStop;
 import rgn.navigation.profile.NavigationProfile;
@@ -38,7 +40,7 @@ public final class BoundAgentRequest implements AgentPlanRequest {
         this.limits = limits;
         this.controls = controls;
     }
-    private static <T> T call(Supplier<T> operation) {
+    static <T> T call(Supplier<T> operation) {
         if (NativeRawQuery.ownerCallActive())
             throw failure(Status.REENTRANT, 0, null);
         try {
@@ -47,7 +49,7 @@ public final class BoundAgentRequest implements AgentPlanRequest {
             throw failure(Status.WRONG_THREAD, 0, error);
         }
     }
-    private static PlanningException failure(Status status, long work, Throwable cause) {
+    static PlanningException failure(Status status, long work, Throwable cause) {
         return new PlanningException(new NavigationPlan.Report(status, work, 0, 0, 0), cause);
     }
     public static BoundAgentRequest create(NativeContext context, long body, Limits limits) {
@@ -203,19 +205,30 @@ public final class BoundAgentRequest implements AgentPlanRequest {
             var built =
                 peer.open(revision, new NativePlan.Limits(maximumWork, limits.maximumPlanBytes(),
                                                           controls.planBytes(), consumedWork));
-            var report = built.report();
-            if (built.plan().isEmpty())
-                throw failure(report.status(), report.work(), report.failure().orElse(null));
-            var plan = built.plan().orElseThrow();
-            boolean published = false;
-            try {
-                var value = standalone ? BoundPlan.adoptStandalone(plan) : BoundPlan.adopt(plan);
-                published = true;
-                return value;
-            } finally {
-                if (!published)
-                    plan.close();
-            }
+            return BoundPlan.adoptBuild(built, standalone);
+        });
+    }
+    @Override
+    public DestinationRanking rank(Revision revision, List<DestinationRanking.Candidate> candidates,
+                                   long maximumWork) {
+        Objects.requireNonNull(revision);
+        Objects.requireNonNull(candidates);
+        if (maximumWork < 0)
+            throw new IllegalArgumentException("Negative ranking work limit");
+        return call(() -> {
+            input(controls.revisionBytes());
+            int count = candidates.size();
+            if (count > (limits.maximumWireBytes() - controls.revisionBytes()) /
+                            controls.destinationBytes())
+                throw failure(Status.MEMORY_LIMIT, 0, null);
+            if (count > maximumWork)
+                throw failure(Status.WORK_LIMIT, 0, null);
+            // O(C) snapshot for C inputs, including sequential lists. Native
+            // checks the actual array before any native copy or host callback.
+            var copied = candidates.toArray(DestinationRanking.Candidate[] ::new);
+            return BoundDestinationRanking.adopt(peer.rank(revision, copied, maximumWork,
+                                                           limits.maximumWireBytes(),
+                                                           limits.maximumPlanBytes()));
         });
     }
     @Override

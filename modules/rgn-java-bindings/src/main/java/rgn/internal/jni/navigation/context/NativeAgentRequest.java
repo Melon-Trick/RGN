@@ -14,6 +14,7 @@ import rgn.movement.MovementWorld;
 import rgn.movement.MovementModel;
 import rgn.movement.Observation;
 import rgn.movement.State;
+import rgn.navigation.context.DestinationRanking.Candidate;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -154,6 +155,16 @@ public final class NativeAgentRequest extends NativeOwner {
             leave();
         }
     }
+    NativeDestinationRanking.Build rank(Revision revision, Candidate[] candidates, long maximumWork,
+                                        long maximumWireBytes, long maximumBytes) {
+        long handle = enter();
+        try {
+            return rankValue(handle, revision, candidates, maximumWork, maximumWireBytes,
+                             maximumBytes);
+        } finally {
+            leave();
+        }
+    }
     @Override
     protected void destroy(long handle) {
         destroyValue(handle);
@@ -176,5 +187,8 @@ public final class NativeAgentRequest extends NativeOwner {
                                              boolean goal);
     private static native NativePlan.Build openValue(long handle, Revision revision,
                                                      NativePlan.Limits limits);
+    private static native NativeDestinationRanking.Build
+    rankValue(long handle, Revision revision, Candidate[] candidates, long maximumWork,
+              long maximumWireBytes, long maximumBytes);
     private static native void destroyValue(long handle);
 }

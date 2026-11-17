@@ -15,6 +15,15 @@ les repères mixtes, le transfert unique de source et le refus après
 changement de révision. Rejouer `rgn.navigation-source-*` et
 `rgn.volume-search-*` pour la composition et les ancrages existants.
 
+Pour U27 en Java, cibler
+`:rgn-java-bindings:testSourceCompositionRanked{Journey,Ownership,Resources,Callbacks}Java`
+et rejouer `:rgn-java-bindings:testSourceCompositionFramesJava`,
+`:rgn-java-bindings:testJniPublicAgentRequestOwnershipJava` et
+`:rgn-java-bindings:testJniCompatibilityJava`. Vérifier le résultat immuable
+et l'ordre natif, le transfert du plan et du budget malgré la fermeture des
+poignées, les refus d'entrée, de PMR et de publication, la cause hôte et
+la réentrance. Rejouer le tampon de 1 024 lignes sous `-Xcheck:jni`.
+
 <!-- Scope T177 : inspection des franchissements -->
 
 Cibler `rgn.planar-movement-{links-geometry,links-stop,links-limits,route,plane}`.
