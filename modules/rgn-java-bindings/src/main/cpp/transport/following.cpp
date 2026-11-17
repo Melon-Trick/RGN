@@ -1,5 +1,5 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-#include "declared_input.h"
+#include "plan.h"
 #include "steering_wire.h"
 #include "steering_registry.h"
 #include "../motion/steering/builtin_registry.h"
@@ -9,6 +9,13 @@
 namespace {
 using namespace rgn;
 using namespace rgn_java;
+
+bool chargeBytes(uint64_t& remaining, uint64_t count, std::size_t stride) noexcept {
+    if (count > remaining / stride || count > std::size_t(PTRDIFF_MAX) / stride)
+        return false;
+    remaining -= count * stride;
+    return true;
+}
 
 RgnRevision wireRevision(SourceRevision value) noexcept {
     return {value.identity, value.revision};

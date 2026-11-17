@@ -16,7 +16,7 @@ typedef struct Host {
     enum Scene scene;
     RgnVec3 origin;
     double halfZ;
-    unsigned anchors, samples, collisions, normalRefusals;
+    unsigned anchors, samples, collisions;
     uint32_t rotated, seenSupports, omitCapability, overspend, rampClosed;
 } Host;
 
@@ -155,10 +155,8 @@ static RgnStatus validate(void* user,
         return rgnRefused;
     if (host->scene == plane) {
         if (fabs(local(host, bounds->minimum).y) > tolerance
-            || fabs(local(host, bounds->maximum).y) > tolerance) {
-            ++host->normalRefusals;
+            || fabs(local(host, bounds->maximum).y) > tolerance)
             return rgnRefused;
-        }
         if (hitsObstacle(host, a, b)) {
             ++host->collisions;
             return rgnCollision;
@@ -392,31 +390,6 @@ static void anchorCases(void) {
     reject(&host, input, rgnUnsupported);
 }
 
-static void excursion(void) {
-    Host host = {.halfZ = .375};
-    RgnGroundInput input = fixture(&host, (RgnVec3){2, 0, 4}, (RgnVec3){4, 0, 4});
-    input.inputBytes = 8192;
-    const RgnGroundHost callbacks = {NULL, validate, &host};
-    const RgnSampledMove sampled = {{5, 1}, input.initial, 0, 1, 4096, 1, 0, rgnContinuousSupport};
-    const RgnSampledStep step = {input.terminal, {{2, 0, 4}, {4, .5, 4}}};
-    const RgnDeclaredPhase phase = {input.terminal, 1, 0};
-    RgnPlan* plan = NULL;
-    RgnPlanReport report;
-    const RgnStatus status = rgnPrepareGroundSequenceWithSamples(
-        &input, NULL, 0, &sampled, 1, &step, 1, &phase, 1, &callbacks, &plan, &report);
-    if (status != rgnRefused)
-        fprintf(stderr, "off-plane trace status=%u\n", status);
-    require(status == rgnRefused && !plan && host.normalRefusals == 1,
-            "valid endpoints cannot hide an off-plane swept trace");
-
-    input.terminal = at(&host, (RgnVec3){16, 0, 4});
-    const RgnDeclaredPhase shortcut = {input.terminal, 2, 0};
-    require(rgnPrepareGroundSequence(&input, &move, 1, &shortcut, 1, &callbacks, &plan, &report)
-                    == rgnCollision
-                && !plan && host.collisions == 1,
-            "closed swept collision is preserved across the C transport");
-}
-
 static void reliefFrames(void) {
     const RgnVec3 start = {2, .5, 4}, goal = {16, 4, 4};
     Host reference = {.scene = ramp, .halfZ = .375};
@@ -442,13 +415,11 @@ int main(void) {
     Host rotated = {.origin = {128, -32, 64}, .halfZ = .375, .rotated = 1};
     journey(&rotated, fixture(&rotated, a, b), 1);
     anchorCases();
-    excursion();
     Host levels = {.scene = stacked, .halfZ = .375};
     reject(&levels, fixture(&levels, a, (RgnVec3){2, 3, 4}), rgnNoPath);
     require(levels.seenSupports == 6, "both stacked supports remain distinct in the source");
     reliefFrames();
-    printf(
-        "dimension C: lower=%.0f upper=%.0f, anchors, swept refusal, frames, stacked levels and ramp\n",
-        lower,
-        upper);
+    printf("dimension C: lower=%.0f upper=%.0f, anchors, frames, stacked levels and ramp\n",
+           lower,
+           upper);
 }

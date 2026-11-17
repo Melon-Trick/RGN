@@ -136,21 +136,6 @@ int main(void) {
            offsetof(RgnVolumeGeometrySource, classify),
            offsetof(RgnVolumeGeometrySource, user));
 #undef COMPOSITION_LAYOUT
-    printf("RgnEngagementInfo %zu %zu %zu %zu %zu %zu\n",
-           sizeof(RgnEngagementInfo),
-           _Alignof(RgnEngagementInfo),
-           offsetof(RgnEngagementInfo, observation),
-           offsetof(RgnEngagementInfo, receiptSequence),
-           offsetof(RgnEngagementInfo, remaining),
-           offsetof(RgnEngagementInfo, retainedBytes));
-    printf("RgnEngagementBoundsReport %zu %zu %zu %zu %zu %zu %zu\n",
-           sizeof(RgnEngagementBoundsReport),
-           _Alignof(RgnEngagementBoundsReport),
-           offsetof(RgnEngagementBoundsReport, bounds),
-           offsetof(RgnEngagementBoundsReport, work),
-           offsetof(RgnEngagementBoundsReport, peakBytes),
-           offsetof(RgnEngagementBoundsReport, detail),
-           offsetof(RgnEngagementBoundsReport, hasBounds));
     printf("RgnVectorResult %zu %zu %zu %zu %zu %zu\n",
            sizeof(RgnVectorResult),
            _Alignof(RgnVectorResult),

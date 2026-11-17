@@ -333,7 +333,6 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnGroundSessionInput", "RgnSessionReport", "RgnSessionCanonicalRange", "RgnRepairReport",
             "RgnVolumeSessionInput",
             "RgnSessionAdmissionReport",
-            "RgnDeclaredPhase", "RgnSampledMove", "RgnSampledStep",
             "RgnPhase", "RgnPlanReport", "RgnGroundHost",
             "RgnObservation", "RgnExecutionCommand", "RgnExecutionReceipt", "RgnExecutionReport", "RgnExecutionRecoveryReport", "RgnNavigationRecovery",
             "RgnReferenceSample", "RgnExecutionSamples",
@@ -497,8 +496,6 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnGeometryUnknown", "rgnGeometryMixedUnknown"))
             arguments.addAll(listOf("--include-constant", name))
         for (name in listOf("RgnVectorResult", "RgnBoundsResult"))
-            arguments.addAll(listOf("--include-struct", name))
-        for (name in listOf("RgnEngagementInfo", "RgnEngagementBoundsReport"))
             arguments.addAll(listOf("--include-struct", name))
         val encoded = arguments.joinToString("\n", postfix = "\n", transform = ::quoteJavaArgument)
             .toByteArray(Charsets.UTF_8)

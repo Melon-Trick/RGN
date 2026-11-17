@@ -242,146 +242,6 @@ static int planarControls(void) {
            && rgnSelectPlanarControlsDetailed(&input, NULL) == rgnInvalid;
 }
 
-static int declaredSequence(void) {
-    Host world = {.bodyTop = .5};
-    const RgnGroundHost host = {.validate = validate, .user = &world};
-    RgnDeclaredPhase phase = {.terminal = fixture.terminal, .duration = 2, .moveIndex = 0};
-    RgnPlan* plan = NULL;
-    RgnPlanReport report;
-    if (rgnPrepareGroundSequence(&fixture, &motion, 1, &phase, 1, &host, &plan, &report) != rgnReady
-        || !plan || report.phases != 1 || world.samples || world.validations != 1
-        || !observeArrival(plan, fixture) || rgnPlanDestroy(plan) != rgnReady)
-        return 0;
-    world = (Host){.bodyTop = 1};
-    if (rgnPrepareGroundSequence(&fixture, &motion, 1, &phase, 1, &host, &plan, &report)
-            != rgnCollision
-        || plan || world.samples || world.validations != 1)
-        return 0;
-    RgnGroundInput limited = fixture;
-    limited.inputBytes = 0;
-    if (rgnPrepareGroundSequence(&limited, &motion, 1, &phase, 1, &host, &plan, &report)
-            != rgnMemoryLimit
-        || plan || world.validations != 1)
-        return 0;
-    limited = fixture;
-    limited.work = 0;
-    if (rgnPrepareGroundSequence(&limited, &motion, 1, &phase, 1, &host, &plan, &report)
-            != rgnWorkLimit
-        || plan || world.validations != 1)
-        return 0;
-    phase.moveIndex = 1;
-    return rgnPrepareGroundSequence(&fixture, &motion, 1, &phase, 1, &host, &plan, &report)
-               == rgnInvalid
-           && !plan && world.validations == 1;
-}
-
-static RgnStatus validateSampled(void* user,
-                                 uint64_t body,
-                                 const RgnPhase* phase,
-                                 const RgnBounds* bounds,
-                                 uint64_t available,
-                                 uint64_t* work) {
-    Host* host = user;
-    ++host->validations;
-    if (body != fixture.body || phase->model.identity != 7 || phase->contact != rgnTakeoffAndLanding
-        || bounds->minimum.x != 1 || bounds->maximum.x != 7 || bounds->maximum.y != 1.5)
-        return rgnCallbackFailure;
-    if (!available)
-        return rgnWorkLimit;
-    *work = 1;
-    return bounds->maximum.y + host->bodyTop > 2 ? rgnCollision : rgnReady;
-}
-
-static int sampledSequence(void) {
-    RgnGroundInput input = fixture;
-    input.inputBytes = 8192;
-    input.maximumStep = 2;
-    Host world = {.bodyTop = .5};
-    const RgnGroundHost host = {.validate = validateSampled, .user = &world};
-    RgnSampledStep steps[] = {
-        {.terminal = {.position = {4, 1.5, 0}, .velocity = {3, 1, 0}, .hostState = 9},
-         .sweep = {{1, .5, 0}, {4, 1.5, 0}}},
-        {.terminal = input.terminal, .sweep = {{4, .5, 0}, {7, 1.5, 0}}}};
-    RgnSampledMove sampled = {.model = {7, 1},
-                              .initial = input.initial,
-                              .stepCount = 2,
-                              .maximumBytes = 4096,
-                              .cost = 2,
-                              .contact = rgnTakeoffAndLanding};
-    const RgnDeclaredPhase phase = {.terminal = input.terminal, .duration = 2};
-    RgnPlan* plan = NULL;
-    RgnPlanReport report;
-    sampled.firstStep = UINT64_MAX;
-    if (rgnPrepareGroundSequenceWithSamples(
-            &input, NULL, 0, &sampled, 1, steps, 2, &phase, 1, &host, &plan, &report)
-            != rgnInvalid
-        || plan || world.validations)
-        return 0;
-    sampled.firstStep = 0;
-    if (rgnPrepareGroundSequenceWithSamples(
-            &input, NULL, 0, &sampled, 1, steps, UINT64_MAX, &phase, 1, &host, &plan, &report)
-            != rgnMemoryLimit
-        || plan)
-        return 0;
-    sampled.maximumBytes = input.inputBytes;
-    if (rgnPrepareGroundSequenceWithSamples(
-            &input, NULL, 0, &sampled, 1, steps, 2, &phase, 1, &host, &plan, &report)
-            != rgnMemoryLimit
-        || plan || world.validations)
-        return 0;
-    sampled.maximumBytes = 4096;
-    world.bodyTop = 1;
-    if (rgnPrepareGroundSequenceWithSamples(
-            &input, NULL, 0, &sampled, 1, steps, 2, &phase, 1, &host, &plan, &report)
-            != rgnCollision
-        || plan || world.validations != 1)
-        return 0;
-    world.bodyTop = .5;
-    if (rgnPrepareGroundSequenceWithSamples(
-            &input, NULL, 0, &sampled, 1, steps, 2, &phase, 1, &host, &plan, &report)
-            != rgnReady
-        || !plan || report.phases != 1 || report.cost != 2 || world.validations != 2
-        || world.samples)
-        return 0;
-
-    // Input lifetime ended with prepare. Exercise the owned trace and observed
-    // receipt through the very same execution handle as a declared cubic phase.
-    steps[1].terminal.position.x = 99;
-    const RgnRevision grant = {5, 1};
-    RgnExecutionReport execution;
-    RgnObservation observed = {
-        .source = input.world, .state = input.initial, .body = input.body, .version = 1};
-    RgnExecutionCommand command;
-    if (rgnExecutionAdmit(plan, &grant, &execution) != rgnReady
-        || rgnExecutionPropose(plan, &observed, 2, &command, &execution) != rgnReady
-        || command.kind != rgnCommandBegin || !command.sequence)
-        return 0;
-    observed.owner = grant;
-    observed.hasOwner = 1;
-    ++observed.version;
-    RgnExecutionReceipt receipt = {.observation = observed,
-                                   .execution = grant,
-                                   .sequence = command.sequence,
-                                   .disposition = rgnReceiptApplied,
-                                   .hasObservation = 1};
-    if (rgnExecutionAcknowledge(plan, &receipt, &execution) != rgnReady
-        || execution.phase != rgnExecActive
-        || rgnExecutionPropose(plan, &observed, 2, &command, &execution) != rgnReady
-        || command.kind != rgnCommandAdvance || command.end != 2 || !command.releasesAtPhaseEnd)
-        return 0;
-    RgnExecutionSamples references;
-    if (rgnExecutionSample(plan, command.sequence, &observed.source, 16, &references) != rgnReady
-        || references.end.position.x != input.terminal.position.x || execution.hasArrival)
-        return 0;
-    receipt.sequence = command.sequence;
-    receipt.observation.version++;
-    receipt.observation.time = 2;
-    receipt.observation.state = input.terminal;
-    receipt.observation.hasOwner = 0;
-    return rgnExecutionAcknowledge(plan, &receipt, &execution) == rgnReady && execution.hasArrival
-           && execution.phase == rgnExecCompleted && rgnPlanDestroy(plan) == rgnReady;
-}
-
 static int finishSession(RgnPlan* plan, RgnStatus expected, RgnSessionReport* report) {
     RgnStatus status = rgnSessionReport(plan, report);
     for (int i = 0; status == rgnPlanning && i < 128; ++i) {
@@ -747,10 +607,9 @@ int main(int argc, char** argv) {
     if (argc == 2 && strcmp(argv[1], "following") == 0)
         return followingGround(0) && followingGround(1) ? 0 : 1;
     Host world = {.bodyTop = .5};
-    if (rgnAbiVersion() != rgnAbiCurrent || !planarControls() || !declaredSequence()
-        || !sampledSequence() || !exercise(&world, fixture, motion, rgnReady)
-        || !cancelGroundPlan(0) || !cancelGroundPlan(1) || !followingGround(0)
-        || !followingGround(1))
+    if (rgnAbiVersion() != rgnAbiCurrent || !planarControls()
+        || !exercise(&world, fixture, motion, rgnReady) || !cancelGroundPlan(0)
+        || !cancelGroundPlan(1) || !followingGround(0) || !followingGround(1))
         return 1;
     world = (Host){.bodyTop = 1};
     if (!exercise(&world, fixture, motion, rgnNoPath) || !world.validations)

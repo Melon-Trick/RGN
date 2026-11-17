@@ -1,6 +1,5 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "plan.h"
-#include "execution_proposal.h"
 #include <algorithm>
 #include <array>
 
@@ -142,30 +141,23 @@ NavigationSession* session(const RgnPlan& plan) noexcept {
     return plan.incremental ? plan.incremental->session.get() : nullptr;
 }
 
+const MovementCommand* pendingExecution(const RgnPlan& plan) noexcept {
+    if (const auto* current = session(plan))
+        return current->pending();
+    return plan.execution && plan.execution->pending() ? &*plan.execution->pending() : nullptr;
+}
+
+MovementWorld& executionWorld(RgnPlan& plan) noexcept {
+    if (plan.incremental)
+        return *plan.incremental->live;
+    return plan.world();
+}
 } // namespace
 
 std::optional<NavigationStop> rgn_java::executionStop(const RgnPlan& plan) noexcept {
     if (const auto* owner = session(plan))
         return owner->stopped();
     return plan.execution ? NavigationStop::capture(*plan.execution) : std::nullopt;
-}
-
-const MovementCommand* rgn_java::pendingExecution(const RgnPlan& plan) noexcept {
-    if (const auto* current = session(plan))
-        return current->pending();
-    return plan.execution && plan.execution->pending() ? &*plan.execution->pending() : nullptr;
-}
-
-std::optional<ExecutionReport> rgn_java::executionState(const RgnPlan& plan) noexcept {
-    if (const auto* owner = session(plan))
-        return owner->execution();
-    return plan.execution ? std::optional{plan.execution->report()} : std::nullopt;
-}
-
-MovementWorld& rgn_java::executionWorld(RgnPlan& plan) noexcept {
-    if (plan.incremental)
-        return *plan.incremental->live;
-    return plan.world();
 }
 
 void rgn_java::executionReport(RgnExecutionReport& output,
@@ -236,18 +228,7 @@ rgnExecutionAdmit(RgnPlan* plan, const RgnRevision* execution, RgnExecutionRepor
         return rgnUnsupported;
     const CallGuard call;
     try {
-        if (plan->declared) {
-            if (!revision(*execution).identity || !revision(*execution).revision)
-                return rgnRefused;
-            plan->execution.emplace(std::move(plan->declared),
-                                    plan->world(),
-                                    nullptr,
-                                    plan->executionSettings,
-                                    plan->checks,
-                                    revision(*execution),
-                                    plan->work,
-                                    *std::pmr::new_delete_resource());
-        } else if (!plan->plan || !plan->plan->execution(plan->execution, revision(*execution))) {
+        if (!plan->plan || !plan->plan->execution(plan->execution, revision(*execution))) {
             return rgnRefused;
         }
         executionReport(*output, *plan, {ExecutionEvent::none, plan->execution->report()});
@@ -289,12 +270,6 @@ RgnStatus rgnSessionAdmit(RgnPlan* plan,
     } catch (...) {
         return rgnNativeFailure;
     }
-}
-
-std::optional<MovementEngagement> rgn_java::executionEngagement(const RgnPlan& plan) noexcept {
-    if (const auto* owner = session(plan))
-        return owner->engagement();
-    return plan.execution ? plan.execution->engagement() : std::nullopt;
 }
 
 RgnStatus rgnExecutionPropose(RgnPlan* plan,

@@ -402,7 +402,7 @@ RgnPlan::RgnPlan(std::shared_ptr<rgn_java::HostWorld> world,
 const MovementSequence* RgnPlan::prepared() const noexcept {
     if (incremental)
         return incremental->session->prepared();
-    return plan ? plan->prepared() : declared.get();
+    return plan ? plan->prepared() : nullptr;
 }
 
 RgnStatus rgn_java::planReport(RgnPlanReport& out, const RgnPlan& plan, RgnStatus status) noexcept {
@@ -770,15 +770,14 @@ RgnStatus rgnPlanAdvance(RgnPlan* plan, uint64_t expansions, RgnPlanReport* outp
     const auto status = access(plan);
     if (status != rgnReady)
         return status;
-    if (!output || plan->execution || (!plan->plan && !plan->incremental && !plan->declared))
+    if (!output || plan->execution || (!plan->plan && !plan->incremental))
         return rgnInvalid;
     const CallGuard call;
     try {
         if (plan->incremental)
             return planReport(
                 *output, *plan, wire(plan->incremental->session->advance(expansions)));
-        return planReport(
-            *output, *plan, plan->plan ? wire(plan->plan->advance(expansions)) : rgnReady);
+        return planReport(*output, *plan, wire(plan->plan->advance(expansions)));
     } catch (const std::bad_alloc&) {
         return planReport(*output, *plan, rgnAllocationFailure);
     } catch (...) {

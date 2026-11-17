@@ -20,8 +20,6 @@ import rgn.internal.ffm.RgnRotationInput;
 import rgn.internal.ffm.RgnPlacementRotation;
 import rgn.internal.ffm.RgnGroundMeshSettings;
 import rgn.internal.ffm.RgnVectorResult;
-import rgn.internal.ffm.RgnEngagementInfo;
-import rgn.internal.ffm.RgnEngagementBoundsReport;
 import rgn.internal.ffm.RgnBoundsResult;
 import rgn.internal.ffm.RgnVolumeSourceLimits;
 import rgn.internal.ffm.RgnGroundSamplingProvider;
@@ -139,8 +137,6 @@ public final class NativeAbiContract {
                           "RgnGroundMeshSource",
                           "RgnVolumeGeometryInput",
                           "RgnVolumeGeometrySource",
-                          "RgnEngagementInfo",
-                          "RgnEngagementBoundsReport",
                           "RgnVectorResult",
                           "RgnBoundsResult"};
         long[] expected = {RgnNative.rgnAbiCurrent(),
@@ -281,14 +277,6 @@ public final class NativeAbiContract {
             {RgnVolumeGeometrySource.sizeof(), RgnVolumeGeometrySource.layout().byteAlignment(),
              RgnVolumeGeometrySource.build$offset(), RgnVolumeGeometrySource.classify$offset(),
              RgnVolumeGeometrySource.user$offset()},
-            {RgnEngagementInfo.sizeof(), RgnEngagementInfo.layout().byteAlignment(),
-             RgnEngagementInfo.observation$offset(), RgnEngagementInfo.receiptSequence$offset(),
-             RgnEngagementInfo.remaining$offset(), RgnEngagementInfo.retainedBytes$offset()},
-            {RgnEngagementBoundsReport.sizeof(), RgnEngagementBoundsReport.layout().byteAlignment(),
-             RgnEngagementBoundsReport.bounds$offset(), RgnEngagementBoundsReport.work$offset(),
-             RgnEngagementBoundsReport.peakBytes$offset(),
-             RgnEngagementBoundsReport.detail$offset(),
-             RgnEngagementBoundsReport.hasBounds$offset()},
             {RgnVectorResult.sizeof(), RgnVectorResult.layout().byteAlignment(),
              RgnVectorResult.vector$offset(), RgnVectorResult.scalar$offset(),
              RgnVectorResult.hasValue$offset(), RgnVectorResult.value$offset()},

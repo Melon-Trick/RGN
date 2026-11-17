@@ -20,11 +20,10 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 65
+    rgnAbiCurrent = 66
 };
 
 typedef struct RgnPlan RgnPlan;
-typedef struct RgnMovementEngagement RgnMovementEngagement;
 
 typedef struct RgnNavigationStop RgnNavigationStop;
 typedef struct RgnNavigationProfile RgnNavigationProfile;
@@ -261,54 +260,6 @@ typedef struct RgnVolumeSessionInput {
     RgnRevision source, graph;
     uint64_t searchScratchBytes, changedStates;
 } RgnVolumeSessionInput;
-typedef struct RgnDeclaredPhase {
-    RgnState terminal;
-    double duration;
-    uint64_t moveIndex;
-} RgnDeclaredPhase;
-typedef struct RgnSampledStep {
-    RgnState terminal;
-    RgnBounds sweep;
-} RgnSampledStep;
-typedef struct RgnSampledMove {
-    RgnRevision model;
-    RgnState initial;
-    uint64_t firstStep, stepCount, maximumBytes;
-    double cost;
-    int32_t priority;
-    uint32_t contact;
-} RgnSampledMove;
-
-enum {
-    rgnTrajectoryUnavailable = 0,
-    rgnTrajectoryReady,
-    rgnTrajectoryRefused,
-    rgnTrajectoryUnsupported,
-    rgnTrajectoryInvalidInput,
-    rgnTrajectoryInvalidSettings,
-    rgnTrajectoryStale,
-    rgnTrajectoryWorkLimit,
-    rgnTrajectoryMemoryLimit,
-    rgnTrajectoryAllocationFailure,
-    rgnTrajectoryCallbackFailure,
-    rgnTrajectoryNumericRange,
-    rgnTrajectoryMissingData,
-    rgnTrajectoryPhaseLimit
-};
-enum {
-    rgnMovementRefusalNone = 0,
-    rgnMovementRefusalDuration,
-    rgnMovementRefusalRange,
-    rgnMovementRefusalVelocity,
-    rgnMovementRefusalAcceleration,
-    rgnMovementRefusalLaunch,
-    rgnMovementRefusalLanding,
-    rgnMovementRefusalSupport,
-    rgnMovementRefusalCollision,
-    rgnMovementRefusalCapability,
-    rgnMovementRefusalCoverage,
-    rgnMovementRefusalEndpoint
-};
 typedef struct RgnPlanReport {
     uint64_t work, phases;
     double cost, duration;
@@ -575,35 +526,6 @@ RGN_JAVA_API RgnStatus rgnSessionRepair(RgnPlan* plan,
                                         RgnValidatePhase validate,
                                         void* user,
                                         RgnRepairReport* report);
-// Prepare explicit phase endpoints under the existing whole-body validator.
-// Uses world/request/body/gravity, states, execution settings, and sequence,
-// sampling, input, work and movement-choice limits from input. No mesh or sampler.
-// Uses the phase duration rather than the generation distance or duration in RgnMove.
-// The phase array is borrowed only for this call; the validator lives with the plan.
-RGN_JAVA_API RgnStatus rgnPrepareGroundSequence(const RgnGroundInput* input,
-                                                const RgnMove* moves,
-                                                uint64_t moveCount,
-                                                const RgnDeclaredPhase* phases,
-                                                uint64_t phaseCount,
-                                                const RgnGroundHost* host,
-                                                RgnPlan** plan,
-                                                RgnPlanReport* report);
-// Sampled choices follow the ordinary moves in the phase index space. Their
-// intervals partition the borrowed steps array in order. Each step is one
-// tick in the sequence clock. inputBytes also bounds transfer, conversion
-// and the sum of the sampled choices' maximumBytes allowances.
-RGN_JAVA_API RgnStatus rgnPrepareGroundSequenceWithSamples(const RgnGroundInput* input,
-                                                           const RgnMove* moves,
-                                                           uint64_t moveCount,
-                                                           const RgnSampledMove* sampled,
-                                                           uint64_t sampledCount,
-                                                           const RgnSampledStep* steps,
-                                                           uint64_t stepCount,
-                                                           const RgnDeclaredPhase* phases,
-                                                           uint64_t phaseCount,
-                                                           const RgnGroundHost* host,
-                                                           RgnPlan** plan,
-                                                           RgnPlanReport* report);
 RGN_JAVA_API RgnStatus rgnPlanAdvance(RgnPlan* plan, uint64_t expansions, RgnPlanReport* report);
 // Static plans before admission. On rgnReady the report describes the resulting
 // phase; repeated cancellation is safe. The caller still owns the handle.
@@ -662,38 +584,6 @@ enum {
     rgnEventFailed = 9,
     rgnEventIgnored = 10
 };
-
-/* A receipt-backed native snapshot, not an execution authority. remaining and
-   bounds use times relative to the applied observation, in the model's frame.
-   The host keeps external callbacks/program data alive for retained models. */
-typedef struct RgnEngagementInfo {
-    RgnObservation observation;
-    uint64_t receiptSequence;
-    double remaining;
-    uint64_t retainedBytes;
-} RgnEngagementInfo;
-typedef struct RgnEngagementBoundsReport {
-    RgnBounds bounds;
-    uint64_t work, peakBytes;
-    uint32_t detail, hasBounds;
-} RgnEngagementBoundsReport;
-/* ABSENT clears both outputs. maximumBytes covers the fixed owner only,
-   excluding allocator metadata and the model's already-shared resources. */
-RGN_JAVA_API RgnStatus rgnExecutionEngagementCapture(RgnPlan*,
-                                                     uint64_t maximumBytes,
-                                                     RgnMovementEngagement**,
-                                                     RgnEngagementInfo*);
-RGN_JAVA_API RgnStatus rgnEngagementInspect(const RgnMovementEngagement*, RgnEngagementInfo*);
-/* Bounds exist only on READY; work/peak and exact native detail remain on refusal.
-   Grants belong to this query and never renew the execution grant. */
-RGN_JAVA_API RgnStatus rgnEngagementBounds(RgnMovementEngagement*,
-                                           double begin,
-                                           double end,
-                                           uint64_t work,
-                                           uint64_t maximumBytes,
-                                           RgnEngagementBoundsReport*);
-/* NULL destruction is harmless. Never reuse a non-null pointer after destruction. */
-RGN_JAVA_API RgnStatus rgnEngagementDestroy(RgnMovementEngagement*);
 
 typedef struct RgnExecutionCommand {
     // kind uses the rgnCommand* catalogue above.

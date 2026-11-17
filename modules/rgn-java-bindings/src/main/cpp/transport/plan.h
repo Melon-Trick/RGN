@@ -188,7 +188,6 @@ struct RgnPlan {
     std::unique_ptr<rgn::GroundMesh> mesh;
     std::unique_ptr<rgn::Volume> volume;
     std::unique_ptr<rgn::NavigationPlan> plan;
-    std::unique_ptr<rgn::MovementSequence> declared;
     std::optional<rgn::MovementExecution> execution;
     std::unique_ptr<rgn_java::IncrementalPlan> incremental;
 
