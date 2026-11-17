@@ -7285,6 +7285,38 @@ Le banc physique utilise une rotation autour d'un axe fixe. Le
 balayage hôte en rotation 3D arbitraire, la prévision de pose et la
 stabilité pour une dynamique quelconque restent à qualifier.
 
+<a id="oblique-body-attitude"></a>
+
+### Rotation physique sur un axe oblique en Volume — T174 P02
+
+L'hôte du banc utilise l'axe unitaire `(0, 3/5, 4/5)` et un bras
+perpendiculaire. Le registre d'attitude compose la rotation avec la
+translation. Le modèle hôte résout et intègre ses commandes angulaires
+comme pour ses axes cardinaux. Huit phases de 0,5 s donnent un écart de
+position de 0,00029373 unité de scène et un écart de 0,02490234 radian.
+Les valeurs concordent sous Windows et Linux x64.
+
+Un second parcours vise un angle qui sature le taux terminal à 4 rad/s.
+La phase de 1 s va de 0 à 2 radians. Le bras est dégagé au départ et à
+l'arrivée, mais sa projection atteint la paroi près de π/2. Le balayage
+refuse la collision avant l'admission. Avec un dégagement suffisant,
+l'hôte exécute la même phase et le reçu final confirme la pose à 2 radians
+et la libération de l'autorité. Le Ground refuse toujours le roulis que
+son actionneur planaire ne sait pas exécuter. Les cinq CTests de pose
+relative et d'attitude passent sur les deux plateformes.
+Clang-format 22.1.8 vérifie 703 fichiers. Le nommage ciblé couvre 40
+fichiers sans diagnostic, avec 663 hors portée.
+
+Le banc sépare le calcul de préférence, l'admission et l'observation.
+Comparer uniquement les extrémités manquerait le contact intérieur.
+Changer le repère de tout le banc conserverait un actionneur cardinal
+dans son repère d'origine. Le contrôle analytique porte sur un axe fixe
+fourni par l'hôte et une accélération constante dans la phase.
+[Lynch et Park, rotation autour d'un axe](https://modernrobotics.northwestern.edu/nu-gm-book-resource/3-2-3-exponential-coordinates-of-rotation-part-2-of-2/),
+[Lee et al., position et attitude](https://arxiv.org/abs/1003.2005),
+[FCL, collision continue](https://github.com/flexible-collision-library/fcl),
+[périmètre de test](../tools/test/DEVELOPMENT.md).
+
 <a id="direct-steering-avoidance"></a>
 
 ## Approche directe avec évitement — T24f

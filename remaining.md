@@ -175,6 +175,9 @@ La [tâche active](objectif.md) détaille le travail en cours.
   et le repli séquentiel en cas de conflit dans Studio. Le
   [lacet T62](docs/studio.md#studio-yaw-planned-journeys) qualifie
   les empreintes tournantes sur une carte, en Ground ou Volume.
+  [T174](docs/kernel.md#oblique-movement-ports) qualifie aussi les deux ports
+  dans un repère oblique et la [rotation physique sur un axe oblique](docs/kernel.md#oblique-body-attitude)
+  en Volume avec collision intérieure et arrivée observée.
   Les orientations générales et les jonctions dans les autres
   hôtes cibles restent ouvertes.
 - [ ] Classer les 126 entrées steering et définir les compositions compatibles.

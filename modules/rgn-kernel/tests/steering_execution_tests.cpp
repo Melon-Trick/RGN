@@ -17,6 +17,7 @@
 namespace {
 using namespace rgn;
 constexpr Vec3 forward{0, 0, 1};
+constexpr Vec3 obliqueAxis{0, .6, .8};
 constexpr SourceRevision grant{21, 1};
 
 void require(bool value, const char* message) {
@@ -677,8 +678,10 @@ void selectPose(Fixture& f, const SteeringPoseTarget& target) {
     f.composition.facing->attitudeTarget = &target.attitude;
 }
 
-void drivePose(bool ground) {
+void drivePose(bool ground, std::optional<Vec3> volumeAxis = {}) {
     Fixture f(ground, !ground);
+    if (volumeAxis)
+        f.host.axis = *volumeAxis;
     f.configure(4096, 2, {0, 0, 1, 1}, .5);
     f.host.current.state.hostState = token(0, .25);
     constexpr double angle = .375;
@@ -719,8 +722,10 @@ void drivePose(bool ground) {
     require(attitudeError < .03 && positionError < .03 && !f.host.current.owner
                 && bool(f.host.current.state.support) == ground,
             "the physical body follows the moving position and attitude");
-    std::printf(
-        "relative pose position_error=%.8f angular_error=%.8f\n", positionError, attitudeError);
+    std::printf("%s position_error=%.8f angular_error=%.8f\n",
+                volumeAxis ? "oblique relative pose" : "relative pose",
+                positionError,
+                attitudeError);
 }
 
 void poseRefusals() {
@@ -746,6 +751,37 @@ void poseRefusals() {
     volume.host.wall = 1.01;
     require(volume.build(1).status == MovementStatus::ready && volume.execution,
             "the same roll is admissible with clearance");
+
+    Fixture oblique(false, true);
+    oblique.host.axis = obliqueAxis;
+    oblique.configure(4096, 4, {0, 0, 1, 1}, .6);
+    constexpr double desiredAngle = 2.5;
+    const SteeringPoseTarget tilted{{{}},
+                                    {rotated(forward, obliqueAxis, desiredAngle),
+                                     {},
+                                     oblique.face.epoch,
+                                     rotated({0, 1, 0}, obliqueAxis, desiredAngle)}};
+    selectPose(oblique, tilted);
+    oblique.host.wall = .99;
+    // With the capped terminal rate 4, the phase turns from 0 to 2 rad.
+    // The tip meets the wall only near pi/2 along its circular arc.
+    require(std::sin(2.) < oblique.host.wall, "the terminal pose clears the wall");
+    const auto rejected = oblique.build(1);
+    require(rejected.status == MovementStatus::refused
+                && rejected.refusal == MovementRefusal::collision && oblique.host.sweeps == 1
+                && !oblique.execution && !oblique.host.current.owner,
+            "a tilted rotation refuses an interior contact before any command");
+    oblique.host.wall = 1.01;
+    require(oblique.build(1).status == MovementStatus::ready && oblique.execution,
+            "the oblique body fits when the wall clears the entire arc");
+    oblique.tick(ExecutionEvent::began);
+    for (unsigned step = 0; step < 3; ++step)
+        oblique.tick(ExecutionEvent::advanced);
+    oblique.tick(ExecutionEvent::completed);
+    const auto arrival = oblique.execution->arrival();
+    require(pose(oblique.host.current.state.hostState).angle == 2 && !oblique.host.current.owner
+                && arrival && arrival->state == oblique.host.current.state,
+            "the oblique turn completes under the confirmed observed attitude");
 }
 
 void seekDirect(Fixture& f, Vec3 direction = {1, 0, 0}) {
@@ -4171,9 +4207,10 @@ int main(int argc, char** argv) {
             guidedObservation();
         else if (category == "relative-pose-ground")
             drivePose(true);
-        else if (category == "relative-pose-volume")
+        else if (category == "relative-pose-volume") {
             drivePose(false);
-        else if (category == "relative-pose-refusals")
+            drivePose(false, obliqueAxis);
+        } else if (category == "relative-pose-refusals")
             poseRefusals();
         else if (category == "attitude-align")
             alignAttitudeMotion();

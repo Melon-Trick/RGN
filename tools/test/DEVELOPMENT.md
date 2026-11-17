@@ -1,3 +1,12 @@
+<!-- Scope T174 P03 : capacités physiques des jonctions dans Studio -->
+
+Cibler `rgn.studio-yaw-journey-{ground,volume,refusals}` ainsi que
+`rgn.studio-mixed-{journeys,refusals}` dans les arbres Studio existants.
+Relever la validation de la pose, la libération après reçu et les refus
+des profils ou transitions hors capacité physique.
+Cibler aussi la sélection P01 du noyau. Le trajet oblique avec pose hôte
+vérifie son identité aux deux ports et le refus du balayage sous obstacle.
+
 <!-- Scope T174 P02 : corps tournant autour d'un axe oblique -->
 
 Cibler `rgn.steering-execution-relative-pose-{ground,volume,refusals}` et
