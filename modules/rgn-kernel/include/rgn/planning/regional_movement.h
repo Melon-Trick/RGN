@@ -8,6 +8,7 @@
 namespace rgn {
 class NavigationBuilder;
 class NavigationConfiguration;
+class CatalogueMovement;
 
 struct RegionalMovementAnchor {
     SourceRevision region;
@@ -77,6 +78,8 @@ public:
 
 // Port/connector choices use the selected model object and a declared duration.
 // The normal movement preparation still validates the endpoints and trajectory.
+[[nodiscard]] SearchSourceStatus
+checkRegionalMovementDuration(const CatalogueMovement&, double duration, WorkBudget&) noexcept;
 [[nodiscard]] SearchSourceStatus checkRegionalMovementSelection(const NavigationConfiguration&,
                                                                 const MovementModel&,
                                                                 double duration,

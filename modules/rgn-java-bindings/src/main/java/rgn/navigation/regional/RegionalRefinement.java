@@ -81,9 +81,37 @@ public record RegionalRefinement(
     public record Region(
         Revision revision, Bounds bounds, List<Node> nodes, List<Edge> edges, boolean complete) {}
     public record Load(Status status, Region region, long work) {}
+    /** Select a connector from the resolved profile and one of its declared durations. */
+    public record CatalogueConnector(RegionalMovementReference movement, double duration) {
+        public CatalogueConnector {
+            Objects.requireNonNull(movement);
+            if (!Double.isFinite(duration) || duration <= 0)
+                throw new IllegalArgumentException(
+                    "Regional connector duration must be finite and positive");
+        }
+    }
     /** A connector is required off anchor and when validating a newer world. */
-    public record Departure(
-        MovementExecution previous, Observation observation, Optional<CubicMovement> connector) {}
+    public record Departure(MovementExecution previous, Observation observation,
+                            Optional<CubicMovement> connector,
+                            Optional<CatalogueConnector> catalogueConnector) {
+        public Departure(MovementExecution previous, Observation observation,
+                         Optional<CubicMovement> connector) {
+            this(previous, observation, connector, Optional.empty());
+        }
+        public Departure {
+            Objects.requireNonNull(previous);
+            Objects.requireNonNull(observation);
+            Objects.requireNonNull(connector);
+            Objects.requireNonNull(catalogueConnector);
+            if (connector.isPresent() && catalogueConnector.isPresent())
+                throw new IllegalArgumentException("Select a single regional connector");
+        }
+        public static Departure selected(MovementExecution previous, Observation observation,
+                                         RegionalMovementReference movement, double duration) {
+            return new Departure(previous, observation, Optional.empty(),
+                                 Optional.of(new CatalogueConnector(movement, duration)));
+        }
+    }
 
     @FunctionalInterface
     public interface Provider {

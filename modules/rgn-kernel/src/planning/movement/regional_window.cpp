@@ -41,6 +41,17 @@ SearchState composed(MovementSourceSlot slot, SearchState local) {
 }
 }
 
+SearchSourceStatus checkRegionalMovementDuration(const CatalogueMovement& entry,
+                                                 double duration,
+                                                 WorkBudget& work) noexcept {
+    const auto durations = entry.choice().durations;
+    // O(D) charged comparisons for this entry's D durations; O(1) scratch.
+    if (!work.consume(durations.size()))
+        return Status::workLimit;
+    return std::ranges::find(durations, duration) == durations.end() ? Status::unsupported
+                                                                     : Status::ready;
+}
+
 SearchSourceStatus checkRegionalMovementSelection(const NavigationConfiguration& configuration,
                                                   const MovementModel& model,
                                                   double duration,
@@ -57,10 +68,9 @@ SearchSourceStatus checkRegionalMovementSelection(const NavigationConfiguration&
             continue;
         if (model.revision() != movement.entry->modelRevision())
             return Status::stale;
-        if (!work.consume(choice.durations.size()))
-            return Status::workLimit;
-        if (std::ranges::find(choice.durations, duration) != choice.durations.end())
-            return Status::ready;
+        const auto status = checkRegionalMovementDuration(*movement.entry, duration, work);
+        if (status != Status::unsupported)
+            return status;
     }
     return Status::unsupported;
 }

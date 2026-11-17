@@ -42,7 +42,7 @@ final class RegionalCatalogueContract {
 
     private RegionalCatalogueContract() {}
 
-    private record SelectedHost(Host source, RegionalMovementReference reference)
+    record SelectedHost(Host source, RegionalMovementReference reference)
         implements RegionalRoute.Host {
         public Evaluation evaluate(long state, long work) { return source.evaluate(state, work); }
         public Expansion expand(long state, long capacity, long work) {
@@ -80,7 +80,7 @@ final class RegionalCatalogueContract {
         }
     }
 
-    private static RegionalGeometry.ProfiledProvider
+    static RegionalGeometry.ProfiledProvider
     provider(DetailKind kind, RegionalMovementReference movement, AtomicInteger loads) {
         return (revision, bytes, work) -> {
             loads.incrementAndGet();

@@ -329,6 +329,12 @@ struct PreparedWindow {
     std::unique_ptr<navigation::PlanPeer> plan{};
     rgn::RegionalMovementStatistics statistics{};
 };
+struct StoppedOpening {
+    const rgn::MovementExecution& previous;
+    rgn::MovementObservation observed;
+    jobject connector;
+    const rgn::NavigationConfiguration* configuration;
+};
 struct RouteResult {
     jobject status;
     std::uint64_t work;
@@ -364,6 +370,49 @@ jobject publishWindow(JNIEnv& env, const RouteResult& result, PreparedWindow pre
              return routeResult(env, *static_cast<const RouteResult*>(state), build);
          }});
 }
+rgn::NavigationProblem resolveStopConnector(JNIEnv& env,
+                                            const StoppedOpening& opening,
+                                            std::size_t maximumKeyBytes,
+                                            navigation::PlanPeer& plan,
+                                            std::optional<rgn::NavigationStopConnector>& output) {
+    if (!opening.connector)
+        return {};
+    Record input(env, opening.connector);
+    const auto model = movement::readRevision(env, input.object("model", "Lrgn/support/Revision;"));
+    const auto duration = input.number("duration");
+    const auto key = static_cast<jstring>(input.object("key", "Ljava/lang/String;"));
+    const auto* selection = opening.configuration;
+    if (key) {
+        if (!selection || !selection->hasMovements())
+            return {rgn::NavigationIssue::unsupported};
+        try {
+            const auto found = regional::readMovementReference(
+                env, key, model, *selection, maximumKeyBytes, plan.work, plan.memory);
+            if (!found.entry)
+                return {rgn::NavigationIssue::source, found.status};
+            const auto admitted =
+                rgn::checkRegionalMovementDuration(*found.entry, duration, plan.work);
+            if (admitted != rgn::SearchSourceStatus::ready)
+                return {rgn::NavigationIssue::source, admitted};
+            output.emplace(found.entry->choice().model, duration);
+            return {};
+        } catch (const rgn::QuotaResource::LimitExceeded&) {
+            return {rgn::NavigationIssue::memoryLimit};
+        } catch (const std::bad_alloc&) {
+            return {rgn::NavigationIssue::allocationFailure};
+        }
+    }
+    if (selection && selection->hasMovements())
+        return {rgn::NavigationIssue::unsupported};
+    const auto description = movement::description(
+        env, input.object("description", "Lrgn/movement/MovementDescription;"));
+    auto created = rgn::MovementBuilder(description).build(model);
+    if (!created.model)
+        return {.issue = rgn::NavigationIssue::movement, .movement = created.status};
+    output.emplace(std::move(created.model), duration);
+    return {};
+}
+
 PreparedWindow prepareWindow(JNIEnv* env,
                              jlong handle,
                              rgn::NavigationBuilder& builder,
@@ -371,7 +420,7 @@ PreparedWindow prepareWindow(JNIEnv* env,
                              jobject callback,
                              RegionalCaps caps,
                              std::optional<regional::Transfer> transfer = {},
-                             const rgn::RegionalStopOrigin* departure = nullptr) {
+                             const StoppedOpening* stopped = nullptr) {
     navigation::reserveLocals(*env);
     if (!caps.admitsControls())
         return {{rgn::NavigationIssue::memoryLimit}};
@@ -421,14 +470,30 @@ PreparedWindow prepareWindow(JNIEnv* env,
     if (origin)
         owner->regionalDestination =
             navigation::RegionalDestination{origin->revision.identity, origin->goal};
+    std::optional<rgn::RegionalStopOrigin> departure;
+    if (stopped) {
+        std::optional<rgn::NavigationStopConnector> connector;
+        // Reuse the physical window's transfer cap, memory and grant. Key lookup
+        // does not debit the abstract route or retain a copy of the selected name.
+        const auto issue =
+            resolveStopConnector(*env, *stopped, transfer ? transfer->bytes : 0, *owner, connector);
+        if (issue.issue != rgn::NavigationIssue::none)
+            return {issue, std::move(owner)};
+        departure.emplace(stopped->previous, stopped->observed, std::move(connector));
+    }
     builder.body(input.body, movement::shareWorld(world));
     regional::Provider provider(*env, callback, caps.callbackBytes, input.body, transfer);
     // One/two region leases and two sequence allocator pins: O(1) bridge
     // controls, no copied graph/plan chain. Per-plan and shared aggregate PMR
     // limits both apply; VM/host/control-block allocation costs are separate.
     rgn::RegionalMovementStatistics statistics;
-    auto built = builder.buildRegional(
-        provider, input, caps.loadBytes, owner->work, owner->memory, statistics, departure);
+    auto built = builder.buildRegional(provider,
+                                       input,
+                                       caps.loadBytes,
+                                       owner->work,
+                                       owner->memory,
+                                       statistics,
+                                       departure ? &*departure : nullptr);
     if (root->memory.failure() != rgn::NavigationIssue::none) {
         built.plan.reset();
         built.problem = {root->memory.failure()};
@@ -543,27 +608,15 @@ jobject openQueryRoute(JNIEnv* env,
     const auto revision = route.search.topologyRevision();
     const ResolvedStep opening{*lookup.step.request,
                                {*route.topology, revision, path.back().state}};
-    std::optional<rgn::RegionalStopOrigin> departure;
+    std::optional<StoppedOpening> departure;
     if (previous) {
         const auto& original = *previous->regionalDestination;
         if (revision.identity != original.topologyIdentity || path.back().state != original.state)
             return routeResult(*env, {status(*env, "INVALID"), spent});
-        std::optional<rgn::NavigationStopConnector> connector;
-        if (connectorInput) {
-            Record input(*env, connectorInput);
-            const auto model =
-                movement::readRevision(*env, input.object("model", "Lrgn/support/Revision;"));
-            const auto description = movement::description(
-                *env, input.object("description", "Lrgn/movement/MovementDescription;"));
-            auto created = rgn::MovementBuilder(description).build(model);
-            if (!created.model)
-                return routeResult(*env, {movement::publicStatus(*env, created.status), spent});
-            connector.emplace(std::move(created.model), input.number("duration"));
-        }
         // O(1) synchronous borrow of the real authority and one optional model.
         // Only the confirmed observation and resolved movement can outlive this
         // operation. No phase effects or previous owner retained in the new plan.
-        departure.emplace(*previous->execution, *observed, std::move(connector));
+        departure.emplace(*previous->execution, *observed, connectorInput, configuration);
     }
     auto prepared = prepareWindow(
         env, handle, builder, opening, callback, caps, transfer, departure ? &*departure : nullptr);

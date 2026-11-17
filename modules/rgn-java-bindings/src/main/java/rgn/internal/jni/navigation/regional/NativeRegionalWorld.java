@@ -39,7 +39,8 @@ import rgn.support.Status;
 /** Shared world identity and bounded regional PMR, never an execution authority.
  * Plans retain these roots; search/execution grants stay per plan. */
 public final class NativeRegionalWorld extends NativeOwner implements RegionalWorld {
-    private record Connector(Revision model, MovementDescription description, double duration) {}
+    private record
+        Connector(Revision model, MovementDescription description, double duration, String key) {}
     private record Restart(NativePlan previous, Observation observation,
                            Optional<Connector> connector) {}
 
@@ -274,9 +275,19 @@ public final class NativeRegionalWorld extends NativeOwner implements RegionalWo
     private static Restart restart(Departure departure) {
         if (!(BoundExecution.nativeOwner(departure.previous()) instanceof NativePlan previous))
             throw new IllegalArgumentException("A regional plan execution is required");
-        return new Restart(previous, Objects.requireNonNull(departure.observation()),
-            departure.connector().map(value -> new Connector(value.model(), MovementValues.description(
-                value, OptionalDouble.empty(), false, Optional.empty()), value.duration())));
+        var connector = departure.catalogueConnector()
+                            .map(value
+                                 -> new Connector(value.movement().model(), null, value.duration(),
+                                                  value.movement().key()))
+                            .or(()
+                                    -> departure.connector().map(
+                                        value
+                                        -> new Connector(value.model(),
+                                                         MovementValues.description(
+                                                             value, OptionalDouble.empty(), false,
+                                                             Optional.empty()),
+                                                         value.duration(), null)));
+        return new Restart(previous, departure.observation(), connector);
     }
     static NativeProfile refinementProfile(RegionalRefinementInput input) {
         return switch (input) {

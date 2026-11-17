@@ -556,10 +556,14 @@ public final class NavigationContextContract {
     }
     static ProfileComposition.Settings chainSettings(long work, long wire, long weights,
                                                      long stagingBytes) {
+        return chainSettings(work, wire, weights, stagingBytes, 1);
+    }
+    static ProfileComposition.Settings chainSettings(long work, long wire, long weights,
+                                                     long stagingBytes, long entries) {
         return new ProfileComposition.Settings(
             new ProfileComposition.Revisions(new Revision(190, 1), new Revision(200, 1),
                                              new Revision(200, 2)),
-            new NavigationProfile.SetupLimits(work, 262144, 1, 64, 8192, 8192),
+            new NavigationProfile.SetupLimits(work, 262144, entries, 64, 8192, 8192),
             new ProfileComposition.CaptureLimits(8192, 16, 32, 32, 64, 65536),
             new ProfileComposition.StagingLimits(4096, 8, stagingBytes, weights), 128, wire, 32,
             65536);

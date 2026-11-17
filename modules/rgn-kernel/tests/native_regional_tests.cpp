@@ -686,12 +686,25 @@ void regionalCataloguePolicies() {
         TrackingResource memory;
         WorkBudget work(credits);
         const std::array times{duration};
-        const std::array<MovementCatalogueInput, 1> entries{
-            {{"regional", atlas.movement->revision(), atlas.movement, {reach, times}}}};
+        const std::array aliasTimes{duration + step};
+        const std::array<MovementCatalogueInput, 2> entries{{
+            {"regional", atlas.movement->revision(), atlas.movement, {reach, times}},
+            {"alias", atlas.movement->revision(), atlas.movement, {reach, aliasTimes}},
+        }};
         constexpr MovementCatalogueLimits catalogueLimits{2, 32, 4, windowBytes};
         const auto catalogue = MovementCatalogueBuilder().entries(entries).build(
             {70, 1}, catalogueLimits, work, memory);
         require(bool(catalogue.catalogue), "native regional movement catalogue");
+        const auto named = catalogue.catalogue->find("regional");
+        const auto alias = catalogue.catalogue->find("alias");
+        WorkBudget durationWork(2);
+        require(named && alias && named->choice().model == alias->choice().model
+                    && checkRegionalMovementDuration(*named, aliasTimes.front(), durationWork)
+                           == Status::unsupported
+                    && checkRegionalMovementDuration(*alias, aliasTimes.front(), durationWork)
+                           == Status::ready
+                    && durationWork.used() == 2,
+                "one model may have different duration permissions under different keys");
         constexpr std::array<std::string_view, 1> selected{"regional"};
         const auto settings = fixtureConfiguration();
         const auto resolve = [&](SourceRevision revision) {

@@ -1,3 +1,11 @@
+<!-- Scope T172 P46 : raccord régional par catalogue après arrêt -->
+
+Rejouer le paquet régional Java Ground et Volume et la reprise depuis un arrêt
+confirmé. Vérifier clé et révision, durée de la sélection, limites de transfert
+et de préparation, refus physique et arrivée réelle sous une nouvelle autorité.
+Vérifier les régressions directes C++ de fenêtre, de catalogue et d'arrêt, puis
+la compatibilité et l'inventaire des exports JNI.
+
 <!-- Scope T172 P46 : génération des terminaux C de commande et d'interruption -->
 
 Comparer l'en-tête et les exports du paquet C avant et après génération. Dans

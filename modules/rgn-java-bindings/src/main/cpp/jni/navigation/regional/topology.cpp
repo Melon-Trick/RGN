@@ -77,6 +77,10 @@ rgn::RegionalRouteLink declaredLink(JNIEnv& env,
                 env, key, id, *configuration, keyBytes, context.work, context.memory);
             if (!found.entry)
                 return {found.status, {}};
+            const auto status =
+                rgn::checkRegionalMovementDuration(*found.entry, result.duration, context.work);
+            if (status != Status::ready)
+                return {status, {}};
             result.model = found.entry->choice().model;
         }
         result.expectedModel = id;
