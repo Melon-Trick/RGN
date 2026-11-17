@@ -477,19 +477,10 @@ typedef struct RgnRepairReport {
     uint64_t updateWork;
     uint32_t disposition, committed;
 } RgnRepairReport;
-typedef struct RgnSessionPath {
-    RgnRevision source, graph, request;
-    uint64_t states;
-} RgnSessionPath;
 typedef struct RgnSessionCanonicalRange {
     RgnRevision source;
     uint64_t states;
 } RgnSessionCanonicalRange;
-typedef struct RgnSessionPathStep {
-    uint64_t state, action;
-    uint32_t hasAction, reserved;
-} RgnSessionPathStep;
-
 typedef RgnStatus (*RgnValidateGroundAnchor)(
     void* user, uint64_t body, const RgnState* state, uint64_t available, uint64_t* work);
 enum {
@@ -693,15 +684,6 @@ RGN_JAVA_API RgnStatus rgnSessionRepair(RgnPlan* plan,
                                         RgnValidatePhase validate,
                                         void* user,
                                         RgnRepairReport* report);
-// Copy the complete canonical path under the current planning grant. A short
-// output or temporary-byte limit leaves the array untouched and reports its
-// required count and revisions. There is no new work grant. The action enters
-// this state and is absent at the root. Revisions qualify both IDs and actions.
-RGN_JAVA_API RgnStatus rgnSessionCopyPathSteps(RgnPlan* plan,
-                                               RgnSessionPathStep* steps,
-                                               uint64_t capacity,
-                                               uint64_t temporaryBytes,
-                                               RgnSessionPath* report);
 // Prepare explicit phase endpoints under the existing whole-body validator.
 // Uses world/request/body/gravity, states, execution settings, and sequence,
 // sampling, input, work and movement-choice limits from input. No mesh or sampler.

@@ -4,7 +4,6 @@
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 
 typedef struct Host {
     int solid, unknown, omitRegion, overspend;
@@ -450,31 +449,6 @@ static void exactSessionAnchors(RgnPlan* plan, const RgnSessionReport* report) {
             "incremental phases keep exact local anchors");
 }
 
-static void sessionPathContract(RgnPlan* plan, const RgnSessionReport* settled) {
-    RgnSessionPath path;
-    RgnSessionPathStep steps[3];
-    unsigned char sentinel[sizeof(steps)];
-    memset(sentinel, 0xa5, sizeof(sentinel));
-    memcpy(steps, sentinel, sizeof(steps));
-    require(rgnSessionCopyPathSteps(plan, steps, 1, 1 << 20, &path) == rgnMemoryLimit
-                && path.states == 2 && memcmp(steps, sentinel, sizeof(steps)) == 0
-                && equalRevision(path.graph, settled->graph),
-            "short buffer reports whole path without writing");
-    require(rgnSessionCopyPathSteps(plan, steps, 3, 0, &path) == rgnMemoryLimit && path.states == 2
-                && memcmp(steps, sentinel, sizeof(steps)) == 0
-                && equalRevision(path.source, settled->source)
-                && equalRevision(path.request, settled->request),
-            "temporary-byte refusal leaves path output untouched");
-    require(rgnSessionCopyPathSteps(plan, steps, 3, 1 << 20, &path) == rgnReady && path.states == 2
-                && steps[0].state == 0 && steps[1].state == 1 && steps[0].hasAction == 0
-                && steps[1].hasAction == 1
-                && memcmp(&steps[2], sentinel + 2 * sizeof(steps[0]), sizeof(steps[0])) == 0
-                && equalRevision(path.source, settled->source)
-                && equalRevision(path.graph, settled->graph)
-                && equalRevision(path.request, settled->request),
-            "native path returns exact IDs and provenance");
-}
-
 static void unchangedRepair(const RgnRepairReport* attempt, const RgnSessionReport* before) {
     require(!attempt->committed && attempt->session.episode == before->episode
                 && attempt->session.plan.work == before->plan.work
@@ -609,7 +583,6 @@ static void incrementalVolume(uint32_t strategy) {
                 && initial.validations == initialValidations,
             "reopening never reclassifies or revisits retired validators");
     exactSessionAnchors(plan, &report);
-    sessionPathContract(plan, &report);
     require(rgnPlanDestroy(plan) == rgnReady, "destroy settled session");
     printf("Volume strategy %u repaired, settled receipt, and checked canonical departure\n",
            strategy);
