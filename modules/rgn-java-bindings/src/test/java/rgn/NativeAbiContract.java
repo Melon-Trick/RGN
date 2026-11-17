@@ -25,8 +25,6 @@ import rgn.internal.ffm.RgnMovementCatalogueRow;
 import rgn.internal.ffm.RgnMovementCatalogueInput;
 import rgn.internal.ffm.RgnMovementCatalogueReport;
 import rgn.internal.ffm.RgnMovementCatalogueEntry;
-import rgn.internal.ffm.RgnMovementProfileOverride;
-import rgn.internal.ffm.RgnMovementCatalogueUse;
 import rgn.internal.ffm.RgnVelocityInterval;
 import rgn.internal.ffm.RgnProfileGravityTransfer;
 import rgn.internal.ffm.RgnPhase;
@@ -167,8 +165,6 @@ public final class NativeAbiContract {
                           "RgnMovementCatalogueInput",
                           "RgnMovementCatalogueReport",
                           "RgnMovementCatalogueEntry",
-                          "RgnMovementProfileOverride",
-                          "RgnMovementCatalogueUse",
                           "RgnPlanarControlSelection",
                           "RgnRotationInput",
                           "RgnPlacementRotation",
@@ -333,11 +329,6 @@ public final class NativeAbiContract {
              RgnMovementCatalogueReport.movementIssue$offset()},
             {RgnMovementCatalogueEntry.sizeof(), RgnMovementCatalogueEntry.layout().byteAlignment(),
              RgnMovementCatalogueEntry.transfer$offset()},
-            {RgnMovementProfileOverride.sizeof(),
-             RgnMovementProfileOverride.layout().byteAlignment(),
-             RgnMovementProfileOverride.definition$offset()},
-            {RgnMovementCatalogueUse.sizeof(), RgnMovementCatalogueUse.layout().byteAlignment(),
-             RgnMovementCatalogueUse.maximumSelectedDurations$offset()},
             {RgnPlanarControlSelection.sizeof(), RgnPlanarControlSelection.layout().byteAlignment(),
              RgnPlanarControlSelection.selection$offset(), RgnPlanarControlSelection.axes$offset(),
              RgnPlanarControlSelection.forward$offset(), RgnPlanarControlSelection.right$offset()},

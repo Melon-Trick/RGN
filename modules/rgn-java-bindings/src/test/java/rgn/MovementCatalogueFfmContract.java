@@ -14,20 +14,12 @@ import rgn.internal.ffm.RgnMovementCatalogueEntry;
 import rgn.internal.ffm.RgnMovementCatalogueInput;
 import rgn.internal.ffm.RgnMovementCatalogueReport;
 import rgn.internal.ffm.RgnMovementCatalogueRow;
-import rgn.internal.ffm.RgnMovementCatalogueUse;
 import rgn.internal.ffm.RgnMovementConfigurationReport;
 import rgn.internal.ffm.RgnMovementDefinition;
 import rgn.internal.ffm.RgnMovementDescription;
 import rgn.internal.ffm.RgnMovementGeneration;
-import rgn.internal.ffm.RgnMovementObjective;
-import rgn.internal.ffm.RgnMovementOverride;
-import rgn.internal.ffm.RgnMovementProfileOverride;
 import rgn.internal.ffm.RgnMovementTransfer;
 import rgn.internal.ffm.RgnNative;
-import rgn.internal.ffm.RgnNavigationCompositionReport;
-import rgn.internal.ffm.RgnNavigationProfileAssembly;
-import rgn.internal.ffm.RgnNavigationProfileInput;
-import rgn.internal.ffm.RgnNavigationProfileOptions;
 import rgn.internal.ffm.RgnRevision;
 import rgn.internal.ffm.RgnSteeringKey;
 import rgn.internal.ffm.RgnVelocityInterval;
@@ -200,12 +192,6 @@ public final class MovementCatalogueFfmContract {
                         MemorySegment.NULL, RgnMovementConfigurationReport.allocate(call)) ==
                         RgnNative.rgnInvalid(),
                     "generated profile inspection symbol and null contract");
-            require(RgnNative.rgnNavigationProfileAssembleWithCatalogue(
-                        MemorySegment.NULL, MemorySegment.NULL, MemorySegment.NULL,
-                        MemorySegment.NULL, MemorySegment.NULL, MemorySegment.NULL,
-                        call.allocate(ADDRESS),
-                        RgnNavigationCompositionReport.allocate(call)) == RgnNative.rgnInvalid(),
-                    "generated assembly arity and null contract");
         }
     }
     private static void resources() {
@@ -285,32 +271,6 @@ public final class MovementCatalogueFfmContract {
                     "absent index output cleared");
         }
     }
-    private static MemorySegment profile(Arena call) {
-        var value = RgnNavigationProfileInput.allocate(call);
-        revision(RgnNavigationProfileInput.profile(value), 200, 1);
-        revision(RgnNavigationProfileInput.catalogue(value), 201, 1);
-        RgnNavigationProfileInput.strategy(value, RgnNative.rgnAStar());
-        RgnNavigationProfileInput.positionError(value, 1e-6);
-        RgnNavigationProfileInput.velocityError(value, 1e-6);
-        RgnNavigationProfileInput.timeError(value, 1e-6);
-        RgnNavigationProfileInput.maximumStep(value, .125);
-        RgnNavigationProfileInput.searchStates(value, 1024);
-        RgnNavigationProfileInput.queueEntries(value, 2048);
-        RgnNavigationProfileInput.searchBytes(value, 1 << 20);
-        RgnNavigationProfileInput.pathBytes(value, 65536);
-        RgnNavigationProfileInput.checkBytes(value, 65536);
-        RgnNavigationProfileInput.sequencePhases(value, 128);
-        RgnNavigationProfileInput.sequenceScratchBytes(value, 65536);
-        RgnNavigationProfileInput.sequenceBytes(value, 65536);
-        RgnNavigationProfileInput.samplingBytes(value, 65536);
-        RgnNavigationProfileInput.work(value, credits);
-        RgnNavigationProfileInput.inputBytes(value, 65536);
-        RgnNavigationProfileInput.movementEntries(value, 1);
-        RgnNavigationProfileInput.movementKeyBytes(value, 128);
-        RgnNavigationProfileInput.catalogueBytes(value, 65536);
-        RgnNavigationProfileInput.selectionBytes(value, 65536);
-        return value;
-    }
     private static void modelLoans() {
         try (var call = Arena.ofConfined()) {
             var host = RgnHostMovementDefinition.allocate(call);
@@ -343,111 +303,41 @@ public final class MovementCatalogueFfmContract {
                     "FFM hosted model");
             var model = address.get(ADDRESS, 0);
             try {
-                catalogueAndProfileLoans(call, model, loans);
+                catalogueLoans(call, model, loans);
             } finally {
                 require(RgnNative.rgnMovementModelDestroy(model) == RgnNative.rgnReady(),
-                        "FFM root released after catalogue and profile");
+                        "FFM root released after both catalogue handles");
             }
         }
     }
-    private static void catalogueAndProfileLoans(Arena call, MemorySegment model,
-                                                 AtomicInteger loans) {
-        try (var source = new Catalogue()) {
+    private static void catalogueLoans(Arena call, MemorySegment model, AtomicInteger loans) {
+        try (var source = new Catalogue(); var alias = new Catalogue()) {
             var row = row(call, "main", 3, 1);
             var definition = RgnMovementCatalogueRow.definition(row);
             RgnMovementDefinition.description(definition, MemorySegment.NULL);
             RgnMovementDefinition.hosted(definition, model);
             require(source.create(input(call, row)) == RgnNative.rgnReady(),
                     "FFM hosted catalogue");
-            var assembly = RgnNavigationProfileAssembly.allocate(call);
-            RgnNavigationProfileAssembly.input(assembly, profile(call));
-            RgnNavigationProfileAssembly.options(assembly,
-                                                 RgnNavigationProfileOptions.allocate(call));
-            var selection = RgnSteeringKey.allocate(call);
-            key(call, selection, "main");
-            RgnNavigationProfileAssembly.selection(assembly, selection);
-            RgnNavigationProfileAssembly.selectionCount(assembly, 1);
-            var use = RgnMovementCatalogueUse.allocate(call);
-            RgnMovementCatalogueUse.catalogue(use, source.handle);
-            RgnMovementCatalogueUse.maximumSelectedDurations(use, 2);
+            require(RgnNative.rgnMovementCatalogueBorrowModelCallbacks(source.handle, 0) ==
+                            RgnNative.rgnReady() &&
+                        loans.get() == 1,
+                    "FFM catalogue loans actual original stubs");
             var address = call.allocate(ADDRESS);
-            var report = RgnNavigationCompositionReport.allocate(call);
-            require(RgnNative.rgnNavigationProfileAssembleWithCatalogue(
-                        assembly, MemorySegment.NULL, MemorySegment.NULL, MemorySegment.NULL,
-                        MemorySegment.NULL, use, address, report) == RgnNative.rgnReady(),
-                    "FFM resolved hosted profile");
-            var handle = address.get(ADDRESS, 0);
-            try {
-                require(RgnNative.rgnMovementCatalogueBorrowModelCallbacks(source.handle, 0) ==
-                                RgnNative.rgnReady() &&
-                            loans.get() == 1,
-                        "FFM catalogue loans actual original stubs");
-                var count = call.allocate(JAVA_LONG);
-                require(RgnNative.rgnNavigationProfileModelCount(handle, count) ==
-                                RgnNative.rgnReady() &&
-                            count.get(JAVA_LONG, 0) == 1,
-                        "FFM selected model count");
-                source.retire();
-                require(RgnNative.rgnNavigationProfileBorrowModelCallbacks(handle, 0) ==
-                                RgnNative.rgnReady() &&
-                            loans.get() == 2,
-                        "FFM profile loans after catalogue close");
-                require(RgnNative.rgnNavigationProfileBorrowModelCallbacks(handle, 1) ==
-                                RgnNative.rgnInvalid() &&
-                            loans.get() == 2,
-                        "FFM loan index bounded");
-                require(RgnNative.rgnMovementModelDestroy(model) ==
-                            RgnNative.rgnAuthorityUnresolved(),
-                        "native dependency keeps the FFM root alive");
-            } finally {
-                require(RgnNative.rgnNavigationProfileDestroy(handle) == RgnNative.rgnReady(),
-                        "FFM profile released");
-            }
-        }
-    }
-    private static void publication() {
-        try (var call = Arena.ofConfined(); var source = new Catalogue()) {
-            require(source.create(input(call, row(call, "main", 3, 1))) == RgnNative.rgnReady(),
-                    "publication fixture");
-            var assembly = RgnNavigationProfileAssembly.allocate(call);
-            RgnNavigationProfileAssembly.input(assembly, profile(call));
-            RgnNavigationProfileAssembly.options(assembly,
-                                                 RgnNavigationProfileOptions.allocate(call));
-            var selection = RgnSteeringKey.allocate(call);
-            key(call, selection, "main");
-            RgnNavigationProfileAssembly.selection(assembly, selection);
-            RgnNavigationProfileAssembly.selectionCount(assembly, 1);
-            var use = RgnMovementCatalogueUse.allocate(call);
-            RgnMovementCatalogueUse.catalogue(use, source.handle);
-            RgnMovementCatalogueUse.maximumSelectedDurations(use, 2);
-            var patch = RgnMovementProfileOverride.allocate(call);
-            var values = RgnMovementProfileOverride.values(patch);
-            key(call, RgnMovementOverride.key(values), "main");
-            var objective = RgnMovementObjective.allocate(call);
-            revision(RgnMovementObjective.model(objective), 3, 2);
-            RgnMovementObjective.costPerSecond(objective, 2);
-            RgnMovementOverride.objective(values, objective);
-            RgnMovementCatalogueUse.overrides(use, patch);
-            RgnMovementCatalogueUse.overrideCount(use, 1);
-            var address = call.allocate(ADDRESS);
-            var report = RgnNavigationCompositionReport.allocate(call);
-            require(RgnNative.rgnNavigationProfileAssembleWithCatalogue(
-                        assembly, MemorySegment.NULL, MemorySegment.NULL, MemorySegment.NULL,
-                        MemorySegment.NULL, use, address, report) == RgnNative.rgnReady(),
-                    "FFM profile consumes real native catalogue and typed objective");
-            var handle = address.get(ADDRESS, 0);
-            try {
-                source.retire();
-                var inspected = RgnMovementConfigurationReport.allocate(call);
-                require(RgnNative.rgnNavigationProfileInspectMovements(handle, inspected) ==
-                                RgnNative.rgnReady() &&
-                            RgnMovementConfigurationReport.selected(inspected) == 1 &&
-                            RgnMovementConfigurationReport.changedEntries(inspected) == 1,
-                        "published native profile survives catalogue close");
-            } finally {
-                require(RgnNative.rgnNavigationProfileDestroy(handle) == RgnNative.rgnReady(),
-                        "retire profile");
-            }
+            require(RgnNative.rgnMovementCatalogueShare(source.handle, address) ==
+                        RgnNative.rgnReady(),
+                    "FFM catalogue alias");
+            alias.handle = address.get(ADDRESS, 0);
+            source.retire();
+            require(RgnNative.rgnMovementCatalogueBorrowModelCallbacks(alias.handle, 0) ==
+                            RgnNative.rgnReady() &&
+                        loans.get() == 2,
+                    "FFM alias loans after catalogue close");
+            require(RgnNative.rgnMovementCatalogueBorrowModelCallbacks(alias.handle, 1) ==
+                            RgnNative.rgnInvalid() &&
+                        loans.get() == 2,
+                    "FFM loan index bounded");
+            require(RgnNative.rgnMovementModelDestroy(model) == RgnNative.rgnAuthorityUnresolved(),
+                    "native dependency keeps the FFM root alive");
         }
     }
     public static void main(String[] args) throws Exception {
@@ -460,7 +350,6 @@ public final class MovementCatalogueFfmContract {
             ownership();
             modelLoans();
         }
-        case "publication" -> publication();
         default -> throw new IllegalArgumentException("Unknown catalogue FFM category: " + args[1]);
         }
         System.out.println("PASS movement catalogue FFM " + args[1]);

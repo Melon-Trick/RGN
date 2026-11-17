@@ -1,6 +1,5 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "navigation_profile.h"
-#include "movement_catalogue.h"
 #include <rgn/support/quota_resource.h>
 
 using namespace rgn;
@@ -37,11 +36,12 @@ uint32_t rgn_java::movementIssue(MovementCatalogueStatus issue) noexcept {
     }
     return rgnMovementIssueInvalid;
 }
-RgnStatus rgn_java::readMovementOverrideValue(const RgnMovementOverride& source,
-                                              uint64_t maximumKeyBytes,
-                                              uint64_t maximumDurations,
-                                              MovementOverride& target,
-                                              std::size_t& durations) noexcept {
+namespace {
+RgnStatus readMovementOverrideValue(const RgnMovementOverride& source,
+                                    uint64_t maximumKeyBytes,
+                                    uint64_t maximumDurations,
+                                    MovementOverride& target,
+                                    std::size_t& durations) noexcept {
     const auto status = profileKey(source.key, maximumKeyBytes, target.key);
     if (status != rgnReady)
         return status;
@@ -67,7 +67,6 @@ RgnStatus rgn_java::readMovementOverrideValue(const RgnMovementOverride& source,
     return rgnReady;
 }
 
-namespace {
 RgnRevision wireRevision(SourceRevision value) noexcept {
     return {value.identity, value.revision};
 }

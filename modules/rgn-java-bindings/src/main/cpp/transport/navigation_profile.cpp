@@ -1,11 +1,8 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "navigation_profile.h"
 #include "movement/model.h"
-#include "host_movement.h"
-#include "movement_catalogue.h"
 #include "steering_recipe.h"
 #include <algorithm>
-#include <limits>
 #include <rgn/navigation/profile.h>
 #include <rgn/support/quota_resource.h>
 
@@ -75,39 +72,7 @@ struct ProfilePolicies {
     std::optional<NavigationRoutingDomains> common, profile;
     const RgnSearchKey* commonSearch{};
     const RgnSearchKey* profileSearch{};
-    const RgnNavigationRepairLayers* repairs{};
-    const MovementCatalogue* catalogue{};
-    const RgnMovementCatalogueUse* catalogueUse{};
 };
-struct RepairChoices {
-    std::optional<NavigationRepairSettings> common, profile;
-};
-RgnStatus
-readRepairChoices(const RgnNavigationRepairLayers* input, RepairChoices& output, WorkBudget& work) {
-    if (!input)
-        return rgnReady;
-    auto remaining = input->maximumKeyBytes;
-    // Two fixed roles, K total characters: O(K) charged standard copies under
-    // the aggregate wire cap. Native setup PMR/capture and controls are separate.
-    const auto read = [&](const RgnNavigationRepairSelection* row,
-                          std::optional<NavigationRepairSettings>& target) {
-        if (!row)
-            return RgnStatus{rgnReady};
-        std::string_view key;
-        if (const auto status = profileKey(row->strategy, remaining, key); status != rgnReady)
-            return status;
-        if (!work.consume(1) || !work.consume(key.size()))
-            return RgnStatus{rgnWorkLimit};
-        remaining -= key.size();
-        target = NavigationRepairSettings{std::string(key),
-                                          {row->maximumScratchBytes, row->maximumChangedStates},
-                                          revision(row->revision)};
-        return RgnStatus{rgnReady};
-    };
-    if (const auto status = read(input->common, output.common); status != rgnReady)
-        return status;
-    return read(input->profile, output.profile);
-}
 static_assert(static_cast<uint32_t>(NavigationRoutingDomains::ground) == rgnRoutingGround);
 static_assert(static_cast<uint32_t>(NavigationRoutingDomains::volume) == rgnRoutingVolume);
 static_assert(static_cast<uint32_t>(NavigationRoutingDomains::groundAndVolume) == rgnRoutingBoth);
@@ -123,8 +88,7 @@ RgnStatus composeProfile(const NavigationConfigurationBuilder& source,
                          std::pmr::memory_resource& durable,
                          RgnNavigationCompositionReport& report,
                          const NavigationOverrides* additions,
-                         std::optional<NavigationRoutingDomains> domains,
-                         const RepairChoices& repairs) {
+                         std::optional<NavigationRoutingDomains> domains) {
     const auto& capture = input.capture;
     auto captured = source.capture({capture.maximumKeyBytes,
                                     capture.maximumPasses,
@@ -179,13 +143,7 @@ RgnStatus composeProfile(const NavigationConfigurationBuilder& source,
         builder.routing().search(
             key, {selected.maximumStates, selected.maximumQueueEntries, selected.maximumBytes});
     }
-    if (repairs.common)
-        builder.routing().commonRepair(
-            repairs.common->strategy, repairs.common->resources, repairs.common->revision);
-    if (repairs.profile) {
-        builder.routing().repair(
-            repairs.profile->strategy, repairs.profile->resources, repairs.profile->revision);
-    } else if (input.repair) {
+    if (input.repair) {
         const auto& selected = *input.repair;
         std::string_view key;
         if (const auto status = profileKey(selected.strategy, input.setup.maximumKeyBytes, key);
@@ -304,10 +262,6 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
         && (repair->reserved || repairStrategy.empty() || !repair->revision.identity
             || !repair->revision.revision || revision(repair->revision) == revision(input.profile)))
         return rgnInvalid;
-    RepairChoices repairChoices;
-    if (const auto status = readRepairChoices(policies.repairs, repairChoices, work);
-        status != rgnReady)
-        return status;
     // C catalogue entries, S selected keys, T transfers, M hosted rows:
     // O(C + S + T + M) conversion work and O(C + S) scratch. Walk both
     // ordered tables once. Share hosted models and borrow keys and durations
@@ -367,21 +321,10 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
     }
 
     auto& memory = *std::pmr::new_delete_resource();
-    MovementCatalogueLimits limits{input.movementEntries,
-                                   input.movementKeyBytes,
-                                   policies.catalogueUse
-                                       ? policies.catalogueUse->maximumSelectedDurations
-                                       : input.movementEntries,
-                                   input.catalogueBytes};
-    MovementCatalogueBuild available{MovementCatalogueStatus::ready, {}, {}};
-    if (policies.catalogue) {
-        if (policies.catalogue->revision() != revision(input.catalogue))
-            return rgnStale;
-        available.catalogue = *policies.catalogue;
-    } else {
-        available = MovementCatalogueBuilder().entries(entries).build(
-            revision(input.catalogue), limits, work, memory);
-    }
+    MovementCatalogueLimits limits{
+        input.movementEntries, input.movementKeyBytes, input.movementEntries, input.catalogueBytes};
+    auto available = MovementCatalogueBuilder().entries(entries).build(
+        revision(input.catalogue), limits, work, memory);
     if (!available.catalogue) {
         if (compositionReport)
             compositionReport->movementIssue = movementIssue(available.status);
@@ -549,37 +492,9 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
         else if (following)
             followingBytes = std::min(followingBytes, following->maximumConfigurationBytes);
     }
-    if (!composition && policies.repairs && (repairChoices.common || repairChoices.profile))
-        maximumKeyBytes = std::max(maximumKeyBytes, std::size_t{policies.repairs->maximumKeyBytes});
     const NavigationResolutionLimits resolution{
         maximumKeyBytes, limits, followingCandidates, followingBytes};
-    const bool hasRepair = repair || (composition && composition->repair) || repairChoices.common
-                           || repairChoices.profile;
-    std::pmr::vector<MovementOverride> overrides(&scratch);
-    if (policies.catalogueUse) {
-        const auto& use = *policies.catalogueUse;
-        if (!work.consume(use.overrideCount))
-            return rgnWorkLimit;
-        overrides.resize(use.overrideCount);
-        std::size_t durations{};
-        for (std::size_t index = 0; index < overrides.size(); ++index) {
-            const auto& source = use.overrides[index];
-            if (const auto status = readMovementOverrideValue(source.values,
-                                                              input.movementKeyBytes,
-                                                              use.maximumSelectedDurations,
-                                                              overrides[index],
-                                                              durations);
-                status != rgnReady)
-                return status;
-            if (source.definition) {
-                MovementDefinitionOverride value{};
-                if (const auto status = readMovementDefinition(*source.definition, value);
-                    status != rgnReady)
-                    return status;
-                overrides[index].definition = std::move(value);
-            }
-        }
-    }
+    const bool hasRepair = repair || (composition && composition->repair);
     auto internalPolicy = profileRequestPolicy(allowedRequestSections);
     internalPolicy.strategy = hasRepair || internalPolicy.strategy;
     internalPolicy.incremental = hasRepair;
@@ -587,7 +502,7 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
         NavigationConfigurationBuilder()
             .common(values, composition ? revision(composition->common) : profileRevision)
             .requestPolicy(internalPolicy);
-    builder.movements(*available.catalogue, keys, profileRevision, overrides)
+    builder.movements(*available.catalogue, keys, profileRevision)
         .movementRequestPolicy(movementPolicy);
     if (!composition && policies.profile)
         profileValues.routingDomains = policies.profile;
@@ -605,8 +520,7 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
                               memory,
                               *compositionReport,
                               additionalSections ? &additions : nullptr,
-                              policies.profile,
-                              repairChoices);
+                              policies.profile);
     auto resolved = builder.resolve(profileRevision, resolution, work, memory);
     if (!resolved.configuration)
         return resolved.status == ConfigurationStatus::movement
@@ -614,11 +528,7 @@ RgnStatus resolve(const RgnNavigationProfileInput& input,
                    : configurationStatus(resolved.status);
     NavigationProfileBuilder profileBuilder;
     profileBuilder.configuration(std::move(*resolved.configuration));
-    if (repairChoices.common)
-        profileBuilder.commonRepair(*repairChoices.common);
-    if (repairChoices.profile)
-        profileBuilder.repair(*repairChoices.profile);
-    else if (repair)
+    if (repair)
         profileBuilder.repair({std::string(repairStrategy),
                                {repair->searchScratchBytes, repair->changedStates},
                                revision(repair->revision)});
@@ -657,17 +567,12 @@ RgnStatus createProfile(const RgnNavigationProfileInput* input,
     *profile = nullptr;
     *workUsed = 0;
     if (!input || input->reserved || !input->profile.identity || !input->profile.revision
-        || !input->catalogue.identity || !input->catalogue.revision
-        || (!policies.catalogue && (!catalogue || !catalogueCount || !selectionCount))
-        || (selectionCount && !selection))
+        || !input->catalogue.identity || !input->catalogue.revision || !catalogue || !catalogueCount
+        || !selection || !selectionCount)
         return rgnInvalid;
     if (catalogueCount > input->movementEntries || selectionCount > input->movementEntries
         || catalogueCount > PTRDIFF_MAX / sizeof(Entry)
         || selectionCount > PTRDIFF_MAX / sizeof(RgnSteeringKey))
-        return rgnMemoryLimit;
-    if (policies.catalogueUse
-        && (policies.catalogueUse->overrideCount > input->movementEntries
-            || policies.catalogueUse->overrideCount > PTRDIFF_MAX / sizeof(MovementOverride)))
         return rgnMemoryLimit;
     if (transfers.size_bytes() > input->inputBytes
         || models.size_bytes() > input->inputBytes - transfers.size_bytes())
@@ -892,29 +797,6 @@ rgnNavigationProfileAssembleWithSearchKeys(const RgnNavigationProfileAssembly* a
                                            const RgnNavigationProfileSearchKeys* searchKeys,
                                            RgnNavigationProfile** profile,
                                            RgnNavigationCompositionReport* report) {
-    return rgnNavigationProfileAssembleWithRepairLayers(
-        assembly, extensions, inputPolicies, searchKeys, nullptr, profile, report);
-}
-RgnStatus
-rgnNavigationProfileAssembleWithRepairLayers(const RgnNavigationProfileAssembly* assembly,
-                                             const RgnProfileMovementExtensions* extensions,
-                                             const RgnNavigationProfilePolicies* inputPolicies,
-                                             const RgnNavigationProfileSearchKeys* searchKeys,
-                                             const RgnNavigationRepairLayers* repairs,
-                                             RgnNavigationProfile** profile,
-                                             RgnNavigationCompositionReport* report) {
-    return rgnNavigationProfileAssembleWithCatalogue(
-        assembly, extensions, inputPolicies, searchKeys, repairs, nullptr, profile, report);
-}
-RgnStatus
-rgnNavigationProfileAssembleWithCatalogue(const RgnNavigationProfileAssembly* assembly,
-                                          const RgnProfileMovementExtensions* extensions,
-                                          const RgnNavigationProfilePolicies* inputPolicies,
-                                          const RgnNavigationProfileSearchKeys* searchKeys,
-                                          const RgnNavigationRepairLayers* repairs,
-                                          const RgnMovementCatalogueUse* availability,
-                                          RgnNavigationProfile** profile,
-                                          RgnNavigationCompositionReport* report) {
     if (CallGuard::busy())
         return rgnReentrant;
     if (!report) {
@@ -946,19 +828,6 @@ rgnNavigationProfileAssembleWithCatalogue(const RgnNavigationProfileAssembly* as
             *profile = nullptr;
         return report->status = rgnMemoryLimit;
     }
-    if (availability) {
-        const auto invalid = [&](RgnStatus status) {
-            if (profile)
-                *profile = nullptr;
-            return report->status = status;
-        };
-        if (!availability->catalogue || assembly->catalogue || assembly->catalogueCount
-            || rows.transferCount || rows.modelCount
-            || (availability->overrideCount && !availability->overrides))
-            return invalid(rgnInvalid);
-        if (const auto status = access(availability->catalogue); status != rgnReady)
-            return invalid(status);
-    }
     const auto* options = assembly->options;
     const auto* policy = assembly->policy;
     const auto* composition = assembly->composition;
@@ -969,8 +838,6 @@ rgnNavigationProfileAssembleWithCatalogue(const RgnNavigationProfileAssembly* as
                 && (!searchKeys->profile
                     || (options->configuration && options->configuration->values))))
         && !(options->repair && composition && composition->repair)
-        && !(repairs && repairs->profile
-             && (options->repair || (composition && composition->repair)))
         && (composition || (!assembly->common && !assembly->additions));
     uint64_t work{};
     const ProfilePolicies policies{
@@ -981,10 +848,7 @@ rgnNavigationProfileAssembleWithCatalogue(const RgnNavigationProfileAssembly* as
             ? std::optional{static_cast<NavigationRoutingDomains>(selected.profileDomains)}
             : std::nullopt,
         searchKeys ? searchKeys->common : nullptr,
-        searchKeys ? searchKeys->profile : nullptr,
-        repairs,
-        availability ? &availability->catalogue->value : nullptr,
-        availability};
+        searchKeys ? searchKeys->profile : nullptr};
     const auto status = createProfile(
         valid ? assembly->input : nullptr,
         assembly->catalogue,
@@ -1026,40 +890,4 @@ RgnStatus rgnNavigationProfileRoutingDomains(const RgnNavigationProfile* profile
         return rgnInvalid;
     *domains = static_cast<uint32_t>(profile->value.configuration.values().routingDomains);
     return rgnReady;
-}
-
-RgnStatus rgnNavigationProfileModelCount(const RgnNavigationProfile* profile, uint64_t* output) {
-    if (CallGuard::busy())
-        return rgnReentrant;
-    if (!output)
-        return rgnInvalid;
-    *output = 0;
-    if (const auto status = access(profile); status != rgnReady)
-        return status;
-    const auto primary = profile->value.configuration.movementChoices().size();
-    const auto repair = profile->value.repair ? profile->value.repair->movementChoices().size() : 0;
-    if (repair > std::numeric_limits<uint64_t>::max() - primary)
-        return rgnNumericRange;
-    // Two immutable span lengths: O(1) time/stack, no table/model capture.
-    *output = primary + repair;
-    return rgnReady;
-}
-RgnStatus rgnNavigationProfileBorrowModelCallbacks(const RgnNavigationProfile* profile,
-                                                   uint64_t index) {
-    if (const auto status = access(profile); status != rgnReady)
-        return status;
-    const auto primary = profile->value.configuration.movementChoices();
-    const auto repair = profile->value.repair ? profile->value.repair->movementChoices()
-                                              : std::span<const MovementChoice>{};
-    const MovementModel* model{};
-    if (index < primary.size())
-        model = primary[index].model.get();
-    else if (index - primary.size() < repair.size())
-        model = repair[index - primary.size()].model.get();
-    else
-        return rgnInvalid;
-    const CallGuard call;
-    // O(1) borrowed selected slot; includes repair without keeping an availability
-    // directory. No allocation, extra shared owner, grant renewal or actuation.
-    return borrowHostMovementCallbacks(*model);
 }

@@ -448,8 +448,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnIncrementalChangedState", "rgnIncrementalRemainingSteps", "rgnIncrementalDelegateCreate",
             "rgnIncrementalDelegateAdvance", "rgnIncrementalDelegateMutate", "rgnIncrementalDelegateCopy",
             "rgnIncrementalDelegateRelease", "rgnNavigationContextGroundWithRegistries",
-            "rgnNavigationContextVolumeWithRegistries", "rgnNavigationContextCompositionWithRegistries",
-            "rgnNavigationProfileAssembleWithRepairLayers"))
+            "rgnNavigationContextVolumeWithRegistries", "rgnNavigationContextCompositionWithRegistries"))
             arguments.addAll(listOf("--include-function", name))
         for (name in listOf("RgnSearchPresence",
             "RgnSearchBound",
@@ -467,8 +466,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "RgnIncrementalAlgorithmSnapshot",
             "RgnIncrementalAlgorithmUpdate",
             "RgnIncrementalAlgorithmDefinition",
-            "RgnNavigationRegistries",
-            "RgnNavigationRepairLayers"))
+            "RgnNavigationRegistries"))
             arguments.addAll(listOf("--include-struct", name))
         for (name in listOf("RgnGraphPresence",
             "RgnGraphArcs",
@@ -501,13 +499,12 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             arguments.addAll(listOf("--include-constant", name))
         for (name in listOf("rgnMovementCatalogueCreate", "rgnMovementCatalogueShare",
             "rgnMovementCatalogueInspect", "rgnMovementCatalogueEntry", "rgnMovementCatalogueFind",
-            "rgnMovementCatalogueDestroy", "rgnNavigationProfileAssembleWithCatalogue",
-            "rgnNavigationProfileInspectMovements"))
+            "rgnMovementCatalogueDestroy", "rgnNavigationProfileInspectMovements",
+            "rgnMovementCatalogueBorrowModelCallbacks"))
             arguments.addAll(listOf("--include-function", name))
         for (name in listOf("RgnMovementTransfer", "RgnMovementDescription",
             "RgnMovementDefinition", "RgnMovementCatalogueRow", "RgnMovementCatalogueInput",
-            "RgnMovementCatalogueReport", "RgnMovementCatalogueEntry",
-            "RgnMovementProfileOverride", "RgnMovementCatalogueUse"))
+            "RgnMovementCatalogueReport", "RgnMovementCatalogueEntry"))
             arguments.addAll(listOf("--include-struct", name))
         // One bounded file per platform, overwritten on each opted-in generation.
         // A argument units: O(A) encoding/file bytes. The Java launcher expands it;
@@ -519,8 +516,6 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             arguments.addAll(listOf("--include-constant", name))
         for (name in listOf("RgnVectorResult", "RgnBoundsResult"))
             arguments.addAll(listOf("--include-struct", name))
-        for (name in listOf("rgnMovementCatalogueBorrowModelCallbacks", "rgnNavigationProfileModelCount", "rgnNavigationProfileBorrowModelCallbacks"))
-            arguments.addAll(listOf("--include-function", name))
         for (name in listOf("RgnMovementModelReport", "RgnEngagementInfo", "RgnEngagementBoundsReport"))
             arguments.addAll(listOf("--include-struct", name))
         val encoded = arguments.joinToString("\n", postfix = "\n", transform = ::quoteJavaArgument)
@@ -1071,7 +1066,7 @@ val incrementalFfmContracts = listOf("search", "contracts", "resources", "owners
     bindingTest("testIncrementalFfm${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.IncrementalFfmContract", category = category)
 }
-val movementCatalogueFfmContracts = listOf("composition", "contracts", "resources", "ownership", "publication").map { category ->
+val movementCatalogueFfmContracts = listOf("composition", "contracts", "resources", "ownership").map { category ->
     bindingTest("testMovementCatalogueFfm${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.MovementCatalogueFfmContract", category = category)
 }
@@ -1094,8 +1089,9 @@ val sourceProfileContracts = listOf("composition", "contracts", "resources", "ow
     bindingTest("${name}Java", "rgn.SourceProfileContract", category = category)
 }
 val movementCatalogueContracts = listOf("composition", "contracts", "resources", "ownership", "publication").map { category ->
-    bindingTest("testMovementCatalogue${category.replaceFirstChar { it.uppercase() }}Java",
-        "rgn.MovementCatalogueContract", category = category)
+    val name = "testMovementCatalogue${category.replaceFirstChar { it.uppercase() }}"
+    bindingTest("${name}Package", "rgn.MovementCatalogueContract", packaged = true, category = category)
+    bindingTest("${name}Java", "rgn.MovementCatalogueContract", category = category)
 }
 val destinationTableContracts = listOf("composition", "contracts", "resources", "ownership", "publication").map { category ->
     val name = "testDestinationTable" + category.replaceFirstChar { it.uppercase() }

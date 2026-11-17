@@ -51,6 +51,8 @@ import rgn.support.Status;
 public final class MovementCatalogueContract {
     private static final long work = 10000000;
     private static final Revision version = new Revision(201, 1);
+    private static final SessionRevisions revisions =
+        new SessionRevisions(new Revision(23, 1), new Revision(24, 1), new Revision(22, 1));
     private static final Limits limits = new Limits(8, 256, 32, 65536, 65536, work, 65536);
     private static final InspectionLimits inspection = new InspectionLimits(256, 32, 65536);
     private static final SelectionLimits selectionLimits = new SelectionLimits(8, 256, 32, 65536);
@@ -406,9 +408,11 @@ public final class MovementCatalogueContract {
             refuses(Status.MEMORY_LIMIT,
                     () -> source.select(new SelectionLimits(1, 4, 2, 1), "main"));
             long selectionWire = controls.selectionBytes() + controls.selectionKeyBytes() + 4;
-            try (var selected =
-                     source.select(new SelectionLimits(1, 4, 2, selectionWire), "main")) {
-                require(selected.keys().equals(List.of("main")), "exact selection wire");
+            try (var selected = source.select(new SelectionLimits(1, 4, 2, selectionWire), "main");
+                 var root = profile(selected)) {
+                require(selected.keys().equals(List.of("main")) &&
+                            root.movementConfiguration().selected() == 1,
+                        "exact wire and two durations admit one selected entry");
             }
             refuses(Status.MEMORY_LIMIT,
                     () -> source.select(new SelectionLimits(1, 4, 2, selectionWire - 1), "main"));
@@ -438,9 +442,10 @@ public final class MovementCatalogueContract {
                     "one less native/wire quota " + index);
         }
     }
-    static HostMovementModel unsupported() {
+    static HostMovementModel unsupported() { return unsupported(new Revision(9, 1)); }
+    private static HostMovementModel unsupported(Revision model) {
         return HostMovementModel.create(
-            new Revision(9, 1), false, 65536, new HostMovementModel.Callbacks() {
+            model, false, 65536, new HostMovementModel.Callbacks() {
                 public HostMovementModel.Result<HostMovementModel.Program> predict(
                     MovementModel.Request request, Vec3 gravity, QueryContext available) {
                     return new HostMovementModel.Result<>(Status.UNSUPPORTED, null);
@@ -457,25 +462,31 @@ public final class MovementCatalogueContract {
             });
     }
     private static void ownership() throws Exception {
-        try (var model = unsupported()) {
-            var hosted = new Entry("hosted", new Hosted(new Revision(9, 1), model),
-                                   new Generation(100, List.of(2.0)));
-            try (var source = catalogue(List.of(entry("main", 3, 1), hosted))) {
-                refuses(Status.AUTHORITY_UNRESOLVED, model::close);
-                var selected = source.select(selectionLimits, "main");
-                try (var builder = builder()) {
-                    builder.movements(selected);
-                    selected.close();
-                    source.close();
-                    refuses(Status.AUTHORITY_UNRESOLVED, model::close);
-                    try (var root = builder.resolve(version)) {
-                        model.close();
-                        require(
-                            root.movementConfiguration().selected() == 1,
-                            "builder releases whole directory, profile retains selected entry only");
-                    }
-                }
+        try (var chosen = unsupported(); var unused = unsupported(new Revision(10, 1));
+             var source =
+                 catalogue(List.of(external("chosen", chosen), external("unused", unused)));
+             var selected = source.select(selectionLimits, "chosen"); var setup = builder()) {
+            setup.movements(selected)
+                .commonRepair(new NavigationProfile.RepairSelection("rgn.lpastar", 1 << 20, 128,
+                                                                    new Revision(207, 1)))
+                .repair(new NavigationProfile.RepairSelection("rgn.dstarlite", 1 << 20, 128,
+                                                              new Revision(208, 1)));
+            selected.close();
+            source.close();
+            refuses(Status.AUTHORITY_UNRESOLVED, unused::close);
+            try (var root = setup.resolve(version);
+                 var child = root.forRequest(MovementRequestContract.navigation(true),
+                                             new MovementRequest(Optional.empty(), List.of()),
+                                             MovementRequestContract.LIMITS)) {
+                unused.close();
+                var resolved = child.movementRequestReport().orElseThrow();
+                require(resolved.configuration().orElseThrow().selected() == 1 &&
+                            resolved.repair().orElseThrow().selected() == 1,
+                        "the selected hosted model belongs to both snapshots");
+                root.close();
+                refuses(Status.AUTHORITY_UNRESOLVED, chosen::close);
             }
+            chosen.close();
         }
         for (int mode = 0; mode < 3; ++mode) {
             try (var model = unsupported()) {
@@ -577,6 +588,20 @@ public final class MovementCatalogueContract {
             return builder.resolve(version);
         }
     }
+    private static void repairMixedSelection(NavigationProfile profile) {
+        try (var fixture = new IncrementalContextContract.Fixture(
+                 IncrementalContextContract.Mode.MIXED, null, null);
+             var request = fixture.context.agent(42, new AgentPlanRequest.Limits(4096))) {
+            request.usingProfile(profile)
+                .in(fixture.world(fixture.current()))
+                .planning(fixture.world(new SourceCompositionContract.Host()))
+                .from(fixture.initial())
+                .goal(fixture.terminal());
+            try (var session = request.openSession(revisions, work)) {
+                SourceCompositionContract.repairJourney(session, fixture.mixed);
+            }
+        }
+    }
     private static void drive(IncrementalContextContract.Mode mode, HostMovementModel hosted) {
         var keys = mode == IncrementalContextContract.Mode.MIXED
                        ? List.of("surface", "space", "transfer")
@@ -605,6 +630,9 @@ public final class MovementCatalogueContract {
                     selected.close();
                     if (repairing)
                         source.close();
+                    if (repairing && mode == IncrementalContextContract.Mode.MIXED &&
+                        hosted == null)
+                        repairMixedSelection(profile);
                     request.usingProfile(profile)
                         .in(fixture.world(fixture.current()))
                         .from(fixture.initial())
@@ -612,10 +640,7 @@ public final class MovementCatalogueContract {
                     profile.close();
                     if (repairing) {
                         request.planning(fixture.world(fixture.current()));
-                        try (var session = request.openSession(
-                                 new SessionRevisions(new Revision(23, 1), new Revision(24, 1),
-                                                      new Revision(22, 1)),
-                                 work)) {
+                        try (var session = request.openSession(revisions, work)) {
                             request.close();
                             fixture.context.close();
                             if (hosted != null)
@@ -657,8 +682,11 @@ public final class MovementCatalogueContract {
         }
     }
     public static void main(String[] args) throws Exception {
+        if (args.length == 3)
+            BindingPackageContract.verifyPackage(new String[] {args[0], args[1]});
         NavigationContext.load(Path.of(args[0]));
-        switch (args[1]) {
+        var category = args[args.length - 1];
+        switch (category) {
         case "composition" -> {
             composition();
             commonComposition();
@@ -676,8 +704,8 @@ public final class MovementCatalogueContract {
             commonOwnership();
         }
         case "publication" -> publication();
-        default -> throw new IllegalArgumentException(args[1]);
+        default -> throw new IllegalArgumentException(category);
         }
-        System.out.println("PASS public movement catalogue " + args[1]);
+        System.out.println("PASS public movement catalogue " + category);
     }
 }

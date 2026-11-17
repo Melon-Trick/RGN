@@ -108,8 +108,6 @@ int main(void) {
     COMPOSITION_LAYOUT(RgnMovementCatalogueInput, work);
     COMPOSITION_LAYOUT(RgnMovementCatalogueReport, movementIssue);
     COMPOSITION_LAYOUT(RgnMovementCatalogueEntry, transfer);
-    COMPOSITION_LAYOUT(RgnMovementProfileOverride, definition);
-    COMPOSITION_LAYOUT(RgnMovementCatalogueUse, maximumSelectedDurations);
     printf("RgnPlanarControlSelection %zu %zu %zu %zu %zu %zu\n",
            sizeof(RgnPlanarControlSelection),
            _Alignof(RgnPlanarControlSelection),

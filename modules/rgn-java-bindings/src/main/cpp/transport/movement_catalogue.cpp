@@ -14,8 +14,9 @@ RgnStatus rgn_java::access(const RgnMovementCatalogue* handle) noexcept {
         return rgnInvalid;
     return handle->owner == std::this_thread::get_id() ? rgnReady : rgnWrongThread;
 }
-RgnStatus rgn_java::readMovementDefinition(const RgnMovementDefinition& input,
-                                           MovementDefinitionOverride& output) noexcept {
+namespace {
+RgnStatus readMovementDefinition(const RgnMovementDefinition& input,
+                                 MovementDefinitionOverride& output) noexcept {
     if (bool(input.description) == bool(input.hosted))
         return rgnInvalid;
     output.modelRevision = revision(input.model);
@@ -62,7 +63,6 @@ RgnStatus rgn_java::readMovementDefinition(const RgnMovementDefinition& input,
     output.value = *description;
     return rgnReady;
 }
-namespace {
 void statistics(RgnMovementCatalogueReport& output, const MovementCatalogueStatistics& stats) {
     output.entries = stats.entries;
     output.keyBytes = stats.keyBytes;

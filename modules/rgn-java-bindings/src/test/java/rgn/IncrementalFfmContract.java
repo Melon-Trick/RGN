@@ -43,9 +43,7 @@ import rgn.internal.ffm.RgnIncrementalCreateAlgorithm;
 import rgn.internal.ffm.RgnIncrementalAdvanceAlgorithm;
 import rgn.internal.ffm.RgnIncrementalMutateAlgorithm;
 import rgn.internal.ffm.RgnNavigationRegistries;
-import rgn.internal.ffm.RgnNavigationRepairLayers;
 import rgn.internal.ffm.RgnNavigationContextReport;
-import rgn.internal.ffm.RgnNavigationCompositionReport;
 import rgn.internal.transport.FfmLibrary;
 
 /** Generated protocol only; no public facade or custom physical journey claimed here. */
@@ -461,11 +459,6 @@ public final class IncrementalFfmContract {
             require(RgnNative.rgnNavigationContextVolumeWithRegistries(registries, MemorySegment.NULL,
                 MemorySegment.NULL, MemorySegment.NULL, 0, MemorySegment.NULL, MemorySegment.NULL,
                 MemorySegment.NULL, address, context) == RgnNative.rgnInvalid(), "Volume capture descriptor");
-            var layers = RgnNavigationRepairLayers.allocate(arena);
-            var assembly = RgnNavigationCompositionReport.allocate(arena);
-            require(RgnNative.rgnNavigationProfileAssembleWithRepairLayers(MemorySegment.NULL, MemorySegment.NULL,
-                MemorySegment.NULL, MemorySegment.NULL, layers, address, assembly) == RgnNative.rgnInvalid(),
-                "new assembly descriptor, not a physical qualification");
         }
     }
     private static void resources() {

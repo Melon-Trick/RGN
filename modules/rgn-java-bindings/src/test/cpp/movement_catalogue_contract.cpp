@@ -72,58 +72,6 @@ RgnMovementCatalogueEntry find(const Catalogue& catalogue, std::string_view name
             "find owned row");
     return result;
 }
-struct Profile {
-    RgnNavigationProfile* value{};
-    RgnNavigationCompositionReport report{};
-    Profile() = default;
-    Profile(const Profile&) = delete;
-    ~Profile() {
-        if (value)
-            (void)rgnNavigationProfileDestroy(value);
-    }
-};
-struct ProfileSetup {
-    RgnNavigationProfileInput input{};
-    RgnNavigationProfileOptions options{};
-    RgnNavigationProfileAssembly assembly{};
-    RgnSteeringKey selected{key("main")};
-    RgnMovementCatalogueUse use{};
-    explicit ProfileSetup(const Catalogue& catalogue) {
-        input.profile = {200, 1};
-        input.catalogue = catalogue.report.revision;
-        input.strategy = rgnAStar;
-        input.positionError = input.velocityError = input.timeError = 1e-6;
-        input.maximumStep = .125;
-        input.searchStates = 1024;
-        input.queueEntries = 2048;
-        input.searchBytes = 1 << 20;
-        input.pathBytes = input.checkBytes = input.sequenceScratchBytes = input.sequenceBytes =
-            65536;
-        input.sequencePhases = 128;
-        input.samplingBytes = 65536;
-        input.work = credits;
-        input.inputBytes = 65536;
-        input.movementEntries = 1;
-        input.movementKeyBytes = 128;
-        input.catalogueBytes = input.selectionBytes = 65536;
-        assembly.input = &input;
-        assembly.options = &options;
-        assembly.selection = &selected;
-        assembly.selectionCount = 1;
-        use.catalogue = catalogue.value;
-        use.maximumSelectedDurations = 2;
-    }
-    RgnStatus build(Profile& result, const RgnNavigationRepairLayers* repairs = nullptr) {
-        return rgnNavigationProfileAssembleWithCatalogue(
-            &assembly, nullptr, nullptr, nullptr, repairs, &use, &result.value, &result.report);
-    }
-};
-RgnMovementConfigurationReport inspect(Profile& root) {
-    RgnMovementConfigurationReport report{};
-    require(rgnNavigationProfileInspectMovements(root.value, &report) == rgnReady,
-            "inspect the actual profile table, not a derived request");
-    return report;
-}
 void composition() {
     Row row;
     Catalogue first;
@@ -237,11 +185,6 @@ void contracts() {
     require(rgnMovementCatalogueFind(base.value, key("walk"), 256, &absent) == rgnAbsent
                 && !absent.key.data,
             "no inferred movement behavior");
-    ProfileSetup setup(base);
-    setup.input.catalogue.revision = 8;
-    Profile profile;
-    require(setup.build(profile) == rgnStale && !profile.value,
-            "profile catalogue provenance checked");
 }
 void resources() {
     Row row;
@@ -279,14 +222,6 @@ void resources() {
                     && !shortResult.value,
                 "one less quota cannot publish");
     }
-    ProfileSetup setup(exact);
-    Profile profile;
-    setup.use.maximumSelectedDurations = 1;
-    require(setup.build(profile) == rgnMemoryLimit && !profile.value,
-            "selected duration cap is explicit, never inferred from catalogue");
-    setup.use.maximumSelectedDurations = 2;
-    require(setup.build(profile) == rgnReady,
-            "profile selection can hold two durations for one entry");
 }
 RgnStatus predict(
     void*, const RgnHostMovementRequest*, const RgnVec3*, uint64_t, RgnHostMovementPrediction*) {
@@ -341,59 +276,12 @@ void ownership() {
     require(create(mixed, args) == rgnReady && mixed.report.externalModels == 1
                 && rgnMovementModelDestroy(hosted) == rgnAuthorityUnresolved,
             "model stays pinned by catalogue");
-    ProfileSetup setup(mixed);
-    Profile profile;
-    require(setup.build(profile) == rgnReady, "select only declaration");
     mixed.close();
-    require(rgnMovementModelDestroy(hosted) == rgnReady,
-            "unselected entry and base directory not retained by profile");
+    require(rgnMovementModelDestroy(hosted) == rgnReady, "standalone catalogue retires its host");
 }
-void publication() {
-    Row row;
-    Catalogue catalogue;
-    auto args = input();
-    args.entries = &row.value;
-    args.entryCount = 1;
-    require(create(catalogue, args) == rgnReady, "catalogue");
-    ProfileSetup setup(catalogue);
-    Profile root;
-    require(setup.build(root) == rgnReady && inspect(root).selected == 1
-                && inspect(root).sharedEntries == 1,
-            "shared selected table");
-    setup.input.profile = {200, 2};
-    RgnMovementObjective objective{{3, 2}, 2, 5, 4, 0};
-    RgnMovementProfileOverride patch{{key("main"), &objective, nullptr}, nullptr};
-    setup.use.overrides = &patch;
-    setup.use.overrideCount = 1;
-    Profile overridden;
-    require(setup.build(overridden) == rgnReady && inspect(overridden).changedEntries == 1,
-            "trusted atomic objective override uses native resolver");
-    patch.values.objective = nullptr;
-    Row replacement;
-    replacement.value.definition.model = {3, 3};
-    replacement.physical.maximumSpeed = 50;
-    setup.input.profile = {200, 3};
-    patch.definition = &replacement.value.definition;
-    Profile redefined;
-    require(setup.build(redefined) == rgnReady && inspect(redefined).changedEntries == 1,
-            "trusted physical definition override");
-    setup.use.overrides = nullptr;
-    setup.use.overrideCount = 0;
-    setup.assembly.selection = nullptr;
-    setup.assembly.selectionCount = 0;
-    setup.input.profile = {200, 4};
-    Profile disabled;
-    require(setup.build(disabled) == rgnReady && inspect(disabled).selected == 0,
-            "explicit empty never selects all");
-    catalogue.close();
-    require(inspect(root).selected == 1 && inspect(redefined).selected == 1,
-            "published profiles own selected entries after source handle retirement");
-}
-
 struct ModelLoan {
     RgnMovementModel* model{};
     RgnMovementCatalogue* catalogue{};
-    RgnNavigationProfile* profile{};
     unsigned calls{};
     RgnStatus reply{rgnReady};
     bool throwing{};
@@ -409,13 +297,6 @@ RgnStatus borrowModel(void* user) {
                 "loan cannot close catalogue");
         require(rgnMovementCatalogueBorrowModelCallbacks(loan.catalogue, 0) == rgnReentrant,
                 "loan cannot recurse");
-    }
-    if (loan.profile) {
-        uint64_t count = 99;
-        require(rgnNavigationProfileModelCount(loan.profile, &count) == rgnReentrant && count == 99,
-                "reentrant metadata preserves output");
-        require(rgnNavigationProfileDestroy(loan.profile) == rgnReentrant,
-                "loan cannot close profile");
     }
     return loan.reply;
 }
@@ -445,41 +326,18 @@ struct LoanModel {
         value = nullptr;
     }
 };
-void rootComposition() {
+void declaredLoan() {
     Row row;
     Catalogue catalogue;
     auto args = input();
     args.entries = &row.value;
     args.entryCount = 1;
-    require(create(catalogue, args) == rgnReady, "native root metadata");
+    require(create(catalogue, args) == rgnReady, "standalone declared movement");
     require(rgnMovementCatalogueBorrowModelCallbacks(catalogue.value, 0) == rgnAbsent,
             "declaration has no host capsule");
-    ProfileSetup setup(catalogue);
-    Profile profile;
-    require(setup.build(profile) == rgnReady, "resolved root metadata");
-    uint64_t count{};
-    require(rgnNavigationProfileModelCount(profile.value, &count) == rgnReady && count == 1,
-            "one model slot despite two durations");
-    require(rgnNavigationProfileBorrowModelCallbacks(profile.value, 0) == rgnAbsent,
-            "resolved declaration has no capsule");
-    const RgnNavigationRepairSelection selection{key("test.repair"), {302, 1}, 65536, 16};
-    const RgnNavigationRepairLayers repairs{nullptr, &selection, 128};
-    Profile repaired;
-    setup.input.profile = {200, 2};
-    require(setup.build(repaired, &repairs) == rgnReady, "repair snapshot");
-    require(rgnNavigationProfileModelCount(repaired.value, &count) == rgnReady && count == 2,
-            "primary and repair slots are both enumerated");
-    require(rgnNavigationProfileBorrowModelCallbacks(repaired.value, 1) == rgnAbsent,
-            "repair declaration capsule absent");
 }
-void rootContracts() {
-    uint64_t count = 9;
-    require(rgnNavigationProfileModelCount(nullptr, &count) == rgnInvalid && count == 0,
-            "invalid count output cleared");
-    require(rgnNavigationProfileModelCount(nullptr, nullptr) == rgnInvalid, "missing output");
-    require(rgnMovementCatalogueBorrowModelCallbacks(nullptr, 0) == rgnInvalid
-                && rgnNavigationProfileBorrowModelCallbacks(nullptr, 0) == rgnInvalid,
-            "missing owner");
+void loanContracts() {
+    require(rgnMovementCatalogueBorrowModelCallbacks(nullptr, 0) == rgnInvalid, "missing owner");
     LoanModel model(9);
     Row row;
     row.value.definition = {{9, 1}, nullptr, model.value};
@@ -502,13 +360,6 @@ void rootContracts() {
     model.loan.reply = rgnReady;
     require(rgnMovementCatalogueBorrowModelCallbacks(catalogue.value, UINT64_MAX) == rgnInvalid,
             "missing slot differs from native capsule absence");
-    ProfileSetup setup(catalogue);
-    Profile profile;
-    require(setup.build(profile) == rgnReady, "profile callback table");
-    require(rgnNavigationProfileBorrowModelCallbacks(profile.value, 1) == rgnInvalid
-                && rgnNavigationProfileBorrowModelCallbacks(profile.value, UINT64_MAX)
-                       == rgnInvalid,
-            "flattened slot bounds");
     LoanModel noHook(10, false);
     Row other;
     other.value.definition = {{10, 1}, nullptr, noHook.value};
@@ -520,7 +371,7 @@ void rootContracts() {
                 && rgnMovementCatalogueBorrowModelCallbacks(unsupported.value, 0) == rgnUnsupported,
             "host without hook is explicit unsupported");
 }
-void rootResources() {
+void loanResources() {
     Row row;
     Catalogue catalogue;
     auto args = input();
@@ -537,17 +388,8 @@ void rootResources() {
                 && before.residentBytes == after.residentBytes
                 && before.handleBytes == after.handleBytes,
             "metadata neither grows owner storage nor renews algorithm grant");
-    ProfileSetup setup(catalogue);
-    setup.assembly.selection = nullptr;
-    setup.assembly.selectionCount = 0;
-    Profile empty;
-    require(setup.build(empty) == rgnReady, "explicit empty resolved snapshot");
-    uint64_t count = 9;
-    require(rgnNavigationProfileModelCount(empty.value, &count) == rgnReady && count == 0
-                && rgnNavigationProfileBorrowModelCallbacks(empty.value, 0) == rgnInvalid,
-            "empty selection exposes no phantom models");
 }
-void rootOwnership() {
+void loanOwnership() {
     LoanModel model(9);
     Row row;
     row.value.definition = {{9, 1}, nullptr, model.value};
@@ -555,76 +397,29 @@ void rootOwnership() {
     auto args = input();
     args.entries = &row.value;
     args.entryCount = 1;
-    require(create(catalogue, args) == rgnReady, "owned root table");
+    require(create(catalogue, args) == rgnReady, "owned hosted catalogue");
     model.loan.catalogue = catalogue.value;
     require(rgnMovementCatalogueBorrowModelCallbacks(catalogue.value, 0) == rgnReady
                 && model.loan.calls == 1,
             "native hook and reentrance fence");
-    ProfileSetup setup(catalogue);
-    Profile profile;
-    require(setup.build(profile) == rgnReady, "owned selected root");
-    model.loan.profile = profile.value;
-    require(rgnNavigationProfileBorrowModelCallbacks(profile.value, 0) == rgnReady
-                && model.loan.calls == 2,
-            "selected hook and reentrance fence");
-    RgnStatus wrongCatalogue{}, wrongProfile{}, wrongCount{};
-    std::thread other([&] {
-        uint64_t count = 9;
-        wrongCatalogue = rgnMovementCatalogueBorrowModelCallbacks(catalogue.value, 0);
-        wrongProfile = rgnNavigationProfileBorrowModelCallbacks(profile.value, 0);
-        wrongCount = rgnNavigationProfileModelCount(profile.value, &count);
-        require(count == 0, "wrong-thread count cleared");
-    });
+    Catalogue alias;
+    require(rgnMovementCatalogueShare(catalogue.value, &alias.value) == rgnReady, "shared loan");
+    RgnStatus wrong{};
+    std::thread other([&] { wrong = rgnMovementCatalogueBorrowModelCallbacks(alias.value, 0); });
     other.join();
-    require(wrongCatalogue == rgnWrongThread && wrongProfile == rgnWrongThread
-                && wrongCount == rgnWrongThread,
-            "loans keep owner thread");
+    require(wrong == rgnWrongThread, "loans keep owner thread");
     catalogue.close();
-    model.loan.catalogue = nullptr;
+    model.loan.catalogue = alias.value;
     require(rgnMovementModelDestroy(model.value) == rgnAuthorityUnresolved,
-            "profile pins actual original model");
-    require(rgnNavigationProfileBorrowModelCallbacks(profile.value, 0) == rgnReady,
-            "source handle can close before selected loan");
-    require(rgnNavigationProfileDestroy(profile.value) == rgnReady, "release profile");
-    profile.value = nullptr;
-    model.loan.profile = nullptr;
+            "share pins actual original model");
+    require(rgnMovementCatalogueBorrowModelCallbacks(alias.value, 0) == rgnReady
+                && model.loan.calls == 2,
+            "original handle can close before the shared loan");
+    alias.close();
+    model.loan.catalogue = nullptr;
     model.close();
 }
-void rootPublication() {
-    LoanModel selected(9), unused(10);
-    Row first, second;
-    first.value.key = key("first");
-    first.value.definition = {{9, 1}, nullptr, selected.value};
-    second.value.key = key("second");
-    second.value.definition = {{10, 1}, nullptr, unused.value};
-    std::array rows{first.value, second.value};
-    Catalogue catalogue;
-    auto args = input();
-    args.entries = rows.data();
-    args.entryCount = rows.size();
-    require(create(catalogue, args) == rgnReady, "availability with unused model");
-    ProfileSetup setup(catalogue);
-    setup.selected = key("first");
-    const RgnNavigationRepairSelection selection{key("test.repair"), {302, 1}, 65536, 16};
-    const RgnNavigationRepairLayers repairs{nullptr, &selection, 128};
-    Profile profile;
-    require(setup.build(profile, &repairs) == rgnReady, "resolved and repair selection");
-    catalogue.close();
-    unused.close();
-    selected.loan.profile = profile.value;
-    uint64_t count{};
-    require(rgnNavigationProfileModelCount(profile.value, &count) == rgnReady && count == 2,
-            "only selected configuration plus repair models survive");
-    for (uint64_t index = 0; index < count; ++index)
-        require(rgnNavigationProfileBorrowModelCallbacks(profile.value, index) == rgnReady,
-                "each actual snapshot loans selected root");
-    require(selected.loan.calls == 2 && unused.loan.calls == 0,
-            "no unselected root or hidden directory retained");
-    require(rgnNavigationProfileDestroy(profile.value) == rgnReady, "release resolved snapshots");
-    profile.value = nullptr;
-    selected.loan.profile = nullptr;
-    selected.close();
-}
+
 }
 int main(int argc, char** argv) {
     try {
@@ -632,19 +427,16 @@ int main(int argc, char** argv) {
         std::string_view category(argv[1]);
         if (category == "composition") {
             composition();
-            rootComposition();
+            declaredLoan();
         } else if (category == "contracts") {
             contracts();
-            rootContracts();
+            loanContracts();
         } else if (category == "resources") {
             resources();
-            rootResources();
+            loanResources();
         } else if (category == "ownership") {
             ownership();
-            rootOwnership();
-        } else if (category == "publication") {
-            publication();
-            rootPublication();
+            loanOwnership();
         } else
             require(false, "unknown category");
         std::printf("PASS movement catalogue %s\n", argv[1]);

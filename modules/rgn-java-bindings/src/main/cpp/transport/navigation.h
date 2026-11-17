@@ -20,7 +20,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 62
+    rgnAbiCurrent = 63
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -2315,21 +2315,6 @@ rgnNavigationContextCompositionWithRegistries(const RgnNavigationRegistries*,
                                               RgnNavigationContext**,
                                               RgnNavigationContextReport*);
 
-/* Additive repair roles. Keys/records are borrowed through assembly only.
- * maximumKeyBytes bounds ALL new repair key characters together; native setup
- * and resolution quotas still apply. Duplicate profile declarations are invalid. */
-typedef struct RgnNavigationRepairLayers {
-    const RgnNavigationRepairSelection *common, *profile;
-    uint64_t maximumKeyBytes;
-} RgnNavigationRepairLayers;
-RGN_JAVA_API RgnStatus
-rgnNavigationProfileAssembleWithRepairLayers(const RgnNavigationProfileAssembly*,
-                                             const RgnProfileMovementExtensions*,
-                                             const RgnNavigationProfilePolicies*,
-                                             const RgnNavigationProfileSearchKeys*,
-                                             const RgnNavigationRepairLayers*,
-                                             RgnNavigationProfile**,
-                                             RgnNavigationCompositionReport*);
 /* Immutable movement availability. Native PMR quotas bound NEW version payload;
  * conversionBytes bounds temporary descriptors. Shared inherited/host storage,
  * the fixed C handle and allocator metadata are separate, never a heap/RSS cap.
@@ -2379,19 +2364,6 @@ typedef struct RgnMovementCatalogueEntry {
     RgnMovementDescription description;
     RgnMovementTransfer transfer;
 } RgnMovementCatalogueEntry;
-/* Entry/Find clear output before access. key/durations borrow the catalogue;
- * description.transfer, when present, points into that SAME output record.
- * Copying the record does not rebase this pointer. Report allocation counters
- * describe the native build attempt, including a failed handle publication. */
-typedef struct RgnMovementProfileOverride {
-    RgnMovementOverride values;
-    const RgnMovementDefinition* definition;
-} RgnMovementProfileOverride;
-typedef struct RgnMovementCatalogueUse {
-    const RgnMovementCatalogue* catalogue;
-    const RgnMovementProfileOverride* overrides;
-    uint64_t overrideCount, maximumSelectedDurations;
-} RgnMovementCatalogueUse;
 RGN_JAVA_API RgnStatus rgnMovementCatalogueCreate(const RgnMovementCatalogueInput*,
                                                   RgnMovementCatalogue**,
                                                   RgnMovementCatalogueReport*);
@@ -2405,13 +2377,10 @@ RGN_JAVA_API RgnStatus rgnMovementCatalogueInspect(const RgnMovementCatalogue*,
  * Host user/program/stubs still outlive every dependent. Owner-thread/non-reentrant. */
 RGN_JAVA_API RgnStatus rgnMovementCatalogueBorrowModelCallbacks(const RgnMovementCatalogue*,
                                                                 uint64_t index);
-/* Only resolved model slots: primary configuration, then optional repair.
- * Same callback root may occur in multiple slots. Count/loan are O(1); callers
- * bound any enumeration separately. No original catalogue or Java input table.
- * Model slot order is stable until this immutable profile handle is destroyed. */
-RGN_JAVA_API RgnStatus rgnNavigationProfileModelCount(const RgnNavigationProfile*, uint64_t* count);
-RGN_JAVA_API RgnStatus rgnNavigationProfileBorrowModelCallbacks(const RgnNavigationProfile*,
-                                                                uint64_t index);
+/* Entry/Find clear output before access. key/durations borrow the catalogue;
+ * description.transfer, when present, points into that SAME output record.
+ * Copying the record does not rebase this pointer. Report allocation counters
+ * describe the native build attempt, including a failed handle publication. */
 RGN_JAVA_API RgnStatus rgnMovementCatalogueEntry(const RgnMovementCatalogue*,
                                                  uint64_t index,
                                                  RgnMovementCatalogueEntry*);
@@ -2428,19 +2397,6 @@ RGN_JAVA_API RgnStatus rgnMovementCatalogueCaptureModel(const RgnMovementCatalog
                                                         RgnMovementModel**,
                                                         RgnMovementModelReport*);
 RGN_JAVA_API RgnStatus rgnMovementCatalogueDestroy(RgnMovementCatalogue*);
-/* Existing catalogue/extension lists must be absent with owned availability.
- * input.catalogue must match its revision. Selection is explicit, including empty.
- * Profile definition overrides are trusted setup, never request permissions. */
-RGN_JAVA_API RgnStatus
-rgnNavigationProfileAssembleWithCatalogue(const RgnNavigationProfileAssembly*,
-                                          const RgnProfileMovementExtensions*,
-                                          const RgnNavigationProfilePolicies*,
-                                          const RgnNavigationProfileSearchKeys*,
-                                          const RgnNavigationRepairLayers*,
-                                          const RgnMovementCatalogueUse*,
-                                          RgnNavigationProfile**,
-                                          RgnNavigationCompositionReport*);
-
 /* Root snapshot statistics/provenance, without deriving a request snapshot. */
 RGN_JAVA_API RgnStatus rgnNavigationProfileInspectMovements(const RgnNavigationProfile*,
                                                             RgnMovementConfigurationReport*);
