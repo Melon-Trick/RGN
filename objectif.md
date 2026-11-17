@@ -608,16 +608,18 @@ rend la pose confirmée et l'exécution qui l'a produite. Rust vérifie
 le nouveau départ sur le graphe ou via un raccord. La preuve de reprise
 reste détenue et vérifiée par la session.
 
-Prochaine action : préparer la qualification Linux de P46 sur les
-produits installés, puis poursuivre la [matrice de parité publique](docs/build.md#binding-contract-coverage).
-Le workflow existant lance seulement le contrôle racine du noyau et
-des entrées conservées. Définir une entrée Linux ciblée pour les
-contrats de sessions, la compatibilité et les exports JNI, ainsi que
-le consommateur Rust du paquet C. Garder le résultat Linux ouvert
-jusqu'à l'exécution effective d'un runner. Le
-[job GitHub Actions récent](https://github.com/Melon-Trick/RGN/actions/runs/44053384010)
-échoue avant lancement avec une annotation de facturation. Le daemon
-Docker Linux local n'est pas disponible.
+La [qualification des paquets](docs/build.md#binding-package-qualification)
+réunit les sessions JNI, leur compatibilité et leurs exports, deux
+contrats du noyau et les bancs exécutés depuis le paquet C installé.
+Le workflow existant propose l'option `bindings` pour Linux. Le résultat
+Linux reste ouvert jusqu'à l'exécution effective d'un runner.
+
+Prochaine action : auditer les étapes restantes de la
+[matrice de parité publique](docs/build.md#binding-contract-coverage).
+Commencer par la liaison entre le DSL `AgentPlanRequest` et les
+propriétaires régionaux. Distinguer les entrées directes déjà qualifiées
+des parcours qui exigent encore une composition dans la façade.
+Poursuivre la qualification Linux lorsque le runner peut démarrer.
 Les seuls anciens adaptateurs ne bloquent plus le passage par le
 produit JNI. Les critères de fin P46 s'appliquent encore.
 

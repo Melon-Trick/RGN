@@ -13940,7 +13940,7 @@ Ce service ne certifie ni convexité/manifold, ni clearance ou mouvement d'un co
 Qualification native : **20 contrôles réussis, dix par OS Windows/Linux**.
 Cibles explicites rgn.ground-import-contracts, rgn.ground-contracts,
 rgn.recast-contracts ; filtre CTest :
-`^rgn[.](ground-import-(values|contracts|precision|resources|consumers)|ground-(generation|parameters|precision|resources)|backend-contracts)$`.
+`^rgn\.(ground-import-(values|contracts|precision|resources|consumers)|ground-(generation|parameters|precision|resources)|backend-contracts)$`.
 Cinq catégories d'import : copie locale/ownership, invariants/refus, précision,
 quotas/échecs upstream, consommation par A*/Dijkstra réels. Les régressions directes
 Ground/Recast passent ; pas de campagne générale. Sont vérifiés notamment les
@@ -15365,7 +15365,7 @@ objets/libs nécessaires. Aucune campagne entière, SDK copié ou binaire Studio
 
 Commandes CMake identiques sur chaque OS : `cmake -S modules/rgn-kernel -B <arbre>` ;
 `cmake --build <arbre> --target rgn.movement-allocation-contracts rgn.movement-contracts rgn.catalogue-contracts rgn.profile-contracts --parallel 2` ;
-`ctest --test-dir <arbre> --output-on-failure -R '^rgn[.](movement-allocation-(composition|resources|lifetime|failures|consumers)|movement-(validity|world-pose)|catalogue-resources|profile-resources)$'`.
+`ctest --test-dir <arbre> --output-on-failure -R '^rgn\.(movement-allocation-(composition|resources|lifetime|failures|consumers)|movement-(validity|world-pose)|catalogue-resources|profile-resources)$'`.
 Arbres build/gradle/products/rgn-kernel/native/Windows et /Linux ; Windows conserve
 CMake et MinGW configurés dans le cache, PATH compilateur explicite. Depuis
 PowerShell vers WSL, le filtre est transmis comme argument structuré de subprocess,
@@ -15691,7 +15691,7 @@ de vie complétée par ces contrôles, sans revendication de gain CPU/RSS.
 
 Commandes : configureNative kernel dans l'arbre retenu de chaque OS, puis
 `cmake --build build/gradle/products/rgn-kernel/native/<OS> --target rgn.movement-selection-contracts rgn.configuration-capture-contracts --parallel 2` ;
-`ctest --test-dir build/gradle/products/rgn-kernel/native/<OS> --output-on-failure -R '^rgn[.](movement-selection-(capture|contracts|resources|ownership|consumers)|configuration-capture-(layers|lifetime|movements|resources|consumers))$'`.
+`ctest --test-dir build/gradle/products/rgn-kernel/native/<OS> --output-on-failure -R '^rgn\.(movement-selection-(capture|contracts|resources|ownership|consumers)|configuration-capture-(layers|lifetime|movements|resources|consumers))$'`.
 Aucun buildNative, campagne globale, SDK recopié ou rapport brut. Les
 objets/bibliothèques/outils et arbres sont réutilisés ; FlameGraph, références,
 steering.txt utilisateur et foxglove restent intacts. Les deux exécutables du
@@ -27746,4 +27746,30 @@ Huit cas Rust, quatre cas C++ de reprise, trois contrats Java et
 l'inventaire C passent. Clang-format vérifie 705 fichiers. Le contrôle
 de nommage couvre `session.cpp` et ses dépendances, 51 fichiers sans
 diagnostic et 654 hors portée. Linux reste à qualifier.
+[Périmètre de test](../tools/test/DEVELOPMENT.md).
+
+<a id="binding-package-qualification"></a>
+
+## Qualification ciblée des paquets de bindings
+
+T172/P46, U25. Depuis la racine, lancer
+`python -B tools/test/development.py --scope bindings --jobs 2` sous
+Windows ou Linux. L'option `--plan` montre les commandes et
+`--offline` sélectionne le cache Gradle local. Dans GitHub Actions,
+déclencher **Refoundation inputs** avec `bindings=true` pour rejouer
+la commande sous Ubuntu 24.04 avec JDK 25.
+[Décision et sources](architecture.md#binding-package-qualification-design).
+
+La commande charge les sessions depuis le paquet JNI, vérifie les
+compatibilités admises et refusées, contrôle les exports JNI et C, et
+rejoue l'autorité et le départ arrêté dans le noyau. Elle installe
+ensuite le paquet C et génère les déclarations Rust depuis ses
+en-têtes. Les sondes testent réparation, annulation, arrêt, règlement,
+confinement et bornes depuis un modèle hôte. Chaque cas CTest demandé
+doit exister. Le build réutilise les répertoires par plateforme.
+
+Le lancement complet passe sous Windows avec quatre contrôles Java, deux
+contrats du noyau, deux inventaires d'exports et neuf cas Rust. Windows
+et Linux ont chacun un plan de 22 commandes. Le plan Linux est vérifié
+sans exécuter ses binaires sous Windows.
 [Périmètre de test](../tools/test/DEVELOPMENT.md).

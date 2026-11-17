@@ -404,6 +404,8 @@ depuis les deux propriétaires d'exécution et le banc Rust vérifie le reçu
 et les crédits de sondage.
 Le [départ de session après arrêt confirmé](docs/build.md#c-session-confirmed-stop)
 lit les faits du noyau et rejoint le but dans le banc Rust sous Windows.
+La [commande de qualification des paquets](docs/build.md#binding-package-qualification)
+passe sous Windows et peut être déclenchée sur le runner Linux.
 La qualification Linux et l'audit exhaustif des façades publiques restent ouverts.
 La [façade publique du catalogue](docs/build.md#java-movement-catalogue)
 est qualifiée avec sélection fluide et consommateurs physiques. La parité

@@ -4524,8 +4524,8 @@ records existants imposerait une recompilation binaire sans gain sur ces
 deux scalaires. Java conserve la syntaxe `routing().domains(...)` et une
 sélection commune optionnelle. Le binding encode la valeur et laisse
 le résolveur vérifier l'autorisation et produire le diagnostic.
-[Le contrat historique de session mixte](../modules/rgn-java-bindings/src/main/cpp/transport/navigation.h)
-exige quatre IDs nommés. Il refuse un profil mono-domaine avant acquisition.
+Le contrat historique de session mixte, [retiré en P46](build.md#legacy-c-ffm-retired),
+exigeait quatre IDs nommés. Il refusait un profil mono-domaine avant acquisition.
 Le contexte général et la session directe acceptent le profil restreint.
 [Oracle, Linker et ABI](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html).
 
@@ -14848,3 +14848,30 @@ consommateur fait repartir la session qui détient déjà la preuve.
 [ROS 2, états de demande et résultat d'annulation](https://design.ros2.org/articles/actions.html),
 [Detour, corridor mis à jour depuis la position observée](https://github.com/recastnavigation/recastnavigation/blob/main/DetourCrowd/Source/DetourPathCorridor.cpp),
 [Wasmtime, durées de vie et conventions des sorties C](https://docs.wasmtime.dev/c-api/wasm_8h.html).
+
+<a id="binding-package-qualification-design"></a>
+
+## Qualifier les paquets de bindings sur la plateforme hôte
+
+T172/P46, U25. La commande de développement commune appelle les tâches
+Gradle de session JNI de la plateforme, puis les contrôles CTest du
+noyau et des exports. Le banc Rust configure ses deux consommateurs
+sur le répertoire CMake exact du paquet C installé par cette même
+commande. Cette séquence exerce le chargement Java et le lien Rust
+indépendamment des tests de projection dans le dépôt.
+
+Chaque sélection CTest est exacte et exige un cas présent. Les arbres
+par plateforme sont réutilisables. La commande sélectionne un seul
+exécutable de contrat du noyau et un banc Rust par famille, et ne
+publie aucune archive. Le déclenchement Linux se trouve dans le
+workflow existant avec l'option `bindings` et un budget de temps.
+Ajouter ces commandes au contrôle racine ferait compiler les paquets
+à chaque push, y compris pour un changement sans rapport. Scinder les
+commandes entre la CI et le poste local rendrait les sélections et
+les chemins d'installation susceptibles de diverger. Le périmètre
+ouvre une qualification répétable pour ces contrats. La matrice
+complète et l'exécution Linux restent des preuves distinctes.
+[GitHub Actions, workflow_dispatch et entrées](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax),
+[Gradle, tâches explicites et options](https://docs.gradle.org/current/userguide/command_line_interface.html),
+[CTest, sélection et erreur en l'absence de test](https://cmake.org/cmake/help/latest/manual/ctest.1.html),
+[bindgen, prérequis Clang et Rust](https://rust-lang.github.io/rust-bindgen/requirements.html).
