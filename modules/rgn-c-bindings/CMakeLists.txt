@@ -1,0 +1,77 @@
+# Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+cmake_minimum_required(VERSION 3.23)
+project(RGNCBindings LANGUAGES CXX)
+
+include(GNUInstallDirs)
+include(CMakePackageConfigHelpers)
+find_package(RGNKernel CONFIG REQUIRED)
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+find_program(RGN_BINDING_CLANG NAMES clang++-22 clang++ REQUIRED)
+
+get_target_property(kernelIncludes RGN::Kernel INTERFACE_INCLUDE_DIRECTORIES)
+find_path(kernelHeaders rgn/planning/search_change_page.h
+    PATHS ${kernelIncludes} NO_DEFAULT_PATH NO_CACHE REQUIRED)
+set(sourceHeaders "${CMAKE_CURRENT_SOURCE_DIR}/../rgn-kernel/include")
+foreach(relative IN ITEMS rgn/planning/search_change_page.h rgn/planning/search_graph.h
+    rgn/planning/search.h rgn/support/source_revision.h)
+    set(source "${sourceHeaders}/${relative}")
+    set(imported "${kernelHeaders}/${relative}")
+    list(APPEND contractInputs "${source}" "${imported}")
+    list(APPEND contractChecks COMMAND "${CMAKE_COMMAND}" -E compare_files "${source}" "${imported}")
+endforeach()
+set(tools "${CMAKE_CURRENT_SOURCE_DIR}/../../tools/bindings")
+set(generated "${CMAKE_CURRENT_BINARY_DIR}/generated")
+set(header "${generated}/changes.h")
+set(codec "${generated}/changes_codec.h")
+if(WIN32)
+    set(exportFormat def)
+elseif(APPLE)
+    set(exportFormat macho)
+else()
+    set(exportFormat elf)
+endif()
+set(exports "${generated}/changes.${exportFormat}")
+
+add_custom_command(OUTPUT "${header}" "${codec}" "${exports}"
+    ${contractChecks}
+    COMMAND "${Python3_EXECUTABLE}" -B "${tools}/changes_c.py"
+        --clang "${RGN_BINDING_CLANG}" --output "${generated}" --export-format "${exportFormat}"
+    DEPENDS "${tools}/changes_c.py" "${tools}/change_contract.py" "${tools}/cpp_values.py"
+        "${tools}/cpp_callables.py" "${tools}/c_values.py" "${tools}/probe_exports.py"
+        "${tools}/common.py" ${contractInputs}
+    VERBATIM)
+add_library(rgn_c_bindings SHARED src/changes.cpp "${header}" "${codec}")
+target_compile_features(rgn_c_bindings PRIVATE cxx_std_20)
+target_include_directories(rgn_c_bindings PRIVATE "${generated}"
+    INTERFACE "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")
+target_link_libraries(rgn_c_bindings PRIVATE RGN::Kernel)
+set_target_properties(rgn_c_bindings PROPERTIES EXPORT_NAME CBindings LINK_DEPENDS "${exports}")
+if(WIN32)
+    target_sources(rgn_c_bindings PRIVATE "${exports}")
+    set_target_properties(rgn_c_bindings PROPERTIES WINDOWS_EXPORT_ALL_SYMBOLS OFF)
+elseif(APPLE)
+    target_link_options(rgn_c_bindings PRIVATE "LINKER:-exported_symbols_list,${exports}")
+else()
+    target_link_options(rgn_c_bindings PRIVATE "LINKER:--no-undefined" "LINKER:--version-script,${exports}")
+endif()
+if(MINGW AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    target_link_options(rgn_c_bindings PRIVATE -static -static-libgcc -static-libstdc++)
+    file(REAL_PATH "${CMAKE_CXX_COMPILER}" compiler)
+    get_filename_component(compilerBin "${compiler}" DIRECTORY)
+    set(RGN_C_MINGW_NOTICES "${compilerBin}/../licenses" CACHE PATH
+        "License directories of the linked MinGW runtime")
+    foreach(group IN ITEMS gcc winpthreads crt)
+        install(DIRECTORY "${RGN_C_MINGW_NOTICES}/${group}/"
+            DESTINATION "${CMAKE_INSTALL_DATADIR}/rgn-c-bindings/licenses/${group}"
+            FILES_MATCHING PATTERN "COPYING*" PATTERN "*.txt")
+    endforeach()
+endif()
+
+set(packageDir "${CMAKE_INSTALL_LIBDIR}/cmake/RGNCBindings")
+configure_package_config_file(cmake/RGNCBindingsConfig.cmake.in
+    "${CMAKE_CURRENT_BINARY_DIR}/RGNCBindingsConfig.cmake" INSTALL_DESTINATION "${packageDir}")
+install(TARGETS rgn_c_bindings EXPORT RGNCBindingsTargets)
+install(EXPORT RGNCBindingsTargets NAMESPACE RGN:: DESTINATION "${packageDir}")
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/RGNCBindingsConfig.cmake" DESTINATION "${packageDir}")
+install(FILES "${header}" DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn")
+install(FILES ../LICENSE DESTINATION "${CMAKE_INSTALL_DATADIR}/rgn-c-bindings/licenses" RENAME RGN.txt)

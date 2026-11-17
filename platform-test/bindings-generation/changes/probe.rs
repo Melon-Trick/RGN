@@ -13,6 +13,16 @@ mod ffi {
 
 struct Changes(NonNull<ffi::RgnChangeHandle>);
 
+fn verify_contract(expected: u64) -> Result<(), u64> {
+    // The bootstrap call crosses FFI with a fixed scalar signature.
+    let installed = unsafe { ffi::rgnChangeAbiFingerprint() };
+    if installed == expected {
+        Ok(())
+    } else {
+        Err(installed)
+    }
+}
+
 impl Changes {
     fn create(
         from: ffi::RgnChangeRevision,
@@ -85,6 +95,7 @@ impl Drop for Changes {
 
 #[test]
 fn parity() {
+    verify_contract(ffi::rgnChangeAbiFingerprintValue).expect("installed C contract matches");
     let high = 1u64 << 63;
     let from = ffi::RgnChangeRevision {
         identity: high + 71,
@@ -154,4 +165,10 @@ fn parity() {
         target[2],
         target[3]
     );
+}
+
+#[test]
+fn rejects_foreign_contract() {
+    let expected = ffi::rgnChangeAbiFingerprintValue;
+    assert_eq!(verify_contract(expected ^ 1), Err(expected));
 }

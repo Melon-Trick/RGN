@@ -1,6 +1,8 @@
-"""Generate the private C projection used by the SearchChangeSet Rust probe."""
+"""Generate the installable SearchChangeSet C projection and private codec."""
 import argparse
+import hashlib
 from pathlib import Path
+import re
 
 import c_values
 import change_contract as contract
@@ -45,7 +47,7 @@ def representations(nodes):
         kind, names = nodes[native]
         if kind != "enum":
             raise RuntimeError("Unclassified C status: " + native)
-        declaration, conversion = c_values.status(native, target, prefix, names)
+        declaration, conversion = c_values.status(native, target, prefix, names, unsigned_constants=True)
         public.append(declaration)
         codec.append(conversion)
     return "".join(public), "".join(codec)
@@ -100,7 +102,10 @@ def entries(frontend, header):
     info = c_values.record("RgnChangeInfo", inspect_fields(frontend, header))
     # WorkBudget, the destination span and immutable ownership have distinct
     # C representations. The policy keeps the bridge's own caps explicit.
-    return f"""/* Handle arguments name a live owner. release accepts NULL. */
+    return f"""/* Check the loaded contract before using records or handles. */
+uint64_t rgnChangeAbiFingerprint(void);
+
+/* Handle arguments name a live owner on its owner thread. release accepts NULL. */
 typedef struct RgnChangeHandle RgnChangeHandle;
 typedef struct RgnChangeCreated {{
     RgnChangeBuildStatus status;
@@ -132,18 +137,23 @@ RgnChangeRead rgnChangeRead(const RgnChangeHandle* handle, RgnChangeIndex begin,
 def render(frontend, header=contract.HEADER, export_format=None):
     public, codec = representations(model(frontend, header))
     declarations = entries(frontend, header)
-    note = "// Generated from RGN C++ declarations. Private development probe.\n"
+    # Match the wire declarations for this preview. Documentation and private
+    # codec formatting do not change the fingerprint.
+    wire = re.sub(r"/\*.*?\*/", "", public + declarations, flags=re.DOTALL)
+    fingerprint = hashlib.sha256(" ".join(wire.split()).encode()).hexdigest()[:16]
+    note = "// Generated from RGN C++ declarations. Preliminary C ABI.\n"
     outputs = {
-        "changes_probe.h": note + '#ifndef RGN_TEST_CHANGES_PROBE_H\n#define RGN_TEST_CHANGES_PROBE_H\n'
+        "changes.h": note + '#ifndef RGN_CHANGES_H\n#define RGN_CHANGES_H\n'
         '#include <stddef.h>\n#include <stdint.h>\n'
+        f'#define rgnChangeAbiFingerprintValue 0x{fingerprint}ULL\n'
         '#ifdef __cplusplus\nextern "C" {\n#endif\n'
         + public + declarations + '#ifdef __cplusplus\n}\n#endif\n#endif\n',
-        "changes_codec.h": note + '#pragma once\n#include "changes_probe.h"\n'
-        f'#include <{header}>\n#include <exception>\nnamespace changes_probe {{\n'
+        "changes_codec.h": note + '#pragma once\n#include "changes.h"\n'
+        f'#include <{header}>\n#include <exception>\nnamespace rgn_c {{\n'
         + codec + '}\n',
     }
     if export_format:
-        outputs["probe." + export_format] = probe_exports.render(declarations, "rgnChange", export_format)
+        outputs["changes." + export_format] = probe_exports.render(declarations, "rgnChange", export_format)
     return outputs
 
 

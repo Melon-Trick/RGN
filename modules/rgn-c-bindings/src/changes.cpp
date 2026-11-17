@@ -1,5 +1,4 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
-#include "changes_probe.h"
 #include "changes_codec.h"
 #include <rgn/support/quota_resource.h>
 #include <algorithm>
@@ -10,6 +9,10 @@
 struct RgnChangeHandle {
     rgn::SearchChangeSet value;
 };
+
+uint64_t rgnChangeAbiFingerprint() {
+    return rgnChangeAbiFingerprintValue;
+}
 
 size_t rgnChangeHandleBytes() {
     return sizeof(RgnChangeHandle);
@@ -43,13 +46,13 @@ RgnChangeCreated rgnChangeCreate(RgnChangeRevision from,
         for (std::size_t index = 0; index < count; ++index)
             input.push_back({ids[index]});
         auto result =
-            rgn::SearchChangeSetBuilder{}.states(input).build(changes_probe::decode(from),
-                                                              changes_probe::decode(to),
-                                                              changes_probe::decode(limits),
+            rgn::SearchChangeSetBuilder{}.states(input).build(rgn_c::decode(from),
+                                                              rgn_c::decode(to),
+                                                              rgn_c::decode(limits),
                                                               work,
                                                               *std::pmr::new_delete_resource());
         if (!result.changes)
-            return {changes_probe::encode(result.status), nullptr};
+            return {rgn_c::encode(result.status), nullptr};
         return {rgnChangeBuildReady, new RgnChangeHandle{std::move(*result.changes)}};
     } catch (const rgn::QuotaResource::LimitExceeded&) {
         return {rgnChangeBuildMemoryLimit, nullptr};
@@ -74,9 +77,8 @@ void rgnChangeRelease(RgnChangeHandle* handle) {
 
 RgnChangeInfo rgnChangeInspect(const RgnChangeHandle* handle) {
     const auto& value = handle->value;
-    return {changes_probe::encode(value.from()),
-            changes_probe::encode(value.to()),
-            changes_probe::encode(value.statistics())};
+    return {
+        rgn_c::encode(value.from()), rgn_c::encode(value.to()), rgn_c::encode(value.statistics())};
 }
 
 RgnChangeRead rgnChangeRead(const RgnChangeHandle* handle,
@@ -93,5 +95,5 @@ RgnChangeRead rgnChangeRead(const RgnChangeHandle* handle,
     // output allocation. On refusal the native span is empty.
     for (std::size_t index = 0; index < page.states.size(); ++index)
         output[index] = page.states[index].value;
-    return {changes_probe::encode(page.status), page.work, page.states.size()};
+    return {rgn_c::encode(page.status), page.work, page.states.size()};
 }

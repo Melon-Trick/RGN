@@ -45,7 +45,7 @@ def publisher(directory):
 
 def cross_language(frontend, directory, graph, baseline, bindgen):
     graph_path = directory / "search_graph.h"
-    probe = directory / "changes_probe.h"
+    probe = directory / "changes.h"
     probe_path = frontend.root + "/" + probe.relative_to(ROOT).as_posix()
     before = "    std::uint64_t work{};"
     assert baseline.count(before) == 1
@@ -54,11 +54,11 @@ def cross_language(frontend, directory, graph, baseline, bindgen):
         graph_path.write_text(added if changed else baseline, encoding="utf-8")
         java = changes.Projection(frontend)
         c = changes_c.render(frontend, graph)
-        probe.write_text(c["changes_probe.h"], encoding="utf-8")
+        probe.write_text(c["changes.h"], encoding="utf-8")
         rust = frontend.run([bindgen, probe_path, "--no-rustfmt-bindings",
                              "--allowlist-type", "RgnChangeStatistics", "--", "-x", "c", "-std=c11"],
                             text=True).stdout
-        for output in (java.records(), java.codec(), c["changes_probe.h"], c["changes_codec.h"], rust):
+        for output in (java.records(), java.codec(), c["changes.h"], c["changes_codec.h"], rust):
             assert ("auditTag" in output) == changed
     print("Shared C++ field addition/removal flows to Java, C and bindgen without emitter edits")
 
@@ -71,16 +71,21 @@ def page_signature(frontend, directory, header, source, bindgen):
     baseline = changes_c.render(frontend, native, "elf")
     header.write_text(source.replace(marker, "std::uint32_t begin"), encoding="utf-8")
     variant = changes_c.render(frontend, native, "elf")
-    assert variant["probe.elf"] == baseline["probe.elf"]
-    assert variant["changes_probe.h"] == baseline["changes_probe.h"].replace(
-        "typedef size_t RgnChangeIndex;", "typedef uint32_t RgnChangeIndex;")
-    for name in ("changes_probe.h", "changes_codec.h"):
+    assert variant["changes.elf"] == baseline["changes.elf"]
+    prior = baseline["changes.h"].splitlines()
+    updated = variant["changes.h"].splitlines()
+    assert prior[5].startswith("#define rgnChangeAbiFingerprintValue ")
+    assert updated[5].startswith("#define rgnChangeAbiFingerprintValue ") and updated[5] != prior[5]
+    prior[5] = updated[5]
+    assert updated == [line.replace("typedef size_t RgnChangeIndex;",
+                                    "typedef uint32_t RgnChangeIndex;") for line in prior]
+    for name in ("changes.h", "changes_codec.h"):
         (directory / name).write_text(variant[name], encoding="utf-8")
-    probe = outputs + "/changes_probe.h"
+    probe = outputs + "/changes.h"
     frontend.run([frontend.clang, "-x", "c", "-std=c11", "-pedantic-errors", "-fsyntax-only", probe])
     frontend.run([frontend.clang, "-std=c++20", "-fsyntax-only", "-I" + outputs,
                   "-I" + frontend.root + "/modules/rgn-kernel/include",
-                  frontend.root + "/platform-test/bindings-generation/cpp/changes_probe.cpp"])
+                  frontend.root + "/modules/rgn-c-bindings/src/changes.cpp"])
     rust = frontend.run([bindgen, probe, "--no-rustfmt-bindings",
                          "--allowlist-function", "rgnChangeRead", "--", "-x", "c", "-std=c11",
                          "-pedantic-errors"], text=True).stdout
@@ -103,19 +108,20 @@ def page_signature(frontend, directory, header, source, bindgen):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--wsl", action="store_true")
+    parser.add_argument("--clang", default="clang++-22")
     parser.add_argument("--clang-java-home", required=True)
     parser.add_argument("--bindgen", help="Optional executable in the Clang environment for cross-language drift")
     args = parser.parse_args()
     directory = owned(ROOT / "build/gradle/products/rgn-java-bindings/generated/changes-tests")
     directory.mkdir(parents=True, exist_ok=True)
-    header = directory / "changes.h"
+    header = directory / "jni_changes.h"
     search_header = directory / "search_change_page.h"
     search_source = changes.change_contract.INPUT_HEADER.read_text(encoding="utf-8")
     graph_source = changes.change_contract.INPUT_HEADER.with_name("search_graph.h").read_text(encoding="utf-8")
     search_source = search_source.replace("<rgn/planning/search_graph.h>", '"search_graph.h"')
     baseline = (ROOT / "modules/rgn-java-bindings/src/main/cpp" / changes.HEADER).read_text()
     baseline = baseline.replace("<rgn/planning/search_change_page.h>", '"search_change_page.h"')
-    frontend = Frontend("clang++-22", args.clang_java_home, args.wsl)
+    frontend = Frontend(args.clang, args.clang_java_home, args.wsl)
     original = changes.HEADER
     original_native = changes.NATIVE_HEADER
     try:
