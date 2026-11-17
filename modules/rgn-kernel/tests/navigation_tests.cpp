@@ -8,6 +8,7 @@
 #include "support/ground_scene.h"
 #include "support/volume_scene.h"
 #include <charconv>
+#include <chrono>
 #include <cstdio>
 #include <cmath>
 #include <limits>
@@ -1471,28 +1472,47 @@ struct CorridorFixture {
     CorridorWorld world;
     SearchRegistry search;
     rgn_tests::TrackingResource memory;
-    std::array<DeclaredMovementNode, 4> nodes{{
-        {{{0, 0, 0}, {}, {}, 0}, 0, 2},
-        {{{2, 0, 0}, {}, {}, 0}, 2, 1},
-        {{{2, 0, 2}, {}, {}, 0}, 3, 1},
-        {{{4, 0, 0}, {}, {}, 0}, 4, 0},
-    }};
+    std::vector<DeclaredMovementNode> nodes;
     std::shared_ptr<MovementSource> source;
+    DeclaredMovementSourceStatistics sourceMemory;
 
-    explicit CorridorFixture(WorkBudget& work) {
+    explicit CorridorFixture(WorkBudget& work, unsigned sections = 1) {
         const auto model =
             MovementBuilder(demo::dashing({20, 40, 20, 10}, {1, 0, 0})).build({105, 1}).model;
-        const std::array edges{DeclaredMovementEdge{{1}, 0},
-                               DeclaredMovementEdge{{2}, 1},
-                               DeclaredMovementEdge{{3}, 2},
-                               DeclaredMovementEdge{{3}, 3}};
-        const std::array models{DeclaredMovementModel{model, nodes[0].state, nodes[1].state, 1},
-                                DeclaredMovementModel{model, nodes[0].state, nodes[2].state, 2},
-                                DeclaredMovementModel{model, nodes[1].state, nodes[3].state, 1},
-                                DeclaredMovementModel{model, nodes[2].state, nodes[3].state, 2}};
+        std::vector<DeclaredMovementEdge> edges;
+        std::vector<DeclaredMovementModel> models;
+        nodes.reserve(3 * sections + 1);
+        edges.reserve(4 * sections);
+        models.reserve(4 * sections);
+        const auto state = [](double x, double z) -> MovementState {
+            return {{x, 0, z}, {}, {}, 0};
+        };
+        for (unsigned section = 0; section < sections; ++section) {
+            const auto node = nodes.size();
+            const auto edge = edges.size();
+            const auto x = 4.0 * section;
+            const auto start = state(x, 0);
+            const auto narrow = state(x + 2, 0);
+            const auto wide = state(x + 2, 2);
+            const auto end = state(x + 4, 0);
+            nodes.insert(nodes.end(),
+                         {{start, edge, 2}, {narrow, edge + 2, 1}, {wide, edge + 3, 1}});
+            edges.insert(edges.end(),
+                         {{{node + 1}, edge},
+                          {{node + 2}, edge + 1},
+                          {{node + 3}, edge + 2},
+                          {{node + 3}, edge + 3}});
+            models.insert(models.end(),
+                          {{model, start, narrow, 1},
+                           {model, start, wide, 2},
+                           {model, narrow, end, 1},
+                           {model, wide, end, 2}});
+        }
+        nodes.push_back({state(4.0 * sections, 0), edges.size(), 0});
         auto offered =
-            makeDeclaredMovementSource({106, 1}, {1}, nodes, edges, models, 1 << 16, work, memory);
+            makeDeclaredMovementSource({106, 1}, {1}, nodes, edges, models, 4 << 20, work, memory);
         require(offered.status == MovementStatus::ready, "two declared corridor candidates");
+        sourceMemory = offered.statistics;
         source = std::move(offered.source);
     }
 
@@ -1502,10 +1522,61 @@ struct CorridorFixture {
             .body({1}, host)
             .configuration(configuration)
             .search(search)
-            .source(*source, {0}, {3})
+            .source(*source, {}, {nodes.size() - 1})
             .build(nodes.front().state, nodes.back().state, {106, 2}, work, memory);
     }
 };
+
+void profileCorridor(std::string_view mode, unsigned sections, unsigned repetitions) {
+    require(mode == "model" || mode == "fastest" || mode == "clearance", "corridor profile mode");
+    require(sections > 0 && sections <= 512 && repetitions > 0, "bounded corridor profile size");
+    auto values = settings();
+    values.sequence.maximumPhases = 2 * sections;
+    const bool wide = mode == "clearance";
+    if (wide)
+        values.routePreference = MovementRoutePreference{MovementRouteMode::clearance, 1};
+    else if (mode == "fastest")
+        values.routePreference = MovementRoutePreference{MovementRouteMode::fastest};
+    const auto configuration = resolved(values);
+    std::uint64_t workUsed{}, expansions{}, allocations{};
+    std::size_t sourceBytes{}, searchPeak{}, retained{}, peak{};
+    std::chrono::steady_clock::duration planningTime{};
+    for (unsigned repeat = 0; repeat < repetitions; ++repeat) {
+        WorkBudget work(credits);
+        CorridorFixture fixture(work, sections);
+        const auto start = std::chrono::steady_clock::now();
+        auto built = fixture.plan(configuration, fixture.world, work);
+        require(bool(built.plan), "scaled corridor opens");
+        ready(*built.plan);
+        planningTime += std::chrono::steady_clock::now() - start;
+        const auto& report = built.plan->report();
+        const auto* sequence = built.plan->prepared();
+        require(sequence && sequence->phases().size() == 2 * sections
+                    && sequence->cost() == (wide ? 4.0 : 2.0) * sections
+                    && report.search.cost == (wide ? 0 : 2.0 * sections),
+                "scaled route preserves exact objective and physical model costs");
+        workUsed += work.used();
+        expansions += report.search.statistics.expansions;
+        allocations += fixture.memory.allocations;
+        sourceBytes = std::max(sourceBytes, fixture.sourceMemory.residentBytes);
+        searchPeak = std::max(searchPeak, report.search.statistics.peakBytes);
+        retained = std::max(retained, fixture.memory.live);
+        peak = std::max(peak, fixture.memory.peak);
+    }
+    std::printf(
+        "corridor sections=%u trials=%u work=%llu expansions=%llu allocations=%llu source=%zu search_peak=%zu retained=%zu peak=%zu\n",
+        sections,
+        repetitions,
+        static_cast<unsigned long long>(workUsed),
+        static_cast<unsigned long long>(expansions),
+        static_cast<unsigned long long>(allocations),
+        sourceBytes,
+        searchPeak,
+        retained,
+        peak);
+    std::printf("planning_ms=%.6f\n",
+                std::chrono::duration<double, std::milli>(planningTime).count());
+}
 
 void checkCorridor(CorridorFixture& fixture,
                    const NavigationConfiguration& configuration,
@@ -1865,6 +1936,18 @@ int main(int argc, char** argv) {
             require(parsed.ec == std::errc{} && parsed.ptr == text.data() + text.size(),
                     "profile count syntax");
             profile(count);
+            return 0;
+        }
+        if (category == "profile-corridor") {
+            require(argc == 5, "profile-corridor mode sections repetitions");
+            const auto count = [](std::string_view text) {
+                unsigned value{};
+                const auto parsed = std::from_chars(text.data(), text.data() + text.size(), value);
+                require(parsed.ec == std::errc{} && parsed.ptr == text.data() + text.size(),
+                        "profile count syntax");
+                return value;
+            };
+            profileCorridor(argv[2], count(argv[3]), count(argv[4]));
             return 0;
         }
         require(argc == 2, "one category");

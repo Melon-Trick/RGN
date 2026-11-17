@@ -16,7 +16,8 @@ L'[objectif](objectif.md) suit le lot courant.
   Les modes intégrés sont exposés par Java et
   [Studio](docs/studio.md#studio-corridor-preferences). L’hôte de planning
   Java peut fournir le dégagement et sélectionner un score personnalisé.
-  Restent la mesure à échelle croissante et le coût isolé du passage JNI.
+  Le [banc natif croissant](docs/navigation.md#corridor-scale-benchmark)
+  couvre jusqu'à 512 sections. Reste à isoler le coût du passage JNI.
 
 Ordre de réalisation de l'objectif Codex. Achever U29 sur le contrat C++
 existant, puis U27 et U28 sur la préparation physique et les budgets

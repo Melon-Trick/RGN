@@ -62,8 +62,10 @@ trois modes et conserve le guide initial pour décision explicite lorsque
 le lissage est refusé avec une préférence active. Six tests ciblés passent
 sous Windows Debug et Linux. Trois passent aussi sous Windows Release.
 Le score Java personnalisé utilise aussi le noyau pour le classement et le
-contrôle physique. Les mesures à échelle croissante et le coût du passage
-JNI complètent le lot.
+contrôle physique. Le [banc natif croissant](docs/navigation.md#corridor-scale-benchmark)
+compare des graphes de 8, 64 et 512 sections avec 512 sections au total par
+série. Un chronomètre dans le pilote isole la planification du démarrage
+du processus. Le coût isolé du passage JNI complète le lot.
 
 Dans Studio, le modèle borne la référence pour toute la phase. L'hôte
 élargit cette borne au corps, y compris l'enveloppe orientée si le

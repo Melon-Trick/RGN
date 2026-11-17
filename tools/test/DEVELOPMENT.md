@@ -22,6 +22,10 @@ et en mode dégagement avec un hôte Java. Il vérifie l'expiration de la vue,
 les données manquantes, la dépense du crédit natif et la cause d'une exception
 d'hôte. `:rgn-java-bindings:testProfileRequestJava` couvre directement les
 mondes de planning et d'exécution réutilisés par ce raccord.
+Pour le score personnalisé, vérifier dans `testProfileCompositionJava`
+l'héritage et l'autorisation du remplacement, l'identité du scorer dans
+la réparation, le trajet après fermeture des profils, la borne des
+contrôles du callback et les refus de score, de budget et d'exception.
 Sous Windows, ajouter le dossier du compilateur MinGW configuré au PATH
 de la commande pour compiler la sonde C de compatibilité.
 La [référence Release](../../docs/navigation.md#référence-locale-avant-la-projection-du-corridor)
@@ -32,6 +36,12 @@ Pour la mesure et le sélecteur Studio, cibler
 Comparer la borne de séparation, le quota d'obstacles, les trois
 objectifs exécutés sur sol ou en vol et la publication atomique d'une
 préférence. Construire aussi `rgn.studio` pour vérifier le consommateur UI.
+
+En Release, le pilote opté `rgn.navigation-contracts profile-corridor
+<model|fastest|clearance> <sections> <répétitions>` compare les mêmes
+choix physiques répétés au sein d'un graphe de taille croissante. Les
+modes `model` et `fastest` doivent produire le même trajet. Vérifier la
+durée et le score de chaque préparation avant de relever les mesures.
 
 <!-- Scope T176 P01 : goulet et coordination régionale -->
 

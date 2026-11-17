@@ -897,3 +897,51 @@ courte. Elle rapporte 98 crédits, 10 allocations, un pic de 272 octets
 pour l'assemblage et 592 octets retenus pour la séquence. La latence
 de référence concerne le noyau et son hôte de test, avec un build
 réutilisable dans `build/gradle/products/rgn-kernel/native/WindowsRelease`.
+
+<a id="corridor-scale-benchmark"></a>
+
+### Croissance du graphe physique de corridor
+
+`rgn.navigation-contracts profile-corridor <model|fastest|clearance>
+<sections> <répétitions>` relie les sections au sein d'une même recherche.
+Chacune propose deux branches valides au moteur physique. Les durées
+sont identiques en `model` et `fastest`. `clearance` choisit les branches
+plus longues dont la marge atteint la cible. Le dégagement de la fixture
+est fourni par arc à coût constant. La [mesure géométrique de Studio](studio.md#studio-corridor-preferences)
+constitue un banc distinct.
+
+Mesure Windows x64 Release, Ryzen 7 7735HS et MinGW GCC 13.1.
+Un échauffement par variante précède 20 séries à ordre alterné. Chaque
+série totalise 512 sections, avec 64, 8 ou 1 recherche selon la taille du
+graphe. Le chronomètre natif couvre l'ouverture du plan, la recherche et
+la préparation physique. Il commence après la construction de la source.
+Les crédits et allocations incluent également cette construction.
+
+| Sections par recherche | Coût du modèle, médiane / p95 | Durée, médiane / p95 | Dégagement, médiane / p95 |
+| ---: | ---: | ---: | ---: |
+| 8 | 8,10 / 9,30 ms | 8,30 / 9,22 ms | 8,19 / 9,36 ms |
+| 64 | 8,71 / 11,51 ms | 8,59 / 9,58 ms | 8,82 / 11,45 ms |
+| 512 | 8,26 / 11,07 ms | 8,28 / 10,00 ms | 8,22 / 9,44 ms |
+
+Compteurs pour une recherche de 512 sections, soit 1 537 états déclarés
+et 2 048 arcs. Les trois variantes retiennent 221 264 octets pour la source
+et 524 368 octets au total une fois le plan prêt. Le pic des allocations
+suivies atteint 696 432 octets dans les trois variantes, contre 10 992
+octets à huit sections. Ces mesures excluent le RSS, la JVM et le stockage
+temporaire des entrées du banc, détenu avant la capture de source.
+
+| Mode | Crédits | États développés | Allocations suivies | Pic de recherche |
+| --- | ---: | ---: | ---: | ---: |
+| Coût du modèle | 70 155 | 1 536 | 1 556 | 142 024 o |
+| Durée | 73 227 | 1 536 | 1 556 | 142 024 o |
+| Dégagement | 62 987 | 1 024 | 1 565 | 252 392 o |
+
+Choisir la durée ajoute six crédits de score par section avec la même
+séquence et les mêmes tailles d'allocation. Le dégagement change à la
+fois le parcours, les expansions et le pic propre à la recherche. Les
+médianes proches concernent cette source à deux branches. Les sept
+régressions de configuration, validité et corridor passent en Release.
+
+[Google Benchmark, répétitions et ordre alterné](https://google.github.io/benchmark/user_guide.html#running-benchmarks) ·
+[FlameGraph, attribution CPU](https://www.brendangregg.com/flamegraphs.html) ·
+[Oracle, mesure séparée de la JVM](https://docs.oracle.com/en/java/javase/25/troubleshoot/diagnostic-tools.html#flight-recorder).
