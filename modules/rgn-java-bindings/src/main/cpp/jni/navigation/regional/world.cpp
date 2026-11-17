@@ -710,9 +710,10 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_refineRepairValue(
             return routeResult(*env, {status(*env, "AUTHORITY_UNRESOLVED"), 0});
         const auto before = route.work.used();
         const auto cached = regional::preparePath(route);
-        const auto pathWork = route.work.used() - before;
+        auto lookupWork = route.work.used() - before;
         if (cached != rgn::SearchSourceStatus::ready)
-            return routeResult(*env, {regional::lookupStatus(*env, {{cached, {}}, {}}), pathWork});
+            return routeResult(*env,
+                               {regional::lookupStatus(*env, {{cached, {}}, {}}), lookupWork});
         const auto path = route.search.path();
         auto plan = std::make_unique<navigation::PlanPeer>(
             repair->world, 0, repair->limits.planBytes, root->memory, repair->grant);
@@ -746,6 +747,7 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_refineRepairValue(
                                        nullptr,
                                        nullptr,
                                        &statistics);
+            lookupWork += refined.lookupWork();
             aggregate = root->memory.failure();
             if (aggregate == rgn::NavigationIssue::none) {
                 // One attempt until ready or destruction, plus an independent
@@ -758,7 +760,7 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_refineRepairValue(
             }
         }
         const RouteResult result{status(*env, "READY"),
-                                 pathWork,
+                                 lookupWork,
                                  path.size() <= 1 || selected == path.size() - 2,
                                  statistics};
         return publishWindow(*env, result, {{aggregate}, std::move(plan), statistics});

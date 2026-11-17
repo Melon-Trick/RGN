@@ -335,15 +335,20 @@ public final class RegionalRouteContract {
             }
             loaded.clear();
             var physical = physicalInput(4096);
+            long beforeLast = route.report().work();
             try (var last = route.refine(10, physical, provider, world)) {
-                require(last.finalStep() && loaded.equals(List.of(110L, 111L)),
-                        "last step describes the guide only");
+                require(last.finalStep() && loaded.equals(List.of(110L, 111L))
+                            && last.lookupWork() == route.report().work() - beforeLast
+                            && last.lookupWork() == 10,
+                        "cached lookup charges resolution, host dispatch and cubic port construction");
             }
             loaded.clear();
+            long beforeMiddle = route.report().work();
             var result = route.refine(4, physical, provider, world);
             require(!result.finalStep() && result.detailResidentBytes() > 0 &&
                         result.detailResidentBytes() <= result.detailPeakBytes() &&
                         result.detailPeakBytes() <= physical.limits().maximumLoadBytes() &&
+                        result.lookupWork() == route.report().work() - beforeMiddle &&
                         loaded.equals(List.of(104L, 105L)),
                     "bounded detail for only the selected step");
             return result;
@@ -848,6 +853,19 @@ public final class RegionalRouteContract {
             require(finish(route).status() == Status.READY &&
                         route.resolve(0, WINDOW, 0).status() == Status.MISSING_DATA,
                     "a missing port is an explicit detail refusal");
+            long before = route.report().work();
+            try (var ignored = route.refine(0, physicalInput(4096), (revision, bytes, work) -> {
+                throw new AssertionError("An unresolved port must not load detail");
+            }, (body, phase, bounds, work) -> {
+                throw new AssertionError("An unresolved port must not validate detail");
+            })) {
+                throw new AssertionError("Refinement without a port");
+            } catch (NavigationPlan.PlanningException failure) {
+                require(failure.report().status() == Status.MISSING_DATA
+                            && failure.report().work() == route.report().work() - before
+                            && failure.report().work() == 9,
+                        "a refused lookup reports its credits without charging physical work");
+            }
         }
         observedStep(library);
         observedContinuation(library, DetailKind.DECLARED, REGIONS - 4);

@@ -129,8 +129,10 @@ final class RegionalRepairContract {
         var preferred = route.copyPath().path();
         long before = route.report().work();
         try (var blocked = route.refineRepairGeometry(1, NEXT_WINDOW, provider)) {
-            require(blocked.detailPeakBytes() <= WINDOW_BYTES && route.report().work() > before,
-                "refinement loads one bounded window under the route grant");
+            require(blocked.detailPeakBytes() <= WINDOW_BYTES && blocked.lookupWork() == 10
+                    && route.report().work() > before + blocked.lookupWork()
+                    && blocked.plan().report().work() == route.report().work(),
+                "lookup is part of the shared route grant, alongside physical preparation");
             if (blocked.plan().report().status() == Status.PLANNING) {
                 require(route.exclude(blocked.plan()).status() == Status.INVALID,
                     "unfinished search is no proof");

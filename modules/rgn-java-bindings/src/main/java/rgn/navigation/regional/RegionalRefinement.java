@@ -50,9 +50,11 @@ public record RegionalRefinement(
         Load load(Revision region, long transferBytes, long availableWork);
     }
 
-    /** Closing the result releases the ordinary native plan. finalStep describes only the guide. */
+    /** Closing the result releases the ordinary native plan. finalStep describes only the guide.
+     * Lookup work counts caching and resolving the selected regional step. For a repair view
+     * it is already included in the plan's shared work grant. */
     public record Result(NavigationPlan plan, boolean finalStep, long detailResidentBytes,
-        long detailPeakBytes) implements AutoCloseable {
+        long detailPeakBytes, long lookupWork) implements AutoCloseable {
         @Override
         public void close() {
             plan.close();

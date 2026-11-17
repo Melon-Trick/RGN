@@ -141,14 +141,15 @@ public final class BoundRegionalRoute implements RegionalRoute {
         return plan(repairWorld().refineRepairGeometry(query, index, window, provider));
     }
     private static RegionalRefinement.Result plan(NativeRegionalWorld.RouteBuild result) {
-        var build = result.preparation().orElseThrow(() -> failure(result.lookupStatus(), 0, null));
+        var build = result.preparation().orElseThrow(
+            () -> failure(result.lookupStatus(), result.lookupWork(), null));
         var facts = build.report();
         var owner = build.plan().orElseThrow(
             () -> failure(facts.status(), facts.work(), facts.failure().orElse(null)));
         try {
             var plan = BoundPlan.adoptStandalone(owner);
             return new RegionalRefinement.Result(plan, result.finalStep(),
-                                                 result.detailResidentBytes(), result.detailPeakBytes());
+                result.detailResidentBytes(), result.detailPeakBytes(), result.lookupWork());
         } catch (RuntimeException | Error failure) {
             owner.close();
             throw failure;

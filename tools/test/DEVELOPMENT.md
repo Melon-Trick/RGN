@@ -1,3 +1,12 @@
+<!-- Scope T172 P46 : travail de résolution des étapes régionales -->
+
+Rejouer le paquet Java régional déclaré, Ground et Volume, son propriétaire
+de recherche JNI et les reprises sur limite ou refus. Vérifier les crédits
+de résolution sur cache et sur port manquant, le rapport cumulatif du
+plan réparable, ses exclusions et le transfert final à l'autorité. Rejouer
+les catégories natives `repair-revisions`, `availability-refusals`,
+`routed-ground` et `routed-volume`. Contrôler les exports JNI.
+
 <!-- Scope T172 P46 : qualification des paquets de bindings -->
 
 `python -B tools/test/development.py --scope bindings --jobs 2` enchaîne
