@@ -1,3 +1,16 @@
+<!-- Scope T172 P46 : transferts de fenêtres avec MovementSource public -->
+
+Sur `testJniRegionalPlan{Composition,Contracts,Consumers}Package`, transférer
+quatre et douze fenêtres `refineSource`, vérifier le refus à un octet de
+moins, les reçus inconnus, le renouvellement depuis la pose observée,
+l'arrivée et la restitution du quota. Rejouer le rejet entre deux mondes
+de même révision et la préparation d'un port qui saute une région.
+Cibler les consommateurs JNI de session et de steering qui refusent
+l'adoption de la fenêtre, `testJniPublicPlan{Contracts,Consumers}Java`
+pour l'annulation et le transfert publics, et `testRegionalRoutePackage`.
+Rejouer aussi `testJniRegionalPlan{Ownership,Resources}Package` avec
+le catalogue de fixture partagé.
+
 <!-- Scope T172 P46 : fournisseur MovementSource pour une fenêtre régionale publique -->
 
 Cibler `testJniRegionalPlan{Composition,Contracts,Ownership,Resources,Consumers}Package`,

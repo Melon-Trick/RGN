@@ -154,7 +154,10 @@ public final class JniPublicPlanContract {
     }
     private static void contracts() {
         try (var fixture = new JniRegionalPlanContract.Fixture();
-             var plan = BoundPlan.adopt(fixture.open(0))) {
+             var profile = fixture.selectedProfile();
+             var guide = JniRegionalPlanContract.localSourceGuide();
+             var window = fixture.sourceWindow(guide, profile, 0)) {
+            var plan = window.plan();
             require(plan.cancel().status() == Status.CANCELLED &&
                         plan.advance(1).status() == Status.CANCELLED && plan.report().phases() == 0,
                     "public cancellation keeps native preparation facts empty");
@@ -405,15 +408,18 @@ public final class JniPublicPlanContract {
             }
         }
         try (var fixture = new JniRegionalPlanContract.Fixture();
-             var plan = BoundPlan.adopt(fixture.passage(0))) {
+             var profile = fixture.selectedProfile();
+             var guide = JniRegionalPlanContract.sourceGuide(2);
+             var first = fixture.sourceWindow(guide, profile, 0)) {
+            var plan = first.plan();
             ready(plan);
             var execution = plan.admit(EXECUTION);
             var permit = new Revision(801, 1);
-            try (var next = BoundPlan.adopt(fixture.passage(1))) {
-                ready(next);
-                require(execution.stageRegional(next, permit, BYTES) == Status.READY,
+            try (var next = fixture.sourceWindow(guide, profile, 1)) {
+                ready(next.plan());
+                require(execution.stageRegional(next.plan(), permit, BYTES) == Status.READY,
                         "public staging");
-                expect(IllegalStateException.class, next::report);
+                expect(IllegalStateException.class, next.plan()::report);
             }
             var driver = driver();
             for (int step = 0; execution.regionalFrontier().isEmpty() && step < 32; step++)
@@ -421,14 +427,11 @@ public final class JniPublicPlanContract {
                       execution.propose(driver.current, .25).command().orElseThrow());
             require(execution.regionalFrontier().orElseThrow().permit().equals(permit),
                     "public settled regional frontier");
-            // Explicit host renewal from its actual integrated observation. No
-            // implicit retry or equality assumption at the regional boundary.
-            apply(execution, driver,
-                  execution
-                      .proposeRegionalContinuation(
-                          driver.current, new Revision(permit.identity(), permit.revision() + 1))
-                      .command()
-                      .orElseThrow());
+            JniRegionalPlanContract.disturbRegionalFrontier(driver);
+            var renewed = new Revision(permit.identity(), permit.revision() + 1);
+            var transfer = execution.proposeRegionalContinuation(driver.current, renewed);
+            require(transfer.command().isPresent(), "renewal from observed deviation");
+            apply(execution, driver, transfer.command().orElseThrow());
             journey(execution, driver);
             require(driver.current.state().position().x() == 4 &&
                         execution.regionalResidentBytes() == 0,

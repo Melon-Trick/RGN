@@ -16,8 +16,7 @@ import rgn.geometry.Bounds;
 import rgn.geometry.PlacementRotation;
 import rgn.geometry.Rotation;
 import rgn.geometry.Vec3;
-import rgn.internal.jni.movement.NativeModel;
-import rgn.internal.jni.movement.catalogue.NativeCatalogue;
+import rgn.internal.jni.movement.catalogue.BoundCatalogue;
 import rgn.internal.jni.navigation.context.NativeContext;
 import rgn.internal.jni.navigation.execution.NativeExecution;
 import rgn.internal.jni.navigation.execution.BoundExecution;
@@ -28,7 +27,6 @@ import rgn.internal.jni.navigation.profile.NativeProfile;
 import rgn.internal.jni.navigation.regional.NativeRegionalWorld;
 import rgn.internal.jni.navigation.regional.NativeRegionalRouteQuery;
 import rgn.internal.jni.navigation.regional.RegionalAnchor;
-import rgn.internal.jni.navigation.regional.RegionalPort;
 import rgn.internal.jni.navigation.regional.RegionalRequest;
 import rgn.internal.jni.navigation.search.NativeRegistries;
 import rgn.navigation.search.SearchQuery;
@@ -123,12 +121,16 @@ public final class JniRegionalPlanContract {
         }
     }
     static final class Fixture implements AutoCloseable, NativeRegionalWorld.Provider {
-        final NativeCatalogue models;
-        final MovementModel portModel =
-            NativeModel
-                .declared(new Revision(4, 1), JniModelOwnersContract.description(false), null,
-                          new NativeModel.CreationLimits(BYTES, BYTES, BYTES, WORK))
-                .model()
+        final MovementCatalogue models =
+            MovementCatalogue
+                .create(new Revision(90, 1),
+                        List.of(new MovementCatalogue.Entry(
+                            "host",
+                            new MovementCatalogue.Declared(
+                                new Revision(4, 1), JniModelOwnersContract.description(false)),
+                            new MovementCatalogue.Generation(.1, List.of(1.)))),
+                        new MovementCatalogue.Limits(8, 4096, 8, BYTES, BYTES, WORK, BYTES))
+                .catalogue()
                 .orElseThrow();
         final NativeProfile profile = JniMovementSourceContract.profile("rgn.astar");
         final NativeRegistries registries =
@@ -145,23 +147,12 @@ public final class JniRegionalPlanContract {
         Fixture() { this(BYTES); }
         Fixture(long sharedBytes) { this(sharedBytes, false); }
         Fixture(long sharedBytes, boolean exclusiveClose) {
-            models =
-                NativeCatalogue
-                    .create(new Revision(90, 1),
-                            List.of(new MovementCatalogue.Entry(
-                                "host",
-                                new MovementCatalogue.Declared(
-                                    new Revision(4, 1), JniModelOwnersContract.description(false)),
-                                new MovementCatalogue.Generation(.1, List.of(1.)))),
-                            new NativeCatalogue.Limits(8, 4096, 8, BYTES, BYTES, WORK, BYTES))
-                    .catalogue()
-                    .orElseThrow();
             var opened = exclusiveClose
                 ? NativeRegionalWorld.createWithExclusiveClose(host, BYTES, sharedBytes)
                 : NativeRegionalWorld.create(host, BYTES, sharedBytes);
             world = opened.world().orElseThrow();
         }
-        public NativeRegionalWorld.Load load(Revision requested, QueryContext context) {
+        RegionalRefinement.SourceLoad loadSource(Revision requested, QueryContext context) {
             loads++;
             borrowed = context;
             context.consume(1);
@@ -179,14 +170,26 @@ public final class JniRegionalPlanContract {
             if (changeWorld)
                 host.revision = new Revision(7, 3);
             if (missing)
-                return new NativeRegionalWorld.Load(Availability.MISSING_DATA, Optional.empty());
-            int index = (int)requested.identity() - 100;
+                return new RegionalRefinement.SourceLoad(Status.MISSING_DATA, Optional.empty());
+            int index = Math.toIntExact(requested.identity() - 100);
             var source = new Source(stale ? index + 1 : index);
-            var data = new NativeRegionalWorld.Region(
+            var data = new RegionalRefinement.SourceRegion(
                 source, models,
                 new Bounds(new Vec3(2 * index - 1, -1, -1), new Vec3(2 * index + 3, 1, 1)),
-                new Vec3(0, 0, 0), IDENTITY, Optional.empty(), Optional.empty(), sourceLimits);
-            return new NativeRegionalWorld.Load(Availability.READY, Optional.of(data));
+                RegionalRouteContract.REST, Optional.empty(), sourceLimits.maximumScratchBytes(),
+                new MovementSource.Limits(sourceLimits.maximumCallbackBytes()));
+            return new RegionalRefinement.SourceLoad(Status.READY, Optional.of(data));
+        }
+        public NativeRegionalWorld.Load load(Revision requested, QueryContext context) {
+            var result = loadSource(requested, context);
+            return new NativeRegionalWorld.Load(
+                result.status() == Status.READY ? Availability.READY : Availability.MISSING_DATA,
+                result.region().map(region
+                                    -> new NativeRegionalWorld.Region(
+                                        region.source(),
+                                        ((BoundCatalogue)models).borrowForCapture(),
+                                        region.bounds(), region.translation(), IDENTITY,
+                                        Optional.empty(), Optional.empty(), sourceLimits)));
         }
         RegionalRequest request(int index) {
             return new RegionalRequest(new RegionalAnchor(region(index), 0),
@@ -201,17 +204,16 @@ public final class JniRegionalPlanContract {
             require(result.plan().isPresent(), "open " + result.report());
             return result.plan().orElseThrow();
         }
-        NativePlan passage(int index) {
-            var request = new RegionalRequest(
-                new RegionalAnchor(region(index), 0), new RegionalAnchor(region(index + 1), 0),
-                Optional.of(new RegionalPort(1, 0, portModel, 1, Optional.empty())), BODY,
-                new Revision(400 + index, 1));
-            var built = world.open(profile, registries, request, this, LIMITS);
-            require(built.plan().isPresent(), "passage open " + built.report());
-            return built.plan().orElseThrow();
+        RegionalRefinement.Result sourceWindow(RegionalRoute guide,
+                                               NavigationProfile selectedProfile, int index) {
+            return guide.refineSource(
+                index, physicalWindow(this, selectedProfile, new Revision(400 + index, 1), BYTES),
+                this::loadSource, world);
+        }
+        NavigationProfile selectedProfile() {
+            return BoundProfile.adopt(profile.share(BYTES).profile().orElseThrow());
         }
         void retireInputs() {
-            portModel.close();
             models.close();
             profile.close();
             registries.close();
@@ -575,37 +577,10 @@ public final class JniRegionalPlanContract {
 
     private static void sourceProvider() {
         long goal = 1;
-        var input =
-            new RegionalRoute.Input(TOPOLOGY, 0, goal, BODY, SearchStrategy.A_STAR, true,
-                                    new RegionalRoute.Limits(WORK, 32, 64, BYTES, 2, 128, BYTES));
-        var entry = new MovementCatalogue.Entry(
-            "host",
-            new MovementCatalogue.Declared(new Revision(4, 1),
-                                           JniModelOwnersContract.description(false)),
-            new MovementCatalogue.Generation(.1, List.of(1.)));
-        var caps = new MovementCatalogue.Limits(8, 4096, 8, BYTES, BYTES, WORK, BYTES);
         var window = new Revision(1905, 1);
-        try (var f = new Fixture();
-             var profile = BoundProfile.adopt(f.profile.share(BYTES).profile().orElseThrow());
-             var catalogue = MovementCatalogue.create(new Revision(90, 1), List.of(entry), caps)
-                                 .catalogue()
-                                 .orElseThrow();
-             var route =
-                 RegionalRoute.open(input, new RegionalRouteContract.Host(false, false, 0, goal))) {
-            require(route.advance(32).status() == Status.READY,
-                    "found the source-backed itinerary");
-            RegionalRefinement.SourceProvider provider = (requested, context) -> {
-                f.loads++;
-                f.borrowed = context;
-                int index = Math.toIntExact(requested.identity() - 100);
-                double offset = 2 * index;
-                var bounds = new Bounds(new Vec3(offset - 1, -1, -1), new Vec3(offset + 3, 1, 1));
-                var region = new RegionalRefinement.SourceRegion(
-                    new Source(f.stale ? index + 1 : index), catalogue, bounds,
-                    RegionalRouteContract.REST, Optional.empty(), BYTES,
-                    new MovementSource.Limits(BYTES));
-                return new RegionalRefinement.SourceLoad(Status.READY, Optional.of(region));
-            };
+        try (var f = new Fixture(); var profile = f.selectedProfile();
+             var route = sourceGuide(goal)) {
+            RegionalRefinement.SourceProvider provider = f::loadSource;
             var selected = physicalWindow(f, profile, window, BYTES);
             refusedWindow(Status.MEMORY_LIMIT,
                           ()
@@ -642,7 +617,7 @@ public final class JniRegionalPlanContract {
                 require(result.finalStep() && f.loads == 5 && result.detailResidentBytes() > 0,
                         "source provider acquires the selected two regions");
                 expect(IllegalStateException.class, f.borrowed::remainingWork);
-                catalogue.close();
+                f.models.close();
                 route.close();
                 var plan = BoundPlan.nativeValue(result.plan());
                 ready(plan);
@@ -661,6 +636,62 @@ public final class JniRegionalPlanContract {
                             plan.regionalResidentBytes() == 0,
                         "retained source and catalogue preserve the stop and release detail");
             }
+        }
+    }
+
+    static RegionalRoute sourceGuide(long goal) {
+        return sourceGuide(new SourceGuideHost(goal, 1, 1, 0));
+    }
+
+    static RegionalRoute localSourceGuide() { return sourceGuide(new SourceGuideHost(1, 0, 0, 2)); }
+
+    private record SourceGuideHost(long goal, int regionStride, long departure, long finalAnchor,
+                                   RegionalRouteContract.Host transitions)
+        implements RegionalRoute.Host {
+        SourceGuideHost(long goal, int regionStride, long departure, long finalAnchor) {
+            this(goal, regionStride, departure, finalAnchor,
+                 new RegionalRouteContract.Host(false, false, 0, goal));
+        }
+        @Override
+        public RegionalRoute.Evaluation evaluate(long state, long work) {
+            return transitions.evaluate(state, work);
+        }
+        @Override
+        public RegionalRoute.Expansion expand(long state, long capacity, long work) {
+            return transitions.expand(state, capacity, work);
+        }
+        @Override
+        public RegionalRoute.AnchorLookup anchor(long state, long work) {
+            return new RegionalRoute.AnchorLookup(
+                Status.READY,
+                new RegionalRoute.Anchor(region(Math.toIntExact(state * regionStride)),
+                                         state == goal ? finalAnchor : 0),
+                1);
+        }
+        @Override
+        public RegionalRoute.PortLookup port(long from, long target, long action, long work) {
+            if (regionStride == 0)
+                return new RegionalRoute.PortLookup(Status.READY, Optional.empty(), 1);
+            var declared = transitions.port(from, target, action, work);
+            var movement = declared.port().orElseThrow().movement();
+            return new RegionalRoute.PortLookup(
+                declared.status(), Optional.of(new RegionalRoute.Port(departure, 0, movement)),
+                declared.work());
+        }
+    }
+
+    private static RegionalRoute sourceGuide(SourceGuideHost host) {
+        var input =
+            new RegionalRoute.Input(TOPOLOGY, 0, host.goal(), BODY, SearchStrategy.A_STAR, true,
+                                    new RegionalRoute.Limits(WORK, 32, 64, BYTES, 2, 128, BYTES));
+        var route = RegionalRoute.open(input, host);
+        try {
+            require(route.advance(32).status() == Status.READY,
+                    "found the source-backed itinerary");
+            return route;
+        } catch (RuntimeException | Error failure) {
+            route.close();
+            throw failure;
         }
     }
 
@@ -980,7 +1011,9 @@ public final class JniRegionalPlanContract {
     }
     private static void composition() {
         guideComposition();
-        try (var fixture = new Fixture(); var plan = fixture.open(0)) {
+        try (var fixture = new Fixture(); var profile = fixture.selectedProfile();
+             var route = localSourceGuide(); var window = fixture.sourceWindow(route, profile, 0)) {
+            var plan = BoundPlan.nativeValue(window.plan());
             require(fixture.loads == 1 && plan.regionalResidentBytes() > 0,
                     "one actual region window");
             ready(plan);
@@ -992,33 +1025,21 @@ public final class JniRegionalPlanContract {
                         fixture.world.residentBytes() == 0,
                     "actual local journey releases regional payload");
         }
-        try (var fixture = new Fixture();
-             var model =
-                 NativeModel
-                     .declared(new Revision(4, 1), JniModelOwnersContract.description(false), null,
-                               new NativeModel.CreationLimits(BYTES, BYTES, BYTES, WORK))
-                     .model()
-                     .orElseThrow()) {
-            var input = new RegionalRequest(
-                new RegionalAnchor(region(0), 0), new RegionalAnchor(region(2), 2),
-                Optional.of(new RegionalPort(2, 0, model, 2, Optional.empty())), BODY,
-                new Revision(399, 1));
-            var built =
-                fixture.world.open(fixture.profile, fixture.registries, input, fixture, LIMITS);
-            require(built.plan().isPresent(), "two region native port " + built.report());
-            try (var plan = built.plan().orElseThrow()) {
-                require(fixture.loads == 2, "two region acquisitions");
-                model.close();
-                fixture.retireInputs();
-                ready(plan);
-                require(plan.sequence().orElseThrow().phases() == 5,
-                        "native port joins two real sources");
-                admit(plan);
-                var driver = driver();
-                JniExecutionContract.finish(plan, driver);
-                require(driver.current.state().position().x() == 6,
-                        "cross region model applied physically");
-            }
+        try (var fixture = new Fixture(); var profile = fixture.selectedProfile();
+             var route = sourceGuide(new SourceGuideHost(1, 2, 2, 2));
+             var window = fixture.sourceWindow(route, profile, 0)) {
+            var plan = BoundPlan.nativeValue(window.plan());
+            require(fixture.loads == 2, "only the two selected regions are acquired");
+            route.close();
+            fixture.retireInputs();
+            ready(plan);
+            require(plan.sequence().orElseThrow().phases() == 5,
+                    "native port joins two real sources");
+            admit(plan);
+            var driver = driver();
+            JniExecutionContract.finish(plan, driver);
+            require(driver.current.state().position().x() == 6,
+                    "cross region model applied physically");
         }
     }
     private static void contracts() {
@@ -1034,8 +1055,12 @@ public final class JniRegionalPlanContract {
                         fixture.loads == 0,
                     "joined IDs outside the native bit domain refuse before loading");
         }
-        try (var first = new Fixture(); var other = new Fixture(); var plan = first.passage(0);
-             var successor = other.passage(1)) {
+        try (var first = new Fixture(); var other = new Fixture();
+             var profile = first.selectedProfile(); var route = sourceGuide(2);
+             var initial = first.sourceWindow(route, profile, 0);
+             var next = other.sourceWindow(route, profile, 1)) {
+            var plan = BoundPlan.nativeValue(initial.plan());
+            var successor = BoundPlan.nativeValue(next.plan());
             ready(plan);
             ready(successor);
             admit(plan);
@@ -1077,7 +1102,9 @@ public final class JniRegionalPlanContract {
     }
     /** Same real incoming plan, borrowed by a local-phase owner without a regional frontier. */
     static void rejectNonregionalStage(NativeExecution.Owner owner) {
-        try (var fixture = new Fixture(); var successor = fixture.passage(1)) {
+        try (var fixture = new Fixture(); var profile = fixture.selectedProfile();
+             var route = sourceGuide(2); var next = fixture.sourceWindow(route, profile, 1)) {
+            var successor = BoundPlan.nativeValue(next.plan());
             ready(successor);
             var before = owner.execution();
             require(
@@ -1088,7 +1115,9 @@ public final class JniRegionalPlanContract {
         }
     }
     static void rejectSessionStage(NativeExecution.Owner owner) {
-        try (var fixture = new Fixture(); var successor = fixture.passage(1)) {
+        try (var fixture = new Fixture(); var profile = fixture.selectedProfile();
+             var route = sourceGuide(2); var next = fixture.sourceWindow(route, profile, 1)) {
+            var successor = BoundPlan.nativeValue(next.plan());
             ready(successor);
             try {
                 owner.stageRegional(successor, new Revision(899, 1), BYTES);
@@ -1246,6 +1275,16 @@ public final class JniRegionalPlanContract {
         JniExecutionContract.snapshot(
             plan.acknowledge(JniExecutionContract.apply(plan, driver, command)));
     }
+    static void disturbRegionalFrontier(ExecutionDriver driver) {
+        // A measurable host deviation inside the profile's 1e-6 boundary tolerance.
+        var before = driver.current;
+        var state = before.state();
+        driver.current =
+            new Observation(before.body(), before.source(), before.version() + 1, before.time(),
+                            new State(state.position().add(new Vec3(1e-8, 0, 0)), state.velocity(),
+                                      state.support(), state.hostState()),
+                            before.owner());
+    }
     private static void consumers() {
         liveRouteConsumers();
         declaredProvider();
@@ -1255,7 +1294,11 @@ public final class JniRegionalPlanContract {
         JniRegionalRepairContract.run();
         long referencePeak = -1;
         for (int count : List.of(4, 12))
-            try (var fixture = new Fixture(); var plan = fixture.passage(0)) {
+            try (var fixture = new Fixture(); var profile = fixture.selectedProfile();
+                 var route = sourceGuide(count);
+                 var first = fixture.sourceWindow(route, profile, 0)) {
+                var plan = BoundPlan.nativeValue(first.plan());
+                require(!first.finalStep(), "rolling route starts with a nonfinal window");
                 ready(plan);
                 admit(plan);
                 var driver = driver();
@@ -1263,7 +1306,10 @@ public final class JniRegionalPlanContract {
                 for (int index = 1; index < count; index++) {
                     var permit = new Revision(800 + index, 1);
                     State expectedFrontier;
-                    try (var successor = fixture.passage(index)) {
+                    try (var next = fixture.sourceWindow(route, profile, index)) {
+                        require(next.finalStep() == (index == count - 1),
+                                "only the last source window reaches the guide destination");
+                        var successor = BoundPlan.nativeValue(next.plan());
                         ready(successor);
                         expectedFrontier = successor.sequence().orElseThrow().initial();
                         long aggregate =
@@ -1308,18 +1354,8 @@ public final class JniRegionalPlanContract {
                             "settled retained frontier");
                     NativeExecution.Result proposed;
                     Revision selectedPermit = permit;
-                    if (index == 1) {
-                        // Explicit host disturbance within the public profile's 1e-6
-                        // boundary tolerance. Renewal must reprepare from this real
-                        // observed state; reusing the old permit would be invalid.
-                        var before = driver.current;
-                        var state = before.state();
-                        driver.current = new Observation(
-                            before.body(), before.source(), before.version() + 1, before.time(),
-                            new State(state.position().add(new Vec3(1e-8, 0, 0)), state.velocity(),
-                                      state.support(), state.hostState()),
-                            before.owner());
-                    }
+                    if (index == 1)
+                        disturbRegionalFrontier(driver);
                     if (!driver.current.state().equals(expectedFrontier)) {
                         selectedPermit = new Revision(permit.identity(), permit.revision() + 1);
                         proposed = plan.proposeRegionalContinuation(driver.current, selectedPermit);
