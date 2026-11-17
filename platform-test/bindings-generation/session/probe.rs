@@ -1213,6 +1213,13 @@ fn resume_after_stop(strategy: &[u8], off_graph: bool) {
     let steps = path(&session, before);
     let input = departure(before, 2);
     assert!(session.admit(3).committed);
+    let mut facts = unsafe { MaybeUninit::<RgnSessionStop>::zeroed().assume_init() };
+    facts.observation.version = u64::MAX;
+    assert_eq!(
+        unsafe { rgnSessionStopped(session.0, &mut facts) },
+        rgnExecutionAbsent
+    );
+    assert_eq!(facts.observation.version, u64::MAX);
     let mut stopped = RgnSessionStoppedDeparture {
         observation: RgnExecutionMovementObservation {
             body: RgnExecutionMovementBody { value: 1 },
@@ -1263,6 +1270,11 @@ fn resume_after_stop(strategy: &[u8], off_graph: bool) {
         rgnSessionIncrementalUpdateStatusBusy
     );
     assert_eq!(
+        unsafe { rgnSessionStopped(session.0, &mut facts) },
+        rgnExecutionAbsent
+    );
+    assert_eq!(facts.observation.version, u64::MAX);
+    assert_eq!(
         unsafe { rgnSessionClose(&mut session.0) },
         rgnExecutionUnresolved
     );
@@ -1276,6 +1288,36 @@ fn resume_after_stop(strategy: &[u8], off_graph: bool) {
         .event,
         rgnExecutionEventInterrupted
     );
+    let before_read: RgnExecutionReport =
+        output(|out| unsafe { rgnSessionExecution(session.0, out) });
+    assert_eq!(
+        unsafe { rgnSessionStopped(session.0, &mut facts) },
+        rgnExecutionOk
+    );
+    assert_eq!(
+        facts.executionRevision.identity,
+        stop.command.execution.identity
+    );
+    assert_eq!(
+        facts.executionRevision.revision,
+        stop.command.execution.revision
+    );
+    assert_eq!(
+        facts.observation.source.revision,
+        stopped.observation.source.revision
+    );
+    assert_eq!(facts.observation.version, stopped.observation.version);
+    assert_eq!(facts.observation.time, stopped.observation.time);
+    assert_eq!(
+        facts.observation.state.position.x,
+        stopped.observation.state.position.x
+    );
+    assert!(!facts.observation.owner.present);
+    assert_eq!(
+        output::<RgnExecutionReport>(|out| unsafe { rgnSessionExecution(session.0, out) }).work,
+        before_read.work
+    );
+    stopped.observation = facts.observation;
     assert_eq!(stopped.observation.state.position.x > 1.0, off_graph);
     let mut stale = stopped;
     stale.observation.version -= 1;
@@ -1315,6 +1357,11 @@ fn resume_after_stop(strategy: &[u8], off_graph: bool) {
     }
     assert!(!session.admit(3).committed);
     assert!(session.admit(4).committed);
+    assert_eq!(
+        unsafe { rgnSessionStopped(session.0, &mut facts) },
+        rgnExecutionAbsent
+    );
+    assert_eq!(facts.observation.version, stopped.observation.version);
     let mut observation = stopped.observation;
     let first_candidate = begin(&session, &mut observation).candidate.request;
     assert_eq!(observation.owner.value.revision, 4);
@@ -1347,6 +1394,11 @@ fn resume_after_stop(strategy: &[u8], off_graph: bool) {
             assert_eq!(observation.state.position.x, 7.0);
             assert_eq!(observation.state.velocity.x, 0.0);
             assert_eq!(applied.report.authority, rgnExecutionAuthorityNotOwned);
+            assert_eq!(
+                unsafe { rgnSessionStopped(session.0, &mut facts) },
+                rgnExecutionAbsent
+            );
+            assert_eq!(facts.observation.version, stopped.observation.version);
             return;
         }
         assert_eq!(applied.event, rgnExecutionEventAdvanced);

@@ -82,12 +82,7 @@ def view_fields(frontend, graph, header, native):
     source = {"Aabb": GEOMETRY}.get(native, header)
     owner = surface(frontend, "rgn::" + native, source)
     for field, getter in VIEWS[native]:
-        method = owner.method(getter)
-        result, _, qualifiers = method.type.partition("()")
-        if (method.access != "public" or method.static or method.parameters
-                or qualifiers != " const noexcept"):
-            raise RuntimeError("Unclassified execution view accessor: " + native + "::" + getter)
-        result = result.strip().removeprefix("const ").removesuffix(" &")
+        result = c_values.value_accessor(owner, getter)
         yield field, getter, graph.qualify("rgn::" + result if result in VIEWS else result)
 
 

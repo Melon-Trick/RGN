@@ -36,6 +36,15 @@ def record(target, members):
     return f"typedef struct {target} {{\n{fields}}} {target};\n"
 
 
+def value_accessor(owner, name):
+    method = owner.method(name)
+    result, _, qualifiers = method.type.partition("()")
+    if (method.access != "public" or method.static or method.parameters
+            or qualifiers != " const noexcept"):
+        raise RuntimeError("Unclassified C value accessor: " + owner.name + "::" + name)
+    return result.strip().removeprefix("const ").removesuffix(" &")
+
+
 def status(native, target, prefix, members, *, unsigned_constants=False, invalid=None, decode_name="decode"):
     # Wire ordinals identify the projected cases. The native enum may use a
     # different representation, so translate by enumerator name.

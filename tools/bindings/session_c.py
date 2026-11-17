@@ -130,6 +130,10 @@ def projection(frontend):
         fields = {field.name: field.type for field in surface(frontend, native, HEADER).fields
                   if field.access == "public"}
         graph.nodes[native] = ("record", [(field, graph.qualify(fields[field])) for field in selected])
+    stop = surface(frontend, "rgn::NavigationStop", HEADER)
+    stop_fields = [(field, graph.qualify(c_values.value_accessor(stop, field)))
+                   for field in ("observation", "executionRevision")]
+    stop_type = wire_type(stop.name)
     wire, codecs = [], []
     for native, (target, inner, fallback) in OPTIONAL_REPORT_FIELDS.items():
         wire.append(c_values.record(target, (("present", "bool"), ("value", wire_type(inner)))))
@@ -157,6 +161,9 @@ def projection(frontend):
         if native not in DECODE_RECORDS or native == "rgn::NavigationSessionRevisions":
             args = ", ".join(encode(typ, f"value.{field}") for field, typ in values)
             codecs.append(f"inline {target} encode(const {native}& value) noexcept {{ return {{{args}}}; }}\n")
+    wire.append(c_values.record(stop_type, ((field, wire_type(typ)) for field, typ in stop_fields)))
+    fields = ", ".join(encode(typ, f"value.{field}()") for field, typ in stop_fields)
+    codecs.append(f"inline {stop_type} encode(const {stop.name}& value) noexcept {{ return {{{fields}}}; }}\n")
     return "".join(wire), "".join(codecs)
 
 
@@ -447,6 +454,10 @@ RgnExecutionStatus rgnSessionFollow(RgnSessionHandle* owner, RgnSearchRevision e
 RgnExecutionStatus rgnSessionExecution(RgnSessionHandle* owner, RgnExecutionReport* output);
 /* Copies the last confirmed arrival of the current authority, if any. */
 RgnExecutionStatus rgnSessionArrival(RgnSessionHandle* owner, RgnExecutionMovementObservation* output);
+/* Copy facts of an applied interruption from the current session authority.
+   The output confers no grant. Absent leaves it untouched; reanchoring
+   validates the departure against the live owner and world again. */
+RgnExecutionStatus rgnSessionStopped(RgnSessionHandle* owner, RgnSessionStop* output);
 /* Same live receipt and reference bounds contract as rgnExecutionEngagement. */
 RgnExecutionStatus rgnSessionEngagement(RgnSessionHandle* owner, RgnExecutionMovementEngagement* output);
 RgnExecutionStatus rgnSessionEngagementBoundsFor(RgnSessionHandle* owner,

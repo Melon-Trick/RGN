@@ -496,6 +496,18 @@ RgnExecutionStatus rgnSessionArrival(RgnSessionHandle* owner,
     return rgnExecutionOk;
 }
 
+RgnExecutionStatus rgnSessionStopped(RgnSessionHandle* owner, RgnSessionStop* output) {
+    if (const auto status = rgn_c::access(owner); status != rgnExecutionOk)
+        return status;
+    if (!output)
+        return rgnExecutionInvalid;
+    const auto result = owner->session->stopped();
+    if (!result)
+        return rgnExecutionAbsent;
+    *output = wire::encode(*result);
+    return rgnExecutionOk;
+}
+
 RgnExecutionStatus rgnSessionEngagement(RgnSessionHandle* owner,
                                         RgnExecutionMovementEngagement* output) {
     if (const auto status = rgn_c::access(owner); status != rgnExecutionOk)
