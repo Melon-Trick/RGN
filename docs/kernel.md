@@ -7378,6 +7378,50 @@ fourni par l'hôte et une accélération constante dans la phase.
 [FCL, collision continue](https://github.com/flexible-collision-library/fcl),
 [périmètre de test](../tools/test/DEVELOPMENT.md).
 
+<a id="shared-cubic-interval-complement"></a>
+
+## Mutualisation du complément temporel des bornes cubiques
+
+La capture CPU sur 150 paires de parcours sol/volume a mesuré 450
+échantillons dans WSL, avec GNU 13.3, `-O3 -g1 -fno-omit-frame-pointer`
+et `perf record -e cpu-clock:u -F 199 --call-graph fp`. Le FlameGraph
+agrège les périodes. `boundCubic` porte 28,2 % du poids exclusif et
+`__nextafter` 18,9 % à travers les différents appels. Le SVG local
+de 86 044 octets est conservé dans
+`build/gradle/products/rgn-kernel/profile/corridor-reference.svg`.
+
+Chaque borne réutilise le complément de son intervalle de temps
+normalisé, calculé au premier mélange non constant. Pour B mélanges
+non constants, les 2B arrondis de ce complément deviennent deux.
+Les mélanges constants conservent leur sortie directe. Les produits,
+sommes, translations et refus numériques conservent leurs opérations.
+Le scratch reste O(1), sans allocation. Une réécriture de l'arrondi
+au niveau des bits demanderait une preuve supplémentaire pour les
+sous-normaux et les extrêmes. Cette optimisation garde les arrondis
+existants et mutualise un résultat indépendant des points interpolés.
+[Goldberg, arrondi flottant](https://docs.oracle.com/cd/E19957-01/806-3568/ncg_goldberg.html) ·
+[Boost Interval, propriété d'inclusion](https://www.boost.org/doc/libs/latest/libs/numeric/interval/doc/interval.htm) ·
+[C++ Core Guidelines, mesure des gains](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#S-performance).
+
+Sur le même hôte Windows Release, 20 séries de chaque variante sont
+alternées avec `rgn.navigation-contracts profile 25`. Les 40 séries
+rendent les mêmes résultats et compteurs de navigation et de physique.
+Le banc `resources` rend les mêmes 98 crédits et 10 allocations, ainsi
+que les mêmes tailles de sortie. Neuf tests Release ciblés passent pour
+les bornes physiques, les cas numériques et les régressions de
+navigation avec et sans préférence. Sous Linux, le relink ciblé des
+unités modifiées avec les bibliothèques configurées passe aussi les cinq
+catégories de mouvement et de validation du corps.
+
+| Latence par série | Avant | Après |
+| --- | ---: | ---: |
+| Médiane | 484,4 ms | 434,6 ms |
+| p95 empirique | 597,7 ms | 488,0 ms |
+
+La médiane baisse de 10,3 % sur ce banc end-to-end de référence. Les
+deux variantes ont été relancées dans cette même série pour comparer
+la charge de la machine.
+
 <a id="direct-steering-avoidance"></a>
 
 ## Approche directe avec évitement — T24f

@@ -31,10 +31,17 @@ double blend(double a, double b, double t) {
 Vec3 blend(Vec3 a, Vec3 b, double t) {
     return {blend(a.x, b.x, t), blend(a.y, b.y, t), blend(a.z, b.z, t)};
 }
-I blend(I a, I b, I t) {
+I blend(I a, I b, I t, std::optional<I>& complement) {
     if (a.lo == a.hi && a.lo == b.lo && b.lo == b.hi)
         return a;
-    const auto raw = add(mul(a, {down(1 - t.hi), up(1 - t.lo)}), mul(b, t));
+    // The normalized time interval is shared by all axes and interpolation
+    // levels. For B nonconstant blends, replace 2B outward steps on its
+    // complement with two steps per bound query. The optional uses O(1)
+    // scratch and no allocation. Constant blends still skip arithmetic.
+    // Product, sum and world translation keep their original enclosures.
+    if (!complement)
+        complement.emplace(I{down(1 - t.hi), up(1 - t.lo)});
+    const auto raw = add(mul(a, *complement), mul(b, t));
     if (!raw.valid())
         return invalid();
     // Scalar evaluation clamps to its endpoint hull, hence this intersection
@@ -136,6 +143,7 @@ boundCubic(const MovementCandidate& candidate, double begin, double end, WorkCon
     if (!c)
         return {MovementStatus::numericRange, {}};
     const I t{std::max(0., down(begin / r.duration)), std::min(1., up(end / r.duration))};
+    std::optional<I> complement;
     Vec3 low, high;
     for (int axis = 0; axis < 3; ++axis) {
         std::array<I, 4> points;
@@ -143,7 +151,7 @@ boundCubic(const MovementCandidate& candidate, double begin, double end, WorkCon
             points[i] = {component((*c)[i], axis), component((*c)[i], axis)};
         for (int n = 3; n > 0; --n)
             for (int i = 0; i < n; ++i)
-                points[i] = blend(points[i], points[i + 1], t);
+                points[i] = blend(points[i], points[i + 1], t, complement);
         const auto world = translated(points[0], component(r.initial.position, axis));
         if (!world.valid())
             return {MovementStatus::numericRange, {}};
