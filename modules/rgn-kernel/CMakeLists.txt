@@ -155,6 +155,8 @@ install(FILES include/rgn/navigation/coordination.h include/rgn/navigation/execu
     include/rgn/navigation/path_following.h include/rgn/navigation/steering_execution.h
     include/rgn/navigation/steering_configuration.h
     DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/navigation")
+install(FILES include/rgn/navigation/detail/smoothing_permissions.h
+    DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/rgn/navigation/detail")
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/RGNKernelConfig.cmake"
     "${CMAKE_CURRENT_BINARY_DIR}/RGNKernelConfigVersion.cmake"
     DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/RGNKernel")

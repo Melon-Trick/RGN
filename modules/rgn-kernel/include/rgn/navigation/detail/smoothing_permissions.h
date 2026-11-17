@@ -4,7 +4,7 @@
 #include <rgn/planning/joined_movement.h>
 #include <vector>
 
-namespace rgn_java {
+namespace rgn::navigation_detail {
 inline rgn::MovementStatus
 transferSmoothingModel(const rgn::MovementModel* model,
                        std::span<const rgn::MovementSourceLink> transfers,

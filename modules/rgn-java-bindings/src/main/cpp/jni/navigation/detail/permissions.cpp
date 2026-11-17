@@ -1,7 +1,7 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "permissions.h"
-#include "../../../motion/smoothing/transfer_permissions.h"
 #include "../../support/sequence.h"
+#include <rgn/navigation/detail/smoothing_permissions.h>
 
 namespace rgn_java::jni::navigation::detail {
 ModelPermissions readPermissions(JNIEnv& env,
@@ -59,10 +59,10 @@ ModelPermissions readPermissions(JNIEnv& env,
             throw PermissionRefusal{rgn::NavigationIssue::invalidInput,
                                     rgn::MovementStatus::invalidInput};
         const auto& model = sequence.phases()[position].model;
-        require(transferSmoothingModel(model.get(), transfers, work));
+        require(rgn::navigation_detail::transferSmoothingModel(model.get(), transfers, work));
         result.models.push_back(model);
     }
-    require(mergeSmoothingJunctions(
+    require(rgn::navigation_detail::mergeSmoothingJunctions(
         sequence.phases(),
         transfers,
         static_cast<std::size_t>(fixedCount),
