@@ -45,7 +45,7 @@ public:
     ValidatingSink(SearchState state,
                    MovementState canonical,
                    SearchAdjacency direction,
-                   SearchArcSink& sink,
+                   MovementLinkSink& sink,
                    MovementWorld& world,
                    MovementChecks checks,
                    WorkContext& context,
@@ -70,21 +70,16 @@ public:
         if (prepared.status == MovementStatus::refused) {
             ++stats_.refused;
             stats_.lastRefusal = prepared.refusal;
-            return true; // This particular edge was checked and is inadmissible.
-        }
-        if (prepared.status != MovementStatus::ready) {
+        } else if (prepared.status != MovementStatus::ready) {
             stats_.lastRefusal = prepared.refusal;
             return fail(statusOf(prepared.status));
         }
-        if (!sink_.offer({transition.from,
-                          transition.target,
-                          transition.action,
-                          prepared.candidate->program().cost,
-                          prepared.candidate->program().priority})) {
+        if (!sink_.offer(transition, prepared)) {
             stopped_ = true;
             return false;
         }
-        ++stats_.accepted;
+        if (prepared.status == MovementStatus::ready)
+            ++stats_.accepted;
         return true;
     }
     SearchSourceStatus status() const noexcept {
@@ -103,7 +98,7 @@ private:
     SearchState state_;
     MovementState canonical_;
     SearchAdjacency direction_;
-    SearchArcSink& sink_;
+    MovementLinkSink& sink_;
     MovementWorld& world_;
     MovementChecks checks_;
     WorkContext& context_;
@@ -204,39 +199,74 @@ SearchSourceStatus MovementSearchSpace::arcs(SearchState state,
                                              SearchAdjacency direction,
                                              SearchArcSink& sink,
                                              WorkContext& context) {
+    struct Arcs final : MovementLinkSink {
+        SearchArcSink& sink;
+        explicit Arcs(SearchArcSink& output) : sink(output) {}
+        bool offer(const MovementTransition& transition,
+                   const MovementPreparation& prepared) override {
+            return prepared.status == MovementStatus::refused
+                   || sink.offer({transition.from,
+                                  transition.target,
+                                  transition.action,
+                                  prepared.candidate->program().cost,
+                                  prepared.candidate->program().priority});
+        }
+    } arcs{sink};
+    const auto visited = inspect(state, direction, arcs, context);
+    // The downstream search sink owns its refusal.
+    return visited.stopped ? SearchSourceStatus::invalid : visited.status;
+}
+
+MovementLinkVisit MovementSearchSpace::inspectLinks(SearchState state,
+                                                    MovementLinkSink& sink,
+                                                    WorkContext& context) noexcept try {
+    auto visited = inspect(state, SearchAdjacency::outgoing, sink, context);
+    // Sources use invalid to report a downstream sink stop. The public
+    // visitor can distinguish its own deliberate stop from an invalid offer.
+    if (visited.stopped && visited.status == SearchSourceStatus::invalid)
+        visited.status = SearchSourceStatus::ready;
+    return visited;
+} catch (const std::bad_alloc&) {
+    const auto status = health(context);
+    return {status == SearchSourceStatus::ready ? SearchSourceStatus::allocationFailure : status};
+} catch (...) {
+    const auto status = health(context);
+    return {status == SearchSourceStatus::ready ? SearchSourceStatus::callbackFailure : status};
+}
+
+MovementLinkVisit MovementSearchSpace::inspect(SearchState state,
+                                               SearchAdjacency direction,
+                                               MovementLinkSink& sink,
+                                               WorkContext& context) {
     if (busy_) {
         fault_ = SearchSourceStatus::invalid;
-        return fault_;
+        return {fault_};
     }
     busy_ = true;
     Leave leave{busy_};
     if (direction != SearchAdjacency::outgoing && direction != SearchAdjacency::incoming)
-        return SearchSourceStatus::invalid;
+        return {SearchSourceStatus::invalid};
     if (const auto status = health(context); status != SearchSourceStatus::ready)
-        return status;
+        return {status};
     if (!context.work.consume(1))
-        return SearchSourceStatus::workLimit;
+        return {SearchSourceStatus::workLimit};
     const auto node = source_.state(state, context);
     if (const auto status = health(context); status != SearchSourceStatus::ready)
-        return status;
+        return {status};
     if (node.status != SearchSourceStatus::ready)
-        return node.status;
+        return {node.status};
     if (!node.state || !finite(*node.state))
-        return SearchSourceStatus::invalid;
+        return {SearchSourceStatus::invalid};
     ValidatingSink validated(
         state, *node.state, direction, sink, world_, checks_, context, statistics_);
     const auto status = direction == SearchAdjacency::outgoing
                             ? source_.expand(state, validated, context)
                             : source_.incoming(state, validated, context);
     if (const auto status = health(context); status != SearchSourceStatus::ready)
-        return status;
+        return {status};
     if (validated.status() != SearchSourceStatus::ready)
-        return validated.status();
-    // A stopped downstream sink owns its refusal; never report a complete
-    // enumeration merely because a source ignored false and returned ready.
-    if (validated.stopped())
-        return SearchSourceStatus::invalid;
-    return status;
+        return {validated.status()};
+    return {status, validated.stopped()};
 }
 MovementLookup MovementSearchSpace::describe(SearchAction action, WorkContext& context) try {
     if (busy_) {

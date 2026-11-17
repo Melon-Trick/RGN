@@ -204,6 +204,29 @@ void compoundBody() {
                 detour.phases);
 }
 
+void linkInspection() {
+    auto geometry = scene();
+    SceneJourney journey(geometry,
+                         {builder, volumeBuilder},
+                         defaultJourneySettings(),
+                         {1},
+                         *std::pmr::new_delete_resource());
+    const auto before = journey.view().observation;
+    require(journey.requestLinkInspection() && !journey.requestLinkInspection(),
+            "inspection queues one departure query");
+    journey.frame(0);
+    ready(journey);
+    const auto links = journey.report().links;
+    require(links && links->status == SearchSourceStatus::ready && links->work > 0
+                && links->accepted && links->refused && links->firstRefusedAt
+                && links->firstRefusal != MovementRefusal::none,
+            "Studio exposes admitted and refused physical links from the same plan");
+    const auto after = journey.view().observation;
+    require(after.state == before.state && after.version == before.version && !after.owner,
+            "the inspection does not move or claim the agent");
+    require(journey.plan() && !journey.report().links, "a new normal plan clears the inspection");
+}
+
 void controls() {
     auto geometry = scene();
     SceneJourney journey(geometry,
@@ -1341,6 +1364,8 @@ int main(int argc, char** argv) {
         const std::string_view category = argv[1];
         if (category == "journeys")
             journeys();
+        else if (category == "links")
+            linkInspection();
         else if (category == "controls")
             controls();
         else if (category == "clock")

@@ -10,6 +10,7 @@
 #include <limits>
 #include <stdexcept>
 #include <type_traits>
+#include <utility>
 
 namespace rgn::studio {
 namespace {
@@ -584,6 +585,7 @@ void SceneJourney::publishEdit() {
     problem_.clear();
     executionProblem_ = {};
     navigationReport_ = {};
+    links_.reset();
     recovery_.reset();
     editPhase_ = EditPhase::published;
     editIssue_ = EditIssue::none;
@@ -600,6 +602,7 @@ bool SceneJourney::plan(bool reverse) {
     return planAttempt(reverse, false);
 }
 bool SceneJourney::planAttempt(bool reverse, bool restarting) {
+    const auto inspect = std::exchange(inspectNextPlan_, false);
     if (requestedEdit_ || pendingEdit_ || host_.snapshot().owner
         || (execution_ && execution_->pending()))
         return false;
@@ -627,6 +630,7 @@ bool SceneJourney::planAttempt(bool reverse, bool restarting) {
     problem_.clear();
     executionProblem_ = {};
     navigationReport_ = {};
+    links_.reset();
     accumulated_ = 0;
     playing_ = false;
     simulationRunning_ = resume && simulationRunning_;
@@ -671,6 +675,28 @@ bool SceneJourney::planAttempt(bool reverse, bool restarting) {
             return false;
         }
         plan_ = std::move(built.plan);
+        if (inspect) {
+            struct Summary final : MovementLinkSink {
+                JourneyLinkInspection result{};
+                bool offer(const MovementTransition& transition,
+                           const MovementPreparation& preparation) override {
+                    if (preparation.candidate) {
+                        ++result.accepted;
+                    } else {
+                        ++result.refused;
+                        if (!result.firstRefusedAt) {
+                            result.firstRefusedAt = transition.request.terminal.position;
+                            result.firstRefusal = preparation.refusal;
+                        }
+                    }
+                    return true;
+                }
+            } summary;
+            const auto before = navigation_->used();
+            summary.result.status = plan_->inspectDepartureLinks(summary, context).status;
+            summary.result.work = navigation_->used() - before;
+            links_ = summary.result;
+        }
         navigationReport_ = plan_->report();
         phase_ = JourneyPhase::planning;
         return true;
@@ -1120,6 +1146,12 @@ bool SceneJourney::request(JourneyAction action) noexcept {
     queued_ = action;
     return true;
 }
+bool SceneJourney::requestLinkInspection() noexcept {
+    if (host_.snapshot().owner || !request(JourneyAction::planForward))
+        return false;
+    inspectNextPlan_ = true;
+    return true;
+}
 JourneyReport SceneJourney::report() const noexcept {
     const auto external = neighbor_
                               ? std::optional(ExternalInspection{
@@ -1149,7 +1181,10 @@ JourneyReport SceneJourney::report() const noexcept {
             {},
             external,
             {},
-            recovery_ ? std::optional{recovery_->inspection} : std::nullopt};
+            recovery_ ? std::optional{recovery_->inspection} : std::nullopt,
+            {},
+            {},
+            links_};
 }
 const char* journeyRecoveryPhaseName(JourneyRecoveryPhase phase) noexcept {
     switch (phase) {

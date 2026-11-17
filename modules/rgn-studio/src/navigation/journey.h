@@ -240,6 +240,12 @@ struct RegionalPassageInspection {
     std::optional<SourceRevision> missingDetail{};
     bool detailCancelled{};
 };
+struct JourneyLinkInspection {
+    SearchSourceStatus status;
+    std::uint64_t accepted{}, refused{}, work{};
+    std::optional<Vec3> firstRefusedAt;
+    MovementRefusal firstRefusal{MovementRefusal::none};
+};
 struct JourneyReport {
     JourneyPhase phase;
     bool playing, pending;
@@ -264,6 +270,7 @@ struct JourneyReport {
     std::optional<JourneyRecoveryInspection> recovery{};
     std::optional<RegionalJourneyInspection> regional{};
     std::optional<RegionalPassageInspection> passage{};
+    std::optional<JourneyLinkInspection> links{};
 };
 // GUI submits bounded intents and borrows read-only facts. It cannot call the
 // actuator or advance physics. Composition schedules frame() independently.
@@ -271,6 +278,9 @@ class JourneyControl {
 public:
     virtual ~JourneyControl() = default;
     virtual bool request(JourneyAction) noexcept = 0;
+    virtual bool requestLinkInspection() noexcept {
+        return false;
+    }
     virtual JourneyReport report() const noexcept = 0;
     virtual JourneyView view() const noexcept = 0;
     virtual bool requestEdit(const PreviewDefinition&, const JourneySettings&) = 0;
@@ -303,6 +313,7 @@ public:
     void frame(double elapsedSeconds);
     JourneyView view() const noexcept override;
     bool request(JourneyAction) noexcept override;
+    bool requestLinkInspection() noexcept override;
     JourneyReport report() const noexcept override;
     bool requestEdit(const PreviewDefinition&, const JourneySettings&) override;
     EditReport editReport() const noexcept override {
@@ -417,6 +428,7 @@ private:
     NavigationReport navigationReport_{};
     ExecutionProblem executionProblem_{};
     std::optional<JourneyProposal> proposal_;
+    std::optional<JourneyLinkInspection> links_;
     std::optional<NavigationSmoothing> smoothing_;
     std::optional<NavigationAdmission> following_;
     std::optional<MovementPhasePolicyReport> policy_;
@@ -432,6 +444,7 @@ private:
     std::string problem_;
     std::string_view modelName_;
     JourneyAction queued_{JourneyAction::none};
+    bool inspectNextPlan_{};
     std::optional<EditRequest> requestedEdit_;
     std::unique_ptr<EditCandidate> pendingEdit_;
     EditPhase editPhase_{EditPhase::none};

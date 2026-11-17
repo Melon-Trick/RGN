@@ -331,6 +331,11 @@ ViewCommand Workspace::draw(const Frame& frame) {
         ImGui::SameLine();
         if (ImGui::Button("Interrompre"))
             journey_.request(JourneyAction::interrupt);
+        if (!report.coordination && !report.external) {
+            ImGui::SameLine();
+            if (ImGui::Button("Inspecter les liens"))
+                journey_.requestLinkInspection();
+        }
         ImGui::EndDisabled();
     }
     const auto playerPerspective = playerView_ && gazeSettings.has_value();
@@ -389,6 +394,23 @@ ViewCommand Workspace::draw(const Frame& frame) {
             : "Corps vert : observation physique. Lignes colorees : guide de reference prepare, avant suivi.");
     ImGui::Text("Hitboxes : %zu", scene_.definition().body.parts().size());
     ImGui::TextWrapped("%s", journeyPhaseName(report.phase));
+    if (report.links) {
+        const auto& links = *report.links;
+        ImGui::TextWrapped("Liens au depart | %llu admis, %llu refuses, %llu credits",
+                           static_cast<unsigned long long>(links.accepted),
+                           static_cast<unsigned long long>(links.refused),
+                           static_cast<unsigned long long>(links.work));
+        if (links.status != SearchSourceStatus::ready)
+            ImGui::TextWrapped("Inspection incomplete (%u)", static_cast<unsigned>(links.status));
+        if (links.firstRefusedAt) {
+            const auto& point = *links.firstRefusedAt;
+            ImGui::TextWrapped("Premier refus | %.3f %.3f %.3f | motif %u",
+                               point.x,
+                               point.y,
+                               point.z,
+                               static_cast<unsigned>(links.firstRefusal));
+        }
+    }
     ImGui::TextWrapped("Temps physique : %.3f s", observed.time);
     ImGui::TextWrapped("%s : %.3f %.3f %.3f",
                        report.coordination || report.passage ? "Vert" : "Position",

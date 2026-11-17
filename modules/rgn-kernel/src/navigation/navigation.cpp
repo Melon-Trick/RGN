@@ -164,6 +164,21 @@ public:
     NavigationReport report() const noexcept override {
         return report_;
     }
+    MovementLinkVisit inspectDepartureLinks(MovementLinkSink& sink,
+                                            WorkContext& context) noexcept override {
+        if (busy_) {
+            fault_ = true;
+            return {SearchSourceStatus::invalid};
+        }
+        if (cancelled_ || fault_)
+            return {SearchSourceStatus::invalid};
+        if (report_.phase != NavigationPhase::planning || !space_)
+            return {SearchSourceStatus::unsupported};
+        busy_ = true;
+        Leave leave{busy_};
+        const auto visited = space_->inspectLinks(start_, sink, context);
+        return cancelled_ || fault_ ? MovementLinkVisit{SearchSourceStatus::invalid} : visited;
+    }
     std::size_t regionalResidentBytes() const noexcept override {
         return regional_ ? regional_->residentBytes() : 0;
     }

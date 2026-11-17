@@ -139,6 +139,12 @@ public:
     virtual ~NavigationPlan() = default;
     virtual const NavigationConfiguration& configuration() const noexcept = 0;
     virtual NavigationReport report() const noexcept = 0;
+    // Only while the source is owned by an active planning attempt. The
+    // supplied inspection grant is explicit; this does not advance the query.
+    [[nodiscard]] virtual MovementLinkVisit inspectDepartureLinks(MovementLinkSink&,
+                                                                  WorkContext&) noexcept {
+        return {SearchSourceStatus::unsupported};
+    }
     virtual NavigationReport advance(std::uint64_t maximumExpansions) = 0;
     virtual void cancel() noexcept = 0;
     // Borrowed until mutation/transfer. Explicit preparation before admission;

@@ -62,6 +62,17 @@ struct MovementSearchStatistics {
     MovementRefusal lastRefusal{MovementRefusal::none};
 };
 // One coherent attempt over a source/world view. h=0 is deliberate: no minimum
+class MovementLinkSink {
+public:
+    virtual ~MovementLinkSink() = default;
+    // The proposal and its preparation are borrowed for this callback.
+    // Receives ready and physically refused links. False stops inspection.
+    virtual bool offer(const MovementTransition&, const MovementPreparation&) = 0;
+};
+struct MovementLinkVisit {
+    SearchSourceStatus status;
+    bool stopped{};
+};
 // cost/distance is assumed for host models, including free/cheap dash actions.
 // No edge/candidate cache: search retains only its ordinary state/action IDs;
 // chosen proposals can be described and prepared again before command admission.
@@ -84,6 +95,11 @@ public:
     // Canonical endpoint consistency is checked without nested source callbacks.
     MovementLookup describe(SearchAction, WorkContext&);
     MovementSearchStatistics statistics() const noexcept {
+    // Enumerate and validate outgoing model/duration offers under this view's
+    // revision and the caller's cumulative grant. Earlier callbacks are prefix
+    // observations if the visit stops or fails. No links or authority retained.
+    [[nodiscard]] MovementLinkVisit
+    inspectLinks(SearchState, MovementLinkSink&, WorkContext&) noexcept;
         return statistics_;
     }
 
@@ -93,6 +109,7 @@ private:
     MovementSource& source_;
     MovementWorld& world_;
     SearchState goal_;
+    MovementLinkVisit inspect(SearchState, SearchAdjacency, MovementLinkSink&, WorkContext&);
     MovementChecks checks_;
     SourceRevision sourceRevision_, worldRevision_, attemptRevision_;
     MovementSearchStatistics statistics_{};

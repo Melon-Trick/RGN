@@ -5237,6 +5237,25 @@ Qualification de T58. Les 96 tests ciblés passent sur Windows et Linux.
 Sept cas du binaire régional passent sous ASan/UBSan sur Linux.
 Le [guide des tests](../tools/test/DEVELOPMENT.md) fixe le périmètre.
 
+<a id="departure-link-inspection"></a>
+
+## Inspection des franchissements au départ
+
+Dans un trajet individuel, **Inspecter les liens** prépare la demande
+courante et visite les offres émises depuis son départ canonique. Studio
+affiche les offres admises, les refus, le coût de l'inspection et le
+premier refus. L'inspection ne possède aucune autorité de mouvement.
+La recherche utilise le reliquat du même crédit explicite. La liste
+dépend du profil, de l'échantillonnage et de la révision du monde.
+
+La visite native et le diagnostic Studio ont passé leurs catégories
+ciblées sous Windows, dont la comparaison avec les arcs de recherche,
+le balayage refusé, l'arrêt volontaire et les changements de révision.
+
+[Mercuna, liens automatiques](https://mercuna.com/documentation/ground-nav-ue4-user-guide/#nav-links) ·
+[Detour, connexions hors maillage](https://recastnav.com/structdtOffMeshConnection.html) ·
+[OMPL, validation des mouvements](https://ompl.kavrakilab.org/core/stateValidation.html).
+
 
 <a id="studio-regional-external-actor"></a>
 

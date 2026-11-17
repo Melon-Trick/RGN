@@ -10,6 +10,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace {
 using namespace rgn;
@@ -343,6 +344,86 @@ void resources(Fixture& fixture, PlanarHost& host) {
             "exhausted physical search never publishes noPath");
 }
 
+struct Links final : MovementLinkSink {
+    std::vector<SearchAction> ready;
+    bool blockedGoal{}, stop{};
+    PlanarHost* revise{};
+    std::size_t seen{};
+
+    bool offer(const MovementTransition& transition,
+               const MovementPreparation& preparation) override {
+        ++seen;
+        if (preparation.candidate)
+            ready.push_back(transition.action);
+        if (transition.target == SearchState{2} && preparation.status == MovementStatus::refused
+            && preparation.refusal == MovementRefusal::collision)
+            blockedGoal = true;
+        if (revise)
+            ++revise->version.revision;
+        return !stop;
+    }
+};
+
+void inspectLinks(Fixture& fixture, PlanarHost& host, std::string_view category) {
+    WorkBudget work(credits);
+    const std::array anchors{host.at(start), host.at({2, 0, 6}), host.at(goal)};
+    constexpr std::array durations{2.0};
+    const std::array choices{MovementChoice{fixture.slide, (goal - start).length(), durations}};
+    auto generated = buildGroundMovementSource(*fixture.mesh,
+                                               host,
+                                               choices,
+                                               host.controlledBody,
+                                               {2, .5},
+                                               groundLimits,
+                                               {94, 1},
+                                               work,
+                                               fixture.memory,
+                                               anchors);
+    require(generated.status == SearchSourceStatus::ready && generated.source,
+            "Ground source samples model offers and exact test anchors");
+    MovementSearchSpace space(*generated.source, host, {2}, checks, {94, 2});
+    WorkContext context{work, fixture.memory};
+    Links links;
+    if (category == "links-stop") {
+        links.stop = true;
+        const auto stopped = space.inspectLinks({0}, links, context);
+        require(stopped.status == SearchSourceStatus::ready && stopped.stopped && links.seen == 1,
+                "explicit stop is a prefix, not a complete visit");
+        links.stop = false;
+        const auto complete = space.inspectLinks({0}, links, context);
+        require(complete.status == SearchSourceStatus::ready && !complete.stopped && links.seen > 2,
+                "the same view and cumulative grant can be used again");
+    } else if (category == "links-limits") {
+        WorkBudget zero(0);
+        WorkContext limited{zero, fixture.memory};
+        require(space.inspectLinks({0}, links, limited).status == SearchSourceStatus::workLimit
+                    && links.seen == 0,
+                "exhausted inspection does not call the visitor");
+        links.revise = &host;
+        links.stop = true;
+        const auto stale = space.inspectLinks({0}, links, context);
+        require(stale.status == SearchSourceStatus::stale && links.seen == 1,
+                "world revision takes precedence over a visitor stop");
+    } else {
+        struct Arcs final : SearchTransitionSink {
+            std::vector<SearchAction> actions;
+            bool reachableAnchor{};
+            bool offer(const SearchTransition& transition) override {
+                actions.push_back(transition.action);
+                reachableAnchor |= transition.target == SearchState{1};
+                return true;
+            }
+        } arcs;
+        const auto complete = space.inspectLinks({0}, links, context);
+        require(complete.status == SearchSourceStatus::ready && !complete.stopped
+                    && links.blockedGoal,
+                "the proposed shortcut through the obstacle shows its physical refusal");
+        require(space.expand({0}, arcs, context) == SearchSourceStatus::ready
+                    && arcs.reachableAnchor && arcs.actions == links.ready,
+                "the links admitted by inspection are exactly the arcs exposed to search");
+    }
+}
+
 void planarCrossing(Fixture& fixture, PlanarHost& first, std::string_view scenario) {
     constexpr std::array starts{Vec3{2, 0, 1}, Vec3{.625, 0, 3}};
     constexpr std::array ends{Vec3{2, 0, 5}, Vec3{3.375, 0, 3}};
@@ -503,6 +584,9 @@ int main(int argc, char** argv) {
             normalConstraint(fixture, host);
         } else if (category == "resources") {
             resources(fixture, host);
+        } else if (category == "links-geometry" || category == "links-stop"
+                   || category == "links-limits") {
+            inspectLinks(fixture, host, category);
         } else if (category == "crossing-ordered" || category == "crossing-conflict"
                    || category == "crossing-resources") {
             planarCrossing(fixture, host, category);
