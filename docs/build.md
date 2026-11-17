@@ -5409,9 +5409,9 @@ le C/FFM documentent les étapes historiques ou les appels directs des bancs.
 Le JAR de production charge `rgn_java` avec ses déclarations JNI.
 Le paquet C installé est exercé par Rust via bindgen. Les vues `MemorySegment` des
 rappels restent des emprunts Java vers la mémoire fournie par JNI.
-L'inventaire rassemble la preuve des lots cités. Une capacité avancée peut
-être disponible via une entrée Java directe et un écart U25 reste ouvert
-lorsque le contrat natif manque côté Java.
+L'inventaire rassemble la preuve des lots cités et les limites de projection.
+La [clôture T172](#binding-dsl-milestone) qualifie le périmètre commun sur
+Windows et Linux. Certaines capacités avancées ont une entrée Java directe.
 
 Le [transport de composition natif T172](#native-profile-composition-transport)
 expose la capture/setup bornée, les sections et leurs diagnostics en C/FFM.
@@ -5427,7 +5427,7 @@ les écarts avancés de registres et de propriétaires encore constatés.
 | `support/work_budget.h`, `quota_resource.h` | Quotas numériques typés des inputs et rapports | Limites explicites par profil/demande, contrats ressources des lots | Pas d'injection d'un allocateur PMR Java ; les mesures excluent VM/allocateur/hôte |
 | Géométrie `world/` Ground/Volume/repères | `GroundMesh`, `VolumeGeometry`, `NavigationContext`, `NavigationSourceComposition` et géométrie régionale | [Lectures paginées, fournisseur externe et capture JNI](#binding-advanced-parity-c35), [précontrôle public des sources](#jni-public-source-selection), ports, transferts et sampler par corps | La sélection qualifie les rôles et transferts. L'ouverture vérifie ensuite la géométrie et l'admission physique. |
 | Déclarations, samples, séquences, catalogue `movement/` | Déclarations, `HostMovementModel`, séquences et `MovementCatalogue` sur JNI, sélection fluide du profil | [Modèle hôte retenu](#host-movement-model-binding), [capacités cubiques et reciblage](#host-movement-capabilities-binding), sélection explicite et surcharges typées | [Capture JNI du modèle de catalogue](#jni-catalogue-model-owner), versions/copies/quotas et profils consommateurs qualifiés ; pas d'export arbitraire d'un objet `MovementModel` C++ opaque |
-| `navigation/configuration.h` | `NavigationProfile`, `NavigationRequest`, `MovementRequest` et `NavigationSections` via `NativeProfile` | [Builder JNI](#jni-profile-builder), [sous-chaînes de profil](#profile-subchains-parity-jni90), [ouvertures Ground, Volume et mixtes](#published-profile-openings-jni91), [profil sur source physique](#jni-source-managed-profile) et [couches de recherche](#java-search-layers) | Onze sections transportées sous permissions/provenance ; [phases locales depuis profil qualifiées](#profile-local-steering-java), distinctes de l'évitement du suivi ; [catalogue partagé](#java-movement-catalogue) qualifié ; parité exhaustive des extensions publiques à auditer |
+| `navigation/configuration.h` | `NavigationProfile`, `NavigationRequest`, `MovementRequest` et `NavigationSections` via `NativeProfile` | [Builder JNI](#jni-profile-builder), [sous-chaînes de profil](#profile-subchains-parity-jni90), [ouvertures Ground, Volume et mixtes](#published-profile-openings-jni91), [profil sur source physique](#jni-source-managed-profile) et [couches de recherche](#java-search-layers) | Onze sections transportées sous permissions/provenance ; [phases locales depuis profil qualifiées](#profile-local-steering-java), distinctes de l'évitement du suivi ; [catalogue partagé](#java-movement-catalogue) qualifié ; extensions par les contrats de registres et de rappels documentés |
 | `AgentPlanRequest` depuis un `NavigationContext` | `NavigationContext.agent` et `AgentPlanRequest` | [Audit des terminaux et des formes de reprise](#agent-request-parity-jni90) | Le constructeur C++ sans contexte est une entrée du builder natif. Le terminal Java utilise un contexte capturé. |
 | Recherche statique `planning/search*` | `SearchStrategy`, `SearchSpace`, `SearchQuery`, `SearchRegistry`, factories/délégation et clés des sections | [Registre capturé](#captured-java-search-registry), [délégation](#java-search-delegation), [commune/profil/requête](#java-search-layers) ; parcours physiques trois domaines | Extension exposée par le contrat borné de factories ; pas d'export automatique d'un objet C++ opaque ni d'algorithme Java recopié. Les autres familles de registres gardent leurs écarts |
 | Réparation `planning/incremental_search.h` | Sessions, repair/reanchor/publication/annulation, `NavigationSession`, `GroundSession`, `MixedSession` | `.openSession(...)`, [profil réparable](#incremental-navigation-profile), [mixte](#java-mixed-revisable-profile), [requête JNI directe](#public-incremental-query), [annulation Java et C](#session-planning-cancellation-bindings), lots et sessions du paquet C sous quotas | [Retrait du banc C/FFM autonome](#legacy-incremental-query-retirement). [Retrait des registres injectés du banc C](#legacy-context-registry-retirement). [Registre Java](#public-incremental-registry), [capture Java](#captured-java-incremental-registry) et [couches Java](#java-repair-layers) qualifiés. Un remesh sans mapping exige un redémarrage. |
@@ -5435,9 +5435,9 @@ les écarts avancés de registres et de propriétaires encore constatés.
 | Steering et conditions `motion/steering.h` et familles | Programme possédé, `SteeringGuard.all/any/not`, recettes, registre et services spécialisés | [Programme natif](#owned-steering-program), [choix de profil Java](#java-profile-steering-choice), [regard du suivi](#guide-program-facing), [calculs](#java-steering-registry), [suivi personnalisés](#java-following-registry) et services T151–T166 | Les opérateurs composent les gardes d'observations ; les familles spécialisées gardent leurs entrées directes et ne sont pas toutes sélectionnables comme axes d'une recette. L'injection du registre personnalisé dans les [phases locales Java](#java-registered-steering-phases) est qualifiée dans son lot |
 | `planning/destination_field.h` | `DestinationTable` et `DestinationField` avec propriétaires JNI | [Table et compteurs JNI](#jni-destination-table), champs [Ground](#jni-ground-destination-field) et [Volume](#jni-volume-destination-field) | Entrées directes qualifiées ; une table abstraite ne fournit ni état physique ni admission. Pas de lecture parallèle qualifiée par ce binding owner-thread |
 | Suivi/réalisation `navigation/path_following.h`, `steering_execution.h` | `AgentPlanRequest`, `NavigationPlan`, `NavigationSession`, suivi/reprise et phases locales | [Sous-chaîne suivi/reprise](#profile-following-recovery-bindings), [arrêt/redémarrage Java](#owned-stop-restart-binding), [arrêt confirmé de session C](#c-session-confirmed-stop), [phase engagée en C et Rust](#c-live-execution-engagement), [mondes orientés](#java-oriented-context-worlds) et [regard conditionnel](#guide-program-facing) | Le profil porte des décisions de reprise typées. Les preuves, observations et admissions restent explicites. La lecture C des bornes exige un reçu encore courant. |
-| Évitement/coordination `motion/avoidance.h`, `coordination.h`, permis/replay | `NeighborSnapshot`, `AvoidanceSnapshot`, `PhaseCoordination`, `GroupStart`, `GroupStop`, `PermitProtection`, `CoordinationSchedule` et `CoordinationReplay` | [Index de voisinage hôte](#jni-host-neighbor-index), [secours coordonné](#jni-public-contingency), [anneau coordonné](#coordinated-formation-binding), [créneaux JNI](#jni-coordination-schedule), [registre choisi](#coordination-schedule-search-registry-jni106) et [rejeu JNI](#jni-coordination-replay) | [Parité Java/Rust du rejeu](#coordination-replay-java-rust) qualifiée sur un créneau simultané à deux agents sous WSL. Le registre choisi reste à qualifier sous Linux. |
-| Longue distance `planning/regional_*`, `navigation/regional_route.h` | `RegionalRoute`, `RegionalWorld`, `RegionalGeometry`, `RegionalRefinement` | [Inventaire par propriétaire](#regional-jni-parity-audit), [crédits de résolution](#regional-refinement-lookup-work), [profil commun](#regional-profile-capture), [fenêtres publiques](#regional-public-windows-jni92), [domaines des sources hôtes](#regional-host-source-domain-jni105), [reprises](#regional-repair-stop-jni) | Ces propriétaires restent distincts de `AgentPlanRequest` et du contexte local. La qualification Linux du paquet actuel reste ouverte. |
-| Transfert régional coordonné `navigation/execution.h` et `motion/coordination.h` | `MovementExecution`, `AvoidanceTrace.verifyTogether`, `GroupStop`, `PermitProtection` | [Transfert et reçus JNI102](#java-coordinated-regional-transfer-jni102), [maintien et preuve de deux traces JNI103](#java-joint-regional-peer-jni103), [freinage et libération sous deux reçus](#java-regional-pair-brake-jni103) | L'hôte valide et publie la transaction physique. Les deux derniers parcours sont qualifiés en Volume sous Windows. |
+| Évitement/coordination `motion/avoidance.h`, `coordination.h`, permis/replay | `NeighborSnapshot`, `AvoidanceSnapshot`, `PhaseCoordination`, `GroupStart`, `GroupStop`, `PermitProtection`, `CoordinationSchedule` et `CoordinationReplay` | [Index de voisinage hôte](#jni-host-neighbor-index), [secours coordonné](#jni-public-contingency), [anneau coordonné](#coordinated-formation-binding), [créneaux JNI](#jni-coordination-schedule), [registre choisi](#coordination-schedule-search-registry-jni106) et [rejeu JNI](#jni-coordination-replay) | [Parité Java/Rust du rejeu](#coordination-replay-java-rust) qualifiée sur un créneau simultané à deux agents sous WSL. Le cycle du calendrier et les ressources du registre sont exercés sur les deux plateformes dans la [clôture T172](#binding-dsl-milestone). |
+| Longue distance `planning/regional_*`, `navigation/regional_route.h` | `RegionalRoute`, `RegionalWorld`, `RegionalGeometry`, `RegionalRefinement` | [Inventaire par propriétaire](#regional-jni-parity-audit), [crédits de résolution](#regional-refinement-lookup-work), [profil commun](#regional-profile-capture), [fenêtres publiques](#regional-public-windows-jni92), [domaines des sources hôtes](#regional-host-source-domain-jni105), [reprises](#regional-repair-stop-jni) | Ces propriétaires restent distincts de `AgentPlanRequest` et du contexte local. Le paquet qualifie les transferts et la reprise sur Windows et Linux. |
+| Transfert régional coordonné `navigation/execution.h` et `motion/coordination.h` | `MovementExecution`, `AvoidanceTrace.verifyTogether`, `GroupStop`, `PermitProtection` | [Transfert et reçus JNI102](#java-coordinated-regional-transfer-jni102), [maintien et preuve de deux traces JNI103](#java-joint-regional-peer-jni103), [freinage et libération sous deux reçus](#java-regional-pair-brake-jni103) | L'hôte valide et publie la transaction physique. Les deux derniers parcours sont qualifiés en Volume sur les deux plateformes. |
 
 Le [paquet JNI de session](#ground-session-shortcut-retirement) rejoue
 les cinq catégories publiques. La [copie de trajet installée](#installed-session-path-copy)
@@ -5456,17 +5456,17 @@ Windows ciblées](#java-resolved-model-capture-jni112), ainsi que la
 `NavigationSourceComposition.checkSelection` garde son précontrôle propre
 via `NativeComposition`. Les entrées directes du tableau exposent les
 capacités avancées. Les [preuves ciblées de P46](#profile-assembly-shortcuts-retirement)
-rejouent les domaines et les extensions de ces parcours. Les lots récents de recherche,
+rejouent les domaines et les extensions de ces parcours. Les lots de recherche,
 smoothing et catalogue sont liés dans la matrice ; le champ générique est
-[raccordé](#generic-destination-table). Certaines sources/propriétaires avancés
-restent à vérifier dans l'audit du point bindings de `remaining.md`.
+[raccordé](#generic-destination-table). Les familles régionales et de
+coordination disposent aussi de [preuves installées](#binding-dsl-milestone).
 
 T168–T170 raccordent les sections et mouvements au même résolveur des trois
 domaines. Le [dernier raccord T170](#profile-local-steering-java) qualifie aussi
 la consommation du steeringAvoidance résolu dans une phase locale. Catalogue
-autonome et extensions de registres sont actualisés dans leurs lots ci-dessus ;
-les écarts géométrie/source restent ouverts. Cette qualification ciblée ne
-ferme pas le point global bindings.
+autonome et extensions de registres sont actualisés dans leurs lots ci-dessus.
+Les [géométries et sources hôtes](#binding-advanced-parity-c35) et leurs
+[refus de ressources](#binding-dsl-milestone) font partie du paquet JNI qualifié.
 
 Sources revérifiées : [C++ Core Guidelines I.1](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i1-make-interfaces-explicit),
 [ABI/durées de vie FFM, Java 25 Linker](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Linker.html),
@@ -28098,6 +28098,52 @@ en-têtes avec le bindgen 0.66.1 local, puis les compilent et les
 exécutent avec le paquet installé.
 [Périmètre de test](../tools/test/DEVELOPMENT.md).
 
+<a id="binding-dsl-milestone"></a>
+
+### Clôture du DSL C++ et des bindings Java — T172
+
+U25. Les [chaînes natives](kernel.md#native-dsl-usage) composent profils,
+contextes, demandes et propriétaires sans logique de navigation Java. Le
+parcours installé ouvre les plans et sessions locaux depuis le profil et
+couvre aussi les gardes de steering, le lissage, les callbacks hôtes et les
+refus de ressources. Les capacités régionales et de coordination ont leurs
+entrées Java directes et leurs propres règles d'admission. La
+[matrice de parité](#binding-contract-coverage) rend leurs limites explicites.
+
+La sélection commune passe ses **30 tâches Java par plateforme** sous
+Windows x64 et Linux x64 dans WSL avec JDK 25 et `-Xcheck:jni`. Elle couvre
+les parcours de composition, durées de vie et fermeture, crédits et refus,
+commandes et reçus, compatibilité et chargement. `testRegionalRoutePackage`
+exerce aussi les transferts Ground/Volume, les deux autorités en Volume et
+le freinage après révocation. Les fenêtres de 4 et 12 régions gardent un
+pic partagé de 2 048 octets dans leurs fixtures. Les **399 exports JNI**
+correspondent aux déclarations sur les deux plateformes après le
+[retrait des en-têtes périmés](#jni-retired-header-regression). Windows
+préserve aussi les dates de ses 58 en-têtes inchangés. Les 16 CTests par
+plateforme incluent deux contrats natifs, les exports JNI et les 92 exports
+C, puis les douze scénarios Rust depuis le paquet C installé. Les produits
+ont été qualifiés localement. La disponibilité du runner GitHub reste
+distincte de ces résultats.
+Le témoin Linux supplémentaire `testJniCoordinationScheduleCompositionPackage`
+sélectionne le chemin via une factory hôte, retient le registre pendant la
+requête et lit les créneaux après sa fermeture.
+
+Le JAR de production utilise le paquet JNI autonome. Le transport Java
+C/FFM et ses fabriques ont été retirés après le portage des consommateurs.
+Le C installé, versionné séparément, sert la preuve hors JVM par bindgen
+et Rust. Le [parcours d'ajout d'un langage](architecture.md#binding-language-adoption)
+préserve le contrat C++ et génère les formes mécaniques sélectionnées.
+Les adaptateurs qui engagent des callbacks, transferts et fermetures
+déclarent leurs politiques. Le paquet Rust de haut niveau reste hors de ce
+jalon. Les objets C++ opaques et l'injection PMR restent côté natif. Les
+services spécialisés de steering, de coordination et de navigation
+régionale exposent leurs opérations par leurs entrées dédiées. Une syntaxe
+textuelle reste une extension possible du même contrat.
+
+Ce résultat ferme le point bindings dans le périmètre U25. La qualification
+physique des hôtes, des dimensions, du steering et du multi-agent suit les
+critères séparés de [remaining.md](../remaining.md).
+
 <a id="installed-dsl-parity-witnesses"></a>
 
 ### Témoins installés du DSL et des familles avancées
@@ -28105,8 +28151,8 @@ exécutent avec le paquet installé.
 T172/P46, U25. Cinq tâches passent sous Windows JDK25 avec `-Xcheck:jni`.
 Chacune utilise le JAR et la bibliothèque du paquet, avec vérification
 de l'isolation du JAR. Le [périmètre commun](#binding-package-qualification)
-sélectionne les mêmes tâches une fois par plateforme. Les plans Windows
-et Linux ont chacun 25 commandes. La qualification Linux reste ouverte.
+sélectionne les mêmes tâches une fois par plateforme. Le passage Linux
+est consigné dans la [clôture T172](#binding-dsl-milestone).
 
 | Tâche | Opérations et preuve du parcours |
 | --- | --- |
@@ -28959,7 +29005,8 @@ Windows, l'adoption du guide réparable et les
 Le [témoin régional installé](#installed-dsl-parity-witnesses) couvre le
 guide et le transfert coordonné. Le [banc des fenêtres](#installed-regional-host-window-witnesses)
 complète cette preuve avec le domaine des sources et la durée de vie de
-leur capture. La qualification Linux du paquet régional reste ouverte.
+leur capture. Les deux témoins passent sous Linux et Windows dans la
+[sélection commune](#binding-dsl-milestone).
 
 <a id="regional-repair-refresh-jni104"></a>
 

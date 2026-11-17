@@ -1,5 +1,11 @@
 # RGN — refonte depuis zéro
 
+Le [DSL C++ et les bindings Java](docs/build.md#binding-dsl-milestone) sont
+qualifiés sur Windows et Linux x64 dans le périmètre U25. Le [backlog](remaining.md)
+compte **18/22** points. La [tâche courante](objectif.md) reprend les contrats
+d'exécution, de ressources et d'extensions avant la qualification des dimensions,
+du steering et du multi-agent.
+
 Les [fabriques publiques du DSL](docs/build.md#jni-public-factory-cutover)
 partagent leurs propriétaires JNI, jusqu'aux suivis orientés et aux permis
 Ground/Volume. Le [lot JNI67/C29](docs/build.md#preparation-c-abi-retirement)
@@ -674,18 +680,18 @@ Les fenêtres et le détail sont rendus après les reçus, sous un plafond commu
 Les mesures séparent la résidence des crédits de construction, dont la
 croissance sur des scènes plus grandes reste à traiter.
 
-Ce socle reste une refonte en cours. Autres contrats incrémentaux,
-autres familles de smoothing, de steering/ORCA, multi-agent, couverture complète des
-dimensions, très longue distance et bindings restent au [backlog](remaining.md).
-Les anciens binaires, ABI, schémas et scores ne représentent pas ce nouveau produit.
+Les contrats d'exécution, de ressources et d'extensions, la couverture physique
+des dimensions, le steering et le multi-agent restent au [backlog](remaining.md).
+La navigation très longue distance garde ses objectifs de résidence, de coût et
+de précision dans ces qualifications.
 
 ## Définir avant de reconstruire
 
 Le [cahier des charges](cahier_des_charges.md) sépare les exigences décidées et
 les propositions. [L’organisation C++/Gradle](docs/architecture.md) est approuvée.
-Les contrats du support, de navigation et des bindings restent à qualifier ; pas
-de framework ou de générateur sélectionné par défaut. Chaque choix technique
-nécessite trois sources solides et une discussion de ses limites.
+La qualification continue sur les contrats de support et de navigation ouverts.
+Chaque choix technique nécessite trois sources solides et une discussion de ses
+limites.
 Le [banc Java](docs/build.md#java-binding-probe) compare FFM généré,
 FFM manuel et JNI sur une préparation physique du kernel.
 Le [premier trajet Ground en Java](docs/build.md#java-ground-execution)

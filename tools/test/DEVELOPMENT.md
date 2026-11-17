@@ -1,3 +1,9 @@
+<!-- Scope T172 P46 : registre de recherche du calendrier installé -->
+
+Cibler `testJniCoordinationScheduleCompositionPackage` sous Linux. Ce cas
+sélectionne une factory hôte, retient son registre tant que la requête vit,
+puis lit les créneaux après sa fermeture.
+
 <!-- Scope T172 P46 : en-têtes JNI après un retrait de classe -->
 
 Exercer `publishJniHeaders` avec un ancien en-tête présent dans l'arbre
