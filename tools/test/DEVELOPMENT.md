@@ -1,3 +1,12 @@
+<!-- Scope T172 P46 : déclaration commune de réparation dans ProfileRouting -->
+
+Rejouer `testRepairLayer{Composition,Contracts,Resources,Ownership,Publication}Package`
+et `testProfileCompositionPackage`. Exercer la déclaration commune typée et
+littérale depuis la sous-chaîne, son remplacement via le builder parent,
+les limites exactes de clés et les surcharges du profil et de la demande.
+Les consommateurs doivent conserver le diagnostic natif et ouvrir une vraie
+session avec la stratégie sélectionnée.
+
 <!-- Scope T172 P46 : audit du terminal fluide AgentPlanRequest -->
 
 Comparer les méthodes de la demande C++ et de la façade Java, puis rejouer

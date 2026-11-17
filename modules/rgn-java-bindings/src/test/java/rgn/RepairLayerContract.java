@@ -58,7 +58,7 @@ public final class RepairLayerContract {
         var builder = NavigationContextContract.profileBuilder(
             false, NavigationContextContract.chainSettings(WORK, 65536, 3, 65536));
         if (common != null)
-            builder.commonRepair(new RepairSelection(common, 1 << 20, 128, COMMON));
+            builder.routing().commonRepair(common, 1 << 20, 128, COMMON).end();
         if (profile != null)
             builder.repair(new RepairSelection(profile, 1 << 20, 128, PROFILE));
         return builder.requestPolicy(NavigationSections.Policy.allow(Section.INCREMENTAL));
@@ -99,13 +99,24 @@ public final class RepairLayerContract {
                     "absence remains unknown");
         }
         try (var setup = builder(null, null)) {
-            setup.commonRepair(new NavigationProfile.RepairSettings(
+            var routing = setup.routing().commonRepair(new NavigationProfile.RepairSettings(
                 COMMON, IncrementalStrategy.LPA_STAR, 1 << 20, 128));
-            setup.routing().repair("host.profile", 1 << 20, 64, PROFILE);
+            require(routing.repair("host.profile", 1 << 20, 64, PROFILE).end() == setup,
+                    "repair layers return the same profile builder");
             try (var root = setup.resolve(new Revision(201, 1));
                  var child = root.forRequest(query(true), EMPTY, SectionRequestContract.LIMITS)) {
                 choice(root, Origin.PROFILE, PROFILE);
                 selected(child, "host.profile", 64);
+            }
+        }
+        try (var setup = builder("host.common", null)) {
+            setup.commonRepair(new RepairSelection("host.overwritten", 1 << 20, 64, PROFILE));
+            setup.routing().commonRepair(new NavigationProfile.RepairSettings(
+                COMMON, IncrementalStrategy.LPA_STAR, 1 << 20, 96));
+            try (var root = setup.resolve(new Revision(201, 1));
+                 var child = root.forRequest(query(true), EMPTY, SectionRequestContract.LIMITS)) {
+                choice(root, Origin.COMMON, COMMON);
+                selected(child, "rgn.lpastar", 96);
             }
         }
         try (var setup = builder("host.common", null)) {
@@ -262,7 +273,7 @@ public final class RepairLayerContract {
             var settings =
                 NavigationContextContract.chainSettings(WORK, actualWire + offset, 3, 65536);
             try (var setup = NavigationContextContract.profileBuilder(false, settings)) {
-                setup.commonRepair(new RepairSelection("host.common", 1 << 20, 128, COMMON));
+                setup.routing().commonRepair("host.common", 1 << 20, 128, COMMON).end();
                 setup.repair(new RepairSelection("host.profile", 1 << 20, 128, PROFILE));
                 setup.requestPolicy(NavigationSections.Policy.allow(Section.INCREMENTAL));
                 if (offset < 0)
@@ -285,7 +296,20 @@ public final class RepairLayerContract {
         try (var setup = NavigationContextContract.profileBuilder(false, bounded)) {
             setup.commonRepair(new RepairSelection("host.common", 65536, 8, COMMON));
             refused(Status.MEMORY_LIMIT,
-                    () -> setup.repair(new RepairSelection("host.profile", 65536, 8, PROFILE)));
+                    () -> setup.routing().repair("host.profile", 65536, 8, PROFILE));
+        }
+        try (var setup = NavigationContextContract.profileBuilder(false, bounded)) {
+            setup.commonRepair(new RepairSelection("host.common", 65536, 8, COMMON));
+            setup.routing().commonRepair("host.better", 65536, 8, PROFILE);
+            try (var root = setup.resolve(new Revision(201, 1))) {
+                choice(root, Origin.COMMON, PROFILE);
+                require(root.compositionReport().orElseThrow().staging().keyBytes() == 11,
+                        "replacing the parent's declaration fits the same exact key cap");
+            }
+        }
+        try (var setup = NavigationContextContract.profileBuilder(false, bounded)) {
+            refused(Status.MEMORY_LIMIT,
+                    () -> setup.routing().commonRepair("host.toolong", 65536, 8, COMMON));
         }
     }
     private static void ownership() throws InterruptedException {

@@ -426,6 +426,17 @@ final class BoundProfileComposition implements ProfileRouting, ProfileSmoothing,
         return this;
     }
     @Override
+    public ProfileRouting commonRepair(String key, long scratch, long changed, Revision revision) {
+        parent.captureCommonRepair(
+            () -> new NativeProfile.RepairSelection(key, scratch, changed, revision));
+        return this;
+    }
+    @Override
+    public ProfileRouting commonRepair(RepairSettings value) {
+        parent.commonRepair(value);
+        return this;
+    }
+    @Override
     public ProfileRouting repair(String key, long scratch, long changed, Revision revision) {
         mutate(() -> selectRepair(AlgorithmKey.of(key), scratch, changed, revision));
         return this;

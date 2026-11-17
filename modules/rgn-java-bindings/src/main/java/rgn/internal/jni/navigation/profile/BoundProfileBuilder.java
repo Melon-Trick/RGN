@@ -4,6 +4,7 @@ package rgn.internal.jni.navigation.profile;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Supplier;
 
 import rgn.internal.jni.motion.steering.NativeChoice;
 import rgn.internal.jni.movement.catalogue.BoundSelection;
@@ -257,21 +258,22 @@ public final class BoundProfileBuilder implements NavigationProfile.Builder {
     }
     @Override
     public BoundProfileBuilder commonRepair(NavigationProfile.RepairSelection value) {
-        return change(() -> {
-            Objects.requireNonNull(value);
-            var next = new RepairSelection(AlgorithmKey.of(value.key()), value.searchScratchBytes(),
-                                           value.changedStates(), value.revision());
-            accountKey(commonRepair, next);
-            commonRepair = next;
-        });
+        return captureCommonRepair(
+            ()
+                -> new RepairSelection(value.key(), value.searchScratchBytes(),
+                                       value.changedStates(), value.revision()));
     }
     @Override
     public BoundProfileBuilder commonRepair(RepairSettings value) {
+        return captureCommonRepair(()
+                                       -> new RepairSelection(AlgorithmKey.of(value.strategy()),
+                                                              value.searchScratchBytes(),
+                                                              value.changedStates(),
+                                                              value.revision()));
+    }
+    BoundProfileBuilder captureCommonRepair(Supplier<RepairSelection> declaration) {
         return change(() -> {
-            Objects.requireNonNull(value);
-            var next =
-                new RepairSelection(AlgorithmKey.of(value.strategy()), value.searchScratchBytes(),
-                                    value.changedStates(), value.revision());
+            var next = declaration.get();
             accountKey(commonRepair, next);
             commonRepair = next;
         });

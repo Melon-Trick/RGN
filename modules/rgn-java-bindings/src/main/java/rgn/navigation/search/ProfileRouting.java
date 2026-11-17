@@ -13,6 +13,10 @@ public interface ProfileRouting {
     ProfileRouting domains(Domain... domains);
     ProfileRouting search(String key, Search limits);
     ProfileRouting search(SearchStrategy strategy, Search limits);
+    /** Common repair declaration inherited when the profile does not select its own. */
+    ProfileRouting commonRepair(String key, long scratchBytes, long changedStates,
+                                Revision revision);
+    ProfileRouting commonRepair(RepairSettings settings);
     ProfileRouting repair(String key, long scratchBytes, long changedStates, Revision revision);
     ProfileRouting repair(RepairSettings settings);
     NavigationProfile.Builder end();
