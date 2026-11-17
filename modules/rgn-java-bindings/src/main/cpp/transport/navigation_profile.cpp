@@ -42,6 +42,37 @@ rgn_java::profileKey(RgnSteeringKey key, uint64_t limit, std::string_view& outpu
 }
 
 namespace {
+uint32_t movementIssue(MovementCatalogueStatus issue) noexcept {
+    switch (issue) {
+        case MovementCatalogueStatus::ready:
+            return rgnMovementIssueNone;
+        case MovementCatalogueStatus::invalidSettings:
+            return rgnMovementIssueInvalid;
+        case MovementCatalogueStatus::duplicateKey:
+            return rgnMovementIssueDuplicateKey;
+        case MovementCatalogueStatus::unknownKey:
+            return rgnMovementIssueUnknownKey;
+        case MovementCatalogueStatus::revisionConflict:
+            return rgnMovementIssueRevisionConflict;
+        case MovementCatalogueStatus::stale:
+            return rgnMovementIssueStale;
+        case MovementCatalogueStatus::unsupported:
+            return rgnMovementIssueUnsupported;
+        case MovementCatalogueStatus::entryLimit:
+            return rgnMovementIssueEntryLimit;
+        case MovementCatalogueStatus::keyLimit:
+            return rgnMovementIssueKeyLimit;
+        case MovementCatalogueStatus::durationLimit:
+            return rgnMovementIssueDurationLimit;
+        case MovementCatalogueStatus::workLimit:
+            return rgnMovementIssueWorkLimit;
+        case MovementCatalogueStatus::memoryLimit:
+            return rgnMovementIssueMemoryLimit;
+        case MovementCatalogueStatus::allocationFailure:
+            return rgnMovementIssueAllocationFailure;
+    }
+    return rgnMovementIssueInvalid;
+}
 std::optional<MovementDescription> declaration(const RgnNamedNavigationMove& entry) noexcept {
     if (entry.reserved || entry.hasMaximumControlAcceleration > 1)
         return {};
@@ -717,27 +748,7 @@ RgnStatus rgnNavigationProfileCreateConfigured(const RgnNavigationProfileInput* 
                                                const RgnNavigationProfileOptions* options,
                                                RgnNavigationProfile** profile,
                                                uint64_t* workUsed) {
-    return rgnNavigationProfileCreateWithMovementPolicy(input,
-                                                        catalogue,
-                                                        catalogueCount,
-                                                        selection,
-                                                        selectionCount,
-                                                        options,
-                                                        nullptr,
-                                                        profile,
-                                                        workUsed);
-}
-
-RgnStatus rgnNavigationProfileCreateWithMovementPolicy(const RgnNavigationProfileInput* input,
-                                                       const RgnNamedProfileMove* catalogue,
-                                                       uint64_t catalogueCount,
-                                                       const RgnSteeringKey* selection,
-                                                       uint64_t selectionCount,
-                                                       const RgnNavigationProfileOptions* options,
-                                                       const RgnMovementRequestPolicy* policy,
-                                                       RgnNavigationProfile** profile,
-                                                       uint64_t* workUsed) {
-    const bool valid = validProfileOptions(options, policy);
+    const bool valid = validProfileOptions(options, nullptr);
     return createProfile(
         valid ? input : nullptr,
         catalogue,
@@ -756,10 +767,7 @@ RgnStatus rgnNavigationProfileCreateWithMovementPolicy(const RgnNavigationProfil
         valid ? options->repair : nullptr,
         valid ? options->orientation : nullptr,
         valid ? options->allowedRequestSections : 0,
-        policy ? MovementRequestPolicy{policy->selection != 0,
-                                       policy->objective != 0,
-                                       policy->generation != 0}
-               : MovementRequestPolicy{},
+        MovementRequestPolicy{},
         valid ? options->configuration : nullptr);
 }
 

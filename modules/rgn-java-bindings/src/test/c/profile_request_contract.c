@@ -12,7 +12,7 @@ static void require(int condition) {
 }
 
 static RgnStatus rootProfile(uint32_t allowed, int repair, RgnNavigationProfile** output) {
-    return profileRoot(allowed, repair, NULL, 0, output);
+    return profileRoot(allowed, repair, output);
 }
 
 int main(int argc, char** argv) {

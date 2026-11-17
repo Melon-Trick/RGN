@@ -5,8 +5,6 @@
 
 static RgnStatus profileRootConfiguredImpl(uint32_t allowed,
                                            int repair,
-                                           const RgnMovementRequestPolicy* policy,
-                                           int selectBoth,
                                            const RgnNavigationOptions* navigation,
                                            const RgnProfileOrientation* orientation,
                                            const RgnNavigationProfileSections* configuration,
@@ -62,16 +60,15 @@ static RgnStatus profileRootConfiguredImpl(uint32_t allowed,
     catalogue[1].entry.key = (RgnSteeringKey){"other", 5};
     catalogue[1].entry.movement.model.identity = 4;
     catalogue[1].entry.movement.costPerSecond = 3;
-    const RgnSteeringKey selected[] = {catalogue[0].entry.key, catalogue[1].entry.key};
+    const RgnSteeringKey selected = catalogue[0].entry.key;
     if (composition) {
         RgnNavigationProfileAssembly assembly = {
             .input = &input,
             .catalogue = catalogue,
             .catalogueCount = 2,
-            .selection = selected,
-            .selectionCount = selectBoth ? 2 : 1,
+            .selection = &selected,
+            .selectionCount = 1,
             .options = &options,
-            .policy = policy,
             .composition = composition,
             .additions = additions,
             .maximumFollowingCandidates =
@@ -92,32 +89,18 @@ static RgnStatus profileRootConfiguredImpl(uint32_t allowed,
         }
         return rgnNavigationProfileAssemble(&assembly, output, report);
     }
-    return policy
-               ? rgnNavigationProfileCreateWithMovementPolicy(&input,
-                                                              catalogue,
-                                                              2,
-                                                              selected,
-                                                              selectBoth ? 2 : 1,
-                                                              &options,
-                                                              policy,
-                                                              output,
-                                                              &work)
-               : rgnNavigationProfileCreateConfigured(
-                     &input, catalogue, 2, selected, selectBoth ? 2 : 1, &options, output, &work);
+    return rgnNavigationProfileCreateConfigured(
+        &input, catalogue, 2, &selected, 1, &options, output, &work);
 }
 
 static RgnStatus profileRootConfigured(uint32_t allowed,
                                        int repair,
-                                       const RgnMovementRequestPolicy* policy,
-                                       int selectBoth,
                                        const RgnNavigationOptions* navigation,
                                        const RgnProfileOrientation* orientation,
                                        const RgnNavigationProfileSections* configuration,
                                        RgnNavigationProfile** output) {
     return profileRootConfiguredImpl(allowed,
                                      repair,
-                                     policy,
-                                     selectBoth,
                                      navigation,
                                      orientation,
                                      configuration,
@@ -140,8 +123,6 @@ static RgnStatus profileRootComposed(uint32_t allowed,
                                      uint64_t inputBytes) {
     return profileRootConfiguredImpl(allowed,
                                      repair,
-                                     NULL,
-                                     0,
                                      NULL,
                                      NULL,
                                      configuration,
@@ -166,8 +147,6 @@ static RgnStatus profileRootComposedSections(uint32_t allowed,
     return profileRootConfiguredImpl(allowed,
                                      repair,
                                      NULL,
-                                     0,
-                                     NULL,
                                      NULL,
                                      configuration,
                                      output,
@@ -181,19 +160,12 @@ static RgnStatus profileRootComposedSections(uint32_t allowed,
 
 static RgnStatus profileRootOptions(uint32_t allowed,
                                     int repair,
-                                    const RgnMovementRequestPolicy* policy,
-                                    int selectBoth,
                                     const RgnNavigationOptions* navigation,
                                     const RgnProfileOrientation* orientation,
                                     RgnNavigationProfile** output) {
-    return profileRootConfigured(
-        allowed, repair, policy, selectBoth, navigation, orientation, NULL, output);
+    return profileRootConfigured(allowed, repair, navigation, orientation, NULL, output);
 }
 
-static RgnStatus profileRoot(uint32_t allowed,
-                             int repair,
-                             const RgnMovementRequestPolicy* policy,
-                             int selectBoth,
-                             RgnNavigationProfile** output) {
-    return profileRootOptions(allowed, repair, policy, selectBoth, NULL, NULL, output);
+static RgnStatus profileRoot(uint32_t allowed, int repair, RgnNavigationProfile** output) {
+    return profileRootOptions(allowed, repair, NULL, NULL, output);
 }

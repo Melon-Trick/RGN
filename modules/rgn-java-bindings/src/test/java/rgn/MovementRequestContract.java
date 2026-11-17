@@ -22,6 +22,7 @@ import rgn.navigation.configuration.MovementRequest.Patch;
 import rgn.navigation.configuration.MovementRequest.Policy;
 import rgn.navigation.configuration.MovementRequest;
 import rgn.navigation.configuration.NavigationRequest;
+import rgn.navigation.configuration.NavigationRequest.Origin;
 import rgn.navigation.ground.GroundHost.Sample;
 import rgn.navigation.ground.GroundHost;
 import rgn.navigation.ground.GroundPlanner;
@@ -118,9 +119,10 @@ public final class MovementRequestContract {
         try (var parent = ProfileRequestContract.root(
                  builder().movementRequestPolicy(new Policy(true, false, false)))) {
             try (var inherited = parent.forRequest(navigation(false), INHERIT, LIMITS)) {
-                var info =
-                    inherited.movementRequestReport().orElseThrow().configuration().orElseThrow();
-                require(info.selected() == 2 && info.sharedTable() && info.sharedEntries() == 2,
+                var report = inherited.movementRequestReport().orElseThrow();
+                var info = report.configuration().orElseThrow();
+                require(info.selected() == 2 && info.sharedTable() && info.sharedEntries() == 2 &&
+                            info.changedEntries() == 0 && report.tablesResidentBytes() == 0,
                         "inherited table");
             }
             var keys = new ArrayList<>(List.of("other"));
@@ -128,11 +130,10 @@ public final class MovementRequestContract {
             keys.set(0, "floor");
             try (var child = parent.forRequest(navigation(false), selected, LIMITS);
                  var plan = open(planner, child, new Host(.5))) {
-                require(child.movementRequestReport()
-                                .orElseThrow()
-                                .configuration()
-                                .orElseThrow()
-                                .selected() == 1,
+                var info =
+                    child.movementRequestReport().orElseThrow().configuration().orElseThrow();
+                require(info.selected() == 1 && info.selectionOrigin() == Origin.REQUEST &&
+                            info.sharedEntries() == 1 && info.changedEntries() == 0,
                         "explicit immutable subset");
                 finish(plan, Status.READY);
                 require(plan.phase(0).orElseThrow().model().equals(new Revision(4, 1)),
@@ -141,11 +142,10 @@ public final class MovementRequestContract {
             try (var child = parent.forRequest(
                      navigation(false), new MovementRequest(Optional.of(List.of()), List.of()),
                      LIMITS)) {
-                require(child.movementRequestReport()
-                                .orElseThrow()
-                                .configuration()
-                                .orElseThrow()
-                                .selected() == 0,
+                var info =
+                    child.movementRequestReport().orElseThrow().configuration().orElseThrow();
+                require(info.selected() == 0 && !info.sharedTable() &&
+                            info.selectionOrigin() == Origin.REQUEST,
                         "explicit empty differs from inherit");
                 try (var plan = open(planner, child, new Host(.5))) {
                     finish(plan, Status.NO_PATH);
@@ -177,7 +177,8 @@ public final class MovementRequestContract {
         var parent = ProfileRequestContract.root(builder().movementRequestPolicy(ALL));
         try (parent; var child = parent.forRequest(navigation(false), changed, LIMITS)) {
             var info = child.movementRequestReport().orElseThrow().configuration().orElseThrow();
-            require(info.changedEntries() == 1 && info.sharedEntries() == 1,
+            require(info.changedEntries() == 1 && info.sharedEntries() == 1 &&
+                        info.request().orElseThrow().equals(navigation(false).revision()),
                     "copy only changed entry");
             try (var baseline = open(planner, parent, new Host(.5))) {
                 require(finish(baseline, Status.READY).cost() == 2, "root objective is unchanged");
@@ -223,6 +224,16 @@ public final class MovementRequestContract {
                                             costOverride("other", new Revision(3, 1)).overrides()),
                         LIMITS),
                 Status.INVALID, Issue.REVISION_CONFLICT);
+            for (double cost : new double[] {-1, Double.NaN}) {
+                var malformed = new MovementRequest(
+                    Optional.empty(),
+                    List.of(new Patch("other",
+                                      Optional.of(new Objective(new Revision(4, 2), cost, 0, 0)),
+                                      Optional.empty())));
+                failed(()
+                           -> allowed.forRequest(navigation(false), malformed, LIMITS),
+                       Status.INVALID, Issue.INVALID);
+            }
         }
     }
     private static MovementRequest generation(double distance, List<Double> durations) {
@@ -272,40 +283,75 @@ public final class MovementRequestContract {
                            -> parent.forRequest(navigation(false), forbidden, LIMITS),
                        Status.REFUSED, Issue.INVALID);
             }
+            failed(()
+                       -> parent.forRequest(navigation(false), generation(4, List.of(0.)), LIMITS),
+                   Status.INVALID, Issue.INVALID);
+        }
+    }
+    private static MovementRequest.Limits resolutionLimits(long work, long input, long tables) {
+        var caps = LIMITS.navigation();
+        return new MovementRequest.Limits(
+            new NavigationRequest.Limits(work, caps.strategyKeyBytes(), caps.movements(),
+                                         caps.movementKeyBytes(), caps.durations(),
+                                         caps.followingCandidates()),
+            LIMITS.wireBytes(), input, tables);
+    }
+    private static void resolutionResources(NavigationProfile parent, NavigationRequest request,
+                                            MovementRequest changed) {
+        MovementRequest.Report measured;
+        try (var child = parent.forRequest(request, changed, LIMITS)) {
+            measured = child.movementRequestReport().orElseThrow();
+            var primary = measured.configuration().orElseThrow();
+            require(primary.request().orElseThrow().equals(request.revision()) &&
+                        primary.changedEntries() == 1 && primary.sharedEntries() == 1 &&
+                        measured.navigation().orElseThrow().work() == measured.work(),
+                    "primary provenance and cumulative work");
+            require(measured.repair()
+                        .flatMap(MovementRequest.Configuration::request)
+                        .equals(request.repairRevision()),
+                    "repair request provenance");
+            if (request.repairRevision().isPresent()) {
+                var repair = measured.repair().orElseThrow();
+                require(repair.changedEntries() == 1 && repair.sharedEntries() == 1,
+                        "repair snapshot applies the same one-entry change");
+            }
+        }
+        long peak = measured.tablesPeakBytes(), work = measured.work(),
+             input = measured.inputPeakBytes();
+        try (var exact = parent.forRequest(request, changed, resolutionLimits(work, input, peak))) {
+            require(exact.movementRequestReport().orElseThrow().equals(measured),
+                    "exact cumulative work, table and conversion quotas preserve the report");
+        }
+        failed(()
+                   -> parent.forRequest(request, changed, resolutionLimits(work, input, peak - 1)),
+               Status.MEMORY_LIMIT, Issue.MEMORY_LIMIT);
+        failed(()
+                   -> parent.forRequest(request, changed, resolutionLimits(work - 1, input, peak)),
+               Status.WORK_LIMIT, Issue.WORK_LIMIT);
+        failed(()
+                   -> parent.forRequest(request, changed, resolutionLimits(work, input - 1, peak)),
+               Status.MEMORY_LIMIT, Issue.NONE);
+        try (var child = parent.forRequest(request, changed, LIMITS)) {
+            parent.close();
+            var another = new NavigationRequest(
+                new Revision(205, 1), request.repairRevision().map(value -> new Revision(206, 1)),
+                Optional.empty(), OptionalLong.empty());
+            failed(() -> child.forRequest(another, INHERIT, LIMITS), Status.INVALID, Issue.NONE);
+            require(child.movementRequestReport().orElseThrow().equals(measured),
+                    "failed derivation preserves the published child after parent closure");
         }
     }
     private static void resourcesAndOwnership(GroundPlanner planner) throws InterruptedException {
         var changed = costOverride("other", new Revision(4, 2));
         try (var parent = ProfileRequestContract.root(builder().movementRequestPolicy(ALL))) {
-            long peak, work;
-            try (var child = parent.forRequest(navigation(false), changed, LIMITS)) {
-                var report = child.movementRequestReport().orElseThrow();
-                peak = report.tablesPeakBytes();
-                work = report.work();
-                failed(()
-                           -> child.forRequest(
-                               new NavigationRequest(new Revision(205, 1), Optional.empty(),
-                                                     Optional.empty(), OptionalLong.empty()),
-                               INHERIT, LIMITS),
-                       Status.INVALID, Issue.NONE);
-            }
-            failed(()
-                       -> parent.forRequest(
-                           navigation(false), changed,
-                           new MovementRequest.Limits(LIMITS.navigation(), 4096, 4096, peak - 1)),
-                   Status.MEMORY_LIMIT, Issue.MEMORY_LIMIT);
-            failed(()
-                       -> parent.forRequest(
-                           navigation(false), changed,
-                           new MovementRequest.Limits(
-                               new NavigationRequest.Limits(work - 1, 128, 4, 64, 4, 128), 4096,
-                               4096, 32768)),
-                   Status.WORK_LIMIT, Issue.WORK_LIMIT);
-            failed(()
-                       -> parent.forRequest(
-                           navigation(false), changed,
-                           new MovementRequest.Limits(LIMITS.navigation(), 4096, 0, 32768)),
-                   Status.MEMORY_LIMIT, Issue.NONE);
+            resolutionResources(parent, navigation(false), changed);
+        }
+        try (var parent = ProfileRequestContract.root(
+                 builder().movementRequestPolicy(ALL).repair(new NavigationProfile.RepairSettings(
+                     new Revision(202, 1), IncrementalStrategy.D_STAR_LITE, 1 << 22, 1024)))) {
+            resolutionResources(parent, navigation(true), changed);
+        }
+        try (var parent = ProfileRequestContract.root(builder().movementRequestPolicy(ALL))) {
             try {
                 parent.forRequest(navigation(false), changed,
                                   new MovementRequest.Limits(LIMITS.navigation(), 0, 4096, 32768));

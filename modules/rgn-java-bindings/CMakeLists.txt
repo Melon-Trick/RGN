@@ -383,13 +383,6 @@ if(BUILD_TESTING)
         add_test(NAME "rgn.java-section-request-${category}"
             COMMAND rgn_java_section_request_contract "${category}")
     endforeach()
-    add_executable(rgn_java_movement_request_contract src/test/c/movement_request_contract.c)
-    target_compile_features(rgn_java_movement_request_contract PRIVATE c_std_11)
-    target_link_libraries(rgn_java_movement_request_contract PRIVATE rgn_java_c_contract)
-    foreach(category selection objective generation resources repair)
-        add_test(NAME "rgn.java-movement-request-${category}"
-            COMMAND rgn_java_movement_request_contract "${category}")
-    endforeach()
     add_executable(rgn_java_profile_request_contract src/test/c/profile_request_contract.c)
     target_compile_features(rgn_java_profile_request_contract PRIVATE c_std_11)
     target_link_libraries(rgn_java_profile_request_contract PRIVATE rgn_java_c_contract)

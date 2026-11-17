@@ -69,19 +69,18 @@ static void naturalSmoothing(void) {
     values.maximumAccelerationError = .00001;
     const RgnNavigationOptions options = {.smoothing = &values};
     RgnNavigationProfile* root = NULL;
-    REQUIRE(profileRootOptions(rgnProfileRequestSmoothing, 1, NULL, 0, &options, NULL, &root)
-            == rgnReady);
+    REQUIRE(profileRootOptions(rgnProfileRequestSmoothing, 1, &options, NULL, &root) == rgnReady);
     REQUIRE(rgnNavigationProfileDestroy(root) == rgnReady);
     values.hasNatural = 0;
-    REQUIRE(profileRootOptions(0, 0, NULL, 0, &options, NULL, &root) == rgnInvalid && !root);
+    REQUIRE(profileRootOptions(0, 0, &options, NULL, &root) == rgnInvalid && !root);
     values.hasNatural = 2;
-    REQUIRE(profileRootOptions(0, 0, NULL, 0, &options, NULL, &root) == rgnInvalid && !root);
+    REQUIRE(profileRootOptions(0, 0, &options, NULL, &root) == rgnInvalid && !root);
     values.hasNatural = 1;
     values.maximumAccelerationError = NAN;
-    REQUIRE(profileRootOptions(0, 0, NULL, 0, &options, NULL, &root) == rgnInvalid && !root);
+    REQUIRE(profileRootOptions(0, 0, &options, NULL, &root) == rgnInvalid && !root);
     values.maximumAccelerationError = .00001;
     values.naturalReserved = 1;
-    REQUIRE(profileRootOptions(0, 0, NULL, 0, &options, NULL, &root) == rgnInvalid && !root);
+    REQUIRE(profileRootOptions(0, 0, &options, NULL, &root) == rgnInvalid && !root);
 }
 
 static RgnStatus sample(void* user,
@@ -581,8 +580,6 @@ static RgnStatus commonRoot(const RgnNavigationProfileSections* common,
         .common = common, .maximumFollowingCandidates = candidates, .maximumFollowingBytes = bytes};
     return profileRootConfiguredImpl(permissions,
                                      1,
-                                     NULL,
-                                     0,
                                      legacy,
                                      NULL,
                                      selected,
