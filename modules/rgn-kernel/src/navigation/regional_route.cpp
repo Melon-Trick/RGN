@@ -233,6 +233,11 @@ std::unique_ptr<NavigationPlan> RegionalRouteRefinement::takePlan() noexcept {
     return report().phase == NavigationPhase::ready ? std::move(build_.plan) : nullptr;
 }
 
+bool supportsRegionalConfiguration(const NavigationConfiguration& configuration) noexcept {
+    return !configuration.hasMovements()
+           && configuration.values().routingDomains == NavigationRoutingDomains::groundAndVolume;
+}
+
 NavigationBuild NavigationBuilder::buildRegional(RegionalMovementProvider& provider,
                                                  const RegionalMovementRequest& request,
                                                  std::size_t maximumLoadBytes,
@@ -249,8 +254,7 @@ NavigationBuild NavigationBuilder::buildRegional(RegionalMovementProvider& provi
         return {{NavigationIssue::invalidInput}, {}};
     if (!configuration_ || !search_ || ground_ || volume_ || source_ || movementsSelected_)
         return {{NavigationIssue::invalidSettings}, {}};
-    if (configuration_->hasMovements()
-        || configuration_->values().routingDomains != NavigationRoutingDomains::groundAndVolume)
+    if (!supportsRegionalConfiguration(*configuration_))
         return {{NavigationIssue::unsupported}, {}};
     const auto worldRevision = world_->revision();
     StoppedDeparture accepted{};
@@ -313,8 +317,7 @@ NavigationBuilder::refineRegional(RegionalRouteRepair& repair,
         return failure({NavigationIssue::invalidSettings});
     if (configuration_->provenance().effective != repair.configuration_)
         return failure({NavigationIssue::invalidSettings});
-    if (configuration_->hasMovements()
-        || configuration_->values().routingDomains != NavigationRoutingDomains::groundAndVolume)
+    if (!supportsRegionalConfiguration(*configuration_))
         return failure({NavigationIssue::unsupported});
     std::optional<StoppedDeparture> acceptedDeparture;
     if (departure) {

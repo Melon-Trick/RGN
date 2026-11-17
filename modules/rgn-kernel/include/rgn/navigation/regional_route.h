@@ -4,6 +4,9 @@
 #include <rgn/planning/regional_route.h>
 
 namespace rgn {
+// Regional providers own the transitions and movement models they declare.
+[[nodiscard]] bool supportsRegionalConfiguration(const NavigationConfiguration&) noexcept;
+
 struct RegionalRouteEdge {
     SearchState from, target;
     SearchAction action;
