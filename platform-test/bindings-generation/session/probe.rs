@@ -20,6 +20,7 @@ const WORK: u64 = 1_000_000;
 const MEMORY: usize = 1 << 20;
 const DURATIONS: [f64; 1] = [2.0];
 const KEY: &[u8] = b"rgn.lpastar";
+const REPAIR_STRATEGIES: [&[u8]; 3] = [KEY, b"rgn.dstarlite", b"rgn.dstar"];
 
 fn search_revision(identity: u64, revision: u64) -> RgnSearchRevision {
     RgnSearchRevision { identity, revision }
@@ -385,10 +386,18 @@ impl Drop for Session {
 }
 
 fn open(events: &Rc<Events>) -> (Session, Rc<Cell<u64>>) {
+    open_with_strategy(events, KEY)
+}
+
+fn open_with_strategy(events: &Rc<Events>, strategy: &[u8]) -> (Session, Rc<Cell<u64>>) {
     let current = Rc::new(Cell::new(1));
     let planning = Rc::new(Cell::new(1));
+    let mut configured = setup();
+    configured.strategy = strategy.as_ptr().cast();
+    configured.strategyLength = strategy.len();
+    configured.maximumKeyBytes = strategy.len();
     let (session, result) = Session::open(
-        setup(),
+        configured,
         host(&current, false, events),
         host(&planning, false, events),
     );
@@ -528,8 +537,15 @@ fn execute_and_stop(session: &mut Session, events: &Events) {
 
 #[test]
 fn repair() {
+    for strategy in REPAIR_STRATEGIES {
+        println!("strategy {}", std::str::from_utf8(strategy).unwrap());
+        repair_with(strategy);
+    }
+}
+
+fn repair_with(strategy: &[u8]) {
     let events = Rc::new(Events::default());
-    let (mut session, live) = open(&events);
+    let (mut session, live) = open_with_strategy(&events, strategy);
     let initial = session.finish();
     assert_eq!(initial.phase, rgnSessionPhaseReady, "{initial:?}");
     publish(&session, &live, 2);
