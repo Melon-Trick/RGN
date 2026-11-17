@@ -10,6 +10,7 @@ from cpp_callables import surface
 
 HEADER = "rgn/navigation/navigation.h"
 COMPOSITION_HEADER = "rgn/navigation/source_composition.h"
+SMOOTHING_HEADER = "rgn/motion/smoothing.h"
 SCALARS = {"std::uint64_t": "uint64_t", "std::size_t": "size_t", "bool": "bool",
            "double": "double"}
 EXTERNAL = {
@@ -31,6 +32,7 @@ NODES = {
     **{name: HEADER for name in (
         "NavigationProblem", "NavigationSessionPhase", "NavigationAdmissionStatus",
         "NavigationSessionRevisions", "NavigationStoppedDeparture", "SearchCreationStatus",
+        "NavigationSmoothing",
     )},
     **{name: "rgn/planning/incremental_search.h" for name in (
         "IncrementalCreationStatus", "IncrementalSearchReport",
@@ -55,6 +57,10 @@ NODES = {
     **{name: "rgn/movement/movement_catalogue.h" for name in (
         "MovementCatalogueLimits", "MovementCatalogueStatus", "MovementCatalogueStatistics",
     )},
+    **{name: SMOOTHING_HEADER for name in (
+        "SmoothingNaturalSettings", "SmoothingGradientSettings", "SmoothingReport",
+        "SmoothingStatistics",
+    )},
 }
 VIEWS = {
     "NavigationSessionReport": (
@@ -67,8 +73,12 @@ VIEWS = {
     "NavigationAdmission": ("status", "problem", "committed"),
 }
 ABI_DEPENDENCIES = ("changes", "search", "execution", "volume", "ground")
-OPTIONAL_REPORT_FIELDS = {"std::optional<std::uint64_t>": ("RgnSessionOptionalCount", "uint64_t"),
-                          "std::optional<double>": ("RgnSessionOptionalCost", "double")}
+OPTIONAL_REPORT_FIELDS = {
+    "std::optional<std::uint64_t>": ("RgnSessionOptionalCount", "std::uint64_t", "0"),
+    "std::optional<double>": ("RgnSessionOptionalCost", "double", "0"),
+    "std::optional<rgn::SourceRevision>": (
+        "RgnSessionOptionalRevision", "rgn::SourceRevision", "rgn::SourceRevision{}"),
+}
 DECODE_RECORDS = {
     "rgn::NavigationSessionRevisions", "rgn::NavigationStoppedDeparture", "rgn::NavigationIncrementalResources",
     "rgn::VolumeMovementLimits", "rgn::VolumeMovementVariant", "rgn::MovementSequenceLimits",
@@ -76,6 +86,7 @@ DECODE_RECORDS = {
     "rgn::GroundMovementLimits", "rgn::GroundMovementSettings",
     "rgn::NavigationSourceCompositionLimits", "rgn::NavigationSourcePort",
     "rgn::NavigationSourceTransfer",
+    "rgn::SmoothingNaturalSettings", "rgn::SmoothingGradientSettings",
 }
 DECODE_EXTERNAL = {
     "rgn::SourceRevision": "rgn_c::search::decode",
@@ -118,10 +129,11 @@ def projection(frontend):
                   if field.access == "public"}
         graph.nodes[native] = ("record", [(field, graph.qualify(fields[field])) for field in selected])
     wire, codecs = [], []
-    for native, (target, scalar) in OPTIONAL_REPORT_FIELDS.items():
-        wire.append(c_values.record(target, (("present", "bool"), ("value", scalar))))
+    for native, (target, inner, fallback) in OPTIONAL_REPORT_FIELDS.items():
+        wire.append(c_values.record(target, (("present", "bool"), ("value", wire_type(inner)))))
+        value = encode(inner, f"value.value_or({fallback})")
         codecs.append(f"inline {target} encode(const {native}& value) noexcept {{ "
-                      "return {value.has_value(), value.value_or(0)}; }\n")
+                      f"return {{value.has_value(), {value}}}; }}\n")
     for native, (kind, values) in graph.nodes.items():
         target = wire_type(native)
         if kind == "enum":
@@ -179,6 +191,14 @@ typedef struct RgnSessionCatalogueReport {
     RgnSessionMovementCatalogueStatus status;
     RgnSessionMovementCatalogueStatistics statistics;
 } RgnSessionCatalogueReport;
+typedef struct RgnSessionSmoothingSetup {
+    const RgnSessionKey* passes;
+    size_t passCount, maximumPasses;
+    size_t maximumAttempts, maximumSpan, maximumModels, maximumFixedJunctions;
+    size_t maximumScratchBytes, maximumOutputBytes;
+    const RgnSessionSmoothingGradientSettings* gradient;
+    const RgnSessionSmoothingNaturalSettings* natural;
+} RgnSessionSmoothingSetup;
 typedef struct RgnSessionProfileSetup {
     RgnSessionKey strategy;
     size_t maximumStrategyKeyBytes;
@@ -194,6 +214,7 @@ typedef struct RgnSessionProfileSetup {
     RgnSessionMovementCatalogueLimits selectionLimits;
     uint64_t work;
     size_t maximumAdapterBytes, maximumHandleBytes;
+    const RgnSessionSmoothingSetup* smoothing;
 } RgnSessionProfileSetup;
 typedef struct RgnSessionProfileReport {
     RgnSessionConfigurationStatus status;
@@ -284,6 +305,20 @@ typedef struct RgnSessionDeparture {
     RgnSearchRevision request;
     uint64_t work;
 } RgnSessionDeparture;
+typedef struct RgnSessionPreparedPhase {
+    double begin, end;
+    RgnExecutionMovementCandidate candidate;
+} RgnSessionPreparedPhase;
+typedef struct RgnSessionSmoothingInput {
+    RgnSearchRevision input, output, permissions;
+    const size_t* modelPhases;
+    size_t modelCount;
+    const size_t* fixedJunctions;
+    size_t fixedCount;
+    size_t maximumInputBytes;
+    uint64_t work;
+    bool allowReshape;
+} RgnSessionSmoothingInput;
 
 uint64_t rgnSessionAbiFingerprint(void);
 size_t rgnSessionCatalogueHandleBytes(void);
@@ -331,6 +366,16 @@ RgnExecutionStatus rgnSessionCompositionStatistics(RgnSessionHandle* owner,
 RgnExecutionStatus rgnSessionCopySourcePorts(RgnSessionHandle* owner, RgnSearchState* ports,
                                            size_t capacity, RgnSessionPortCopy* output);
 RgnExecutionStatus rgnSessionAdvance(RgnSessionHandle* owner, uint64_t maximumSteps, RgnSessionReport* output);
+/* Copy ready preparation facts. Ordinals are valid only for the expected
+   sequence revision. Absent leaves output untouched. */
+RgnExecutionStatus rgnSessionPreparedRevision(RgnSessionHandle* owner, RgnSearchRevision* output);
+RgnExecutionStatus rgnSessionCopyPreparedPhase(RgnSessionHandle* owner, RgnSearchRevision expected,
+                                               size_t index, RgnSessionPreparedPhase* output);
+/* Execute the configured builtin chain on the prepared proposal. Inputs
+   remain borrowed. Ordinals authorize only models from the exact sequence.
+   The per-call work limit covers conversion and native smoothing. */
+RgnExecutionStatus rgnSessionSmooth(RgnSessionHandle* owner, const RgnSessionSmoothingInput* setup,
+                                   RgnSessionSmoothing* output);
 /* planning transfers one new independent immutable host state. The change set
    is borrowed through this call. A committed update retains its own grant. */
 RgnExecutionStatus rgnSessionUpdate(RgnSessionHandle* owner, RgnExecutionHost planning,

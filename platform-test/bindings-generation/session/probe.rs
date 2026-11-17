@@ -148,9 +148,18 @@ impl Profile {
         strategy: &[u8],
         selection: &[RgnSessionKey],
     ) -> (Self, RgnSessionProfileReport) {
+        Self::with_smoothing(catalogue, strategy, selection, None)
+    }
+
+    fn with_smoothing(
+        catalogue: &Catalogue,
+        strategy: &[u8],
+        selection: &[RgnSessionKey],
+        smoothing: Option<&RgnSessionSmoothingSetup>,
+    ) -> (Self, RgnSessionProfileReport) {
         let setup = RgnSessionProfileSetup {
             strategy: key(strategy),
-            maximumStrategyKeyBytes: strategy.len(),
+            maximumStrategyKeyBytes: strategy.len().max(NATURAL_CUBIC.len()),
             commonRevision: search_revision(60, 1),
             profileRevision: search_revision(61, 1),
             effectiveRevision: search_revision(62, 1),
@@ -188,6 +197,7 @@ impl Profile {
             work: WORK,
             maximumAdapterBytes: MEMORY,
             maximumHandleBytes: unsafe { rgnSessionProfileHandleBytes() },
+            smoothing: smoothing.map_or(ptr::null(), std::ptr::from_ref),
         };
         let mut owner = Self(ptr::null_mut());
         let report = output(|out| unsafe {
@@ -355,10 +365,37 @@ unsafe extern "C" fn classify(
     true
 }
 
+unsafe extern "C" fn refine_free_space(
+    _state: *mut c_void,
+    scope: RgnVolumeScope,
+    bounds: *const RgnVolumeBounds,
+    output: *mut RgnVolumeCheck,
+) -> bool {
+    if !unsafe { rgnVolumeConsume(scope, 1) } {
+        return false;
+    }
+    let bounds = unsafe { &*bounds };
+    unsafe {
+        *output = RgnVolumeCheck {
+            status: rgnVolumeStatusReady,
+            region: if bounds.maximum.x - bounds.minimum.x > 2.0 {
+                rgnVolumeRegionMixed
+            } else {
+                rgnVolumeRegionFree
+            },
+        };
+    }
+    true
+}
+
 struct Volume(*mut RgnVolumeHandle);
 
 impl Volume {
     fn build() -> Self {
+        Self::with_classifier(Some(classify), 64)
+    }
+
+    fn with_classifier(classifier: RgnVolumeClassify, maximum_cells: usize) -> Self {
         let revision = unsafe { geometry_revision(ptr::null_mut()) };
         let result = unsafe {
             rgnVolumeBuild(
@@ -386,12 +423,12 @@ impl Volume {
                 RgnVolumeBuildLimits {
                     maximumTemporaryBytes: MEMORY,
                     maximumRetainedBytes: MEMORY,
-                    maximumCells: 64,
+                    maximumCells: maximum_cells,
                 },
                 &RgnVolumeGeometry {
                     state: ptr::null_mut(),
                     revision: Some(geometry_revision),
-                    classify: Some(classify),
+                    classify: classifier,
                 },
                 WORK,
                 rgnVolumeHandleBytes(),
@@ -1709,6 +1746,10 @@ struct MixedFixture {
 
 impl MixedFixture {
     fn new() -> Self {
+        Self::with_smoothing(None)
+    }
+
+    fn with_smoothing(smoothing: Option<&RgnSessionSmoothingSetup>) -> Self {
         let mut floor = movement(MIXED_GROUND, 81, 1.0);
         floor.description.endpoints = rgnExecutionEndpointSupportRequired;
         floor.description.contact = rgnExecutionMovementContactContinuousSupport;
@@ -1718,10 +1759,11 @@ impl MixedFixture {
         assert_eq!(created.status, rgnSessionMovementCatalogueStatusReady);
         let ground_keys = [key(MIXED_GROUND)];
         let volume_keys = [key(MAIN)];
-        let (profile, resolved) = Profile::create(
+        let (profile, resolved) = Profile::with_smoothing(
             &catalogue,
             b"rgn.dstarlite",
             &[ground_keys[0], volume_keys[0], key(MIXED_TRANSFER)],
+            smoothing,
         );
         assert_eq!(resolved.status, rgnSessionConfigurationStatusReady);
         Self {
@@ -2121,29 +2163,77 @@ struct ModelEvents {
     bounds: Cell<usize>,
     poses: Cell<usize>,
     advances: Cell<usize>,
+    references: Cell<usize>,
     retired: Cell<usize>,
     token: Cell<RgnExecutionScope>,
     reentry: Cell<RgnExecutionStatus>,
     exhaust: bool,
     ignore_pose_failure: bool,
+    cubic: Option<CubicReference>,
+}
+
+enum CubicReference {
+    Exact,
+    WrongEndpoint,
+}
+
+const NATURAL_CUBIC: &[u8] = b"rgn.natural-cubic";
+const CURVE_ERROR: f64 = 1e-6;
+const MODEL_PROGRAM: u64 = 0x9abc;
+
+fn map_vector(vector_value: RgnExecutionVec3, f: impl Fn(f64) -> f64) -> RgnExecutionVec3 {
+    vector(f(vector_value.x), f(vector_value.y), f(vector_value.z))
+}
+
+fn combine_vectors(
+    a: RgnExecutionVec3,
+    b: RgnExecutionVec3,
+    f: impl Fn(f64, f64) -> f64,
+) -> RgnExecutionVec3 {
+    vector(f(a.x, b.x), f(a.y, b.y), f(a.z, b.z))
+}
+
+fn fixture_controls(request: &RgnExecutionMovementRequest) -> [RgnExecutionVec3; 4] {
+    let start = request.initial;
+    let end = request.terminal;
+    let third = request.duration / 3.0;
+    let delta = combine_vectors(end.position, start.position, |a, b| a - b);
+    [
+        vector(0.0, 0.0, 0.0),
+        map_vector(start.velocity, |v| third * v),
+        combine_vectors(delta, end.velocity, |d, v| d - third * v),
+        delta,
+    ]
 }
 
 fn fixture_point(request: &RgnExecutionMovementRequest, time: f64) -> RgnExecutionMovementSample {
-    let fraction = time / request.duration;
-    let t = fraction * fraction * (3.0 - 2.0 * fraction);
-    let v = 6.0 * fraction * (1.0 - fraction) / request.duration;
-    let a = 6.0 * (1.0 - 2.0 * fraction) / request.duration.powi(2);
-    let first = request.initial.position;
-    let last = request.terminal.position;
-    let delta = vector(last.x - first.x, last.y - first.y, last.z - first.z);
+    let t = time / request.duration;
+    let u = 1.0 - t;
+    let [_, b, c, d] = fixture_controls(request);
+    let bezier = |b, c, d| {
+        [
+            t * (3.0 * u * u * b + 3.0 * t * u * c + t * t * d),
+            3.0 * (u * u * b + 2.0 * t * u * (c - b) + t * t * (d - c)) / request.duration,
+            6.0 * (u * (c - 2.0 * b) + t * (d - 2.0 * c + b)) / request.duration.powi(2),
+        ]
+    };
+    let [x, vx, ax] = bezier(b.x, c.x, d.x);
+    let [y, vy, ay] = bezier(b.y, c.y, d.y);
+    let [z, vz, az] = bezier(b.z, c.z, d.z);
+    let (position, velocity) = if time == 0.0 {
+        (request.initial.position, request.initial.velocity)
+    } else if time == request.duration {
+        (request.terminal.position, request.terminal.velocity)
+    } else {
+        (
+            combine_vectors(request.initial.position, vector(x, y, z), |a, b| a + b),
+            vector(vx, vy, vz),
+        )
+    };
     RgnExecutionMovementSample {
-        position: vector(
-            first.x + delta.x * t,
-            first.y + delta.y * t,
-            first.z + delta.z * t,
-        ),
-        velocity: vector(delta.x * v, delta.y * v, delta.z * v),
-        acceleration: vector(delta.x * a, delta.y * a, delta.z * a),
+        position,
+        velocity,
+        acceleration: vector(ax, ay, az),
         hostState: request.initial.hostState,
         contact: unsafe { mem::zeroed() },
     }
@@ -2174,7 +2264,7 @@ unsafe extern "C" fn model_predict(
                 cost: 7.0,
                 priority: 0,
                 contact: rgnExecutionMovementContactEndpointSupport,
-                extension: 0x9abc,
+                extension: MODEL_PROGRAM,
             },
         };
     }
@@ -2191,7 +2281,7 @@ unsafe extern "C" fn model_sample(
     let events = unsafe { &*state.cast::<ModelEvents>() };
     let candidate = unsafe { &*candidate };
     events.samples.set(events.samples.get() + 1);
-    if candidate.program.extension != 0x9abc {
+    if candidate.program.extension != MODEL_PROGRAM {
         return false;
     }
     let mut sample = fixture_point(&candidate.request, time);
@@ -2228,22 +2318,37 @@ unsafe extern "C" fn model_bounds(
     state: *mut c_void,
     _scope: RgnExecutionScope,
     candidate: *const RgnExecutionMovementCandidate,
-    begin: f64,
-    end: f64,
+    _begin: f64,
+    _end: f64,
     output: *mut RgnExecutionBounds,
 ) -> bool {
     let events = unsafe { &*state.cast::<ModelEvents>() };
     events.bounds.set(events.bounds.get() + 1);
     let request = unsafe { &(*candidate).request };
-    let a = fixture_point(request, begin).position;
-    let b = fixture_point(request, end).position;
+    let mut lower = combine_vectors(
+        request.initial.position,
+        request.terminal.position,
+        f64::min,
+    );
+    let mut upper = combine_vectors(
+        request.initial.position,
+        request.terminal.position,
+        f64::max,
+    );
+    // The full control hull encloses every requested subinterval, including
+    // nonmonotonic phases introduced by the natural spline.
+    for control in fixture_controls(request) {
+        let point = combine_vectors(request.initial.position, control, |a, b| a + b);
+        lower = combine_vectors(lower, point, f64::min);
+        upper = combine_vectors(upper, point, f64::max);
+    }
     unsafe {
         *output = RgnExecutionBounds {
             status: rgnExecutionMovementStatusReady,
             present: true,
             bounds: RgnExecutionAabb {
-                minimum: vector(a.x.min(b.x), a.y.min(b.y), a.z.min(b.z)),
-                maximum: vector(a.x.max(b.x), a.y.max(b.y), a.z.max(b.z)),
+                minimum: lower,
+                maximum: upper,
             },
         };
     }
@@ -2316,9 +2421,31 @@ fn model_descriptor(events: &Rc<ModelEvents>) -> RgnExecutionModelHost {
         bounds: Some(model_bounds),
         advance: Some(model_advance),
         retarget: None,
-        cubic: None,
-        passiveTranslation: true,
+        cubic: events.cubic.as_ref().map(|_| model_cubic as _),
+        passiveTranslation: events.cubic.is_none(),
     }
+}
+
+unsafe extern "C" fn model_cubic(
+    state: *mut c_void,
+    candidate: *const RgnExecutionMovementCandidate,
+    output: *mut RgnExecutionCubicReference,
+) -> bool {
+    let events = unsafe { &*state.cast::<ModelEvents>() };
+    let candidate = unsafe { &*candidate };
+    events.references.set(events.references.get() + 1);
+    events
+        .reentry
+        .set(unsafe { rgnExecutionModelRelease(ptr::null_mut()) });
+    if candidate.program.extension != MODEL_PROGRAM {
+        return false;
+    }
+    let mut controls = fixture_controls(&candidate.request);
+    if matches!(events.cubic, Some(CubicReference::WrongEndpoint)) {
+        controls[3].x += 1.0;
+    }
+    unsafe { *output = RgnExecutionCubicReference { controls } };
+    true
 }
 
 struct Model(*mut RgnExecutionModelHandle);
@@ -2373,14 +2500,22 @@ fn host_model_ownership() {
     assert_eq!(events.retired.get(), 3);
 }
 
-fn host_model_session(model_events: &Rc<ModelEvents>, events: &Rc<Events>) -> Session {
+fn host_model_session(
+    model_events: &Rc<ModelEvents>,
+    events: &Rc<Events>,
+    smoothing: Option<&RgnSessionSmoothingSetup>,
+) -> Session {
     let (model, created) = Model::create(model_events, MEMORY);
     assert_eq!(created.status, rgnExecutionMovementStatusReady);
-    let (catalogue, built) = Catalogue::create(&[model.entry()]);
+    let mut entry = model.entry();
+    if smoothing.is_some() {
+        entry.maximumDistance = 2.9;
+    }
+    let (catalogue, built) = Catalogue::create(&[entry]);
     assert_eq!(built.status, rgnSessionMovementCatalogueStatusReady);
     assert_eq!(built.statistics.externalModels, 1);
     drop(model);
-    let (profile, resolved) = Profile::create(&catalogue, KEY, &[key(MAIN)]);
+    let (profile, resolved) = Profile::with_smoothing(&catalogue, KEY, &[key(MAIN)], smoothing);
     assert_eq!(resolved.status, rgnSessionConfigurationStatusReady);
     drop(catalogue);
     let revision = Rc::new(Cell::new(1));
@@ -2396,7 +2531,12 @@ fn host_model_session(model_events: &Rc<ModelEvents>, events: &Rc<Events>) -> Se
         },
         ..host(&revision, false, events)
     };
-    let (session, opened) = Session::open(setup(&profile), current, planning);
+    let (session, opened) = if smoothing.is_some() {
+        let volume = Volume::with_classifier(Some(refine_free_space), 96);
+        Session::open_on(&volume, setup(&profile), current, planning)
+    } else {
+        Session::open(setup(&profile), current, planning)
+    };
     assert_eq!(opened.problem.issue, rgnSessionIssueNone, "{opened:?}");
     drop(profile);
     assert_eq!(model_events.retired.get(), 0);
@@ -2407,7 +2547,7 @@ fn host_model_session(model_events: &Rc<ModelEvents>, events: &Rc<Events>) -> Se
 fn host_model_session_motion() {
     let events = Rc::new(Events::default());
     let model_events = Rc::new(ModelEvents::default());
-    let session = host_model_session(&model_events, &events);
+    let session = host_model_session(&model_events, &events, None);
     let plan = session.finish();
     assert_eq!(plan.phase, rgnSessionPhaseReady, "{plan:?}");
     assert!(model_events.predictions.get() > 0);
@@ -2417,6 +2557,15 @@ fn host_model_session_motion() {
     assert_eq!(model_events.revision.get(), 1);
     assert_eq!(model_events.reentry.get(), rgnExecutionReentrant);
     assert!(!unsafe { rgnExecutionConsume(model_events.token.get(), 1) });
+    drive_host_session(&session, plan.sequence.preparedPhases);
+    assert!(model_events.advances.get() > 0);
+    assert_eq!(model_events.retired.get(), 0);
+    drop(session);
+    assert_eq!(model_events.retired.get(), 1);
+    assert_eq!(events.retired.get(), 2);
+}
+
+fn drive_host_session(session: &Session, phases: usize) {
     assert!(session.admit(1).committed);
     let mut observation = RgnExecutionMovementObservation {
         body: RgnExecutionMovementBody { value: 1 },
@@ -2426,18 +2575,18 @@ fn host_model_session_motion() {
         state: state(1.0),
         owner: unsafe { mem::zeroed() },
     };
-    let first = begin(&session, &mut observation);
-    assert_eq!(first.candidate.program.extension, 0x9abc);
-    let max_ticks = path(&session, plan).len() * ((DURATIONS[0] / STEP) as usize + 1);
+    let first = begin(session, &mut observation);
+    assert_eq!(first.candidate.program.extension, MODEL_PROGRAM);
+    let max_ticks = phases * ((DURATIONS[0] / STEP) as usize + 1);
     for _ in 0..max_ticks {
-        let proposal = propose(&session, &observation);
+        let proposal = propose(session, &observation);
         assert!(proposal.present, "{proposal:?}");
         let command = proposal.command;
-        assert_eq!(command.candidate.program.extension, 0x9abc);
+        assert_eq!(command.candidate.program.extension, MODEL_PROGRAM);
         if command.kind == rgnExecutionMovementCommandKindTransition {
             observation.version += 1;
             let applied = acknowledge(
-                &session,
+                session,
                 command,
                 rgnExecutionReceiptStatusApplied,
                 observation,
@@ -2445,7 +2594,7 @@ fn host_model_session_motion() {
             assert_eq!(applied.event, rgnExecutionEventBegan);
             continue;
         }
-        let applied = apply_advance(&session, &mut observation, command);
+        let applied = apply_advance(session, &mut observation, command);
         if applied.event == rgnExecutionEventCompleted {
             break;
         }
@@ -2455,11 +2604,6 @@ fn host_model_session_motion() {
         output(|out| unsafe { rgnSessionArrival(session.0, out) });
     assert_eq!(arrival.state.position.x, 7.0);
     assert!(!arrival.owner.present);
-    assert!(model_events.advances.get() > 0);
-    assert_eq!(model_events.retired.get(), 0);
-    drop(session);
-    assert_eq!(model_events.retired.get(), 1);
-    assert_eq!(events.retired.get(), 2);
 }
 
 #[test]
@@ -2469,7 +2613,7 @@ fn host_model_work() {
         exhaust: true,
         ..ModelEvents::default()
     });
-    let session = host_model_session(&model_events, &events);
+    let session = host_model_session(&model_events, &events, None);
     let refused = session.finish();
     assert_eq!(
         refused.problem.issue, rgnSessionIssueWorkLimit,
@@ -2489,7 +2633,7 @@ fn host_model_world_refusal() {
         ignore_pose_failure: true,
         ..ModelEvents::default()
     });
-    let session = host_model_session(&model_events, &events);
+    let session = host_model_session(&model_events, &events, None);
     let refused = session.finish();
     assert_ne!(refused.phase, rgnSessionPhaseReady);
     assert_eq!(
@@ -2500,4 +2644,263 @@ fn host_model_world_refusal() {
     assert_eq!(model_events.bounds.get(), 0);
     drop(session);
     assert_eq!(model_events.retired.get(), 1);
+}
+
+const NATURAL_LIMITS: RgnSessionSmoothingNaturalSettings = RgnSessionSmoothingNaturalSettings {
+    maximumDisplacement: 4.0,
+    maximumAccelerationError: CURVE_ERROR,
+};
+
+fn natural_settings(passes: &[RgnSessionKey]) -> RgnSessionSmoothingSetup {
+    RgnSessionSmoothingSetup {
+        passes: passes.as_ptr(),
+        passCount: passes.len(),
+        maximumPasses: passes.len(),
+        maximumAttempts: 64,
+        maximumSpan: 32,
+        maximumModels: 1,
+        maximumFixedJunctions: 8,
+        maximumScratchBytes: MEMORY,
+        maximumOutputBytes: MEMORY,
+        gradient: ptr::null(),
+        natural: &NATURAL_LIMITS,
+    }
+}
+
+fn prepared_revision(session: &Session) -> RgnSearchRevision {
+    output(|out| unsafe { rgnSessionPreparedRevision(session.0, out) })
+}
+
+fn prepared_phase(
+    session: &Session,
+    revision: RgnSearchRevision,
+    index: usize,
+) -> RgnSessionPreparedPhase {
+    output(|out| unsafe { rgnSessionCopyPreparedPhase(session.0, revision, index, out) })
+}
+
+fn smoothing_input(session: &Session, selection: &[usize]) -> RgnSessionSmoothingInput {
+    let current = prepared_revision(session);
+    RgnSessionSmoothingInput {
+        input: current,
+        output: search_revision(current.identity, current.revision + 1),
+        permissions: search_revision(102, 1),
+        modelPhases: selection.as_ptr(),
+        modelCount: selection.len(),
+        fixedJunctions: ptr::null(),
+        fixedCount: 0,
+        maximumInputBytes: MEMORY,
+        work: WORK,
+        allowReshape: true,
+    }
+}
+
+fn smooth_session(session: &Session, input: &RgnSessionSmoothingInput) -> RgnSessionSmoothing {
+    output(|out| unsafe { rgnSessionSmooth(session.0, input, out) })
+}
+
+// Independent Hermite formula for the two endpoint accelerations in
+// physical time. The host's sampled trajectory uses Bézier evaluation.
+fn acceleration(request: &RgnExecutionMovementRequest, end: bool) -> RgnExecutionVec3 {
+    let duration = request.duration;
+    let displacement = combine_vectors(
+        request.terminal.position,
+        request.initial.position,
+        |a, b| a - b,
+    );
+    let sign = if end { -1.0 } else { 1.0 };
+    let velocities = combine_vectors(
+        request.initial.velocity,
+        request.terminal.velocity,
+        |a, b| {
+            if end {
+                a + 2.0 * b
+            } else {
+                -2.0 * a - b
+            }
+        },
+    );
+    combine_vectors(displacement, velocities, |d, v| {
+        sign * 6.0 * d / duration.powi(2) + 2.0 * v / duration
+    })
+}
+
+fn near(a: RgnExecutionVec3, b: RgnExecutionVec3) {
+    let error = combine_vectors(a, b, |a, b| a - b);
+    assert!(
+        error.x.hypot(error.y).hypot(error.z) <= CURVE_ERROR,
+        "{a:?} vs {b:?}"
+    );
+}
+
+#[test]
+fn host_model_cubic_smoothing() {
+    let events = Rc::new(Events::default());
+    let passes = [key(NATURAL_CUBIC)];
+    let settings = natural_settings(&passes);
+    let selected = [0];
+    for mode in [
+        None,
+        Some(CubicReference::WrongEndpoint),
+        Some(CubicReference::Exact),
+    ] {
+        let changed = matches!(mode, Some(CubicReference::Exact));
+        let has_callback = mode.is_some();
+        let model_events = Rc::new(ModelEvents {
+            cubic: mode,
+            ..ModelEvents::default()
+        });
+        let session = host_model_session(&model_events, &events, Some(&settings));
+        let ready = session.finish();
+        assert_eq!(ready.phase, rgnSessionPhaseReady);
+        assert!(ready.sequence.preparedPhases >= 2);
+        let input = smoothing_input(&session, &selected);
+        let original = prepared_phase(&session, input.input, 0);
+        let result = smooth_session(&session, &input);
+        assert!(result.committed, "{result:?}");
+        assert_eq!(result.report.status, rgnExecutionMovementStatusReady);
+        assert_eq!(result.report.changed, changed, "{result:?}");
+        assert_eq!(result.report.input.revision, input.input.revision);
+        assert_eq!(result.report.output.revision, input.output.revision);
+        assert_eq!(result.report.inputCost, result.report.outputCost);
+        assert_eq!(session.report().planningWork, ready.planningWork);
+        assert_eq!(model_events.references.get() > 0, has_callback);
+        let first = prepared_phase(&session, input.output, 0);
+        let mut absent = original;
+        assert_eq!(
+            unsafe { rgnSessionCopyPreparedPhase(session.0, input.input, 0, &mut absent) },
+            rgnExecutionAbsent
+        );
+        assert_eq!(absent.end, original.end);
+        if changed {
+            let zero = vector(0.0, 0.0, 0.0);
+            let mut last = first.candidate.request;
+            near(acceleration(&last, false), zero);
+            for index in 1..result.report.statistics.sequence.preparedPhases {
+                let next = prepared_phase(&session, input.output, index)
+                    .candidate
+                    .request;
+                near(last.terminal.position, next.initial.position);
+                near(last.terminal.velocity, next.initial.velocity);
+                near(acceleration(&last, true), acceleration(&next, false));
+                last = next;
+            }
+            near(acceleration(&last, true), zero);
+            drive_host_session(&session, result.report.statistics.sequence.preparedPhases);
+        } else {
+            near(
+                first.candidate.request.terminal.position,
+                original.candidate.request.terminal.position,
+            );
+            near(
+                first.candidate.request.terminal.velocity,
+                original.candidate.request.terminal.velocity,
+            );
+        }
+        drop(session);
+        assert_eq!(model_events.retired.get(), 1);
+    }
+}
+
+#[test]
+fn host_model_cubic_admission_limits() {
+    let events = Rc::new(Events::default());
+    let passes = [key(NATURAL_CUBIC)];
+    let settings = natural_settings(&passes);
+    let model_events = Rc::new(ModelEvents {
+        cubic: Some(CubicReference::Exact),
+        ..ModelEvents::default()
+    });
+    let session = host_model_session(&model_events, &events, Some(&settings));
+    assert_eq!(session.finish().phase, rgnSessionPhaseReady);
+    let selected = [0];
+    let input = smoothing_input(&session, &selected);
+    for (bad, status) in [
+        (
+            RgnSessionSmoothingInput {
+                input: search_revision(0, 0),
+                ..input
+            },
+            rgnExecutionMovementStatusStale,
+        ),
+        (
+            RgnSessionSmoothingInput {
+                output: input.input,
+                ..input
+            },
+            rgnExecutionMovementStatusInvalidInput,
+        ),
+        (
+            RgnSessionSmoothingInput {
+                maximumInputBytes: 0,
+                ..input
+            },
+            rgnExecutionMovementStatusMemoryLimit,
+        ),
+        (
+            RgnSessionSmoothingInput { work: 0, ..input },
+            rgnExecutionMovementStatusWorkLimit,
+        ),
+    ] {
+        let refused = smooth_session(&session, &bad);
+        assert!(!refused.committed, "{refused:?}");
+        assert_eq!(refused.report.status, status, "{refused:?}");
+        assert_eq!(prepared_revision(&session).revision, input.input.revision);
+        assert_eq!(model_events.references.get(), 0);
+    }
+    let accepted = smooth_session(&session, &input);
+    assert!(
+        accepted.committed && accepted.report.changed,
+        "{accepted:?}"
+    );
+    assert!(accepted.work > accepted.report.statistics.work);
+}
+
+#[test]
+fn smoothing_respects_mixed_transfer() {
+    let passes = [key(NATURAL_CUBIC)];
+    let settings = natural_settings(&passes);
+    let fixture = MixedFixture::with_smoothing(Some(&settings));
+    let events = Rc::new(Events::default());
+    let samples = Rc::new(Samples::default());
+    let (session, status, opened) =
+        open_mixed(&fixture.setup(), &Rc::new(Cell::new(1)), &events, &samples);
+    assert_eq!(status, rgnExecutionOk);
+    assert_eq!(opened.problem.issue, rgnSessionIssueNone);
+    let ready = session.finish();
+    assert_eq!(ready.phase, rgnSessionPhaseReady);
+    let revision = prepared_revision(&session);
+    let transfer = (0..ready.sequence.preparedPhases)
+        .find(|&index| {
+            prepared_phase(&session, revision, index)
+                .candidate
+                .modelRevision
+                .identity
+                == MIXED_TRANSFER_MODEL
+        })
+        .expect("a prepared transfer");
+    let selected = [transfer];
+    let refused = smooth_session(&session, &smoothing_input(&session, &selected));
+    assert!(!refused.committed);
+    assert_eq!(refused.report.status, rgnExecutionMovementStatusRefused);
+    assert_eq!(prepared_revision(&session).revision, revision.revision);
+    let before = prepared_phase(&session, revision, transfer);
+    let adjacent = [if transfer == 0 { 1 } else { transfer - 1 }];
+    let setup = smoothing_input(&session, &adjacent);
+    let accepted = smooth_session(&session, &setup);
+    assert!(accepted.committed, "{accepted:?}");
+    let after = (0..accepted.report.statistics.sequence.preparedPhases)
+        .map(|index| prepared_phase(&session, setup.output, index))
+        .find(|phase| phase.candidate.modelRevision.identity == MIXED_TRANSFER_MODEL)
+        .expect("the protected transfer remains in the published sequence");
+    assert_eq!(before.begin, after.begin);
+    assert_eq!(before.end, after.end);
+    near(
+        before.candidate.request.initial.position,
+        after.candidate.request.initial.position,
+    );
+    near(
+        before.candidate.request.terminal.position,
+        after.candidate.request.terminal.position,
+    );
 }

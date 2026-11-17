@@ -34,6 +34,55 @@ rgn::NavigationSettings navigationSettings(const RgnSessionProfileSetup& setup,
             setup.maximumPathBytes,
             wire::decode(setup.incremental)};
 }
+
+rgn::ConfigurationStatus smoothingSettings(const RgnSessionSmoothingSetup& setup,
+                                           std::size_t maximumKeyBytes,
+                                           std::size_t& remainingBytes,
+                                           rgn::WorkBudget& work,
+                                           rgn::NavigationSettings& settings) {
+    using enum rgn::ConfigurationStatus;
+    if (!readable(setup.passes, setup.passCount) || !setup.passCount
+        || setup.passCount > setup.maximumPasses)
+        return invalidSettings;
+    if (setup.passCount > remainingBytes / sizeof(std::string))
+        return memoryLimit;
+    remainingBytes -= setup.passCount * sizeof(std::string);
+    if (!work.consume(setup.passCount))
+        return workLimit;
+    const std::span passes(setup.passes, setup.passCount);
+    // K pass keys, B total bytes. O(K+B) time and logical temporary storage
+    // preflighted before allocation. The bound includes string records and
+    // terminators. String capacity/allocator metadata and the native resolved
+    // configuration's copies are separate.
+    for (const auto key : passes) {
+        if (!key.length || !readable(key.bytes, key.length))
+            return invalidSettings;
+        if (key.length > maximumKeyBytes)
+            return keyLimit;
+        if (key.length >= remainingBytes)
+            return memoryLimit;
+        remainingBytes -= key.length + 1;
+        if (!work.consume(key.length))
+            return workLimit;
+    }
+    rgn::SmoothingSettings value{{},
+                                 setup.maximumAttempts,
+                                 setup.maximumSpan,
+                                 setup.maximumModels,
+                                 setup.maximumFixedJunctions,
+                                 setup.maximumScratchBytes,
+                                 setup.maximumOutputBytes};
+    value.maximumPasses = setup.maximumPasses;
+    if (setup.gradient)
+        value.gradient = wire::decode(*setup.gradient);
+    if (setup.natural)
+        value.natural = wire::decode(*setup.natural);
+    value.chain.reserve(setup.passCount);
+    for (const auto key : passes)
+        value.chain.emplace_back(keyView(key));
+    settings.smoothing = std::move(value);
+    return ready;
+}
 } // namespace
 
 std::size_t rgnSessionCatalogueHandleBytes() {
@@ -137,9 +186,21 @@ RgnExecutionStatus rgnSessionProfileCreate(const RgnSessionProfileSetup* setup,
     }
     return rgn_c::call([&] {
         try {
-            const auto settings = navigationSettings(*setup, keyView(setup->strategy));
+            auto settings = navigationSettings(*setup, keyView(setup->strategy));
+            auto remainingBytes = setup->maximumAdapterBytes;
+            if (setup->smoothing) {
+                const auto status = smoothingSettings(*setup->smoothing,
+                                                      setup->maximumStrategyKeyBytes,
+                                                      remainingBytes,
+                                                      work,
+                                                      settings);
+                if (status != rgn::ConfigurationStatus::ready) {
+                    *output = profileFailure(status);
+                    return rgnExecutionOk;
+                }
+            }
             auto& upstream = *std::pmr::new_delete_resource();
-            rgn::QuotaResource adapter(setup->maximumAdapterBytes, upstream);
+            rgn::QuotaResource adapter(remainingBytes, upstream);
             // O(S) views for S selected keys. The native resolver owns lookup,
             // selection order, published storage and its cumulative budget.
             std::pmr::vector<std::string_view> selection(&adapter);
