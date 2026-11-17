@@ -192,10 +192,9 @@ public final class SearchRegistryContract {
             }
         }
     }
-    private static boolean jni;
     private static SearchRegistry.Build create(SearchRegistry.Limits limits) {
-        var result = jni ? BoundSearchRegistry.create(limits) : SearchRegistry.create(limits);
-        if (jni && result.registry().isPresent())
+        var result = SearchRegistry.create(limits);
+        if (result.registry().isPresent())
             require(result.registry().orElseThrow() instanceof BoundSearchRegistry,
                     "actual JNI registry");
         return result;
@@ -313,23 +312,21 @@ public final class SearchRegistryContract {
         }
     }
     private static void resources() {
-        if (jni) {
-            var controls = NativeRegistries.controls();
-            var exact =
-                create(new SearchRegistry.Limits(0, 0, 1, controls.createWireBytes(), 0, 0));
-            try (var registry = exact.registry().orElseThrow()) {
-                require(exact.report().wireBytes() == controls.createWireBytes() &&
-                            exact.report().work() == 1 &&
-                            registry.inspect().wireBytes() == controls.reportWireBytes(),
-                        "registry reports actual structural records and setup work");
-            }
-            var refused =
-                create(new SearchRegistry.Limits(0, 0, 1, controls.createWireBytes() - 1, 0, 0));
-            require(refused.registry().isEmpty() &&
-                        refused.report().status() == Status.MEMORY_LIMIT &&
-                        refused.report().work() == 0,
-                    "one byte short refuses before native setup");
+        var controls = NativeRegistries.controls();
+        var exact =
+            create(new SearchRegistry.Limits(0, 0, 1, controls.createWireBytes(), 0, 0));
+        try (var registry = exact.registry().orElseThrow()) {
+            require(exact.report().wireBytes() == controls.createWireBytes() &&
+                        exact.report().work() == 1 &&
+                        registry.inspect().wireBytes() == controls.reportWireBytes(),
+                    "registry reports actual structural records and setup work");
         }
+        var refusedSetup =
+            create(new SearchRegistry.Limits(0, 0, 1, controls.createWireBytes() - 1, 0, 0));
+        require(refusedSetup.registry().isEmpty() &&
+                    refusedSetup.report().status() == Status.MEMORY_LIMIT &&
+                    refusedSetup.report().work() == 0,
+                "one byte short refuses before native setup");
         var factory = new Factory();
         try (var registry = registry(limits(1, 4096), factory);
              var first = open(registry, new Source(), 65536)) {
@@ -530,7 +527,6 @@ public final class SearchRegistryContract {
     }
     public static void main(String[] args) throws Exception {
         NavigationContext.load(Path.of(args[0]));
-        jni = args.length == 3 && args[2].equals("jni");
         switch (args[1]) {
         case "composition" -> composition();
         case "contracts" -> contracts();
