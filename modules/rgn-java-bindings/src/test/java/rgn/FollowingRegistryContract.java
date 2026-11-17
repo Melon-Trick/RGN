@@ -212,8 +212,13 @@ public final class FollowingRegistryContract {
             }
         }
         PathFollowing.Guide guide() {
-            return repairing ? session.followingGuide().orElseThrow()
-                             : plan.followingGuide().orElseThrow();
+            var guide = repairing ? session.followingGuide().orElseThrow()
+                                  : plan.followingGuide().orElseThrow();
+            var report = repairing ? session.report().plan() : plan.report();
+            require(guide.phaseCount() == report.phases() && guide.phaseCount() > 0 &&
+                        guide.episode() == (repairing ? session.report().episode() : 0),
+                    "guide reports the ready plan or session episode");
+            return guide;
         }
         PathFollowing.Request admission(SteeringRegistry registry, Source source) {
             return admission(guide(), registry, source);
@@ -231,9 +236,17 @@ public final class FollowingRegistryContract {
             return repairing ? session.follow(request) : plan.follow(request);
         }
         MovementExecution admit(SteeringRegistry registry, Source source) {
-            var result = follow(admission(registry, source));
+            var input = admission(registry, source);
+            var result = follow(input);
             require(result.committed() && result.status() == Status.READY,
                     "registered policy admitted: " + result);
+            var policy = result.policy().orElseThrow();
+            require(policy.status() == Status.READY &&
+                        policy.guide().equals(input.permissions().guide().revision()) &&
+                        policy.permissions().equals(input.permissions().revision()) &&
+                        policy.revision().equals(input.policy()) && policy.residentBytes() > 0 &&
+                        result.report().orElseThrow().authority() == MovementExecution.Authority.FREE,
+                    "native policy identifies its exact guide, permissions and execution state");
             return result.execution().orElseThrow();
         }
         ExecutionDriver physical() {
@@ -277,6 +290,27 @@ public final class FollowingRegistryContract {
     }
 
     private static void admission() {
+        for (boolean repairing : List.of(false, true)) {
+            var algorithm = new Algorithm();
+            try (var registry = registry(algorithm);
+                 var setup = new Setup(false, repairing, registry, false)) {
+                var guide = setup.guide();
+                var different = new Revision(guide.revision().identity(),
+                                             guide.revision().revision() + 1);
+                for (var old : List.of(
+                         new PathFollowing.Guide(different, guide.phaseCount(), guide.episode()),
+                         new PathFollowing.Guide(guide.revision(), guide.phaseCount(),
+                                                 guide.episode() + 1))) {
+                    var refused = setup.follow(setup.admission(old, registry, null));
+                    require(refused.status() == Status.STALE && !refused.committed() &&
+                                refused.execution().isEmpty() && refused.policy().isEmpty() &&
+                                refused.work() == 0 && algorithm.calls == 0 &&
+                                setup.guide().equals(guide),
+                            "stale guide is refused before work and preserves the proposal");
+                }
+                NavigationContextContract.drive(setup.admit(registry, null), setup.physical());
+            }
+        }
         boolean replacementCalculated = false;
         for (boolean flying : List.of(false, true)) {
             var algorithm = new Algorithm();
