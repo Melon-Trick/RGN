@@ -848,6 +848,7 @@ void coastRealization() {
         const auto direction = ground ? Vec3{1, 0, 0} : Vec3{0, 0, -1};
         f.host.current.state.velocity = direction * 2;
         enableCoasting(f);
+        f.composition.terminalSpeedLimit = 1.25;
         if (!ground) {
             f.composition.facing = SteeringFacingRequest{
                 steeringAlgorithms::faceTarget, &f.face, {}, {}, SteeringTarget{{0, 8, 0}}};
@@ -903,6 +904,12 @@ void coastContracts() {
                 && f.host.passiveChecks == 1,
             "the host checks instantaneous acceleration across the trajectory");
     f.configure(8192);
+    f.composition.terminalSpeedLimit = .75;
+    const auto capped = f.build();
+    require(capped.status == MovementStatus::refused && capped.refusal == MovementRefusal::velocity
+                && !f.execution && !f.host.current.owner,
+            "a tight terminal cap refuses passive motion before acquiring authority");
+    f.composition.terminalSpeedLimit.reset();
     require(f.build().status == MovementStatus::ready && f.execution,
             "valid passive motion is prepared");
     const auto before = f.host.current;

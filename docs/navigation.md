@@ -345,9 +345,38 @@ Ce classement est une décision d'organisation, **pas 126 algorithmes implément
 Fondements : S01/Reynolds (hiérarchie et compositions), S06/RVO2
 ([préférence contre vitesse d'évitement](https://gamma-web.iacs.umd.edu/RVO2/documentation/2.0/using.html))
 et S82/Nav2 (observation et contraintes). Les trois projets sont indépendants.
-Une tactique hôte peut sélectionner une composition ; les termes de translation
-ne doivent pas devenir une IA de combat générale. Les axes d'orientation et de
-coordination auront des capacités typées avant d'être annoncés disponibles.
+Une tactique hôte peut sélectionner une composition à partir de ses propres
+observations. Les capacités physiques exigées par l'orientation ou la
+coordination sont précisées dans leurs contrats.
+
+<a id="steering-role-compatibility"></a>
+
+### Compatibilité des recettes par rôle
+
+Le builder vérifie les clés et leurs rôles. L'évaluation résout les données
+datées et les réglages du profil. L'admission vérifie ensuite le modèle,
+l'actionneur et le corps sur la trajectoire. Une préférence et sa preuve
+physique correspondent à deux résultats du même parcours.
+
+| Combinaison | Règle et preuve |
+| --- | --- |
+| Mélange pondéré de translation | Les stratégies linéaires ou radiales compatibles partagent un vecteur final sous les plafonds d'accélération et de vitesse. Les poids nuls passent aussi la validation. [Préférences et ressources](kernel.md#steering-preferences). |
+| Base linéaire, radiale ou entraînement | Une recette sélectionne au plus une base. Les corrections tangentielles ou normales peuvent compléter une base active ou constituer une translation seule. La tangente utilise la normale du plan fournie. [Composition des axes](kernel.md#steering-multi-axis). |
+| Correction normale | La recette choisit entre correction de plan et vitesse normale signée. Le résultat remplace la composante selon la normale tout en gardant les autres composantes avant les plafonds communs. [Contrôle de plan](kernel.md#steering-plane). |
+| Orientation | L'axe angulaire peut fonctionner seul ou accompagner la translation. Son époque et son repère doivent correspondre. Le modèle hôte et le balayage doivent prendre en charge la pose demandée. [Exécution orientée](kernel.md#steering-oriented-execution). |
+| Roue libre | Un entraînement intrinsèquement passif refuse une correction de translation au builder et avant les callbacks d'une composition directe. L'orientation reste indépendante. Un plafond terminal et l'évitement servent de conditions d'admission de la trajectoire passive. [Dérive et limites physiques](kernel.md#steering-coast). |
+| Programmes et gardes | La première garde vraie choisit une recette entière. Une garde peut utiliser une référence de distance datée. Après le choix, une seule recette acquiert ses données. L'hôte confirme la continuité et l'autorité par reçu. [Passage de la poursuite au suivi](kernel.md#steering-distance-guard). |
+
+La [carte de couverture](steering_coverage.csv) lie les huit familles à
+leurs mécanismes et à leurs limites. Les recettes relationnelles utilisent
+une cible cohérente en position et en temps. Les compositions d'orientation
+suivent le contrat de pose. Le déplacement guidé et les champs dépendent de
+la couverture fournie. Une préférence collective dépend du voisinage observé
+et sa préparation garde les règles d'admission. Les manœuvres et les choix
+tactiques dépendent des mouvements et objectifs fournis par l'application.
+[Pose relative](kernel.md#relative-pose-steering),
+[guidage par section](kernel.md#steering-guide-sections),
+[voisinage et cohésion](kernel.md#local-flock).
 
 [D66](kernel.md#steering-multi-axis) ajoute les préférences natives de
 tangente et de cap au même registre. Le builder compose distance,
@@ -744,6 +773,7 @@ Les recettes BRAKE/COAST/
 LIMIT_SPEED réutilisent la régulation existante ; PATH_FOLLOW compose le service
 de suivi et l'autorité ; RETURN_HOME exige un but home explicite de l'hôte et
 la navigation vers ce but. Aucune factory/fichier alias pour chaque recette.
-S01/S05–S06/S82 fondent les responsabilités ; sources/tests RGN prouvent seuls
-les disponibilités indiquées. Le total de lignes classées n'est pas un compteur
-d'algorithmes terminés. Multi-agent/ORCA et orientation restent à réaliser.
+S01/S05–S06/S82 fondent la répartition des responsabilités. L'inventaire
+compte les intentions et le [tableau des rôles](#steering-role-compatibility)
+décrit leurs combinaisons. Les preuves de chaque entrée indiquent ce qui a
+été réalisé pour l'orientation, l'évitement et les autres familles.

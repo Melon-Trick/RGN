@@ -1041,11 +1041,44 @@ void coastComposition() {
     require(oriented.passiveTranslation && !oriented.velocity
                 && near(oriented.angularVelocity, {0, quarterTurn / 2, 0}),
             "an independent angular preference can accompany passive translation");
-    f.intent.tangential = steeringAlgorithms::strafe;
+    unsigned validations{}, calculations{};
+    require(f.registry.add(
+                "test.correct-translation",
+                [&](const SteeringInput&, const SteeringSettings&, WorkContext&) {
+                    ++calculations;
+                    return SteeringVelocity{SteeringStatus::ready, Vec3{0, 0, -1}};
+                },
+                [&](const SteeringInput&, const SteeringSettings&, WorkContext&) {
+                    ++validations;
+                    return SteeringStatus::ready;
+                },
+                SteeringAxis::tangential),
+            "register a correction with an observable validation callback");
+    f.intent.tangential = "test.correct-translation";
     f.intent.tangentNormal = Vec3{0, 1, 0};
     const auto conflicting = f.compose();
     rejected(conflicting, SteeringStatus::incompatibleAxis);
-    require(!conflicting.passiveTranslation, "a rejected composition exports no passive intent");
+    require(!conflicting.passiveTranslation && !validations && !calculations,
+            "a known passive drive refuses a correction before either callback");
+    require(f.registry.add(
+                "test.adaptive-drive",
+                [](const SteeringInput& input, const SteeringSettings&, WorkContext&) {
+                    if (std::get_if<SteeringCoastTarget>(input.drive))
+                        return SteeringVelocity{SteeringStatus::ready, {}, true};
+                    return SteeringVelocity{SteeringStatus::ready, Vec3{2, 0, 0}};
+                },
+                {},
+                SteeringAxis::drive),
+            "register a drive that can choose a passive or active output");
+    f.intent.drive->strategy = "test.adaptive-drive";
+    rejected(f.compose(), SteeringStatus::incompatibleAxis);
+    require(validations == 1 && calculations == 0,
+            "a context-dependent passive result still prevents correction calculation");
+    f.intent.drive->target = SteeringVelocityTarget{{2, 0, 0}};
+    require(near(f.compose().velocity, {2, 0, -1}) && validations == 2 && calculations == 1,
+            "the same extension in its active mode accepts the correction");
+    f.intent.drive->strategy = steeringAlgorithms::coast;
+    f.intent.drive->target = SteeringCoastTarget{};
     f.intent.tangential.reset();
     f.intent.normal =
         SteeringPlaneRequest{steeringAlgorithms::maintainPlane, {{}, {0, 1, 0}, 2, f.epoch}};

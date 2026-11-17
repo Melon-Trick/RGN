@@ -642,11 +642,18 @@ public:
                                         std::optional<SteeringEpoch> = {}) const noexcept;
 
 private:
+    friend class SteeringRecipeBuilder;
     struct Strategy {
         SteeringFunction calculate;
         SteeringValidation validate;
         SteeringAxis axis;
+        bool alwaysPassive{};
+
+        SteeringStatus roleStatus(SteeringAxis requested, bool correctsTranslation) const noexcept;
     };
+    SteeringStatus roleStatus(std::string_view key,
+                              SteeringAxis requested,
+                              bool correctsTranslation) const noexcept;
     SteeringEvaluation evaluateImpl(std::span<const SteeringTerm>,
                                     const SteeringComposition*,
                                     const MovementState&,

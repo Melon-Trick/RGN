@@ -280,24 +280,25 @@ SteeringRecipeBuild SteeringRecipeBuilder::build(const SteeringRegistry& registr
             status_ = SteeringStatus::incompatibleAxis;
     }
     if (status_ == SteeringStatus::ready) {
-        const auto checked = [&](const std::pmr::string& key, SteeringAxis axis) {
-            if (key.empty() || status_ != SteeringStatus::ready)
-                return;
-            if (!charge())
-                return;
-            if (!registry.contains(key))
-                status_ = SteeringStatus::unknownStrategy;
-            else if (!registry.contains(key, axis))
-                status_ = SteeringStatus::incompatibleAxis;
-        };
-        // Six fixed axes; standard map/string lookup costs are additional to
-        // the one charged role check, as in the existing registry evaluation.
+        const auto checked =
+            [&](const std::pmr::string& key, SteeringAxis axis, bool correctsTranslation = false) {
+                if (key.empty() || status_ != SteeringStatus::ready)
+                    return;
+                if (!charge())
+                    return;
+                status_ = registry.roleStatus(key, axis, correctsTranslation);
+            };
+        // One lookup per selected axis, O(K log R) time for up to six keys
+        // of total length K in a registry of R strategies. O(1) scratch and
+        // no allocation. Registry construction and physical checks are separate.
         checked(data_->radial, SteeringAxis::radial);
         checked(data_->tangential, SteeringAxis::tangential);
         checked(data_->linear, SteeringAxis::linear);
         checked(data_->normal, SteeringAxis::normal);
         checked(data_->facing, SteeringAxis::angular);
-        checked(data_->drive, SteeringAxis::drive);
+        checked(data_->drive,
+                SteeringAxis::drive,
+                !data_->tangential.empty() || !data_->normal.empty() || data_->normalVelocity);
     }
     if (status_ != SteeringStatus::ready) {
         data_.reset();

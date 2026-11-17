@@ -201,6 +201,28 @@ void validity() {
                     .status
                 == SteeringStatus::incompatibleAxis,
             "registered strategy must support its axis");
+    for (const auto correction : {SteeringAxis::tangential, SteeringAxis::normal}) {
+        SteeringRecipeBuilder passive(limits, f.work, f.memory);
+        passive.drive(steeringAlgorithms::coast);
+        if (correction == SteeringAxis::tangential)
+            passive.tangential(steeringAlgorithms::strafe);
+        else
+            passive.normal(steeringAlgorithms::maintainPlane);
+        const auto result = passive.build(f.registry);
+        require(result.status == SteeringStatus::incompatibleAxis && !result.recipe,
+                "intrinsically passive drive cannot publish a recipe with translation correction");
+    }
+    const auto passiveRate = SteeringRecipeBuilder(limits, f.work, f.memory)
+                                 .drive(steeringAlgorithms::coast)
+                                 .normalVelocity()
+                                 .build(f.registry);
+    require(passiveRate.status == SteeringStatus::incompatibleAxis && !passiveRate.recipe,
+            "a normal velocity is also an active translation correction");
+    const auto passiveTurn = SteeringRecipeBuilder(limits, f.work, f.memory)
+                                 .drive(steeringAlgorithms::coast)
+                                 .facing(steeringAlgorithms::faceTarget)
+                                 .build(f.registry);
+    require(bool(passiveTurn.recipe), "a passive drive can publish independent orientation");
     auto recipe = f.full();
     auto replacement = f.input;
     replacement.radial = steeringAlgorithms::maintainBand;

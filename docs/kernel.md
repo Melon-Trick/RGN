@@ -7854,6 +7854,31 @@ radial, tangentiel ou normal actif est incompatible avec
 ce choix. Une consigne angulaire indépendante reste possible.
 Le cap de translation est la direction de la vitesse.
 
+T175 P03. Le registre porte le caractère intrinsèquement passif de
+COAST. Le builder et l'évaluation directe réutilisent la même règle
+de rôle. Un cumul avec une tangente, une correction de plan ou une
+vitesse normale est refusé avant publication de la recette ou appel
+aux validateurs de stratégies. Le contrôle du résultat calculé reste
+actif pour les extensions qui choisissent leur mode à chaque requête.
+La recherche de la clé et le contrôle de rôle partagent une seule
+consultation du registre par axe, en O(K log R) pour K caractères et
+R stratégies, avec O(1) mémoire locale. Les coûts de l'actionneur et
+du balayage dépendent de l'hôte.
+[Reynolds, rôles de steering et locomotion](https://www.red3d.com/cwr/steer/gdc99/),
+[ROS 2 Control, interfaces d'actionneur](https://control.ros.org/rolling/doc/ros2_control/hardware_interface/doc/hardware_interface_types_userdoc.html),
+[Lynch et Park, dynamique sous actionnement nul](https://modernrobotics.northwestern.edu/nu-gm-book-resource/8-5-forward-dynamics-of-open-chains/).
+
+Les cinq contrats de recette, les cinq contrats d'axes et les quatre
+contrats d'admission passent sur Windows et Linux x64. Une correction
+instrumentée en tangente reste inutilisée après le refus de COAST.
+Une extension qui retourne une vitesse active accepte la correction.
+Lorsqu'elle retourne une sortie passive, la validation déjà exécutée
+est suivie du refus avant le calcul de la correction. Le banc physique
+garde la vitesse terminale observée de 1 sous un plafond de 1,25 et
+refuse avant acquisition sous 0,75. Le banc Ground exerce aussi la
+perte de capacité avant commande et le refus de couverture du voisinage.
+[Périmètre des tests](../tools/test/DEVELOPMENT.md).
+
 Le modèle retenu par le profil déclare que tous ses programmes
 réalisent leur translation passivement. L'hôte résout
 l'endpoint avec `resolveCoasting`, puis `validateCoasting`

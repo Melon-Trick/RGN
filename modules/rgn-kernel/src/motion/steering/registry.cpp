@@ -188,7 +188,8 @@ SteeringRegistry::SteeringRegistry() {
         steering_detail::brake,
         steering_detail::validateBrakeTarget,
         SteeringAxis::drive);
-    add(std::string(steeringAlgorithms::coast), steering_detail::coast, {}, SteeringAxis::drive);
+    functions_.emplace(steeringAlgorithms::coast,
+                       Strategy{steering_detail::coast, {}, SteeringAxis::drive, true});
 }
 bool SteeringRegistry::add(std::string key,
                            SteeringFunction function,
@@ -205,9 +206,21 @@ bool SteeringRegistry::add(std::string key,
                            Strategy{std::move(function), std::move(validation), axis})
                   .second;
 }
-bool SteeringRegistry::contains(std::string_view key, SteeringAxis axis) const noexcept {
+SteeringStatus SteeringRegistry::Strategy::roleStatus(SteeringAxis requested,
+                                                      bool correctsTranslation) const noexcept {
+    return usableAs(axis, requested) && !(alwaysPassive && correctsTranslation)
+               ? SteeringStatus::ready
+               : SteeringStatus::incompatibleAxis;
+}
+SteeringStatus SteeringRegistry::roleStatus(std::string_view key,
+                                            SteeringAxis requested,
+                                            bool correctsTranslation) const noexcept {
     const auto found = functions_.find(key);
-    return found != functions_.end() && usableAs(found->second.axis, axis);
+    return found == functions_.end() ? SteeringStatus::unknownStrategy
+                                     : found->second.roleStatus(requested, correctsTranslation);
+}
+bool SteeringRegistry::contains(std::string_view key, SteeringAxis axis) const noexcept {
+    return roleStatus(key, axis, false) == SteeringStatus::ready;
 }
 SteeringEvaluation SteeringRegistry::evaluate(std::span<const SteeringTerm> terms,
                                               const MovementState& observed,
@@ -278,12 +291,14 @@ SteeringRegistry::evaluateImpl(std::span<const SteeringTerm> terms,
         const auto validate = [&](std::string_view key,
                                   const SteeringInput& input,
                                   SteeringAxis axis,
-                                  double weight = 1.) -> const Strategy& {
+                                  double weight = 1.,
+                                  bool correctsTranslation = false) -> const Strategy& {
             require(work.consume(1), SteeringStatus::workLimit);
             require(input.target.finite() && nonnegative(weight), SteeringStatus::invalidInput);
             const auto found = functions_.find(key);
             require(found != functions_.end(), SteeringStatus::unknownStrategy);
-            require(usableAs(found->second.axis, axis), SteeringStatus::incompatibleAxis);
+            const auto role = found->second.roleStatus(axis, correctsTranslation);
+            require(role == SteeringStatus::ready, role);
             const auto targetStatus = steering_detail::targetObservationStatus(input.motion, epoch);
             require(targetStatus == SteeringStatus::ready, targetStatus);
             if (found->second.validate) {
@@ -437,9 +452,12 @@ SteeringRegistry::evaluateImpl(std::span<const SteeringTerm> terms,
             }
             const auto* base = c.linear   ? &validate(*c.linear, translation, SteeringAxis::linear)
                                : c.radial ? &validate(*c.radial, translation, SteeringAxis::radial)
-                               : c.drive
-                                   ? &validate(c.drive->strategy, *direct, SteeringAxis::drive)
-                                   : nullptr;
+                               : c.drive  ? &validate(c.drive->strategy,
+                                                      *direct,
+                                                      SteeringAxis::drive,
+                                                      1.,
+                                                      c.tangential || hasNormal)
+                                          : nullptr;
             const auto* tangent =
                 c.tangential ? &validate(*c.tangential, translation, SteeringAxis::tangential)
                              : nullptr;
