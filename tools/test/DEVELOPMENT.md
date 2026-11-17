@@ -1,4 +1,14 @@
-<!-- Scope T172 P46 : retrait de la création configurée et de l'ouverture Ground -->
+<!-- Scope T172 P46 : retrait des ouvertures de profils Volume et mixte -->
+
+Exécuter les paquets `testVolumeProfilePackage`, `testMixedProfilePackage`
+et `testRepairLayerPublicationPackage`, ainsi que
+`testSourceCompositionDomainsJava`. Vérifier les refus avant rappel, le
+quota exact et les ports aux réparations. Recompiler les bancs C direct
+Ground, Volume et mixte, la composition de sources et les cas du contexte
+qui ouvrent une réparation. Rejouer `testNativeAbiJava` et
+`testBindingRuntimeFfmJava`, comparer les exports, le format et le nommage.
+
+<!-- Scope historique T172 P46 : retrait de la création configurée et de l'ouverture Ground -->
 
 Exécuter `testProfileCompositionPackage`, `testNaturalCubicPackage` et
 `testSectionRequestPackage`. Vérifier la validation de la spline côté

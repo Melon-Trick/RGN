@@ -178,6 +178,9 @@ l'héritage, la provenance et le travail cumulé de réparation.
 Le [lot C67](docs/build.md#configured-profile-ground-c-abi-retirement)
 retire la création configurée et l'ouverture Ground historiques. Les
 preuves physiques passent par le paquet JNI et le C conserve l'assemblage.
+Le [lot C68](docs/build.md#volume-mixed-profile-c-abi-retirement)
+retire les ouvertures de profils Volume et mixte historiques. Le paquet
+JNI couvre leurs refus, quotas, ports et réparations.
 
 Le backlog global reste **17/22** ; cette qualification ne couvre pas les
 terminaux et propriétaires restants.

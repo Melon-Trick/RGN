@@ -26355,3 +26355,42 @@ Les 404 exports JNI correspondent à `javac -h`. Le formateur 22.1.8
 vérifie 751 fichiers. L'audit de nommage couvre 51 fichiers via trois
 unités, avec 700 fichiers hors de cette portée. Linux reste à qualifier.
 [Portée](../tools/test/DEVELOPMENT.md).
+
+<a id="volume-mixed-profile-c-abi-retirement"></a>
+## Ouvertures de profils Volume et mixte sur JNI
+
+T172/P46, U25. C68 retire les quatre ouvertures C historiques de profil
+et la fabrique simple dont le seul appel restant ouvrait le profil Volume.
+Les ouvertures directes et les contextes gardent leurs bancs. La
+composition mixte C directe continue vers le noyau, avec ses rôles et
+ses ports. Les lecteurs et branches privés des anciennes ouvertures
+disparaissent. Le raccord C des contextes conserve les données de
+géométrie et la fabrique avec réparation. Garder les anciens terminaux
+pour les bancs maintiendrait des records et des conversions propres à
+ce protocole.
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++, durée de vie](https://eel.is/c++draft/basic.life),
+[OpenJDK jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+
+Le banc Volume vérifie le zéro crédit avant classification, les plans
+direct et de détour après fermeture du profil et la limite
+d'accélération avant validation hôte. Le banc mixte vérifie le quota
+exact d'ouverture, le crédit manquant, les rôles dupliqués, la durée
+de port nulle et les ports stables après réparation. Une sélection
+de rôle vide produit `NO_PATH` dans la composition commune. Le banc
+de domaines vérifie le refus avant rappel et l'absence de classification
+du Volume exclu pendant une réparation Ground.
+
+La prévalidation des octets cumulés renvoyait une `ArithmeticException`
+pour une somme de plafonds au-delà de `Long.MAX_VALUE`. Elle renvoie
+désormais `MEMORY_LIMIT` avant tout rappel et conserve le travail déjà
+consommé. Le test reproduit l'exception initiale sur le paquet précédent.
+
+Sous Windows, les douze contrôles natifs et les six tâches Java/C/FFM
+ciblées passent. L'inventaire PE confirme 152 exports C contre 157,
+et les 404 exports JNI correspondent à `javac -h`. jextract retire les
+cinq formats propres aux anciens profils. Les formats des ouvertures
+directes et du contexte restent présents. Le formateur 22.1.8 vérifie
+751 fichiers. L'audit de nommage couvre 55 fichiers via six unités,
+avec 696 fichiers hors de cette portée. Linux reste à qualifier.
+[Portée](../tools/test/DEVELOPMENT.md).

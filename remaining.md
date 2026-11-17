@@ -316,8 +316,10 @@ résolution C des demandes de mouvement et sa fabrique dédiée. Le
 [lot C66](docs/build.md#profile-request-c-abi-retirement) retire le
 résolveur C des demandes de profil. Le
 [lot C67](docs/build.md#configured-profile-ground-c-abi-retirement)
-retire la création configurée et l'ouverture Ground historiques.
-Les ouvertures C des profils Volume et mixtes restent à auditer.
+retire la création configurée et l'ouverture Ground historiques. Le
+[lot C68](docs/build.md#volume-mixed-profile-c-abi-retirement) retire les
+ouvertures C des profils Volume et mixtes. Le paquet JNI couvre les
+ports, les réparations et les refus de ressources avant rappel.
 Le [paquet C préliminaire](docs/build.md#installed-change-binding) couvre le
 partage de `SearchChangeSet` par un consommateur Rust externe sur Windows.
 La qualification Linux et le raccord des opérations avec rappels restent ouverts.

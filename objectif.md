@@ -296,11 +296,19 @@ L'assembleur C couvre encore les drapeaux de spline. Le paquet JNI
 valide leurs équivalents typés, les quotas de recherche et l'arrivée
 observée après fermeture. La qualification Linux reste ouverte.
 
-Auditer ensemble les ouvertures C des profils Volume et mixtes, statiques
-et à session. Vérifier la parité JNI des domaines autorisés et des refus
-avant rappel, des plafonds d'ouverture, des ports et des réparations.
-Garder les bancs des ouvertures directes et de la composition de sources
-qui utilisent encore leurs propres entrées C.
+Le [lot C68](docs/build.md#volume-mixed-profile-c-abi-retirement) retire les
+quatre ouvertures C des profils Volume et mixtes et la fabrique simple.
+JNI qualifie les domaines, les plafonds et la réparation avec ports
+stables. Le cumul d'octets hors plage rend `MEMORY_LIMIT` avant rappel.
+Les bancs C gardent les ouvertures directes et les contextes.
+La qualification Linux reste ouverte.
+
+Auditer la fabrique `rgnNavigationProfileCreateWithRepair` et l'inspection
+`rgnNavigationProfileRoutingDomains`. Le banc du contexte utilise encore
+la fabrique et le banc de composition lit le domaine. Comparer la création
+de réparation et les refus de routage aux paquets JNI. Unifier les fixtures
+C sur l'assemblage encore utilisé et préserver les cas qui prouvent des
+appels C directs de contexte ou de stratégies hôtes.
 
 [Gradle, source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets),
 [Oracle JNI, exceptions et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
