@@ -19,8 +19,7 @@ import rgn.support.Revision;
  * Repeated opens use independent grants/queries. JNI plans retain their captured inputs;
  * later setters and request closure never replace those snapshots or their authority. */
 public interface AgentPlanRequest extends AutoCloseable {
-    /** Logical input and aggregate JNI PMR caps; fixed controls, inherited and VM storage are separate.
-     * The retiring C/FFM context accepts only the historical unbounded aggregate form. */
+    /** Logical input and aggregate JNI PMR caps; fixed controls, inherited and VM storage are separate. */
     record Limits(long maximumWireBytes, long maximumPlanBytes, long maximumSessionBytes) {
         /** Historical calls had no aggregate native PMR cap; component quotas still apply. */
         public Limits(long maximumWireBytes) {

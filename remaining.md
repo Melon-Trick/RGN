@@ -604,8 +604,8 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   Le [socle natif par couche](docs/build.md#native-repair-layers) est qualifié.
   La [génération et façade Java
   incrémentale](docs/kernel.md#java-incremental-parity-audit) sont qualifiées.
-  Restent le catalogue Java autonome et les sources/mesures avancées relevées
-  dans l'audit. Ces écarts gardent le point bindings ouvert.
+  Le [catalogue Java autonome](docs/build.md#java-movement-catalogue) est
+  qualifié. L'audit des terminaux et des sources avancées reste ouvert.
   Le [registre de steering possédé côté C](docs/build.md#c-steering-registry)
   accepte désormais les calculs et validations hôtes et les utilise dans
   un suivi Ground admis. Les callbacks gardent les crédits/scratch natifs.

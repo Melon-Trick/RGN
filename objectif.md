@@ -642,10 +642,11 @@ fenêtres atteignent l'arrivée en Ground et Volume, en direct et en réparation
 
 Les reprises [directe](docs/build.md#regional-catalogue-stop-jni) et
 [sur guide réparable](docs/build.md#regional-repair-stop-jni) atteignent le
-but initial après un arrêt confirmé. Prochaine action de
-[parité publique](docs/build.md#binding-contract-coverage) : réconcilier les
-lignes de la matrice avec le produit JNI90, en commençant par les terminaux
-du profil et les capacités des demandes qui ouvrent plans et sessions.
+but initial après un arrêt confirmé. L'[audit du terminal fluide de demande](docs/build.md#agent-request-parity-jni90)
+rejoue ses cinq catégories sur le paquet JNI90. Prochaine action de
+[parité publique](docs/build.md#binding-contract-coverage) : comparer les
+sous-chaînes et fabriques de `NavigationProfileBuilder` à la façade Java,
+avec leurs politiques de construction, de provenance et de capture.
 Pour chaque écart confirmé dans cet inventaire, identifier le propriétaire
 C++ et la preuve de bout en bout, puis projeter les opérations publiques
 manquantes sous les mêmes permissions. Traiter séparément les mécanismes

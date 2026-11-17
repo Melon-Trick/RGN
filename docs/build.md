@@ -5428,6 +5428,7 @@ les écarts avancés de registres et de propriétaires encore constatés.
 | Géométrie `world/` Ground/Volume/repères | `GroundMesh`, `VolumeGeometry`, `NavigationContext`, `NavigationSourceComposition` et géométrie régionale | [Lectures paginées, fournisseur externe et capture JNI](#binding-advanced-parity-c35), [précontrôle public des sources](#jni-public-source-selection), ports, transferts et sampler par corps | La sélection qualifie les rôles et transferts. L'ouverture vérifie ensuite la géométrie et l'admission physique. |
 | Déclarations, samples, séquences, catalogue `movement/` | Déclarations, `HostMovementModel`, séquences et `MovementCatalogue` sur JNI, sélection fluide du profil | [Modèle hôte retenu](#host-movement-model-binding), [capacités cubiques et reciblage](#host-movement-capabilities-binding), sélection explicite et surcharges typées | [Capture JNI du modèle de catalogue](#jni-catalogue-model-owner), versions/copies/quotas et profils consommateurs qualifiés ; pas d'export arbitraire d'un objet `MovementModel` C++ opaque |
 | `navigation/configuration.h` | `NavigationProfile`, `NavigationRequest`, `MovementRequest` et `NavigationSections` via `NativeProfile` | [Builder JNI](#jni-profile-builder), [profil sur source physique](#jni-source-managed-profile) et [couches de recherche](#java-search-layers) | Onze sections transportées sous permissions/provenance ; [phases locales depuis profil qualifiées](#profile-local-steering-java), distinctes de l'évitement du suivi ; [catalogue partagé](#java-movement-catalogue) qualifié ; parité exhaustive des extensions publiques à auditer |
+| `AgentPlanRequest` depuis un `NavigationContext` | `NavigationContext.agent` et `AgentPlanRequest` | [Audit des terminaux et des formes de reprise](#agent-request-parity-jni90) | Le constructeur C++ sans contexte est une entrée du builder natif. Le terminal Java utilise un contexte capturé. |
 | Recherche statique `planning/search*` | `SearchStrategy`, `SearchSpace`, `SearchQuery`, `SearchRegistry`, factories/délégation et clés des sections | [Registre capturé](#captured-java-search-registry), [délégation](#java-search-delegation), [commune/profil/requête](#java-search-layers) ; parcours physiques trois domaines | Extension exposée par le contrat borné de factories ; pas d'export automatique d'un objet C++ opaque ni d'algorithme Java recopié. Les autres familles de registres gardent leurs écarts |
 | Réparation `planning/incremental_search.h` | Sessions, repair/reanchor/publication/annulation, `NavigationSession`, `GroundSession`, `MixedSession` | `.openSession(...)`, [profil réparable](#incremental-navigation-profile), [mixte](#java-mixed-revisable-profile), [requête JNI directe](#public-incremental-query), [annulation Java et C](#session-planning-cancellation-bindings), lots et sessions du paquet C sous quotas | [Retrait du banc C/FFM autonome](#legacy-incremental-query-retirement). [Retrait des registres injectés du banc C](#legacy-context-registry-retirement). [Registre Java](#public-incremental-registry), [capture Java](#captured-java-incremental-registry) et [couches Java](#java-repair-layers) qualifiés. Un remesh sans mapping exige un redémarrage. |
 | `motion/smoothing.h` | Options, passes, callback ; `PlanSmoothing`, `SmoothingPass` | Profil et appels directs plans/sessions ; [contrôle initial](#shared-native-navigation-profile) | [Registre Java et paramètres de passe](#java-smoothing-registry) qualifiés avec ordre/doublons, callbacks multiples et plans/sessions ; validation physique native conservée. Spline cubique naturelle C² [qualifiée en C++](kernel.md#natural-cubic-smoothing) et [C/Java, ABI 4](#natural-cubic-binding), avec réglages/profils et essais physiques ; aucune extension de modèle C++ opaque n'est créée par ce binding |
@@ -28025,6 +28026,29 @@ Cinq tâches Java, cinq régressions C++ et le contrôle d'exports JNI passent.
 Le formatage couvre 705 fichiers C++ et les changements Java. Le nommage
 couvre 85 fichiers côté JNI, 620 hors portée, sans diagnostic. Foundation
 5/5. Linux reste à qualifier.
+[Périmètre](../tools/test/DEVELOPMENT.md).
+
+<a id="agent-request-parity-jni90"></a>
+
+## Parité du terminal fluide de demande sous JNI90
+
+T172/P46, U25. La demande issue d'un contexte possède les dix opérations
+publiques d'`AgentPlanRequest` C++ : profil, monde courant, instantané de
+planning, deux formes de départ, deux formes de but, reprise, ouverture
+statique et ouverture réparable. Java projette la mémoire par des plafonds
+de valeurs, plan et session et expose le dernier rapport de setup de reprise.
+L'entrée C++ libre `agent` peut aussi fournir une demande au builder natif.
+Le terminal Java public compose la demande depuis `NavigationContext.agent`.
+[Demande C++](../modules/rgn-kernel/include/rgn/navigation/navigation.h),
+[façade publique](../modules/rgn-java-bindings/src/main/java/rgn/navigation/context/AgentPlanRequest.java),
+[propriétaire JNI](../modules/rgn-java-bindings/src/main/java/rgn/internal/jni/navigation/context/BoundAgentRequest.java).
+
+Le paquet Windows JNI90 passe les cinq catégories du chaînage profil/reprise :
+valeurs, propriété des captures, trajets, ressources et révisions. Les
+scénarios couvrent les commandes observées, le refus de crédit réduit et la
+conservation des acquisitions après fermeture du profil. Cet audit couvre la
+demande et ses terminaux. Les sous-chaînes et fabriques du profil gardent leur
+audit dédié. La reprise régionale utilise sa propre façade et sa qualification.
 [Périmètre](../tools/test/DEVELOPMENT.md).
 
 <a id="generated-c-session-commands"></a>

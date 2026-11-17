@@ -1,3 +1,11 @@
+<!-- Scope T172 P46 : audit du terminal fluide AgentPlanRequest -->
+
+Comparer les méthodes de la demande C++ et de la façade Java, puis rejouer
+`testProfileRecovery{Values,Ownership,Journeys,Resources,Epochs}Package`.
+Vérifier le choix du profil, les mondes et domaines des extrémités, l'ouverture
+de plans et sessions, la reprise et les refus sous quotas. L'audit vise la
+demande créée par le contexte ; les fabriques de profil sont examinées à part.
+
 <!-- Scope T172 P46 : reprise après arrêt sur le guide réparable Java -->
 
 Exercer le premier ancrage, le but et le monde du guide réparable après un
