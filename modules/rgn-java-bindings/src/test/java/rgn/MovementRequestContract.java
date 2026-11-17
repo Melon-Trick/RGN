@@ -13,6 +13,7 @@ import rgn.geometry.Vec3;
 import rgn.movement.CubicMovement;
 import rgn.movement.MovementPhase;
 import rgn.movement.MovementValidator.Validation;
+import rgn.movement.catalogue.MovementCatalogue.InspectionLimits;
 import rgn.navigation.NavigationPlan.PlanningException;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.configuration.MovementRequest.Generation;
@@ -30,6 +31,7 @@ import rgn.navigation.ground.GroundRequest.AttemptLimits;
 import rgn.navigation.ground.GroundRequest;
 import rgn.navigation.ground.GroundSession;
 import rgn.navigation.profile.NavigationProfile;
+import rgn.navigation.profile.NavigationProfile.MovementView;
 import rgn.navigation.search.IncrementalStrategy;
 import rgn.navigation.session.NavigationSession;
 import rgn.support.Revision;
@@ -41,6 +43,8 @@ public final class MovementRequestContract {
     private static final GroundRequest FIXTURE = ProfileRequestContract.FIXTURE;
     private static final Policy ALL = new Policy(true, true, true);
     private static final MovementRequest INHERIT = new MovementRequest(Optional.empty(), List.of());
+    private static final long INSPECTION_WORK = 4096;
+    private static final InspectionLimits INSPECTION = new InspectionLimits(64, 16, 4096);
     private MovementRequestContract() {
     }
 
@@ -257,9 +261,41 @@ public final class MovementRequestContract {
                     "generation permission is independent from selection and objective");
         }
         try (var parent = ProfileRequestContract.root(builder().movementRequestPolicy(ALL))) {
+            require(parent.findMovement("floor", MovementView.REPAIR, INSPECTION_WORK, INSPECTION)
+                            .status() == Status.ABSENT,
+                    "profile without a repair view");
+            var base =
+                parent.findMovement("floor", INSPECTION_WORK, INSPECTION).entry().orElseThrow();
             try (var limited =
                      parent.forRequest(navigation(false), generation(4, List.of(2.)), LIMITS);
                  var plan = open(planner, limited, new Host(.5))) {
+                var lookup = limited.findMovement("floor", INSPECTION_WORK, INSPECTION);
+                var entry = lookup.entry().orElseThrow();
+                require(lookup.status() == Status.READY && entry.model().equals(base.model()) &&
+                            entry.generation().maximumDistance() == 4 &&
+                            entry.generation().durations().equals(List.of(2.)) &&
+                            base.generation().maximumDistance() >
+                                entry.generation().maximumDistance(),
+                        "inspection reads the effective selection without changing the parent");
+                require(limited.findMovement("other", INSPECTION_WORK, INSPECTION).status() ==
+                                Status.UNSUPPORTED &&
+                            limited.findMovement("", INSPECTION_WORK, INSPECTION).status() ==
+                                Status.INVALID,
+                        "unselected and malformed keys are distinct");
+                var exact = new InspectionLimits(64, 1, lookup.wireBytes());
+                require(limited.findMovement("floor", lookup.work(), exact).equals(lookup),
+                        "native work and wire limits are exact and independent of planning");
+                var work = limited.findMovement("floor", lookup.work() - 1, exact);
+                var wire = limited.findMovement(
+                    "floor", lookup.work(), new InspectionLimits(64, 1, lookup.wireBytes() - 1));
+                var durations = limited.findMovement(
+                    "floor", lookup.work(), new InspectionLimits(64, 0, lookup.wireBytes()));
+                require(work.status() == Status.WORK_LIMIT && work.entry().isEmpty() &&
+                            wire.status() == Status.MEMORY_LIMIT && wire.entry().isEmpty() &&
+                            durations.status() == Status.MEMORY_LIMIT &&
+                            durations.entry().isEmpty(),
+                        "short reads never publish partial movement metadata");
+                limited.close();
                 var report = finish(plan, Status.READY);
                 require(report.phases() > 1, "distance restriction changes actual route");
                 for (long i = 0; i < report.phases(); ++i) {
@@ -268,8 +304,11 @@ public final class MovementRequestContract {
                     var b = phase.terminal().position();
                     double distance =
                         Math.hypot(Math.hypot(a.x() - b.x(), a.y() - b.y()), a.z() - b.z());
-                    require(distance <= 4 + FIXTURE.settings().positionError(),
-                            "phase honors generation distance");
+                    require(distance <= entry.generation().maximumDistance() +
+                                            FIXTURE.settings().positionError() &&
+                                entry.generation().durations().contains(phase.duration()) &&
+                                phase.model().equals(entry.model()),
+                            "physical phase honors the inspected entry after profile close");
                 }
             }
             try (var disabled =
@@ -409,6 +448,16 @@ public final class MovementRequestContract {
             try (var parent = ProfileRequestContract.root(b);
                  var child = parent.forRequest(navigation(true),
                                                costOverride("other", new Revision(4, 2)), LIMITS)) {
+                var repairEntry =
+                    child.findMovement("other", MovementView.REPAIR, INSPECTION_WORK, INSPECTION)
+                        .entry()
+                        .orElseThrow();
+                require(repairEntry.model().equals(new Revision(4, 2)) &&
+                            child.findMovement("other", INSPECTION_WORK, INSPECTION)
+                                .entry()
+                                .orElseThrow()
+                                .equals(repairEntry),
+                        "repair view exposes the effective revision after the request");
                 var first = new Host(.5);
                 var live = new Host(.5);
                 try (var session = ProfileRequestContract.chain(planner, child)
@@ -420,7 +469,7 @@ public final class MovementRequestContract {
                     parent.close();
                     child.close();
                     require(finish(session, Status.READY).plan().cost() == 0 &&
-                                session.phase(0).orElseThrow().model().equals(new Revision(4, 2)),
+                                session.phase(0).orElseThrow().model().equals(repairEntry.model()),
                             "incremental request " + strategy);
                     var range = session.canonicalRange().orElseThrow();
                     require(range.source().equals(new Revision(30, 1)),

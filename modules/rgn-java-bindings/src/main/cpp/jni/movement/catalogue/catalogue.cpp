@@ -32,19 +32,6 @@ Controls controls() noexcept {
     result.durationBytes = sizeof(double);
     return result;
 }
-struct Projection {
-    std::size_t limit;
-    std::size_t bytes{};
-    bool reserve(std::size_t count) noexcept {
-        if (count > limit - bytes)
-            return false;
-        bytes += count;
-        return true;
-    }
-    std::size_t remaining() const noexcept {
-        return limit - bytes;
-    }
-};
 Kind textFailure(TextFailure value) {
     switch (value) {
         case TextFailure::invalid:
@@ -178,29 +165,36 @@ readResult(JNIEnv& env, const char* outcome, std::size_t projectionBytes, jobjec
                      optional(env, value),
                      static_cast<jlong>(projectionBytes));
 }
-jobject entry(JNIEnv& env,
-              const rgn::CatalogueMovement& value,
-              std::size_t maximumKey,
-              std::size_t maximumDurations,
-              Projection& projection) {
+}
+bool beginEntryRead(Projection& projection) noexcept {
+    return projection.reserve(controls().readBytes);
+}
+jobject copyEntry(JNIEnv& env,
+                  const rgn::CatalogueMovement& value,
+                  std::size_t maximumKey,
+                  std::size_t maximumDurations,
+                  Projection& projection,
+                  rgn::WorkBudget* work) {
     const auto choice = value.choice();
     if (value.key().size() > maximumKey || choice.durations.size() > maximumDurations
         || choice.durations.size() > static_cast<std::size_t>(std::numeric_limits<jint>::max()))
-        return readResult(env, "MEMORY_LIMIT", projection.bytes);
+        throw Refusal{Kind::memoryLimit};
     // K output bytes/D durations: O(1) overflow-safe preflight before O(K+D)
     // copying and Java allocation. Fixed frame + lookup key + result share ONE
     // explicit caller cap. O(1) retained accounting; JVM/allocator costs excluded.
     if (!projection.reserve(value.key().size())
         || choice.durations.size() > projection.remaining() / sizeof(double))
-        return readResult(env, "MEMORY_LIMIT", projection.bytes);
+        throw Refusal{Kind::memoryLimit};
     projection.reserve(choice.durations.size() * sizeof(double));
+    if (work && (!work->consume(value.key().size()) || !work->consume(choice.durations.size())))
+        throw Refusal{Kind::workLimit};
     const auto numbers = catalogue::durations(env, choice.durations);
     const auto generation = construct(env,
                                       "rgn/movement/catalogue/MovementCatalogue$Generation",
                                       "(DLjava/util/List;)V",
                                       choice.maximumDistance,
                                       numbers);
-    const auto copy = construct(
+    return construct(
         env,
         "rgn/movement/catalogue/MovementCatalogue$EntryInfo",
         "(Ljava/lang/String;Lrgn/support/Revision;Lrgn/movement/catalogue/MovementCatalogue$Generation;Ljava/util/Optional;)V",
@@ -209,8 +203,6 @@ jobject entry(JNIEnv& env,
         generation,
         optional(env,
                  value.description() ? movement::description(env, *value.description()) : nullptr));
-    return readResult(env, "READY", projection.bytes, copy);
-}
 }
 rgn::MovementCatalogueBuild captureCatalogue(JNIEnv& env,
                                              const std::optional<rgn::MovementCatalogue>& base,
@@ -417,7 +409,7 @@ Java_rgn_internal_jni_movement_catalogue_NativeCatalogue_readValue(JNIEnv* env,
         const auto keyLimit = catalogue::size(maximumKey);
         const auto durationLimit = catalogue::size(maximumDurations);
         catalogue::Projection projection{catalogue::size(maximumWire)};
-        if (!projection.reserve(catalogue::controls().readBytes))
+        if (!catalogue::beginEntryRead(projection))
             return catalogue::readResult(*env, "MEMORY_LIMIT", 0);
         try {
             std::shared_ptr<const rgn::CatalogueMovement> found;
@@ -432,8 +424,13 @@ Java_rgn_internal_jni_movement_catalogue_NativeCatalogue_readValue(JNIEnv* env,
             } else if (index >= 0
                        && static_cast<std::uint64_t>(index) < peer.value.entries().size())
                 found = peer.value.entries()[static_cast<std::size_t>(index)];
-            return found ? catalogue::entry(*env, *found, keyLimit, durationLimit, projection)
-                         : catalogue::readResult(*env, "ABSENT", projection.bytes);
+            if (!found)
+                return catalogue::readResult(*env, "ABSENT", projection.bytes);
+            const auto copied =
+                catalogue::copyEntry(*env, *found, keyLimit, durationLimit, projection);
+            return catalogue::readResult(*env, "READY", projection.bytes, copied);
+        } catch (const catalogue::Refusal& error) {
+            return catalogue::readResult(*env, catalogue::statusName(error.kind), projection.bytes);
         } catch (const TextError& error) {
             return catalogue::readResult(
                 *env,

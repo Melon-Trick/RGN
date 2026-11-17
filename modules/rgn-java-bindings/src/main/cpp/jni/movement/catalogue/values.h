@@ -13,6 +13,26 @@ jobject issueValue(JNIEnv&, Kind);
 struct Refusal {
     Kind kind;
 };
+struct Projection {
+    std::size_t limit;
+    std::size_t bytes{};
+    bool reserve(std::size_t count) noexcept {
+        if (count > limit - bytes)
+            return false;
+        bytes += count;
+        return true;
+    }
+    std::size_t remaining() const noexcept {
+        return limit - bytes;
+    }
+};
+bool beginEntryRead(Projection&) noexcept;
+jobject copyEntry(JNIEnv&,
+                  const rgn::CatalogueMovement&,
+                  std::size_t maximumKey,
+                  std::size_t maximumDurations,
+                  Projection&,
+                  rgn::WorkBudget* work = nullptr);
 std::size_t size(jlong);
 using jni::Sequence;
 struct Definition {

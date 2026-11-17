@@ -19,6 +19,7 @@ import rgn.motion.steering.SteeringPhase;
 import rgn.movement.MovementDescription;
 import rgn.movement.MovementModel;
 import rgn.movement.catalogue.MovementCatalogue.Generation;
+import rgn.movement.catalogue.MovementCatalogue;
 import rgn.movement.catalogue.MovementCatalogue.Entry;
 import rgn.movement.catalogue.MovementCatalogue.Patch;
 import rgn.navigation.configuration.ConfigurationIssue;
@@ -36,6 +37,8 @@ import rgn.navigation.configuration.NavigationSections.Avoidance;
 import rgn.navigation.configuration.NavigationSections.Section;
 import rgn.navigation.profile.ProfileComposition;
 import rgn.navigation.profile.NavigationProfile;
+import rgn.navigation.profile.NavigationProfile.MovementLookup;
+import rgn.navigation.profile.NavigationProfile.MovementView;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.support.Revision;
 import rgn.support.Status;
@@ -400,6 +403,20 @@ public final class NativeProfile extends NativeOwner {
             leave();
         }
     }
+    MovementLookup findMovement(String key, MovementView view, long maximumWork,
+                                MovementCatalogue.InspectionLimits limits) {
+        Objects.requireNonNull(key);
+        Objects.requireNonNull(view);
+        Objects.requireNonNull(limits);
+        if (maximumWork < 0)
+            throw new IllegalArgumentException("Negative movement inspection work cap");
+        long handle = enter();
+        try {
+            return findMovementValue(handle, key, view == MovementView.REPAIR, maximumWork, limits);
+        } finally {
+            leave();
+        }
+    }
     /** Fixed copied provenance/resource facts, independent of keys, guards and table lengths. */
     public Optional<NavigationRequest.Configuration> navigationConfiguration(boolean repair) {
         long handle = enter();
@@ -522,4 +539,7 @@ public final class NativeProfile extends NativeOwner {
     inspectMovementConfigurationValue(long handle);
     private static native Optional<MovementRequest.Configuration>
     movementConfigurationValue(long handle, boolean repair);
+    private static native MovementLookup
+    findMovementValue(long handle, String key, boolean repair, long maximumWork,
+                      MovementCatalogue.InspectionLimits limits);
 }

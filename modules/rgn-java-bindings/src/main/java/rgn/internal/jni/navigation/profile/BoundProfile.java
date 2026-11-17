@@ -28,6 +28,7 @@ import rgn.navigation.ground.GroundSession;
 import rgn.navigation.mixed.MixedRequest;
 import rgn.navigation.mixed.MixedSession;
 import rgn.navigation.profile.NavigationProfile;
+import rgn.movement.catalogue.MovementCatalogue.InspectionLimits;
 import rgn.navigation.profile.ProfileComposition;
 import rgn.navigation.session.NavigationSession;
 import rgn.navigation.volume.VolumeHost;
@@ -119,6 +120,11 @@ public final class BoundProfile
     @Override
     public MovementRequest.Configuration movementConfiguration() {
         return call(() -> nativeProfile().inspectMovementConfiguration());
+    }
+    @Override
+    public MovementLookup findMovement(String key, MovementView view, long maximumWork,
+                                       InspectionLimits limits) {
+        return call(() -> nativeProfile().findMovement(key, view, maximumWork, limits));
     }
     @Override
     public Set<Domain> routingDomains() {

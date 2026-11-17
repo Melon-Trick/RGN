@@ -1,3 +1,11 @@
+<!-- Scope T172 P46 : inspection de la sélection de mouvements résolue -->
+
+Cibler `testMovementRequestPackage`, `testMovementCatalogueResourcesPackage`,
+`testJniProfileFacadeConsumersPackage` et `testJniCompatibilityJava`.
+Vérifier les valeurs effectives après surcharge, les statuts et les plafonds
+exacts du lookup, ainsi que l'accord entre l'entrée inspectée et les phases
+physiques. Rejouer la projection du catalogue et la réutilisation des profils.
+
 <!-- Scope T172 P46 : progression du rejeu générée pour C/Rust -->
 
 Réutiliser le noyau et les outils Windows ou Linux déjà présents. Construire

@@ -663,6 +663,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   La [projection C/Rust](docs/build.md#coordination-replay-open-progress-rust)
   vérifie la même progression et le même règlement sur le banc
   Windows, avec la largeur et la mutabilité contrôlées à la génération.
+  La [lecture JNI110](docs/build.md#java-resolved-movement-lookup-jni110)
+  expose par clé le mouvement effectif après surcharge côté planification
+  ou réparation, et vérifie son accord avec l'exécution.
   Le [registre de steering possédé côté C](docs/build.md#c-steering-registry)
   accepte désormais les calculs et validations hôtes et les utilise dans
   un suivi Ground admis. Les callbacks gardent les crédits/scratch natifs.

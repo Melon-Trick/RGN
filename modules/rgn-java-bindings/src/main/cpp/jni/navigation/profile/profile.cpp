@@ -14,6 +14,7 @@
 #include "../../movement/model.h"
 #include "../../movement/values.h"
 #include "../../motion/steering/choice.h"
+#include "../../support/text.h"
 #include "rgn_internal_jni_navigation_profile_NativeProfile.h"
 #include <rgn/support/quota_resource.h>
 #include <limits>
@@ -844,6 +845,72 @@ Java_rgn_internal_jni_navigation_profile_NativeProfile_movementConfigurationValu
     return invoke<jobject>(*env, [&] {
         const auto config = profile::configuration(profile::peer(handle), repair);
         return config ? profile::movementConfiguration(*env, *config) : optional(*env, nullptr);
+    });
+}
+JNIEXPORT jobject JNICALL
+Java_rgn_internal_jni_navigation_profile_NativeProfile_findMovementValue(JNIEnv* env,
+                                                                         jclass,
+                                                                         jlong handle,
+                                                                         jstring key,
+                                                                         jboolean repair,
+                                                                         jlong maximumWork,
+                                                                         jobject limits) {
+    return invoke<jobject>(*env, [&] {
+        navigation::reserveLocals(*env);
+        Record bounds(*env, limits);
+        catalogue::Projection projection{catalogue::size(bounds.wide("maximumWireBytes"))};
+        rgn::WorkBudget work(catalogue::size(maximumWork));
+        const auto finish = [&](const char* outcome, jobject entry = nullptr) {
+            return construct(*env,
+                             "rgn/navigation/profile/NavigationProfile$MovementLookup",
+                             "(Lrgn/support/Status;Ljava/util/Optional;JJ)V",
+                             status(*env, outcome),
+                             optional(*env, entry),
+                             static_cast<jlong>(work.used()),
+                             static_cast<jlong>(projection.bytes));
+        };
+        const auto* config = profile::configuration(profile::peer(handle), repair);
+        if (!config)
+            return finish("ABSENT");
+        if (!projection.reserve(sizeof(std::uint64_t)) || !catalogue::beginEntryRead(projection))
+            return finish("MEMORY_LIMIT");
+        try {
+            const auto maximumKey = catalogue::size(bounds.wide("maximumKeyBytes"));
+            const auto maximumDurations = catalogue::size(bounds.wide("maximumDurations"));
+            const auto inputLimit = std::min(maximumKey, projection.remaining());
+            rgn::QuotaResource memory(inputLimit, *std::pmr::new_delete_resource());
+            const auto name = readText(*env, key, inputLimit, &work, memory);
+            if (name.empty())
+                return finish("INVALID");
+            projection.reserve(name.size());
+            const auto found = config->findMovement({name.data(), name.size()}, work);
+            using Status = rgn::SearchSourceStatus;
+            switch (found.status) {
+                case Status::ready: {
+                    const auto copied = catalogue::copyEntry(
+                        *env, *found.entry, maximumKey, maximumDurations, projection, &work);
+                    return finish("READY", copied);
+                }
+                case Status::unsupported:
+                    return finish("UNSUPPORTED");
+                case Status::stale:
+                    return finish("STALE");
+                case Status::workLimit:
+                    return finish("WORK_LIMIT");
+                default:
+                    return finish("INVALID");
+            }
+        } catch (const catalogue::Refusal& refusal) {
+            return finish(catalogue::statusName(refusal.kind));
+        } catch (const TextError& refusal) {
+            return finish(refusal.failure == TextFailure::memoryLimit ? "MEMORY_LIMIT"
+                          : refusal.failure == TextFailure::workLimit ? "WORK_LIMIT"
+                                                                      : "INVALID");
+        } catch (const rgn::QuotaResource::LimitExceeded&) {
+            return finish("MEMORY_LIMIT");
+        } catch (const std::bad_alloc&) {
+            return finish("ALLOCATION_FAILURE");
+        }
     });
 }
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_profile_NativeProfile_sectionsPlanValue(

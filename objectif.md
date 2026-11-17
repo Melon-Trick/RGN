@@ -716,14 +716,18 @@ crédit initial.
 Le [banc C/Rust du rejeu](docs/build.md#coordination-replay-open-progress-rust)
 projette le span mutable de `CoordinationReplay::open` dans la
 tranche Rust et passe la comparaison Windows de l'ouverture
-jusqu'aux reçus. Reprendre l'audit de parité des profils composés.
-`NavigationProfile.movementConfiguration()` expose la provenance
-et les compteurs de la sélection. Le noyau sait aussi lire une
-entrée résolue par clé, sous crédit, avec
-`NavigationConfiguration::findMovement`. Vérifier l'écart sur
-les limites et durées effectives après surcharge de requête.
-Projeter une lecture bornée sur le propriétaire existant et
-vérifier son accord avec la préparation physique.
+jusqu'aux reçus. La [lecture JNI110](docs/build.md#java-resolved-movement-lookup-jni110)
+expose par clé les limites, durées et la révision du mouvement
+effectif en planification et en réparation. Les bancs vérifient
+l'accord avec les phases physiques et les plafonds de lecture.
+
+Continuer sur les origines par entrée. Le terminal interne
+`NativeProfile.movement` lit par indice les origines de définition,
+d'objectif et de génération sur la même table résolue. La façade
+ne donne pour l'instant que la provenance de la table et les
+valeurs par clé. Raccorder le parcours par indice et les origines
+aux valeurs publiques, en réutilisant le projecteur d'entrée et
+en retirant la projection interne remplacée après migration des bancs.
 Les [rapports de session C](docs/build.md#generated-c-session-reports) et les
 [terminaux de commande et d'interruption](docs/build.md#generated-c-session-commands)
 appliquent le [parcours d'ajout d'une projection](docs/architecture.md#binding-language-adoption).

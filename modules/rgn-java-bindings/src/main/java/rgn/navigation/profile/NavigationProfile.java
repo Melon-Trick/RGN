@@ -46,6 +46,7 @@ import rgn.navigation.volume.VolumeHost.Classifier;
 import rgn.navigation.volume.VolumeHost;
 import rgn.navigation.volume.VolumeRequest;
 import rgn.support.Revision;
+import rgn.support.Status;
 
 /** Native resolved profile; request snapshots and opened plans have independent lifetimes. */
 public interface NavigationProfile extends AutoCloseable {
@@ -235,6 +236,20 @@ public interface NavigationProfile extends AutoCloseable {
      * with no request revision or shared table. Its source context supplies the movement models.
      */
     public MovementRequest.Configuration movementConfiguration();
+
+    enum MovementView { PLANNING, REPAIR }
+    record MovementLookup(Status status, Optional<MovementCatalogue.EntryInfo> entry, long work,
+                          long wireBytes) {}
+
+    /** Reads the effective selection under an explicit diagnostic grant. */
+    default MovementLookup findMovement(String key, long maximumWork,
+                                        MovementCatalogue.InspectionLimits limits) {
+        return findMovement(key, MovementView.PLANNING, maximumWork, limits);
+    }
+
+    /** Returns ABSENT if the profile has no selected view, and UNSUPPORTED if the key is not selected. */
+    MovementLookup findMovement(String key, MovementView view, long maximumWork,
+                                MovementCatalogue.InspectionLimits limits);
     /** Effective provider permission. The captured context supplies available providers. */
     public Set<Domain> routingDomains();
     /** Empty when the native profile has no known repair declaration. */

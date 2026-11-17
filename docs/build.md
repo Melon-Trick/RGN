@@ -19966,6 +19966,34 @@ retirés ; steering.txt préservé.
 [Décisions, sources et limites](architecture.md#jni-public-movement-request).
 P46 et le backlog global **17/22** restent ouverts.
 
+<a id="java-resolved-movement-lookup-jni110"></a>
+
+### Lecture par clé des mouvements effectifs du profil
+
+T172/P46, U04/U07/U25, JNI110. `NavigationProfile.findMovement`
+expose la révision, la génération et les métadonnées d'un mouvement
+sélectionné dans la vue de planification ou de réparation. La recherche
+utilise le contrôle natif de révision. Le catalogue et le profil utilisent
+le même projecteur borné de `MovementCatalogue.EntryInfo`.
+[Contrat, alternatives et sources](architecture.md#java-resolved-movement-lookup-design).
+
+Sur le paquet Windows, le banc vérifie la sélection après surcharge,
+l'absence de vue réparable, le crédit et les octets exacts, ainsi que
+le refus à un crédit ou un octet de moins. Les phases Ground respectent
+la distance maximale et la durée inspectées après fermeture du profil Java.
+Les trois stratégies incrémentales consomment la révision lue dans
+leur vue de réparation. Les tâches `testMovementRequestPackage`,
+`testMovementCatalogueResourcesPackage`,
+`testJniProfileFacadeConsumersPackage` et `testJniCompatibilityJava`
+passent sous JDK25 et `-Xcheck:jni`.
+
+Les contrôles JNI régénérés changent uniquement l'empreinte de
+l'interface publique. Foundation 5/5, format C++ sur 702 fichiers,
+Java idempotent et nommage sans diagnostic sur les deux unités
+modifiées et leur en-tête, avec 62 fichiers couverts et 640 hors
+portée. Linux reste à qualifier.
+[Périmètre](../tools/test/DEVELOPMENT.md).
+
 <a id="jni-public-sections-request"></a>
 ## T172 P46 — Sections publiques et rapports bornés (JNI28/C25)
 

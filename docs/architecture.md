@@ -14004,6 +14004,39 @@ comme un contrat utilisable directement par Rust. Sources indépendantes :
 (durée de vie du backing et des objets).
 [Qualification et limites](build.md#jni-public-movement-request).
 
+<a id="java-resolved-movement-lookup-design"></a>
+
+### Lecture ciblée d'un mouvement résolu
+
+T172/P46, U04/U07/U25. `NavigationProfile.findMovement` lit le
+snapshot de planification ou de réparation du profil. Le noyau
+cherche la clé avec `NavigationConfiguration::findMovement` et
+vérifie la révision du modèle sélectionné. Le pont réutilise la
+projection `MovementCatalogue.EntryInfo`. Le modèle reste détenu
+par le profil et les valeurs de lecture sont détachées. Une vue
+de réparation absente, une clé non sélectionnée et une révision
+périmée gardent des résultats distincts.
+
+Inspecter le catalogue d'origine ne montrerait pas la durée ou
+la distance restreinte par la demande. Inspecter toute la table
+pour une clé augmenterait le résultat et le travail de copie.
+Recalculer les réglages en Java dupliquerait le résolveur et ses
+permissions. Le choix d'une lecture par clé utilise un crédit
+explicite de diagnostic et les mêmes plafonds de projection que
+le catalogue. Aucune nouvelle allocation de profil ou de table et
+aucune remise à zéro du crédit de préparation.
+
+Pour U unités UTF-16, K octets UTF-8, M mouvements sélectionnés
+et D durées copiées, la conversion et la projection demandent
+O(U + K + D) travail sous crédit avec O(K) scratch natif pour la
+clé. Le noyau facture la recherche en O(M × K) au pire et utilise
+O(1) scratch. Le résultat Java retient la clé, les D durées et les
+métadonnées de taille fixe. Les rappels de révision, les frais VM
+et les frais d'allocateur sont séparés des compteurs.
+[Projet C++, vues empruntées](https://eel.is/c++draft/views.span),
+[Oracle JNI, références et portée](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html#global-and-local-references),
+[C++ Core Guidelines, sorties par valeur](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#f20-for-out-output-values-prefer-return-values-to-output-parameters).
+
 <a id="jni-public-sections-request"></a>
 ## NavigationSections et rapports complets — T172 P46 (JNI28/C25)
 
