@@ -5359,6 +5359,25 @@ l’arrivée. La mesure inclut le lancement du processus et exclut le rendu.
 | Dégagement, cible 0,25 | 459,5 ms | 524,2 ms | 2 565 044–2 565 050 | 39 360 | 22 632 o |
 
 Les deux objectifs peuvent explorer et exécuter des trajets différents.
-Ce résultat compare le parcours complet sur ces scènes. Le coût isolé de
-la requête de marge et sa croissance sur des scènes plus grandes restent
-à mesurer.
+Ce résultat compare le parcours complet sur ces scènes. Le
+[banc natif](navigation.md#corridor-scale-benchmark) complète la mesure
+sur des graphes de 8 à 512 sections.
+
+`rgn.studio-journey profile-corridor-frames <model|clearance> 12` utilise
+les ordres de planification et de lecture et chronomètre `SceneJourney::frame`.
+Chaque parcours se termine par une arrivée physique observée. Sur le même
+poste Windows Release, trois séries alternées suivent une paire d'échauffement
+par mode. Le pas de frame suit les paramètres de simulation de la scène.
+Le rendu et la présentation de la fenêtre relèvent du bilan transversal.
+
+| Étape | Mode | Frames par série | Médiane des médianes | Plage des p95 |
+| --- | --- | ---: | ---: | ---: |
+| Planification | Coût du modèle | 816 | 0,153 ms | 2,136–2,270 ms |
+| Planification | Dégagement | 696 | 0,165 ms | 2,638–3,147 ms |
+| Exécution | Coût du modèle | 6 864 | 0,0013 ms | 0,0018–0,0020 ms |
+| Exécution | Dégagement | 6 960 | 0,0012 ms | 0,0020–0,0025 ms |
+
+Le dégagement réduit le nombre de frames de recherche sur cette paire
+de scènes et augmente le p95 de leur traitement. Le pic de recherche
+est de 22 632 octets dans les deux modes. Les six tests ciblés incluent
+géométrie, parcours, édition, corps composés et liens physiques.

@@ -1,10 +1,14 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+import com.sun.management.ThreadMXBean;
+import java.lang.management.ManagementFactory;
 import java.nio.file.Path;
 import java.util.AbstractList;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.OptionalLong;
@@ -19,6 +23,7 @@ import rgn.motion.steering.SteeringPhase;
 import rgn.motion.steering.SteeringRecipe;
 import rgn.motion.steering.SteeringChoice;
 import rgn.movement.CorridorClearance;
+import rgn.movement.MovementModel;
 import rgn.movement.MovementPhase;
 import rgn.movement.MovementStatus;
 import rgn.movement.MovementTrajectory;
@@ -53,6 +58,12 @@ public final class ProfileCompositionContract {
     private ProfileCompositionContract() {}
 
     public static void main(String[] args) throws Exception {
+        if (args.length > 1 && args[1].equals("profile-corridor")) {
+            require(args.length == 5, "profile-corridor warmup series plans");
+            profileCorridor(GroundPlanner.load(Path.of(args[0])), Integer.parseInt(args[2]),
+                            Integer.parseInt(args[3]), Integer.parseInt(args[4]));
+            return;
+        }
         if (args.length == 2)
             BindingPackageContract.verifyPackage(args);
         var planner = GroundPlanner.load(Path.of(args[0]));
@@ -699,6 +710,122 @@ public final class ProfileCompositionContract {
         return points;
     }
 
+    private static final class DurationScorer implements CorridorObjective.Scorer {
+        private long calls;
+
+        @Override
+        public CorridorObjective.Score score(MovementModel.Candidate candidate,
+                                             MovementTrajectory trajectory) {
+            ++calls;
+            return new CorridorObjective.Score(MovementStatus.READY, candidate.phase().duration());
+        }
+    }
+
+    private record CorridorRun(long nanos, long allocated, long credits, long callbacks) {}
+
+    private static List<MovementPhase> preparedCorridor(NavigationPlan plan, long phases) {
+        var prepared = new ArrayList<MovementPhase>();
+        for (long position = 0; position < phases; ++position)
+            prepared.add(plan.phase(position).orElseThrow());
+        return prepared;
+    }
+
+    private static CorridorRun measureCorridor(GroundPlanner planner, NavigationProfile profile,
+                                               int plans, ThreadMXBean memory,
+                                               DurationScorer scorer,
+                                               List<MovementPhase> expected) {
+        var host = new GroundContract.Host(.5);
+        long elapsed = 0, allocated = 0, credits = 0, callbacksBefore = scorer.calls;
+        for (int index = 0; index < plans; ++index) {
+            try (var plan = openCorridor(planner, profile, host)) {
+                long bytesBefore = memory.getCurrentThreadAllocatedBytes();
+                long start = System.nanoTime();
+                var report = finish(plan, Status.READY);
+                elapsed += System.nanoTime() - start;
+                long bytesAfter = memory.getCurrentThreadAllocatedBytes();
+                require(bytesBefore >= 0 && bytesAfter >= bytesBefore,
+                        "thread allocation counter remains available");
+                allocated += bytesAfter - bytesBefore;
+                credits += report.work();
+                require(expected.equals(preparedCorridor(plan, report.phases())),
+                        "equivalent score preserves every realized phase");
+            }
+        }
+        return new CorridorRun(elapsed, allocated, credits, scorer.calls - callbacksBefore);
+    }
+
+    private static void profileCorridor(GroundPlanner planner, int warmup, int series, int plans) {
+        require(warmup > 0 && warmup <= 4096 && series >= 2 && series <= 256 && plans > 0 &&
+                    plans <= 256, "bounded positive corridor measurement");
+        var memory = ManagementFactory.getPlatformMXBean(ThreadMXBean.class);
+        require(memory != null && memory.isThreadAllocatedMemorySupported(),
+                "JVM thread allocation counter is required");
+        if (!memory.isThreadAllocatedMemoryEnabled())
+            memory.setThreadAllocatedMemoryEnabled(true);
+        var scorer = new DurationScorer();
+        try (var nativeBuilder = builder(settings()); var javaBuilder = builder(settings())) {
+            nativeBuilder.routing().preference(CorridorPreference.fastest());
+            javaBuilder.routing().preference(new CorridorObjective(scorer));
+            try (var nativeProfile = nativeBuilder.resolve(CATALOGUE);
+                 var javaProfile = javaBuilder.resolve(CATALOGUE)) {
+                List<MovementPhase> expected;
+                try (var first = openCorridor(planner, nativeProfile, new GroundContract.Host(.5))) {
+                    expected = preparedCorridor(first, finish(first, Status.READY).phases());
+                }
+                measureCorridor(planner, nativeProfile, warmup, memory, scorer, expected);
+                measureCorridor(planner, javaProfile, warmup, memory, scorer, expected);
+                var nativeRuns = new CorridorRun[series];
+                var javaRuns = new CorridorRun[series];
+                for (int index = 0; index < series; ++index) {
+                    if ((index & 1) == 0) {
+                        nativeRuns[index] = measureCorridor(planner, nativeProfile, plans, memory,
+                                                           scorer, expected);
+                        javaRuns[index] = measureCorridor(planner, javaProfile, plans, memory,
+                                                         scorer, expected);
+                    } else {
+                        javaRuns[index] = measureCorridor(planner, javaProfile, plans, memory,
+                                                         scorer, expected);
+                        nativeRuns[index] = measureCorridor(planner, nativeProfile, plans, memory,
+                                                           scorer, expected);
+                    }
+                    require(nativeRuns[index].callbacks() == 0 && javaRuns[index].callbacks() > 0 &&
+                                javaRuns[index].credits() - nativeRuns[index].credits() ==
+                                    javaRuns[index].callbacks(),
+                            "one extra native credit for each Java score");
+                }
+                var deltas = new CorridorRun[series];
+                for (int index = 0; index < series; ++index) {
+                    var baseline = nativeRuns[index];
+                    var custom = javaRuns[index];
+                    deltas[index] = new CorridorRun(custom.nanos() - baseline.nanos(),
+                                                   custom.allocated() - baseline.allocated(),
+                                                   custom.credits() - baseline.credits(),
+                                                   custom.callbacks());
+                }
+                System.out.printf(Locale.ROOT, "corridor warmup=%d series=%d plans=%d phases=%d%n",
+                                  warmup, series, plans, expected.size());
+                printCorridorRuns("native", nativeRuns);
+                printCorridorRuns("java", javaRuns);
+                printCorridorRuns("paired_delta", deltas);
+            }
+        }
+    }
+
+    private static void printCorridorRuns(String mode, CorridorRun[] runs) {
+        var time = Arrays.stream(runs).mapToLong(CorridorRun::nanos).sorted().toArray();
+        var bytes = Arrays.stream(runs).mapToLong(CorridorRun::allocated).sorted().toArray();
+        var work = Arrays.stream(runs).mapToLong(CorridorRun::credits).summaryStatistics();
+        var calls = Arrays.stream(runs).mapToLong(CorridorRun::callbacks).summaryStatistics();
+        int middle = runs.length / 2, p95 = (int)Math.ceil(.95 * runs.length) - 1;
+        int lowerMiddle = (runs.length - 1) / 2;
+        System.out.printf(Locale.ROOT,
+            "%s median_ms=%.6f p95_ms=%.6f median_allocated=%.1f allocated_range=%d..%d "
+                + "credits=%d..%d callbacks=%d..%d%n",
+            mode, (time[middle] + time[lowerMiddle]) / 2e6, time[p95] / 1e6,
+            (bytes[middle] + bytes[lowerMiddle]) / 2.0, bytes[0], bytes[bytes.length - 1],
+            work.getMin(), work.getMax(), calls.getMin(), calls.getMax());
+    }
+
     private static PlanningException clearanceRefused(GroundPlanner planner, NavigationProfile root,
                                                        CorridorClearance callback, Status expected) {
         try (var plan = openCorridor(planner, root, new ClearanceHost(callback))) {
@@ -948,11 +1075,13 @@ public final class ProfileCompositionContract {
                     report.completedPasses() == 2,
                 "native ordered smoothing reaches the physical plan: " + report);
     }
-    private static void finish(NavigationPlan plan, Status expected) {
+    private static NavigationPlan.Report finish(NavigationPlan plan, Status expected) {
         var report = plan.report();
         for (int step = 0; step < 128 && report.status() == Status.PLANNING; ++step)
             report = plan.advance(64);
-        require(report.status() == expected, "bounded planning result: " + report);
+        if (report.status() != expected)
+            throw new AssertionError("bounded planning result: " + report);
+        return report;
     }
     private static PlanningException refused(Runnable operation, Status expected) {
         try {

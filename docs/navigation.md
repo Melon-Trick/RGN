@@ -945,3 +945,64 @@ régressions de configuration, validité et corridor passent en Release.
 [Google Benchmark, répétitions et ordre alterné](https://google.github.io/benchmark/user_guide.html#running-benchmarks) ·
 [FlameGraph, attribution CPU](https://www.brendangregg.com/flamegraphs.html) ·
 [Oracle, mesure séparée de la JVM](https://docs.oracle.com/en/java/javase/25/troubleshoot/diagnostic-tools.html#flight-recorder).
+
+<a id="corridor-jni-callback-cost"></a>
+
+### Coût du scorer Java à trajet identique
+
+Le pilote `rgn.ProfileCompositionContract <bibliothèque> profile-corridor
+96 20 12` compare le mode intégré de durée et `CorridorObjective` avec le
+même score. Il contrôle l'égalité de toutes les phases, y compris la durée,
+le coût physique et les états aux bornes. Le chronomètre et le compteur
+d'allocations couvrent la préparation d'un plan ouvert. Le contrôle des
+phases et la fermeture se font en dehors de cette fenêtre. Chaque série
+de douze plans compte 1 068 scores Java et autant de crédits supplémentaires.
+
+Le profil d'allocations JFR sur le JAR de référence place
+`RequestWorld.metadata()` à 26,05 % du poids échantillonné. Le monde de
+requête publie maintenant une paire immuable révision–gravité à sa création
+et à chaque révision acceptée. Les lectures du thread propriétaire réutilisent
+cette paire en O(1). Une lecture garde sa révision même si un nouvel objet
+est publié ensuite. Un cache général de callbacks devrait aussi traiter les
+mondes applicatifs évolutifs. Cette optimisation s'applique au seul monde
+interne de requête, qui possède déjà la publication de ses révisions.
+
+L'essai d'arène Java créée à la première allocation de scratch donne les
+mêmes octets de tas en régime établi que la référence sur les trois JVM du
+comparatif. Le lot retient la publication de métadonnées immuables.
+La durée de vie de scratch continue d'être contrôlée par une arène confinée.
+
+Le comparatif final utilise la même DLL Release (MinGW GCC 13.1) sur
+Windows x64, Ryzen 7 7735HS, JDK 25.0.1 et G1 avec un tas fixé à 256 Mio.
+Trois paires de JVM partent du JAR `712da591d` et du JAR avec les seules
+métadonnées immuables. Chaque JVM échauffe 96 plans par mode, puis alterne
+20 séries de douze plans. La première version du JAR exécutée alterne
+aussi entre les paires.
+
+| Objectif | Octets alloués par série avant → après | Plage des médianes avant → après | Plage des p95 avant → après |
+| --- | ---: | ---: | ---: |
+| Durée native | 1 352 544 → 754 368 | 118,3–125,7 → 83,6–123,9 ms | 139,0–146,2 → 97,0–139,7 ms |
+| Durée fournie en Java | 1 924 992 → 1 326 816 | 131,9–144,0 → 93,5–143,1 ms | 152,0–165,6 → 149,5–166,7 ms |
+
+Chaque plan alloue 49 848 octets de moins sur le thread Java propriétaire.
+Changer uniquement le scorer ajoute 89 appels, 89 crédits et 47 704 octets
+par plan, soit 536 octets de tas par appel. La série consomme 2 836 260
+crédits en mode natif et 2 837 328 avec le scorer Java, avant comme après.
+Les timings varient selon la JVM. La mesure de tas exclut la mémoire
+native, la résidence du processus et les allocations d'autres threads.
+
+Sous Windows, composition et demandes par sections, réparation Ground
+avec LPA*, D* Lite et D*, trajectoires (bornes, ressources, consommateurs)
+et propriété du lissage JNI passent avec `-Xcheck:jni`. La demande par
+sections vérifie la publication des révisions du monde de requête. Les
+catégories du noyau et la [mesure du modèle de frame Studio](studio.md#studio-corridor-preferences)
+complètent la qualification de U29.
+
+[JDK, arènes confinées](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/foreign/Arena.html) ·
+[JLS, valeurs des records](https://docs.oracle.com/javase/specs/jls/se25/html/jls-8.html#jls-8.10) ·
+[C++ Core Guidelines, mesurer les gains](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#S-performance).
+
+Le [compteur du JDK](https://docs.oracle.com/en/java/javase/25/docs/api/jdk.management/com/sun/management/ThreadMXBean.html#getCurrentThreadAllocatedBytes())
+mesure le tas alloué. Les [séries alternées](https://google.github.io/benchmark/user_guide.html#random-interleaving)
+atténuent les effets d'ordre et le [profil d'allocations](https://www.brendangregg.com/flamegraphs.html)
+sert à attribuer le coût avant la comparaison hors instrumentation.

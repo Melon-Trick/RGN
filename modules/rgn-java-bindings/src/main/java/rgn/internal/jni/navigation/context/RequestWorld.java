@@ -27,10 +27,10 @@ import rgn.support.Status;
 public class RequestWorld implements MovementWorld {
     private final Thread owner = Thread.currentThread();
     private final AgentPlanRequest.World input;
-    private Revision revision;
+    private Metadata metadata;
     private RequestWorld(AgentPlanRequest.World input) {
         this.input = input;
-        revision = input.revision();
+        metadata = new Metadata(input.revision(), input.gravity());
     }
     public static RequestWorld create(AgentPlanRequest.World input) {
         Objects.requireNonNull(input);
@@ -65,17 +65,20 @@ public class RequestWorld implements MovementWorld {
             return Status.REENTRANT;
         if (next.identity() == 0 || next.revision() == 0)
             return Status.INVALID;
+        var revision = metadata.source();
         if (next.identity() != revision.identity() ||
             Long.compareUnsigned(next.revision(), revision.revision()) <= 0)
             return Status.STALE;
-        // O(1) metadata publication; no geometry rebuild, grant or authority change.
-        revision = next;
+        // One immutable pair per accepted revision, O(1) work and storage.
+        // Reads on the owner thread reuse it without allocating. Geometry,
+        // actuation and the existing revision/grant checks are independent.
+        metadata = new Metadata(next, metadata.gravity());
         return Status.READY;
     }
     @Override
     public final Metadata metadata() {
         thread();
-        return new Metadata(revision, input.gravity());
+        return metadata;
     }
     @Override
     public PoseSampler poseSampler() {
@@ -93,7 +96,7 @@ public class RequestWorld implements MovementWorld {
         var bounds = trajectory.bounds(0, trajectory.duration());
         if (bounds.status() != Status.READY)
             return new Check(bounds.detail(), MovementRefusal.NONE, MovementCoverage.ENDPOINTS,
-                             revision);
+                             metadata.source());
         long available = trajectory.remainingWork();
         var validator = input.validator();
         var checked = Objects.requireNonNull(
@@ -106,7 +109,7 @@ public class RequestWorld implements MovementWorld {
         return new Check(status, MovementValues.refusal(checked.status()),
                          status == MovementStatus.READY ? MovementCoverage.WHOLE_MOVEMENT
                                                         : MovementCoverage.ENDPOINTS,
-                         revision);
+                         metadata.source());
     }
     private static final class Oriented extends RequestWorld
         implements NativeWorldBindings.Provider, NativeWorldBindings.SteeringHost,

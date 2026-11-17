@@ -2,11 +2,13 @@
 #include "navigation/journey.h"
 #include "presentation/camera.h"
 #include <charconv>
+#include <chrono>
 #include <numbers>
 #include <cstdio>
 #include <set>
 #include <stdexcept>
 #include <string_view>
+#include <vector>
 
 namespace {
 using namespace rgn;
@@ -54,15 +56,19 @@ void ready(SceneJourney& journey) {
     require(journey.phase() == JourneyPhase::ready || journey.phase() == JourneyPhase::arrived,
             "complete route ready");
 }
-void finish(SceneJourney& journey) {
+template <class Step>
+void finish(SceneJourney& journey, Step step) {
     for (unsigned i = 0; i < 10000; ++i) {
         const auto phase = journey.phase();
         if (phase == JourneyPhase::arrived || phase == JourneyPhase::stopped
             || phase == JourneyPhase::failed)
             return;
-        journey.step();
+        step();
     }
     throw std::runtime_error("development journey test iteration limit");
+}
+void finish(SceneJourney& journey) {
+    finish(journey, [&] { journey.step(); });
 }
 void journeys() {
     for (bool reordered : {false, true}) {
@@ -261,14 +267,36 @@ struct CorridorEvidence {
     bool heldCanonical{};
 };
 
-CorridorEvidence corridorJourney(bool fly, std::optional<MovementRoutePreference> preference) {
+using FrameSamples = std::vector<std::chrono::steady_clock::duration>;
+struct CorridorFrames {
+    FrameSamples planning, execution;
+};
+
+void timedFrame(SceneJourney& journey, double elapsed, FrameSamples& samples) {
+    const auto start = std::chrono::steady_clock::now();
+    journey.frame(elapsed);
+    const auto time = std::chrono::steady_clock::now() - start;
+    samples.push_back(time);
+}
+
+CorridorEvidence corridorJourney(bool fly,
+                                 std::optional<MovementRoutePreference> preference,
+                                 CorridorFrames* frames = nullptr) {
     auto geometry = scene(fly ? defaultVolumePreview() : defaultPreview());
     auto settings = fly ? defaultVolumeJourneySettings() : defaultJourneySettings();
     settings.routePreference = preference;
     SceneJourney journey(
         geometry, {builder, volumeBuilder}, settings, {1}, *std::pmr::new_delete_resource());
-    require(journey.plan(), "corridor preference opens the regular native planner");
-    ready(journey);
+    if (frames) {
+        require(journey.request(JourneyAction::planForward), "Studio queues the planning action");
+        timedFrame(journey, 0, frames->planning);
+        for (unsigned i = 0; i < 10000 && journey.phase() == JourneyPhase::planning; ++i)
+            timedFrame(journey, 0, frames->planning);
+        require(journey.phase() == JourneyPhase::ready, "Studio frames prepare the scored guide");
+    } else {
+        require(journey.plan(), "corridor preference opens the regular native planner");
+        ready(journey);
+    }
     const auto planned = journey.report();
     const auto& effective = journey.configuration().values().routePreference;
     require(planned.search.status == SearchStatus::found && planned.proposal
@@ -285,7 +313,12 @@ CorridorEvidence corridorJourney(bool fly, std::optional<MovementRoutePreference
                     && planned.proposal->revision == planned.smoothing->report.input
                     && !journey.view().observation.owner,
                 "a refused reshape keeps the original scored guide without executing");
-    finish(journey);
+    if (frames) {
+        require(journey.request(JourneyAction::play), "Studio queues explicit admission");
+        const auto step = settings.physicalStep / settings.playbackRate;
+        finish(journey, [&] { timedFrame(journey, step, frames->execution); });
+    } else
+        finish(journey);
     require(journey.phase() == JourneyPhase::arrived && !journey.view().observation.owner,
             "the ordinary actuator reaches the destination and releases its authority");
     return {journey.navigationUsed(),
@@ -305,22 +338,39 @@ void corridorJourneys() {
             "one selected route exercises an explicit acceptance of the fallback guide");
 }
 
-void profileCorridor(std::string_view mode, std::string_view repetitions) {
+void printFrameSamples(const char* stage, FrameSamples& samples) {
+    require(!samples.empty(), "Studio frame profile has samples");
+    std::sort(samples.begin(), samples.end());
+    const auto middle = samples.size() / 2;
+    const auto p95 = samples.size() - samples.size() / 20 - 1;
+    const auto ms = [](auto value) {
+        return std::chrono::duration<double, std::milli>(value).count();
+    };
+    std::printf("%s frames=%zu median_ms=%.6f p95_ms=%.6f maximum_ms=%.6f\n",
+                stage,
+                samples.size(),
+                (ms(samples[middle]) + ms(samples[(samples.size() - 1) / 2])) / 2,
+                ms(samples[p95]),
+                ms(samples.back()));
+}
+
+void profileCorridor(std::string_view mode, std::string_view repetitions, bool timeFrames) {
     require(mode == "model" || mode == "clearance", "corridor profile mode");
     unsigned count{};
     const auto parsed =
         std::from_chars(repetitions.data(), repetitions.data() + repetitions.size(), count);
     require(parsed.ec == std::errc{} && parsed.ptr == repetitions.data() + repetitions.size()
-                && count,
-            "positive corridor profile repetitions");
+                && count && (!timeFrames || count <= 32),
+            "positive profile repetitions, at most 32 pairs for frame samples");
     const auto preference =
         mode == "clearance"
             ? std::optional{MovementRoutePreference{MovementRouteMode::clearance, .25}}
             : std::nullopt;
     CorridorEvidence total{};
+    CorridorFrames frames;
     for (unsigned index = 0; index < count; ++index)
         for (bool fly : {false, true}) {
-            const auto result = corridorJourney(fly, preference);
+            const auto result = corridorJourney(fly, preference, timeFrames ? &frames : nullptr);
             total.navigation += result.navigation;
             total.physical += result.physical;
             total.searchPeak = std::max(total.searchPeak, result.searchPeak);
@@ -330,6 +380,10 @@ void profileCorridor(std::string_view mode, std::string_view repetitions) {
                 static_cast<unsigned long long>(total.navigation),
                 static_cast<unsigned long long>(total.physical),
                 total.searchPeak);
+    if (timeFrames) {
+        printFrameSamples("planning", frames.planning);
+        printFrameSamples("execution", frames.execution);
+    }
 }
 
 void corridorEdit() {
@@ -1485,12 +1539,13 @@ void mixedResumePublication() {
 }
 int main(int argc, char** argv) {
     try {
-        if (argc == 4 && std::string_view(argv[1]) == "profile-corridor") {
-            profileCorridor(argv[2], argv[3]);
+        const std::string_view category = argc > 1 ? argv[1] : "";
+        if (category == "profile-corridor" || category == "profile-corridor-frames") {
+            require(argc == 4, "corridor profile mode and repetitions");
+            profileCorridor(argv[2], argv[3], category == "profile-corridor-frames");
             return 0;
         }
         require(argc == 2, "studio journey category");
-        const std::string_view category = argv[1];
         if (category == "journeys")
             journeys();
         else if (category == "links")

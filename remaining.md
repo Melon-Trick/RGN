@@ -1,7 +1,7 @@
 # Travail restant — refonte depuis zéro
 
-État du 17 novembre 2026. Les **22 points de refonte** sont qualifiés dans
-leur périmètre. Trois nouvelles capacités restent ouvertes.
+État du 18 novembre 2026. Les **22 points de refonte** sont qualifiés dans
+leur périmètre. Deux nouvelles capacités restent ouvertes.
 Le [cahier des charges](cahier_des_charges.md) définit les exigences.
 L'[objectif](objectif.md) suit le lot courant.
 
@@ -11,18 +11,20 @@ L'[objectif](objectif.md) suit le lot courant.
   [Inspection native et Studio](docs/studio.md#departure-link-inspection).
 - [ ] U27 — Filtrer et classer les destinations candidates sous quotas.
 - [ ] U28 — Préparer, exposer et reprendre un trajet partiel autorisé.
-- [ ] U29 — Choisir la préférence de corridor et préserver la marge après lissage.
+- [x] U29 — Choisir la préférence de corridor et préserver la marge après lissage.
   [Objectifs natifs et extension C++](docs/navigation.md#corridor-route-objectives).
   Les modes intégrés sont exposés par Java et
   [Studio](docs/studio.md#studio-corridor-preferences). L’hôte de planning
   Java peut fournir le dégagement et sélectionner un score personnalisé.
   Le [banc natif croissant](docs/navigation.md#corridor-scale-benchmark)
-  couvre jusqu'à 512 sections. Reste à isoler le coût du passage JNI.
+  couvre jusqu'à 512 sections. Le [banc JNI à trajet identique](docs/navigation.md#corridor-jni-callback-cost)
+  et le [chronométrage du modèle Studio](docs/studio.md#studio-corridor-preferences)
+  isolent le coût du scorer Java et le traitement des frames.
 
-Ordre de réalisation de l'objectif Codex. Achever U29 sur le contrat C++
-existant, puis U27 et U28 sur la préparation physique et les budgets
-communs. Qualifier chaque tranche fonctionnelle et son coût avant de la
-cocher. Pour finir l'objectif, vérifier aussi les parcours représentatifs
+Ordre de réalisation de l'objectif Codex. Réaliser U27 puis U28 sur la
+préparation physique et les budgets communs. Qualifier chaque tranche
+fonctionnelle et son coût avant de la cocher. Pour finir l'objectif,
+vérifier aussi les parcours représentatifs
 du projet entier selon [U07 et le protocole de mesure](cahier_des_charges.md#5-ressources-mesures-et-critères-dacceptation).
 Inclure le sol et le volume, les modifications du monde, la longue
 distance, la coordination multi-agent, les traversées Java/JNI et le

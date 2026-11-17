@@ -43,6 +43,16 @@ choix physiques répétés au sein d'un graphe de taille croissante. Les
 modes `model` et `fastest` doivent produire le même trajet. Vérifier la
 durée et le score de chaque préparation avant de relever les mesures.
 
+Pour isoler le passage JNI, le pilote opté `rgn.ProfileCompositionContract`
+accepte `<bibliothèque Release> profile-corridor <échauffement> <séries>
+<plans par série>`. Comparer toutes les phases et les deux scores de durée.
+Pour la réutilisation des métadonnées, vérifier les publications révisées
+avec `SectionRequestContract` et `GroundSessionContract`. Rejouer aussi
+`TrajectoryContract` (`boundaries`, `resources`, `consumers`) et
+`JniSmoothingContract ownership` avec `-Xcheck:jni`.
+La mesure de frame Studio utilise `rgn.studio-journey profile-corridor-frames
+<model|clearance> <paires>` et les ordres normaux de planning puis lecture.
+
 <!-- Scope T176 P01 : goulet et coordination régionale -->
 
 Cibler `rgn.corridor-{pass,denied,handoff,resources}` et

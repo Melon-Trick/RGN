@@ -2,7 +2,7 @@
 
 Le [DSL C++ et les bindings Java](docs/build.md#binding-dsl-milestone) sont
 qualifiés sur Windows et Linux x64 dans le périmètre U25. Le [backlog](remaining.md)
-compte **22 points de refonte qualifiés** et trois nouvelles capacités ouvertes.
+compte **22 points de refonte qualifiés** et deux nouvelles capacités ouvertes.
 Studio expose l'[inspection des franchissements](docs/studio.md#departure-link-inspection).
 Les [contrats des propriétaires](docs/kernel.md#navigation-owner-qualification)
 et les [capacités physiques en 2D, 2,5D et 3D](docs/kernel.md#physical-dimensions-qualification)
