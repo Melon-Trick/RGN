@@ -1,3 +1,12 @@
+<!-- Scope T172 P46 : lecture par indice et origines des mouvements -->
+
+Cibler `testMovementRequestPackage`, `testJniProfileResourcesJava`,
+`testJniPublicMovementRequestCompositionJava`,
+`testJniPublicSectionsRequestCompositionJava` et `testJniCompatibilityJava`.
+Vérifier les origines de définition, d'objectif et de génération sur
+la vue effective, le parcours par indice en planification et réparation,
+les plafonds exacts et l'accord avec le catalogue et les phases natives.
+
 <!-- Scope T172 P46 : inspection de la sélection de mouvements résolue -->
 
 Cibler `testMovementRequestPackage`, `testMovementCatalogueResourcesPackage`,

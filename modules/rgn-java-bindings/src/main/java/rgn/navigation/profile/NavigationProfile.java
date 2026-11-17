@@ -28,6 +28,7 @@ import rgn.navigation.NavigationPlan.Report;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.configuration.MovementRequest;
 import rgn.navigation.configuration.NavigationRequest;
+import rgn.navigation.configuration.NavigationRequest.Origin;
 import rgn.navigation.configuration.NavigationSections;
 import rgn.navigation.context.NavigationSourceComposition.Domain;
 import rgn.navigation.configuration.NavigationSections.SteeringSettings;
@@ -240,6 +241,10 @@ public interface NavigationProfile extends AutoCloseable {
     enum MovementView { PLANNING, REPAIR }
     record MovementLookup(Status status, Optional<MovementCatalogue.EntryInfo> entry, long work,
                           long wireBytes) {}
+    record MovementInfo(MovementCatalogue.EntryInfo entry, Origin definitionOrigin,
+                        Origin objectiveOrigin, Origin generationOrigin) {}
+    record MovementRead(Status status, Optional<MovementInfo> movement, long work, long wireBytes) {
+    }
 
     /** Reads the effective selection under an explicit diagnostic grant. */
     default MovementLookup findMovement(String key, long maximumWork,
@@ -250,6 +255,17 @@ public interface NavigationProfile extends AutoCloseable {
     /** Returns ABSENT if the profile has no selected view, and UNSUPPORTED if the key is not selected. */
     MovementLookup findMovement(String key, MovementView view, long maximumWork,
                                 MovementCatalogue.InspectionLimits limits);
+
+    /** Copies one entry in the resolved planning selection order. */
+    default MovementRead movementAt(long index, long maximumWork,
+                                    MovementCatalogue.InspectionLimits limits) {
+        return movementAt(index, MovementView.PLANNING, maximumWork, limits);
+    }
+
+    /** An index outside the selected view returns ABSENT. The result has no native borrow. */
+    MovementRead movementAt(long index, MovementView view, long maximumWork,
+                            MovementCatalogue.InspectionLimits limits);
+
     /** Effective provider permission. The captured context supplies available providers. */
     public Set<Domain> routingDomains();
     /** Empty when the native profile has no known repair declaration. */

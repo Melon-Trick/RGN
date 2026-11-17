@@ -14037,6 +14037,34 @@ et les frais d'allocateur sont séparés des compteurs.
 [Oracle JNI, références et portée](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html#global-and-local-references),
 [C++ Core Guidelines, sorties par valeur](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#f20-for-out-output-values-prefer-return-values-to-output-parameters).
 
+<a id="java-resolved-movement-origins-design"></a>
+
+### Lecture par indice et origines des réglages
+
+T172/P46, U04/U07/U25. `NavigationProfile.movementAt` emprunte
+la sélection résolue du profil dans la vue demandée. L'indice suit
+l'ordre de cette sélection. Le pont copie l'entrée via le projecteur
+du catalogue et les origines natives de définition, d'objectif et
+de génération. Une vue absente ou un indice hors plage rend
+ABSENT avec zéro travail et octet d'entrée. La copie reste lisible
+après fermeture du profil. Elle décrit l'état capturé à la résolution.
+Le contrôle de révision courante est réalisé lors de la recherche
+par clé et de la préparation physique.
+
+Une liste Java persistante du profil dupliquerait l'index, sa
+durée de vie et ses réglages. Rechercher une clé par itération
+perdrait l'accès à l'ordre natif et le coût fixe par indice.
+Le terminal public remplace le projecteur interne utilisé dans les
+bancs. Le choix du snapshot et de l'entrée prend O(1) temps et
+pile. La copie ajoute O(K + D) travail et données de sortie pour
+K octets de clé et D durées. Les plafonds couvrent le contrôle
+de lecture, les trois origines et le résultat borné. Les coûts VM,
+les mouvements partagés et le calcul préalable du profil sont
+séparés.
+[Projet C++, accès aux vues empruntées](https://eel.is/c++draft/views.span),
+[Oracle JNI, durée des références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html#global-and-local-references),
+[C++ Core Guidelines, résultats par valeur](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#f20-for-out-output-values-prefer-return-values-to-output-parameters).
+
 <a id="jni-public-sections-request"></a>
 ## NavigationSections et rapports complets — T172 P46 (JNI28/C25)
 

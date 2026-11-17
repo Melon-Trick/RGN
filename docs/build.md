@@ -19994,6 +19994,37 @@ modifiées et leur en-tête, avec 62 fichiers couverts et 640 hors
 portée. Linux reste à qualifier.
 [Périmètre](../tools/test/DEVELOPMENT.md).
 
+<a id="java-resolved-movement-origins-jni111"></a>
+
+### Consultation des origines et de l'ordre des mouvements résolus
+
+T172/P46, U04/U07/U25, JNI111. `NavigationProfile.movementAt`
+copie le contenu de l'entrée et les origines distinctes de
+définition, d'objectif et de génération. La planification et la
+réparation utilisent l'ordre de leur sélection native. La
+lecture prend un indice et ses plafonds explicites. Elle réutilise
+le projecteur d'entrée de la lecture par clé et du catalogue.
+Le projecteur interne précédent et ses deux types Java sont retirés.
+[Contrat, alternatives et sources](architecture.md#java-resolved-movement-origins-design).
+
+Quatre bancs et la compatibilité JNI passent sous Windows JDK25
+et `-Xcheck:jni`. `testMovementRequestPackage` vérifie les
+origines après surcharge, l'accord entre lecture par indice ou clé
+et les phases exécutées, la vue réparable et l'octet manquant.
+`testJniProfileResourcesJava` rejoue les plafonds de clé, durées
+et travail. `testJniPublicMovementRequestCompositionJava` et
+`testJniPublicSectionsRequestCompositionJava` vérifient la
+provenance avec la demande et les sections composées.
+
+La table d'exports du paquet vérifie 399 déclarations. Elle
+contient `movementAtValue` et le précédent export est retiré.
+Les deux nouveaux records publics sont présents dans le JAR.
+Foundation 5/5, format C++ sur 702 fichiers et format Java
+idempotent. Nommage sans diagnostic dans `profile.cpp` et ses
+inclusions, 61 fichiers couverts et 641 hors portée. Linux reste
+à qualifier.
+[Périmètre](../tools/test/DEVELOPMENT.md).
+
 <a id="jni-public-sections-request"></a>
 ## T172 P46 — Sections publiques et rapports bornés (JNI28/C25)
 

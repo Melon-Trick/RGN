@@ -16,9 +16,7 @@ import rgn.internal.jni.motion.steering.BoundChoices;
 import rgn.internal.jni.navigation.steering.BoundPhase;
 import rgn.motion.steering.SteeringRecipe;
 import rgn.motion.steering.SteeringPhase;
-import rgn.movement.MovementDescription;
 import rgn.movement.MovementModel;
-import rgn.movement.catalogue.MovementCatalogue.Generation;
 import rgn.movement.catalogue.MovementCatalogue;
 import rgn.movement.catalogue.MovementCatalogue.Entry;
 import rgn.movement.catalogue.MovementCatalogue.Patch;
@@ -38,6 +36,7 @@ import rgn.navigation.configuration.NavigationSections.Section;
 import rgn.navigation.profile.ProfileComposition;
 import rgn.navigation.profile.NavigationProfile;
 import rgn.navigation.profile.NavigationProfile.MovementLookup;
+import rgn.navigation.profile.NavigationProfile.MovementRead;
 import rgn.navigation.profile.NavigationProfile.MovementView;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.support.Revision;
@@ -316,10 +315,6 @@ public final class NativeProfile extends NativeOwner {
         public Info { origins = List.copyOf(origins); }
     }
     public record Read(Status status, Optional<Info> info, long work) {}
-    public record MovementInfo(String key, Revision model, Generation generation,
-                               Optional<MovementDescription> description, Origin definitionOrigin,
-                               Origin objectiveOrigin, Origin generationOrigin) {}
-    public record MovementRead(Status status, Optional<MovementInfo> movement, long work) {}
     private NativeProfile(long handle) { super(handle); }
     public static Build create(Input input, SetupLimits limits) {
         return createValue(Objects.requireNonNull(input), Objects.requireNonNull(limits));
@@ -443,12 +438,15 @@ public final class NativeProfile extends NativeOwner {
             leave();
         }
     }
-    public MovementRead movement(boolean repair, long index, long keyBytes, long durations,
-                                 long work) {
-        nonnegative(keyBytes, durations, work);
+    MovementRead movementAt(long index, MovementView view, long maximumWork,
+                            MovementCatalogue.InspectionLimits limits) {
+        Objects.requireNonNull(view);
+        Objects.requireNonNull(limits);
+        if (maximumWork < 0)
+            throw new IllegalArgumentException("Negative movement inspection work cap");
         long handle = enter();
         try {
-            return movementValue(handle, repair, index, keyBytes, durations, work);
+            return movementAtValue(handle, index, view == MovementView.REPAIR, maximumWork, limits);
         } finally {
             leave();
         }
@@ -523,8 +521,9 @@ public final class NativeProfile extends NativeOwner {
     private static native Build requestValue(long handle, Request input, RequestLimits limits);
     private static native Report inspectValue(long handle);
     private static native Read readValue(long handle, boolean repair, InspectionLimits limits);
-    private static native MovementRead movementValue(long handle, boolean repair, long index,
-                                                     long keyBytes, long durations, long work);
+    private static native MovementRead movementAtValue(long handle, long index, boolean repair,
+                                                       long maximumWork,
+                                                       MovementCatalogue.InspectionLimits limits);
     private static native MovementModel.Build modelValue(long handle, boolean repair, long index,
                                                          CreationLimits limits);
     private static native NativeChoice.Build choiceValue(long handle, boolean repair,

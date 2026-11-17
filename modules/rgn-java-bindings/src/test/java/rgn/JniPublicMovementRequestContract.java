@@ -1,6 +1,8 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+import static rgn.JniProfileContract.movementAt;
+
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
@@ -49,7 +51,7 @@ public final class JniPublicMovementRequestContract {
     }
     private static void composition() {
         try (var f = new JniPublicProfileContract.Fixture(null, false, false)) {
-            var source = f.profile.movement(false, 0, 4096, 8, WORK).movement().orElseThrow();
+            var source = movementAt(f.profile, 0, 4096, 8, WORK).movement().orElseThrow();
             var result = f.profile.request(NAV, changed(true), LIMITS);
             require(result.report().status() == Status.READY, "native changed request " + result);
             try (var child = result.profile().orElseThrow()) {
@@ -64,10 +66,10 @@ public final class JniPublicMovementRequestContract {
                 require(report.inputPeakBytes() > 0 && report.tablesResidentBytes() > 0 &&
                             report.work() > 0,
                         "actual conversion/table counters");
-                var data = child.movement(false, 0, 4096, 8, WORK).movement().orElseThrow();
-                var before = source.description().orElseThrow();
-                var after = data.description().orElseThrow();
-                require(data.model().equals(new Revision(13, 2)) &&
+                var data = movementAt(child, 0, 4096, 8, WORK).movement().orElseThrow();
+                var before = source.entry().description().orElseThrow();
+                var after = data.entry().description().orElseThrow();
+                require(data.entry().model().equals(new Revision(13, 2)) &&
                             data.objectiveOrigin() == Origin.REQUEST &&
                             data.generationOrigin() == Origin.REQUEST &&
                             data.definitionOrigin() == source.definitionOrigin() &&
@@ -79,8 +81,8 @@ public final class JniPublicMovementRequestContract {
                             after.endpoints().equals(before.endpoints()) &&
                             after.contact().equals(before.contact()),
                         "objective preserves real physics");
-                require(data.generation().maximumDistance() == .5 &&
-                            data.generation().durations().equals(List.of(1.0)),
+                require(data.entry().generation().maximumDistance() == .5 &&
+                            data.entry().generation().durations().equals(List.of(1.0)),
                         "native generation restriction");
                 f.profile.close();
                 require(child.movementConfiguration(false).orElseThrow().equals(config),

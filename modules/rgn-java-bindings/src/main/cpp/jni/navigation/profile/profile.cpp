@@ -321,14 +321,18 @@ jobject readResult(JNIEnv& env, const char* outcome, std::uint64_t work, jobject
                      optional(env, value),
                      static_cast<jlong>(work));
 }
-jobject
-movementResult(JNIEnv& env, const char* outcome, std::uint64_t work, jobject value = nullptr) {
+jobject movementResult(JNIEnv& env,
+                       const char* outcome,
+                       std::uint64_t work,
+                       std::size_t bytes,
+                       jobject value = nullptr) {
     return construct(env,
-                     "rgn/internal/jni/navigation/profile/NativeProfile$MovementRead",
-                     "(Lrgn/support/Status;Ljava/util/Optional;J)V",
+                     "rgn/navigation/profile/NavigationProfile$MovementRead",
+                     "(Lrgn/support/Status;Ljava/util/Optional;JJ)V",
                      status(env, outcome),
                      optional(env, value),
-                     static_cast<jlong>(work));
+                     static_cast<jlong>(work),
+                     static_cast<jlong>(bytes));
 }
 }
 }
@@ -969,52 +973,56 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_profile_NativeProfile
     });
 }
 JNIEXPORT jobject JNICALL
-Java_rgn_internal_jni_navigation_profile_NativeProfile_movementValue(JNIEnv* env,
-                                                                     jclass,
-                                                                     jlong handle,
-                                                                     jboolean repair,
-                                                                     jlong index,
-                                                                     jlong keyBytes,
-                                                                     jlong durationCount,
-                                                                     jlong grant) {
+Java_rgn_internal_jni_navigation_profile_NativeProfile_movementAtValue(JNIEnv* env,
+                                                                       jclass,
+                                                                       jlong handle,
+                                                                       jlong index,
+                                                                       jboolean repair,
+                                                                       jlong maximumWork,
+                                                                       jobject limits) {
     return invoke<jobject>(*env, [&] {
         const auto config = profile::configuration(profile::peer(handle), repair);
-        rgn::WorkBudget work(profile::size(grant));
-        if (!config)
-            return profile::movementResult(*env, "ABSENT", 0);
-        if (index < 0 || static_cast<std::uint64_t>(index) >= config->movements().size())
-            return profile::movementResult(*env, "ABSENT", 0);
+        if (!config || index < 0 || static_cast<std::uint64_t>(index) >= config->movements().size())
+            return profile::movementResult(*env, "ABSENT", 0, 0);
+        navigation::reserveLocals(*env);
+        Record bounds(*env, limits);
+        catalogue::Projection projection{catalogue::size(bounds.wide("maximumWireBytes"))};
+        rgn::WorkBudget work(catalogue::size(maximumWork));
+        const auto finish = [&](const char* outcome, jobject entry = nullptr) {
+            return profile::movementResult(*env, outcome, work.used(), projection.bytes, entry);
+        };
+        if (!projection.reserve(sizeof(std::uint64_t) + sizeof(rgn::MovementOrigins))
+            || !catalogue::beginEntryRead(projection))
+            return finish("MEMORY_LIMIT");
+        if (!work.consume(1))
+            return finish("WORK_LIMIT");
+        // One indexed access and three fixed origins in O(1) time and stack.
+        // The shared projector charges/copies only the K key bytes and D durations.
+        // JNI/allocator costs and the shared table are outside the output cap.
         const auto& row = config->movements()[static_cast<std::size_t>(index)];
-        const auto& choice = config->movementChoices()[static_cast<std::size_t>(index)];
-        if (row.entry->key().size() > profile::size(keyBytes)
-            || choice.durations.size() > profile::size(durationCount)
-            || choice.durations.size() > static_cast<std::size_t>(std::numeric_limits<jint>::max()))
-            return profile::movementResult(*env, "MEMORY_LIMIT", 0);
-        if (!work.consume(1) || !work.consume(row.entry->key().size())
-            || !work.consume(choice.durations.size()))
-            return profile::movementResult(*env, "WORK_LIMIT", work.used());
-        LocalFrame frame(*env, 128);
-        if (!frame.valid())
-            throw JavaException{};
-        const auto result = construct(
-            *env,
-            "rgn/internal/jni/navigation/profile/NativeProfile$MovementInfo",
-            "(Ljava/lang/String;Lrgn/support/Revision;Lrgn/movement/catalogue/MovementCatalogue$Generation;Ljava/util/Optional;Lrgn/navigation/configuration/NavigationRequest$Origin;Lrgn/navigation/configuration/NavigationRequest$Origin;Lrgn/navigation/configuration/NavigationRequest$Origin;)V",
-            textValue(*env, row.entry->key()),
-            movement::revision(*env, row.entry->modelRevision()),
-            construct(*env,
-                      "rgn/movement/catalogue/MovementCatalogue$Generation",
-                      "(DLjava/util/List;)V",
-                      choice.maximumDistance,
-                      catalogue::durations(*env, choice.durations)),
-            optional(*env,
-                     row.entry->description()
-                         ? movement::description(*env, *row.entry->description())
-                         : nullptr),
-            profile::origin(*env, row.origins.definition),
-            profile::origin(*env, row.origins.objective),
-            profile::origin(*env, row.origins.generation));
-        return frame.pop(profile::movementResult(*env, "READY", work.used(), result));
+        try {
+            const auto entry =
+                catalogue::copyEntry(*env,
+                                     *row.entry,
+                                     catalogue::size(bounds.wide("maximumKeyBytes")),
+                                     catalogue::size(bounds.wide("maximumDurations")),
+                                     projection,
+                                     &work);
+            return finish(
+                "READY",
+                construct(
+                    *env,
+                    "rgn/navigation/profile/NavigationProfile$MovementInfo",
+                    "(Lrgn/movement/catalogue/MovementCatalogue$EntryInfo;Lrgn/navigation/configuration/NavigationRequest$Origin;Lrgn/navigation/configuration/NavigationRequest$Origin;Lrgn/navigation/configuration/NavigationRequest$Origin;)V",
+                    entry,
+                    profile::origin(*env, row.origins.definition),
+                    profile::origin(*env, row.origins.objective),
+                    profile::origin(*env, row.origins.generation)));
+        } catch (const catalogue::Refusal& refusal) {
+            return finish(catalogue::statusName(refusal.kind));
+        } catch (const std::bad_alloc&) {
+            return finish("ALLOCATION_FAILURE");
+        }
     });
 }
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_navigation_profile_NativeProfile_modelValue(

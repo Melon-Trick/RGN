@@ -1,6 +1,8 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
+import static rgn.JniProfileContract.movementAt;
+
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
@@ -101,9 +103,10 @@ public final class JniPublicSectionsRequestContract {
                             report.followingResidentBytes() > 0,
                         "variable native sections and counters");
                 require(report.movement().configuration().orElseThrow().changedEntries() == 1 &&
-                            child.movement(false, 0, 4096, 8, WORK)
+                            movementAt(child, 0, 4096, 8, WORK)
                                 .movement()
                                 .orElseThrow()
+                                .entry()
                                 .model()
                                 .equals(new Revision(13, 2)),
                         "atomic movement and section request");
@@ -189,9 +192,10 @@ public final class JniPublicSectionsRequestContract {
                                                  .build(),
                                              movements(), LIMITS),
                     null);
-            require(f.profile.movement(false, 0, 4096, 8, WORK)
+            require(movementAt(f.profile, 0, 4096, 8, WORK)
                         .movement()
                         .orElseThrow()
+                        .entry()
                         .model()
                         .equals(new Revision(13, 1)),
                     "failed sections preserve movement root");

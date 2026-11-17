@@ -271,6 +271,24 @@ public final class MovementRequestContract {
                  var plan = open(planner, limited, new Host(.5))) {
                 var lookup = limited.findMovement("floor", INSPECTION_WORK, INSPECTION);
                 var entry = lookup.entry().orElseThrow();
+                var indexed = limited.movementAt(0, INSPECTION_WORK, INSPECTION);
+                var info = indexed.movement().orElseThrow();
+                require(indexed.status() == Status.READY && info.entry().equals(entry) &&
+                            info.generationOrigin() == Origin.REQUEST &&
+                            info.objectiveOrigin() != Origin.REQUEST &&
+                            info.definitionOrigin() != Origin.REQUEST,
+                        "the indexed view reports the effective entry and its own origins");
+                var indexedExact = new InspectionLimits(64, 1, indexed.wireBytes());
+                require(limited.movementAt(0, indexed.work(), indexedExact).equals(indexed),
+                        "entry and origins fit the measured wire and work caps");
+                var indexedShort = limited.movementAt(
+                    0, indexed.work(), new InspectionLimits(64, 1, indexed.wireBytes() - 1));
+                require(indexedShort.status() == Status.MEMORY_LIMIT &&
+                            indexedShort.movement().isEmpty() &&
+                            limited.movementAt(1, 0, INSPECTION).status() == Status.ABSENT &&
+                            limited.movementAt(0, MovementView.REPAIR, 0, INSPECTION).status() ==
+                                Status.ABSENT,
+                        "short output, missing row and unavailable view publish no entry");
                 require(lookup.status() == Status.READY && entry.model().equals(base.model()) &&
                             entry.generation().maximumDistance() == 4 &&
                             entry.generation().durations().equals(List.of(2.)) &&
@@ -452,6 +470,12 @@ public final class MovementRequestContract {
                     child.findMovement("other", MovementView.REPAIR, INSPECTION_WORK, INSPECTION)
                         .entry()
                         .orElseThrow();
+                var indexed = child.movementAt(1, MovementView.REPAIR, INSPECTION_WORK, INSPECTION)
+                                  .movement()
+                                  .orElseThrow();
+                require(indexed.entry().equals(repairEntry) &&
+                            indexed.objectiveOrigin() == Origin.REQUEST,
+                        "repair view retains resolved index order and objective provenance");
                 require(repairEntry.model().equals(new Revision(4, 2)) &&
                             child.findMovement("other", INSPECTION_WORK, INSPECTION)
                                 .entry()

@@ -127,6 +127,11 @@ public final class BoundProfile
         return call(() -> nativeProfile().findMovement(key, view, maximumWork, limits));
     }
     @Override
+    public MovementRead movementAt(long index, MovementView view, long maximumWork,
+                                   InspectionLimits limits) {
+        return call(() -> nativeProfile().movementAt(index, view, maximumWork, limits));
+    }
+    @Override
     public Set<Domain> routingDomains() {
         return call(() -> {
             var value = nativeProfile().metadata();

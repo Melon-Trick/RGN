@@ -721,13 +721,16 @@ expose par clé les limites, durées et la révision du mouvement
 effectif en planification et en réparation. Les bancs vérifient
 l'accord avec les phases physiques et les plafonds de lecture.
 
-Continuer sur les origines par entrée. Le terminal interne
-`NativeProfile.movement` lit par indice les origines de définition,
-d'objectif et de génération sur la même table résolue. La façade
-ne donne pour l'instant que la provenance de la table et les
-valeurs par clé. Raccorder le parcours par indice et les origines
-aux valeurs publiques, en réutilisant le projecteur d'entrée et
-en retirant la projection interne remplacée après migration des bancs.
+La [lecture par indice JNI111](docs/build.md#java-resolved-movement-origins-jni111)
+expose les trois origines sur la même table et remplace le
+projecteur interne. Continuer sur la capture du modèle effectif.
+Le catalogue public permet de capturer le modèle disponible
+avant résolution. `NativeProfile.model` sait déjà retenir
+le modèle après résolution dans la vue de planification ou de
+réparation. Raccorder cette capture à la façade publique avec
+les limites de contrôle existantes, vérifier la révision
+et la durée de vie après fermeture du profil. Réutiliser
+le propriétaire existant, y compris pour les modèles opaques.
 Les [rapports de session C](docs/build.md#generated-c-session-reports) et les
 [terminaux de commande et d'interruption](docs/build.md#generated-c-session-commands)
 appliquent le [parcours d'ajout d'une projection](docs/architecture.md#binding-language-adoption).

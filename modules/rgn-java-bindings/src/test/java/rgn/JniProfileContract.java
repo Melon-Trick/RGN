@@ -8,6 +8,7 @@ import java.util.OptionalDouble;
 import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicReference;
 import rgn.geometry.Vec3;
+import rgn.internal.jni.navigation.profile.BoundProfile;
 import rgn.internal.jni.navigation.profile.NativeProfile;
 import rgn.internal.jni.navigation.profile.NativeProfile.Policy;
 import rgn.internal.jni.navigation.profile.NativeProfile.ConversionLimits;
@@ -55,6 +56,7 @@ import rgn.navigation.configuration.NavigationSections.Section;
 import rgn.navigation.configuration.MovementRequest;
 import rgn.navigation.execution.NavigationRecovery;
 import rgn.navigation.profile.ProfileComposition;
+import rgn.navigation.profile.NavigationProfile.MovementRead;
 import rgn.internal.jni.navigation.profile.NativeProfile.RepairSelection;
 import rgn.support.Revision;
 import rgn.support.QueryContext;
@@ -81,6 +83,11 @@ public final class JniProfileContract {
         new NativeModel.CreationLimits(BYTES, BYTES, 0, WORK);
     private static final NativeSelection.Limits SELECTION =
         new NativeSelection.Limits(32, 4096, 32, BYTES, BYTES, WORK, BYTES);
+    static MovementRead movementAt(NativeProfile owner, long index, long keyBytes, long durations,
+                                   long work) {
+        return BoundProfile.adopt(owner).movementAt(
+            index, work, new MovementCatalogue.InspectionLimits(keyBytes, durations, BYTES));
+    }
     private static void require(boolean value, String message) {
         if (!value)
             throw new AssertionError(message);
@@ -296,12 +303,12 @@ public final class JniProfileContract {
                 expect(UnsupportedOperationException.class, () -> data.origins().clear());
                 expect(UnsupportedOperationException.class,
                        () -> values.smoothing().orElseThrow().strategies().clear());
-                var movement = profile.movement(false, 0, 4, 2, 7);
+                var movement = movementAt(profile, 0, 4, 2, 7);
                 require(movement.status() == Status.READY && movement.work() == 7,
                         "bounded movement inspection");
-                require(movement.movement().orElseThrow().model().equals(MODEL) &&
-                            movement.movement().orElseThrow().generation().durations().equals(
-                                List.of(1.0, 2.0)),
+                var entry = movement.movement().orElseThrow().entry();
+                require(entry.model().equals(MODEL) &&
+                            entry.generation().durations().equals(List.of(1.0, 2.0)),
                         "effective movement metadata");
             }
         }
@@ -520,7 +527,7 @@ public final class JniProfileContract {
             require(profile.request(repair, requestLimits(0)).report().status() == Status.REFUSED,
                     "internal repair rights never leak externally");
             require(profile.model(false, -1, MODEL_LIMITS).status() == Status.ABSENT &&
-                        profile.movement(false, 99, 10, 10, WORK).status() == Status.ABSENT,
+                        movementAt(profile, 99, 10, 10, WORK).status() == Status.ABSENT,
                     "out of range is absent without phantom owners");
         }
         try (var catalogue = catalogue();
@@ -575,12 +582,12 @@ public final class JniProfileContract {
                         "objective request " + resolved.report());
                 try (var child = resolved.profile().orElseThrow();
                      var model = child.model(false, 0, MODEL_LIMITS).model().orElseThrow()) {
-                    var data = child.movement(false, 0, 4, 2, 7).movement().orElseThrow();
+                    var data = movementAt(child, 0, 4, 2, 7).movement().orElseThrow();
                     require(
-                        data.model().equals(new Revision(51, 2)) &&
+                        data.entry().model().equals(new Revision(51, 2)) &&
                             data.objectiveOrigin() == Origin.REQUEST &&
-                            data.description().orElseThrow().costPerSecond() == 3 &&
-                            data.description().orElseThrow().maximumSpeed() == 20 &&
+                            data.entry().description().orElseThrow().costPerSecond() == 3 &&
+                            data.entry().description().orElseThrow().maximumSpeed() == 20 &&
                             model.info().model().equals(new Revision(51, 2)),
                         "objective resolution owns a real revised model without changing physics");
                 }
@@ -739,10 +746,9 @@ public final class JniProfileContract {
                             profile.read(false, new InspectionLimits(9, 0, 0, 20)).status() ==
                                 Status.WORK_LIMIT,
                         "read refuses before result graph");
-                require(profile.movement(false, 0, 3, 2, WORK).status() == Status.MEMORY_LIMIT &&
-                            profile.movement(false, 0, 4, 1, WORK).status() ==
-                                Status.MEMORY_LIMIT &&
-                            profile.movement(false, 0, 4, 2, 6).status() == Status.WORK_LIMIT,
+                require(movementAt(profile, 0, 3, 2, WORK).status() == Status.MEMORY_LIMIT &&
+                            movementAt(profile, 0, 4, 1, WORK).status() == Status.MEMORY_LIMIT &&
+                            movementAt(profile, 0, 4, 2, 6).status() == Status.WORK_LIMIT,
                         "movement key/duration/work caps");
                 require(profile.model(false, 0, new NativeModel.CreationLimits(BYTES, BYTES, 0, 0))
                                 .status() == Status.WORK_LIMIT,
@@ -802,9 +808,10 @@ public final class JniProfileContract {
             catalogue.close();
             if (host != null)
                 host.close();
-            require(child.movement(false, 0, 4, 2, 7)
+            require(movementAt(child, 0, 4, 2, 7)
                         .movement()
                         .orElseThrow()
+                        .entry()
                         .generation()
                         .durations()
                         .equals(List.of(2.0)),

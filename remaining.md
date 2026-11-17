@@ -666,6 +666,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   La [lecture JNI110](docs/build.md#java-resolved-movement-lookup-jni110)
   expose par clé le mouvement effectif après surcharge côté planification
   ou réparation, et vérifie son accord avec l'exécution.
+  La [lecture par indice JNI111](docs/build.md#java-resolved-movement-origins-jni111)
+  expose les origines de définition, d'objectif et de génération
+  et retire l'ancien terminal d'inspection interne.
   Le [registre de steering possédé côté C](docs/build.md#c-steering-registry)
   accepte désormais les calculs et validations hôtes et les utilise dans
   un suivi Ground admis. Les callbacks gardent les crédits/scratch natifs.
