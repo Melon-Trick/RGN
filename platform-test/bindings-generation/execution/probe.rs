@@ -1,4 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+use std::cell::Cell;
+use std::ffi::c_void;
 use std::marker::PhantomData;
 use std::mem::MaybeUninit;
 use std::ptr;
@@ -13,323 +15,729 @@ use std::rc::Rc;
 mod raw {
     include!(env!("RGN_EXECUTION_BINDINGS"));
 }
-
 use raw::*;
+use raw::{
+    rgnExecutionMovementCommandKindAdvance as ADVANCE,
+    rgnExecutionMovementCommandKindBegin as BEGIN,
+    rgnExecutionMovementCommandKindInterrupt as INTERRUPT,
+};
 
-const STEP: f64 = 0.125;
-const WORK: u64 = 1_000_000;
-const MEMORY: usize = 1 << 20;
+const STEP: f64 = 0.25;
+const WORK: u64 = 4096;
+const MEMORY: usize = 1 << 16;
+const SOURCE: RgnExecutionSourceRevision = RgnExecutionSourceRevision {
+    identity: 7,
+    revision: 1,
+};
+const GRANT: RgnExecutionSourceRevision = RgnExecutionSourceRevision {
+    identity: 80,
+    revision: 1,
+};
 
-fn setup(
-    ground: bool,
-    navigation: u64,
-    physics: u64,
-    bytes: usize,
-) -> RgnExecutionProbeExecutionSetup {
-    RgnExecutionProbeExecutionSetup {
-        checks: RgnExecutionProbeMovementChecks {
-            maximumBytes: 1 << 16,
-            positionTolerance: 1e-7,
-            velocityTolerance: 1e-7,
+fn vec(x: f64, y: f64, z: f64) -> RgnExecutionVec3 {
+    RgnExecutionVec3 { x, y, z }
+}
+
+fn absent_revision() -> RgnExecutionOptionalSourceRevision {
+    RgnExecutionOptionalSourceRevision {
+        present: false,
+        value: RgnExecutionSourceRevision {
+            identity: 0,
+            revision: 0,
         },
-        execution: RgnExecutionProbeMovementExecutionSettings {
-            positionTolerance: 1e-7,
-            velocityTolerance: 1e-7,
-            timeTolerance: 1e-7,
-            maximumStep: STEP,
-            maximumSamplingBytes: 1 << 16,
-            recovery: RgnExecutionProbeOptionalNavigationRecoverySettings {
+    }
+}
+
+fn optional_revision(
+    value: RgnExecutionSourceRevision,
+    present: bool,
+) -> RgnExecutionOptionalSourceRevision {
+    RgnExecutionOptionalSourceRevision { present, value }
+}
+
+fn problem() -> RgnExecutionProblem {
+    RgnExecutionProblem {
+        issue: rgnExecutionIssueNone,
+        movement: rgnExecutionMovementStatusReady,
+        refusal: rgnExecutionMovementRefusalNone,
+    }
+}
+
+fn state(x: f64, ground: bool) -> RgnExecutionMovementState {
+    RgnExecutionMovementState {
+        position: vec(x, if ground { 0.0 } else { 2.0 }, 0.0),
+        velocity: vec(0.0, 0.0, 0.0),
+        support: RgnExecutionOptionalMovementSupport {
+            present: ground,
+            value: RgnExecutionMovementSupport { value: 7 },
+        },
+        hostState: 1,
+    }
+}
+
+fn setup(ground: bool) -> RgnExecutionSetup {
+    let interval = RgnExecutionMovementInterval {
+        minimum: 0.0,
+        maximum: 0.0,
+    };
+    RgnExecutionSetup {
+        movement: RgnExecutionMovementDescription {
+            limits: RgnExecutionMovementLimits {
+                maximumSpeed: 12.0,
+                maximumAcceleration: 30.0,
+                maximumRange: 5.0,
+                maximumDuration: 3.0,
+            },
+            metric: if ground {
+                rgnExecutionMovementMetricGravityPlane
+            } else {
+                rgnExecutionMovementMetricSpatial
+            },
+            objective: RgnExecutionMovementObjective {
+                costPerSecond: 2.0,
+                fixedCost: 0.0,
+                priority: 0,
+            },
+            contact: if ground {
+                rgnExecutionMovementContactContinuousSupport
+            } else {
+                rgnExecutionMovementContactEndpointSupport
+            },
+            endpoints: if ground {
+                rgnExecutionEndpointSupportRequired
+            } else {
+                rgnExecutionEndpointSupportForbidden
+            },
+            velocityTransfer: RgnExecutionOptionalGravityTransfer {
                 present: false,
-                value: RgnExecutionProbeNavigationRecoverySettings {
-                    rejoin: RgnExecutionProbeOptionalRecoveryDeviationLimits {
+                value: RgnExecutionGravityTransfer {
+                    departureVelocity: interval,
+                    arrivalVelocity: interval,
+                    initialChange: interval,
+                    terminalChange: interval,
+                },
+            },
+            maximumControlAcceleration: RgnExecutionOptionalDouble {
+                present: true,
+                value: 40.0,
+            },
+            poseFromWorld: false,
+        },
+        model: RgnExecutionSourceRevision {
+            identity: 19,
+            revision: 3,
+        },
+        execution: GRANT,
+        request: RgnExecutionMovementRequest {
+            initial: state(1.0, ground),
+            terminal: state(3.0, ground),
+            body: RgnExecutionMovementBody { value: 12 },
+            duration: 1.0,
+        },
+        checks: RgnExecutionMovementChecks {
+            maximumBytes: MEMORY,
+            positionTolerance: 1e-8,
+            velocityTolerance: 1e-8,
+        },
+        settings: RgnExecutionSettings {
+            positionTolerance: 1e-8,
+            velocityTolerance: 1e-8,
+            timeTolerance: 1e-8,
+            maximumStep: STEP,
+            maximumSamplingBytes: MEMORY,
+            recovery: RgnExecutionOptionalNavigationRecoverySettings {
+                present: false,
+                value: RgnExecutionNavigationRecoverySettings {
+                    rejoin: RgnExecutionOptionalRecoveryDeviationLimits {
                         present: false,
-                        value: RgnExecutionProbeRecoveryDeviationLimits {
+                        value: RgnExecutionRecoveryDeviationLimits {
                             maximumPositionError: 0.0,
                             maximumVelocityError: 0.0,
                         },
                     },
-                    afterDeviation: rgnExecutionProbeRecoveryContinuationStop,
-                    afterStaleInput: rgnExecutionProbeRecoveryContinuationStop,
+                    afterDeviation: rgnExecutionRecoveryContinuationStop,
+                    afterStaleInput: rgnExecutionRecoveryContinuationStop,
                     rejoinDuringPhase: false,
                 },
             },
         },
-        navigationWork: navigation,
-        physicsWork: physics,
-        memoryBytes: bytes,
-        ground,
+        work: WORK,
+        memoryBytes: MEMORY,
+        maximumHandleBytes: unsafe { rgnExecutionHandleBytes() },
     }
 }
 
-struct Probe {
-    slot: *mut RgnExecutionProbe,
-    // The physical host is confined to the Rust thread that owns its slot.
+#[derive(Default)]
+struct Events {
+    validated: Cell<usize>,
+    retired: Cell<usize>,
+    scope: Cell<u64>,
+    reentrant: Cell<RgnExecutionStatus>,
+    saw_trajectory: Cell<bool>,
+    pose_samples: Cell<usize>,
+}
+
+struct World {
+    events: Rc<Events>,
+    obstacle: bool,
+    extra_work: u64,
+    cover_whole_body: bool,
+}
+
+unsafe extern "C" fn validate(
+    state: *mut c_void,
+    token: RgnExecutionScope,
+    candidate: *const RgnExecutionMovementCandidate,
+    output: *mut RgnExecutionMovementBodyCheck,
+) -> bool {
+    let world = unsafe { &*state.cast::<World>() };
+    let input = unsafe { &*candidate };
+    let events = &world.events;
+    events
+        .validated
+        .set(events.validated.get().saturating_add(1));
+    events.scope.set(token);
+    events
+        .reentrant
+        .set(unsafe { rgnExecutionClose(ptr::null_mut()) });
+    let mut bounds = MaybeUninit::uninit();
+    let mut sample = MaybeUninit::uninit();
+    if !unsafe { rgnExecutionBoundsFor(token, 0.0, input.request.duration, bounds.as_mut_ptr()) }
+        || !unsafe { rgnExecutionSample(token, 0.5 * input.request.duration, sample.as_mut_ptr()) }
+    {
+        return false;
+    }
+    let bounds = unsafe { bounds.assume_init() };
+    let sample = unsafe { sample.assume_init() };
+    let trajectory = bounds.status == rgnExecutionMovementStatusReady
+        && bounds.present
+        && sample.status == rgnExecutionMovementStatusReady
+        && input.request.body.value == 12
+        && input.modelRevision.identity == 19
+        && input.program.cost == 2.0
+        && bounds.bounds.minimum.x <= input.request.initial.position.x
+        && bounds.bounds.maximum.x >= input.request.terminal.position.x
+        && sample.sample.position.x > input.request.initial.position.x
+        && sample.sample.position.x < input.request.terminal.position.x;
+    events.saw_trajectory.set(trajectory);
+    let hull_half_width = 0.2;
+    let collides = world.obstacle && bounds.bounds.maximum.x + hull_half_width >= 2.0;
+    // Deliberately report ready when source work is refused. Native preparation
+    // must still preserve the latched work limit and withhold the handle.
+    unsafe { rgnExecutionConsume(token, world.extra_work) };
+    unsafe {
+        output.write(RgnExecutionMovementBodyCheck {
+            status: if !trajectory {
+                rgnExecutionMovementStatusInvalidInput
+            } else if collides {
+                rgnExecutionMovementStatusRefused
+            } else {
+                rgnExecutionMovementStatusReady
+            },
+            refusal: if collides {
+                rgnExecutionMovementRefusalCollision
+            } else {
+                rgnExecutionMovementRefusalNone
+            },
+            coverage: if world.cover_whole_body {
+                rgnExecutionMovementCoverageWholeMovement
+            } else {
+                rgnExecutionMovementCoverageEndpoints
+            },
+            source: input.sourceRevision,
+        });
+    }
+    true
+}
+
+unsafe extern "C" fn pose(
+    state: *mut c_void,
+    token: RgnExecutionScope,
+    _model: RgnExecutionSourceRevision,
+    request: *const RgnExecutionMovementRequest,
+    elapsed: f64,
+    output: *mut RgnExecutionMovementPoseSample,
+) -> bool {
+    let world = unsafe { &*state.cast::<World>() };
+    let input = unsafe { &*request };
+    let count = &world.events.pose_samples;
+    count.set(count.get().saturating_add(1));
+    let mut invalid = MaybeUninit::uninit();
+    if unsafe { rgnExecutionSample(token, elapsed, invalid.as_mut_ptr()) }
+        || !unsafe { rgnExecutionConsume(token, 1) }
+    {
+        return false;
+    }
+    unsafe {
+        output.write(RgnExecutionMovementPoseSample {
+            status: rgnExecutionMovementStatusReady,
+            hostState: if elapsed < input.duration {
+                input.initial.hostState
+            } else {
+                input.terminal.hostState
+            },
+        });
+    }
+    true
+}
+
+unsafe extern "C" fn retire(state: *mut c_void) {
+    let world = unsafe { Box::from_raw(state.cast::<World>()) };
+    let count = &world.events.retired;
+    count.set(count.get().saturating_add(1));
+}
+
+struct Execution {
+    slot: *mut RgnExecutionHandle,
     confined: PhantomData<Rc<()>>,
 }
 
-impl Probe {
-    fn create(input: RgnExecutionProbeExecutionSetup) -> Result<Self, RgnExecutionProbeStatus> {
+impl Execution {
+    fn create(
+        setup: RgnExecutionSetup,
+        ground: bool,
+        world: World,
+    ) -> (
+        RgnExecutionStatus,
+        Option<RgnExecutionPreparation>,
+        Option<Self>,
+    ) {
+        assert_eq!(
+            unsafe { rgnExecutionAbiFingerprint() },
+            rgnExecutionAbiFingerprintValue as u64
+        );
+        let host = RgnExecutionHost {
+            state: Box::into_raw(Box::new(world)).cast(),
+            retire: Some(retire),
+            revision: SOURCE,
+            gravity: vec(0.0, if ground { -10.0 } else { 0.0 }, 0.0),
+            validate: Some(validate),
+            samplePose: setup.movement.poseFromWorld.then_some(pose),
+        };
         let mut slot = ptr::null_mut();
-        let status = unsafe { rgnExecutionProbeCreate(&input, &mut slot) };
-        if status == rgnExecutionProbeOk {
-            assert!(!slot.is_null());
-            Ok(Self {
-                slot,
-                confined: PhantomData,
-            })
-        } else {
-            assert!(slot.is_null());
-            Err(status)
-        }
+        let mut output = MaybeUninit::uninit();
+        let status = unsafe { rgnExecutionCreate(&setup, host, &mut slot, output.as_mut_ptr()) };
+        let prepared = (status == rgnExecutionOk).then(|| unsafe { output.assume_init() });
+        let execution = (!slot.is_null()).then(|| Self {
+            slot,
+            confined: PhantomData,
+        });
+        (status, prepared, execution)
     }
 
-    fn new(ground: bool) -> Self {
-        Self::create(setup(ground, WORK, WORK, MEMORY)).expect("physical fixture")
+    fn new(ground: bool) -> (Self, Rc<Events>) {
+        let events = Rc::new(Events::default());
+        let (status, report, owner) = Self::create(setup(ground), ground, world(&events));
+        assert_eq!(status, rgnExecutionOk);
+        assert_eq!(report.unwrap().status, rgnExecutionMovementStatusReady);
+        (owner.unwrap(), events)
     }
 
-    fn close(&mut self) -> RgnExecutionProbeStatus {
-        unsafe { rgnExecutionProbeClose(&mut self.slot) }
+    fn close(&mut self) -> RgnExecutionStatus {
+        unsafe { rgnExecutionClose(&mut self.slot) }
     }
 
-    fn report(&self) -> Result<RgnExecutionProbeExecutionReport, RgnExecutionProbeStatus> {
-        value(|output| unsafe { rgnExecutionProbeReport(self.slot, output) })
+    fn report(&self) -> RgnExecutionReport {
+        read(|out| unsafe { rgnExecutionReportState(self.slot, out) })
     }
 
-    fn observation(&self) -> RgnExecutionProbeMovementObservation {
-        value(|output| unsafe { rgnExecutionProbeObservation(self.slot, output) }).unwrap()
+    fn pending(&self) -> RgnExecutionMovementCommand {
+        read(|out| unsafe { rgnExecutionPending(self.slot, out) })
     }
 
-    fn counters(&self) -> (u64, u64, u64) {
-        let navigation =
-            value(|output| unsafe { rgnExecutionProbeNavigationUsed(self.slot, output) });
-        let physics = value(|output| unsafe { rgnExecutionProbePhysicsUsed(self.slot, output) });
-        let applied =
-            value(|output| unsafe { rgnExecutionProbeAppliedCommands(self.slot, output) });
-        (navigation.unwrap(), physics.unwrap(), applied.unwrap())
+    fn propose(&mut self, obs: &RgnExecutionMovementObservation) -> RgnExecutionProposal {
+        read(|out| unsafe { rgnExecutionPropose(self.slot, obs, STEP, out) })
     }
 
-    fn pending(&self) -> bool {
-        value(|output| unsafe { rgnExecutionProbeHasPending(self.slot, output) }).unwrap()
+    fn receipt(&mut self, receipt: RgnExecutionReceipt) -> RgnExecutionUpdate {
+        read(|out| unsafe { rgnExecutionAcknowledge(self.slot, &receipt, out) })
     }
 
-    fn sequence(&self) -> u64 {
-        value(|output| unsafe { rgnExecutionProbePendingSequence(self.slot, output) }).unwrap()
-    }
-
-    fn propose(&mut self) -> Result<RgnExecutionProbeExecutionUpdate, RgnExecutionProbeStatus> {
-        value(|output| unsafe { rgnExecutionProbePropose(self.slot, STEP, output) })
-    }
-
-    fn apply(&mut self, delivery: RgnExecutionProbeReceiptDelivery) -> RgnExecutionProbeStatus {
-        value(|output| unsafe { rgnExecutionProbeApply(self.slot, delivery, output) })
-            .map_or_else(|status| status, |_| rgnExecutionProbeOk)
-    }
-
-    fn reconcile(&mut self) {
-        value(|output| unsafe { rgnExecutionProbeReconcile(self.slot, output) }).unwrap();
+    fn interrupt(&mut self) -> RgnExecutionUpdate {
+        read(|out| unsafe { rgnExecutionInterrupt(self.slot, out) })
     }
 }
 
-impl Drop for Probe {
+impl Drop for Execution {
     fn drop(&mut self) {
-        // An unresolved fixture must never be deleted implicitly. Abort this
-        // isolated executable if a test loses its last usable owner.
-        if self.close() != rgnExecutionProbeOk {
-            std::process::abort();
+        let status = self.close();
+        if !std::thread::panicking() {
+            assert_eq!(
+                status, rgnExecutionOk,
+                "test must settle every real host effect"
+            );
         }
     }
 }
 
-fn value<T>(
-    call: impl FnOnce(*mut T) -> RgnExecutionProbeStatus,
-) -> Result<T, RgnExecutionProbeStatus> {
+fn world(events: &Rc<Events>) -> World {
+    World {
+        events: events.clone(),
+        obstacle: false,
+        extra_work: 0,
+        cover_whole_body: true,
+    }
+}
+
+fn read<T>(read: impl FnOnce(*mut T) -> RgnExecutionStatus) -> T {
     let mut output = MaybeUninit::uninit();
-    let status = call(output.as_mut_ptr());
-    if status == rgnExecutionProbeOk {
-        // The bridge publishes exactly one complete value on success.
-        Ok(unsafe { output.assume_init() })
-    } else {
-        Err(status)
+    assert_eq!(read(output.as_mut_ptr()), rgnExecutionOk);
+    unsafe { output.assume_init() }
+}
+
+struct Ledger {
+    observation: RgnExecutionMovementObservation,
+    last: Option<RgnExecutionReceipt>,
+    effects: usize,
+}
+
+impl Ledger {
+    fn new(ground: bool) -> Self {
+        Self {
+            observation: RgnExecutionMovementObservation {
+                body: RgnExecutionMovementBody { value: 12 },
+                source: SOURCE,
+                version: 1,
+                time: 0.0,
+                state: state(1.0, ground),
+                owner: absent_revision(),
+            },
+            last: None,
+            effects: 0,
+        }
+    }
+
+    fn apply(
+        &mut self,
+        owner: &Execution,
+        command: RgnExecutionMovementCommand,
+    ) -> RgnExecutionReceipt {
+        if let Some(last) = self.last {
+            if last.sequence == command.sequence {
+                return last;
+            }
+            assert!(command.sequence > last.sequence);
+        }
+        assert_eq!(command.before.version, self.observation.version);
+        assert_eq!(command.execution.identity, GRANT.identity);
+        assert_eq!(
+            command.candidate.request.body.value,
+            self.observation.body.value
+        );
+        match command.kind {
+            BEGIN => {
+                assert!(!self.observation.owner.present);
+                self.observation.owner = optional_revision(GRANT, true);
+            }
+            ADVANCE => {
+                assert!(self.observation.owner.present);
+                let sample: RgnExecutionMovementSampling = read(|out| unsafe {
+                    rgnExecutionSamplePending(
+                        owner.slot,
+                        command.sequence,
+                        command.end,
+                        WORK,
+                        MEMORY,
+                        out,
+                    )
+                });
+                assert_eq!(sample.status, rgnExecutionMovementStatusReady);
+                self.observation.state.position = sample.sample.position;
+                self.observation.state.velocity = sample.sample.velocity;
+                self.observation.state.hostState = sample.sample.hostState;
+                if sample.sample.contact.present {
+                    self.observation.state.support = sample.sample.contact.value.support;
+                }
+                self.observation.time += command.end - command.begin;
+                if command.isFinal {
+                    self.observation.owner = absent_revision();
+                }
+            }
+            INTERRUPT => {
+                assert!(self.observation.owner.present);
+                self.observation.state.velocity = vec(0.0, 0.0, 0.0);
+                self.observation.owner = absent_revision();
+            }
+            _ => panic!("single phase must have no transition or retarget"),
+        }
+        self.observation.version += 1;
+        self.effects += 1;
+        let applied = receipt(command, rgnExecutionReceiptStatusApplied, self.observation);
+        self.last = Some(applied);
+        applied
     }
 }
 
-fn finish(owner: &mut Probe) -> RgnExecutionProbeExecutionPhase {
-    // Same bounded loop as the Java fixture. Physics/reconciliation run only
-    // when the native authority requires them under its original grants.
-    for _ in 0..128 {
-        let report = owner.report().unwrap();
-        if report.phase == rgnExecutionProbeExecutionPhaseCompleted
-            || report.phase == rgnExecutionProbeExecutionPhaseInterrupted
-        {
-            assert_eq!(
-                report.authority,
-                rgnExecutionProbeExecutionAuthorityNotOwned
-            );
-            assert!(!owner.pending() && !owner.observation().owner.present);
-            return report.phase;
-        }
-        assert_ne!(report.phase, rgnExecutionProbeExecutionPhaseFailed);
-        if owner.pending() {
-            let stopping =
-                value(|output| unsafe { rgnExecutionProbeStopping(owner.slot, output) }).unwrap();
-            if stopping {
-                assert_eq!(
-                    unsafe { rgnExecutionProbeSafetyTick(owner.slot, STEP) },
-                    rgnExecutionProbeOk
-                );
-            }
-            owner.reconcile();
-        } else {
-            owner.propose().unwrap();
-            assert!(owner.pending());
-            assert_eq!(
-                owner.apply(rgnExecutionProbeReceiptDeliveryConfirmed),
-                rgnExecutionProbeOk
-            );
-        }
+fn receipt(
+    command: RgnExecutionMovementCommand,
+    status: RgnExecutionReceiptStatus,
+    observation: RgnExecutionMovementObservation,
+) -> RgnExecutionReceipt {
+    RgnExecutionReceipt {
+        execution: command.execution,
+        sequence: command.sequence,
+        status,
+        problem: problem(),
+        observation: RgnExecutionOptionalMovementObservation {
+            present: status != rgnExecutionReceiptStatusUnknown,
+            value: observation,
+        },
+        coordination: absent_revision(),
+        regionalRevision: absent_revision(),
+        regionalContinuation: absent_revision(),
+        steeringBoundary: absent_revision(),
     }
-    panic!("Physical fixture did not settle within its frame cap");
 }
 
 #[test]
 fn ownership() {
-    let mut owner = Probe::new(true);
-    let original = owner.slot;
-    assert_eq!(
-        owner.propose().unwrap().event,
-        rgnExecutionProbeExecutionEventCommandReady
+    assert_ne!(
+        unsafe { rgnExecutionAbiFingerprint() },
+        rgnExecutionAbiFingerprintValue as u64 ^ 1
     );
-    let sequence = owner.sequence();
-    let report = owner.report().unwrap();
-    let counters = owner.counters();
-    for _ in 0..2 {
-        assert_eq!(owner.close(), rgnExecutionProbeUnresolved);
-        assert_eq!(owner.slot, original);
-        assert_eq!(owner.sequence(), sequence);
-        assert_eq!(owner.counters(), counters);
-        assert_eq!(owner.report().unwrap().phase, report.phase);
-        assert_eq!(owner.report().unwrap().authority, report.authority);
-        assert!(!owner.observation().owner.present);
-    }
+    let (mut owner, events) = Execution::new(true);
+    let scope = events.scope.get();
+    assert_eq!(events.reentrant.get(), rgnExecutionReentrant);
+    assert!(events.saw_trajectory.get());
+    assert!(!unsafe { rgnExecutionConsume(scope, 1) });
+    let handle = owner.slot as usize;
+    let wrong_thread = std::thread::spawn(move || unsafe {
+        rgnExecutionReportState(handle as *mut RgnExecutionHandle, ptr::null_mut())
+    })
+    .join()
+    .unwrap();
+    assert_eq!(wrong_thread, rgnExecutionWrongThread);
+    let ledger = Ledger::new(true);
+    let proposed = owner.propose(&ledger.observation);
+    assert!(proposed.present);
+    let retained = owner.slot;
+    assert_eq!(owner.close(), rgnExecutionUnresolved);
+    assert_eq!(owner.slot, retained);
+    assert_eq!(events.retired.get(), 0);
     assert_eq!(
-        owner.apply(rgnExecutionProbeReceiptDeliveryLost),
-        rgnExecutionProbeOk
+        owner
+            .receipt(receipt(
+                proposed.command,
+                rgnExecutionReceiptStatusDeclined,
+                ledger.observation
+            ))
+            .event,
+        rgnExecutionEventDeclined
     );
-    assert_eq!(
-        owner.report().unwrap().authority,
-        rgnExecutionProbeExecutionAuthorityUnknown
-    );
-    assert!(owner.observation().owner.present);
-    assert_eq!(owner.close(), rgnExecutionProbeUnresolved);
-    assert_eq!(owner.slot, original);
-    assert_eq!(owner.sequence(), sequence);
-    assert_eq!(owner.counters().2, 1);
-    owner.reconcile();
-    assert_eq!(
-        owner.report().unwrap().authority,
-        rgnExecutionProbeExecutionAuthorityOwned
-    );
-    assert_eq!(owner.counters().2, 1);
-    assert_eq!(finish(&mut owner), rgnExecutionProbeExecutionPhaseCompleted);
-    assert_eq!(owner.close(), rgnExecutionProbeOk);
+    assert_eq!(owner.close(), rgnExecutionOk);
     assert!(owner.slot.is_null());
-    assert_eq!(owner.close(), rgnExecutionProbeOk);
-    assert_eq!(owner.report().err(), Some(rgnExecutionProbeInvalid));
+    assert_eq!(owner.close(), rgnExecutionOk);
+    assert_eq!(events.retired.get(), 1);
 }
 
 #[test]
 fn settlement() {
-    for ground in [true, false] {
-        let mut owner = Probe::new(ground);
-        for _ in 0..2 {
-            owner.propose().unwrap();
-            assert_eq!(
-                owner.apply(rgnExecutionProbeReceiptDeliveryConfirmed),
-                rgnExecutionProbeOk
-            );
-        }
-        let observation = owner.observation();
-        assert_eq!(observation.state.support.present, ground);
-        assert!(observation.state.position.x > 1.0);
-        assert_ne!(
-            value(|output| unsafe { rgnExecutionProbePhysicsSteps(owner.slot, output) }).unwrap(),
-            0
-        );
-        value(|output| unsafe { rgnExecutionProbeRequestInterruption(owner.slot, output) })
-            .unwrap();
-        assert_eq!(owner.close(), rgnExecutionProbeUnresolved);
-        owner.propose().unwrap();
-        assert_eq!(
-            owner.apply(rgnExecutionProbeReceiptDeliveryLost),
-            rgnExecutionProbeOk
-        );
-        assert_eq!(owner.close(), rgnExecutionProbeUnresolved);
-        assert_eq!(
-            finish(&mut owner),
-            rgnExecutionProbeExecutionPhaseInterrupted
-        );
-        let velocity = owner.observation().state.velocity;
-        assert_eq!((velocity.x, velocity.y, velocity.z), (0.0, 0.0, 0.0));
-        assert_eq!(owner.close(), rgnExecutionProbeOk);
-    }
+    let (mut owner, events) = Execution::new(true);
+    let mut ledger = Ledger::new(true);
+    let first = owner.propose(&ledger.observation);
+    assert_eq!(first.command.kind, rgnExecutionMovementCommandKindBegin);
+    let applied = ledger.apply(&owner, first.command);
+    let lost = receipt(
+        first.command,
+        rgnExecutionReceiptStatusUnknown,
+        ledger.observation,
+    );
+    assert_eq!(owner.receipt(lost).event, rgnExecutionEventAwaitingReceipt);
+    let before = owner.report();
+    assert_eq!(before.authority, rgnExecutionAuthorityUnknown);
+    assert_eq!(owner.close(), rgnExecutionUnresolved);
+    assert!(!owner.propose(&ledger.observation).present);
+    assert_eq!(owner.pending().sequence, first.command.sequence);
+    assert_eq!(owner.report().work, before.work);
+    assert_eq!(ledger.effects, 1);
+    assert_eq!(owner.receipt(applied).event, rgnExecutionEventBegan);
+    assert_eq!(owner.receipt(applied).event, rgnExecutionEventIgnored);
+    assert_eq!(owner.close(), rgnExecutionUnresolved);
+
+    let next = owner.propose(&ledger.observation);
+    assert_eq!(next.command.kind, rgnExecutionMovementCommandKindAdvance);
+    let mut sampled = MaybeUninit::<RgnExecutionMovementSampling>::uninit();
+    assert_eq!(
+        unsafe {
+            rgnExecutionSamplePending(
+                owner.slot,
+                next.command.sequence,
+                next.command.end,
+                0,
+                MEMORY,
+                sampled.as_mut_ptr(),
+            )
+        },
+        rgnExecutionOk
+    );
+    assert_eq!(
+        unsafe { sampled.assume_init() }.status,
+        rgnExecutionMovementStatusWorkLimit
+    );
+    let advance = ledger.apply(&owner, next.command);
+    assert_eq!(owner.receipt(advance).event, rgnExecutionEventAdvanced);
+    assert_eq!(ledger.effects, 2);
+    let revision = RgnExecutionSourceRevision {
+        identity: SOURCE.identity,
+        revision: 2,
+    };
+    assert_eq!(
+        unsafe { rgnExecutionUpdateWorld(owner.slot, revision, vec(0.0, -10.0, 0.0)) },
+        rgnExecutionOk
+    );
+    assert_eq!(owner.close(), rgnExecutionUnresolved);
+    assert_eq!(
+        owner.interrupt().event,
+        rgnExecutionEventInterruptionRequested
+    );
+    let stop = owner.propose(&ledger.observation);
+    assert_eq!(stop.command.kind, rgnExecutionMovementCommandKindInterrupt);
+    ledger.observation.source = revision;
+    let stopped = ledger.apply(&owner, stop.command);
+    assert_eq!(owner.receipt(stopped).event, rgnExecutionEventInterrupted);
+    let proof: RgnExecutionMovementObservation =
+        read(|out| unsafe { rgnExecutionStopped(owner.slot, out) });
+    assert_eq!(proof.source.revision, 2);
+    assert!(!proof.owner.present);
+    assert_eq!(proof.state.velocity.x, 0.0);
+    assert_eq!(ledger.effects, 3);
+    assert_eq!(owner.close(), rgnExecutionOk);
+    assert_eq!(events.retired.get(), 1);
 }
 
 #[test]
 fn resources() {
+    for (mut config, expected) in [
+        (setup(false), rgnExecutionMovementStatusWorkLimit),
+        (setup(false), rgnExecutionMovementStatusMemoryLimit),
+    ] {
+        if expected == rgnExecutionMovementStatusWorkLimit {
+            config.work = 0;
+        } else {
+            config.maximumHandleBytes -= 1;
+        }
+        let events = Rc::new(Events::default());
+        let (status, report, owner) = Execution::create(config, false, world(&events));
+        assert_eq!(status, rgnExecutionOk);
+        assert_eq!(report.unwrap().status, expected);
+        assert!(owner.is_none());
+        assert_eq!((events.validated.get(), events.retired.get()), (0, 1));
+    }
+    let events = Rc::new(Events::default());
+    let mut config = setup(false);
+    config.memoryBytes = 0;
+    let (_, report, owner) = Execution::create(config, false, world(&events));
+    assert!(owner.is_none());
     assert_eq!(
-        Probe::create(setup(true, 0, WORK, MEMORY)).err(),
-        Some(rgnExecutionProbeFailed)
+        report.unwrap().status,
+        rgnExecutionMovementStatusMemoryLimit
     );
-    assert_eq!(
-        Probe::create(setup(true, WORK, WORK, 0)).err(),
-        Some(rgnExecutionProbeFailed)
-    );
-    let mut invalid = setup(true, WORK, WORK, MEMORY);
-    invalid.execution.recovery.present = true;
-    invalid.execution.recovery.value.rejoin.present = true;
-    invalid
-        .execution
-        .recovery
-        .value
-        .rejoin
-        .value
-        .maximumPositionError = -1.0;
-    let mut invalid = Probe::create(invalid).unwrap();
-    let rejected = invalid.propose().unwrap().report;
-    assert_eq!(rejected.phase, rgnExecutionProbeExecutionPhaseFailed);
-    assert_eq!(
-        rejected.problem.issue,
-        rgnExecutionProbeExecutionIssueInvalidSettings
-    );
-    assert!(!invalid.pending());
-    assert_eq!(invalid.close(), rgnExecutionProbeOk);
+    assert_eq!((events.validated.get(), events.retired.get()), (0, 1));
+    let mut config = setup(false);
+    config.settings.recovery.present = true;
+    config.settings.recovery.value.afterDeviation = u32::MAX;
+    let (status, report, owner) = Execution::create(config, false, world(&events));
+    assert_eq!(status, rgnExecutionInvalid);
+    assert!(owner.is_none() && report.is_none());
+    assert_eq!((events.validated.get(), events.retired.get()), (0, 2));
 
-    let mut no_physics = Probe::create(setup(true, WORK, 0, MEMORY)).unwrap();
-    assert_eq!(no_physics.propose().err(), Some(rgnExecutionProbeFailed));
-    assert!(!no_physics.pending() && no_physics.counters().1 == 0);
-    assert_eq!(no_physics.close(), rgnExecutionProbeOk);
+    for (obstacle, whole, credits, expected, refusal) in [
+        (
+            true,
+            true,
+            0,
+            rgnExecutionMovementStatusRefused,
+            rgnExecutionMovementRefusalCollision,
+        ),
+        (
+            false,
+            false,
+            0,
+            rgnExecutionMovementStatusUnsupported,
+            rgnExecutionMovementRefusalCoverage,
+        ),
+        (
+            false,
+            true,
+            WORK + 1,
+            rgnExecutionMovementStatusWorkLimit,
+            rgnExecutionMovementRefusalNone,
+        ),
+    ] {
+        let events = Rc::new(Events::default());
+        let (_, report, owner) = Execution::create(
+            setup(false),
+            false,
+            World {
+                obstacle,
+                cover_whole_body: whole,
+                extra_work: credits,
+                ..world(&events)
+            },
+        );
+        assert!(owner.is_none());
+        let preparation = report.unwrap();
+        assert_eq!(
+            (preparation.status, preparation.refusal),
+            (expected, refusal)
+        );
+        assert!(preparation.statistics.work > 0);
+        assert_eq!((events.validated.get(), events.retired.get()), (1, 1));
+    }
+}
 
-    let mut owner = Probe::new(false);
-    owner.propose().unwrap();
-    let sequence = owner.sequence();
-    let report = owner.report().unwrap();
-    let mut output = RgnExecutionProbeExecutionUpdate {
-        event: u32::MAX,
-        report,
-    };
-    let status = unsafe { rgnExecutionProbeApply(owner.slot, u32::MAX, &mut output) };
-    assert_eq!(status, rgnExecutionProbeInvalid);
-    assert_eq!(output.event, u32::MAX);
-    assert_eq!(owner.counters().2, 0);
-    assert_eq!(
-        owner.apply(rgnExecutionProbeReceiptDeliveryExceptionAfterEffect),
-        rgnExecutionProbeFailed
-    );
-    assert!(owner.observation().owner.present);
-    assert_eq!(owner.close(), rgnExecutionProbeUnresolved);
-    assert_eq!(owner.sequence(), sequence);
-    owner.reconcile();
-    assert_eq!(owner.counters().2, 1);
-    finish(&mut owner);
-    assert_eq!(owner.close(), rgnExecutionProbeOk);
+#[test]
+fn arrival() {
+    for ground in [false, true] {
+        let mut config = setup(ground);
+        config.movement.poseFromWorld = !ground;
+        if !ground {
+            config.request.terminal.hostState = 2;
+        }
+        let events = Rc::new(Events::default());
+        let (_, report, owner) = Execution::create(config, ground, world(&events));
+        assert_eq!(report.unwrap().status, rgnExecutionMovementStatusReady);
+        let mut owner = owner.unwrap();
+        let mut ledger = Ledger::new(ground);
+        let first = owner.propose(&ledger.observation);
+        let malformed = receipt(first.command, u32::MAX, ledger.observation);
+        let mut sentinel = RgnExecutionUpdate {
+            event: rgnExecutionEventInterrupted,
+            report: owner.report(),
+        };
+        assert_eq!(
+            unsafe { rgnExecutionAcknowledge(owner.slot, &malformed, &mut sentinel) },
+            rgnExecutionInvalid
+        );
+        assert_eq!(sentinel.event, rgnExecutionEventInterrupted);
+        assert_eq!(sentinel.report.work, owner.report().work);
+        assert_eq!(owner.pending().sequence, first.command.sequence);
+        let applied = ledger.apply(&owner, first.command);
+        assert_eq!(owner.receipt(applied).event, rgnExecutionEventBegan);
+        for index in 1..=4 {
+            let planned = owner.propose(&ledger.observation);
+            assert!(planned.present);
+            assert_eq!(planned.command.isFinal, index == 4);
+            let applied = ledger.apply(&owner, planned.command);
+            assert_eq!(
+                owner.receipt(applied).event,
+                if index == 4 {
+                    rgnExecutionEventCompleted
+                } else {
+                    rgnExecutionEventAdvanced
+                }
+            );
+        }
+        let arrived: RgnExecutionMovementObservation =
+            read(|out| unsafe { rgnExecutionArrival(owner.slot, out) });
+        assert_eq!(
+            (arrived.state.position.x, arrived.state.velocity.x),
+            (3.0, 0.0)
+        );
+        assert_eq!(arrived.state.hostState, if ground { 1 } else { 2 });
+        assert!(!arrived.owner.present);
+        assert_eq!(ledger.effects, 5);
+        assert_eq!(events.pose_samples.get() == 0, ground);
+        assert_eq!(owner.close(), rgnExecutionOk);
+    }
 }
