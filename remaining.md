@@ -654,6 +654,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   Le [contrôle JNI107](docs/build.md#jni-permit-match-107) vérifie
   la commande et l'observation sous le permis déjà engagé, jusqu'au
   règlement de la protection.
+  L'[inspection JNI108](docs/build.md#java-public-population-inspection-jni108)
+  expose les réglages préparés et les compteurs de l'index, avec
+  alias indépendant sous plafond et sans renouvellement du crédit.
   Le [registre de steering possédé côté C](docs/build.md#c-steering-registry)
   accepte désormais les calculs et validations hôtes et les utilise dans
   un suivi Ground admis. Les callbacks gardent les crédits/scratch natifs.

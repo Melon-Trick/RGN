@@ -1,3 +1,12 @@
+<!-- Scope T172 P46 : inspection publique de la population d'évitement -->
+
+Cibler `testJniPopulationContractsPackage`, `testJniPopulationOwnershipPackage`,
+`testJniPopulationResourcesPackage`, `testJniPopulationConsumersPackage`
+et `testJniCompatibilityJava`. Vérifier les réglages propres à chaque
+préparation, la même inspection de source par alias, les lectures sans
+dépense, le plafond exact d'un alias public et la survie à la fermeture. Rejouer le suivi et
+l'évitement physiques qui consomment la population.
+
 <!-- Scope T172 P46 : correspondance d'une commande et d'un permis Java -->
 
 Cibler `testJniPermitProtectionCompositionPackage`,

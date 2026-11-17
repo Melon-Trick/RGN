@@ -36,14 +36,10 @@ public final class JniPopulationContract {
         new NeighborSnapshot.Limits(WORK, BYTES, BYTES, 512, 8, BYTES, BYTES);
     private static final NeighborSnapshot.QueryLimits QUERY =
         new NeighborSnapshot.QueryLimits(WORK, BYTES);
-    private static final NativePopulation.Settings SETTINGS =
-        new NativePopulation.Settings(1, 1, 1, 0, new Vec3(0, 0, 1), 1e-8, 1e-8, 1e-8);
     private static final AvoidanceSnapshot.Separation SEPARATION =
-        new AvoidanceSnapshot.Separation(SETTINGS.horizon(), SETTINGS.maximumActorSpeed(),
-                                         SETTINGS.maximumActorRadius(), SETTINGS.clearance());
+        new AvoidanceSnapshot.Separation(1, 1, 1, 0);
     private static final AvoidanceSnapshot.Projection PROJECTION =
-        new AvoidanceSnapshot.Projection(SETTINGS.sideAxis(), SETTINGS.perpendicularTolerance(),
-                                         SETTINGS.normalInset(), SETTINGS.maximumViolation());
+        new AvoidanceSnapshot.Projection(new Vec3(0, 0, 1), 1e-8, 1e-8, 1e-8);
     private static final AvoidanceSnapshot.Limits SNAPSHOT_LIMITS =
         new AvoidanceSnapshot.Limits(WORK, BYTES, 512, 8, BYTES);
     private static void require(boolean value, String message) {
@@ -91,7 +87,7 @@ public final class JniPopulationContract {
     }
     private static AvoidanceSnapshot.Build snapshot(Revision world,
         List<AvoidanceSnapshot.Actor> actors, AvoidanceSnapshot.Limits limits) {
-        return NativePopulation.build(
+        return AvoidanceSnapshot.build(
             new AvoidanceSnapshot.Metadata(world, POP, FRAME,
                                            description().coverage().orElseThrow(), 0, 2),
             actors, SEPARATION, PROJECTION, limits);
@@ -105,6 +101,9 @@ public final class JniPopulationContract {
         return NativePopulation.nativeValue(built.snapshot().orElseThrow());
     }
     private static void snapshotContracts() {
+        AvoidanceSnapshot foreign = () -> {};
+        expect(IllegalArgumentException.class, foreign::inspect);
+        expect(IllegalArgumentException.class, () -> foreign.share(BYTES));
         var actors = List.of(snapshotActor(BODY, 0, true), snapshotActor(-1, 3, false));
         var stale = snapshot(new Revision(WORLD.identity(), WORLD.revision() + 1),
                              actors, SNAPSHOT_LIMITS);
@@ -114,18 +113,39 @@ public final class JniPopulationContract {
         var empty = snapshot(WORLD, List.of(), SNAPSHOT_LIMITS);
         require(empty.status() == Status.INVALID && empty.snapshot().isEmpty(),
                 "public factory requires a nonempty population");
-        try (var population = snapshotOwner(snapshot(WORLD, actors, SNAPSHOT_LIMITS))) {
-            require(population.inspect().description().equals(description()) &&
-                        population.inspect().settings().equals(SETTINGS) &&
-                        population.inspect().statistics().actors() == actors.size(),
+        var built = snapshot(WORLD, actors, SNAPSHOT_LIMITS);
+        require(built.status() == Status.READY, "public population published");
+        try (var population = built.snapshot().orElseThrow()) {
+            var info = population.inspect();
+            require(info.neighbors().description().equals(description()) &&
+                        info.neighbors().world().orElseThrow().equals(WORLD) &&
+                        info.neighbors().statistics().actors() == actors.size() &&
+                        info.separation().equals(SEPARATION) &&
+                        info.projection().equals(PROJECTION),
                     "public metadata, observations and settings reach the native owner");
+            var refused = population.share(0);
+            require(refused.report().status() == Status.MEMORY_LIMIT &&
+                        refused.snapshot().isEmpty() && refused.report().work() == 0,
+                    "public share checks its handle before publishing an alias");
+            var shared = population.share(refused.report().handleBytes());
+            require(shared.report().status() == Status.READY && shared.report().work() == 0 &&
+                        shared.report().totalSetupWork() == info.neighbors().setupWork(),
+                    "a shared population preserves its original setup grant");
+            try (var alias = shared.snapshot().orElseThrow()) {
+                population.close();
+                require(alias.inspect().equals(info), "public alias retains settings and index");
+            }
         }
     }
     private static void snapshotResources() {
         var actors = List.of(snapshotActor(BODY, 0, true), snapshotActor(-1, 3, false));
         var baseline = snapshot(WORLD, actors, SNAPSHOT_LIMITS);
         try (var population = snapshotOwner(baseline)) {
-            require(baseline.residentBytes() > 0 && baseline.peakBytes() >= baseline.residentBytes() &&
+            var inspected = population.inspect();
+            require(baseline.residentBytes() > 0 &&
+                        baseline.peakBytes() >= baseline.residentBytes() &&
+                        inspected.neighbors().setupWork() == baseline.work() &&
+                        population.inspect().equals(inspected) &&
                         population.share(0).report().totalSetupWork() == baseline.work(),
                     "report includes the native setup and control bytes");
         }
@@ -133,7 +153,7 @@ public final class JniPopulationContract {
             var exact = new AvoidanceSnapshot.Limits(baseline.work(), baseline.peakBytes(),
                                                      512, 8, BYTES);
             try (var population = snapshotOwner(snapshot(WORLD, actors, exact))) {
-                require(population.inspect().statistics().actors() == actors.size(),
+                require(population.inspect().neighbors().statistics().actors() == actors.size(),
                         "accepts exact native resource requirements");
             }
             var shortLimit = new AvoidanceSnapshot.Limits(baseline.work() - (work ? 1 : 0),
@@ -188,8 +208,39 @@ public final class JniPopulationContract {
                         observed.actor(0).orElseThrow().observation().equals(actor.observation()),
                     "The prepared factory shares the same index and grant with its reader");
             }
-            require(alias.inspect().statistics().actors() == 1,
+            require(alias.inspect().neighbors().statistics().actors() == 1,
                     "published alias owns the native index after the list and original retire");
+        }
+    }
+
+    private static void sharedInspection() {
+        var otherSeparation = new AvoidanceSnapshot.Separation(.75, 2, 2, .125);
+        var otherProjection = new AvoidanceSnapshot.Projection(new Vec3(0, 1, 0), 2e-8, 3e-8, 4e-8);
+        try (var source = neighbors(
+                 NeighborSnapshot.build(description(), List.of(actor(BODY, 0, true)), LIMITS));
+             var first =
+                 source.prepare(WORLD, SEPARATION, PROJECTION, BYTES).snapshot().orElseThrow()) {
+            var before = first.inspect();
+            try (var second = source.prepare(WORLD, otherSeparation, otherProjection, BYTES)
+                                  .snapshot()
+                                  .orElseThrow()) {
+                var firstInfo = first.inspect();
+                var secondInfo = second.inspect();
+                require(
+                    firstInfo.neighbors().equals(source.inspect()) &&
+                        secondInfo.neighbors().equals(firstInfo.neighbors()) &&
+                        firstInfo.neighbors().setupWork() > before.neighbors().setupWork() &&
+                        firstInfo.separation().equals(SEPARATION) &&
+                        firstInfo.projection().equals(PROJECTION) &&
+                        secondInfo.separation().equals(otherSeparation) &&
+                        secondInfo.projection().equals(otherProjection),
+                    "independent settings read the same source metadata and cumulative setup work");
+                source.close();
+                second.close();
+                require(first.inspect().equals(firstInfo) &&
+                            secondInfo.neighbors().world().orElseThrow().equals(WORLD),
+                        "native alias and detached public inspection survive source retirement");
+            }
         }
     }
     private static NeighborSnapshot.Query query(Bounds bounds) {
@@ -324,8 +375,8 @@ public final class JniPopulationContract {
         shared.close();
         var second = prepared(population.share(BYTES));
         population.close();
-        require(second.inspect().statistics().actors() == 1 &&
-                    second.inspect().description().revision().equals(POP),
+        require(second.inspect().neighbors().statistics().actors() == 1 &&
+                    second.inspect().neighbors().description().revision().equals(POP),
                 "prepared captures source and PMR after raw facade closes");
         var failure = new AtomicReference<Throwable>();
         Thread.ofVirtual()
@@ -347,7 +398,10 @@ public final class JniPopulationContract {
                          description(), List.of(actor(BODY, 0, true)), LIMITS));
                      var p = prepared(index.prepare(WORLD, SEPARATION, PROJECTION, BYTES))) {
                     Thread.sleep(1);
-                    require(p.inspect().settings().equals(SETTINGS), "virtual owner snapshot");
+                    var info = p.inspect();
+                    require(info.separation().equals(SEPARATION) &&
+                                info.projection().equals(PROJECTION),
+                            "virtual owner snapshot");
                 } catch (Throwable error) {
                     virtual.set(error);
                 }
@@ -552,6 +606,7 @@ public final class JniPopulationContract {
         case "ownership" -> {
             ownership();
             snapshotOwnership();
+            sharedInspection();
         }
         case "resources" -> {
             resources();

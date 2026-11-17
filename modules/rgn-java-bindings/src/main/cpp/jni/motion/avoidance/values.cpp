@@ -101,6 +101,18 @@ jobject description(JNIEnv& env, const rgn::NeighborDescription& v) {
                      v.validUntil,
                      optional(env, v.coverage ? geometry::bounds(env, *v.coverage) : nullptr));
 }
+jobject sourceInfo(JNIEnv& env, const SourceState& state) {
+    return construct(
+        env,
+        "rgn/motion/avoidance/NeighborSnapshot$Info",
+        "(Lrgn/motion/avoidance/NeighborSnapshot$Description;Ljava/util/Optional;Lrgn/motion/avoidance/NeighborSnapshot$Statistics;JJJ)V",
+        description(env, state.source->description()),
+        optional(env, state.world ? movement::revision(env, *state.world) : nullptr),
+        statistics(env, state.source->statistics()),
+        static_cast<jlong>(state.work.used()),
+        static_cast<jlong>(state.memory.resident()),
+        static_cast<jlong>(state.memory.peak()));
+}
 rgn::NeighborObservation readActor(JNIEnv& env, jobject value) {
     const auto type = checked(env, env.FindClass("rgn/motion/avoidance/NeighborSnapshot$Actor"));
     requireInstance(env, value, type);
@@ -178,17 +190,30 @@ jobject actor(JNIEnv& env, const rgn::NeighborObservation& v) {
                   "Lrgn/motion/avoidance/NeighborSnapshot$Knowledge;"),
         optional(env, v.reciprocalPolicy ? movement::revision(env, *v.reciprocalPolicy) : nullptr));
 }
-jobject settings(JNIEnv& env, const rgn::AvoidancePopulationSettings& v) {
-    return construct(env,
-                     "rgn/internal/jni/motion/avoidance/NativePopulation$Settings",
-                     "(DDDDLrgn/geometry/Vec3;DDD)V",
-                     v.horizon,
-                     v.maximumActorSpeed,
-                     v.maximumActorRadius,
-                     v.clearance,
-                     geometry::vector(env, v.sideAxis),
-                     v.perpendicularTolerance,
-                     v.normalInset,
-                     v.maximumViolation);
+jobject populationInfo(JNIEnv& env, const PopulationPeer& owner) {
+    // O(1) metadata reads and fixed-size Java copies. Actor count, index
+    // traversal, allocator/VM internals and host callbacks are outside this read.
+    const auto& value = owner.value.settings();
+    const auto separation = construct(env,
+                                      "rgn/motion/avoidance/AvoidanceSnapshot$Separation",
+                                      "(DDDD)V",
+                                      value.horizon,
+                                      value.maximumActorSpeed,
+                                      value.maximumActorRadius,
+                                      value.clearance);
+    const auto projection = construct(env,
+                                      "rgn/motion/avoidance/AvoidanceSnapshot$Projection",
+                                      "(Lrgn/geometry/Vec3;DDD)V",
+                                      geometry::vector(env, value.sideAxis),
+                                      value.perpendicularTolerance,
+                                      value.normalInset,
+                                      value.maximumViolation);
+    return construct(
+        env,
+        "rgn/motion/avoidance/AvoidanceSnapshot$Info",
+        "(Lrgn/motion/avoidance/NeighborSnapshot$Info;Lrgn/motion/avoidance/AvoidanceSnapshot$Separation;Lrgn/motion/avoidance/AvoidanceSnapshot$Projection;)V",
+        sourceInfo(env, *owner.state),
+        separation,
+        projection);
 }
 }

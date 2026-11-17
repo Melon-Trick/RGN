@@ -4,7 +4,6 @@ package rgn.internal.jni.motion.avoidance;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
-import rgn.geometry.Vec3;
 import rgn.internal.jni.support.NativeOwner;
 import rgn.motion.avoidance.AvoidanceSnapshot;
 import rgn.motion.avoidance.NeighborSnapshot;
@@ -24,13 +23,6 @@ public final class NativePopulation extends NativeOwner implements AvoidanceSnap
         peer.checkOpen();
         return peer;
     }
-    public record Settings(double horizon, double maximumActorSpeed, double maximumActorRadius,
-                           double clearance, Vec3 sideAxis, double perpendicularTolerance,
-                           double normalInset, double maximumViolation) {
-        public Settings { Objects.requireNonNull(sideAxis); }
-    }
-    public record Info(NeighborSnapshot.Description description, Settings settings,
-                       NeighborSnapshot.Statistics statistics) {}
     private NativePopulation(long handle) { super(handle); }
     public static AvoidanceSnapshot.Build
     build(Metadata metadata, List<Actor> actors, Separation separation, Projection projection,
@@ -39,6 +31,7 @@ public final class NativePopulation extends NativeOwner implements AvoidanceSnap
                           Objects.requireNonNull(separation), Objects.requireNonNull(projection),
                           Objects.requireNonNull(limits));
     }
+    @Override
     public Preparation share(long maximumHandleBytes) {
         if (maximumHandleBytes < 0)
             throw new IllegalArgumentException("Negative population handle limit");
@@ -59,6 +52,7 @@ public final class NativePopulation extends NativeOwner implements AvoidanceSnap
             leave();
         }
     }
+    @Override
     public Info inspect() {
         long handle = enter();
         try {

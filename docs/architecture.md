@@ -9996,6 +9996,38 @@ sources NeighborSource custom, engagements/contingencies/permis coordonnés, aut
 consumers et cutover public du DSL restent à raccorder avant parité P46 complète.
 [Qualification ciblée](build.md#jni-avoidance-population).
 
+<a id="java-public-population-inspection-design"></a>
+
+### Inspection et partage publics d'une population préparée
+
+T172/P46, U06/U25. `AvoidanceSnapshot.inspect()` copie les réglages
+de la population C++ dans les types publics `Separation` et
+`Projection`. Le même projecteur fournit `NeighborSnapshot.Info`
+sur les deux propriétaires Java. Il lit le cadre, la couverture,
+le monde commun lorsqu'il existe et les compteurs de l'index et
+du crédit de préparation. Deux préparations sur une même source
+gardent leurs propres réglages et lisent le même crédit cumulatif.
+Chaque rapport est une valeur détachée à l'instant de la lecture.
+Les méthodes par défaut gardent les implémentations Java existantes
+compilables et utilisent le contrôle du propriétaire natif déjà
+appliqué par `neighbors()`.
+
+`AvoidanceSnapshot.share()` ouvre le même alias natif que le pont
+interne. Le nouveau contrôle est soumis au plafond de l'appel.
+La source partagée et ses octets restent détenus jusqu'à la dernière
+fermeture, sur le fil propriétaire. Demander un alias de voisinage
+pour lire le rapport imposerait une allocation de contrôle et une
+fermeture supplémentaires. Garder une copie des réglages en Java
+dupliquerait le contrat de préparation. Un alias avec son propre
+crédit permettrait de renouveler artificiellement le budget de setup.
+
+La projection ajoute O(1) travail et mémoire de taille fixe par lecture,
+indépendamment du nombre d'acteurs. Le partage ajoute O(1) travail
+et un contrôle fixe, en conservant le même index. Les coûts VM
+et d'allocateur restent hors des compteurs natifs.
+[Projet C++, partage de propriété](https://eel.is/c++draft/util.smartptr.shared),
+[Oracle JNI, références et fil](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html#global-and-local-references),
+[C++ Core Guidelines, sortie par valeur](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#f20-for-out-output-values-prefer-return-values-to-output-parameters).
 
 <a id="jni-coordinated-inputs"></a>
 ## Inputs coordonnés JNI : engagements scellés et alternatives hôtes

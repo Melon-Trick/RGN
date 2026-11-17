@@ -43,6 +43,9 @@ public interface AvoidanceSnapshot extends AutoCloseable {
     public record PreparationReport(Status status, NeighborSnapshot.Detail detail, long work,
                                     long totalSetupWork, long handleBytes) {}
     public record Preparation(PreparationReport report, Optional<AvoidanceSnapshot> snapshot) {}
+    /** Detached values for the existing neighbor source and this population's prepared settings. */
+    public record
+        Info(NeighborSnapshot.Info neighbors, Separation separation, Projection projection) {}
 
     /** Actor order supplies local indices; the input list is borrowed synchronously. */
     static Build build(Metadata snapshot, List<Actor> actors, Separation separation,
@@ -53,6 +56,15 @@ public interface AvoidanceSnapshot extends AutoCloseable {
     /** Opens a bounded read alias to this population's existing observation index. */
     default NeighborSnapshot.Build neighbors(long maximumHandleBytes) {
         return NativePopulation.requireBuilt(this).shareNeighbors(maximumHandleBytes);
+    }
+
+    /** Reads fixed metadata and current source counters on the owning thread, without spending setup work. */
+    default Info inspect() { return NativePopulation.requireBuilt(this).inspect(); }
+
+    /** Opens an independently closeable view with the same prepared settings and source.
+     * The new handle has an explicit byte cap. The source keeps its cumulative setup grant. */
+    default Preparation share(long maximumHandleBytes) {
+        return NativePopulation.requireBuilt(this).share(maximumHandleBytes);
     }
 
     @Override void close();

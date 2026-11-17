@@ -103,14 +103,8 @@ Java_rgn_internal_jni_motion_avoidance_NativePopulation_shareNeighborsValue(JNIE
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_motion_avoidance_NativePopulation_inspectValue(
     JNIEnv* env, jclass, jlong handle) {
     return invoke<jobject>(*env, [&] {
-        const auto& value = avoidance::peer(handle).value;
-        return construct(
-            *env,
-            "rgn/internal/jni/motion/avoidance/NativePopulation$Info",
-            "(Lrgn/motion/avoidance/NeighborSnapshot$Description;Lrgn/internal/jni/motion/avoidance/NativePopulation$Settings;Lrgn/motion/avoidance/NeighborSnapshot$Statistics;)V",
-            avoidance::description(*env, value.source()->description()),
-            avoidance::settings(*env, value.settings()),
-            avoidance::statistics(*env, value.source()->statistics()));
+        navigation::reserveLocals(*env);
+        return avoidance::populationInfo(*env, avoidance::peer(handle));
     });
 }
 JNIEXPORT void JNICALL Java_rgn_internal_jni_motion_avoidance_NativePopulation_destroyValue(

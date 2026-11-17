@@ -24648,6 +24648,33 @@ JNI modifiées et `population.h`. Les autres familles sont hors périmètre.
 Les deux paquets installés exposent les mêmes 393 symboles JNI, dont le
 nouvel alias de lecture. Le vrai binaire Linux conserve `GNU_STACK RW`.
 
+<a id="java-public-population-inspection-jni108"></a>
+
+### Inspection et partage d'une population d'évitement Java
+
+T172/P46, U06/U25, JNI108. `AvoidanceSnapshot.inspect()` rend la
+description, le monde et les compteurs de l'index, ainsi que les
+réglages de séparation et de projection retenus par le noyau.
+Le rapport de source utilise le même projecteur que
+`NeighborSnapshot.inspect()`. Les deux anciens records internes
+dupliqués sont retirés. `AvoidanceSnapshot.share()` expose l'alias
+existant sous plafond de contrôle. Les méthodes publiques conservent
+l'usage de l'interface fonctionnelle pour les implémentations Java
+et refusent leur emploi comme propriétaire natif.
+[Contrat, alternatives et sources](architecture.md#java-public-population-inspection-design).
+
+Sous Windows, quatre catégories du paquet installé passent avec
+JDK25 et `-Xcheck:jni`. Le banc vérifie les réglages distincts de
+deux populations sur le même index, le crédit cumulatif et les
+lectures sans dépense, le plafond exact de l'alias et la survie des
+valeurs à la fermeture. Les parcours consommateurs rejouent
+l'évitement, la continuation et le plan de vitesse. La cinquième
+tâche valide la compatibilité JNI. Foundation 5/5, clang-format
+22.1.8 sur 702 fichiers et format Java idempotent. Nommage sans
+diagnostic sur les trois unités modifiées et leurs inclusions,
+52 fichiers couverts et 650 hors portée. Linux reste à qualifier.
+[Périmètre](../tools/test/DEVELOPMENT.md).
+
 <a id="jni-host-neighbor-index"></a>
 ## Index de voisinage hôte sur le propriétaire JNI
 

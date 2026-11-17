@@ -46,6 +46,8 @@ std::size_t amount(jlong);
 jobject detail(JNIEnv&, Kind);
 jobject publicStatus(JNIEnv&, Kind);
 jobject statistics(JNIEnv&, const rgn::NeighborBuildStatistics&);
+jobject sourceInfo(JNIEnv&, const SourceState&);
+jobject populationInfo(JNIEnv&, const PopulationPeer&);
 jobject shareSnapshot(JNIEnv&, const std::shared_ptr<SourceState>&, jlong);
 rgn::NeighborDescription readDescription(JNIEnv&, jobject);
 jobject description(JNIEnv&, const rgn::NeighborDescription&);
@@ -55,5 +57,4 @@ SnapshotDescription readSnapshotDescription(JNIEnv&, jobject);
 rgn::AvoidancePopulationSettings
 readSnapshotSettings(JNIEnv&, jobject separation, jobject projection);
 jobject actor(JNIEnv&, const rgn::NeighborObservation&);
-jobject settings(JNIEnv&, const rgn::AvoidancePopulationSettings&);
 }

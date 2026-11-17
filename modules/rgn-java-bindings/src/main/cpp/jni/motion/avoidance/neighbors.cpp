@@ -340,17 +340,8 @@ JNIEXPORT jobject JNICALL Java_rgn_internal_jni_motion_avoidance_NativeNeighbors
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_motion_avoidance_NativeNeighbors_inspectValue(
     JNIEnv* env, jclass, jlong handle) {
     return invoke<jobject>(*env, [&] {
-        const auto& state = *avoidance::peer(handle).state;
-        return construct(
-            *env,
-            "rgn/motion/avoidance/NeighborSnapshot$Info",
-            "(Lrgn/motion/avoidance/NeighborSnapshot$Description;Ljava/util/Optional;Lrgn/motion/avoidance/NeighborSnapshot$Statistics;JJJ)V",
-            avoidance::description(*env, state.source->description()),
-            optional(*env, state.world ? movement::revision(*env, *state.world) : nullptr),
-            avoidance::statistics(*env, state.source->statistics()),
-            static_cast<jlong>(state.work.used()),
-            static_cast<jlong>(state.memory.resident()),
-            static_cast<jlong>(state.memory.peak()));
+        navigation::reserveLocals(*env);
+        return avoidance::sourceInfo(*env, *avoidance::peer(handle).state);
     });
 }
 JNIEXPORT jobject JNICALL Java_rgn_internal_jni_motion_avoidance_NativeNeighbors_actorValue(
