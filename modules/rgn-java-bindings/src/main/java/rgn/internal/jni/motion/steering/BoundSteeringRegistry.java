@@ -107,7 +107,8 @@ public final class BoundSteeringRegistry implements SteeringRegistry {
             Optional.ofNullable(spring));
         return new NativeRegistry.Input(
             input.observed(), input.interval(), Optional.ofNullable(input.epoch()), settings,
-            Optional.of(Objects.requireNonNull(input.configuration())), observationSettings);
+            Optional.of(Objects.requireNonNull(input.configuration())), observationSettings,
+            input.guardTarget());
     }
     private static NativeRegistry.Limits limits(Steering.Input input, boolean program) {
         var limits = Objects.requireNonNull(input.limits());

@@ -4,12 +4,22 @@ package rgn.motion.steering;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import rgn.geometry.Vec3;
 import rgn.motion.steering.Steering.Condition;
+import rgn.motion.steering.Steering.Epoch;
 import rgn.motion.steering.Steering.ExtendedComposition;
 
 /** Immutable guard expressions evaluated by the native steering selector. */
 public final class SteeringGuard {
     public enum Kind { PREDICATE, ALL, ANY, NOT }
+
+    /** Position at the evaluation instant, in the same versioned frame as the agent. */
+    public record Target(Vec3 position, Epoch epoch) {
+        public Target {
+            Objects.requireNonNull(position);
+            Objects.requireNonNull(epoch);
+        }
+    }
 
     private final Kind kind;
     private final Condition predicate;
@@ -84,13 +94,16 @@ public final class SteeringGuard {
         private final ExtendedComposition fallback;
         private final Limits limits;
         private final long nodes;
+        private final Target guardTarget;
 
         private Selection(
-            List<Branch> branches, ExtendedComposition fallback, Limits limits, long nodes) {
+            List<Branch> branches, ExtendedComposition fallback, Limits limits, long nodes,
+            Target guardTarget) {
             this.branches = List.copyOf(branches);
             this.fallback = fallback;
             this.limits = limits;
             this.nodes = nodes;
+            this.guardTarget = guardTarget;
         }
         public List<Branch> branches() {
             return branches;
@@ -103,6 +116,12 @@ public final class SteeringGuard {
         }
         public long nodes() {
             return nodes;
+        }
+        public Target guardTarget() {
+            return guardTarget;
+        }
+        public Selection withGuardTarget(Target target) {
+            return new Selection(branches, fallback, limits, nodes, Objects.requireNonNull(target));
         }
     }
 
@@ -129,7 +148,7 @@ public final class SteeringGuard {
         }
 
         public Selection otherwise(ExtendedComposition composition) {
-            return new Selection(branches, Objects.requireNonNull(composition), limits, nodes);
+            return new Selection(branches, Objects.requireNonNull(composition), limits, nodes, null);
         }
     }
 

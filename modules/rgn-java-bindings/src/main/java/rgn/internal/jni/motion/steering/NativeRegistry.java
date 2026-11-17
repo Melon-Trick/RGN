@@ -10,6 +10,7 @@ import rgn.geometry.Vec3;
 import rgn.internal.jni.navigation.profile.NativeProfile;
 import rgn.internal.jni.support.NativeOwner;
 import rgn.motion.steering.Steering;
+import rgn.motion.steering.SteeringGuard;
 import rgn.motion.steering.SteeringProgram;
 import rgn.motion.steering.SteeringAlgorithm;
 import rgn.motion.steering.SteeringRegistry.Axis;
@@ -81,7 +82,12 @@ public final class NativeRegistry extends NativeOwner {
     public record Build(Report report, Optional<NativeRegistry> registry) {}
     public record Input(State observed, double interval, Optional<Steering.Epoch> epoch,
                         SteeringSettings settings, Optional<Revision> configuration,
-                        boolean observationSettings) {
+                        boolean observationSettings, SteeringGuard.Target guardTarget) {
+        public Input(State observed, double interval, Optional<Steering.Epoch> epoch,
+                     SteeringSettings settings, Optional<Revision> configuration,
+                     boolean observationSettings) {
+            this(observed, interval, epoch, settings, configuration, observationSettings, null);
+        }
         public Input(State observed, double interval, Optional<Steering.Epoch> epoch,
                      SteeringSettings settings) {
             this(observed, interval, epoch, settings, Optional.empty(), false);

@@ -68,7 +68,9 @@ public final class NativeInputs {
         }
     }
     /** Public standalone source; selection and metadata scope stay native. */
-    public record Acquired(SteeringProgram.ObservationSource source) implements Request {
+    public record Acquired(SteeringProgram.ObservationSource source, SteeringGuard.Target guardTarget)
+        implements Request {
+        public Acquired(SteeringProgram.ObservationSource source) { this(source, null); }
         public Acquired { Objects.requireNonNull(source); }
     }
     public record Selected(Steering.Selection value) implements Request {

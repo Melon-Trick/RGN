@@ -141,8 +141,8 @@ typedef struct RgnSteeringExtendedReport {
     uint32_t passiveTranslation, hasTerminalSpeedLimit;
 } RgnSteeringExtendedReport;
 typedef struct RgnSteeringCondition {
-    uint32_t support, hasMaximumSpeed;
-    double maximumSpeed;
+    uint32_t support, presentBounds;
+    double maximumSpeed, maximumTargetDistance;
 } RgnSteeringCondition;
 typedef struct RgnSteeringSelection {
     const RgnSteeringCondition* conditions;

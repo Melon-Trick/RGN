@@ -63,9 +63,20 @@ public final class Steering {
         }
     }
 
-    /** A null epoch is allowed for static targets without orientation observations. */
+    /** A null epoch is allowed for static targets without orientation observations.
+     * guardTarget is the current reference for an owned conditional program.
+     */
     public record Input(State observed, Revision configuration, Epoch epoch, double interval,
-                        Settings settings, Limits limits) {}
+                        Settings settings, Limits limits, SteeringGuard.Target guardTarget) {
+        public Input(State observed, Revision configuration, Epoch epoch, double interval,
+                     Settings settings, Limits limits) {
+            this(observed, configuration, epoch, interval, settings, limits, null);
+        }
+        public Input withGuardTarget(SteeringGuard.Target target) {
+            return new Input(observed, configuration, epoch, interval, settings, limits,
+                             Objects.requireNonNull(target));
+        }
+    }
 
     /** A null up hint leaves the host's roll unspecified. */
     public record FacingObservation(Vec3 forward, Vec3 angularVelocity, Epoch epoch, Vec3 upHint) {}
@@ -166,11 +177,16 @@ public final class Steering {
 
     public enum SupportCondition { ANY, PRESENT, ABSENT }
 
-    /** Support and the inclusive speed bound must both match when supplied. */
-    public record Condition(SupportCondition support, OptionalDouble maximumSpeed) {
+    /** The supplied support, inclusive speed and inclusive world distance bounds must all match. */
+    public record Condition(SupportCondition support, OptionalDouble maximumSpeed,
+                            OptionalDouble maximumTargetDistance) {
+        public Condition(SupportCondition support, OptionalDouble maximumSpeed) {
+            this(support, maximumSpeed, OptionalDouble.empty());
+        }
         public Condition {
             Objects.requireNonNull(support);
             Objects.requireNonNull(maximumSpeed);
+            Objects.requireNonNull(maximumTargetDistance);
         }
     }
 
@@ -183,13 +199,20 @@ public final class Steering {
 
     /** Ordered branches evaluated synchronously against one observation. */
     public record
-        Selection(List<Branch> branches, ExtendedComposition fallback, long maximumConditions) {
+        Selection(List<Branch> branches, ExtendedComposition fallback, long maximumConditions,
+                  SteeringGuard.Target guardTarget) {
+        public Selection(List<Branch> branches, ExtendedComposition fallback, long maximumConditions) {
+            this(branches, fallback, maximumConditions, null);
+        }
         public Selection {
             if (maximumConditions < 0 || branches.size() > maximumConditions) {
                 throw new IllegalArgumentException("Steering condition count exceeds its limit");
             }
             branches = List.copyOf(branches);
             Objects.requireNonNull(fallback);
+        }
+        public Selection withGuardTarget(SteeringGuard.Target target) {
+            return new Selection(branches, fallback, maximumConditions, Objects.requireNonNull(target));
         }
     }
 

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "guards.h"
+#include "../../../geometry/values.h"
 #include <array>
 #include <limits>
 namespace rgn_java::jni::steering {
@@ -38,10 +39,24 @@ rgn::SteeringCondition readCondition(JNIEnv& env, jobject source) {
                         "rgn/motion/steering/Steering$SupportCondition",
                         names[index],
                         "Lrgn/motion/steering/Steering$SupportCondition;"))
-            return {
-                values[index],
-                optionalDouble(env, input.object("maximumSpeed", "Ljava/util/OptionalDouble;"))};
+            return {values[index],
+                    optionalDouble(env, input.object("maximumSpeed", "Ljava/util/OptionalDouble;")),
+                    optionalDouble(
+                        env, input.object("maximumTargetDistance", "Ljava/util/OptionalDouble;"))};
     throw Refusal{Kind::invalidInput};
+}
+std::optional<rgn::SteeringGuardTarget>
+readGuardTarget(JNIEnv& env, Record& owner, Reader* reader) {
+    const auto target = owner.object("guardTarget", "Lrgn/motion/steering/SteeringGuard$Target;");
+    if (!target)
+        return {};
+    // Fixed position and epoch. O(1) conversion/scratch with no retained object.
+    if (reader)
+        reader->reservePayloadBytes(sizeof(rgn::SteeringGuardTarget));
+    Record input(env, target);
+    return rgn::SteeringGuardTarget{
+        geometry::vector(env, input.object("position", "Lrgn/geometry/Vec3;")),
+        readEpoch(env, input.object("epoch", "Lrgn/motion/steering/Steering$Epoch;"))};
 }
 rgn::SteeringGuardKind guardKind(JNIEnv& env, jobject value) {
     const std::array names{"PREDICATE", "ALL", "ANY", "NOT"};

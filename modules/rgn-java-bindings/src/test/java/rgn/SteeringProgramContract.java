@@ -47,6 +47,7 @@ public final class SteeringProgramContract {
             BindingPackageContract.verifyPackage(args);
         var steering = Steering.load(Path.of(args[0]));
         values(steering);
+        distance(steering);
         acquisition();
         ownership();
         validity();
@@ -60,6 +61,45 @@ public final class SteeringProgramContract {
                          new Settings(10, 100, 0, 1, OptionalDouble.of(100), null, null,
                                       OptionalDouble.empty(), null),
                          limits);
+    }
+    private static void distance(Steering steering) {
+        var condition = new Condition(SupportCondition.ANY, OptionalDouble.empty(),
+                                      OptionalDouble.of(5));
+        var guard = SteeringGuard.test(condition);
+        try (var builder = SteeringProgram.builder(SETUP);
+             var seek = recipe("rgn.seek"); var arrive = recipe("rgn.arrive");
+             var program = builder.when(guard, arrive).otherwise(seek).build().program().orElseThrow()) {
+            require(program.snapshot().branches().getFirst().guard().predicate().equals(condition),
+                    "native snapshot preserves the distance predicate");
+            var input = input(0, true, USE);
+            var direct = SteeringGuard.selection(new SteeringGuard.Limits(1, 1, 1))
+                             .when(guard, intent("rgn.arrive"))
+                             .otherwise(intent("rgn.seek"));
+            var flat = Steering.selection(1).when(condition, intent("rgn.arrive"))
+                           .otherwise(intent("rgn.seek"));
+            var calls = new AtomicInteger();
+            SteeringProgram.ObservationSource source = selected -> {
+                calls.incrementAndGet();
+                return Observation.ready(intent(selected.recipe().linear().orElseThrow()));
+            };
+            for (var position : new Vec3[] {new Vec3(0, 3, 4), new Vec3(1, 3, 4)}) {
+                var target = new SteeringGuard.Target(position, EPOCH);
+                long expected = position.x() == 0 ? 0 : 1;
+                ready(program.compose(input.withGuardTarget(target), source), expected,
+                      "owned guard selects the same closed threshold as C++");
+                var result = steering.composeGuards(input, direct.withGuardTarget(target));
+                require(result.branch().orElseThrow() == expected &&
+                            result.selected().preference().status() == Status.READY &&
+                            steering.composeSelection(input, flat.withGuardTarget(target))
+                                    .branch().orElseThrow() == expected,
+                        "direct guards and flat conditions use the same native selector");
+            }
+            var stale = new SteeringGuard.Target(ZERO, new Epoch(EPOCH.frame(), EPOCH.time() - 1));
+            var refused = program.compose(input.withGuardTarget(stale), source);
+            require(refused.preference().preference().issue() == Issue.STALE_TARGET &&
+                        refused.branch().isEmpty() && calls.get() == 2,
+                    "stale reference is rejected before acquiring any recipe");
+        }
     }
     static ExtendedComposition intent(String linear) {
         return new ExtendedComposition(

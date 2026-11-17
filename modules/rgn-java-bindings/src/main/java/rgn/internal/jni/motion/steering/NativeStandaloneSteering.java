@@ -138,6 +138,11 @@ public final class NativeStandaloneSteering {
         try {
             wire.input(input);
             wire.charge(composition.selectionReport());
+            var target = guarded == null ? simple.guardTarget() : guarded.guardTarget();
+            if (target != null) {
+                wire.charge(composition.vector());
+                wire.charge(LAYOUT.epoch());
+            }
             // O(B+K) for B immutable branches and K key bytes. Charge the
             // entire wire array before visiting branch values. Guard shape
             // is already recorded and its forest is converted only in JNI.

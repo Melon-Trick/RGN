@@ -75,7 +75,7 @@ public final class BoundPhase implements SteeringPhase {
             case Direct d -> new NativeInputs.Composition(d.value());
             case Selected s -> new NativeInputs.Selected(s.value());
             case Guarded g -> new NativeInputs.Guarded(g.value());
-            case Acquired a -> new NativeInputs.Acquired(a.source());
+            case Acquired a -> new NativeInputs.Acquired(a.source(), a.guardTarget());
         };
     }
     private static NativeInputs.Model model(Model value, long maximumBytes) {

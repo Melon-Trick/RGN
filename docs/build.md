@@ -9484,6 +9484,38 @@ Les phases programme Java sont qualifiées dans ce périmètre. Le grand DSL
 robotique et ses ouvertures agent/monde/but restent natifs à composer ; backlog
 global 17/22 inchangé, aucune qualification générale du produit déduite ici.
 
+<a id="java-steering-distance-guard"></a>
+
+### Garde de distance dans les programmes Java et JNI — T175 P02
+
+`Steering.Condition` porte le seuil `maximumTargetDistance`. Les sélections
+directes et `Steering.Input.withGuardTarget` transmettent une référence
+`SteeringGuard.Target`. Une phase de programme la reçoit avec le callback
+`SteeringPhase.Acquired`, aussi bien pour l'ouverture que pour une
+continuation. L'instant et le repère viennent de l'observation physique
+du propriétaire. Le [sélecteur natif](kernel.md#steering-distance-guard)
+choisit la branche avant l'acquisition. Le snapshot Java restitue le seuil
+du programme natif. Les entrées guidées apportent leur propre contexte
+et nécessitent un raccord explicite pour fournir une référence indépendante.
+
+Les records JNI ajoutent 48 octets de conversion logique pour une
+référence fournie sur x64. Chaque condition ajoute 8 octets au format
+logique Java et 16 octets au record natif de conversion sur x64. Les
+contrats `testSteeringProgramJava`, `testSteeringProgramPhaseJava` et
+`testSteeringCompositionJava` vérifient la sélection inclusive, les
+snapshots, la commande de transition, les refus périmés et les limites
+exactes. Une condition simple utilise 976 octets de format logique et
+40 de conversion pour le scénario de référence, un arbre d'un prédicat
+avec ressort 1 080 et 64. Le test profond de 513 nœuds passe à
+25 592 et 32 832 octets avec le même crédit. Un octet manquant en
+conversion conserve son refus avant calcul. Les trois contrats passent
+sous JDK 25 avec `-Xcheck:jni` sur Windows et Linux x64. Le banc Linux
+utilise la bibliothèque construite sur Linux et les mêmes classes Java.
+Le contrôle des exports JNI passe sur les deux plateformes.
+Le nommage des unités JNI modifiées passe. La base de compilation
+ciblée couvre 74 fichiers et en laisse 629 hors portée.
+[Périmètre des tests](../tools/test/DEVELOPMENT.md).
+
 
 <a id="native-agent-request"></a>
 ## Composition de la requête native — T172 P36a

@@ -4,6 +4,7 @@
 #include "controls.h"
 #include "choice_controls.h"
 #include "detail/choice_source.h"
+#include "detail/guards.h"
 #include "detail/observation_table.h"
 #include "../../../motion/steering/builtin_registry.h"
 #include "../../navigation/profile/profile.h"
@@ -377,7 +378,11 @@ Java_rgn_internal_jni_motion_steering_NativeRegistry_choiceValue(JNIEnv* env,
                                                         observationSettings ? &settings : nullptr,
                                                         steering::ResponseCheck::matchingCopies);
                     bound = std::get<rgn::SteeringProgram>(choice).bind(
-                        rgn::SteeringProgramQuery{count, observations}, observed, work);
+                        rgn::SteeringProgramQuery{
+                            count, observations, steering::readGuardTarget(*env, values, &reader)},
+                        observed,
+                        work,
+                        current);
                 } else {
                     steering::CompositionData data;
                     // Standalone recipe keys occupy the caller's wire quota;

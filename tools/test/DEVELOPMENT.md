@@ -1,3 +1,19 @@
+<!-- Scope T175 P02 : garde de distance du steering -->
+
+Cibler `rgn.steering-program-{distance,distance-refusals,distance-resources,query-order,query-validity}`.
+Vérifier la borne inclusive, la validation de la distance et de l'époque,
+le calcul paresseux, les crédits et l'acquisition unique. Réutiliser les
+arbres noyau configurés.
+Pour la transition physique, cibler
+`rgn.steering-execution-{distance-ground,distance-volume,distance-stale,owned-program,continuation-refusals}`.
+Relever le changement de branche au reçu, la même autorité, la vitesse
+relative et l'arrêt après péremption avant résolution physique.
+Pour la façade Java, cibler `testSteeringProgramJava`,
+`testSteeringProgramPhaseJava` et `testSteeringCompositionJava` avec JNI,
+puis le contrat `rgn.java-jni-exports`.
+Vérifier la recopie de la borne, la sélection autonome et les refus avant
+callback, ainsi que le passage au second mouvement sous le même propriétaire.
+
 <!-- Scope T175 P01 : contrats des recettes de steering -->
 
 Cibler `rgn.steering-recipe-{axes,ownership,validity,resources,composition}`

@@ -4,6 +4,7 @@
 #include <rgn/motion/steering_guard.h>
 namespace rgn_java::jni::steering {
 rgn::SteeringCondition readCondition(JNIEnv&, jobject);
+std::optional<rgn::SteeringGuardTarget> readGuardTarget(JNIEnv&, Record&, Reader* = nullptr);
 void appendGuardNodes(JNIEnv&,
                       jobject,
                       std::size_t maximumNodes,

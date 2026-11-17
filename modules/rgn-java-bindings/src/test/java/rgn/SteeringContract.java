@@ -471,30 +471,34 @@ public final class SteeringContract {
                           .when(SteeringGuard.test(present), stop)
                           .otherwise(limited);
         var gains = new SpringSettings(4, 4, .5, OptionalDouble.of(2));
+        // x64 logical records charge both bounds with one presence mask.
+        // Native conversion includes the two optional doubles for each predicate.
+        final long simpleWire = 976, simpleConversion = 40;
+        final long guardWire = 1080, guardConversion = 64;
         var simpleReport =
-            steering.composeSelection(input(new Limits(8, 8, 968, 24, 0, 14)), simple);
+            steering.composeSelection(input(new Limits(8, 8, simpleWire, simpleConversion, 0, 14)), simple);
         var guardedReport =
-            steering.composeGuards(input(new Limits(8, 8, 1072, 48, 0, 15)), guarded, gains);
+            steering.composeGuards(input(new Limits(8, 8, guardWire, guardConversion, 0, 15)), guarded, gains);
         require(simpleReport.branch().orElseThrow() == 1
                     && simpleReport.selected().preference().status() == Status.READY
-                    && simpleReport.selected().preference().wireBytes() == 968
+                    && simpleReport.selected().preference().wireBytes() == simpleWire
                     && simpleReport.selected().preference().work() == 14
-                    && simpleReport.selected().preference().conversionPeakBytes() == 24,
+                    && simpleReport.selected().preference().conversionPeakBytes() == simpleConversion,
                 "simple selection uses exact budgets and publishes the fallback index");
         require(guardedReport.branch().orElseThrow() == 1
                     && guardedReport.selected().preference().status() == Status.READY
-                    && guardedReport.selected().preference().wireBytes() == 1072
+                    && guardedReport.selected().preference().wireBytes() == guardWire
                     && guardedReport.selected().preference().work() == 15
-                    && guardedReport.selected().preference().conversionPeakBytes() == 48,
+                    && guardedReport.selected().preference().conversionPeakBytes() == guardConversion,
                 "spring guard selection uses exact budgets and publishes the fallback index");
         var shortConversion =
-            steering.composeGuards(input(new Limits(8, 8, 1072, 47, 0, 15)), guarded, gains);
+            steering.composeGuards(input(new Limits(8, 8, guardWire, guardConversion - 1, 0, 15)), guarded, gains);
         rejected(shortConversion.selected().preference(), Status.MEMORY_LIMIT, Issue.NONE);
         require(shortConversion.branch().isEmpty()
                     && shortConversion.selected().preference().work() == 0,
                 "guard conversion limit refuses before spending native work");
         var shortWork =
-            steering.composeGuards(input(new Limits(8, 8, 1072, 48, 0, 14)), guarded, gains);
+            steering.composeGuards(input(new Limits(8, 8, guardWire, guardConversion, 0, 14)), guarded, gains);
         rejected(shortWork.selected().preference(), Status.WORK_LIMIT, Issue.NONE);
         require(shortWork.selected().preference().work() == 14,
                 "guard conversion, traversal and composition share the exact work grant");
@@ -511,12 +515,13 @@ public final class SteeringContract {
         var deep = SteeringGuard.selection(new SteeringGuard.Limits(1, 513, 513))
                        .when(expression, limited)
                        .otherwise(stop);
+        final long deepWire = 25592, deepConversion = 32832;
         var deepReport =
-            steering.composeGuards(input(new Limits(8, 8, 21488, 24624, 0, 1551)), deep);
+            steering.composeGuards(input(new Limits(8, 8, deepWire, deepConversion, 0, 1551)), deep);
         require(deepReport.branch().orElseThrow() == 0
                     && deepReport.selected().preference().status() == Status.READY
-                    && deepReport.selected().preference().wireBytes() == 21488
-                    && deepReport.selected().preference().conversionPeakBytes() == 24624
+                    && deepReport.selected().preference().wireBytes() == deepWire
+                    && deepReport.selected().preference().conversionPeakBytes() == deepConversion
                     && deepReport.selected().preference().work() == 1551,
                 "deep repeated negations use the admitted forest and no Java recursion");
     }

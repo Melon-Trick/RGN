@@ -41,6 +41,7 @@ public final class SteeringProgramPhaseContract {
             BindingPackageContract.verifyPackage(args);
         GroundPlanner.load(Path.of(args[0]));
         realization();
+        distanceContinuation();
         validity();
         ownership();
         resources();
@@ -53,6 +54,10 @@ public final class SteeringProgramPhaseContract {
             throw new AssertionError(message);
     }
     private static SteeringProgram program() {
+        return program(new Steering.Condition(Steering.SupportCondition.ANY, OptionalDouble.of(.5)));
+    }
+
+    private static SteeringProgram program(Steering.Condition condition) {
         try (var builder = SteeringProgram.builder(new SteeringProgram.Limits(
                  new SteeringGuard.Limits(4, 8, 4), 8192, 4, 8192, 8192, 8192, 32768));
              var seek = SteeringRecipe.builder(new SteeringRecipe.Limits(128, 8192, 4096, 2048))
@@ -66,9 +71,7 @@ public final class SteeringProgramPhaseContract {
                               .recipe()
                               .orElseThrow()) {
             return builder
-                .when(SteeringGuard.test(new Steering.Condition(Steering.SupportCondition.ANY,
-                                                                OptionalDouble.of(.5))),
-                      seek)
+                .when(SteeringGuard.test(condition), seek)
                 .otherwise(arrive)
                 .build()
                 .program()
@@ -366,6 +369,53 @@ public final class SteeringProgramPhaseContract {
                       new CubicModel(ProfileSteeringContract.model(ground), OptionalDouble.empty()),
                       source),
                   host, boundary);
+    }
+
+    private static void distanceContinuation() {
+        var condition = new Steering.Condition(Steering.SupportCondition.ANY, OptionalDouble.empty(),
+                                               OptionalDouble.of(1.875));
+        for (boolean ground : List.of(true, false)) {
+            var calls = new int[1];
+            var host = new ProfileSteeringContract.Host();
+            var request = standalone(ground);
+            var inputs = request.composition();
+            var goal = inputs.axes().target().position().unit().orElseThrow().multiply(2);
+            var frame = request.world().frame();
+            var firstTarget = new SteeringGuard.Target(goal,
+                new Steering.Epoch(frame, request.observed().time()));
+            try (var program = program(condition);
+                 var phase = ready(prepare(program, null, ground,
+                     new Acquired(source(ground, calls).source(), firstTarget), host, boundary(1)))) {
+                var driver = driver(ground);
+                drive(phase, driver, true);
+                var frontier = phase.frontier().value().orElseThrow();
+                var current = frontier.observation();
+                require(current.state().position().subtract(goal).length() < 1.875 && calls[0] == 1,
+                        "movement brought the same reference inside the guard");
+                var fresh = new SteeringGuard.Target(goal, new Steering.Epoch(frame, current.time()));
+                var continued = next(phase, ground, false,
+                    new Acquired(source(ground, calls).source(), fresh), host, boundary(2));
+                var command = continued.proposal().command().orElseThrow();
+                require(continued.diagnostics().status() == Status.READY &&
+                            continued.diagnostics().branch().orElseThrow() == 0 && calls[0] == 2 &&
+                            command.kind() == CommandKind.TRANSITION,
+                        "fresh distance changes the branch under the same authority");
+                apply(phase, driver, command);
+                drive(phase, driver, true);
+                int resolutions = host.resolves;
+                var rejected = next(phase, ground, false,
+                    new Acquired(source(ground, calls).source(), fresh), host, null);
+                require(rejected.diagnostics().status() == Status.STALE &&
+                            rejected.diagnostics().branch().isEmpty() &&
+                            rejected.proposal().command().isEmpty() && calls[0] == 2 &&
+                            host.resolves == resolutions &&
+                            phase.execution().report().authority() == Authority.OWNED,
+                        "an obsolete reference has no callback or physical effect");
+                apply(phase, driver, phase.execution().propose(driver.current, .125).command().orElseThrow());
+                require(phase.execution().report().authority() == Authority.FREE,
+                        "only the stop receipt releases authority");
+            }
+        }
     }
     private static void continuation() {
         for (boolean ground : List.of(true, false))

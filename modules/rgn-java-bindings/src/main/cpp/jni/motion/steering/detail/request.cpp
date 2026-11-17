@@ -34,7 +34,8 @@ jobject selected(JNIEnv& env,
                  bool guarded,
                  std::size_t maximum,
                  std::size_t bytes,
-                 const rgn::MovementState& observed,
+                 rgn::SteeringMovementWorld& world,
+                 const rgn::MovementObservation& observed,
                  rgn::WorkBudget& work,
                  std::pmr::memory_resource& memory,
                  Reader& reader,
@@ -43,6 +44,11 @@ jobject selected(JNIEnv& env,
     Sequence list(env);
     const auto branches = data.object("branches", "Ljava/util/List;");
     const auto size = count(env, list, branches, maximum, true);
+    const auto guardTarget = readGuardTarget(env, data, &reader);
+    const rgn::SteeringGuardObservation guard{
+        guardTarget,
+        guardTarget ? std::optional{rgn::SteeringEpoch{world.steeringFrame(), observed.time}}
+                    : std::nullopt};
     rgn::SteeringBranchSelection selection;
     if (guarded) {
         reader.reservePayloadBytes(sizeof(rgn::SteeringGuardLimits));
@@ -76,7 +82,7 @@ jobject selected(JNIEnv& env,
         if (!built.guards)
             throw Refusal{built.status};
         selection = rgn::selectSteeringBranch(
-            built.guards->view(), size, bounded.maximumConditions, observed, work);
+            built.guards->view(), size, bounded.maximumConditions, observed.state, work, guard);
     } else {
         reserveItems(reader, static_cast<std::size_t>(size), sizeof(rgn::SteeringCondition));
         if (!work.consume(size))
@@ -95,7 +101,7 @@ jobject selected(JNIEnv& env,
                 env, row.object("condition", "Lrgn/motion/steering/Steering$Condition;")));
         }
         selection = rgn::selectSteeringBranch(
-            conditions, amount(data.wide("maximumConditions")), observed, work);
+            conditions, amount(data.wide("maximumConditions")), observed.state, work, guard);
     }
     branch = selection.branch;
     if (!branch)
@@ -190,7 +196,8 @@ Request::Request(JNIEnv& env,
             configured,
             callback,
             amount(bounded.wide("maximumSourceBytes")));
-        value_ = rgn::SteeringProgramQuery{size, *acquired_};
+        value_ =
+            rgn::SteeringProgramQuery{size, *acquired_, readGuardTarget(env, values, &reader_)};
         return;
     }
     if (instance(env, input, "rgn/internal/jni/motion/steering/NativeInputs$Dynamic")) {
@@ -227,7 +234,8 @@ Request::Request(JNIEnv& env,
                      guarded,
                      maximum,
                      amount(bounded.wide("maximumBytes")),
-                     observed.state,
+                     world,
+                     observed,
                      work,
                      conversion,
                      reader_,

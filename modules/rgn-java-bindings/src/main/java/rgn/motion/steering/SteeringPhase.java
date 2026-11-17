@@ -79,7 +79,9 @@ public interface SteeringPhase extends AutoCloseable {
     record Guarded(SteeringGuard.Selection value) implements Intent {
         public Guarded { Objects.requireNonNull(value); }
     }
-    record Acquired(SteeringProgram.ObservationSource source) implements Intent {
+    record Acquired(SteeringProgram.ObservationSource source, SteeringGuard.Target guardTarget)
+        implements Intent {
+        public Acquired(SteeringProgram.ObservationSource source) { this(source, null); }
         public Acquired { Objects.requireNonNull(source); }
     }
     /** Fixed standalone program opening responses; configured profiles retain their own resolved values. */

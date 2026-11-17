@@ -203,6 +203,7 @@ rgn::SteeringBranchSelection choose(JNIEnv& env,
                                     jint count,
                                     bool guarded,
                                     const rgn::MovementState& observed,
+                                    const rgn::SteeringGuardObservation& guard,
                                     std::size_t conversionBytes,
                                     rgn::WorkBudget& work,
                                     std::pmr::memory_resource& conversion) {
@@ -234,7 +235,7 @@ rgn::SteeringBranchSelection choose(JNIEnv& env,
         if (nodes != forest.size())
             return {Kind::invalidInput, {}};
         return rgn::selectSteeringBranch(
-            {forest, maxNodes, maxDepth}, count, maxConditions, observed, work);
+            {forest, maxNodes, maxDepth}, count, maxConditions, observed, work, guard);
     }
     const auto maxConditions = amount(selection.wide("maximumConditions"));
     if (static_cast<std::size_t>(count) > maxConditions)
@@ -253,7 +254,7 @@ rgn::SteeringBranchSelection choose(JNIEnv& env,
         conditions.push_back(readCondition(
             env, row.object("condition", "Lrgn/motion/steering/Steering$Condition;")));
     }
-    return rgn::selectSteeringBranch(conditions, maxConditions, observed, work);
+    return rgn::selectSteeringBranch(conditions, maxConditions, observed, work, guard);
 }
 
 template <class Function>
@@ -398,6 +399,11 @@ Java_rgn_internal_jni_motion_steering_NativeStandaloneSteering_selectValue(JNIEn
             if (!source)
                 return rgn::SteeringEvaluation{rgn::SteeringStatus::invalidInput, {}};
             Record choices(*env, selection);
+            const auto target = steering::readGuardTarget(*env, choices);
+            const auto epoch =
+                target ? input.object("epoch", "Lrgn/motion/steering/Steering$Epoch;") : nullptr;
+            const rgn::SteeringGuardObservation guard{
+                target, epoch ? std::optional{steering::readEpoch(*env, epoch)} : std::nullopt};
             const auto branches = choices.object("branches", "Ljava/util/List;");
             Sequence list(*env);
             const auto count = list.count(branches);
@@ -408,6 +414,7 @@ Java_rgn_internal_jni_motion_steering_NativeStandaloneSteering_selectValue(JNIEn
                                                    count,
                                                    guarded,
                                                    source->observed,
+                                                   guard,
                                                    conversionBytes,
                                                    work,
                                                    conversion);

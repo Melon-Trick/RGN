@@ -189,26 +189,16 @@ jobject condition(JNIEnv& env, rgn::SteeringCondition value) {
         default:
             throw std::invalid_argument("Unknown native support predicate");
     }
-    const auto type = checked(env, env.FindClass("java/util/OptionalDouble"));
-    const auto method =
-        checked(env,
-                env.GetStaticMethodID(type,
-                                      value.maximumSpeed ? "of" : "empty",
-                                      value.maximumSpeed ? "(D)Ljava/util/OptionalDouble;"
-                                                         : "()Ljava/util/OptionalDouble;"));
-    const auto speed =
-        checked(env,
-                value.maximumSpeed ? env.CallStaticObjectMethod(type, method, *value.maximumSpeed)
-                                   : env.CallStaticObjectMethod(type, method));
-    env.DeleteLocalRef(type);
-    return construct(env,
-                     "rgn/motion/steering/Steering$Condition",
-                     "(Lrgn/motion/steering/Steering$SupportCondition;Ljava/util/OptionalDouble;)V",
-                     enumValue(env,
-                               "rgn/motion/steering/Steering$SupportCondition",
-                               name,
-                               "Lrgn/motion/steering/Steering$SupportCondition;"),
-                     speed);
+    return construct(
+        env,
+        "rgn/motion/steering/Steering$Condition",
+        "(Lrgn/motion/steering/Steering$SupportCondition;Ljava/util/OptionalDouble;Ljava/util/OptionalDouble;)V",
+        enumValue(env,
+                  "rgn/motion/steering/Steering$SupportCondition",
+                  name,
+                  "Lrgn/motion/steering/Steering$SupportCondition;"),
+        numberValue(env, value.maximumSpeed),
+        numberValue(env, value.maximumTargetDistance));
 }
 jobject node(JNIEnv& env, const rgn::SteeringGuardNode& value) {
     const char* name;
