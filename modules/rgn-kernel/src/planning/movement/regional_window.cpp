@@ -50,6 +50,8 @@ struct RegionalMovementWindow::Storage {
     std::optional<JoinedMovementSource> joined;
     RegionalMovementEndpoints endpoints{};
     SourceRevision revision{};
+    NavigationRoutingDomains routingDomains{NavigationRoutingDomains::groundAndVolume};
+    std::array<std::optional<NavigationSourceDomain>, 2> domains;
 };
 
 RegionalMovementWindow::RegionalMovementWindow(std::unique_ptr<Storage> storage) noexcept
@@ -75,11 +77,26 @@ std::size_t RegionalMovementWindow::residentBytes() const noexcept {
     return storage_ ? storage_->memory.resident() : 0;
 }
 
+NavigationRoutingDomains RegionalMovementWindow::routingDomains() const noexcept {
+    return storage_ ? storage_->routingDomains : NavigationRoutingDomains::groundAndVolume;
+}
+
+bool RegionalMovementWindow::bindRoutingDomains(NavigationRoutingDomains policy) noexcept {
+    if (!storage_ || !validRoutingDomains(policy)
+        || !allowsRoutingDomains(storage_->routingDomains, policy)
+        || !allowsRegionalDomain(policy, storage_->domains[0])
+        || !allowsRegionalDomain(policy, storage_->domains[1]))
+        return false;
+    storage_->routingDomains = policy;
+    return true;
+}
+
 RegionalMovementBuild RegionalMovementWindow::build(RegionalMovementProvider& provider,
                                                     const RegionalMovementRequest& request,
                                                     std::size_t maximumLoadBytes,
                                                     WorkBudget& work,
-                                                    std::pmr::memory_resource& upstream) {
+                                                    std::pmr::memory_resource& upstream,
+                                                    NavigationRoutingDomains routingDomains) {
     RegionalMovementBuild result{Status::invalid, {}, {}};
     const auto before = work.used();
     std::unique_ptr<Storage> storage;
@@ -87,6 +104,7 @@ RegionalMovementBuild RegionalMovementWindow::build(RegionalMovementProvider& pr
         const auto first = request.initial.region, second = request.terminal.region;
         const bool local = first.identity == second.identity;
         require(valid(first) && valid(second) && valid(request.revision)
+                    && validRoutingDomains(routingDomains)
                     && (!local || (first == second && !request.port)),
                 Status::invalid);
         require(work.consume(1), Status::workLimit);
@@ -113,11 +131,17 @@ RegionalMovementBuild RegionalMovementWindow::build(RegionalMovementProvider& pr
             require(loaded.status == Status::ready, loaded.status);
             require(loaded.region && loaded.region->source, Status::invalid);
             require(loaded.region->source->revision() == region, Status::stale);
+            // Fixed-size region capability check before composing the source
+            // or loading another region. Provider work is accounted separately.
+            require(allowsRegionalDomain(routingDomains, loaded.region->domain),
+                    Status::unsupported);
             return std::move(*loaded.region);
         };
         auto left = load(first);
         auto secondRegion = local ? std::nullopt : std::optional{load(second)};
         const auto& right = secondRegion ? *secondRegion : left;
+        storage->routingDomains = routingDomains;
+        storage->domains = {left.domain, right.domain};
         require(left.source->revision() == first && right.source->revision() == second,
                 Status::stale);
         std::pmr::monotonic_buffer_resource scratch(&storage->memory);

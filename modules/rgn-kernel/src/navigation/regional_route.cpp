@@ -235,7 +235,7 @@ std::unique_ptr<NavigationPlan> RegionalRouteRefinement::takePlan() noexcept {
 
 bool supportsRegionalConfiguration(const NavigationConfiguration& configuration) noexcept {
     return !configuration.hasMovements()
-           && configuration.values().routingDomains == NavigationRoutingDomains::groundAndVolume;
+           && validRoutingDomains(configuration.values().routingDomains);
 }
 
 NavigationBuild NavigationBuilder::buildRegional(RegionalMovementProvider& provider,
@@ -266,7 +266,12 @@ NavigationBuild NavigationBuilder::buildRegional(RegionalMovementProvider& provi
     auto loaded = [&] {
         busy_ = true;
         const Leave leave{busy_};
-        return RegionalMovementWindow::build(provider, request, maximumLoadBytes, work, memory);
+        return RegionalMovementWindow::build(provider,
+                                             request,
+                                             maximumLoadBytes,
+                                             work,
+                                             memory,
+                                             configuration_->values().routingDomains);
     }();
     statistics = loaded.statistics;
     statistics.residentBytes = 0;
@@ -357,7 +362,8 @@ NavigationBuilder::refineRegional(RegionalRouteRepair& repair,
                                                     *step.request,
                                                     limits.maximumLoadBytes,
                                                     repair.work_,
-                                                    windowMemory ? *windowMemory : memory);
+                                                    windowMemory ? *windowMemory : memory,
+                                                    configuration_->values().routingDomains);
         if (windowStatistics) {
             *windowStatistics = loaded.statistics;
             windowStatistics->residentBytes = 0;

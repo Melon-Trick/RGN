@@ -293,7 +293,11 @@ struct Atlas final : RegionalMovementProvider {
                                          box(offset, offset + Vec3{tileSize, tileSize, tileSize}),
                                          offset,
                                          {},
-                                         roundTripError}};
+                                         roundTripError,
+                                         {},
+                                         domain == Domain::ground
+                                             ? NavigationSourceDomain::ground
+                                             : NavigationSourceDomain::volume}};
         };
         if (!shared) {
             auto tile = std::allocate_shared<Tile>(std::pmr::polymorphic_allocator<Tile>(&memory),
@@ -581,13 +585,15 @@ struct PhysicalWorld final : MovementWorld {
     }
 };
 
-NavigationConfiguration fixtureConfiguration() {
-    const NavigationSettings settings{std::string(searchAlgorithms::aStar),
-                                      {2048, 8192, windowBytes},
-                                      {4096, 1e-7, 1e-7},
-                                      {64, windowBytes, windowBytes},
-                                      {1e-7, 1e-7, 0, step, 4096},
-                                      windowBytes};
+NavigationConfiguration
+fixtureConfiguration(NavigationRoutingDomains domains = NavigationRoutingDomains::groundAndVolume) {
+    NavigationSettings settings{std::string(searchAlgorithms::aStar),
+                                {2048, 8192, windowBytes},
+                                {4096, 1e-7, 1e-7},
+                                {64, windowBytes, windowBytes},
+                                {1e-7, 1e-7, 0, step, 4096},
+                                windowBytes};
+    settings.routingDomains = domains;
     auto config = NavigationConfigurationBuilder()
                       .common(settings, {54, 1})
                       .requestPolicy({})
@@ -599,14 +605,55 @@ NavigationConfiguration fixtureConfiguration() {
 NavigationBuild plan(RegionalMovementWindow window,
                      PhysicalWorld& world,
                      WorkBudget& work,
-                     std::pmr::memory_resource& memory) {
-    const auto config = fixtureConfiguration();
+                     std::pmr::memory_resource& memory,
+                     NavigationRoutingDomains domains = NavigationRoutingDomains::groundAndVolume) {
+    const auto config = fixtureConfiguration(domains);
     SearchRegistry registry;
     return NavigationBuilder()
         .body(world.actor, world)
         .configuration(config)
         .search(registry)
         .buildRegional(std::move(window), work, memory);
+}
+
+void regionalDomainPolicies() {
+    using enum NavigationRoutingDomains;
+    Atlas atlas(Domain::ground);
+    PhysicalWorld world(Domain::ground);
+    TrackingResource memory;
+    WorkBudget work(credits);
+    const auto load = [&](std::uint64_t index, NavigationRoutingDomains policy) {
+        return RegionalMovementWindow::build(
+            atlas, atlas.request(index), windowBytes, work, memory, policy);
+    };
+    auto rejected = load(0, volume);
+    require(rejected.status == Status::unsupported && !rejected.window && atlas.loads == 1
+                && memory.live == 0,
+            "the first excluded region stops window acquisition and releases its payload");
+    auto preloaded = load(0, groundAndVolume);
+    require(bool(preloaded.window), "load a typed window before selecting a profile");
+    auto first = plan(std::move(*preloaded.window), world, work, memory, ground);
+    require(first.plan && first.plan->advance(4096).phase == NavigationPhase::ready,
+            "a preloaded Ground window accepts the Ground-only profile");
+    auto execution = first.plan->execution({56, 1});
+    require(bool(execution), "admit the restricted regional authority");
+    auto broad = load(1, groundAndVolume);
+    require(bool(broad.window), "load an unrestricted successor");
+    auto wrong = plan(std::move(*broad.window), world, work, memory);
+    require(wrong.plan && wrong.plan->advance(4096).phase == NavigationPhase::ready,
+            "the mismatched successor is independently valid");
+    const auto before = work.used();
+    require(wrong.plan->stageRegional(*execution, {60, 1}, 2 * windowBytes)
+                    == MovementStatus::unsupported
+                && work.used() == before && wrong.plan->report().phase == NavigationPhase::ready,
+            "a staged window cannot change the authority's routing domains");
+    auto next = load(1, ground);
+    require(bool(next.window), "load a matching successor");
+    auto matching = plan(std::move(*next.window), world, work, memory, ground);
+    require(matching.plan && matching.plan->advance(4096).phase == NavigationPhase::ready
+                && matching.plan->stageRegional(*execution, {60, 1}, 2 * windowBytes)
+                       == MovementStatus::ready,
+            "the same authority accepts the next window with the same policy");
 }
 
 void hold(MovementObservation& observation, const PhysicalWorld& world) {
@@ -2670,6 +2717,8 @@ int main(int argc, char** argv) {
             routeSearchOwner();
         else if (category == "route-refusals")
             routeRefusals();
+        else if (category == "domain-policies")
+            regionalDomainPolicies();
         else if (category == "repair-ground")
             movingRoute(Domain::ground, 4, RouteEnd::local, searchAlgorithms::aStar, true);
         else if (category == "repair-volume")

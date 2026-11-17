@@ -17,7 +17,7 @@
     "modules/rgn-java-bindings/src/main/cpp/jni/navigation/session/ports.h": "09cd1dd0cbbf0c7469702a4c83922548c67f62c74919aa27357a852f2d2f1dd7",
     "modules/rgn-java-bindings/src/main/cpp/jni/motion/steering/controls.h": "0b0136e5b5f873fa0756a3f28c3872dff7b958925611ab3c9247c25caa03b1bb",
     "modules/rgn-kernel/include/rgn/navigation/steering_configuration.h": "07383bc708b3a4dc7e6d151f796447ebcd85bc13fa13dfb9fe95679821003c07",
-    "modules/rgn-kernel/include/rgn/planning/regional_movement.h": "e8604f2d530b10425d15d72a46f3ba8965b42508d1bac2a45dd02b95ab485978",
+    "modules/rgn-kernel/include/rgn/planning/regional_movement.h": "fff9f9670dfef989dd0d252a102e74b00aee10d1f575122243a7ec7b13aedbb1",
     "modules/rgn-kernel/include/rgn/planning/regional_route.h": "e4568743c9a2ea670bdf6147cecd0bd0b5e4d8a7505f9b369999ab1db20a8546",
     "modules/rgn-java-bindings/src/main/cpp/jni/movement/model.h": "8dc5ffb9f0bb38dea33aa6e796512f7aecb0f3854643615e4aecc76610b7e003",
     "modules/rgn-java-bindings/src/main/cpp/jni/navigation/profile/values.h": "6eb92ab3bdde752abf6187ff825a8561806de00bd285c4e4150dddc831df4a46",

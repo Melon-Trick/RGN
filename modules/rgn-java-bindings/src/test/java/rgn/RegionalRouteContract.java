@@ -256,15 +256,15 @@ public final class RegionalRouteContract {
         }
     }
 
-    static NavigationProfile refinementProfile(long states, boolean groundOnly) {
+    static NavigationProfile refinementProfile(long states, Domain... domains) {
         try (var builder = NavigationProfile.profile(
                  NavigationContextContract.chainSettings(100000, 65536, 0, 65536))) {
             builder.routing(SearchStrategy.DIJKSTRA)
                 .execution(new PreparationSettings(.001, .001, .001, .25))
                 .limits(new NavigationProfile.Limits(states, 2048, 1 << 21, 4096, 4096, 8,
                     65536, 65536, 4096));
-            if (groundOnly)
-                builder.commonRoutingDomains(Domain.GROUND);
+            if (domains.length != 0)
+                builder.commonRoutingDomains(domains);
             return builder.resolveForSource();
         }
     }
@@ -274,9 +274,9 @@ public final class RegionalRouteContract {
                  new Host(false, false, true));
              var world = RegionalWorld.open(WORLD, REST,
                  (body, phase, bounds, work) -> new MovementValidator.Validation(Status.READY, 1));
-             var profile = refinementProfile(64, false);
-             var restricted = refinementProfile(64, true);
-             var small = refinementProfile(1, false)) {
+             var profile = refinementProfile(64);
+             var restricted = refinementProfile(64, Domain.GROUND);
+             var small = refinementProfile(1)) {
             var guide = finish(route);
             var base = physicalInput(4096);
             var refused = new RegionalRefinement.Profiled(WORLD, WINDOW, REST, restricted, base.windowLimits());
@@ -302,6 +302,39 @@ public final class RegionalRouteContract {
                 profile.close();
                 require(prepare(result.plan()).status() == Status.READY && result.lookupWork() > 0,
                         "the captured profile survives its Java owner");
+            }
+        }
+    }
+
+    private static void regionalDomains(Path library) throws Exception {
+        for (var domain : Domain.values()) {
+            var allowed = domain == Domain.GROUND ? DetailKind.GROUND : DetailKind.VOLUME;
+            var denied = domain == Domain.GROUND ? DetailKind.VOLUME : DetailKind.GROUND;
+            try (var route = RegionalRoute.open(library, input(SearchStrategy.A_STAR, true, 2),
+                     new Host(false, false, 0L));
+                 var world = RegionalWorld.open(WORLD, REST, (body, phase, bounds, work) ->
+                         new MovementValidator.Validation(Status.READY, 1));
+                 var profile = refinementProfile(2048, domain)) {
+                require(finish(route).status() == Status.READY, "regional guide for domain filtering");
+                var base = geometryInput(WINDOW, 1 << 21);
+                var filtered = new RegionalRefinement.Profiled(WORLD, WINDOW, REST, profile,
+                                                                base.windowLimits());
+                var loaded = new ArrayList<Long>();
+                try (var wrong = route.refineGeometry(0, filtered, (revision, bytes, work) -> {
+                    loaded.add(revision.identity());
+                    return nativeRegion(revision, revision.identity() == 100L ? allowed : denied);
+                }, world)) {
+                    throw new AssertionError("accepted a window with an excluded destination region");
+                } catch (NavigationPlan.PlanningException refusal) {
+                    require(refusal.report().status() == Status.UNSUPPORTED
+                                && loaded.equals(List.of(100L, 101L)),
+                        "both typed regions must satisfy the profile");
+                }
+                try (var matching = route.refineGeometry(0, filtered,
+                         (revision, bytes, work) -> nativeRegion(revision, allowed), world)) {
+                    require(prepare(matching.plan()).status() == Status.READY,
+                            "a window in the selected domain still refines");
+                }
             }
         }
     }
@@ -895,6 +928,7 @@ public final class RegionalRouteContract {
         foreignWorld(library);
         physicalSettings(library);
         profiledRefinement(library);
+        regionalDomains(library);
         journey(library, SearchStrategy.A_STAR);
         journey(library, SearchStrategy.DIJKSTRA);
         refusal(library, input(SearchStrategy.A_STAR, true, 0), new Host(true, false),

@@ -443,9 +443,9 @@ rgn::RegionalMovementLoad readGeometryRegion(JNIEnv& env,
         Record detail(env, source);
         const auto groundType =
             checked(env, env.FindClass("rgn/navigation/regional/RegionalGeometry$Ground"));
+        const bool ground = env.IsInstanceOf(source, groundType);
         Input input{env, bridge, description, revision, body, maximumTransferBytes, work, memory};
-        auto built = env.IsInstanceOf(source, groundType) ? readGround(input, detail)
-                                                          : readVolume(input, detail);
+        auto built = ground ? readGround(input, detail) : readVolume(input, detail);
         if (!built.source)
             return {built.status, {}};
         return {Status::ready,
@@ -454,7 +454,9 @@ rgn::RegionalMovementLoad readGeometryRegion(JNIEnv& env,
                                           translation,
                                           rotation,
                                           positionError,
-                                          velocityError}};
+                                          velocityError,
+                                          ground ? rgn::NavigationSourceDomain::ground
+                                                 : rgn::NavigationSourceDomain::volume}};
     } catch (const Refusal& failure) {
         return {failure.status, {}};
     } catch (const rgn::QuotaResource::LimitExceeded&) {

@@ -1,3 +1,13 @@
+<!-- Scope T172 P46 : domaines des fenêtres régionales -->
+
+Vérifier les filtres Ground/Volume sur les deux régions d'une fenêtre,
+le refus des sources sans domaine sous filtre, la remise des ressources
+en cas de refus et le contrôle de la politique lors d'un transfert.
+Rejouer le paquet Java régional et la réparation typée jusqu'à l'arrivée
+sous la même autorité. Rejouer les cas natifs `domain-policies`,
+`routed-ground`, `routed-volume` et `repair-revisions`.
+Vérifier les exports JNI du paquet.
+
 <!-- Scope T172 P46 : profil commun dans le raffinement régional -->
 
 Rejouer le paquet régional Java, les limites du profil et de la fenêtre,

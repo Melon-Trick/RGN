@@ -1011,11 +1011,13 @@ NavigationBuild NavigationBuilder::buildStatic(MovementState initial,
                 NavigationIssue::invalidSettings);
         require(!regional || (!ground_ && !volume_ && !composition_ && !source_),
                 NavigationIssue::invalidSettings);
-        require((!source_ && !regional)
+        require(!source_
                     || configuration_->values().routingDomains
                            == NavigationRoutingDomains::groundAndVolume,
                 NavigationIssue::unsupported);
         if (regional) {
+            require(regional->bindRoutingDomains(configuration_->values().routingDomains),
+                    NavigationIssue::unsupported);
             require(regional->endpoints().request.body.value == body_->value,
                     NavigationIssue::invalidInput);
             if (!regional->current())

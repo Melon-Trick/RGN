@@ -1,10 +1,13 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #pragma once
 #include <rgn/movement/movement_sequence.h>
+#include <rgn/navigation/domain.h>
 #include <rgn/planning/movement_search.h>
 #include <rgn/world/rigid_rotation.h>
 
 namespace rgn {
+class NavigationBuilder;
+
 struct RegionalMovementAnchor {
     SourceRevision region;
     SearchState local;
@@ -34,7 +37,15 @@ struct LoadedMovementRegion {
     RigidRotation rotation{};
     std::optional<double> maximumRoundTripError{};
     std::optional<double> maximumVelocityRoundTripError{};
+    // Empty for sources that do not guarantee a navigation domain.
+    std::optional<NavigationSourceDomain> domain{};
 };
+[[nodiscard]] constexpr bool
+allowsRegionalDomain(NavigationRoutingDomains policy,
+                     std::optional<NavigationSourceDomain> domain) noexcept {
+    return domain ? allowsRoutingDomain(policy, *domain)
+                  : policy == NavigationRoutingDomains::groundAndVolume;
+}
 struct RegionalMovementLoad {
     SearchSourceStatus status;
     std::optional<LoadedMovementRegion> region;
@@ -77,14 +88,19 @@ public:
     SourceRevision revision() const noexcept;
     bool current() const noexcept;
     std::size_t residentBytes() const noexcept;
+    NavigationRoutingDomains routingDomains() const noexcept;
 
-    static RegionalMovementBuild build(RegionalMovementProvider&,
-                                       const RegionalMovementRequest&,
-                                       std::size_t maximumLoadBytes,
-                                       WorkBudget&,
-                                       std::pmr::memory_resource&);
+    static RegionalMovementBuild
+    build(RegionalMovementProvider&,
+          const RegionalMovementRequest&,
+          std::size_t maximumLoadBytes,
+          WorkBudget&,
+          std::pmr::memory_resource&,
+          NavigationRoutingDomains = NavigationRoutingDomains::groundAndVolume);
 
 private:
+    friend class NavigationBuilder;
+    bool bindRoutingDomains(NavigationRoutingDomains) noexcept;
     struct Storage;
     explicit RegionalMovementWindow(std::unique_ptr<Storage>) noexcept;
     std::unique_ptr<Storage> storage_;

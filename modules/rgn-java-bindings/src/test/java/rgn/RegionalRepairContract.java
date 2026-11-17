@@ -17,6 +17,7 @@ import rgn.navigation.regional.RegionalGeometry;
 import rgn.navigation.regional.RegionalRefinement;
 import rgn.navigation.regional.RegionalRefinementInput;
 import rgn.navigation.profile.NavigationProfile;
+import rgn.navigation.context.NavigationSourceComposition.Domain;
 import rgn.navigation.regional.RegionalRoute.AnchorLookup;
 import rgn.navigation.regional.RegionalRoute.Evaluation;
 import rgn.navigation.regional.RegionalRoute.Expansion;
@@ -171,7 +172,7 @@ final class RegionalRepairContract {
 
     private static void run(RegionalWorld world, DetailKind kind) {
         RegionalGeometry.Provider provider = (region, bytes, work) -> nativeRegion(region, kind);
-        try (var route = openProfiled(world);
+        try (var route = openProfiled(world, kind);
             var first = route.refineRepairGeometry(0, FIRST_WINDOW, provider)) {
             require(prepare(first.plan()).status() == Status.READY, "prepare the preceding window");
             var execution = first.plan().admit(EXECUTION);
@@ -201,8 +202,9 @@ final class RegionalRepairContract {
         }
     }
 
-    private static RegionalRoute openProfiled(RegionalWorld world) {
-        try (var profile = RegionalRouteContract.refinementProfile(2048, false)) {
+    private static RegionalRoute openProfiled(RegionalWorld world, DetailKind kind) {
+        var domain = kind == DetailKind.GROUND ? Domain.GROUND : Domain.VOLUME;
+        try (var profile = RegionalRouteContract.refinementProfile(2048, domain)) {
             try (var unexpected = open(world, 1, profile, new Revision(71, 1))) {
                 throw new AssertionError("Accepted the wrong profile provenance");
             } catch (PlanningException failure) {

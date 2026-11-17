@@ -658,7 +658,9 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_refinePhysicalValu
                                      : "INVALID";
             return routeResult(*env, {status(*env, result), 0});
         }
-        if (!rgn::supportsRegionalConfiguration(*resolved.configuration))
+        if (!rgn::supportsRegionalConfiguration(*resolved.configuration)
+            || (!geometry
+                && !rgn::allowsRegionalDomain(resolved.configuration->values().routingDomains, {})))
             return routeResult(*env, {status(*env, "UNSUPPORTED"), 0});
         const rgn::SearchRegistry search;
         rgn::NavigationBuilder builder;
@@ -698,6 +700,9 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalWorld_refineRepairValue(
         const auto& repair = route.repair;
         if (!repair || repair->world.get() != &root->world)
             return routeResult(*env, {status(*env, "INVALID"), 0});
+        if (!geometry
+            && !rgn::allowsRegionalDomain(repair->configuration.values().routingDomains, {}))
+            return routeResult(*env, {status(*env, "UNSUPPORTED"), 0});
         repair->world->reset();
         const auto search = route.search.report();
         if (!search || search->status == rgn::SearchStatus::inProgress)
