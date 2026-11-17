@@ -88,12 +88,21 @@ public final class NativeRegionalWorld extends NativeOwner implements RegionalWo
                                             MovementValidator validator) {
         return open(revision, gravity, validator, true);
     }
+    public static NativeRegionalWorld open(Revision revision, Vec3 gravity,
+                                           MovementValidator validator, long maximumResidentBytes) {
+        return open(revision, gravity, validator, maximumResidentBytes, true);
+    }
     static NativeRegionalWorld open(Revision revision, Vec3 gravity,
                                    MovementValidator validator, boolean exclusiveClose) {
+        return open(revision, gravity, validator, Long.MAX_VALUE, exclusiveClose);
+    }
+    private static NativeRegionalWorld open(Revision revision, Vec3 gravity,
+                                            MovementValidator validator, long maximumResidentBytes,
+                                            boolean exclusiveClose) {
         var input = new AgentPlanRequest.World(revision, gravity, validator);
         if (revision.identity() == 0 || revision.revision() == 0 || !gravity.finite())
             throw failure(Status.INVALID);
-        var build = create(RequestWorld.create(input), controlBytes(), Long.MAX_VALUE,
+        var build = create(RequestWorld.create(input), controlBytes(), maximumResidentBytes,
                            exclusiveClose);
         return build.world().orElseThrow(() -> failure(build.status()));
     }

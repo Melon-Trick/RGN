@@ -13,6 +13,7 @@ import rgn.geometry.Triangle;
 import rgn.geometry.Vec3;
 import rgn.geometry.PlacementRotation;
 import rgn.geometry.Rotation;
+import rgn.internal.jni.navigation.plan.BoundPlan;
 import rgn.internal.jni.navigation.regional.NativeRegionalRouteQuery;
 import rgn.internal.runtime.NativeLibrary;
 import rgn.movement.Contact;
@@ -614,6 +615,46 @@ public final class RegionalRouteContract {
 
     private static Revision permitFor(int index) { return new Revision(60, index + 1); }
 
+    private static void worldAggregateLimit(Path library) throws Exception {
+        MovementValidator validator =
+            (body, phase, bounds, work) -> new MovementValidator.Validation(Status.READY, 1);
+        RegionalRefinement.Provider provider = (revision, bytes, work) -> region(revision);
+        var firstInput = physicalInput(windowFor(0), 4096, 4096);
+        var secondInput = physicalInput(windowFor(1), 4096, 4096);
+        try (var route = RegionalRoute.open(library, input(SearchStrategy.A_STAR, true, 2),
+                                            new Host(false, false, true))) {
+            require(finish(route).status() == Status.READY, "guide for the shared world quota");
+            long singleWindowPeak;
+            try (var world = RegionalWorld.open(WORLD, REST, validator);
+                 var window = route.refineInWorld(0, firstInput, provider, world)) {
+                require(prepare(window.plan()).status() == Status.READY,
+                        "measure the peak of one complete window preparation");
+                singleWindowPeak = BoundPlan.nativeValue(window.plan()).report().peakBytes();
+                require(singleWindowPeak > 0, "physical preparation is charged to the world");
+            }
+            try (var world = RegionalWorld.open(WORLD, REST, validator, singleWindowPeak)) {
+                try (var first = route.refineInWorld(0, firstInput, provider, world)) {
+                    var before = prepare(first.plan());
+                    require(before.status() == Status.READY, "one window fits the measured cap");
+                    try (var second = route.refineInWorld(0, secondInput, provider, world)) {
+                        require(prepare(second.plan()).status() == Status.MEMORY_LIMIT,
+                                "the second plan must fit alongside the first under the world cap");
+                    } catch (NavigationPlan.PlanningException failure) {
+                        require(failure.report().status() == Status.MEMORY_LIMIT,
+                                "shared world refuses the second window");
+                    }
+                    require(first.plan().report().equals(before) &&
+                                route.report().status() == Status.READY,
+                            "an aggregate refusal preserves the first plan and the route");
+                }
+                try (var next = route.refineInWorld(0, secondInput, provider, world)) {
+                    require(prepare(next.plan()).status() == Status.READY,
+                            "closing the first plan restores the same world quota");
+                }
+            }
+        }
+    }
+
     private static RegionalRefinement.Result loadStep(RegionalRoute route, RegionalWorld world,
                                                       int index, long loadBytes, DetailKind kind) {
         var window = windowFor(index);
@@ -668,7 +709,7 @@ public final class RegionalRouteContract {
         long sharedLimit = declared ? 8192 : 1 << 21;
         MovementValidator validator =
             (body, phase, bounds, work) -> new MovementValidator.Validation(Status.READY, 1);
-        try (var world = RegionalWorld.open(library, WORLD, REST, validator);
+        try (var world = RegionalWorld.open(library, WORLD, REST, validator, sharedLimit);
              var route = RegionalRoute.open(library, input(SearchStrategy.A_STAR, true, 2),
                                             new Host(false, false, declared ? 1L : 0L))) {
             require(finish(route).status() == Status.READY, "guide for rolling execution");
@@ -1079,6 +1120,7 @@ public final class RegionalRouteContract {
             }
         }
         observedStep(library);
+        worldAggregateLimit(library);
         observedContinuation(library, DetailKind.DECLARED, REGIONS - 4);
         observedContinuation(library, DetailKind.GROUND, REGIONS - 4);
         observedContinuation(library, DetailKind.VOLUME, 0);

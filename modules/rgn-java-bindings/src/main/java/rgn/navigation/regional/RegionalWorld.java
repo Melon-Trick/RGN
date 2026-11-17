@@ -20,9 +20,25 @@ public interface RegionalWorld extends AutoCloseable {
         return open(revision, gravity, validator);
     }
 
+    /** Open the world with an explicit shared native memory limit. */
+    public static RegionalWorld open(Path library, Revision revision, Vec3 gravity,
+                                     MovementValidator validator, long maximumResidentBytes)
+        throws IOException {
+        NativeLibrary.load(library);
+        return open(revision, gravity, validator, maximumResidentBytes);
+    }
+
     /** Open with the RGN library already loaded. */
     public static RegionalWorld open(Revision revision, Vec3 gravity, MovementValidator validator) {
         return NativeRegionalWorld.open(revision, gravity, validator);
+    }
+
+    /** Bound the native allocations charged to this world across all dependent windows and plans.
+     * The cap is independent of per-window loading limits and excludes fixed handles, Java and
+     * host allocations. Closing a plan releases its charges once its dependencies are retired. */
+    public static RegionalWorld open(Revision revision, Vec3 gravity, MovementValidator validator,
+                                     long maximumResidentBytes) {
+        return NativeRegionalWorld.open(revision, gravity, validator, maximumResidentBytes);
     }
 
     /** Native plans retain the validator. Close them before closing the world. */

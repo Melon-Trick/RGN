@@ -1,3 +1,12 @@
+<!-- Scope T172 P46 : quota agrégé public du monde régional -->
+
+Cibler `testRegionalRoutePackage`, les tests régionaux JNI de ressources
+et de consommateurs, et la garde de compatibilité. Ouvrir un monde avec
+un plafond explicite, vérifier qu'une fenêtre tient seule et qu'une autre
+est refusée tant que la première occupe le quota. Exercer l'arrêt et la
+libération du monde, puis le chargement suivant sous le même plafond.
+Rejouer les transferts déclarés, Ground et Volume sur un monde borné.
+
 <!-- Scope T172 P46 : retrait de la copie dédiée du guide régional -->
 
 Cibler `testJniRegionalPlan{Composition,Contracts,Ownership,Resources,Consumers}Package`,
