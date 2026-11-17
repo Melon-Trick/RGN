@@ -795,11 +795,13 @@ public final class SourceCompositionContract {
             peak = context.report().peakBytes();
         }
         var exact = new NavigationContext.Limits(16, 16, 16, peak, work, 65536, wire);
+        NavigationSourceComposition.Statistics measured;
         try (var context = NavigationContext.composition(setup, exact);
              var request = request(context, host, 42, false)) {
             long credits;
             try (var plan = request.open(REQUEST, WORK)) {
                 credits = ready(plan).work();
+                measured = plan.sourceComposition().orElseThrow();
             }
             try (var plan = request.open(REQUEST, credits)) {
                 ready(plan);
@@ -813,6 +815,19 @@ public final class SourceCompositionContract {
                 require(error.report().status() == Status.WORK_LIMIT, "opening credit");
             }
         }
+        require(measured.work() > 0 && measured.ports() == 6 && measured.transfers() == 3 &&
+                    measured.retainedBytes() > 0 &&
+                    measured.peakRetainedBytes() >= measured.retainedBytes() &&
+                    measured.peakScratchBytes() > 0,
+                "source preparation statistics " + measured);
+        sourceBudget(measured.peakRetainedBytes(), SOURCE_LIMITS.maximumScratchBytes(),
+                     Status.READY);
+        sourceBudget(measured.peakRetainedBytes() - 1, SOURCE_LIMITS.maximumScratchBytes(),
+                     Status.MEMORY_LIMIT);
+        sourceBudget(SOURCE_LIMITS.maximumRetainedBytes(), measured.peakScratchBytes(),
+                     Status.READY);
+        sourceBudget(SOURCE_LIMITS.maximumRetainedBytes(), measured.peakScratchBytes() - 1,
+                     Status.MEMORY_LIMIT);
         refuses(
             Status.WORK_LIMIT,
             ()
@@ -830,6 +845,31 @@ public final class SourceCompositionContract {
                 -> NavigationContext.composition(
                     setup, new NavigationContext.Limits(16, 16, 16, peak, work, 65536, wire - 1)));
         require(classifications == host.classifications, "wire refusal before native callbacks");
+    }
+    private static void sourceBudget(long retained, long scratch, Status expected) {
+        var host = new Host();
+        var original = setup(host);
+        var limits = SOURCE_LIMITS;
+        var bounded = new NavigationSourceComposition(
+            original.ground(), original.volume(), original.ports(), original.transfers(),
+            original.initialDomain(), original.terminalDomain(),
+            new NavigationSourceComposition.Limits(limits.maximumPorts(), limits.maximumTransfers(),
+                                                   limits.maximumMovementKeys(),
+                                                   limits.maximumKeyBytes(), retained, scratch));
+        try (var context = NavigationContext.composition(bounded, LIMITS);
+             var request = request(context, host, 42, false)) {
+            if (expected == Status.READY) {
+                try (var plan = request.open(REQUEST, WORK)) {
+                    ready(plan);
+                }
+            } else {
+                refuses(expected, () -> {
+                    try (var plan = request.open(REQUEST, WORK)) {
+                        ready(plan);
+                    }
+                });
+            }
+        }
     }
     private static void frames() {
         var host = new Host();
@@ -930,6 +970,7 @@ public final class SourceCompositionContract {
         Arrays.fill(shortIds, -1);
         var shortCopy = session.copySourcePorts(shortIds, 4096);
         require(shortCopy.status() == Status.MEMORY_LIMIT && shortCopy.ports() == 6 &&
+                    shortCopy.source().equals(REVISIONS.source()) &&
                     Arrays.stream(shortIds).allMatch(id -> id == -1),
                 "no partial port copy");
         var ids = new long[6];
@@ -963,6 +1004,10 @@ public final class SourceCompositionContract {
         require(session.publishWorld(changedWorld) == Status.READY,
                 "publish observed world separately");
         var report = ready(session);
+        var restored = new long[ids.length];
+        require(session.copySourcePorts(restored, 4096).equals(copied) &&
+                    Arrays.equals(ids, restored),
+                "repair preserves the source and active port order");
         int departures = 0;
         for (long i = 0; i < report.phases(); ++i) {
             var phase = session.phase(i).orElseThrow();
