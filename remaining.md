@@ -608,8 +608,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   qualifié. Les [sous-chaînes de profil](docs/build.md#profile-subchains-parity-jni90)
   couvrent aussi la réparation commune sous le plafond existant. Les
   [ouvertures de profils publiés](docs/build.md#published-profile-openings-jni91)
-  qualifient Ground, Volume et mixte sous Windows. L'audit des sources
-  avancées et des entrées régionales de banc restantes se poursuit.
+  qualifient Ground, Volume et mixte sous Windows. Les [fenêtres JNI92](docs/build.md#regional-public-windows-jni92)
+  rejouent les plafonds et rappels déclaratifs et géométriques sur la façade
+  publique. L'audit des sources brutes et entrées de guide restantes se poursuit.
   Le [registre de steering possédé côté C](docs/build.md#c-steering-registry)
   accepte désormais les calculs et validations hôtes et les utilise dans
   un suivi Ground admis. Les callbacks gardent les crédits/scratch natifs.

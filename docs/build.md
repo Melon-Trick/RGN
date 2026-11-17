@@ -5436,7 +5436,7 @@ les écarts avancés de registres et de propriétaires encore constatés.
 | `planning/destination_field.h` | `DestinationTable` et `DestinationField` avec propriétaires JNI | [Table et compteurs JNI](#jni-destination-table), champs [Ground](#jni-ground-destination-field) et [Volume](#jni-volume-destination-field) | Entrées directes qualifiées ; une table abstraite ne fournit ni état physique ni admission. Pas de lecture parallèle qualifiée par ce binding owner-thread |
 | Suivi/réalisation `navigation/path_following.h`, `steering_execution.h` | `AgentPlanRequest`, `NavigationPlan`, `NavigationSession`, suivi/reprise et phases locales | [Sous-chaîne suivi/reprise](#profile-following-recovery-bindings), [arrêt/redémarrage Java](#owned-stop-restart-binding), [arrêt confirmé de session C](#c-session-confirmed-stop), [phase engagée en C et Rust](#c-live-execution-engagement), [mondes orientés](#java-oriented-context-worlds) et [regard conditionnel](#guide-program-facing) | Le profil porte des décisions de reprise typées. Les preuves, observations et admissions restent explicites. La lecture C des bornes exige un reçu encore courant. |
 | Évitement/coordination `motion/avoidance.h`, `coordination.h`, permis/replay | `NeighborSnapshot`, `AvoidanceSnapshot`, `PhaseCoordination`, `GroupStart`, `GroupStop`, `PermitProtection`, `CoordinationSchedule` et `CoordinationReplay` | [Index de voisinage hôte](#jni-host-neighbor-index), [secours coordonné](#jni-public-contingency), [anneau coordonné](#coordinated-formation-binding), [créneaux JNI](#jni-coordination-schedule) et [rejeu JNI](#jni-coordination-replay) | [Parité Java/Rust du rejeu](#coordination-replay-java-rust) qualifiée sur un créneau simultané à deux agents sous WSL. |
-| Longue distance `planning/regional_*`, `navigation/regional_route.h` | `RegionalRoute`, `RegionalWorld`, `RegionalGeometry`, `RegionalRefinement` | [Crédits de résolution](#regional-refinement-lookup-work), [profil commun](#regional-profile-capture), [filtres de domaines](#regional-domain-policy), [reprise directe](#regional-catalogue-stop-jni) et [reprise sur guide réparable](#regional-repair-stop-jni) | Ces propriétaires restent distincts de `AgentPlanRequest` et du contexte local. Chargement et identités restent hôtes. |
+| Longue distance `planning/regional_*`, `navigation/regional_route.h` | `RegionalRoute`, `RegionalWorld`, `RegionalGeometry`, `RegionalRefinement` | [Crédits de résolution](#regional-refinement-lookup-work), [profil commun](#regional-profile-capture), [fenêtres publiques](#regional-public-windows-jni92), [filtres de domaines](#regional-domain-policy), [reprise directe](#regional-catalogue-stop-jni) et [reprise sur guide réparable](#regional-repair-stop-jni) | Ces propriétaires restent distincts de `AgentPlanRequest` et du contexte local. Chargement et identités restent hôtes. |
 
 Le [paquet JNI de session](#ground-session-shortcut-retirement) rejoue
 les cinq catégories publiques. La [copie de trajet installée](#installed-session-path-copy)
@@ -28108,6 +28108,35 @@ Linux reste à qualifier. GitHub Actions indique que le job ne s'est pas lancé
 à cause de la facturation ou de la limite de dépenses du compte.
 [Exécution GitHub Actions](https://github.com/Melon-Trick/RGN/actions/runs/44078802732),
 [périmètre ciblé](../tools/test/DEVELOPMENT.md).
+
+<a id="regional-public-windows-jni92"></a>
+
+## Fenêtres régionales publiques et retrait de deux exports JNI
+
+T172/P46, U25, JNI92. Le banc régional utilise `refineInWorld` et
+`refineGeometry` pour les fournisseurs déclaratifs et géométriques.
+Les deux anciens exports d'ouverture sont absents du JAR et du binaire.
+La garde de révision accepte JNI92 et refuse les bibliothèques de test
+de révision ancienne ou sans révision. L'inventaire vérifie 402 exports.
+[Décision et sources](architecture.md#regional-public-window-consolidation-design).
+
+Sur le paquet Windows installé, les tests déclaratifs vérifient le plafond
+exact ainsi que le refus à un octet de moins avant lecture, l'itération
+séquentielle et les diagnostics de révision, de type et de complétude.
+Les tests géométriques exercent les mêmes plafonds et le dépassement de
+crédit avant rappel. Ground, Volume et le passage Ground–Volume vérifient
+le placement dans le repère commun et les faits de pose. La cause Java
+initiale remonte jusque dans l'exception publique. La préparation déclarée
+survit à la fermeture du guide. Le banc de reprise utilise le même terminal
+JNI pour le plan initial et le plan repris.
+
+Les cinq catégories de `JniRegionalPlan`, le scénario régional complet et
+la compatibilité JNI passent. Les parcours de quatre et douze fenêtres
+gardent un pic natif partagé de 2 048 octets dans cette fixture. Le contrôle
+d'exports du binaire passe. Le formatage couvre 705 fichiers C++ et les
+modifications Java. Le nommage couvre 85 fichiers côté JNI, 620 hors portée,
+sans diagnostic. Foundation 5/5. Linux reste à qualifier.
+[Périmètre](../tools/test/DEVELOPMENT.md).
 
 <a id="generated-c-session-commands"></a>
 

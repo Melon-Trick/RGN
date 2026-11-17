@@ -15250,3 +15250,24 @@ présentes dans le banc. JNI91 protège la modification de signature privée.
 [C++ Core Guidelines, propriété partagée](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#r20-use-unique_ptr-or-shared_ptr-to-represent-ownership),
 [Oracle JNI, signatures et chargement](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [Google AIP-180, compatibilité des appels](https://google.aip.dev/180).
+
+<a id="regional-public-window-consolidation-design"></a>
+
+## Préparation régionale par la façade publique
+
+T172/P46, U25. Les fournisseurs déclaratifs et géométriques partagent
+`RegionalRoute` et la projection JNI `refinePhysical`. La même demande
+capture le profil et l'identité du monde. Elle débite le travail de
+préparation sous le plafond de chargement. Le fournisseur reçoit le
+plafond de transfert et le crédit restant. Les tests de transformation
+et de quota utilisent le même propriétaire de monde borné que le banc
+historique. Le rapport public conserve le statut et la cause du refus.
+
+Le maintien d'un export par fournisseur pour le banc aurait laissé deux
+chemins de préparation à surveiller. La conservation des tests via
+l'interface publique permet de retirer ces exports et leurs wrappers.
+Les chemins de test qui injectent une source native brute restent soumis
+à un audit distinct des contrôles et emprunts qu'ils exercent.
+[Oracle JNI, signatures et chargement](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[C++ Core Guidelines, interfaces explicites](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i1-make-interfaces-explicit),
+[Google AIP-180, compatibilité de comportement](https://google.aip.dev/180).

@@ -647,14 +647,15 @@ rejoue ses cinq catégories sur le paquet JNI90. Les
 [sous-chaînes de profil](docs/build.md#profile-subchains-parity-jni90)
 incluent désormais la réparation commune dans `ProfileRouting`.
 Les [ouvertures de profils publiés](docs/build.md#published-profile-openings-jni91)
-passent sur le paquet Windows. Les scénarios de reprise du banc JNI ont
-rejoint le terminal public. Prochaine action de
-[parité publique](docs/build.md#binding-contract-coverage) : suivre les
-appelants des ouvertures régionales brutes `openDeclaredRoute` et
-`openGeometryRoute`. Transférer leurs assertions de transfert, de rappel et
-de pose à la fenêtre publique sous les mêmes bornes avant de retirer les
-entrées privées couvertes. Garder les preuves propres aux contrôles bruts
-tant qu'elles n'ont pas d'équivalent qualifié.
+passent sur le paquet Windows. Les [fenêtres publiques JNI92](docs/build.md#regional-public-windows-jni92)
+exercent les plafonds et rappels déclaratifs et géométriques après retrait
+des deux exports internes. Prochaine action de
+[parité publique](docs/build.md#binding-contract-coverage) : comparer les
+deux entrées de guide restantes (`NativeRegionalGuide` et requête régionale
+native à fournisseur de source brute). Migrer les preuves d'emprunt,
+d'identité de trajet et de portée du crédit vers le parcours qui les porte
+dans le produit, ou le contrat natif correspondant avant retrait. Les
+contrôles de tampon et de mémoire doivent rester vérifiables.
 Pour chaque écart confirmé dans cet inventaire, identifier le propriétaire
 C++ et la preuve de bout en bout, puis projeter les opérations publiques
 manquantes sous les mêmes permissions. Traiter séparément les mécanismes
