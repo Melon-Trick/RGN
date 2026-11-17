@@ -1,3 +1,14 @@
+<!-- Scope T172 P46 : requêtes incrémentales C autonomes et lots historiques -->
+
+Rejouer les catégories publiques JNI des requêtes, stratégies enregistrées
+et lots de changements. Vérifier les refus, la conservation de l'épisode et
+la copie périmée sans chemin publié. Rejouer les tests Rust de lot, de
+réparation et de copie depuis le paquet installé. Vérifier les contextes C
+qui gardent leur registre injecté et les cinq catégories de recherche
+statique partageant le scope. Vérifier les layouts FFM restants, le
+chargement, le refus du registre C sur JNI et la capture du registre
+statique dans les contextes FFM. Contrôler les exports et le formatage/nommage.
+
 <!-- Scope T172 P46 : valeurs géométriques et contrôles planaires historiques -->
 
 Rejouer les valeurs géométriques JNI dans leurs cinq catégories, les rotations

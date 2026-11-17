@@ -393,67 +393,11 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "SourceMemoryLimit", "SourceStateLimit", "SourceStale", "SourceAllocationFailure", "SourceCallbackFailure",
             "SourceNumericRange"))
             arguments.addAll(listOf("--include-constant", "rgnSearch$name"))
-        // Incremental transport: the C header remains the single ABI authority.
-        for (name in listOf(
-            "rgnSearchChangesCreate", "rgnSearchChangesInspect", "rgnSearchChangesDestroy",
-            "rgnIncrementalOpen", "rgnIncrementalRead", "rgnIncrementalAdvance", "rgnIncrementalUpdate",
-            "rgnIncrementalReanchor", "rgnIncrementalRefresh", "rgnIncrementalCancel",
-            "rgnIncrementalCopyPath", "rgnIncrementalDestroy", "rgnSearchArcEmit",
-            "rgnIncrementalRegistryCreate", "rgnIncrementalRegistryAdd", "rgnIncrementalRegistryInspect",
-            "rgnIncrementalRegistryDestroy", "rgnIncrementalOpenWithRegistry",
-            "rgnIncrementalGraphPresence", "rgnIncrementalGraphEstimate", "rgnIncrementalGraphArcs",
-            "rgnIncrementalChangedState", "rgnIncrementalRemainingSteps", "rgnIncrementalDelegateCreate",
-            "rgnIncrementalDelegateAdvance", "rgnIncrementalDelegateMutate", "rgnIncrementalDelegateCopy",
-            "rgnIncrementalDelegateRelease", "rgnNavigationContextGroundWithRegistries",
+        // SearchFfmContract still injects a static registry into these contexts.
+        for (name in listOf("rgnNavigationContextGroundWithRegistries",
             "rgnNavigationContextVolumeWithRegistries", "rgnNavigationContextCompositionWithRegistries"))
             arguments.addAll(listOf("--include-function", name))
-        for (name in listOf("RgnSearchPresence",
-            "RgnSearchBound",
-            "RgnSearchArc",
-            "RgnRevisableGraph",
-            "RgnIncrementalLimits",
-            "RgnIncrementalRequest",
-            "RgnIncrementalOpenInput",
-            "RgnIncrementalReport",
-            "RgnIncrementalUpdateReport",
-            "RgnSearchChangesInput",
-            "RgnSearchChangesReport",
-            "RgnIncrementalFactoryInput",
-            "RgnIncrementalMutationInput",
-            "RgnIncrementalAlgorithmSnapshot",
-            "RgnIncrementalAlgorithmUpdate",
-            "RgnIncrementalAlgorithmDefinition",
-            "RgnNavigationRegistries"))
-            arguments.addAll(listOf("--include-struct", name))
-        for (name in listOf("RgnGraphPresence",
-            "RgnGraphArcs",
-            "RgnGraphEstimate",
-            "RgnSearchArcConsumer",
-            "RgnIncrementalCreateAlgorithm",
-            "RgnIncrementalAdvanceAlgorithm",
-            "RgnIncrementalMutateAlgorithm"))
-            arguments.addAll(listOf("--include-typedef", name))
-        for (name in listOf("rgnSearchOutgoing",
-            "rgnSearchIncoming",
-            "rgnIncrementalAccepted",
-            "rgnIncrementalBusy",
-            "rgnIncrementalTerminal",
-            "rgnIncrementalInvalidUpdate",
-            "rgnIncrementalRequiresRestart",
-            "rgnIncrementalRefused",
-            "rgnIncrementalMovingStart",
-            "rgnIncrementalCanRefresh",
-            "rgnIncrementalUpdateOperation",
-            "rgnIncrementalReanchorOperation",
-            "rgnIncrementalRefreshOperation",
-            "rgnSearchChangesReady",
-            "rgnSearchChangesInvalidRevision",
-            "rgnSearchChangesStateLimit",
-            "rgnSearchChangesWorkLimit",
-            "rgnSearchChangesMemoryLimit",
-            "rgnSearchChangesAllocationFailure",
-            "rgnSearchChangesResourceFailure"))
-            arguments.addAll(listOf("--include-constant", name))
+        arguments.addAll(listOf("--include-struct", "RgnNavigationRegistries"))
         // One bounded file per platform, overwritten on each opted-in generation.
         // A argument units: O(A) encoding/file bytes. The Java launcher expands it;
         // native command length stays independent of the selected API's size.
@@ -616,7 +560,7 @@ val contractSources = jniContractFamilies.keys.map { "rgn/${it}Contract.java" } 
     "rgn/SourceProfileContract.java",
     "rgn/MovementCatalogueContract.java",
     "rgn/DestinationTableContract.java",
-    "rgn/SmoothingRegistryContract.java", "rgn/RepairLayerContract.java", "rgn/IncrementalContextContract.java", "rgn/IncrementalRegistryContract.java", "rgn/IncrementalQueryContract.java", "rgn/IncrementalFfmContract.java", "rgn/SearchFfmContract.java", "rgn/SearchQueryContract.java", "rgn/SearchRegistryContract.java", "rgn/SearchContextContract.java", "rgn/SearchDelegationContract.java", "rgn/SearchLayerContract.java",
+    "rgn/SmoothingRegistryContract.java", "rgn/RepairLayerContract.java", "rgn/IncrementalContextContract.java", "rgn/IncrementalRegistryContract.java", "rgn/IncrementalQueryContract.java", "rgn/SearchFfmContract.java", "rgn/SearchQueryContract.java", "rgn/SearchRegistryContract.java", "rgn/SearchContextContract.java", "rgn/SearchDelegationContract.java", "rgn/SearchLayerContract.java",
     "rgn/VolumeParityContract.java", "rgn/MixedParityContract.java", "rgn/ParityTrace.java", "rgn/SessionParity.java",
     "rgn/RotationContract.java", "rgn/SampledSearchContract.java", "rgn/NaturalCubicContract.java", "rgn/NativeAbiContract.java", "rgn/BindingRuntimeContract.java", "rgn/SteeringRegistryContract.java", "rgn/FollowingRegistryContract.java", "rgn/SteeringPhaseRegistryContract.java", "rgn/NavigationContextContract.java", "rgn/SourceCompositionContract.java", "rgn/StopRestartContract.java", "rgn/ProfileCommonContract.java", "rgn/OrientedContextContract.java",
     "rgn/VolumeContract.java", "rgn/MixedContract.java", "rgn/GroupContract.java", "rgn/DimensionContract.java",
@@ -630,13 +574,12 @@ val contractSources = jniContractFamilies.keys.map { "rgn/${it}Contract.java" } 
 // Direct C consumers, explicit comparisons and contracts that depend on their fixture helpers.
 val ffmContractSources = listOf(
     "BindingRuntimeFfm", "ContextRegistryInterop", "Engagement",
-    "IncrementalFfm",
     "NativeAbi", "SearchContext", "SearchDelegation",
     "SearchFfm"
 ).map { "rgn/${it}Contract.java" }
 require(contractSources.containsAll(ffmContractSources)) { "FFM contracts missing from the contract inventory" }
 val directCContracts = setOf(
-    "rgn.BindingRuntimeFfmContract", "rgn.IncrementalFfmContract",
+    "rgn.BindingRuntimeFfmContract",
     "rgn.SearchFfmContract"
 )
 val cComparisonCategories = mapOf(
@@ -1001,10 +944,6 @@ val searchFfmContracts = listOf("search", "contracts", "resources", "ownership",
     bindingTest("testSearchFfm${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.SearchFfmContract", category = category)
 }
-val incrementalFfmContracts = listOf("search", "contracts", "resources", "ownership", "publication").map { category ->
-    bindingTest("testIncrementalFfm${category.replaceFirstChar { it.uppercase() }}Java",
-        "rgn.IncrementalFfmContract", category = category)
-}
 val planarControlsContracts = listOf("frames", "diagnostics").map { category ->
     val name = "testPlanarControls${category.replaceFirstChar { it.uppercase() }}"
     bindingTest("${name}Package", "rgn.PlanarControlsContract", packaged = true, category = category)
@@ -1250,7 +1189,7 @@ tasks.named("check") {
     dependsOn(sourceProfileContracts)
     dependsOn(movementCatalogueContracts)
     dependsOn(destinationTableContracts)
-    dependsOn(smoothingRegistryContracts, repairLayerContracts, searchFfmContracts, incrementalFfmContracts, incrementalQueryContracts, incrementalRegistryContracts, incrementalContextContracts, searchQueryContracts, searchRegistryContracts, searchContextContracts, searchDelegationContracts, searchLayerContracts, testSampledSearchJava)
+    dependsOn(smoothingRegistryContracts, repairLayerContracts, searchFfmContracts, incrementalQueryContracts, incrementalRegistryContracts, incrementalContextContracts, searchQueryContracts, searchRegistryContracts, searchContextContracts, searchDelegationContracts, searchLayerContracts, testSampledSearchJava)
     dependsOn(steeringRegistryContracts, followingRegistryContracts, steeringPhaseRegistryContracts)
     dependsOn(sourceCompositionContracts, sourceSelectionContracts, publicNeighborContracts, hostNeighborContracts, coordinationScheduleContracts, coordinationReplayContracts, publicContingencyContracts, contextContracts, profileRecoveryContracts, stopRestartContracts, profileCommonContracts, orientedContextContracts, testNativeAbiJava)
     dependsOn(testGroundJava, testGroundParityJava, testVolumeJava, testVolumeParityJava, testMixedJava, testMixedParityJava, testGroupJava, testCoordinationJava, testDimensionJava,

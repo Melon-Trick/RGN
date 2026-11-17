@@ -2,7 +2,6 @@
 #pragma once
 #include "navigation.h"
 #include <rgn/planning/search_registry.h>
-#include <rgn/planning/search_graph.h>
 #include <memory_resource>
 
 namespace rgn_java::incremental_wire {
@@ -20,7 +19,6 @@ rgn::SearchSourceStatus callbackCode(RgnStatus) noexcept;
 struct SourceScope {
     rgn::WorkContext& context;
     rgn::SearchTransitionSink* sink;
-    rgn::SearchArcSink* arcSink{};
     const uint64_t token;
     SourceScope* previous;
     rgn::SearchSourceStatus failure{rgn::SearchSourceStatus::ready};

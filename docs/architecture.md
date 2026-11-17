@@ -10496,6 +10496,35 @@ autres contrats C. Linux reste à qualifier.
 [Oracle JNI, types et appels](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [OpenJDK jextract, guide](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
 
+<a id="legacy-incremental-query-retirement-design"></a>
+### Propriétaires des requêtes incrémentales après le retrait du banc autonome
+
+T172/P46, U25. JNI porte les requêtes autonomes et les stratégies hôtes de
+Java. Le paquet C expose les lots et les sessions du produit C++, exercés par
+le consommateur Rust. Tous utilisent la révision et l'épisode du noyau pour
+admettre un changement ou une publication. Un refus avant effet conserve le
+graphe, le chemin et le crédit de la requête concernée. Le lot immuable reste
+réutilisable par une autre requête. Une copie de chemin refuse une révision
+périmée. Les factories et délégations du banc C restent liées à ses contextes
+Ground, Volume et mixtes. Leur sérialisation de rapport appartient désormais
+au registre, seul appelant restant.
+[LPA*](https://idm-lab.org/bib/abstracts/papers/aij04.pdf),
+[spécification JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[Rust, contrats FFI](https://doc.rust-lang.org/nomicon/ffi.html),
+[contrat C de Wasmtime](https://docs.wasmtime.dev/c-api/).
+
+Maintenir le même parcours autonome dans une DLL C de test imposait un
+protocole de graphe, une gestion de lots et un cycle de vie de plus. Le
+réutiliser pour Rust ferait dépendre ce langage du paquet de test Java.
+jextract peut générer des appels Java au paquet C. Une telle bascule
+demanderait une qualification explicite des callbacks et de leur durée de
+vie. Les tests Rust actuels prouvent la consommation du paquet installé
+pour les familles exposées. Les factories incrémentales hôtes du paquet
+Java ont une qualification propre.
+[OpenJDK jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md),
+[Rust bindgen](https://rust-lang.github.io/rust-bindgen/introduction.html),
+[validation](build.md#legacy-incremental-query-retirement).
+
 <a id="rfui-binding-review"></a>
 ### Ce que reprendre de RFUI
 
@@ -10509,6 +10538,16 @@ Le seul binding livré dans cet arbre est Java.
 [Organisation RFUI](https://github.com/Melon-Trick/RFUI/blob/8223d7d8e8303c88e20c45818a6cbee5d2d09cc4/bindings/README.md),
 [génération RFUI](https://github.com/Melon-Trick/RFUI/blob/8223d7d8e8303c88e20c45818a6cbee5d2d09cc4/gradle/java-native.gradle),
 [contrôle des exports RFUI](https://github.com/Melon-Trick/RFUI/blob/8223d7d8e8303c88e20c45818a6cbee5d2d09cc4/scripts/native/verify-abi.py).
+
+La relecture de `main` à `787bff51952a2efbf0c26d6d1edae4a189839af2`
+confirme le découpage. `bindings/java/CMakeLists.txt` assemble la
+bibliothèque JNI, ses conversions et les cibles natives. Les aides
+d'application Java vivent dans `java/`. Le document d'organisation
+prévoit une cible de transport propre pour chaque futur langage. La
+projection C commune de RGN répond à un besoin supplémentaire déjà exercé
+par un consommateur hors JVM.
+[Organisation RFUI](https://github.com/Melon-Trick/RFUI/blob/787bff51952a2efbf0c26d6d1edae4a189839af2/bindings/README.md),
+[cible CMake RFUI](https://github.com/Melon-Trick/RFUI/blob/787bff51952a2efbf0c26d6d1edae4a189839af2/bindings/java/CMakeLists.txt).
 
 Pour RGN, une évolution part du header C++ et de la politique d'export de
 l'opération. Clang fournit les types et signatures. La politique précise la

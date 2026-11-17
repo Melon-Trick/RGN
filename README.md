@@ -422,14 +422,11 @@ dans leur lot. Les [clés commune/profil/requête Java](docs/build.md#java-searc
 rejoignent désormais le même résolveur natif, avec permissions et origines conservées.
 Le [service C](docs/build.md#native-search-delegation)
 conserve les propriétaires, quotas et tranches de cette composition.
-Le [service incrémental C](docs/build.md#incremental-query-transport) expose aussi
-les vraies sessions révisables et leurs batches partagés. Son [registre/factories
-C personnalisé](docs/build.md#incremental-registry-transport) compose maintenant
-les solveurs natifs sous les mêmes grants. Son [raccord aux contextes C](docs/build.md#captured-incremental-registry)
-atteint les commandes/reçus Ground/Volume/mixte et la réparation sous autorité
-engagée. Les [clés de réparation par couche C](docs/build.md#repair-layer-transport)
-sont qualifiées ; le [protocole FFM incrémental](docs/build.md#incremental-search-ffm)
-est également qualifié, ainsi que la [façade directe de graphes/batches/sessions](docs/build.md#public-incremental-query).
+La [façade JNI de graphes, lots et requêtes incrémentales](docs/build.md#public-incremental-query)
+et le [paquet C installé](docs/build.md#legacy-incremental-query-retirement)
+couvrent les changements partagés, la réparation et la copie de chemin.
+Les contextes du banc C conservent leur [registre injecté](docs/build.md#captured-incremental-registry)
+pour les commandes et reçus Ground/Volume/mixte et les [clés par couche](docs/build.md#repair-layer-transport).
 Le [registre incrémental Java direct](docs/build.md#public-incremental-registry) est qualifié ;
 sa [capture Java](docs/build.md#captured-java-incremental-registry) est également qualifiée.
 Les [couches de réparation et leur provenance Java](docs/build.md#java-repair-layers)

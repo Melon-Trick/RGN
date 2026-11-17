@@ -391,6 +391,10 @@ et de profil. Les sections du C historique gardent leurs paramètres
 de steering. Les [valeurs géométriques et contrôles planaires](docs/build.md#legacy-geometry-values-retirement)
 ont leurs tests JNI. Les formes C autonomes sont retirées et les
 placements mixtes gardent leur décodeur. Linux reste à qualifier.
+Les [requêtes incrémentales et lots C/FFM de test](docs/build.md#legacy-incremental-query-retirement)
+sont retirés après qualification Windows des requêtes et registres JNI et
+rejeu des consommateurs Rust du paquet C. Les contextes du banc C utilisent
+encore leurs registres injectés.
 La [façade publique du catalogue](docs/build.md#java-movement-catalogue)
 est qualifiée avec sélection fluide et consommateurs physiques. La parité
 globale reste à auditer. Le compteur global reste **17/22**.
@@ -564,10 +568,9 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   et l'[usage des chaînes natives](docs/kernel.md#native-dsl-usage) décrivent
   les entrées actuelles. Le [registre statique et sa délégation Java](docs/build.md#java-search-delegation)
   sont qualifiés dans leurs lots, ainsi que les [clés par couche](docs/build.md#java-search-layers).
-  Le [service incrémental C intégré](docs/build.md#incremental-query-transport)
-  expose graphe/batch/session et grants par épisode. Le [registre/factories
-  incrémental C direct](docs/build.md#incremental-registry-transport) est qualifié.
-  Son [raccord aux contextes C](docs/build.md#captured-incremental-registry)
+  Le [retrait du service incrémental C autonome](docs/build.md#legacy-incremental-query-retirement)
+  s'appuie sur les requêtes et factories JNI ainsi que les lots et sessions du
+  paquet C installé. Le [registre injecté des contextes C](docs/build.md#captured-incremental-registry)
   qualifie commandes/reçus Ground/Volume/mixte et réparation sous autorité engagée.
   Le [socle natif par couche](docs/build.md#native-repair-layers) est qualifié.
   Le [transport C par couche](docs/build.md#repair-layer-transport) est aussi qualifié

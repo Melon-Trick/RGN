@@ -20,7 +20,7 @@ extern "C" {
 /* DTO layouts below belong to this ABI. Check rgnAbiVersion before using
    them; C clients must rebuild when this value changes. */
 enum {
-    rgnAbiCurrent = 69
+    rgnAbiCurrent = 70
 };
 
 typedef struct RgnPlan RgnPlan;
@@ -1164,11 +1164,6 @@ rgnNavigationProfileAssembleWithSearchKeys(const RgnNavigationProfileAssembly* a
                                            const RgnNavigationProfileSearchKeys* searchKeys,
                                            RgnNavigationProfile** profile,
                                            RgnNavigationCompositionReport* report);
-/* Incremental sessions use the canonical revisable graph, not SearchSpace.
- * Incoming arcs retain ORIGINAL from/target orientation. Metadata callbacks
- * are constant/nonthrowing. Graph/userdata outlive every retained snapshot. */
-typedef struct RgnIncrementalQuery RgnIncrementalQuery;
-typedef struct RgnSearchChanges RgnSearchChanges;
 enum {
     rgnSearchOutgoing = 0,
     rgnSearchIncoming = 1
@@ -1181,15 +1176,6 @@ enum {
     rgnIncrementalRequiresRestart,
     rgnIncrementalRefused
 };
-enum {
-    rgnSearchChangesReady = 0,
-    rgnSearchChangesInvalidRevision,
-    rgnSearchChangesStateLimit,
-    rgnSearchChangesWorkLimit,
-    rgnSearchChangesMemoryLimit,
-    rgnSearchChangesAllocationFailure,
-    rgnSearchChangesResourceFailure
-};
 typedef struct RgnIncrementalLimits {
     uint64_t maximumStates, maximumQueuedEntries, maximumRetainedBytes, maximumScratchBytes,
         maximumChangedStates;
@@ -1198,13 +1184,6 @@ typedef struct RgnIncrementalRequest {
     uint64_t initial, terminal;
     RgnRevision revision;
 } RgnIncrementalRequest;
-typedef struct RgnIncrementalOpenInput {
-    RgnSearchKey strategy;
-    RgnRevisableGraph graph;
-    RgnIncrementalRequest request;
-    RgnIncrementalLimits limits;
-    uint64_t work, maximumKeyBytes, maximumOutputBytes;
-} RgnIncrementalOpenInput;
 typedef struct RgnIncrementalReport {
     RgnSearchReport search;
     RgnRevision graph;
@@ -1215,58 +1194,6 @@ typedef struct RgnIncrementalUpdateReport {
     uint64_t work;
     RgnIncrementalReport current;
 } RgnIncrementalUpdateReport;
-typedef struct RgnSearchChangesInput {
-    RgnRevision from, to;
-    const uint64_t* states;
-    uint64_t count, maximumInputStates, maximumInputBytes, maximumBytes, work;
-} RgnSearchChangesInput;
-typedef struct RgnSearchChangesReport {
-    uint32_t status, reserved;
-    uint64_t work, inputStates, changedStates, residentBytes, peakBytes, quotaControlBytes,
-        inputBytes, transportControlBytes;
-} RgnSearchChangesReport;
-/* Owned immutable batch, canonical builder. No omissions detection or ID remap.
- * Input conversion and native batch payload have separate public caps. */
-RGN_JAVA_API RgnStatus rgnSearchChangesCreate(const RgnSearchChangesInput*,
-                                              RgnSearchChanges**,
-                                              RgnSearchChangesReport*);
-RGN_JAVA_API RgnStatus rgnSearchChangesInspect(const RgnSearchChanges*, RgnSearchChangesReport*);
-RGN_JAVA_API RgnStatus rgnSearchChangesDestroy(RgnSearchChanges*);
-RGN_JAVA_API RgnStatus rgnIncrementalOpen(const RgnIncrementalOpenInput*,
-                                          RgnIncrementalQuery**,
-                                          RgnIncrementalReport*);
-RGN_JAVA_API RgnStatus rgnIncrementalRead(const RgnIncrementalQuery*, RgnIncrementalReport*);
-RGN_JAVA_API RgnStatus rgnIncrementalAdvance(RgnIncrementalQuery*,
-                                             uint64_t maximumSteps,
-                                             RgnIncrementalReport*);
-/* Update accepts an explicit new episode grant only on native Accepted.
- * On preflight refusal the old DATA/grant stays; this is not physical validity.
- * reanchor/refresh unsupported by a strategy return RequiresRestart. */
-RGN_JAVA_API RgnStatus rgnIncrementalUpdate(RgnIncrementalQuery*,
-                                            const RgnRevisableGraph*,
-                                            const RgnSearchChanges*,
-                                            const RgnIncrementalRequest*,
-                                            uint64_t work,
-                                            RgnIncrementalUpdateReport*);
-RGN_JAVA_API RgnStatus rgnIncrementalReanchor(RgnIncrementalQuery*,
-                                              const RgnIncrementalRequest*,
-                                              uint64_t work,
-                                              RgnIncrementalUpdateReport*);
-RGN_JAVA_API RgnStatus rgnIncrementalRefresh(RgnIncrementalQuery*,
-                                             const RgnIncrementalRequest*,
-                                             uint64_t work,
-                                             RgnIncrementalUpdateReport*);
-RGN_JAVA_API RgnStatus rgnIncrementalCancel(RgnIncrementalQuery*, RgnIncrementalReport*);
-RGN_JAVA_API RgnStatus rgnIncrementalCopyPath(RgnIncrementalQuery*,
-                                              RgnSearchPathStep*,
-                                              uint64_t capacity,
-                                              uint64_t* count,
-                                              RgnIncrementalReport*);
-RGN_JAVA_API RgnStatus rgnIncrementalDestroy(RgnIncrementalQuery*);
-/* Arc emit only during graph.arcs. Work/scratch reuse rgnSearch* services.
- * Refusal must stop enumeration; ignored refusal cannot authorize success. */
-RGN_JAVA_API RgnStatus rgnSearchArcEmit(uint64_t token, const RgnSearchArc*);
-
 /* Factory/userdata survive the registry and its retained sessions. Partial
  * create state is destroyed once. Mutate Ready+Refused promises unchanged host
  * state; exceptions/malformed results/ignored service failures after entry are
@@ -1337,10 +1264,6 @@ RGN_JAVA_API RgnStatus rgnIncrementalRegistryAdd(RgnIncrementalRegistry*,
 RGN_JAVA_API RgnStatus rgnIncrementalRegistryInspect(const RgnIncrementalRegistry*,
                                                      RgnSearchRegistryReport*);
 RGN_JAVA_API RgnStatus rgnIncrementalRegistryDestroy(RgnIncrementalRegistry*);
-RGN_JAVA_API RgnStatus rgnIncrementalOpenWithRegistry(const RgnIncrementalRegistry*,
-                                                      const RgnIncrementalOpenInput*,
-                                                      RgnIncrementalQuery**,
-                                                      RgnIncrementalReport*);
 typedef RgnStatus (*RgnSearchArcConsumer)(void*, uint64_t token, const RgnSearchArc*);
 /* Views borrow this callback; work/scratch/workspace reuse rgnSearch* services. */
 RGN_JAVA_API RgnStatus rgnIncrementalGraphPresence(uint64_t, uint64_t state, RgnSearchPresence*);

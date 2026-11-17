@@ -5429,7 +5429,7 @@ les écarts avancés de registres et de propriétaires encore constatés.
 | Déclarations, samples, séquences, catalogue `movement/` | Déclarations, `HostMovementModel`, séquences et `MovementCatalogue` sur JNI, sélection fluide du profil | [Modèle hôte retenu](#host-movement-model-binding), [capacités cubiques et reciblage](#host-movement-capabilities-binding), sélection explicite et surcharges typées | [Capture JNI du modèle de catalogue](#jni-catalogue-model-owner), versions/copies/quotas et profils consommateurs qualifiés ; pas d'export arbitraire d'un objet `MovementModel` C++ opaque |
 | `navigation/configuration.h` | `NavigationProfile`, `NavigationRequest`, `MovementRequest` et `NavigationSections` via `NativeProfile` | [Builder JNI](#jni-profile-builder), [profil sur source physique](#jni-source-managed-profile) et [couches de recherche](#java-search-layers) | Onze sections transportées sous permissions/provenance ; [phases locales depuis profil qualifiées](#profile-local-steering-java), distinctes de l'évitement du suivi ; [catalogue partagé](#java-movement-catalogue) qualifié ; parité exhaustive des extensions publiques à auditer |
 | Recherche statique `planning/search*` | `SearchStrategy`, `SearchSpace`, `SearchQuery`, `SearchRegistry`, factories/délégation et clés des sections | [Registre capturé](#captured-java-search-registry), [délégation](#java-search-delegation), [commune/profil/requête](#java-search-layers) ; parcours physiques trois domaines | Extension exposée par le contrat borné de factories ; pas d'export automatique d'un objet C++ opaque ni d'algorithme Java recopié. Les autres familles de registres gardent leurs écarts |
-| Réparation `planning/incremental_search.h` | Sessions, repair/reanchor/publication ; `NavigationSession`, `GroundSession`, `MixedSession` ; [service C direct](#incremental-query-transport) | `.openSession(...)`, [profil réparable](#incremental-navigation-profile), [mixte](#java-mixed-revisable-profile) ; graphe/batch/session C sous quotas | Le [registre/factories C direct](#incremental-registry-transport), sa capture et ses [clés par couche C](#repair-layer-transport) sont qualifiés jusqu'aux commandes/reçus et réparations physiques ; [protocole FFM](#incremental-search-ffm) et [session Java directe](#public-incremental-query) qualifiés ; [registre custom Java](#public-incremental-registry) qualifié ; [capture Java](#captured-java-incremental-registry) qualifiée ; [couches Java qualifiées](#java-repair-layers) ; remesh sans mapping exige un redémarrage |
+| Réparation `planning/incremental_search.h` | Sessions, repair/reanchor/publication, `NavigationSession`, `GroundSession`, `MixedSession` | `.openSession(...)`, [profil réparable](#incremental-navigation-profile), [mixte](#java-mixed-revisable-profile), [requête JNI directe](#public-incremental-query), lots et sessions du paquet C sous quotas | [Retrait du banc C/FFM autonome](#legacy-incremental-query-retirement). [Capture du registre dans les contextes C](#captured-incremental-registry) et [clés par couche C](#repair-layer-transport) jusqu'aux commandes/reçus et réparations physiques. [Registre Java](#public-incremental-registry), [capture Java](#captured-java-incremental-registry) et [couches Java](#java-repair-layers) qualifiés. Un remesh sans mapping exige un redémarrage. |
 | `motion/smoothing.h` | Options, passes, callback ; `PlanSmoothing`, `SmoothingPass` | Profil et appels directs plans/sessions ; [contrôle initial](#shared-native-navigation-profile) | [Registre Java et paramètres de passe](#java-smoothing-registry) qualifiés avec ordre/doublons, callbacks multiples et plans/sessions ; validation physique native conservée. Spline cubique naturelle C² [qualifiée en C++](kernel.md#natural-cubic-smoothing) et [C/Java, ABI 4](#natural-cubic-binding), avec réglages/profils et essais physiques ; aucune extension de modèle C++ opaque n'est créée par ce binding |
 | Steering et conditions `motion/steering.h` et familles | Programme possédé, `SteeringGuard.all/any/not`, recettes, registre et services spécialisés | [Programme natif](#owned-steering-program), [choix de profil Java](#java-profile-steering-choice), [regard du suivi](#guide-program-facing), [calculs](#java-steering-registry), [suivi personnalisés](#java-following-registry) et services T151–T166 | Les opérateurs composent les gardes d'observations ; les familles spécialisées gardent leurs entrées directes et ne sont pas toutes sélectionnables comme axes d'une recette. L'injection du registre personnalisé dans les [phases locales Java](#java-registered-steering-phases) est qualifiée dans son lot |
 | `planning/destination_field.h` | `DestinationTable` et `DestinationField` avec propriétaires JNI | [Table et compteurs JNI](#jni-destination-table), champs [Ground](#jni-ground-destination-field) et [Volume](#jni-volume-destination-field) | Entrées directes qualifiées ; une table abstraite ne fournit ni état physique ni admission. Pas de lecture parallèle qualifiée par ce binding owner-thread |
@@ -12252,6 +12252,9 @@ qualification globale du format/nommage C++ ou de la mémoire RSS n'est induite.
 <a id="incremental-query-transport"></a>
 ## Qualification des sessions incrémentales C — T172 P40a
 
+Résultats historiques. Les terminaux autonomes sont
+[retirés en P46](#legacy-incremental-query-retirement).
+
 Le 11 novembre 2026, dans les deux arbres natifs existants, les cibles
 rgn_java_incremental_query_contract et rgn_java_search_query_contract sont
 reconstruites sur la bibliothèque modifiée. Le filtre ci-dessous passe
@@ -12308,6 +12311,9 @@ sa délégation, capture et façade Java restent le travail P40 suivant.
 
 <a id="incremental-registry-transport"></a>
 ## Qualification du registre incrémental C — T172 P40b.1
+
+Résultats historiques. Depuis [P46](#legacy-incremental-query-retirement),
+le registre C de test est exercé par les contextes qui l'injectent.
 
 Le 11 novembre 2026, sur les sources finalisées, Windows et Linux passent chacun
 **25 contrats natifs et cinq invocations JVM**, soit **60 exécutions ciblées**.
@@ -12535,6 +12541,9 @@ multi-agent ou du RSS n'en est déduite. Le backlog reste **17/22**.
 
 <a id="incremental-search-ffm"></a>
 ## Protocole incrémental FFM qualifié — T172 P40c.1
+
+Résultats historiques. La projection FFM de ce parcours est
+[retirée en P46](#legacy-incremental-query-retirement).
 
 Le 11 novembre 2026, generateFfm puis compileJava/compileBindingContractJava
 passent hors ligne sur Windows et Linux, avec les outils locaux existants.
@@ -26438,6 +26447,33 @@ Les 404 exports JNI correspondent à `javac -h`. Le formateur 22.1.8
 vérifie 751 fichiers. L'audit ciblé des trois unités couvre 52 fichiers
 sans diagnostic. Les 699 autres restent hors de sa portée.
 Linux reste à qualifier. [Portée](../tools/test/DEVELOPMENT.md).
+
+<a id="legacy-incremental-query-retirement"></a>
+## Retrait des requêtes incrémentales et lots C/FFM de test
+
+T172/P46, U25. Sous Windows avec JDK 25 et `-Xcheck:jni`, les 23
+cas ciblés couvrent les trois stratégies des requêtes publiques, les lots,
+les registres, les factories et la capture en contexte. Un scénario à
+deux requêtes vérifie la conservation du graphe, de l'épisode, du crédit
+et du chemin lorsqu'une requête refuse un lot partagé. La copie refuse
+ensuite une route dont la révision a expiré. Neuf cas Rust du paquet C
+installé couvrent les lots, le layout, la réparation, la copie sous
+crédit et les résultats des départs réancrés.
+[Décision et sources](architecture.md#legacy-incremental-query-retirement-design).
+
+Les douze CTest ciblés passent sur les contextes C à registre injecté,
+la recherche statique et les exports JNI. Les contrats FFM restants
+passent pour les dispositions, le chargement et les cinq catégories de
+recherche statique. JNI refuse aussi un registre issu du transport C.
+L'ABI de test passe de 69 à 70, de 96 à 82 exports. Les déclarations
+FFM incrémentales inutilisées sont retirées. JNI et le paquet C installé
+comptent respectivement 404 et 86 exports.
+
+Clang-format 22.1.8 vérifie 746 fichiers. Le nommage analyse trois
+unités et couvre 49 fichiers avec leurs dépendances, 697 hors portée,
+sans diagnostic. Le nettoyage libère 2 842 083 octets dans l'arbre
+de build Windows. Linux reste à qualifier.
+[Périmètre de test](../tools/test/DEVELOPMENT.md).
 
 Les trois tests du [premier paquet C installé](#installed-change-binding)
 ont également été rejoués sous Windows avec l'artefact existant et le

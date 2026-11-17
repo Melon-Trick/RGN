@@ -562,13 +562,17 @@ Le [retrait des valeurs géométriques et contrôles planaires C](docs/build.md#
 vérifie les cas représentables sur JNI et conserve le décodeur de
 placement historique. L'ABI de test 69 retire sept exports.
 
-Prochaine action : auditer les requêtes de réparation incrémentale
-autonomes du C historique et leurs lots de changements. Inventorier
-les preuves C/FFM et les comparer aux trois stratégies JNI publiques
-et au paquet C installé. Examiner la péremption, l'atomicité des
-réparations, les quotas et le chemin copié. Suivre les usages des
-registres dans les contextes avant retrait et conserver la
-[frontière RFUI](docs/architecture.md#rfui-binding-review).
+Le [retrait des requêtes incrémentales et lots C autonomes](docs/build.md#legacy-incremental-query-retirement)
+vérifie sur Windows la péremption et le refus atomique d'un lot partagé sur
+JNI, ainsi que la réparation et la copie depuis le paquet C installé.
+L'ABI de test 70 retire quatorze exports. Le banc C utilise encore le
+registre incrémental injecté dans les contextes.
+
+Prochaine action : auditer les requêtes de recherche statique autonomes du
+C historique. Vérifier les stratégies, callbacks, quotas, copies de chemin
+et délégations sur JNI et le paquet C. Identifier les points d'entrée que
+les contextes appellent encore avant de retirer les terminaux et leurs
+projections FFM privées. Suivre la [frontière RFUI](docs/architecture.md#rfui-binding-review).
 
 La session C lit l'arrivée déjà détenue par l'autorité avec le codec des
 observations. Le rapport de phase seul ne permettrait pas de prouver la

@@ -12,6 +12,25 @@
 namespace rgn_java::incremental_wire {
 using namespace rgn;
 using namespace search_wire;
+namespace {
+static_assert(static_cast<uint32_t>(IncrementalUpdateStatus::accepted) == rgnIncrementalAccepted);
+static_assert(static_cast<uint32_t>(IncrementalUpdateStatus::busy) == rgnIncrementalBusy);
+static_assert(static_cast<uint32_t>(IncrementalUpdateStatus::terminal) == rgnIncrementalTerminal);
+static_assert(static_cast<uint32_t>(IncrementalUpdateStatus::invalidUpdate)
+              == rgnIncrementalInvalidUpdate);
+static_assert(static_cast<uint32_t>(IncrementalUpdateStatus::requiresRestart)
+              == rgnIncrementalRequiresRestart);
+static_assert(static_cast<uint32_t>(IncrementalUpdateStatus::refused) == rgnIncrementalRefused);
+void writeReport(const rgn::IncrementalSearchReport& value, RgnIncrementalReport& output) noexcept {
+    output = {};
+    rgn_java::search_wire::writeReport(value.search, output.search);
+    output.graph = {value.graph.identity, value.graph.revision};
+    output.episode = value.episode;
+    output.totalWork = value.totalWork;
+    output.peakScratchBytes = value.peakScratchBytes;
+    output.pendingChangedStates = value.pendingChangedStates;
+}
+}
 struct RegistryState {
     RgnSearchRegistryInput limits;
     RgnSearchDelegationLimits delegation;
