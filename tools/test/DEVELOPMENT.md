@@ -1,4 +1,15 @@
-<!-- Scope T172 P46 : retrait de l'assemblage C de catalogue et de réparation -->
+<!-- Scope T172 P46 : retrait du catalogue C autonome -->
+
+Vérifier les cinq catégories `testMovementCatalogue*Package`, dont les caps
+de capture et la fermeture du dernier prêt. Rejouer la préparation publique
+`testGenericPreparation{Ownership,Consumers}Java` pour la composition d'une
+trace et le rappel d'un modèle capturé après fermeture du catalogue.
+Reconstruire les bancs C directs du modèle et de la composition de source.
+Comparer les exports et les enregistrements de tests, puis régénérer jextract.
+Exécuter `testNativeAbiJava` et `testBindingRuntimeFfmJava`. Vérifier le
+formateur épinglé et le nommage des unités modifiées sur les arbres existants.
+
+<!-- Scope historique T172 P46 : retrait de l'assemblage C de catalogue et de réparation -->
 
 Sur Windows et Linux, exécuter les cinq catégories `testMovementCatalogue*Package`
 et `testRepairLayer*Package`. Rejouer les six régressions `testSectionRequestPackage`,

@@ -308,17 +308,16 @@ l'inspection C des sections et de la provenance de réparation. Le
 [lot C62](docs/build.md#profile-section-resolver-c-abi-retirement) retire la
 résolution C des sections. Le [lot C63](docs/build.md#profile-catalogue-c-abi-retirement)
 retire les deux entrées d'assemblage avancé et les prêts de modèles des
-profils. Les bancs du catalogue autonome et de capture de modèles restent
-à auditer.
+profils. Le [lot C64](docs/build.md#standalone-catalogue-c-abi-retirement)
+retire neuf exports du catalogue et de l'inspection des mouvements du
+profil. Le paquet JNI couvre la capture et la durée de vie. La résolution
+C des demandes de mouvement et de profil reste à auditer.
 Le [paquet C préliminaire](docs/build.md#installed-change-binding) couvre le
 partage de `SearchChangeSet` par un consommateur Rust externe sur Windows.
 La qualification Linux et le raccord des opérations avec rappels restent ouverts.
-Le [catalogue autonome C et les profils consommateurs](docs/build.md#movement-catalogue-transport)
-sont qualifiés dans leur lot, ainsi que les
-[stubs Java et layouts](docs/build.md#movement-catalogue-ffm). La
-[façade publique du catalogue](docs/build.md#java-movement-catalogue) est qualifiée
-avec sélection fluide et consommateurs physiques. La parité globale reste à
-auditer ; le compteur global reste **17/22**.
+La [façade publique du catalogue](docs/build.md#java-movement-catalogue)
+est qualifiée avec sélection fluide et consommateurs physiques. La parité
+globale reste à auditer. Le compteur global reste **17/22**.
 L'audit a raccordé la [table de destination générique](docs/build.md#generic-destination-table)
 et ses statistiques complètes ; ses alias ne retiennent pas le graphe. Les
 champs physiques partagent le même protocole de lifetime. Les autres lignes de

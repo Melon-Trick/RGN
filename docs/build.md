@@ -26214,3 +26214,40 @@ et celles du catalogue Java passent, ces dernières sous JDK 25 avec
 `-Xcheck:jni` sur la DLL reconstruite. Les trois scénarios du consommateur
 Rust de `SearchChangeSet` passent à nouveau avec un PATH système sans JDK.
 La relance Linux attend la reprise de WSL.
+
+<a id="standalone-catalogue-c-abi-retirement"></a>
+## Capture de modèles par le catalogue JNI
+
+T172/P46, U25. C64 retire les huit exports du catalogue C autonome et
+l'inspection C directe des mouvements du profil. Leurs consommateurs étaient
+les bancs C et FFM du catalogue. La façade Java conserve le catalogue natif,
+ses sélections, les durées et les rapports de profil. Le C garde les modèles
+échantillonnés et hôtes, le prêt direct de callbacks et les profils qui
+reçoivent un modèle depuis la table de l'hôte. Leur banc compose une trace
+C avec un modèle déclaré construit par le kernel et vérifie que les deux
+références survivent dans la séquence.
+
+La capture JNI rapporte une clé inconnue sans publier de modèle. Elle admet
+exactement les plafonds mesurés de handle, clé et projection, puis refuse
+chacun à un octet près. Les captures indépendantes survivent à leur
+catalogue. Le modèle hôte devient fermable après la dernière. La préparation
+publique exerce ses rappels réels, les échecs de préparation et les reçus
+après fermeture des entrées. Le banc C conserve le refus réentrant, le
+confinement, la traduction des retours et exceptions du rappel, ainsi que
+les plafonds de création. Garder une seconde implémentation de catalogue
+comme fixture maintiendrait aussi ses garanties de pointeurs et ses records.
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[ISO C++, durée de vie](https://eel.is/c++draft/basic.life),
+[OpenJDK jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+
+Sous Windows, sept contrôles natifs, cinq catégories du catalogue installé,
+deux de préparation et deux vérifications C/FFM passent. Le PE C passe de
+171 à 162 exports. Les 404 exports JNI correspondent aux déclarations
+`javac -h`. jextract retire les sept structures propres au catalogue et
+conserve les projections de requête et de modèle. Le formateur 22.1.8
+vérifie 754 sources. L'audit de nommage couvre 52 fichiers via quatre unités
+sans diagnostic. Les 702 autres restent hors de ce contrôle. Trois artefacts
+C obsolètes, soit 1 421 139 octets, ont été supprimés du build Windows.
+Le contrôle automatique a refusé le lancement d'Ubuntu WSL pour éviter
+d'affecter des tâches en cours. La qualification Linux reste ouverte.
+[Portée](../tools/test/DEVELOPMENT.md).

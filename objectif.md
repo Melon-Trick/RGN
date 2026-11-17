@@ -273,11 +273,17 @@ l'archive commune compilent sans en-têtes JDK. Les exports et les tests
 ciblés C, Java et Rust passent sous Windows. Rejouer le lot sous Linux
 quand WSL répond.
 
-Auditer le catalogue C autonome et `rgnMovementCatalogueCaptureModel`.
-Transférer les preuves encore liées au modèle capturé avec le vrai
-propriétaire JNI, notamment les états hôtes, les limites de handle et
-la fermeture après la dernière dépendance. Garder dans les bancs C les
-preuves des opérations de modèles qui ont encore leurs propres consommateurs.
+Le [lot C64](docs/build.md#standalone-catalogue-c-abi-retirement) transfère les
+seuils de capture et la fermeture du dernier prêt au catalogue JNI. Les
+prêts directs et les modèles consommés depuis une table C sont conservés.
+La qualification Linux reste ouverte.
+
+Auditer `rgnNavigationProfileResolveMovementRequest`. Le banc C des demandes
+de mouvement est son seul appelant. Comparer ses refus, quotas, permissions
+et rapports aux chemins JNI publics, y compris la sélection explicite et
+la réparation. Séparer les dépendances de ce résolveur de celles de
+`rgnNavigationProfileResolveRequest`, encore appelé par les bancs de profil
+et de sections.
 
 [Gradle, source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets),
 [Oracle JNI, exceptions et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
