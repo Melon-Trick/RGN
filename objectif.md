@@ -624,13 +624,17 @@ emploie la même configuration Java/C++ pour les fenêtres directes et la
 réparation. Les fournisseurs qui possèdent leurs modèles refusent
 les sélections qu'ils ne peuvent pas appliquer.
 
+Les [filtres de domaine régionaux](docs/build.md#regional-domain-policy)
+s'appliquent aux sources Ground et Volume typées. Une transition
+entre fenêtres garde la permission de l'autorité admise. Le
+catalogue reste à raccorder aux identités des transitions et ports.
+
 Prochaine action : poursuivre la [matrice de parité publique](docs/build.md#binding-contract-coverage)
-sur les capacités régionales avancées. Examiner les identités et
-capacités que les sources Ground, Volume et déclarées transmettent
-aux fenêtres avant de décider comment appliquer un catalogue ou
-un filtre de domaines. Vérifier en parallèle la sélection du
-registre physique et ses refus. Les tests existants gardent une seule
-autorité au passage de fenêtre.
+sur le registre physique des fenêtres. Auditer le choix de stratégies
+d'un profil lorsque le registre régional est intégré et l'exposition
+du refus d'une clé indisponible. Examiner la réutilisation de la
+capture des registres déjà utilisée par les plans locaux, en gardant
+la recherche globale et la recherche locale distinctes.
 Poursuivre la qualification Linux lorsque le runner peut démarrer.
 Les seuls anciens adaptateurs ne bloquent plus le passage par le
 produit JNI. Les critères de fin P46 s'appliquent encore.

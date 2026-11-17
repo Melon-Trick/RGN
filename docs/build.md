@@ -5435,7 +5435,7 @@ les écarts avancés de registres et de propriétaires encore constatés.
 | `planning/destination_field.h` | `DestinationTable` et `DestinationField` avec propriétaires JNI | [Table et compteurs JNI](#jni-destination-table), champs [Ground](#jni-ground-destination-field) et [Volume](#jni-volume-destination-field) | Entrées directes qualifiées ; une table abstraite ne fournit ni état physique ni admission. Pas de lecture parallèle qualifiée par ce binding owner-thread |
 | Suivi/réalisation `navigation/path_following.h`, `steering_execution.h` | `AgentPlanRequest`, `NavigationPlan`, `NavigationSession`, suivi/reprise et phases locales | [Sous-chaîne suivi/reprise](#profile-following-recovery-bindings), [arrêt/redémarrage Java](#owned-stop-restart-binding), [arrêt confirmé de session C](#c-session-confirmed-stop), [phase engagée en C et Rust](#c-live-execution-engagement), [mondes orientés](#java-oriented-context-worlds) et [regard conditionnel](#guide-program-facing) | Le profil porte des décisions de reprise typées. Les preuves, observations et admissions restent explicites. La lecture C des bornes exige un reçu encore courant. |
 | Évitement/coordination `motion/avoidance.h`, `coordination.h`, permis/replay | `NeighborSnapshot`, `AvoidanceSnapshot`, `PhaseCoordination`, `GroupStart`, `GroupStop`, `PermitProtection`, `CoordinationSchedule` et `CoordinationReplay` | [Index de voisinage hôte](#jni-host-neighbor-index), [secours coordonné](#jni-public-contingency), [anneau coordonné](#coordinated-formation-binding), [créneaux JNI](#jni-coordination-schedule) et [rejeu JNI](#jni-coordination-replay) | [Parité Java/Rust du rejeu](#coordination-replay-java-rust) qualifiée sur un créneau simultané à deux agents sous WSL. |
-| Longue distance `planning/regional_*`, `navigation/regional_route.h` | `RegionalRoute`, `RegionalWorld`, `RegionalGeometry`, `RegionalRefinement` | Entrées Java directes, [crédits de résolution](#regional-refinement-lookup-work) et [profil commun](#regional-profile-capture) | Ces propriétaires restent distincts de `AgentPlanRequest` et du contexte local. Chargement et identités restent hôtes. |
+| Longue distance `planning/regional_*`, `navigation/regional_route.h` | `RegionalRoute`, `RegionalWorld`, `RegionalGeometry`, `RegionalRefinement` | Entrées Java directes, [crédits de résolution](#regional-refinement-lookup-work), [profil commun](#regional-profile-capture) et [filtre de domaines](#regional-domain-policy) | Ces propriétaires restent distincts de `AgentPlanRequest` et du contexte local. Chargement et identités restent hôtes. |
 
 Le [paquet JNI de session](#ground-session-shortcut-retirement) rejoue
 les cinq catégories publiques. La [copie de trajet installée](#installed-session-path-copy)
@@ -27808,8 +27808,8 @@ T172/P46, U07/U08/U25. `RegionalRefinement.Profiled` accepte un
 à l'ouverture d'une vue réparable. La configuration du profil reste
 propriétaire des réglages physiques et des limites de recherche.
 `WindowLimits` couvre les quatre plafonds du raccord. Le noyau refuse
-un profil de catalogue ou de domaine filtré avec les fournisseurs
-régionaux actuels. Les réglages explicites restent utilisables.
+les sélections de catalogue et applique les [filtres de domaines](#regional-domain-policy)
+aux fournisseurs qui garantissent le domaine. Les réglages explicites restent utilisables.
 [Décision et sources](architecture.md#regional-profile-capture-design).
 
 Sous Windows, le paquet Java vérifie un profil restreint refusé sans
@@ -27824,4 +27824,32 @@ la révision antérieure et une bibliothèque sans révision.
 Clang-format 22.1.8 contrôle 705 fichiers. Le contrôle de nommage
 couvre 40 fichiers côté noyau, 665 hors portée, et 87 côté JNI,
 618 hors portée, sans diagnostic. Linux reste à qualifier.
+[Périmètre](../tools/test/DEVELOPMENT.md).
+
+<a id="regional-domain-policy"></a>
+
+## Filtrer les domaines des fenêtres régionales
+
+T172/P46, U08/U25. Les fournisseurs de géométrie Ground et Volume
+livrent le domaine avec leur source. Le noyau contrôle les deux
+régions lorsque la fenêtre traverse un port. Il retire le détail
+d'une fenêtre refusée et n'acquiert pas la seconde région si la
+première est refusée. Les sources déclarées sans domaine exigent
+un profil autorisant les deux domaines. L'autorité conserve le
+même filtre lors du transfert de fenêtre.
+[Décision et sources](architecture.md#regional-domain-policy-design).
+
+Sous Windows, les deux filtres autorisent leur géométrie et refusent
+une fenêtre dont la seconde région a l'autre domaine. Les trajets
+réparables Ground et Volume atteignent l'arrivée sous leur autorité
+initiale. Le cas natif vérifie le refus dès la première région, la
+libération du détail et le refus d'un transfert qui changerait la
+permission sans consommer la fenêtre ni débiter l'autorité. Trois
+tâches Java, quatre cas C++ et l'inventaire des exports JNI passent.
+Le manifeste JNI a été régénéré et les sorties générées conservent
+leurs contenus. Linux reste à qualifier.
+
+Clang-format 22.1.8 vérifie 705 fichiers. Le contrôle C++ de nommage
+couvre 64 fichiers côté noyau, 641 hors portée, et 91 côté JNI,
+614 hors portée, sans diagnostic.
 [Périmètre](../tools/test/DEVELOPMENT.md).

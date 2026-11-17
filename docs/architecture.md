@@ -14937,3 +14937,33 @@ Les entrées régionales utilisent le registre de recherche intégré.
 [Nav2, paramètres et choix du planificateur](https://ros-navigation.github.io/mkdocs.nav2.org/rolling/configuration_and_development/configuration_guide/core_servers/configuring_planner_server/),
 [Detour, filtres appliqués à la recherche](https://recastnav.com/classdtQueryFilter.html),
 [MoveIt, requête et pipeline de planification](https://moveit.picknik.ai/main/doc/examples/motion_planning_pipeline/motion_planning_pipeline_tutorial.html).
+
+<a id="regional-domain-policy-design"></a>
+
+## Appliquer la permission de domaine aux fenêtres régionales
+
+T172/P46, U08/U25. La géométrie régionale JNI sait si elle construit
+une source Ground ou Volume. Elle transmet ce domaine avec la source
+et sa révision. Le noyau vérifie chaque région acquise avant de joindre
+ses états. Une fenêtre préchargée peut être restreinte par le profil
+si ses régions satisfont la restriction. Un profil avec filtre refuse
+une source dont le domaine reste indéterminé. Les sources non typées
+restent utilisables avec les deux domaines ouverts.
+
+La permission est celle des sources d'ancrage. La validation des
+trajectoires et du port reste physique. La fenêtre garde sa permission
+jusqu'au règlement. Un transfert exige que la fenêtre suivante porte
+la même permission, même si elle serait valide sous un autre profil.
+Les coûts de comparaison et de stockage sont fixes pour une ou deux
+régions. Le chargement du fournisseur précède la lecture de cette
+information et reste débité au budget de fenêtre. Le trajet abstrait
+peut encore proposer une région exclue. Anticiper ce refus dans le
+graphe global demanderait de propager la capacité à ses arcs et à ses
+révisions. Déduire le domaine depuis la pose ou le modèle d'un port
+confondrait les rôles d'une source avec la physique du corps.
+L'application d'un catalogue de mouvements reste séparée. Les
+fournisseurs ne garantissent pas encore des identités de sélection
+communes pour leurs transitions et leurs ports.
+[Detour, permissions de traversée](https://recastnav.com/classdtQueryFilter.html),
+[Nav2 Route Server, graphe et filtres d'arcs](https://ros-navigation.github.io/mkdocs.nav2.org/lyrical/configuration_and_development/configuration_guide/core_servers/route_server/configuring_route_server/),
+[OMPL, validation des états et des mouvements](https://ompl.kavrakilab.org/stateValidation.html).

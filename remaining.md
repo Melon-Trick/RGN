@@ -410,6 +410,8 @@ Le [diagnostic de raffinement régional](docs/build.md#regional-refinement-looku
 expose les crédits de résolution, en lecture directe et en réparation.
 Le [raffinement régional avec profil partagé](docs/build.md#regional-profile-capture)
 capture la configuration physique et conserve les limites de fenêtre.
+Les [filtres de domaine régionaux](docs/build.md#regional-domain-policy)
+s'appliquent aux fenêtres typées et à leurs transferts.
 La qualification Linux et l'audit exhaustif des façades publiques restent ouverts.
 La [façade publique du catalogue](docs/build.md#java-movement-catalogue)
 est qualifiée avec sélection fluide et consommateurs physiques. La parité
