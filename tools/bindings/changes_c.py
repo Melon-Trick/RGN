@@ -1,6 +1,5 @@
 """Generate the installable SearchChangeSet C projection and private codec."""
 import argparse
-from pathlib import Path
 
 import c_values
 import change_contract as contract
@@ -156,17 +155,12 @@ def render(frontend, header=contract.HEADER, export_format=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--clang", default="clang++-22")
-    parser.add_argument("--output", type=Path, required=True)
+    c_values.package_arguments(parser)
     parser.add_argument("--export-format", choices=probe_exports.FORMATS)
     args = parser.parse_args()
-    sources = render(Frontend(args.clang), export_format=args.export_format)
-    args.output.mkdir(parents=True, exist_ok=True)
-    for name, source in sources.items():
-        path = args.output / name
-        data = source.encode()
-        if not path.exists() or path.read_bytes() != data:
-            path.write_bytes(data)
+    frontend = Frontend(args.clang, kernel_includes=args.kernel_include)
+    sources = render(frontend, export_format=args.export_format)
+    c_values.write_projection(args.output, sources, frontend, args.depfile)
 
 
 if __name__ == "__main__":

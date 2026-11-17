@@ -1,7 +1,6 @@
 # Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 """Generate the installed C projection of the Recast Ground builder."""
 import argparse
-from pathlib import Path
 
 import c_values
 from common import Frontend
@@ -88,10 +87,10 @@ void rgnGroundRelease(RgnGroundHandle* handle);
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--clang", default="clang++-22")
-    parser.add_argument("--output", type=Path, required=True)
+    c_values.package_arguments(parser)
     args = parser.parse_args()
-    wire, codecs = projection(Frontend(args.clang))
+    frontend = Frontend(args.clang, kernel_includes=args.kernel_include)
+    wire, codecs = projection(frontend)
     execution = (args.output / "execution.h").read_text(encoding="utf-8")
     fingerprint = c_values.fingerprint(wire + ENTRIES + execution)
     note = "// Generated from RGN C++ declarations. Preliminary C ABI.\n"
@@ -105,11 +104,7 @@ def main():
         f'#include <{HEADER}>\n#include <exception>\nnamespace rgn_c::ground {{\n'
         + codecs + '}\n',
     }
-    for name, source in outputs.items():
-        path = args.output / name
-        data = source.encode()
-        if not path.exists() or path.read_bytes() != data:
-            path.write_bytes(data)
+    c_values.write_projection(args.output, outputs, frontend, args.depfile)
 
 
 if __name__ == "__main__":

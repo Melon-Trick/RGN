@@ -2,7 +2,28 @@
 
 
 import hashlib
+from pathlib import Path
 import re
+
+
+def package_arguments(parser):
+    parser.add_argument("--clang", default="clang++-22")
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--kernel-include", action="append", default=[])
+    parser.add_argument("--depfile", type=Path)
+
+
+def write_projection(output, files, frontend, depfile):
+    output.mkdir(parents=True, exist_ok=True)
+    if depfile is not None:
+        # A generation rule's first output is its public C header.
+        dependencies = frontend.dependencies(output / next(iter(files)))
+        depfile.write_bytes(dependencies.encode())
+    for name, source in files.items():
+        path = output / name
+        data = source.encode()
+        if not path.exists() or path.read_bytes() != data:
+            path.write_bytes(data)
 
 
 def fingerprint(declarations):

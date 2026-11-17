@@ -9,23 +9,8 @@ find_package(Python3 REQUIRED COMPONENTS Interpreter)
 find_program(RGN_BINDING_CLANG NAMES clang++-22 clang++ REQUIRED)
 
 get_target_property(kernelIncludes RGN::Kernel INTERFACE_INCLUDE_DIRECTORIES)
-find_path(kernelHeaders rgn/planning/search_change_page.h
-    PATHS ${kernelIncludes} NO_DEFAULT_PATH NO_CACHE REQUIRED)
-set(sourceHeaders "${CMAKE_CURRENT_SOURCE_DIR}/../rgn-kernel/include")
-foreach(relative IN ITEMS rgn/planning/search_change_page.h rgn/planning/search_graph.h
-    rgn/planning/search.h rgn/planning/search_registry.h rgn/support/source_revision.h
-    rgn/support/work_budget.h rgn/support/work_context.h
-    rgn/navigation/execution.h rgn/navigation/execution_release.h
-    rgn/navigation/navigation.h rgn/navigation/configuration.h rgn/navigation/profile.h
-    rgn/navigation/source_composition.h rgn/navigation/domain.h
-    rgn/movement/movement.h rgn/movement/movement_builder.h rgn/world/geometry.h
-    rgn/movement/movement_sequence.h rgn/movement/movement_catalogue.h rgn/planning/volume_movement.h
-    rgn/planning/incremental_search.h rgn/planning/ground_movement.h
-    rgn/world/volume.h rgn/world/ground.h rgn/world/cardinal_rotation.h rgn/world/rigid_rotation.h)
-    set(source "${sourceHeaders}/${relative}")
-    set(imported "${kernelHeaders}/${relative}")
-    list(APPEND contractInputs "${source}" "${imported}")
-    list(APPEND contractChecks COMMAND "${CMAKE_COMMAND}" -E compare_files "${source}" "${imported}")
+foreach(directory IN LISTS kernelIncludes)
+    list(APPEND kernelArguments --kernel-include "${directory}")
 endforeach()
 set(tools "${CMAKE_CURRENT_SOURCE_DIR}/../../tools/bindings")
 set(generated "${CMAKE_CURRENT_BINARY_DIR}/generated")
@@ -41,20 +26,25 @@ set(exports "${generated}/bindings.${exportFormat}")
 foreach(family IN ITEMS changes search execution volume ground session)
     set(header "${generated}/${family}.h")
     set(codec "${generated}/${family}_codec.h")
+    set(depfile "${generated}/${family}.d")
     set(familyInputs "")
-    if(family STREQUAL "ground")
+    if(family STREQUAL "changes")
+        set(familyInputs "${tools}/change_contract.py" "${tools}/probe_exports.py")
+    elseif(family STREQUAL "search")
+        set(familyInputs "${tools}/search_contract.py")
+    elseif(family STREQUAL "ground")
         set(familyInputs "${generated}/execution.h")
     elseif(family STREQUAL "session")
         set(familyInputs ${headers})
     endif()
     add_custom_command(OUTPUT "${header}" "${codec}"
-        ${contractChecks}
         COMMAND "${Python3_EXECUTABLE}" -B "${tools}/${family}_c.py"
             --clang "${RGN_BINDING_CLANG}" --output "${generated}"
+            --depfile "${depfile}" ${kernelArguments}
         DEPENDS "${tools}/${family}_c.py" "${tools}/cpp_values.py"
             "${tools}/cpp_callables.py" "${tools}/c_values.py" "${tools}/common.py"
-            "${tools}/probe_exports.py" "${tools}/change_contract.py"
-            "${tools}/search_contract.py" ${contractInputs} ${familyInputs}
+            "${RGN_BINDING_CLANG}" ${familyInputs}
+        DEPFILE "${depfile}"
         VERBATIM)
     list(APPEND headers "${header}")
     list(APPEND codecs "${codec}")

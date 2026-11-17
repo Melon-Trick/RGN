@@ -4,7 +4,7 @@
     "tools/bindings/search.py": "1a4902bff7a2baaf92aeeb983d6f1f7b485f9b4772ff02aa6e7cbdb8e4fab91e",
     "tools/bindings/search_contract.py": "26eab8a6786f1e598ace315d6dabc77fb68fdd2a24e40ea8a3ddec76ad095fe2",
     "tools/bindings/incremental.py": "97498e017522827cd57903b2d042eebef974ba08990f0a989e96702db74de49d",
-    "tools/bindings/common.py": "4ea738b4b6f7c11d581322d198293790e774bf2205e25be033a0c70c1074899b",
+    "tools/bindings/common.py": "8ce2cd0ea6074a08335b15045ffcbd55299163765815b7180c4b88cb4aca9ba4",
     "tools/bindings/cpp_values.py": "f4c100d37dcb0af5d721105356d4a04ee25fd2898a1091d8308f402e42ef1f8f",
     "tools/bindings/cpp_callables.py": "e5606ec841b6c3878eb8070f6fab381df146697b7ce5a751dc11cdec5c12b332",
     "tools/bindings/jni_values.py": "e70787984359bc60d079af43e3575fc8a60303f94e49271b6eba0d3148d6d53f",
@@ -31,7 +31,7 @@
   "tools": {
     "swig": "4.5.1",
     "swig_sha256": "3093b5894dac211a703346bbe0b763f7122c8c2e43f946881fd4c3a9c5b72cf1",
-    "clang": "Ubuntu clang version 22.1.8 (++20260714014902+ca7933e47d3a-1~exp1~20260714135019.80)"
+    "clang": "clang version 22.1.8 (https://github.com/llvm/llvm-project.git ca7933e47d3a3451d81e72ac174dcb5aa28b59d1)"
   },
   "outputs": {
     "cpp/raw_methods.h": "47b07a305c5403d305c5ce77bc756595cac5e9ed57be99ca7bffab63ef240ebd",

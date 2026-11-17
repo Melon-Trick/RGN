@@ -15,13 +15,21 @@ def digest(path):
 
 
 class Frontend:
-    def __init__(self, clang, java_home=None, wsl=False):
+    def __init__(self, clang, java_home=None, wsl=False, *, kernel_includes=()):
         self.prefix = ["wsl.exe", "--exec"] if wsl else []
         self.clang = clang
         self.root = (subprocess.check_output(self.prefix + ["wslpath", "-a", str(ROOT)], text=True, timeout=15).strip()
                      if wsl else str(ROOT))
         self.java_home = str(java_home).replace("\\", "/") if java_home else None
         self.platform = "linux" if wsl or os.name != "nt" else "win32"
+        self.includes = []
+        if self.java_home:
+            self.includes.extend(("-I" + self.root + "/modules/rgn-java-bindings/src/main/cpp",
+                                  "-I" + self.java_home + "/include",
+                                  "-I" + self.java_home + "/include/" + self.platform))
+        self.includes.extend("-I" + directory for directory in
+                             (kernel_includes or (self.root + "/modules/rgn-kernel/include",)))
+        self.headers = set()
         version = self.run([clang, "--version"], text=True).stdout
         if not re.search(r"\bversion 22\.", version):
             raise RuntimeError("Clang 22 required")
@@ -39,14 +47,10 @@ class Frontend:
         return nodes[0]
 
     def matching_declarations(self, name, header):
-        command = [self.clang, "-std=c++20", "-fsyntax-only",
-                   "-I" + self.root + "/modules/rgn-kernel/include",
+        self.headers.add(header)
+        command = [self.clang, "-std=c++20", "-fsyntax-only", *self.includes,
                    "-Xclang", "-ast-dump=json", "-Xclang", "-ast-dump-filter=" + name,
                    "-x", "c++", "-"]
-        if self.java_home:
-            command[1:1] = ["-I" + self.root + "/modules/rgn-java-bindings/src/main/cpp",
-                            "-I" + self.java_home + "/include",
-                            "-I" + self.java_home + "/include/" + self.platform]
         result = self.run(command, input='#include "' + header + '"\n', text=True).stdout
         if len(result.encode()) > 8 << 20:
             raise RuntimeError("AST exceeds 8 MiB after capture (not a compiler RAM bound)")
@@ -58,6 +62,15 @@ class Frontend:
                 nodes.append(node)
             remaining = remaining[consumed:].lstrip()
         return nodes
+
+    def dependencies(self, target):
+        # For H distinct public headers, O(H) retained paths and O(H log H)
+        # ordering per scan, excluding compiler work and depfile contents.
+        # Scan the transitive includes together and let Clang quote paths.
+        command = [self.clang, "-std=c++20", *self.includes, "-MM", "-MQ", target.as_posix(),
+                   "-x", "c++", "-"]
+        includes = "".join(f'#include "{header}"\n' for header in sorted(self.headers))
+        return self.run(command, input=includes, text=True).stdout
 
     def format(self, data, cpp=False):
         version = self.run(["clang-format-22", "--version"], text=True).stdout

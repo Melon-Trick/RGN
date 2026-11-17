@@ -1,7 +1,6 @@
 # Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 """Generate the installed C wire projection of native movement execution."""
 import argparse
-from pathlib import Path
 
 import c_values
 from common import Frontend
@@ -288,16 +287,11 @@ def render(frontend, header=HEADER):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--clang", default="clang++-22")
-    parser.add_argument("--output", type=Path, required=True)
+    c_values.package_arguments(parser)
     args = parser.parse_args()
-    outputs = render(Frontend(args.clang))
-    args.output.mkdir(parents=True, exist_ok=True)
-    for name, contents in outputs.items():
-        path = args.output / name
-        data = contents.encode()
-        if not path.exists() or path.read_bytes() != data:
-            path.write_bytes(data)
+    frontend = Frontend(args.clang, kernel_includes=args.kernel_include)
+    outputs = render(frontend)
+    c_values.write_projection(args.output, outputs, frontend, args.depfile)
 
 
 if __name__ == "__main__":
