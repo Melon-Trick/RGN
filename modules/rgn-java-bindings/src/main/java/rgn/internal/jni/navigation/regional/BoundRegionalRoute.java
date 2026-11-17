@@ -4,6 +4,7 @@ package rgn.internal.jni.navigation.regional;
 import java.util.List;
 import java.util.Objects;
 import rgn.internal.jni.navigation.plan.BoundPlan;
+import rgn.internal.jni.navigation.search.BoundSearchRegistry;
 import rgn.internal.jni.navigation.search.QueryReports;
 import rgn.movement.MovementValidator;
 import rgn.navigation.NavigationPlan;
@@ -14,6 +15,7 @@ import rgn.navigation.regional.RegionalRefinement.Departure;
 import rgn.navigation.regional.RegionalRefinementInput;
 import rgn.navigation.regional.RegionalRoute;
 import rgn.navigation.regional.RegionalWorld;
+import rgn.navigation.search.SearchRegistry;
 import rgn.support.Revision;
 import rgn.support.Status;
 
@@ -32,12 +34,25 @@ public final class BoundRegionalRoute implements RegionalRoute {
     public static RegionalRoute open(Input input, Host host) {
         return bind(NativeRegionalRouteQuery.open(input, host), input, null);
     }
+    public static RegionalRoute open(RegisteredInput input, Host host, SearchRegistry search) {
+        return bind(
+            NativeRegionalRouteQuery.open(input, host, BoundSearchRegistry.nativeValue(search)),
+            input, null);
+    }
     public static RegionalRoute openRepair(Input input, Host host, RepairSettings settings,
                                            RegionalWorld world) {
         var owner = NativeRegionalWorld.require(world);
         return bind(NativeRegionalRouteQuery.openRepair(input, host, settings, owner), input, owner);
     }
-    private static RegionalRoute bind(NativeRegionalRouteQuery.Build build, Input input,
+    public static RegionalRoute openRepair(RegisteredInput input, Host host,
+                                           RepairSettings settings, RegionalWorld world,
+                                           SearchRegistry search) {
+        var owner = NativeRegionalWorld.require(world);
+        return bind(NativeRegionalRouteQuery.openRepair(input, host, settings, owner,
+                                                        BoundSearchRegistry.nativeValue(search)),
+                    input, owner);
+    }
+    private static RegionalRoute bind(NativeRegionalRouteQuery.Build build, Request input,
                                       NativeRegionalWorld repairWorld) {
         var owner = build.query().orElseThrow(() -> failure(build.status(), build.work(), null));
         try {

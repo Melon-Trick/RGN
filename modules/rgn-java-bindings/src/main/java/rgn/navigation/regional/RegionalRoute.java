@@ -13,6 +13,7 @@ import rgn.movement.CubicMovement;
 import rgn.movement.MovementValidator;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.regional.RegionalRefinement.Departure;
+import rgn.navigation.search.SearchRegistry;
 import rgn.navigation.search.SearchStrategy;
 import rgn.support.Revision;
 import rgn.support.Status;
@@ -30,8 +31,29 @@ public interface RegionalRoute extends AutoCloseable {
         }
     }
 
+    public sealed interface Request permits Input, RegisteredInput {
+        Revision topology();
+        long start();
+        long goal();
+        long body();
+        boolean complete();
+        Limits limits();
+    }
     public record Input(Revision topology, long start, long goal, long body,
-        SearchStrategy strategy, boolean complete, Limits limits) {}
+                        SearchStrategy strategy, boolean complete, Limits limits)
+        implements Request {}
+
+    /** Named static search for the abstract guide. Key conversion spends guide work
+     * and retains at most `maximumKeyBytes` of UTF-8 payload until the route closes. */
+    public record
+        RegisteredInput(Revision topology, long start, long goal, long body, String strategyKey,
+                        long maximumKeyBytes, boolean complete, Limits limits) implements Request {
+        public RegisteredInput {
+            Objects.requireNonNull(strategyKey);
+            if (maximumKeyBytes < 0)
+                throw new IllegalArgumentException("Negative strategy key limit");
+        }
+    }
     public record Edge(long target, long action, double cost, int priority) {}
     public record Anchor(Revision region, long local) {}
     public record Port(long departure, long arrival, CubicMovement movement) {}
@@ -98,10 +120,22 @@ public interface RegionalRoute extends AutoCloseable {
         return BoundRegionalRoute.open(input, host);
     }
 
+    /** The guide retains the selected registry until it closes. */
+    public static RegionalRoute open(RegisteredInput input, Host host, SearchRegistry search) {
+        return BoundRegionalRoute.open(input, host, search);
+    }
+
     /** Physical attempts and search use the same cumulative grant from input. */
     public static RegionalRoute openRepair(
         Input input, Host host, RepairSettings settings, RegionalWorld world) {
         return BoundRegionalRoute.openRepair(input, host, settings, world);
+    }
+
+    /** Select the abstract guide's strategy independently of physical refinement. */
+    public static RegionalRoute openRepair(RegisteredInput input, Host host,
+                                           RepairSettings settings, RegionalWorld world,
+                                           SearchRegistry search) {
+        return BoundRegionalRoute.openRepair(input, host, settings, world, search);
     }
 
     /** Restart explicitly under the current view, adopting any published topology revision. */

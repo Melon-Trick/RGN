@@ -13,6 +13,8 @@ import rgn.navigation.regional.RegionalRoute;
 import rgn.navigation.regional.RegionalRoute.Host;
 import rgn.navigation.regional.RegionalRoute.Input;
 import rgn.navigation.regional.RegionalRoute.PathStep;
+import rgn.navigation.regional.RegionalRoute.Request;
+import rgn.navigation.regional.RegionalRoute.RegisteredInput;
 import rgn.navigation.regional.RegionalRoute.Step;
 import rgn.support.Revision;
 import rgn.support.Status;
@@ -46,22 +48,30 @@ public final class NativeRegionalRouteQuery extends NativeOwner {
     public static Build open(Input input, Host host) {
         Objects.requireNonNull(input.strategy());
         return openValue(input, new PublicRegionalTopology(input, host), null, null, null, null,
-                         null);
+                         null, null);
+    }
+    static Build open(RegisteredInput input, Host host, NativeRegistries search) {
+        return openValue(input, new PublicRegionalTopology(input, host), null, null, null, null,
+                         null, search);
     }
     public static Build openRepair(Input input, Host host, RepairSettings settings) {
         Objects.requireNonNull(input.strategy());
         return openValue(input, new PublicRegionalTopology(input, host),
-                         Objects.requireNonNull(settings), null, null, null, null);
+                         Objects.requireNonNull(settings), null, null, null, null, null);
     }
     public static Build openRepair(Input input, Host host,
                                    RegionalRoute.RepairSettings settings,
                                    NativeRegionalWorld world) {
         Objects.requireNonNull(input.strategy());
+        return openRepair(input, host, settings, world, null);
+    }
+    static Build openRepair(Request input, Host host, RegionalRoute.RepairSettings settings,
+                            NativeRegionalWorld world, NativeRegistries guideSearch) {
         var profile = NativeRegionalWorld.refinementProfile(settings.physical());
         var search = NativeRegionalWorld.refinementSearch(settings.physical());
         Objects.requireNonNull(world).checkOpen();
         return openValue(input, new PublicRegionalTopology(input, host), null, settings, world,
-                         profile, search);
+                         profile, search, guideSearch);
     }
     public RepairUpdate restartRepair(long start) {
         long handle = enter();
@@ -134,11 +144,12 @@ public final class NativeRegionalRouteQuery extends NativeOwner {
         if (!destroyValue(handle))
             throw new IllegalStateException("A regional refinement still holds the repair view");
     }
-    private static native Build openValue(Input input, PublicRegionalTopology topology,
+    private static native Build openValue(Request input, PublicRegionalTopology topology,
                                           RepairSettings repair,
                                           RegionalRoute.RepairSettings publicRepair,
                                           NativeRegionalWorld world, NativeProfile profile,
-                                          NativeRegistries search);
+                                          NativeRegistries localSearch,
+                                          NativeRegistries guideSearch);
     private static native RepairUpdate restartValue(long handle, long start);
     private static native RepairUpdate excludeValue(long handle, NativePlan failure);
     private static native Report advanceValue(long handle, long expansions);

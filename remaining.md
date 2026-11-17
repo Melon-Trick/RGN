@@ -629,8 +629,11 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   réparable. La [lecture paginée publique](docs/build.md#regional-route-public-pages)
   réutilise le cache et les quotas du guide. La
   [fabrique de monde régional hôte](docs/build.md#regional-live-world-public)
-  conserve le propriétaire et le plafond entre deux révisions. La
-  sélection du registre du guide et la qualification Linux restent ouvertes.
+  conserve le propriétaire et le plafond entre deux révisions. Le
+  [registre du guide](docs/build.md#regional-guide-registry-jni99)
+  garde sa sélection lors d'une reprise et conserve le crédit initial.
+  L'ouverture de réparation brute du banc et la qualification Linux
+  restent ouvertes.
   Le [registre de steering possédé côté C](docs/build.md#c-steering-registry)
   accepte désormais les calculs et validations hôtes et les utilise dans
   un suivi Ground admis. Les callbacks gardent les crédits/scratch natifs.

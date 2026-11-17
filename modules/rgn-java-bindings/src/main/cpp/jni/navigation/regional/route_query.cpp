@@ -6,6 +6,7 @@
 #include "../search/registry.h"
 #include "../../movement/values.h"
 #include "../../support/owner_scope.h"
+#include "../../support/text.h"
 #include "raw_values.h"
 #include "rgn_internal_jni_navigation_regional_NativeRegionalRouteQuery.h"
 #include <algorithm>
@@ -41,12 +42,19 @@ rgn::SearchSourceStatus preparePath(RouteQuery& owner) {
 namespace {
 using Status = rgn::SearchSourceStatus;
 const char* failedCreation(rgn::SearchCreationStatus value) {
-    return value == rgn::SearchCreationStatus::allocationFailure ? "ALLOCATION_FAILURE"
-                                                                 : "NATIVE_FAILURE";
+    switch (value) {
+        case rgn::SearchCreationStatus::unknownStrategy:
+            return "UNSUPPORTED";
+        case rgn::SearchCreationStatus::allocationFailure:
+            return "ALLOCATION_FAILURE";
+        case rgn::SearchCreationStatus::callbackFailure:
+            return "CALLBACK_FAILURE";
+        default:
+            return "NATIVE_FAILURE";
+    }
 }
 rgn::SearchCreationStatus start(RouteQuery& owner, jlong start) {
-    const rgn::SearchRegistry registry;
-    return owner.search.start(registry,
+    return owner.search.start(*owner.registry,
                               owner.strategy,
                               owner.source(),
                               {std::bit_cast<std::uint64_t>(start)},
@@ -236,7 +244,8 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalRouteQuery_openValue(JNI
                                                                              jobject publicRepair,
                                                                              jobject world,
                                                                              jobject profile,
-                                                                             jobject localSearch) {
+                                                                             jobject localSearch,
+                                                                             jobject guideSearch) {
     return invoke<jobject>(*env, [&] {
         navigation::reserveLocals(*env);
         const auto build = [&](jobject result, std::uint64_t work, jobject query = nullptr) {
@@ -262,12 +271,6 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalRouteQuery_openValue(JNI
         const auto edgeBytes = navigation::size(limits.wide("maximumEdgeBytes"));
         if (edges > std::min(edgeBytes, SIZE_MAX - fixedBytes) / sizeof(rgn::SearchTransition))
             return build(status(*env, "MEMORY_LIMIT"), 0);
-        const auto strategy = route.object("strategy", "Lrgn/navigation/search/SearchStrategy;");
-        const bool dijkstra = enumMatches(*env,
-                                          strategy,
-                                          "rgn/navigation/search/SearchStrategy",
-                                          "DIJKSTRA",
-                                          "Lrgn/navigation/search/SearchStrategy;");
         const bool repairable = repair || publicRepair;
         auto owner = std::make_unique<regional::RouteQuery>(
             *env,
@@ -279,8 +282,42 @@ Java_rgn_internal_jni_navigation_regional_NativeRegionalRouteQuery_openValue(JNI
             rgn::SearchLimits{navigation::size(limits.wide("maximumStates")),
                               navigation::size(limits.wide("maximumQueuedEntries")),
                               navigation::size(limits.wide("maximumSearchBytes"))},
-            dijkstra ? rgn::searchAlgorithms::dijkstra : rgn::searchAlgorithms::aStar,
+            navigation::captureStaticRegistry(*env, guideSearch),
             repairable);
+        if (guideSearch) {
+            try {
+                // One owned UTF-8 key of K bytes, O(K) storage and O(U + K)
+                // conversion work for U UTF-16 units. Reuse it on every restart.
+                // Registry lookup, host work and the Java input are separate.
+                const auto key =
+                    static_cast<jstring>(route.object("strategyKey", "Ljava/lang/String;"));
+                owner->registeredKey = readText(*env,
+                                                key,
+                                                navigation::size(route.wide("maximumKeyBytes")),
+                                                &owner->work,
+                                                *std::pmr::new_delete_resource());
+            } catch (const TextError& failure) {
+                const auto* reason = failure.failure == TextFailure::memoryLimit ? "MEMORY_LIMIT"
+                                     : failure.failure == TextFailure::workLimit ? "WORK_LIMIT"
+                                                                                 : "INVALID";
+                return build(status(*env, reason), owner->work.used());
+            }
+            if (owner->registeredKey.empty())
+                return build(status(*env, "INVALID"), owner->work.used());
+            owner->strategy = {owner->registeredKey.data(), owner->registeredKey.size()};
+            if (!owner->registry->contains(owner->strategy))
+                return build(status(*env, "UNSUPPORTED"), owner->work.used());
+        } else {
+            const auto strategy =
+                route.object("strategy", "Lrgn/navigation/search/SearchStrategy;");
+            const bool dijkstra = enumMatches(*env,
+                                              strategy,
+                                              "rgn/navigation/search/SearchStrategy",
+                                              "DIJKSTRA",
+                                              "Lrgn/navigation/search/SearchStrategy;");
+            owner->strategy =
+                dijkstra ? rgn::searchAlgorithms::dijkstra : rgn::searchAlgorithms::aStar;
+        }
         if (repairable) {
             const auto configured = regional::configureRepair(
                 *env, *owner, revision, repair, publicRepair, world, profile, localSearch);

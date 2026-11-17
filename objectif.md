@@ -676,13 +676,16 @@ chargement sur le paquet installé. La [lecture paginée publique](docs/build.md
 conserve les plafonds et le débit natifs. La
 [fabrique de monde régional hôte](docs/build.md#regional-live-world-public)
 partage le plafond et l'identité de monde entre les révisions observées.
-Prochaine action de [parité publique](docs/build.md#binding-contract-coverage) :
-étudier la sélection du registre pour la recherche du guide abstrait.
-`route_query.cpp` construit un registre natif par défaut à chaque départ
-ou reprise du guide ; le registre personnalisé du profil couvre déjà le
-raffinement physique. Vérifier le raccord d'une sélection publique au
-propriétaire du guide, sa durée de vie pendant les reprises et les refus
-avant acquisition, en préservant les fabriques A*/Dijkstra actuelles.
+Le [registre du guide abstrait](docs/build.md#regional-guide-registry-jni99)
+conserve sa sélection lors des reprises et reste indépendant de la
+recherche physique. Prochaine action de
+[parité publique](docs/build.md#binding-contract-coverage) : transférer
+les dernières garanties de `JniRegionalRepairContract` à la fabrique
+publique et retirer l'ouverture brute réservée à ce banc. Vérifier
+notamment les plafonds de contrôle du fournisseur, la preuve de
+l'exclusion exacte, la conservation du crédit cumulé et la fermeture
+du monde et du guide. Identifier les garanties sans équivalent public
+avant de supprimer le décodage JNI historique.
 Vérifier les écarts régionaux restants avant de clore cette portée.
 Pour chaque écart confirmé dans cet inventaire, identifier le propriétaire
 C++ et la preuve de bout en bout, puis projeter les opérations publiques

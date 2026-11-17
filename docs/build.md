@@ -28398,6 +28398,29 @@ fixtures de 4 et 12 fenêtres. Linux reste à qualifier. WSL retourne
 `Wsl/Service/E_UNEXPECTED` au lancement d'une commande.
 [Périmètre](../tools/test/DEVELOPMENT.md).
 
+<a id="regional-guide-registry-jni99"></a>
+
+## Registre public du guide régional
+
+T172/P46, U05/U14/U25, JNI99. La clé nommée produit le vrai chemin et
+ses pages sous le crédit du guide. Une clé absente, une limite d'octets
+trop courte et un crédit de conversion insuffisant refusent avant les
+rappels hôtes et ceux de la stratégie. Le registre refuse sa fermeture
+tant que le guide le retient. Un changement de topologie invalide
+l'ancien chemin. La reprise ouvre une nouvelle recherche par le même
+registre et continue à débiter le crédit initial. Le raffinement
+physique garde son registre propre.
+[Contrat et sources](architecture.md#regional-guide-search-selection).
+
+`testRegionalRoutePackage`, `testJniRegionalRouteQueryJava`,
+`testJniRegionalPlanConsumersPackage` et `testJniCompatibilityJava`
+passent sous Windows. Les trois premiers rejouent les guides intégrés
+et les parcours de reprise. Le dernier vérifie le refus d'une révision
+JNI incompatible. Clang-format 22.1.8 vérifie 702 fichiers. Clang-tidy 22
+analyse `route_query.cpp` et son en-tête sans diagnostic. L'audit ciblé
+couvre 72 fichiers et laisse 630 fichiers hors portée. Linux reste à
+qualifier. [Périmètre](../tools/test/DEVELOPMENT.md).
+
 <a id="generated-c-session-commands"></a>
 
 ## Génération de la lecture de commande et de l'interruption C

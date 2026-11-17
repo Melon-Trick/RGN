@@ -1,3 +1,12 @@
+<!-- Scope T172 P46 : registre public de recherche du guide régional -->
+
+Cibler `testRegionalRoutePackage`, `testJniRegionalRouteQueryJava`,
+`testJniRegionalPlanConsumersPackage` et `testJniCompatibilityJava`.
+Exercer la sélection nommée en direct et en réparation, son crédit de
+clé, les refus avant rappel, la lecture du chemin, la révision suivie
+d'une reprise, la séparation du raffinement physique et la fermeture
+du registre retenu. Rejouer A*/Dijkstra et la reprise de source profilée.
+
 <!-- Scope T172 P46 : ouverture publique d'un monde régional hôte vivant -->
 
 Cibler `testJniRegionalPlan{Composition,Contracts,Ownership,Resources,Consumers}Package`

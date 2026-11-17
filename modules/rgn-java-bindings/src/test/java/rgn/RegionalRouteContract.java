@@ -46,12 +46,14 @@ import rgn.navigation.regional.RegionalRoute.Edge;
 import rgn.navigation.regional.RegionalRoute.Evaluation;
 import rgn.navigation.regional.RegionalRoute.Expansion;
 import rgn.navigation.regional.RegionalRoute.Input;
+import rgn.navigation.regional.RegionalRoute.RegisteredInput;
 import rgn.navigation.regional.RegionalRoute.Limits;
 import rgn.navigation.regional.RegionalRoute.Port;
 import rgn.navigation.regional.RegionalRoute.PortLookup;
 import rgn.navigation.regional.RegionalRoute;
 import rgn.navigation.regional.RegionalWorld;
 import rgn.navigation.search.SearchStrategy;
+import rgn.navigation.search.SearchQuery.SearchException;
 import rgn.navigation.search.SearchQuery;
 import rgn.navigation.search.SearchRegistry;
 import rgn.navigation.volume.VolumeHost;
@@ -79,6 +81,7 @@ public final class RegionalRouteContract {
         private final long goal;
         private int anchorCalls;
         private int portCalls;
+        private int evaluations;
         private RuntimeException portFailure;
 
         private Host(boolean blocked, boolean missingPort) { this(blocked, missingPort, false); }
@@ -100,6 +103,7 @@ public final class RegionalRouteContract {
 
         @Override
         public Evaluation evaluate(long state, long availableWork) {
+            evaluations++;
             return new Evaluation(Status.READY, Math.max(0, goal - state), 1);
         }
 
@@ -307,13 +311,77 @@ public final class RegionalRouteContract {
     }
 
     static SearchRegistry physicalRegistry(DelegatingSearchFixture factory) {
+        return searchRegistry(PHYSICAL_SEARCH, factory);
+    }
+
+    static SearchRegistry searchRegistry(String key, DelegatingSearchFixture factory) {
         var result = SearchRegistry.create(new SearchRegistry.Limits(1, 256, 4096, 8192, 65536, 1),
                                            new SearchRegistry.DelegationLimits(1, 1, 128));
         var registry = result.registry().orElseThrow();
-        if (registry.add(PHYSICAL_SEARCH, factory).status() == Status.READY)
+        if (registry.add(key, factory).status() == Status.READY)
             return registry;
         registry.close();
-        throw new AssertionError("Failed to register the physical search delegate");
+        throw new AssertionError("Failed to register " + key);
+    }
+
+    static RegisteredInput registered(Input input, String key, long maximumKeyBytes, long work) {
+        var limits = input.limits();
+        return new RegisteredInput(
+            input.topology(), input.start(), input.goal(), input.body(), key, maximumKeyBytes,
+            input.complete(),
+            new Limits(work, limits.maximumStates(), limits.maximumQueuedEntries(),
+                       limits.maximumSearchBytes(), limits.maximumEdgesPerExpansion(),
+                       limits.maximumEdgeBytes(), limits.maximumPathBytes()));
+    }
+
+    private static void guideRegistry() {
+        String key = "host.regional";
+        long bytes = key.length();
+        var input = input(SearchStrategy.DIJKSTRA, true, 2);
+        long work = input.limits().work();
+        var host = new Host(false, false, 0L);
+        var factory = new DelegatingSearchFixture();
+        factory.key = "rgn.dijkstra";
+        try (var registry = searchRegistry(key, factory)) {
+            refuseGuide(registered(input, "absent", bytes, work), host, registry,
+                        Status.UNSUPPORTED, 12);
+            refuseGuide(registered(input, key, bytes - 1, work), host, registry,
+                        Status.MEMORY_LIMIT, 0);
+            refuseGuide(registered(input, key, bytes, 2 * bytes - 1), host, registry,
+                        Status.WORK_LIMIT, bytes);
+            require(host.evaluations == 0 && factory.created == 0,
+                    "refused guide keys never enter graph or strategy callbacks");
+            try (var route =
+                     RegionalRoute.open(registered(input, key, bytes, work), host, registry)) {
+                require(factory.created == 1 && route.report().work() >= 2 * bytes &&
+                            finish(route).status() == Status.READY,
+                        "the selected strategy searches under the original grant");
+                var page = route.copyPathPage(0, 2, input.limits().maximumPathBytes());
+                require(page.status() == Status.READY && page.path().size() == 2 &&
+                            page.path().get(1).action().orElseThrow() == FIRST_ACTION + 1 &&
+                            factory.advanced > 0 && factory.copied == 1,
+                        "the registered search produces the real guide page");
+                try {
+                    registry.close();
+                    throw new AssertionError("Released a registry held by the guide");
+                } catch (SearchException refused) {
+                    require(refused.status() == Status.AUTHORITY_UNRESOLVED,
+                            "guide search pins its registry");
+                }
+            }
+            require(factory.closed == 1 && registry.inspect().liveJavaQueries() == 0,
+                    "closing the guide retires the selected query");
+        }
+    }
+
+    private static void refuseGuide(RegisteredInput input, Host host, SearchRegistry registry,
+                                    Status expected, long spent) {
+        try (var unexpected = RegionalRoute.open(input, host, registry)) {
+            throw new AssertionError("Opened a guide after " + expected);
+        } catch (NavigationPlan.PlanningException refusal) {
+            require(refusal.report().status() == expected && refusal.report().work() == spent,
+                    "refused guide key preserves its exact debit");
+        }
     }
 
     private static void regionalSearch(Path library) throws Exception {
@@ -1141,6 +1209,7 @@ public final class RegionalRouteContract {
         regionalRenewal(library, DetailKind.VOLUME, RenewalCase.REVOKED);
         RegionalRestartContract.run(library);
         RegionalRepairContract.run();
+        guideRegistry();
         System.out.println(
             "Regional Java: rolling transfers, renewal, observed stops and departures toward the original goal");
     }

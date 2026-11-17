@@ -7,7 +7,7 @@ import java.util.OptionalDouble;
 import rgn.internal.jni.movement.MovementValues;
 import rgn.movement.MovementDescription;
 import rgn.navigation.regional.RegionalRoute.Host;
-import rgn.navigation.regional.RegionalRoute.Input;
+import rgn.navigation.regional.RegionalRoute.Request;
 import rgn.navigation.search.SearchSpace;
 import rgn.support.QueryContext;
 import rgn.support.Revision;
@@ -24,7 +24,7 @@ final class PublicRegionalTopology implements SearchSpace {
     private final boolean complete;
     private Revision revision;
 
-    PublicRegionalTopology(Input input, Host host) {
+    PublicRegionalTopology(Request input, Host host) {
         this.host = Objects.requireNonNull(host);
         revision = Objects.requireNonNull(input.topology());
         goal = input.goal();

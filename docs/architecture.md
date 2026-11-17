@@ -15415,6 +15415,32 @@ raccord des sources utilisant une sélection est
 [Projet C++, durée de vie des objets](https://eel.is/c++draft/basic.life),
 [C++ Core Guidelines, interfaces explicites](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i1-make-interfaces-explicit).
 
+<a id="regional-guide-search-selection"></a>
+
+## Sélection de la recherche du guide régional
+
+T172/P46, U05/U14/U25. `RegisteredInput` sélectionne une clé dans un
+`SearchRegistry` explicite. Les demandes historiques `Input` conservent
+leurs deux stratégies intégrées et leur constructeur. Une seule forme de
+demande est lue à l'ouverture. Le guide retient le registre statique à
+travers les reprises, sous la même autorité de recherche et le même crédit
+de travail. Les réglages du raffinement sélectionnent indépendamment leur
+registre physique. Le même noyau `RegionalRouteSearch` ouvre les deux formes.
+
+Réutiliser automatiquement le registre physique couplerait deux choix et
+exclurait le guide direct. Une surcharge qui prend une clé en plus de
+`Input` introduirait deux sélections dans la même demande. Réadmettre la
+clé à chaque reprise dépenserait à nouveau le crédit de conversion.
+La capture du registre dure O(1) et ne copie aucune entrée. Le codec
+existant facture U + K pour U unités UTF-16 et K octets UTF-8 acceptés.
+Il retient O(K) octets sous la limite explicite de clé. Les coûts de
+la table de stratégies, de la JVM et de la recherche sont distincts.
+Une clé inconnue ou un quota de conversion insuffisant refuse avant
+la consultation de l'hôte.
+[Oracle JNI, références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html#global-and-local-references),
+[Projet C++, propriété partagée](https://eel.is/c++draft/util.smartptr.shared),
+[C++ Core Guidelines, interfaces explicites](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i1-make-interfaces-explicit).
+
 <a id="regional-profiled-source-design"></a>
 
 ## Source hôte liée à la sélection du profil

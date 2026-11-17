@@ -107,13 +107,28 @@ final class RegionalRepairContract {
     private static RegionalRoute open(RegionalWorld world, long maximumExclusions,
                                       NavigationProfile profile, Revision configuration,
                                       Optional<SearchRegistry> search) {
+        var route = RegionalRoute.openRepair(
+            guideInput(), new Topology(),
+            settings(maximumExclusions, profile, configuration, search), world);
+        if (finish(route).status() != Status.READY) {
+            route.close();
+            throw new AssertionError("open the repair guide");
+        }
+        return route;
+    }
+
+    private static Input guideInput() {
         var common = RegionalRouteContract.input(SearchStrategy.DIJKSTRA, true, 2);
         var limits = common.limits();
-        var input =
-            new Input(common.topology(), START, GOAL, BODY, common.strategy(), common.complete(),
-                new Limits(WORK, limits.maximumStates(), limits.maximumQueuedEntries(),
-                    limits.maximumSearchBytes(), limits.maximumEdgesPerExpansion(),
-                    limits.maximumEdgeBytes(), limits.maximumPathBytes()));
+        return new Input(common.topology(), START, GOAL, BODY, common.strategy(), common.complete(),
+                         new Limits(WORK, limits.maximumStates(), limits.maximumQueuedEntries(),
+                                    limits.maximumSearchBytes(), limits.maximumEdgesPerExpansion(),
+                                    limits.maximumEdgeBytes(), limits.maximumPathBytes()));
+    }
+
+    private static RepairSettings settings(long maximumExclusions, NavigationProfile profile,
+                                           Revision configuration,
+                                           Optional<SearchRegistry> search) {
         var base = geometryInput(FIRST_WINDOW, WINDOW_BYTES);
         var p = base.limits();
         var explicit = new RegionalRefinement(base.world(), base.window(), base.gravity(),
@@ -127,15 +142,43 @@ final class RegionalRepairContract {
                 ? explicit
                 : new RegionalRefinement.Profiled(base.world(), base.window(), base.gravity(),
                                                   profile, explicit.windowLimits(), search);
-        var route = RegionalRoute.openRepair(input, new Topology(),
-            new RepairSettings(
-                new Revision(70, 1), configuration, physical, maximumExclusions, 4096),
-            world);
-        if (finish(route).status() != Status.READY) {
-            route.close();
-            throw new AssertionError("open the repair guide");
+        return new RepairSettings(new Revision(70, 1), configuration, physical, maximumExclusions,
+                                  4096);
+    }
+
+    private static void capturedGuide(RegionalWorld world) {
+        String key = "host.repair-guide";
+        var factory = new DelegatingSearchFixture();
+        factory.key = "rgn.dijkstra";
+        var input = RegionalRouteContract.registered(guideInput(), key, key.length(), WORK);
+        var settings = settings(1, null, new Revision(71, 1), Optional.empty());
+        try (var registry = RegionalRouteContract.searchRegistry(key, factory)) {
+            try (var route =
+                     RegionalRoute.openRepair(input, new Topology(), settings, world, registry)) {
+                var guide = finish(route);
+                require(guide.status() == Status.READY && factory.created == 1,
+                        "the repair guide uses the selected registry");
+                var revision = guide.topology();
+                var next = new Revision(revision.identity(), revision.revision() + 1);
+                require(route.publishRevision(next) == Status.READY &&
+                            route.copyPath().status() == Status.STALE,
+                        "a new topology invalidates the old custom guide");
+                require(route.restartRepair(START).status() == Status.PLANNING &&
+                            factory.created == 2 && factory.closed == 1,
+                        "restart replaces the query under the same registered strategy");
+                require(finish(route).status() == Status.READY &&
+                            route.report().work() > guide.work(),
+                        "new topology spends the original guide grant");
+                try (var window = route.refineRepairGeometry(
+                         0, NEXT_WINDOW,
+                         (region, bytes, work) -> nativeRegion(region, DetailKind.VOLUME))) {
+                    require(prepare(window.plan()).status() == Status.READY && factory.created == 2,
+                            "physical refinement keeps its independent registry");
+                }
+            }
+            require(factory.closed == 2 && registry.inspect().liveJavaQueries() == 0,
+                    "all registered guide queries were retired");
         }
-        return route;
     }
 
     private static void capturedSearch(RegionalWorld world) {
@@ -304,6 +347,7 @@ final class RegionalRepairContract {
             run(world, DetailKind.GROUND);
             run(world, DetailKind.VOLUME);
             capturedSearch(world);
+            capturedGuide(world);
             refusals(world);
         }
     }

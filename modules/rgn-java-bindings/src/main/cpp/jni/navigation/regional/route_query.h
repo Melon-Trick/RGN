@@ -13,11 +13,12 @@ struct RouteQuery {
                std::uint64_t credits,
                rgn::MovementBody body,
                rgn::SearchLimits limits,
-               std::string_view strategy,
+               std::shared_ptr<const rgn::SearchRegistry> registry,
                bool repairable)
         : topology(std::make_shared<Topology>(env, source, callbackBytes)), localWork(credits),
           grant(repairable ? std::make_shared<rgn::WorkBudget>(credits) : nullptr),
-          work(grant ? *grant : localWork), body(body), limits(limits), strategy(strategy),
+          work(grant ? *grant : localWork), body(body), limits(limits),
+          registry(std::move(registry)),
           search(*topology, pathBytes, *std::pmr::new_delete_resource()) {}
     const std::shared_ptr<Topology> topology;
     rgn::WorkBudget localWork;
@@ -25,7 +26,9 @@ struct RouteQuery {
     rgn::WorkBudget& work;
     const rgn::MovementBody body;
     const rgn::SearchLimits limits;
-    const std::string_view strategy;
+    const std::shared_ptr<const rgn::SearchRegistry> registry;
+    std::pmr::vector<char> registeredKey{std::pmr::new_delete_resource()};
+    std::string_view strategy;
     std::shared_ptr<RepairState> repair;
     rgn::RegionalRouteSearch search;
 
