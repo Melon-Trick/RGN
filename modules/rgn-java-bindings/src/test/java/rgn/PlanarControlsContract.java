@@ -1,16 +1,8 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 package rgn;
 
-import java.lang.foreign.Arena;
-import java.lang.foreign.MemorySegment;
 import java.nio.file.Path;
 import rgn.geometry.Vec3;
-import rgn.internal.ffm.RgnNative;
-import rgn.internal.ffm.RgnPlanarControlAxes;
-import rgn.internal.ffm.RgnPlanarControlInput;
-import rgn.internal.ffm.RgnPlanarControlSelection;
-import rgn.internal.transport.FfmLibrary;
-import rgn.internal.transport.GeometryWire;
 import rgn.motion.controls.PlanarControls;
 import rgn.motion.controls.PlanarControls.Detail;
 import rgn.support.Status;
@@ -91,78 +83,17 @@ public final class PlanarControlsContract {
         result(controls.select(X, X, new PlanarControls.Settings(Y, .01, Double.NaN, true)),
                Status.INVALID, Detail.INVALID_SETTINGS);
     }
-    private static void write(MemorySegment input, Vec3 desired, Vec3 view, Vec3 up) {
-        GeometryWire.write(RgnPlanarControlInput.desired(input), desired);
-        GeometryWire.write(RgnPlanarControlInput.viewForward(input), view);
-        GeometryWire.write(RgnPlanarControlInput.up(input), up);
-        RgnPlanarControlInput.minimumPlanarFraction(input, .01);
-        RgnPlanarControlInput.tieTolerance(input, 1e-12);
-        RgnPlanarControlInput.diagonal(input, 1);
-        RgnPlanarControlInput.reserved(input, 0);
-    }
-    private static void wire() {
-        try (var arena = Arena.ofConfined()) {
-            var input = RgnPlanarControlInput.allocate(arena);
-            var output = RgnPlanarControlSelection.allocate(arena);
-            var axes = RgnPlanarControlAxes.allocate(arena);
-            Vec3[][] cases = {{X, X, Y},
-                              {ZERO, X, Y},
-                              {X, Y, Y},
-                              {new Vec3(Double.NaN, 0, 0), X, Y},
-                              {X, X, ZERO}};
-            int[] tags = {RgnNative.rgnPlanarReady(), RgnNative.rgnPlanarNeutral(),
-                          RgnNative.rgnPlanarInvalidView(), RgnNative.rgnPlanarInvalidInput(),
-                          RgnNative.rgnPlanarInvalidSettings()};
-            for (int i = 0; i < cases.length; ++i) {
-                var value = cases[i];
-                write(input, value[0], value[1], value[2]);
-                output.fill((byte)127);
-                axes.fill((byte)127);
-                int status = RgnNative.rgnSelectPlanarControlsDetailed(input, output);
-                require(RgnPlanarControlSelection.selection(output) == tags[i],
-                        "named C tags, independent of ordinals");
-                require(
-                    RgnNative.rgnSelectPlanarControls(input, axes) == status &&
-                        RgnPlanarControlAxes.longitudinal(axes) ==
-                            RgnPlanarControlAxes.longitudinal(
-                                RgnPlanarControlSelection.axes(output)) &&
-                        RgnPlanarControlAxes.lateral(axes) ==
-                            RgnPlanarControlAxes.lateral(RgnPlanarControlSelection.axes(output)),
-                    "live old projection");
-            }
-            for (int invalid = 0; invalid < 3; ++invalid) {
-                write(input, X, X, Y);
-                if (invalid == 1)
-                    RgnPlanarControlInput.reserved(input, 1);
-                if (invalid == 2)
-                    RgnPlanarControlInput.diagonal(input, 2);
-                output.fill((byte)127);
-                require(RgnNative.rgnSelectPlanarControlsDetailed(invalid == 0 ? MemorySegment.NULL
-                                                                               : input,
-                                                                  output) == RgnNative.rgnInvalid(),
-                        "invalid wire");
-                require(RgnPlanarControlSelection.selection(output) ==
-                            RgnNative.rgnPlanarUnavailable(),
-                        "no invented algorithm result on bad wire");
-                var empty = RgnPlanarControlSelection.allocate(arena);
-                require(output.mismatch(empty) == -1, "every output byte cleared on bad wire");
-            }
-            require(RgnNative.rgnSelectPlanarControlsDetailed(input, MemorySegment.NULL) ==
-                        RgnNative.rgnInvalid(),
-                    "null output");
-        }
-    }
     public static void main(String[] args) throws Exception {
+        require(args.length == 2 || args.length == 3, "library/[package JAR/]category");
+        if (args.length == 3)
+            BindingPackageContract.verifyPackage(new String[] {args[0], args[1]});
         var controls = PlanarControls.load(Path.of(args[0]));
-        switch (args[1]) {
+        var category = args[args.length - 1];
+        switch (category) {
         case "frames" -> frames(controls);
         case "diagnostics" -> diagnostics(controls);
-        case "wire" -> {
-            FfmLibrary.load(Path.of(args[2]));
-            wire();
+        default -> throw new IllegalArgumentException(category);
         }
-        default -> throw new IllegalArgumentException(args[1]);
-        }
-        System.out.println("PASS complete planar controls " + args[1]);
+        System.out.println("PASS complete planar controls " + category);
     }
 }

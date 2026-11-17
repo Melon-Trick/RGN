@@ -1,6 +1,5 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "../navigation_context.h"
-#include <rgn/world/planar_controls.h>
 #include <cstring>
 
 using namespace rgn_java;
@@ -169,26 +168,5 @@ extern "C" RgnStatus rgnGroundSettingsValid(const RgnGroundMeshSettings* input, 
     if (!input)
         return rgnInvalid;
     *output = groundSettings(captured).valid();
-    return rgnReady;
-}
-extern "C" RgnStatus rgnPlanarSettingsValid(const RgnPlanarControlInput* input, uint32_t* output) {
-    if (!output)
-        return rgnInvalid;
-    const auto v = input ? *input : RgnPlanarControlInput{};
-    *output = 0;
-    if (!input || v.diagonal > 1 || v.reserved || !zero(v.desired) || !zero(v.viewForward))
-        return rgnInvalid;
-    *output =
-        rgn::PlanarControlSettings{
-            vector(v.up), v.minimumPlanarFraction, v.tieTolerance, v.diagonal != 0}
-            .valid();
-    return rgnReady;
-}
-extern "C" RgnStatus rgnPlanarFrameDirection(
-    RgnVec3 forward, RgnVec3 right, int32_t longitudinal, int32_t lateral, RgnVec3* output) {
-    if (!output)
-        return rgnInvalid;
-    *output = wire(
-        rgn::PlanarControlFrame{vector(forward), vector(right)}.direction({longitudinal, lateral}));
     return rgnReady;
 }

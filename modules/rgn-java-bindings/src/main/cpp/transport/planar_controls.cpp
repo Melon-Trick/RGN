@@ -45,16 +45,3 @@ extern "C" RgnStatus rgnSelectPlanarControlsDetailed(const RgnPlanarControlInput
     output->right = rgn_java::wire(result.frame.right);
     return status;
 }
-
-extern "C" RgnStatus rgnSelectPlanarControls(const RgnPlanarControlInput* input,
-                                             RgnPlanarControlAxes* axes) {
-    if (!axes)
-        return rgnInvalid;
-    *axes = {};
-    // Fixed-size projection: O(1) stack/time, no heap or retained state. The
-    // single kernel calculation and host observation/application are separate.
-    RgnPlanarControlSelection result{};
-    const auto status = rgnSelectPlanarControlsDetailed(input, &result);
-    *axes = result.axes;
-    return status;
-}

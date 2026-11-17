@@ -1,7 +1,6 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "navigation.h"
 #include <rgn/world/ground.h>
-#include <rgn/world/planar_controls.h>
 #include <array>
 #include <cmath>
 #include <cstring>
@@ -9,6 +8,7 @@
 #include <limits>
 #include <source_location>
 #include <stdexcept>
+#include <string>
 #include <string_view>
 namespace {
 void require(bool value, std::source_location location = std::source_location::current()) {
@@ -100,20 +100,6 @@ void frames() {
     require(rgnGroundSettingsValid(&settings, &valid) == rgnReady && valid);
     settings.bodyHeight = 0;
     require(rgnGroundSettingsValid(&settings, &valid) == rgnReady && !valid);
-    RgnPlanarControlInput planar{};
-    planar.up = {0, 1, 0};
-    planar.minimumPlanarFraction = .1;
-    planar.tieTolerance = .01;
-    require(rgnPlanarSettingsValid(&planar, &valid) == rgnReady && valid);
-    planar.up = {};
-    require(rgnPlanarSettingsValid(&planar, &valid) == rgnReady && !valid);
-    for (const auto axis :
-         std::array<rgn::PlanarControlAxes, 4>{{{1, 1}, {-1, 0}, {3, -4}, {0, 0}}}) {
-        RgnVec3 out{};
-        require(rgnPlanarFrameDirection({0, 0, 1}, {1, 0, 0}, axis.longitudinal, axis.lateral, &out)
-                == rgnReady);
-        require(equal(out, rgn::PlanarControlFrame{{0, 0, 1}, {1, 0, 0}}.direction(axis)));
-    }
 }
 void contracts() {
     RgnVectorResult out{};
@@ -143,11 +129,6 @@ void contracts() {
             && !out.hasValue);
     uint32_t valid = 99;
     require(rgnGroundSettingsValid(nullptr, &valid) == rgnInvalid && !valid);
-    require(rgnPlanarSettingsValid(nullptr, &valid) == rgnInvalid && !valid);
-    RgnPlanarControlInput input{};
-    input.reserved = 1;
-    require(rgnPlanarSettingsValid(&input, &valid) == rgnInvalid);
-    require(rgnPlanarFrameDirection({}, {}, 0, 0, nullptr) == rgnInvalid);
 }
 }
 int main(int argc, char** argv) {

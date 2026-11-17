@@ -217,21 +217,29 @@ static int planarControls(void) {
                                    .minimumPlanarFraction = .01,
                                    .tieTolerance = 1e-12,
                                    .diagonal = 1};
-    RgnPlanarControlAxes axes;
-    if (rgnSelectPlanarControls(&input, &axes) != rgnReady || axes.longitudinal != 1
-        || axes.lateral != 1)
+    RgnPlanarControlSelection selected;
+    if (rgnSelectPlanarControlsDetailed(&input, &selected) != rgnReady
+        || selected.selection != rgnPlanarReady || selected.axes.longitudinal != 1
+        || selected.axes.lateral != 1 || selected.forward.x != 1 || selected.forward.y != 0
+        || selected.forward.z != 0 || selected.right.x != 0 || selected.right.y != 0
+        || selected.right.z != 1)
         return 0;
     input.diagonal = 0;
-    if (rgnSelectPlanarControls(&input, &axes) != rgnReady || axes.longitudinal != 1
-        || axes.lateral != 0)
+    if (rgnSelectPlanarControlsDetailed(&input, &selected) != rgnReady
+        || selected.selection != rgnPlanarReady || selected.axes.longitudinal != 1
+        || selected.axes.lateral != 0)
         return 0;
     input.desired = (RgnVec3){0, 1, 0};
-    if (rgnSelectPlanarControls(&input, &axes) != rgnAbsent || axes.longitudinal || axes.lateral)
+    if (rgnSelectPlanarControlsDetailed(&input, &selected) != rgnAbsent
+        || selected.selection != rgnPlanarNeutral || selected.axes.longitudinal
+        || selected.axes.lateral)
         return 0;
     input.reserved = 1;
-    axes = (RgnPlanarControlAxes){1, 1};
-    return rgnSelectPlanarControls(&input, &axes) == rgnInvalid && !axes.longitudinal
-           && !axes.lateral && rgnSelectPlanarControls(&input, NULL) == rgnInvalid;
+    const unsigned char empty[sizeof(selected)] = {0};
+    memset(&selected, 0x7f, sizeof(selected));
+    return rgnSelectPlanarControlsDetailed(&input, &selected) == rgnInvalid
+           && memcmp(&selected, empty, sizeof(selected)) == 0
+           && rgnSelectPlanarControlsDetailed(&input, NULL) == rgnInvalid;
 }
 
 static int declaredSequence(void) {

@@ -157,9 +157,6 @@ RGN_JAVA_API RgnStatus rgnBoundsEvaluate(uint32_t operation,
                                          RgnBoundsResult*);
 RGN_JAVA_API RgnStatus
 rgnGroundFrameApply(RgnVec3 origin, uint32_t up, RgnVec3 point, uint32_t inverse, RgnVectorResult*);
-RGN_JAVA_API RgnStatus rgnPlanarSettingsValid(const RgnPlanarControlInput*, uint32_t*);
-RGN_JAVA_API RgnStatus rgnPlanarFrameDirection(
-    RgnVec3 forward, RgnVec3 right, int32_t longitudinal, int32_t lateral, RgnVec3*);
 enum {
     rgnSteeringLinearTarget = 0,
     rgnSteeringInstantaneousTarget = 1
@@ -560,12 +557,8 @@ typedef struct RgnMixedHost {
 // The output handle is null on failure. Plan handles are uniquely owned and
 // may only be used/destroyed on their creating thread, outside callbacks.
 RGN_JAVA_API uint32_t rgnAbiVersion(void);
-// The caller owns view freshness and action application. Outputs are zero on
-// every refusal and on rgnAbsent (a valid direction with no planar intent).
-RGN_JAVA_API RgnStatus rgnSelectPlanarControls(const RgnPlanarControlInput* input,
-                                               RgnPlanarControlAxes* axes);
-/* Same native calculation; preserves its complete result. Every rejection clears
- * output. Neutral/algorithm failures preserve the kernel's zero axes/frame. */
+/* The caller owns view freshness and action application. Rejected wire values
+ * clear the output. Neutral and algorithm failures preserve zero axes and frame. */
 RGN_JAVA_API RgnStatus rgnSelectPlanarControlsDetailed(const RgnPlanarControlInput*,
                                                        RgnPlanarControlSelection*);
 RGN_JAVA_API RgnStatus rgnSteeringRecipeDestroy(RgnSteeringRecipe*);

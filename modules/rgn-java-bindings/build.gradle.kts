@@ -276,7 +276,7 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
         val arguments = mutableListOf("-m", "org.openjdk.jextract/org.openjdk.jextract.JextractTool",
             "--header-class-name", "RgnNative", "--target-package", "rgn.internal.ffm")
         for (name in listOf(
-            "rgnAbiVersion", "rgnRotationInspect", "rgnRotationApply", "rgnSelectPlanarControls",
+            "rgnAbiVersion", "rgnRotationInspect", "rgnRotationApply",
             "rgnSelectPlanarControlsDetailed", "rgnSteeringRegistryCreate", "rgnSteeringRegistryAdd",
             "rgnSteeringRegistryInspect", "rgnSteeringRegistryDestroy", "rgnSteeringAlgorithmRemaining",
             "rgnSteeringAlgorithmConsume", "rgnSteeringAlgorithmAllocate", "rgnSteeringRegistryEvaluate",
@@ -654,7 +654,7 @@ val jniContractFamilies = mapOf(
     "JniPublicCatalogue" to jniBehaviorCategories,
     "JniProfileAlgorithm" to listOf("values", "contracts", "ownership", "resources", "consumers")
 ) + worldContractFamilies
-val contractSources = jniContractFamilies.keys.map { "rgn/${it}Contract.java" } + listOf("rgn/JniPublicModelContract.java", "rgn/JniRegistrySelectionContract.java", "rgn/JniRawQueryContract.java", "rgn/JniIncrementalFactoriesContract.java", "rgn/JniSearchFactoriesContract.java", "rgn/JniChangesContract.java", "rgn/JniCoordinatedContract.java", "rgn/JniPopulationContract.java", "rgn/JniSteeringExecutionContract.java", "rgn/JniStaticExecutionContract.java", "rgn/JniFollowingContract.java", "rgn/JniSteeringContract.java", "rgn/JniSmoothingContract.java", "rgn/JniStopRecoveryContract.java", "rgn/JniExecutionContract.java", "rgn/JniSessionContract.java", "rgn/JniMovementSourceContract.java", "rgn/JniCompositionContract.java", "rgn/JniGroundContract.java", "rgn/JniContextContract.java", "rgn/JniVolumeContract.java", "rgn/JniProfileContract.java", "rgn/JniChoiceContract.java", "rgn/JniSelectionContract.java", "rgn/JniCompatibilityContract.java", "rgn/JniCatalogueContract.java", "rgn/JniModelOwnersContract.java", "rgn/JniValueIsolationContract.java") + listOf("rgn/PreparedMovementContract.java", "rgn/GenericPreparationContract.java", "rgn/EngagementContract.java", "rgn/TrajectoryContract.java", "rgn/GeometryValuesContract.java", "rgn/PlanarControlsContract.java", "rgn/GroundContract.java", "rgn/GroundParityContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
+val contractSources = jniContractFamilies.keys.map { "rgn/${it}Contract.java" } + listOf("rgn/JniPublicModelContract.java", "rgn/JniRegistrySelectionContract.java", "rgn/JniRawQueryContract.java", "rgn/JniIncrementalFactoriesContract.java", "rgn/JniSearchFactoriesContract.java", "rgn/JniChangesContract.java", "rgn/JniCoordinatedContract.java", "rgn/JniPopulationContract.java", "rgn/JniSteeringExecutionContract.java", "rgn/JniStaticExecutionContract.java", "rgn/JniFollowingContract.java", "rgn/JniSteeringContract.java", "rgn/JniSmoothingContract.java", "rgn/JniStopRecoveryContract.java", "rgn/JniExecutionContract.java", "rgn/JniSessionContract.java", "rgn/JniMovementSourceContract.java", "rgn/JniCompositionContract.java", "rgn/JniGroundContract.java", "rgn/JniContextContract.java", "rgn/JniVolumeContract.java", "rgn/JniProfileContract.java", "rgn/JniChoiceContract.java", "rgn/JniSelectionContract.java", "rgn/JniCompatibilityContract.java", "rgn/JniCatalogueContract.java", "rgn/JniModelOwnersContract.java", "rgn/JniValueIsolationContract.java") + listOf("rgn/PreparedMovementContract.java", "rgn/GenericPreparationContract.java", "rgn/EngagementContract.java", "rgn/TrajectoryContract.java", "rgn/GeometryValuesContract.java", "rgn/PlanarControlsContract.java", "rgn/PlanarControlsFfmContract.java", "rgn/GroundContract.java", "rgn/GroundParityContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
     "rgn/ExternalVolumeFixture.java", "rgn/DelegatingSearchFixture.java", "rgn/ContextRegistryInteropContract.java",
     "rgn/VolumeProviderContract.java", "rgn/GroundImportContract.java", "rgn/SharedGeometryContract.java", "rgn/GeometryResourceContract.java",
     "rgn/MovementSourceContract.java",
@@ -676,7 +676,7 @@ val contractSources = jniContractFamilies.keys.map { "rgn/${it}Contract.java" } 
 val ffmContractSources = listOf(
     "BindingRuntimeFfm", "ContextRegistryInterop", "Engagement",
     "IncrementalFfm",
-    "NativeAbi", "PlanarControls", "Rotation", "SearchContext", "SearchDelegation",
+    "NativeAbi", "PlanarControlsFfm", "Rotation", "SearchContext", "SearchDelegation",
     "SearchFfm",
     "SteeringRegistryFfm"
 ).map { "rgn/${it}Contract.java" }
@@ -686,7 +686,7 @@ val directCContracts = setOf(
     "rgn.SearchFfmContract", "rgn.SteeringRegistryFfmContract"
 )
 val cComparisonCategories = mapOf(
-    "rgn.PlanarControlsContract" to "wire",
+    "rgn.PlanarControlsFfmContract" to "wire",
     "rgn.RotationContract" to "wire",
     "rgn.ContextRegistryInteropContract" to "registry"
 )
@@ -1053,10 +1053,11 @@ val incrementalFfmContracts = listOf("search", "contracts", "resources", "owners
     bindingTest("testIncrementalFfm${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.IncrementalFfmContract", category = category)
 }
-val planarControlsContracts = listOf("frames", "diagnostics", "wire").map { category ->
-    bindingTest("testPlanarControls${category.replaceFirstChar { it.uppercase() }}Java",
-        "rgn.PlanarControlsContract", category = category)
-}
+val planarControlsContracts = listOf("frames", "diagnostics").map { category ->
+    val name = "testPlanarControls${category.replaceFirstChar { it.uppercase() }}"
+    bindingTest("${name}Package", "rgn.PlanarControlsContract", packaged = true, category = category)
+    bindingTest("${name}Java", "rgn.PlanarControlsContract", category = category)
+} + bindingTest("testPlanarControlsWireJava", "rgn.PlanarControlsFfmContract", category = "wire")
 val rotationContracts = listOf("axes", "values", "wire", "placements").map { category ->
     bindingTest("testRotation${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.RotationContract", category = category)
