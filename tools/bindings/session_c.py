@@ -397,6 +397,8 @@ RgnExecutionStatus rgnSessionCompositionStatistics(RgnSessionHandle* owner,
 RgnExecutionStatus rgnSessionCopySourcePorts(RgnSessionHandle* owner, RgnSearchState* ports,
                                            size_t capacity, RgnSessionPortCopy* output);
 RgnExecutionStatus rgnSessionAdvance(RgnSessionHandle* owner, uint64_t maximumSteps, RgnSessionReport* output);
+/* Cancel planning and discard its proposal. The admitted authority and pending receipt remain live. */
+RgnExecutionStatus rgnSessionCancel(RgnSessionHandle* owner, RgnSessionReport* output);
 /* Copy ready preparation facts. Ordinals are valid only for the expected
    sequence revision. Absent leaves output untouched. */
 RgnExecutionStatus rgnSessionPreparedRevision(RgnSessionHandle* owner, RgnSearchRevision* output);

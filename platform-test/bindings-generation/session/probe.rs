@@ -406,7 +406,7 @@ unsafe extern "C" fn validate(
     world
         .events
         .reentry
-        .set(unsafe { rgnSessionReport(ptr::null_mut(), ptr::null_mut()) });
+        .set(unsafe { rgnSessionCancel(ptr::null_mut(), ptr::null_mut()) });
     if !unsafe { rgnExecutionConsume(scope, 1) } {
         return false;
     }
@@ -651,6 +651,10 @@ impl Session {
         panic!("session did not finish its bounded fixture");
     }
 
+    fn cancel(&self) -> RgnSessionReport {
+        output(|out| unsafe { rgnSessionCancel(self.0, out) })
+    }
+
     fn update(
         &self,
         host: RgnExecutionHost,
@@ -816,6 +820,11 @@ fn execute_and_stop(session: &mut Session, events: &Events) {
         rgnExecutionReceiptStatusUnknown,
         observation,
     );
+    let before: RgnExecutionReport = output(|out| unsafe { rgnSessionExecution(session.0, out) });
+    assert_eq!(session.cancel().phase, rgnSessionPhaseCancelled);
+    let after: RgnExecutionReport = output(|out| unsafe { rgnSessionExecution(session.0, out) });
+    assert_eq!(after.authority, rgnExecutionAuthorityUnknown);
+    assert_eq!(after.work, before.work);
     let pending: RgnExecutionMovementCommand =
         output(|out| unsafe { rgnSessionPending(session.0, out) });
     assert_eq!(pending.sequence, begin.command.sequence);
@@ -1438,7 +1447,7 @@ fn ownership() {
     let (session, _) = open(&events);
     let opaque = session.0 as usize;
     let wrong = std::thread::spawn(move || unsafe {
-        rgnSessionReport(opaque as *mut RgnSessionHandle, ptr::null_mut())
+        rgnSessionCancel(opaque as *mut RgnSessionHandle, ptr::null_mut())
     });
     assert_eq!(wrong.join().unwrap(), rgnExecutionWrongThread);
     assert_eq!(session.finish().phase, rgnSessionPhaseReady);
@@ -1455,6 +1464,41 @@ fn ownership() {
     assert_eq!(session.report().phase, rgnSessionPhaseReady);
     drop(session);
     assert_eq!(events.retired.get(), 3);
+}
+
+#[test]
+fn cancel_planning() {
+    for prepared in [false, true] {
+        let events = Rc::new(Events::default());
+        let (session, _) = open(&events);
+        let before = if prepared {
+            session.finish()
+        } else {
+            session.report()
+        };
+        let visits = events.visits.get();
+        assert_eq!(
+            unsafe { rgnSessionCancel(session.0, ptr::null_mut()) },
+            rgnExecutionInvalid
+        );
+        assert_eq!(session.report().phase, before.phase);
+        let cancelled = session.cancel();
+        assert_eq!(cancelled.phase, rgnSessionPhaseCancelled);
+        assert_eq!(cancelled.search.episode, before.search.episode);
+        assert_eq!(cancelled.planningWork, before.planningWork);
+        assert_eq!(session.cancel().phase, rgnSessionPhaseCancelled);
+        assert_eq!(session.finish().phase, rgnSessionPhaseCancelled);
+        assert_eq!(session.report().planningWork, before.planningWork);
+        let mut step = [MaybeUninit::<RgnSearchStep>::uninit()];
+        unsafe { ptr::write_bytes(step.as_mut_ptr(), 0xa5, step.len()) };
+        let copy: RgnSessionPathCopy = output(|out| unsafe {
+            rgnSessionCopyPath(session.0, step.as_mut_ptr().cast(), step.len(), MEMORY, out)
+        });
+        assert_eq!(copy.status, rgnSearchCopyNotReady);
+        assert!(untouched_path(&step[0]));
+        assert_eq!(session.admit(1).status, rgnSessionAdmissionStatusNotReady);
+        assert_eq!(events.visits.get(), visits);
+    }
 }
 
 #[test]

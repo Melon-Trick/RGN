@@ -339,6 +339,16 @@ rgnSessionAdvance(RgnSessionHandle* owner, uint64_t maximumSteps, RgnSessionRepo
     });
 }
 
+RgnExecutionStatus rgnSessionCancel(RgnSessionHandle* owner, RgnSessionReport* output) {
+    if (const auto status = rgn_c::access(owner); status != rgnExecutionOk)
+        return status;
+    if (!output)
+        return rgnExecutionInvalid;
+    owner->session->cancel();
+    *output = wire::encode(owner->session->report());
+    return rgnExecutionOk;
+}
+
 RgnExecutionStatus rgnSessionUpdate(RgnSessionHandle* owner,
                                     RgnExecutionHost planning,
                                     const RgnChangeHandle* changes,
