@@ -1,14 +1,11 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+#include "change_handle.h"
 #include "changes_codec.h"
 #include <rgn/support/quota_resource.h>
 #include <algorithm>
 #include <limits>
 #include <new>
 #include <vector>
-
-struct RgnChangeHandle {
-    rgn::SearchChangeSet value;
-};
 
 uint64_t rgnChangeAbiFingerprint() {
     return rgnChangeAbiFingerprintValue;

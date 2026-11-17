@@ -2,7 +2,7 @@
 include_guard(DIRECTORY)
 
 function(rgn_add_rust_probe family bridge header cFamily bindingsEnvironment)
-    cmake_parse_arguments(PARSE_ARGV 5 probe "LAYOUT" "LIBRARY" "SCOPES")
+    cmake_parse_arguments(PARSE_ARGV 5 probe "LAYOUT" "LIBRARY" "SCOPES;CONTRACTS")
     find_program(RGN_BINDGEN bindgen REQUIRED)
     find_program(RGN_RUSTC rustc REQUIRED)
 
@@ -13,10 +13,15 @@ function(rgn_add_rust_probe family bridge header cFamily bindingsEnvironment)
     set(bindings "${generated}/bindings.rs")
     set(source "${CMAKE_CURRENT_SOURCE_DIR}/probe.rs")
     set(executable "${CMAKE_CURRENT_BINARY_DIR}/rgn-${family}-rust${CMAKE_EXECUTABLE_SUFFIX}")
+    list(JOIN probe_CONTRACTS "|" supportingFamilies)
+    set(types "${cFamily}")
+    if(supportingFamilies)
+        set(types "(${cFamily}|${supportingFamilies})")
+    endif()
     add_custom_command(OUTPUT "${bindings}"
         COMMAND "${CMAKE_COMMAND}" -E make_directory "${generated}"
-        COMMAND "${RGN_BINDGEN}" "${header}" --allowlist-type "Rgn${cFamily}.*"
-            --allowlist-function "rgn${cFamily}.*" --allowlist-var "rgn${cFamily}.*"
+        COMMAND "${RGN_BINDGEN}" "${header}" --allowlist-type "Rgn${types}.*"
+            --allowlist-function "rgn${types}.*" --allowlist-var "rgn${types}.*"
             --no-rustfmt-bindings --output "${bindings}" -- -x c -std=c11 -pedantic-errors
         DEPENDS "${header}" "${RGN_BINDGEN}" VERBATIM)
     add_custom_command(OUTPUT "${executable}"

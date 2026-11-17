@@ -1,0 +1,197 @@
+# Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
+"""Project the Volume navigation session onto the installed C package."""
+import argparse
+from pathlib import Path
+
+import c_values
+from common import Frontend
+from cpp_values import ValueGraph
+from cpp_callables import surface
+
+
+HEADER = "rgn/navigation/navigation.h"
+SCALARS = {"std::uint64_t": "uint64_t", "std::size_t": "size_t", "bool": "bool"}
+EXTERNAL = {
+    "rgn::SourceRevision": ("RgnSearchRevision", "search"),
+    "rgn::SearchReport": ("RgnSearchReport", "search"),
+    "rgn::SearchState": ("RgnSearchState", "search"),
+    "rgn::SearchStatus": ("RgnSearchStatus", "search"),
+    "rgn::SearchSourceStatus": ("RgnSearchSourceStatus", "search"),
+    "rgn::MovementStatus": ("RgnExecutionMovementStatus", "execution"),
+    "rgn::MovementRefusal": ("RgnExecutionMovementRefusal", "execution"),
+}
+NODES = {
+    **{name: HEADER for name in (
+        "NavigationProblem", "NavigationSessionPhase", "NavigationAdmissionStatus",
+        "NavigationSessionRevisions", "SearchCreationStatus",
+    )},
+    **{name: "rgn/planning/incremental_search.h" for name in (
+        "IncrementalCreationStatus", "IncrementalSearchReport",
+        "IncrementalSearchUpdate", "IncrementalUpdateStatus",
+    )},
+    **{name: "rgn/navigation/configuration.h" for name in (
+        "ConfigurationStatus", "NavigationIncrementalResources",
+    )},
+    "NavigationIssue": HEADER,
+    "VolumeMovementLimits": "rgn/planning/volume_movement.h",
+    "MovementSequenceLimits": "rgn/movement/movement_sequence.h",
+    "MovementSequenceStatistics": "rgn/movement/movement_sequence.h",
+}
+VIEWS = {
+    "NavigationSessionReport": (
+        "phase", "problem", "search", "source", "initial", "terminal", "sequence", "planningWork",
+        "peakPathBytes", "peakAssemblyBytes", "sourceResidentBytes", "sourcePeakBytes",
+        "sourceControlBytes", "graphControlBytes", "controlBytes", "peakUpdateBytes",
+    ),
+    "NavigationSessionUpdate": ("search", "problem", "committed", "work"),
+    "NavigationAdmission": ("status", "problem", "committed"),
+}
+ABI_DEPENDENCIES = ("changes", "search", "execution", "volume")
+
+
+def encode(value_type, value):
+    if value_type in SCALARS:
+        return value
+    if value_type in EXTERNAL:
+        return f"rgn_c::{EXTERNAL[value_type][1]}::encode({value})"
+    return f"encode({value})"
+
+
+def wire_type(native):
+    if native in SCALARS:
+        return SCALARS[native]
+    if native in EXTERNAL:
+        return EXTERNAL[native][0]
+    name = native.removeprefix("rgn::")
+    return "RgnSession" + name.removeprefix("NavigationSession").removeprefix("Navigation")
+
+
+def projection(frontend):
+    declarations = {"rgn::" + name: header for name, header in NODES.items()}
+    declarations.update((name, HEADER) for name in EXTERNAL)
+    graph = ValueGraph(frontend, declarations, (*SCALARS, *EXTERNAL)).load()
+    for name, selected in VIEWS.items():
+        native = "rgn::" + name
+        fields = {field.name: field.type for field in surface(frontend, native, HEADER).fields
+                  if field.access == "public"}
+        graph.nodes[native] = ("record", [(field, graph.qualify(fields[field])) for field in selected])
+    wire, codecs = [], []
+    for native, (kind, values) in graph.nodes.items():
+        target = wire_type(native)
+        if kind == "enum":
+            declaration, codec = c_values.status(
+                native, target, "rgn" + target.removeprefix("Rgn"), values, unsigned_constants=True)
+            wire.append(declaration)
+            codecs.append(codec)
+            continue
+        wire.append(c_values.record(target, ((field, wire_type(typ)) for field, typ in values)))
+        if native in {"rgn::NavigationSessionRevisions", "rgn::NavigationIncrementalResources",
+                      "rgn::VolumeMovementLimits", "rgn::MovementSequenceLimits"}:
+            args = ", ".join(f"value.{field}" if typ in SCALARS else
+                             f"rgn_c::search::decode(value.{field})" for field, typ in values)
+            codecs.append(f"inline {native} decode(const {target}& value) noexcept {{ return {{{args}}}; }}\n")
+        else:
+            args = ", ".join(encode(typ, f"value.{field}") for field, typ in values)
+            codecs.append(f"inline {target} encode(const {native}& value) noexcept {{ return {{{args}}}; }}\n")
+    return "".join(wire), "".join(codecs)
+
+
+ENTRIES = """typedef struct RgnSessionHandle RgnSessionHandle;
+typedef struct RgnSessionVolumeSetup {
+    const char* strategy;
+    size_t strategyLength, maximumKeyBytes;
+    RgnSearchRevision configurationRevision;
+    RgnSearchLimits search;
+    RgnExecutionMovementChecks checks;
+    RgnSessionMovementSequenceLimits sequence;
+    RgnExecutionSettings execution;
+    size_t maximumPathBytes;
+    RgnSessionIncrementalResources incremental;
+    RgnSessionVolumeMovementLimits sourceLimits;
+    RgnExecutionMovementDescription movement;
+    RgnExecutionSourceRevision model;
+    const double* durations;
+    size_t durationCount;
+    double maximumDistance;
+    RgnExecutionVec3 volumeVelocity;
+    uint64_t volumeHostState;
+    RgnExecutionMovementBody body;
+    RgnExecutionMovementState initial, terminal;
+    RgnSessionRevisions revisions;
+    uint64_t work;
+    size_t memoryBytes, maximumHandleBytes;
+} RgnSessionVolumeSetup;
+typedef struct RgnSessionOpening {
+    RgnSessionConfigurationStatus configuration;
+    RgnSessionIncrementalCreationStatus strategy;
+    RgnSessionProblem problem;
+} RgnSessionOpening;
+
+uint64_t rgnSessionAbiFingerprint(void);
+size_t rgnSessionHandleBytes(void);
+/* Sessions are confined to the opening thread. The pair transfers its states
+   even on refusal once each nonnull state has a retire function and the states
+   are distinct. Otherwise neither state transfers. Planning state
+   must remain immutable. Volume and input arrays are borrowed during the call. */
+RgnExecutionStatus rgnSessionOpenVolume(const RgnSessionVolumeSetup* setup, const RgnVolumeHandle* volume,
+                                       RgnExecutionHost current, RgnExecutionHost planning,
+                                       RgnSessionHandle** slot, RgnSessionOpening* output);
+RgnExecutionStatus rgnSessionReport(RgnSessionHandle* owner, RgnSessionReport* output);
+RgnExecutionStatus rgnSessionAdvance(RgnSessionHandle* owner, uint64_t maximumSteps, RgnSessionReport* output);
+/* planning transfers one new independent immutable host state. The change set
+   is borrowed through this call. A committed update retains its own grant. */
+RgnExecutionStatus rgnSessionUpdate(RgnSessionHandle* owner, RgnExecutionHost planning,
+                                   const RgnChangeHandle* changes, RgnSearchRevision request,
+                                   uint64_t work, RgnSessionUpdate* output);
+/* No path bytes are written unless the whole copy succeeds. */
+RgnExecutionStatus rgnSessionCopyPath(RgnSessionHandle* owner, RgnSearchStep* output, size_t capacity,
+                                     RgnSearchCopyStatus* disposition);
+RgnExecutionStatus rgnSessionPublishWorld(RgnSessionHandle* owner, RgnExecutionSourceRevision revision,
+                                         RgnExecutionVec3 gravity);
+/* Admission grants an authority. It does not apply commands to the host. */
+RgnExecutionStatus rgnSessionAdmit(RgnSessionHandle* owner, RgnSearchRevision execution, uint64_t work,
+                                  RgnSessionAdmission* output);
+RgnExecutionStatus rgnSessionExecution(RgnSessionHandle* owner, RgnExecutionReport* output);
+RgnExecutionStatus rgnSessionPropose(RgnSessionHandle* owner, const RgnExecutionMovementObservation* observation,
+                                    double step, RgnExecutionProposal* output);
+RgnExecutionStatus rgnSessionPending(RgnSessionHandle* owner, RgnExecutionMovementCommand* output);
+RgnExecutionStatus rgnSessionSamplePending(RgnSessionHandle* owner, uint64_t sequence, double elapsed,
+                                          uint64_t work, size_t memoryBytes, RgnExecutionMovementSampling* output);
+RgnExecutionStatus rgnSessionAcknowledge(RgnSessionHandle* owner, const RgnExecutionReceipt* receipt,
+                                        RgnExecutionUpdate* output);
+RgnExecutionStatus rgnSessionInterrupt(RgnSessionHandle* owner, RgnExecutionUpdate* output);
+/* Unsettled effects keep the session and its grants alive. */
+RgnExecutionStatus rgnSessionClose(RgnSessionHandle** slot);
+"""
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--clang", default="clang++-22")
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    wire, codecs = projection(Frontend(args.clang))
+    fingerprint = c_values.fingerprint(wire + ENTRIES)
+    # A session passes values and handles owned by four other C families.
+    for family in ABI_DEPENDENCIES:
+        fingerprint = c_values.fingerprint(fingerprint + (args.output / (family + ".h")).read_text(encoding="utf-8"))
+    note = "// Generated from RGN C++ declarations. Preliminary C ABI.\n"
+    includes = "".join(f'#include "{family}.h"\n' for family in ABI_DEPENDENCIES)
+    outputs = {
+        "session.h": note + '#ifndef RGN_SESSION_H\n#define RGN_SESSION_H\n'
+        + includes + f'#define rgnSessionAbiFingerprintValue 0x{fingerprint}ULL\n'
+        '#ifdef __cplusplus\nextern "C" {\n#endif\n'
+        + wire + ENTRIES + '#ifdef __cplusplus\n}\n#endif\n#endif\n',
+        "session_codec.h": note + '#pragma once\n#include "session.h"\n'
+        f'#include <{HEADER}>\n#include "execution_codec.h"\n#include "search_codec.h"\n'
+        '#include <exception>\nnamespace rgn_c::session {\n' + codecs + '}\n',
+    }
+    for name, source in outputs.items():
+        path = args.output / name
+        data = source.encode()
+        if not path.exists() or path.read_bytes() != data:
+            path.write_bytes(data)
+
+
+if __name__ == "__main__":
+    main()

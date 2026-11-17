@@ -1,12 +1,9 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "callback_scope.h"
 #include "volume_codec.h"
+#include "volume_handle.h"
 #include <new>
 #include <utility>
-
-struct RgnVolumeHandle {
-    std::shared_ptr<const rgn::Volume> value;
-};
 
 namespace {
 namespace wire = rgn_c::volume;
