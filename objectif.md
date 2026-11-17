@@ -668,12 +668,13 @@ raccorde les refus et la durée de vie des prêts aux parcours publics
 et la garde du fournisseur au guide réparable. La
 [reprise hôte JNI97](docs/build.md#regional-host-source-restart-jni97)
 conserve le but, le monde et le budget cumulé des guides réparables.
-Prochaine action de [parité publique](docs/build.md#binding-contract-coverage) :
-examiner la capture d'une source hôte qui atteste la sélection du profil
-au sens de `RegionalMovementProvider::loadSelected`. Vérifier si le
-convertisseur de `MovementSource` peut partager les modèles et limites
-résolus avant d'autoriser cette variante. Préserver les refus de modèle,
-révision et domaine jusqu'à la qualification du fournisseur.
+La [source hôte profilée JNI98](docs/build.md#regional-profiled-source-jni98)
+vérifie le modèle exact et les limites résolues sur les guides direct et
+réparable. Prochaine action de [parité publique](docs/build.md#binding-contract-coverage) :
+qualifier la reprise de cette source sur un port référencé par le profil,
+en contrôlant le connecteur, le modèle, la révision et le crédit avant
+chargement. Vérifier les écarts de parité encore ouverts sur cette chaîne
+avant de clore la portée régionale.
 Pour chaque écart confirmé dans cet inventaire, identifier le propriétaire
 C++ et la preuve de bout en bout, puis projeter les opérations publiques
 manquantes sous les mêmes permissions. Traiter séparément les mécanismes

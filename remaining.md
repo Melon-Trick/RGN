@@ -621,8 +621,10 @@ Aucune ancienne anomalie n’est déclarée résolue par cette remise à zéro.
   [JNI96](docs/build.md#regional-local-raw-retirement-jni96) retire
   l'ouverture brute après transfert de ses preuves. La
   [reprise hôte JNI97](docs/build.md#regional-host-source-restart-jni97)
-  rejoint le but initial en direct et en mode réparable. L'attestation de
-  sélection du profil et la qualification Linux restent ouvertes.
+  rejoint le but initial en direct et en mode réparable. La
+  [source profilée JNI98](docs/build.md#regional-profiled-source-jni98)
+  vérifie le modèle exact et les limites résolues dans les deux modes.
+  La reprise profilée sur port référencé et Linux restent à qualifier.
   Le [registre de steering possédé côté C](docs/build.md#c-steering-registry)
   accepte désormais les calculs et validations hôtes et les utilise dans
   un suivi Ground admis. Les callbacks gardent les crédits/scratch natifs.

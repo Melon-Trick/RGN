@@ -28315,6 +28315,29 @@ couvre 702 fichiers C++ et les modifications Java. Le nommage couvre 77
 fichiers autour du terminal, 625 hors portée, sans diagnostic.
 Linux reste à qualifier. [Périmètre](../tools/test/DEVELOPMENT.md).
 
+<a id="regional-profiled-source-jni98"></a>
+
+## Sélection du profil pour une source hôte en JNI98
+
+T172/P46, U07/U14/U25. Le fournisseur profilé utilise le modèle choisi
+par le noyau. Les refus de rôle et de domaine précèdent la résolution du
+guide. Les clés absentes, révisions différentes, distances excessives
+et durées non sélectionnées empêchent la préparation d'une séquence.
+Les guides direct et réparable réalisent deux transitions jusqu'au but
+après fermeture du catalogue et du profil. Le guide réparable refuse
+sa fermeture pendant la préparation et peut fermer après sa publication.
+[Décision et sources](architecture.md#regional-profiled-source-design).
+
+Les cinq catégories régionales, le parcours régional public, les deux
+régressions de source locale et la compatibilité passent sous Windows.
+L'inventaire vérifie 395 exports. Les parcours ordinaires de 4 et 12
+fenêtres retrouvent chacun 2 048 octets de pic partagé après séparation
+de l'état profilé. L'essai où toutes les sources retenaient cet état
+mesurait 2 144 octets. Ce relevé concerne cette fixture et son allocateur.
+Formatage de 702 fichiers C++, nommage de 81 fichiers dans la portée,
+621 hors portée, sans diagnostic. Linux reste à qualifier.
+[Périmètre](../tools/test/DEVELOPMENT.md).
+
 <a id="generated-c-session-commands"></a>
 
 ## Génération de la lecture de commande et de l'interruption C

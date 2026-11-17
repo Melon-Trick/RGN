@@ -15409,7 +15409,35 @@ la preuve et la validation du connecteur. La projection adapte le
 fournisseur existant au terminal de reprise. Les crédits du guide
 réparable restent cumulés. Les sources sans domaine garanti exigent la
 politique Ground et Volume sans sélection de mouvements imposée. Le
-raccord des sources attestant une sélection reste ouvert.
+raccord des sources utilisant une sélection est
+[qualifié en JNI98](#regional-profiled-source-design).
 [Oracle JNI, durée de vie des références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
 [Projet C++, durée de vie des objets](https://eel.is/c++draft/basic.life),
 [C++ Core Guidelines, interfaces explicites](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i1-make-interfaces-explicit).
+
+<a id="regional-profiled-source-design"></a>
+
+## Source hôte liée à la sélection du profil
+
+T172/P46, U07/U14/U25. Un `ProfiledSourceProvider` fournit la topologie et
+un répertoire de clés avec leurs révisions attendues. Chaque transition
+offerte ou relue prend le modèle exact dans le snapshot du profil.
+La même vérification contrôle la révision, la distance et la durée. Les
+variantes ordinaires utilisent leur propre catalogue, selon leur contrat.
+Le terminal vérifie le rôle du fournisseur et la politique des domaines
+avant la résolution du guide. Une source sans domaine garanti exige
+l'autorisation Ground et Volume.
+
+Reprendre le modèle du répertoire hôte après un simple contrôle du
+référentiel laisserait deux définitions physiques possibles pour une clé.
+Une copie d'index par région ajouterait un tableau et des allocations.
+La capture partage le snapshot en O(1). Chaque proposition paie
+O(M × K + D) comparaisons bornées dans le pire cas pour M entrées,
+K octets de clé et D durées, avec O(1) mémoire supplémentaire.
+La mesure exclut les rappels hôtes, le coût de validation physique et
+les allocations du solveur. L'état de sélection est réservé aux sources
+profilées. Elles partagent le même décodeur et le même contexte de crédit
+avec les sources ordinaires.
+[Oracle JNI, références natives](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[Projet C++, propriété partagée](https://eel.is/c++draft/util.smartptr.shared),
+[C++ Core Guidelines, responsabilités d'interface](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#i1-make-interfaces-explicit).
