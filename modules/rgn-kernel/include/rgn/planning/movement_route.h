@@ -29,7 +29,7 @@ class MovementRouteClearanceProvider {
 public:
     virtual ~MovementRouteClearanceProvider() = default;
     virtual MovementRouteClearance
-    clearance(const MovementCandidate&, const MovementModel&, WorkContext&) = 0;
+    clearance(const MovementCandidate&, MovementTrajectory&, WorkContext&) = 0;
 };
 struct MovementRouteCost {
     SearchSourceStatus status;
@@ -41,13 +41,17 @@ public:
     // Costs are finite and nonnegative. The same immutable phase and world
     // revision must yield the same cost on every query direction and replay.
     // Effects, reentry and retention of borrowed inputs are prohibited.
-    virtual MovementRouteCost
-    score(const MovementCandidate&, const MovementModel&, MovementWorld&, WorkContext&) const = 0;
+    virtual MovementRouteCost score(const MovementCandidate&,
+                                    const MovementModel&,
+                                    MovementTrajectory&,
+                                    MovementWorld&,
+                                    WorkContext&) const = 0;
 };
 using MovementRouteSelection =
     std::variant<MovementRoutePreference, std::shared_ptr<const MovementRouteObjective>>;
 
 [[nodiscard]] bool validMovementRouteSelection(const MovementRouteSelection&) noexcept;
+[[nodiscard]] SearchSourceStatus movementSourceStatus(MovementStatus) noexcept;
 [[nodiscard]] bool supportsMovementRoute(const MovementRouteSelection&,
                                          const MovementWorld&) noexcept;
 // Computes a search objective. Physical feasibility and the model's own cost

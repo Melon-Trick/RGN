@@ -815,9 +815,24 @@ permission `ROUTE_PREFERENCE`. La provenance de chaque sélection
 est relue depuis le profil C++, y compris pour la configuration de
 réparation. JNI 115 adapte la valeur pendant la résolution du profil
 ou de la demande. Le classement des arcs reste dans le noyau.
-La mesure de marge par un hôte Java et les objectifs personnalisés Java
-restent ouverts. [Studio](studio.md#studio-corridor-preferences) mesure
-le dégagement sur ses scènes et sélectionne les mêmes objectifs natifs.
+JNI 116 permet à un hôte Java de fournir une mesure en implémentant
+`MovementValidator.routeClearance()`. `GroundHost` et `VolumeHost` héritent
+de ce contrat. Le monde de planning capture le fournisseur. Chaque appel
+reçoit le candidat prêt et une `MovementTrajectory` empruntée sous le
+crédit et la mémoire de l’appel natif. L’hôte peut borner des sous-intervalles
+pour couvrir tout le corps et doit déclarer la couverture manquante.
+Un monde dépourvu de fournisseur rend les modes de marge indisponibles.
+Le mode rapide n’appelle pas le fournisseur de mesure.
+
+Les contrats C++ de score personnalisé et de mesure empruntent désormais
+la même trajectoire bornée que la préparation. Le noyau conserve le
+classement et le contrôle du lissage. Le test Java Windows ouvre deux
+itinéraires sol physiquement distincts selon le mode. Il exerce également
+l’expiration de la vue, l’épuisement du crédit malgré un retour positif,
+une mesure invalide, une couverture manquante et l’exception de l’hôte.
+Les objectifs de score personnalisés Java restent ouverts.
+[Studio](studio.md#studio-corridor-preferences) mesure le dégagement sur
+ses scènes et sélectionne les mêmes objectifs natifs.
 
 Les 13 tests natifs ciblés passent sous Windows et sous Linux. La
 validation Linux recompile les unités modifiées avec les commandes

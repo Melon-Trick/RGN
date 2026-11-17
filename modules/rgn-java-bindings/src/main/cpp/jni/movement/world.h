@@ -2,6 +2,7 @@
 #pragma once
 #include "detail/dispatch.h"
 #include "world_capabilities.h"
+#include <rgn/planning/movement_route.h>
 
 namespace rgn_java::jni::movement {
 class World final {
@@ -34,6 +35,8 @@ public:
     samplePose(rgn::SourceRevision, const rgn::MovementRequest&, double, rgn::WorkContext&);
     rgn::MovementBodyCheck
     validate(const rgn::MovementCandidate&, rgn::MovementTrajectory&, rgn::WorkContext&);
+    rgn::MovementRouteClearance
+    clearance(const rgn::MovementCandidate&, rgn::MovementTrajectory&, rgn::WorkContext&);
     void reset() noexcept;
     rgn::MovementStatus outcome(rgn::MovementStatus) const noexcept;
     const std::optional<rgn::MovementBodyCheck>& lastCheck() const noexcept {
@@ -49,7 +52,8 @@ private:
     void latch(rgn::MovementStatus) const noexcept;
     detail::Dispatch dispatch_;
     std::optional<GlobalReference> pose_;
-    jmethodID metadata_{}, sample_{}, validate_{};
+    std::optional<GlobalReference> clearance_;
+    jmethodID metadata_{}, sample_{}, validate_{}, measure_{};
     mutable rgn::MovementStatus failure_{rgn::MovementStatus::ready};
     std::optional<rgn::MovementBodyCheck> lastCheck_;
     std::optional<WorldCapabilities> capabilities_;

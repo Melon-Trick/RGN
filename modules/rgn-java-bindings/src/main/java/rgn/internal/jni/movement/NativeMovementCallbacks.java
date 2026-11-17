@@ -5,6 +5,7 @@ import java.util.Objects;
 import rgn.internal.jni.support.NativeCallback;
 import rgn.geometry.Bounds;
 import rgn.geometry.Vec3;
+import rgn.movement.CorridorClearance;
 import rgn.movement.HostMovementModel.Callbacks;
 import rgn.movement.HostMovementModel.Capabilities;
 import rgn.movement.HostMovementModel.CubicReference;
@@ -66,6 +67,16 @@ public final class NativeMovementCallbacks extends NativeCallback {
     private static NativeWorldBindings.Definition worldCapabilities(MovementWorld world) {
         return world instanceof NativeWorldBindings.Provider provider ? provider.capabilities()
                                                                       : null;
+    }
+    private static CorridorClearance worldRouteClearanceProvider(MovementWorld world) {
+        return world.routeClearance();
+    }
+    private static CorridorClearance.Measurement worldRouteClearance(CorridorClearance provider,
+                                                                    Candidate candidate,
+                                                                    long token) {
+        try (var trajectory = new NativeTrajectory(token, candidate)) {
+            return provider.measure(candidate, trajectory);
+        }
     }
     private static OrientedFollowing.PoseSample worldPose(OrientedFollowing.PoseSampler sampler,
                                                           Revision model, Request request,

@@ -61,9 +61,8 @@ Le [raccord Studio](docs/studio.md#studio-corridor-preferences) expose les
 trois modes et conserve le guide initial pour décision explicite lorsque
 le lissage est refusé avec une préférence active. Six tests ciblés passent
 sous Windows Debug et Linux. Trois passent aussi sous Windows Release.
-La prochaine étape raccorde les callbacks de score et de dégagement au
-binding Java, avec le noyau comme propriétaire du classement et du contrôle
-physique.
+Le prochain raccord expose le score personnalisé dans le DSL Java, avec le
+noyau comme propriétaire du classement et du contrôle physique.
 
 Dans Studio, le modèle borne la référence pour toute la phase. L'hôte
 élargit cette borne au corps, y compris l'enveloppe orientée si le
@@ -102,6 +101,30 @@ Les modes intégrés couvrent héritage, remplacement par une demande
 autorisée, collisions de sections, refus de valeur et ouverture
 physique avec le mode rapide. Les modes de marge exigent un hôte capable
 de décrire le dégagement.
+
+Le score natif et la mesure de dégagement empruntent la même vue de
+trajectoire que la validation, après préparation physique. Les requêtes
+sur des sous-intervalles conservent le crédit et l’allocateur de l’appel.
+Un échec ignoré demeure observable. JNI capture le fournisseur facultatif
+sur le monde de planning et ouvre une vue limitée à chaque rappel.
+Un monde dépourvu du fournisseur conserve le refus de capacité. Le mode
+rapide ne crée aucune vue et n’appelle pas le fournisseur. Passer une
+seule boîte empêcherait l’hôte d’affiner les bornes, tandis que publier
+le modèle donnerait accès à la prédiction au lieu d’une observation
+bornée. Une mesure de la référence doit être élargie par l’hôte au corps
+et à sa pose pour constituer une vraie mesure de dégagement.
+[Spécification JNI, références et exceptions](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html#global-and-local-references) ·
+[C++ Core Guidelines, séparation des interfaces](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#S-interfaces) ·
+[FCL, requêtes continues et séparation](https://gamma.cs.unc.edu/FCL/fcl_docs/webpage/pdfs/fcl_icra2012.pdf).
+
+Les quatre contrats Java ciblés (composition, sections, profil de demande
+et compatibilité) passent sous Windows avec JNI 116. La mesure change le
+trajet effectivement préparé sur la scène sol et les refus empêchent la
+publication. Sept régressions du noyau et six cas Studio ciblés passent
+sous Windows avec la trajectoire partagée.
+Les sept régressions du noyau passent aussi sous Linux en recompilant les
+unités concernées avec la base configurée et en réutilisant son archive.
+Le rappel JNI reste à exercer sur Linux avec le lot de score personnalisé.
 
 Qualifier cinq catégories ciblées. Vérifier le choix et la provenance du
 mode, la durée de vie et les erreurs du callback Java, le refus de lissage

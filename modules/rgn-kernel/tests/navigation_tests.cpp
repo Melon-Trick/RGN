@@ -1460,7 +1460,7 @@ void waypointVolume() {
 struct CorridorWorld final : BoxBodyWorld, MovementRouteClearanceProvider {
     CorridorWorld() : BoxBodyWorld({1}, {7, 1}, {0, -10, 0}, {.2, .5, .2}, true, 0, 20) {}
     MovementRouteClearance
-    clearance(const MovementCandidate& candidate, const MovementModel&, WorkContext&) override {
+    clearance(const MovementCandidate& candidate, MovementTrajectory&, WorkContext&) override {
         const auto& request = candidate.request();
         return {SearchSourceStatus::ready,
                 request.initial.position.z > 0 || request.terminal.position.z > 0 ? 1.0 : .25};
@@ -1541,6 +1541,7 @@ public:
     explicit HostRouteObjective(double narrowCost) : narrowCost_(narrowCost) {}
     MovementRouteCost score(const MovementCandidate& candidate,
                             const MovementModel&,
+                            MovementTrajectory&,
                             MovementWorld&,
                             WorkContext&) const override {
         const auto& request = candidate.request();

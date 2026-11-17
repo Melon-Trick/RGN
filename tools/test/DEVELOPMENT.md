@@ -17,6 +17,11 @@ Pour la projection Java des modes intégrés, cibler
 `:rgn-java-bindings:testJniCompatibilityJava`. Vérifier l'héritage commun et
 profil, la demande autorisée, la collision de sections, les valeurs refusées
 et l'ouverture physique avec et sans la capacité de dégagement.
+Le même contrat de composition compare les trajets physiques en mode rapide
+et en mode dégagement avec un hôte Java. Il vérifie l'expiration de la vue,
+les données manquantes, la dépense du crédit natif et la cause d'une exception
+d'hôte. `:rgn-java-bindings:testProfileRequestJava` couvre directement les
+mondes de planning et d'exécution réutilisés par ce raccord.
 Sous Windows, ajouter le dossier du compilateur MinGW configuré au PATH
 de la commande pour compiler la sonde C de compatibilité.
 La [référence Release](../../docs/navigation.md#référence-locale-avant-la-projection-du-corridor)

@@ -83,7 +83,7 @@ public:
             this->owner_.capabilities()->boundary(input, candidate, trajectory, permit, context));
     }
 };
-class FollowingAdapter final : public SteeringAdapter<rgn::SteeringFollowingWorld> {
+class FollowingAdapter : public SteeringAdapter<rgn::SteeringFollowingWorld> {
 public:
     using SteeringAdapter::SteeringAdapter;
     rgn::PathSteeringObservationResult observeSteering(const rgn::MovementObservation& observed,
@@ -93,6 +93,22 @@ public:
         return result;
     }
 };
+template <class Base>
+class ClearanceAdapter final : public Base, public rgn::MovementRouteClearanceProvider {
+public:
+    using Base::Base;
+    rgn::MovementRouteClearance clearance(const rgn::MovementCandidate& candidate,
+                                          rgn::MovementTrajectory& trajectory,
+                                          rgn::WorkContext& context) override {
+        return this->owner_.clearance(candidate, trajectory, context);
+    }
+};
+template <class Base>
+std::unique_ptr<rgn::MovementWorld> adapt(World& world, bool hasClearance) {
+    if (hasClearance)
+        return std::make_unique<ClearanceAdapter<Base>>(world);
+    return std::make_unique<Base>(world);
+}
 }
 World::~World() = default;
 std::size_t World::metadataBytes() noexcept {
@@ -100,9 +116,9 @@ std::size_t World::metadataBytes() noexcept {
 }
 std::size_t World::controlBytes() noexcept {
     return sizeof(World)
-           + std::max({sizeof(Adapter<rgn::MovementWorld>),
-                       sizeof(SteeringAdapter<rgn::SteeringMovementWorld>),
-                       sizeof(FollowingAdapter)});
+           + std::max({sizeof(ClearanceAdapter<Adapter<rgn::MovementWorld>>),
+                       sizeof(ClearanceAdapter<SteeringAdapter<rgn::SteeringMovementWorld>>),
+                       sizeof(ClearanceAdapter<FollowingAdapter>)});
 }
 std::shared_ptr<rgn::MovementWorld> shareWorld(const std::shared_ptr<World>& world) {
     // O(1) alias ownership: the same callbacks/observers pin the exact interface.
@@ -148,12 +164,30 @@ World::World(JNIEnv& env, jobject value) : dispatch_(env, value) {
         });
     if (definition)
         capabilities_.emplace(env, definition->get());
+    const auto clearance =
+        dispatch_.method(env,
+                         "worldRouteClearanceProvider",
+                         "(Lrgn/movement/MovementWorld;)Lrgn/movement/CorridorClearance;");
+    auto clearanceProvider = dispatch_.call(
+        std::optional<GlobalReference>{}, [&](JNIEnv& current, jclass type, jobject callback) {
+            const auto object = current.CallStaticObjectMethod(type, clearance, callback);
+            pending(current);
+            return object ? std::optional<GlobalReference>{std::in_place, current, object}
+                          : std::nullopt;
+        });
+    if (clearanceProvider) {
+        clearance_.emplace(std::move(*clearanceProvider));
+        measure_ = dispatch_.method(
+            env,
+            "worldRouteClearance",
+            "(Lrgn/movement/CorridorClearance;Lrgn/movement/MovementModel$Candidate;J)Lrgn/movement/CorridorClearance$Measurement;");
+    }
     if (!capabilities_)
-        value_ = std::make_unique<Adapter<rgn::MovementWorld>>(*this);
+        value_ = adapt<Adapter<rgn::MovementWorld>>(*this, clearance_.has_value());
     else if (capabilities_->following())
-        value_ = std::make_unique<FollowingAdapter>(*this);
+        value_ = adapt<FollowingAdapter>(*this, clearance_.has_value());
     else
-        value_ = std::make_unique<SteeringAdapter<rgn::SteeringMovementWorld>>(*this);
+        value_ = adapt<SteeringAdapter<rgn::SteeringMovementWorld>>(*this, clearance_.has_value());
 }
 void World::reset() noexcept {
     failure_ = MovementStatus::ready;
@@ -256,5 +290,37 @@ rgn::MovementBodyCheck World::validate(const rgn::MovementCandidate& value,
     result.status = scope.outcome(outcome(result.status));
     latch(result.status);
     return result;
+}
+rgn::MovementRouteClearance World::clearance(const rgn::MovementCandidate& value,
+                                             rgn::MovementTrajectory& trajectory,
+                                             rgn::WorkContext& context) {
+    using SourceStatus = rgn::SearchSourceStatus;
+    if (const auto status = outcome(MovementStatus::ready); status != MovementStatus::ready)
+        return {rgn::movementSourceStatus(status)};
+    if (!context.work.consume(1))
+        return {SourceStatus::workLimit};
+    struct Measurement {
+        MovementStatus status;
+        double distance{};
+    };
+    // Fixed codec and one callback frame per scored phase, O(1) work/space
+    // excluding VM/host work and trajectory queries charged to the same grant.
+    TrajectoryScope scope(trajectory, value, context);
+    const auto measured = detail::scopedCallback(
+        dispatch_,
+        scope,
+        Measurement{MovementStatus::callbackFailure},
+        [&](JNIEnv& env, jclass type, jobject, jlong token) {
+            return env.CallStaticObjectMethod(
+                type, measure_, clearance_->get(), candidate(env, value), token);
+        },
+        [](JNIEnv& env, jobject result) {
+            Record output(env, result);
+            return Measurement{
+                movementStatus(env, output.object("detail", "Lrgn/movement/MovementStatus;")),
+                output.number("distance")};
+        });
+    const auto status = accept(measured.status);
+    return {rgn::movementSourceStatus(status), measured.distance};
 }
 }

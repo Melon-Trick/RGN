@@ -6,31 +6,6 @@
 #include <limits>
 
 namespace rgn::studio::simulation::clearance_detail {
-inline SearchSourceStatus sourceStatus(MovementStatus status) noexcept {
-    switch (status) {
-        case MovementStatus::ready:
-            return SearchSourceStatus::ready;
-        case MovementStatus::workLimit:
-            return SearchSourceStatus::workLimit;
-        case MovementStatus::memoryLimit:
-            return SearchSourceStatus::memoryLimit;
-        case MovementStatus::numericRange:
-            return SearchSourceStatus::numericRange;
-        case MovementStatus::stale:
-            return SearchSourceStatus::stale;
-        case MovementStatus::missingData:
-            return SearchSourceStatus::missingData;
-        case MovementStatus::unsupported:
-            return SearchSourceStatus::unsupported;
-        case MovementStatus::allocationFailure:
-            return SearchSourceStatus::allocationFailure;
-        case MovementStatus::callbackFailure:
-            return SearchSourceStatus::callbackFailure;
-        default:
-            return SearchSourceStatus::invalid;
-    }
-}
-
 inline MovementRouteClearance sceneClearance(const Aabb& swept,
                                              const std::optional<Aabb>& domain,
                                              std::span<const Aabb> solids,

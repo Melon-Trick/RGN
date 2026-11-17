@@ -44,6 +44,8 @@ public interface MovementWorld {
     /** Uses the borrowed trajectory's native credits/scratch; the view expires on return.
      * The host checks body extent/pose/contact/actuation and reports real coverage/source. */
     Check validate(MovementModel.Candidate candidate, MovementTrajectory trajectory);
+    /** Captured once with this world. Null means no clearance capability. */
+    default CorridorClearance routeClearance() { return null; }
     /** Selected once at preparation; null explicitly omits world-dependent pose replay. */
     default PoseSampler poseSampler() { return null; }
 }

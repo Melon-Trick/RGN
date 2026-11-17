@@ -104,11 +104,8 @@ struct SceneWorld : GroundStateSampler, ForceWorld, GroundContacts, MovementRout
         return physics.yawActuator();
     }
     MovementRouteClearance clearance(const MovementCandidate& candidate,
-                                     const MovementModel& model,
+                                     MovementTrajectory& trajectory,
                                      WorkContext& context) override {
-        if (candidate.sourceRevision() != revision()
-            || candidate.modelRevision() != model.revision())
-            return {SearchSourceStatus::stale};
         if (candidate.request().body.value != physics.body.value)
             return {SearchSourceStatus::unsupported};
         if (anchorBoundary_)
@@ -117,11 +114,11 @@ struct SceneWorld : GroundStateSampler, ForceWorld, GroundContacts, MovementRout
             return {SearchSourceStatus::workLimit};
         const auto yaw = yawProgram(candidate);
         if (yaw.status != MovementStatus::ready)
-            return {clearance_detail::sourceStatus(yaw.status)};
-        const auto duration = candidate.request().duration;
-        const auto reference = model.bounds(candidate, 0, duration, context);
+            return {movementSourceStatus(yaw.status)};
+        const auto duration = trajectory.duration();
+        const auto reference = trajectory.bounds(0, duration);
         if (reference.status != MovementStatus::ready)
-            return {clearance_detail::sourceStatus(reference.status)};
+            return {movementSourceStatus(reference.status)};
         if (!reference.bounds)
             return {SearchSourceStatus::invalid};
         const auto rotation = yaw.phase ? yaw.phase->yawRange(0, duration) : std::nullopt;

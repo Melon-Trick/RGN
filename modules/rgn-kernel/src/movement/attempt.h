@@ -24,15 +24,22 @@ public:
             QuotaResource& quota,
             SourceRevision source,
             SourceRevision revision)
+        : Attempt(model, world, context, source, revision, &quota) {}
+    Attempt(const MovementModel& model,
+            MovementWorld& world,
+            WorkContext& context,
+            SourceRevision source,
+            SourceRevision revision,
+            QuotaResource* quota = nullptr)
         : model(model), world(world), context(context), quota_(quota), source(source),
           revision(revision) {}
 
     MovementStatus status() {
         if (context.work.exhausted())
             status_ = MovementStatus::workLimit;
-        else if (quota_.exhausted())
+        else if (quota_ && quota_->exhausted())
             status_ = MovementStatus::memoryLimit;
-        else if (quota_.allocationFailed())
+        else if (quota_ && quota_->allocationFailed())
             status_ = MovementStatus::allocationFailure;
         else if (model.revision() != revision || world.revision() != source)
             status_ = MovementStatus::stale;
@@ -48,7 +55,7 @@ public:
     WorkContext& context;
 
 private:
-    QuotaResource& quota_;
+    QuotaResource* quota_;
 
 public:
     const SourceRevision source, revision;
@@ -84,6 +91,8 @@ public:
             if (attempt_.status() != MovementStatus::ready)
                 return {attempt_.status(), {}};
             return result;
+        } catch (const QuotaResource::LimitExceeded&) {
+            return {attempt_.fail(MovementStatus::memoryLimit), {}};
         } catch (const std::bad_alloc&) {
             return {attempt_.fail(MovementStatus::allocationFailure), {}};
         } catch (...) {
@@ -107,6 +116,8 @@ public:
             if (attempt_.status() != MovementStatus::ready)
                 return {attempt_.status(), {}};
             return result;
+        } catch (const QuotaResource::LimitExceeded&) {
+            return {attempt_.fail(MovementStatus::memoryLimit), {}};
         } catch (const std::bad_alloc&) {
             return {attempt_.fail(MovementStatus::allocationFailure), {}};
         } catch (...) {

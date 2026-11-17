@@ -9,6 +9,7 @@ import rgn.internal.jni.movement.WorldValues;
 import rgn.internal.jni.navigation.search.NativeRawQuery;
 import rgn.motion.following.OrientedFollowing;
 import rgn.motion.following.OrientedFollowing.PoseSampler;
+import rgn.movement.CorridorClearance;
 import rgn.movement.MovementCoverage;
 import rgn.movement.MovementModel;
 import rgn.movement.MovementRefusal;
@@ -80,6 +81,11 @@ public class RequestWorld implements MovementWorld {
     public PoseSampler poseSampler() {
         thread();
         return input.snapshotPose().orElse(null);
+    }
+    @Override
+    public final CorridorClearance routeClearance() {
+        thread();
+        return input.validator().routeClearance();
     }
     @Override
     public final Check validate(MovementModel.Candidate candidate, MovementTrajectory trajectory) {

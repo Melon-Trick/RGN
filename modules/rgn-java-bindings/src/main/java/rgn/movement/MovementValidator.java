@@ -10,6 +10,9 @@ public interface MovementValidator {
     /** READY certifies the whole body/contact trajectory. Bounds enclose its reference point. */
     Validation validate(long body, MovementPhase phase, Bounds referenceBounds, long availableWork);
 
+    /** Captured with the planning world. Null means no clearance capability. */
+    default CorridorClearance routeClearance() { return null; }
+
     /** A validator requiring the full native trajectory; usable as a five-argument lambda.
      * Queries consume the same native grant. Report only additional host work in Validation.work. */
     @FunctionalInterface

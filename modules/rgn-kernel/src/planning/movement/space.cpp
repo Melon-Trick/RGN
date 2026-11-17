@@ -6,32 +6,6 @@
 
 namespace rgn {
 namespace {
-SearchSourceStatus statusOf(MovementStatus status) {
-    switch (status) {
-        case MovementStatus::ready:
-            return SearchSourceStatus::ready;
-        case MovementStatus::unsupported:
-            return SearchSourceStatus::unsupported;
-        case MovementStatus::workLimit:
-            return SearchSourceStatus::workLimit;
-        case MovementStatus::memoryLimit:
-            return SearchSourceStatus::memoryLimit;
-        case MovementStatus::stale:
-            return SearchSourceStatus::stale;
-        case MovementStatus::allocationFailure:
-            return SearchSourceStatus::allocationFailure;
-        case MovementStatus::callbackFailure:
-            return SearchSourceStatus::callbackFailure;
-        case MovementStatus::numericRange:
-            return SearchSourceStatus::numericRange;
-        case MovementStatus::missingData:
-            return SearchSourceStatus::missingData;
-        case MovementStatus::phaseLimit:
-            return SearchSourceStatus::stateLimit;
-        default:
-            return SearchSourceStatus::invalid;
-    }
-}
 bool finite(const MovementState& s) {
     return s.position.finite() && s.velocity.finite();
 }
@@ -73,7 +47,7 @@ public:
             stats_.lastRefusal = prepared.refusal;
         } else if (prepared.status != MovementStatus::ready) {
             stats_.lastRefusal = prepared.refusal;
-            return fail(statusOf(prepared.status));
+            return fail(movementSourceStatus(prepared.status));
         }
         if (!sink_.offer(transition, prepared)) {
             stopped_ = true;

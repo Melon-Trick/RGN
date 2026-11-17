@@ -10,12 +10,18 @@ import java.util.OptionalDouble;
 import java.util.OptionalLong;
 import java.util.concurrent.atomic.AtomicReference;
 import rgn.dsl.VolumeNavigation;
+import rgn.geometry.Bounds;
+import rgn.geometry.Vec3;
 import rgn.motion.following.OrientedFollowing;
 import rgn.motion.smoothing.PlanSmoothing;
 import rgn.motion.steering.Steering;
 import rgn.motion.steering.SteeringPhase;
 import rgn.motion.steering.SteeringRecipe;
 import rgn.motion.steering.SteeringChoice;
+import rgn.movement.CorridorClearance;
+import rgn.movement.MovementPhase;
+import rgn.movement.MovementStatus;
+import rgn.movement.MovementTrajectory;
 import rgn.movement.preparation.PreparationSettings;
 import rgn.navigation.NavigationPlan;
 import rgn.navigation.NavigationPlan.PlanningException;
@@ -24,6 +30,7 @@ import rgn.navigation.configuration.NavigationSections;
 import rgn.navigation.configuration.NavigationSections.Section;
 import rgn.navigation.execution.MovementExecution.Authority;
 import rgn.navigation.execution.MovementExecution.Receipt;
+import rgn.navigation.ground.GroundHost;
 import rgn.navigation.ground.GroundPlanner;
 import rgn.navigation.ground.GroundRequest.AttemptLimits;
 import rgn.navigation.profile.NavigationProfile;
@@ -51,6 +58,7 @@ public final class ProfileCompositionContract {
         ownership();
         permissions(planner);
         corridorPreference(planner);
+        corridorHost(planner);
         resources();
         physics(planner);
         System.out.println(
@@ -501,6 +509,106 @@ public final class ProfileCompositionContract {
         try (var builder = builder(settings()).configuration(common, limits)) {
             builder.routing().preference(fastest);
             refused(() -> builder.resolve(CATALOGUE), Status.INVALID);
+        }
+    }
+    private record ClearanceHost(GroundContract.Host ground, CorridorClearance routeClearance)
+        implements GroundHost {
+        ClearanceHost(CorridorClearance clearance) { this(new GroundContract.Host(.5), clearance); }
+        @Override
+        public Sample sample(int polygon, Vec3 point, long availableWork) {
+            return ground.sample(polygon, point, availableWork);
+        }
+        @Override
+        public Validation validate(long body, MovementPhase phase, Bounds bounds, long work) {
+            return ground.validate(body, phase, bounds, work);
+        }
+    }
+
+    private static NavigationPlan openCorridor(GroundPlanner planner, NavigationProfile profile,
+                                               ClearanceHost host) {
+        var fixture = ProfileRequestContract.FIXTURE;
+        return ProfileRequestContract.chain(planner, profile)
+            .open(fixture.request(), host, AttemptLimits.from(fixture.limits()));
+    }
+
+    private static void corridorHost(GroundPlanner planner) {
+        var borrowed = new AtomicReference<MovementTrajectory>();
+        var host = new ClearanceHost((candidate, trajectory) -> {
+            borrowed.set(trajectory);
+            require(trajectory.body() == candidate.body() &&
+                        trajectory.source().equals(candidate.source()) &&
+                        trajectory.model().equals(candidate.phase().model()),
+                    "clearance observes the same prepared candidate");
+            var reference = trajectory.bounds(0, trajectory.duration());
+            require(reference.status() == Status.READY && trajectory.consume(1),
+                    "bound the whole phase and charge the host geometry query");
+            var bounds = reference.value().orElseThrow();
+            // Fixture obstacle centred at (4, 1.25, 0), with a clear underpass.
+            double xGap = Math.max(4 - bounds.maximum().x(), bounds.minimum().x() - 4) - .125;
+            double yGap = 1.25 - (bounds.maximum().y() + .5);
+            double zGap = Math.max(-bounds.maximum().z(), bounds.minimum().z()) - .125;
+            return new CorridorClearance.Measurement(MovementStatus.READY,
+                Math.max(0, Math.nextDown(Math.max(xGap, Math.max(yGap, zGap)))));
+        });
+        try (var fast = builder(settings()); var wide = builder(settings())) {
+            fast.routing().preference(CorridorPreference.fastest());
+            wide.routing().preference(CorridorPreference.clearance(.75));
+            List<Vec3> direct;
+            try (var root = fast.resolve(CATALOGUE); var plan = openCorridor(planner, root, host)) {
+                finish(plan, Status.READY);
+                require(borrowed.get() == null, "fastest never calls the clearance host");
+                direct = corridorPoints(plan);
+            }
+            try (var root = wide.resolve(CATALOGUE); var plan = openCorridor(planner, root, host)) {
+                finish(plan, Status.READY);
+                var preferred = corridorPoints(plan);
+                require(!preferred.equals(direct),
+                        "native route changes with the host clearance: " + direct + " / " + preferred);
+                var trajectory = borrowed.get();
+                require(trajectory != null && host.ground().validations() > 0,
+                        "the mode measures clearance after native physical preparation");
+                illegal(() -> trajectory.bounds(0, .1));
+            }
+        }
+        try (var builder = builder(settings())) {
+            builder.routing().preference(CorridorPreference.balanced(.75, 1));
+            try (var root = builder.resolve(CATALOGUE)) {
+                clearanceRefused(planner, root, (candidate, trajectory) ->
+                    new CorridorClearance.Measurement(MovementStatus.MISSING_DATA, 0),
+                    Status.MISSING_DATA);
+                clearanceRefused(planner, root, (candidate, trajectory) -> {
+                    require(!trajectory.consume(trajectory.remainingWork() + 1),
+                            "the host cannot renew native work");
+                    return new CorridorClearance.Measurement(MovementStatus.READY, 1);
+                }, Status.WORK_LIMIT);
+                clearanceRefused(planner, root, (candidate, trajectory) ->
+                    new CorridorClearance.Measurement(MovementStatus.READY, -1), Status.INVALID);
+                var cause = new IllegalStateException("clearance callback failure");
+                var error = clearanceRefused(planner, root, (candidate, trajectory) -> {
+                    throw cause;
+                }, Status.CALLBACK_FAILURE);
+                require(error != null && error.getCause() == cause, "retain the Java exception");
+            }
+        }
+    }
+
+    private static List<Vec3> corridorPoints(NavigationPlan plan) {
+        var points = new ArrayList<Vec3>();
+        long phases = plan.report().phases();
+        for (long index = 0; index < phases; ++index)
+            points.add(plan.phase(index).orElseThrow().terminal().position());
+        return points;
+    }
+
+    private static PlanningException clearanceRefused(GroundPlanner planner, NavigationProfile root,
+                                                       CorridorClearance callback, Status expected) {
+        try (var plan = openCorridor(planner, root, new ClearanceHost(callback))) {
+            finish(plan, expected);
+            require(plan.report().phases() == 0, "a failed clearance exposes no prepared route");
+            return null;
+        } catch (PlanningException failure) {
+            require(failure.report().status() == expected, "clearance refusal: " + failure.report());
+            return failure;
         }
     }
     private static void nestedCloseFailure() {
