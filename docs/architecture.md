@@ -14794,3 +14794,34 @@ dupliquerait la frontière de propriété. Reconsidérer le pont obligatoire si
 un parcours réel démontre un gain de maintenance et conserve les coûts
 et garanties JNI. La compatibilité de distribution du paquet C reste à
 qualifier séparément de sa disponibilité pour bindgen.
+
+<a id="binding-live-engagement-design"></a>
+
+## Lire une phase engagée depuis le paquet C
+
+T172/P46, U25. Le rapport d'exécution renseigne l'état de l'autorité. Le
+terminal `MovementExecution.engagement` exige également un reçu confirmé,
+une observation de cette autorité et des révisions physiques cohérentes.
+Les commandes en attente et les arrivées terminales exposent chacune
+d'autres faits. Reconstituer un engagement depuis ces sorties contournerait
+le prédicat natif. Le paquet C projette donc le terminal de l'autorité
+autonome et celui de la session via le codec commun.
+
+Le premier appel copie observation, séquence et durée restante issues des
+accesseurs C++. Une requête bornée vérifie, sur le même handle, la séquence
+et l'observation identifiée par l'autorité, la source, le corps, la version
+et le temps. La définition des observations exige des versions uniques
+tant qu'elles sont vivantes. Un reçu en attente, une interruption ou une
+dérive de révision peut rendre le terminal indisponible. Le calcul utilise
+les données natives de cette phase et ses propres crédits/scratch, puis
+rend une enveloppe continue de la référence. Le consommateur doit ajouter
+l'étendue et la pose du corps, et passer par une admission pour publier
+des effets coordonnés. Le paquet offre une lecture synchrone. Un
+snapshot détaché comme celui de Java permettrait des calculs historiques
+et prolongerait la vie du modèle et de ses rappels. Un pointeur emprunté
+exposerait la durée de vie interne de la phase. La copie avec vérification
+du reçu répond au besoin de lecture de la phase courante en coût fixe à la
+frontière, hors rappel et scratch, sans propriétaire à libérer.
+[Wasmtime, conventions C de propriété](https://docs.wasmtime.dev/c-api/wasm_8h.html),
+[Rustonomicon, FFI et types opaques](https://doc.rust-lang.org/nomicon/ffi.html),
+[Detour, résultats bornés dans les buffers appelants](https://github.com/recastnavigation/recastnavigation/blob/main/Detour/Include/DetourNavMeshQuery.h).

@@ -1,3 +1,14 @@
+<!-- Scope T172 P46 : lecture C de l'autorité engagée -->
+
+Régénérer le paquet C installé et les consommateurs Rust `execution` et
+`session`. Rejouer les faits du reçu et l'enveloppe de référence, le refus
+pendant un reçu inconnu et après remplacement du reçu ou interruption,
+le confinement et les sorties intactes en cas d'absence. Vérifier les crédits
+et le rappel de modèle avec un coût refusé puis accepté à la limite. Rejouer
+l'annulation de session et le règlement, les contrôles de layout et
+de génération à partir de l'en-tête C, puis les contrats Java
+`Engagement` et la séparation native de l'arrêt coordonné.
+
 <!-- Scope T172 P46 : annulation publique de la planification d'une session -->
 
 Rejouer contrats, confinement et consommateurs de `JniPublicSession`.

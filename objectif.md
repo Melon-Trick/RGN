@@ -596,12 +596,20 @@ expose le terminal en Java et depuis le paquet C. Le banc Rust obtient
 l'appel depuis l'en-tête installé. Les reçus et le crédit de l'autorité
 survivent à l'annulation dans les deux consommateurs.
 
-Prochaine action : poursuivre l'audit de la [matrice de parité publique](docs/build.md#binding-contract-coverage)
-sur l'observation de l'autorité engagée. Comparer ce que le terminal
-`MovementExecution.engagement` rend accessible en C++ et Java aux
-rapports et observations du paquet C. Déterminer les garanties
-nécessaires à un consommateur de coordination avant d'ajouter une projection.
-Qualifier les écarts restants et les binaires Linux.
+L'[observation de l'autorité engagée](docs/build.md#c-live-execution-engagement)
+est maintenant lisible depuis les sessions et exécutions autonomes du paquet
+C. Le [contrat](docs/architecture.md#binding-live-engagement-design) conserve
+les conditions du propriétaire C++ et facture les bornes à la lecture.
+Le banc Rust couvre la péremption et le rappel de modèle. Un consommateur
+de coordination garde l'admission distincte de cette lecture.
+
+Prochaine action : poursuivre la [matrice de parité publique](docs/build.md#binding-contract-coverage)
+sur la reprise après arrêt confirmé. Le paquet C expose l'arrêt d'une
+exécution autonome et le réancrage d'une session. Comparer les données
+accessibles au consommateur de session pour choisir un nouveau départ aux
+preuves détenues par `NavigationExecutionOwner::stopped`, puis qualifier
+le raccord nécessaire. Les binaires Linux et les autres lignes de parité
+restent à qualifier.
 Les seuls anciens adaptateurs ne bloquent plus le passage par le
 produit JNI. Les critères de fin P46 s'appliquent encore.
 
