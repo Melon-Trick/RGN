@@ -328,6 +328,9 @@ publics Java vérifiés dans la matrice de couverture. Le
 [lot C71](docs/build.md#steering-recipe-shortcuts-retirement) retire quatre
 exports de recette et reprend les preuves du banc autonome sur le paquet
 JNI. Le registre C/FFM garde ses preuves de rappels et de durée de vie.
+Le [lot C72](docs/build.md#planar-controls-shortcuts-retirement) retire trois
+raccourcis de commandes planaires et vérifie le résultat détaillé côté
+C/FFM et les scénarios publics dans le paquet JNI sur Windows.
 Le paquet C préliminaire couvre `SearchChangeSet`, la
 [recherche statique](docs/build.md#installed-search-binding) et
 [l'exécution déclarative](docs/build.md#installed-execution-binding) avec un

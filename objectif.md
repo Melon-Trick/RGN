@@ -338,12 +338,10 @@ Le lecteur commun JNI rejette désormais les discordances de
 cardinalité des termes avant les callbacks. Huit contrôles natifs et
 quatorze tâches Java/FFM passent sous Windows. Linux reste à qualifier.
 
-Auditer la sélection planaire. `rgnSelectPlanarControls` ne fait que
-projeter les axes de `rgnSelectPlanarControlsDetailed`. Comparer les
-consommateurs C et jextract de chacune et le contrat public JNI pour
-les rapports de repère, les directions neutres et les refus de réglage.
-Préserver la preuve C des dispositions et des valeurs avant retrait.
-Examiner aussi le rôle indépendant de `rgnPlanarSettingsValid`.
+Le [lot C72](docs/build.md#planar-controls-shortcuts-retirement) retire trois
+projections historiques de contrôle planaire. Les deux scénarios publics
+passent sur le paquet JNI sans jextract. Les bancs C et FFM vérifient la
+parité du rapport détaillé et les entrées brutes. Linux reste à qualifier.
 
 La relecture locale de RFUI confirme trois éléments à appliquer ensemble :
 une cible par binding, la génération renouvelée au build et un inventaire
@@ -362,6 +360,21 @@ installé reste ouverte.
 [Rust bindgen](https://rust-lang.github.io/rust-bindgen/),
 [SQLite, objets et durées de vie](https://sqlite.org/cintro.html),
 [OpenJDK jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md).
+
+Le [contrôle CTest du paquet C](docs/build.md#c-binding-export-inventory)
+applique la vérification d'exports de RFUI avec le lecteur binaire déjà
+utilisé pour JNI. Sur Windows, les 36 exports correspondent aux headers
+générés et installés. Deux mutations de déclarations déclenchent les
+diagnostics attendus. Pour poursuivre la voie multilangue, auditer
+`NavigationBuilder::openSession` puis `NavigationSession::advance`,
+`update`, `copyPath` et `admit` pour un parcours à départ fixe. Le
+client Rust devra ouvrir la session depuis le paquet C installé, lui
+fournir un changement révisé, copier le plan réparé et demander son
+admission avec un grant explicite. Garder le snapshot de préparation
+distinct de l'observation courante. Relever les portées de rappels et la
+fermeture avant et après admission. Dénombrer les signatures et conversions
+écrites à la main pour cette tranche. Le type Rust sûr relève du
+consommateur, les invariants restent dans les propriétaires C++.
 
 [Gradle, source sets](https://docs.gradle.org/current/userguide/java_plugin.html#sec:source_sets),
 [Oracle JNI, exceptions et références](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),

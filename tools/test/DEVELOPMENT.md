@@ -1,3 +1,24 @@
+<!-- Scope T172 P46 : contrôle des exports du paquet C -->
+
+Relier `rgn_c_bindings` dans l'arbre existant et exécuter
+`rgn.c-bindings-exports`. Faire la même comparaison sur la bibliothèque et
+les headers installés dans le préfixe existant. Vérifier qu'un header qui
+ajoute ou retire un nom déclenche le diagnostic correspondant. Rejouer
+`rgn.java-jni-exports` pour le lecteur de table partagé et les trois
+bancs Rust du paquet installé. Sous Windows, fournir à bindgen le
+`LIBCLANG_PATH` de l'installation locale de Clang pour le test de dérive.
+
+<!-- Scope T172 P46 : rapport de sélection planaire et retrait C72 -->
+
+Sur le paquet sans jextract, exécuter `testPlanarControlsFramesPackage`
+et `testPlanarControlsDiagnosticsPackage`. Garder la régression
+`testGeometryValuesFramesJava` pour les projections Java de réglage et de
+direction. Rejouer `testPlanarControlsWireJava` pour la comparaison du
+rapport C et JNI, les champs bruts et l'effacement des octets. Relier
+le banc C Ground et le banc de valeurs géométriques. Comparer les exports
+et exécuter `testNativeAbiJava` et `testBindingRuntimeFfmJava`.
+Formater et auditer les unités touchées.
+
 <!-- Scope T172 P46 : recette intégrée JNI et registre C direct -->
 
 Exécuter `testSteeringRecipePackage` (axes, possession, validité, ressources

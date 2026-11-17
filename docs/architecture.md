@@ -10529,6 +10529,31 @@ le paquet installé.
 [Rust, callbacks et destruction](https://doc.rust-lang.org/nomicon/ffi.html),
 [SQLite, ressources opaques](https://sqlite.org/cintro.html).
 
+Pour exposer une opération déjà disponible dans une famille générée,
+référencer sa déclaration C++ et réutiliser sa politique de projection. La
+façade publique du langage garde ses noms et son ergonomie. Toute règle
+de navigation commune, par exemple le règlement d'une commande avant
+fermeture, appartient au propriétaire C++ qui la fait respecter sur tous
+les appels. Le code JNI porte la conversion JVM et les rappels Java.
+Le pont C porte la représentation et les portées de la FFI. Un nouveau
+langage qui sait appeler C part des headers installés du même pont.
+L'ajout d'un langage conserve donc la même cible C et un seul propriétaire
+natif par objet. Un adaptateur C distinct par langage ferait évoluer les
+codes d'erreur et la fermeture séparément. L'exposition directe de tous
+les headers C++ ferait dépendre l'intégrateur des types et de l'ABI C++.
+[Clang LibTooling](https://clang.llvm.org/docs/LibTooling.html),
+[Wasmtime, API multilangue via C](https://docs.wasmtime.dev/lang.html),
+[Rust, génération des déclarations FFI](https://rust-lang.github.io/rust-bindgen/),
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html).
+
+Le [contrôle CTest du paquet C](build.md#c-binding-export-inventory) et le
+[contrôle JNI](build.md#jni-export-inventory) partagent la lecture binaire.
+Ils tirent chacun leurs fonctions attendues des déclarations de leur
+consommateur. Les contrôles de génération et les parcours installés
+établissent séparément les signatures, dispositions, callbacks et
+durées de vie. Cette frontière permet de vérifier une projection C
+sans JDK et une livraison Java sans jextract.
+
 #### Premier paquet hors JVM
 
 La première tranche installable part du parcours `SearchChangeSet`. Le

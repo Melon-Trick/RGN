@@ -26646,3 +26646,59 @@ autres sont hors portée. Le build local a retiré l'objet du banc C
 de recette.
 Linux reste à qualifier.
 [Portée](../tools/test/DEVELOPMENT.md).
+
+<a id="planar-controls-shortcuts-retirement"></a>
+## Rapport détaillé des commandes planaires
+
+T172/P46, U05/U25. C72 retire `rgnSelectPlanarControls`,
+`rgnPlanarSettingsValid` et `rgnPlanarFrameDirection` du transport C
+historique. Le rapport détaillé garde les statuts, tags, axes signés et
+repère. Les opérations publiques `Settings.valid` et `Frame.direction`
+gardent leurs contrats JNI. Le test C vérifie la sortie sur sélection
+diagonale, axiale et neutre ainsi que la remise à zéro octet par octet
+sur une entrée invalide. Le banc FFM compare six sélections, puis vérifie
+les refus d'entrées ou de sorties nulles et d'encodages invalides.
+Conserver les trois raccourcis aurait ajouté des projections aux
+scénarios déjà couverts par JNI et le rapport détaillé.
+[Oracle JNI](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/design.html),
+[OpenJDK jextract](https://github.com/openjdk/jextract/blob/master/doc/GUIDE.md),
+[ISO C++, initialisation d'agrégats](https://eel.is/c++draft/dcl.init.aggr).
+
+Sur Windows, six tests natifs et six tâches de test Gradle passent. Les
+deux catégories publiques tournent depuis le JAR installé sans jextract.
+L'inventaire PE trouve 140 exports historiques contre 143, et 404 exports
+JNI. La sortie jextract contient le résultat détaillé. Le formateur
+22.1.8 vérifie 752 fichiers. L'audit de nommage couvre 48 fichiers via
+quatre unités sans diagnostic, après ajout de l'include explicite
+`<string>` dans le banc C++. Les 704 autres restent hors portée.
+Linux reste à qualifier.
+[Portée](../tools/test/DEVELOPMENT.md).
+
+<a id="c-binding-export-inventory"></a>
+## Inventaire des exports du paquet C hors JVM
+
+T172/P46, U25. Comme le [contrôle RFUI](architecture.md#binding-maintenance-rule),
+`rgn.c-bindings-exports` compare les déclarations du consommateur au
+binaire effectivement construit. Le paquet C utilise les mêmes headers
+générés pour la liste du linker et le test CTest. JNI conserve les headers
+de `javac -h` et partage le lecteur PE/ELF. La comparaison échoue dans les
+deux sens, y compris pour un export inattendu ou une entrée PE seulement
+ordinale. Une seconde liste maintenue à la main dépendrait de la
+synchronisation de chaque ajout ou retrait. Le test couvre les noms
+exportés. Les signatures, layouts et règles de durée de vie ont leurs
+propres contrôles.
+[CMake CTest](https://cmake.org/cmake/help/latest/command/add_test.html),
+[GNU ld](https://sourceware.org/binutils/docs/ld/VERSION.html),
+[Microsoft, exports PE](https://learn.microsoft.com/en-us/cpp/build/reference/exports?view=msvc-170).
+
+Sur Windows, le test vérifie 36 noms depuis l'arbre de build. La même
+comparaison passe depuis le préfixe installé. Le retrait et l'ajout d'une
+déclaration dans un header temporaire produisent respectivement un export
+inattendu et un export manquant. Les 404 noms JNI restent qualifiés
+avec le lecteur partagé. Les 18 contrôles Rust des changements, de la
+recherche et de l'exécution passent sur le paquet installé. Le test de
+génération de l'exécution utilise le `LIBCLANG_PATH` local et vérifie
+qu'un champ C++ atteint le codec C, Rust et la projection Java.
+Le contrôle est câblé sous Linux. Son exécution Linux et la lecture
+de Mach-O restent à traiter.
+[Portée](../tools/test/DEVELOPMENT.md).
