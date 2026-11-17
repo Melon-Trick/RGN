@@ -375,7 +375,9 @@ cubique de session](docs/build.md#installed-session-smoothing) exécute
 la proposition lissée et protège les transferts mixtes. Le [suivi
 linéaire et le reciblage](docs/build.md#installed-session-retarget)
 conservent l'autorité et l'échéance depuis le paquet installé.
-Les derniers consommateurs historiques et Linux restent ouverts.
+Le [retrait du modèle hôte historique](docs/build.md#legacy-host-model-retirement)
+enlève sa fabrique et les deux prêts de callbacks. Le modèle
+échantillonné autonome du transport et Linux restent ouverts.
 La [façade publique du catalogue](docs/build.md#java-movement-catalogue)
 est qualifiée avec sélection fluide et consommateurs physiques. La parité
 globale reste à auditer. Le compteur global reste **17/22**.

@@ -533,16 +533,19 @@ adopte l'autorité native avec sa politique et son crédit. L'arrivée à
 l'échéance après reciblage, le refus du modèle et le reçu inconnu
 passent sous Windows.
 
-Migrer les derniers consommateurs du modèle hôte historique. Le
-contrat C `host-table` couvre encore la table de modèles, ses plafonds,
-les doublons et le conflit de configuration avec un transfert de gravité.
-Les contrats C++ `movement_model_contract` et `engagement_contract`
-appellent encore les anciens prêts de callbacks et utilisent aussi les
-modèles échantillonnés. Préserver leurs preuves de propriété et de
-consommation via les vrais propriétaires JNI et le paquet C installé.
-Retirer ensuite les terminaux et leurs sélections jextract devenus
-orphelins. Les tests et le code encore utilisés guident l'ordre de
-retrait. Linux reste à qualifier.
+Le [retrait du modèle hôte historique](docs/build.md#legacy-host-model-retirement)
+enlève la fabrique et les deux prêts de callbacks. Le paquet C vérifie
+la table de modèles hôtes, les quotas exacts, le doublon et le conflit
+gravité, et JNI couvre les références des captures et des dépendants.
+L'assemblage historique reçoit une table de gravité seule.
+
+Auditer ensuite le modèle échantillonné autonome du transport C.
+Vérifier les équivalents JNI du rapport, des valeurs refusées, des
+plafonds exacts et de la consommation d'une trace dans une séquence.
+Retirer la fabrique autonome, l'inspection et les classes FFM associées
+quand ces preuves couvrent leurs derniers usages. Les entrées de
+trace partagées avec les séquences historiques ont encore des consommateurs.
+Linux reste à qualifier.
 
 La session C lit l'arrivée déjà détenue par l'autorité avec le codec des
 observations. Le rapport de phase seul ne permettrait pas de prouver la

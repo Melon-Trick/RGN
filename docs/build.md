@@ -27325,3 +27325,31 @@ L'empreinte Session préliminaire change. Les consommateurs régénèrent
 leurs déclarations. Linux et la migration des derniers consommateurs
 du transport C/FFM restent ouverts.
 [Portée](../tools/test/DEVELOPMENT.md).
+
+<a id="legacy-host-model-retirement"></a>
+## Retrait du modèle hôte dans le transport C historique
+
+T172/P46, U25. Le paquet C remplace le banc de table hôte.
+Le scénario Rust mesure les plafonds du catalogue, accepte les
+bornes exactes et refuse une unité de moins. Il refuse le doublon
+d'un modèle hôte et l'association d'une déclaration de gravité au
+même modèle. La destruction du handle d'origine laisse l'état
+vivant jusqu'au dernier catalogue qui le retient.
+[Décision et sources](architecture.md#legacy-host-model-retirement-design).
+
+Le transport de test retire sa fabrique de modèles hôtes et ses deux
+prêts de callbacks, sur un modèle ou une capture d'engagement. La
+table d'assemblage conserve uniquement les transferts de gravité.
+`rgnAbiVersion` passe de 63 à 64. Les consommateurs FFM régénèrent
+leurs projections. Les modèles échantillonnés et les captures
+autonomes restent couverts par leurs bancs.
+
+Sous Windows, 26 tests Session Rust, les 19 CTest ciblés et 11 cas
+Java/JNI passent. Les deux contrats FFM vérifient les layouts, le
+refus d'une révision incompatible et le chargement C. Les exports C
+passent de 131 à 128 et les trois symboles retirés sont absents.
+Le produit JNI conserve 404 exports. Clang-format 22.1.8 vérifie
+771 fichiers. Le nommage ciblé couvre 60 fichiers côté transport
+historique et 44 côté paquet C, avec respectivement 711 et 727 hors
+portée et aucun diagnostic. Linux reste à qualifier.
+[Portée](../tools/test/DEVELOPMENT.md).

@@ -1,3 +1,12 @@
+<!-- Scope T172 P46 : retrait du modèle hôte C historique -->
+
+Rejouer le catalogue hôte et les 26 contrats Session Rust installés.
+Vérifier les plafonds exacts, le doublon, le conflit hôte/gravité et la
+libération unique. Rejouer les contrats JNI de modèle, d'engagement et de
+composition ainsi que les bancs C échantillonnés, de capture et de gravité.
+Régénérer jextract et vérifier les layouts C64, les exports retirés,
+l'empreinte JNI et le formatage/nommage ciblé.
+
 <!-- Scope T172 P46 : reciblage hôte par le suivi du paquet C -->
 
 Rejouer Session Rust depuis le paquet installé. Vérifier l'admission de

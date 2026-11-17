@@ -10228,7 +10228,8 @@ face à un refus. Un état fourni sans destructeur reste à l'appelant.
 Le dernier détenteur libère l'état sur le thread propriétaire.
 Le plafond du modèle couvre le handle et l'allocation partagée.
 L'état propre à l'hôte, le contrôle du quota et les métadonnées
-d'allocateur sont hors de cette mesure. Inclure le callback dans
+d'allocateur sont hors de cette mesure. L'entrée opaque refuse aussi
+une déclaration de transfert de gravité sur la même entrée. Inclure le callback dans
 chaque catalogue dupliquerait son état et rendrait la destruction
 ambiguë lorsque deux profils sélectionnent le même mouvement.
 [C++ shared_ptr](https://eel.is/c++draft/util.smartptr.shared),
@@ -10313,6 +10314,25 @@ demandent leurs propres contrats de projection.
 [ROS 2 Control, représentation des trajectoires](https://control.ros.org/rolling/doc/ros2_controllers/joint_trajectory_controller/doc/trajectory.html),
 [SQLite, contrôle de publication](https://www.sqlite.org/lang_transaction.html),
 [C++, durée de vie](https://eel.is/c++draft/basic.life).
+
+<a id="legacy-host-model-retirement-design"></a>
+#### Retrait des prêts historiques du modèle hôte
+
+Le propriétaire JNI conserve les références de callbacks à travers
+les captures et leurs consommateurs. Le paquet C donne son état
+hôte au propriétaire partagé et exécute le destructeur au dernier
+détenteur. Les prêts de callbacks historiques n'avaient plus de
+consommateur en dehors de leurs bancs. Les tests de fermeture,
+réentrance, copie et préparation passent par les propriétaires
+effectivement utilisés. Les bancs historiques continuent à exercer
+la trace échantillonnée, l'engagement et l'assemblage des transferts
+de gravité. Ce dernier emprunte une table de gravité seule.
+Maintenir deux transports de callbacks aurait doublé la validation
+des transitions de thread et la maintenance des records.
+[Oracle JNI, références globales](https://docs.oracle.com/en/java/javase/25/docs/specs/jni/functions.html#global-and-local-references),
+[C++, destruction du dernier détenteur](https://eel.is/c++draft/util.smartptr.shared.dest),
+[SQLite, destruction de l'état hôte](https://sqlite.org/c3ref/create_function.html),
+[bindgen, lecture des en-têtes C](https://rust-lang.github.io/rust-bindgen/).
 
 ### Diagnostic concret
 
