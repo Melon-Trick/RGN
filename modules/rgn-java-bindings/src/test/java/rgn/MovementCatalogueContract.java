@@ -173,6 +173,10 @@ public final class MovementCatalogueContract {
         try (var original = catalogue(List.of(entry("main", 3, 1)));
              var captured = original.model("main", captureLimits).model().orElseThrow();
              var source = catalogue(List.of(external("main", captured)))) {
+            var absent = original.model("unknown", captureLimits);
+            require(absent.status() == Status.ABSENT && absent.model().isEmpty() &&
+                        absent.info().handleBytes() == 0,
+                    "capture of an unknown key publishes no model");
             var objective = new MovementRequest.Objective(new Revision(3, 2), 2, 5, 7);
             var patch = new Patch(
                 new MovementRequest.Patch("main", Optional.of(objective), Optional.empty()),
@@ -199,6 +203,29 @@ public final class MovementCatalogueContract {
         long shareBytes = NativeCatalogue.controls().shareBytes();
         try (var model = unsupported(); var source = catalogue(List.of(external("host", model)))) {
             var measured = source.inspect(65536).statistics().orElseThrow();
+            var capture = source.model("host", captureLimits);
+            var facts = capture.info();
+            capture.model().orElseThrow().close();
+            require(capture.status() == Status.READY && facts.work() == 0 &&
+                        facts.model().equals(model.info().model()),
+                    "capture reads the model without new planning work");
+            long handle = facts.handleBytes(), wire = facts.wireBytes();
+            try (var exact = source.model("host", new MovementModel.CaptureLimits(handle, 4, wire))
+                                 .model()
+                                 .orElseThrow()) {
+                require(exact.info().equals(facts), "exact handle, key and wire caps");
+            }
+            var shortHandle =
+                source.model("host", new MovementModel.CaptureLimits(handle - 1, 4, wire));
+            require(shortHandle.status() == Status.MEMORY_LIMIT && shortHandle.model().isEmpty() &&
+                        shortHandle.info().handleBytes() == handle,
+                    "capture reports the required handle without publishing it");
+            for (var cap : List.of(new MovementModel.CaptureLimits(handle, 3, wire),
+                                   new MovementModel.CaptureLimits(handle, 4, wire - 1))) {
+                var refused = source.model("host", cap);
+                require(refused.status() == Status.MEMORY_LIMIT && refused.model().isEmpty(),
+                        "one less key or wire byte refuses publication");
+            }
             for (int i = 0; i < 3; ++i) {
                 refuses(Status.MEMORY_LIMIT, () -> source.share(shareBytes - 1));
                 try (var share = source.share(shareBytes)) {
@@ -216,6 +243,17 @@ public final class MovementCatalogueContract {
     }
     private static void commonOwnership() {
         long shareBytes = NativeCatalogue.controls().shareBytes();
+        try (var host = unsupported(); var source = catalogue(List.of(external("host", host)));
+             var first = source.model("host", captureLimits).model().orElseThrow();
+             var last = source.model("host", captureLimits).model().orElseThrow()) {
+            source.close();
+            first.close();
+            refuses(Status.AUTHORITY_UNRESOLVED, host::close);
+            require(last.info().model().equals(host.info().model()),
+                    "the surviving capture keeps the selected model");
+            last.close();
+            host.close();
+        }
         try (
             var host = unsupported(); var initial = catalogue(List.of(external("host", host)));
             var capture = initial.model("host", captureLimits).model().orElseThrow();

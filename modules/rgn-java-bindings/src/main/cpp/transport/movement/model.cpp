@@ -3,7 +3,6 @@
 #include "wire.h"
 #include "../declared_input.h"
 #include "../host_movement.h"
-#include "../movement_catalogue.h"
 #include <rgn/support/quota_resource.h>
 #include <rgn/movement/sampled_movement.h>
 
@@ -45,49 +44,6 @@ RgnStatus rgnMovementModelDestroy(RgnMovementModel* model) {
     const CallGuard call;
     delete model;
     return rgnReady;
-}
-
-RgnStatus rgnMovementCatalogueCaptureModel(const RgnMovementCatalogue* source,
-                                           RgnSteeringKey key,
-                                           uint64_t maximumKeyBytes,
-                                           uint64_t maximumHandleBytes,
-                                           RgnMovementModel** output,
-                                           RgnMovementModelReport* report) {
-    if (CallGuard::busy())
-        return rgnReentrant;
-    if (!output || !report)
-        return rgnInvalid;
-    *output = nullptr;
-    *report = {};
-    if (const auto status = access(source); status != rgnReady)
-        return status;
-    std::string_view name;
-    if (const auto status = profileKey(key, maximumKeyBytes, name); status != rgnReady)
-        return status;
-    const CallGuard call;
-    const auto found = source->value.find(name);
-    if (!found)
-        return rgnAbsent;
-    report->model = {found->modelRevision().identity, found->modelRevision().revision};
-    report->handleBytes = sizeof(RgnMovementModel);
-    if (report->handleBytes > maximumHandleBytes)
-        return rgnMemoryLimit;
-    try {
-        // O(K log C) key lookup above, O(1) new owner/storage. Retain only
-        // the selected shared model, not the directory, key or duration spans.
-        // Prior model storage, allocator/control metadata and lookup work are
-        // excluded from handleBytes and the native preparation work counter.
-        auto model = std::make_unique<RgnMovementModel>();
-        model->model = found->choice().model;
-        report->detail = rgnTrajectoryReady;
-        model->report = *report;
-        *output = model.release();
-        return rgnReady;
-    } catch (const std::bad_alloc&) {
-        return rgnAllocationFailure;
-    } catch (...) {
-        return rgnNativeFailure;
-    }
 }
 
 RgnStatus rgnSampledMovementModelCreate(const RgnSampledMove* input,

@@ -298,16 +298,3 @@ RgnStatus rgnNavigationProfileResolveMovementRequest(const RgnNavigationProfile*
                                  limits,
                                  report);
 }
-
-RgnStatus rgnNavigationProfileInspectMovements(const RgnNavigationProfile* profile,
-                                               RgnMovementConfigurationReport* output) {
-    if (CallGuard::busy())
-        return rgnReentrant;
-    if (!output)
-        return rgnInvalid;
-    *output = {};
-    if (const auto status = access(profile); status != rgnReady)
-        return status;
-    *output = movementInfo(profile->value.configuration);
-    return rgnReady;
-}

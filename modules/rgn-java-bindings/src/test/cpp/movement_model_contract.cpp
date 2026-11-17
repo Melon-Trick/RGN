@@ -1,10 +1,13 @@
 // Copyright (c) 2026 RGN contributors. All rights reserved. See modules/LICENSE.
 #include "movement/model.h"
+#include <rgn/movement/movement_builder.h>
 #include <rgn/movement/movement_sequence.h>
 #include <array>
 #include <cstdio>
+#include <optional>
 #include <source_location>
 #include <stdexcept>
+#include <string>
 #include <string_view>
 #include <thread>
 
@@ -15,9 +18,6 @@ void require(bool ok, std::source_location at = std::source_location::current())
     if (!ok)
         throw std::runtime_error("movement model line " + std::to_string(at.line()));
 }
-RgnSteeringKey key(std::string_view text) {
-    return {text.data(), text.size()};
-}
 struct Model {
     RgnMovementModel* value{};
     RgnMovementModelReport report{};
@@ -27,45 +27,6 @@ struct Model {
     }
     void close() {
         require(rgnMovementModelDestroy(value) == rgnReady);
-        value = nullptr;
-    }
-};
-struct Catalogue {
-    RgnMovementCatalogue* value{};
-    explicit Catalogue(const RgnMovementModel* shared = nullptr) {
-        RgnMovementDescription description{};
-        description.maximumSpeed = 10;
-        description.maximumAcceleration = 20;
-        description.maximumRange = 10;
-        description.maximumDuration = 10;
-        description.costPerSecond = 1;
-        description.metric = rgnSpatial;
-        description.contact = rgnEndpointSupport;
-        description.endpoints = rgnSupportForbidden;
-        const double duration = 1;
-        const RgnMovementCatalogueRow row{
-            key("one"), {{3, 1}, shared ? nullptr : &description, shared}, {10, &duration, 1}};
-        RgnMovementCatalogueInput input{};
-        input.revision = {4, 1};
-        input.entries = &row;
-        input.entryCount = input.maximumEntries = input.maximumDurations = 1;
-        input.maximumKeyBytes = 3;
-        input.maximumBytes = input.conversionBytes = bytes;
-        input.work = credits;
-        RgnMovementCatalogueReport report{};
-        require(rgnMovementCatalogueCreate(&input, &value, &report) == rgnReady && value);
-    }
-    ~Catalogue() {
-        if (value)
-            (void)rgnMovementCatalogueDestroy(value);
-    }
-    void capture(Model& model, uint64_t cap = bytes) {
-        require(
-            rgnMovementCatalogueCaptureModel(value, key("one"), 3, cap, &model.value, &model.report)
-            == rgnReady);
-    }
-    void close() {
-        require(rgnMovementCatalogueDestroy(value) == rgnReady);
         value = nullptr;
     }
 };
@@ -104,14 +65,19 @@ RgnStatus enclose(void*, const RgnHostMovementCandidate*, double, double, uint64
 struct Loan {
     RgnMovementModel* model{};
     unsigned calls{};
+    RgnStatus response{rgnReady};
+    bool throwing{};
 };
 RgnStatus loan(void* user) {
     auto& value = *static_cast<Loan*>(user);
     RgnMovementModelReport report{};
     require(rgnMovementModelInspect(value.model, &report) == rgnReentrant);
     require(rgnMovementModelDestroy(value.model) == rgnReentrant);
+    require(rgnMovementModelBorrowCallbacks(value.model) == rgnReentrant);
     ++value.calls;
-    return rgnReady;
+    if (value.throwing)
+        throw std::runtime_error("model loan");
+    return value.response;
 }
 void hosted(Model& model, Loan* root = nullptr) {
     RgnHostMovementDefinition definition{};
@@ -129,23 +95,17 @@ void hosted(Model& model, Loan* root = nullptr) {
         root->model = model.value;
 }
 void values() {
-    Catalogue catalogue;
-    Model declared;
-    catalogue.capture(declared);
-    require(declared.report.model.identity == 3 && declared.report.model.revision == 1
-            && declared.report.detail == rgnTrajectoryReady && declared.report.handleBytes
-            && !declared.report.work && !declared.report.conversionPeakBytes);
-    require(rgnMovementModelBorrowCallbacks(declared.value) == rgnAbsent);
-    catalogue.close();
-    RgnMovementModelReport copied{};
-    require(rgnMovementModelInspect(declared.value, &copied) == rgnReady
-            && copied.handleBytes == declared.report.handleBytes);
     Model sampled;
     require(Trace{}.create(sampled) == rgnReady && sampled.report.detail == rgnTrajectoryReady
             && sampled.report.work > 1 && sampled.report.conversionPeakBytes > 0);
+    RgnMovementModelReport copied{};
+    require(rgnMovementModelInspect(sampled.value, &copied) == rgnReady
+            && copied.model.identity == 3 && copied.model.revision == 1
+            && copied.handleBytes == sampled.report.handleBytes
+            && copied.work == sampled.report.work);
     require(rgnMovementModelBorrowCallbacks(sampled.value) == rgnAbsent);
-    Model host;
     Loan root;
+    Model host;
     hosted(host, &root);
     require(rgnMovementModelBorrowCallbacks(host.value) == rgnReady && root.calls == 1);
 }
@@ -154,15 +114,8 @@ void contracts() {
     report.work = 99;
     require(rgnMovementModelInspect(nullptr, &report) == rgnInvalid && !report.work);
     require(rgnMovementModelDestroy(nullptr) == rgnInvalid);
-    Catalogue catalogue;
+    require(rgnMovementModelBorrowCallbacks(nullptr) == rgnInvalid);
     Model missing;
-    require(rgnMovementCatalogueCaptureModel(
-                catalogue.value, key("bad"), 3, bytes, &missing.value, &missing.report)
-                == rgnAbsent
-            && !missing.value && !missing.report.handleBytes);
-    require(rgnMovementCatalogueCaptureModel(
-                catalogue.value, key("one"), 2, bytes, &missing.value, &missing.report)
-            == rgnMemoryLimit);
     Trace trace;
     trace.move.firstStep = 1;
     require(trace.create(missing) == rgnInvalid && !missing.value);
@@ -173,19 +126,18 @@ void contracts() {
     Model host;
     hosted(host);
     require(rgnMovementModelBorrowCallbacks(host.value) == rgnUnsupported);
+    Loan root;
+    Model hooked;
+    hosted(hooked, &root);
+    for (RgnStatus response : {rgnReady, rgnUnsupported, rgnWorkLimit, rgnAbsent}) {
+        root.response = response;
+        require(rgnMovementModelBorrowCallbacks(hooked.value)
+                == (response == rgnAbsent ? rgnCallbackFailure : response));
+    }
+    root.throwing = true;
+    require(rgnMovementModelBorrowCallbacks(hooked.value) == rgnCallbackFailure && root.calls == 5);
 }
 void resources() {
-    Catalogue catalogue;
-    Model baseline;
-    catalogue.capture(baseline);
-    const auto cap = baseline.report.handleBytes;
-    Model exact;
-    catalogue.capture(exact, cap);
-    Model reduced;
-    require(rgnMovementCatalogueCaptureModel(
-                catalogue.value, key("one"), 3, cap - 1, &reduced.value, &reduced.report)
-                == rgnMemoryLimit
-            && !reduced.value && reduced.report.handleBytes == cap);
     Model sampled;
     Trace trace;
     require(trace.create(sampled) == rgnReady);
@@ -204,32 +156,26 @@ void resources() {
             && refused.report.detail == rgnTrajectoryMemoryLimit);
 }
 void ownership() {
-    Catalogue catalogue;
-    Model first, second;
-    catalogue.capture(first);
-    catalogue.capture(second);
-    first.close(); // Independent shares must not mutually prevent destruction.
-    catalogue.close();
-    RgnStatus other{}, destroy{};
+    Loan root;
+    Model host;
+    hosted(host, &root);
+    RgnStatus other{}, destroy{}, borrow{};
     std::thread thread([&] {
         RgnMovementModelReport report{};
         report.work = 9;
-        other = rgnMovementModelInspect(second.value, &report);
+        other = rgnMovementModelInspect(host.value, &report);
         require(!report.work);
-        destroy = rgnMovementModelDestroy(second.value);
+        destroy = rgnMovementModelDestroy(host.value);
+        borrow = rgnMovementModelBorrowCallbacks(host.value);
     });
     thread.join();
-    require(other == rgnWrongThread && destroy == rgnWrongThread);
-    second.close();
-    Model host, captured;
-    Loan root;
-    hosted(host, &root);
-    Catalogue external(host.value);
-    external.capture(captured);
-    external.close();
-    require(rgnMovementModelDestroy(host.value) == rgnAuthorityUnresolved);
-    require(rgnMovementModelBorrowCallbacks(captured.value) == rgnReady && root.calls == 1);
-    captured.close();
+    require(other == rgnWrongThread && destroy == rgnWrongThread && borrow == rgnWrongThread
+            && !root.calls);
+    {
+        auto dependency = host.value->model;
+        require(rgnMovementModelDestroy(host.value) == rgnAuthorityUnresolved);
+        require(rgnMovementModelBorrowCallbacks(host.value) == rgnReady && root.calls == 1);
+    }
     host.close();
 }
 class World final : public MovementWorld {
@@ -258,35 +204,41 @@ public:
     }
 };
 void consumers() {
-    Model declared, sampled;
-    {
-        Catalogue catalogue;
-        catalogue.capture(declared);
-    }
+    auto declared = MovementBuilder()
+                        .kinematics({10, 20, 10, 10}, MovementMetric::spatial)
+                        .objective({1, 0, 0})
+                        .contacts(MovementContact::endpointSupport, EndpointSupport::forbidden)
+                        .velocityTransfer(std::nullopt)
+                        .controlAcceleration(std::nullopt)
+                        .build({3, 1});
+    require(declared.status == MovementStatus::ready && declared.model);
+    Model sampled;
     require(Trace{}.create(sampled) == rgnReady);
     World world;
     WorkBudget work(credits);
     const MovementState initial{{0, 0, 0}, {1, 0, 0}, {}, 8};
     const MovementState middle{{1, 0, 0}, {1, 0, 0}, {}, 8};
     const MovementState terminal{{2, 0, 0}, {1, 0, 0}, {}, 8};
-    const std::array<MovementPhase, 2> phases{
-        {{sampled.value->model, {}, 1, middle}, {declared.value->model, {}, 1, terminal}}};
-    auto prepared = MovementSequenceBuilder()
-                        .phases(phases)
-                        .checks({bytes, 1e-7, 1e-7})
-                        .limits({2, bytes, bytes})
-                        .prepare({initial, terminal, {42}},
-                                 world,
-                                 nullptr,
-                                 {9, 1},
-                                 work,
-                                 *std::pmr::new_delete_resource());
+    auto prepared = [&] {
+        const std::array<MovementPhase, 2> phases{
+            {{sampled.value->model, {}, 1, middle}, {declared.model, {}, 1, terminal}}};
+        return MovementSequenceBuilder()
+            .phases(phases)
+            .checks({bytes, 1e-7, 1e-7})
+            .limits({2, bytes, bytes})
+            .prepare({initial, terminal, {42}},
+                     world,
+                     nullptr,
+                     {9, 1},
+                     work,
+                     *std::pmr::new_delete_resource());
+    }();
     require(prepared.status == MovementStatus::ready && prepared.sequence
             && prepared.sequence->phases().size() == 2 && prepared.sequence->cost() == 3
             && world.validations == 2);
-    // Native immutable model references outlive both transport owners.
+    // The sequence retains both models after the input references close.
     sampled.close();
-    declared.close();
+    declared.model.reset();
     require(prepared.sequence->phases()[0].model->revision() == SourceRevision{3, 1}
             && prepared.sequence->phases()[1].candidate.request().initial == middle);
 }

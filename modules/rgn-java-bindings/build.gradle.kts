@@ -497,15 +497,6 @@ val generateFfm = tasks.register<Exec>("generateFfm") {
             "rgnSearchChangesAllocationFailure",
             "rgnSearchChangesResourceFailure"))
             arguments.addAll(listOf("--include-constant", name))
-        for (name in listOf("rgnMovementCatalogueCreate", "rgnMovementCatalogueShare",
-            "rgnMovementCatalogueInspect", "rgnMovementCatalogueEntry", "rgnMovementCatalogueFind",
-            "rgnMovementCatalogueDestroy", "rgnNavigationProfileInspectMovements",
-            "rgnMovementCatalogueBorrowModelCallbacks"))
-            arguments.addAll(listOf("--include-function", name))
-        for (name in listOf("RgnMovementTransfer", "RgnMovementDescription",
-            "RgnMovementDefinition", "RgnMovementCatalogueRow", "RgnMovementCatalogueInput",
-            "RgnMovementCatalogueReport", "RgnMovementCatalogueEntry"))
-            arguments.addAll(listOf("--include-struct", name))
         // One bounded file per platform, overwritten on each opted-in generation.
         // A argument units: O(A) encoding/file bytes. The Java launcher expands it;
         // native command length stays independent of the selected API's size.
@@ -667,7 +658,6 @@ val jniContractFamilies = mapOf(
     "JniProfileAlgorithm" to listOf("values", "contracts", "ownership", "resources", "consumers")
 ) + worldContractFamilies
 val contractSources = jniContractFamilies.keys.map { "rgn/${it}Contract.java" } + listOf("rgn/JniPublicModelContract.java", "rgn/JniRegistrySelectionContract.java", "rgn/JniRawQueryContract.java", "rgn/JniIncrementalFactoriesContract.java", "rgn/JniSearchFactoriesContract.java", "rgn/JniChangesContract.java", "rgn/JniCoordinatedContract.java", "rgn/JniPopulationContract.java", "rgn/JniSteeringExecutionContract.java", "rgn/JniStaticExecutionContract.java", "rgn/JniFollowingContract.java", "rgn/JniSteeringContract.java", "rgn/JniSmoothingContract.java", "rgn/JniStopRecoveryContract.java", "rgn/JniExecutionContract.java", "rgn/JniSessionContract.java", "rgn/JniMovementSourceContract.java", "rgn/JniCompositionContract.java", "rgn/JniGroundContract.java", "rgn/JniContextContract.java", "rgn/JniVolumeContract.java", "rgn/JniProfileContract.java", "rgn/JniChoiceContract.java", "rgn/JniSelectionContract.java", "rgn/JniCompatibilityContract.java", "rgn/JniCatalogueContract.java", "rgn/JniModelOwnersContract.java", "rgn/JniValueIsolationContract.java") + listOf("rgn/PreparedMovementContract.java", "rgn/GenericPreparationContract.java", "rgn/EngagementContract.java", "rgn/TrajectoryContract.java", "rgn/GeometryValuesContract.java", "rgn/PlanarControlsContract.java", "rgn/GroundContract.java", "rgn/GroundParityContract.java", "rgn/GroundExecutionContract.java", "rgn/ExecutionDriver.java",
-    "rgn/MovementCatalogueFfmContract.java",
     "rgn/ExternalVolumeFixture.java", "rgn/DelegatingSearchFixture.java", "rgn/ContextRegistryInteropContract.java",
     "rgn/VolumeProviderContract.java", "rgn/GroundImportContract.java", "rgn/SharedGeometryContract.java", "rgn/GeometryResourceContract.java",
     "rgn/MovementSourceContract.java",
@@ -688,14 +678,14 @@ val contractSources = jniContractFamilies.keys.map { "rgn/${it}Contract.java" } 
 // Direct C consumers, explicit comparisons and contracts that depend on their fixture helpers.
 val ffmContractSources = listOf(
     "BindingRuntimeFfm", "ContextRegistryInterop", "Engagement",
-    "IncrementalFfm", "MovementCatalogueFfm",
+    "IncrementalFfm",
     "NativeAbi", "PlanarControls", "Rotation", "SearchContext", "SearchDelegation",
     "SearchFfm",
     "SteeringRegistryFfm"
 ).map { "rgn/${it}Contract.java" }
 require(contractSources.containsAll(ffmContractSources)) { "FFM contracts missing from the contract inventory" }
 val directCContracts = setOf(
-    "rgn.BindingRuntimeFfmContract", "rgn.IncrementalFfmContract", "rgn.MovementCatalogueFfmContract",
+    "rgn.BindingRuntimeFfmContract", "rgn.IncrementalFfmContract",
     "rgn.SearchFfmContract", "rgn.SteeringRegistryFfmContract"
 )
 val cComparisonCategories = mapOf(
@@ -1066,10 +1056,6 @@ val incrementalFfmContracts = listOf("search", "contracts", "resources", "owners
     bindingTest("testIncrementalFfm${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.IncrementalFfmContract", category = category)
 }
-val movementCatalogueFfmContracts = listOf("composition", "contracts", "resources", "ownership").map { category ->
-    bindingTest("testMovementCatalogueFfm${category.replaceFirstChar { it.uppercase() }}Java",
-        "rgn.MovementCatalogueFfmContract", category = category)
-}
 val planarControlsContracts = listOf("frames", "diagnostics", "wire").map { category ->
     bindingTest("testPlanarControls${category.replaceFirstChar { it.uppercase() }}Java",
         "rgn.PlanarControlsContract", category = category)
@@ -1305,7 +1291,6 @@ bindingTest("testDestinationFieldPackage", "rgn.DestinationFieldContract", packa
 bindingTest("testBindingPackage", "rgn.BindingPackageContract", packaged = true)
 tasks.named("check") {
     dependsOn(testJextractArguments)
-    dependsOn(movementCatalogueFfmContracts)
     dependsOn(movementSourceContracts)
     dependsOn(preparedMovementContracts)
     dependsOn(genericPreparationContracts)

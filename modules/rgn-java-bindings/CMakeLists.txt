@@ -296,7 +296,6 @@ if(BUILD_TESTING)
         src/main/cpp/transport/search_delegation.cpp
         src/main/cpp/transport/execution.cpp
         src/main/cpp/transport/navigation_profile.cpp
-        src/main/cpp/transport/movement_catalogue.cpp
         src/main/cpp/transport/host_movement.cpp
         src/main/cpp/transport/navigation_request.cpp
         src/main/cpp/transport/navigation_context.cpp
@@ -442,13 +441,6 @@ if(BUILD_TESTING)
     target_link_libraries(rgn_java_dimension_contract PRIVATE rgn_java_c_contract)
     add_test(NAME rgn.java-dimension-contract COMMAND rgn_java_dimension_contract)
     find_package(Threads REQUIRED)
-    add_executable(rgn_java_movement_catalogue_contract src/test/cpp/movement_catalogue_contract.cpp)
-    target_compile_features(rgn_java_movement_catalogue_contract PRIVATE cxx_std_20)
-    target_link_libraries(rgn_java_movement_catalogue_contract PRIVATE rgn_java_c_contract Threads::Threads)
-    foreach(category composition contracts resources ownership)
-        add_test(NAME "rgn.java-movement-catalogue-${category}" COMMAND rgn_java_movement_catalogue_contract "${category}")
-        set_tests_properties("rgn.java-movement-catalogue-${category}" PROPERTIES TIMEOUT 30)
-    endforeach()
     add_executable(rgn_java_source_composition_contract src/test/c/source_composition_contract.c src/test/cpp/search_factory_fixture.cpp src/test/cpp/incremental_factory_fixture.cpp)
     target_compile_features(rgn_java_source_composition_contract PRIVATE cxx_std_20)
     target_include_directories(rgn_java_source_composition_contract PRIVATE src/test/cpp)

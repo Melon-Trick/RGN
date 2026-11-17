@@ -101,13 +101,6 @@ int main(void) {
            offsetof(RgnHostMovementDefinition, evaluateInWorld));
     COMPOSITION_LAYOUT(RgnProfileHostMovement, duration);
     COMPOSITION_LAYOUT(RgnProfileMovementExtensions, modelCount);
-    COMPOSITION_LAYOUT(RgnMovementTransfer, terminalChange);
-    COMPOSITION_LAYOUT(RgnMovementDescription, transfer);
-    COMPOSITION_LAYOUT(RgnMovementDefinition, hosted);
-    COMPOSITION_LAYOUT(RgnMovementCatalogueRow, generation);
-    COMPOSITION_LAYOUT(RgnMovementCatalogueInput, work);
-    COMPOSITION_LAYOUT(RgnMovementCatalogueReport, movementIssue);
-    COMPOSITION_LAYOUT(RgnMovementCatalogueEntry, transfer);
     printf("RgnPlanarControlSelection %zu %zu %zu %zu %zu %zu\n",
            sizeof(RgnPlanarControlSelection),
            _Alignof(RgnPlanarControlSelection),

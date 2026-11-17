@@ -18,13 +18,6 @@ import rgn.internal.ffm.RgnHostMovementSample;
 import rgn.internal.ffm.RgnHostMovementDefinition;
 import rgn.internal.ffm.RgnProfileHostMovement;
 import rgn.internal.ffm.RgnProfileMovementExtensions;
-import rgn.internal.ffm.RgnMovementTransfer;
-import rgn.internal.ffm.RgnMovementDescription;
-import rgn.internal.ffm.RgnMovementDefinition;
-import rgn.internal.ffm.RgnMovementCatalogueRow;
-import rgn.internal.ffm.RgnMovementCatalogueInput;
-import rgn.internal.ffm.RgnMovementCatalogueReport;
-import rgn.internal.ffm.RgnMovementCatalogueEntry;
 import rgn.internal.ffm.RgnVelocityInterval;
 import rgn.internal.ffm.RgnProfileGravityTransfer;
 import rgn.internal.ffm.RgnPhase;
@@ -158,13 +151,6 @@ public final class NativeAbiContract {
                           "RgnHostMovementDefinition",
                           "RgnProfileHostMovement",
                           "RgnProfileMovementExtensions",
-                          "RgnMovementTransfer",
-                          "RgnMovementDescription",
-                          "RgnMovementDefinition",
-                          "RgnMovementCatalogueRow",
-                          "RgnMovementCatalogueInput",
-                          "RgnMovementCatalogueReport",
-                          "RgnMovementCatalogueEntry",
                           "RgnPlanarControlSelection",
                           "RgnRotationInput",
                           "RgnPlacementRotation",
@@ -314,21 +300,6 @@ public final class NativeAbiContract {
             {RgnProfileMovementExtensions.sizeof(),
              RgnProfileMovementExtensions.layout().byteAlignment(),
              RgnProfileMovementExtensions.modelCount$offset()},
-            {RgnMovementTransfer.sizeof(), RgnMovementTransfer.layout().byteAlignment(),
-             RgnMovementTransfer.terminalChange$offset()},
-            {RgnMovementDescription.sizeof(), RgnMovementDescription.layout().byteAlignment(),
-             RgnMovementDescription.transfer$offset()},
-            {RgnMovementDefinition.sizeof(), RgnMovementDefinition.layout().byteAlignment(),
-             RgnMovementDefinition.hosted$offset()},
-            {RgnMovementCatalogueRow.sizeof(), RgnMovementCatalogueRow.layout().byteAlignment(),
-             RgnMovementCatalogueRow.generation$offset()},
-            {RgnMovementCatalogueInput.sizeof(), RgnMovementCatalogueInput.layout().byteAlignment(),
-             RgnMovementCatalogueInput.work$offset()},
-            {RgnMovementCatalogueReport.sizeof(),
-             RgnMovementCatalogueReport.layout().byteAlignment(),
-             RgnMovementCatalogueReport.movementIssue$offset()},
-            {RgnMovementCatalogueEntry.sizeof(), RgnMovementCatalogueEntry.layout().byteAlignment(),
-             RgnMovementCatalogueEntry.transfer$offset()},
             {RgnPlanarControlSelection.sizeof(), RgnPlanarControlSelection.layout().byteAlignment(),
              RgnPlanarControlSelection.selection$offset(), RgnPlanarControlSelection.axes$offset(),
              RgnPlanarControlSelection.forward$offset(), RgnPlanarControlSelection.right$offset()},
